@@ -4,7 +4,7 @@
 // that arrives is measured in the receivers' WebRTC statistics), leaving, name setup, reload, English.
 import { createHash, randomBytes } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { test, expect, axe, switchLang, openMenu, closeMenu, openDetails, onDialog } from './helpers.mjs';
+import { test, expect, axe, switchLang, openMenu, closeMenu, openDetails, onDialog, openSettings } from './helpers.mjs';
 
 const URL_ = '/intercom/';
 
@@ -457,6 +457,94 @@ test('calls: one person with camera, everyone with one declining; hang up ends i
   await expect(a.locator('#chat .msg.talk').last()).toHaveText(/^Verpasster Anruf\d/);
   expect(problems).toEqual([]);
   await b.context().close(); await c.context().close();
+});
+
+/** Notifications (asked → granted), Media Session actions and picture in picture as fakes we can read */
+async function backgroundFakes(page) {
+  await page.addInitScript(() => {
+    window.__notes = []; window.__ms = {}; window.__pip = 0; window.__asked = 0;
+    class FakeNotification {
+      constructor(title, opts) { window.__notes.push({ title, ...opts }); }
+      static permission = 'default';
+      static requestPermission() { window.__asked++; FakeNotification.permission = 'granted'; return Promise.resolve('granted'); }
+    }
+    window.Notification = FakeNotification;
+    ServiceWorkerRegistration.prototype.showNotification = function (title, opts) { window.__notes.push({ title, ...opts }); return Promise.resolve(); };
+    if (navigator.mediaSession) {
+      const orig = navigator.mediaSession.setActionHandler.bind(navigator.mediaSession);
+      navigator.mediaSession.setActionHandler = (name, fn) => { window.__ms[name] = fn; try { orig(name, fn); } catch (_) { /* unknown here */ } };
+    }
+    Object.defineProperty(Document.prototype, 'pictureInPictureEnabled', { configurable: true, get: () => true });
+    HTMLVideoElement.prototype.requestPictureInPicture = function () { window.__pip++; return Promise.resolve({}); };
+  });
+}
+/** The app goes to the background / comes back (as when switching apps) */
+const setHidden = (page, hidden) => page.evaluate(h => {
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => h });
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => (h ? 'hidden' : 'visible') });
+  document.dispatchEvent(new Event('visibilitychange'));
+}, hidden);
+const notes = page => page.evaluate(() => window.__notes);
+const msTitle = page => page.evaluate(() => navigator.mediaSession.metadata ? navigator.mediaSession.metadata.title : '');
+const msHas = (page, name) => page.evaluate(n => typeof window.__ms[n] === 'function', name);
+
+test('background: notifications only while hidden, media session controls, picture in picture, broken links on return', async ({ page: a, browser, baseURL }) => {
+  test.setTimeout(120000);
+  const problems = [];
+  await prepare(a);
+  await backgroundFakes(a);
+  await a.goto(URL_);
+  await setup(a, 'Küche');
+  // Switched on: asks for permission once
+  await openSettings(a);
+  await a.locator('#optNotify').check();
+  await expect(a.locator('#optNotify')).toBeChecked();
+  expect(await a.evaluate(() => window.__asked)).toBe(1);
+  await closeMenu(a);
+  const b = await device(browser, baseURL, 'Bad', problems);
+  await invite(a, b);
+
+  // In front: no notification
+  await say(b, 'Hallo vorne');
+  await expect.poll(() => bubbles(a)).toEqual(['Bad|Hallo vorne']);
+  expect(await notes(a)).toEqual([]);
+  // In the background: message, file and call are notified
+  await setHidden(a, true);
+  await say(b, 'Bist du da?');
+  await expect.poll(() => notes(a).then(n => n.map(x => [x.title, x.body]))).toEqual([['Bad · Alle', 'Bist du da?']]);
+  await b.locator('#fileIn').setInputFiles({ name: 'foto.png', mimeType: 'image/png', buffer: PNG });
+  await expect.poll(() => notes(a).then(n => n.at(-1).body)).toBe('foto.png');
+  await conv(b, 'Küche').click();
+  await b.click('#btnCall');
+  await expect.poll(() => notes(a).then(n => n.at(-1))).toMatchObject({ title: 'Bad ruft an', body: 'Anruf an dich', requireInteraction: true });
+  await setHidden(a, false);
+  await a.click('#btnAccept');
+  await expect(a.locator('#callStatus')).toHaveText('Im Anruf: Bad');
+
+  // Media Session: title and actions of the call; hang up from the notification area
+  await expect.poll(() => msTitle(a)).toBe('Anruf mit Bad');
+  expect(await msHas(a, 'hangup')).toBe(true);
+  expect(await msHas(a, 'togglemicrophone')).toBe(true);
+  await a.evaluate(() => window.__ms.togglemicrophone());
+  await expect(a.locator('#btnCallMic')).toHaveAttribute('aria-pressed', 'false');
+  // Picture in picture: only once a picture arrives
+  await expect(a.locator('#btnCallPip')).toBeHidden();
+  await b.click('#btnCallCam');
+  await expect(a.locator('#btnCallPip')).toBeVisible({ timeout: 15000 });
+  await a.click('#btnCallPip');
+  expect(await a.evaluate(() => window.__pip)).toBe(1);
+  await a.evaluate(() => window.__ms.hangup());
+  for (const p of [a, b]) await expect(p.locator('#scrMain')).toBeVisible();
+  await expect.poll(() => msTitle(a)).toBe('');
+  expect(await msHas(a, 'hangup')).toBe(false);
+
+  // Broken while in the background: said on return
+  await setHidden(a, true);
+  await b.context().close();
+  await expect(a.locator('#members')).toContainText('Noch kein Gerät verbunden.', { timeout: 20000 });
+  await setHidden(a, false);
+  await expect(a.locator('#lobbyStatus')).toHaveText('Im Hintergrund getrennt: Bad. Zum Weitermachen neu einladen.');
+  expect(problems).toEqual([]);
 });
 
 test('microphone not allowed: message, nothing is sent', async ({ page: a, browser, baseURL }) => {

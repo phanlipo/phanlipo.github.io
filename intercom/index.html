@@ -8,7 +8,7 @@
 <title>Hausfunk</title>
 <meta name="description" content="Chat mit Fotos und Dateien, Anrufe mit Video, Sprechfunk und Babyphone für alle Geräte im Haus – einmal per QR-Code verbinden, dann direkt von Gerät zu Gerät, an alle oder an eine Person, ohne Server.">
 <meta name="tool:tags" content="Alltag, Kommunikation">
-<meta name="tool:features" content="Mikrofon, Kamera, Datei öffnen, KI-Agent">
+<meta name="tool:features" content="Mikrofon, Kamera, Datei öffnen, Benachrichtigung, KI-Agent">
 <meta name="tool:icon" content="broadcast">
 <meta name="tool:color" content="#00796b">
 <meta name="tool:short-name" content="Hausfunk">
@@ -21,7 +21,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can see which devices are connected, whether a call is running and the state of running babyphones, read the messages of a conversation and write a message into the input field. Only you can send it, talk, call and connect devices.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-KyZChZB5idM6nae61KRSFDwPl+bcad+WhOtzcOpHEQk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-T2friQ/kAT87PliQmdXVEi0yuevFq6BcG6YBJ2tje7c='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -192,6 +192,7 @@ textarea.code{min-height:84px;word-break:break-all}
       <button type="button" id="btnCallMic" aria-pressed="true" aria-label="Mikrofon" title="Mikrofon" data-i18n-attr="aria-label:mic; title:mic"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#microphone"/></svg><span class="tb-label" data-i18n="mic">Mikrofon</span></button>
       <button type="button" id="btnCallCam" aria-pressed="false" aria-label="Kamera" title="Kamera" data-i18n-attr="aria-label:cam; title:cam"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#video"/></svg><span class="tb-label" data-i18n="cam">Kamera</span></button>
       <button type="button" id="btnCallFlip" hidden aria-label="Kamera wechseln" title="Kamera wechseln" data-i18n-attr="aria-label:camFlip; title:camFlip"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#camera-rotate"/></svg><span class="tb-label" data-i18n="camFlipShort">Wechseln</span></button>
+      <button type="button" id="btnCallPip" hidden aria-label="Bild in Bild" title="Bild in Bild" data-i18n-attr="aria-label:pip; title:pip"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#picture-in-picture"/></svg><span class="tb-label" data-i18n="pipShort">Bild in Bild</span></button>
       <button type="button" id="btnHangup" class="hangup" aria-label="Auflegen" title="Auflegen" data-i18n-attr="aria-label:hangup; title:hangup"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#phone-off"/></svg><span class="tb-label" data-i18n="hangup">Auflegen</span></button>
     </div>
   </section>
@@ -263,6 +264,8 @@ textarea.code{min-height:84px;word-break:break-all}
     <input type="text" id="optName" maxlength="24" autocomplete="nickname">
   </div>
   <div class="form-field range"><label for="optBabyAlert"><span data-i18n="optBabyAlert">Babyphone: melden ab Lautstärke</span> <output id="optBabyAlertOut" for="optBabyAlert"></output></label><input type="range" id="optBabyAlert" min="10" max="90" step="5"></div>
+  <label class="check"><input type="checkbox" id="optNotify"><span data-i18n="optNotify">Benachrichtigen, wenn die App im Hintergrund ist (Nachrichten, Anrufe, Babyphone)</span></label>
+  <p class="muted" id="notifyHint" hidden></p>
   <label class="check"><input type="checkbox" id="optAwake"><span data-i18n="optAwake">Bildschirm anlassen, solange Geräte verbunden sind</span></label>
   <label class="check"><input type="checkbox" id="optStun"><span data-i18n="optStun">Auch über das Internet verbinden (fragt einen Google-STUN-Server nach der öffentlichen Adresse)</span></label>
 </details>
@@ -323,6 +326,15 @@ textarea.code{min-height:84px;word-break:break-all}
     <li>Auf dem iPhone hält der Browser die Verbindung im Hintergrund oder bei gesperrtem Bildschirm nicht. Darum lässt Hausfunk den Bildschirm an, solange Geräte verbunden sind (abschaltbar).</li>
     <li>Ohne die Einstellung <em>Auch über das Internet verbinden</em> klappt es nur im selben WLAN oder Hotspot – dann verlässt nichts das Netz.</li>
   </ul>
+  <h3>Im Hintergrund</h3>
+  <ul>
+    <li><strong>Android:</strong> Solange Ton läuft (Anruf, Babyphone mit <em>Zuhören</em>) oder das Mikrofon an ist, läuft Hausfunk meist weiter, wenn du eine andere App öffnest oder den Bildschirm sperrst. In der Benachrichtigungsleiste erscheint dann eine Steuerung (Auflegen, Mikrofon, Stumm). Ohne Ton kann der Browser die App nach einiger Zeit anhalten.</li>
+    <li><strong>Benachrichtigungen</strong> (unter <em>Einstellungen</em> einschalten) melden neue Nachrichten, Anrufe und Babyphone-Alarme, solange die App im Hintergrund noch läuft – nicht mehr, wenn das System sie beendet hat. Auf Android meist nur in der installierten App.</li>
+    <li><strong>Bild in Bild:</strong> Im Videoanruf legt der Knopf <em>Bild in Bild</em> das Bild in ein kleines Fenster über andere Apps; der Anruf läuft weiter.</li>
+    <li><strong>iPhone:</strong> Safari hält Web-Apps im Hintergrund nach wenigen Sekunden an – Mikrofon und Verbindungen brechen ab. Hausfunk dort offen lassen (der Bildschirm bleibt an).</li>
+    <li>Energiesparmodus und Akku-Optimierung mancher Hersteller beenden Apps trotzdem. Für das Babyphone: Elterngerät ans Ladekabel, Akku-Optimierung für den Browser bzw. die App ausschalten, vorher ausprobieren. Im Hintergrund meldet das Elterngerät „Verbindung verloren“ erst nach 20 statt 4,5 Sekunden, weil der Browser dort Zeitgeber bremst.</li>
+    <li>Kommst du zurück und ist unterdessen eine Verbindung abgebrochen, sagt Hausfunk, welche – dann das Gerät neu einladen.</li>
+  </ul>
   <h3>Gespeichert</h3>
   <p>Der Name des Geräts, die Einstellungen und die letzten 500 Nachrichten (Text und Sprech-Einträge, keine Sprachaufnahmen) bleiben nur in diesem Browser (sichern und übertragen unter „Daten sichern“). Gesendete und empfangene Fotos und Dateien liegen ebenfalls nur auf diesem Gerät; sie sind nicht Teil der Sicherung und verschwinden mit „Alle Nachrichten löschen“. Sprache wird nie aufgezeichnet.</p>
   </div>
@@ -362,6 +374,15 @@ textarea.code{min-height:84px;word-break:break-all}
     <li>On the iPhone the browser does not keep the connection in the background or with a locked screen. That is why House Radio keeps the screen on while devices are connected (can be switched off).</li>
     <li>Without the setting <em>Also connect over the internet</em> it only works in the same Wi-Fi or hotspot – then nothing leaves the network.</li>
   </ul>
+  <h3>In the background</h3>
+  <ul>
+    <li><strong>Android:</strong> as long as sound plays (call, babyphone with <em>Listen</em>) or the microphone is on, House Radio usually keeps running when you open another app or lock the screen. The notification area then shows controls (hang up, microphone, mute). Without sound the browser may stop the app after a while.</li>
+    <li><strong>Notifications</strong> (switch them on under <em>Settings</em>) report new messages, calls and babyphone alarms while the app still runs in the background – not any more once the system has ended it. On Android mostly only in the installed app.</li>
+    <li><strong>Picture in picture:</strong> in a video call the <em>Picture in picture</em> button puts the picture into a small window above other apps; the call goes on.</li>
+    <li><strong>iPhone:</strong> Safari stops web apps in the background after a few seconds – microphone and connections break off. Keep House Radio open there (the screen stays on).</li>
+    <li>Battery saver and some makers' battery optimisation still end apps. For the babyphone: parent device on the charger, battery optimisation off for the browser or the app, try it out first. In the background the parent device reports “connection lost” only after 20 instead of 4.5 seconds, because the browser slows timers down there.</li>
+    <li>When you come back and a connection broke meanwhile, House Radio tells you which one – then invite that device again.</li>
+  </ul>
   <h3>Stored</h3>
   <p>The device name, the settings and the last 500 messages (text and talk entries, no voice recordings) stay only in this browser (back them up or move them under “Back up data”). Photos and files sent and received also stay only on this device; they are not part of the backup and go with “Delete all messages”. Voice is never recorded.</p>
   </div>
@@ -400,7 +421,7 @@ textarea.code{min-height:84px;word-break:break-all}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 19580e9d6c1f</p>
+  <p class="footer-version">Version bc03d2956521</p>
   <!-- footer:end -->
 </footer>
 
@@ -437,6 +458,12 @@ de:{...P2PConnect.texts.de,
   unmute:'Ton einschalten',soundBlocked:'Der Browser hat den Ton blockiert.',
   memberNone:'Noch kein Gerät verbunden.',meRow:'{p} (dieses Gerät)',
   today:'Heute',yesterday:'Gestern',newCount:'{n} neu',
+  pip:'Bild in Bild',pipShort:'Bild in Bild',
+  notifyDenied:'Benachrichtigungen sind für diese Seite blockiert – in den Browser-Einstellungen erlauben.',
+  notifyNone:'Dieser Browser kann keine Benachrichtigungen zeigen.',notifyAndroid:'Auf Android klappt das meist nur in der installierten App (Menü → Installieren).',
+  nCall:'{p} ruft an',nCallAll:'Anruf an alle',nCallYou:'Anruf an dich',nFile:'{f}',nLoud:'Geräusch beim Babyphone {p}',nLost:'Verbindung zum Babyphone {p} verloren!',
+  bgLost:'Im Hintergrund getrennt: {p}. Zum Weitermachen neu einladen.',babyBgTip:'Tipp: Mit „Zuhören“ läuft es im Hintergrund zuverlässiger.',
+  msAppName:'Hausfunk',msListen:'Babyphone {p}',msStation:'Babyphone läuft',
   call:'Anrufen',mic:'Mikrofon',cam:'Kamera',camFlip:'Kamera wechseln',camFlipShort:'Wechseln',hangup:'Auflegen',accept:'Annehmen',decline:'Ablehnen',
   callH1:'Anruf mit {p}',callHAll:'Anruf an alle',ringOut:'Klingelt …',ringInH:'{p} ruft an',ringInAll:'Anruf an alle',ringInYou:'Anruf an dich',
   callNobody:'Niemand hat angenommen.',callDeclined:'{p} hat abgelehnt.',callBusy:'{p} ist gerade beschäftigt.',callEnded:'Anruf beendet',
@@ -481,6 +508,13 @@ en:{...P2PConnect.texts.en,
   unmute:'Turn sound on',soundBlocked:'The browser blocked the sound.',
   memberNone:'No device connected yet.',meRow:'{p} (this device)',
   today:'Today',yesterday:'Yesterday',newCount:'{n} new',
+  pip:'Picture in picture',pipShort:'Picture in picture',
+  optNotify:'Notify when the app is in the background (messages, calls, babyphone)',
+  notifyDenied:'Notifications are blocked for this site – allow them in the browser settings.',
+  notifyNone:'This browser cannot show notifications.',notifyAndroid:'On Android this mostly works only in the installed app (menu → Install).',
+  nCall:'{p} is calling',nCallAll:'Call to everyone',nCallYou:'Call to you',nFile:'{f}',nLoud:'Noise at babyphone {p}',nLost:'Connection to babyphone {p} lost!',
+  bgLost:'Disconnected in the background: {p}. Invite again to go on.',babyBgTip:'Tip: with “Listen” it keeps running more reliably in the background.',
+  msAppName:'House Radio',msListen:'Babyphone {p}',msStation:'Babyphone is on',
   call:'Call',mic:'Microphone',cam:'Camera',camFlip:'Switch camera',camFlipShort:'Switch',hangup:'Hang up',accept:'Answer',decline:'Decline',
   callH1:'Call with {p}',callHAll:'Call to everyone',ringOut:'Ringing …',ringInH:'{p} is calling',ringInAll:'Call to everyone',ringInYou:'Call to you',
   callNobody:'Nobody answered.',callDeclined:'{p} declined.',callBusy:'{p} is busy right now.',callEnded:'Call ended',
@@ -500,7 +534,7 @@ en:{...P2PConnect.texts.en,
 const t=Tools.t,$=Tools.$;
 const MAX=8,KEEP=500,ALL='*';
 const LS_SET='intercom.settings.v1',LS_CHAT='intercom.chat.v1';
-const settings=Object.assign({name:'',stun:false,awake:true,conv:ALL,babyAlert:50},Tools.load(LS_SET,{}));
+const settings=Object.assign({name:'',stun:false,awake:true,conv:ALL,babyAlert:50,notify:false},Tools.load(LS_SET,{}));
 const saveSet=()=>Tools.save(LS_SET,settings);
 const store=Object.assign({msgs:[],unread:{}},Tools.load(LS_CHAT,{}));
 if(!Array.isArray(store.msgs))store.msgs=[];
@@ -610,6 +644,7 @@ function onMessage(link,m){
       const c=m.to===ALL?ALL:name;
       if(store.msgs.some(x=>x.k===m.k&&x.from===name))return;
       addMsg({k:String(m.k||rid()).slice(0,40),c,from:name,text:m.text.slice(0,2000),ts:Date.now()});
+      notify(c===ALL?name+' · '+t('all'):name,m.text.slice(0,200),'chat-'+c);
       render();
       Tools.diag.log('message in',{to:c===ALL?'all':'me'});
       break;
@@ -719,8 +754,8 @@ btnTalk.addEventListener('contextmenu',e=>e.preventDefault());
 btnTalk.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();press();}});
 btnTalk.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();release();}});
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){if(talk.want)stopTalk();if(!inCall())micOff();}
-  else{playAll();if(screen==='scrMain'){clearUnread(settings.conv);render();}}
+  if(document.hidden){if(talk.want)stopTalk();if(!inCall())micOff();bgEnter();}
+  else{playAll();bgLeave();if(screen==='scrMain'){clearUnread(settings.conv);render();}}
 });
 
 /* ================= Babyphone ================= */
@@ -729,7 +764,9 @@ document.addEventListener('visibilitychange',()=>{
 // Listening devices ask with {t:'babyListen',on} and get the microphone on their sender of this link (the same
 // senders as for talking). {t:'baby',on:false} ends it. The other devices show a card per station and raise the
 // alarm when the level reaches their setting, when the beats stop (4.5 s) or when the link closes.
-const BEAT_MS=1000,LOST_MS=4500;
+// In the background browsers throttle timers (beats and this check may come late): wait longer there
+const BEAT_MS=1000,LOST_MS=4500,LOST_BG_MS=20000;
+const lostMs=()=>document.hidden?LOST_BG_MS:LOST_MS;
 const baby={on:false,stream:null,track:null,ctx:null,an:null,buf:null,timer:0,ticks:0,peak:0,level:0,listeners:new Set(),dimTimer:0};
 const stations=new Map();   // member id → { link, name, level, beat, listen, loud, lost, acked }
 function measure(){
@@ -759,7 +796,7 @@ async function startBaby(){
   baby.timer=setInterval(babyTick,BEAT_MS/5);
   Tools.wakeLock.hold('baby');
   Tools.diag.log('babyphone on');
-  show('scrBaby');renderBaby();babyBeat();dimLater();
+  show('scrBaby');renderBaby();babyBeat();dimLater();updateMediaSession();
 }
 function babyTick(){
   if(!baby.on)return;
@@ -781,6 +818,7 @@ function stopBaby(){
   Tools.wakeLock.release('baby');
   $('scrBaby').classList.remove('dim');
   Tools.diag.log('babyphone off');
+  updateMediaSession();
   show('scrMain');
 }
 function onBabyListen(link,m){
@@ -817,6 +855,7 @@ function onBabyBeat(link,m){
     Tools.vibrate([200,100,200]);
     if(!st.listen)beep();
     Tools.toast(t('babyLoudToast',{p:st.name}),3000);
+    notify(t('nLoud',{p:st.name}),'','baby-'+st.name,true);
     Tools.diag.log('babyphone loud');
   }
   st.loud=loud;
@@ -833,11 +872,12 @@ function babyGone(link){
 function babyLost(st){
   st.lost=true;st.acked=false;st.listen=false;
   Tools.toast(t('babyLostToast',{p:st.name}),5000);
+  notify(t('nLost',{p:st.name}),'','baby-'+st.name,true);
   Tools.diag.log('babyphone lost');
   renderBabies();alarmLoop();
 }
 // Sign of life missing: checked every second while a station is known
-setInterval(()=>{for(const st of stations.values())if(!st.lost&&Date.now()-st.beat>LOST_MS)babyLost(st);},1000);
+setInterval(()=>{for(const st of stations.values())if(!st.lost&&Date.now()-st.beat>lostMs())babyLost(st);},1000);
 let alarmTimer=0;
 function alarmLoop(){
   const ringing=[...stations.values()].some(s=>s.lost&&!s.acked);
@@ -856,6 +896,7 @@ function beep(){
 // Browsers allow sound only after a tap: prepare the alarm tone with the first one
 document.addEventListener('pointerdown',()=>{try{beepCtx=beepCtx||new AudioContext();beepCtx.resume().catch(()=>{});}catch(_){}},{once:true});
 function renderBabies(){
+  updateMediaSession();
   const box=$('babies');box.innerHTML='';
   for(const [id,st] of stations){
     const card=el('div','baby'+(st.lost?' lost':st.loud?' loud':''));card.dataset.station=st.name;
@@ -877,6 +918,7 @@ function renderBabies(){
         Tools.diag.log('babyphone listen',{on:st.listen});playAll();renderBabies();
       });
       row.append(b);
+      if(!st.listen)card.append(el('p','muted',t('babyBgTip')));
     }else if(!st.acked){
       const b=el('button','btn primary');b.type='button';
       b.insertAdjacentHTML('beforeend',Tools.icon('check'));b.append(el('span','',t('babyOk')));
@@ -899,6 +941,7 @@ const call={k:null,owner:null,conv:null,state:'idle',invited:new Set(),peers:new
 const inCall=()=>call.state!=='idle';
 function resetCall(){
   clearTimeout(call.ringTimer);clearInterval(call.ringLoop);
+  if(document.pictureInPictureElement&&document.exitPictureInPicture)document.exitPictureInPicture().catch(()=>{});
   if(call.camStream)call.camStream.getTracks().forEach(tr=>tr.stop());
   Object.assign(call,{k:null,owner:null,conv:null,state:'idle',mic:true,cam:null,camStream:null,since:0,ringTimer:0,ringLoop:0,video:false});
   call.invited.clear();call.peers.clear();
@@ -960,6 +1003,7 @@ function onCallMessage(link,m){
       $('ringH').textContent=t('ringInH',{p:link.name});
       $('ringText').textContent=t(m.to===ALL?'ringInAll':'ringInYou');
       $('ringDlg').showModal();
+      notify(t('nCall',{p:link.name}),t(m.to===ALL?'nCallAll':'nCallYou'),'call',true);
       const ring=()=>{beep();Tools.vibrate([500,300,500]);};ring();call.ringLoop=setInterval(ring,2500);
       call.ringTimer=setTimeout(()=>{if(call.state==='in'&&call.k===k){addMsg({k:rid(),c:call.conv,from:link.name,missed:true,ts:Date.now()});finishCall();}},RING_MS);
       Tools.diag.log('call in',{to:m.to===ALL?'all':'me'});
@@ -1046,6 +1090,7 @@ function camOff(){
 $('btnCallCam').addEventListener('click',()=>{if(call.cam)camOff();else if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)camOn();else Tools.toast(t('noCam'),3000);});
 $('btnCallFlip').addEventListener('click',()=>{call.facing=call.facing==='user'?'environment':'user';if(call.cam)camOn();});
 function renderCall(){
+  updateMediaSession();renderPip();
   if(!inCall())return;
   const names=[...call.peers].map(id=>{const l=net.members().find(x=>x.id===id);return l?l.name:'?';});
   $('h-call').textContent=call.conv===ALL?t('callHAll'):t('callH1',{p:call.conv});
@@ -1071,6 +1116,85 @@ function renderCall(){
   cam.setAttribute('aria-pressed',String(!!call.cam));cam.querySelector('use').setAttribute('href',call.cam?'../assets/icons.svg#video':'../assets/icons.svg#video-off');
   $('btnCallFlip').hidden=!call.cam;
 }
+
+/* ================= In the background ================= */
+// What keeps the page running when the app is not in front differs (see help "Im Hintergrund"): Android keeps pages
+// that play sound or use the microphone, iPhone stops web apps after a few seconds. Here: notifications while the
+// page still runs, Media Session (controls in the notification area, also a sign to the system that media plays),
+// picture in picture in a video call, and on return a clear message which links broke meanwhile.
+const hasNotif=()=>'Notification' in window;
+const notifPerm=()=>hasNotif()?Notification.permission:'unsupported';
+async function notify(title,body,tag,urgent){
+  if(!settings.notify||!document.hidden||notifPerm()!=='granted')return false;
+  const opts={body,tag,renotify:true,icon:'icon-192.png',requireInteraction:!!urgent,silent:false};
+  try{
+    const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();
+    if(reg&&reg.showNotification){await reg.showNotification(title,opts);Tools.diag.log('notified',{tag:tag.split('-')[0]});return true;}
+  }catch(e){Tools.diag.log('notify failed',e);}
+  try{new Notification(title,opts);return true;}catch(e){Tools.diag.log('notify page failed',e);return false;}
+}
+function renderNotify(){
+  const p=notifPerm(),hint=$('notifyHint');
+  $('optNotify').checked=settings.notify&&p==='granted';
+  $('optNotify').disabled=p==='unsupported'||p==='denied';
+  const text=p==='unsupported'?t('notifyNone'):p==='denied'?t('notifyDenied'):/Android/i.test(navigator.userAgent)&&!matchMedia('(display-mode: standalone)').matches?t('notifyAndroid'):'';
+  hint.hidden=!text;hint.textContent=text;
+}
+$('optNotify').addEventListener('change',async()=>{
+  if(!$('optNotify').checked){settings.notify=false;saveSet();renderNotify();return;}
+  let p=notifPerm();
+  if(p==='default'){try{p=await Notification.requestPermission();}catch(e){Tools.diag.log('notification permission failed',e);}}
+  settings.notify=p==='granted';saveSet();
+  Tools.diag.log('notifications',{permission:p});
+  renderNotify();
+});
+renderNotify();
+
+/* ---------- Media Session ---------- */
+const ms=('mediaSession' in navigator)?navigator.mediaSession:null;
+function msAction(name,fn){try{ms.setActionHandler(name,fn);}catch(_){/* action not known to this browser */}}
+function updateMediaSession(){
+  if(!ms)return;
+  const listening=[...stations.values()].find(s=>s.listen&&!s.lost);
+  let title='';
+  if(inCall())title=call.conv===ALL?t('callHAll'):t('callH1',{p:call.conv});
+  else if(baby.on)title=t('msStation');
+  else if(listening)title=t('msListen',{p:listening.name});
+  try{ms.metadata=title&&window.MediaMetadata?new MediaMetadata({title,artist:t('msAppName'),artwork:[{src:'icon-192.png',sizes:'192x192',type:'image/png'},{src:'icon-512.png',sizes:'512x512',type:'image/png'}]}):null;}catch(_){}
+  try{ms.playbackState=title?'playing':'none';}catch(_){}
+  const c=inCall();
+  msAction('hangup',c?endCall:null);
+  msAction('togglemicrophone',c?()=>$('btnCallMic').click():null);
+  msAction('togglecamera',c?()=>$('btnCallCam').click():null);
+  msAction('enterpictureinpicture',c&&pipVideo()?enterPip:null);
+  msAction('pause',listening&&!c?()=>{listening.listen=false;listening.link.peer.send({t:'babyListen',on:false});renderBabies();}:null);
+  try{if(c&&ms.setMicrophoneActive)ms.setMicrophoneActive(call.mic);if(c&&ms.setCameraActive)ms.setCameraActive(!!call.cam);}catch(_){}
+}
+
+/* ---------- Picture in picture (video call) ---------- */
+const pipOk=()=>!!(document.pictureInPictureEnabled&&HTMLVideoElement.prototype.requestPictureInPicture);
+const pipVideo=()=>[...document.querySelectorAll('#callTiles video')].find(v=>!v.hidden&&v.srcObject)||null;
+async function enterPip(){
+  const v=pipVideo();
+  if(!v)return;
+  try{await v.requestPictureInPicture();Tools.diag.log('pip on');}catch(e){Tools.diag.log('pip failed',e&&e.name);}
+}
+$('btnCallPip').addEventListener('click',enterPip);
+function renderPip(){$('btnCallPip').hidden=!(pipOk()&&inCall()&&pipVideo());}
+
+/* ---------- Leaving and coming back ---------- */
+let bgSince=0,bgMembers=[];
+function bgEnter(){bgSince=Date.now();bgMembers=net.members().map(l=>({id:l.id,name:l.name}));Tools.diag.log('background',{members:bgMembers.length,call:call.state,baby:baby.on,listening:[...stations.values()].some(s=>s.listen)});}
+function bgLeave(){
+  if(!bgSince)return;
+  const now=new Set(net.members().map(l=>l.id)),lost=bgMembers.filter(m=>!now.has(m.id));
+  Tools.diag.log('foreground',{secs:Math.round((Date.now()-bgSince)/1000),lost:lost.length,members:now.size});
+  bgSince=0;bgMembers=[];
+  if(lost.length){const text=t('bgLost',{p:lost.map(m=>m.name).join(', ')});Tools.toast(text,6000);setStatus('lobbyStatus',text,'err');}
+}
+// Chrome: the page was frozen and thawed (Page Lifecycle API) – only for the diagnostics
+document.addEventListener('freeze',()=>Tools.diag.log('page frozen'));
+document.addEventListener('resume',()=>Tools.diag.log('page resumed'));
 
 /* ================= Photos and files ================= */
 // Per link one file after another on the ordered channel: {t:'file',k,to,name,type,size}, the bytes as binary
@@ -1141,6 +1265,7 @@ function onFileHead(link,m){
   incoming.set(link,{k,meta,chunks:[],got:0});
   progress.set(k,{done:0,total:m.size});
   addMsg({k,c:m.to===ALL?ALL:name,from:name,file:meta,ts:Date.now(),st:'receiving'});
+  notify(m.to===ALL?name+' · '+t('all'):name,t('nFile',{f:meta.name}),'chat-'+(m.to===ALL?ALL:name));
   Tools.diag.log('file in',{size:m.size});
   render();
 }
@@ -1366,6 +1491,7 @@ Tools.diag.info(()=>Object.assign({screen,conv:settings.conv===ALL?'all':'one',m
   inviting:conn.inviting(),scanner:conn.scanEngine()||'-',camera:conn.scanning(),
   mic:!!talk.track,talking:talk.on,latched:talk.latched,speaking:speaking.size,
   audio:[...audio.values()].map(a=>a.el?(a.el.paused?'paused':'playing'):'none').join(',')||'-',
+  notify:settings.notify,notifyPermission:notifPerm(),mediaSession:!!ms,pip:pipOk(),inPip:!!document.pictureInPictureElement,
   call:call.state,callPeers:call.peers.size,callCam:!!call.cam,callMic:call.mic,
   baby:baby.on,babyListeners:baby.listeners.size,stations:stations.size,stationsLost:[...stations.values()].filter(s=>s.lost).length,
   webrtc:!!window.RTCPeerConnection,stun:!!settings.stun,awake:Tools.wakeLock.active()},net.state()));

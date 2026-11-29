@@ -46,6 +46,27 @@ Chat und Sprechfunk für alle Geräte im Haus, direkt von Gerät zu Gerät per W
 - Station: Bildschirm an (`Tools.wakeLock`), dunkelt nach 15 s ab, Tippen zeigt ihn wieder.
 - Später: Video, Gegensprechen direkt aus der Karte, Nachtlicht.
 
+## Im Hintergrund
+
+- **Was den Browser die Seite weiterlaufen lässt** (Stand 2026, nicht garantiert): Android-Chrome friert Seiten nicht ein, die hörbaren Ton abspielen oder das Mikrofon nutzen; stummer Ton zählt nicht. iPhone-Safari hält Web-Apps nach wenigen Sekunden an – dort bleibt nur „App offen, Bildschirm an“.
+- **Benachrichtigungen** (Einstellung, Feature `Benachrichtigung` → Klick holt die App nach vorn, `build.mjs`): nur wenn die Seite verborgen ist und noch läuft, über `registration.showNotification`. Kein Push.
+- **Media Session:** Titel je nach Lage (Anruf, Babystation, Zuhören), Aktionen `hangup`, `togglemicrophone`, `togglecamera`, `enterpictureinpicture` (automatisches Bild in Bild, wo Chrome es kann), `pause` (Zuhören aus). Unbekannte Aktionen werden still übergangen.
+- **Bild in Bild:** Knopf im Anruf, sobald ein Bild ankommt und der Browser es kann (`document.pictureInPictureEnabled`).
+- **Babyphone:** Grenze für „Verbindung verloren“ im Hintergrund 20 s statt 4,5 s (gedrosselte Zeitgeber).
+- **Zurückkommen:** Welche Verbindungen im Hintergrund abgebrochen sind, steht als Hinweis da; Diagnose protokolliert Hintergrund/Vordergrund (Dauer, verlorene Verbindungen) und `freeze`/`resume`.
+
+### Prüfanleitung auf echten Geräten
+
+Hier nur auf echten Handys zu klären; jeweils danach in beiden Apps *Diagnose kopieren* (Zeilen `background`, `foreground`, `page frozen`, `member gone`).
+
+1. Zwei Android-Handys verbinden, Chat-Nachricht senden, auf Handy B Home-Taste. Nach 1, 5 und 15 Minuten von A schreiben: kommt eine Benachrichtigung? Zurück in B: Hinweis „Im Hintergrund getrennt“?
+2. Wie 1, aber B mit gesperrtem Bildschirm.
+3. Videoanruf A↔B, auf B *Bild in Bild*, dann Home: läuft das kleine Fenster mit Ton weiter? Auflegen über die Benachrichtigung.
+4. Babyphone auf A (am Ladekabel), B hört zu, B in den Hintergrund und Bildschirm sperren: Ton weiter da? A in die Tasche/anderer Raum, Geräusch machen: Meldung auf B? A ausschalten: Alarm auf B nach höchstens 20 s?
+5. Wie 4 ohne *Zuhören* auf B: wie lange kommen Meldungen?
+6. iPhone: Punkte 1 und 3 – erwartet: Verbindung bricht nach wenigen Sekunden ab, Hinweis beim Zurückkommen.
+7. Ergebnisse (Gerät, Android-Version, Browser, Energiesparmodus, Zeiten) hier eintragen.
+
 ## Gespeichert
 
 `intercom.settings.v1` (Name, Einstellungen, gewähltes Gespräch, Babyphone-Schwelle), `intercom.chat.v1` (letzte 500 Nachrichten, ungelesene je Gespräch). Kein IndexedDB: Texte passen in `localStorage`, Dateien liegen in `Tools.keep`.
@@ -62,4 +83,4 @@ Chat und Sprechfunk für alle Geräte im Haus, direkt von Gerät zu Gerät per W
 2. ~~Anruf mit Ton/Video~~ (erledigt). Später: Chat während des Anrufs, Bildschirm teilen.
 3. ~~Babyphone als Modus~~ (erledigt). Später mit Video.
 4. Nachrichten für gerade nicht verbundene Geräte auf einem dauerhaft laufenden Gerät zwischenspeichern und beim Wiederverbinden zustellen.
-5. Benachrichtigung über `registration.showNotification()`, solange die App im Hintergrund noch läuft (Android).
+5. ~~Benachrichtigung im Hintergrund~~ (erledigt, siehe „Im Hintergrund“). Prüfanleitung auf echten Geräten durchgehen.
