@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "mail-account-qr";
-const VERSION = 'bd0d45968890';
+const VERSION = 'b364af96ca8a';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",
