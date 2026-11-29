@@ -2,6 +2,8 @@
 // link of a new device is made with codes (by hand here); the other links form by themselves through the
 // network (intercom/net.js). Chat to everyone and to one person, talking with a fake microphone (the audio
 // that arrives is measured in the receivers' WebRTC statistics), leaving, name setup, reload, English.
+import { createHash, randomBytes } from 'node:crypto';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { test, expect, axe, switchLang, openMenu, closeMenu, openDetails, onDialog } from './helpers.mjs';
 
 const URL_ = '/intercom/';
@@ -12,8 +14,10 @@ async function prepare(page) {
     navigator.mediaDevices.getUserMedia = async () => {
       if (window.__denyMic) throw new DOMException('denied', 'NotAllowedError');
       const ctx = new AudioContext();
-      const osc = ctx.createOscillator(), dest = ctx.createMediaStreamDestination();
-      osc.frequency.value = 440; osc.connect(dest); osc.start();
+      const osc = ctx.createOscillator(), gain = ctx.createGain(), dest = ctx.createMediaStreamDestination();
+      osc.frequency.value = 440; gain.gain.value = window.__micLevel ?? 1;
+      osc.connect(gain).connect(dest); osc.start();
+      window.__mic = gain;   // window.__mic.gain.value: loudness of the fake microphone
       window.__micCalls = (window.__micCalls || 0) + 1;
       return dest.stream;
     };
@@ -223,6 +227,144 @@ test('talking: hold to talk reaches everyone or one person, tap keeps it on, ent
   expect(await a.evaluate(() => window.__micCalls)).toBe(1);   // the microphone stays on between talks
   expect(problems).toEqual([]);
   await b.context().close(); await c.context().close();
+});
+
+// 2 × 1 PNG (red, blue) – small enough to write down, a real picture for the browser
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAABCAIAAAB7QOjdAAAAEElEQVR4nGP4z8DAwMDAAAAGBgH/jqXKMwAAAABJRU5ErkJggg==', 'base64');
+const sha = b => createHash('sha256').update(b).digest('hex');
+async function downloaded(page, name) {
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: `Herunterladen: ${name}` }).click()]);
+  expect(dl.suggestedFilename()).toBe(name);
+  return readFileSync(await dl.path());
+}
+
+test('photos and files: to everyone and to one person, unchanged bytes, kept after reload, size limit', async ({ page: a, browser, baseURL }, testInfo) => {
+  test.setTimeout(120000);
+  const problems = [];
+  await prepare(a);
+  await a.goto(URL_);
+  await setup(a, 'Küche');
+  const b = await device(browser, baseURL, 'Bad', problems);
+  const c = await device(browser, baseURL, 'Büro', problems);
+  await invite(a, b);
+  await invite(a, c);
+  await openMenu(b); await expectMembers(b, ['Küche', 'Büro']); await closeMenu(b);
+
+  // A photo to everyone: shown as picture on all devices
+  await b.locator('#fileIn').setInputFiles({ name: 'foto.png', mimeType: 'image/png', buffer: PNG });
+  for (const p of [a, b, c]) {
+    const img = p.locator('#chat .msg.file img.pic');
+    await expect(img).toHaveAttribute('alt', 'foto.png', { timeout: 15000 });
+    await expect.poll(() => img.evaluate(i => i.naturalWidth)).toBe(2);
+  }
+  await expect(a.locator('#chat .msg.file .who')).toHaveText('Bad');
+  expect(sha(await downloaded(c, 'foto.png'))).toBe(sha(PNG));
+
+  // 3 MB only to Büro: arrives byte for byte, Bad gets nothing
+  const big = randomBytes(3 * 1024 * 1024 + 123);
+  await conv(a, 'Büro').click();
+  await a.locator('#fileIn').setInputFiles({ name: 'plan.pdf', mimeType: 'application/pdf', buffer: big });
+  await conv(c, 'Küche').click();
+  await expect(c.getByRole('button', { name: 'Herunterladen: plan.pdf' })).toBeVisible({ timeout: 30000 });
+  await expect(c.locator('#chat .msg.file .fmeta')).toHaveText(/3,0 MB/);
+  expect(sha(await downloaded(c, 'plan.pdf'))).toBe(sha(big));
+  await expect(a.getByRole('button', { name: 'Herunterladen: plan.pdf' })).toBeVisible();
+  await expect(b.locator('#chat .msg.file')).toHaveCount(1);
+  await conv(b, 'Küche').click();
+  await expect(b.locator('#chat .msg')).toHaveCount(0);
+
+  // A text sent while a file is on its way arrives in between, the file still unchanged
+  const big2 = randomBytes(2 * 1024 * 1024);
+  await a.locator('#fileIn').setInputFiles({ name: 'zwei.bin', mimeType: 'application/octet-stream', buffer: big2 });
+  await say(a, 'Dazwischen');
+  await expect(c.getByRole('button', { name: 'Herunterladen: zwei.bin' })).toBeVisible({ timeout: 30000 });
+  await expect(c.locator('#chat .msg:not(.file)')).toHaveText(/Dazwischen/);
+  expect(sha(await downloaded(c, 'zwei.bin'))).toBe(sha(big2));
+
+  // Kept on the device after a reload
+  await c.reload();
+  await conv(c, 'Alle').click();
+  await expect.poll(() => c.locator('#chat img.pic').evaluate(i => i.naturalWidth)).toBe(2);
+  await conv(c, 'Küche').click();
+  expect(sha(await downloaded(c, 'plan.pdf'))).toBe(sha(big));
+
+  // Too big: not sent
+  const huge = testInfo.outputPath('riesig.bin');
+  writeFileSync(huge, Buffer.alloc(50 * 1024 * 1024 + 1));
+  await b.locator('#fileIn').setInputFiles(huge);
+  await expect(b.locator('#toast')).toHaveText('riesig.bin ist zu groß (höchstens 50 MB).');
+
+  // Deleting all messages also removes the files
+  await openMenu(a);
+  onDialog(a, d => d.accept());
+  await a.click('#btnClear');
+  await expect.poll(() => a.evaluate(() => Tools.keep.names())).toEqual([]);
+  expect(problems).toEqual([]);
+  await b.context().close(); await c.context().close();
+});
+
+test('babyphone: level and sign of life to all, sound only to listeners, alarm on noise and when the station is gone', async ({ page: a, browser, baseURL }) => {
+  test.setTimeout(120000);
+  const problems = [];
+  await prepare(a);
+  await a.goto(URL_);
+  await setup(a, 'Küche');
+  const b = await device(browser, baseURL, 'Kinderzimmer', problems);
+  const c = await device(browser, baseURL, 'Büro', problems);
+  await invite(a, b);
+  await invite(a, c);
+  await openMenu(c); await expectMembers(c, ['Küche', 'Kinderzimmer']); await closeMenu(c);
+
+  // Station: quiet room
+  await b.evaluate(() => { window.__micLevel = 0; });
+  await openMenu(b);
+  await b.click('#btnBaby');
+  await expect(b.locator('#scrBaby')).toBeVisible();
+  await expect(b.locator('#babyListeners')).toHaveText(/Noch hört niemand zu\. Verbunden, hört nicht zu: (Küche, Büro|Büro, Küche)/);
+  const card = p => p.locator('.baby[data-station="Kinderzimmer"]');
+  for (const p of [a, c]) await expect(card(p).locator('.bstate')).toHaveText('Ruhig');
+
+  // Noise: every other device reports it
+  await b.evaluate(() => { window.__mic.gain.value = 1; });
+  for (const p of [a, c]) {
+    await expect(card(p).locator('.bstate')).toHaveText('Geräusch!');
+    await expect(card(p)).toHaveClass(/loud/);
+  }
+  await expect(b.locator('#babyMeter')).toHaveAttribute('aria-valuenow', /^(9\d|100)$/);
+
+  // Listening: only Küche gets the sound
+  const pa = await packets(a), pc = await packets(c);
+  await card(a).getByRole('button', { name: 'Zuhören' }).click();
+  await expect(card(a).getByRole('button', { name: 'Zuhören' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(b.locator('#babyListeners')).toHaveText(/Es hören zu: Küche/);
+  await expect.poll(() => packets(a), { timeout: 10000 }).toBeGreaterThan(pa + 20);
+  expect(await packets(c)).toBe(pc);
+  await card(a).getByRole('button', { name: 'Zuhören' }).click();
+  await expect(b.locator('#babyListeners')).toHaveText(/Noch hört niemand zu/);
+  await a.waitForTimeout(300);
+  const pa2 = await packets(a);
+  await a.waitForTimeout(800);
+  expect(await packets(a)).toBe(pa2);
+
+  // Stopped on purpose: the cards go, no alarm
+  await b.click('#btnBabyStop');
+  await expect(b.locator('#scrMain')).toBeVisible();
+  for (const p of [a, c]) await expect(card(p)).toHaveCount(0);
+  await expect(a.locator('#toast')).toHaveText('Babyphone Kinderzimmer beendet');
+
+  // Station gone without stopping (closed): alarm until "Verstanden"
+  await openMenu(b);
+  await b.click('#btnBaby');
+  await expect(card(a).locator('.bstate')).toHaveText(/Ruhig|Geräusch!/);
+  await b.context().close();
+  await expect(card(a).locator('.bstate')).toHaveText('Verbindung verloren!', { timeout: 15000 });
+  await expect(card(a)).toHaveClass(/lost/);
+  await card(a).getByRole('button', { name: 'Verstanden' }).click();
+  await expect(card(a).getByRole('button', { name: 'Verstanden' })).toHaveCount(0);
+  // The card goes once the link is closed too (the missing sign of life may be noticed first)
+  await expect(card(a)).toHaveCount(0, { timeout: 15000 });
+  expect(problems).toEqual([]);
+  await c.context().close();
 });
 
 test('microphone not allowed: message, nothing is sent', async ({ page: a, browser, baseURL }) => {

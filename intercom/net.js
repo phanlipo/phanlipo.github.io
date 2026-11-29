@@ -24,6 +24,7 @@
      onMember(link), onGone(link),   // a member is linked (after hello) / its link closed
      onMessage(link, msg),           // any other message of a member
      onTrack(link, ev),              // audio/video of a member (ev from peer 'track')
+     onBinary(link, arrayBuffer),    // binary data of a member (file chunks, after hello only)
    });
    net.adopt(peer, invitedByMe)      a link made with QR codes (open); invitedByMe: this device showed the invitation
    net.members() → [link]            linked members: { id, name, peer }
@@ -57,6 +58,7 @@
       loose.add(link);
       peer.on('message', m => onLinkMessage(link, m));
       peer.on('track', ev => o.onTrack(link, ev));
+      peer.on('binary', b => { if (link.id && !left && o.onBinary) o.onBinary(link, b); });
       peer.on('close', () => gone(link));
       if (peer.isOpen()) peer.send(hello()); else peer.on('open', () => peer.send(hello()));
       return link;

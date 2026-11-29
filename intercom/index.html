@@ -6,22 +6,22 @@
 <meta name="color-scheme" content="light dark">
 <!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
 <title>Hausfunk</title>
-<meta name="description" content="Chat und Sprechfunk für alle Geräte im Haus – einmal per QR-Code verbinden, dann direkt von Gerät zu Gerät, an alle oder an eine Person, ohne Server.">
+<meta name="description" content="Chat mit Fotos und Dateien, Sprechfunk und Babyphone für alle Geräte im Haus – einmal per QR-Code verbinden, dann direkt von Gerät zu Gerät, an alle oder an eine Person, ohne Server.">
 <meta name="tool:tags" content="Alltag, Kommunikation">
-<meta name="tool:features" content="Mikrofon, Kamera, KI-Agent">
+<meta name="tool:features" content="Mikrofon, Kamera, Datei öffnen, KI-Agent">
 <meta name="tool:icon" content="broadcast">
 <meta name="tool:color" content="#00796b">
 <meta name="tool:short-name" content="Hausfunk">
 <meta name="tool:title-en" content="House Radio">
-<meta name="tool:description-en" content="Chat and walkie-talkie for all devices in the house – connect once by QR code, then directly device to device, to everyone or to one person, without a server.">
+<meta name="tool:description-en" content="Chat with photos and files, walkie-talkie and babyphone for all devices in the house – connect once by QR code, then directly device to device, to everyone or to one person, without a server.">
 <meta name="tool:short-name-en" content="House Radio">
 <meta name="tool:storage" content="intercom.">
 <meta name="tool:webmcp" content="get_network, read_messages, draft_message">
-<meta name="tool:webmcp-help" content="Ein KI-Agent kann sehen, welche Geräte verbunden sind, die Nachrichten eines Gesprächs lesen und eine Nachricht ins Eingabefeld schreiben. Abschicken, Sprechen und Verbinden kannst nur du.">
-<meta name="tool:webmcp-help-en" content="An AI agent can see which devices are connected, read the messages of a conversation and write a message into the input field. Only you can send it, talk and connect devices.">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann sehen, welche Geräte verbunden sind und wie es um laufende Babyphones steht, die Nachrichten eines Gesprächs lesen und eine Nachricht ins Eingabefeld schreiben. Abschicken, Sprechen und Verbinden kannst nur du.">
+<meta name="tool:webmcp-help-en" content="An AI agent can see which devices are connected and the state of running babyphones, read the messages of a conversation and write a message into the input field. Only you can send it, talk and connect devices.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-lzKmCaC/X2vEmFEobbN6Dmef5OSKH3eu94DkZXDlL8Q='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-s1a1ZswGiYuVfCIKsLJ3Y8tMuQwQxPDEmQyECKQVmlw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -71,6 +71,14 @@ textarea.code{min-height:84px;word-break:break-all}
 .composer{display:flex;gap:8px;align-items:flex-end}
 .composer textarea{flex:1;min-width:0;min-height:48px;max-height:140px;resize:none;line-height:1.4;margin:0}
 .composer .btn{min-height:48px;min-width:52px;flex:none}
+.composer .attach{min-width:48px}
+.msg.file{display:grid;gap:4px;white-space:normal}
+.msg .pic{display:block;max-width:min(240px,100%);max-height:260px;border-radius:10px;background:var(--surface)}
+.msg .frow{display:flex;align-items:center;gap:8px;min-width:0}
+.msg .fname{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:600}
+.msg .fmeta{display:block;font-size:13px;opacity:.85;font-weight:400}
+.msg .btn.icon{flex:none;min-height:44px;min-width:44px;background:var(--surface);color:var(--text);border-color:var(--border)}
+.msg progress{width:100%}
 .hint{margin:0;color:var(--muted);font-size:14px;text-align:center}
 .hint:empty{display:none}
 #btnTalk{min-height:64px;font-size:18px;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -78,6 +86,21 @@ textarea.code{min-height:84px;word-break:break-all}
 #btnTalk[data-state="on"]{background:var(--talk);border-color:var(--talk);color:var(--talk-text)}
 #btnTalk[data-state="wait"]{opacity:.85}
 #audios{display:none}
+/* Babyphone: station screen and the cards of the listening devices */
+#scrBaby{justify-content:center;text-align:center;transition:opacity .6s}
+#scrBaby.dim{opacity:.18}
+#scrBaby .big{margin:0;font-size:22px;font-weight:700}
+#scrBaby .ic.huge{width:72px;height:72px;margin-inline:auto;color:var(--accent);stroke-width:1.4}
+#scrBaby .meter{height:14px}
+.babies{display:grid;gap:8px;flex:none}
+.baby{display:grid;gap:6px;padding:10px 12px;border-radius:12px;border:2px solid var(--border);background:var(--surface)}
+.baby.loud{border-color:var(--warn);background:var(--warn-bg)}
+.baby.lost{border-color:var(--err);background:var(--err-bg)}
+.baby .top{display:flex;align-items:center;gap:8px;min-width:0}
+.baby .bname{flex:1;min-width:0;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.baby .bstate{font-size:14px;font-weight:600}
+.baby.lost .bstate{color:var(--err)}
+.baby .row .btn{flex:1 1 140px;justify-content:center}
 .members .name{flex:1;min-width:0}
 @media (prefers-reduced-motion:no-preference){#btnTalk[data-state="on"] .ic{animation:pulse 1s ease-in-out infinite}@keyframes pulse{50%{transform:scale(1.25)}}}
 </style>
@@ -123,10 +146,13 @@ textarea.code{min-height:84px;word-break:break-all}
       </details>
       <p class="muted" data-i18n="sameWifi">Alle Geräte im selben WLAN oder ein Handy als Hotspot für die anderen.</p>
     </div>
+    <div class="babies" id="babies"></div>
     <div class="chips convs" id="convs" role="group" aria-label="Gespräch" data-i18n-attr="aria-label:convLbl"></div>
     <div class="chat" id="chat" role="log" aria-label="Nachrichten" data-i18n-attr="aria-label:msgsLbl"></div>
     <p class="talking" id="talking" role="status" aria-live="polite"></p>
     <div class="composer">
+      <button type="button" class="btn icon attach" id="btnAttach" aria-label="Foto oder Datei senden" title="Foto oder Datei senden" data-i18n-attr="aria-label:attach; title:attach"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#paperclip"/></svg></button>
+      <input type="file" id="fileIn" multiple hidden>
       <label for="msgIn" class="sr-only" data-i18n="msgLbl">Nachricht</label>
       <textarea id="msgIn" rows="1" maxlength="2000" enterkeyhint="send"></textarea>
       <button type="button" class="btn primary icon" id="btnSend" aria-label="Senden" title="Senden" data-i18n-attr="aria-label:send; title:send"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#send"/></svg></button>
@@ -134,6 +160,16 @@ textarea.code{min-height:84px;word-break:break-all}
     <button type="button" class="btn block" id="btnTalk" data-state="off"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#microphone"/></svg><span><span id="talkLabel" data-i18n="talkHold">Gedrückt halten zum Sprechen</span><small id="talkTo"></small></span></button>
     <p class="hint" id="hint" role="status"></p>
     <div id="audios"></div>
+  </section>
+
+  <!-- This device is the babyphone station -->
+  <section class="scr narrow" id="scrBaby" aria-labelledby="h-baby" hidden>
+    <svg class="ic huge" aria-hidden="true"><use href="../assets/icons.svg#baby-carriage"/></svg>
+    <h2 id="h-baby" class="big" data-i18n="babyOnH">Babyphone läuft</h2>
+    <p class="lead" id="babyListeners" role="status"></p>
+    <div class="meter ok" id="babyMeter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Lautstärke im Raum" data-i18n-attr="aria-label:babyLevelLbl"><i></i></div>
+    <p class="muted" data-i18n="babyHint">Gerät mit etwas Abstand zum Kind hinlegen, am besten am Ladekabel. Der Bildschirm bleibt an und wird nach kurzer Zeit dunkel – antippen zeigt ihn wieder.</p>
+    <button type="button" class="btn primary block" id="btnBabyStop"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-stop"/></svg><span data-i18n="babyStop">Babyphone beenden</span></button>
   </section>
 
   <!-- Invite a device: show the offer, scan the answer -->
@@ -193,11 +229,13 @@ textarea.code{min-height:84px;word-break:break-all}
     <label for="optName" data-i18n="nameLbl">Name dieses Geräts</label>
     <input type="text" id="optName" maxlength="24" autocomplete="nickname">
   </div>
+  <div class="form-field range"><label for="optBabyAlert"><span data-i18n="optBabyAlert">Babyphone: melden ab Lautstärke</span> <output id="optBabyAlertOut" for="optBabyAlert"></output></label><input type="range" id="optBabyAlert" min="10" max="90" step="5"></div>
   <label class="check"><input type="checkbox" id="optAwake"><span data-i18n="optAwake">Bildschirm anlassen, solange Geräte verbunden sind</span></label>
   <label class="check"><input type="checkbox" id="optStun"><span data-i18n="optStun">Auch über das Internet verbinden (fragt einen Google-STUN-Server nach der öffentlichen Adresse)</span></label>
 </details>
 
 <div class="menu-list" data-menu>
+  <button type="button" id="btnBaby"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#baby-carriage"/></svg><span data-i18n="babyStart">Dieses Gerät als Babyphone</span></button>
   <button type="button" id="btnClear" class="danger"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="clearChat">Alle Nachrichten löschen</span></button>
 </div>
 
@@ -228,9 +266,17 @@ textarea.code{min-height:84px;word-break:break-all}
   <h3>Schreiben und Sprechen</h3>
   <ul>
     <li>Oben wählst du das Gespräch: <em>Alle</em> oder eine Person. Eine Zahl zeigt neue Nachrichten.</li>
+    <li>Mit der Büroklammer schickst du Fotos und Dateien (bis 50 MB je Datei) – Fotos erscheinen direkt im Gespräch, alles lässt sich herunterladen.</li>
     <li><em>Gedrückt halten zum Sprechen</em>: Solange du den Knopf hältst, hören dich die Geräte des gewählten Gesprächs. Kurz antippen schaltet das Mikrofon an, bis du noch einmal tippst. Am Computer geht es auch mit der Leertaste auf dem Knopf.</li>
     <li>Das Mikrofon wird erst beim ersten Sprechen eingeschaltet und geht eine Minute nach dem letzten Sprechen wieder aus (oder sobald die App in den Hintergrund geht).</li>
     <li>Stehen zwei Geräte im selben Raum, kann es pfeifen (Rückkopplung) – dann ein Gerät leiser stellen.</li>
+  </ul>
+  <h3>Babyphone</h3>
+  <ul>
+    <li>Im Menü <em>Dieses Gerät als Babyphone</em> wählen und das Gerät mit etwas Abstand zum Kind hinlegen, am besten am Ladekabel. Es hört ständig mit, zeigt die Lautstärke und schickt sie jede Sekunde an alle anderen Geräte – das ist zugleich das Lebenszeichen.</li>
+    <li>Die anderen Geräte zeigen oben eine Karte mit der Lautstärke. <em>Zuhören</em> schaltet den Ton aus dem Kinderzimmer an oder aus; übertragen wird er nur an Geräte, die zuhören.</li>
+    <li>Ab der eingestellten Lautstärke (<em>Einstellungen</em>, Standard 50) melden sich die Geräte mit Ton (wenn sie nicht ohnehin zuhören), Vibration und Hinweis. Bleibt das Lebenszeichen länger als 4 Sekunden aus oder bricht die Verbindung ab, gibt es einen Alarm, bis du <em>Verstanden</em> tippst.</li>
+    <li>Das Elterngerät muss die App geöffnet haben (der Bildschirm bleibt an). Hausfunk ersetzt kein geprüftes Babyphone oder Überwachungsgerät – verlass dich nicht allein darauf.</li>
   </ul>
   <h3>Grenzen</h3>
   <ul>
@@ -239,7 +285,7 @@ textarea.code{min-height:84px;word-break:break-all}
     <li>Ohne die Einstellung <em>Auch über das Internet verbinden</em> klappt es nur im selben WLAN oder Hotspot – dann verlässt nichts das Netz.</li>
   </ul>
   <h3>Gespeichert</h3>
-  <p>Der Name des Geräts, die Einstellungen und die letzten 500 Nachrichten (Text und Sprech-Einträge, keine Sprachaufnahmen) bleiben nur in diesem Browser (sichern und übertragen unter „Daten sichern“). Sprache wird nie aufgezeichnet.</p>
+  <p>Der Name des Geräts, die Einstellungen und die letzten 500 Nachrichten (Text und Sprech-Einträge, keine Sprachaufnahmen) bleiben nur in diesem Browser (sichern und übertragen unter „Daten sichern“). Gesendete und empfangene Fotos und Dateien liegen ebenfalls nur auf diesem Gerät; sie sind nicht Teil der Sicherung und verschwinden mit „Alle Nachrichten löschen“. Sprache wird nie aufgezeichnet.</p>
   </div>
   <div data-lang="en" lang="en" hidden>
   <p>House Radio connects phones, tablets and computers in the house directly – for writing and for talking like a walkie-talkie, to everyone or to one person. There is no server: messages and voice only go from device to device.</p>
@@ -253,9 +299,17 @@ textarea.code{min-height:84px;word-break:break-all}
   <h3>Writing and talking</h3>
   <ul>
     <li>At the top you choose the conversation: <em>Everyone</em> or one person. A number shows new messages.</li>
+    <li>With the paper clip you send photos and files (up to 50 MB each) – photos show right in the conversation, everything can be downloaded.</li>
     <li><em>Hold to talk</em>: as long as you hold the button, the devices of the chosen conversation hear you. A short tap switches the microphone on until you tap again. On a computer the space bar on the button works too.</li>
     <li>The microphone is only switched on when you first talk and goes off again one minute after the last talk (or as soon as the app goes to the background).</li>
     <li>Two devices in the same room may whistle (feedback) – then turn one of them down.</li>
+  </ul>
+  <h3>Babyphone</h3>
+  <ul>
+    <li>In the menu choose <em>Use this device as babyphone</em> and put the device down a little away from the child, best on the charger. It listens all the time, shows the sound level and sends it to all other devices every second – that is also its sign of life.</li>
+    <li>The other devices show a card with the level at the top. <em>Listen</em> switches the sound from the child's room on or off; it is only sent to devices that listen.</li>
+    <li>From the level set under <em>Settings</em> (default 50) the devices report with a tone (unless they listen anyway), vibration and a notice. If the sign of life is missing for more than 4 seconds or the connection breaks, an alarm sounds until you tap <em>Got it</em>.</li>
+    <li>The parent device must have the app open (the screen stays on). House Radio does not replace a tested babyphone or monitoring device – do not rely on it alone.</li>
   </ul>
   <h3>Limits</h3>
   <ul>
@@ -264,7 +318,7 @@ textarea.code{min-height:84px;word-break:break-all}
     <li>Without the setting <em>Also connect over the internet</em> it only works in the same Wi-Fi or hotspot – then nothing leaves the network.</li>
   </ul>
   <h3>Stored</h3>
-  <p>The device name, the settings and the last 500 messages (text and talk entries, no voice recordings) stay only in this browser (back them up or move them under “Back up data”). Voice is never recorded.</p>
+  <p>The device name, the settings and the last 500 messages (text and talk entries, no voice recordings) stay only in this browser (back them up or move them under “Back up data”). Photos and files sent and received also stay only on this device; they are not part of the backup and go with “Delete all messages”. Voice is never recorded.</p>
   </div>
   <!-- vibrate:start -->
   <div data-lang="de">
@@ -285,11 +339,11 @@ textarea.code{min-height:84px;word-break:break-all}
   <!-- agent:start -->
   <div data-lang="de">
   <h3>KI-Agenten (WebMCP)</h3>
-  <p>Ein KI-Agent kann sehen, welche Geräte verbunden sind, die Nachrichten eines Gesprächs lesen und eine Nachricht ins Eingabefeld schreiben. Abschicken, Sprechen und Verbinden kannst nur du. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  <p>Ein KI-Agent kann sehen, welche Geräte verbunden sind und wie es um laufende Babyphones steht, die Nachrichten eines Gesprächs lesen und eine Nachricht ins Eingabefeld schreiben. Abschicken, Sprechen und Verbinden kannst nur du. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
   </div>
   <div data-lang="en" lang="en" hidden>
   <h3>AI agents (WebMCP)</h3>
-  <p>An AI agent can see which devices are connected, read the messages of a conversation and write a message into the input field. Only you can send it, talk and connect devices. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  <p>An AI agent can see which devices are connected and the state of running babyphones, read the messages of a conversation and write a message into the input field. Only you can send it, talk and connect devices. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
   </div>
   <!-- agent:end -->
   <h3 data-i18n="diag.h">Fehlersuche</h3>
@@ -301,7 +355,7 @@ textarea.code{min-height:84px;word-break:break-all}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version f866fb8680ee</p>
+  <p class="footer-version">Version 0ab2f886ba46</p>
   <!-- footer:end -->
 </footer>
 
@@ -338,6 +392,15 @@ de:{...P2PConnect.texts.de,
   unmute:'Ton einschalten',soundBlocked:'Der Browser hat den Ton blockiert.',
   memberNone:'Noch kein Gerät verbunden.',meRow:'{p} (dieses Gerät)',
   today:'Heute',yesterday:'Gestern',newCount:'{n} neu',
+  babyStart:'Dieses Gerät als Babyphone',babyOnH:'Babyphone läuft',babyStop:'Babyphone beenden',babyLevelLbl:'Lautstärke im Raum',
+  babyNobody:'Noch hört niemand zu.',babyHear:'Es hören zu: {p}',babyNotListening:'Verbunden, hört nicht zu: {p}',
+  babyCard:'Babyphone {p}',babyQuiet:'Ruhig',babyLoud:'Geräusch!',babyLost:'Verbindung verloren!',
+  babyListen:'Zuhören',babyMute:'Stumm',babyOk:'Verstanden',babyEnded:'Babyphone {p} beendet',
+  babyLostToast:'Verbindung zum Babyphone {p} verloren!',babyLoudToast:'Geräusch beim Babyphone {p}',
+  babyAlone:'Noch kein anderes Gerät verbunden – zum Zuhören ein Gerät einladen.',
+  attach:'Foto oder Datei senden',tooBig:'{f} ist zu groß (höchstens {n} MB).',
+  sending:'Wird gesendet … {p} %',receiving:'Wird empfangen … {p} %',fileFailed:'Nicht vollständig übertragen',
+  fileGone:'Datei nicht mehr auf diesem Gerät',download:'Herunterladen: {f}',photo:'Foto',
   'mcp.draft':'Nachricht vorbereitet'},
 en:{...P2PConnect.texts.en,
   title:'House Radio',sub:'Chat and walkie-talkie for all devices in the house',shareTitle:'House Radio invitation',
@@ -369,12 +432,22 @@ en:{...P2PConnect.texts.en,
   unmute:'Turn sound on',soundBlocked:'The browser blocked the sound.',
   memberNone:'No device connected yet.',meRow:'{p} (this device)',
   today:'Today',yesterday:'Yesterday',newCount:'{n} new',
+  babyStart:'Use this device as babyphone',babyOnH:'Babyphone is on',babyStop:'Stop babyphone',babyLevelLbl:'Sound level in the room',
+  babyHint:'Put the device down a little away from the child, best on the charger. The screen stays on and dims after a short while – a tap shows it again.',
+  babyNobody:'Nobody is listening yet.',babyHear:'Listening: {p}',babyNotListening:'Connected, not listening: {p}',
+  babyCard:'Babyphone {p}',babyQuiet:'Quiet',babyLoud:'Noise!',babyLost:'Connection lost!',
+  babyListen:'Listen',babyMute:'Mute',babyOk:'Got it',babyEnded:'Babyphone {p} stopped',
+  babyLostToast:'Connection to babyphone {p} lost!',babyLoudToast:'Noise at babyphone {p}',
+  babyAlone:'No other device connected yet – invite a device to listen.',optBabyAlert:'Babyphone: report from level',
+  attach:'Send photo or file',tooBig:'{f} is too big (at most {n} MB).',
+  sending:'Sending … {p} %',receiving:'Receiving … {p} %',fileFailed:'Not transferred completely',
+  fileGone:'File no longer on this device',download:'Download: {f}',photo:'Photo',
   'mcp.draft':'Message prepared'}
 });
 const t=Tools.t,$=Tools.$;
 const MAX=8,KEEP=500,ALL='*';
 const LS_SET='intercom.settings.v1',LS_CHAT='intercom.chat.v1';
-const settings=Object.assign({name:'',stun:false,awake:true,conv:ALL},Tools.load(LS_SET,{}));
+const settings=Object.assign({name:'',stun:false,awake:true,conv:ALL,babyAlert:50},Tools.load(LS_SET,{}));
 const saveSet=()=>Tools.save(LS_SET,settings);
 const store=Object.assign({msgs:[],unread:{}},Tools.load(LS_CHAT,{}));
 if(!Array.isArray(store.msgs))store.msgs=[];
@@ -411,16 +484,19 @@ const net=IntercomNet.create({
     const tx=link.peer.addTransceiver('audio',{direction:'sendonly'});
     const a=audio.get(link)||{};a.tx=tx;audio.set(link,a);
     if(talk.on&&talkTargets().includes(link))tx.sender.replaceTrack(talk.track).catch(()=>{});
+    babyMember(link);
     Tools.toast(t('joinedToast',{p:link.name||'?'}));
   },
   onGone(link){
+    fileLinkGone(link);
     const a=audio.get(link);
     if(a&&a.el){a.el.srcObject=null;a.el.remove();}
     audio.delete(link);
     endSpeaking(link);
+    babyGone(link);
     Tools.toast(t('goneToast',{p:link.name||'?'}),3000);
   },
-  onMessage,
+  onMessage,onBinary,
   onTrack(link,ev){
     if(ev.track.kind!=='audio')return;
     const a=audio.get(link)||{};audio.set(link,a);
@@ -448,7 +524,7 @@ $('btnInviteBack').addEventListener('click',()=>{conn.cancelInvite();show('scrMa
 $('btnAnswerBack').addEventListener('click',()=>{conn.close();show('scrMain');});
 $('btnLeave').addEventListener('click',async()=>{
   if(!await Tools.confirm(t('confirmLeave'),{action:'leave'}))return;
-  stopTalk();conn.close();net.leave();speaking.clear();
+  stopTalk();stopBaby();conn.close();net.leave();speaking.clear();stations.clear();alarmLoop();renderBabies();
   setStatus('lobbyStatus','');show('scrMain');
 });
 window.addEventListener('pagehide',()=>net.leave());
@@ -462,7 +538,7 @@ function talkTargets(){
 }
 function addMsg(m){
   store.msgs.push(m);
-  if(store.msgs.length>KEEP)store.msgs.splice(0,store.msgs.length-KEEP);
+  if(store.msgs.length>KEEP)for(const old of store.msgs.splice(0,store.msgs.length-KEEP))if(old.file)dropFile(old.k);
   if(!m.mine&&(m.c!==settings.conv||document.hidden||screen!=='scrMain'))store.unread[m.c]=(store.unread[m.c]||0)+1;
   saveChat();
   updateBadge();
@@ -479,6 +555,10 @@ function onMessage(link,m){
       Tools.diag.log('message in',{to:c===ALL?'all':'me'});
       break;
     }
+    case 'file':onFileHead(link,m);break;
+    case 'fileEnd':onFileEnd(link,m);break;
+    case 'baby':onBabyBeat(link,m);break;
+    case 'babyListen':onBabyListen(link,m);break;
     case 'talk':
       if(m.on){speaking.set(link.id,{to:m.to===ALL?ALL:'me',since:Date.now(),name});renderTalking();renderConvs();}
       else endSpeaking(link);
@@ -551,8 +631,9 @@ async function startTalk(){
 }
 function stopTalk(){
   const was=talk.on;
+  if(!talk.want&&!was&&!talk.latched){clearTimeout(talk.offTimer);talk.offTimer=setTimeout(micOff,60000);renderTalkBtn();return;}
   talk.want=false;talk.latched=false;talk.on=false;
-  for(const [l,a] of audio){if(a.tx)a.tx.sender.replaceTrack(null).catch(()=>{});if(was)l.peer.send({t:'talk',on:false});}
+  if(talk.want||was)for(const [l,a] of audio){if(a.tx)a.tx.sender.replaceTrack(baby.track&&baby.listeners.has(l.id)?baby.track:null).catch(()=>{});if(was)l.peer.send({t:'talk',on:false});}
   if(was){
     const dur=Date.now()-talk.since;
     if(dur>=500){addMsg({k:rid(),c:talk.to,mine:true,talk:Math.round(dur/1000),ts:Date.now()});}
@@ -579,6 +660,305 @@ document.addEventListener('visibilitychange',()=>{
   if(document.hidden){if(talk.want)stopTalk();micOff();}
   else{playAll();if(screen==='scrMain'){clearUnread(settings.conv);render();}}
 });
+
+/* ================= Babyphone ================= */
+// Station: own microphone (no echo cancellation and no automatic gain, so the level means something). Every second
+// {t:'baby',on:true,level} to everyone – the level (0–100, loudest moment of the second) and the sign of life.
+// Listening devices ask with {t:'babyListen',on} and get the microphone on their sender of this link (the same
+// senders as for talking). {t:'baby',on:false} ends it. The other devices show a card per station and raise the
+// alarm when the level reaches their setting, when the beats stop (4.5 s) or when the link closes.
+const BEAT_MS=1000,LOST_MS=4500;
+const baby={on:false,stream:null,track:null,ctx:null,an:null,buf:null,timer:0,ticks:0,peak:0,level:0,listeners:new Set(),dimTimer:0};
+const stations=new Map();   // member id → { link, name, level, beat, listen, loud, lost, acked }
+function measure(){
+  baby.an.getFloatTimeDomainData(baby.buf);
+  let sum=0;for(const v of baby.buf)sum+=v*v;
+  const db=10*Math.log10(sum/baby.buf.length+1e-12);   // RMS in dBFS: −60 dB → 0, −10 dB → 100
+  return Math.max(0,Math.min(100,Math.round((db+60)*2)));
+}
+async function startBaby(){
+  Tools.menu.close();
+  if(baby.on){show('scrBaby');return;}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){Tools.toast(t('noMic'),3000);return;}
+  if(talk.want)stopTalk();
+  micOff();
+  let stream;
+  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:true,autoGainControl:false},video:false});}
+  catch(e){Tools.diag.log('babyphone microphone failed',e&&e.name);Tools.toast(t(e&&e.name==='NotAllowedError'?'micDenied':'noMic'),4000);return;}
+  Object.assign(baby,{on:true,stream,track:stream.getAudioTracks()[0]||null,ticks:0,peak:0,level:0});
+  baby.listeners.clear();
+  try{
+    baby.ctx=new AudioContext();
+    const src=baby.ctx.createMediaStreamSource(stream);
+    baby.an=baby.ctx.createAnalyser();baby.an.fftSize=2048;baby.buf=new Float32Array(baby.an.fftSize);
+    src.connect(baby.an);baby.ctx.resume().catch(()=>{});
+  }catch(e){Tools.diag.log('babyphone analyser failed',e);}
+  baby.timer=setInterval(babyTick,BEAT_MS/5);
+  Tools.wakeLock.hold('baby');
+  Tools.diag.log('babyphone on');
+  show('scrBaby');renderBaby();babyBeat();dimLater();
+}
+function babyTick(){
+  if(!baby.on)return;
+  const l=baby.an?measure():0;
+  baby.peak=Math.max(baby.peak,l);
+  const m=$('babyMeter');m.firstElementChild.style.width=l+'%';m.setAttribute('aria-valuenow',String(l));
+  if(++baby.ticks%5===0){baby.level=baby.peak;baby.peak=0;babyBeat();}
+}
+const babyBeat=()=>net.broadcast({t:'baby',on:true,level:baby.level});
+function stopBaby(){
+  if(!baby.on)return;
+  clearInterval(baby.timer);clearTimeout(baby.dimTimer);
+  net.broadcast({t:'baby',on:false});
+  for(const [l,a] of audio)if(a.tx&&baby.listeners.has(l.id))a.tx.sender.replaceTrack(null).catch(()=>{});
+  if(baby.stream)baby.stream.getTracks().forEach(tr=>tr.stop());
+  if(baby.ctx)baby.ctx.close().catch(()=>{});
+  Object.assign(baby,{on:false,stream:null,track:null,ctx:null,an:null});
+  baby.listeners.clear();
+  Tools.wakeLock.release('baby');
+  $('scrBaby').classList.remove('dim');
+  Tools.diag.log('babyphone off');
+  show('scrMain');
+}
+function onBabyListen(link,m){
+  if(!baby.on)return;
+  if(m.on)baby.listeners.add(link.id);else baby.listeners.delete(link.id);
+  const a=audio.get(link);
+  if(a&&a.tx)a.tx.sender.replaceTrack(m.on?baby.track:null).catch(e=>Tools.diag.log('replaceTrack',e));
+  Tools.diag.log('babyphone listener',{on:!!m.on,listeners:baby.listeners.size});
+  renderBaby();
+}
+function renderBaby(){
+  if(!baby.on)return;
+  const ms=net.members(),on=ms.filter(l=>baby.listeners.has(l.id)).map(l=>l.name),off=ms.filter(l=>!baby.listeners.has(l.id)).map(l=>l.name);
+  $('babyListeners').textContent=!ms.length?t('babyAlone'):[on.length?t('babyHear',{p:on.join(', ')}):t('babyNobody'),off.length?t('babyNotListening',{p:off.join(', ')}):''].filter(Boolean).join(' ');
+}
+function dimLater(){clearTimeout(baby.dimTimer);$('scrBaby').classList.remove('dim');baby.dimTimer=setTimeout(()=>{if(baby.on)$('scrBaby').classList.add('dim');},15000);}
+$('scrBaby').addEventListener('pointerdown',dimLater);
+$('btnBaby').addEventListener('click',startBaby);
+$('btnBabyStop').addEventListener('click',stopBaby);
+
+/* ---------- Listening devices ---------- */
+function onBabyBeat(link,m){
+  const id=link.id;
+  if(m.on===false){
+    if(stations.delete(id)){Tools.toast(t('babyEnded',{p:link.name}),3000);Tools.diag.log('babyphone ended');}
+    renderBabies();alarmLoop();return;
+  }
+  let st=stations.get(id);
+  if(!st){st={link,name:link.name||'?',listen:false,loud:false,lost:false,acked:false};stations.set(id,st);Tools.diag.log('babyphone seen');}
+  st.beat=Date.now();st.lost=false;st.link=link;
+  st.level=Math.max(0,Math.min(100,Number(m.level)|0));
+  const loud=st.level>=settings.babyAlert;
+  if(loud&&!st.loud){
+    Tools.vibrate([200,100,200]);
+    if(!st.listen)beep();
+    Tools.toast(t('babyLoudToast',{p:st.name}),3000);
+    Tools.diag.log('babyphone loud');
+  }
+  st.loud=loud;
+  renderBabies();alarmLoop();
+}
+function babyMember(link){if(baby.on){link.peer.send({t:'baby',on:true,level:baby.level});renderBaby();}}
+function babyGone(link){
+  if(baby.listeners.delete(link.id)||baby.on)renderBaby();
+  const st=stations.get(link.id);
+  if(!st)return;
+  if(!st.lost)babyLost(st);
+  else if(st.acked){stations.delete(link.id);renderBabies();}   // already confirmed while the link still hung on
+}
+function babyLost(st){
+  st.lost=true;st.acked=false;st.listen=false;
+  Tools.toast(t('babyLostToast',{p:st.name}),5000);
+  Tools.diag.log('babyphone lost');
+  renderBabies();alarmLoop();
+}
+// Sign of life missing: checked every second while a station is known
+setInterval(()=>{for(const st of stations.values())if(!st.lost&&Date.now()-st.beat>LOST_MS)babyLost(st);},1000);
+let alarmTimer=0;
+function alarmLoop(){
+  const ringing=[...stations.values()].some(s=>s.lost&&!s.acked);
+  if(ringing&&!alarmTimer){const ring=()=>{beep();Tools.vibrate([400,200,400]);};ring();alarmTimer=setInterval(ring,3000);}
+  if(!ringing&&alarmTimer){clearInterval(alarmTimer);alarmTimer=0;}
+}
+let beepCtx=null;
+function beep(){
+  try{
+    beepCtx=beepCtx||new AudioContext();beepCtx.resume().catch(()=>{});
+    const o=beepCtx.createOscillator(),g=beepCtx.createGain(),t0=beepCtx.currentTime;
+    o.frequency.value=880;g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(0.4,t0+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t0+0.5);
+    o.connect(g).connect(beepCtx.destination);o.start(t0);o.stop(t0+0.55);
+  }catch(e){Tools.diag.log('beep failed',e);}
+}
+// Browsers allow sound only after a tap: prepare the alarm tone with the first one
+document.addEventListener('pointerdown',()=>{try{beepCtx=beepCtx||new AudioContext();beepCtx.resume().catch(()=>{});}catch(_){}},{once:true});
+function renderBabies(){
+  const box=$('babies');box.innerHTML='';
+  for(const [id,st] of stations){
+    const card=el('div','baby'+(st.lost?' lost':st.loud?' loud':''));card.dataset.station=st.name;
+    const top=el('div','top');
+    top.insertAdjacentHTML('beforeend',Tools.icon(st.lost?'alert-triangle':'baby-carriage'));
+    top.append(el('span','bname',t('babyCard',{p:st.name})),el('span','bstate',t(st.lost?'babyLost':st.loud?'babyLoud':'babyQuiet')));
+    card.append(top);
+    if(!st.lost){
+      const m=el('div','meter '+(st.loud?'warn':'ok'));m.setAttribute('role','meter');m.setAttribute('aria-valuemin','0');m.setAttribute('aria-valuemax','100');
+      m.setAttribute('aria-valuenow',String(st.level));m.setAttribute('aria-label',t('babyLevelLbl'));
+      const i=el('i');i.style.width=st.level+'%';m.append(i);card.append(m);
+    }
+    const row=el('div','row');
+    if(!st.lost){
+      const b=el('button','btn'+(st.listen?' primary':''));b.type='button';b.setAttribute('aria-pressed',String(st.listen));
+      b.insertAdjacentHTML('beforeend',Tools.icon(st.listen?'volume':'volume-off'));b.append(el('span','',t('babyListen')));
+      b.addEventListener('click',()=>{
+        st.listen=!st.listen;st.link.peer.send({t:'babyListen',on:st.listen});
+        Tools.diag.log('babyphone listen',{on:st.listen});playAll();renderBabies();
+      });
+      row.append(b);
+    }else if(!st.acked){
+      const b=el('button','btn primary');b.type='button';
+      b.insertAdjacentHTML('beforeend',Tools.icon('check'));b.append(el('span','',t('babyOk')));
+      b.addEventListener('click',()=>{st.acked=true;if(!net.members().some(l=>l.id===id))stations.delete(id);alarmLoop();renderBabies();});
+      row.append(b);
+    }
+    if(row.childNodes.length)card.append(row);
+    box.append(card);
+  }
+}
+
+/* ================= Photos and files ================= */
+// Per link one file after another on the ordered channel: {t:'file',k,to,name,type,size}, the bytes as binary
+// chunks, {t:'fileEnd',k}. Chat texts may come in between (JSON), chunks always belong to the open file.
+// Files stay on the device in Tools.keep ("f-<k>"); the message in the history keeps name, type and size.
+const MAX_MB=50,CHUNK=64*1024,HIGH=2*1024*1024;
+const IMG=/^image\/(jpeg|png|gif|webp|avif|bmp)$/;
+const progress=new Map();   // message k → { done, total } while sending/receiving
+const urls=new Map();       // message k → object URL of a kept picture
+const sendQueue=new Map();  // link → promise of the last queued file
+const fileKey=k=>'f-'+k;
+const safeName=n=>String(n||'').replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').trim().slice(0,120)||'Datei';
+const safeType=t=>/^[\w.+-]+\/[\w.+-]+$/.test(String(t||''))?String(t).slice(0,100):'application/octet-stream';
+function dropFile(k){Tools.keep.remove(fileKey(k));const u=urls.get(k);if(u){URL.revokeObjectURL(u);urls.delete(k);}}
+const findMsg=k=>store.msgs.find(m=>m.k===k);
+let renderTimer=0;
+function renderSoon(){if(!renderTimer)renderTimer=setTimeout(()=>{renderTimer=0;render();},150);}
+async function sendFiles(files){
+  for(const file of files){
+    if(file.size>MAX_MB*1024*1024){Tools.toast(t('tooBig',{f:file.name,n:MAX_MB}),4000);continue;}
+    const targets=talkTargets();
+    if(!targets.length){render();return;}
+    const k=rid(),meta={name:safeName(file.name),type:safeType(file.type),size:file.size};
+    await Tools.keep.put(fileKey(k),new File([file],meta.name,{type:meta.type}));
+    const msg={k,c:settings.conv,mine:true,file:meta,ts:Date.now(),st:'sending'};
+    addMsg(msg);
+    progress.set(k,{done:0,total:file.size*targets.length});
+    Tools.diag.log('file out',{size:file.size,to:settings.conv===ALL?'all':'one',members:targets.length});
+    const head={t:'file',k,to:settings.conv===ALL?ALL:'me',...meta};
+    Promise.all(targets.map(l=>queueFile(l,file,head))).then(ok=>{
+      progress.delete(k);
+      msg.st=ok.every(Boolean)?'':'failed';
+      saveChat();render();
+    });
+    render();
+  }
+}
+function queueFile(link,file,head){
+  const prev=sendQueue.get(link)||Promise.resolve();
+  const job=prev.then(()=>pushFile(link,file,head)).catch(e=>{Tools.diag.log('file send failed',e);return false;});
+  sendQueue.set(link,job);
+  return job;
+}
+async function pushFile(link,file,head){
+  const p=link.peer,alive=()=>p.isOpen()&&net.members().includes(link);
+  if(!alive())return false;
+  p.send(head);
+  for(let off=0;off<file.size;){
+    const block=await file.slice(off,Math.min(file.size,off+1024*1024)).arrayBuffer();
+    for(let o=0;o<block.byteLength;o+=CHUNK){
+      await p.drain(HIGH);
+      if(!alive()||!p.sendBinary(block.slice(o,o+CHUNK)))return false;
+      const pr=progress.get(head.k);if(pr){pr.done+=Math.min(CHUNK,block.byteLength-o);renderSoon();}
+    }
+    off+=block.byteLength;
+  }
+  if(!alive())return false;
+  p.send({t:'fileEnd',k:head.k});
+  return true;
+}
+const incoming=new Map();   // link → { k, meta, chunks, got }
+function onFileHead(link,m){
+  if(!Number.isSafeInteger(m.size)||m.size<0||m.size>MAX_MB*1024*1024||typeof m.k!=='string')return;
+  fileLinkGone(link);
+  const k=m.k.slice(0,40),name=link.name||'?';
+  if(findMsg(k))return;
+  const meta={name:safeName(m.name),type:safeType(m.type),size:m.size};
+  incoming.set(link,{k,meta,chunks:[],got:0});
+  progress.set(k,{done:0,total:m.size});
+  addMsg({k,c:m.to===ALL?ALL:name,from:name,file:meta,ts:Date.now(),st:'receiving'});
+  Tools.diag.log('file in',{size:m.size});
+  render();
+}
+function onBinary(link,buf){
+  const f=incoming.get(link);
+  if(!f)return;
+  f.chunks.push(buf);f.got+=buf.byteLength;
+  const pr=progress.get(f.k);if(pr)pr.done=f.got;
+  if(f.got>f.meta.size){Tools.diag.log('file too long');fileLinkGone(link);return;}
+  renderSoon();
+}
+async function onFileEnd(link,m){
+  const f=incoming.get(link);
+  if(!f||f.k!==String(m.k).slice(0,40))return;
+  incoming.delete(link);progress.delete(f.k);
+  const msg=findMsg(f.k);
+  if(!msg)return;
+  if(f.got!==f.meta.size){msg.st='failed';saveChat();render();return;}
+  const ok=await Tools.keep.put(fileKey(f.k),new File(f.chunks,f.meta.name,{type:f.meta.type}));
+  msg.st=ok?'':'failed';saveChat();render();
+  Tools.diag.log('file complete',{size:f.got,kept:ok});
+}
+/** A link closed or a new file started before the old one ended: the open file failed */
+function fileLinkGone(link){
+  const f=incoming.get(link);
+  if(!f)return;
+  incoming.delete(link);progress.delete(f.k);
+  const msg=findMsg(f.k);if(msg){msg.st='failed';saveChat();}
+  Tools.diag.log('file incomplete');
+  render();
+}
+// After a reload nothing is on its way any more
+for(const m of store.msgs)if(m.st==='sending'||m.st==='receiving')m.st='failed';
+$('btnAttach').addEventListener('click',()=>$('fileIn').click());
+$('fileIn').addEventListener('change',()=>{const files=[...$('fileIn').files];$('fileIn').value='';sendFiles(files);});
+function fileBubble(li,m){
+  const pr=progress.get(m.k);
+  if(IMG.test(m.file.type)&&!m.st){
+    const img=el('img','pic');img.alt=m.file.name;li.append(img);
+    const chat=$('chat'),show=u=>{
+      img.addEventListener('load',()=>{if(chat.scrollHeight-chat.scrollTop-chat.clientHeight<img.height+60)chat.scrollTop=chat.scrollHeight;},{once:true});
+      img.src=u;
+    };
+    if(urls.has(m.k))show(urls.get(m.k));
+    else Tools.keep.get(fileKey(m.k)).then(f=>{
+      if(!f){img.replaceWith(el('span','fmeta',t('fileGone')));return;}
+      if(!urls.has(m.k))urls.set(m.k,URL.createObjectURL(f));
+      show(urls.get(m.k));
+    });
+  }
+  const row=el('div','frow');
+  const name=el('span','fname',m.file.name);
+  name.append(el('span','fmeta',pr?t(m.mine?'sending':'receiving',{p:Tools.fmt(Math.min(100,pr.done/Math.max(1,pr.total)*100),0)}):m.st==='failed'?t('fileFailed'):fmtSize(m.file.size)));
+  row.append(name);
+  if(!m.st){
+    const b=el('button','btn icon');b.type='button';
+    b.setAttribute('aria-label',t('download',{f:m.file.name}));b.title=b.getAttribute('aria-label');
+    b.insertAdjacentHTML('beforeend',Tools.icon('download'));
+    b.addEventListener('click',async()=>{const f=await Tools.keep.get(fileKey(m.k));if(f)Tools.download(f,m.file.name);else Tools.toast(t('fileGone'),3000);});
+    row.append(b);
+  }
+  li.append(row);
+  if(pr){const pg=el('progress');pg.max=pr.total||1;pg.value=pr.done;pg.setAttribute('aria-label',m.file.name);li.append(pg);}
+}
+const fmtSize=b=>b<1024*1024?Tools.fmt(Math.max(1,Math.round(b/1024)),0)+' KB':Tools.fmt(b/1024/1024,1)+' MB';
 
 /* ================= Rendering ================= */
 const fmtDur=s=>s>=60?Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+' min':Tools.fmt(s,0)+' s';
@@ -626,8 +1006,11 @@ function renderChat(){
   for(const m of list){
     const d=dayLabel(m.ts);
     if(d!==day){day=d;ol.append(el('p','day',d));}
-    const li=el('div','msg'+(m.mine?' mine':'')+(m.talk!=null?' talk':''));
-    if(m.talk!=null){
+    const li=el('div','msg'+(m.mine?' mine':'')+(m.talk!=null?' talk':'')+(m.file?' file':''));
+    if(m.file){
+      if(!m.mine&&settings.conv===ALL)li.append(el('span','who',m.from));
+      fileBubble(li,m);
+    }else if(m.talk!=null){
       li.insertAdjacentHTML('beforeend',Tools.icon('microphone'));
       li.append(el('span','',m.mine?t('talkEntryMine',{d:fmtDur(m.talk)}):(settings.conv===ALL?m.from+': ':'')+t('talkEntry',{d:fmtDur(m.talk)})));
     }else{
@@ -684,6 +1067,9 @@ $('optName').addEventListener('change',()=>{
   if(!v){$('optName').value=settings.name;return;}
   settings.name=v;saveSet();renderMembers();
 });
+const babyAlertOut=()=>{$('optBabyAlertOut').textContent=Tools.fmt(settings.babyAlert,0);};
+$('optBabyAlert').value=String(settings.babyAlert);babyAlertOut();
+$('optBabyAlert').addEventListener('input',()=>{settings.babyAlert=Number($('optBabyAlert').value)||50;saveSet();babyAlertOut();});
 $('optAwake').checked=!!settings.awake;
 $('optAwake').addEventListener('change',()=>{settings.awake=$('optAwake').checked;saveSet();keepAwake();});
 $('optStun').checked=!!settings.stun;
@@ -691,6 +1077,7 @@ $('optStun').addEventListener('change',()=>{settings.stun=$('optStun').checked;s
 $('btnClear').addEventListener('click',async()=>{
   const n=store.msgs.length;
   if(n&&!await Tools.confirm(t('clearQ',{n:Tools.fmt(n,0)}),{action:'delete'}))return;
+  for(const m of store.msgs)if(m.file)dropFile(m.k);
   store.msgs=[];store.unread={};saveChat();updateBadge();
   Tools.menu.close();Tools.toast(t('cleared'));render();
 });
@@ -728,14 +1115,16 @@ Tools.diag.info(()=>Object.assign({screen,conv:settings.conv===ALL?'all':'one',m
   inviting:conn.inviting(),scanner:conn.scanEngine()||'-',camera:conn.scanning(),
   mic:!!talk.track,talking:talk.on,latched:talk.latched,speaking:speaking.size,
   audio:[...audio.values()].map(a=>a.el?(a.el.paused?'paused':'playing'):'none').join(',')||'-',
+  baby:baby.on,babyListeners:baby.listeners.size,stations:stations.size,stationsLost:[...stations.values()].filter(s=>s.lost).length,
   webrtc:!!window.RTCPeerConnection,stun:!!settings.stun,awake:Tools.wakeLock.active()},net.state()));
 
 /* ================= WebMCP ================= */
 Tools.mcp.register({
   name:'get_network',title:'Connected devices',readOnly:true,
-  description:'Lists the devices currently connected to House Radio, the name of this device and the chosen conversation ("everyone" or a device name). Also says who is talking right now.',
+  description:'Lists the devices currently connected to House Radio, the name of this device and the chosen conversation ("everyone" or a device name). Also says who is talking right now and the state of babyphones (sound level 0–100, quiet/noise/connection lost).',
   execute:()=>({device:myName(),connected:net.members().map(l=>l.name),conversation:settings.conv===ALL?'everyone':settings.conv,
-    conversations:convList().map(c=>c===ALL?'everyone':c),talking:[...speaking.values()].map(s=>({device:s.name,to:s.to===ALL?'everyone':'this device'}))})
+    conversations:convList().map(c=>c===ALL?'everyone':c),this_device_is_babyphone:baby.on,
+    babyphones:[...stations.values()].map(s=>({device:s.name,level:s.level,state:s.lost?'connection lost':s.loud?'noise':'quiet',listening:s.listen})),talking:[...speaking.values()].map(s=>({device:s.name,to:s.to===ALL?'everyone':'this device'}))})
 });
 Tools.mcp.register({
   name:'read_messages',title:'Read messages',readOnly:true,untrusted:true,
@@ -748,7 +1137,7 @@ Tools.mcp.register({
     const c=conversation==null?settings.conv:conversation==='everyone'?ALL:conversation;
     if(!convList().includes(c))throw new Error('Unknown conversation. Use get_network for the list.');
     return {conversation:c===ALL?'everyone':c,messages:store.msgs.filter(m=>m.c===c).slice(-limit).map(m=>({
-      from:m.mine?'this device':m.from,time:new Date(m.ts).toISOString(),...(m.talk!=null?{talked_seconds:m.talk}:{text:m.text})}))};
+      from:m.mine?'this device':m.from,time:new Date(m.ts).toISOString(),...(m.talk!=null?{talked_seconds:m.talk}:m.file?{file:{name:m.file.name,type:m.file.type,bytes:m.file.size}}:{text:m.text})}))};
   }
 });
 Tools.mcp.register({
