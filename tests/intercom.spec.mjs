@@ -11,7 +11,14 @@ const URL_ = '/intercom/';
 /** Fake microphone (sine tone) and a list of all RTCPeerConnections of the page (for their statistics) */
 async function prepare(page) {
   await page.addInitScript(() => {
-    navigator.mediaDevices.getUserMedia = async () => {
+    navigator.mediaDevices.getUserMedia = async constraints => {
+      if (constraints && constraints.video) {   // fake camera: a coloured canvas
+        const cv = document.createElement('canvas'); cv.width = 320; cv.height = 240;
+        const g = cv.getContext('2d'); let n = 0;
+        setInterval(() => { g.fillStyle = n++ % 2 ? '#c00' : '#0c0'; g.fillRect(0, 0, 320, 240); }, 100);
+        window.__camCalls = (window.__camCalls || 0) + 1;
+        return cv.captureStream(10);
+      }
       if (window.__denyMic) throw new DOMException('denied', 'NotAllowedError');
       const ctx = new AudioContext();
       const osc = ctx.createOscillator(), gain = ctx.createGain(), dest = ctx.createMediaStreamDestination();
@@ -67,7 +74,8 @@ async function setup(page, name) {
 }
 /** host invites guest: offer and answer by hand (the QR codes carry the same text) */
 async function invite(host, guest) {
-  await host.locator('#btnInvite:visible, #btnInviteHead:visible').first().click();
+  if (await host.locator('#btnInvite').isVisible()) await host.click('#btnInvite');
+  else { await openMenu(host); await host.click('#btnInviteMenu'); }
   await expect(host.locator('#qrOffer')).toHaveAttribute('data-text', /#join=O1~/);
   const link = await host.locator('#qrOffer').getAttribute('data-text');
   await openDetails(guest, 'Einladungs-Code von Hand eingeben');
@@ -365,6 +373,90 @@ test('babyphone: level and sign of life to all, sound only to listeners, alarm o
   await expect(card(a)).toHaveCount(0, { timeout: 15000 });
   expect(problems).toEqual([]);
   await c.context().close();
+});
+
+const tileVideo = (page, name) => page.locator('.call-tile', { hasText: name }).locator('video');
+test('calls: one person with camera, everyone with one declining; hang up ends it, entries in the chat', async ({ page: a, browser, baseURL }) => {
+  test.setTimeout(120000);
+  const problems = [];
+  await prepare(a);
+  await a.goto(URL_);
+  await setup(a, 'Küche');
+  const b = await device(browser, baseURL, 'Bad', problems);
+  const c = await device(browser, baseURL, 'Büro', problems);
+  await invite(a, b);
+  await invite(a, c);
+  await openMenu(c); await expectMembers(c, ['Küche', 'Bad']); await closeMenu(c);
+
+  // Küche calls Bad
+  await conv(a, 'Bad').click();
+  await a.click('#btnCall');
+  await expect(a.locator('#h-call')).toHaveText('Anruf mit Bad');
+  await expect(a.locator('#callStatus')).toHaveText('Klingelt …');
+  await expect(b.locator('#ringDlg')).toBeVisible();
+  await expect(b.locator('#ringH')).toHaveText('Küche ruft an');
+  await expect(b.locator('#ringText')).toHaveText('Anruf an dich');
+  await expect(c.locator('#ringDlg')).toBeHidden();
+  const pb = await packets(b), pc = await packets(c);
+  await b.click('#btnAccept');
+  await expect(a.locator('#callStatus')).toHaveText('Im Anruf: Bad');
+  await expect(b.locator('#callStatus')).toHaveText('Im Anruf: Küche');
+  await expect(b.locator('#h-call')).toHaveText('Anruf mit Küche');
+  await expect.poll(() => packets(b), { timeout: 10000 }).toBeGreaterThan(pb + 20);
+  const pa = await packets(a);
+  await expect.poll(() => packets(a), { timeout: 10000 }).toBeGreaterThan(pa + 20);   // both ways
+  expect(await packets(c)).toBe(pc);
+  // Camera on: Bad sees the picture
+  await a.click('#btnCallCam');
+  await expect(a.locator('#selfView')).toBeVisible();
+  await expect(a.locator('#btnCallCam')).toHaveAttribute('aria-pressed', 'true');
+  await expect(tileVideo(b, 'Küche')).toBeVisible({ timeout: 15000 });
+  await expect.poll(() => tileVideo(b, 'Küche').evaluate(v => v.videoWidth), { timeout: 15000 }).toBe(320);
+  // Camera off again: the picture goes
+  await a.click('#btnCallCam');
+  await expect(tileVideo(b, 'Küche')).toBeHidden({ timeout: 15000 });
+  // Microphone off: nothing more is sent
+  await a.click('#btnCallMic');
+  await expect(a.locator('#btnCallMic')).toHaveAttribute('aria-pressed', 'false');
+  await a.waitForTimeout(300);
+  const pb2 = await packets(b);
+  await a.waitForTimeout(800);
+  expect(await packets(b)).toBe(pb2);
+  // Bad hangs up: the call ends for both, an entry in their conversation
+  await b.click('#btnHangup');
+  for (const p of [a, b]) await expect(p.locator('#scrMain')).toBeVisible();
+  await expect(a.locator('#chat .msg.talk').last()).toHaveText(/Anruf · \d+ s/);
+  await conv(b, 'Küche').click();
+  await expect(b.locator('#chat .msg.talk').last()).toHaveText(/Anruf · \d+ s/);
+
+  // Küche calls everyone: Bad answers, Büro declines
+  await conv(a, 'Alle').click();
+  await a.click('#btnCall');
+  await expect(a.locator('#h-call')).toHaveText('Anruf an alle');
+  for (const p of [b, c]) await expect(p.locator('#ringText')).toHaveText('Anruf an alle');
+  await c.click('#btnDecline');
+  await expect(a.locator('#toast')).toHaveText('Büro hat abgelehnt.');
+  await expect(c.locator('#chat .msg.talk')).toHaveCount(0);
+  await b.click('#btnAccept');
+  await expect(a.locator('#callStatus')).toHaveText('Im Anruf: Bad');
+  const pc2 = await packets(c);
+  await a.waitForTimeout(800);
+  expect(await packets(c)).toBe(pc2);
+  // The caller hangs up: over for everyone
+  await a.click('#btnHangup');
+  await expect(b.locator('#scrMain')).toBeVisible();
+  await expect(b.locator('#toast')).toHaveText('Anruf beendet');
+
+  // Not answered: the caller gives up, the other device has a missed call
+  await conv(c, 'Küche').click();
+  await c.click('#btnCall');
+  await expect(a.locator('#ringDlg')).toBeVisible();
+  await c.click('#btnHangup');
+  await expect(a.locator('#ringDlg')).toBeHidden();
+  await conv(a, 'Büro').click();
+  await expect(a.locator('#chat .msg.talk').last()).toHaveText(/^Verpasster Anruf\d/);
+  expect(problems).toEqual([]);
+  await b.context().close(); await c.context().close();
 });
 
 test('microphone not allowed: message, nothing is sent', async ({ page: a, browser, baseURL }) => {

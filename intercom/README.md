@@ -32,6 +32,12 @@ Chat und Sprechfunk für alle Geräte im Haus, direkt von Gerät zu Gerät per W
 - Gesendete und empfangene Dateien liegen in `Tools.keep` (`f-<k>`), die Nachricht im Verlauf merkt sich Name, Typ, Größe. Fällt eine Nachricht aus dem Verlauf (500) oder wird gelöscht, geht die Datei mit. Nicht Teil der Sicherung.
 - Fotos (JPEG, PNG, GIF, WebP, AVIF, BMP) erscheinen als Bild, alles hat einen Download-Knopf.
 
+## Anrufe
+
+- Das anrufende Gerät führt den Anruf: `{t:'call', k, to}` lässt die Geräte des Gesprächs klingeln (40 s), `{t:'callAccept'|'callDecline', k}` zurück an den Anrufer (beschäftigt = Ablehnen mit `busy`), der Anrufer meldet allen Teilnehmern, wer dabei ist (`{t:'callMembers', k, ids}`). Jeder schickt Mikrofon (und Kamera) an genau diese Verbindungen. `{t:'callLeave'}` an den Anrufer, `{t:'callEnd'}` vom Anrufer beendet für alle.
+- Ton über dieselben Audio-Sender wie Sprechfunk und Babyphone. Video: ein sendender Video-Transceiver je Verbindung, angelegt beim ersten Einschalten der Kamera (neue Aushandlung über den Datenkanal), danach `replaceTrack`. Ob ein Bild kommt, sagt `{t:'cam', on}` – ein angehaltener Sender schaltet die Spur beim Empfänger nicht zuverlässig stumm.
+- Im Chat: „Anruf · Dauer“ bzw. „Verpasster Anruf“.
+
 ## Babyphone
 
 - Station: eigenes Mikrofon ohne Echo-Unterdrückung und ohne automatische Lautstärke (sonst sagt der Pegel nichts), Pegel per `AnalyserNode` alle 200 ms (RMS in dBFS, −60 dB → 0, −10 dB → 100), lautester Wert je Sekunde als `{t:'baby', on:true, level}` an alle – zugleich das Lebenszeichen. `{t:'baby', on:false}` beim Beenden.
@@ -53,7 +59,7 @@ Chat und Sprechfunk für alle Geräte im Haus, direkt von Gerät zu Gerät per W
 ## Nächste Schritte
 
 1. ~~Fotos und Dateien im Chat~~ (erledigt). Später: an die App teilen (`tool:share-target`), Kamera-Foto direkt.
-2. Anruf mit Ton/Video zu zweit und in der Gruppe (Video bis etwa 4 Geräte), optional Video beim Sprechfunk.
+2. ~~Anruf mit Ton/Video~~ (erledigt). Später: Chat während des Anrufs, Bildschirm teilen.
 3. ~~Babyphone als Modus~~ (erledigt). Später mit Video.
 4. Nachrichten für gerade nicht verbundene Geräte auf einem dauerhaft laufenden Gerät zwischenspeichern und beim Wiederverbinden zustellen.
 5. Benachrichtigung über `registration.showNotification()`, solange die App im Hintergrund noch läuft (Android).
