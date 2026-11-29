@@ -25,6 +25,13 @@ Chat und Sprechfunk für alle Geräte im Haus, direkt von Gerät zu Gerät per W
 - Halten = sprechen; kurzes Tippen (< 350 ms) rastet ein bis zum nächsten Tippen. Leertaste/Enter auf dem Knopf.
 - Mikrofon erst beim ersten Sprechen, aus nach 60 s ohne Sprechen oder sobald die Seite verborgen ist.
 
+## Fotos und Dateien
+
+- Je Verbindung eine Datei nach der anderen (Warteschlange je Link) auf dem geordneten Kanal: `{t:'file', k, to, name, type, size}`, die Bytes als Binärstücke (64 KB, Gegendruck über `peer.drain`), `{t:'fileEnd', k}`. Chat-Texte dürfen dazwischen kommen; Binärstücke gehören immer zur offenen Datei.
+- An alle = an jedes Gerät einzeln. Höchstens 50 MB je Datei.
+- Gesendete und empfangene Dateien liegen in `Tools.keep` (`f-<k>`), die Nachricht im Verlauf merkt sich Name, Typ, Größe. Fällt eine Nachricht aus dem Verlauf (500) oder wird gelöscht, geht die Datei mit. Nicht Teil der Sicherung.
+- Fotos (JPEG, PNG, GIF, WebP, AVIF, BMP) erscheinen als Bild, alles hat einen Download-Knopf.
+
 ## Gespeichert
 
 `intercom.settings.v1` (Name, Einstellungen, gewähltes Gespräch), `intercom.chat.v1` (letzte 500 Nachrichten, ungelesene je Gespräch). Kein IndexedDB: Texte passen in `localStorage`; Dateien kämen später über `Tools.keep`.
@@ -37,7 +44,7 @@ Chat und Sprechfunk für alle Geräte im Haus, direkt von Gerät zu Gerät per W
 
 ## Nächste Schritte
 
-1. Fotos und Dateien im Chat (in Stücken wie `file-transfer`, Empfangenes über `Tools.keep`).
+1. ~~Fotos und Dateien im Chat~~ (erledigt). Später: an die App teilen (`tool:share-target`), Kamera-Foto direkt.
 2. Anruf mit Ton/Video zu zweit und in der Gruppe (Video bis etwa 4 Geräte), optional Video beim Sprechfunk.
 3. Babyphone als Modus: ein Gerät wird Babystation (Bildschirm an, Pegel-Schwelle, optional Video), die anderen hören zu; Alarm beim Elterngerät, wenn das Lebenszeichen ausbleibt.
 4. Nachrichten für gerade nicht verbundene Geräte auf einem dauerhaft laufenden Gerät zwischenspeichern und beim Wiederverbinden zustellen.

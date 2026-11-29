@@ -6,14 +6,14 @@
 <meta name="color-scheme" content="light dark">
 <!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
 <title>Hausfunk</title>
-<meta name="description" content="Chat und Sprechfunk für alle Geräte im Haus – einmal per QR-Code verbinden, dann direkt von Gerät zu Gerät, an alle oder an eine Person, ohne Server.">
+<meta name="description" content="Chat mit Fotos und Dateien und Sprechfunk für alle Geräte im Haus – einmal per QR-Code verbinden, dann direkt von Gerät zu Gerät, an alle oder an eine Person, ohne Server.">
 <meta name="tool:tags" content="Alltag, Kommunikation">
-<meta name="tool:features" content="Mikrofon, Kamera, KI-Agent">
+<meta name="tool:features" content="Mikrofon, Kamera, Datei öffnen, KI-Agent">
 <meta name="tool:icon" content="broadcast">
 <meta name="tool:color" content="#00796b">
 <meta name="tool:short-name" content="Hausfunk">
 <meta name="tool:title-en" content="House Radio">
-<meta name="tool:description-en" content="Chat and walkie-talkie for all devices in the house – connect once by QR code, then directly device to device, to everyone or to one person, without a server.">
+<meta name="tool:description-en" content="Chat with photos and files and walkie-talkie for all devices in the house – connect once by QR code, then directly device to device, to everyone or to one person, without a server.">
 <meta name="tool:short-name-en" content="House Radio">
 <meta name="tool:storage" content="intercom.">
 <meta name="tool:webmcp" content="get_network, read_messages, draft_message">
@@ -21,7 +21,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can see which devices are connected, read the messages of a conversation and write a message into the input field. Only you can send it, talk and connect devices.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-lzKmCaC/X2vEmFEobbN6Dmef5OSKH3eu94DkZXDlL8Q='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-J0bTUtsVZHURxGOowsan/kGmh0O9y0wUtz/vym49cc0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -71,6 +71,14 @@ textarea.code{min-height:84px;word-break:break-all}
 .composer{display:flex;gap:8px;align-items:flex-end}
 .composer textarea{flex:1;min-width:0;min-height:48px;max-height:140px;resize:none;line-height:1.4;margin:0}
 .composer .btn{min-height:48px;min-width:52px;flex:none}
+.composer .attach{min-width:48px}
+.msg.file{display:grid;gap:4px;white-space:normal}
+.msg .pic{display:block;max-width:min(240px,100%);max-height:260px;border-radius:10px;background:var(--surface)}
+.msg .frow{display:flex;align-items:center;gap:8px;min-width:0}
+.msg .fname{flex:1;min-width:0;overflow-wrap:anywhere;font-weight:600}
+.msg .fmeta{display:block;font-size:13px;opacity:.85;font-weight:400}
+.msg .btn.icon{flex:none;min-height:44px;min-width:44px;background:var(--surface);color:var(--text);border-color:var(--border)}
+.msg progress{width:100%}
 .hint{margin:0;color:var(--muted);font-size:14px;text-align:center}
 .hint:empty{display:none}
 #btnTalk{min-height:64px;font-size:18px;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -127,6 +135,8 @@ textarea.code{min-height:84px;word-break:break-all}
     <div class="chat" id="chat" role="log" aria-label="Nachrichten" data-i18n-attr="aria-label:msgsLbl"></div>
     <p class="talking" id="talking" role="status" aria-live="polite"></p>
     <div class="composer">
+      <button type="button" class="btn icon attach" id="btnAttach" aria-label="Foto oder Datei senden" title="Foto oder Datei senden" data-i18n-attr="aria-label:attach; title:attach"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#paperclip"/></svg></button>
+      <input type="file" id="fileIn" multiple hidden>
       <label for="msgIn" class="sr-only" data-i18n="msgLbl">Nachricht</label>
       <textarea id="msgIn" rows="1" maxlength="2000" enterkeyhint="send"></textarea>
       <button type="button" class="btn primary icon" id="btnSend" aria-label="Senden" title="Senden" data-i18n-attr="aria-label:send; title:send"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#send"/></svg></button>
@@ -228,6 +238,7 @@ textarea.code{min-height:84px;word-break:break-all}
   <h3>Schreiben und Sprechen</h3>
   <ul>
     <li>Oben wählst du das Gespräch: <em>Alle</em> oder eine Person. Eine Zahl zeigt neue Nachrichten.</li>
+    <li>Mit der Büroklammer schickst du Fotos und Dateien (bis 50 MB je Datei) – Fotos erscheinen direkt im Gespräch, alles lässt sich herunterladen.</li>
     <li><em>Gedrückt halten zum Sprechen</em>: Solange du den Knopf hältst, hören dich die Geräte des gewählten Gesprächs. Kurz antippen schaltet das Mikrofon an, bis du noch einmal tippst. Am Computer geht es auch mit der Leertaste auf dem Knopf.</li>
     <li>Das Mikrofon wird erst beim ersten Sprechen eingeschaltet und geht eine Minute nach dem letzten Sprechen wieder aus (oder sobald die App in den Hintergrund geht).</li>
     <li>Stehen zwei Geräte im selben Raum, kann es pfeifen (Rückkopplung) – dann ein Gerät leiser stellen.</li>
@@ -239,7 +250,7 @@ textarea.code{min-height:84px;word-break:break-all}
     <li>Ohne die Einstellung <em>Auch über das Internet verbinden</em> klappt es nur im selben WLAN oder Hotspot – dann verlässt nichts das Netz.</li>
   </ul>
   <h3>Gespeichert</h3>
-  <p>Der Name des Geräts, die Einstellungen und die letzten 500 Nachrichten (Text und Sprech-Einträge, keine Sprachaufnahmen) bleiben nur in diesem Browser (sichern und übertragen unter „Daten sichern“). Sprache wird nie aufgezeichnet.</p>
+  <p>Der Name des Geräts, die Einstellungen und die letzten 500 Nachrichten (Text und Sprech-Einträge, keine Sprachaufnahmen) bleiben nur in diesem Browser (sichern und übertragen unter „Daten sichern“). Gesendete und empfangene Fotos und Dateien liegen ebenfalls nur auf diesem Gerät; sie sind nicht Teil der Sicherung und verschwinden mit „Alle Nachrichten löschen“. Sprache wird nie aufgezeichnet.</p>
   </div>
   <div data-lang="en" lang="en" hidden>
   <p>House Radio connects phones, tablets and computers in the house directly – for writing and for talking like a walkie-talkie, to everyone or to one person. There is no server: messages and voice only go from device to device.</p>
@@ -253,6 +264,7 @@ textarea.code{min-height:84px;word-break:break-all}
   <h3>Writing and talking</h3>
   <ul>
     <li>At the top you choose the conversation: <em>Everyone</em> or one person. A number shows new messages.</li>
+    <li>With the paper clip you send photos and files (up to 50 MB each) – photos show right in the conversation, everything can be downloaded.</li>
     <li><em>Hold to talk</em>: as long as you hold the button, the devices of the chosen conversation hear you. A short tap switches the microphone on until you tap again. On a computer the space bar on the button works too.</li>
     <li>The microphone is only switched on when you first talk and goes off again one minute after the last talk (or as soon as the app goes to the background).</li>
     <li>Two devices in the same room may whistle (feedback) – then turn one of them down.</li>
@@ -264,7 +276,7 @@ textarea.code{min-height:84px;word-break:break-all}
     <li>Without the setting <em>Also connect over the internet</em> it only works in the same Wi-Fi or hotspot – then nothing leaves the network.</li>
   </ul>
   <h3>Stored</h3>
-  <p>The device name, the settings and the last 500 messages (text and talk entries, no voice recordings) stay only in this browser (back them up or move them under “Back up data”). Voice is never recorded.</p>
+  <p>The device name, the settings and the last 500 messages (text and talk entries, no voice recordings) stay only in this browser (back them up or move them under “Back up data”). Photos and files sent and received also stay only on this device; they are not part of the backup and go with “Delete all messages”. Voice is never recorded.</p>
   </div>
   <!-- vibrate:start -->
   <div data-lang="de">
@@ -301,7 +313,7 @@ textarea.code{min-height:84px;word-break:break-all}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version f866fb8680ee</p>
+  <p class="footer-version">Version 6b7b03b2873d</p>
   <!-- footer:end -->
 </footer>
 
@@ -338,6 +350,9 @@ de:{...P2PConnect.texts.de,
   unmute:'Ton einschalten',soundBlocked:'Der Browser hat den Ton blockiert.',
   memberNone:'Noch kein Gerät verbunden.',meRow:'{p} (dieses Gerät)',
   today:'Heute',yesterday:'Gestern',newCount:'{n} neu',
+  attach:'Foto oder Datei senden',tooBig:'{f} ist zu groß (höchstens {n} MB).',
+  sending:'Wird gesendet … {p} %',receiving:'Wird empfangen … {p} %',fileFailed:'Nicht vollständig übertragen',
+  fileGone:'Datei nicht mehr auf diesem Gerät',download:'Herunterladen: {f}',photo:'Foto',
   'mcp.draft':'Nachricht vorbereitet'},
 en:{...P2PConnect.texts.en,
   title:'House Radio',sub:'Chat and walkie-talkie for all devices in the house',shareTitle:'House Radio invitation',
@@ -369,6 +384,9 @@ en:{...P2PConnect.texts.en,
   unmute:'Turn sound on',soundBlocked:'The browser blocked the sound.',
   memberNone:'No device connected yet.',meRow:'{p} (this device)',
   today:'Today',yesterday:'Yesterday',newCount:'{n} new',
+  attach:'Send photo or file',tooBig:'{f} is too big (at most {n} MB).',
+  sending:'Sending … {p} %',receiving:'Receiving … {p} %',fileFailed:'Not transferred completely',
+  fileGone:'File no longer on this device',download:'Download: {f}',photo:'Photo',
   'mcp.draft':'Message prepared'}
 });
 const t=Tools.t,$=Tools.$;
@@ -414,13 +432,14 @@ const net=IntercomNet.create({
     Tools.toast(t('joinedToast',{p:link.name||'?'}));
   },
   onGone(link){
+    fileLinkGone(link);
     const a=audio.get(link);
     if(a&&a.el){a.el.srcObject=null;a.el.remove();}
     audio.delete(link);
     endSpeaking(link);
     Tools.toast(t('goneToast',{p:link.name||'?'}),3000);
   },
-  onMessage,
+  onMessage,onBinary,
   onTrack(link,ev){
     if(ev.track.kind!=='audio')return;
     const a=audio.get(link)||{};audio.set(link,a);
@@ -462,7 +481,7 @@ function talkTargets(){
 }
 function addMsg(m){
   store.msgs.push(m);
-  if(store.msgs.length>KEEP)store.msgs.splice(0,store.msgs.length-KEEP);
+  if(store.msgs.length>KEEP)for(const old of store.msgs.splice(0,store.msgs.length-KEEP))if(old.file)dropFile(old.k);
   if(!m.mine&&(m.c!==settings.conv||document.hidden||screen!=='scrMain'))store.unread[m.c]=(store.unread[m.c]||0)+1;
   saveChat();
   updateBadge();
@@ -479,6 +498,8 @@ function onMessage(link,m){
       Tools.diag.log('message in',{to:c===ALL?'all':'me'});
       break;
     }
+    case 'file':onFileHead(link,m);break;
+    case 'fileEnd':onFileEnd(link,m);break;
     case 'talk':
       if(m.on){speaking.set(link.id,{to:m.to===ALL?ALL:'me',since:Date.now(),name});renderTalking();renderConvs();}
       else endSpeaking(link);
@@ -580,6 +601,141 @@ document.addEventListener('visibilitychange',()=>{
   else{playAll();if(screen==='scrMain'){clearUnread(settings.conv);render();}}
 });
 
+/* ================= Photos and files ================= */
+// Per link one file after another on the ordered channel: {t:'file',k,to,name,type,size}, the bytes as binary
+// chunks, {t:'fileEnd',k}. Chat texts may come in between (JSON), chunks always belong to the open file.
+// Files stay on the device in Tools.keep ("f-<k>"); the message in the history keeps name, type and size.
+const MAX_MB=50,CHUNK=64*1024,HIGH=2*1024*1024;
+const IMG=/^image\/(jpeg|png|gif|webp|avif|bmp)$/;
+const progress=new Map();   // message k → { done, total } while sending/receiving
+const urls=new Map();       // message k → object URL of a kept picture
+const sendQueue=new Map();  // link → promise of the last queued file
+const fileKey=k=>'f-'+k;
+const safeName=n=>String(n||'').replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').trim().slice(0,120)||'Datei';
+const safeType=t=>/^[\w.+-]+\/[\w.+-]+$/.test(String(t||''))?String(t).slice(0,100):'application/octet-stream';
+function dropFile(k){Tools.keep.remove(fileKey(k));const u=urls.get(k);if(u){URL.revokeObjectURL(u);urls.delete(k);}}
+const findMsg=k=>store.msgs.find(m=>m.k===k);
+let renderTimer=0;
+function renderSoon(){if(!renderTimer)renderTimer=setTimeout(()=>{renderTimer=0;render();},150);}
+async function sendFiles(files){
+  for(const file of files){
+    if(file.size>MAX_MB*1024*1024){Tools.toast(t('tooBig',{f:file.name,n:MAX_MB}),4000);continue;}
+    const targets=talkTargets();
+    if(!targets.length){render();return;}
+    const k=rid(),meta={name:safeName(file.name),type:safeType(file.type),size:file.size};
+    await Tools.keep.put(fileKey(k),new File([file],meta.name,{type:meta.type}));
+    const msg={k,c:settings.conv,mine:true,file:meta,ts:Date.now(),st:'sending'};
+    addMsg(msg);
+    progress.set(k,{done:0,total:file.size*targets.length});
+    Tools.diag.log('file out',{size:file.size,to:settings.conv===ALL?'all':'one',members:targets.length});
+    const head={t:'file',k,to:settings.conv===ALL?ALL:'me',...meta};
+    Promise.all(targets.map(l=>queueFile(l,file,head))).then(ok=>{
+      progress.delete(k);
+      msg.st=ok.every(Boolean)?'':'failed';
+      saveChat();render();
+    });
+    render();
+  }
+}
+function queueFile(link,file,head){
+  const prev=sendQueue.get(link)||Promise.resolve();
+  const job=prev.then(()=>pushFile(link,file,head)).catch(e=>{Tools.diag.log('file send failed',e);return false;});
+  sendQueue.set(link,job);
+  return job;
+}
+async function pushFile(link,file,head){
+  const p=link.peer,alive=()=>p.isOpen()&&net.members().includes(link);
+  if(!alive())return false;
+  p.send(head);
+  for(let off=0;off<file.size;){
+    const block=await file.slice(off,Math.min(file.size,off+1024*1024)).arrayBuffer();
+    for(let o=0;o<block.byteLength;o+=CHUNK){
+      await p.drain(HIGH);
+      if(!alive()||!p.sendBinary(block.slice(o,o+CHUNK)))return false;
+      const pr=progress.get(head.k);if(pr){pr.done+=Math.min(CHUNK,block.byteLength-o);renderSoon();}
+    }
+    off+=block.byteLength;
+  }
+  if(!alive())return false;
+  p.send({t:'fileEnd',k:head.k});
+  return true;
+}
+const incoming=new Map();   // link → { k, meta, chunks, got }
+function onFileHead(link,m){
+  if(!Number.isSafeInteger(m.size)||m.size<0||m.size>MAX_MB*1024*1024||typeof m.k!=='string')return;
+  fileLinkGone(link);
+  const k=m.k.slice(0,40),name=link.name||'?';
+  if(findMsg(k))return;
+  const meta={name:safeName(m.name),type:safeType(m.type),size:m.size};
+  incoming.set(link,{k,meta,chunks:[],got:0});
+  progress.set(k,{done:0,total:m.size});
+  addMsg({k,c:m.to===ALL?ALL:name,from:name,file:meta,ts:Date.now(),st:'receiving'});
+  Tools.diag.log('file in',{size:m.size});
+  render();
+}
+function onBinary(link,buf){
+  const f=incoming.get(link);
+  if(!f)return;
+  f.chunks.push(buf);f.got+=buf.byteLength;
+  const pr=progress.get(f.k);if(pr)pr.done=f.got;
+  if(f.got>f.meta.size){Tools.diag.log('file too long');fileLinkGone(link);return;}
+  renderSoon();
+}
+async function onFileEnd(link,m){
+  const f=incoming.get(link);
+  if(!f||f.k!==String(m.k).slice(0,40))return;
+  incoming.delete(link);progress.delete(f.k);
+  const msg=findMsg(f.k);
+  if(!msg)return;
+  if(f.got!==f.meta.size){msg.st='failed';saveChat();render();return;}
+  const ok=await Tools.keep.put(fileKey(f.k),new File(f.chunks,f.meta.name,{type:f.meta.type}));
+  msg.st=ok?'':'failed';saveChat();render();
+  Tools.diag.log('file complete',{size:f.got,kept:ok});
+}
+/** A link closed or a new file started before the old one ended: the open file failed */
+function fileLinkGone(link){
+  const f=incoming.get(link);
+  if(!f)return;
+  incoming.delete(link);progress.delete(f.k);
+  const msg=findMsg(f.k);if(msg){msg.st='failed';saveChat();}
+  Tools.diag.log('file incomplete');
+  render();
+}
+// After a reload nothing is on its way any more
+for(const m of store.msgs)if(m.st==='sending'||m.st==='receiving')m.st='failed';
+$('btnAttach').addEventListener('click',()=>$('fileIn').click());
+$('fileIn').addEventListener('change',()=>{const files=[...$('fileIn').files];$('fileIn').value='';sendFiles(files);});
+function fileBubble(li,m){
+  const pr=progress.get(m.k);
+  if(IMG.test(m.file.type)&&!m.st){
+    const img=el('img','pic');img.alt=m.file.name;li.append(img);
+    const chat=$('chat'),show=u=>{
+      img.addEventListener('load',()=>{if(chat.scrollHeight-chat.scrollTop-chat.clientHeight<img.height+60)chat.scrollTop=chat.scrollHeight;},{once:true});
+      img.src=u;
+    };
+    if(urls.has(m.k))show(urls.get(m.k));
+    else Tools.keep.get(fileKey(m.k)).then(f=>{
+      if(!f){img.replaceWith(el('span','fmeta',t('fileGone')));return;}
+      if(!urls.has(m.k))urls.set(m.k,URL.createObjectURL(f));
+      show(urls.get(m.k));
+    });
+  }
+  const row=el('div','frow');
+  const name=el('span','fname',m.file.name);
+  name.append(el('span','fmeta',pr?t(m.mine?'sending':'receiving',{p:Tools.fmt(Math.min(100,pr.done/Math.max(1,pr.total)*100),0)}):m.st==='failed'?t('fileFailed'):fmtSize(m.file.size)));
+  row.append(name);
+  if(!m.st){
+    const b=el('button','btn icon');b.type='button';
+    b.setAttribute('aria-label',t('download',{f:m.file.name}));b.title=b.getAttribute('aria-label');
+    b.insertAdjacentHTML('beforeend',Tools.icon('download'));
+    b.addEventListener('click',async()=>{const f=await Tools.keep.get(fileKey(m.k));if(f)Tools.download(f,m.file.name);else Tools.toast(t('fileGone'),3000);});
+    row.append(b);
+  }
+  li.append(row);
+  if(pr){const pg=el('progress');pg.max=pr.total||1;pg.value=pr.done;pg.setAttribute('aria-label',m.file.name);li.append(pg);}
+}
+const fmtSize=b=>b<1024*1024?Tools.fmt(Math.max(1,Math.round(b/1024)),0)+' KB':Tools.fmt(b/1024/1024,1)+' MB';
+
 /* ================= Rendering ================= */
 const fmtDur=s=>s>=60?Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+' min':Tools.fmt(s,0)+' s';
 const fmtTime=ts=>new Date(ts).toLocaleTimeString(Tools.locale(),{hour:'2-digit',minute:'2-digit'});
@@ -626,8 +782,11 @@ function renderChat(){
   for(const m of list){
     const d=dayLabel(m.ts);
     if(d!==day){day=d;ol.append(el('p','day',d));}
-    const li=el('div','msg'+(m.mine?' mine':'')+(m.talk!=null?' talk':''));
-    if(m.talk!=null){
+    const li=el('div','msg'+(m.mine?' mine':'')+(m.talk!=null?' talk':'')+(m.file?' file':''));
+    if(m.file){
+      if(!m.mine&&settings.conv===ALL)li.append(el('span','who',m.from));
+      fileBubble(li,m);
+    }else if(m.talk!=null){
       li.insertAdjacentHTML('beforeend',Tools.icon('microphone'));
       li.append(el('span','',m.mine?t('talkEntryMine',{d:fmtDur(m.talk)}):(settings.conv===ALL?m.from+': ':'')+t('talkEntry',{d:fmtDur(m.talk)})));
     }else{
@@ -691,6 +850,7 @@ $('optStun').addEventListener('change',()=>{settings.stun=$('optStun').checked;s
 $('btnClear').addEventListener('click',async()=>{
   const n=store.msgs.length;
   if(n&&!await Tools.confirm(t('clearQ',{n:Tools.fmt(n,0)}),{action:'delete'}))return;
+  for(const m of store.msgs)if(m.file)dropFile(m.k);
   store.msgs=[];store.unread={};saveChat();updateBadge();
   Tools.menu.close();Tools.toast(t('cleared'));render();
 });
@@ -748,7 +908,7 @@ Tools.mcp.register({
     const c=conversation==null?settings.conv:conversation==='everyone'?ALL:conversation;
     if(!convList().includes(c))throw new Error('Unknown conversation. Use get_network for the list.');
     return {conversation:c===ALL?'everyone':c,messages:store.msgs.filter(m=>m.c===c).slice(-limit).map(m=>({
-      from:m.mine?'this device':m.from,time:new Date(m.ts).toISOString(),...(m.talk!=null?{talked_seconds:m.talk}:{text:m.text})}))};
+      from:m.mine?'this device':m.from,time:new Date(m.ts).toISOString(),...(m.talk!=null?{talked_seconds:m.talk}:m.file?{file:{name:m.file.name,type:m.file.type,bytes:m.file.size}}:{text:m.text})}))};
   }
 });
 Tools.mcp.register({
