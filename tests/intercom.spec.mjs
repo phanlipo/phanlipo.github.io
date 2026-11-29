@@ -14,8 +14,10 @@ async function prepare(page) {
     navigator.mediaDevices.getUserMedia = async () => {
       if (window.__denyMic) throw new DOMException('denied', 'NotAllowedError');
       const ctx = new AudioContext();
-      const osc = ctx.createOscillator(), dest = ctx.createMediaStreamDestination();
-      osc.frequency.value = 440; osc.connect(dest); osc.start();
+      const osc = ctx.createOscillator(), gain = ctx.createGain(), dest = ctx.createMediaStreamDestination();
+      osc.frequency.value = 440; gain.gain.value = window.__micLevel ?? 1;
+      osc.connect(gain).connect(dest); osc.start();
+      window.__mic = gain;   // window.__mic.gain.value: loudness of the fake microphone
       window.__micCalls = (window.__micCalls || 0) + 1;
       return dest.stream;
     };
@@ -299,6 +301,70 @@ test('photos and files: to everyone and to one person, unchanged bytes, kept aft
   await expect.poll(() => a.evaluate(() => Tools.keep.names())).toEqual([]);
   expect(problems).toEqual([]);
   await b.context().close(); await c.context().close();
+});
+
+test('babyphone: level and sign of life to all, sound only to listeners, alarm on noise and when the station is gone', async ({ page: a, browser, baseURL }) => {
+  test.setTimeout(120000);
+  const problems = [];
+  await prepare(a);
+  await a.goto(URL_);
+  await setup(a, 'Küche');
+  const b = await device(browser, baseURL, 'Kinderzimmer', problems);
+  const c = await device(browser, baseURL, 'Büro', problems);
+  await invite(a, b);
+  await invite(a, c);
+  await openMenu(c); await expectMembers(c, ['Küche', 'Kinderzimmer']); await closeMenu(c);
+
+  // Station: quiet room
+  await b.evaluate(() => { window.__micLevel = 0; });
+  await openMenu(b);
+  await b.click('#btnBaby');
+  await expect(b.locator('#scrBaby')).toBeVisible();
+  await expect(b.locator('#babyListeners')).toHaveText(/Noch hört niemand zu\. Verbunden, hört nicht zu: (Küche, Büro|Büro, Küche)/);
+  const card = p => p.locator('.baby[data-station="Kinderzimmer"]');
+  for (const p of [a, c]) await expect(card(p).locator('.bstate')).toHaveText('Ruhig');
+
+  // Noise: every other device reports it
+  await b.evaluate(() => { window.__mic.gain.value = 1; });
+  for (const p of [a, c]) {
+    await expect(card(p).locator('.bstate')).toHaveText('Geräusch!');
+    await expect(card(p)).toHaveClass(/loud/);
+  }
+  await expect(b.locator('#babyMeter')).toHaveAttribute('aria-valuenow', /^(9\d|100)$/);
+
+  // Listening: only Küche gets the sound
+  const pa = await packets(a), pc = await packets(c);
+  await card(a).getByRole('button', { name: 'Zuhören' }).click();
+  await expect(card(a).getByRole('button', { name: 'Zuhören' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(b.locator('#babyListeners')).toHaveText(/Es hören zu: Küche/);
+  await expect.poll(() => packets(a), { timeout: 10000 }).toBeGreaterThan(pa + 20);
+  expect(await packets(c)).toBe(pc);
+  await card(a).getByRole('button', { name: 'Zuhören' }).click();
+  await expect(b.locator('#babyListeners')).toHaveText(/Noch hört niemand zu/);
+  await a.waitForTimeout(300);
+  const pa2 = await packets(a);
+  await a.waitForTimeout(800);
+  expect(await packets(a)).toBe(pa2);
+
+  // Stopped on purpose: the cards go, no alarm
+  await b.click('#btnBabyStop');
+  await expect(b.locator('#scrMain')).toBeVisible();
+  for (const p of [a, c]) await expect(card(p)).toHaveCount(0);
+  await expect(a.locator('#toast')).toHaveText('Babyphone Kinderzimmer beendet');
+
+  // Station gone without stopping (closed): alarm until "Verstanden"
+  await openMenu(b);
+  await b.click('#btnBaby');
+  await expect(card(a).locator('.bstate')).toHaveText(/Ruhig|Geräusch!/);
+  await b.context().close();
+  await expect(card(a).locator('.bstate')).toHaveText('Verbindung verloren!', { timeout: 15000 });
+  await expect(card(a)).toHaveClass(/lost/);
+  await card(a).getByRole('button', { name: 'Verstanden' }).click();
+  await expect(card(a).getByRole('button', { name: 'Verstanden' })).toHaveCount(0);
+  // The card goes once the link is closed too (the missing sign of life may be noticed first)
+  await expect(card(a)).toHaveCount(0, { timeout: 15000 });
+  expect(problems).toEqual([]);
+  await c.context().close();
 });
 
 test('microphone not allowed: message, nothing is sent', async ({ page: a, browser, baseURL }) => {
