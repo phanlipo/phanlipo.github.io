@@ -8,7 +8,7 @@ Neue Einträge oben. Umgesetzte Ideen hier entfernen; Stand, Entscheidungen und 
 
 ## WebRTC im Haus: Babyphone, Haus-Telefon, Gruppen-Chat, Walkie-Talkie – geplant als eine App (2026-11)
 
-Vier Ideen, eine Grundlage: **Hausfunk** (`intercom/`, Stand und nächste Schritte in `intercom/README.md`). Umgesetzt sind Chat (alle / eine Person, Fotos und Dateien), Sprechfunk und Babyphone; Anruf/Video folgt als Modus derselben App.
+Vier Ideen, eine Grundlage: **Hausfunk** (`intercom/`, Stand und nächste Schritte in `intercom/README.md`). Umgesetzt sind Chat (alle / eine Person, Fotos und Dateien), Anrufe mit Video, Sprechfunk und Babyphone – alles Modi derselben App.
 
 **Warum eine App statt vier:** Eine WebRTC-Verbindung lebt nur in der geöffneten Seite – beim Wechsel zu einer anderen App bricht sie ab. Wiederverwenden lässt sie sich nur innerhalb einer Seite.
 

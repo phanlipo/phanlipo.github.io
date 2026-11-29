@@ -6,22 +6,22 @@
 <meta name="color-scheme" content="light dark">
 <!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
 <title>Hausfunk</title>
-<meta name="description" content="Chat mit Fotos und Dateien, Sprechfunk und Babyphone für alle Geräte im Haus – einmal per QR-Code verbinden, dann direkt von Gerät zu Gerät, an alle oder an eine Person, ohne Server.">
+<meta name="description" content="Chat mit Fotos und Dateien, Anrufe mit Video, Sprechfunk und Babyphone für alle Geräte im Haus – einmal per QR-Code verbinden, dann direkt von Gerät zu Gerät, an alle oder an eine Person, ohne Server.">
 <meta name="tool:tags" content="Alltag, Kommunikation">
 <meta name="tool:features" content="Mikrofon, Kamera, Datei öffnen, KI-Agent">
 <meta name="tool:icon" content="broadcast">
 <meta name="tool:color" content="#00796b">
 <meta name="tool:short-name" content="Hausfunk">
 <meta name="tool:title-en" content="House Radio">
-<meta name="tool:description-en" content="Chat with photos and files, walkie-talkie and babyphone for all devices in the house – connect once by QR code, then directly device to device, to everyone or to one person, without a server.">
+<meta name="tool:description-en" content="Chat with photos and files, video calls, walkie-talkie and babyphone for all devices in the house – connect once by QR code, then directly device to device, to everyone or to one person, without a server.">
 <meta name="tool:short-name-en" content="House Radio">
 <meta name="tool:storage" content="intercom.">
 <meta name="tool:webmcp" content="get_network, read_messages, draft_message">
-<meta name="tool:webmcp-help" content="Ein KI-Agent kann sehen, welche Geräte verbunden sind und wie es um laufende Babyphones steht, die Nachrichten eines Gesprächs lesen und eine Nachricht ins Eingabefeld schreiben. Abschicken, Sprechen und Verbinden kannst nur du.">
-<meta name="tool:webmcp-help-en" content="An AI agent can see which devices are connected and the state of running babyphones, read the messages of a conversation and write a message into the input field. Only you can send it, talk and connect devices.">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann sehen, welche Geräte verbunden sind, ob ein Anruf läuft und wie es um laufende Babyphones steht, die Nachrichten eines Gesprächs lesen und eine Nachricht ins Eingabefeld schreiben. Abschicken, Sprechen, Anrufen und Verbinden kannst nur du.">
+<meta name="tool:webmcp-help-en" content="An AI agent can see which devices are connected, whether a call is running and the state of running babyphones, read the messages of a conversation and write a message into the input field. Only you can send it, talk, call and connect devices.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-s1a1ZswGiYuVfCIKsLJ3Y8tMuQwQxPDEmQyECKQVmlw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-KyZChZB5idM6nae61KRSFDwPl+bcad+WhOtzcOpHEQk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -86,6 +86,16 @@ textarea.code{min-height:84px;word-break:break-all}
 #btnTalk[data-state="on"]{background:var(--talk);border-color:var(--talk);color:var(--talk-text)}
 #btnTalk[data-state="wait"]{opacity:.85}
 #audios{display:none}
+/* Call */
+#scrCall{max-width:1100px}
+.call-tiles{flex:1;min-height:0;display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));grid-auto-rows:minmax(120px,1fr)}
+.call-tile{position:relative;display:grid;place-items:center;border-radius:12px;background:var(--surface-2);border:1px solid var(--border);overflow:hidden;min-height:120px}
+.call-tile video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#000}
+.call-tile .ic{width:48px;height:48px;color:var(--muted)}
+.call-tile .tname{position:absolute;inset-inline-start:8px;inset-block-end:8px;padding:2px 8px;border-radius:999px;background:var(--surface);font-weight:700;font-size:14px}
+.self{position:fixed;inset-inline-end:16px;inset-block-end:calc(88px + env(safe-area-inset-bottom));width:96px;height:128px;object-fit:cover;border-radius:10px;border:2px solid var(--surface);box-shadow:var(--shadow);z-index:2;background:#000}
+.call-bar{flex:none}
+.call-bar .hangup{color:var(--err)}
 /* Babyphone: station screen and the cards of the listening devices */
 #scrBaby{justify-content:center;text-align:center;transition:opacity .6s}
 #scrBaby.dim{opacity:.18}
@@ -110,7 +120,7 @@ textarea.code{min-height:84px;word-break:break-all}
   <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Hausfunk</span></h1>
   <p class="sub" data-i18n="sub">Chat und Sprechfunk für alle Geräte im Haus</p>
   <div class="stage-actions">
-    <button type="button" class="head-btn" id="btnInviteHead" hidden aria-label="Gerät einladen" title="Gerät einladen" data-i18n-attr="aria-label:invite; title:invite"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#qrcode"/></svg></button>
+    <button type="button" class="head-btn" id="btnCall" hidden aria-label="Anrufen" title="Anrufen" data-i18n-attr="aria-label:call; title:call"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#phone"/></svg></button>
     <button type="button" class="head-btn" id="btnLeave" hidden aria-label="Hausfunk verlassen" title="Hausfunk verlassen" data-i18n-attr="aria-label:leave; title:leave"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#logout"/></svg></button>
   </div>
 </header>
@@ -172,6 +182,20 @@ textarea.code{min-height:84px;word-break:break-all}
     <button type="button" class="btn primary block" id="btnBabyStop"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-stop"/></svg><span data-i18n="babyStop">Babyphone beenden</span></button>
   </section>
 
+  <!-- Call with sound and video -->
+  <section class="scr" id="scrCall" aria-labelledby="h-call" hidden>
+    <h2 id="h-call" class="step-h"></h2>
+    <p class="status" id="callStatus" role="status"></p>
+    <div class="call-tiles" id="callTiles"></div>
+    <video id="selfView" class="self" playsinline muted hidden></video>
+    <div class="toolbar call-bar">
+      <button type="button" id="btnCallMic" aria-pressed="true" aria-label="Mikrofon" title="Mikrofon" data-i18n-attr="aria-label:mic; title:mic"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#microphone"/></svg><span class="tb-label" data-i18n="mic">Mikrofon</span></button>
+      <button type="button" id="btnCallCam" aria-pressed="false" aria-label="Kamera" title="Kamera" data-i18n-attr="aria-label:cam; title:cam"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#video"/></svg><span class="tb-label" data-i18n="cam">Kamera</span></button>
+      <button type="button" id="btnCallFlip" hidden aria-label="Kamera wechseln" title="Kamera wechseln" data-i18n-attr="aria-label:camFlip; title:camFlip"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#camera-rotate"/></svg><span class="tb-label" data-i18n="camFlipShort">Wechseln</span></button>
+      <button type="button" id="btnHangup" class="hangup" aria-label="Auflegen" title="Auflegen" data-i18n-attr="aria-label:hangup; title:hangup"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#phone-off"/></svg><span class="tb-label" data-i18n="hangup">Auflegen</span></button>
+    </div>
+  </section>
+
   <!-- Invite a device: show the offer, scan the answer -->
   <section class="scr narrow" id="scrInvite" aria-labelledby="h-invite" hidden>
     <h2 id="h-invite" class="step-h" data-i18n="inviteH1">1. Das neue Gerät scannt diesen Code</h2>
@@ -216,6 +240,15 @@ textarea.code{min-height:84px;word-break:break-all}
     <button type="button" class="btn" id="btnScanCancel"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg><span data-i18n="cancel">Abbrechen</span></button>
   </section>
 </main>
+
+<dialog class="dialog" id="ringDlg" aria-labelledby="ringH" data-keep>
+  <div class="dialog-head"><h2 id="ringH"></h2></div>
+  <div class="dialog-body"><p id="ringText"></p></div>
+  <div class="dialog-actions">
+    <button type="button" class="btn danger" id="btnDecline"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#phone-off"/></svg><span data-i18n="decline">Ablehnen</span></button>
+    <button type="button" class="btn primary" id="btnAccept"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#phone"/></svg><span data-i18n="accept">Annehmen</span></button>
+  </div>
+</dialog>
 
 <section class="card" data-menu data-icon="devices" aria-labelledby="h-members">
   <h2 id="h-members" data-i18n="membersH">Verbundene Geräte</h2>
@@ -271,6 +304,12 @@ textarea.code{min-height:84px;word-break:break-all}
     <li>Das Mikrofon wird erst beim ersten Sprechen eingeschaltet und geht eine Minute nach dem letzten Sprechen wieder aus (oder sobald die App in den Hintergrund geht).</li>
     <li>Stehen zwei Geräte im selben Raum, kann es pfeifen (Rückkopplung) – dann ein Gerät leiser stellen.</li>
   </ul>
+  <h3>Anrufen</h3>
+  <ul>
+    <li>Der Hörer oben ruft das gewählte Gespräch an: eine Person oder alle. Bei den Angerufenen klingelt es mit <em>Annehmen</em> und <em>Ablehnen</em>; nach 40 Sekunden ohne Antwort hört es auf (bei ihnen steht dann „Verpasster Anruf“).</li>
+    <li>Im Anruf schaltest du Mikrofon und Kamera an und aus und wechselst zwischen vorderer und hinterer Kamera. Mit Video klappt es gut bis etwa 4 Geräte.</li>
+    <li>Legt bei einem Gruppenanruf jemand auf, geht der Anruf für die anderen weiter; legt das anrufende Gerät auf, ist er für alle beendet.</li>
+  </ul>
   <h3>Babyphone</h3>
   <ul>
     <li>Im Menü <em>Dieses Gerät als Babyphone</em> wählen und das Gerät mit etwas Abstand zum Kind hinlegen, am besten am Ladekabel. Es hört ständig mit, zeigt die Lautstärke und schickt sie jede Sekunde an alle anderen Geräte – das ist zugleich das Lebenszeichen.</li>
@@ -303,6 +342,12 @@ textarea.code{min-height:84px;word-break:break-all}
     <li><em>Hold to talk</em>: as long as you hold the button, the devices of the chosen conversation hear you. A short tap switches the microphone on until you tap again. On a computer the space bar on the button works too.</li>
     <li>The microphone is only switched on when you first talk and goes off again one minute after the last talk (or as soon as the app goes to the background).</li>
     <li>Two devices in the same room may whistle (feedback) – then turn one of them down.</li>
+  </ul>
+  <h3>Calling</h3>
+  <ul>
+    <li>The phone at the top calls the chosen conversation: one person or everyone. The called devices ring with <em>Answer</em> and <em>Decline</em>; after 40 seconds without an answer it stops (they then see “Missed call”).</li>
+    <li>In the call you switch microphone and camera on and off and change between front and back camera. With video it works well up to about 4 devices.</li>
+    <li>When someone hangs up in a group call, it goes on for the others; when the calling device hangs up, it ends for everyone.</li>
   </ul>
   <h3>Babyphone</h3>
   <ul>
@@ -339,11 +384,11 @@ textarea.code{min-height:84px;word-break:break-all}
   <!-- agent:start -->
   <div data-lang="de">
   <h3>KI-Agenten (WebMCP)</h3>
-  <p>Ein KI-Agent kann sehen, welche Geräte verbunden sind und wie es um laufende Babyphones steht, die Nachrichten eines Gesprächs lesen und eine Nachricht ins Eingabefeld schreiben. Abschicken, Sprechen und Verbinden kannst nur du. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  <p>Ein KI-Agent kann sehen, welche Geräte verbunden sind, ob ein Anruf läuft und wie es um laufende Babyphones steht, die Nachrichten eines Gesprächs lesen und eine Nachricht ins Eingabefeld schreiben. Abschicken, Sprechen, Anrufen und Verbinden kannst nur du. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
   </div>
   <div data-lang="en" lang="en" hidden>
   <h3>AI agents (WebMCP)</h3>
-  <p>An AI agent can see which devices are connected and the state of running babyphones, read the messages of a conversation and write a message into the input field. Only you can send it, talk and connect devices. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  <p>An AI agent can see which devices are connected, whether a call is running and the state of running babyphones, read the messages of a conversation and write a message into the input field. Only you can send it, talk, call and connect devices. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
   </div>
   <!-- agent:end -->
   <h3 data-i18n="diag.h">Fehlersuche</h3>
@@ -355,7 +400,7 @@ textarea.code{min-height:84px;word-break:break-all}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 0ab2f886ba46</p>
+  <p class="footer-version">Version 19580e9d6c1f</p>
   <!-- footer:end -->
 </footer>
 
@@ -392,6 +437,10 @@ de:{...P2PConnect.texts.de,
   unmute:'Ton einschalten',soundBlocked:'Der Browser hat den Ton blockiert.',
   memberNone:'Noch kein Gerät verbunden.',meRow:'{p} (dieses Gerät)',
   today:'Heute',yesterday:'Gestern',newCount:'{n} neu',
+  call:'Anrufen',mic:'Mikrofon',cam:'Kamera',camFlip:'Kamera wechseln',camFlipShort:'Wechseln',hangup:'Auflegen',accept:'Annehmen',decline:'Ablehnen',
+  callH1:'Anruf mit {p}',callHAll:'Anruf an alle',ringOut:'Klingelt …',ringInH:'{p} ruft an',ringInAll:'Anruf an alle',ringInYou:'Anruf an dich',
+  callNobody:'Niemand hat angenommen.',callDeclined:'{p} hat abgelehnt.',callBusy:'{p} ist gerade beschäftigt.',callEnded:'Anruf beendet',
+  callIn:'Im Anruf: {p}',callEntry:'Anruf · {d}',callMissed:'Verpasster Anruf',noCam:'Keine Kamera verfügbar.',camDeniedCall:'Kamera nicht erlaubt.',
   babyStart:'Dieses Gerät als Babyphone',babyOnH:'Babyphone läuft',babyStop:'Babyphone beenden',babyLevelLbl:'Lautstärke im Raum',
   babyNobody:'Noch hört niemand zu.',babyHear:'Es hören zu: {p}',babyNotListening:'Verbunden, hört nicht zu: {p}',
   babyCard:'Babyphone {p}',babyQuiet:'Ruhig',babyLoud:'Geräusch!',babyLost:'Verbindung verloren!',
@@ -432,6 +481,10 @@ en:{...P2PConnect.texts.en,
   unmute:'Turn sound on',soundBlocked:'The browser blocked the sound.',
   memberNone:'No device connected yet.',meRow:'{p} (this device)',
   today:'Today',yesterday:'Yesterday',newCount:'{n} new',
+  call:'Call',mic:'Microphone',cam:'Camera',camFlip:'Switch camera',camFlipShort:'Switch',hangup:'Hang up',accept:'Answer',decline:'Decline',
+  callH1:'Call with {p}',callHAll:'Call to everyone',ringOut:'Ringing …',ringInH:'{p} is calling',ringInAll:'Call to everyone',ringInYou:'Call to you',
+  callNobody:'Nobody answered.',callDeclined:'{p} declined.',callBusy:'{p} is busy right now.',callEnded:'Call ended',
+  callIn:'In the call: {p}',callEntry:'Call · {d}',callMissed:'Missed call',noCam:'No camera available.',camDeniedCall:'Camera not allowed.',
   babyStart:'Use this device as babyphone',babyOnH:'Babyphone is on',babyStop:'Stop babyphone',babyLevelLbl:'Sound level in the room',
   babyHint:'Put the device down a little away from the child, best on the charger. The screen stays on and dims after a short while – a tap shows it again.',
   babyNobody:'Nobody is listening yet.',babyHear:'Listening: {p}',babyNotListening:'Connected, not listening: {p}',
@@ -465,11 +518,12 @@ function show(id){
   if(id!=='scrScan')conn.stopScan();
   renderHead();
   if(id==='scrMain')render();
+  if(id==='scrCall')renderCall();
 }
 function renderHead(){
   const n=net.members().length;
   $('btnLeave').hidden=!(n&&screen==='scrMain');
-  $('btnInviteHead').hidden=!(n&&screen==='scrMain');
+  $('btnCall').hidden=!(n&&screen==='scrMain');
 }
 function setStatus(id,text,cls){const e=$(id);if(!e)return;e.textContent=text||'';e.className='status'+(cls?' '+cls:'');}
 
@@ -494,12 +548,17 @@ const net=IntercomNet.create({
     audio.delete(link);
     endSpeaking(link);
     babyGone(link);
+    callGone(link);
     Tools.toast(t('goneToast',{p:link.name||'?'}),3000);
   },
   onMessage,onBinary,
   onTrack(link,ev){
-    if(ev.track.kind!=='audio')return;
     const a=audio.get(link)||{};audio.set(link,a);
+    if(ev.track.kind==='video'){
+      a.video=ev.track;
+      for(const e of ['mute','unmute','ended'])ev.track.addEventListener(e,renderCall);
+      renderCall();return;
+    }
     if(!a.el){a.el=el('audio');a.el.autoplay=true;$('audios').append(a.el);}
     a.el.srcObject=new MediaStream([ev.track]);
     playAll();
@@ -519,12 +578,12 @@ const conn=P2PConnect.room({label:'intercom',stun:()=>settings.stun,status:setSt
   onGuestPeer(){},onHostOpen(p){net.adopt(p,false);show('scrMain');},onHostMessage(){},onHostLost(){},
 });
 function startInvite(){Tools.menu.close();conn.invite();}
-for(const id of ['btnInvite','btnInviteHead','btnInviteMenu'])$(id).addEventListener('click',startInvite);
+for(const id of ['btnInvite','btnInviteMenu'])$(id).addEventListener('click',startInvite);
 $('btnInviteBack').addEventListener('click',()=>{conn.cancelInvite();show('scrMain');});
 $('btnAnswerBack').addEventListener('click',()=>{conn.close();show('scrMain');});
 $('btnLeave').addEventListener('click',async()=>{
   if(!await Tools.confirm(t('confirmLeave'),{action:'leave'}))return;
-  stopTalk();stopBaby();conn.close();net.leave();speaking.clear();stations.clear();alarmLoop();renderBabies();
+  stopTalk();stopBaby();endCall();conn.close();net.leave();speaking.clear();stations.clear();alarmLoop();renderBabies();
   setStatus('lobbyStatus','');show('scrMain');
 });
 window.addEventListener('pagehide',()=>net.leave());
@@ -558,6 +617,8 @@ function onMessage(link,m){
     case 'file':onFileHead(link,m);break;
     case 'fileEnd':onFileEnd(link,m);break;
     case 'baby':onBabyBeat(link,m);break;
+    case 'cam':{const a=audio.get(link);if(a){a.camOn=!!m.on;renderCall();}break;}
+    case 'call':case 'callAccept':case 'callDecline':case 'callLeave':case 'callMembers':case 'callEnd':onCallMessage(link,m);break;
     case 'babyListen':onBabyListen(link,m);break;
     case 'talk':
       if(m.on){speaking.set(link.id,{to:m.to===ALL?ALL:'me',since:Date.now(),name});renderTalking();renderConvs();}
@@ -611,6 +672,7 @@ async function micTrack(){
 }
 function micOff(){
   clearTimeout(talk.offTimer);
+  if(inCall())return;
   if(talk.stream){talk.stream.getTracks().forEach(tr=>tr.stop());Tools.diag.log('microphone off');}
   talk.stream=null;talk.track=null;
 }
@@ -657,7 +719,7 @@ btnTalk.addEventListener('contextmenu',e=>e.preventDefault());
 btnTalk.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();press();}});
 btnTalk.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();release();}});
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){if(talk.want)stopTalk();micOff();}
+  if(document.hidden){if(talk.want)stopTalk();if(!inCall())micOff();}
   else{playAll();if(screen==='scrMain'){clearUnread(settings.conv);render();}}
 });
 
@@ -678,6 +740,7 @@ function measure(){
 }
 async function startBaby(){
   Tools.menu.close();
+  if(inCall())return;
   if(baby.on){show('scrBaby');return;}
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){Tools.toast(t('noMic'),3000);return;}
   if(talk.want)stopTalk();
@@ -823,6 +886,190 @@ function renderBabies(){
     if(row.childNodes.length)card.append(row);
     box.append(card);
   }
+}
+
+/* ================= Calls (sound and video) ================= */
+// The caller leads the call: {t:'call',k,to} rings the devices of the conversation; {t:'callAccept'|'callDecline',k}
+// back to the caller; the caller tells everybody in the call who is in it ({t:'callMembers',k,ids}) – each of them
+// sends microphone (and camera) to the others on its senders of these links. {t:'callLeave',k} to the caller,
+// {t:'callEnd',k} from the caller ends it for all. Video: a sending video transceiver per link, added the first
+// time the camera goes on (new negotiation through the data channel, p2p.js), then switched with replaceTrack.
+const RING_MS=40000;
+const call={k:null,owner:null,conv:null,state:'idle',invited:new Set(),peers:new Set(),mic:true,cam:null,camStream:null,facing:'user',since:0,ringTimer:0,ringLoop:0,video:false};
+const inCall=()=>call.state!=='idle';
+function resetCall(){
+  clearTimeout(call.ringTimer);clearInterval(call.ringLoop);
+  if(call.camStream)call.camStream.getTracks().forEach(tr=>tr.stop());
+  Object.assign(call,{k:null,owner:null,conv:null,state:'idle',mic:true,cam:null,camStream:null,since:0,ringTimer:0,ringLoop:0,video:false});
+  call.invited.clear();call.peers.clear();
+  for(const a of audio.values())a.camOn=false;
+  applyMedia();
+  $('selfView').srcObject=null;$('selfView').hidden=true;
+  if($('ringDlg').open)$('ringDlg').close();
+  Tools.wakeLock.release('call');
+}
+/** Sends microphone and camera exactly to the links of the call */
+function applyMedia(){
+  for(const [l,a] of audio){
+    const on=call.state==='active'&&call.peers.has(l.id);
+    if(a.tx&&!talk.on&&!(baby.on&&baby.listeners.has(l.id)))a.tx.sender.replaceTrack(on&&call.mic?talk.track:null).catch(()=>{});
+    if(on&&call.cam&&!a.vtx)a.vtx=l.peer.addTransceiver('video',{direction:'sendonly'});
+    if(a.vtx)a.vtx.sender.replaceTrack(on&&call.cam?call.cam:null).catch(()=>{});
+    // The other side shows the picture only on {t:'cam',on:true} (a stopped sender does not reliably mute the track)
+    const cam=on&&!!call.cam;
+    if(on&&a.camSent!==cam){a.camSent=cam;l.peer.send({t:'cam',on:cam});}
+    if(!on)a.camSent=undefined;
+  }
+  renderCall();
+}
+async function startCall(){
+  const targets=talkTargets();
+  if(!targets.length||inCall()||baby.on)return;
+  if(talk.want)stopTalk();
+  if(!await micTrack())return;
+  Object.assign(call,{k:rid(),owner:'me',conv:settings.conv,state:'out',since:0});
+  for(const l of targets){call.invited.add(l.id);l.peer.send({t:'call',k:call.k,to:settings.conv===ALL?ALL:'me'});}
+  Tools.diag.log('call out',{to:settings.conv===ALL?'all':'one',invited:targets.length});
+  Tools.wakeLock.hold('call');
+  call.ringTimer=setTimeout(()=>{if(call.state==='out'){Tools.toast(t('callNobody'),3000);endCall();}},RING_MS);
+  show('scrCall');
+}
+function ownerSend(msg){for(const id of call.peers)net.send(id,msg);}
+function sendMembers(){const ids=[net.id(),...call.peers];ownerSend({t:'callMembers',k:call.k,ids});}
+/** Hang up (also when the call could not start) */
+function endCall(){
+  if(!inCall())return;
+  if(call.owner==='me'){for(const id of new Set([...call.peers,...call.invited]))net.send(id,{t:'callEnd',k:call.k});}
+  else if(call.state!=='in')net.send(call.owner,{t:'callLeave',k:call.k});
+  else net.send(call.owner,{t:'callDecline',k:call.k});
+  finishCall();
+}
+function finishCall(){
+  if(call.since)addMsg({k:rid(),c:call.conv,mine:call.owner==='me',from:call.ownerName||'',call:Math.round((Date.now()-call.since)/1000),video:call.video,ts:Date.now()});
+  Tools.diag.log('call end',{secs:call.since?Math.round((Date.now()-call.since)/1000):0});
+  const wasOnCall=screen==='scrCall';
+  resetCall();
+  if(wasOnCall)show('scrMain');else render();
+}
+function onCallMessage(link,m){
+  const k=typeof m.k==='string'?m.k.slice(0,40):'';
+  switch(m.t){
+    case 'call':{
+      if(inCall()||baby.on){link.peer.send({t:'callDecline',k,busy:true});return;}
+      Object.assign(call,{k,owner:link.id,ownerName:link.name,conv:m.to===ALL?ALL:link.name,state:'in'});
+      $('ringH').textContent=t('ringInH',{p:link.name});
+      $('ringText').textContent=t(m.to===ALL?'ringInAll':'ringInYou');
+      $('ringDlg').showModal();
+      const ring=()=>{beep();Tools.vibrate([500,300,500]);};ring();call.ringLoop=setInterval(ring,2500);
+      call.ringTimer=setTimeout(()=>{if(call.state==='in'&&call.k===k){addMsg({k:rid(),c:call.conv,from:link.name,missed:true,ts:Date.now()});finishCall();}},RING_MS);
+      Tools.diag.log('call in',{to:m.to===ALL?'all':'me'});
+      return;
+    }
+    case 'callAccept':
+      if(call.owner!=='me'||k!==call.k||!call.invited.has(link.id))return;
+      call.invited.delete(link.id);call.peers.add(link.id);
+      if(call.state==='out'){call.state='active';call.since=Date.now();clearTimeout(call.ringTimer);}
+      sendMembers();applyMedia();
+      return;
+    case 'callDecline':
+      if(call.owner!=='me'||k!==call.k)return;
+      if(call.invited.delete(link.id))Tools.toast(t(m.busy?'callBusy':'callDeclined',{p:link.name}),3000);
+      if(call.peers.delete(link.id))sendMembers();
+      if(!call.invited.size&&!call.peers.size){clearTimeout(call.ringTimer);finishCall();}
+      else renderCall();
+      return;
+    case 'callLeave':
+      if(call.owner!=='me'||k!==call.k||!call.peers.delete(link.id))return;
+      if(!call.peers.size&&!call.invited.size){Tools.toast(t('callEnded'));finishCall();return;}
+      sendMembers();applyMedia();
+      return;
+    case 'callMembers':
+      if(k!==call.k||link.id!==call.owner||!Array.isArray(m.ids))return;
+      call.peers=new Set(m.ids.filter(id=>typeof id==='string'&&id!==net.id()));
+      if(call.state!=='active'){call.state='active';call.since=Date.now();}
+      applyMedia();
+      return;
+    case 'callEnd':
+      if(k!==call.k||link.id!==call.owner)return;
+      if(call.state==='in')addMsg({k:rid(),c:call.conv,from:link.name,missed:true,ts:Date.now()});
+      else Tools.toast(t('callEnded'));
+      finishCall();
+  }
+}
+function callGone(link){
+  if(!inCall())return;
+  if(call.owner===link.id){finishCall();return;}
+  if(call.owner==='me'){
+    call.invited.delete(link.id);
+    if(call.peers.delete(link.id))sendMembers();
+    if(!call.peers.size&&!call.invited.size){finishCall();return;}
+  }else call.peers.delete(link.id);
+  applyMedia();
+}
+async function acceptCall(){
+  if(call.state!=='in')return;
+  clearInterval(call.ringLoop);clearTimeout(call.ringTimer);
+  $('ringDlg').close();
+  if(!await micTrack()){endCall();return;}
+  if(call.state!=='in')return;
+  call.state='joining';
+  net.send(call.owner,{t:'callAccept',k:call.k});
+  Tools.wakeLock.hold('call');
+  Tools.diag.log('call accepted');
+  playAll();show('scrCall');
+}
+$('btnAccept').addEventListener('click',acceptCall);
+$('btnDecline').addEventListener('click',()=>{if(call.state==='in'){Tools.diag.log('call declined');endCall();}});
+$('ringDlg').addEventListener('cancel',e=>{e.preventDefault();if(call.state==='in')endCall();});
+$('btnCall').addEventListener('click',startCall);
+$('btnHangup').addEventListener('click',endCall);
+$('btnCallMic').addEventListener('click',()=>{call.mic=!call.mic;Tools.diag.log('call mic',{on:call.mic});applyMedia();});
+async function camOn(){
+  try{
+    const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:call.facing,width:{ideal:640},height:{ideal:480}},audio:false});
+    if(!inCall()){st.getTracks().forEach(tr=>tr.stop());return;}
+    if(call.camStream)call.camStream.getTracks().forEach(tr=>tr.stop());
+    call.camStream=st;call.cam=st.getVideoTracks()[0]||null;call.video=true;
+    $('selfView').srcObject=st;$('selfView').hidden=false;$('selfView').play().catch(()=>{});
+    Tools.diag.log('camera on',{facing:call.facing});
+  }catch(e){
+    Tools.diag.log('camera failed',e&&e.name);
+    Tools.toast(t(e&&e.name==='NotAllowedError'?'camDeniedCall':'noCam'),3000);
+  }
+  applyMedia();
+}
+function camOff(){
+  if(call.camStream)call.camStream.getTracks().forEach(tr=>tr.stop());
+  call.camStream=null;call.cam=null;$('selfView').srcObject=null;$('selfView').hidden=true;
+  applyMedia();
+}
+$('btnCallCam').addEventListener('click',()=>{if(call.cam)camOff();else if(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia)camOn();else Tools.toast(t('noCam'),3000);});
+$('btnCallFlip').addEventListener('click',()=>{call.facing=call.facing==='user'?'environment':'user';if(call.cam)camOn();});
+function renderCall(){
+  if(!inCall())return;
+  const names=[...call.peers].map(id=>{const l=net.members().find(x=>x.id===id);return l?l.name:'?';});
+  $('h-call').textContent=call.conv===ALL?t('callHAll'):t('callH1',{p:call.conv});
+  $('callStatus').textContent=call.state==='out'?t('ringOut'):call.state==='joining'?t('connecting'):t('callIn',{p:names.join(', ')});
+  const box=$('callTiles');
+  const want=net.members().filter(l=>call.peers.has(l.id));
+  for(const tile of [...box.children])if(!want.some(l=>l.id===tile.dataset.id))tile.remove();
+  for(const l of want){
+    let tile=box.querySelector(`[data-id="${l.id}"]`);
+    if(!tile){
+      tile=el('div','call-tile');tile.dataset.id=l.id;
+      tile.insertAdjacentHTML('beforeend',Tools.icon('user'));
+      const v=el('video');v.playsInline=true;v.muted=true;v.autoplay=true;v.hidden=true;tile.append(v,el('span','tname',l.name));
+      box.append(tile);
+    }
+    const a=audio.get(l)||{},v=tile.querySelector('video');
+    const live=!!(a.camOn&&a.video&&a.video.readyState==='live');
+    if(live&&(!v.srcObject||v.srcObject.getVideoTracks()[0]!==a.video)){v.srcObject=new MediaStream([a.video]);v.play().catch(()=>{});}
+    v.hidden=!live;
+  }
+  const mic=$('btnCallMic'),cam=$('btnCallCam');
+  mic.setAttribute('aria-pressed',String(call.mic));mic.querySelector('use').setAttribute('href',call.mic?'../assets/icons.svg#microphone':'../assets/icons.svg#microphone-off');
+  cam.setAttribute('aria-pressed',String(!!call.cam));cam.querySelector('use').setAttribute('href',call.cam?'../assets/icons.svg#video':'../assets/icons.svg#video-off');
+  $('btnCallFlip').hidden=!call.cam;
 }
 
 /* ================= Photos and files ================= */
@@ -1010,6 +1257,10 @@ function renderChat(){
     if(m.file){
       if(!m.mine&&settings.conv===ALL)li.append(el('span','who',m.from));
       fileBubble(li,m);
+    }else if(m.call!=null||m.missed){
+      li.classList.add('talk');
+      li.insertAdjacentHTML('beforeend',Tools.icon(m.missed?'phone-off':m.video?'video':'phone'));
+      li.append(el('span','',m.missed?(settings.conv===ALL&&m.from?m.from+': ':'')+t('callMissed'):t('callEntry',{d:fmtDur(m.call)})));
     }else if(m.talk!=null){
       li.insertAdjacentHTML('beforeend',Tools.icon('microphone'));
       li.append(el('span','',m.mine?t('talkEntryMine',{d:fmtDur(m.talk)}):(settings.conv===ALL?m.from+': ':'')+t('talkEntry',{d:fmtDur(m.talk)})));
@@ -1115,6 +1366,7 @@ Tools.diag.info(()=>Object.assign({screen,conv:settings.conv===ALL?'all':'one',m
   inviting:conn.inviting(),scanner:conn.scanEngine()||'-',camera:conn.scanning(),
   mic:!!talk.track,talking:talk.on,latched:talk.latched,speaking:speaking.size,
   audio:[...audio.values()].map(a=>a.el?(a.el.paused?'paused':'playing'):'none').join(',')||'-',
+  call:call.state,callPeers:call.peers.size,callCam:!!call.cam,callMic:call.mic,
   baby:baby.on,babyListeners:baby.listeners.size,stations:stations.size,stationsLost:[...stations.values()].filter(s=>s.lost).length,
   webrtc:!!window.RTCPeerConnection,stun:!!settings.stun,awake:Tools.wakeLock.active()},net.state()));
 
@@ -1123,7 +1375,7 @@ Tools.mcp.register({
   name:'get_network',title:'Connected devices',readOnly:true,
   description:'Lists the devices currently connected to House Radio, the name of this device and the chosen conversation ("everyone" or a device name). Also says who is talking right now and the state of babyphones (sound level 0–100, quiet/noise/connection lost).',
   execute:()=>({device:myName(),connected:net.members().map(l=>l.name),conversation:settings.conv===ALL?'everyone':settings.conv,
-    conversations:convList().map(c=>c===ALL?'everyone':c),this_device_is_babyphone:baby.on,
+    conversations:convList().map(c=>c===ALL?'everyone':c),this_device_is_babyphone:baby.on,call:inCall()?{state:call.state,with:[...call.peers].map(id=>{const l=net.members().find(x=>x.id===id);return l?l.name:'?';})}:null,
     babyphones:[...stations.values()].map(s=>({device:s.name,level:s.level,state:s.lost?'connection lost':s.loud?'noise':'quiet',listening:s.listen})),talking:[...speaking.values()].map(s=>({device:s.name,to:s.to===ALL?'everyone':'this device'}))})
 });
 Tools.mcp.register({
@@ -1137,7 +1389,7 @@ Tools.mcp.register({
     const c=conversation==null?settings.conv:conversation==='everyone'?ALL:conversation;
     if(!convList().includes(c))throw new Error('Unknown conversation. Use get_network for the list.');
     return {conversation:c===ALL?'everyone':c,messages:store.msgs.filter(m=>m.c===c).slice(-limit).map(m=>({
-      from:m.mine?'this device':m.from,time:new Date(m.ts).toISOString(),...(m.talk!=null?{talked_seconds:m.talk}:m.file?{file:{name:m.file.name,type:m.file.type,bytes:m.file.size}}:{text:m.text})}))};
+      from:m.mine?'this device':m.from,time:new Date(m.ts).toISOString(),...(m.talk!=null?{talked_seconds:m.talk}:m.call!=null?{call_seconds:m.call,video:!!m.video}:m.missed?{missed_call:true}:m.file?{file:{name:m.file.name,type:m.file.type,bytes:m.file.size}}:{text:m.text})}))};
   }
 });
 Tools.mcp.register({
