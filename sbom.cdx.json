@@ -2,7 +2,7 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:ec7b23e7-501a-8868-87c7-f0cace04fff7",
+  "serialNumber": "urn:uuid:75db00b0-3287-8da3-9f11-0226a339ad2c",
   "version": 1,
   "metadata": {
     "lifecycles": [
@@ -483,6 +483,18 @@
         {
           "type": "website",
           "url": "https://phanlipo.github.io/image-swipe/"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "app:intercom",
+      "name": "intercom",
+      "description": "Hausfunk",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://phanlipo.github.io/intercom/"
         }
       ]
     },
@@ -4594,7 +4606,7 @@
         },
         {
           "name": "phanlipo:used-by",
-          "value": "card-games, file-transfer, mail-account-qr, quartet, rock-paper-scissors, sea-battle, securpharm-scanner"
+          "value": "card-games, file-transfer, intercom, mail-account-qr, quartet, rock-paper-scissors, sea-battle, securpharm-scanner"
         },
         {
           "name": "phanlipo:offline-cache",
@@ -5922,7 +5934,7 @@
         },
         {
           "name": "phanlipo:used-by",
-          "value": "business-card, card-games, file-transfer, mail-account-qr, mailto-generator, qr-code, quartet, rock-paper-scissors, sea-battle"
+          "value": "business-card, card-games, file-transfer, intercom, mail-account-qr, mailto-generator, qr-code, quartet, rock-paper-scissors, sea-battle"
         },
         {
           "name": "phanlipo:offline-cache",
@@ -7732,6 +7744,7 @@
         "app:hangman",
         "app:image-converter",
         "app:image-swipe",
+        "app:intercom",
         "app:keepass-viewer",
         "app:laser-mirrors",
         "app:link-redirect",
@@ -7984,6 +7997,13 @@
     {
       "ref": "app:image-swipe",
       "dependsOn": []
+    },
+    {
+      "ref": "app:intercom",
+      "dependsOn": [
+        "vendor:qrcode-generator",
+        "vendor:zxing-wasm"
+      ]
     },
     {
       "ref": "app:keepass-viewer",

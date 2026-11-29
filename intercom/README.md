@@ -1,0 +1,44 @@
+# Hausfunk (`intercom`)
+
+Chat und Sprechfunk für alle Geräte im Haus, direkt von Gerät zu Gerät per WebRTC, ohne Server. Gedacht als gemeinsame Grundlage für die WebRTC-Ideen „Haus-Telefon/Chat“, „Chat mit mehreren Parteien“, „Walkie-Talkie mit mehr als 2 Geräten“ und „Babyphone“: **eine** App, damit eine einmal hergestellte Verbindung für alles genutzt wird (eine WebRTC-Verbindung lebt nur in der geöffneten Seite).
+
+## Dateien
+
+| Datei | Inhalt |
+|---|---|
+| `index.html` | Oberfläche: Einrichtung (Name), Gespräche (Alle / eine Person), Chat, Sprechtaste, Einladen/Beitreten über `P2PConnect.room`, WebMCP |
+| `net.js` | `window.IntercomNet`: das Netz aus direkten Verbindungen (ohne DOM), Protokoll im Kopf der Datei |
+| `../assets/shared/p2p.js` | Verbindung, Codes, QR; Ton/Bild auf einer offenen Verbindung (Neuverhandlung über den Datenkanal) |
+
+## Netz
+
+- Jedes Gerät ist mit jedem direkt verbunden (Vollvermaschung, höchstens 8 Geräte – mit Ton reicht das, Video später eher bis 4).
+- Nur die **erste** Verbindung eines neuen Geräts läuft über QR-Codes (Einladung von irgendeinem verbundenen Gerät). Die Verbindungen zu allen anderen handeln die Geräte über die bestehenden Datenkanäle aus: dieselben `O1~…`/`A1~…`-Codes, nur als Nachricht statt als QR-Code, einmal weitergereicht über das Gerät, das beide kennen. Von zwei Geräten bietet immer das mit der kleineren Kennung an.
+- Kennungen gelten nur für eine Sitzung (zufällig bei jedem Start). Gespräche mit einer Person sind deshalb nach ihrem **Namen** gespeichert; der Name wird beim ersten Start abgefragt.
+- Kein Zentralgerät: Verlässt ein Gerät das Netz, bleiben die anderen verbunden.
+- Nach Schließen/Neustart der App wird neu gekoppelt (ohne Server keine dauerhafte Kopplung: ICE-Zugangsdaten und Adressen ändern sich je Sitzung).
+
+## Sprechfunk
+
+- Jede Seite legt je Verbindung einen eigenen sendenden Audio-Transceiver an (`sendonly`), gleich nach der Begrüßung. Ein- und Ausschalten mit `sender.replaceTrack(track | null)` – ohne neue Aushandlung, deshalb ohne Verzögerung beim Drücken. Losgelassen werden keine Pakete gesendet.
+- Gesprochen wird zum gewählten Gespräch: an alle oder nur an eine Person (nur deren Sender bekommt die Spur). `{t:'talk', on, to}` zeigt beim Empfänger an, wer spricht; nach dem Loslassen entsteht ein Eintrag im Chat (Dauer, keine Aufnahme).
+- Halten = sprechen; kurzes Tippen (< 350 ms) rastet ein bis zum nächsten Tippen. Leertaste/Enter auf dem Knopf.
+- Mikrofon erst beim ersten Sprechen, aus nach 60 s ohne Sprechen oder sobald die Seite verborgen ist.
+
+## Gespeichert
+
+`intercom.settings.v1` (Name, Einstellungen, gewähltes Gespräch), `intercom.chat.v1` (letzte 500 Nachrichten, ungelesene je Gespräch). Kein IndexedDB: Texte passen in `localStorage`; Dateien kämen später über `Tools.keep`.
+
+## Grenzen (bewusst)
+
+- **Kein Push:** Web-Push braucht einen Server, der die Nachricht an den Push-Dienst schickt. Nachrichten erreichen nur verbundene Geräte mit offener App.
+- **iPhone:** Safari friert Web-Apps im Hintergrund ein, die Verbindung bricht ab. Deshalb hält die App den Bildschirm an, solange Geräte verbunden sind (abschaltbar).
+- Ohne STUN nur im selben WLAN/Hotspot.
+
+## Nächste Schritte
+
+1. Fotos und Dateien im Chat (in Stücken wie `file-transfer`, Empfangenes über `Tools.keep`).
+2. Anruf mit Ton/Video zu zweit und in der Gruppe (Video bis etwa 4 Geräte), optional Video beim Sprechfunk.
+3. Babyphone als Modus: ein Gerät wird Babystation (Bildschirm an, Pegel-Schwelle, optional Video), die anderen hören zu; Alarm beim Elterngerät, wenn das Lebenszeichen ausbleibt.
+4. Nachrichten für gerade nicht verbundene Geräte auf einem dauerhaft laufenden Gerät zwischenspeichern und beim Wiederverbinden zustellen.
+5. Benachrichtigung über `registration.showNotification()`, solange die App im Hintergrund noch läuft (Android).

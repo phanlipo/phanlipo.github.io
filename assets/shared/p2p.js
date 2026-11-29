@@ -1,5 +1,5 @@
 /* Direct connections between devices (WebRTC data channels) without a server – window.P2P.
-   Used by card-games, quartet, sea-battle, rock-paper-scissors and file-transfer (all through p2p-connect.js: codes, scanner, texts); mail-account-qr uses only drawQr, scanner and readImage. Do not change the format of the codes
+   Used by card-games, quartet, sea-battle, rock-paper-scissors, file-transfer and intercom (all through p2p-connect.js: codes, scanner, texts); mail-account-qr uses only drawQr, scanner and readImage. Do not change the format of the codes
    without still accepting the old one: devices with an older and a newer app version must still connect.
 
    Two codes are exchanged (QR code, link or copied text):
@@ -20,12 +20,20 @@
        await peer.offer()             → offer code         (host)
        await peer.answer(offerCode)   → answer code        (guest)
        await peer.accept(answerCode)                       (host)
-       peer.on('open' | 'message' | 'binary' | 'close', fn)  message: parsed JSON; binary: ArrayBuffer;
-                                                           close: once, not after peer.close()
+       peer.on('open' | 'message' | 'binary' | 'close' | 'track', fn)  message: parsed JSON; binary: ArrayBuffer;
+                                                           close: once, not after peer.close();
+                                                           track: { track, streams, transceiver } of the other side
        peer.send(obj), peer.isOpen(), peer.close(), peer.state()
        peer.sendBinary(arrayBuffer)   → true when queued (JSON and binary keep their order: one ordered channel)
        await peer.drain(bytes)        waits until at most bytes are still queued (back pressure for big data;
                                       resolves at once when the channel is closed)
+       Audio and video on an open connection (intercom): the codes only set up the data channel; tracks added
+       later are negotiated through that channel (messages with the key "~rtc", never passed to 'message').
+       "Perfect negotiation": the guest (answer side) is polite and gives way when both offer at once.
+       peer.addTrack(track, ...streams) → RTCRtpSender      peer.removeTrack(sender)
+       peer.addTransceiver(trackOrKind, init) → RTCRtpTransceiver   (sender.replaceTrack(track|null) needs no
+                                                           new negotiation: switch a microphone on/off that way)
+       Added before 'open', they are negotiated as soon as the channel is open. await peer.stats() → RTCStatsReport
        errors: Error('noRtc'), Error('noCandidates'), Error('badCode')
      P2P.check(text, expect)          → { ok, code, kind } | { ok:false, why:'badCode'|'isAnswer'|'isOffer' }
      P2P.link(code)                   → link to this page that joins with the code
@@ -109,7 +117,7 @@
     const pc = new RTCPeerConnection({ iceServers: stun ? [{ urls: STUN }] : [] });
     const dc = pc.createDataChannel(opts.label || 'p2p', { negotiated: true, id: 0, ordered: true });
     dc.binaryType = 'arraybuffer';
-    const handlers = { open: [], message: [], binary: [], close: [] };
+    const handlers = { open: [], message: [], binary: [], close: [], track: [] };
     let drainWaiters = [];
     const wake = () => { const w = drainWaiters; drainWaiters = []; for (const fn of w) fn(); };
     let closed = false, lost = false;
@@ -117,14 +125,52 @@
     const fail = why => { if (closed || lost) return; lost = true; log('p2p lost', why); emit('close', why); };
     pc.addEventListener('connectionstatechange', () => { log('pc state', pc.connectionState); if (pc.connectionState === 'failed') fail('failed'); });
     pc.addEventListener('iceconnectionstatechange', () => log('ice state', pc.iceConnectionState));
-    dc.addEventListener('open', () => { log('channel open'); emit('open'); });
+    dc.addEventListener('open', () => { log('channel open'); emit('open'); if (renegotiate) { renegotiate = false; negotiate(); } });
     dc.addEventListener('close', () => { wake(); fail('closed'); });
     dc.addEventListener('bufferedamountlow', wake);
     dc.addEventListener('message', e => {
       if (typeof e.data !== 'string') { if (e.data instanceof ArrayBuffer) emit('binary', e.data); return; }
       let m; try { m = JSON.parse(e.data); } catch (_) { log('bad message'); return; }
-      if (m && typeof m === 'object' && !Array.isArray(m)) emit('message', m);
+      if (!m || typeof m !== 'object' || Array.isArray(m)) return;
+      if ('~rtc' in m) { sigQueue = sigQueue.then(() => onSignal(m)); return; }
+      emit('message', m);
     });
+
+    /* Media on the open connection: new offers/answers travel through the data channel */
+    let polite = false, makingOffer = false, ignoreOffer = false, renegotiate = false, sigQueue = Promise.resolve();
+    const signal = obj => { if (dc.readyState === 'open') dc.send(JSON.stringify(obj)); };
+    async function negotiate() {
+      if (closed || lost) return;
+      if (dc.readyState !== 'open') { renegotiate = true; return; }   // the first negotiation are the codes
+      try {
+        makingOffer = true;
+        await pc.setLocalDescription(await pc.createOffer());
+        signal({ '~rtc': 'sdp', type: pc.localDescription.type, sdp: pc.localDescription.sdp });
+        log('renegotiate offer');
+      } catch (e) { log('renegotiate failed', e); } finally { makingOffer = false; }
+    }
+    pc.addEventListener('negotiationneeded', () => { if (dc.readyState === 'open') negotiate(); });
+    pc.addEventListener('icecandidate', e => { if (e.candidate && dc.readyState === 'open') signal({ '~rtc': 'ice', c: e.candidate.toJSON() }); });
+    pc.addEventListener('track', e => { log('track', e.track.kind); emit('track', { track: e.track, streams: e.streams, transceiver: e.transceiver }); });
+    async function onSignal(m) {
+      if (closed || lost) return;
+      try {
+        if (m['~rtc'] === 'sdp' && (m.type === 'offer' || m.type === 'answer') && typeof m.sdp === 'string') {
+          const collision = m.type === 'offer' && (makingOffer || pc.signalingState !== 'stable');
+          ignoreOffer = !polite && collision;
+          if (ignoreOffer) { log('renegotiate: offer ignored (both offered)'); return; }
+          if (m.type === 'answer' && pc.signalingState !== 'have-local-offer') return;   // late answer
+          await pc.setRemoteDescription({ type: m.type, sdp: m.sdp });
+          if (m.type === 'offer') {
+            await pc.setLocalDescription(await pc.createAnswer());
+            signal({ '~rtc': 'sdp', type: pc.localDescription.type, sdp: pc.localDescription.sdp });
+          }
+          log('renegotiate ' + m.type + ' set');
+        } else if (m['~rtc'] === 'ice' && m.c && typeof m.c === 'object') {
+          try { await pc.addIceCandidate(m.c); } catch (e) { if (!ignoreOffer) log('ice candidate', e); }
+        }
+      } catch (e) { log('renegotiate signal', e); }
+    }
     function gathered() {
       return new Promise(res => {
         if (pc.iceGatheringState === 'complete') return res();
@@ -142,10 +188,11 @@
     }
     return {
       on(type, fn) { handlers[type].push(fn); return this; },
-      async offer() { await pc.setLocalDescription(await pc.createOffer()); return localCode('O'); },
+      async offer() { polite = false; await pc.setLocalDescription(await pc.createOffer()); return localCode('O'); },
       async answer(code) {
         let desc; try { desc = decode(code); } catch (_) { throw new Error('badCode'); }
         if (desc.type !== 'offer') throw new Error('badCode');
+        polite = true;
         await pc.setRemoteDescription(desc);
         await pc.setLocalDescription(await pc.createAnswer());
         return localCode('A');
@@ -164,6 +211,10 @@
           check();
         });
       },
+      addTrack(track, ...streams) { const s = pc.addTrack(track, ...streams); if (dc.readyState !== 'open') renegotiate = true; return s; },
+      addTransceiver(trackOrKind, init) { const tr = pc.addTransceiver(trackOrKind, init); if (dc.readyState !== 'open') renegotiate = true; return tr; },
+      removeTrack(sender) { try { pc.removeTrack(sender); } catch (e) { log('removeTrack', e); } },
+      stats: () => pc.getStats(),
       isOpen: () => dc.readyState === 'open',
       close() { closed = true; try { dc.close(); } catch (_) { /* already closed */ } try { pc.close(); } catch (_) { /* already closed */ } },
       state: () => ({ pc: pc.connectionState, ice: pc.iceConnectionState, channel: dc.readyState }),

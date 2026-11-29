@@ -1,0 +1,264 @@
+// Hausfunk: several browser contexts (like phones in the house) with real WebRTC connections. Only the first
+// link of a new device is made with codes (by hand here); the other links form by themselves through the
+// network (intercom/net.js). Chat to everyone and to one person, talking with a fake microphone (the audio
+// that arrives is measured in the receivers' WebRTC statistics), leaving, name setup, reload, English.
+import { test, expect, axe, switchLang, openMenu, closeMenu, openDetails, onDialog } from './helpers.mjs';
+
+const URL_ = '/intercom/';
+
+/** Fake microphone (sine tone) and a list of all RTCPeerConnections of the page (for their statistics) */
+async function prepare(page) {
+  await page.addInitScript(() => {
+    navigator.mediaDevices.getUserMedia = async () => {
+      if (window.__denyMic) throw new DOMException('denied', 'NotAllowedError');
+      const ctx = new AudioContext();
+      const osc = ctx.createOscillator(), dest = ctx.createMediaStreamDestination();
+      osc.frequency.value = 440; osc.connect(dest); osc.start();
+      window.__micCalls = (window.__micCalls || 0) + 1;
+      return dest.stream;
+    };
+    const Orig = window.RTCPeerConnection;
+    window.__pcs = [];
+    window.RTCPeerConnection = function (...a) { const pc = new Orig(...a); window.__pcs.push(pc); return pc; };
+    window.RTCPeerConnection.prototype = Orig.prototype;
+  });
+}
+/** Audio energy received so far over all connections of a page */
+const energy = page => page.evaluate(async () => {
+  let e = 0;
+  for (const pc of window.__pcs) {
+    if (pc.connectionState === 'closed') continue;
+    (await pc.getStats()).forEach(r => { if (r.type === 'inbound-rtp' && r.kind === 'audio') e += r.totalAudioEnergy || 0; });
+  }
+  return e;
+});
+
+/** Audio packets received so far (stop as soon as the sender switches its track off) */
+const packets = page => page.evaluate(async () => {
+  let n = 0;
+  for (const pc of window.__pcs) {
+    if (pc.connectionState === 'closed') continue;
+    (await pc.getStats()).forEach(r => { if (r.type === 'inbound-rtp' && r.kind === 'audio') n += r.packetsReceived || 0; });
+  }
+  return n;
+});
+
+/** Another device: own context, fails on JS errors and external requests */
+async function device(browser, baseURL, name, problems, locale = 'de-DE') {
+  const context = await browser.newContext({ baseURL, locale });
+  const page = await context.newPage();
+  page.on('pageerror', e => problems.push(`${name} pageerror: ${e.message}`));
+  page.on('console', m => { if (m.type() === 'error') problems.push(`${name} console: ${m.text()}`); });
+  page.on('request', r => { const u = r.url(); if (!u.startsWith(baseURL) && !/^(data|blob):/.test(u)) problems.push(`${name} external request: ${u}`); });
+  await prepare(page);
+  await page.goto(URL_);
+  await setup(page, name);
+  return page;
+}
+async function setup(page, name) {
+  await expect(page.locator('#scrSetup')).toBeVisible();
+  await page.fill('#setupName', name);
+  await page.click('#btnSetup');
+  await expect(page.locator('#scrMain')).toBeVisible();
+}
+/** host invites guest: offer and answer by hand (the QR codes carry the same text) */
+async function invite(host, guest) {
+  await host.locator('#btnInvite:visible, #btnInviteHead:visible').first().click();
+  await expect(host.locator('#qrOffer')).toHaveAttribute('data-text', /#join=O1~/);
+  const link = await host.locator('#qrOffer').getAttribute('data-text');
+  await openDetails(guest, 'Einladungs-Code von Hand eingeben');
+  await guest.fill('#offerIn', link);
+  await guest.click('#btnOfferIn');
+  await expect(guest.locator('#qrAnswer')).toHaveAttribute('data-text', /^A1~/);
+  const reply = await guest.locator('#qrAnswer').getAttribute('data-text');
+  await openDetails(host, 'Antwort-Code von Hand eingeben');
+  await host.fill('#answerIn', reply);
+  await host.click('#btnAnswerIn');
+  for (const p of [host, guest]) await expect(p.locator('#scrMain')).toBeVisible({ timeout: 15000 });
+}
+/** Names of the connected devices as shown in the menu */
+const members = page => page.locator('#members li').evaluateAll(lis => lis.slice(1).map(li => li.textContent.trim()).filter(Boolean));
+const expectMembers = (page, names) => expect.poll(() => members(page).then(m => m.sort()), { timeout: 20000 }).toEqual(names.sort());
+const conv = (page, name) => page.locator('#convs button', { hasText: name });
+const bubbles = page => page.locator('#chat .msg').evaluateAll(ls => ls.map(l => [...l.childNodes].filter(n => !n.classList || !n.classList.contains('time')).map(n => n.textContent).join('|')));
+async function say(page, text) {
+  await page.fill('#msgIn', text);
+  await page.click('#btnSend');
+  await expect(page.locator('#msgIn')).toHaveValue('');
+}
+
+test('first start asks only for the name; saved, changeable, kept after reload', async ({ page }) => {
+  await prepare(page);
+  await page.goto(URL_);
+  await expect(page.locator('#scrSetup')).toBeVisible();
+  await expect(page.locator('#scrMain')).toBeHidden();
+  await page.click('#btnSetup');
+  await expect(page.locator('#setupErr')).toHaveText('Bitte einen Namen eingeben.');
+  await page.fill('#setupName', '  Küche   oben ');
+  await page.click('#btnSetup');
+  await expect(page.locator('#alone')).toBeVisible();
+  // Alone: only the invitation, no input and no talk button
+  await expect(page.locator('#btnSend')).toBeHidden();
+  await expect(page.locator('#btnTalk')).toBeHidden();
+  await expect(page.locator('#btnLeave')).toBeHidden();
+  await openMenu(page);
+  await expect(page.locator('#members li').first()).toHaveText('Küche oben (dieses Gerät)');
+  await closeMenu(page);
+  await page.reload();
+  await expect(page.locator('#scrMain')).toBeVisible();
+  await expect(page.locator('#scrSetup')).toBeHidden();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('intercom.settings.v1')).name)).toBe('Küche oben');
+  expect(await page.evaluate(() => window.__micCalls || 0)).toBe(0);   // no microphone before talking
+  expect((await axe(page).analyze()).violations).toEqual([]);
+});
+
+test('three devices: one scan each, the rest links itself; chat to everyone and to one person; leaving keeps the others', async ({ page: a, browser, baseURL }) => {
+  test.setTimeout(120000);
+  const problems = [];
+  await prepare(a);
+  await a.goto(URL_);
+  await setup(a, 'Küche');
+  const b = await device(browser, baseURL, 'Bad', problems);
+  const c = await device(browser, baseURL, 'Büro', problems);
+  await invite(a, b);
+  await expect(a.locator('#btnLeave')).toBeVisible();
+  await expect(a.locator('#alone')).toBeHidden();
+  await invite(a, c);
+  // B and C were never scanned against each other: their link comes through Küche
+  await openMenu(b); await expectMembers(b, ['Küche', 'Büro']); await closeMenu(b);
+  await openMenu(c); await expectMembers(c, ['Küche', 'Bad']); await closeMenu(c);
+  await openMenu(a); await expectMembers(a, ['Bad', 'Büro']); await closeMenu(a);
+
+  // To everyone: every device has it in "Alle", with the sender's name
+  await say(b, 'Essen ist fertig');
+  for (const p of [a, c]) await expect.poll(() => bubbles(p)).toEqual(['Bad|Essen ist fertig']);
+  expect(await bubbles(b)).toEqual(['Essen ist fertig']);
+  await expect(b.locator('#chat .msg.mine')).toHaveCount(1);
+
+  // To one person: only Büro gets it, in its conversation with Küche; it shows as new there
+  await conv(a, 'Büro').click();
+  await expect(a.locator('#msgIn')).toHaveAttribute('placeholder', 'Nachricht an Büro');
+  await say(a, 'Kommst du kurz?');
+  await expect(conv(c, 'Küche').locator('.count')).toHaveText('1');
+  await conv(c, 'Küche').click();
+  await expect(conv(c, 'Küche').locator('.count')).toHaveCount(0);
+  await expect.poll(() => bubbles(c)).toEqual(['Kommst du kurz?']);
+  await say(c, 'Ja, gleich');
+  await expect.poll(() => bubbles(a)).toEqual(['Kommst du kurz?', 'Ja, gleich']);
+  await conv(b, 'Küche').click();
+  expect(await bubbles(b)).toEqual([]);
+  await conv(b, 'Alle').click();
+  expect(await bubbles(b)).toEqual(['Essen ist fertig']);
+
+  // Küche leaves: Bad and Büro stay connected through their own link
+  onDialog(a, d => d.accept());
+  await a.click('#btnLeave');
+  await expect(a.locator('#alone')).toBeVisible();
+  await openMenu(b); await expectMembers(b, ['Büro']); await closeMenu(b);
+  await say(b, 'Noch da?');
+  await expect(conv(c, 'Alle').locator('.count')).toHaveText('1');   // Büro still looks at its conversation with Küche
+  await conv(c, 'Alle').click();
+  await expect.poll(() => bubbles(c)).toEqual(['Bad|Essen ist fertig', 'Bad|Noch da?']);
+  // Küche's conversation with Büro stays (also after a reload), Büro is shown as not connected
+  await expect(a.locator('#btnTalk')).toBeHidden();
+  await a.reload();
+  await expect(conv(a, 'Büro').locator('.off')).toBeVisible();
+  await conv(a, 'Büro').click();
+  expect(await bubbles(a)).toEqual(['Kommst du kurz?', 'Ja, gleich']);
+  expect(problems).toEqual([]);
+  await b.context().close(); await c.context().close();
+});
+
+test('talking: hold to talk reaches everyone or one person, tap keeps it on, entries in the chat', async ({ page: a, browser, baseURL }) => {
+  test.setTimeout(120000);
+  const problems = [];
+  await prepare(a);
+  await a.goto(URL_);
+  await setup(a, 'Küche');
+  const b = await device(browser, baseURL, 'Bad', problems);
+  const c = await device(browser, baseURL, 'Büro', problems);
+  await invite(a, b);
+  await invite(a, c);
+  await openMenu(c); await expectMembers(c, ['Küche', 'Bad']); await closeMenu(c);
+  const talk = a.locator('#btnTalk');
+  await expect(talk.locator('#talkTo')).toHaveText('an alle');
+
+  // Hold: everyone hears it and sees who is talking
+  const e0 = [await energy(b), await energy(c)];
+  const box = await talk.boundingBox();
+  await a.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await a.mouse.down();
+  await expect(talk).toHaveAttribute('data-state', 'on');
+  await expect(talk).toHaveText(/Du sprichst – loslassen zum Beenden/);
+  for (const p of [b, c]) await expect(p.locator('#talking')).toHaveText('Küche spricht zu allen');
+  await expect.poll(() => energy(b), { timeout: 10000 }).toBeGreaterThan(e0[0] + 0.05);
+  await expect.poll(() => energy(c), { timeout: 10000 }).toBeGreaterThan(e0[1] + 0.05);
+  await a.waitForTimeout(600);   // a talk entry needs at least half a second
+  await a.mouse.up();
+  await expect(talk).toHaveAttribute('data-state', 'off');
+  for (const p of [b, c]) await expect(p.locator('#talking')).toHaveText('');
+  await expect(a.locator('#chat .msg.talk.mine')).toHaveText(/Du hast gesprochen · \d+ s/);
+  for (const p of [b, c]) await expect(p.locator('#chat .msg.talk')).toHaveText(/Küche: Sprechfunk · \d+ s/);
+  // Silent after letting go: no more packets (after the last ones in flight)
+  await a.waitForTimeout(300);
+  const p1 = await packets(b);
+  await a.waitForTimeout(800);
+  expect(await packets(b)).toBe(p1);
+
+  // Only to Bad: a short tap keeps talking, Büro hears nothing
+  await conv(a, 'Bad').click();
+  await expect(talk.locator('#talkTo')).toHaveText('an Bad');
+  const e2 = await energy(b), p2 = await packets(c);
+  await talk.click();
+  await expect(talk).toHaveAttribute('data-state', 'on');
+  await expect(talk).toHaveText(/tippen zum Beenden/);
+  await expect(b.locator('#talking')).toHaveText('Küche spricht zu dir');
+  await expect.poll(() => energy(b), { timeout: 10000 }).toBeGreaterThan(e2 + 0.05);
+  expect(await packets(c)).toBe(p2);
+  await expect(c.locator('#talking')).toHaveText('');
+  await expect(conv(b, 'Küche')).toHaveClass(/speaking/);
+  await talk.click();
+  await expect(talk).toHaveAttribute('data-state', 'off');
+  await expect(b.locator('#talking')).toHaveText('');
+  expect(await a.evaluate(() => window.__micCalls)).toBe(1);   // the microphone stays on between talks
+  expect(problems).toEqual([]);
+  await b.context().close(); await c.context().close();
+});
+
+test('microphone not allowed: message, nothing is sent', async ({ page: a, browser, baseURL }) => {
+  test.setTimeout(60000);
+  const problems = [];
+  await prepare(a);
+  await a.goto(URL_);
+  await setup(a, 'Küche');
+  const b = await device(browser, baseURL, 'Bad', problems);
+  await invite(a, b);
+  await a.evaluate(() => { window.__denyMic = true; });
+  await a.locator('#btnTalk').click();
+  await expect(a.locator('#toast')).toHaveText('Mikrofon nicht erlaubt. In den Browser-Einstellungen erlauben.');
+  await expect(a.locator('#btnTalk')).toHaveAttribute('data-state', 'off');
+  await expect(b.locator('#talking')).toHaveText('');
+  expect(problems).toEqual([]);
+  await b.context().close();
+});
+
+test.describe('English', () => {
+  test.use({ locale: 'en-US' });
+  test('setup, alone, menu and switching language without reload', async ({ page }) => {
+    await prepare(page);
+    await page.goto(URL_);
+    await expect(page.locator('#h-setup')).toHaveText('What is this device called?');
+    await page.fill('#setupName', 'Kitchen');
+    await page.click('#btnSetup');
+    await expect(page.locator('#aloneText, #alone .notice span').first()).toHaveText(/No other device connected yet/);
+    await expect(page.locator('#talkLabel')).toHaveText('Hold to talk');
+    await expect(page.locator('#talkTo')).toHaveText('to everyone');
+    await expect(conv(page, 'Everyone')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#msgIn')).toHaveAttribute('placeholder', 'Message to everyone');
+    expect((await axe(page).analyze()).violations).toEqual([]);
+    await switchLang(page, 'de');
+    await expect(page.locator('#talkLabel')).toHaveText('Gedrückt halten zum Sprechen');
+    await expect(conv(page, 'Alle')).toBeVisible();
+    await expect(page.locator('#msgIn')).toHaveAttribute('placeholder', 'Nachricht an alle');
+  });
+});
