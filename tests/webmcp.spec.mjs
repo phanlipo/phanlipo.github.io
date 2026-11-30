@@ -2345,6 +2345,40 @@ test.describe('songbook tools', () => {
   });
 });
 
+test.describe('poems tools', () => {
+  test('list_poems, open_poem, set_favorite and read_aloud', async ({ page }) => {
+    await fakeModelContext(page);
+    await page.addInitScript(() => {
+      window.__spoken = [];
+      Object.defineProperty(window, 'speechSynthesis', { value: { paused: false, getVoices: () => [], addEventListener: () => {}, speak: u => window.__spoken.push(u.text), cancel: () => {}, resume: () => {} }, configurable: true });
+      window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
+    });
+    await page.goto('/poems/');
+    let r = await call(page, 'poems_list_poems', { category: 'weihnachten', query: 'walde' });
+    expect(r.result.poems.map(p => p.id)).toEqual(['knecht-ruprecht', 'vom-christkind', 'advent-rilke']);   // "Winterwalde" too
+    expect(r.result.poems[0]).toEqual({ id: 'knecht-ruprecht', title: 'Knecht Ruprecht', author: 'Theodor Storm', language: 'de', categories: ['weihnachten', 'kinder'], favorite: false });
+    expect((await call(page, 'poems_list_poems', { category: 'xmas' })).ok).toBe(false);
+    r = await call(page, 'poems_open_poem', { id: 'wandrers-nachtlied' });
+    expect(r.result).toMatchObject({ title: 'Wandrers Nachtlied', years: '1749–1832', excerpt: false });
+    expect(r.result.text.split('\n')[0]).toBe('Über allen Gipfeln');
+    await expect(page.locator('#pTitle')).toHaveText('Wandrers Nachtlied');
+    await expect(page.locator('#toast')).toHaveText('KI-Agent: Gedicht geöffnet');
+    expect((await call(page, 'poems_open_poem', { id: 'nope' })).error).toMatch(/Unknown poem/);
+    r = await call(page, 'poems_set_favorite', { id: 'wandrers-nachtlied', favorite: true });
+    expect(r.result).toEqual({ id: 'wandrers-nachtlied', favorite: true });
+    await expect(page.locator('#btnFav')).toHaveAttribute('aria-pressed', 'true');
+    r = await call(page, 'poems_list_poems', { favorites_only: true });
+    expect(r.result.poems.map(p => p.id)).toEqual(['wandrers-nachtlied']);
+    r = await call(page, 'poems_read_aloud', { action: 'start' });
+    expect(r.result).toEqual({ reading: true, id: 'wandrers-nachtlied', title: 'Wandrers Nachtlied' });
+    await expect(page.locator('#btnRead')).toHaveText('Stopp');
+    expect(await page.evaluate(() => window.__spoken)).toEqual(['Wandrers Nachtlied']);
+    r = await call(page, 'poems_read_aloud', { action: 'stop' });
+    expect(r.result).toEqual({ reading: false });
+    await expect(page.locator('#btnRead')).toHaveText('Vorlesen');
+  });
+});
+
 test.describe('text-to-speech tools', () => {
   test.beforeEach(async ({ page }) => open(page, '/text-to-speech/'));
 
