@@ -18,6 +18,12 @@ Chat und Sprechfunk für alle Geräte im Haus, direkt von Gerät zu Gerät per W
 - Kein Zentralgerät: Verlässt ein Gerät das Netz, bleiben die anderen verbunden.
 - Nach Schließen/Neustart der App wird neu gekoppelt (ohne Server keine dauerhafte Kopplung: ICE-Zugangsdaten und Adressen ändern sich je Sitzung).
 
+## Nachrichten an Abwesende
+
+- Nachrichten an **eine Person** bekommen einen Zustand: `wait` (niemand da), `sent`, `ok` (`{t:'ack', k}` vom Empfänger, auch bei Wiederholungen). Bis `ok` schickt das eigene Gerät sie bei jeder neuen Verbindung mit diesem Namen erneut (`flushWaiting`); der Empfänger erkennt Doppelte an `k` + Absender. Liegt in `intercom.chat.v1`, übersteht also einen Neustart.
+- Nachrichten an alle und Dateien warten nicht (an alle hieße: für jeden einzelnen merken, wer fehlt).
+- Zwischenspeichern auf einem dritten, dauerhaft laufenden Gerät (Absender selbst offline) ist noch offen.
+
 ## Sprechfunk
 
 - Jede Seite legt je Verbindung einen eigenen sendenden Audio-Transceiver an (`sendonly`), gleich nach der Begrüßung. Ein- und Ausschalten mit `sender.replaceTrack(track | null)` – ohne neue Aushandlung, deshalb ohne Verzögerung beim Drücken. Losgelassen werden keine Pakete gesendet.
@@ -37,6 +43,7 @@ Chat und Sprechfunk für alle Geräte im Haus, direkt von Gerät zu Gerät per W
 - Das anrufende Gerät führt den Anruf: `{t:'call', k, to}` lässt die Geräte des Gesprächs klingeln (40 s), `{t:'callAccept'|'callDecline', k}` zurück an den Anrufer (beschäftigt = Ablehnen mit `busy`), der Anrufer meldet allen Teilnehmern, wer dabei ist (`{t:'callMembers', k, ids}`). Jeder schickt Mikrofon (und Kamera) an genau diese Verbindungen. `{t:'callLeave'}` an den Anrufer, `{t:'callEnd'}` vom Anrufer beendet für alle.
 - Ton über dieselben Audio-Sender wie Sprechfunk und Babyphone. Video: ein sendender Video-Transceiver je Verbindung, angelegt beim ersten Einschalten der Kamera (neue Aushandlung über den Datenkanal), danach `replaceTrack`. Ob ein Bild kommt, sagt `{t:'cam', on}` – ein angehaltener Sender schaltet die Spur beim Empfänger nicht zuverlässig stumm.
 - Im Chat: „Anruf · Dauer“ bzw. „Verpasster Anruf“.
+- Chat während des Anrufs: *Chat* in der Leiste zeigt die Gespräche, eine Leiste oben führt zurück; Sprechtaste und Anrufknopf sind dann aus.
 
 ## Babyphone
 
@@ -45,6 +52,27 @@ Chat und Sprechfunk für alle Geräte im Haus, direkt von Gerät zu Gerät per W
 - Elterngeräte: Karte je Station mit Pegel. Meldung (Ton, wenn nicht zugehört wird; Vibration; Hinweis) ab der Einstellung `babyAlert` (Standard 50). Alarm, der sich alle 3 s wiederholt, bis „Verstanden“: Lebenszeichen fehlt > 4,5 s oder Verbindung zu (ohne `on:false`). Der Ton braucht ein vorheriges Tippen (AudioContext wird beim ersten Tippen vorbereitet).
 - Station: Bildschirm an (`Tools.wakeLock`), dunkelt nach 15 s ab, Tippen zeigt ihn wieder.
 - Später: Video, Gegensprechen direkt aus der Karte, Nachtlicht.
+
+## Im Hintergrund
+
+- **Was den Browser die Seite weiterlaufen lässt** (Stand 2026, nicht garantiert): Android-Chrome friert Seiten nicht ein, die hörbaren Ton abspielen oder das Mikrofon nutzen; stummer Ton zählt nicht. iPhone-Safari hält Web-Apps nach wenigen Sekunden an – dort bleibt nur „App offen, Bildschirm an“.
+- **Benachrichtigungen** (Einstellung, Feature `Benachrichtigung` → Klick holt die App nach vorn, `build.mjs`): nur wenn die Seite verborgen ist und noch läuft, über `registration.showNotification`. Kein Push.
+- **Media Session:** Titel je nach Lage (Anruf, Babystation, Zuhören), Aktionen `hangup`, `togglemicrophone`, `togglecamera`, `enterpictureinpicture` (automatisches Bild in Bild, wo Chrome es kann), `pause` (Zuhören aus). Unbekannte Aktionen werden still übergangen.
+- **Bild in Bild:** Knopf im Anruf, sobald ein Bild ankommt und der Browser es kann (`document.pictureInPictureEnabled`).
+- **Babyphone:** Grenze für „Verbindung verloren“ im Hintergrund 20 s statt 4,5 s (gedrosselte Zeitgeber).
+- **Zurückkommen:** Welche Verbindungen im Hintergrund abgebrochen sind, steht als Hinweis da; Diagnose protokolliert Hintergrund/Vordergrund (Dauer, verlorene Verbindungen) und `freeze`/`resume`.
+
+### Prüfanleitung auf echten Geräten
+
+Hier nur auf echten Handys zu klären; jeweils danach in beiden Apps *Diagnose kopieren* (Zeilen `background`, `foreground`, `page frozen`, `member gone`).
+
+1. Zwei Android-Handys verbinden, Chat-Nachricht senden, auf Handy B Home-Taste. Nach 1, 5 und 15 Minuten von A schreiben: kommt eine Benachrichtigung? Zurück in B: Hinweis „Im Hintergrund getrennt“?
+2. Wie 1, aber B mit gesperrtem Bildschirm.
+3. Videoanruf A↔B, auf B *Bild in Bild*, dann Home: läuft das kleine Fenster mit Ton weiter? Auflegen über die Benachrichtigung.
+4. Babyphone auf A (am Ladekabel), B hört zu, B in den Hintergrund und Bildschirm sperren: Ton weiter da? A in die Tasche/anderer Raum, Geräusch machen: Meldung auf B? A ausschalten: Alarm auf B nach höchstens 20 s?
+5. Wie 4 ohne *Zuhören* auf B: wie lange kommen Meldungen?
+6. iPhone: Punkte 1 und 3 – erwartet: Verbindung bricht nach wenigen Sekunden ab, Hinweis beim Zurückkommen.
+7. Ergebnisse (Gerät, Android-Version, Browser, Energiesparmodus, Zeiten) hier eintragen.
 
 ## Gespeichert
 
@@ -58,8 +86,9 @@ Chat und Sprechfunk für alle Geräte im Haus, direkt von Gerät zu Gerät per W
 
 ## Nächste Schritte
 
-1. ~~Fotos und Dateien im Chat~~ (erledigt). Später: an die App teilen (`tool:share-target`), Kamera-Foto direkt.
-2. ~~Anruf mit Ton/Video~~ (erledigt). Später: Chat während des Anrufs, Bildschirm teilen.
+1. ~~Fotos und Dateien im Chat~~ (erledigt). Später: Kamera-Foto direkt.
+2. ~~Anruf mit Ton/Video~~ (erledigt). Chat während des Anrufs erledigt. Später: Bildschirm teilen.
 3. ~~Babyphone als Modus~~ (erledigt). Später mit Video.
-4. Nachrichten für gerade nicht verbundene Geräte auf einem dauerhaft laufenden Gerät zwischenspeichern und beim Wiederverbinden zustellen.
-5. Benachrichtigung über `registration.showNotification()`, solange die App im Hintergrund noch läuft (Android).
+4. Nachrichten an Abwesende: vom Absender selbst erledigt (siehe oben). Offen: über ein drittes, dauerhaft laufendes Gerät, und für Nachrichten an alle.
+5. ~~Benachrichtigung im Hintergrund~~ (erledigt, siehe „Im Hintergrund“). Prüfanleitung auf echten Geräten durchgehen.
+6. An die App teilen (`tool:share-target`): zurückgestellt – das Teilen öffnet die App neu und trennt damit alle Verbindungen.
