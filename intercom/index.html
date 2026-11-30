@@ -21,7 +21,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can see which devices are connected, whether a call is running and the state of running babyphones, read the messages of a conversation and write a message into the input field. Only you can send it, talk, call and connect devices.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-T2friQ/kAT87PliQmdXVEi0yuevFq6BcG6YBJ2tje7c='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-WT8PA79QPJwvTS5pakvMC/um/84wN3yyBzlDaaMP1uI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -50,7 +50,13 @@ textarea.code{min-height:84px;word-break:break-all}
 /* Alone: how to connect */
 .alone{display:grid;gap:10px;flex:none}
 .convs,.composer,#btnTalk,.talking,.hint{flex:none}
-#scrMain.is-alone :is(.composer,#btnTalk,.talking,.hint){display:none}
+#scrMain.is-alone :where(.composer,.talking,.hint),#scrMain.is-alone #btnTalk{display:none}
+#scrMain.is-alone.to-one :is(.composer,.hint){display:flex}
+#scrMain.is-alone.to-one .hint{display:block}
+#scrMain.in-call #btnTalk{display:none}
+#callBanner{flex:none;justify-content:center}
+.msg .state{display:inline-flex;vertical-align:-3px;margin-inline-start:4px}
+.msg .state .ic{width:16px;height:16px}
 .alone .row .btn{flex:1 1 180px;justify-content:center;min-height:52px}
 .alone p{margin:0}
 /* Conversations */
@@ -156,6 +162,7 @@ textarea.code{min-height:84px;word-break:break-all}
       </details>
       <p class="muted" data-i18n="sameWifi">Alle Geräte im selben WLAN oder ein Handy als Hotspot für die anderen.</p>
     </div>
+    <button type="button" class="btn primary block" id="callBanner" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#phone"/></svg><span id="callBannerText"></span></button>
     <div class="babies" id="babies"></div>
     <div class="chips convs" id="convs" role="group" aria-label="Gespräch" data-i18n-attr="aria-label:convLbl"></div>
     <div class="chat" id="chat" role="log" aria-label="Nachrichten" data-i18n-attr="aria-label:msgsLbl"></div>
@@ -192,6 +199,7 @@ textarea.code{min-height:84px;word-break:break-all}
       <button type="button" id="btnCallMic" aria-pressed="true" aria-label="Mikrofon" title="Mikrofon" data-i18n-attr="aria-label:mic; title:mic"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#microphone"/></svg><span class="tb-label" data-i18n="mic">Mikrofon</span></button>
       <button type="button" id="btnCallCam" aria-pressed="false" aria-label="Kamera" title="Kamera" data-i18n-attr="aria-label:cam; title:cam"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#video"/></svg><span class="tb-label" data-i18n="cam">Kamera</span></button>
       <button type="button" id="btnCallFlip" hidden aria-label="Kamera wechseln" title="Kamera wechseln" data-i18n-attr="aria-label:camFlip; title:camFlip"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#camera-rotate"/></svg><span class="tb-label" data-i18n="camFlipShort">Wechseln</span></button>
+      <button type="button" id="btnCallChat" aria-label="Chat" title="Chat" data-i18n-attr="aria-label:chat; title:chat"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#message"/></svg><span class="tb-label" data-i18n="chat">Chat</span></button>
       <button type="button" id="btnCallPip" hidden aria-label="Bild in Bild" title="Bild in Bild" data-i18n-attr="aria-label:pip; title:pip"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#picture-in-picture"/></svg><span class="tb-label" data-i18n="pipShort">Bild in Bild</span></button>
       <button type="button" id="btnHangup" class="hangup" aria-label="Auflegen" title="Auflegen" data-i18n-attr="aria-label:hangup; title:hangup"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#phone-off"/></svg><span class="tb-label" data-i18n="hangup">Auflegen</span></button>
     </div>
@@ -302,6 +310,7 @@ textarea.code{min-height:84px;word-break:break-all}
   <h3>Schreiben und Sprechen</h3>
   <ul>
     <li>Oben wählst du das Gespräch: <em>Alle</em> oder eine Person. Eine Zahl zeigt neue Nachrichten.</li>
+    <li>Nachrichten an eine Person, die gerade nicht verbunden ist, warten auf diesem Gerät (Uhr-Symbol) und gehen raus, sobald sie wieder verbunden ist – auch nach einem Neustart. Ein Haken heißt gesendet, zwei Haken zugestellt.</li>
     <li>Mit der Büroklammer schickst du Fotos und Dateien (bis 50 MB je Datei) – Fotos erscheinen direkt im Gespräch, alles lässt sich herunterladen.</li>
     <li><em>Gedrückt halten zum Sprechen</em>: Solange du den Knopf hältst, hören dich die Geräte des gewählten Gesprächs. Kurz antippen schaltet das Mikrofon an, bis du noch einmal tippst. Am Computer geht es auch mit der Leertaste auf dem Knopf.</li>
     <li>Das Mikrofon wird erst beim ersten Sprechen eingeschaltet und geht eine Minute nach dem letzten Sprechen wieder aus (oder sobald die App in den Hintergrund geht).</li>
@@ -310,6 +319,7 @@ textarea.code{min-height:84px;word-break:break-all}
   <h3>Anrufen</h3>
   <ul>
     <li>Der Hörer oben ruft das gewählte Gespräch an: eine Person oder alle. Bei den Angerufenen klingelt es mit <em>Annehmen</em> und <em>Ablehnen</em>; nach 40 Sekunden ohne Antwort hört es auf (bei ihnen steht dann „Verpasster Anruf“).</li>
+    <li>Mit <em>Chat</em> wechselst du während des Anrufs zu den Nachrichten; der Anruf läuft weiter, die Leiste oben führt zurück.</li>
     <li>Im Anruf schaltest du Mikrofon und Kamera an und aus und wechselst zwischen vorderer und hinterer Kamera. Mit Video klappt es gut bis etwa 4 Geräte.</li>
     <li>Legt bei einem Gruppenanruf jemand auf, geht der Anruf für die anderen weiter; legt das anrufende Gerät auf, ist er für alle beendet.</li>
   </ul>
@@ -350,6 +360,7 @@ textarea.code{min-height:84px;word-break:break-all}
   <h3>Writing and talking</h3>
   <ul>
     <li>At the top you choose the conversation: <em>Everyone</em> or one person. A number shows new messages.</li>
+    <li>Messages to a person who is not connected right now wait on this device (clock icon) and go out as soon as they are connected again – also after a restart. One tick means sent, two ticks delivered.</li>
     <li>With the paper clip you send photos and files (up to 50 MB each) – photos show right in the conversation, everything can be downloaded.</li>
     <li><em>Hold to talk</em>: as long as you hold the button, the devices of the chosen conversation hear you. A short tap switches the microphone on until you tap again. On a computer the space bar on the button works too.</li>
     <li>The microphone is only switched on when you first talk and goes off again one minute after the last talk (or as soon as the app goes to the background).</li>
@@ -358,6 +369,7 @@ textarea.code{min-height:84px;word-break:break-all}
   <h3>Calling</h3>
   <ul>
     <li>The phone at the top calls the chosen conversation: one person or everyone. The called devices ring with <em>Answer</em> and <em>Decline</em>; after 40 seconds without an answer it stops (they then see “Missed call”).</li>
+    <li><em>Chat</em> switches to the messages during the call; the call goes on, the bar at the top leads back.</li>
     <li>In the call you switch microphone and camera on and off and change between front and back camera. With video it works well up to about 4 devices.</li>
     <li>When someone hangs up in a group call, it goes on for the others; when the calling device hangs up, it ends for everyone.</li>
   </ul>
@@ -421,7 +433,7 @@ textarea.code{min-height:84px;word-break:break-all}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version bc03d2956521</p>
+  <p class="footer-version">Version 7bcca9292f0d</p>
   <!-- footer:end -->
 </footer>
 
@@ -458,7 +470,9 @@ de:{...P2PConnect.texts.de,
   unmute:'Ton einschalten',soundBlocked:'Der Browser hat den Ton blockiert.',
   memberNone:'Noch kein Gerät verbunden.',meRow:'{p} (dieses Gerät)',
   today:'Heute',yesterday:'Gestern',newCount:'{n} neu',
-  pip:'Bild in Bild',pipShort:'Bild in Bild',
+  pip:'Bild in Bild',pipShort:'Bild in Bild',chat:'Chat',backToCall:'Zurück zum Anruf · {c}',
+  stWait:'Wartet, bis {p} verbunden ist',stSent:'Gesendet',stOk:'Zugestellt',
+  offlineQueue:'{p} ist gerade nicht verbunden – Nachrichten gehen raus, sobald {p} wieder verbunden ist.',
   notifyDenied:'Benachrichtigungen sind für diese Seite blockiert – in den Browser-Einstellungen erlauben.',
   notifyNone:'Dieser Browser kann keine Benachrichtigungen zeigen.',notifyAndroid:'Auf Android klappt das meist nur in der installierten App (Menü → Installieren).',
   nCall:'{p} ruft an',nCallAll:'Anruf an alle',nCallYou:'Anruf an dich',nFile:'{f}',nLoud:'Geräusch beim Babyphone {p}',nLost:'Verbindung zum Babyphone {p} verloren!',
@@ -508,7 +522,9 @@ en:{...P2PConnect.texts.en,
   unmute:'Turn sound on',soundBlocked:'The browser blocked the sound.',
   memberNone:'No device connected yet.',meRow:'{p} (this device)',
   today:'Today',yesterday:'Yesterday',newCount:'{n} new',
-  pip:'Picture in picture',pipShort:'Picture in picture',
+  pip:'Picture in picture',pipShort:'Picture in picture',chat:'Chat',backToCall:'Back to the call · {c}',
+  stWait:'Waiting until {p} is connected',stSent:'Sent',stOk:'Delivered',
+  offlineQueue:'{p} is not connected right now – messages go out as soon as {p} is connected again.',
   optNotify:'Notify when the app is in the background (messages, calls, babyphone)',
   notifyDenied:'Notifications are blocked for this site – allow them in the browser settings.',
   notifyNone:'This browser cannot show notifications.',notifyAndroid:'On Android this mostly works only in the installed app (menu → Install).',
@@ -557,7 +573,7 @@ function show(id){
 function renderHead(){
   const n=net.members().length;
   $('btnLeave').hidden=!(n&&screen==='scrMain');
-  $('btnCall').hidden=!(n&&screen==='scrMain');
+  $('btnCall').hidden=!(n&&screen==='scrMain'&&!inCall());
 }
 function setStatus(id,text,cls){const e=$(id);if(!e)return;e.textContent=text||'';e.className='status'+(cls?' '+cls:'');}
 
@@ -573,6 +589,7 @@ const net=IntercomNet.create({
     const a=audio.get(link)||{};a.tx=tx;audio.set(link,a);
     if(talk.on&&talkTargets().includes(link))tx.sender.replaceTrack(talk.track).catch(()=>{});
     babyMember(link);
+    flushWaiting(link);
     Tools.toast(t('joinedToast',{p:link.name||'?'}));
   },
   onGone(link){
@@ -642,11 +659,17 @@ function onMessage(link,m){
     case 'chat':{
       if(typeof m.text!=='string'||!m.text.trim())return;
       const c=m.to===ALL?ALL:name;
+      if(c!==ALL&&typeof m.k==='string')link.peer.send({t:'ack',k:m.k.slice(0,40)});   // delivered (also when sent again)
       if(store.msgs.some(x=>x.k===m.k&&x.from===name))return;
       addMsg({k:String(m.k||rid()).slice(0,40),c,from:name,text:m.text.slice(0,2000),ts:Date.now()});
       notify(c===ALL?name+' · '+t('all'):name,m.text.slice(0,200),'chat-'+c);
       render();
       Tools.diag.log('message in',{to:c===ALL?'all':'me'});
+      break;
+    }
+    case 'ack':{
+      const x=store.msgs.find(y=>y.mine&&y.k===m.k&&y.c===name&&y.text!=null);
+      if(x&&x.st!=='ok'){x.st='ok';saveChat();render();Tools.diag.log('message delivered');}
       break;
     }
     case 'file':onFileHead(link,m);break;
@@ -673,13 +696,14 @@ function endSpeaking(link){
 function sendText(){
   const text=$('msgIn').value.trim();
   if(!text)return;
-  const targets=talkTargets();
-  if(!targets.length){render();return;}
-  const k=rid(),msg={t:'chat',k,to:settings.conv===ALL?ALL:'me',text:text.slice(0,2000)};
+  const targets=talkTargets(),one=settings.conv!==ALL;
+  if(!targets.length&&!one){render();return;}
+  const k=rid(),msg={t:'chat',k,to:one?'me':ALL,text:text.slice(0,2000)};
   let n=0;for(const l of targets)n+=net.send(l.id,msg);
-  Tools.diag.log('message out',{to:settings.conv===ALL?'all':'one',reached:n});
-  if(!n)return;
-  addMsg({k,c:settings.conv,mine:true,text:msg.text,ts:Date.now()});
+  Tools.diag.log('message out',{to:one?'one':'all',reached:n,queued:one&&!n});
+  if(!n&&!one)return;
+  // To one person: kept until it is acknowledged; sent again whenever that device connects (also after a restart)
+  addMsg({k,c:settings.conv,mine:true,text:msg.text,ts:Date.now(),...(one?{st:n?'sent':'wait'}:{})});
   $('msgIn').value='';fitInput();
   render();
 }
@@ -690,6 +714,14 @@ $('msgIn').addEventListener('keydown',e=>{
 });
 function fitInput(){const ta=$('msgIn');ta.style.height='auto';ta.style.height=Math.min(140,ta.scrollHeight+2)+'px';}
 $('msgIn').addEventListener('input',fitInput);
+
+function flushWaiting(link){
+  let n=0;
+  for(const m of store.msgs)if(m.mine&&m.c===link.name&&m.text!=null&&(m.st==='wait'||m.st==='sent')){
+    if(link.peer.send({t:'chat',k:m.k,to:'me',text:m.text})){m.st='sent';n++;}
+  }
+  if(n){saveChat();render();Tools.diag.log('waiting messages sent',{n});}
+}
 
 /* ================= Talking (walkie-talkie) ================= */
 const talk={on:false,want:false,latched:false,track:null,stream:null,pressAt:0,since:0,offTimer:null,to:null,getting:null};
@@ -1067,6 +1099,8 @@ $('btnDecline').addEventListener('click',()=>{if(call.state==='in'){Tools.diag.l
 $('ringDlg').addEventListener('cancel',e=>{e.preventDefault();if(call.state==='in')endCall();});
 $('btnCall').addEventListener('click',startCall);
 $('btnHangup').addEventListener('click',endCall);
+$('btnCallChat').addEventListener('click',()=>{if(inCall()){settings.conv=call.conv;saveSet();show('scrMain');}});
+$('callBanner').addEventListener('click',()=>{if(inCall())show('scrCall');});
 $('btnCallMic').addEventListener('click',()=>{call.mic=!call.mic;Tools.diag.log('call mic',{on:call.mic});applyMedia();});
 async function camOn(){
   try{
@@ -1393,7 +1427,14 @@ function renderChat(){
       if(!m.mine&&settings.conv===ALL)li.append(el('span','who',m.from));
       li.append(document.createTextNode(m.text));
     }
-    li.append(el('span','time',fmtTime(m.ts)));
+    const time=el('span','time',fmtTime(m.ts));
+    if(m.mine&&m.c!==ALL&&m.text!=null&&m.st){
+      const st=el('span','state'),label=m.st==='wait'?t('stWait',{p:m.c}):m.st==='ok'?t('stOk'):t('stSent');
+      st.insertAdjacentHTML('beforeend',Tools.icon(m.st==='wait'?'clock':m.st==='ok'?'checks':'check'));
+      st.setAttribute('role','img');st.setAttribute('aria-label',label);st.title=label;st.dataset.st=m.st;
+      time.append(st);
+    }
+    li.append(time);
     ol.append(li);
   }
   if(stick)ol.scrollTop=ol.scrollHeight;
@@ -1412,14 +1453,20 @@ function renderTalkBtn(){
 }
 function renderHint(){
   const n=net.members().length,targets=talkTargets().length;
-  const text=!n?t('nobody'):!targets?t('offline',{p:settings.conv}):'';
+  const one=settings.conv!==ALL;
+  const text=one&&!targets?t('offlineQueue',{p:settings.conv}):!n?t('nobody'):'';
   $('hint').textContent=text;
-  $('btnSend').disabled=!targets;btnTalk.disabled=!targets&&!talk.want;
+  $('btnSend').disabled=!targets&&!one;btnTalk.disabled=!targets&&!talk.want;
+  $('btnAttach').disabled=!targets;
 }
 function render(){
   if(screen!=='scrMain')return;
   const alone=!net.members().length;
   $('alone').hidden=!alone;$('scrMain').classList.toggle('is-alone',alone);
+  $('scrMain').classList.toggle('to-one',settings.conv!==ALL);
+  $('scrMain').classList.toggle('in-call',inCall());
+  $('callBanner').hidden=!inCall()||call.state==='in';
+  if(inCall())$('callBannerText').textContent=t('backToCall',{c:call.conv===ALL?t('all'):call.conv});
   if(!document.hidden)clearUnread(settings.conv);
   renderConvs();renderChat();renderTalking();renderTalkBtn();renderHint();
   $('msgIn').placeholder=settings.conv===ALL?t('placeholderAll'):t('placeholderOne',{p:settings.conv});

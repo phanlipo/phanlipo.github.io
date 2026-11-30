@@ -18,6 +18,12 @@ Chat und Sprechfunk für alle Geräte im Haus, direkt von Gerät zu Gerät per W
 - Kein Zentralgerät: Verlässt ein Gerät das Netz, bleiben die anderen verbunden.
 - Nach Schließen/Neustart der App wird neu gekoppelt (ohne Server keine dauerhafte Kopplung: ICE-Zugangsdaten und Adressen ändern sich je Sitzung).
 
+## Nachrichten an Abwesende
+
+- Nachrichten an **eine Person** bekommen einen Zustand: `wait` (niemand da), `sent`, `ok` (`{t:'ack', k}` vom Empfänger, auch bei Wiederholungen). Bis `ok` schickt das eigene Gerät sie bei jeder neuen Verbindung mit diesem Namen erneut (`flushWaiting`); der Empfänger erkennt Doppelte an `k` + Absender. Liegt in `intercom.chat.v1`, übersteht also einen Neustart.
+- Nachrichten an alle und Dateien warten nicht (an alle hieße: für jeden einzelnen merken, wer fehlt).
+- Zwischenspeichern auf einem dritten, dauerhaft laufenden Gerät (Absender selbst offline) ist noch offen.
+
 ## Sprechfunk
 
 - Jede Seite legt je Verbindung einen eigenen sendenden Audio-Transceiver an (`sendonly`), gleich nach der Begrüßung. Ein- und Ausschalten mit `sender.replaceTrack(track | null)` – ohne neue Aushandlung, deshalb ohne Verzögerung beim Drücken. Losgelassen werden keine Pakete gesendet.
@@ -37,6 +43,7 @@ Chat und Sprechfunk für alle Geräte im Haus, direkt von Gerät zu Gerät per W
 - Das anrufende Gerät führt den Anruf: `{t:'call', k, to}` lässt die Geräte des Gesprächs klingeln (40 s), `{t:'callAccept'|'callDecline', k}` zurück an den Anrufer (beschäftigt = Ablehnen mit `busy`), der Anrufer meldet allen Teilnehmern, wer dabei ist (`{t:'callMembers', k, ids}`). Jeder schickt Mikrofon (und Kamera) an genau diese Verbindungen. `{t:'callLeave'}` an den Anrufer, `{t:'callEnd'}` vom Anrufer beendet für alle.
 - Ton über dieselben Audio-Sender wie Sprechfunk und Babyphone. Video: ein sendender Video-Transceiver je Verbindung, angelegt beim ersten Einschalten der Kamera (neue Aushandlung über den Datenkanal), danach `replaceTrack`. Ob ein Bild kommt, sagt `{t:'cam', on}` – ein angehaltener Sender schaltet die Spur beim Empfänger nicht zuverlässig stumm.
 - Im Chat: „Anruf · Dauer“ bzw. „Verpasster Anruf“.
+- Chat während des Anrufs: *Chat* in der Leiste zeigt die Gespräche, eine Leiste oben führt zurück; Sprechtaste und Anrufknopf sind dann aus.
 
 ## Babyphone
 
@@ -79,8 +86,9 @@ Hier nur auf echten Handys zu klären; jeweils danach in beiden Apps *Diagnose k
 
 ## Nächste Schritte
 
-1. ~~Fotos und Dateien im Chat~~ (erledigt). Später: an die App teilen (`tool:share-target`), Kamera-Foto direkt.
-2. ~~Anruf mit Ton/Video~~ (erledigt). Später: Chat während des Anrufs, Bildschirm teilen.
+1. ~~Fotos und Dateien im Chat~~ (erledigt). Später: Kamera-Foto direkt.
+2. ~~Anruf mit Ton/Video~~ (erledigt). Chat während des Anrufs erledigt. Später: Bildschirm teilen.
 3. ~~Babyphone als Modus~~ (erledigt). Später mit Video.
-4. Nachrichten für gerade nicht verbundene Geräte auf einem dauerhaft laufenden Gerät zwischenspeichern und beim Wiederverbinden zustellen.
+4. Nachrichten an Abwesende: vom Absender selbst erledigt (siehe oben). Offen: über ein drittes, dauerhaft laufendes Gerät, und für Nachrichten an alle.
 5. ~~Benachrichtigung im Hintergrund~~ (erledigt, siehe „Im Hintergrund“). Prüfanleitung auf echten Geräten durchgehen.
+6. An die App teilen (`tool:share-target`): zurückgestellt – das Teilen öffnet die App neu und trennt damit alle Verbindungen.

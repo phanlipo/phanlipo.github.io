@@ -547,6 +547,66 @@ test('background: notifications only while hidden, media session controls, pictu
   expect(problems).toEqual([]);
 });
 
+const msgState = page => page.locator('#chat .msg.mine .state').last();
+test('messages to an absent device wait and go out when it is back (also after a reload); delivered ticks; chat during a call', async ({ page: a, browser, baseURL }) => {
+  test.setTimeout(120000);
+  const problems = [];
+  await prepare(a);
+  await a.goto(URL_);
+  await setup(a, 'Küche');
+  const b = await device(browser, baseURL, 'Bad', problems);
+  await invite(a, b);
+
+  // Connected: sent and acknowledged at once
+  await conv(a, 'Bad').click();
+  await say(a, 'Erste');
+  await expect(msgState(a)).toHaveAttribute('data-st', 'ok');
+  await expect(msgState(a)).toHaveAttribute('aria-label', 'Zugestellt');
+
+  // Bad leaves: Küche can still write to Bad, the message waits
+  onDialog(b, d => d.accept());
+  await b.click('#btnLeave');
+  await expect(a.locator('#hint')).toHaveText('Bad ist gerade nicht verbunden – Nachrichten gehen raus, sobald Bad wieder verbunden ist.');
+  await expect(a.locator('#btnTalk')).toBeHidden();
+  await say(a, 'Zweite');
+  await expect(msgState(a)).toHaveAttribute('aria-label', 'Wartet, bis Bad verbunden ist');
+  // Kept over a reload of Küche
+  await a.reload();
+  await conv(a, 'Bad').click();
+  await expect(msgState(a)).toHaveAttribute('data-st', 'wait');
+
+  // Bad comes back: the waiting message arrives once, Küche sees it delivered
+  await invite(a, b);
+  await conv(b, 'Küche').click();
+  await expect.poll(() => bubbles(b)).toEqual(['Erste', 'Zweite']);
+  await expect(msgState(a)).toHaveAttribute('data-st', 'ok');
+  await expect(a.locator('#chat .msg.mine .state[data-st="ok"]')).toHaveCount(2);
+
+  // Chat during a call: the call goes on, back with the bar
+  await a.click('#btnCall');
+  await b.click('#btnAccept');
+  await expect(a.locator('#callStatus')).toHaveText('Im Anruf: Bad');
+  await a.click('#btnCallChat');
+  await expect(a.locator('#scrMain')).toBeVisible();
+  await expect(a.locator('#callBanner')).toHaveText('Zurück zum Anruf · Bad');
+  await expect(a.locator('#btnTalk')).toBeHidden();
+  await expect(a.locator('#btnCall')).toBeHidden();
+  const pb = await packets(b);
+  await say(a, 'Schreib mal');
+  await expect.poll(() => packets(b), { timeout: 10000 }).toBeGreaterThan(pb + 20);   // still talking
+  await expect(b.locator('#scrCall')).toBeVisible();
+  await b.click('#btnCallChat');
+  await expect.poll(() => bubbles(b)).toEqual(['Erste', 'Zweite', 'Schreib mal']);
+  await a.click('#callBanner');
+  await expect(a.locator('#scrCall')).toBeVisible();
+  await b.click('#callBanner');
+  await b.click('#btnHangup');
+  await expect(a.locator('#scrMain')).toBeVisible();
+  await expect(a.locator('#callBanner')).toBeHidden();
+  expect(problems).toEqual([]);
+  await b.context().close();
+});
+
 test('microphone not allowed: message, nothing is sent', async ({ page: a, browser, baseURL }) => {
   test.setTimeout(60000);
   const problems = [];
