@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Gedichte</title>
+<meta name="description" content="Gemeinfreie Gedichte nach Anlass sortiert – Weihnachten, Jahreszeiten, Tiere, Lustiges –, als Favoriten merken und für Kinder langsam vorlesen lassen, Zeile für Zeile zum Mitlesen.">
+<meta name="tool:tags" content="Freizeit, Kinder, Sprache">
+<meta name="tool:features" content="Kopieren, KI-Agent">
+<meta name="tool:webmcp" content="list_poems, open_poem, read_aloud, set_favorite">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann die Gedichte auflisten und durchsuchen, ein Gedicht öffnen, es vorlesen lassen und als Favorit markieren.">
+<meta name="tool:webmcp-help-en" content="An AI agent can list and search the poems, open one, have it read aloud and mark it as a favourite.">
+<meta name="tool:icon" content="feather">
+<meta name="tool:color" content="#6d3a8c">
+<meta name="tool:short-name" content="Gedichte">
+<meta name="tool:title-en" content="Poems">
+<meta name="tool:description-en" content="Public domain poems sorted by occasion – Christmas, seasons, animals, funny ones –, keep favourites and have them read aloud slowly for children, line by line to follow along.">
+<meta name="tool:short-name-en" content="Poems">
+<meta name="tool:storage" content="poems.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-52BZ8lhRK83Idp95dIa+gFH8u4LPENA5hoz5P+iH/3E='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Gedichte">
+<meta name="theme-color" content="#6d3a8c">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+/* Accent = tool:color (light); a lighter shade of it for dark mode */
+:root{--accent:#6d3a8c;--accent-text:#ffffff}
+@media (prefers-color-scheme: dark){:root{--accent:#cfa6ea;--accent-text:#1d0f26}}
+main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
+@media (min-width:861px){main.cols{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
+  #listCard{position:sticky;top:12px;max-height:calc(100dvh - 24px);overflow:auto}}
+/* Phone: either the list or the poem (the back gesture returns to the list) */
+@media (max-width:860px){body[data-view="list"] #poemCard{display:none}body[data-view="poem"] #listCard{display:none}}
+@media (min-width:861px){#btnBack{display:none}}
+.list-head{display:grid;gap:8px}
+.search-row{display:flex;gap:8px;align-items:flex-end}
+.search-row .form-field{flex:1;margin:0}
+.chips{margin-block:4px 8px}
+.list-rows .meta .lang{display:inline-block;margin-inline-start:6px;padding:0 5px;border:1px solid var(--border);border-radius:4px;font-size:11px;font-weight:600;line-height:16px}
+.fav[aria-pressed="true"] .ic{fill:currentColor;color:var(--accent)}
+.count{margin:4px 0 0;font-size:13px;color:var(--muted)}
+/* Poem */
+.poem-head{display:flex;align-items:flex-start;gap:8px}
+.poem-head>div{flex:1;min-width:0}
+.poem-head h2{margin:0;font-size:22px;line-height:1.25;overflow-wrap:anywhere}
+.byline{margin:4px 0 0;color:var(--muted)}
+.cats{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0;padding:0;list-style:none}
+.cats li{padding:2px 8px;border-radius:999px;background:var(--surface-2);border:1px solid var(--border);font-size:13px}
+.poem-text{margin:16px 0;font-family:Georgia,'Times New Roman',serif;font-size:18px;line-height:1.6;--size:1}
+.poem-text.size-l{font-size:22px}
+.poem-text.size-xl{font-size:27px}
+.stanza{margin:0 0 1em}
+.line{display:block;padding-inline:4px;margin-inline:-4px;border-radius:4px;transition:background-color .2s}
+.poem-head h2.cur,.byline.cur,.line.cur{background:color-mix(in srgb,var(--accent) 22%,transparent)}
+.note{font-size:13px;color:var(--muted);margin:0 0 12px}
+.read-row{display:grid;gap:8px}
+.speech-status{margin:0;font-size:14px;color:var(--muted);min-height:1.4em}
+.speech-status.err{color:var(--err)}
+.poem-tools{margin-block-start:12px}
+.back{margin-block-end:8px}
+.slider{display:flex;align-items:center;gap:10px;min-height:44px}
+.slider input{flex:1;accent-color:var(--accent);min-height:44px;margin:0}
+.slider output{min-width:3.5em;text-align:end;font-variant-numeric:tabular-nums}
+.card h3{font-size:15px;margin:14px 0 6px}
+@media print{
+  header,#listCard,.read-row,.poem-tools,.back,.fav,footer,.menu-btn,.update-btn,details,[data-menu],.toast,dialog{display:none!important}
+  body[data-view] #poemCard{display:block!important}
+  body{background:#fff}
+  main{display:block;padding:0}
+  .card{border:0;box-shadow:none}
+}
+</style>
+</head>
+<body data-view="list">
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Gedichte</span></h1>
+  <p class="sub" data-i18n="sub">Gemeinfreie Gedichte zum Lesen und Vorlesen</p>
+</header>
+
+<main class="cols">
+  <section class="card" id="listCard" aria-labelledby="h-list">
+    <h2 id="h-list" class="sr-only" data-i18n="listH">Gedichte</h2>
+    <div class="list-head">
+      <div class="search-row">
+        <div class="form-field">
+          <label for="q" data-i18n="search">Suchen (Titel, Autor, Text)</label>
+          <input type="search" id="q" autocomplete="off" maxlength="100">
+        </div>
+        <button type="button" class="btn" id="btnRandom" title="Zufälliges Gedicht" data-i18n-attr="title:randomTitle"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#dice-5"/></svg><span data-i18n="random">Zufall</span></button>
+      </div>
+      <div class="chips" id="cats" role="group" aria-label="Kategorie" data-i18n-attr="aria-label:category"></div>
+    </div>
+    <ul class="list-rows" id="list"></ul>
+    <div class="empty-state" id="empty" hidden>
+      <svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#star"/></svg>
+      <p id="emptyText"></p>
+    </div>
+    <p class="count" id="count" role="status"></p>
+  </section>
+
+  <section class="card" id="poemCard" aria-labelledby="pTitle">
+    <button type="button" class="btn back" id="btnBack"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-left"/></svg><span data-i18n="back">Alle Gedichte</span></button>
+    <div class="empty-state" id="noPoem">
+      <svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#feather"/></svg>
+      <p data-i18n="noPoem">Wähle links ein Gedicht.</p>
+    </div>
+    <article id="poem" hidden>
+      <div class="poem-head">
+        <div>
+          <h2 id="pTitle" tabindex="-1"></h2>
+          <p class="byline" id="pAuthor"></p>
+          <ul class="cats" id="pCats"></ul>
+        </div>
+        <button type="button" class="btn icon fav" id="btnFav" aria-pressed="false" aria-label="Favorit" title="Favorit" data-i18n-attr="aria-label:fav; title:fav"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#star"/></svg></button>
+      </div>
+      <div class="poem-text" id="pText"></div>
+      <p class="note" id="pNote" hidden></p>
+      <div class="read-row">
+        <button type="button" class="btn primary block" id="btnRead"><svg class="ic" aria-hidden="true"><use id="readIcon" href="../assets/icons.svg#volume"/></svg><span id="readLabel"></span></button>
+        <p class="speech-status" id="speechStatus" role="status"></p>
+      </div>
+      <div class="toolbar poem-tools">
+        <button type="button" id="btnCopy" aria-label="Gedicht kopieren" title="Gedicht kopieren" data-i18n-attr="aria-label:copyTitle; title:copyTitle"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#copy"/></svg><span class="tb-label" data-i18n="copy">Kopieren</span></button>
+        <button type="button" id="btnShare" aria-label="Gedicht teilen" title="Gedicht teilen" data-i18n-attr="aria-label:shareTitle; title:shareTitle" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#share"/></svg><span class="tb-label" data-i18n="share">Teilen</span></button>
+        <button type="button" id="btnPrint" aria-label="Gedicht drucken" title="Gedicht drucken" data-i18n-attr="aria-label:printTitle; title:printTitle"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#printer"/></svg><span class="tb-label" data-i18n="print">Drucken</span></button>
+      </div>
+    </article>
+  </section>
+</main>
+
+<section class="card" aria-labelledby="h-settings" data-menu data-icon="settings">
+  <h2 id="h-settings" data-i18n="settings">Einstellungen</h2>
+  <h3 id="h-size" data-i18n="size">Schriftgröße</h3>
+  <div class="seg" id="sizes" role="group" aria-labelledby="h-size">
+    <button type="button" data-size="m" data-i18n="size.m">Normal</button>
+    <button type="button" data-size="l" data-i18n="size.l">Groß</button>
+    <button type="button" data-size="xl" data-i18n="size.xl">Sehr groß</button>
+  </div>
+  <h3><label for="rate" data-i18n="rate">Vorlese-Tempo</label></h3>
+  <div class="slider"><input type="range" id="rate" min="50" max="130" step="5" value="85"><output id="rateOut" for="rate">85 %</output></div>
+  <p class="form-hint" data-i18n="rateHint">Für Kinder etwas langsamer als normal (100 %).</p>
+  <div class="form-field">
+    <label for="voiceDe" data-i18n="voiceDe">Stimme für deutsche Gedichte</label>
+    <select id="voiceDe"></select>
+  </div>
+  <div class="form-field">
+    <label for="voiceEn" data-i18n="voiceEn">Stimme für englische Gedichte</label>
+    <select id="voiceEn"></select>
+  </div>
+  <label class="check"><input type="checkbox" id="optFollow"><span data-i18n="follow">Beim Vorlesen mitscrollen</span></label>
+</section>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Anleitung &amp; Hinweise</summary>
+  <div data-lang="de">
+  <p>Eine kleine Sammlung bekannter Gedichte, deren Rechte abgelaufen sind – zum Lesen, Auswendiglernen und Vorlesen-Lassen, auch für Kinder.</p>
+  <h3>Bedienung</h3>
+  <ul>
+    <li>Oben nach Anlass wählen (Weihnachten, Jahreszeiten, Abend, Tiere, Lustiges …) oder im Suchfeld nach Titel, Autor oder einem Wort aus dem Gedicht suchen. <em>Für Kinder</em> zeigt Gedichte, die sich für Kinder eignen; <em>Zufall</em> öffnet ein zufälliges Gedicht aus der aktuellen Auswahl.</li>
+    <li>Mit dem Stern merkst du ein Gedicht als Favorit; <em>Favoriten</em> zeigt nur diese.</li>
+    <li><em>Vorlesen</em> liest Titel, Autor und das Gedicht Zeile für Zeile vor; die gerade gelesene Zeile ist farbig markiert, zwischen den Strophen gibt es eine kleine Pause. Tempo und Stimme stellst du im Menü unter <em>Einstellungen</em> ein – für Kinder ist ein Tempo um 80 % gut zum Mitlesen.</li>
+    <li>Die Schriftgröße lässt sich im Menü vergrößern, damit Kinder mitlesen können.</li>
+  </ul>
+  <h3>Vorlesen</h3>
+  <p>Vorgelesen wird mit den Stimmen deines Geräts (Sprachausgabe des Browsers). Fehlt eine deutsche oder englische Stimme, lässt sie sich in den Einstellungen des Handys unter <em>Sprachausgabe</em> bzw. <em>Text-in-Sprache</em> (iPhone: <em>Bedienungshilfen → Gesprochene Inhalte → Stimmen</em>) laden. Manche Stimmen (in der Liste „online“) brauchen eine Internetverbindung und schicken den Text an den Anbieter der Stimme; mit einer Stimme des Geräts bleibt alles auf dem Handy.</p>
+  <h3>Gemeinfrei</h3>
+  <p>Alle Gedichte stammen von Dichterinnen und Dichtern, die vor mehr als 70 Jahren gestorben sind, oder sind alte Volksreime ohne bekannten Verfasser – sie dürfen frei gelesen, kopiert und weitergegeben werden. Die Schreibweise folgt verbreiteten älteren Ausgaben (z. B. „muß“). Bei langen Werken steht ein Auszug.</p>
+  <h3>Gespeichert</h3>
+  <p>Favoriten und Einstellungen bleiben nur in diesem Browser gespeichert (sichern und übertragen unter „Daten sichern“). Nichts wird an einen Server geschickt; die App läuft auch offline.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>A small collection of well-known poems whose copyright has expired – to read, learn by heart and have read aloud, also for children.</p>
+  <h3>How to use</h3>
+  <ul>
+    <li>Pick an occasion at the top (Christmas, seasons, evening, animals, funny …) or search for a title, an author or a word from the poem. <em>For kids</em> shows poems that suit children; <em>Random</em> opens a random poem of the current selection.</li>
+    <li>The star marks a poem as a favourite; <em>Favourites</em> shows only those.</li>
+    <li><em>Read aloud</em> reads the title, the author and the poem line by line; the line being read is highlighted, with a short pause between stanzas. Set speed and voice in the menu under <em>Settings</em> – for children a speed of about 80 % is good to follow along.</li>
+    <li>The text size can be raised in the menu so children can read along.</li>
+  </ul>
+  <h3>Reading aloud</h3>
+  <p>The poems are read with the voices of your device (speech output of the browser). If a German or English voice is missing, it can be added in the phone's settings under <em>Text-to-speech</em> (iPhone: <em>Accessibility → Spoken Content → Voices</em>). Some voices (marked “online” in the list) need an internet connection and send the text to the provider of the voice; with a voice of the device everything stays on the phone.</p>
+  <h3>Public domain</h3>
+  <p>All poems are by poets who died more than 70 years ago, or are old traditional rhymes without a known author – they may be read, copied and passed on freely. German poems keep the spelling of common older editions. Long works are shown as an excerpt.</p>
+  <h3>Stored</h3>
+  <p>Favourites and settings stay only in this browser (back them up or move them under “Back up data”). Nothing is sent to a server; the app also works offline.</p>
+  </div>
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann die Gedichte auflisten und durchsuchen, ein Gedicht öffnen, es vorlesen lassen und als Favorit markieren. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can list and search the poems, open one, have it read aloud and mark it as a favourite. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <!-- Troubleshooting: keep in every app. The button copies Tools.diag.text() (see assets/common.js). -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version ff10d3f732b1</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="poems.js"></script>
+<script src="../assets/common.js"></script>
+<script>
+(function(){
+'use strict';
+Tools.i18n({
+  de:{
+    'cat.all':'Alle','cat.fav':'Favoriten','cat.kinder':'Für Kinder','cat.weihnachten':'Weihnachten','cat.winter':'Winter',
+    'cat.fruehling':'Frühling','cat.ostern':'Ostern','cat.sommer':'Sommer','cat.herbst':'Herbst','cat.abend':'Abend & Nacht',
+    'cat.natur':'Natur','cat.tiere':'Tiere','cat.lustig':'Lustig','cat.ballade':'Balladen',
+    trad:'Volksgut',count:'{n} Gedichte',count1:'1 Gedicht',noFav:'Noch keine Favoriten. Tippe bei einem Gedicht auf den Stern.',
+    noMatch:'Kein Gedicht passt zur Suche.',excerpt:'Auszug',read:'Vorlesen',stop:'Stopp',by:'von',
+    noSpeech:'Dieser Browser kann nicht vorlesen.',speechErr:'Vorlesen klappt nicht ({m}).',speechBlocked:'Zum Vorlesen bitte auf „Vorlesen“ tippen.',
+    reading:'Liest vor … Zeile {i} von {n}',done:'Fertig vorgelesen.',
+    voiceAuto:'Automatisch',online:'online',noVoice:'Keine Stimme für {lang} – siehe Hilfe.',langDe:'Deutsch',langEn:'Englisch',
+    favAdded:'Als Favorit gemerkt',favRemoved:'Aus den Favoriten entfernt',copied:'Gedicht kopiert',copyFail:'Kopieren nicht möglich',
+    favOf:'Favorit: {t}',inEnglish:'Englisch',
+    'mcp.open':'Gedicht geöffnet','mcp.read':'Vorlesen','mcp.fav':'Favorit geändert'
+  },
+  en:{
+    title:'Poems',sub:'Public domain poems to read and to have read aloud',listH:'Poems',search:'Search (title, author, text)',
+    random:'Random',randomTitle:'Random poem',category:'Category',back:'All poems',noPoem:'Pick a poem on the left.',fav:'Favourite',
+    copy:'Copy',copyTitle:'Copy poem',share:'Share',shareTitle:'Share poem',print:'Print',printTitle:'Print poem',
+    settings:'Settings',size:'Text size','size.m':'Normal','size.l':'Large','size.xl':'Very large',rate:'Reading speed',
+    rateHint:'A little slower than normal (100 %) for children.',voiceDe:'Voice for German poems',voiceEn:'Voice for English poems',
+    follow:'Scroll along while reading',
+    'cat.all':'All','cat.fav':'Favourites','cat.kinder':'For kids','cat.weihnachten':'Christmas','cat.winter':'Winter',
+    'cat.fruehling':'Spring','cat.ostern':'Easter','cat.sommer':'Summer','cat.herbst':'Autumn','cat.abend':'Evening & night',
+    'cat.natur':'Nature','cat.tiere':'Animals','cat.lustig':'Funny','cat.ballade':'Ballads',
+    trad:'Traditional',count:'{n} poems',count1:'1 poem',noFav:'No favourites yet. Tap the star on a poem.',
+    noMatch:'No poem matches the search.',excerpt:'Excerpt',read:'Read aloud',stop:'Stop',by:'by',
+    noSpeech:'This browser cannot read aloud.',speechErr:'Reading aloud does not work ({m}).',speechBlocked:'Please tap “Read aloud” to start.',
+    reading:'Reading … line {i} of {n}',done:'Finished reading.',
+    voiceAuto:'Automatic',online:'online',noVoice:'No voice for {lang} – see help.',langDe:'German',langEn:'English',
+    favAdded:'Kept as a favourite',favRemoved:'Removed from favourites',copied:'Poem copied',copyFail:'Copying is not possible',
+    favOf:'Favourite: {t}',inEnglish:'English',
+    'mcp.open':'Poem opened','mcp.read':'Reading aloud','mcp.fav':'Favourite changed'
+  }
+});
+const t=Tools.t, $=Tools.$;
+const POEMS=window.POEMS||[];
+const byId=new Map(POEMS.map(p=>[p.id,p]));
+// Order of the category chips; "all" and "fav" are filters, the rest are keys of poem.cats
+const CATS=['all','fav','kinder','weihnachten','winter','fruehling','ostern','sommer','herbst','abend','natur','tiere','lustig','ballade'];
+
+/* ---------- Stored data ---------- */
+const LS_FAV='poems.favorites.v1', LS_SET='poems.settings.v1';
+const favs=new Set((Tools.load(LS_FAV,[])||[]).filter(id=>typeof id==='string'));
+const settings=Object.assign({cat:'all',size:'m',rate:85,voiceDe:'',voiceEn:'',follow:true,last:''},Tools.load(LS_SET,{}));
+if(!CATS.includes(settings.cat)) settings.cat='all';
+const saveFavs=()=>Tools.save(LS_FAV,[...favs]);
+const saveSettings=()=>Tools.save(LS_SET,settings);
+
+/* ---------- State ---------- */
+let query='';
+let current=null;          // poem shown
+const wide=()=>matchMedia('(min-width:861px)').matches;
+const author=p=>p.author||t('trad');
+const norm=s=>s.toLocaleLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/ß/g,'ss');
+const searchText=new Map(POEMS.map(p=>[p.id,norm([p.title,p.author,p.text].join(' '))]));
+
+function filtered(){
+  const words=norm(query).split(/\s+/).filter(Boolean);
+  return POEMS.filter(p=>{
+    if(settings.cat==='fav'&&!favs.has(p.id)) return false;
+    if(settings.cat!=='all'&&settings.cat!=='fav'&&!p.cats.includes(settings.cat)) return false;
+    const s=searchText.get(p.id);
+    return words.every(w=>s.includes(w));
+  });
+}
+
+/* ---------- List ---------- */
+function renderCats(){
+  const box=$('cats');
+  box.innerHTML=CATS.map(c=>`<button type="button" data-cat="${c}" aria-pressed="${c===settings.cat}">${c==='fav'?Tools.icon('star'):''}<span>${Tools.esc(t('cat.'+c))}</span></button>`).join('');
+}
+$('cats').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-cat]'); if(!b) return;
+  settings.cat=b.dataset.cat; saveSettings();
+  for(const o of $('cats').querySelectorAll('button'))o.setAttribute('aria-pressed',String(o===b));
+  renderList();
+});
+function renderList(){
+  const list=filtered();
+  $('list').innerHTML=list.map(p=>`<li${current&&current.id===p.id?' class="current"':''}>
+    <button type="button" class="open" data-id="${p.id}"${current&&current.id===p.id?' aria-current="true"':''}><span class="name">${Tools.esc(p.title)}</span><span class="meta">${Tools.esc(author(p))}${p.lang==='en'?`<span class="lang" title="${Tools.esc(t('inEnglish'))}">EN</span>`:''}</span></button>
+    <button type="button" class="btn icon fav" data-fav="${p.id}" aria-pressed="${favs.has(p.id)}" aria-label="${Tools.esc(t('favOf',{t:p.title}))}" title="${Tools.esc(t('favOf',{t:p.title}))}">${Tools.icon('star')}</button></li>`).join('');
+  const empty=!list.length;
+  $('empty').hidden=!empty;
+  $('emptyText').textContent=settings.cat==='fav'&&!query?t('noFav'):t('noMatch');
+  $('count').textContent=empty?'':list.length===1?t('count1'):t('count',{n:Tools.fmt(list.length,0)});
+}
+$('list').addEventListener('click',e=>{
+  const f=e.target.closest('button[data-fav]');
+  if(f){ toggleFav(f.dataset.fav); return; }
+  const o=e.target.closest('button.open');
+  if(o) openPoem(o.dataset.id);
+});
+let qTimer=0;
+$('q').addEventListener('input',e=>{ clearTimeout(qTimer); qTimer=setTimeout(()=>{ query=e.target.value; renderList(); },120); });
+$('btnRandom').addEventListener('click',()=>{
+  let list=filtered(); if(!list.length) list=POEMS;
+  const pool=list.length>1&&current?list.filter(p=>p.id!==current.id):list;
+  openPoem(pool[Tools.randomInt(pool.length)].id);
+});
+
+/* ---------- Favourites ---------- */
+function toggleFav(id,on){
+  if(!byId.has(id)) return false;
+  const now=on==null?!favs.has(id):on;
+  if(now) favs.add(id); else favs.delete(id);
+  saveFavs();
+  Tools.diag.log('favourite',{id,on:now,count:favs.size});
+  renderList(); renderFav();
+  Tools.toast(t(now?'favAdded':'favRemoved'));
+  return now;
+}
+function renderFav(){ if(current) $('btnFav').setAttribute('aria-pressed',String(favs.has(current.id))); }
+$('btnFav').addEventListener('click',()=>{ if(current) toggleFav(current.id); });
+
+/* ---------- Poem ---------- */
+function stanzas(p){ return p.text.split(/\n\s*\n/).map(s=>s.split('\n')); }
+function renderPoem(){
+  const has=!!current;
+  $('poem').hidden=!has; $('noPoem').hidden=has;
+  if(!has) return;
+  const p=current;
+  $('pTitle').textContent=p.title;
+  $('pTitle').lang=p.lang;
+  $('pAuthor').textContent=p.author?`${p.author}${p.life?` (${p.life})`:''}`:t('trad');
+  $('pCats').innerHTML=p.cats.map(c=>`<li>${Tools.esc(t('cat.'+c))}</li>`).join('');
+  const text=$('pText');
+  text.lang=p.lang;
+  // Only a new poem rebuilds the lines (a language switch while reading keeps the highlighted elements)
+  if(text.dataset.id!==p.id) text.dataset.id=p.id, text.innerHTML=stanzas(p).map(s=>`<p class="stanza">${s.map(l=>`<span class="line">${Tools.esc(l)}</span>`).join('')}</p>`).join('');
+  $('pNote').hidden=!p.note; $('pNote').textContent=p.note?t(p.note):'';
+  renderFav(); renderSize(); renderRead();
+}
+function openPoem(id,{history:hist=true,focus=true}={}){
+  const p=byId.get(id); if(!p) return null;
+  if(current&&current.id!==id) stopReading();
+  current=p; settings.last=id; saveSettings();
+  const wasList=document.body.dataset.view==='list';
+  document.body.dataset.view='poem';
+  if(hist&&!wide()){
+    try{ if(wasList) history.pushState({poem:id},''); else history.replaceState({poem:id},''); }catch(_){}
+  }
+  renderPoem(); renderList();
+  Tools.diag.log('open poem',{id,wide:wide()});
+  if(!wide()) window.scrollTo(0,0);
+  if(focus) $('pTitle').focus({preventScroll:wide()});
+  return p;
+}
+function showList(){
+  stopReading();
+  document.body.dataset.view='list';
+  if(!wide()){ current=null; renderPoem(); renderList(); }
+  const b=$('list').querySelector('[aria-current="true"]')||$('q');
+  b.focus({preventScroll:true});
+}
+$('btnBack').addEventListener('click',()=>{ if(history.state&&history.state.poem) history.back(); else showList(); });
+window.addEventListener('popstate',()=>{
+  const s=history.state;
+  // Other entries (the menu's) come back here too: only a change of poem or the way back to the list counts
+  if(s&&s.poem&&byId.has(s.poem)){ if(!current||current.id!==s.poem) openPoem(s.poem,{history:false,focus:false}); }
+  else if(document.body.dataset.view==='poem'&&!wide()) showList();
+});
+
+/* ---------- Copy, share, print ---------- */
+const poemText=p=>`${p.title}\n${author(p)}\n\n${p.text}`;
+$('btnCopy').addEventListener('click',async()=>{ if(current) Tools.toast(await Tools.copyText(poemText(current))?t('copied'):t('copyFail')); });
+if('share' in navigator) $('btnShare').hidden=false;
+$('btnShare').addEventListener('click',async()=>{
+  if(!current) return;
+  try{ await navigator.share({title:current.title,text:poemText(current)}); }
+  catch(e){ if(e.name!=='AbortError') Tools.diag.log('share failed',e.name); }
+});
+$('btnPrint').addEventListener('click',()=>window.print());
+
+/* ---------- Settings ---------- */
+function renderSize(){
+  $('pText').classList.toggle('size-l',settings.size==='l');
+  $('pText').classList.toggle('size-xl',settings.size==='xl');
+  for(const b of $('sizes').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.size===settings.size));
+}
+$('sizes').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-size]'); if(!b) return;
+  settings.size=b.dataset.size; saveSettings(); renderSize();
+});
+const rateOut=()=>{ $('rate').value=settings.rate; $('rateOut').textContent=Tools.fmt(settings.rate,0)+' %'; };
+$('rate').addEventListener('input',e=>{ settings.rate=Tools.clamp(Math.round(+e.target.value),50,130); saveSettings(); rateOut(); });
+$('optFollow').checked=settings.follow!==false;
+$('optFollow').addEventListener('change',e=>{ settings.follow=e.target.checked; saveSettings(); });
+
+/* ---------- Reading aloud (speech synthesis of the browser) ----------
+   One utterance per line: the line being read is highlighted, long poems do not run into the length limit
+   of some engines, and stanzas get a pause in between. */
+const hasSpeech='speechSynthesis' in window&&'SpeechSynthesisUtterance' in window;
+const voicesFor=lang=>hasSpeech?speechSynthesis.getVoices().filter(v=>(v.lang||'').toLowerCase().replace('_','-').startsWith(lang)):[];
+function renderVoices(){
+  for(const [lang,id,key] of [['de','voiceDe','voiceDe'],['en','voiceEn','voiceEn']]){
+    const sel=$(id), vs=voicesFor(lang);
+    sel.innerHTML=`<option value="">${Tools.esc(t('voiceAuto'))}</option>`+vs.map(v=>`<option value="${Tools.esc(v.voiceURI)}">${Tools.esc(v.name)} (${Tools.esc(v.lang)})${v.localService===false?' · '+Tools.esc(t('online')):''}</option>`).join('');
+    sel.value=vs.some(v=>v.voiceURI===settings[key])?settings[key]:'';
+    sel.disabled=!hasSpeech;
+  }
+}
+$('voiceDe').addEventListener('change',e=>{ settings.voiceDe=e.target.value; saveSettings(); });
+$('voiceEn').addEventListener('change',e=>{ settings.voiceEn=e.target.value; saveSettings(); });
+if(hasSpeech&&speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged',renderVoices);
+
+let reading=null;   // { poem, items, i, timer, u }
+function readItems(p){
+  const items=[{text:p.title,el:$('pTitle'),pause:350}];
+  if(p.author) items.push({text:`${p.lang==='en'?'by':'von'} ${p.author}`,el:$('pAuthor'),pause:700});
+  for(const st of $('pText').querySelectorAll('.stanza')){
+    const lines=[...st.querySelectorAll('.line')].filter(l=>/[\p{L}\p{N}]/u.test(l.textContent));
+    lines.forEach((l,k)=>items.push({text:l.textContent,el:l,pause:k===lines.length-1?650:0}));
+  }
+  return items;
+}
+function mark(el){
+  for(const o of document.querySelectorAll('#poem .cur'))o.classList.remove('cur');
+  if(!el) return;
+  el.classList.add('cur');
+  if(settings.follow!==false){
+    const r=el.getBoundingClientRect();
+    if(r.top<70||r.bottom>innerHeight-90) el.scrollIntoView({block:'center',behavior:Tools.reducedMotion()?'auto':'smooth'});
+  }
+}
+const speechStatus=(msg,err)=>{ const s=$('speechStatus'); s.textContent=msg||''; s.classList.toggle('err',!!err); };
+function renderRead(){
+  const on=!!reading;
+  $('readLabel').textContent=t(on?'stop':'read');
+  $('readIcon').setAttribute('href','../assets/icons.svg#'+(on?'player-stop':'volume'));
+  $('btnRead').disabled=!hasSpeech;
+  if(!hasSpeech) speechStatus(t('noSpeech'),true);
+}
+function pickVoice(lang){
+  const vs=voicesFor(lang);
+  const want=lang==='en'?settings.voiceEn:settings.voiceDe;
+  return vs.find(v=>v.voiceURI===want)||vs.find(v=>v.default)||vs.find(v=>v.localService)||vs[0]||null;
+}
+function startReading(p=current){
+  if(!hasSpeech||!p) return false;
+  stopReading();
+  if(current!==p) openPoem(p.id,{focus:false});
+  const items=readItems(p);
+  const voice=pickVoice(p.lang);
+  const r=reading={poem:p,items,i:0,timer:0,u:null};
+  Tools.diag.log('read start',{id:p.id,lines:items.length,voice:voice?voice.name:null,local:voice?voice.localService:null,rate:settings.rate,voices:speechSynthesis.getVoices().length});
+  if(!voice&&speechSynthesis.getVoices().length) speechStatus(t('noVoice',{lang:t(p.lang==='en'?'langEn':'langDe')}));
+  else speechStatus('');
+  Tools.wakeLock.hold('reading');
+  renderRead();
+  // Chrome sometimes stays paused after cancel()
+  if(speechSynthesis.paused) speechSynthesis.resume();
+  const step=()=>{
+    if(reading!==r) return;
+    if(r.i>=items.length){ finishReading(t('done')); return; }
+    const it=items[r.i];
+    mark(it.el);
+    speechStatus(t('reading',{i:Tools.fmt(r.i+1,0),n:Tools.fmt(items.length,0)}));
+    const u=r.u=new SpeechSynthesisUtterance(it.text);
+    if(voice) u.voice=voice;
+    u.lang=voice?voice.lang:(p.lang==='en'?'en-GB':'de-DE');
+    u.rate=settings.rate/100;
+    u.onend=()=>{ if(reading!==r) return; r.i++; r.timer=setTimeout(step,it.pause); };
+    u.onerror=e=>{
+      if(reading!==r||e.error==='interrupted'||e.error==='canceled') return;
+      Tools.diag.log('speech error',{error:e.error,line:r.i});
+      finishReading(e.error==='not-allowed'?t('speechBlocked'):t('speechErr',{m:e.error}),true);
+    };
+    speechSynthesis.speak(u);
+  };
+  step();
+  return true;
+}
+function finishReading(msg,err){
+  const r=reading; if(!r) return;
+  clearTimeout(r.timer);
+  reading=null;
+  mark(null);
+  Tools.wakeLock.release('reading');
+  if(msg!=null) speechStatus(msg,err);
+  Tools.diag.log('read end',{line:r.i,of:r.items.length,error:!!err});
+  renderRead();
+}
+function stopReading(){
+  if(!reading) return;
+  finishReading('');
+  try{ speechSynthesis.cancel(); }catch(_){}
+}
+$('btnRead').addEventListener('click',()=>{ if(reading) stopReading(); else startReading(); });
+// Leaving the page ends reading – otherwise speech would go on without it
+window.addEventListener('pagehide',stopReading);
+
+/* ---------- Start ---------- */
+function renderAll(){ renderCats(); renderList(); renderPoem(); renderVoices(); rateOut(); }
+renderAll();
+// Wide screens show list and poem side by side: start with the poem read last
+if(wide()&&byId.has(settings.last)) openPoem(settings.last,{history:false,focus:false});
+Tools.onLang(renderAll);
+Tools.diag.info(()=>({poems:POEMS.length,favourites:favs.size,category:settings.cat,shown:current?current.id:null,
+  reading:!!reading,speech:hasSpeech?speechSynthesis.getVoices().length+' voices':'missing',size:settings.size,rate:settings.rate}));
+
+/* ---------- WebMCP ---------- */
+const CAT_KEYS=CATS.filter(c=>c!=='all'&&c!=='fav');
+const info=p=>({id:p.id,title:p.title,author:p.author||'traditional',language:p.lang,categories:p.cats,favorite:favs.has(p.id)});
+Tools.mcp.register({
+  name:'list_poems',title:'List poems',readOnly:true,
+  description:'Lists the public domain poems of the app with id, title, author, language, categories and whether the user marked them as favourite. Optionally filtered by category, favourites or a search over title, author and text. Does not change the view.',
+  inputSchema:{type:'object',properties:{
+    category:{type:'string',enum:CAT_KEYS,description:'Only poems of this category (kinder = suitable for children, weihnachten = Christmas, fruehling = spring, ostern = Easter, sommer = summer, herbst = autumn, abend = evening and night, natur = nature, tiere = animals, lustig = funny, ballade = ballads).'},
+    favorites_only:{type:'boolean',description:'Only poems marked as favourite.'},
+    query:{type:'string',maxLength:100,description:'Words that must all appear in title, author or text.'}
+  },additionalProperties:false},
+  execute:({category,favorites_only,query:q=''})=>{
+    const words=norm(q).split(/\s+/).filter(Boolean);
+    return {poems:POEMS.filter(p=>(!category||p.cats.includes(category))&&(!favorites_only||favs.has(p.id))&&words.every(w=>searchText.get(p.id).includes(w))).map(info)};
+  }
+});
+Tools.mcp.register({
+  name:'open_poem',title:'Open a poem',label:'mcp.open',
+  description:'Shows a poem in the app and returns its full text (stanzas separated by an empty line). Use an id from list_poems.',
+  inputSchema:{type:'object',properties:{id:{type:'string',maxLength:80,description:'Id of the poem.'}},required:['id'],additionalProperties:false},
+  execute:({id})=>{
+    const p=openPoem(id,{focus:false});
+    if(!p) throw new Error('Unknown poem id: '+id);
+    return Object.assign(info(p),{years:p.life||null,excerpt:p.note==='excerpt',text:p.text});
+  }
+});
+Tools.mcp.register({
+  name:'read_aloud',title:'Read a poem aloud',label:'mcp.read',
+  description:'Starts or stops reading a poem aloud line by line with the voice and speed the user chose. Without an id the poem shown is read. Some browsers only allow speech after the user tapped the page.',
+  inputSchema:{type:'object',properties:{
+    action:{type:'string',enum:['start','stop'],description:'Start or stop reading.'},
+    id:{type:'string',maxLength:80,description:'Id of the poem to read (start only). Default: the poem shown.'}
+  },required:['action'],additionalProperties:false},
+  execute:({action,id})=>{
+    if(action==='stop'){ stopReading(); return {reading:false}; }
+    if(!hasSpeech) throw new Error('This browser has no speech synthesis.');
+    const p=id?byId.get(id):current;
+    if(!p) throw new Error(id?'Unknown poem id: '+id:'No poem is shown – pass an id.');
+    startReading(p);
+    return {reading:true,id:p.id,title:p.title};
+  }
+});
+Tools.mcp.register({
+  name:'set_favorite',title:'Mark a favourite',label:'mcp.fav',
+  description:'Marks a poem as favourite or removes the mark. The change is saved and shown in the app.',
+  inputSchema:{type:'object',properties:{
+    id:{type:'string',maxLength:80,description:'Id of the poem.'},
+    favorite:{type:'boolean',description:'true = mark as favourite, false = remove the mark.'}
+  },required:['id','favorite'],additionalProperties:false},
+  execute:({id,favorite})=>{
+    if(!byId.has(id)) throw new Error('Unknown poem id: '+id);
+    return {id,favorite:toggleFav(id,favorite)};
+  }
+});
+})();
+</script>
+</body>
+</html>

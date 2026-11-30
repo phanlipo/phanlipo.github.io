@@ -1,0 +1,1013 @@
+/* Public domain poems for the app Gedichte (poems/).
+   Only poems whose authors died more than 70 years ago (or traditional rhymes without a known author),
+   so the texts are free in Germany, the EU and the USA. Spelling as in common historical editions.
+   Fields: id = stable key (favourites are stored by it – never change an id), title, author ('' = traditional),
+   life = years of the author, lang = language of the poem ('de' | 'en', used for the voice when reading aloud),
+   cats = categories (keys from CATEGORIES in index.html), note = optional remark ('excerpt'),
+   text = stanzas separated by an empty line, lines by a line break. */
+window.POEMS = [
+{
+  id: 'knecht-ruprecht', title: 'Knecht Ruprecht', author: 'Theodor Storm', life: '1817–1888', lang: 'de', cats: ['weihnachten', 'kinder'],
+  text: `Von drauß’ vom Walde komm ich her;
+Ich muß euch sagen, es weihnachtet sehr!
+Allüberall auf den Tannenspitzen
+Sah ich goldene Lichtlein sitzen;
+Und droben aus dem Himmelsthor
+Sah mit großen Augen das Christkind hervor,
+Und wie ich so strolcht’ durch den finstern Tann,
+Da rief’s mich mit heller Stimme an:
+„Knecht Ruprecht“, rief es, „alter Gesell,
+Hebe die Beine und spute dich schnell!
+Die Kerzen fangen zu brennen an,
+Das Himmelsthor ist aufgethan,
+Alt’ und Junge sollen nun
+Von der Jagd des Lebens einmal ruhn;
+Und morgen flieg’ ich hinab zur Erden,
+Denn es soll wieder Weihnachten werden!“
+Ich sprach: „O lieber Herre Christ,
+Meine Reise fast zu Ende ist;
+Ich soll nur noch in diese Stadt,
+Wo’s eitel gute Kinder hat.“
+– „Hast denn das Säcklein auch bei dir?“
+Ich sprach: „Das Säcklein das ist hier:
+Denn Aepfel, Nuß und Mandelkern
+Fressen fromme Kinder gern.“
+– „Hast denn die Ruthe auch bei dir?“
+Ich sprach: „Die Ruthe, die ist hier:
+Doch für die Kinder nur, die schlechten,
+Die trifft sie auf den Theil den rechten.“
+Christkindlein sprach: „So ist es recht;
+So geh mit Gott, mein treuer Knecht!“
+
+Von drauß’ vom Walde komm ich her;
+Ich muß euch sagen, es weihnachtet sehr!
+Nun sprecht, wie ich’s hierinnen find’!
+Sind’s gute Kind’, sind’s böse Kind’?`,
+},
+{
+  id: 'vom-christkind', title: 'Vom Christkind', author: 'Anna Ritter', life: '1865–1921', lang: 'de', cats: ['weihnachten', 'kinder'],
+  text: `Denkt euch, ich habe das Christkind gesehen!
+Es kam aus dem Walde, das Mützchen voll Schnee,
+mit rotgefrorenem Näschen.
+Die kleinen Hände taten ihm weh,
+denn es trug einen Sack, der war gar schwer,
+schleppte und polterte hinter ihm her.
+Was drin war, möchtet ihr wissen?
+Ihr Naseweise, ihr Schelmenpack –
+denkt ihr, er wäre offen, der Sack?
+Zugebunden bis oben hin!
+Doch war gewiss etwas Schönes drin!
+Es roch so nach Äpfeln und Nüssen!`,
+},
+{
+  id: 'advent-advent', title: 'Advent, Advent', author: '', life: '', lang: 'de', cats: ['weihnachten', 'kinder'],
+  text: `Advent, Advent,
+ein Lichtlein brennt.
+Erst eins, dann zwei,
+dann drei, dann vier,
+dann steht das Christkind vor der Tür.`,
+},
+{
+  id: 'lieber-guter-weihnachtsmann', title: 'Lieber, guter Weihnachtsmann', author: '', life: '', lang: 'de', cats: ['weihnachten', 'kinder'],
+  text: `Lieber, guter Weihnachtsmann,
+schau mich nicht so böse an,
+stecke deine Rute ein,
+ich will auch immer artig sein.`,
+},
+{
+  id: 'weihnachten-eichendorff', title: 'Weihnachten', author: 'Joseph von Eichendorff', life: '1788–1857', lang: 'de', cats: ['weihnachten', 'winter'],
+  text: `Markt und Straßen stehn verlassen,
+Still erleuchtet jedes Haus,
+Sinnend geh’ ich durch die Gassen,
+Alles sieht so festlich aus.
+
+An den Fenstern haben Frauen
+Buntes Spielzeug fromm geschmückt,
+Tausend Kindlein stehn und schauen,
+Sind so wunderstill beglückt.
+
+Und ich wandre aus den Mauern
+Bis hinaus in’s freie Feld,
+Hehres Glänzen, heil’ges Schauern!
+Wie so weit und still die Welt!
+
+Sterne hoch die Kreise schlingen,
+Aus des Schneees Einsamkeit
+Steigt’s wie wunderbares Singen –
+O du gnadenreiche Zeit!`,
+},
+{
+  id: 'advent-rilke', title: 'Advent', author: 'Rainer Maria Rilke', life: '1875–1926', lang: 'de', cats: ['weihnachten', 'winter', 'natur'],
+  text: `Es treibt der Wind im Winterwalde
+Die Flockenheerde wie ein Hirt,
+Und manche Tanne ahnt, wie balde
+Sie fromm und lichterheilig wird;
+Und lauscht hinaus. Den weissen Wegen
+Streckt sie die Zweige hin – bereit,
+Und wehrt dem Wind und wächst entgegen
+Der einen Nacht der Herrlichkeit.`,
+},
+{
+  id: 'weihnachtslied-storm', title: 'Weihnachtslied', author: 'Theodor Storm', life: '1817–1888', lang: 'de', cats: ['weihnachten', 'winter'],
+  text: `Vom Himmel in die tiefsten Klüfte
+Ein milder Stern herniederlacht;
+Vom Tannenwalde steigen Düfte
+Und hauchen durch die Winterlüfte,
+Und kerzenhelle wird die Nacht.
+
+Mir ist das Herz so froh erschrocken,
+Das ist die liebe Weihnachtszeit!
+Ich höre fernher Kirchenglocken
+Mich lieblich heimathlich verlocken
+In märchenstille Herrlichkeit.
+
+Ein frommer Zauber hält mich wieder,
+Anbetend, staunend muß ich stehn;
+Es sinkt auf meine Augenlider
+Ein goldner Kindertraum hernieder,
+Ich fühl’s, ein Wunder ist geschehn.`,
+},
+{
+  id: 'wunderweisse-naechte', title: 'Es gibt so wunderweiße Nächte', author: 'Rainer Maria Rilke', life: '1875–1926', lang: 'de', cats: ['weihnachten', 'winter', 'abend'],
+  text: `Es gibt so wunderweiße Nächte,
+drin alle Dinge Silber sind.
+Da schimmert mancher Stern so lind,
+als ob er fromme Hirten brächte
+zu einem neuen Jesuskind.
+
+Weit wie mit dichtem Demantstaube
+bestreut, erscheinen Flur und Flut,
+und in die Herzen, traumgemut,
+steigt ein kapellenloser Glaube,
+der leise seine Wunder tut.`,
+},
+{
+  id: 'weihnachtsbaeumlein', title: 'Das Weihnachtsbäumlein', author: 'Christian Morgenstern', life: '1871–1914', lang: 'de', cats: ['weihnachten', 'kinder'],
+  text: `Es war einmal ein Tännelein,
+mit braunen Kuchenherzlein
+und Glitzergold und Äpflein fein
+und vielen bunten Kerzlein:
+Das war am Weihnachtsfest so grün,
+als fing es eben an zu blühn.
+
+Doch nach nicht gar zu langer Zeit,
+da stand’s im Garten unten,
+und seine ganze Herrlichkeit
+war, ach, dahingeschwunden.
+Die grünen Nadeln war’n verdorrt,
+die Herzlein und die Kerzlein fort.
+
+Bis eines Tags der Gärtner kam,
+den fror zu Haus im Dunkeln,
+und es in seinen Ofen nahm –
+hei! tat’s da sprühn und funkeln!
+Und flammte heim- und himmelwärts
+in hundert Flämmlein an Gottes Herz.`,
+},
+{
+  id: 'weihnachtsbaum-reinick', title: 'Der Weihnachtsbaum', author: 'Robert Reinick', life: '1805–1852', lang: 'de', cats: ['weihnachten', 'kinder', 'winter'],
+  text: `Juchheissassa, juchheissassa,
+Wir bringen ihn gebracht
+Den Christbaum, den Tannenbaum,
+Der alles lustig macht! –
+
+Du armer, armer Tannenbaum,
+Wie war dir draußen weh! –
+Du strecktest deine Arme aus
+Und trugst doch nichts als Schnee!
+
+So sag uns doch, du schmucker Baum,
+Was wirst du morgen tragen?
+Hoho, so darf man Narren wohl,
+Doch keinen Christbaum fragen. –
+
+Juchheissassa, juchheissassa!
+Wie ist der Schnee so weiß,
+Wie grün ist doch der Tannenbaum!
+Der weiß schon, was er weiß! – –`,
+},
+{
+  id: 'weihnachtslied-liliencron', title: 'Weihnachtslied', author: 'Detlev von Liliencron', life: '1844–1909', lang: 'de', cats: ['weihnachten', 'kinder'],
+  text: `Seht! der jetzt hier vor euch steht,
+Ist ein Engel aus dem Himmel,
+Von den Sternen hergeweht,
+Ach, ins irdische Gewimmel.
+
+Manches hab ich angeschaut,
+Ganz zuletzt die Weihnachtsbäume,
+Und darunter aufgebaut
+Tausend wachgewordne Träume.
+
+Mit Knecht Ruprecht ging ich viel
+Vor den schönen Christkindtagen,
+Immer neu war unser Ziel,
+Seinen Rucksack half ich tragen.
+
+Unsrer Gaben Fülle lag
+Fest verschlossen in Verstecken,
+Daß nicht vor dem Jesustag
+Naseweischen sie entdecken.
+
+Ein Klein-Lottchen konnt ich sehn,
+Mit dem Brüderchen, dem Fritzen,
+Suchten emsig auf den Zehn
+Schlüsselloch und Thürenritzen.
+
+Kinder, ward der alte Mann
+Böse, zeigte schon die Rute!
+Doch ich that ihn in den Bann,
+Bis ihm wieder lieb zu Mute.
+
+Und nun trägt vom hellen Baum
+Jeder seinen Schatz in Händen,
+Und er läßt sich selbst im Traum
+Die Geschenke nicht entwenden.
+
+Ganz besonders diesmal fand
+Märchenbuch ich und Geschichten,
+Denn ich kam in jedes Land,
+Wo die Menschen alle dichten.
+
+Bleibt ihr artig, kleine Schar,
+Wird Knecht Ruprecht an euch denken,
+Bringt euch auch im nächsten Jahr
+Einen Sack voll von Geschenken.
+
+Und dann steht ihr wie im Traum.
+Und noch einmal seht ihr wieder
+Kerzenglanz und Tannenbaum
+Und hört alte Weihnachtslieder.`,
+},
+{
+  id: 'vorfreude-auf-weihnachten', title: 'Vorfreude auf Weihnachten', author: 'Joachim Ringelnatz', life: '1883–1934', lang: 'de', cats: ['weihnachten'],
+  text: `Ein Kind – von einem Schiefertafel-Schwämmchen
+Umhüpft – rennt froh durch mein Gemüt.
+
+Bald ist es Weihnacht! – Wenn der Christbaum blüht,
+Dann blüht er Flämmchen.
+Und Flämmchen heizen. Und die Wärme stimmt
+Uns mild. – Es werden Lieder, Düfte fächeln. –
+
+Wer nicht mehr Flämmchen hat, wem nur noch Fünkchen glimmt,
+Wird dann doch gütig lächeln.
+
+Wenn wir im Traume eines ewigen Traumes
+Alle unfeindlich sind – einmal im Jahr! –
+Uns alle Kinder fühlen eines Baumes.
+
+Wie es sein soll, wie’s allen einmal war.`,
+},
+{
+  id: 'weihnachtsbaum-arndt', title: 'Der Weihnachtsbaum', author: 'Ernst Moritz Arndt', life: '1769–1860', lang: 'de', cats: ['weihnachten'],
+  text: `Steht er da der Weihnachtsbaum
+Wie ein bunter goldner Traum,
+Spiegelt Unschuldkinderglück,
+All sein Paradies zurück.
+
+Und wir schau’n und denken dann,
+Wie uns heut das Heil begann,
+Wie das Kindlein Jesus Christ
+Heut zur Welt geboren ist;
+
+Wie das Kind von Himmelsart
+Lag auf Stroh und Halmen hart,
+Wie der Menschheit Hort und Trost
+Erdenelend hat erloost.
+
+Also steh’n und schauen wir
+Gottes Lust und Gnade hier:
+Was uns in dem Kindlein zart
+Alles heut geboren ward.
+
+Blüh’ denn, leuchte, goldner Baum,
+Erdentraum und Himmelstraum,
+Blüh’ und leucht’ in Ewigkeit
+Durch die arme Zeitlichkeit!
+
+Sei uns Bild und sei uns Schein,
+Daß wir sollen fröhlich sein,
+Fröhlich durch den süßen Christ,
+Der des Lebens Leuchte ist.
+
+Sei uns Bild und sei uns Schein,
+Daß wir sollen tapfer sein
+Auf des Lebens Pilgerbahn,
+Kämpfend gegen Lug und Wahn.
+
+Sei uns Bild und sei uns Schein,
+Daß wir sollen heilig sein,
+Rein wie Licht und himmelklar,
+Wie das Kindlein Jesus war.`,
+},
+{
+  id: 'visit-from-st-nicholas', title: 'A Visit from St. Nicholas', author: 'Clement Clarke Moore', life: '1779–1863', lang: 'en', cats: ['weihnachten', 'kinder'],
+  text: `'Twas the night before Christmas, when all through the house
+Not a creature was stirring, not even a mouse;
+The stockings were hung by the chimney with care,
+In hopes that St. Nicholas soon would be there;
+
+The children were nestled all snug in their beds;
+While visions of sugar-plums danced in their heads;
+And mamma in her 'kerchief, and I in my cap,
+Had just settled our brains for a long winter's nap,
+
+When out on the lawn there arose such a clatter,
+I sprang from my bed to see what was the matter.
+Away to the window I flew like a flash,
+Tore open the shutters and threw up the sash.
+
+The moon on the breast of the new-fallen snow,
+Gave a lustre of midday to objects below,
+When what to my wondering eyes did appear,
+But a miniature sleigh and eight tiny rein-deer,
+
+With a little old driver so lively and quick,
+I knew in a moment he must be St. Nick.
+More rapid than eagles his coursers they came,
+And he whistled, and shouted, and called them by name:
+
+“Now, Dasher! now, Dancer! now Prancer and Vixen!
+On, Comet! on, Cupid! on, Donder and Blitzen!
+To the top of the porch! to the top of the wall!
+Now dash away! dash away! dash away all!”
+
+As leaves that before the wild hurricane fly,
+When they meet with an obstacle, mount to the sky;
+So up to the house-top the coursers they flew
+With the sleigh full of toys, and St. Nicholas too—
+
+And then, in a twinkling, I heard on the roof
+The prancing and pawing of each little hoof.
+As I drew in my head, and was turning around,
+Down the chimney St. Nicholas came with a bound.
+
+He was dressed all in fur, from his head to his foot,
+And his clothes were all tarnished with ashes and soot;
+A bundle of toys he had flung on his back,
+And he looked like a peddler just opening his pack.
+
+His eyes—how they twinkled! his dimples, how merry!
+His cheeks were like roses, his nose like a cherry!
+His droll little mouth was drawn up like a bow,
+And the beard on his chin was as white as the snow;
+
+The stump of a pipe he held tight in his teeth,
+And the smoke, it encircled his head like a wreath;
+He had a broad face and a little round belly
+That shook when he laughed, like a bowl full of jelly.
+
+He was chubby and plump, a right jolly old elf,
+And I laughed when I saw him, in spite of myself;
+A wink of his eye and a twist of his head
+Soon gave me to know I had nothing to dread;
+
+He spoke not a word, but went straight to his work,
+And filled all the stockings; then turned with a jerk,
+And laying his finger aside of his nose,
+And giving a nod, up the chimney he rose;
+
+He sprang to his sleigh, to his team gave a whistle,
+And away they all flew like the down of a thistle.
+But I heard him exclaim, ere he drove out of sight—
+“Happy Christmas to all, and to all a good night!”`,
+},
+{
+  id: 'drei-spatzen', title: 'Die drei Spatzen', author: 'Christian Morgenstern', life: '1871–1914', lang: 'de', cats: ['winter', 'tiere', 'kinder', 'lustig'],
+  text: `In einem leeren Haselstrauch
+da sitzen drei Spatzen, Bauch an Bauch.
+
+Der Erich rechts und links der Franz
+und mittendrin der freche Hans.
+
+Sie haben die Augen zu, ganz zu,
+und obendrüber da schneit es, hu!
+
+Sie rücken zusammen dicht an dicht.
+So warm wie der Hans hat's niemand nicht.
+
+Sie hör'n alle drei ihrer Herzlein Gepoch.
+Und wenn sie nicht weg sind, so sitzen sie noch.`,
+},
+{
+  id: 'er-ists', title: 'Er ist’s', author: 'Eduard Mörike', life: '1804–1875', lang: 'de', cats: ['fruehling', 'natur'],
+  text: `Frühling läßt sein blaues Band
+Wieder flattern durch die Lüfte;
+Süße, wohlbekannte Düfte
+Streifen ahnungsvoll das Land.
+Veilchen träumen schon,
+Wollen balde kommen.
+– Horch, von fern ein leiser Harfenton!
+Frühling, ja du bist's!
+Dich hab ich vernommen!`,
+},
+{
+  id: 'leise-zieht', title: 'Leise zieht durch mein Gemüt', author: 'Heinrich Heine', life: '1797–1856', lang: 'de', cats: ['fruehling'],
+  text: `Leise zieht durch mein Gemüt
+Liebliches Geläute.
+Klinge, kleines Frühlingslied,
+Kling hinaus ins Weite.
+
+Kling hinaus, bis an das Haus,
+Wo die Blumen sprießen.
+Wenn du eine Rose schaust,
+Sag, ich laß sie grüßen.`,
+},
+{
+  id: 'fruehlingsglaube', title: 'Frühlingsglaube', author: 'Ludwig Uhland', life: '1787–1862', lang: 'de', cats: ['fruehling', 'natur'],
+  text: `Die linden Lüfte sind erwacht,
+Sie säuseln und weben Tag und Nacht,
+Sie schaffen an allen Enden.
+O frischer Duft, o neuer Klang!
+Nun, armes Herze, sei nicht bang!
+Nun muß sich alles, alles wenden.
+
+Die Welt wird schöner mit jedem Tag,
+Man weiß nicht, was noch werden mag,
+Das Blühen will nicht enden.
+Es blüht das fernste, tiefste Tal:
+Nun, armes Herz, vergiß der Qual!
+Nun muß sich alles, alles wenden.`,
+},
+{
+  id: 'osterspaziergang', title: 'Osterspaziergang', author: 'Johann Wolfgang von Goethe', life: '1749–1832', lang: 'de', cats: ['ostern', 'fruehling'], note: 'excerpt',
+  text: `Vom Eise befreit sind Strom und Bäche
+Durch des Frühlings holden, belebenden Blick;
+Im Tale grünet Hoffnungsglück;
+Der alte Winter, in seiner Schwäche,
+Zog sich in rauhe Berge zurück.
+Von dort her sendet er, fliehend, nur
+Ohnmächtige Schauer körnigen Eises
+In Streifen über die grünende Flur;
+Aber die Sonne duldet kein Weißes,
+Überall regt sich Bildung und Streben,
+Alles will sie mit Farben beleben;
+Doch an Blumen fehlt's im Revier,
+Sie nimmt geputzte Menschen dafür.
+
+Kehre dich um, von diesen Höhen
+Nach der Stadt zurückzusehen.
+Aus dem hohlen finstern Tor
+Dringt ein buntes Gewimmel hervor.
+Jeder sonnt sich heute so gern.
+Sie feiern die Auferstehung des Herrn,
+Denn sie sind selber auferstanden,
+Aus niedriger Häuser dumpfen Gemächern,
+Aus Handwerks- und Gewerbesbanden,
+Aus dem Druck von Giebeln und Dächern,
+Aus der Straßen quetschender Enge,
+Aus der Kirchen ehrwürdiger Nacht
+Sind sie alle ans Licht gebracht.
+
+Sieh nur, sieh! wie behend sich die Menge
+Durch die Gärten und Felder zerschlägt,
+Wie der Fluß, in Breit' und Länge,
+So manchen lustigen Nachen bewegt,
+Und bis zum Sinken überladen
+Entfernt sich dieser letzte Kahn.
+Selbst von des Berges fernen Pfaden
+Blinken uns farbige Kleider an.
+Ich höre schon des Dorfs Getümmel,
+Hier ist des Volkes wahrer Himmel,
+Zufrieden jauchzet groß und klein:
+Hier bin ich Mensch, hier darf ich's sein!`,
+},
+{
+  id: 'gefunden', title: 'Gefunden', author: 'Johann Wolfgang von Goethe', life: '1749–1832', lang: 'de', cats: ['sommer', 'natur', 'kinder'],
+  text: `Ich ging im Walde
+So für mich hin,
+Und nichts zu suchen,
+Das war mein Sinn.
+
+Im Schatten sah ich
+Ein Blümchen stehn,
+Wie Sterne leuchtend,
+Wie Äuglein schön.
+
+Ich wollt es brechen,
+Da sagt' es fein:
+Soll ich zum Welken
+Gebrochen sein?
+
+Ich grub's mit allen
+Den Würzlein aus,
+Zum Garten trug ich's
+Am hübschen Haus.
+
+Und pflanzt' es wieder
+Am stillen Ort;
+Nun zweigt es immer
+Und blüht so fort.`,
+},
+{
+  id: 'juli', title: 'Juli', author: 'Theodor Storm', life: '1817–1888', lang: 'de', cats: ['sommer', 'natur'],
+  text: `Klingt im Wind ein Wiegenlied,
+Sonne warm herniedersieht,
+Seine Ähren senkt das Korn,
+Rote Beere schwillt am Dorn,
+Schwer von Segen ist die Flur –
+Junge Frau, was sinnst du nur?`,
+},
+{
+  id: 'herbsttag', title: 'Herbsttag', author: 'Rainer Maria Rilke', life: '1875–1926', lang: 'de', cats: ['herbst'],
+  text: `Herr: es ist Zeit. Der Sommer war sehr groß.
+Leg deinen Schatten auf die Sonnenuhren,
+und auf den Fluren laß die Winde los.
+
+Befiehl den letzten Früchten voll zu sein;
+gib ihnen noch zwei südlichere Tage,
+dränge sie zur Vollendung hin und jage
+die letzte Süße in den schweren Wein.
+
+Wer jetzt kein Haus hat, baut sich keines mehr.
+Wer jetzt allein ist, wird es lange bleiben,
+wird wachen, lesen, lange Briefe schreiben
+und wird in den Alleen hin und her
+unruhig wandern, wenn die Blätter treiben.`,
+},
+{
+  id: 'ribbeck', title: 'Herr von Ribbeck auf Ribbeck im Havelland', author: 'Theodor Fontane', life: '1819–1898', lang: 'de', cats: ['herbst', 'ballade', 'kinder'],
+  text: `Herr von Ribbeck auf Ribbeck im Havelland,
+Ein Birnbaum in seinem Garten stand,
+Und kam die goldene Herbsteszeit
+Und die Birnen leuchteten weit und breit,
+Da stopfte, wenn's Mittag vom Turme scholl,
+Der von Ribbeck sich beide Taschen voll,
+Und kam in Pantinen ein Junge daher,
+So rief er: „Junge, wiste 'ne Beer?“
+Und kam ein Mädel, so rief er: „Lütt Dirn,
+Kumm man röwer, ick hebb 'ne Birn.“
+
+So ging es viel Jahre, bis lobesam
+Der von Ribbeck auf Ribbeck zu sterben kam.
+Er fühlte sein Ende. 's war Herbsteszeit,
+Wieder lachten die Birnen weit und breit,
+Da sagte von Ribbeck: „Ich scheide nun ab.
+Legt mir eine Birne mit ins Grab.“
+Und drei Tage drauf, aus dem Doppeldachhaus,
+Trugen von Ribbeck sie hinaus,
+Alle Bauern und Büdner mit Feiergesicht
+Sangen „Jesus meine Zuversicht“,
+Und die Kinder klagten, das Herze schwer:
+„He is dod nu. Wer giwt uns nu 'ne Beer?“
+
+So klagten die Kinder. Das war nicht recht –
+Ach, sie kannten den alten Ribbeck schlecht;
+Der neue freilich, der knausert und spart,
+Hält Park und Birnbaum strenge verwahrt.
+Aber der alte, vorahnend schon
+Und voll Mißtraun gegen den eigenen Sohn,
+Der wußte genau, was damals er tat,
+Als um eine Birn' ins Grab er bat,
+Und im dritten Jahr aus dem stillen Haus
+Ein Birnbaumsprößling sproßt heraus.
+
+Und die Jahre gehen wohl auf und ab,
+Längst wölbt sich ein Birnbaum über dem Grab,
+Und in der goldenen Herbsteszeit
+Leuchtet's wieder weit und breit.
+Und kommt ein Jung' übern Kirchhof her,
+So flüstert's im Baume: „Wiste 'ne Beer?“
+Und kommt ein Mädel, so flüstert's: „Lütt Dirn,
+Kumm man röwer, ick gew' di 'ne Birn.“
+
+So spendet Segen noch immer die Hand
+Des von Ribbeck auf Ribbeck im Havelland.`,
+},
+{
+  id: 'herbstbild', title: 'Herbstbild', author: 'Friedrich Hebbel', life: '1813–1863', lang: 'de', cats: ['herbst', 'natur'],
+  text: `Dies ist ein Herbsttag, wie ich keinen sah!
+Die Luft ist still, als atmete man kaum,
+Und dennoch fallen raschelnd, fern und nah,
+Die schönsten Früchte ab von jedem Baum.
+
+O stört sie nicht, die Feier der Natur!
+Dies ist die Lese, die sie selber hält,
+Denn heute löst sich von den Zweigen nur,
+Was vor dem milden Strahl der Sonne fällt.`,
+},
+{
+  id: 'septembermorgen', title: 'Septembermorgen', author: 'Eduard Mörike', life: '1804–1875', lang: 'de', cats: ['herbst', 'natur'],
+  text: `Im Nebel ruhet noch die Welt,
+Noch träumen Wald und Wiesen:
+Bald siehst du, wenn der Schleier fällt,
+Den blauen Himmel unverstellt,
+Herbstkräftig die gedämpfte Welt
+In warmem Golde fließen.`,
+},
+{
+  id: 'abendlied', title: 'Abendlied', author: 'Matthias Claudius', life: '1740–1815', lang: 'de', cats: ['abend', 'kinder'],
+  text: `Der Mond ist aufgegangen,
+Die goldnen Sternlein prangen
+Am Himmel hell und klar;
+Der Wald steht schwarz und schweiget,
+Und aus den Wiesen steiget
+Der weiße Nebel wunderbar.
+
+Wie ist die Welt so stille,
+Und in der Dämmrung Hülle
+So traulich und so hold!
+Als eine stille Kammer,
+Wo ihr des Tages Jammer
+Verschlafen und vergessen sollt.
+
+Seht ihr den Mond dort stehen?
+Er ist nur halb zu sehen,
+Und ist doch rund und schön!
+So sind wohl manche Sachen,
+Die wir getrost belachen,
+Weil unsre Augen sie nicht sehn.
+
+Wir stolze Menschenkinder
+Sind eitel arme Sünder
+Und wissen gar nicht viel;
+Wir spinnen Luftgespinste
+Und suchen viele Künste
+Und kommen weiter von dem Ziel.
+
+Gott, laß uns dein Heil schauen,
+Auf nichts Vergänglichs trauen,
+Nicht Eitelkeit uns freun!
+Laß uns einfältig werden
+Und vor dir hier auf Erden
+Wie Kinder fromm und fröhlich sein!
+
+Wollst endlich sonder Grämen
+Aus dieser Welt uns nehmen
+Durch einen sanften Tod!
+Und, wenn du uns genommen,
+Laß uns in Himmel kommen,
+Du unser Herr und unser Gott!
+
+So legt euch denn, ihr Brüder,
+In Gottes Namen nieder;
+Kalt ist der Abendhauch.
+Verschon uns, Gott! mit Strafen,
+Und laß uns ruhig schlafen!
+Und unsern kranken Nachbar auch!`,
+},
+{
+  id: 'mondnacht', title: 'Mondnacht', author: 'Joseph von Eichendorff', life: '1788–1857', lang: 'de', cats: ['abend', 'natur'],
+  text: `Es war, als hätt' der Himmel
+Die Erde still geküßt,
+Daß sie im Blütenschimmer
+Von ihm nun träumen müßt'.
+
+Die Luft ging durch die Felder,
+Die Ähren wogten sacht,
+Es rauschten leis die Wälder,
+So sternklar war die Nacht.
+
+Und meine Seele spannte
+Weit ihre Flügel aus,
+Flog durch die stillen Lande,
+Als flöge sie nach Haus.`,
+},
+{
+  id: 'wandrers-nachtlied', title: 'Wandrers Nachtlied', author: 'Johann Wolfgang von Goethe', life: '1749–1832', lang: 'de', cats: ['abend', 'natur'],
+  text: `Über allen Gipfeln
+Ist Ruh,
+In allen Wipfeln
+Spürest du
+Kaum einen Hauch;
+Die Vögelein schweigen im Walde.
+Warte nur, balde
+Ruhest du auch.`,
+},
+{
+  id: 'erlkoenig', title: 'Erlkönig', author: 'Johann Wolfgang von Goethe', life: '1749–1832', lang: 'de', cats: ['ballade', 'abend'],
+  text: `Wer reitet so spät durch Nacht und Wind?
+Es ist der Vater mit seinem Kind;
+Er hat den Knaben wohl in dem Arm,
+Er faßt ihn sicher, er hält ihn warm.
+
+Mein Sohn, was birgst du so bang dein Gesicht? –
+Siehst, Vater, du den Erlkönig nicht?
+Den Erlenkönig mit Kron und Schweif? –
+Mein Sohn, es ist ein Nebelstreif. –
+
+„Du liebes Kind, komm, geh mit mir!
+Gar schöne Spiele spiel ich mit dir;
+Manch bunte Blumen sind an dem Strand,
+Meine Mutter hat manch gülden Gewand.“
+
+Mein Vater, mein Vater, und hörest du nicht,
+Was Erlenkönig mir leise verspricht? –
+Sei ruhig, bleibe ruhig, mein Kind;
+In dürren Blättern säuselt der Wind. –
+
+„Willst, feiner Knabe, du mit mir gehn?
+Meine Töchter sollen dich warten schön;
+Meine Töchter führen den nächtlichen Reihn,
+Und wiegen und tanzen und singen dich ein.“
+
+Mein Vater, mein Vater, und siehst du nicht dort
+Erlkönigs Töchter am düstern Ort? –
+Mein Sohn, mein Sohn, ich seh es genau:
+Es scheinen die alten Weiden so grau. –
+
+„Ich liebe dich, mich reizt deine schöne Gestalt;
+Und bist du nicht willig, so brauch ich Gewalt.“
+Mein Vater, mein Vater, jetzt faßt er mich an!
+Erlkönig hat mir ein Leids getan! –
+
+Dem Vater grauset's, er reitet geschwind,
+Er hält in Armen das ächzende Kind,
+Erreicht den Hof mit Müh und Not;
+In seinen Armen das Kind war tot.`,
+},
+{
+  id: 'loreley', title: 'Die Loreley', author: 'Heinrich Heine', life: '1797–1856', lang: 'de', cats: ['ballade'],
+  text: `Ich weiß nicht, was soll es bedeuten,
+Daß ich so traurig bin;
+Ein Märchen aus alten Zeiten,
+Das kommt mir nicht aus dem Sinn.
+
+Die Luft ist kühl und es dunkelt,
+Und ruhig fließt der Rhein;
+Der Gipfel des Berges funkelt
+Im Abendsonnenschein.
+
+Die schönste Jungfrau sitzet
+Dort oben wunderbar,
+Ihr goldnes Geschmeide blitzet,
+Sie kämmt ihr goldenes Haar.
+
+Sie kämmt es mit goldenem Kamme
+Und singt ein Lied dabei;
+Das hat eine wundersame,
+Gewaltige Melodei.
+
+Den Schiffer im kleinen Schiffe
+Ergreift es mit wildem Weh;
+Er schaut nicht die Felsenriffe,
+Er schaut nur hinauf in die Höh'.
+
+Ich glaube, die Wellen verschlingen
+Am Ende Schiffer und Kahn;
+Und das hat mit ihrem Singen
+Die Loreley getan.`,
+},
+{
+  id: 'panther', title: 'Der Panther', author: 'Rainer Maria Rilke', life: '1875–1926', lang: 'de', cats: ['tiere'],
+  text: `Sein Blick ist vom Vorübergehn der Stäbe
+so müd geworden, daß er nichts mehr hält.
+Ihm ist, als ob es tausend Stäbe gäbe
+und hinter tausend Stäben keine Welt.
+
+Der weiche Gang geschmeidig starker Schritte,
+der sich im allerkleinsten Kreise dreht,
+ist wie ein Tanz von Kraft um eine Mitte,
+in der betäubt ein großer Wille steht.
+
+Nur manchmal schiebt der Vorhang der Pupille
+sich lautlos auf –. Dann geht ein Bild hinein,
+geht durch der Glieder angespannte Stille –
+und hört im Herzen auf zu sein.`,
+},
+{
+  id: 'vogel-auf-dem-leim', title: 'Es sitzt ein Vogel auf dem Leim', author: 'Wilhelm Busch', life: '1832–1908', lang: 'de', cats: ['tiere', 'lustig'],
+  text: `Es sitzt ein Vogel auf dem Leim,
+Er flattert sehr und kann nicht heim.
+Ein schwarzer Kater schleicht herzu,
+Die Krallen scharf, die Augen gluh.
+Am Baum hinauf und immer höher
+Kommt er dem armen Vogel näher.
+
+Der Vogel denkt: Weil das so ist
+Und weil mich doch der Kater frißt,
+So will ich keine Zeit verlieren,
+Will noch ein wenig quinquilieren
+Und lustig pfeifen wie zuvor.
+Der Vogel, scheint mir, hat Humor.`,
+},
+{
+  id: 'aesthetisches-wiesel', title: 'Das ästhetische Wiesel', author: 'Christian Morgenstern', life: '1871–1914', lang: 'de', cats: ['lustig', 'tiere', 'kinder'],
+  text: `Ein Wiesel
+saß auf einem Kiesel
+inmitten Bachgeriesel.
+
+Wißt ihr
+weshalb?
+
+Das Mondkalb
+verriet es mir
+im Stillen:
+
+Das raffinier-
+te Tier
+tat's um des Reimes willen.`,
+},
+{
+  id: 'werwolf', title: 'Der Werwolf', author: 'Christian Morgenstern', life: '1871–1914', lang: 'de', cats: ['lustig'],
+  text: `Ein Werwolf eines Nachts entwich
+von Weib und Kind und sich begab
+an eines Dorfschullehrers Grab
+und bat ihn: Bitte, beuge mich!
+
+Der Dorfschulmeister stieg hinauf
+auf seines Blechschilds Messingknauf
+und sprach zum Wolf, der seine Pfoten
+geduldig kreuzte vor dem Toten:
+
+„Der Werwolf“ – sprach der gute Mann,
+„des Weswolfs, Genitiv sodann,
+dem Wemwolf, Dativ, wie man's nennt,
+den Wenwolf – damit hat's ein End'.“
+
+Dem Werwolf schmeichelten die Fälle,
+er rollte seine Augenbälle.
+Indessen, bat er, füge doch
+zur Einzahl auch die Mehrzahl noch!
+
+Der Dorfschulmeister aber mußte
+gestehn, daß er von ihr nichts wußte.
+Zwar Wölfe gäb's in großer Schar,
+doch „Wer“ gäb's nur im Singular.
+
+Der Wolf erhob sich tränenblind –
+er hatte ja doch Weib und Kind!!
+Doch da er kein Gelehrter eben,
+so schied er dankend und ergeben.`,
+},
+{
+  id: 'lattenzaun', title: 'Der Lattenzaun', author: 'Christian Morgenstern', life: '1871–1914', lang: 'de', cats: ['lustig', 'kinder'],
+  text: `Es war einmal ein Lattenzaun,
+mit Zwischenraum, hindurchzuschaun.
+
+Ein Architekt, der dieses sah,
+stand eines Abends plötzlich da –
+
+und nahm den Zwischenraum heraus
+und baute draus ein großes Haus.
+
+Der Zaun indessen stand ganz dumm,
+mit Latten ohne was herum.
+
+Ein Anblick gräßlich und gemein.
+Drum zog ihn der Senat auch ein.
+
+Der Architekt jedoch entfloh
+nach Afri- od- Ameriko.`,
+},
+{
+  id: 'ameisen', title: 'Die Ameisen', author: 'Joachim Ringelnatz', life: '1883–1934', lang: 'de', cats: ['lustig', 'tiere', 'kinder'],
+  text: `In Hamburg lebten zwei Ameisen,
+Die wollten nach Australien reisen.
+Bei Altona auf der Chaussee
+Da taten ihnen die Beine weh,
+Und da verzichteten sie weise
+Dann auf den letzten Teil der Reise.`,
+},
+{
+  id: 'struwwelpeter', title: 'Der Struwwelpeter', author: 'Heinrich Hoffmann', life: '1809–1894', lang: 'de', cats: ['kinder', 'lustig'],
+  text: `Sieh einmal, hier steht er,
+Pfui! der Struwwelpeter!
+An den Händen beiden
+Ließ er sich nicht schneiden
+Seine Nägel fast ein Jahr;
+Kämmen ließ er nicht sein Haar.
+Pfui! ruft da ein jeder:
+Garst'ger Struwwelpeter!`,
+},
+{
+  id: 'max-und-moritz', title: 'Max und Moritz – Vorwort', author: 'Wilhelm Busch', life: '1832–1908', lang: 'de', cats: ['kinder', 'lustig'], note: 'excerpt',
+  text: `Ach, was muß man oft von bösen
+Kindern hören oder lesen!!
+Wie zum Beispiel hier von diesen,
+Welche Max und Moritz hießen;
+Die, anstatt durch weise Lehren
+Sich zum Guten zu bekehren,
+Oftmals noch darüber lachten
+Und sich heimlich lustig machten.
+Ja, zur Übeltätigkeit,
+Ja, dazu ist man bereit!
+Menschen necken, Tiere quälen,
+Äpfel, Birnen, Zwetschen stehlen –
+Das ist freilich angenehmer
+Und dazu auch viel bequemer,
+Als in Kirche oder Schule
+Festzusitzen auf dem Stuhle.
+Aber wehe, wehe, wehe!
+Wenn ich auf das Ende sehe!!
+Ach, das war ein schlimmes Ding,
+Wie es Max und Moritz ging.
+Drum ist hier, was sie getrieben,
+Abgemalt und aufgeschrieben.`,
+},
+{
+  id: 'my-shadow', title: 'My Shadow', author: 'Robert Louis Stevenson', life: '1850–1894', lang: 'en', cats: ['kinder'],
+  text: `I have a little shadow that goes in and out with me,
+And what can be the use of him is more than I can see.
+He is very, very like me from the heels up to the head;
+And I see him jump before me, when I jump into my bed.
+
+The funniest thing about him is the way he likes to grow—
+Not at all like proper children, which is always very slow;
+For he sometimes shoots up taller like an india-rubber ball,
+And he sometimes gets so little that there's none of him at all.
+
+He hasn't got a notion of how children ought to play,
+And can only make a fool of me in every sort of way.
+He stays so close beside me, he's a coward you can see;
+I'd think shame to stick to nursie as that shadow sticks to me!
+
+One morning, very early, before the sun was up,
+I rose and found the shining dew on every buttercup;
+But my lazy little shadow, like an arrant sleepy-head,
+Had stayed at home behind me and was fast asleep in bed.`,
+},
+{
+  id: 'bed-in-summer', title: 'Bed in Summer', author: 'Robert Louis Stevenson', life: '1850–1894', lang: 'en', cats: ['sommer', 'abend', 'kinder'],
+  text: `In winter I get up at night
+And dress by yellow candle-light.
+In summer, quite the other way,
+I have to go to bed by day.
+
+I have to go to bed and see
+The birds still hopping on the tree,
+Or hear the grown-up people's feet
+Still going past me in the street.
+
+And does it not seem hard to you,
+When all the sky is clear and blue,
+And I should like so much to play,
+To have to go to bed by day?`,
+},
+{
+  id: 'who-has-seen-the-wind', title: 'Who Has Seen the Wind?', author: 'Christina Rossetti', life: '1830–1894', lang: 'en', cats: ['natur', 'kinder'],
+  text: `Who has seen the wind?
+Neither I nor you:
+But when the leaves hang trembling,
+The wind is passing through.
+
+Who has seen the wind?
+Neither you nor I:
+But when the trees bow down their heads,
+The wind is passing by.`,
+},
+{
+  id: 'owl-and-pussy-cat', title: 'The Owl and the Pussy-Cat', author: 'Edward Lear', life: '1812–1888', lang: 'en', cats: ['tiere', 'lustig', 'kinder'],
+  text: `The Owl and the Pussy-cat went to sea
+In a beautiful pea-green boat,
+They took some honey, and plenty of money,
+Wrapped up in a five-pound note.
+The Owl looked up to the stars above,
+And sang to a small guitar,
+“O lovely Pussy! O Pussy, my love,
+What a beautiful Pussy you are,
+You are,
+You are!
+What a beautiful Pussy you are!”
+
+Pussy said to the Owl, “You elegant fowl!
+How charmingly sweet you sing!
+O let us be married! too long we have tarried:
+But what shall we do for a ring?”
+They sailed away, for a year and a day,
+To the land where the Bong-Tree grows
+And there in a wood a Piggy-wig stood
+With a ring at the end of his nose,
+His nose,
+His nose,
+With a ring at the end of his nose.
+
+“Dear Pig, are you willing to sell for one shilling
+Your ring?” Said the Piggy, “I will.”
+So they took it away, and were married next day
+By the Turkey who lives on the hill.
+They dined on mince, and slices of quince,
+Which they ate with a runcible spoon;
+And hand in hand, on the edge of the sand,
+They danced by the light of the moon,
+The moon,
+The moon,
+They danced by the light of the moon.`,
+},
+{
+  id: 'the-star', title: 'The Star', author: 'Jane Taylor', life: '1783–1824', lang: 'en', cats: ['abend', 'kinder'],
+  text: `Twinkle, twinkle, little star,
+How I wonder what you are!
+Up above the world so high,
+Like a diamond in the sky.
+
+When the blazing sun is gone,
+When he nothing shines upon,
+Then you show your little light,
+Twinkle, twinkle, all the night.
+
+Then the traveller in the dark,
+Thanks you for your tiny spark,
+He could not see which way to go,
+If you did not twinkle so.
+
+In the dark blue sky you keep,
+And often through my curtains peep,
+For you never shut your eye,
+Till the sun is in the sky.
+
+As your bright and tiny spark,
+Lights the traveller in the dark,—
+Though I know not what you are,
+Twinkle, twinkle, little star.`,
+},
+];
