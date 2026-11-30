@@ -8,40 +8,41 @@
 window.POEMS = [
 {
   id: 'knecht-ruprecht', title: 'Knecht Ruprecht', author: 'Theodor Storm', life: '1817–1888', lang: 'de', cats: ['weihnachten', 'kinder'],
-  text: `Von drauß' vom Walde komm ich her;
+  text: `Von drauß’ vom Walde komm ich her;
 Ich muß euch sagen, es weihnachtet sehr!
 Allüberall auf den Tannenspitzen
 Sah ich goldene Lichtlein sitzen;
-Und droben aus dem Himmelstor
-Sah mit großen Augen das Christkind hervor;
-Und wie ich so strolcht' durch den finstern Tann,
-Da rief's mich mit heller Stimme an:
+Und droben aus dem Himmelsthor
+Sah mit großen Augen das Christkind hervor,
+Und wie ich so strolcht’ durch den finstern Tann,
+Da rief’s mich mit heller Stimme an:
 „Knecht Ruprecht“, rief es, „alter Gesell,
 Hebe die Beine und spute dich schnell!
 Die Kerzen fangen zu brennen an,
-Das Himmelstor ist aufgetan,
-Alt' und Junge sollen nun
+Das Himmelsthor ist aufgethan,
+Alt’ und Junge sollen nun
 Von der Jagd des Lebens einmal ruhn;
-Und morgen flieg ich hinab zur Erden,
+Und morgen flieg’ ich hinab zur Erden,
 Denn es soll wieder Weihnachten werden!“
 Ich sprach: „O lieber Herre Christ,
 Meine Reise fast zu Ende ist;
 Ich soll nur noch in diese Stadt,
-Wo's eitel gute Kinder hat.“
-„Hast denn das Säcklein auch bei dir?“
-Ich sprach: „Das Säcklein, das ist hier:
-Denn Äpfel, Nuß und Mandelkern
-Essen fromme Kinder gern.“
-„Hast denn die Rute auch bei dir?“
-Ich sprach: „Die Rute, die ist hier;
+Wo’s eitel gute Kinder hat.“
+– „Hast denn das Säcklein auch bei dir?“
+Ich sprach: „Das Säcklein das ist hier:
+Denn Aepfel, Nuß und Mandelkern
+Fressen fromme Kinder gern.“
+– „Hast denn die Ruthe auch bei dir?“
+Ich sprach: „Die Ruthe, die ist hier:
 Doch für die Kinder nur, die schlechten,
-Die trifft sie auf den Teil, den rechten.“
+Die trifft sie auf den Theil den rechten.“
 Christkindlein sprach: „So ist es recht;
 So geh mit Gott, mein treuer Knecht!“
-Von drauß' vom Walde komm ich her;
+
+Von drauß’ vom Walde komm ich her;
 Ich muß euch sagen, es weihnachtet sehr!
-Nun sprecht, wie ich's hierinnen find!
-Sind's gute Kind, sind's böse Kind?`,
+Nun sprecht, wie ich’s hierinnen find’!
+Sind’s gute Kind’, sind’s böse Kind’?`,
 },
 {
   id: 'vom-christkind', title: 'Vom Christkind', author: 'Anna Ritter', life: '1865–1921', lang: 'de', cats: ['weihnachten', 'kinder'],
@@ -77,7 +78,7 @@ ich will auch immer artig sein.`,
   id: 'weihnachten-eichendorff', title: 'Weihnachten', author: 'Joseph von Eichendorff', life: '1788–1857', lang: 'de', cats: ['weihnachten', 'winter'],
   text: `Markt und Straßen stehn verlassen,
 Still erleuchtet jedes Haus,
-Sinnend geh ich durch die Gassen,
+Sinnend geh’ ich durch die Gassen,
 Alles sieht so festlich aus.
 
 An den Fenstern haben Frauen
@@ -86,25 +87,217 @@ Tausend Kindlein stehn und schauen,
 Sind so wunderstill beglückt.
 
 Und ich wandre aus den Mauern
-Bis hinaus ins freie Feld,
-Hehres Glänzen, heil'ges Schauern!
+Bis hinaus in’s freie Feld,
+Hehres Glänzen, heil’ges Schauern!
 Wie so weit und still die Welt!
 
 Sterne hoch die Kreise schlingen,
-Aus des Schnees Einsamkeit
-Steigt's wie wunderbares Singen –
+Aus des Schneees Einsamkeit
+Steigt’s wie wunderbares Singen –
 O du gnadenreiche Zeit!`,
 },
 {
   id: 'advent-rilke', title: 'Advent', author: 'Rainer Maria Rilke', life: '1875–1926', lang: 'de', cats: ['weihnachten', 'winter', 'natur'],
   text: `Es treibt der Wind im Winterwalde
-die Flockenherde wie ein Hirt,
-und manche Tanne ahnt, wie balde
-sie fromm und lichterheilig wird;
-und lauscht hinaus. Den weißen Wegen
-streckt sie die Zweige hin – bereit,
-und wehrt dem Wind und wächst entgegen
-der einen Nacht der Herrlichkeit.`,
+Die Flockenheerde wie ein Hirt,
+Und manche Tanne ahnt, wie balde
+Sie fromm und lichterheilig wird;
+Und lauscht hinaus. Den weissen Wegen
+Streckt sie die Zweige hin – bereit,
+Und wehrt dem Wind und wächst entgegen
+Der einen Nacht der Herrlichkeit.`,
+},
+{
+  id: 'weihnachtslied-storm', title: 'Weihnachtslied', author: 'Theodor Storm', life: '1817–1888', lang: 'de', cats: ['weihnachten', 'winter'],
+  text: `Vom Himmel in die tiefsten Klüfte
+Ein milder Stern herniederlacht;
+Vom Tannenwalde steigen Düfte
+Und hauchen durch die Winterlüfte,
+Und kerzenhelle wird die Nacht.
+
+Mir ist das Herz so froh erschrocken,
+Das ist die liebe Weihnachtszeit!
+Ich höre fernher Kirchenglocken
+Mich lieblich heimathlich verlocken
+In märchenstille Herrlichkeit.
+
+Ein frommer Zauber hält mich wieder,
+Anbetend, staunend muß ich stehn;
+Es sinkt auf meine Augenlider
+Ein goldner Kindertraum hernieder,
+Ich fühl’s, ein Wunder ist geschehn.`,
+},
+{
+  id: 'wunderweisse-naechte', title: 'Es gibt so wunderweiße Nächte', author: 'Rainer Maria Rilke', life: '1875–1926', lang: 'de', cats: ['weihnachten', 'winter', 'abend'],
+  text: `Es gibt so wunderweiße Nächte,
+drin alle Dinge Silber sind.
+Da schimmert mancher Stern so lind,
+als ob er fromme Hirten brächte
+zu einem neuen Jesuskind.
+
+Weit wie mit dichtem Demantstaube
+bestreut, erscheinen Flur und Flut,
+und in die Herzen, traumgemut,
+steigt ein kapellenloser Glaube,
+der leise seine Wunder tut.`,
+},
+{
+  id: 'weihnachtsbaeumlein', title: 'Das Weihnachtsbäumlein', author: 'Christian Morgenstern', life: '1871–1914', lang: 'de', cats: ['weihnachten', 'kinder'],
+  text: `Es war einmal ein Tännelein,
+mit braunen Kuchenherzlein
+und Glitzergold und Äpflein fein
+und vielen bunten Kerzlein:
+Das war am Weihnachtsfest so grün,
+als fing es eben an zu blühn.
+
+Doch nach nicht gar zu langer Zeit,
+da stand’s im Garten unten,
+und seine ganze Herrlichkeit
+war, ach, dahingeschwunden.
+Die grünen Nadeln war’n verdorrt,
+die Herzlein und die Kerzlein fort.
+
+Bis eines Tags der Gärtner kam,
+den fror zu Haus im Dunkeln,
+und es in seinen Ofen nahm –
+hei! tat’s da sprühn und funkeln!
+Und flammte heim- und himmelwärts
+in hundert Flämmlein an Gottes Herz.`,
+},
+{
+  id: 'weihnachtsbaum-reinick', title: 'Der Weihnachtsbaum', author: 'Robert Reinick', life: '1805–1852', lang: 'de', cats: ['weihnachten', 'kinder', 'winter'],
+  text: `Juchheissassa, juchheissassa,
+Wir bringen ihn gebracht
+Den Christbaum, den Tannenbaum,
+Der alles lustig macht! –
+
+Du armer, armer Tannenbaum,
+Wie war dir draußen weh! –
+Du strecktest deine Arme aus
+Und trugst doch nichts als Schnee!
+
+So sag uns doch, du schmucker Baum,
+Was wirst du morgen tragen?
+Hoho, so darf man Narren wohl,
+Doch keinen Christbaum fragen. –
+
+Juchheissassa, juchheissassa!
+Wie ist der Schnee so weiß,
+Wie grün ist doch der Tannenbaum!
+Der weiß schon, was er weiß! – –`,
+},
+{
+  id: 'weihnachtslied-liliencron', title: 'Weihnachtslied', author: 'Detlev von Liliencron', life: '1844–1909', lang: 'de', cats: ['weihnachten', 'kinder'],
+  text: `Seht! der jetzt hier vor euch steht,
+Ist ein Engel aus dem Himmel,
+Von den Sternen hergeweht,
+Ach, ins irdische Gewimmel.
+
+Manches hab ich angeschaut,
+Ganz zuletzt die Weihnachtsbäume,
+Und darunter aufgebaut
+Tausend wachgewordne Träume.
+
+Mit Knecht Ruprecht ging ich viel
+Vor den schönen Christkindtagen,
+Immer neu war unser Ziel,
+Seinen Rucksack half ich tragen.
+
+Unsrer Gaben Fülle lag
+Fest verschlossen in Verstecken,
+Daß nicht vor dem Jesustag
+Naseweischen sie entdecken.
+
+Ein Klein-Lottchen konnt ich sehn,
+Mit dem Brüderchen, dem Fritzen,
+Suchten emsig auf den Zehn
+Schlüsselloch und Thürenritzen.
+
+Kinder, ward der alte Mann
+Böse, zeigte schon die Rute!
+Doch ich that ihn in den Bann,
+Bis ihm wieder lieb zu Mute.
+
+Und nun trägt vom hellen Baum
+Jeder seinen Schatz in Händen,
+Und er läßt sich selbst im Traum
+Die Geschenke nicht entwenden.
+
+Ganz besonders diesmal fand
+Märchenbuch ich und Geschichten,
+Denn ich kam in jedes Land,
+Wo die Menschen alle dichten.
+
+Bleibt ihr artig, kleine Schar,
+Wird Knecht Ruprecht an euch denken,
+Bringt euch auch im nächsten Jahr
+Einen Sack voll von Geschenken.
+
+Und dann steht ihr wie im Traum.
+Und noch einmal seht ihr wieder
+Kerzenglanz und Tannenbaum
+Und hört alte Weihnachtslieder.`,
+},
+{
+  id: 'vorfreude-auf-weihnachten', title: 'Vorfreude auf Weihnachten', author: 'Joachim Ringelnatz', life: '1883–1934', lang: 'de', cats: ['weihnachten'],
+  text: `Ein Kind – von einem Schiefertafel-Schwämmchen
+Umhüpft – rennt froh durch mein Gemüt.
+
+Bald ist es Weihnacht! – Wenn der Christbaum blüht,
+Dann blüht er Flämmchen.
+Und Flämmchen heizen. Und die Wärme stimmt
+Uns mild. – Es werden Lieder, Düfte fächeln. –
+
+Wer nicht mehr Flämmchen hat, wem nur noch Fünkchen glimmt,
+Wird dann doch gütig lächeln.
+
+Wenn wir im Traume eines ewigen Traumes
+Alle unfeindlich sind – einmal im Jahr! –
+Uns alle Kinder fühlen eines Baumes.
+
+Wie es sein soll, wie’s allen einmal war.`,
+},
+{
+  id: 'weihnachtsbaum-arndt', title: 'Der Weihnachtsbaum', author: 'Ernst Moritz Arndt', life: '1769–1860', lang: 'de', cats: ['weihnachten'],
+  text: `Steht er da der Weihnachtsbaum
+Wie ein bunter goldner Traum,
+Spiegelt Unschuldkinderglück,
+All sein Paradies zurück.
+
+Und wir schau’n und denken dann,
+Wie uns heut das Heil begann,
+Wie das Kindlein Jesus Christ
+Heut zur Welt geboren ist;
+
+Wie das Kind von Himmelsart
+Lag auf Stroh und Halmen hart,
+Wie der Menschheit Hort und Trost
+Erdenelend hat erloost.
+
+Also steh’n und schauen wir
+Gottes Lust und Gnade hier:
+Was uns in dem Kindlein zart
+Alles heut geboren ward.
+
+Blüh’ denn, leuchte, goldner Baum,
+Erdentraum und Himmelstraum,
+Blüh’ und leucht’ in Ewigkeit
+Durch die arme Zeitlichkeit!
+
+Sei uns Bild und sei uns Schein,
+Daß wir sollen fröhlich sein,
+Fröhlich durch den süßen Christ,
+Der des Lebens Leuchte ist.
+
+Sei uns Bild und sei uns Schein,
+Daß wir sollen tapfer sein
+Auf des Lebens Pilgerbahn,
+Kämpfend gegen Lug und Wahn.
+
+Sei uns Bild und sei uns Schein,
+Daß wir sollen heilig sein,
+Rein wie Licht und himmelklar,
+Wie das Kindlein Jesus war.`,
 },
 {
   id: 'visit-from-st-nicholas', title: 'A Visit from St. Nicholas', author: 'Clement Clarke Moore', life: '1779–1863', lang: 'en', cats: ['weihnachten', 'kinder'],
