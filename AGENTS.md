@@ -118,6 +118,7 @@ Ziel: keine ungepflegte oder verwundbare Bibliothek ausliefern. Einzige von Hand
 
 - **Fehler nie durch Abschwächen, Überspringen oder Löschen eines Tests „beheben“.** Erwartete Werte unabhängig nachrechnen.
 - **Testauswahl im PR** (`tests/select.mjs`): Ist eine App von einer Datei abhängig, die die Regeln nicht sehen, und wird `main` deshalb erst nach dem Merge rot, die Regel in `select.mjs` ergänzen (mit Test in `select.spec.mjs`) – nicht auf die volle Suite zurückschalten.
+- WebKit/Firefox laufen auf macOS-Runnern. Findet GitHub im PR keinen Runner (Ergebnis `abandoned`), blockiert das den PR nicht (Warnung im Check „test“); auf `main` bleibt die Prüfung streng – ist „Live-Seite testen“ bzw. der Lauf auf `main` dort rot, die Ursache beheben. Echte Fehler, Timeouts und Abbrüche bleiben rot.
 - In CI ein zweiter Versuch je Test; wer erst dann grün wird, ist **wackelig** und wird wie ein roter Test behandelt: Ursache beheben (auf Zustände statt feste Zeiten warten, Zufall festlegen), nie Retries oder Timeouts erhöhen.
 - Helfer aus `tests/helpers.mjs` nutzen: `openMenu`/`closeMenu`, `switchLang`, `clipboardText` (nie die echte Zwischenablage), `mockLaunchQueue`. Englische Tests mit `test.use({ locale: 'en-US' })`. Externe Dienste werden blockiert bzw. per Route simuliert; echte Downloads nur in `tests/manual/`.
 
