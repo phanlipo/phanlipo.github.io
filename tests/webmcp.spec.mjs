@@ -5199,3 +5199,51 @@ test.describe('dwg-viewer tools', () => {
     expect((await call(page, 'dwg_viewer_fit_view', {})).result).toEqual({ shown: 'all' });
   });
 });
+
+test.describe('molecule-viewer tools', () => {
+  test.beforeEach(async ({ page }) => {
+    await fakeModelContext(page);
+    await page.goto('/molecule-viewer/');
+    await page.waitForFunction(() => window.__molecule && window.__molecule.cur() && document.querySelector('#status').hidden);
+  });
+
+  test('list_molecules searches names and formulas; get_molecule reads the shown one', async ({ page }) => {
+    let r = await call(page, 'molecule_viewer_list_molecules', { query: 'Coffein' });
+    expect(r.result).toEqual({ total: 1, molecules: [{ id: 'caffeine', name: 'Caffeine', name_de: 'Coffein', formula: 'C8H10N4O2', category: 'everyday' }] });
+    r = await call(page, 'molecule_viewer_list_molecules', { category: 'basics', limit: 2 });
+    expect(r.result.molecules.map(m => m.id)).toEqual(['water', 'carbon-dioxide']);
+    expect(r.result.total).toBeGreaterThan(5);
+    r = await call(page, 'molecule_viewer_get_molecule', {});
+    expect(r.result).toMatchObject({ source: 'collection', id: 'caffeine', name: 'Coffein', formula: 'C8H10N4O2', molar_mass_g_per_mol: 194.19,
+      atoms: 24, bonds: 25, elements: { C: 8, H: 10, N: 4, O: 2 }, has_structural_formula: true,
+      view: { style: 'ball-and-stick', hydrogens: true, labels: false, rotate: false, measuring: false } });
+  });
+
+  test('show_molecule, set_view and measure act in the app', async ({ page }) => {
+    let r = await call(page, 'molecule_viewer_show_molecule', { id: 'water' });
+    expect(r.result).toMatchObject({ id: 'water', formula: 'H2O', atoms: 3 });
+    await expect(page.locator('#molName')).toHaveText('Wasser');
+    await expect(page.locator('#toast')).toHaveText('KI-Agent: Molekül gezeigt');
+    expect((await call(page, 'molecule_viewer_show_molecule', { id: 'unobtainium' })).error).toBe('No molecule with id "unobtainium". Use list_molecules.');
+    r = await call(page, 'molecule_viewer_set_view', { style: 'space-filling', labels: true });
+    expect(r.result).toEqual({ style: 'space-filling', hydrogens: true, labels: true, rotate: false, measuring: false });
+    await expect(page.locator('[data-mode="space"]')).toHaveAttribute('aria-pressed', 'true');
+    r = await call(page, 'molecule_viewer_measure', { atoms: [2, 1, 3] });
+    expect(r.result.atoms).toEqual([{ number: 2, element: 'H' }, { number: 1, element: 'O' }, { number: 3, element: 'H' }]);
+    expect(r.result.distances_angstrom[0].atoms).toEqual(['H2', 'O1']);
+    expect(r.result.distances_angstrom[0].value).toBeGreaterThan(0.94);
+    expect(r.result.distances_angstrom[0].value).toBeLessThan(1);
+    expect(r.result.angles_degrees[0].value).toBeGreaterThan(100);
+    expect(r.result.angles_degrees[0].value).toBeLessThan(110);
+    await expect(page.locator('#measures li')).toHaveCount(3);
+    expect((await call(page, 'molecule_viewer_measure', { atoms: [1, 9] })).error).toBe('The molecule has only 3 atoms.');
+  });
+
+  test('show_smiles computes on the device; invalid SMILES give an error', async ({ page }) => {
+    const r = await call(page, 'molecule_viewer_show_smiles', { smiles: 'CCO', name: 'Alkohol' });
+    expect(r.result).toMatchObject({ source: 'smiles', name: 'Alkohol', formula: 'C2H6O', smiles: 'CCO', atoms: 9 });
+    await expect(page.locator('#molName')).toHaveText('Alkohol');
+    expect((await call(page, 'molecule_viewer_show_smiles', { smiles: 'C1CC(' })).error).toBe('Invalid SMILES.');
+    await expect(page.locator('#molName')).toHaveText('Alkohol');
+  });
+});
