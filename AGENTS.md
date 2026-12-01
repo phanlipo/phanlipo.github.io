@@ -125,6 +125,7 @@ Ziel: keine ungepflegte oder verwundbare Bibliothek ausliefern. Einzige von Hand
 
 - Immer: `npm run lint` und `node scripts/build.mjs --check` („Up to date“). ESLint-Meldungen beheben statt Regeln abzuschalten.
 - App geändert: `npm run test:app -- <ordner>` (fachliche + alle allgemeinen Prüfungen für diese App).
+- Oberfläche geändert: **Screenshots machen und ansehen** – die Tests finden Überläufe und Kontraste, aber kein schiefes Layout. Seite lokal ausliefern (z. B. `python3 -m http.server` im Repo), mit Playwright bei 375 px hell und dunkel aufnehmen (bei Bedarf auch Desktop-Breite, Englisch), jede geänderte Ansicht/jeden Zustand. Screenshots in den Scratchpad, nie ins Repo.
 - Gemeinsames geändert (`assets/`, `scripts/`, Test-Helfer): direkt betroffene Testdateien plus `test:app` für ein, zwei typische Apps.
 
 ## Git
