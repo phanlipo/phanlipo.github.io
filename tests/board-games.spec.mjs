@@ -1,4 +1,4 @@
-// Board games (Ludo, dominoes, Five Dice, Shifting Maze, backgammon, Wall Run, Pairs): rules checked on
+// Board games (Ludo, dominoes, Five Dice, Shifting Maze, backgammon, Wall Run, Pairs, checkers, Mill, Go): rules checked on
 // hand-made states against independent expectations, whole computer games simulated with invariants,
 // playing together on one device through the UI, a saved game, accessibility of every board, and a
 // phone joining over real WebRTC (separate browser context – like a separate phone).
@@ -446,6 +446,166 @@ test.describe('rules', () => {
     expect(r.bot).toBe(true);
     expect(r.end).toEqual({ winners: [1], scores: [1, 2], tries: [2, 2] });
   });
+  test('Checkers: start, compulsory capture, men capture backwards, multiple jumps, flying kings, crowning only at the end, win, draw', async ({ page }) => {
+    const r = await rules(page, B => {
+      const g = B.games.checkers, out = {};
+      // Squares by name: a–h from the left, 1–8 from seat 0's side (bottom)
+      const at = n => (8 - Number(n[1])) * 8 + n.charCodeAt(0) - 97;
+      const nm = i => 'abcdefgh'[i % 8] + (8 - Math.floor(i / 8));
+      const st = g.setup(2, 1, {}, 0);
+      out.count = [1, -1].map(v => st.b.filter(x => x === v).length);
+      out.onDark = st.b.every((v, i) => !v || (Math.floor(i / 8) + i % 8) % 2 === 1);
+      out.first = g.moves(st, 0).map(m => m.p.map(nm).join('-')).sort();
+      out.notBlue = g.moves(st, 1).length;
+      const pos = (pieces, turn = 0) => { st.b = new Array(64).fill(0); for (const [n, v] of Object.entries(pieces)) st.b[at(n)] = v; st.turn = turn; st.end = null; st.quiet = 0; return st; };
+      const list = () => g.moves(st, st.turn).map(m => m.p.map(nm).join('-')).sort();
+      pos({ c3: 1, d4: -1, h2: 1 }); out.must = list();
+      pos({ d4: 1, c3: -1, h8: -1 }); out.back = list();
+      pos({ c1: 1, d2: -1, d4: -1, h8: -1 }); out.multi = list();
+      g.apply(st, 0, { a: 'move', p: [at('c1'), at('e3'), at('c5')] });
+      out.afterMulti = { d2: st.b[at('d2')], d4: st.b[at('d4')], c5: st.b[at('c5')], turn: st.turn, last: st.last.taken.map(nm) };
+      pos({ a1: 2, d4: -1, h6: -1 }); out.flying = list();
+      pos({ a1: 2, h8: -1 }); out.kingQuiet = list().length;
+      pos({ a7: 1, h2: -1 }); g.apply(st, 0, { a: 'move', p: [at('a7'), at('b8')] }); out.crown = st.b[at('b8')];
+      pos({ b6: 1, c7: -1, e7: -1, a1: -1 }); out.through = list();
+      g.apply(st, 0, { a: 'move', p: [at('b6'), at('d8'), at('f6')] }); out.throughMan = st.b[at('f6')];
+      pos({ c3: 1, d4: -1 }); g.apply(st, 0, { a: 'move', p: [at('c3'), at('e5')] }); out.win = g.result(st);
+      pos({ a1: 2, h8: -2 }); st.quiet = 49; g.apply(st, 0, { a: 'move', p: [at('a1'), at('b2')] }); out.draw = g.result(st);
+      // The computer takes the piece that is offered, not the quiet move
+      pos({ c3: 1, d4: -1, h2: 1, a7: -1 }); out.bot = ['easy', 'medium', 'hard'].map(l => g.bot(st, 0, l).p.map(nm).join('-'));
+      // …and does not give a piece away: after e3–d4 or a3–b4 the man on c5 takes it
+      pos({ e3: 1, a3: 1, c5: -1, h8: -1 }); out.safe = g.bot(st, 0, 'hard').p.map(nm).join('-');
+      return out;
+    });
+    expect(r.count).toEqual([12, 12]);
+    expect(r.onDark).toBe(true);
+    expect(r.first).toEqual(['a3-b4', 'c3-b4', 'c3-d4', 'e3-d4', 'e3-f4', 'g3-f4', 'g3-h4']);
+    expect(r.notBlue).toBe(0);
+    expect(r.must).toEqual(['c3-e5']);
+    expect(r.back).toEqual(['d4-b2']);
+    expect(r.multi).toEqual(['c1-e3-c5']);
+    expect(r.afterMulti).toEqual({ d2: 0, d4: 0, c5: 1, turn: 1, last: ['d2', 'd4'] });
+    expect(r.flying).toEqual(['a1-e5', 'a1-f6', 'a1-g7', 'a1-h8']);
+    expect(r.kingQuiet).toBe(6);
+    expect(r.crown).toBe(2);
+    expect(r.through).toEqual(['b6-d8-f6']);
+    expect(r.throughMan).toBe(1);
+    expect(r.win).toEqual({ winners: [0], scores: [1, 0] });
+    expect(r.draw).toEqual({ winners: [0, 1], scores: [0, 0] });
+    expect(r.bot).toEqual(['c3-e5', 'c3-e5', 'c3-e5']);
+    expect(r.safe).toBe('e3-f4');
+  });
+
+  test('Mill: points and lines, placing, a mill removes a stone outside mills, moving, jumping with three, two stones or no move lose', async ({ page }) => {
+    const r = await rules(page, B => {
+      const g = B.games.mill, out = {};
+      const nm = i => 'abcdefg'[g.POS[i][1]] + (7 - g.POS[i][0]);
+      const at = n => g.POS.findIndex((_, i) => nm(i) === n);
+      out.points = g.POS.map((_, i) => nm(i)).sort().join(' ');
+      out.degrees = g.ADJ.map(a => a.length).sort().join('');
+      out.mills = g.MILLS.length;
+      out.adjD6 = g.ADJ[at('d6')].map(nm).sort();
+      const st = g.setup(2, 1, {}, 0);
+      out.start = { hand: st.hand, places: g.moves(st, 0).length, fly: st.fly };
+      const pos = (stones, hand = [0, 0], turn = 0) => { st.b = new Array(24).fill(-1); for (const [n, v] of Object.entries(stones)) st.b[at(n)] = v; st.hand = hand.slice(); st.turn = turn; st.end = null; return st; };
+      const list = () => g.moves(st, st.turn).map(m => (m.from != null ? nm(m.from) + '-' : '') + nm(m.to) + (m.x != null ? 'x' + nm(m.x) : '')).sort();
+      // Placing g7 closes a7-d7-g7: only the blue stone outside its mill may go
+      pos({ a7: 0, d7: 0, b6: 1, d6: 1, f6: 1, a1: 1 }, [5, 5]);
+      out.millPlace = list().filter(m => m.startsWith('g7'));
+      pos({ a7: 0, d7: 0, b6: 1, d6: 1, f6: 1 }, [5, 5]);
+      out.allInMill = list().filter(m => m.startsWith('g7'));
+      g.apply(st, 0, { a: 'place', to: at('g7'), x: at('d6') });
+      out.afterPlace = { hand: st.hand, d6: st.b[at('d6')], turn: st.turn, last: st.last.x };
+      // Moving along the lines
+      pos({ d6: 0, a1: 0, g1: 0, d1: 0, a7: 1, g7: 1, a4: 1, b4: 1 });
+      out.moveD6 = list().filter(m => m.startsWith('d6'));
+      // Three stones: jump anywhere (or not, with the option off)
+      pos({ d6: 0, a1: 0, g1: 0, a7: 1, g7: 1, a4: 1, b4: 1 });
+      out.jump = list().length;
+      st.fly = false; out.noJump = list().length; st.fly = true;
+      // A mill that leaves the other with two stones wins
+      pos({ a1: 0, d1: 0, d2: 0, a7: 1, g7: 1, b4: 1 });
+      g.apply(st, 0, { a: 'move', from: at('d2'), to: at('g1'), x: at('b4') });
+      out.twoLeft = g.result(st);
+      // No move: lost (blue's a7, d7, g7 are shut in by red on a4, d6, g4)
+      pos({ a4: 0, d6: 0, g4: 0, f2: 0, a7: 1, d7: 1, g7: 1 });
+      st.fly = false;
+      g.apply(st, 0, { a: 'move', from: at('f2'), to: at('f4') });
+      out.blocked = { moves: g.moves(st, 1).length, result: g.result(st) };
+      return out;
+    });
+    expect(r.points).toBe('a1 a4 a7 b2 b4 b6 c3 c4 c5 d1 d2 d3 d5 d6 d7 e3 e4 e5 f2 f4 f6 g1 g4 g7');
+    // 12 corners with 2 neighbours, 8 middles of the outer and inner square with 3, 4 middles of the middle square with 4
+    expect(r.degrees).toBe('2'.repeat(12) + '3'.repeat(8) + '4'.repeat(4));
+    expect(r.mills).toBe(16);
+    expect(r.adjD6).toEqual(['b6', 'd5', 'd7', 'f6']);
+    expect(r.start).toEqual({ hand: [9, 9], places: 24, fly: true });
+    expect(r.millPlace).toEqual(['g7xa1']);
+    expect(r.allInMill).toEqual(['g7xb6', 'g7xd6', 'g7xf6']);
+    expect(r.afterPlace).toEqual({ hand: [4, 5], d6: -1, turn: 1, last: 9 });
+    expect(r.moveD6).toEqual(['d6-b6', 'd6-d5', 'd6-d7', 'd6-f6']);
+    // 24 - 7 = 17 free points for each of the 3 stones; d6 jumping to d1 closes a1-d1-g1 and may take any of the 4 blue stones
+    expect(r.jump).toBe(3 * 17 - 1 + 4);
+    // Without jumping: d6 → b6, d5, d7, f6; a1 → d1 (a4 is blue); g1 → d1, g4
+    expect(r.noJump).toBe(7);
+    expect(r.twoLeft).toEqual({ winners: [0], scores: [1, 0] });
+    expect(r.blocked).toEqual({ moves: 0, result: { winners: [0], scores: [1, 0] } });
+  });
+
+  test('Go: capture, no suicide, ko, area scoring with komi after two passes, the computer captures and keeps its eyes', async ({ page }) => {
+    const r = await rules(page, B => {
+      const g = B.games.go, out = {};
+      out.sizes = [9, 13, 19, 7].map(n => g.setup(2, 1, { size: n }).b.length);
+      const st = g.setup(2, 1, { size: 9 }, 0);
+      out.first = g.moves(st, 0).length;
+      const P = (r, c) => r * 9 + c;
+      const pos = (red, blue, turn = 0) => { st.b = new Array(81).fill(-1); red.forEach(([r, c]) => { st.b[P(r, c)] = 0; }); blue.forEach(([r, c]) => { st.b[P(r, c)] = 1; }); st.turn = turn; st.ko = -1; st.passes = 0; st.end = null; st.caps = [0, 0]; return st; };
+      // Capture one stone in the middle
+      pos([[4, 3], [4, 5], [3, 4]], [[4, 4]]);
+      out.botCapture = ['easy', 'medium', 'hard'].map(l => g.bot(st, 0, l));
+      g.apply(st, 0, { a: 'play', i: P(5, 4) });
+      out.captured = { caps: st.caps.slice(), gone: st.b[P(4, 4)], last: st.last.taken };
+      // Suicide in the corner is not allowed …
+      pos([[0, 1], [1, 0]], [], 1);
+      out.suicide = g.moves(st, 1).some(m => m.i === P(0, 0));
+      // … unless it captures
+      pos([[0, 1], [1, 0]], [[0, 2], [1, 1], [2, 0]], 1);
+      out.captureCorner = g.moves(st, 1).some(m => m.i === P(0, 0));
+      // Ko: red takes the blue stone on (1,1); blue may not take back at once, but after a move elsewhere
+      pos([[1, 0], [0, 1], [2, 1]], [[0, 2], [2, 2], [1, 3], [1, 1]]);
+      g.apply(st, 0, { a: 'play', i: P(1, 2) });
+      out.ko = { ko: st.ko === P(1, 1), retake: g.moves(st, 1).some(m => m.i === P(1, 1)) };
+      g.apply(st, 1, { a: 'play', i: P(8, 8) }); g.apply(st, 0, { a: 'play', i: P(8, 0) });
+      out.koLater = g.moves(st, 1).some(m => m.i === P(1, 1));
+      // Area: red wall on column 3, blue wall on column 5 → 36 : 36, komi 7.5 for blue (red began)
+      const rows = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+      pos(rows.map(r => [r, 3]), rows.map(r => [r, 5]));
+      out.area = g.area(st.b, 9);
+      g.apply(st, 0, { a: 'pass' });
+      out.afterOne = g.result(st);
+      g.apply(st, 1, { a: 'pass' });
+      out.end = g.result(st);
+      // The computer does not fill its own eye: only a red eye at (0,0) is left … it passes
+      st.end = null; st.passes = 0; st.b = new Array(81).fill(0); st.b[P(0, 0)] = -1; st.b[P(8, 8)] = 1; st.b[P(8, 7)] = -1; st.b[P(7, 8)] = -1; st.turn = 0;
+      out.eye = g.eye(st.b, 9, 0, P(0, 0));
+      out.botEye = g.bot(st, 0, 'hard');
+      return out;
+    });
+    expect(r.sizes).toEqual([81, 169, 361, 81]);
+    expect(r.first).toBe(82);
+    expect(r.botCapture).toEqual(Array(3).fill({ a: 'play', i: 5 * 9 + 4 }));
+    expect(r.captured).toEqual({ caps: [1, 0], gone: -1, last: 1 });
+    expect(r.suicide).toBe(false);
+    expect(r.captureCorner).toBe(true);
+    expect(r.ko).toEqual({ ko: true, retake: false });
+    expect(r.koLater).toBe(true);
+    expect(r.area).toEqual([36, 36]);
+    expect(r.afterOne).toBeNull();
+    expect(r.end).toEqual({ winners: [1], scores: [0, 1], points: [36, 43.5] });
+    expect(r.eye).toBe(true);
+    // (8,7) and (7,8) would take the blue stone: capturing is fine, filling the own eye is not
+    expect([{ a: 'play', i: 8 * 9 + 7 }, { a: 'play', i: 7 * 9 + 8 }]).toContainEqual(r.botEye);
+  });
 });
 
 test('computer games of every game and level run to the end without losing a piece', async ({ page }) => {
@@ -461,6 +621,9 @@ test('computer games of every game and level run to the end without losing a pie
       walls: st => st.left.every((l, p) => l + st.walls.filter(w => w.p === p).length === { 2: 10, 3: 7, 4: 5 }[st.n]) &&
         st.pos.every((p, i) => B.games.walls.dist(B.games.walls.wallSet(st), i, p) < Infinity),
       pairs: st => st.gone.filter(g => g >= 0).length % 2 === 0 && st.open.length <= 2,
+      checkers: st => [1, -1].every(sg => st.b.filter(v => v * sg > 0).length <= 12) && st.b.every((v, i) => !v || (Math.floor(i / 8) + i % 8) % 2 === 1),
+      mill: st => [0, 1].every(s => st.b.filter(v => v === s).length + st.hand[s] <= 9 && st.hand[s] >= 0),
+      go: st => st.b.length === st.size ** 2 && st.b.every((v, i) => v < 0 || B.games.go.group(st.b, st.size, i).libs > 0),
     };
     const out = [];
     for (const g of B.list()) {
@@ -485,7 +648,7 @@ test('computer games of every game and level run to the end without losing a pie
     }
     return out;
   });
-  expect(res).toHaveLength(7 * 12);
+  expect(res).toHaveLength(10 * 12);
   for (const r of res) {
     expect(r.bad, `${r.id} ${r.n} ${r.level}`).toBeNull();
     expect(r.over, `${r.id} ${r.n} ${r.level} ended`).toBe(true);
@@ -664,6 +827,86 @@ test.describe('on one device', () => {
     await expect(page.locator('[data-cell="1,4"] .wl-pawn')).toHaveAttribute('data-c', 'blue');
   });
 
+  test('Checkers: tap a piece and its target, the other player must capture and taps the stops of a double jump', async ({ page }) => {
+    await init(page, settings({ game: 'checkers', seats: [{ kind: 'local' }, { kind: 'local' }] }));
+    await page.goto(URL_);
+    await page.click('#btnStart');
+    await expect(page.locator('#players li').first()).toContainText('12 Steine');
+    await expect(page.locator('button.ck-sq.from')).toHaveCount(4);
+    await page.click('.ck-sq[data-sq="c3"]');
+    await expect(page.locator('.ck-sq[data-sq="c3"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('button.ck-sq.to')).toHaveCount(2);
+    await page.click('.ck-sq[data-sq="d4"]');
+    await expect(page.locator('.ck-sq[data-sq="d4"] .ck-pc')).toHaveAttribute('data-c', 'red');
+    await expect(page.locator('#lastMsg')).toHaveText('Rot zieht c3–d4.');
+    await expect(page.locator('#turn')).toContainText('Blau ist dran');
+    // Set up a double jump for blue: f6 over e5 and c3 … through the page's own rules
+    await page.evaluate(() => {
+      const st = JSON.parse(localStorage.getItem('board-games.game.v1'));
+      const at = n => (8 - Number(n[1])) * 8 + n.charCodeAt(0) - 97;
+      st.state.b = new Array(64).fill(0);
+      for (const [n, v] of [['f6', -1], ['e5', 1], ['c3', 1], ['h2', 1], ['a7', -1]]) st.state.b[at(n)] = v;
+      localStorage.setItem('board-games.game.v1', JSON.stringify(st));
+    });
+    await page.reload();
+    await page.click('#btnResume');
+    await expect(page.locator('#turn')).toContainText('Schlagen ist Pflicht');
+    await expect(page.locator('button.ck-sq.from')).toHaveCount(1);
+    await page.click('.ck-sq[data-sq="f6"]');
+    await page.click('.ck-sq[data-sq="d4"]');
+    // Only one way on: played at once
+    await expect(page.locator('#lastMsg')).toHaveText('Blau schlägt 2: f6–b2.');
+    await expect(page.locator('#players li').first()).toContainText('1 Stein');
+  });
+
+  test('Mill: place stones, a mill asks which stone to take', async ({ page }) => {
+    await init(page, settings({ game: 'mill', seats: [{ kind: 'local' }, { kind: 'local' }] }));
+    await page.goto(URL_);
+    await page.click('#btnStart');
+    await expect(page.locator('#players li').first()).toContainText('9 zu setzen · 0 im Spiel');
+    await expect(page.locator('button.ml-pt.to')).toHaveCount(24);
+    for (const p of ['a7', 'b6', 'd7', 'd6']) await page.click(`.ml-pt[data-pt="${p}"]`);
+    await expect(page.locator('#players li').nth(1)).toContainText('7 zu setzen · 2 im Spiel');
+    // g7 closes a7-d7-g7: blue's b6 and d6 can be taken
+    await page.click('.ml-pt[data-pt="g7"]');
+    await expect(page.locator('#turn')).toContainText('Mühle!');
+    await expect(page.locator('button.ml-pt.x')).toHaveCount(2);
+    await page.getByRole('button', { name: 'Abbrechen' }).click();
+    await expect(page.locator('button.ml-pt.x')).toHaveCount(0);
+    await page.click('.ml-pt[data-pt="g7"]');
+    await page.getByRole('button', { name: 'd6: Stein von Blau wegnehmen' }).click();
+    await expect(page.locator('#lastMsg')).toHaveText('Rot setzt auf g7. Mühle – d6 ist weg.');
+    await expect(page.locator('.ml-pt[data-pt="d6"] .ml-st')).toHaveCount(0);
+    await expect(page.locator('#players li').nth(1)).toContainText('7 zu setzen · 1 im Spiel');
+  });
+
+  test('Go: on 9 × 9 one tap places, on 13 × 13 a second tap; capture, pass, two passes count', async ({ page }) => {
+    await init(page, settings({ game: 'go', seats: [{ kind: 'local' }, { kind: 'local' }], opts: { go: { size: 13 } } }));
+    await page.goto(URL_);
+    await page.click('#btnStart');
+    await expect(page.locator('.go-pt')).toHaveCount(169);
+    await page.click('.go-pt[data-pt="G7"]');
+    await expect(page.locator('.go-pt.ghost')).toHaveCount(1);
+    await page.click('.go-pt[data-pt="G7"]');
+    await expect(page.locator('#lastMsg')).toHaveText('Rot setzt auf G7.');
+    await expect(page.locator('#players li').nth(1)).toContainText('Komi 7,5');
+    await page.click('.go-pt[data-pt="A1"]');
+    await page.getByRole('button', { name: 'Setzen', exact: true }).click();
+    await expect(page.locator('.go-pt[data-pt="A1"] .go-st')).toHaveAttribute('data-c', 'blue');
+    await page.getByRole('button', { name: 'Passen' }).click();
+    await expect(page.locator('#turn')).toContainText('Der andere hat gepasst');
+    await page.getByRole('button', { name: 'Passen' }).click();
+    // Red: 1 stone; the empty board touches both colours → nothing else. Blue: 1 + 7.5
+    await expect(page.locator('#overText')).toHaveText('Blau gewinnt! Punkte: Rot 1 : Blau 8,5');
+    // 9 × 9: a single tap places
+    await page.goto(URL_);
+    await page.click('#gamePick [data-game="go"]');
+    await page.click('#gameOpts [data-v="9"]');
+    await page.click('#btnStart');
+    await page.click('.go-pt[data-pt="E5"]');
+    await expect(page.locator('.go-pt[data-pt="E5"] .go-st')).toHaveAttribute('data-c', 'red');
+  });
+
   test('Dominoes: tapping a tile plays it; a tile that fits both ends asks for the end', async ({ page }) => {
     await init(page, settings({ game: 'domino', seats: [{ kind: 'local' }, { kind: 'local' }] }));
     await page.goto(URL_);
@@ -756,7 +999,7 @@ test.describe('on one device', () => {
     await page.goto(URL_);
     for (const scheme of ['light', 'dark']) {
       await page.emulateMedia({ colorScheme: scheme });
-      for (const game of ['ludo', 'domino', 'five-dice', 'maze', 'backgammon', 'walls', 'pairs']) {
+      for (const game of ['ludo', 'domino', 'five-dice', 'maze', 'backgammon', 'walls', 'pairs', 'checkers', 'mill', 'go']) {
         await page.evaluate(([g]) => { localStorage.clear(); localStorage.setItem('board-games.settings.v1', JSON.stringify({ speed: 'slow', game: g, seats: [{ kind: 'local' }, { kind: 'local' }] })); }, [game]);
         await page.goto(URL_);
         await page.click('#btnStart');
@@ -765,6 +1008,8 @@ test.describe('on one device', () => {
         if (await roll.count()) await roll.click();
         if (game === 'walls') { await page.click('.wl-mode [data-mode="wall"]'); await page.click('.wl-x[data-x="2,2"]'); }
         if (game === 'pairs') await page.click('.pr-card[data-i="0"]');
+        if (game === 'checkers') await page.click('.ck-sq[data-sq="c3"]');
+        if (game === 'mill') await page.click('.ml-pt[data-pt="d7"]');
         const r = await axe(page).analyze();
         expect(r.violations.map(v => `${v.id}: ${v.nodes.map(n => n.target).join(' ')}`), `${game} ${scheme}`).toEqual([]);
       }
@@ -857,7 +1102,7 @@ test('WebMCP: get_game and play_move for the human on turn', async ({ page }) =>
   await page.goto(URL_);
   let r = await page.evaluate(() => window.__call('board_games_get_game', {}));
   expect(r.r).toMatchObject({ phase: 'lobby', game: 'five-dice' });
-  expect(r.r.games.map(x => x.id)).toEqual(['ludo', 'domino', 'five-dice', 'maze', 'backgammon', 'walls', 'pairs']);
+  expect(r.r.games.map(x => x.id)).toEqual(['ludo', 'domino', 'five-dice', 'maze', 'backgammon', 'walls', 'pairs', 'checkers', 'mill', 'go']);
   r = await page.evaluate(() => window.__call('board_games_play_move', { index: 0 }));
   expect(r).toEqual({ ok: false, e: 'No game is running.' });
   await page.click('#btnStart');
@@ -886,7 +1131,7 @@ test.describe('English', () => {
   test('lobby, colours, game texts and results in English', async ({ page }) => {
     await init(page, settings({ game: 'pairs', seats: [{ kind: 'local' }, { kind: 'local' }], opts: { pairs: { pairs: 8 } } }));
     await page.goto(URL_);
-    await expect(page.locator('#gamePick button')).toHaveText(['Ludo', 'Dominoes', 'Five Dice', 'Shifting Maze', 'Backgammon', 'Wall Run', 'Pairs']);
+    await expect(page.locator('#gamePick button')).toHaveText(['Ludo', 'Dominoes', 'Five Dice', 'Shifting Maze', 'Backgammon', 'Wall Run', 'Pairs', 'Checkers', 'Mill', 'Go']);
     await expect(page.locator('#seatList .name')).toHaveText(['Red', 'Blue']);
     await expect(page.locator('#gameOpts legend')).toHaveText('Pairs');
     await page.click('#btnStart');
