@@ -25,7 +25,7 @@ test.beforeEach(async ({ page }) => { await page.goto('/unit-converter/'); });
 
 test('overview: groups of tiles, search by quantity, unit name or symbol', async ({ page }) => {
   await expect(page.locator('#groups h2')).toHaveText(['SI-Basisgrößen', 'Raum & Mechanik', 'Elektrizität & Magnetismus', 'Licht, Strahlung & Chemie', 'Alltag']);
-  await expect(page.locator('#groups .tiles > button')).toHaveCount(36);
+  await expect(page.locator('#groups .tiles > button')).toHaveCount(37);
   await page.fill('#q', 'psi');
   await expect(page.locator('#groups .tiles > button:visible')).toHaveText(['Druck']);
   await page.fill('#q', 'Zoll');
@@ -35,7 +35,7 @@ test('overview: groups of tiles, search by quantity, unit name or symbol', async
   await page.fill('#q', 'xyz123');
   await expect(page.locator('#noHit')).toBeVisible();
   await page.fill('#q', '');
-  await expect(page.locator('#groups .tiles > button:visible')).toHaveCount(36);
+  await expect(page.locator('#groups .tiles > button:visible')).toHaveCount(37);
 });
 
 test('the tab bar shows the quantities of the open group; back returns to the overview', async ({ page }) => {
@@ -162,6 +162,62 @@ test('number systems: whole numbers of any length between bases 2 to 36', async 
   await expect(n.locator('[data-in="v"]')).toHaveValue('ff');
 });
 
+test('clothing sizes: tables per type, size list in the source system, copy, reload', async ({ page }) => {
+  await page.fill('#q', 'Schuhgröße');
+  await expect(page.locator('#groups .tiles > button:visible')).toHaveText(['Kleidergrößen']);
+  await page.fill('#q', '');
+  await open(page, 'clothing');
+  const k = p(page, 'clothing');
+  const sel = name => k.locator(`[data-in="${name}"]`);
+  // women: DE 38 = US 6 (US = DE − 32), UK 10 (DE − 28), FR 40, IT 42
+  await expect(k.locator('[data-type="women"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(main(page, 'clothing')).toHaveText('6');
+  const cur = k.locator('[data-all] tr.cur');
+  await expect(cur.locator('th, td')).toHaveText(['38', '40', '42', '10', '6', 'M', '88']);
+  await expect(k.locator('.notice')).toContainText('Maßtabelle');
+  await sel('size').selectOption('44');
+  await sel('to').selectOption('uk');
+  await expect(main(page, 'clothing')).toHaveText('16');
+  // the size list follows the source system
+  await sel('from').selectOption('us');
+  await expect(sel('size').locator('option:checked')).toHaveText('12');
+  await k.locator('[data-swap]').click();
+  await expect(sel('from')).toHaveValue('uk');
+  await expect(main(page, 'clothing')).toHaveText('12');
+  await k.locator('[data-copy]').click();
+  await expect.poll(() => clipboardText(page)).toBe('12');
+  // men: German size = half the chest in cm, UK/US = chest in inches
+  await k.locator('[data-type="men"]').click();
+  await expect(main(page, 'clothing')).toHaveText('40');
+  await sel('to').selectOption('chest');
+  await expect(main(page, 'clothing')).toHaveText('100 cm');
+  // shirts: the same letter for two collar sizes gets the collar size added
+  await k.locator('[data-type="shirt"]').click();
+  await sel('from').selectOption('int');
+  await expect(sel('size').locator('option')).toContainText(['XS', 'S (37)', 'S (38)']);
+  await sel('size').selectOption('41');
+  await sel('to').selectOption('in');
+  await expect(main(page, 'clothing')).toHaveText('16');
+  // shoes from the last length: EU = 1.5 · last (cm), UK = 3 · last (in) − 25, US men = UK + 1, US women = UK + 2.5
+  await k.locator('[data-type="shoes"]').click();
+  await sel('size').selectOption('42');
+  const uk = Math.round((3 * (42 / 1.5) / 2.54 - 25) * 2) / 2;
+  const frac = x => String(Math.floor(x) || '') + (x % 1 ? '½' : '');
+  await expect(main(page, 'clothing')).toHaveText(frac(uk + 2.5));
+  await sel('to').selectOption('usM');
+  await expect(main(page, 'clothing')).toHaveText(frac(uk + 1));
+  await sel('to').selectOption('foot');
+  await expect(main(page, 'clothing')).toHaveText('26,5 cm');
+  // kids: size = body height, age in the language
+  await k.locator('[data-type="kids"]').click();
+  await expect(main(page, 'clothing')).toHaveText('3–4 Jahre');
+  // survives a reload: open type and per type the size and systems
+  await page.reload();
+  await expect(main(page, 'clothing')).toHaveText('3–4 Jahre');
+  await k.locator('[data-type="shoes"]').click();
+  await expect(main(page, 'clothing')).toHaveText('26,5 cm');
+});
+
 test('swap, sign key and copy; values survive a reload; reset can be undone', async ({ page }) => {
   await conv(page, 'speed', 100, 'kmh', 'mph');
   await expect(main(page, 'speed')).toHaveText(de(100 / 3.6 / 0.44704) + ' mph');
@@ -192,6 +248,20 @@ test.describe('English', () => {
     await switchLang(page, 'de');
     await expect(p(page, 'length').locator('h2')).toHaveText('Länge');
     await expect(main(page, 'length')).toHaveText('304,8 m');
+  });
+  test('clothing sizes in English: names, ages and decimal points', async ({ page }) => {
+    await open(page, 'clothing');
+    const k = p(page, 'clothing');
+    await k.locator('[data-type="kids"]').click();
+    await expect(main(page, 'clothing')).toHaveText('3–4 years');
+    await k.locator('[data-type="shoes"]').click();
+    await k.locator('[data-in="size"]').selectOption('42');
+    await k.locator('[data-in="to"]').selectOption('foot');
+    await expect(main(page, 'clothing')).toHaveText('26.5 cm');
+    await expect(k.locator('[data-in="from"] option:checked')).toHaveText('EU (DE, FR, IT …)');
+    await switchLang(page, 'de');
+    await expect(k.locator('h2')).toHaveText('Kleidergrößen');
+    await expect(main(page, 'clothing')).toHaveText('26,5 cm');
   });
   test('number systems in English: thousands commas in decimal input, names', async ({ page }) => {
     await conv(page, 'numeral', '65,535', '10', '16');
