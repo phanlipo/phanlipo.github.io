@@ -1,0 +1,1227 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Brettspiele</title>
+<meta name="description" content="Ludo, Domino, Fünf Würfel, Schiebe-Labyrinth, Backgammon, Mauerlauf und Paare finden – alles liegt offen: zusammen an einem Tablet oder Handy, gegen den Computer oder mit mehreren Handys.">
+<meta name="tool:tags" content="Freizeit, Spiele, Kinder">
+<meta name="tool:features" content="Kamera, KI-Agent">
+<meta name="tool:icon" content="dice-5">
+<meta name="tool:color" content="#9a3412">
+<meta name="tool:short-name" content="Brettspiele">
+<meta name="tool:title-en" content="Board Games">
+<meta name="tool:description-en" content="Ludo, dominoes, five dice, shifting maze, backgammon, wall run and pairs – everything lies open: together on one tablet or phone, against the computer or with several phones.">
+<meta name="tool:short-name-en" content="Board Games">
+<meta name="tool:storage" content="board-games.">
+<meta name="tool:webmcp" content="get_game, play_move">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann das laufende Spiel lesen (Brett, Würfel, wer dran ist, erlaubte Züge) und einen Zug machen, wenn ein Mensch an diesem Gerät dran ist. Spiele starten und Geräte verbinden kann er nicht.">
+<meta name="tool:webmcp-help-en" content="An AI agent can read the running game (board, dice, whose turn it is, allowed moves) and make a move when a human at this device is on turn. It cannot start games or connect devices.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-xTpBNL1NC7lX0XVkj+ApoLnmmOimswYtTEJODRaABJs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Brettspiele">
+<meta name="theme-color" content="#9a3412">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+:root{--accent:#9a3412;--accent-text:#ffffff;
+  --p-red:#d32f2f;--p-blue:#1e63c4;--p-green:#2e7d32;--p-yellow:#e9b200;--p-purple:#7b3fb5;--p-orange:#e8710a;
+  --felt:#f1e7da;--board-line:#8a7766;--die-bg:#fbfbf8;--die-pip:#1b2430;--die-line:#9aa5b1;
+  --mz-wall:#5b7f4a;--mz-path:#f3ead7;--mz-ink:#4a3212;--on-mark:#000000;--mz-fixed:#efe0bf;--bg-pt1:#b5542c;--bg-pt2:#d9c29a;--bg-wood:#e9dcc6;--wl-groove:#a58c74;
+  --pic0:#c62828;--pic1:#1565c0;--pic2:#2e7d32;--pic3:#8e24aa;--pic4:#ef6c00;--pic5:#00838f;--pic6:#ad1457;--pic7:#5d4037}
+@media (prefers-color-scheme: dark){:root{--accent:#fb9a6a;--accent-text:#2a1006;
+  --p-red:#ef5350;--p-blue:#5c9cf0;--p-green:#57b65b;--p-yellow:#ffd54f;--p-purple:#b07be0;--p-orange:#ffa04d;
+  --felt:#2a241e;--board-line:#a8927d;--die-bg:#eef0f2;--die-pip:#141b24;--die-line:#5f6b78;
+  --mz-wall:#3e5a33;--mz-path:#d9ceb6;--mz-ink:#3a270d;--on-mark:#000000;--mz-fixed:#cdbb93;--bg-pt1:#a24a26;--bg-pt2:#8f7a58;--bg-wood:#3a3027;--wl-groove:#6e5b49;
+  --pic0:#ef5350;--pic1:#64a8f0;--pic2:#66bb6a;--pic3:#ce93d8;--pic4:#ffa726;--pic5:#4dd0e1;--pic6:#f06292;--pic7:#bcaaa4}}
+[data-c="red"]{--pc:var(--p-red)}[data-c="blue"]{--pc:var(--p-blue)}[data-c="green"]{--pc:var(--p-green)}
+[data-c="yellow"]{--pc:var(--p-yellow)}[data-c="purple"]{--pc:var(--p-purple)}[data-c="orange"]{--pc:var(--p-orange)}
+main{display:flex;flex-direction:column;padding:12px;padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right))}
+.scr{flex:1 0 auto;display:flex;flex-direction:column;gap:12px;width:100%;max-width:1200px;margin-inline:auto}
+.scr[hidden]{display:none}
+.narrow{max-width:640px}
+.lead{margin:0;font-size:16px}
+.step-h{font-size:17px;margin:0}
+.status{margin:0;text-align:center;font-weight:600;min-height:1.5em}
+.status.err{color:var(--err)}
+.status.ok{color:var(--ok)}
+.qr-box{display:grid;justify-items:center;gap:8px}
+.qr-box canvas{width:min(78vw,300px);height:auto;aspect-ratio:1;image-rendering:pixelated;border-radius:8px;background:#fff}
+textarea.code{min-height:84px;word-break:break-all}
+.video-wrap{position:relative;flex:1;min-height:200px;border-radius:12px;overflow:hidden;background:#000}
+.video-wrap video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.video-wrap::after{content:"";position:absolute;inset:15%;border:3px solid rgba(255,255,255,.8);border-radius:12px;pointer-events:none}
+.dot{flex:none;width:18px;height:18px;border-radius:50%;background:var(--pc);box-shadow:inset 0 0 0 2px rgba(0,0,0,.2)}
+
+/* ---------- Lobby ---------- */
+#gamePick{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
+#gamePick>button{hyphens:auto;overflow-wrap:anywhere;text-align:center}
+.opts{display:grid;gap:8px}
+.opts:empty{display:none}
+.seats .open{display:flex;flex-direction:column;justify-content:center}
+.seats select{flex:none;min-height:44px;max-width:44%;font-size:16px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);padding-inline:6px}
+.seats .kind{flex:none;color:var(--muted);font-size:14px;padding-inline:6px}
+.seats .btn{flex:none;min-height:44px}
+.lobby-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.lobby-btns .btn{min-height:48px}
+#btnStart,#btnResume{min-height:56px;font-size:18px}
+.join{display:grid;gap:8px}
+
+/* ---------- Play ---------- */
+#scrPlay{flex:1 1 0;min-height:0;gap:8px;max-width:none}
+.players{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.players li{display:flex;align-items:center;gap:6px;padding:3px 10px 3px 4px;border-radius:999px;background:var(--surface-2);border:2px solid transparent;font-size:14px;max-width:100%}
+.players li.active{border-color:var(--pc);background:var(--surface)}
+.players .pname{font-weight:600;max-width:9em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.players .pinfo{color:var(--muted);font-variant-numeric:tabular-nums}
+.players .ic{width:16px;height:16px;color:var(--muted)}
+.turn{margin:0;display:flex;align-items:center;justify-content:center;gap:8px;text-align:center;font-size:16px;font-weight:700;padding:6px 10px;border-radius:10px;background:var(--surface-2);border:2px solid var(--pc,var(--border))}
+.turn.mine{background:var(--surface)}
+.turn small{display:block;font-weight:400;font-size:14px;color:var(--muted)}
+.board-area{flex:1 1 0;min-height:200px;container-type:size;display:grid;place-items:center;overflow:auto;border-radius:14px}
+.sq{width:100%;width:min(100cqw,100cqh);aspect-ratio:1}
+.msg{margin:0;text-align:center;font-size:15px;min-height:1.5em;color:var(--muted)}
+.over{display:grid;gap:8px;justify-items:center;padding:10px;border-radius:12px;background:var(--surface);border:2px solid var(--accent)}
+.over p{margin:0;font-size:18px;font-weight:700;text-align:center}
+.over .tally{font-size:15px;font-weight:400}
+.over .row{justify-content:center}
+.actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.actions:empty{display:none}
+.actions .btn{min-height:52px;min-width:140px;font-size:17px}
+@media (min-width:900px){
+  #scrPlay{display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:auto minmax(0,1fr);gap:10px 16px;align-content:stretch}
+  #scrPlay>.board-area{grid-column:1;grid-row:1 / span 2;min-height:0}
+  #scrPlay>.side{grid-column:2;grid-row:1 / span 2;display:flex;flex-direction:column;gap:10px;overflow:auto}
+  .players{flex-direction:column;align-items:stretch}
+  .players li{border-radius:12px;padding:6px 10px}
+  .players .pname{max-width:none;flex:1}
+  .actions{flex-direction:column}
+}
+.side{display:contents}
+@media (min-width:900px){.side{display:flex}}
+
+/* Dice (also Ludo, Backgammon) */
+.die{--s:44px;width:var(--s);height:var(--s);flex:none;display:inline-grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:calc(var(--s)*.12);border-radius:calc(var(--s)*.18);background:var(--die-bg);border:1px solid var(--die-line);box-shadow:0 1px 2px rgba(0,0,0,.25);box-sizing:border-box;margin:0;font:inherit;color:inherit}
+.die i{display:block;border-radius:50%;margin:16%}
+.die i.on{background:var(--die-pip)}
+button.die{cursor:pointer}
+button.die:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+/* ---------- Ludo ---------- */
+.ld-board{display:grid;grid-template:repeat(11,1fr)/repeat(11,1fr);gap:1.2%;padding:2%;box-sizing:border-box;background:var(--felt);border-radius:14px;border:2px solid var(--board-line)}
+.ld-cell{border-radius:50%;border:2px solid var(--board-line);background:var(--surface);min-width:0;min-height:0}
+.ld-cell[data-c]{border-color:var(--pc);background:color-mix(in srgb,var(--pc) 30%,var(--surface))}
+.ld-cell.ld-track[data-c]{background:var(--pc)}
+.ld-yard:not([data-c]),.ld-home:not([data-c]){opacity:.35}
+.ld-mid{border:0;background:none;display:grid;place-items:center;container-type:size}
+.ld-mid .die{--s:100cqw}
+.ld-tok{z-index:1;margin:14%;border-radius:50%;background:var(--pc);border:2px solid rgba(0,0,0,.45);box-shadow:0 2px 3px rgba(0,0,0,.35),inset 0 -3px 0 rgba(0,0,0,.18);padding:0;min-width:0;min-height:0}
+button.ld-tok{cursor:pointer;outline:3px solid var(--accent);outline-offset:2px;animation:pulse 1s ease-in-out infinite alternate}
+button.ld-tok:focus-visible{outline-width:5px}
+@keyframes pulse{to{outline-offset:6px}}
+
+/* ---------- Domino ---------- */
+.dm-table{display:grid;gap:10px;width:100%;align-self:start}
+.dm-line{display:flex;flex-wrap:wrap;gap:4px;align-items:center;justify-content:center;padding:10px;background:var(--felt);border-radius:12px;min-height:80px;--h:30px}
+.dm-empty{color:var(--text);font-size:14px}
+.dm-tile{--h:44px;display:inline-flex;height:var(--h);width:calc(var(--h)*2);flex:none;background:var(--die-bg);border:1px solid var(--die-line);border-radius:6px;padding:0;box-shadow:0 1px 2px rgba(0,0,0,.25);font:inherit;color:inherit}
+.dm-line .dm-tile{--h:30px}
+.dm-tile.v{flex-direction:column;width:var(--h);height:calc(var(--h)*2)}
+.dm-half{flex:1 1 0;min-width:0;min-height:0;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:8%}
+.dm-half+.dm-half{border-inline-start:1px solid var(--die-line)}
+.dm-tile.v .dm-half+.dm-half{border-inline-start:0;border-block-start:1px solid var(--die-line)}
+.dm-half i{border-radius:50%;margin:14%}
+.dm-half i.on{background:var(--die-pip)}
+button.dm-tile{cursor:pointer;border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+button.dm-tile.sel{transform:translateY(-5px);box-shadow:0 0 0 4px var(--accent)}
+.dm-end{min-height:44px}
+.dm-hands{display:grid;gap:6px}
+.dm-hand{display:grid;gap:4px;padding:6px 8px;border-radius:10px;border:2px solid var(--border);background:var(--surface)}
+.dm-hand.active{border-color:var(--pc)}
+.dm-who{font-weight:600;font-size:14px;display:flex;align-items:center;gap:6px}
+.dm-who::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--pc)}
+.dm-tiles{display:flex;flex-wrap:wrap;gap:6px}
+
+/* ---------- Five Dice ---------- */
+.fd-table{display:grid;gap:10px;justify-items:center;width:100%;align-self:start}
+.fd-dice{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:8px;border-radius:12px;background:var(--felt)}
+.fd-dice .die{--s:52px;transition:transform .12s}
+.fd-dice .die.held{outline:4px solid var(--accent);outline-offset:2px;transform:translateY(-4px)}
+.fd-scroll{max-width:100%;overflow-x:auto}
+.fd-sheet{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.fd-sheet th,.fd-sheet td{border:1px solid var(--border);padding:0 6px;height:40px;text-align:center}
+.fd-sheet th[scope="row"]{text-align:start;font-weight:400;white-space:nowrap}
+.fd-sheet thead th{border-top:4px solid var(--pc);max-width:6em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fd-sheet thead th.active{background:var(--surface-2)}
+.fd-sheet tr.sum th,.fd-sheet tr.sum td{background:var(--surface-2);font-weight:600}
+.fd-sheet tr.grand td{font-size:16px}
+.fd-pick{min-width:44px;min-height:44px;margin:-2px 0;border:2px dashed var(--accent);border-radius:8px;background:var(--surface);color:var(--text);font:inherit;font-weight:700;cursor:pointer}
+
+/* ---------- Shifting Maze ---------- */
+.mz-wrap{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;height:100%}
+.mz-board{width:100%;width:min(100cqw,calc(100cqh - 145px));aspect-ratio:1;flex:none;display:grid;grid-template:.7fr repeat(7,1fr) .7fr/.7fr repeat(7,1fr) .7fr;gap:2px}
+.mz-tile{position:relative;background:var(--mz-wall);border-radius:4px;overflow:hidden;padding:0;border:0;min-width:0;min-height:0;font:inherit;color:inherit}
+.mz-tile .arm,.mz-tile .hub{position:absolute;background:var(--mz-path)}
+.mz-tile.fixed .arm,.mz-tile.fixed .hub{background:var(--mz-fixed)}
+.mz-tile .hub{inset:30%}
+.mz-tile .a0{left:30%;right:30%;top:0;bottom:50%}
+.mz-tile .a1{top:30%;bottom:30%;left:50%;right:0}
+.mz-tile .a2{left:30%;right:30%;top:50%;bottom:0}
+.mz-tile .a3{top:30%;bottom:30%;left:0;right:50%}
+.mz-tile .mz-tr{position:absolute;inset:32%;display:grid;place-items:center;color:var(--mz-ink)}
+.mz-tile .mz-tr .ic{position:absolute;inset:0;width:100%;height:100%;stroke-width:2.4}
+.mz-tile.home::after{content:"";position:absolute;inset:6%;border:3px solid var(--pc);border-radius:4px}
+.mz-tile.goal{box-shadow:inset 0 0 0 4px var(--p-yellow)}
+.mz-tile.goal .mz-tr{color:var(--on-mark)}
+button.mz-tile{cursor:pointer}
+button.mz-tile.can{outline:3px solid var(--accent);outline-offset:-3px}
+button.mz-tile.can::before{content:"";position:absolute;inset:0;background:var(--accent);opacity:.18;z-index:1}
+button.mz-tile:focus-visible{outline:4px solid var(--text);outline-offset:-4px}
+.mz-pawn{position:absolute;width:36%;height:36%;border-radius:50%;background:var(--pc);border:2px solid rgba(0,0,0,.5);box-shadow:0 1px 3px rgba(0,0,0,.5);z-index:2}
+.mz-pawn.p0{left:4%;top:4%}.mz-pawn.p1{right:4%;top:4%}.mz-pawn.p2{right:4%;bottom:4%}.mz-pawn.p3{left:4%;bottom:4%}
+.mz-arrow{border:0;padding:0;background:none;display:grid;place-items:center;min-width:0;min-height:0}
+.mz-arrow::before{content:"";width:60%;height:60%;background:var(--muted);opacity:.35}
+button.mz-arrow{cursor:pointer}
+button.mz-arrow::before{background:var(--accent);opacity:1}
+button.mz-arrow:focus-visible{outline:3px solid var(--accent)}
+.mz-arrow.s0::before{clip-path:polygon(0 0,100% 0,50% 100%)}
+.mz-arrow.s1::before{clip-path:polygon(100% 0,100% 100%,0 50%)}
+.mz-arrow.s2::before{clip-path:polygon(0 100%,100% 100%,50% 0)}
+.mz-arrow.s3::before{clip-path:polygon(0 0,0 100%,100% 50%)}
+.mz-arrow.blocked::before{opacity:.12}
+.mz-side{display:flex;gap:8px 14px;align-items:center;justify-content:center;width:100%}
+.mz-spare{display:flex;flex-direction:column;align-items:center;gap:4px;flex:none}
+.mz-lbl{font-size:13px;color:var(--muted)}
+.mz-tile.spare{width:56px;height:56px;flex:none}
+.mz-goals{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.mz-goals li{display:flex;align-items:center;gap:6px;padding:1px 4px;border-radius:8px;border:2px solid transparent;font-size:14px}
+.mz-goals li.active{border-color:var(--pc)}
+.mz-who{display:flex;align-items:center;gap:4px;font-weight:600;min-width:4.2em;max-width:6em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mz-who::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--pc)}
+.mz-list{display:flex;flex-wrap:wrap;gap:2px}
+.mz-list .mz-tr{width:24px;height:24px;display:grid;place-items:center;border-radius:6px}
+.mz-list .mz-tr .ic{width:18px;height:18px}
+.mz-list .done{opacity:.35}
+.mz-list .now{background:var(--p-yellow);color:var(--on-mark)}
+@container (min-aspect-ratio:13/10){
+  .mz-wrap{flex-direction:row;justify-content:center}
+  .mz-board{width:min(100cqh,calc(100cqw - 240px))}
+  .mz-side{flex-direction:column;width:auto;max-width:240px}
+}
+
+/* ---------- Backgammon ---------- */
+.bg-board{width:100%;width:min(100cqw,calc(100cqh * 4 / 3));aspect-ratio:4/3;display:grid;grid-template-columns:6fr .9fr 6fr .9fr;grid-template-rows:1fr 1fr;gap:4px;padding:6px;box-sizing:border-box;background:var(--bg-wood);border:3px solid var(--board-line);border-radius:10px}
+.bg-half{display:grid;grid-template-columns:repeat(6,1fr);min-width:0;min-height:0}
+.bg-half.tl{grid-area:1/1}.bg-half.tr{grid-area:1/3}.bg-half.bl{grid-area:2/1}.bg-half.br{grid-area:2/3}
+.bg-bar{grid-area:1/2/3/3}.bg-off{grid-area:1/4/3/5}
+.bg-pt{position:relative;display:flex;flex-direction:column;align-items:center;min-width:0;min-height:0;padding:0;border:0;background:none;font:inherit;color:inherit;container-type:inline-size}
+.bg-pt.bot{flex-direction:column-reverse}
+.bg-pt::before{content:"";position:absolute;inset:0 6%;background:var(--bg-pt1);clip-path:polygon(0 0,100% 0,50% 88%)}
+.bg-pt.odd::before{background:var(--bg-pt2)}
+.bg-pt.bot::before{clip-path:polygon(0 100%,100% 100%,50% 12%)}
+button.bg-pt{cursor:pointer}
+.bg-pt.can::after,.bg-pt.target::after{content:"";position:absolute;inset:0;border-radius:6px;box-shadow:inset 0 0 0 3px var(--accent)}
+.bg-pt.target::after{background:color-mix(in srgb,var(--accent) 25%,transparent)}
+.bg-pt.sel::after{content:"";position:absolute;inset:0;border-radius:6px;box-shadow:inset 0 0 0 4px var(--text)}
+.bg-ck{position:relative;z-index:1;width:88cqw;aspect-ratio:1;flex:none;border-radius:50%;background:var(--pc);border:2px solid rgba(0,0,0,.45);box-sizing:border-box;box-shadow:inset 0 -2px 0 rgba(0,0,0,.2);display:grid;place-items:center;font-style:normal;font-weight:700;font-size:13px}
+.bg-ck.more{background:var(--surface);color:var(--text);border:4px solid var(--pc)}
+.bg-bar,.bg-off{display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:4px 0;border-radius:8px;background:color-mix(in srgb,var(--board-line) 35%,transparent);border:0;font:inherit;color:inherit;min-width:0;container-type:inline-size}
+button.bg-bar,button.bg-off{cursor:pointer}
+.bg-bar.can,.bg-off.target{box-shadow:inset 0 0 0 3px var(--accent)}
+.bg-bar.sel{box-shadow:inset 0 0 0 4px var(--text)}
+.bg-off.target{background:color-mix(in srgb,var(--accent) 25%,transparent)}
+.bg-barhalf{display:flex;flex-direction:column;align-items:center;width:100%}
+.bg-barhalf .bg-ck{width:80cqw}
+.bg-dice{display:flex;flex-direction:column;gap:4px;align-items:center}
+.bg-dice .die{--s:min(34px,90cqw)}
+.bg-dice .die.used{opacity:.35}
+.bg-offn{min-width:80%;padding:2px;text-align:center;border-radius:6px;background:var(--surface);border:3px solid var(--pc);font-weight:700;font-size:14px;color:var(--text)}
+/* Portrait (phone): the board turned by 90°, so the points get the long side of the screen */
+.board-area[data-game="backgammon"]{overflow:hidden}
+@container (max-aspect-ratio:1/1){
+  .bg-board{width:min(100cqh,100cqw * 4 / 3);transform:rotate(90deg);margin-inline:calc((100cqw - min(100cqh,100cqw * 4 / 3)) / 2)}
+  .bg-ck.more,.bg-offn{transform:rotate(-90deg)}
+}
+
+/* ---------- Wall Run ---------- */
+.wl-wrap{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;height:100%}
+.wl-mode{width:min(100%,360px);flex:none}
+.wl-board{position:relative;flex:none;width:100%;width:min(100cqw - 16px,100cqh - 72px);aspect-ratio:1;margin:8px;display:grid;grid-template-columns:repeat(8,1fr .25fr) 1fr;grid-template-rows:repeat(8,1fr .25fr) 1fr;background:var(--wl-groove);border-radius:6px}
+.wl-cell{background:var(--surface);border-radius:3px;display:grid;place-items:center;border:0;padding:0;min-width:0;min-height:0;font:inherit;color:inherit}
+button.wl-cell{cursor:pointer;background:color-mix(in srgb,var(--accent) 30%,var(--surface));box-shadow:inset 0 0 0 2px var(--accent)}
+button.wl-cell:focus-visible{outline:3px solid var(--text);outline-offset:-3px}
+.wl-pawn{width:70%;height:70%;border-radius:50%;background:var(--pc);border:2px solid rgba(0,0,0,.45);box-shadow:0 2px 3px rgba(0,0,0,.35)}
+.wl-wall{z-index:2;background:var(--pc,var(--text));border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.35)}
+.wl-wall.preview{opacity:.7;outline:2px dashed var(--text)}
+.wl-goal{position:absolute;background:var(--pc);border-radius:3px}
+.wl-goal.g0{left:0;right:0;top:-8px;height:5px}.wl-goal.g1{left:0;right:0;bottom:-8px;height:5px}
+.wl-goal.g2{top:0;bottom:0;right:-8px;width:5px}.wl-goal.g3{top:0;bottom:0;left:-8px;width:5px}
+.wl-x{position:absolute;z-index:3;transform:translate(0,0);border:0;padding:0;background:none;cursor:pointer;display:grid;place-items:center}
+.wl-x::after{content:"";width:22%;height:22%;border-radius:50%;background:var(--accent);opacity:.85}
+.wl-x.sel::after{width:34%;height:34%;background:var(--text)}
+.wl-x:focus-visible{outline:3px solid var(--accent);outline-offset:-6px;border-radius:50%}
+
+/* ---------- Pairs ---------- */
+.pr-wrap{width:100%;height:100%;display:grid;place-items:center}
+.pr-grid{display:grid;grid-template-columns:repeat(var(--cols),1fr);gap:6px;width:100%;width:min(100cqw,calc((100cqh - (var(--rows) - 1) * 6px) * var(--cols) / var(--rows) + (var(--cols) - 1) * 6px))}
+.pr-card{position:relative;aspect-ratio:1;min-width:0;border-radius:10px;border:2px solid var(--border);padding:0;display:grid;place-items:center;font:inherit;color:inherit;
+  background:repeating-linear-gradient(45deg,var(--accent) 0 8px,color-mix(in srgb,var(--accent) 70%,var(--surface)) 8px 16px)}
+button.pr-card{cursor:pointer}
+button.pr-card:focus-visible{outline:3px solid var(--text);outline-offset:2px}
+.pr-card.open{background:var(--surface);border-color:var(--accent);border-width:3px}
+.pr-card .ic{position:absolute;inset:19%;width:62%;height:62%;stroke-width:1.8}
+.pr-card.gone{background:color-mix(in srgb,var(--pc) 22%,var(--surface));border-color:color-mix(in srgb,var(--pc) 50%,var(--surface))}
+[data-pic="0"]{color:var(--pic0)}[data-pic="1"]{color:var(--pic1)}[data-pic="2"]{color:var(--pic2)}[data-pic="3"]{color:var(--pic3)}
+[data-pic="4"]{color:var(--pic4)}[data-pic="5"]{color:var(--pic5)}[data-pic="6"]{color:var(--pic6)}[data-pic="7"]{color:var(--pic7)}
+
+@media (prefers-reduced-motion:reduce){button.ld-tok{animation:none}.fd-dice .die{transition:none}}
+</style>
+</head>
+<body class="stage">
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Brettspiele</span></h1>
+  <p class="sub" data-i18n="sub">Alles liegt offen – zusammen an einem Gerät oder mit mehreren Handys</p>
+  <div class="stage-actions">
+    <button type="button" class="head-btn" id="btnLeave" hidden aria-label="Spiel verlassen" title="Spiel verlassen" data-i18n-attr="aria-label:leave; title:leave"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#logout"/></svg></button>
+  </div>
+</header>
+
+<main>
+  <!-- Start: pick a game and the players, invite phones, or join -->
+  <section class="scr narrow" id="scrLobby" aria-labelledby="h-lobby">
+    <h2 id="h-lobby" class="step-h" data-i18n="pickGame">Spiel wählen</h2>
+    <div class="tiles" id="gamePick" role="group" aria-labelledby="h-lobby"></div>
+    <p class="lead" id="gameDesc"></p>
+    <div class="opts" id="gameOpts"></div>
+    <h2 id="h-seats" class="step-h" data-i18n="playersH">Spieler</h2>
+    <ul class="seats list-rows boxed" id="seatList" aria-labelledby="h-seats"></ul>
+    <div class="lobby-btns">
+      <button type="button" class="btn" id="btnAddSeat"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#plus"/></svg><span data-i18n="addSeat">Spieler dazu</span></button>
+      <button type="button" class="btn" id="btnInvite"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#devices"/></svg><span data-i18n="invite">Handy einladen</span></button>
+    </div>
+    <p class="status" id="lobbyStatus" role="status"></p>
+    <button type="button" class="btn primary" id="btnStart"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-play"/></svg><span data-i18n="start">Spiel starten</span></button>
+    <button type="button" class="btn" id="btnResume" hidden></button>
+    <div class="join">
+      <button type="button" class="btn" id="btnJoin"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#scan"/></svg><span data-i18n="join">Beitreten</span></button>
+      <details class="card">
+        <summary data-i18n="pasteOffer">Spiel-Code von Hand eingeben</summary>
+        <label for="offerIn" data-i18n="pasteOfferLbl">Spiel-Code oder Link des Gastgebers (z. B. per Nachricht geschickt):</label>
+        <textarea id="offerIn" class="code mono" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+        <div class="row"><button type="button" class="btn" id="btnOfferIn" data-i18n="connect">Verbinden</button></div>
+      </details>
+    </div>
+  </section>
+
+  <!-- Host: invite one phone (show the offer, scan the answer) -->
+  <section class="scr narrow" id="scrInvite" aria-labelledby="h-invite" hidden>
+    <h2 id="h-invite" class="step-h" data-i18n="inviteH1">1. Das andere Handy scannt diesen Code</h2>
+    <div class="qr-box">
+      <canvas id="qrOffer" width="300" height="300" role="img" aria-label="QR-Code zum Beitreten" data-i18n-attr="aria-label:qrOffer"></canvas>
+      <div class="toolbar">
+        <button type="button" id="btnCopyOffer" aria-label="Code kopieren" title="Code kopieren" data-i18n-attr="aria-label:copyCode; title:copyCode"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#copy"/></svg><span class="tb-label" data-i18n="tb.copy">Kopieren</span></button>
+        <button type="button" id="btnShareOffer" hidden aria-label="Teilen …" title="Teilen …" data-i18n-attr="aria-label:share; title:share"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#share"/></svg><span class="tb-label" data-i18n="tb.share">Teilen</span></button>
+      </div>
+    </div>
+    <h2 class="step-h" data-i18n="inviteH2">2. Dann den Antwort-Code scannen</h2>
+    <button type="button" class="btn primary" id="btnScanAnswer"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#scan"/></svg><span data-i18n="scanAnswer">Antwort-Code scannen</span></button>
+    <details class="card">
+      <summary data-i18n="pasteAnswer">Antwort-Code von Hand eingeben</summary>
+      <label for="answerIn" data-i18n="pasteAnswerLbl">Antwort-Code des anderen:</label>
+      <textarea id="answerIn" class="code mono" autocomplete="off" autocapitalize="off" spellcheck="false"></textarea>
+      <div class="row"><button type="button" class="btn" id="btnAnswerIn" data-i18n="connect">Verbinden</button></div>
+    </details>
+    <p class="status" id="inviteStatus" role="status"></p>
+    <button type="button" class="btn" id="btnInviteBack" data-i18n="backLobby">Zurück zu den Spielern</button>
+  </section>
+
+  <!-- Guest: show the answer -->
+  <section class="scr narrow" id="scrAnswer" aria-labelledby="h-answer" hidden>
+    <h2 id="h-answer" class="step-h" data-i18n="answerH">Jetzt scannt der Gastgeber diesen Antwort-Code</h2>
+    <div class="qr-box">
+      <canvas id="qrAnswer" width="300" height="300" role="img" aria-label="QR-Code mit der Antwort" data-i18n-attr="aria-label:qrAnswer"></canvas>
+      <div class="toolbar">
+        <button type="button" id="btnCopyAnswer" aria-label="Code kopieren" title="Code kopieren" data-i18n-attr="aria-label:copyCode; title:copyCode"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#copy"/></svg><span class="tb-label" data-i18n="tb.copy">Kopieren</span></button>
+        <button type="button" id="btnShareAnswer" hidden aria-label="Teilen …" title="Teilen …" data-i18n-attr="aria-label:share; title:share"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#share"/></svg><span class="tb-label" data-i18n="tb.share">Teilen</span></button>
+      </div>
+    </div>
+    <p class="status" id="answerStatus" role="status"></p>
+  </section>
+
+  <!-- Guest: connected, waiting for the host to start -->
+  <section class="scr narrow" id="scrWait" aria-labelledby="h-wait" hidden>
+    <h2 id="h-wait" class="step-h" data-i18n="waitH">Verbunden</h2>
+    <p class="lead" id="waitGame"></p>
+    <ul class="seats list-rows boxed" id="waitPlayers" aria-label="Mitspieler" data-i18n-attr="aria-label:playersH"></ul>
+    <p class="status" id="waitStatus" role="status"></p>
+  </section>
+
+  <!-- Camera -->
+  <section class="scr narrow" id="scrScan" aria-labelledby="h-scan" hidden>
+    <h2 id="h-scan" class="step-h"></h2>
+    <div class="video-wrap"><video id="video" playsinline muted></video></div>
+    <p class="status" id="scanStatus" role="status"></p>
+    <button type="button" class="btn" id="btnScanCancel"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg><span data-i18n="cancel">Abbrechen</span></button>
+  </section>
+
+  <!-- Game -->
+  <section class="scr" id="scrPlay" aria-labelledby="h-play" hidden>
+    <h2 id="h-play" class="sr-only"></h2>
+    <div class="board-area" id="boardArea"></div>
+    <div class="side">
+      <ul class="players" id="players" aria-label="Mitspieler" data-i18n-attr="aria-label:playersH"></ul>
+      <p class="turn" id="turn" role="status"></p>
+      <p class="msg" id="lastMsg" aria-live="polite"></p>
+      <div class="over" id="over" hidden>
+        <p id="overText"></p>
+        <p id="overTally" class="tally" hidden></p>
+        <div class="row">
+          <button type="button" class="btn primary" id="btnAgain" data-i18n="again">Nochmal</button>
+          <button type="button" class="btn" id="btnEnd" data-i18n="end">Beenden</button>
+        </div>
+      </div>
+      <div class="actions" id="actions"></div>
+    </div>
+  </section>
+
+  <section class="card" data-menu data-icon="settings" aria-labelledby="h-set">
+    <h2 id="h-set" data-i18n="settings">Einstellungen</h2>
+    <div class="form-field">
+      <label for="optLevel" data-i18n="optLevel">Stärke des Computers</label>
+      <select id="optLevel">
+        <option value="easy" data-i18n="level.easy">Leicht</option>
+        <option value="medium" data-i18n="level.medium">Mittel</option>
+        <option value="hard" data-i18n="level.hard">Schwer</option>
+      </select>
+    </div>
+    <div class="form-field">
+      <label for="optSpeed" data-i18n="optSpeed">Tempo des Computers</label>
+      <select id="optSpeed">
+        <option value="slow" data-i18n="speed.slow">Gemütlich</option>
+        <option value="normal" data-i18n="speed.normal">Normal</option>
+        <option value="fast" data-i18n="speed.fast">Schnell</option>
+      </select>
+    </div>
+    <div class="form-field">
+      <label for="optName" data-i18n="optName">Dein Name als Gast (sehen die anderen Geräte)</label>
+      <input id="optName" type="text" maxlength="16" autocomplete="nickname" enterkeyhint="done">
+    </div>
+    <label class="check"><input type="checkbox" id="optStun"> <span data-i18n="optStun">Auch über das Internet verbinden (STUN-Server von Google)</span></label>
+    <p class="muted" data-i18n="optStunHelp">Nur nötig, wenn die Handys nicht im selben WLAN sind. Der Server erfährt dabei die öffentliche IP-Adresse – die Spielzüge laufen trotzdem direkt. Klappt nicht in jedem Mobilfunknetz. Alle Geräte müssen es einschalten.</p>
+  </section>
+</main>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Anleitung &amp; Hinweise</summary>
+  <div data-lang="de">
+  <p>Sieben Spiele ohne geheime Karten: Brett, Würfel und alle Steine sieht jeder. Darum spielt ihr bequem zu mehreren an <strong>einem</strong> Tablet, Computer oder Handy, das ihr weiterreicht – oder jeder an seinem eigenen Handy. Fehlende Mitspieler übernimmt der Computer.</p>
+  <h3>Spiel einrichten</h3>
+  <ul>
+    <li>Spiel wählen, dann die <strong>Spieler</strong>: Jede Zeile ist ein Platz mit Farbe. Wähle bei jedem Platz <strong>Mensch</strong> (spielt an diesem Gerät) oder <strong>Computer</strong>. Den Namen änderst du durch Antippen.</li>
+    <li><strong>Spieler dazu</strong> fügt einen Platz hinzu, <strong>Entfernen</strong> nimmt ihn weg. Wer oben steht, beginnt (bei Domino der höchste Pasch, bei Backgammon der höhere Eröffnungswurf); bei <strong>Nochmal</strong> beginnt der Nächste.</li>
+    <li>Ein laufendes Spiel an einem Gerät wird gespeichert: Nach dem Schließen geht es mit <strong>Weiterspielen</strong> weiter.</li>
+  </ul>
+  <h3>Mit mehreren Handys</h3>
+  <ol>
+    <li>Ein Gerät ist Gastgeber (gerne das Tablet in der Mitte): <strong>Handy einladen</strong> – ein QR-Code erscheint.</li>
+    <li>Das andere Handy: <strong>Beitreten</strong> und den Code scannen (geht auch mit der normalen Kamera-App, der Code ist ein Link). Es zeigt dann einen Antwort-Code.</li>
+    <li>Der Gastgeber scannt den Antwort-Code. Das Handy erscheint als eigener Platz. Für jedes weitere Handy wiederholen, dann <strong>Spiel starten</strong>.</li>
+  </ol>
+  <p>Jedes Handy zeigt das ganze Brett; ziehen kann es nur, wenn sein Platz dran ist. Ohne Kamera lassen sich die Codes kopieren und z. B. per Nachricht schicken („von Hand eingeben“). Den Namen, den die anderen sehen, stellst du im Menü (☰) ein.</p>
+  <h3>Ludo (2–4 Spieler)</h3>
+  <ul>
+    <li>Jeder hat 4 Figuren im Haus. Mit einer <strong>6</strong> kommt eine Figur auf das Startfeld; nach einer 6 darfst du nochmal würfeln. Kann keine Figur auf der Bahn ziehen, hast du drei Versuche für eine 6.</li>
+    <li>Nach dem Würfeln tippst du die Figur an, die ziehen soll (sie blinkt). Mit einer 6 musst du herauskommen, und das Startfeld musst du freimachen, solange noch Figuren im Haus sind.</li>
+    <li>Landest du auf einem Gegner, muss er zurück ins Haus. Auf eigene Figuren darfst du nicht ziehen, im Ziel nicht überspringen. Wer alle 4 Figuren im Ziel hat, gewinnt.</li>
+  </ul>
+  <h3>Domino (2–4 Spieler)</h3>
+  <ul>
+    <li>28 Steine von 0|0 bis 6|6; zu zweit bekommt jeder 7, zu dritt und viert 5. Alle Steine liegen offen, nur der Vorrat ist verdeckt. Wer den höchsten Pasch hat, beginnt.</li>
+    <li>Leg einen Stein mit passender Augenzahl an ein Ende. Passt er an beide, wählst du das Ende. Passt nichts, ziehst du aus dem Vorrat; ist er leer, passt du.</li>
+    <li>Wer zuerst alle Steine los ist, gewinnt und bekommt die Augen der anderen als Punkte. Geht nichts mehr, gewinnt, wer die wenigsten Augen hat. Der Stand über mehrere Runden steht am Ende.</li>
+  </ul>
+  <h3>Fünf Würfel (1–6 Spieler)</h3>
+  <ul>
+    <li>Bis zu dreimal würfeln. Dazwischen tippst du Würfel an, um sie zu <strong>behalten</strong>. Danach trägst du die Punkte in ein freies Feld der Tabelle ein – oder streichst ein Feld mit 0.</li>
+    <li>Oben zählen die Augen einer Zahl (Einser bis Sechser); ab 63 Punkten oben gibt es 35 Bonus. Dreier- und Viererpasch zählen alle Augen, Full House 25, Kleine Straße (4 in Folge) 30, Große Straße (5 in Folge) 40, Fünferpasch 50, Chance alle Augen.</li>
+    <li>Nach 13 Runden sind alle Felder voll; die meisten Punkte gewinnen. Allein spielst du auf deinen Bestwert.</li>
+  </ul>
+  <h3>Schiebe-Labyrinth (2–4 Spieler)</h3>
+  <ul>
+    <li>Jeder hat eine offene Liste von Schätzen, die er der Reihe nach finden muss; der gesuchte ist gelb markiert. Danach geht es zurück zur eigenen Startecke.</li>
+    <li>Erst <strong>schieben</strong>: die lose Karte mit <strong>Drehen</strong> ausrichten und an einem Pfeil einschieben. Die Karte am anderen Ende fällt heraus und ist die neue lose Karte; wer darauf stand, kommt auf der anderen Seite wieder herein. Den letzten Schub direkt zurückschieben geht nicht.</li>
+    <li>Dann <strong>laufen</strong>: Ein Feld antippen, das über offene Wege erreichbar ist (hervorgehoben), oder stehen bleiben. Endet dein Zug auf deinem Schatz, ist er gefunden.</li>
+  </ul>
+  <h3>Backgammon (2 Spieler)</h3>
+  <ul>
+    <li>Jeder hat 15 Steine. Rot zieht gegen den Uhrzeigersinn ins Viertel unten rechts, Blau in die andere Richtung ins Viertel oben rechts. Die Eröffnung entscheidet ein Wurf; danach wird gewürfelt.</li>
+    <li>Jeder Würfel ist ein Zug: Stein antippen, dann das Ziel. Ein Pasch zählt viermal. Felder mit zwei oder mehr gegnerischen Steinen sind gesperrt; ein einzelner Stein wird geschlagen und muss von der Mittelleiste neu einsetzen.</li>
+    <li>Du musst so viele Würfel wie möglich nutzen (geht nur einer, dann der höhere). Sind alle Steine im eigenen Viertel, würfelst du sie hinaus (Fach rechts). Wer zuerst alle draußen hat, gewinnt: einfach 1 Punkt, Gammon 2 (der andere hat noch keinen draußen), Backgammon 3 (dazu noch einen Stein auf der Leiste oder im Viertel des Gewinners). Ohne Verdopplungswürfel.</li>
+  </ul>
+  <h3>Mauerlauf (2–4 Spieler)</h3>
+  <ul>
+    <li>Jede Figur muss auf die gegenüberliegende Seite (farbiger Rand). Zu zweit hat jeder 10 Mauern, zu dritt 7, zu viert 5.</li>
+    <li>Pro Zug entweder <strong>Ziehen</strong> (ein Feld; steht eine Figur im Weg, springst du über sie, mit Mauer dahinter seitlich daran vorbei) oder eine <strong>Mauer</strong> setzen: Kreuzung antippen, nochmal tippen dreht sie, dann <strong>Mauer setzen</strong>.</li>
+    <li>Eine Mauer ist zwei Felder lang, darf keine andere kreuzen und niemandem den Weg ganz versperren. Wer zuerst seine Zielseite erreicht, gewinnt.</li>
+  </ul>
+  <h3>Paare finden (1–6 Spieler)</h3>
+  <ul>
+    <li>Die Karten liegen verdeckt. Wer dran ist, dreht zwei um. Ein Paar behältst du und bist nochmal dran; sonst drehen sie sich nach kurzer Zeit zurück (oder mit <strong>Weiter</strong>), und der Nächste ist dran.</li>
+    <li>Wer die meisten Paare hat, gewinnt. Allein zählt, wie viele Versuche du brauchst. Der Computer merkt sich je nach Stärke nur die letzten aufgedeckten Karten.</li>
+  </ul>
+  <h3>Verbindung &amp; Datenschutz</h3>
+  <ul>
+    <li>Die Verbindung nutzt <strong>WebRTC</strong>, wie bei den Kartenspielen. Die QR-Codes enthalten nur, wie die Geräte sich erreichen (zufälliger Gerätename im WLAN, Port, Schlüssel-Fingerabdruck). Danach laufen die Züge verschlüsselt direkt zwischen den Geräten, ohne Server.</li>
+    <li>Das Spiel läuft auf dem Gerät des Gastgebers; es prüft jeden Zug und schickt allen das Brett.</li>
+    <li>Am einfachsten im selben WLAN. Ohne WLAN: Ein Handy macht einen Hotspot, die anderen verbinden sich damit. Für verschiedene Netze gibt es im Menü (☰) „Auch über das Internet verbinden“ (fragt einen STUN-Server von Google nach der öffentlichen Adresse).</li>
+    <li>Bricht ein Handy ab, spielt der Computer für seinen Platz weiter. Verlässt der Gastgeber das Spiel, endet es für alle.</li>
+    <li>Die Kamera wird nur zum Scannen eingeschaltet; die Bilder bleiben auf dem Gerät.</li>
+    <li>Gespeichert werden nur Spieler, Einstellungen und das laufende Spiel an diesem Gerät – im Browser. Nichts geht an einen Server.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>Seven games without secret cards: everyone sees the board, the dice and all pieces. So you can play together on <strong>one</strong> tablet, computer or phone that you pass around – or each on their own phone. The computer fills empty seats.</p>
+  <h3>Setting up a game</h3>
+  <ul>
+    <li>Pick a game, then the <strong>players</strong>: each row is a seat with a colour. Choose <strong>Human</strong> (plays on this device) or <strong>Computer</strong> for every seat. Tap a name to change it.</li>
+    <li><strong>Add player</strong> adds a seat, <strong>Remove</strong> takes it away. The top seat begins (in dominoes the highest double, in backgammon the higher opening roll); with <strong>Play again</strong> the next one begins.</li>
+    <li>A running game on one device is saved: after closing the app, <strong>Continue</strong> picks it up again.</li>
+  </ul>
+  <h3>With several phones</h3>
+  <ol>
+    <li>One device is the host (the tablet in the middle, for example): <strong>Invite a phone</strong> – a QR code appears.</li>
+    <li>The other phone: <strong>Join</strong> and scan the code (the normal camera app works too, the code is a link). It then shows a reply code.</li>
+    <li>The host scans the reply code. The phone shows up as a seat of its own. Repeat for every other phone, then <strong>Start game</strong>.</li>
+  </ol>
+  <p>Every phone shows the whole board; it can only move when its seat is on turn. Without a camera the codes can be copied and sent, e.g. by message (“enter manually”). Set the name the others see in the menu (☰).</p>
+  <h3>Ludo (2–4 players)</h3>
+  <ul>
+    <li>Everyone has 4 tokens in the yard. A <strong>6</strong> brings a token onto the start square; after a 6 you roll again. If no token can move on the track you get three tries for a 6.</li>
+    <li>After rolling, tap the token that should move (it blinks). With a 6 you must come out, and you must clear your start square while tokens are still in the yard.</li>
+    <li>Landing on an opponent sends it back to its yard. You cannot land on your own tokens or jump over them in the home column. Whoever has all 4 tokens home wins.</li>
+  </ul>
+  <h3>Dominoes (2–4 players)</h3>
+  <ul>
+    <li>28 tiles from 0|0 to 6|6; two players get 7 each, three or four players 5. All tiles lie face up, only the stock is hidden. The highest double begins.</li>
+    <li>Play a tile with a matching number at one end. If it fits both ends, choose the end. If nothing fits, draw from the stock; when it is empty, pass.</li>
+    <li>Whoever runs out of tiles first wins and scores the pips of the others. If nobody can play, the fewest pips win. The score over several rounds is shown at the end.</li>
+  </ul>
+  <h3>Five Dice (1–6 players)</h3>
+  <ul>
+    <li>Roll up to three times. In between, tap dice to <strong>keep</strong> them. Then enter the points in an empty box of the sheet – or cross a box out with 0.</li>
+    <li>The upper section counts the pips of one number (ones to sixes); 63 points there earn a bonus of 35. Three and four of a kind count all pips, full house 25, small straight (4 in a row) 30, large straight (5 in a row) 40, five of a kind 50, chance all pips.</li>
+    <li>After 13 rounds all boxes are full; the most points win. Alone, you play for your best score.</li>
+  </ul>
+  <h3>Shifting Maze (2–4 players)</h3>
+  <ul>
+    <li>Everyone has an open list of treasures to find in order; the wanted one is marked in yellow. After that, go back to your own start corner.</li>
+    <li>First <strong>push</strong>: turn the loose tile with <strong>Rotate</strong> and push it in at an arrow. The tile at the other end drops out and becomes the new loose tile; whoever stood on it comes back in on the other side. The last push cannot be pushed straight back.</li>
+    <li>Then <strong>walk</strong>: tap a square you can reach along open paths (highlighted), or stay. If your move ends on your treasure, it is found.</li>
+  </ul>
+  <h3>Backgammon (2 players)</h3>
+  <ul>
+    <li>Everyone has 15 checkers. Red moves counter-clockwise into the bottom right quarter, Blue the other way into the top right quarter. An opening roll decides who begins; after that you roll the dice.</li>
+    <li>Each die is one move: tap a checker, then its target. Doubles count four times. Points with two or more opposing checkers are closed; a single checker is hit and must come back in from the bar.</li>
+    <li>You must use as many dice as possible (if only one, the higher one). Once all your checkers are in your home quarter you bear them off (tray on the right). Whoever is off first wins: 1 point, gammon 2 (the other has none off yet), backgammon 3 (and still a checker on the bar or in the winner's home). Without the doubling cube.</li>
+  </ul>
+  <h3>Wall Run (2–4 players)</h3>
+  <ul>
+    <li>Every pawn must reach the opposite side (coloured edge). Two players get 10 walls each, three get 7, four get 5.</li>
+    <li>On your turn either <strong>Move</strong> (one square; if a pawn is in the way jump over it, with a wall behind it step past it sideways) or place a <strong>Wall</strong>: tap a crossing, tap again to rotate, then <strong>Place wall</strong>.</li>
+    <li>A wall is two squares long, may not cross another and must never block anybody completely. Whoever reaches their goal side first wins.</li>
+  </ul>
+  <h3>Pairs (1–6 players)</h3>
+  <ul>
+    <li>The cards lie face down. On your turn turn over two. Keep a pair and go again; otherwise they turn back after a moment (or with <strong>Continue</strong>) and the next player goes.</li>
+    <li>Most pairs win. Alone, it counts how many tries you need. Depending on its level the computer only remembers the last cards shown.</li>
+  </ul>
+  <h3>Connection &amp; privacy</h3>
+  <ul>
+    <li>The connection uses <strong>WebRTC</strong>, as in Card Games. The QR codes only contain how the devices reach each other (random device name in the Wi-Fi, port, key fingerprint). After that the moves travel encrypted directly between the devices, without a server.</li>
+    <li>The game runs on the host's device; it checks every move and sends the board to everyone.</li>
+    <li>Easiest in the same Wi-Fi. Without Wi-Fi: one phone opens a hotspot, the others join it. For different networks there is “Also connect over the internet” in the menu (☰) (asks a Google STUN server for the public address).</li>
+    <li>If a phone drops out, the computer plays on for its seat. If the host leaves, the game ends for everyone.</li>
+    <li>The camera is only switched on for scanning; the images stay on the device.</li>
+    <li>Only the players, the settings and the running game on this device are saved – in the browser. Nothing goes to a server.</li>
+  </ul>
+  </div>
+  <!-- vibrate:start -->
+  <div data-lang="de">
+  <h3>Vibration</h3>
+  <ul>
+    <li>Android zählt kurze Vibrationen (bis 1 Sekunde), wie diese App sie nutzt, zum haptischen Feedback. Spürst du nichts, in den Einstellungen unter <em>Ton &amp; Vibration → Vibration &amp; haptisches Feedback</em> den Regler <em>Haptisches Feedback</em> (je nach Handy „Berührungsfeedback“) über null stellen. Auch Lautlos-, Nicht-stören- und Energiesparmodus können Vibration abschalten.</li>
+    <li>Ausprobieren lässt es sich mit <a href="../sensors/?shortcut=vibe">Handy-Sensoren → Vibration testen</a>. iPhone und iPad können im Browser nicht vibrieren.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Vibration</h3>
+  <ul>
+    <li>Android counts short vibrations (up to 1 second), as this app uses them, as haptic feedback. If you feel nothing, open the settings under <em>Sound &amp; vibration → Vibration &amp; haptics</em> and move the <em>Haptic feedback</em> slider (on some phones “Touch feedback”) above zero. Silent, do-not-disturb and battery saver mode can switch vibration off too.</li>
+    <li>You can try it with <a href="../sensors/?shortcut=vibe">Phone Sensors → Vibration test</a>. iPhone and iPad cannot vibrate in the browser.</li>
+  </ul>
+  </div>
+  <!-- vibrate:end -->
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann das laufende Spiel lesen (Brett, Würfel, wer dran ist, erlaubte Züge) und einen Zug machen, wenn ein Mensch an diesem Gerät dran ist. Spiele starten und Geräte verbinden kann er nicht. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can read the running game (board, dice, whose turn it is, allowed moves) and make a move when a human at this device is on turn. It cannot start games or connect devices. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version 4230c2644ebc</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script src="../assets/vendor/qrcode-generator/qrcode.js"></script>
+<script src="../assets/vendor/zxing-wasm/iife/reader/index.js"></script>
+<script src="../assets/shared/p2p.js"></script>
+<script src="../assets/shared/p2p-connect.js"></script>
+<script src="core.js"></script>
+<script src="ludo.js"></script>
+<script src="domino.js"></script>
+<script src="five-dice.js"></script>
+<script src="maze.js"></script>
+<script src="backgammon.js"></script>
+<script src="walls.js"></script>
+<script src="pairs.js"></script>
+<script>
+(function(){
+'use strict';
+const BG=window.BoardGames,GAMES=BG.games,ORDER=['ludo','domino','five-dice','maze','backgammon','walls','pairs'];
+const KEY={ludo:'ld',domino:'dm','five-dice':'fd',maze:'mz',backgammon:'bg',walls:'wl',pairs:'pr'};
+const strings={
+de:{...P2PConnect.texts.de,
+  host:'Handy einladen',pasteOfferLbl:'Spiel-Code oder Link des Gastgebers (z. B. per Nachricht geschickt):',
+  scanOfferH:'Spiel-Code des Gastgebers scannen',waitHost:'Warte, bis der Gastgeber den Code scannt …',
+  connectFail:'Keine Verbindung. Alle im selben WLAN? Neu einladen.',isAnswer:'Das ist ein Antwort-Code – den scannt der Gastgeber.',
+  wrongApp:'Das andere Handy ist nicht in den Brettspielen.',shareTitle:'Brettspiele',
+  human:'Mensch',computer:'Computer',phone:'Handy',kindLbl:'{p}: wer spielt?',renameLbl:'{p} umbenennen',nameQ:'Name für diesen Platz:',
+  remove:'Entfernen',removeLbl:'{p} entfernen',
+  tooFew:'{g}: mindestens {n} Spieler.',tooMany:'{g}: höchstens {n} Spieler – Plätze entfernen.',full:'Mehr Plätze gibt es in diesem Spiel nicht.',
+  joined:'{p} ist dabei.',left:'{p} hat die Runde verlassen.',leftGame:'{p} ist weg – der Computer spielt weiter.',guest:'Handy',
+  waitStart:'Warte, bis der Gastgeber das Spiel startet …',waitGame:'Spiel: {g}',hostLeft:'Der Gastgeber hat das Spiel beendet.',
+  confirmLeave:'Spiel verlassen? Es bleibt gespeichert.',confirmLeavePeers:'Spiel beenden? Die anderen Handys werden getrennt.',confirmLeaveGuest:'Spiel verlassen?',
+  confirmNew:'Das gespeicherte Spiel ({g}) wird dabei beendet. Neues Spiel starten?',
+  resume:'Weiterspielen: {g}',turnOf:'{p} ist dran',yourTurn:'Du bist dran',youAre:'Du spielst {p}',
+  wins:'{p} gewinnt!',draw:'Unentschieden: {p}',soloScore:'Ergebnis: {n} Punkte.',
+  tally:'Stand nach {n} Spielen: {s}',tally1:'Stand nach 1 Spiel: {s}',waitAgain:'Warte auf den Gastgeber …',
+  'mcp.read':'Spiel gelesen','mcp.move':'Zug gemacht'
+},
+en:{...P2PConnect.texts.en,
+  title:'Board Games',sub:'Everything lies open – together on one device or with several phones',leave:'Leave game',pickGame:'Pick a game',
+  playersH:'Players',addSeat:'Add player',invite:'Invite a phone',start:'Start game',join:'Join',
+  pasteOfferLbl:'Game code or link of the host (e.g. sent by message):',
+  inviteH1:'1. The other phone scans this code',inviteH2:'2. Then scan the reply code',backLobby:'Back to the players',
+  answerH:'Now the host scans this reply code',waitH:'Connected',again:'Play again',end:'Finish',
+  settings:'Settings',optLevel:'Computer strength','level.easy':'Easy','level.medium':'Medium','level.hard':'Hard',
+  optSpeed:'Computer speed','speed.slow':'Relaxed','speed.normal':'Normal','speed.fast':'Fast',optName:'Your name as a guest (shown on the other devices)',
+  optStun:'Also connect over the internet (Google STUN server)',
+  optStunHelp:'Only needed if the phones are not in the same Wi-Fi. The server learns the public IP address – the moves still travel directly. Does not work in every mobile network. All devices must switch it on.',
+  host:'Invite a phone',scanOfferH:'Scan the host’s game code',waitHost:'Waiting for the host to scan the code …',
+  connectFail:'No connection. All in the same Wi-Fi? Invite again.',isAnswer:'This is a reply code – the host scans it.',
+  wrongApp:'The other phone is not in Board Games.',shareTitle:'Board Games',
+  human:'Human',computer:'Computer',phone:'Phone',kindLbl:'{p}: who plays?',renameLbl:'Rename {p}',nameQ:'Name for this seat:',
+  remove:'Remove',removeLbl:'Remove {p}',
+  tooFew:'{g}: at least {n} players.',tooMany:'{g}: at most {n} players – remove seats.',full:'This game has no more seats.',
+  joined:'{p} joined.',left:'{p} left.',leftGame:'{p} is gone – the computer plays on.',guest:'Phone',
+  waitStart:'Waiting for the host to start the game …',waitGame:'Game: {g}',hostLeft:'The host ended the game.',
+  confirmLeave:'Leave the game? It stays saved.',confirmLeavePeers:'End the game? The other phones will be disconnected.',confirmLeaveGuest:'Leave the game?',
+  confirmNew:'This ends the saved game ({g}). Start a new game?',
+  resume:'Continue: {g}',turnOf:'{p}’s turn',yourTurn:'Your turn',youAre:'You play {p}',
+  wins:'{p} wins!',draw:'Draw: {p}',soloScore:'Result: {n} points.',
+  tally:'Score after {n} games: {s}',tally1:'Score after 1 game: {s}',waitAgain:'Waiting for the host …',
+  'mcp.read':'game read','mcp.move':'move made'
+}};
+// Texts of the games (each game brings its own, see README.md)
+for(const g of BG.list())for(const l of ['de','en'])Object.assign(strings[l],g.strings[l]);
+Tools.i18n(strings);
+const t=Tools.t,$=Tools.$;
+const LS_SET='board-games.settings.v1',LS_GAME='board-games.game.v1';
+const MAX_SEATS=6;
+const settings=Object.assign({game:'ludo',seats:[{kind:'local',name:''},{kind:'bot',name:''}],opts:{},level:'medium',speed:'normal',name:'',stun:false},Tools.load(LS_SET,{}));
+if(!GAMES[settings.game])settings.game='ludo';
+if(!Array.isArray(settings.seats)||!settings.seats.length)settings.seats=[{kind:'local',name:''},{kind:'bot',name:''}];
+settings.seats=settings.seats.slice(0,MAX_SEATS).map(s=>({kind:s&&s.kind==='bot'?'bot':'local',name:s&&typeof s.name==='string'?s.name.slice(0,16):''}));
+if(!settings.opts||typeof settings.opts!=='object')settings.opts={};
+const SPEED={slow:1500,normal:850,fast:120},AUTO_DELAY={slow:1900,normal:1400,fast:250};
+const saveSet=()=>Tools.save(LS_SET,settings);
+const gTitle=id=>t(KEY[id]+'.title');
+const myName=()=>settings.name.trim().slice(0,16);
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
+const setStatus=(id,msg,cls)=>{const e=$(id);e.textContent=msg||'';e.className='status'+(cls?' '+cls:'');};
+
+/* ================= Screens ================= */
+const SCREENS=['scrLobby','scrInvite','scrAnswer','scrWait','scrScan','scrPlay'];
+let screen='scrLobby';
+function show(id){
+  screen=id;
+  for(const s of SCREENS)$(s).hidden=s!==id;
+  $('btnLeave').hidden=id==='scrLobby';
+  document.querySelector('main').scrollTop=0;
+}
+
+/* ================= Options of a game ================= */
+function optsFor(id){
+  const g=GAMES[id],o={};
+  for(const op of g.options||[]){const v=(settings.opts[id]||{})[op.id];o[op.id]=op.values.includes(v)?v:op.def;}
+  return o;
+}
+
+/* ================= Lobby: game, options, seats ================= */
+// guests: connected phones in the lobby (host) – they become seats of kind 'peer'
+let guests=[];
+const lobbySeats=()=>[...settings.seats.map(s=>({kind:s.kind,name:s.name})),...guests.filter(g=>g.hello).map(g=>({kind:'peer',name:g.name,peer:g.peer,guest:g}))];
+const seatName=(s,i)=>s.name||BG.colorName(i,Tools.lang());
+function renderLobby(){
+  const pick=$('gamePick');pick.innerHTML='';
+  for(const id of ORDER){
+    const b=el('button');b.type='button';b.dataset.game=id;
+    b.innerHTML=Tools.icon(GAMES[id].icon);b.append(el('span','',gTitle(id)));
+    b.setAttribute('aria-pressed',String(id===settings.game));
+    b.addEventListener('click',()=>{settings.game=id;saveSet();renderLobby();sendRoom();});
+    pick.append(b);
+  }
+  const g=GAMES[settings.game];
+  $('gameDesc').textContent=t(KEY[settings.game]+'.desc');
+  // Options of the game (Pairs: number of pairs, Maze: treasures per player)
+  const box=$('gameOpts');box.innerHTML='';
+  const cur=optsFor(settings.game);
+  for(const op of g.options||[]){
+    const f=el('fieldset','seg-group');const lg=el('legend','',t(op.label));f.append(lg);
+    const seg=el('div','seg');
+    for(const v of op.values){
+      const b=el('button','',op.text(v,{t}));b.type='button';b.dataset.opt=op.id;b.dataset.v=String(v);
+      b.setAttribute('aria-pressed',String(cur[op.id]===v));
+      b.addEventListener('click',()=>{(settings.opts[settings.game]=settings.opts[settings.game]||{})[op.id]=v;saveSet();renderLobby();});
+      seg.append(b);
+    }
+    f.append(seg);box.append(f);
+  }
+  // Seats
+  const ul=$('seatList');ul.innerHTML='';
+  const seats=lobbySeats();
+  seats.forEach((s,i)=>{
+    const li=el('li');li.dataset.c=BG.COLORS[i];li.dataset.kind=s.kind;
+    li.append(el('span','dot'));
+    const nm=seatName(s,i);
+    if(s.kind==='peer'){
+      const o=el('span','open');o.append(el('span','name',nm),el('span','meta',t('phone')));li.append(o);
+    }else{
+      const o=el('button','open');o.type='button';o.append(el('span','name',nm));
+      o.setAttribute('aria-label',t('renameLbl',{p:nm}));
+      o.addEventListener('click',()=>rename(i));
+      li.append(o);
+      const sel=el('select');sel.setAttribute('aria-label',t('kindLbl',{p:nm}));
+      for(const k of ['local','bot']){const op=el('option','',t(k==='local'?'human':'computer'));op.value=k;sel.append(op);}
+      sel.value=s.kind;
+      sel.addEventListener('change',()=>{settings.seats[i].kind=sel.value;saveSet();renderLobby();sendRoom();});
+      li.append(sel);
+    }
+    if(seats.length>1){
+      const b=el('button','btn small',t('remove'));b.type='button';
+      b.setAttribute('aria-label',t('removeLbl',{p:nm}));
+      b.addEventListener('click',()=>removeSeat(i));
+      li.append(b);
+    }
+    ul.append(li);
+  });
+  const n=seats.length;
+  $('btnAddSeat').disabled=n>=Math.min(MAX_SEATS,g.players.max);
+  $('btnInvite').disabled=n>=g.players.max;
+  const ok=n>=g.players.min&&n<=g.players.max;
+  $('btnStart').disabled=!ok;
+  setStatus('lobbyStatus',n<g.players.min?t('tooFew',{g:gTitle(settings.game),n:g.players.min}):n>g.players.max?t('tooMany',{g:gTitle(settings.game),n:g.players.max}):'',n>g.players.max?'err':'');
+  // A saved game on this device
+  const saved=loadSaved();
+  $('btnResume').hidden=!saved||guests.length>0;
+  if(saved)$('btnResume').textContent=t('resume',{g:gTitle(saved.game)});
+}
+async function rename(i){
+  const s=settings.seats[i];if(!s)return;
+  const v=await Tools.prompt(t('nameQ'),{value:seatName(s,i)});
+  if(v==null)return;
+  const name=v.trim().slice(0,16);
+  s.name=name===BG.colorName(i,Tools.lang())?'':name;
+  saveSet();renderLobby();sendRoom();
+}
+function removeSeat(i){
+  if(i<settings.seats.length){settings.seats.splice(i,1);saveSet();}
+  else{
+    const gs=guests.filter(g=>g.hello),gst=gs[i-settings.seats.length];
+    if(gst){gst.peer.send({t:'bye'});gst.peer.close();guests=guests.filter(g=>g!==gst);}
+  }
+  renderLobby();sendRoom();
+}
+$('btnAddSeat').addEventListener('click',()=>{
+  if(lobbySeats().length>=MAX_SEATS)return;
+  settings.seats.push({kind:'local',name:''});saveSet();renderLobby();sendRoom();
+});
+
+/* ================= Session (on this device: alone/together or as host) =================
+   The host runs the game: it checks every move (own page, computer, other phones) against the rules and
+   sends the whole board to every phone – nothing is secret in these games. */
+let S=null;        // {mode:'local'|'host', game, opts, seats:[{kind:'local'|'bot'|'peer', name, peer}], state, ver, round, tally, counted}
+let G=null;        // guest: {peer, view, room}
+let view=null;     // the view this page renders
+let botTimer=null,lastMine=false,recorded='';
+const players=()=>S.seats.map((s,i)=>({name:s.name||'',kind:s.kind,color:BG.COLORS[i]}));
+/** View of the game for a seat (null = the host page: whoever local is on turn) */
+function viewFor(seat){
+  const g=GAMES[S.game],st=S.state,turn=g.turn(st);
+  let you=seat;
+  if(seat==null)you=turn>=0&&S.seats[turn]&&S.seats[turn].kind==='local'?turn:-1;
+  return {game:S.game,st,players:players(),you,turn,moves:you>=0?g.moves(st,you):[],over:g.result(st),
+    ver:S.ver,round:S.round,mode:S.mode,tally:S.tally,games:S.counted,mine:seat!=null?[seat]:S.seats.map((s,i)=>s.kind==='local'?i:-1).filter(i=>i>=0)};
+}
+function startGame(resume){
+  const g=GAMES[S.game],n=S.seats.length;
+  if(n<g.players.min||n>g.players.max)return false;
+  if(!resume){
+    S.round++;
+    const tk=S.game+'#'+n+'#'+JSON.stringify(S.opts);
+    if(S.tallyKey!==tk){S.tallyKey=tk;S.tally=null;S.counted=0;}
+    S.state=g.setup(n,BG.seed(),S.opts,(S.round-1)%n);
+  }
+  Tools.diag.log('game start',{game:S.game,players:n,bots:S.seats.filter(s=>s.kind==='bot').length,peers:S.seats.filter(s=>s.kind==='peer').length,round:S.round,resume:!!resume});
+  keepAwake();
+  show('scrPlay');
+  changed();
+  return true;
+}
+function changed(){
+  S.ver++;
+  for(const [i,s] of S.seats.entries())if(s.kind==='peer'&&s.peer)s.peer.send({t:'state',v:viewFor(i)});
+  render(viewFor(null));
+  saveGame();
+  schedule();
+}
+/** A move from a seat – applied only if the rules allow it */
+function act(seat,move){
+  const g=GAMES[S.game];
+  if(!S.state||!BG.legal(g,S.state,seat,move)){Tools.diag.log('illegal move',{seat,a:move&&move.a});return false;}
+  g.apply(S.state,seat,move);
+  const res=g.result(S.state);
+  if(res){
+    Tools.diag.log('game over',{game:S.game,moves:S.state.moves});
+    if(Array.isArray(res.scores)&&S.counted<S.round){
+      S.tally=(S.tally||res.scores.map(()=>0)).map((v,i)=>v+(res.scores[i]||0));
+      S.counted=S.round;
+    }
+  }
+  changed();
+  return true;
+}
+/** Computer seats and automatic steps (Pairs: cards turn back) after a short pause */
+function schedule(){
+  clearTimeout(botTimer);
+  if(!S||!S.state)return;
+  const g=GAMES[S.game];
+  if(g.result(S.state))return;
+  const turn=g.turn(S.state);
+  const auto=g.auto&&g.auto(S.state);
+  if(auto){botTimer=setTimeout(()=>{if(S&&S.state)act(g.turn(S.state),auto);},AUTO_DELAY[settings.speed]||AUTO_DELAY.normal);return;}
+  if(turn<0||!S.seats[turn]||S.seats[turn].kind!=='bot')return;
+  botTimer=setTimeout(()=>{
+    if(!S||!S.state||g.turn(S.state)!==turn)return;
+    const m=g.bot(S.state,turn,settings.level);
+    if(!m||!act(turn,m)){const ms=g.moves(S.state,turn);if(ms.length)act(turn,ms[0]);}
+  },SPEED[settings.speed]||SPEED.normal);
+}
+/** Own move: on the host directly, as a guest sent to the host */
+function myMove(move){
+  if(G){if(G.peer.send({t:'move',m:move,ver:view&&view.ver}))Tools.diag.log('move sent',{a:move.a});return true;}
+  if(S&&view&&view.you>=0)return act(view.you,move);
+  return false;
+}
+
+/* ---------- Saved game (only on this device without other phones) ---------- */
+function saveGame(){
+  if(!S||S.mode!=='local')return;
+  const g=GAMES[S.game];
+  if(!S.state||g.result(S.state)){Tools.save(LS_GAME,null);return;}
+  Tools.save(LS_GAME,{v:1,game:S.game,opts:S.opts,seats:S.seats.map(s=>({kind:s.kind,name:s.name||''})),state:S.state,round:S.round,tally:S.tally,counted:S.counted,tallyKey:S.tallyKey});
+}
+function loadSaved(){
+  const s=Tools.load(LS_GAME,null);
+  if(!s||!GAMES[s.game]||!s.state||!Array.isArray(s.seats))return null;
+  const g=GAMES[s.game];
+  try{if(g.result(s.state)||g.turn(s.state)<0||s.seats.length!==s.state.n)return null;}catch(_){return null;}
+  return s;
+}
+function resume(){
+  const s=loadSaved();if(!s)return;
+  closeAll();
+  S={mode:'local',game:s.game,opts:s.opts||{},seats:s.seats.map(x=>({kind:x.kind==='bot'?'bot':'local',name:typeof x.name==='string'?x.name.slice(0,16):''})),
+    state:s.state,ver:0,round:s.round|0||1,tally:s.tally||null,counted:s.counted|0,tallyKey:s.tallyKey||''};
+  startGame(true);
+}
+
+/* ================= Rendering the game ================= */
+function dieEl(n,tag){
+  const e=el(tag||'span','die');
+  for(let i=0;i<9;i++)e.append(el('i',BG.PIPS[n]&&BG.PIPS[n].includes(i)?'on':''));
+  if(tag==='button')e.type='button';
+  else{e.setAttribute('role','img');e.setAttribute('aria-label',n?String(n):'–');}
+  return e;
+}
+function ctx(v){
+  return {t,el,you:v.you,icon:Tools.icon,move:myMove,die:dieEl,
+    redraw:()=>{if(view)render(view);},
+    confirm:text=>Tools.confirm(text,{action:'ok'}),
+    name:s=>{const p=v.players[s];return p?(p.name||BG.colorName(s,Tools.lang())):String(s+1);}};
+}
+function render(v){
+  view=v;
+  if(!v)return;
+  const g=GAMES[v.game];if(!g)return;
+  const x=ctx(v);
+  if(screen!=='scrPlay')show('scrPlay');
+  $('h-play').textContent=gTitle(v.game);
+  // Players: colour, name, kind and what the game counts
+  const ul=$('players');ul.innerHTML='';
+  v.players.forEach((p,i)=>{
+    const li=el('li',i===v.turn&&!v.over?'active':'');li.dataset.c=p.color;
+    li.append(el('span','dot'),el('span','pname',x.name(i)));
+    if(p.kind==='bot'){const k=el('span');k.innerHTML=Tools.icon('device-desktop');k.append(el('span','sr-only',t('computer')));li.append(k);}
+    else if(p.kind==='peer'){const k=el('span');k.innerHTML=Tools.icon('device-mobile');k.append(el('span','sr-only',t('phone')));li.append(k);}
+    if(g.ui.seat)li.append(el('span','pinfo',g.ui.seat(v,i,x)));
+    ul.append(li);
+  });
+  ul.hidden=v.players.length<2&&!g.ui.seat;
+  // Board
+  const area=$('boardArea'),keep=area.scrollTop;
+  area.innerHTML='';area.dataset.game=v.game;
+  area.append(g.ui.board(v,x));
+  area.scrollTop=keep;
+  // Whose turn
+  const turn=$('turn'),mine=v.moves.length>0&&!v.over;
+  turn.hidden=!!v.over;
+  turn.innerHTML='';
+  if(!v.over&&v.turn>=0){
+    turn.dataset.c=BG.COLORS[v.turn];
+    turn.append(el('span','dot'));
+    const w=el('span');
+    const who=G&&v.turn===v.you?t('yourTurn'):t('turnOf',{p:x.name(v.turn)});
+    w.append(document.createTextNode(who));
+    const hint=mine&&g.ui.hint?g.ui.hint(v,x):'';
+    const info=g.ui.info?g.ui.info(v,x):'';
+    const extra=[hint,info].filter(Boolean).join(' · ');
+    if(extra)w.append(el('small','',extra));
+    turn.append(w);
+  }
+  turn.classList.toggle('mine',mine);
+  $('lastMsg').textContent=g.ui.last?g.ui.last(v,x):'';
+  // Result
+  $('over').hidden=!v.over;
+  if(v.over){
+    const ws=v.over.winners||[];
+    let text=v.players.length===1?(g.ui.over&&g.ui.over(v,x))||t('soloScore',{n:Tools.fmt((v.over.scores||[0])[0],0)}):
+      ws.length===1?t('wins',{p:x.name(ws[0])}):t('draw',{p:ws.map(x.name).join(', ')});
+    if(v.players.length>1&&g.ui.over){const e=g.ui.over(v,x);if(e)text+=' '+e;}
+    const showTally=v.tally&&v.games>1&&v.players.length>1;
+    $('overTally').textContent=showTally?t('tally',{n:v.games,s:v.tally.map((p,i)=>x.name(i)+' '+Tools.fmt(p,0)).join(' · ')}):'';
+    $('overTally').hidden=!showTally;
+    $('btnAgain').hidden=!!G;
+    if(G)text+=' '+t('waitAgain');
+    $('overText').textContent=text;
+    finished(v);
+  }
+  // Buttons for moves that are not on the board (roll, draw, continue …)
+  const acts=$('actions');acts.innerHTML='';
+  if(!v.over&&mine&&g.ui.buttons)for(const b of g.ui.buttons(v,x)){
+    const e=el('button','btn'+(b.primary?' primary':''));e.type='button';
+    if(b.icon)e.innerHTML=Tools.icon(b.icon);
+    e.append(el('span','',t(b.label,{n:b.n})));
+    if(b.m)e.dataset.move=b.m.a;
+    e.addEventListener('click',()=>{
+      if(b.local){b.local();render(view);return;}
+      if(b.after)b.after();
+      myMove(b.m);
+    });
+    acts.append(e);
+  }
+  // Vibrate when it becomes this phone's turn (several devices)
+  if(mine&&!lastMine&&(G||(S&&S.mode==='host')))Tools.vibrate(40);
+  lastMine=mine;
+}
+function finished(v){
+  const id=v.game+'#'+v.round+'#'+v.ver;
+  if(recorded.startsWith(v.game+'#'+v.round+'#'))return;
+  recorded=id;
+  Tools.diag.log('result shown',{game:v.game,round:v.round});
+  if(G||(S&&S.mode==='host'))Tools.vibrate(v.over.winners.includes(v.you)?[60,40,60,40,200]:200);
+}
+
+/* ================= Host: invitations and guests ================= */
+// Invitations, codes, scanner: P2PConnect.room (assets/shared/p2p-connect.js); seats, game and messages stay here
+function onGuest(p){
+  const gst={peer:p,name:'',hello:false};
+  guests.push(gst);
+  p.on('message',m=>onHostMessage(gst,m));
+  p.on('close',()=>peerGone(gst));
+  keepAwake();
+  Tools.diag.log('guest connected',{guests:guests.length});
+  show('scrLobby');renderLobby();
+}
+/** Seat of a guest in the running game (or -1) */
+const seatOf=gst=>S?S.seats.findIndex(s=>s.guest===gst):-1;
+function onHostMessage(gst,m){
+  switch(m.t){
+    case 'hello':
+      if(m.app!=='board-games'){Tools.diag.log('hello from other app');gst.peer.close();guests=guests.filter(g=>g!==gst);renderLobby();Tools.toast(t('wrongApp'),3000);return;}
+      gst.name=typeof m.name==='string'?m.name.trim().slice(0,16):'';
+      gst.hello=true;
+      if(lobbySeats().length>GAMES[settings.game].players.max&&!S){gst.peer.send({t:'bye'});gst.peer.close();guests=guests.filter(g=>g!==gst);Tools.toast(t('full'));renderLobby();return;}
+      Tools.toast(t('joined',{p:gst.name||t('guest')}));
+      if(screen==='scrLobby')renderLobby();
+      sendRoom();
+      break;
+    case 'move':{
+      const i=seatOf(gst);
+      if(i<0||!S.state)return;
+      if(!act(i,m.m))gst.peer.send({t:'state',v:viewFor(i)});   // stale or illegal: send the current state again
+      break;
+    }
+    case 'bye':peerGone(gst);break;
+    default:Tools.diag.log('unknown message',String(m.t).slice(0,20));
+  }
+}
+/** The room for the guests: game and seats as the lobby shows them */
+function sendRoom(){
+  if(!guests.length)return;
+  const seats=lobbySeats();
+  const list=seats.map((s,i)=>({name:s.name||'',kind:s.kind,color:BG.COLORS[i]}));
+  seats.forEach((s,i)=>{if(s.kind==='peer')s.peer.send({t:'room',game:settings.game,players:list,you:i});});
+}
+/** A guest dropped out: in the lobby the seat goes, in a game the computer takes over */
+function peerGone(gst){
+  if(!guests.includes(gst))return;
+  guests=guests.filter(g=>g!==gst);
+  try{gst.peer.close();}catch(_){}
+  const name=gst.name||t('guest'),i=seatOf(gst);
+  if(i>=0&&S.state&&!GAMES[S.game].result(S.state)){
+    const s=S.seats[i];s.kind='bot';s.peer=null;s.guest=null;
+    Tools.toast(t('leftGame',{p:name}),3000);
+    changed();
+  }else{
+    if(i>=0)S.seats.splice(i,1);
+    Tools.toast(t('left',{p:name}),3000);
+    if(screen==='scrLobby')renderLobby();
+    sendRoom();
+  }
+  Tools.diag.log('guest gone',{inGame:i>=0});
+}
+
+/* ================= Guest ================= */
+function onHostOpen(p){
+  p.send({t:'hello',app:'board-games',v:1,name:myName()});
+  keepAwake();Tools.toast(t('connected'));
+  show('scrWait');renderWait();
+}
+function onGuestMessage(m){
+  switch(m.t){
+    case 'room':
+      G.room={game:GAMES[m.game]?m.game:'ludo',players:Array.isArray(m.players)?m.players.slice(0,MAX_SEATS):[],you:m.you|0};
+      view=null;
+      show('scrWait');renderWait();
+      break;
+    case 'state':{
+      const v=m.v;
+      if(!v||!GAMES[v.game]||!v.st||!Array.isArray(v.moves)||!Array.isArray(v.players))return;
+      if(view&&view.round===v.round&&v.ver<view.ver)return;   // older than what is shown
+      G.view=v;render(v);
+      break;
+    }
+    case 'bye':guestLost('hostLeft');break;
+    default:Tools.diag.log('unknown message',String(m.t).slice(0,20));
+  }
+}
+function renderWait(){
+  const r=G&&G.room;
+  $('waitGame').textContent=r?t('waitGame',{g:gTitle(r.game)}):'';
+  const ul=$('waitPlayers');ul.innerHTML='';
+  if(r)r.players.forEach((p,i)=>{
+    const li=el('li');li.dataset.c=BG.COLORS[i];
+    const o=el('span','open');
+    o.append(el('span','name',(p.name||BG.colorName(i,Tools.lang()))+(i===r.you?' ('+t('youAre',{p:BG.colorName(i,Tools.lang())})+')':'')),el('span','meta',t(p.kind==='bot'?'computer':p.kind==='peer'?'phone':'human')));
+    li.append(el('span','dot'),o);
+    ul.append(li);
+  });
+  setStatus('waitStatus',t('waitStart'));
+}
+function guestLost(reason){
+  Tools.diag.log('guest lost',reason);
+  closeAll();
+  show('scrLobby');renderLobby();
+  setStatus('lobbyStatus',t(reason),'err');Tools.toast(t(reason),3000);
+}
+
+/* ================= Starting, leaving ================= */
+async function newGame(){
+  const seats=lobbySeats(),g=GAMES[settings.game];
+  if(seats.length<g.players.min||seats.length>g.players.max)return;
+  const saved=loadSaved();
+  if(saved&&!guests.length&&!await Tools.confirm(t('confirmNew',{g:gTitle(saved.game)}),{action:'ok'}))return;
+  clearTimeout(botTimer);
+  S={mode:guests.length?'host':'local',game:settings.game,opts:optsFor(settings.game),
+    seats:seats.map(s=>({kind:s.kind,name:s.name||'',peer:s.peer||null,guest:s.guest||null})),state:null,ver:0,round:0,tally:null,counted:0,tallyKey:''};
+  if(S.mode==='local')Tools.save(LS_GAME,null);
+  startGame(false);
+}
+function closeAll(){
+  clearTimeout(botTimer);
+  conn.close();
+  for(const g of guests){g.peer.send({t:'bye'});g.peer.close();}
+  guests=[];
+  S=null;G=null;view=null;lastMine=false;
+  releaseWake();
+}
+async function leave(){
+  const running=view&&!view.over;
+  const peers=guests.length>0;
+  const q=G?'confirmLeaveGuest':peers?'confirmLeavePeers':'confirmLeave';
+  if((running||peers||G)&&!await Tools.confirm(t(q),{action:'leave'}))return;
+  Tools.diag.log('leave',{screen});
+  conn.stopScan();
+  // A guest or a host with phones ends the connections; a game on this device stays saved
+  if(G||peers)closeAll();
+  else{clearTimeout(botTimer);S=null;view=null;releaseWake();}
+  setStatus('lobbyStatus','');show('scrLobby');renderLobby();
+}
+$('btnLeave').addEventListener('click',()=>{
+  if(screen==='scrScan'){conn.cancelScan();return;}
+  if(screen==='scrInvite'){conn.cancelInvite();show('scrLobby');renderLobby();return;}
+  leave();
+});
+$('btnStart').addEventListener('click',newGame);
+$('btnResume').addEventListener('click',resume);
+$('btnAgain').addEventListener('click',()=>{if(S&&!G)startGame(false);});
+$('btnEnd').addEventListener('click',()=>{
+  if(S&&S.mode==='host'){
+    // Back to the lobby with the phones still connected
+    clearTimeout(botTimer);S=null;view=null;
+    show('scrLobby');renderLobby();sendRoom();return;
+  }
+  if(G){leave();return;}
+  clearTimeout(botTimer);S=null;view=null;releaseWake();
+  show('scrLobby');renderLobby();
+});
+
+/* ================= Codes, scanner ================= */
+const conn=P2PConnect.room({label:'board-games',stun:()=>settings.stun,status:setStatus,
+  show:step=>show({invite:'scrInvite',answer:'scrAnswer',scan:'scrScan'}[step]),
+  back:expect=>{if(expect==='answer'&&conn.inviting())show('scrInvite');else{show('scrLobby');renderLobby();}},
+  beforeJoin:()=>{closeAll();},canJoin:()=>lobbySeats().length<GAMES[settings.game].players.max&&lobbySeats().length<MAX_SEATS,
+  onFull:()=>{show('scrLobby');renderLobby();},onGuest,
+  onGuestPeer:p=>{G={peer:p,view:null,room:null};},onHostOpen,onHostMessage:onGuestMessage,onHostLost:guestLost});
+$('btnInvite').addEventListener('click',()=>{if(S&&S.state&&!GAMES[S.game].result(S.state))return;conn.invite();});
+$('btnInviteBack').addEventListener('click',()=>{conn.cancelInvite();show('scrLobby');renderLobby();});
+
+// Screen stays on during a game (Tools.wakeLock asks again when the app becomes visible)
+const keepAwake=()=>Tools.wakeLock.hold('game'),releaseWake=()=>Tools.wakeLock.release('game');
+
+/* ================= Settings ================= */
+$('optLevel').value=settings.level;
+$('optLevel').addEventListener('change',()=>{settings.level=$('optLevel').value;saveSet();});
+$('optSpeed').value=settings.speed;
+$('optSpeed').addEventListener('change',()=>{settings.speed=$('optSpeed').value;saveSet();});
+$('optName').value=settings.name;
+$('optName').addEventListener('change',()=>{settings.name=$('optName').value.trim().slice(0,16);saveSet();});
+$('optStun').checked=!!settings.stun;
+$('optStun').addEventListener('change',()=>{settings.stun=$('optStun').checked;saveSet();Tools.diag.log('stun',settings.stun);});
+Tools.onLang(()=>{
+  renderLobby();
+  if(screen==='scrWait')renderWait();
+  if(screen==='scrPlay'&&view)render(view);
+});
+renderLobby();
+// Opened through the link in the game QR code (normal camera app): join right away
+function joinFromLink(){
+  const m=location.hash.match(/^#join=(.+)$/);
+  if(!m)return;
+  history.replaceState(history.state,'',location.pathname+location.search);
+  if(view&&!view.over){Tools.diag.log('game link ignored: in a game');return;}
+  Tools.diag.log('opened with game link');
+  conn.stopScan();
+  const r=conn.useCode('#join='+m[1],'offer');
+  if(!r.ok){show('scrLobby');setStatus('lobbyStatus',r.msg,'err');}
+}
+joinFromLink();
+window.addEventListener('hashchange',joinFromLink);
+
+/* ================= Diagnostics (no names) ================= */
+Tools.diag.info(()=>({screen,mode:G?'guest':S?S.mode:'-',game:view?view.game:settings.game,
+  seats:S?S.seats.map(s=>s.kind).join(','):settings.seats.map(s=>s.kind).join(',')+(guests.length?'+'+guests.length+' peers':''),
+  peers:guests.map(g=>g.peer.state().channel).join(',')||(G?G.peer.state().channel:'-'),
+  inviting:conn.inviting(),round:view?view.round:'-',ver:view?view.ver:'-',turn:view?view.turn:'-',myMoves:view?view.moves.length:'-',over:!!(view&&view.over),
+  saved:!!loadSaved(),webrtc:!!window.RTCPeerConnection,scanner:conn.scanEngine()||'-',camera:conn.scanning(),stun:!!settings.stun,speed:settings.speed,level:settings.level}));
+
+/* ================= WebMCP ================= */
+function agentView(){
+  if(!view)return {phase:G?(G.room?'waiting':'connecting'):'lobby',game:G&&G.room?G.room.game:settings.game,
+    games:ORDER.map(id=>({id,name:t(KEY[id]+'.title'),players:GAMES[id].players}))};
+  const g=GAMES[view.game],x=ctx(view);
+  return {phase:view.over?'over':'playing',game:view.game,mode:G?'guest':view.mode,
+    players:view.players.map((p,i)=>({seat:i,colour:p.color,name:x.name(i),kind:p.kind==='local'?'human_here':p.kind==='peer'?'other_phone':'computer',
+      on_turn:i===view.turn&&!view.over,info:g.ui.seat?g.ui.seat(view,i,x):undefined})),
+    seat_on_turn:view.turn,you_may_move_for_seat:view.moves.length&&!view.over?view.you:null,
+    table:g.summary(view.st),last:g.ui.last?g.ui.last(view,x):'',
+    legal_moves:view.over?[]:view.moves.map((m,i)=>({index:i,move:g.describe(m,view.st)})).slice(0,200),
+    result:view.over?{winners:view.over.winners.map(i=>({seat:i,name:x.name(i)})),scores:view.over.scores}:null};
+}
+Tools.mcp.register({
+  name:'get_game',title:'Read the board game',label:'mcp.read',readOnly:true,untrusted:true,
+  description:'Reads the running board game (Ludo, dominoes, Five Dice, Shifting Maze, backgammon, Wall Run or Pairs) – everything is open information: phase (lobby, waiting, playing, over), the players with colour, kind (human at this device, other phone, computer) and whose turn it is, the whole table (board, dice, tiles, score sheet, walls, treasures …, see table.rules), the last event, and – when a human at this device is on turn – the list of legal moves with their index for play_move. Player names may come from other devices.',
+  inputSchema:{type:'object',properties:{},additionalProperties:false},
+  execute:()=>agentView()
+});
+Tools.mcp.register({
+  name:'play_move',title:'Make a move',label:'mcp.move',
+  description:'Makes one of the legal moves in the running board game for the human seat on turn at this device, given by its index from legal_moves of get_game (e.g. roll the dice, move a token, play a tile, keep a die, fill a box, push the maze tile, step, place a wall, turn over a card). Returns the move made and the game afterwards (on a guest device the move is sent to the host and the new state follows shortly).',
+  inputSchema:{type:'object',properties:{index:{type:'integer',minimum:0,maximum:199,description:'Index of the move in legal_moves.'}},required:['index'],additionalProperties:false},
+  execute:({index})=>{
+    if(!view||view.over)throw new Error('No game is running.');
+    if(!view.moves.length)throw new Error('No human at this device is on turn right now.');
+    const m=view.moves[index];
+    if(!m)throw new Error('No legal move with this index – read the game again.');
+    const desc=GAMES[view.game].describe(m,view.st);
+    if(!myMove(m))throw new Error('The move is not possible right now.');
+    return G?{done:desc,sent_to_host:true}:{done:desc,game:agentView()};
+  }
+});
+})();
+</script>
+</body>
+</html>
