@@ -4104,6 +4104,21 @@ test.describe('unit-converter tools', () => {
     expect((await call(page, 'unit_converter_convert_number_base', { value: '19', from: 8, to: 10 })).error).toContain('not a whole number in base 8');
   });
 
+  test('convert_clothing_size converts with the size tables and opens the clothing sizes tool', async ({ page }) => {
+    const r = await call(page, 'unit_converter_convert_clothing_size', { type: 'women', size: '38', from: 'de', to: 'us' });
+    expect(r.result).toEqual({ type: 'women', from: 'de', to: 'us', size: '38', result: '6', guide_values: true,
+      all: { de: '38', fr: '40', it: '42', uk: '10', us: '6', int: 'M', chest: '88' } });
+    await expect(page.locator('#p-clothing')).toBeVisible();
+    await expect(page.locator('#p-clothing .calc-result.main .v')).toHaveText('6');
+    // half sizes as 8.5 or 8½; letters in any case
+    expect((await call(page, 'unit_converter_convert_clothing_size', { type: 'shirt', size: '15.5', from: 'in', to: 'cm' })).result.result).toBe('39');
+    expect((await call(page, 'unit_converter_convert_clothing_size', { type: 'men', size: 'xl', from: 'int', to: 'de' })).result.result).toBe('52');
+    expect((await call(page, 'unit_converter_convert_clothing_size', { type: 'shoes', size: '42', from: 'eu', to: 'foot' })).result.result).toBe('26.5');
+    await expect(page.locator('#p-clothing .calc-result.main .v')).toHaveText('26,5 cm');
+    expect((await call(page, 'unit_converter_convert_clothing_size', { type: 'shoes', size: '38', from: 'eu', to: 'chest' })).error).toContain('no size system "chest"');
+    expect((await call(page, 'unit_converter_convert_clothing_size', { type: 'women', size: '39', from: 'de', to: 'us' })).error).toContain('is not a de size');
+  });
+
   test('list_units lists quantities and units, read only', async ({ page }) => {
     const tools = await listTools(page);
     expect(tools.find(t => t.name === 'unit_converter_list_units').annotations.readOnlyHint).toBe(true);

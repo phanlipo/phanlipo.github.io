@@ -15,7 +15,12 @@ Einheiten umrechnen, nach Größen geordnet – erst die SI-Einheiten (mit Präf
   Dazu die Karte „Zahlensysteme“ (Gruppe Alltag, nur in `index.html`, keine Einheiten): ganze Zahlen zur Basis 2–36
   als `BigInt`, höchstens 400 Zeichen, Ergebnis in Großbuchstaben, zum Lesen gegliedert (2 und 16 in Vierer-, 8 in
   Dreiergruppen, 10 mit Tausendertrennzeichen), Kopieren ungegliedert. Overview, Tabs und Karten werden aus den Daten erzeugt.
-- Gespeichert (`unit-converter.state.v1`): offene Größe, je Größe Wert und Einheiten, Präfix- (`p`) und Zahlensystem-Karte (`n`), die Sprache, in der die Zahlen
+- `sizes.js` – Kleider- und Schuhgrößen ohne DOM (`window.Sizes`): je Art (Damen, Herren, Hemden, Kinder, Schuhe) eine
+  Tabelle, eine Zeile je Größe, eine Spalte je Größensystem. Das erste System ist der Schlüssel (so wird die Größe
+  gespeichert). Schuhgrößen werden aus der Leistenlänge berechnet (EU = 1,5 · Leisten cm, UK = 3 · Leisten Zoll − 25,
+  US Herren = UK + 1, US Damen = UK + 2,5, Fußlänge ≈ Leisten − 1,5 cm). Karte „Kleidergrößen“ (Gruppe Alltag): Art als
+  `.chips`, die Größenliste in der Schreibweise des „Von“-Systems (doppelte Buchstaben bekommen die Schlüsselgröße dazu).
+- Gespeichert (`unit-converter.state.v1`): offene Größe, je Größe Wert und Einheiten, Präfix- (`p`), Zahlensystem- (`n`) und Kleidergrößen-Karte (`k`: offene Art, je Art Größe und Systeme), die Sprache, in der die Zahlen
   geschrieben sind (damit „1,000“ nach einem Sprachwechsel tausend bleibt).
 
 ## Entscheidungen
@@ -26,9 +31,11 @@ Einheiten umrechnen, nach Größen geordnet – erst die SI-Einheiten (mit Präf
   Zehnerpotenz. Kopieren ohne Tausendertrennzeichen, mit E-Schreibweise für sehr große/kleine Zahlen.
 - Zahlensysteme ohne Kommastellen und ohne Zweierkomplement (negative Zahlen mit Minus) – feste Bitbreiten wären
   eine eigene Einstellung; bei Bedarf als Erweiterung.
-- Kein Umrechnen zwischen Größen (z. B. l/100 km ↔ kWh/100 km), keine Schuh- oder Kleidergrößen (Tabellen, keine Faktoren).
+- Kein Umrechnen zwischen Größen (z. B. l/100 km ↔ kWh/100 km).
+- Kleider- und Schuhgrößen sind Tabellen mit üblichen Richtwerten, keine Faktoren – Marken weichen ab (Hinweis in der Karte
+  und in der Hilfe). Buchstabengrößen bei Damen und Herren je Zeile eindeutig nach verbreiteten deutschen Tabellen (Damen 38 = M, Herren 50 = L).
 
 ## Offene Erweiterungen
 
-- Weitere Alltagsgrößen: Datenrate (Mbit/s ↔ MB/s), Kochen (Gramm ↔ Tassen je Zutat), Schuhgrößen.
+- Weitere Alltagsgrößen: Datenrate (Mbit/s ↔ MB/s), Kochen (Gramm ↔ Tassen je Zutat), Kinderschuhe, Jeansgrößen (W/L), US-Kindergrößen (2T …).
 - Zahlensysteme: Zweierkomplement mit fester Bitbreite (8/16/32/64), Kommastellen.
