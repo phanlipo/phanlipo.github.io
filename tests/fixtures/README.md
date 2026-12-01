@@ -57,3 +57,10 @@ Videoanalyse (`video-analysis.spec.mjs`, `webmcp.spec.mjs`):
   bewegt sich gleichförmig nach rechts und fällt beschleunigt: linke obere Ecke x = 52 + 40·t, y = 22 + 60·t² (Pixel);
   VP8 legt es auf gerade Pixel. Ein schwarzer Balken von x = 0 bis 200 (y = 220…223) ist der Maßstab (200 px = 1 m).
   `ffmpeg -f lavfi -i "color=c=0xe8e8e8:s=320x240:r=30:d=1.5" -f lavfi -i "color=c=red:s=16x16:r=30:d=1.5" -filter_complex "[0]drawbox=x=0:y=220:w=200:h=4:color=black:t=fill[bg];[bg][1]overlay=x='52+40*t':y='22+60*t*t'" -c:v libvpx -b:v 300k -g 1 -auto-alt-ref 0 fall.webm`
+
+Office ansehen (`office-viewer.spec.mjs`, `webmcp.spec.mjs`):
+
+- `office/sample.*` – ein Textdokument, eine Tabelle und eine Präsentation in allen unterstützten Formaten. DOCX/XLSX/PPTX
+  schreibt `office/make.py` mit python-docx, openpyxl und python-pptx; LibreOffice macht daraus ODT/DOC/RTF, ODS/XLS
+  (die XLSX läuft einmal durch LibreOffice, damit die Formel ein gespeichertes Ergebnis hat) und ODP/PPT.
+  `python make.py .` (`pip install python-docx openpyxl python-pptx Pillow`, LibreOffice als `soffice` im Pfad).

@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Office ansehen</title>
+<meta name="description" content="Word-, Excel- und PowerPoint-Dateien und ihre OpenDocument-Gegenstücke ansehen (DOCX, XLSX, PPTX, ODT, ODS, ODP, DOC, XLS, PPT, RTF, CSV) und als PDF speichern. Ohne Upload.">
+<meta name="tool:tags" content="Arbeit, Dokumente">
+<meta name="tool:features" content="Datei öffnen, Teilen an App, KI-Agent">
+<meta name="tool:webmcp" content="get_document_info, get_text, show_part">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann Art und Umfang der geöffneten Datei abfragen, ihren Text lesen (ganz oder eine Folie bzw. ein Tabellenblatt) und eine Folie oder ein Tabellenblatt anzeigen. Öffnen, Speichern und Teilen kann er nichts.">
+<meta name="tool:webmcp-help-en" content="An AI agent can ask for the type and size of the open file, read its text (all of it or one slide or sheet) and show a slide or sheet. It cannot open, save or share anything.">
+<meta name="tool:share-target" content=".docx, .doc, .odt, .rtf, .xlsx, .xls, .ods, .csv, .pptx, .ppsx, .ppt, .odp">
+<meta name="tool:icon" content="file-type-docx">
+<meta name="tool:color" content="#1d5fa6">
+<meta name="tool:short-name" content="Office">
+<meta name="tool:title-en" content="Office Viewer">
+<meta name="tool:description-en" content="View Word, Excel and PowerPoint files and their OpenDocument counterparts (DOCX, XLSX, PPTX, ODT, ODS, ODP, DOC, XLS, PPT, RTF, CSV) and save them as PDF. No upload.">
+<meta name="tool:short-name-en" content="Office">
+<meta name="tool:storage" content="office-viewer.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-8o9jXwa38QYInofzKmQMdtH/H695ImAEcfDT2cltQkE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Office">
+<meta name="theme-color" content="#1d5fa6">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+:root{--accent:#1d5fa6;--accent-text:#ffffff;--page-width:1100px;
+  /* Documents keep their own colors: they are shown on white "paper" in both themes, like printed */
+  --paper:#ffffff;--paper-text:#111111;--paper-line:#b8bec7;--paper-muted:#5b6470;--paper-head:#eef1f5}
+@media (prefers-color-scheme: dark){:root{--accent:#8bb8ec;--accent-text:#0b1a2b}}
+main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;gap:12px;min-width:0}
+.formats{margin:0;color:var(--muted);font-size:14px}
+.doc-head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+.doc-head h2{margin:0;font-size:17px;overflow-wrap:anywhere;flex:1 1 12em;min-width:0}
+.doc-head .kind{color:var(--muted);font-size:14px}
+#notices{display:grid;gap:8px}
+#notices:empty{display:none}
+#view{min-width:0}
+#view:focus{outline:none}
+
+/* ---------- Paper: text documents ---------- */
+.paper{background:var(--paper);color:var(--paper-text);margin-inline:auto;border:1px solid var(--border);border-radius:4px;
+  box-shadow:0 1px 4px rgb(0 0 0 / .12);padding:24px clamp(14px,6vw,var(--ml,72px)) 32px;overflow-wrap:break-word;line-height:1.3;font-size:11pt}
+.paper p,.cell-text p{margin:0 0 .35em}
+.paper .h{font-weight:600}
+.paper a,.slide a{color:#0b57d0}
+.paper img{max-width:100%;height:auto;vertical-align:bottom}
+.paper .tab{display:inline-block;width:2.5em}
+.paper .label{display:inline-block;text-indent:0;min-width:1.6em;padding-inline-end:.35em}
+.paper hr{border:0;border-top:1px solid var(--paper-line);margin:16px 0}
+.paper hr.page-break{border-top:2px dashed var(--paper-line);margin:28px -8px}
+.table-wrap{overflow-x:auto;margin:6px 0 10px;max-width:100%}
+table.doc-table{border-collapse:collapse;min-width:min(100%,320px)}
+table.doc-table td{border:1px solid var(--paper-line);padding:3px 6px;vertical-align:top}
+table.doc-table.no-borders td{border-color:transparent}
+.missing{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:80px;min-height:40px;padding:6px;
+  border:1px dashed var(--paper-line);color:var(--paper-muted);font-size:13px;font-style:italic;background:var(--paper)}
+.missing .ic{width:18px;height:18px}
+
+/* ---------- Spreadsheets ---------- */
+.sheet-tabs{margin-bottom:8px}
+.sheet-wrap{max-height:72vh;overflow:auto;border:1px solid var(--border);border-radius:6px;background:var(--paper);color:var(--paper-text)}
+.sheet-wrap:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+table.grid{border-collapse:separate;border-spacing:0;font-size:13px;font-family:Calibri,Carlito,Arial,sans-serif}
+table.grid td,table.grid th{border-right:1px solid #dde1e6;border-bottom:1px solid #dde1e6;padding:2px 6px;white-space:nowrap;height:22px;min-width:24px}
+table.grid td{vertical-align:bottom;max-width:640px;overflow:hidden;text-overflow:ellipsis}
+table.grid td.wrap{white-space:pre-wrap;max-width:none}
+table.grid th{position:sticky;background:var(--paper-head);color:var(--paper-muted);font-weight:500;text-align:center;z-index:1}
+table.grid thead th{top:0}
+table.grid tbody th{left:0;text-align:right;min-width:36px}
+table.grid thead th:first-child{left:0;z-index:2}
+table.grid td.n{text-align:right}
+.sheet-title{display:none}
+
+/* ---------- Slides ---------- */
+.slides{display:grid;gap:18px;justify-items:center;--s:1}
+.slide-fig{margin:0;width:100%;max-width:1000px}
+.slide-box{position:relative;width:100%;overflow:hidden;border:1px solid var(--border);border-radius:4px;box-shadow:0 1px 4px rgb(0 0 0 / .12);background:var(--paper)}
+.slide{position:absolute;left:0;top:0;transform-origin:0 0;transform:scale(var(--s));overflow:hidden;color:#000;line-height:1.15;font-family:Calibri,Carlito,Arial,sans-serif;background-size:cover;background-position:center}
+.slide .item{position:absolute;box-sizing:border-box}
+.slide .item>img{display:block;width:100%;height:100%;object-fit:fill}
+.slide .item>svg{display:block;width:100%;height:100%;overflow:visible}
+.slide .tx{position:absolute;inset:0;display:flex;flex-direction:column;overflow:hidden;overflow-wrap:break-word}
+.slide .tx p{margin:0}
+.slide .label{display:inline-block;text-indent:0;min-width:1em;padding-inline-end:.4em}
+.slide .tab{display:inline-block;width:2em}
+.slide .missing{position:absolute;inset:0}
+.slide table.doc-table{width:100%;height:100%}
+.slide-fig figcaption{display:flex;justify-content:space-between;gap:8px;margin-top:4px;color:var(--muted);font-size:13px}
+.slide-notes{margin-top:6px;font-size:14px}
+.slide-notes summary{cursor:pointer;color:var(--muted);min-height:32px;display:flex;align-items:center}
+.slide-notes p{margin:4px 0 0;white-space:pre-wrap}
+
+/* ---------- Print / "Save as PDF": only the document ---------- */
+@media print{
+  html,body{background:#fff!important}
+  body>header,body>footer,.help,.data,#start,.doc-head,#notices,.sheet-tabs,.toast,dialog{display:none!important}
+  main,#docCard{display:block!important;padding:0!important;margin:0!important;max-width:none!important;border:0!important;box-shadow:none!important;background:none!important}
+  #view *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .paper{border:0;box-shadow:none;padding:0!important;max-width:none!important;border-radius:0}
+  .paper hr.page-break{border:0;margin:0;break-after:page}
+  .paper p,.paper tr,.paper img{break-inside:avoid-page}
+  .table-wrap{overflow:visible}
+  .sheet-wrap{max-height:none;overflow:visible;border:0;break-after:page}
+  .sheet-wrap:last-child{break-after:auto}
+  .sheet-title{display:block;margin:0 0 6px;font-size:14pt}
+  .sheet-wrap[hidden]{display:block!important}
+  table.grid th{position:static}
+  .slides{display:block;--s:1!important}
+  .slide-fig{max-width:none;width:auto;break-after:page;break-inside:avoid}
+  .slide-fig:last-child{break-after:auto}
+  .slide-box{border:0;border-radius:0;box-shadow:none}
+  .slide-fig figcaption,.slide-notes{display:none}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Office ansehen</span></h1>
+  <p class="sub" data-i18n="sub">Texte, Tabellen und Präsentationen – ohne Upload.</p>
+  <div class="stage-actions">
+    <button type="button" class="head-btn" id="btnOpen" aria-label="Datei öffnen" title="Datei öffnen" data-i18n-attr="aria-label:open; title:open"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#folder-open"/></svg></button>
+    <button type="button" class="head-btn" id="btnPrint" hidden aria-label="Als PDF speichern oder drucken" title="Als PDF speichern oder drucken" data-i18n-attr="aria-label:pdf; title:pdf"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#printer"/></svg></button>
+  </div>
+</header>
+
+<main>
+  <section class="card" id="start" aria-labelledby="h-start">
+    <h2 id="h-start" data-i18n="startH">Datei öffnen</h2>
+    <label class="dropzone" id="dropzone"><input type="file" id="fileIn" class="sr-only" accept=".docx,.docm,.dotx,.dotm,.doc,.dot,.odt,.ott,.fodt,.rtf,.xlsx,.xlsm,.xltx,.xltm,.xls,.xlt,.ods,.ots,.fods,.csv,.tsv,.pptx,.pptm,.ppsx,.ppsm,.potx,.potm,.ppt,.pps,.pot,.odp,.otp,.fodp">
+      <svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#file-upload"/></svg>
+      <strong data-i18n="pick">Datei wählen</strong>
+      <span class="dz-hint" data-i18n="pickHint">oder hierher ziehen</span>
+    </label>
+    <p class="formats" data-i18n="formats">Text: DOCX, ODT, DOC, RTF · Tabelle: XLSX, ODS, XLS, CSV · Präsentation: PPTX, ODP, PPT</p>
+    <p class="notice info"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#lock"/></svg><span data-i18n="private">Die Datei wird nur auf diesem Gerät gelesen und nirgends hochgeladen.</span></p>
+    <p class="notice err" id="openErr" role="alert" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#alert-circle"/></svg><span id="openErrText"></span></p>
+    <p class="formats" id="loading" role="status" hidden data-i18n="loading">Wird geöffnet …</p>
+  </section>
+
+  <section class="card" id="docCard" hidden aria-labelledby="docName">
+    <div class="doc-head">
+      <h2 id="docName"></h2>
+      <span class="kind" id="docKind"></span>
+    </div>
+    <div id="notices"></div>
+    <div id="view" tabindex="-1"></div>
+  </section>
+</main>
+
+<div class="menu-list" data-menu>
+  <button type="button" id="mPrint" disabled><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#printer"/></svg><span data-i18n="pdfLong">Als PDF speichern / Drucken</span></button>
+  <button type="button" id="mOpen"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#folder-open"/></svg><span data-i18n="openOther">Andere Datei öffnen</span></button>
+  <button type="button" id="mClose" disabled><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg><span data-i18n="close">Datei schließen</span></button>
+</div>
+
+<details class="card" id="setPage" data-menu data-menu-page data-icon="settings">
+  <summary data-i18n="set.h">Einstellungen</summary>
+  <label class="check"><input type="checkbox" id="optKeep"> <span data-i18n="set.keep">Zuletzt geöffnete Datei beim nächsten Start wieder öffnen</span></label>
+  <label class="check"><input type="checkbox" id="optNotes"> <span data-i18n="set.notes">Notizen zu Folien zeigen</span></label>
+</details>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Anleitung &amp; Hinweise</summary>
+  <div data-lang="de">
+  <p>Zeigt Office-Dateien direkt im Browser an – ohne Microsoft Office oder LibreOffice und ohne die Datei hochzuladen. Nur zum Ansehen; bearbeiten lässt sich nichts.</p>
+  <h3>Bedienung</h3>
+  <ul>
+    <li><b>Öffnen:</b> Datei wählen oder hierher ziehen. In der installierten App auf Android auch über <i>Teilen</i> oder <i>Öffnen mit</i>.</li>
+    <li><b>Tabellen:</b> Über der Tabelle zwischen den Blättern wechseln. Die Tabelle lässt sich in beide Richtungen verschieben; Zeilen- und Spaltenköpfe bleiben stehen.</li>
+    <li><b>Präsentationen:</b> Die Folien stehen untereinander und passen sich der Breite an. Notizen stehen aufklappbar unter der Folie (abschaltbar in den Einstellungen).</li>
+    <li><b>Als PDF speichern:</b> Druck-Symbol oben oder ☰ → <i>Als PDF speichern / Drucken</i>, dann im Druckdialog <i>Als PDF speichern</i> wählen (Android: oben als Drucker <i>Als PDF speichern</i>; iPhone: im Druckdialog oben auf Teilen, dann <i>In Dateien sichern</i>). Texte bekommen das Seitenformat und die Ränder der Datei, jede Folie eine eigene Seite im Format der Präsentation, jedes Tabellenblatt beginnt auf einer neuen Seite. Das PDF trägt den Namen der Datei.</li>
+  </ul>
+  <h3>Was dargestellt wird</h3>
+  <ul>
+    <li><b>DOCX, ODT, RTF:</b> Text mit Schriftart, -größe, Farbe, fett/kursiv/unterstrichen, Absätze, Überschriften, Aufzählungen, Tabellen, Bilder, Links und Fußnoten (am Ende). Kopf- und Fußzeilen, Textumfluss um Bilder und Seitenumbrüche aus dem Textfluss werden nicht nachgebildet – der Text läuft durch, feste Seitenumbrüche sind gestrichelt markiert.</li>
+    <li><b>XLSX, ODS, XLS, CSV:</b> Werte mit Zahlenformat (Datum, Prozent, Währung, Tausendertrennzeichen), fett/kursiv, Farben, verbundene Zellen und Spaltenbreiten. Formeln werden nicht neu berechnet; gezeigt wird der gespeicherte Wert. Diagramme und Bilder in Tabellen fehlen. Bis 5.000 Zeilen und 200 Spalten je Blatt.</li>
+    <li><b>PPTX, ODP:</b> Folien mit Textfeldern, Formen, Bildern, Tabellen und Hintergründen an ihrer Position. Diagramme, SmartArt, Effekte und Animationen erscheinen nicht bzw. als Platzhalter. Schriften, die das Gerät nicht hat, werden ersetzt – Zeilenumbrüche können deshalb anders fallen.</li>
+    <li><b>Alte Formate DOC und PPT</b> (Office 97–2003): nur der Text, ohne Formatierung und Bilder. <b>XLS</b> mit Werten und Zahlenformaten. Für die volle Darstellung die Datei in Office oder LibreOffice als DOCX/PPTX speichern.</li>
+    <li>Passwortgeschützte Dateien lassen sich nicht öffnen.</li>
+  </ul>
+  <h3>Gespeichert</h3>
+  <p>Die zuletzt geöffnete Datei bleibt auf dem Gerät, damit sie nach einem Neuladen oder App-Update wieder da ist (abschaltbar in den Einstellungen; ☰ → <i>Datei schließen</i> entfernt sie). Sie gehört nicht zur Sicherung unter „Daten sichern“, die nur die Einstellungen enthält. Nichts wird an einen Server geschickt; die App läuft auch offline.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>Shows office files right in the browser – without Microsoft Office or LibreOffice and without uploading the file. View only; nothing can be edited.</p>
+  <h3>How to use</h3>
+  <ul>
+    <li><b>Open:</b> choose a file or drop it here. In the installed app on Android also via <i>Share</i> or <i>Open with</i>.</li>
+    <li><b>Spreadsheets:</b> switch between the sheets above the table. The table scrolls both ways; row and column headers stay in place.</li>
+    <li><b>Presentations:</b> the slides are shown one below the other and fit the width. Notes can be expanded below each slide (can be switched off in the settings).</li>
+    <li><b>Save as PDF:</b> printer icon at the top or ☰ → <i>Save as PDF / Print</i>, then choose <i>Save as PDF</i> in the print dialog (Android: choose <i>Save as PDF</i> as the printer at the top; iPhone: tap Share at the top of the print dialog, then <i>Save to Files</i>). Texts get the page size and margins of the file, each slide its own page in the size of the presentation, each sheet starts on a new page. The PDF takes the file’s name.</li>
+  </ul>
+  <h3>What is shown</h3>
+  <ul>
+    <li><b>DOCX, ODT, RTF:</b> text with font, size, colour, bold/italic/underline, paragraphs, headings, lists, tables, pictures, links and footnotes (at the end). Headers and footers, text wrapping around pictures and page breaks from the text flow are not reproduced – the text runs on, fixed page breaks are marked with a dashed line.</li>
+    <li><b>XLSX, ODS, XLS, CSV:</b> values with number format (date, percent, currency, thousands separator), bold/italic, colours, merged cells and column widths. Formulas are not recalculated; the stored value is shown. Charts and pictures in sheets are missing. Up to 5,000 rows and 200 columns per sheet.</li>
+    <li><b>PPTX, ODP:</b> slides with text boxes, shapes, pictures, tables and backgrounds in place. Charts, SmartArt, effects and animations are not shown or appear as placeholders. Fonts the device does not have are replaced – lines may therefore break differently.</li>
+    <li><b>Old formats DOC and PPT</b> (Office 97–2003): text only, without formatting and pictures. <b>XLS</b> with values and number formats. For the full view, save the file as DOCX/PPTX in Office or LibreOffice.</li>
+    <li>Password-protected files cannot be opened.</li>
+  </ul>
+  <h3>Stored</h3>
+  <p>The last opened file stays on the device so it is back after a reload or app update (can be switched off in the settings; ☰ → <i>Close file</i> removes it). It is not part of the backup under “Back up data”, which only contains the settings. Nothing is sent to a server; the app also works offline.</p>
+  </div>
+  <!-- files:start -->
+  <div data-lang="de">
+  <h3>Dateien an die App geben</h3>
+  <ul>
+    <li><b>Android:</b> App installieren (☰ → <i>Als App installieren</i>). Dann die Datei in Galerie, Dateien-, Mail- oder Messenger-App <i>teilen</i> und „Office“ wählen – das klappt auch offline.</li>
+    <li><b>Windows/Computer:</b> Als installierte App (Chrome oder Edge) steht sie unter <i>Öffnen mit</i> (Rechtsklick auf die Datei); als Standard-App öffnet sie Dateien per Doppelklick. Mit Edge erscheint sie auch im Teilen-Menü von Windows.</li>
+    <li><b>iPhone/iPad:</b> Teilen an Web-Apps und <i>Öffnen mit</i> gibt es dort nicht – die Datei hier in der App auswählen.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Giving files to the app</h3>
+  <ul>
+    <li><b>Android:</b> install the app (☰ → <i>Install as an app</i>). Then <i>share</i> the file from the gallery, files, mail or messenger app and pick “Office” – this works offline too.</li>
+    <li><b>Windows/computer:</b> as an installed app (Chrome or Edge) it is listed under <i>Open with</i> (right-click the file); set as default app, it opens files with a double-click. With Edge it also appears in the Windows share menu.</li>
+    <li><b>iPhone/iPad:</b> sharing to web apps and <i>Open with</i> do not exist there – choose the file here in the app.</li>
+  </ul>
+  </div>
+  <!-- files:end -->
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann Art und Umfang der geöffneten Datei abfragen, ihren Text lesen (ganz oder eine Folie bzw. ein Tabellenblatt) und eine Folie oder ein Tabellenblatt anzeigen. Öffnen, Speichern und Teilen kann er nichts. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can ask for the type and size of the open file, read its text (all of it or one slide or sheet) and show a slide or sheet. It cannot open, save or share anything. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version 1de46e405d5f</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script src="core.js"></script>
+<script src="ooxml.js"></script>
+<script src="odf.js"></script>
+<script src="legacy.js"></script>
+<script src="read.js"></script>
+<script>
+(function(){
+'use strict';
+Tools.i18n({
+  de:{kindDoc:'Textdokument',kindSheet:'Tabelle',kindSlides:'Präsentation',slideOf:'Folie {n} von {total}',hiddenSlide:'ausgeblendet',notes:'Notizen',
+    sheetsLabel:'Tabellenblätter',sheetRegion:'Tabellenblatt {name}',
+    'n.plain':'Ältere Datei (Office 97–2003): nur der Text wird gezeigt, ohne Formatierung und Bilder.',
+    'n.truncated':'Sehr große Tabelle: gezeigt werden nur die ersten {rows} Zeilen und {cols} Spalten.',
+    'n.drawings':'Diagramme und Bilder in Tabellen werden nicht angezeigt.',
+    'n.unsupported':'Dieses Blatt ist ein Diagramm und kann nicht angezeigt werden.',
+    'n.empty':'Das Blatt ist leer.','n.noSlides':'Die Präsentation enthält keine Folien.',
+    missingImage:'Bild nicht darstellbar',missingChart:'Diagramm',missingDiagram:'SmartArt-Grafik',missingObject:'Eingebettetes Objekt',
+    'err.encrypted':'Die Datei ist passwortgeschützt. Das kann diese App nicht öffnen.',
+    'err.unknown':'Dieses Dateiformat wird nicht erkannt. Unterstützt: DOCX, ODT, DOC, RTF, XLSX, ODS, XLS, CSV, PPTX, ODP, PPT.',
+    'err.corrupt':'Die Datei ist beschädigt oder kein gültiges Office-Dokument.',
+    'err.tooBig':'Die Datei ist zu groß für die Anzeige im Browser.',
+    'err.oldBrowser':'Dieser Browser ist zu alt zum Entpacken der Datei. Bitte den Browser aktualisieren.',
+    'err.unsupported':'Diese Variante des Formats wird nicht unterstützt (zu alt).',
+    trueText:'WAHR',falseText:'FALSCH',closed:'Datei geschlossen','mcp.show':'angezeigt'},
+  en:{title:'Office Viewer',sub:'Texts, spreadsheets and presentations – no upload.',open:'Open file',pdf:'Save as PDF or print',
+    startH:'Open file',pick:'Choose file',pickHint:'or drop it here',formats:'Text: DOCX, ODT, DOC, RTF · Spreadsheet: XLSX, ODS, XLS, CSV · Presentation: PPTX, ODP, PPT',
+    private:'The file is only read on this device and never uploaded.',loading:'Opening …',pdfLong:'Save as PDF / Print',openOther:'Open another file',close:'Close file',
+    'set.h':'Settings','set.keep':'Open the last file again at the next start','set.notes':'Show notes for slides',
+    kindDoc:'Text document',kindSheet:'Spreadsheet',kindSlides:'Presentation',slideOf:'Slide {n} of {total}',hiddenSlide:'hidden',notes:'Notes',
+    sheetsLabel:'Sheets',sheetRegion:'Sheet {name}',
+    'n.plain':'Older file (Office 97–2003): only the text is shown, without formatting and pictures.',
+    'n.truncated':'Very large sheet: only the first {rows} rows and {cols} columns are shown.',
+    'n.drawings':'Charts and pictures in sheets are not shown.',
+    'n.unsupported':'This sheet is a chart and cannot be shown.',
+    'n.empty':'The sheet is empty.','n.noSlides':'The presentation has no slides.',
+    missingImage:'Picture cannot be shown',missingChart:'Chart',missingDiagram:'SmartArt graphic',missingObject:'Embedded object',
+    'err.encrypted':'The file is password-protected. This app cannot open it.',
+    'err.unknown':'This file format is not recognised. Supported: DOCX, ODT, DOC, RTF, XLSX, ODS, XLS, CSV, PPTX, ODP, PPT.',
+    'err.corrupt':'The file is damaged or not a valid office document.',
+    'err.tooBig':'The file is too big to show in the browser.',
+    'err.oldBrowser':'This browser is too old to unpack the file. Please update the browser.',
+    'err.unsupported':'This variant of the format is not supported (too old).',
+    trueText:'TRUE',falseText:'FALSE',closed:'File closed','mcp.show':'shown'}
+});
+const t=Tools.t, $=Tools.$;
+const LS='office-viewer.settings.v1';
+const settings=Object.assign({keep:true,notes:true},Tools.load(LS,{}));
+const save=()=>Tools.save(LS,settings);
+
+/* ---------- State ---------- */
+let cur=null;      // {file, model, format, media, sheet (index shown)}
+let token=0;
+const view=$('view');
+
+/* ---------- Opening ---------- */
+const KEEP_KEY='kept-file', KEEP_MAX=60*1024*1024;
+async function openFile(f,restored){
+  if(!f)return;
+  const my=++token;
+  $('openErr').hidden=true;$('loading').hidden=false;
+  const t0=performance.now();
+  Tools.diag.log('open',{size:f.size,ext:(/\.([a-z0-9]{1,5})$/i.exec(f.name||'')||[])[1]||'-'});
+  let res;
+  try{
+    res=await Office.read(f,{locale:Tools.locale(),trueText:t('trueText'),falseText:t('falseText')});
+  }catch(e){
+    if(my!==token)return;
+    Tools.diag.log('open failed',{code:e.code||'-',message:String(e.message||e).slice(0,160)});
+    $('loading').hidden=true;
+    if(restored){forget();return;}
+    showError(e.code);
+    return;
+  }
+  if(my!==token){for(const u of res.media.urls)URL.revokeObjectURL(u);return;}
+  closeDoc(true);
+  cur={file:f,model:res.model,format:res.format,media:res.media,sheet:firstVisibleSheet(res.model)};
+  Tools.diag.log('opened',{format:res.format,ms:Math.round(performance.now()-t0),parts:parts(res.model)});
+  $('loading').hidden=true;
+  render();
+  if(!restored)keep(f);
+}
+function showError(code){
+  const key='err.'+(code||'corrupt');
+  $('openErrText').textContent=t(Tools.t(key)===key?'err.corrupt':key);
+  $('openErrText').dataset.code=code||'corrupt';
+  $('openErr').hidden=false;
+}
+const firstVisibleSheet=m=>m.kind==='sheet'?Math.max(0,m.sheets.findIndex(s=>!s.hidden)):0;
+const parts=m=>m.kind==='sheet'?m.sheets.length:m.kind==='slides'?m.slides.length:m.blocks.length;
+function closeDoc(silent){
+  if(cur){for(const u of cur.media.urls)URL.revokeObjectURL(u);}
+  cur=null;
+  view.replaceChildren();
+  $('docCard').hidden=true;$('start').hidden=false;
+  $('btnPrint').hidden=true;$('mPrint').disabled=true;$('mClose').disabled=true;
+  pageStyle.textContent='';
+  if(!silent)forget();
+}
+/* Kept file: Cache Storage "file:office-viewer" (Tools.keep), opened again at the next start */
+async function keep(f){
+  if(!settings.keep||!Tools.keep.supported())return;
+  if(f.size>KEEP_MAX){Tools.diag.log('keep: too big',{size:f.size});forget();return;}
+  if(await Tools.keep.put(KEEP_KEY,f))Tools.diag.log('kept',{size:f.size});
+}
+const forget=()=>Tools.keep.remove(KEEP_KEY);
+
+/* ---------- Rendering ---------- */
+const pageStyle=document.createElement('style');
+document.head.appendChild(pageStyle);
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
+const safeFont=f=>String(f||'').replace(/["\\;{}<>]/g,'').slice(0,60);
+const px=v=>Math.round(v*100)/100+'px';
+
+function render(){
+  if(!cur)return;
+  const m=cur.model;
+  $('start').hidden=true;$('docCard').hidden=false;
+  $('btnPrint').hidden=false;$('mPrint').disabled=false;$('mClose').disabled=false;
+  $('docName').textContent=cur.file.name||'';
+  const fmt=Office.FORMATS[cur.format]||{};
+  $('docKind').textContent=(Tools.lang()==='en'&&fmt.labelEn)||fmt.label||'';
+  const notices=$('notices');notices.replaceChildren();
+  if(m.plain)notices.appendChild(notice('info',t('n.plain')));
+  view.replaceChildren();
+  if(m.kind==='doc')renderDoc(m);
+  else if(m.kind==='sheet')renderSheets(m);
+  else renderSlides(m);
+}
+function notice(kind,text){
+  const p=el('p','notice '+kind);
+  p.insertAdjacentHTML('afterbegin',Tools.icon(kind==='warn'?'alert-triangle':'info-circle'));
+  p.appendChild(el('span',null,text));
+  return p;
+}
+function missing(kind,w,h){
+  const s=el('span','missing');
+  s.insertAdjacentHTML('afterbegin',Tools.icon(kind==='chart'?'chart-bar':'photo-off'));
+  s.appendChild(el('span',null,t(kind==='chart'?'missingChart':kind==='diagram'?'missingDiagram':kind==='object'?'missingObject':'missingImage')));
+  if(w)s.style.width=px(Math.min(w,600));
+  if(h)s.style.height=px(Math.min(h,400));
+  return s;
+}
+function runEl(r){
+  if(r.br)return el('br');
+  if(r.tab)return el('span','tab');
+  if(r.img){
+    if(!r.img.src)return missing(r.img.kind,r.img.w,r.img.h);
+    const i=el('img');i.src=r.img.src;i.alt='';
+    if(r.img.w){i.width=Math.round(r.img.w);}
+    if(r.img.h){i.height=Math.round(r.img.h);}
+    return i;
+  }
+  const s=el(r.href?'a':'span',null,r.text);
+  if(r.href){s.href=r.href;s.target='_blank';s.rel='noopener noreferrer';}
+  styleRun(s,r);
+  return s;
+}
+function styleRun(s,r){
+  const st=s.style;
+  if(r.b)st.fontWeight='700';
+  if(r.i)st.fontStyle='italic';
+  if(r.u||r.s)st.textDecoration=[r.u&&'underline',r.s&&'line-through'].filter(Boolean).join(' ');
+  if(r.color)st.color=r.color;
+  if(r.bg)st.backgroundColor=r.bg;
+  if(r.size)st.fontSize=r.size+'pt';
+  if(r.font)st.fontFamily=`"${safeFont(r.font)}", sans-serif`;
+  if(r.sup||r.sub){st.verticalAlign=r.sup?'super':'sub';st.fontSize=((r.size||0)?r.size*0.65+'pt':'65%');}
+}
+function blocksEl(blocks,parent,ctx){
+  for(const b of blocks){
+    if(b.t==='p'){
+      const p=el('p');
+      if(b.level){p.setAttribute('role','heading');p.setAttribute('aria-level',String(Math.min(6,b.level+1)));p.className='h';}
+      const st=p.style;
+      if(b.align)st.textAlign=b.align;
+      if(b.indent)st.marginInlineStart=px(Math.max(0,b.indent));
+      if(b.first)st.textIndent=px(b.first);
+      if(b.spaceBefore!=null)st.marginTop=px(Math.min(b.spaceBefore,80));
+      if(b.spaceAfter!=null)st.marginBottom=px(Math.min(b.spaceAfter,80));
+      if(b.lineHeight&&b.lineHeight>0.5&&b.lineHeight<4)st.lineHeight=String(Math.round(b.lineHeight*115)/100);
+      if(b.bg)st.backgroundColor=b.bg;
+      if(b.size)st.fontSize=b.size+'pt';
+      if(b.label){const l=el('span','label',b.label);styleRun(l,b.labelFmt||{});p.appendChild(l);}
+      for(const r of b.runs)p.appendChild(runEl(r));
+      if(!b.runs.length&&!b.label)p.appendChild(el('br'));
+      parent.appendChild(p);
+    }else if(b.t==='table'){
+      const wrap=el('div','table-wrap');
+      wrap.appendChild(tableEl(b,ctx));
+      parent.appendChild(ctx&&ctx.slide?wrap.firstChild:wrap);
+    }else if(b.t==='pagebreak')parent.appendChild(el('hr','page-break'));
+    else if(b.t==='hr')parent.appendChild(el('hr'));
+  }
+}
+function tableEl(tb,ctx){
+  const table=el('table','doc-table'+(tb.borders===false?' no-borders':''));
+  const body=el('tbody');
+  for(const row of tb.rows){
+    const tr=el('tr');
+    if(row.h&&ctx&&ctx.slide)tr.style.height=px(row.h);
+    for(const c of row.cells){
+      const td=el('td');
+      if(c.colspan>1)td.colSpan=c.colspan;
+      if(c.rowspan>1)td.rowSpan=c.rowspan;
+      if(c.bg)td.style.backgroundColor=c.bg;
+      if(c.width&&!(ctx&&ctx.slide))td.style.minWidth=px(Math.min(c.width,400)*0.6);
+      blocksEl(c.blocks,td,ctx);
+      tr.appendChild(td);
+    }
+    body.appendChild(tr);
+  }
+  table.appendChild(body);
+  return table;
+}
+
+/* Text document: on "paper" with the file's page width; @page with its size and margins for the PDF */
+function renderDoc(m){
+  const paper=el('article','paper');
+  paper.lang=''; // document language unknown
+  if(m.font)paper.style.fontFamily=`"${safeFont(m.font)}", Calibri, Carlito, Arial, sans-serif`;
+  if(m.size)paper.style.fontSize=m.size+'pt';
+  const pg=m.page;
+  if(pg&&pg.w){
+    paper.style.maxWidth=px(pg.w);
+    paper.style.setProperty('--ml',px(Math.min(pg.ml||72,96)));
+    pageStyle.textContent=`@page{size:${px(pg.w)} ${px(pg.h||pg.w*1.414)};margin:${px(pg.mt??72)} ${px(pg.mr??72)} ${px(pg.mb??72)} ${px(pg.ml??72)}}`;
+  }else{
+    paper.style.maxWidth='794px';
+    pageStyle.textContent='@page{size:A4;margin:20mm}';
+  }
+  blocksEl(m.blocks,paper,{});
+  view.appendChild(paper);
+}
+
+/* Spreadsheet: one table per sheet, tabs to switch; printing shows every sheet */
+function renderSheets(m){
+  const visible=m.sheets.map((s,i)=>({s,i})).filter(x=>!x.s.hidden);
+  if(visible.length>1){
+    const tabs=el('div','chips sheet-tabs');
+    tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label',t('sheetsLabel'));
+    for(const {s,i} of visible){
+      const b=el('button',null,s.name||String(i+1));
+      b.type='button';b.setAttribute('role','tab');b.id='tab-'+i;b.dataset.sheet=String(i);
+      b.setAttribute('aria-selected',String(i===cur.sheet));b.tabIndex=i===cur.sheet?0:-1;
+      b.setAttribute('aria-controls','sheet-'+i);
+      b.addEventListener('click',()=>showSheet(i,true));
+      tabs.appendChild(b);
+    }
+    tabs.addEventListener('keydown',e=>{
+      if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;
+      const pos=visible.findIndex(x=>x.i===cur.sheet);
+      const next=visible[(pos+(e.key==='ArrowRight'?1:-1)+visible.length)%visible.length];
+      showSheet(next.i,true);$('tab-'+next.i).focus();e.preventDefault();
+    });
+    view.appendChild(tabs);
+  }
+  for(const {s,i} of visible){
+    const wrap=el('div','sheet-wrap');wrap.id='sheet-'+i;wrap.tabIndex=0;
+    if(visible.length>1){wrap.setAttribute('role','tabpanel');wrap.setAttribute('aria-labelledby','tab-'+i);}
+    else{wrap.setAttribute('role','region');wrap.setAttribute('aria-label',t('sheetRegion',{name:s.name}));}
+    wrap.hidden=i!==cur.sheet;
+    wrap.dataset.sheet=String(i);
+    view.appendChild(wrap);
+  }
+  pageStyle.textContent='@page{size:A4 landscape;margin:10mm}';
+  showSheet(cur.sheet,false);
+}
+function sheetNotices(s){
+  const n=$('notices');
+  for(const x of n.querySelectorAll('[data-sheet-notice]'))x.remove();
+  const add=(kind,text)=>{const p=notice(kind,text);p.dataset.sheetNotice='';n.appendChild(p);};
+  if(s.unsupported)add('info',t('n.unsupported'));
+  else if(!s.rows.some(Boolean))add('info',t('n.empty'));
+  if(s.truncated)add('warn',t('n.truncated',{rows:Tools.fmt(Office.LIMITS.rows,0),cols:Tools.fmt(Office.LIMITS.cols,0)}));
+  if(s.drawings)add('info',t('n.drawings'));
+}
+function showSheet(i,user){
+  if(!cur||cur.model.kind!=='sheet')return;
+  cur.sheet=i;
+  for(const b of view.querySelectorAll('.sheet-tabs [role=tab]')){const on=b.dataset.sheet===String(i);b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;}
+  for(const w of view.querySelectorAll('.sheet-wrap'))w.hidden=w.dataset.sheet!==String(i);
+  const s=cur.model.sheets[i];
+  const wrap=$('sheet-'+i);
+  if(wrap&&!wrap.firstChild)fillSheet(wrap,s);
+  sheetNotices(s);
+  if(user)Tools.diag.log('sheet',{index:i});
+}
+// Also fill the hidden sheets before printing (all sheets go into the PDF)
+function fillAllSheets(){
+  if(!cur||cur.model.kind!=='sheet')return;
+  for(const w of view.querySelectorAll('.sheet-wrap'))if(!w.firstChild)fillSheet(w,cur.model.sheets[Number(w.dataset.sheet)]);
+}
+function fillSheet(wrap,s){
+  wrap.appendChild(el('h3','sheet-title',s.name));
+  const rows=s.rows||[];
+  let nCols=0;for(const r of rows)if(r&&r.length>nCols)nCols=r.length;
+  for(const mg of s.merges)nCols=Math.max(nCols,mg.c+mg.cs);
+  nCols=Math.min(Math.max(nCols,1),Office.LIMITS.cols);
+  // Keep the page responsive: at most 150,000 cells
+  const nRows=Math.min(rows.length,Math.max(1,Math.floor(150000/nCols)));
+  if(nRows<rows.length)s.truncated=true;
+  const table=el('table','grid');
+  const cg=el('colgroup');cg.appendChild(el('col'));
+  for(let c=0;c<nCols;c++){const col=el('col');const w=s.cols[c];if(w===0)col.style.visibility='collapse';else col.style.width=px(w||s.defaultCol||64);cg.appendChild(col);}
+  table.appendChild(cg);
+  const head=el('thead'),htr=el('tr');
+  htr.appendChild(el('th'));
+  for(let c=0;c<nCols;c++){const th=el('th',null,Office.colName(c));th.scope='col';htr.appendChild(th);}
+  head.appendChild(htr);table.appendChild(head);
+  // Merged cells: the top left one spans, the others are left out
+  const covered=new Set(),spans=new Map();
+  for(const mg of s.merges){spans.set(mg.r+':'+mg.c,mg);for(let r=mg.r;r<mg.r+mg.rs;r++)for(let c=mg.c;c<mg.c+mg.cs;c++)if(r!==mg.r||c!==mg.c)covered.add(r+':'+c);}
+  const body=el('tbody');
+  for(let r=0;r<Math.max(nRows,1);r++){
+    const tr=el('tr');
+    const th=el('th',null,String(r+1));th.scope='row';tr.appendChild(th);
+    const row=rows[r]||[];
+    for(let c=0;c<nCols;c++){
+      if(covered.has(r+':'+c))continue;
+      const td=el('td');
+      const cell=row[c];
+      const mg=spans.get(r+':'+c);
+      if(mg){if(mg.cs>1)td.colSpan=Math.min(mg.cs,nCols-c);if(mg.rs>1)td.rowSpan=Math.min(mg.rs,Math.max(1,nRows-r));}
+      if(cell){
+        td.textContent=cell.v;
+        if(cell.n&&!cell.align)td.classList.add('n');
+        if(cell.wrap||cell.v.includes('\n'))td.classList.add('wrap');
+        if(cell.align)td.style.textAlign=cell.align;
+        styleRun(td,{b:cell.b,i:cell.i,u:cell.u,s:cell.s,color:cell.color,bg:cell.bg,size:cell.size?cell.size*0.9:null});
+      }
+      tr.appendChild(td);
+    }
+    body.appendChild(tr);
+  }
+  table.appendChild(body);
+  wrap.appendChild(table);
+}
+
+/* Presentation: each slide at its own size, scaled to the width (--s); @page = slide size for the PDF */
+let ro=null;
+function renderSlides(m){
+  const box=el('div','slides');
+  if(!m.slides.length)$('notices').appendChild(notice('info',t('n.noSlides')));
+  m.slides.forEach((s,i)=>{
+    const fig=el('figure','slide-fig');fig.id='slide-'+(i+1);
+    const frame=el('div','slide-box');frame.style.aspectRatio=`${m.w} / ${m.h}`;
+    const sl=el('div','slide');
+    sl.style.width=px(m.w);sl.style.height=px(m.h);
+    sl.style.backgroundColor=s.bg||'#ffffff';
+    if(s.bgImg)sl.style.backgroundImage=`url("${s.bgImg}")`;
+    for(const it of s.items)sl.appendChild(itemEl(it));
+    frame.appendChild(sl);fig.appendChild(frame);
+    const cap=el('figcaption');
+    cap.appendChild(el('span',null,t('slideOf',{n:i+1,total:m.slides.length})));
+    if(s.hidden)cap.appendChild(el('span',null,t('hiddenSlide')));
+    fig.appendChild(cap);
+    fig.setAttribute('aria-label',t('slideOf',{n:i+1,total:m.slides.length}));
+    if(s.notes&&settings.notes){
+      const d=el('details','slide-notes');d.appendChild(el('summary',null,t('notes')));d.appendChild(el('p',null,s.notes));
+      fig.appendChild(d);
+    }
+    box.appendChild(fig);
+  });
+  view.appendChild(box);
+  pageStyle.textContent=`@page{size:${px(m.w)} ${px(m.h)};margin:0}@media print{.slide-box{width:${px(m.w)}!important;height:${px(m.h)}!important;aspect-ratio:auto!important}}`;
+  const fit=()=>{const f=box.querySelector('.slide-box');if(f&&f.clientWidth)box.style.setProperty('--s',String(f.clientWidth/m.w));};
+  if(ro)ro.disconnect();
+  if('ResizeObserver' in window){ro=new ResizeObserver(fit);ro.observe(box);}
+  else addEventListener('resize',fit);
+  fit();
+}
+function itemEl(it){
+  const d=el('div','item');
+  const st=d.style;
+  st.left=px(it.x);st.top=px(it.y);st.width=px(Math.max(it.w,1));st.height=px(Math.max(it.h,1));
+  const tr=[];
+  if(it.rot)tr.push(`rotate(${it.rot}deg)`);
+  if(it.geom!=='line'){if(it.flipH)tr.push('scaleX(-1)');if(it.flipV)tr.push('scaleY(-1)');}
+  if(tr.length)st.transform=tr.join(' ');
+  if(it.geom==='line'){
+    const NS='http://www.w3.org/2000/svg';
+    const svg=document.createElementNS(NS,'svg');svg.setAttribute('aria-hidden','true');
+    svg.setAttribute('viewBox',`0 0 ${Math.max(it.w,1)} ${Math.max(it.h,1)}`);svg.setAttribute('preserveAspectRatio','none');
+    const l=document.createElementNS(NS,'line');
+    l.setAttribute('x1',it.flipH?it.w:0);l.setAttribute('y1',it.flipV?it.h:0);l.setAttribute('x2',it.flipH?0:it.w);l.setAttribute('y2',it.flipV?0:it.h);
+    l.setAttribute('stroke',(it.line&&it.line.color)||'#000000');l.setAttribute('stroke-width',String((it.line&&it.line.width)||1));
+    l.setAttribute('vector-effect','non-scaling-stroke');
+    svg.appendChild(l);d.appendChild(svg);
+    return d;
+  }
+  if(it.geom==='ellipse')st.borderRadius='50%';
+  else if(it.geom==='roundRect')st.borderRadius=px(Math.min(it.w,it.h)*0.1667);
+  if(it.fill)st.backgroundColor=it.fill;
+  if(it.line)st.border=`${px(it.line.width)} solid ${it.line.color}`;
+  if(it.img){const i=el('img');i.src=it.img;i.alt='';d.appendChild(i);}
+  if(it.placeholder)d.appendChild(missing(it.placeholder));
+  if(it.table){const tb=tableEl(it.table,{slide:true});d.appendChild(tb);}
+  if(it.text){
+    const tx=el('div','tx');
+    const [pt,pr,pb,pl]=it.text.inset||[5,10,5,10];
+    tx.style.padding=`${px(pt)} ${px(pr)} ${px(pb)} ${px(pl)}`;
+    tx.style.justifyContent=it.text.anchor==='center'?'center':it.text.anchor==='bottom'?'flex-end':'flex-start';
+    if(it.text.vert)tx.style.writingMode='vertical-rl';
+    if(it.text.wrap===false)tx.style.whiteSpace='nowrap';
+    if(it.flipH||it.flipV)tx.style.transform=`${it.flipH?'scaleX(-1)':''} ${it.flipV?'scaleY(-1)':''}`;
+    blocksEl(it.text.blocks,tx,{slide:true});
+    d.appendChild(tx);
+  }
+  return d;
+}
+
+/* ---------- Print / PDF ----------
+   The browser's print dialog makes the PDF ("Save as PDF"): real text and the page size of the file via @page,
+   no library. The page title is the file name while printing – browsers suggest it as the PDF's name. */
+let pageTitle=null;
+function preparePrint(){
+  fillAllSheets();
+  if(cur&&pageTitle==null){pageTitle=document.title;document.title=(cur.file.name||'').replace(/\.[a-z0-9]{1,5}$/i,'')||pageTitle;}
+}
+addEventListener('beforeprint',preparePrint);
+addEventListener('afterprint',()=>{if(pageTitle!=null){document.title=pageTitle;pageTitle=null;}});
+function printDoc(){
+  Tools.menu.close();
+  if(!cur)return;
+  preparePrint();
+  Tools.diag.log('print',{format:cur.format});
+  try{window.print();}catch(e){Tools.diag.log('print failed',e);}
+}
+$('btnPrint').addEventListener('click',printDoc);
+$('mPrint').addEventListener('click',printDoc);
+
+/* ---------- Controls ---------- */
+const fileIn=$('fileIn');
+fileIn.addEventListener('change',()=>{const f=fileIn.files[0];fileIn.value='';openFile(f);});
+const pick=()=>{Tools.menu.close();fileIn.click();};
+$('btnOpen').addEventListener('click',pick);
+$('mOpen').addEventListener('click',pick);
+$('mClose').addEventListener('click',()=>{Tools.menu.close();token++;closeDoc(false);Tools.toast(t('closed'));Tools.diag.log('closed');});
+const dz=$('dropzone');
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('over');});
+dz.addEventListener('dragleave',()=>dz.classList.remove('over'));
+dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('over');openFile(e.dataTransfer.files[0]);});
+// Dropping a file anywhere on the page while a document is open
+document.addEventListener('dragover',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files'))e.preventDefault();});
+document.addEventListener('drop',e=>{if(e.target.closest&&e.target.closest('#dropzone'))return;const f=e.dataTransfer&&e.dataTransfer.files[0];if(f){e.preventDefault();openFile(f);}});
+
+$('optKeep').checked=settings.keep;
+$('optKeep').addEventListener('change',e=>{settings.keep=e.target.checked;save();if(!settings.keep)forget();else if(cur)keep(cur.file);});
+$('optNotes').checked=settings.notes;
+$('optNotes').addEventListener('change',e=>{settings.notes=e.target.checked;save();if(cur&&cur.model.kind==='slides')render();});
+
+// File shared to the installed app or opened with it; otherwise the kept file from last time
+Tools.takeSharedFile().then(async f=>{
+  if(f){Tools.diag.log('shared file');openFile(f);return;}
+  if(!settings.keep)return;
+  const k=await Tools.keep.get(KEEP_KEY);
+  if(k&&token===0){Tools.diag.log('restore kept file',{size:k.size});openFile(k,true);}
+});
+
+Tools.onLang(()=>{
+  if(!$('openErr').hidden)showError($('openErrText').dataset.code);
+  // Booleans in sheets are written while reading: read again in the new language
+  if(cur&&cur.model.kind==='sheet'){const f=cur.file,sheet=cur.sheet;openFile(f,true).then(()=>{if(cur&&cur.file===f){cur.sheet=sheet;render();}});}
+  else render();
+});
+Tools.diag.info(async()=>({open:!!cur,format:cur?cur.format:null,kind:cur?cur.model.kind:null,parts:cur?parts(cur.model):0,
+  sheet:cur&&cur.model.kind==='sheet'?cur.sheet:null,images:cur?cur.media.urls.length:0,settings,
+  kept:(await Tools.keep.names()).includes(KEEP_KEY),decompress:typeof DecompressionStream!=='undefined'}));
+
+/* ---------- WebMCP: tools for AI agents (see AGENTS.md "WebMCP") ----------
+   Only the file the user opened; reading is untrusted content. No opening, saving, printing or sharing. */
+const MAX_TEXT=20000;
+const noFile=()=>{throw new Error('No file is open. Ask the user to open an office file first.');};
+Tools.mcp.register({
+  name:'get_document_info',title:'Document info',readOnly:true,untrusted:true,
+  description:'Describes the office file open in the viewer: file name, format, kind (document, spreadsheet or presentation), number of slides or the sheet names, and which sheet is shown.',
+  execute:()=>{
+    if(!cur)return {open:false};
+    const m=cur.model;
+    const info={open:true,name:cur.file.name,format:cur.format,kind:{doc:'document',sheet:'spreadsheet',slides:'presentation'}[m.kind],textOnly:!!m.plain};
+    if(m.kind==='sheet'){info.sheets=m.sheets.map((s,i)=>({number:i+1,name:s.name,hidden:!!s.hidden,rows:s.rows.length}));info.shownSheet=cur.sheet+1;}
+    if(m.kind==='slides')info.slides=m.slides.length;
+    if(m.kind==='doc')info.characters=Office.text(m).length;
+    return info;
+  }
+});
+Tools.mcp.register({
+  name:'get_text',title:'Read text',readOnly:true,untrusted:true,
+  description:'Returns the text of the open office file. For a presentation or spreadsheet, part selects one slide or sheet (1-based); a sheet comes as tab-separated rows. Long texts are cut at maxChars.',
+  inputSchema:{type:'object',properties:{
+    part:{type:'integer',minimum:1,maximum:10000,description:'Slide or sheet number (1-based). Omit for the whole file. Not used for text documents.'},
+    maxChars:{type:'integer',minimum:100,maximum:MAX_TEXT,description:'Maximum length of the returned text. Default 20000.'}
+  },additionalProperties:false},
+  execute:({part,maxChars=MAX_TEXT}={})=>{
+    if(!cur)noFile();
+    const m=cur.model;
+    if(part&&m.kind!=='doc'){const n=m.kind==='sheet'?m.sheets.length:m.slides.length;if(part>n)throw new Error(`There are only ${n} ${m.kind==='sheet'?'sheets':'slides'}.`);}
+    const text=Office.text(m,m.kind==='doc'?undefined:part);
+    return {text:text.slice(0,maxChars),truncated:text.length>maxChars,length:text.length};
+  }
+});
+Tools.mcp.register({
+  name:'show_part',title:'Show slide or sheet',label:'mcp.show',
+  description:'Shows one sheet of the open spreadsheet or scrolls to one slide of the open presentation, so the user sees it. Numbers are 1-based.',
+  inputSchema:{type:'object',properties:{
+    part:{type:'integer',minimum:1,maximum:10000,description:'Sheet or slide number (1-based).'}
+  },required:['part'],additionalProperties:false},
+  execute:({part})=>{
+    if(!cur)noFile();
+    const m=cur.model;
+    if(m.kind==='doc')throw new Error('A text document has no slides or sheets.');
+    const n=m.kind==='sheet'?m.sheets.length:m.slides.length;
+    if(part>n)throw new Error(`There are only ${n} ${m.kind==='sheet'?'sheets':'slides'}.`);
+    if(m.kind==='sheet'){if(m.sheets[part-1].hidden)throw new Error('This sheet is hidden in the file.');showSheet(part-1,true);return {shown:'sheet',number:part,name:m.sheets[part-1].name};}
+    const fig=$('slide-'+part);if(fig)fig.scrollIntoView({block:'start'});
+    return {shown:'slide',number:part};
+  }
+});
+})();
+</script>
+</body>
+</html>
