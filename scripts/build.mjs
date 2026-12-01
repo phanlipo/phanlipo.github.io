@@ -349,6 +349,8 @@ const FILE_TYPES = {
   '.ics': 'text/calendar',
   '.zip': 'application/zip',
   '.kdbx': 'application/x-keepass2',
+  // CAD drawings (dwg-viewer)
+  '.dwg': 'image/vnd.dwg', '.dxf': 'image/vnd.dxf',
   // Office documents (office-viewer)
   '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', '.doc': 'application/msword',
   '.odt': 'application/vnd.oasis.opendocument.text', '.rtf': 'application/rtf',
