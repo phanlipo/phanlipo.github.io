@@ -5153,3 +5153,49 @@ test.describe('office-viewer tools', () => {
     expect((await call(page, 'office_viewer_show_part', { part: 1 })).error).toBe('A text document has no slides or sheets.');
   });
 });
+
+test.describe('dwg-viewer tools', () => {
+  test.beforeEach(async ({ page }) => open(page, '/dwg-viewer/'));
+
+  test('without an open drawing the tools say so', async ({ page }) => {
+    expect((await call(page, 'dwg_viewer_get_drawing_info', {})).result).toEqual({ open: false });
+    for (const [name, input] of [['get_texts', {}], ['find_text', { query: 'x' }], ['set_layers', { all: 'show' }], ['fit_view', {}]])
+      expect((await call(page, 'dwg_viewer_' + name, input)).error).toMatch(/^No drawing is open/);
+  });
+
+  test('info, texts, finding a text and switching layers – visible in the app', async ({ page }) => {
+    await page.setInputFiles('#fileIn', 'tests/fixtures/cad/plan.dxf');
+    await expect(page.locator('#board')).toBeVisible({ timeout: 30000 });
+    const tools = await listTools(page);
+    expect(tools.find(t => t.name === 'dwg_viewer_get_texts').annotations).toEqual({ readOnlyHint: true, untrustedContentHint: true });
+    expect(tools.find(t => t.name === 'dwg_viewer_set_layers').annotations).toEqual({ readOnlyHint: false });
+    const info = (await call(page, 'dwg_viewer_get_drawing_info', {})).result;
+    // the fixture: room 5 × 4 m, dimension 600 mm below with 120 mm ticks (see tests/fixtures/cad/make.py)
+    expect(info).toEqual({ open: true, name: 'plan.dxf', version: 'DXF', unit: 'millimeters', width: 5120, height: 4660,
+      objects: 16, texts: 3, truncated: false, layers: [
+        { name: 'Wände', objects: 5, visible: true }, { name: 'Möbel', objects: 6, visible: true },
+        { name: 'Beschriftung', objects: 8, visible: true }, { name: 'Schraffur', objects: 2, visible: true },
+        { name: 'Hilfslinien', objects: 1, visible: false }, { name: 'Haustechnik', objects: 1, visible: true }] });
+    const texts = (await call(page, 'dwg_viewer_get_texts', { layer: 'Beschriftung' })).result;
+    expect(texts.count).toBe(3);
+    expect(texts.texts.slice(0, 2)).toEqual([{ text: 'Wohnzimmer', layer: 'Beschriftung', x: 2500, y: 2200 },
+      { text: 'Fläche\n20,0 m²', layer: 'Beschriftung', x: 2000, y: 1300 }]);
+    expect(texts.texts[2].text).toBe('5000');
+    expect((await call(page, 'dwg_viewer_get_texts', { layer: 'Gibt es nicht' })).error).toBe('There is no layer named "Gibt es nicht".');
+    expect((await call(page, 'dwg_viewer_get_texts', { max: 1 })).result).toMatchObject({ count: 3, truncated: true });
+
+    expect((await call(page, 'dwg_viewer_set_layers', { hide: ['Wände', 'Möbel'], show: ['Hilfslinien'] })).result).toEqual({ visibleLayers: 4 }); // 5 − 2 + 1
+    await page.click('#tbLayers');
+    await expect(page.locator('#layerList label.check', { hasText: 'Wände' }).locator('input')).not.toBeChecked();
+    await expect(page.locator('#layerList label.check', { hasText: 'Hilfslinien' }).locator('input')).toBeChecked();
+    await closeMenu(page);
+    expect((await call(page, 'dwg_viewer_set_layers', { show: ['Keller'] })).error).toBe('Unknown layers: Keller');
+    expect((await call(page, 'dwg_viewer_set_layers', { all: 'show' })).result).toEqual({ visibleLayers: 6 });
+
+    const found = (await call(page, 'dwg_viewer_find_text', { query: 'wohn' })).result;
+    expect(found).toEqual({ count: 1, shown: 1, matches: [{ text: 'Wohnzimmer', layer: 'Beschriftung' }] });
+    expect((await call(page, 'dwg_viewer_find_text', { query: 'wohn', which: 2 })).error).toBe('There are only 1 matches.');
+    expect((await call(page, 'dwg_viewer_find_text', { query: 'Sauna' })).result).toEqual({ count: 0, matches: [] });
+    expect((await call(page, 'dwg_viewer_fit_view', {})).result).toEqual({ shown: 'all' });
+  });
+});

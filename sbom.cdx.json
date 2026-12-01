@@ -2,7 +2,7 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:e2ed47ee-3196-809f-bd45-aa2da5b56fd5",
+  "serialNumber": "urn:uuid:48b726e2-471c-82a5-9fee-27509a6314ce",
   "version": 1,
   "metadata": {
     "lifecycles": [
@@ -375,6 +375,18 @@
         {
           "type": "website",
           "url": "https://phanlipo.github.io/duty-roster/"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "app:dwg-viewer",
+      "name": "dwg-viewer",
+      "description": "DWG ansehen",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://phanlipo.github.io/dwg-viewer/"
         }
       ]
     },
@@ -7749,6 +7761,98 @@
           ]
         }
       ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "vendor:libredwg",
+      "group": "@mlightcad",
+      "name": "libredwg-web",
+      "version": "0.9.3",
+      "description": "Lesen von DWG- und DXF-Zeichnungen (GNU LibreDWG als WebAssembly) im DWG-Viewer",
+      "licenses": [
+        {
+          "license": {
+            "id": "GPL-3.0"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40mlightcad/libredwg-web@0.9.3",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/mlightcad/libredwg-web"
+        },
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@mlightcad/libredwg-web/-/libredwg-web-0.9.3.tgz",
+          "hashes": [
+            {
+              "alg": "SHA-512",
+              "content": "5691dc5e39f7273b07ff16b636994fecb5b47fc9c0f923b31fb98d057c03f0f9dd1944246d1fd363c199c41c6b8364b5251705a2a2f1d09328b288ac164c9d0a"
+            }
+          ]
+        }
+      ],
+      "properties": [
+        {
+          "name": "phanlipo:folder",
+          "value": "assets/vendor/libredwg"
+        },
+        {
+          "name": "phanlipo:used-by",
+          "value": "dwg-viewer"
+        },
+        {
+          "name": "phanlipo:offline-cache",
+          "value": "on first use"
+        }
+      ],
+      "components": [
+        {
+          "type": "file",
+          "bom-ref": "file:assets/vendor/libredwg/LICENSE",
+          "name": "assets/vendor/libredwg/LICENSE",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "154320fc85a1407d7375a5c359d3e3838c82c0d479e3e7df249ef628449c281b"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:assets/vendor/libredwg/dist/libredwg-web.js",
+          "name": "assets/vendor/libredwg/dist/libredwg-web.js",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "5a4d030aa86d8801aff3be3ab267910d21deb571d14a39448fa50fc9a103f0d1"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:assets/vendor/libredwg/wasm/libredwg-web.js",
+          "name": "assets/vendor/libredwg/wasm/libredwg-web.js",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "f54e7deb951c5a9fa4494152bc68318674404d8c9c4c4a5b0be361c5b046d79d"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:assets/vendor/libredwg/wasm/libredwg-web.wasm",
+          "name": "assets/vendor/libredwg/wasm/libredwg-web.wasm",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "d2e329824863c4cf61a653579bd7d840d3509aef8b4517533ed3f6668d83c1b6"
+            }
+          ]
+        }
+      ]
     }
   ],
   "dependencies": [
@@ -7783,6 +7887,7 @@
         "app:doc-scanner",
         "app:dots-and-boxes",
         "app:duty-roster",
+        "app:dwg-viewer",
         "app:face-timelapse",
         "app:file-transfer",
         "app:finance-calculator",
@@ -8007,6 +8112,12 @@
     {
       "ref": "app:duty-roster",
       "dependsOn": []
+    },
+    {
+      "ref": "app:dwg-viewer",
+      "dependsOn": [
+        "vendor:libredwg"
+      ]
     },
     {
       "ref": "app:face-timelapse",
@@ -8536,6 +8647,10 @@
     },
     {
       "ref": "vendor:hash-wasm",
+      "dependsOn": []
+    },
+    {
+      "ref": "vendor:libredwg",
       "dependsOn": []
     }
   ]
