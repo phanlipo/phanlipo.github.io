@@ -273,7 +273,7 @@ test.describe('menu sub pages', () => {
     const rows = await page.locator('#appMenu .menu-group>details:not([hidden])>summary').evaluateAll(els => els.map(s => ({
       text: s.textContent.trim(), ico: s.querySelector('.menu-ico').getBoundingClientRect().left, label: s.querySelector('.menu-label').getBoundingClientRect().left,
     })));
-    expect(rows.map(r => r.text)).toEqual(['Einstellungen', 'Daten sichern & übertragen', 'Anleitung & Hinweise', 'Als App installieren']);
+    expect(rows.map(r => r.text)).toEqual(['Einstellungen', 'Daten sichern & übertragen', 'Anleitung & Hinweise', 'App weiterempfehlen', 'Als App installieren']);
     for (const r of rows) {
       expect(r.ico, r.text).toBeCloseTo(rows[0].ico, 0);
       expect(r.label, r.text).toBeCloseTo(rows[0].label, 0);

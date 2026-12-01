@@ -974,7 +974,7 @@ window.Tools = (function () {
      Every app (page with <details class="help">) and the start page (<body data-app-menu>) get a menu button (☰) at the right of its header. It opens a
      modal <dialog> – a bottom sheet on phones, a side panel on wide screens – laid out as a tool list (UI-KONZEPT.md):
        1. every element with data-menu, in page order: actions (<div class="menu-list">), app sections (cards)
-       2. one list of standard sections: data backup, help, "install as app" – each a sub page
+       2. one list of standard sections: data backup, help, "recommend this app", "install as app" – each a sub page
        3. the footer (links)
      Sections: data-icon="settings" (Tabler name) puts a Tabler icon in front of the section's summary or first heading.
      Sub pages: <details class="card" data-menu data-menu-page data-icon="history"><summary>Title</summary>…</details>
@@ -1090,6 +1090,68 @@ window.Tools = (function () {
     return el;
   }
 
+  /* ---------- "Recommend this app" (sub page in the standard list, every app and the start page) ----------
+     A ready-made text with name, description and address of the app – shared with the share sheet of the device
+     (Web Share, text only: the address is part of the text, so every target shows the same wording) or copied.
+     Name and description come from the page's meta data in the current language (<title> / tool:title-en,
+     description / tool:description-en); the start page recommends the whole collection. The address is the
+     app's folder without ?query or #hash (nothing the user entered goes along). The buttons stand above the
+     text, so they are visible without scrolling on a phone. */
+  Object.assign(dict.de, {
+    'appShare.h': 'App weiterempfehlen',
+    'appShare.intro': 'Gefällt dir die App? Schick sie weiter – mit diesem Text:',
+    'appShare.text': 'Probier gerne mal „{title}“ aus: {url}\n\n{desc}\n\nKostenlos und ohne Anmeldung – läuft direkt im Browser und lässt sich als App aufs Handy holen.',
+    'appShare.home': 'Schau dir gerne mal das App-Regal an: {url}\n\nEine Sammlung kleiner Web-Apps für Alltag, Arbeit und Freizeit – vom Visitenkarten-Generator bis zum Spieleabend.\n\nKostenlos und ohne Anmeldung – läuft direkt im Browser, jede App lässt sich auch aufs Handy holen.',
+    'appShare.share': 'Teilen', 'appShare.shareLong': 'Empfehlung teilen',
+    'appShare.copy': 'Kopieren', 'appShare.copyLong': 'Empfehlung kopieren',
+    'appShare.copied': 'Text kopiert – jetzt einfügen und verschicken.', 'appShare.fail': 'Kopieren nicht möglich',
+  });
+  Object.assign(dict.en, {
+    'appShare.h': 'Recommend this app',
+    'appShare.intro': 'Like the app? Pass it on with this text:',
+    'appShare.text': 'Give “{title}” a try: {url}\n\n{desc}\n\nFree and without sign-up – runs right in the browser and can be added to your phone as an app.',
+    'appShare.home': 'Have a look at the App Shelf: {url}\n\nA collection of small web apps for everyday life, work and leisure – from a business card designer to games night.\n\nFree and without sign-up – runs right in the browser, and every app can be added to your phone too.',
+    'appShare.share': 'Share', 'appShare.shareLong': 'Share recommendation',
+    'appShare.copy': 'Copy', 'appShare.copyLong': 'Copy recommendation',
+    'appShare.copied': 'Text copied – now paste and send it.', 'appShare.fail': 'Copying not possible',
+  });
+  function appShareUrl() {
+    return location.origin + location.pathname.replace(/index\.html$/, '');
+  }
+  function appShareText() {
+    const url = appShareUrl();
+    if (document.body.hasAttribute('data-app-menu')) return t('appShare.home', { url });
+    const title = (lang === 'en' && metaContent('tool:title-en')) || dict.de._title || document.title;
+    const desc = ((lang === 'en' && metaContent('tool:description-en')) || metaContent('description') || '').trim();
+    return t('appShare.text', { title, url, desc }).replace(/\n\n\n\n/, '\n\n');
+  }
+  function setupShare() {
+    const el = document.createElement('details');
+    el.className = 'card menu-share'; el.id = 'menuShare';
+    const tb = (id, ic, k) => `<button type="button" id="${id}" aria-label="${esc(t(k + 'Long'))}" title="${esc(t(k + 'Long'))}" data-i18n-attr="aria-label:${k}Long; title:${k}Long">`
+      + `${icon(ic)}<span class="tb-label" data-i18n="${k}">${esc(t(k))}</span></button>`;
+    el.innerHTML = `<summary data-i18n="appShare.h">${esc(t('appShare.h'))}</summary>`
+      + `<p data-i18n="appShare.intro">${esc(t('appShare.intro'))}</p>`
+      + `<div class="toolbar">${tb('btnAppShare', 'share', 'appShare.share')}${tb('btnAppShareCopy', 'copy', 'appShare.copy')}</div>`
+      + '<p class="share-preview" id="menuSharePreview"></p>';
+    const preview = el.querySelector('#menuSharePreview'), shareBtn = el.querySelector('#btnAppShare');
+    const render = () => { preview.textContent = appShareText(); };
+    shareBtn.hidden = !navigator.share;
+    shareBtn.addEventListener('click', async () => {
+      try { await navigator.share({ title: document.title, text: appShareText() }); diagLog('share app: shared'); }
+      catch (e) { if (e.name !== 'AbortError') { diagLog('share app: failed', e); toast(t('appShare.fail')); } }
+    });
+    el.querySelector('#btnAppShareCopy').addEventListener('click', async () => {
+      const ok = await copyText(appShareText());
+      diagLog('share app: copy ' + (ok ? 'ok' : 'failed'));
+      toast(t(ok ? 'appShare.copied' : 'appShare.fail'));
+    });
+    el.addEventListener('toggle', () => { if (el.open) render(); });
+    onLang(render);
+    render();
+    return el;
+  }
+
   /* Stage apps fill the screen with 100dvh. Chrome on Android sometimes keeps a too large dvh after a reload of
      the installed app (the area behind the navigation bar counts), so the bottom bar slides out of sight until
      the app is restarted. The real window height wins whenever it is smaller: --app-h (base.css). */
@@ -1162,6 +1224,7 @@ window.Tools = (function () {
     const appParts = [...document.querySelectorAll('[data-menu]')];
     const data = document.querySelector('details.data'), help = document.querySelector('details.help');
     const installEl = setupInstall();
+    const shareEl = setupShare();
     const settingsEl = setupSettings(appParts);
     menuEl = document.createElement('dialog');
     menuEl.className = 'menu-sheet'; menuEl.id = 'appMenu';
@@ -1173,7 +1236,7 @@ window.Tools = (function () {
     for (const el of appParts) if (el.matches('details[data-menu-page]')) el.classList.add('menu-page');
     const group = document.createElement('div');
     group.className = 'menu-group';
-    for (const std of [{ el: settingsEl, icon: 'settings' }, { el: data, icon: 'database' }, { el: help, icon: 'help-circle' }, { el: installEl, icon: 'device-mobile-down' }]) {
+    for (const std of [{ el: settingsEl, icon: 'settings' }, { el: data, icon: 'database' }, { el: help, icon: 'help-circle' }, { el: shareEl, icon: 'share' }, { el: installEl, icon: 'device-mobile-down' }]) {
       if (!std.el) continue;
       std.el.classList.add('menu-page');
       group.append(std.el);
