@@ -26,6 +26,14 @@ Text zu Sprache (`text-to-speech.spec.mjs`):
 - `tiny-kokoro.onnx` – dasselbe für die deutsche Kokoro-Stimme (`input_ids`, `style`, `speed` → `waveform`):
   gibt die Token-IDs / 1000 × Tempo aus. Erzeugt mit `tiny-kokoro.py`.
 
+Stimme klonen (`voice-clone.spec.mjs`):
+
+- `tiny-pocket/` – winzige Stand-ins für Pocket TTS mit den echten Ein- und Ausgängen (`mimi_encoder_int8`, `text_conditioner_int8`,
+  `flow_lm_main_int8`, `flow_lm_flow_int8`, `mimi_decoder_int8`), dazu `bundle.json` mit zwei kleinen Zuständen, `bos_before_voice.npy`
+  und ein kleines SentencePiece-Modell (`tokenizer.model`, Unigram mit Byte-Fallback wie die echten). Satzende ab dem 6. Frame, jedes
+  Latent 0,5, 1920 Samples je Frame – so prüft der Test die echte Pipeline ohne 146-MB-Download. Erzeugt mit `tiny-pocket.py`
+  (`pip install onnx numpy sentencepiece`, dann `python tiny-pocket.py tiny-pocket`).
+
 Kamera-Effekte (`camera-effects.spec.mjs`):
 
 - `selfie_segmenter.tflite` – MediaPipe Selfie Segmenter (float16, 250 KB, Apache-2.0), unverändert von
