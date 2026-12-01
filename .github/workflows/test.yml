@@ -168,6 +168,10 @@ jobs:
 
   # The check "test" that the branch protection of main requires: green only when every part is green
   # (the browser tests may be skipped only when the selection needs none).
+  # Exception for pull requests: when GitHub finds no macOS runner for WebKit/Firefox (result "abandoned",
+  # "not acquired by Runner … capacity constraints"), the PR is not blocked – the job summary and a
+  # warning say so, and the push to main runs both engines again and stays strict. A real failure,
+  # a timeout or a cancel ("failure"/"cancelled") still turns the check red.
   test:
     needs: [select, shard, engines, lint]
     if: always()
@@ -181,8 +185,16 @@ jobs:
           SHARDS: ${{ needs.shard.result }}
           ENGINES: ${{ needs.engines.result }}
           LINT: ${{ needs.lint.result }}
+          EVENT: ${{ github.event_name }}
         run: |
           echo "Selection: $SELECT ($MODE), Chromium: $SHARDS, WebKit & Firefox: $ENGINES, ESLint: $LINT"
           test "$SELECT" = success && test "$LINT" = success
           if [ "$MODE" = none ]; then exit 0; fi
-          test "$SHARDS" = success && test "$ENGINES" = success
+          test "$SHARDS" = success
+          if [ "$ENGINES" = abandoned ] && [ "$EVENT" = pull_request ]; then
+            msg="WebKit/Firefox did not run: no macOS runner available. Not blocking this PR; main tests both engines after the merge."
+            echo "::warning title=WebKit/Firefox not run::$msg"
+            echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          test "$ENGINES" = success
