@@ -21,7 +21,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can write text into the text field, list the voices and choose a voice. You start the reading yourself.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-HXybTcAwMpNgOhygN16DD8XoN2FmCmyu/OH52y2A5Io='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ZYLEDKNKBA3j5CjiApFVE6JuifYim2TnhPZSur95Jss='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -242,11 +242,12 @@ select{min-height:44px;padding-inline:10px;width:100%;font-size:16px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version a92afc66c3ef</p>
+  <p class="footer-version">Version 3bcfc6a1e879</p>
   <!-- footer:end -->
 </footer>
 
 <script src="../assets/common.js"></script>
+<script src="../assets/shared/speech.js"></script>
 <script>
 (function(){
 'use strict';
@@ -255,10 +256,7 @@ const { $, load, save, toast, fmt, esc } = Tools;
 Tools.i18n({
   de: {
     count: '{n} Zeichen', sampleText: 'Hallo! Das ist ein Test der Sprachausgabe. Am Montag, dem 3. November, um 14:30 Uhr waren es 12,5 Grad – ziemlich frisch für die Jahreszeit. Wie klingt diese Stimme für dich? Natürlich, oder eher wie ein Roboter?',
-    'v.female': 'Frau {n}', 'v.male': 'Mann {n}', 'q.low': 'niedrig', 'q.x_low': 'sehr niedrig', 'q.medium': 'mittel', 'q.high': 'hoch',
-    'emo.neutral': 'neutral', 'emo.amused': 'amüsiert', 'emo.angry': 'wütend', 'emo.sleepy': 'müde', 'emo.whisper': 'flüsternd', 'emo.surprised': 'überrascht', 'emo.disgusted': 'angewidert', 'emo.drunk': 'betrunken',
-    'g.us': 'US-Englisch', 'g.gb': 'Britisch', 'g.de': 'Deutsch', 'g.en': 'Englisch', 'g.emo': 'Thorsten emotional',
-    online: '☁ online', noVoices: 'Keine Stimme für diese Sprache auf dem Gerät', noSpeech: 'Dieser Browser kann nicht vorlesen (Web Speech API fehlt).',
+    noVoices: 'Keine Stimme für diese Sprache auf dem Gerät', noSpeech: 'Dieser Browser kann nicht vorlesen (Web Speech API fehlt).',
     'note.kokoroDe': 'Englische Stimme: Deutscher Text klingt mit englischer Aussprache – für Deutsch die Stimme Kerstin wählen.',
     'note.kokoroEn': 'Deutsche Stimme: Englischer Text klingt mit deutscher Aussprache.',
     'note.online': 'Diese Stimme arbeitet online: Der Text geht an den Anbieter des Browsers.',
@@ -290,10 +288,7 @@ Tools.i18n({
     'h.models': 'AI voices & storage', device: 'Compute with (Supertonic, Kokoro)', 'dev.auto': 'Automatic (recommended)', 'dev.gpu': 'Graphics card (WebGPU)', 'dev.cpu': 'Processor',
     deleteModels: 'Delete all voices',
     count: '{n} characters', sampleText: 'Hello! This is a test of the speech output. On Monday, November 3rd, at 2:30 pm it was 12.5 degrees – rather chilly for the season. How does this voice sound to you? Natural, or more like a robot?',
-    'v.female': 'Female {n}', 'v.male': 'Male {n}', 'q.low': 'low', 'q.x_low': 'very low', 'q.medium': 'medium', 'q.high': 'high',
-    'emo.neutral': 'neutral', 'emo.amused': 'amused', 'emo.angry': 'angry', 'emo.sleepy': 'sleepy', 'emo.whisper': 'whispering', 'emo.surprised': 'surprised', 'emo.disgusted': 'disgusted', 'emo.drunk': 'drunk',
-    'g.us': 'US English', 'g.gb': 'British', 'g.de': 'German', 'g.en': 'English', 'g.emo': 'Thorsten emotional',
-    online: '☁ online', noVoices: 'No voice for this language on the device', noSpeech: 'This browser cannot read aloud (Web Speech API missing).',
+    noVoices: 'No voice for this language on the device', noSpeech: 'This browser cannot read aloud (Web Speech API missing).',
     'note.kokoroDe': 'English voice: German text sounds with English pronunciation – choose Kerstin for German.',
     'note.kokoroEn': 'German voice: English text sounds with German pronunciation.',
     'note.online': 'This voice works online: the text is sent to the browser vendor.',
@@ -320,43 +315,10 @@ Tools.i18n({
 const t = Tools.t;
 
 /* ---------- Engines and voices ---------- */
-const CACHE = 'text-to-speech-models';
-const PIPER_VOICES = {
-  de: [
-    ['de/de_DE/thorsten/high/de_DE-thorsten-high', 'Thorsten', 'high', 114],
-    ['de/de_DE/thorsten/medium/de_DE-thorsten-medium', 'Thorsten', 'medium', 63],
-    ['de/de_DE/kerstin/low/de_DE-kerstin-low', 'Kerstin', 'low', 63],
-    ['de/de_DE/ramona/low/de_DE-ramona-low', 'Ramona', 'low', 63],
-    ['de/de_DE/eva_k/x_low/de_DE-eva_k-x_low', 'Eva', 'x_low', 21],
-    ['de/de_DE/karlsson/low/de_DE-karlsson-low', 'Karlsson', 'low', 63],
-    ['de/de_DE/pavoque/low/de_DE-pavoque-low', 'Pavoque', 'low', 63],
-    ...['neutral', 'amused', 'angry', 'sleepy', 'whisper', 'surprised', 'disgusted', 'drunk']
-      .map(e => ['de/de_DE/thorsten_emotional/medium/de_DE-thorsten_emotional-medium#' + e, 'emo:' + e, 'medium', 77]),
-  ],
-  en: [
-    ['en/en_US/lessac/medium/en_US-lessac-medium', 'Lessac (US)', 'medium', 63],
-    ['en/en_US/amy/medium/en_US-amy-medium', 'Amy (US)', 'medium', 63],
-    ['en/en_US/ryan/high/en_US-ryan-high', 'Ryan (US)', 'high', 116],
-    ['en/en_US/hfc_female/medium/en_US-hfc_female-medium', 'HFC Female (US)', 'medium', 63],
-    ['en/en_US/joe/medium/en_US-joe-medium', 'Joe (US)', 'medium', 63],
-    ['en/en_GB/alba/medium/en_GB-alba-medium', 'Alba (GB)', 'medium', 63],
-    ['en/en_GB/alan/medium/en_GB-alan-medium', 'Alan (GB)', 'medium', 63],
-  ],
-};
-// Best-rated Kokoro voices (grades from the model card): American and British English
-// German fine-tunes (kikiri-tts), run in the ONNX worker with the eSpeak NG phonemizer
-const KOKORO_DE = [['de:kerstin', 'Kerstin', 337]];
-const KOKORO_VOICES = [
-  ['af_heart', 'Heart', 'us'], ['af_bella', 'Bella', 'us'], ['af_nicole', 'Nicole', 'us'], ['af_aoede', 'Aoede', 'us'], ['af_kore', 'Kore', 'us'],
-  ['af_sarah', 'Sarah', 'us'], ['am_fenrir', 'Fenrir', 'us'], ['am_michael', 'Michael', 'us'], ['am_puck', 'Puck', 'us'],
-  ['bf_emma', 'Emma', 'gb'], ['bf_isabella', 'Isabella', 'gb'], ['bm_george', 'George', 'gb'], ['bm_fable', 'Fable', 'gb'],
-];
-const ENGINES = {
-  browser: { name: () => t('e.browser'), maxLen: 220 },
-  supertonic: { name: () => 'Supertonic 3', maxLen: 300, worker: 'onnx', mb: 398, cacheMatch: 'supertonic-3' },
-  piper: { name: () => 'Piper', maxLen: 400, worker: 'onnx', cacheMatch: 'piper-voices' },
-  kokoro: { name: () => 'Kokoro', maxLen: 300, worker: 'kokoro', mb: 90, cacheMatch: /kokoro/i },
-};
+// Voices, sentence splitting, workers and audio output are shared with Schatzsuche and Gedichte (assets/shared/speech.js)
+const CACHE = Speech.CACHE;
+const ENGINES = { ...Speech.ENGINES, browser: { ...Speech.ENGINES.browser, name: () => t('e.browser') } };
+const tts = Speech.client({ onnx: 'onnx-worker.js', kokoro: 'kokoro-worker.js' });
 
 /* ---------- Settings ---------- */
 const LS = 'text-to-speech.settings.v1';
@@ -382,33 +344,13 @@ $('btnClear').addEventListener('click', () => { textEl.value = ''; save(LS_TEXT,
 /* ---------- Voice lists ---------- */
 let cached = { files: [], sizes: new Map() };   // URLs in the model cache
 
-function browserVoices() {
-  if (!('speechSynthesis' in window)) return [];
-  const lang = textLang();
-  return speechSynthesis.getVoices().filter(v => (v.lang || '').toLowerCase().replace('_', '-').startsWith(lang));
-}
+function browserVoices() { return Speech.browserVoices(textLang()); }
 
 // [{ value, label, group? }]
-function voiceOptions(engine = settings.engine, lang = textLang()) {
-  if (engine === 'browser') {
-    return browserVoices().map(v => ({ value: v.voiceURI, label: `${v.name} (${v.lang})${v.localService ? '' : ' · ' + t('online')}` }));
-  }
-  if (engine === 'supertonic') {
-    return ['F1', 'F2', 'F3', 'F4', 'F5', 'M1', 'M2', 'M3', 'M4', 'M5'].map(v => ({ value: v, label: t(v[0] === 'F' ? 'v.female' : 'v.male', { n: v[1] }) }));
-  }
-  if (engine === 'piper') {
-    return PIPER_VOICES[lang].map(([value, name, q, mb]) => ({
-      value, group: name.startsWith('emo:') ? t('g.emo') : t('g.' + lang),
-      label: `${name.startsWith('emo:') ? t('emo.' + name.slice(4)) : name} · ${t('q.' + q)} · ${mb} MB`,
-    }));
-  }
-  const de = KOKORO_DE.map(([value, name, mb]) => ({ value, label: `${name} · ${mb} MB`, group: t('g.de') }));
-  const en = KOKORO_VOICES.map(([value, name, g]) => ({ value, label: name, group: t('g.' + g) }));
-  return lang === 'de' ? de.concat(en) : en.concat(de);
-}
+const voiceOptions = (engine = settings.engine, lang = textLang()) => Speech.voiceOptions(engine, lang);
 
-const isKokoroDe = v => /^de:/.test(v || '');
-const workerFor = (engine, voice) => engine === 'kokoro' && isKokoroDe(voice) ? 'onnx' : ENGINES[engine].worker;
+const isKokoroDe = Speech.isKokoroDe;
+const workerFor = (engine, voice) => tts.kindFor(engine, voice);
 const voiceKey = () => settings.engine === 'piper' ? `piper.${textLang()}` : settings.engine === 'browser' ? `browser.${textLang()}` : settings.engine;
 function currentVoice() {
   const opts = voiceOptions();
@@ -443,24 +385,9 @@ function renderVoices() {
   renderNote();
 }
 
-function piperModelMb(voice) { const v = PIPER_VOICES.de.concat(PIPER_VOICES.en).find(x => x[0] === voice); return v ? v[3] : 63; }
-function downloadMb() {
-  const e = settings.engine;
-  if (e === 'piper') return piperModelMb(currentVoice());
-  if (e === 'kokoro') { const d = KOKORO_DE.find(x => x[0] === currentVoice()); return d ? d[2] : settings.device === 'webgpu' ? 330 : ENGINES.kokoro.mb; }
-  return ENGINES[e].mb || 0;
-}
+const downloadMb = () => Speech.downloadMb(settings.engine, currentVoice(), settings.device);
 // Is the model for the current choice in the cache already?
-function isDownloaded(engine = settings.engine, voice = currentVoice()) {
-  const has = s => cached.files.some(u => u.includes(s));
-  if (engine === 'supertonic') return has('supertonic-3') && has('vector_estimator.onnx') && has('vocoder.onnx');
-  if (engine === 'piper') { const f = '/' + voice.split('#')[0].split('/').pop() + '.onnx'; return cached.files.some(u => u.endsWith(f)); }
-  if (engine === 'kokoro') {
-    if (voice === 'de:kerstin') return has('Kokoro-82M-v1.0-German-ONNX') && has('/model.onnx');
-    return has('Kokoro-82M-v1.0-ONNX/') && has(settings.device === 'webgpu' ? '/model.onnx' : 'model_quantized.onnx');
-  }
-  return true;
-}
+const isDownloaded = (engine = settings.engine, voice = currentVoice()) => Speech.isDownloaded(cached.files, engine, voice, settings.device);
 
 function renderNote() {
   const e = settings.engine, notes = [];
@@ -499,63 +426,12 @@ $('speed').addEventListener('input', e => { settings.speed = Number(e.target.val
 $('device').addEventListener('change', e => { settings.device = e.target.value; saveSettings(); renderNote(); });
 if ('speechSynthesis' in window) speechSynthesis.addEventListener?.('voiceschanged', () => { if (settings.engine === 'browser') renderVoices(); });
 
-/* ---------- Splitting text into sentences ---------- */
-// A period after an ordinal number, a single letter or a common abbreviation does not end the sentence
-const NO_END = /(?:^|[\s(„"'])(?:\d{1,3}|[A-Za-zÄÖÜäöü]|Dr|Prof|Nr|Mr|Mrs|Ms|St|Str|ca|bzw|usw|vgl|ggf|evtl|inkl|etc|vs|Hr|Fr|Jh|Mio|Mrd|Tel|Abs|Abb|Kap|bspw)\.$/i;
-function sentences(flat) {
-  const out = [];
-  const re = /[.!?…]+["'“”»«)\]]*(?=\s|$)/g;
-  let start = 0, m;
-  while ((m = re.exec(flat))) {
-    const end = m.index + m[0].length;
-    const next = flat.slice(end).trimStart()[0];
-    if (next && /[a-zäöüß]/.test(next)) continue;                      // "… z. B. so" – continues in lower case
-    if (m[0] === '.' && NO_END.test(flat.slice(start, end))) continue;
-    out.push(flat.slice(start, end).trim());
-    start = end;
-  }
-  if (start < flat.length) out.push(flat.slice(start).trim());
-  return out.filter(Boolean);
-}
-// Sentences (short ones merged), each at most maxLen characters; a paragraph break gets a longer pause
-function splitText(text, maxLen) {
-  const out = [];
-  for (const para of text.split(/\n\s*\n/)) {
-    const flat = para.replace(/\s+/g, ' ').trim();
-    if (!flat) continue;
-    const pieces = [];
-    for (let s of sentences(flat)) {
-      while (s.length > maxLen) {
-        // Too long: cut at the last comma/semicolon, otherwise at the last space before the limit
-        let cut = Math.max(s.lastIndexOf(', ', maxLen - 1), s.lastIndexOf('; ', maxLen - 1));
-        if (cut < maxLen / 3) cut = s.lastIndexOf(' ', maxLen);
-        if (cut < 1) cut = maxLen - 1;
-        pieces.push(s.slice(0, cut + 1).trim());
-        s = s.slice(cut + 1).trim();
-      }
-      if (s) pieces.push(s);
-    }
-    // Merge very short pieces with the next one (better intonation, fewer pauses)
-    const merged = [];
-    for (const p of pieces) {
-      const last = merged[merged.length - 1];
-      if (last && last.length < 40 && last.length + p.length + 1 <= maxLen) merged[merged.length - 1] = last + ' ' + p;
-      else merged.push(p);
-    }
-    merged.forEach((p, i) => out.push({ text: p, pause: i === merged.length - 1 ? 0.45 : 0.15 }));
-  }
-  return out;
-}
+/* ---------- Splitting text into sentences (Speech.splitText) ---------- */
+const splitText = Speech.splitText;
 
 /* ---------- Audio output (Web Audio, sentences scheduled back to back) ---------- */
-let ctx = null, sources = [], nextAt = 0;
-function audioCtx() {
-  // Play through the media channel on iPhone (not muted by the silent switch)
-  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (_) {}
-  if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
-  if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-  return ctx;
-}
+let sources = [], nextAt = 0;
+const audioCtx = () => Speech.audioContext();
 function schedule(samples, sampleRate, pause) {
   const c = audioCtx();
   const buf = c.createBuffer(1, samples.length, sampleRate);
@@ -575,37 +451,8 @@ function stopAudio() {
   if ('speechSynthesis' in window) speechSynthesis.cancel();
 }
 
-/* ---------- Workers ---------- */
-const workers = {};
-const pending = new Map();      // request id → { resolve, reject, onProgress, onStatus }
-let reqId = 0;
-function getWorker(kind) {
-  if (workers[kind]) return workers[kind];
-  const w = kind === 'kokoro' ? new Worker('kokoro-worker.js', { type: 'module' }) : new Worker('onnx-worker.js');
-  w.onmessage = ({ data }) => {
-    if (data.type === 'log') { Tools.diag.log(data.msg, data.data); return; }
-    const p = pending.get(data.id);
-    if (!p) return;
-    if (data.type === 'progress') p.onProgress?.(data);
-    else if (data.type === 'status') p.onStatus?.(data);
-    else if (data.type === 'audio' || data.type === 'loaded') { pending.delete(data.id); p.resolve(data); }
-    else if (data.type === 'error') { pending.delete(data.id); const e = new Error(data.message); e.stage = data.stage; p.reject(e); }
-  };
-  w.onerror = e => {
-    Tools.diag.log('worker error', { kind, message: e.message || '' });
-    for (const [id, p] of pending) { const err = new Error(e.message || t('noStart')); err.stage = 'load'; p.reject(err); pending.delete(id); }
-    delete workers[kind];
-  };
-  workers[kind] = w;
-  return w;
-}
-function ask(kind, msg, handlers = {}) {
-  const id = ++reqId;
-  return new Promise((resolve, reject) => {
-    pending.set(id, { resolve, reject, ...handlers });
-    getWorker(kind).postMessage({ ...msg, id });
-  });
-}
+/* ---------- Workers (Speech.client) ---------- */
+const ask = (kind, msg, handlers) => tts.ask(kind, msg, handlers);
 
 /* ---------- Reading aloud ---------- */
 let run = null;     // current run { id, stopped }
@@ -880,7 +727,7 @@ async function deleteModels(engine) {
     for (const req of await cache.keys()) if (!engine || matches(req.url, ENGINES[engine].cacheMatch)) await cache.delete(req);
   } catch (_) {}
   // Loaded models live in the workers: start fresh
-  for (const k of Object.keys(workers)) { workers[k].terminate(); delete workers[k]; }
+  tts.reset();
   Tools.diag.log('models deleted', { engine: engine || 'all' });
   toast(t('deleted'));
   refreshModels();

@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="poems.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-52BZ8lhRK83Idp95dIa+gFH8u4LPENA5hoz5P+iH/3E='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-K0lfF2uPisE8y6x8DEtqc5q15WjF2CT7v+OYa/zMLtQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -63,6 +63,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
 .read-row{display:grid;gap:8px}
 .speech-status{margin:0;font-size:14px;color:var(--muted);min-height:1.4em}
 .speech-status.err{color:var(--err)}
+#dlBar{width:100%}
 .poem-tools{margin-block-start:12px}
 .back{margin-block-end:8px}
 .slider{display:flex;align-items:center;gap:10px;min-height:44px}
@@ -125,6 +126,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
       <div class="read-row">
         <button type="button" class="btn primary block" id="btnRead"><svg class="ic" aria-hidden="true"><use id="readIcon" href="../assets/icons.svg#volume"/></svg><span id="readLabel"></span></button>
         <p class="speech-status" id="speechStatus" role="status"></p>
+        <progress id="dlBar" hidden aria-labelledby="speechStatus"></progress>
       </div>
       <div class="toolbar poem-tools">
         <button type="button" id="btnCopy" aria-label="Gedicht kopieren" title="Gedicht kopieren" data-i18n-attr="aria-label:copyTitle; title:copyTitle"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#copy"/></svg><span class="tb-label" data-i18n="copy">Kopieren</span></button>
@@ -182,7 +184,11 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
     <li>Die Schriftgröße lässt sich im Menü vergrößern, damit Kinder mitlesen können.</li>
   </ul>
   <h3>Vorlesen</h3>
-  <p>Vorgelesen wird mit den Stimmen deines Geräts (Sprachausgabe des Browsers). Fehlt eine deutsche oder englische Stimme, lässt sie sich in den Einstellungen des Handys unter <em>Sprachausgabe</em> bzw. <em>Text-in-Sprache</em> (iPhone: <em>Bedienungshilfen → Gesprochene Inhalte → Stimmen</em>) laden. Manche Stimmen (in der Liste „online“) brauchen eine Internetverbindung und schicken den Text an den Anbieter der Stimme; mit einer Stimme des Geräts bleibt alles auf dem Handy.</p>
+  <p>Im Menü unter <em>Einstellungen</em> wählst du je Sprache eine Stimme:</p>
+  <ul>
+    <li><em>Stimmen des Geräts</em> (Sprachausgabe des Browsers) – sofort da. Fehlt eine deutsche oder englische Stimme, lässt sie sich in den Einstellungen des Handys unter <em>Sprachausgabe</em> bzw. <em>Text-in-Sprache</em> (iPhone: <em>Bedienungshilfen → Gesprochene Inhalte → Stimmen</em>) laden. Stimmen mit „online“ schicken den Text an den Anbieter der Stimme.</li>
+    <li><em>KI-Stimmen</em> (Piper, Kokoro, Supertonic) klingen natürlicher. Sie werden beim ersten Vorlesen nach einer Rückfrage einmalig von Hugging Face geladen (20–400 MB, am besten im WLAN) und laufen danach offline direkt auf dem Gerät – der Gedichttext verlässt das Handy nicht. Es sind dieselben Stimmen wie in „Text zu Sprache“ und „Schatzsuche“: dort geladen, sind sie hier sofort da (verwalten und löschen in „Text zu Sprache“). Klappt eine KI-Stimme nicht, liest die Gerätestimme.</li>
+  </ul>
   <h3>Gemeinfrei</h3>
   <p>Alle Gedichte stammen von Dichterinnen und Dichtern, die vor mehr als 70 Jahren gestorben sind, oder sind alte Volksreime ohne bekannten Verfasser – sie dürfen frei gelesen, kopiert und weitergegeben werden. Die Schreibweise folgt verbreiteten älteren Ausgaben (z. B. „muß“). Bei langen Werken steht ein Auszug.</p>
   <h3>Gespeichert</h3>
@@ -198,7 +204,11 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
     <li>The text size can be raised in the menu so children can read along.</li>
   </ul>
   <h3>Reading aloud</h3>
-  <p>The poems are read with the voices of your device (speech output of the browser). If a German or English voice is missing, it can be added in the phone's settings under <em>Text-to-speech</em> (iPhone: <em>Accessibility → Spoken Content → Voices</em>). Some voices (marked “online” in the list) need an internet connection and send the text to the provider of the voice; with a voice of the device everything stays on the phone.</p>
+  <p>In the menu under <em>Settings</em> you choose a voice for each language:</p>
+  <ul>
+    <li><em>Voices of the device</em> (speech output of the browser) – ready at once. If a German or English voice is missing, it can be added in the phone's settings under <em>Text-to-speech</em> (iPhone: <em>Accessibility → Spoken Content → Voices</em>). Voices marked “online” send the text to the provider of the voice.</li>
+    <li><em>AI voices</em> (Piper, Kokoro, Supertonic) sound more natural. They are downloaded once from Hugging Face the first time you read, after a question (20–400 MB, Wi-Fi recommended), and then run offline right on the device – the poem never leaves the phone. They are the same voices as in “Text to Speech” and “Treasure Hunt”: downloaded there, they are ready here (manage and delete them in “Text to Speech”). If an AI voice fails, the device voice reads.</li>
+  </ul>
   <h3>Public domain</h3>
   <p>All poems are by poets who died more than 70 years ago, or are old traditional rhymes without a known author – they may be read, copied and passed on freely. German poems keep the spelling of common older editions. Long works are shown as an excerpt.</p>
   <h3>Stored</h3>
@@ -224,12 +234,13 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version ff10d3f732b1</p>
+  <p class="footer-version">Version 2a87b8b9fa8f</p>
   <!-- footer:end -->
 </footer>
 
 <script src="poems.js"></script>
 <script src="../assets/common.js"></script>
+<script src="../assets/shared/speech.js"></script>
 <script>
 (function(){
 'use strict';
@@ -242,7 +253,8 @@ Tools.i18n({
     noMatch:'Kein Gedicht passt zur Suche.',excerpt:'Auszug',read:'Vorlesen',stop:'Stopp',by:'von',
     noSpeech:'Dieser Browser kann nicht vorlesen.',speechErr:'Vorlesen klappt nicht ({m}).',speechBlocked:'Zum Vorlesen bitte auf „Vorlesen“ tippen.',
     reading:'Liest vor … Zeile {i} von {n}',done:'Fertig vorgelesen.',
-    voiceAuto:'Automatisch',online:'online',noVoice:'Keine Stimme für {lang} – siehe Hilfe.',langDe:'Deutsch',langEn:'Englisch',
+    dlQ:'Die Stimme {name} einmalig herunterladen (ca. {mb} MB)? Danach funktioniert sie offline. Am besten im WLAN.',loadingVoice:'Lade Stimme {name} …',
+    loadingMb:'Lade Stimme {name} … {a} von {b} MB',aiFail:'Die KI-Stimme konnte nicht geladen werden – es liest die Gerätestimme.',
     favAdded:'Als Favorit gemerkt',favRemoved:'Aus den Favoriten entfernt',copied:'Gedicht kopiert',copyFail:'Kopieren nicht möglich',
     favOf:'Favorit: {t}',inEnglish:'Englisch',
     'mcp.open':'Gedicht geöffnet','mcp.read':'Vorlesen','mcp.fav':'Favorit geändert'
@@ -261,7 +273,8 @@ Tools.i18n({
     noMatch:'No poem matches the search.',excerpt:'Excerpt',read:'Read aloud',stop:'Stop',by:'by',
     noSpeech:'This browser cannot read aloud.',speechErr:'Reading aloud does not work ({m}).',speechBlocked:'Please tap “Read aloud” to start.',
     reading:'Reading … line {i} of {n}',done:'Finished reading.',
-    voiceAuto:'Automatic',online:'online',noVoice:'No voice for {lang} – see help.',langDe:'German',langEn:'English',
+    dlQ:'Download the voice {name} once (about {mb} MB)? After that it works offline. Wi-Fi recommended.',loadingVoice:'Loading voice {name} …',
+    loadingMb:'Loading voice {name} … {a} of {b} MB',aiFail:'The AI voice could not be loaded – reading with the device voice.',
     favAdded:'Kept as a favourite',favRemoved:'Removed from favourites',copied:'Poem copied',copyFail:'Copying is not possible',
     favOf:'Favourite: {t}',inEnglish:'English',
     'mcp.open':'Poem opened','mcp.read':'Reading aloud','mcp.fav':'Favourite changed'
@@ -422,30 +435,31 @@ $('rate').addEventListener('input',e=>{ settings.rate=Tools.clamp(Math.round(+e.
 $('optFollow').checked=settings.follow!==false;
 $('optFollow').addEventListener('change',e=>{ settings.follow=e.target.checked; saveSettings(); });
 
-/* ---------- Reading aloud (speech synthesis of the browser) ----------
-   One utterance per line: the line being read is highlighted, long poems do not run into the length limit
-   of some engines, and stanzas get a pause in between. */
-const hasSpeech='speechSynthesis' in window&&'SpeechSynthesisUtterance' in window;
-const voicesFor=lang=>hasSpeech?speechSynthesis.getVoices().filter(v=>(v.lang||'').toLowerCase().replace('_','-').startsWith(lang)):[];
+/* ---------- Reading aloud (assets/shared/speech.js, shared with Text zu Sprache and Schatzsuche) ----------
+   One part per line: the line being read is highlighted and stanzas get a pause in between. Device voices or
+   AI voices (Piper, Kokoro, Supertonic in tts-worker.js); a voice downloaded in another app is ready here too. */
+const hasSpeech=Speech.hasBrowser();
+const speech=Speech.reader({client:Speech.client({onnx:'tts-worker.js'})});
+const voiceKey=lang=>lang==='en'?'voiceEn':'voiceDe';
 function renderVoices(){
-  for(const [lang,id,key] of [['de','voiceDe','voiceDe'],['en','voiceEn','voiceEn']]){
-    const sel=$(id), vs=voicesFor(lang);
-    sel.innerHTML=`<option value="">${Tools.esc(t('voiceAuto'))}</option>`+vs.map(v=>`<option value="${Tools.esc(v.voiceURI)}">${Tools.esc(v.name)} (${Tools.esc(v.lang)})${v.localService===false?' · '+Tools.esc(t('online')):''}</option>`).join('');
-    sel.value=vs.some(v=>v.voiceURI===settings[key])?settings[key]:'';
-    sel.disabled=!hasSpeech;
+  for(const lang of ['de','en']){
+    const key=voiceKey(lang);
+    Speech.fillSelect($(key),lang,settings[key]);
   }
 }
-$('voiceDe').addEventListener('change',e=>{ settings.voiceDe=e.target.value; saveSettings(); });
-$('voiceEn').addEventListener('change',e=>{ settings.voiceEn=e.target.value; saveSettings(); });
+for(const lang of ['de','en']) $(voiceKey(lang)).addEventListener('change',e=>{
+  settings[voiceKey(lang)]=e.target.value; saveSettings();
+  Tools.diag.log('voice',{lang,engine:Speech.parse(e.target.value).engine});
+});
 if(hasSpeech&&speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged',renderVoices);
 
-let reading=null;   // { poem, items, i, timer, u }
+let reading=null;   // { poem, items, i }
 function readItems(p){
-  const items=[{text:p.title,el:$('pTitle'),pause:350}];
-  if(p.author) items.push({text:`${p.lang==='en'?'by':'von'} ${p.author}`,el:$('pAuthor'),pause:700});
+  const items=[{text:p.title,el:$('pTitle'),pause:.35}];
+  if(p.author) items.push({text:`${p.lang==='en'?'by':'von'} ${p.author}`,el:$('pAuthor'),pause:.7});
   for(const st of $('pText').querySelectorAll('.stanza')){
     const lines=[...st.querySelectorAll('.line')].filter(l=>/[\p{L}\p{N}]/u.test(l.textContent));
-    lines.forEach((l,k)=>items.push({text:l.textContent,el:l,pause:k===lines.length-1?650:0}));
+    lines.forEach((l,k)=>items.push({text:l.textContent,el:l,pause:k===lines.length-1?.65:0}));
   }
   return items;
 }
@@ -459,56 +473,64 @@ function mark(el){
   }
 }
 const speechStatus=(msg,err)=>{ const s=$('speechStatus'); s.textContent=msg||''; s.classList.toggle('err',!!err); };
+const dlBar=$('dlBar');
 function renderRead(){
   const on=!!reading;
   $('readLabel').textContent=t(on?'stop':'read');
   $('readIcon').setAttribute('href','../assets/icons.svg#'+(on?'player-stop':'volume'));
-  $('btnRead').disabled=!hasSpeech;
-  if(!hasSpeech) speechStatus(t('noSpeech'),true);
+  if(!on) dlBar.hidden=true;
+  // No device voices and no AI voice chosen: nothing can read
+  const none=!on&&!!current&&!voiceFor(current);
+  $('btnRead').disabled=none;
+  if(none) speechStatus(t('noSpeech'),true);
 }
-function pickVoice(lang){
-  const vs=voicesFor(lang);
-  const want=lang==='en'?settings.voiceEn:settings.voiceDe;
-  return vs.find(v=>v.voiceURI===want)||vs.find(v=>v.default)||vs.find(v=>v.localService)||vs[0]||null;
+// The voice for a poem: the chosen one, an AI voice only where it can run here
+function voiceFor(p){
+  const v=Speech.parse(settings[voiceKey(p.lang)]);
+  return v.engine==='browser'&&!hasSpeech?null:v;
 }
-function startReading(p=current){
-  if(!hasSpeech||!p) return false;
+async function startReading(p=current){
+  if(!p) return false;
   stopReading();
   if(current!==p) openPoem(p.id,{focus:false});
+  let v=voiceFor(p);
+  if(!v){ speechStatus(t('noSpeech'),true); return false; }
+  const name=v.engine==='browser'?null:Speech.voiceName(settings[voiceKey(p.lang)]);
+  if(v.engine!=='browser'&&!await Speech.downloaded(v.engine,v.voice)){
+    const mb=Speech.downloadMb(v.engine,v.voice);
+    if(!await Tools.confirm(t('dlQ',{name,mb:Tools.fmt(mb,0)}),{action:'download'})) return false;
+  }
   const items=readItems(p);
-  const voice=pickVoice(p.lang);
-  const r=reading={poem:p,items,i:0,timer:0,u:null};
-  Tools.diag.log('read start',{id:p.id,lines:items.length,voice:voice?voice.name:null,local:voice?voice.localService:null,rate:settings.rate,voices:speechSynthesis.getVoices().length});
-  if(!voice&&speechSynthesis.getVoices().length) speechStatus(t('noVoice',{lang:t(p.lang==='en'?'langEn':'langDe')}));
-  else speechStatus('');
+  const r=reading={poem:p,items,i:0};
+  Tools.diag.log('read start',{id:p.id,lines:items.length,engine:v.engine,rate:settings.rate});
+  speechStatus(v.engine==='browser'?'':t('loadingVoice',{name}));
   Tools.wakeLock.hold('reading');
   renderRead();
-  // Chrome sometimes stays paused after cancel()
-  if(speechSynthesis.paused) speechSynthesis.resume();
-  const step=()=>{
-    if(reading!==r) return;
-    if(r.i>=items.length){ finishReading(t('done')); return; }
-    const it=items[r.i];
-    mark(it.el);
-    speechStatus(t('reading',{i:Tools.fmt(r.i+1,0),n:Tools.fmt(items.length,0)}));
-    const u=r.u=new SpeechSynthesisUtterance(it.text);
-    if(voice) u.voice=voice;
-    u.lang=voice?voice.lang:(p.lang==='en'?'en-GB':'de-DE');
-    u.rate=settings.rate/100;
-    u.onend=()=>{ if(reading!==r) return; r.i++; r.timer=setTimeout(step,it.pause); };
-    u.onerror=e=>{
-      if(reading!==r||e.error==='interrupted'||e.error==='canceled') return;
-      Tools.diag.log('speech error',{error:e.error,line:r.i});
-      finishReading(e.error==='not-allowed'?t('speechBlocked'):t('speechErr',{m:e.error}),true);
-    };
-    speechSynthesis.speak(u);
-  };
-  step();
+  const run=engine=>speech.speak(items,{engine,voice:engine==='browser'&&v.engine!=='browser'?'':v.voice,lang:p.lang,rate:settings.rate/100,
+    onPart:i=>{ if(reading!==r) return; r.i=i; dlBar.hidden=true; mark(items[i].el); speechStatus(t('reading',{i:Tools.fmt(i+1,0),n:Tools.fmt(items.length,0)})); },
+    onProgress:d=>{ if(reading!==r||!d.total||d.total<1e6) return;
+      dlBar.hidden=false; dlBar.max=d.total; dlBar.value=d.loaded;
+      speechStatus(t('loadingMb',{name,a:Tools.fmt(d.loaded/1e6,1),b:Tools.fmt(d.total/1e6,1)})); }});
+  try{
+    const how=await run(v.engine);
+    if(reading===r&&how==='done') finishReading(t('done'));
+  }catch(e){
+    if(reading!==r) return true;
+    if(v.engine!=='browser'&&hasSpeech){
+      // The AI voice failed (offline before the first download, out of memory …): the device voice reads
+      Tools.diag.log('ai voice fallback',{stage:e.stage,error:e.message});
+      Tools.toast(t('aiFail'));
+      v={engine:'browser',voice:''};
+      try{ const how=await run('browser'); if(reading===r&&how==='done') finishReading(t('done')); }
+      catch(e2){ if(reading===r) finishReading(e2.code==='not-allowed'?t('speechBlocked'):t('speechErr',{m:e2.code||e2.message}),true); }
+      return true;
+    }
+    finishReading(e.code==='not-allowed'?t('speechBlocked'):t('speechErr',{m:e.code||e.message}),true);
+  }
   return true;
 }
 function finishReading(msg,err){
   const r=reading; if(!r) return;
-  clearTimeout(r.timer);
   reading=null;
   mark(null);
   Tools.wakeLock.release('reading');
@@ -519,7 +541,7 @@ function finishReading(msg,err){
 function stopReading(){
   if(!reading) return;
   finishReading('');
-  try{ speechSynthesis.cancel(); }catch(_){}
+  speech.stop();
 }
 $('btnRead').addEventListener('click',()=>{ if(reading) stopReading(); else startReading(); });
 // Leaving the page ends reading – otherwise speech would go on without it
@@ -532,7 +554,7 @@ renderAll();
 if(wide()&&byId.has(settings.last)) openPoem(settings.last,{history:false,focus:false});
 Tools.onLang(renderAll);
 Tools.diag.info(()=>({poems:POEMS.length,favourites:favs.size,category:settings.cat,shown:current?current.id:null,
-  reading:!!reading,speech:hasSpeech?speechSynthesis.getVoices().length+' voices':'missing',size:settings.size,rate:settings.rate}));
+  reading:!!reading,speech:hasSpeech?speechSynthesis.getVoices().length+' voices':'missing',voiceDe:Speech.parse(settings.voiceDe).engine,voiceEn:Speech.parse(settings.voiceEn).engine,size:settings.size,rate:settings.rate}));
 
 /* ---------- WebMCP ---------- */
 const CAT_KEYS=CATS.filter(c=>c!=='all'&&c!=='fav');
@@ -562,18 +584,21 @@ Tools.mcp.register({
 });
 Tools.mcp.register({
   name:'read_aloud',title:'Read a poem aloud',label:'mcp.read',
-  description:'Starts or stops reading a poem aloud line by line with the voice and speed the user chose. Without an id the poem shown is read. Some browsers only allow speech after the user tapped the page.',
+  description:'Starts or stops reading a poem aloud line by line with the voice and speed the user chose (a device voice or an AI voice). Without an id the poem shown is read. Returns which kind of voice reads ("device" or the AI engine). An AI voice that is not downloaded yet cannot be started this way – the user starts it once. Some browsers only allow speech after the user tapped the page.',
   inputSchema:{type:'object',properties:{
     action:{type:'string',enum:['start','stop'],description:'Start or stop reading.'},
     id:{type:'string',maxLength:80,description:'Id of the poem to read (start only). Default: the poem shown.'}
   },required:['action'],additionalProperties:false},
-  execute:({action,id})=>{
+  execute:async({action,id})=>{
     if(action==='stop'){ stopReading(); return {reading:false}; }
-    if(!hasSpeech) throw new Error('This browser has no speech synthesis.');
     const p=id?byId.get(id):current;
     if(!p) throw new Error(id?'Unknown poem id: '+id:'No poem is shown – pass an id.');
+    const v=voiceFor(p);
+    if(!v) throw new Error('This browser has no speech synthesis.');
+    // Agents never start a download: only the user does that (Tools.confirm in startReading)
+    if(v.engine!=='browser'&&!await Speech.downloaded(v.engine,v.voice)) throw new Error('The chosen AI voice is not downloaded yet – the user has to start reading once.');
     startReading(p);
-    return {reading:true,id:p.id,title:p.title};
+    return {reading:true,id:p.id,title:p.title,voice:v.engine==='browser'?'device':v.engine};
   }
 });
 Tools.mcp.register({

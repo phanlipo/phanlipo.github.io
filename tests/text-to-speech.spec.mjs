@@ -87,7 +87,7 @@ test('browser voices: only the text language, device voice first, online voice m
   await page.goto(URL_);
   await expect(page.locator('input[name=engine][value=browser]')).toBeChecked();
   const options = await page.locator('#voice option').allTextContents();
-  expect(options).toEqual(['Anna (de-DE)', 'Google Deutsch (de-DE) · ☁ online']);
+  expect(options).toEqual(['Anna (de-DE)', 'Google Deutsch (de-DE) · online']);
   // The browser default is an online voice – the device voice is preferred
   await expect(page.locator('#voice')).toHaveValue('anna');
   await expect(page.locator('#engineNote')).toBeHidden();

@@ -2,7 +2,7 @@
 // phone back gesture, data checks of the poem collection.
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { test, expect, openMenu, closeMenu, switchLang, clipboardText } from './helpers.mjs';
+import { test, expect, openMenu, closeMenu, switchLang, clipboardText, onDialog } from './helpers.mjs';
 
 const URL_ = '/poems/';
 
@@ -176,7 +176,13 @@ test('English poems use the English voice; speed and voice come from the setting
   await openMenu(page);
   await page.locator('#rate').fill('70');
   await expect(page.locator('#rateOut')).toHaveText('70 %');
-  await expect(page.locator('#voiceEn option')).toHaveText(['Automatisch', 'Daniel (en-GB)']);
+  // automatic, then the device voices, then the AI voices of the language (shared list, assets/shared/speech.js)
+  await expect(page.locator('#voiceEn option').nth(1)).toHaveText('Daniel (en-GB)');
+  await expect(page.locator('#voiceEn option').first()).toHaveText('Automatisch (beste Stimme)');
+  await expect(page.locator('#voiceEn optgroup')).toHaveCount(3);
+  await expect(page.locator('#voiceEn option[value="piper:en/en_GB/alba/medium/en_GB-alba-medium"]')).toHaveText('Alba (GB) · mittel · 63 MB');
+  await expect(page.locator('#voiceDe option[value="kokoro:de:kerstin"]')).toHaveCount(1);
+  await expect(page.locator('#voiceEn option[value^="kokoro:"]')).toHaveCount(0);   // English Kokoro needs its own worker
   await page.selectOption('#voiceEn', 'daniel');
   await closeMenu(page);
   await page.click('#list .open[data-id="who-has-seen-the-wind"]');
@@ -239,4 +245,81 @@ test('phone: opening and closing the menu while reading keeps the poem and the v
   await closeMenu(page);
   await expect(page.locator('#poemCard')).toBeVisible();
   await expect(page.locator('#btnRead')).toHaveText('Stopp');
+});
+
+// AI voice (engine and model cache shared with Text zu Sprache and Schatzsuche) with the tiny stand-in model
+// tests/fixtures/tiny-piper.onnx: every line becomes one audio buffer; a voice downloaded here is ready elsewhere
+test.describe('AI voice', () => {
+  test.use({ allowedProblems: /huggingface\.co|Failed to load resource|ERR_FAILED|ERR_INTERNET_DISCONNECTED|Failed to fetch/ });
+  const TINY = readFileSync(new URL('fixtures/tiny-piper.onnx', import.meta.url));
+  const CONFIG = JSON.stringify({ audio: { sample_rate: 16000 }, espeak: { voice: 'de' }, inference: { noise_scale: 0.667, length_scale: 1, noise_w: 0.8 }, num_speakers: 1 });
+  const KERSTIN = 'piper:de/de_DE/kerstin/low/de_DE-kerstin-low';
+
+  test('asks once, reads every line with the AI voice, the download is shared with Schatzsuche', async ({ page, context }) => {
+    test.setTimeout(120000);
+    const models = [];
+    await context.route(/huggingface\.co/, r => {
+      const u = r.request().url();
+      models.push(u.split('/').pop());
+      if (u.endsWith('.onnx.json')) return r.fulfill({ contentType: 'application/json', body: CONFIG });
+      if (u.endsWith('.onnx')) return r.fulfill({ contentType: 'application/octet-stream', body: TINY });
+      return r.abort();
+    });
+    await page.addInitScript(() => {
+      window.__audio = 0;
+      const copy = AudioBuffer.prototype.copyToChannel;
+      AudioBuffer.prototype.copyToChannel = function (...a) { window.__audio++; return copy.apply(this, a); };
+      window.__device = 0;
+      if (window.speechSynthesis) { const speak = speechSynthesis.speak.bind(speechSynthesis); speechSynthesis.speak = u => { window.__device++; return speak(u); }; }
+    });
+    await page.setViewportSize({ width: 375, height: 740 });
+    await page.goto(URL_);
+    await openMenu(page);
+    await page.selectOption('#voiceDe', KERSTIN);
+    await closeMenu(page);
+    await page.click('#list .open[data-id="ameisen"]');
+    // Declined: nothing is downloaded
+    let declined = false;
+    await onDialog(page, d => { declined = true; d.dismiss(); }, { once: true });
+    await page.click('#btnRead');
+    await expect.poll(() => declined).toBe(true);
+    await expect(page.locator('#btnRead')).toHaveText('Vorlesen');
+    expect(models).toEqual([]);
+    let asked = '';
+    await onDialog(page, d => { asked = d.message(); d.accept(); }, { once: true });
+    await page.click('#btnRead');
+    await expect.poll(() => asked).toContain('Die Stimme Kerstin einmalig herunterladen (ca. 63 MB)');
+    const lines = POEMS.find(p => p.id === 'ameisen').text.split('\n').length;
+    await expect.poll(() => page.evaluate(() => window.__audio), { timeout: 60000 }).toBe(lines + 2);   // title, author, lines
+    await expect(page.locator('#speechStatus')).toHaveText('Fertig vorgelesen.', { timeout: 30000 });
+    await expect(page.locator('#btnRead')).toHaveText('Vorlesen');
+    expect(models).toContain('de_DE-kerstin-low.onnx');
+    expect(await page.evaluate(() => window.__device)).toBe(0);
+    expect(await page.evaluate(() => Tools.diag.text())).toContain('voiceDe: piper');
+
+    // Schatzsuche finds the voice in the shared cache: no second question, no second download
+    models.length = 0;
+    await page.evaluate(() => localStorage.clear());   // only the model cache stays – it is shared, not the settings
+    await page.goto('/treasure-hunt/');
+    await openMenu(page);
+    let again = false;
+    await onDialog(page, d => { again = true; d.dismiss(); });
+    await page.selectOption('#setVoice', KERSTIN);
+    await expect.poll(() => page.evaluate(() => window.__audio), { timeout: 60000 }).toBeGreaterThan(0);
+    expect(again).toBe(false);
+    expect(models).not.toContain('de_DE-kerstin-low.onnx');
+  });
+
+  test('an agent cannot start the download', async ({ page }) => {
+    await page.goto(URL_);
+    await page.evaluate(v => localStorage.setItem('poems.settings.v1', JSON.stringify({ voiceDe: v })), KERSTIN);
+    await page.reload();
+    await page.click('#list .open[data-id="ameisen"]');
+    const r = await page.evaluate(async () => {
+      const tool = Tools.mcp.tools().find(x => x.name === 'poems_read_aloud');
+      try { await tool.execute({ action: 'start', id: 'ameisen' }); return 'started'; } catch (e) { return e.message; }
+    });
+    expect(r).toMatch(/not downloaded/);
+    await expect(page.locator('#btnRead')).toHaveText('Vorlesen');
+  });
 });

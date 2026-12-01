@@ -2370,7 +2370,7 @@ test.describe('poems tools', () => {
     r = await call(page, 'poems_list_poems', { favorites_only: true });
     expect(r.result.poems.map(p => p.id)).toEqual(['wandrers-nachtlied']);
     r = await call(page, 'poems_read_aloud', { action: 'start' });
-    expect(r.result).toEqual({ reading: true, id: 'wandrers-nachtlied', title: 'Wandrers Nachtlied' });
+    expect(r.result).toEqual({ reading: true, id: 'wandrers-nachtlied', title: 'Wandrers Nachtlied', voice: 'device' });
     await expect(page.locator('#btnRead')).toHaveText('Stopp');
     expect(await page.evaluate(() => window.__spoken)).toEqual(['Wandrers Nachtlied']);
     r = await call(page, 'poems_read_aloud', { action: 'stop' });
