@@ -117,9 +117,13 @@ test('phone: a poem replaces the list, back returns to it', async ({ page }) => 
   await page.goBack();
   await expect(page.locator('#listCard')).toBeVisible();
   await expect(page.locator('#poemCard')).toBeHidden();
+  // Focus back on the row of the poem, never on the search field (it would open the keyboard on a phone)
+  await expect(page.locator('#list .open[data-id="er-ists"]')).toBeFocused();
   await page.click('#list .open[data-id="ameisen"]');
   await page.click('#btnBack');
   await expect(page.locator('#listCard')).toBeVisible();
+  await expect(page.locator('#list .open[data-id="ameisen"]')).toBeFocused();
+  await expect(page.locator('#q')).not.toBeFocused();
   await expect(page).toHaveURL(/\/poems\/$/);
 });
 
