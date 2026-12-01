@@ -5097,3 +5097,44 @@ test.describe('voice-clone tools', () => {
     expect(requests).toEqual([]);
   });
 });
+
+test.describe('office-viewer tools', () => {
+  test.beforeEach(async ({ page }) => open(page, '/office-viewer/'));
+
+  test('without an open file the tools say so', async ({ page }) => {
+    expect((await call(page, 'office_viewer_get_document_info', {})).result).toEqual({ open: false });
+    expect((await call(page, 'office_viewer_get_text', {})).error).toMatch(/^No file is open/);
+    expect((await call(page, 'office_viewer_show_part', { part: 1 })).error).toMatch(/^No file is open/);
+  });
+
+  test('a spreadsheet: info, text of one sheet, showing a sheet in the app', async ({ page }) => {
+    await page.setInputFiles('#fileIn', 'tests/fixtures/office/sample.xlsx');
+    await expect(page.locator('#docCard')).toBeVisible();
+    const tools = await listTools(page);
+    expect(tools.find(t => t.name === 'office_viewer_get_text').annotations).toEqual({ readOnlyHint: true, untrustedContentHint: true });
+    expect(tools.find(t => t.name === 'office_viewer_show_part').annotations).toEqual({ readOnlyHint: false });
+    expect((await call(page, 'office_viewer_get_document_info', {})).result).toEqual({ open: true, name: 'sample.xlsx', format: 'xlsx', kind: 'spreadsheet', textOnly: false,
+      sheets: [{ number: 1, name: 'Umsatz', hidden: false, rows: 6 }, { number: 2, name: 'Notizen', hidden: false, rows: 2 }], shownSheet: 1 });
+    expect((await call(page, 'office_viewer_get_text', { part: 2 })).result).toEqual({ text: 'Zweites Blatt\n\t42', truncated: false, length: 17 });
+    const all = (await call(page, 'office_viewer_get_text', { maxChars: 100 })).result;
+    expect(all.text.startsWith('# Umsatz\nMonat\tBetrag\tAnteil\tDatum\nJanuar\t1.234,50\t25%\t31.01.2024')).toBe(true);
+    expect((await call(page, 'office_viewer_get_text', { part: 3 })).error).toBe('There are only 2 sheets.');
+    expect((await call(page, 'office_viewer_show_part', { part: 2 })).result).toEqual({ shown: 'sheet', number: 2, name: 'Notizen' });
+    await expect(page.getByRole('tab', { name: 'Notizen' })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#sheet-1')).toBeVisible();
+  });
+
+  test('a presentation and a text document', async ({ page }) => {
+    await page.setInputFiles('#fileIn', 'tests/fixtures/office/sample.pptx');
+    await expect(page.locator('.slide-fig')).toHaveCount(3);
+    expect((await call(page, 'office_viewer_get_document_info', {})).result).toMatchObject({ kind: 'presentation', slides: 3 });
+    expect((await call(page, 'office_viewer_get_text', { part: 2 })).result.text).toBe('# 2\nAgenda\n• Begrüßung\n• Ziele\n• Zeitplan\n(Nicht zu lange reden)');
+    expect((await call(page, 'office_viewer_show_part', { part: 3 })).result).toEqual({ shown: 'slide', number: 3 });
+    await expect(page.locator('#slide-3')).toBeInViewport();
+    await page.setInputFiles('#fileIn', 'tests/fixtures/office/sample.docx');
+    await expect(page.locator('.paper')).toBeVisible();
+    const r = (await call(page, 'office_viewer_get_text', {})).result;
+    expect(r.text.split('\n').slice(0, 4)).toEqual(['Quartalsbericht', 'Ein Absatz mit fettem und kursivem Text in Blau.', 'Aufgaben', '• Erster Punkt']);
+    expect((await call(page, 'office_viewer_show_part', { part: 1 })).error).toBe('A text document has no slides or sheets.');
+  });
+});
