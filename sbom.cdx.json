@@ -2,7 +2,7 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:3e3d1e69-36a0-8143-9ad7-addfbe41a565",
+  "serialNumber": "urn:uuid:52047411-e0fe-8bef-9840-e9614ff538aa",
   "version": 1,
   "metadata": {
     "lifecycles": [
@@ -1191,6 +1191,18 @@
         {
           "type": "website",
           "url": "https://phanlipo.github.io/video-to-audio/"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "app:voice-clone",
+      "name": "voice-clone",
+      "description": "Stimme klonen",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://phanlipo.github.io/voice-clone/"
         }
       ]
     },
@@ -4977,7 +4989,7 @@
         },
         {
           "name": "phanlipo:used-by",
-          "value": "ai-chat, poems, text-to-speech, translator, treasure-hunt, voice-transcriber"
+          "value": "ai-chat, poems, text-to-speech, translator, treasure-hunt, voice-clone, voice-transcriber"
         },
         {
           "name": "phanlipo:offline-cache",
@@ -7815,6 +7827,7 @@
         "app:unit-converter",
         "app:video-analysis",
         "app:video-to-audio",
+        "app:voice-clone",
         "app:voice-transcriber",
         "app:whip",
         "app:whoopee-cushion",
@@ -8324,6 +8337,12 @@
       "dependsOn": [
         "vendor:mediabunny",
         "vendor:mediabunny-mp3"
+      ]
+    },
+    {
+      "ref": "app:voice-clone",
+      "dependsOn": [
+        "vendor:onnxruntime-web"
       ]
     },
     {

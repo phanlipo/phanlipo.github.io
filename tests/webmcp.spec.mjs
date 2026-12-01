@@ -5042,3 +5042,58 @@ test.describe('podcast-player tools', () => {
     expect(seen.audio).toHaveLength(1);
   });
 });
+
+test.describe('voice-clone tools', () => {
+  // Two saved voices (list + recordings in Tools.keep) and one whose recording is missing (e.g. after a backup)
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => {
+      if (localStorage.getItem('voice-clone.voices.v1')) return;
+      localStorage.setItem('voice-clone.voices.v1', JSON.stringify([
+        { id: 'aaa1', name: 'Ich', seconds: 9.5, created: 1764000000000 },
+        { id: 'bbb2', name: 'Oma', seconds: 7, created: 1764000000000 },
+        { id: 'ccc3', name: 'Fehlt', seconds: 5, created: 1764000000000 },
+      ]));
+    });
+    await open(page, '/voice-clone/');
+    await page.evaluate(async () => {
+      const c = await caches.open('file:voice-clone');
+      for (const id of ['aaa1', 'bbb2']) await c.put('voice-' + id, new Response(new Blob([new Uint8Array(44)], { type: 'audio/wav' })));
+    });
+    await page.reload();
+  });
+
+  test('set_text fills the text field and keeps it; empty text is refused', async ({ page }) => {
+    const r = await call(page, 'voice_clone_set_text', { text: 'Hallo von der KI.' });
+    expect(r).toEqual({ ok: true, result: { characters: 17 } });
+    await expect(page.locator('#text')).toHaveValue('Hallo von der KI.');
+    await page.reload();
+    await expect(page.locator('#text')).toHaveValue('Hallo von der KI.');
+    expect((await call(page, 'voice_clone_set_text', { text: '' })).ok).toBe(false);
+  });
+
+  test('list_voices and select_voice: saved voices, missing recording, selection shown in the app; nothing downloaded', async ({ page, context }) => {
+    const requests = [];
+    context.on('request', r => { if (/huggingface/.test(r.url())) requests.push(r.url()); });
+    let { result } = await call(page, 'voice_clone_list_voices', {});
+    expect(result).toEqual({
+      voices: [
+        { id: 'aaa1', name: 'Ich', seconds: 9.5, available: true },
+        { id: 'bbb2', name: 'Oma', seconds: 7, available: true },
+        { id: 'ccc3', name: 'Fehlt', seconds: 5, available: false },
+      ],
+      selected: 'aaa1', language: 'de',
+    });
+    const r = await call(page, 'voice_clone_select_voice', { id: 'bbb2', language: 'en' });
+    expect(r.result).toEqual({ selected: 'bbb2', language: 'en' });
+    await expect(page.locator('#voice')).toHaveValue('bbb2');
+    await expect(page.locator('#lang [data-lang-opt=en]')).toHaveAttribute('aria-pressed', 'true');
+    ({ result } = await call(page, 'voice_clone_list_voices', {}));
+    expect(result.selected).toBe('bbb2');
+    expect((await call(page, 'voice_clone_select_voice', { id: 'ccc3' })).ok).toBe(false);
+    expect((await call(page, 'voice_clone_select_voice', { id: 'nope' })).ok).toBe(false);
+    expect((await call(page, 'voice_clone_select_voice', { language: 'fr' })).ok).toBe(false);
+    await page.reload();
+    await expect(page.locator('#voice')).toHaveValue('bbb2');
+    expect(requests).toEqual([]);
+  });
+});

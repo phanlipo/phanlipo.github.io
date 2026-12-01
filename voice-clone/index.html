@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Stimme klonen</title>
+<meta name="description" content="Die eigene Stimme ein paar Sekunden aufnehmen und dann jeden Text damit vorlesen lassen – KI-Stimme (Pocket TTS) direkt im Browser, nichts verlässt das Gerät.">
+<meta name="tool:tags" content="Freizeit, KI, Sprache">
+<meta name="tool:features" content="Mikrofon, Datei öffnen, Download nötig, KI-Agent">
+<meta name="tool:webmcp" content="set_text, list_voices, select_voice">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann Text ins Textfeld schreiben, deine gespeicherten Stimmen auflisten und eine davon wählen. Aufnehmen und Vorlesen startest du selbst.">
+<meta name="tool:webmcp-help-en" content="An AI agent can write text into the text field, list your saved voices and choose one. You start recording and reading yourself.">
+<meta name="tool:icon" content="voice">
+<meta name="tool:color" content="#7c3aed">
+<meta name="tool:short-name" content="Stimme">
+<meta name="tool:title-en" content="Voice Clone">
+<meta name="tool:description-en" content="Record your own voice for a few seconds, then have any text read aloud with it – AI voice (Pocket TTS) right in the browser, nothing leaves the device.">
+<meta name="tool:short-name-en" content="Voice">
+<meta name="tool:storage" content="voice-clone.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Stimme">
+<meta name="theme-color" content="#7c3aed">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+:root{--accent:#7c3aed;--accent-text:#ffffff}
+@media (prefers-color-scheme: dark){:root{--accent:#b9a0f7;--accent-text:#1d0b3f}}
+main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
+textarea#text{min-height:150px}
+.count{font-size:13px;color:var(--muted)}
+.read-text{margin:10px 0;padding:12px 14px;border-inline-start:4px solid var(--accent);border-radius:8px;background:var(--surface-2);font-size:18px;line-height:1.5}
+.rec-line{display:flex;align-items:center;gap:10px;margin-block:10px}
+.rec-line .meter{flex:1}
+.rec-time{font-family:var(--mono);font-size:14px;min-width:7ch;text-align:end}
+.btn.recording .ic{color:var(--err);fill:var(--err)}
+.or{text-align:center;color:var(--muted);font-size:14px;margin:10px 0}
+.take{display:grid;gap:10px;margin-block-start:12px}
+.take[hidden]{display:none}
+.status{font-size:14px;margin-block:6px 0;min-height:1.4em}
+.status.err{color:var(--err)}
+.btn.big{flex:1 1 auto;min-height:54px;font-size:18px}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+select{min-height:44px;padding-inline:10px;width:100%;font-size:16px}
+.voices .open{flex:1;min-width:0}
+.voices li.missing .meta{color:var(--warn)}
+</style>
+</head>
+<body>
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Stimme klonen</span></h1>
+  <p class="sub" data-i18n="sub">Eigene Stimme aufnehmen – und jeden Text damit vorlesen lassen.</p>
+</header>
+
+<main class="cols">
+  <section class="card" aria-labelledby="h-setup" id="setup" hidden>
+    <h2 id="h-setup" data-i18n="h.setup">Neue Stimme aufnehmen</h2>
+    <p class="notice info"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#info-circle"/></svg><span data-i18n="recHint">Lies den Text ruhig und deutlich vor – etwa 10 Sekunden reichen. Am besten in einem leisen Raum, das Handy eine Handbreit vor dem Mund.</span></p>
+    <p class="read-text" id="readText" data-emoji-content></p>
+    <div class="row">
+      <button type="button" class="btn" id="btnOtherText"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrows-shuffle"/></svg><span data-i18n="otherText">Anderer Text</span></button>
+    </div>
+    <div class="rec-line">
+      <div class="meter" id="meter"><i style="width:0%"></i></div>
+      <span class="rec-time" id="recTime" aria-live="off">0,0 s</span>
+    </div>
+    <button type="button" class="btn primary block" id="btnRec"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-record"/></svg><span data-i18n="recStart">Aufnahme starten</span></button>
+    <p class="or" data-i18n="or">oder</p>
+    <label class="dropzone" id="drop">
+      <input type="file" id="file" class="sr-only" accept="audio/*,.wav,.mp3,.m4a,.aac,.ogg,.opus,.flac,.webm">
+      <svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#file-upload"/></svg>
+      <strong data-i18n="drop">Audiodatei wählen</strong>
+      <span class="dz-hint" data-i18n="dropHint">eine Aufnahme mit deiner Stimme, z. B. eine gespeicherte Stimme dieser App</span>
+    </label>
+    <p class="status" id="recStatus" role="status"></p>
+    <div class="take" id="take" hidden>
+      <div class="row">
+        <button type="button" class="btn" id="btnPlayTake"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-play"/></svg><span data-i18n="listen">Anhören</span></button>
+        <span class="count" id="takeInfo"></span>
+      </div>
+      <div class="form-field">
+        <label for="voiceName" data-i18n="voiceName">Name der Stimme</label>
+        <input type="text" id="voiceName" maxlength="40" autocomplete="off">
+      </div>
+      <label class="check"><input type="checkbox" id="consent"><span data-i18n="consent">Das ist meine eigene Stimme – oder die Person hat zugestimmt.</span></label>
+      <button type="button" class="btn primary block" id="btnSaveVoice" disabled><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#check"/></svg><span data-i18n="saveVoice">Stimme speichern</span></button>
+      <p class="form-error" id="saveError" role="alert"></p>
+    </div>
+    <div class="row" id="cancelRow" hidden>
+      <button type="button" class="btn" id="btnCancelSetup"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg><span data-i18n="cancel">Abbrechen</span></button>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-text" id="textCard" hidden>
+    <h2 id="h-text" data-i18n="h.text">Text</h2>
+    <label class="sr-only" for="text" data-i18n="textLabel">Text zum Vorlesen</label>
+    <textarea id="text" maxlength="5000" placeholder="Text eingeben oder einfügen …" data-i18n-attr="placeholder:textPh"></textarea>
+    <div class="row" style="justify-content:space-between;margin-block-start:6px">
+      <span class="count" id="count"></span>
+      <div class="row">
+        <button type="button" class="btn" id="btnSample"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#file-text"/></svg><span data-i18n="sample">Beispieltext</span></button>
+        <button type="button" class="btn" id="btnClear"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#eraser"/></svg><span data-i18n="clear">Leeren</span></button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-speak" id="speakCard" hidden>
+    <h2 id="h-speak" data-i18n="h.speak">Vorlesen</h2>
+    <div class="form-field">
+      <label for="voice" data-i18n="voice">Stimme</label>
+      <select id="voice"></select>
+    </div>
+    <div class="form-field">
+      <span class="label" id="langLabel" data-i18n="lang">Sprache des Textes</span>
+      <div class="seg" role="group" aria-labelledby="langLabel" id="lang">
+        <button type="button" data-lang-opt="de" aria-pressed="true" data-i18n="lang.de">Deutsch</button>
+        <button type="button" data-lang-opt="en" aria-pressed="false" data-i18n="lang.en">Englisch</button>
+      </div>
+    </div>
+    <div class="row">
+      <button type="button" class="btn primary big" id="btnSpeak"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-play"/></svg><span data-i18n="speak">Vorlesen</span></button>
+      <button type="button" class="btn big" id="btnStop" disabled><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-stop"/></svg><span data-i18n="stop">Stopp</span></button>
+    </div>
+    <progress id="progress" max="100" hidden></progress>
+    <p class="status" id="status" role="status"></p>
+    <div class="toolbar" id="resultBar" hidden>
+      <button type="button" id="btnReplay" aria-label="Ergebnis noch einmal abspielen" title="Ergebnis noch einmal abspielen" data-i18n-attr="aria-label:replayL;title:replayL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-play"/></svg><span class="tb-label" data-i18n="replay">Abspielen</span></button>
+      <button type="button" id="btnSaveWav" aria-label="Ergebnis als WAV speichern" title="Ergebnis als WAV speichern" data-i18n-attr="aria-label:saveL;title:saveL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg><span class="tb-label" data-i18n="save">Speichern</span></button>
+      <button type="button" id="btnShare" aria-label="Ergebnis als WAV teilen" title="Ergebnis als WAV teilen" data-i18n-attr="aria-label:shareL;title:shareL" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#share"/></svg><span class="tb-label" data-i18n="share">Teilen</span></button>
+    </div>
+  </section>
+</main>
+
+<details class="card" data-menu data-menu-page data-icon="voice" id="voicesPage">
+  <summary data-i18n="h.voices">Meine Stimmen</summary>
+  <ul class="list-rows voices" id="voiceList"></ul>
+  <div class="row" style="margin-block-start:10px">
+    <button type="button" class="btn" id="btnAddVoice"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#plus"/></svg><span data-i18n="addVoice">Weitere Stimme aufnehmen</span></button>
+  </div>
+</details>
+
+<details class="card" data-menu data-menu-page data-icon="settings">
+  <summary data-i18n="h.settings">Einstellungen</summary>
+  <div class="form-field range">
+    <label for="temp"><span data-i18n="temp">Lebendigkeit</span> <output id="tempVal" for="temp"></output></label>
+    <input type="range" id="temp" min="0.3" max="1" step="0.1" value="0.7">
+  </div>
+  <p class="muted" data-i18n="tempHint">Niedrig klingt gleichmäßiger, hoch lebendiger – aber auch eher mit Aussetzern.</p>
+</details>
+
+<div class="menu-list" data-menu>
+  <button type="button" id="btnDeleteModels" class="danger"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="deleteModels">Heruntergeladene KI-Modelle löschen</span></button>
+</div>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Anleitung &amp; Hinweise</summary>
+  <div data-lang="de">
+  <p>Die App lernt aus einer kurzen Aufnahme, wie deine Stimme klingt, und liest danach beliebige Texte damit vor („Voice Cloning“). Alles läuft auf deinem Gerät – die Aufnahme und die Texte verlassen es nie.</p>
+  <h3>Bedienung</h3>
+  <ul>
+    <li><strong>Stimme aufnehmen:</strong> Den angezeigten Text etwa 10 Sekunden lang ruhig und deutlich vorlesen. Gut ist ein leiser Raum ohne Hall, das Handy eine Handbreit vor dem Mund. Statt aufzunehmen kannst du auch eine Audiodatei wählen. Verwendet werden höchstens 12 Sekunden, Stille am Anfang und Ende wird abgeschnitten.</li>
+    <li><strong>Vorlesen:</strong> Text eingeben, Stimme und Sprache wählen, <em>Vorlesen</em>. Gelesen wird Satz für Satz; danach lässt sich das Ergebnis noch einmal abspielen, als WAV speichern oder teilen.</li>
+    <li><strong>Meine Stimmen</strong> (Menü): Aufnahmen anhören, umbenennen, als WAV speichern und löschen; weitere Stimmen hinzufügen.</li>
+    <li><strong>Lebendigkeit</strong> (Einstellungen): wie viel Zufall die KI beim Sprechen hat. Jede Ausgabe klingt etwas anders.</li>
+  </ul>
+  <h3>Gut zu wissen</h3>
+  <ul>
+    <li>Die geklonte Stimme ist eine Annäherung: Klangfarbe und Sprechweise kommen aus deiner Aufnahme, perfekt wird sie nicht. Eine saubere Aufnahme macht den größten Unterschied.</li>
+    <li>Das Rechnen braucht Zeit: auf dem Handy dauert ein Satz oft länger, als er gesprochen wird. Lange Texte am besten erst erzeugen lassen und danach als WAV speichern.</li>
+    <li>Die Sprache des Textes (Deutsch oder Englisch) wählt das passende Modell. Eine deutsche Aufnahme kann auch englische Texte sprechen und umgekehrt.</li>
+  </ul>
+  <h3>Nur mit Erlaubnis</h3>
+  <p>Klone nur deine eigene Stimme oder die einer Person, die zugestimmt hat. Eine fremde Stimme ohne Einwilligung zu verwenden oder jemanden damit nachzuahmen, kann Persönlichkeitsrechte verletzen und strafbar sein – das verbietet auch die Lizenz des Modells.</p>
+  <h3>KI-Modell</h3>
+  <p><strong>Pocket TTS</strong> von Kyutai (Lizenz CC BY 4.0, ONNX-Fassung von KevinAHM), je Sprache einmalig ca. 146 MB von Hugging Face. Die App fragt vor dem Download; Hugging Face sieht dabei nur, dass die Modelldateien geladen werden – nie deine Aufnahme oder Texte. Danach liegen die Modelle im Browser und funktionieren offline, auch in „Text zu Sprache“ geteilt. Löschen: Menü → <em>Heruntergeladene KI-Modelle löschen</em>. Gerechnet wird mit ONNX Runtime Web.</p>
+  <h3>Gespeichert</h3>
+  <p>Deine Aufnahmen (als WAV) liegen nur in diesem Browser; Namen und Einstellungen ebenso. Die Sicherung unter „Daten sichern“ enthält nur Namen und Einstellungen, nicht die Aufnahmen – die lassen sich unter <em>Meine Stimmen</em> als WAV speichern und auf einem anderen Gerät als Audiodatei wieder hinzufügen. „Alle Daten löschen“ entfernt auch die Aufnahmen.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>The app learns from a short recording what your voice sounds like and then reads any text with it (“voice cloning”). Everything runs on your device – the recording and the texts never leave it.</p>
+  <h3>How to use</h3>
+  <ul>
+    <li><strong>Record a voice:</strong> read the text shown calmly and clearly for about 10 seconds. A quiet room without echo is best, with the phone a hand's width from your mouth. Instead of recording you can choose an audio file. At most 12 seconds are used; silence at the start and end is cut off.</li>
+    <li><strong>Read aloud:</strong> enter text, choose the voice and language, <em>Read aloud</em>. It reads sentence by sentence; afterwards you can play the result again, save it as WAV or share it.</li>
+    <li><strong>My voices</strong> (menu): listen to the recordings, rename them, save them as WAV and delete them; add more voices.</li>
+    <li><strong>Liveliness</strong> (settings): how much randomness the AI has while speaking. Every output sounds a little different.</li>
+  </ul>
+  <h3>Good to know</h3>
+  <ul>
+    <li>The cloned voice is an approximation: timbre and way of speaking come from your recording, it will not be perfect. A clean recording makes the biggest difference.</li>
+    <li>Computing takes time: on a phone a sentence often takes longer than it takes to speak. For long texts, let it generate first and then save it as WAV.</li>
+    <li>The language of the text (German or English) picks the matching model. A German recording can speak English texts too, and the other way round.</li>
+  </ul>
+  <h3>Only with permission</h3>
+  <p>Only clone your own voice or that of a person who agreed. Using someone else's voice without consent or impersonating someone can violate personal rights and be a criminal offence – the model's licence forbids it as well.</p>
+  <h3>AI model</h3>
+  <p><strong>Pocket TTS</strong> by Kyutai (licence CC BY 4.0, ONNX version by KevinAHM), about 146 MB once per language from Hugging Face. The app asks before downloading; Hugging Face only sees that the model files are loaded – never your recording or texts. Afterwards the models stay in the browser and work offline, shared with “Text to Speech” too. Delete: menu → <em>Delete downloaded AI models</em>. Computing uses ONNX Runtime Web.</p>
+  <h3>Stored</h3>
+  <p>Your recordings (as WAV) stay only in this browser; so do names and settings. The backup under “Back up data” contains only names and settings, not the recordings – save those as WAV under <em>My voices</em> and add them as an audio file on another device. “Delete all data” removes the recordings too.</p>
+  </div>
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann Text ins Textfeld schreiben, deine gespeicherten Stimmen auflisten und eine davon wählen. Aufnehmen und Vorlesen startest du selbst. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can write text into the text field, list your saved voices and choose one. You start recording and reading yourself. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <!-- Troubleshooting: keep in every app. The button copies Tools.diag.text() (see assets/common.js). -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version f825a09b64a7</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script src="../assets/shared/speech.js"></script>
+<script src="voice-clone.js"></script>
+</body>
+</html>
