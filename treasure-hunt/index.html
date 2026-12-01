@@ -23,7 +23,7 @@
 <meta name="tool:connect" content="https://tile.openstreetmap.org">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-DFoISZvXJTZ27K9si4hY7VkVg6C3QTU+4ZHDPkY3Mmw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tile.openstreetmap.org; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-VZisHkCnFspXlCcDlt2DTAX8MPuNKBa65UjIZ8PoEoM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tile.openstreetmap.org; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -240,7 +240,7 @@ main{display:flex;flex-direction:column;padding:12px;padding-inline:max(12px,env
     <button type="button" class="btn small" id="btnVoice" data-i18n="set.voiceTest">Probe</button></div>
   <div id="rateBox" hidden><label for="setRate" class="voice-label" data-i18n="set.rate">Tempo der KI-Stimme</label>
   <div class="row voice-row"><select id="setRate"></select></div></div>
-  <p class="muted" data-i18n="set.aiNote">KI-Stimmen (z. B. Kerstin) klingen natürlicher: einmalig ca. 60 MB laden, danach funktionieren sie offline. Es sind dieselben Stimmen wie in der App „Text zu Sprache“ – dort heruntergeladen, sind sie auch hier sofort da.</p>
+  <p class="muted" data-i18n="set.aiNote">KI-Stimmen (z. B. Kerstin) klingen natürlicher: einmalig 20–400 MB laden, danach funktionieren sie offline. Es sind dieselben Stimmen wie in „Text zu Sprache“ und „Gedichte“ – dort heruntergeladen, sind sie auch hier sofort da.</p>
   <p class="muted" data-i18n="set.voiceNote">Klingt die Stimme blechern? Wählt eine mit „Natural“, „Online“, „Premium“ oder „Erweitert“ im Namen. Bessere Stimmen lassen sich im Gerät nachladen: iPhone unter Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen, Android unter Einstellungen → Sprachausgabe (Text-in-Sprache).</p>
   <label class="check"><input type="checkbox" id="setSound"><span data-i18n="set.sound">Töne und Vibration</span></label>
   <div class="row"><button type="button" class="btn small" id="btnTiles"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="set.tiles">Gespeicherte Kartenbilder löschen</span></button></div>
@@ -293,7 +293,7 @@ main{display:flex;flex-direction:column;padding:12px;padding-inline:max(12px,env
   <h3>Rätsel</h3>
   <ul>
     <li>Quiz mit vier Antworten, Denkrätsel zum Eintippen, Aufgaben (Team, Suchen, Bilder, Bewegung, Denken – die Eltern bestätigen), Brüllen und Klatschen (Mikrofon), Rennen (GPS). Beginnt eine Quiz-Antwort mit einem Emoji (z. B. dem Feuer-Emoji vor „Feuer“), ersetzt es die Form und färbt die Kachel passend.</li>
-    <li>Der Lautsprecher-Knopf liest Texte vor (Sprachausgabe des Geräts, geht auch offline, wenn eine Stimme installiert ist). Mit „automatisch vorlesen“ werden alle Texte einer Szene nacheinander gelesen, auch die Aufgabe. Die Stimme lässt sich im Menü unter Einstellungen wählen – neben den Gerätestimmen auch natürlicher klingende KI-Stimmen (Piper, z. B. Kerstin) mit eigenem Tempo. Sie werden einmalig von Hugging Face geladen (ca. 60 MB, dabei wird kein Text übertragen), rechnen dann direkt im Browser und funktionieren offline.</li>
+    <li>Der Lautsprecher-Knopf liest Texte vor (Sprachausgabe des Geräts, geht auch offline, wenn eine Stimme installiert ist). Mit „automatisch vorlesen“ werden alle Texte einer Szene nacheinander gelesen, auch die Aufgabe. Die Stimme lässt sich im Menü unter Einstellungen wählen – neben den Gerätestimmen auch natürlicher klingende KI-Stimmen (Piper, Kokoro, Supertonic, z. B. Kerstin) mit eigenem Tempo. Sie werden einmalig von Hugging Face geladen (20–400 MB, dabei wird kein Text übertragen), rechnen dann direkt im Browser und funktionieren offline.</li>
     <li>Mikrofon und GPS sind nicht überall zuverlässig: Bei jeder Sensor-Aufgabe gibt es „Eltern: als geschafft werten“, und im Eltern-Bereich lässt sich jede Aufgabe werten und jede Station öffnen.</li>
   </ul>
   <h3>GPS, Kompass und Karte</h3>
@@ -333,7 +333,7 @@ main{display:flex;flex-direction:column;padding:12px;padding-inline:max(12px,env
   <h3>Puzzles</h3>
   <ul>
     <li>Quiz with four answers, riddle to type, tasks (team, search, picture, movement, thinking – the parents confirm), roaring and clapping (microphone), running (GPS). If a quiz answer starts with an emoji (e.g. the fire emoji before “Fire”), it replaces the shape and colours the tile to match.</li>
-    <li>The speaker button reads texts aloud (the device’s speech output, also offline if a voice is installed). With “read aloud automatically” all texts of a scene are read one after another, including the task. Choose the voice in the menu under Settings – besides the device voices there are more natural sounding AI voices (Piper, e.g. Kerstin) with their own speed. They are downloaded once from Hugging Face (about 60 MB, no text is sent), then run right in the browser and work offline.</li>
+    <li>The speaker button reads texts aloud (the device’s speech output, also offline if a voice is installed). With “read aloud automatically” all texts of a scene are read one after another, including the task. Choose the voice in the menu under Settings – besides the device voices there are more natural sounding AI voices (Piper, Kokoro, Supertonic, e.g. Kerstin) with their own speed. They are downloaded once from Hugging Face (20–400 MB, no text is sent), then run right in the browser and work offline.</li>
     <li>Microphone and GPS are not reliable everywhere: every sensor task offers “Parents: count as done”, and the parents’ area can count any task and open any station.</li>
   </ul>
   <h3>GPS, compass and map</h3>
@@ -385,12 +385,13 @@ main{display:flex;flex-direction:column;padding:12px;padding-inline:max(12px,env
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version c9a4d9f97586</p>
+  <p class="footer-version">Version f4b5b50ddcee</p>
   <!-- footer:end -->
 </footer>
 
 <script src="../assets/common.js"></script>
 <script src="../assets/shared/heic.js"></script>
+<script src="../assets/shared/speech.js"></script>
 <script src="engine.js"></script>
 <script src="puzzles.js"></script>
 <script src="map.js"></script>
@@ -465,7 +466,7 @@ Tools.i18n({
     'code.confirm': 'Der bisherige Spielstand dieser Schatzsuche wird ersetzt. Weiter?', 'code.ok': 'Spielstand übernommen',
     'set.tilesDone': 'Kartenbilder gelöscht', 'set.mapAsk': 'OpenStreetMap-Karte einschalten?\nDie App lädt dann Kartenbilder von openstreetmap.org – der Dienst erfährt, welche Gegend ihr anseht.',
     'speak': 'Vorlesen', 'noSpeech': 'Vorlesen geht in diesem Browser nicht.', 'set.voiceSample': 'Hallo! So klinge ich beim Vorlesen eurer Schatzsuche.',
-    'set.voiceDevice': 'Stimmen des Geräts', 'set.voiceAi': 'KI-Stimmen (einmaliger Download)', 'set.aiConfirm': 'Die KI-Stimme {name} einmalig herunterladen (ca. {mb} MB)? Danach funktioniert sie offline. Am besten im WLAN.',
+    'set.aiConfirm': 'Die KI-Stimme {name} einmalig herunterladen (ca. {mb} MB)? Danach funktioniert sie offline. Am besten im WLAN.',
     'set.aiLoading': 'KI-Stimme {name} wird geladen … {a} von {b} MB ({p} %)', 'set.aiStart': 'KI-Stimme {name} wird geladen …', 'set.aiFail': 'Die KI-Stimme konnte nicht geladen werden – es liest die Gerätestimme.',
     'mcp.status': 'Spielstand gelesen', 'mcp.created': 'Schatzsuche angelegt',
   }, P.I18N.de),
@@ -478,8 +479,8 @@ Tools.i18n({
     'set.voice': 'Reading voice', 'set.voiceAuto': 'Automatic (best voice)', 'set.voiceTest': 'Test',
     'set.voiceNote': 'Does the voice sound robotic? Pick one with “Natural”, “Online”, “Premium” or “Enhanced” in its name. Better voices can be downloaded on the device: iPhone under Settings → Accessibility → Spoken Content → Voices, Android under Settings → Text-to-speech output.',
     'set.voiceSample': 'Hello! This is how I sound when I read your treasure hunt aloud.',
-    'set.rate': 'Speed of the AI voice', 'set.aiNote': 'AI voices (e.g. Kerstin) sound more natural: download once (about 60 MB), after that they work offline. They are the same voices as in the “Text to Speech” app – downloaded there, they are ready here too.',
-    'set.voiceDevice': 'Voices of the device', 'set.voiceAi': 'AI voices (one-time download)', 'set.aiConfirm': 'Download the AI voice {name} once (about {mb} MB)? After that it works offline. Wi-Fi recommended.',
+    'set.rate': 'Speed of the AI voice', 'set.aiNote': 'AI voices (e.g. Kerstin) sound more natural: download once (20–400 MB), after that they work offline. They are the same voices as in “Text to Speech” and “Poems” – downloaded there, they are ready here too.',
+    'set.aiConfirm': 'Download the AI voice {name} once (about {mb} MB)? After that it works offline. Wi-Fi recommended.',
     'set.aiLoading': 'Loading the AI voice {name} … {a} of {b} MB ({p} %)', 'set.aiStart': 'Loading the AI voice {name} …', 'set.aiFail': 'The AI voice could not be loaded – reading with the device voice.',
     'set.read': 'Read texts aloud automatically', 'set.sound': 'Sounds and vibration', 'set.tiles': 'Delete saved map images',
     untitled: 'Untitled', next: 'Next', close: 'Close', yes: 'Yes', cancel: 'Cancel', ok: 'OK',
@@ -599,75 +600,28 @@ function slug(s) { return (s || 'schatzsuche').toLowerCase().normalize('NFD').re
 
 /* ---------- Speech and sounds ---------- */
 let speakingBtn = null;
-// Voices of the device language, best first: neural/online/premium voices sound far less robotic than the
-// default (often eSpeak or a "compact" voice). The list arrives asynchronously in Chrome (voiceschanged).
-function voicesFor(lang) {
-  if (!('speechSynthesis' in window)) return [];
-  const loc = Tools.locale().toLowerCase();
-  const score = v => (/natural|neural|wavenet|studio|premium|enhanced|erweitert|online/i.test(v.name) ? 20 : 0)
-    + (/google|siri|microsoft/i.test(v.name) ? 6 : 0) + (v.lang.toLowerCase().replace('_', '-') === loc ? 4 : 0)
-    + (v.default ? 1 : 0) - (/espeak|compact|robot|novelty|whisper|bad news|bells|zarvox|trinoids|cellos|bubbles/i.test(v.name) ? 30 : 0);
-  return speechSynthesis.getVoices().filter(v => v.lang && v.lang.toLowerCase().startsWith(lang))
-    .map(v => [v, score(v)]).sort((a, b) => b[1] - a[1]).map(x => x[0]);
-}
-function pickVoice() {
-  const list = voicesFor(Tools.lang());
-  return list.find(v => v.voiceURI === settings.voice) || list[0] || null;
-}
+// Speech output shared with "Text zu Sprache" and "Gedichte" (assets/shared/speech.js): device voices, best
+// sounding first, and the AI voices (Piper, Kokoro German, Supertonic) in tts-worker.js – a voice downloaded in
+// one of these apps works in the others without a second download.
+const speech = Speech.reader({ client: Speech.client({ onnx: 'tts-worker.js', log }), log });
+const pickVoice = () => { const list = Speech.rankedVoices(Tools.lang()); return list.find(v => v.voiceURI === settings.voice) || list[0] || null; };
 // Long texts are split into sentences: some engines stop after ~15 s or skip very long utterances
-function chunks(text) {
-  const out = [];
-  for (const part of String(text).split(/(?<=[.!?…:])\s+/)) {
-    if (out.length && (out[out.length - 1] + ' ' + part).length <= 180) out[out.length - 1] += ' ' + part;
-    else if (part.trim()) out.push(part);
-  }
-  return out;
-}
-// AI voices (Piper, run in tts-worker.js with the engine shared with "Text zu Sprache"); "piper:<voice path>"
-const AI_VOICES = {
-  de: [['piper:de/de_DE/kerstin/low/de_DE-kerstin-low', 'Kerstin', 63], ['piper:de/de_DE/thorsten/medium/de_DE-thorsten-medium', 'Thorsten', 63]],
-  en: [['piper:en/en_US/lessac/medium/en_US-lessac-medium', 'Lessac', 63], ['piper:en/en_US/amy/medium/en_US-amy-medium', 'Amy', 63]],
-};
-const aiList = () => AI_VOICES[Tools.lang() === 'en' ? 'en' : 'de'];
-// The chosen AI voice, if it fits the language of the app (otherwise the device voice reads)
-const aiVoice = () => aiList().find(v => v[0] === settings.voice) || null;
-let ttsWorker = null, ttsReq = 0, ttsRun = 0, ttsBusy = false, ttsSources = [], ttsNext = 0;
-const ttsPending = new Map();
-function ttsAsk(msg, onProgress) {
-  if (!ttsWorker) {
-    ttsWorker = new Worker('tts-worker.js');
-    ttsWorker.onmessage = ({ data }) => {
-      if (data.type === 'log') { log(data.msg, data.data); return; }
-      const p = ttsPending.get(data.id);
-      if (!p) return;
-      if (data.type === 'progress') p.onProgress?.(data);
-      else if (data.type === 'audio' || data.type === 'loaded') { ttsPending.delete(data.id); p.resolve(data); }
-      else if (data.type === 'error') { ttsPending.delete(data.id); p.reject(new Error(data.message)); }
-    };
-    ttsWorker.onerror = e => { for (const p of ttsPending.values()) p.reject(new Error(e.message || 'worker')); ttsPending.clear(); ttsWorker = null; };
-  }
-  const id = ++ttsReq;
-  return new Promise((resolve, reject) => { ttsPending.set(id, { resolve, reject, onProgress }); ttsWorker.postMessage({ ...msg, id }); });
-}
-async function aiDownloaded(voice) {
-  try {
-    if (!(await caches.has('text-to-speech-models'))) return false;
-    const file = '/' + voice.split('/').pop() + '.onnx';
-    return (await (await caches.open('text-to-speech-models')).keys()).some(r => r.url.endsWith(file));
-  } catch (_) { return false; }
+const chunks = text => Speech.splitText(text, 180).map(p => p.text);
+// The chosen AI voice, if it fits the language of the app (otherwise the device voice reads): { engine, voice, name, mb }
+function aiVoice() {
+  const v = Speech.parse(settings.voice);
+  if (v.engine === 'browser') return null;
+  if (!Speech.choices(Tools.lang()).some(g => g.options.some(o => o.value === settings.voice))) return null;
+  return { ...v, name: Speech.voiceName(settings.voice), mb: Speech.downloadMb(v.engine, v.voice) };
 }
 function audioCtx() {
   const AC = window.AudioContext || window.webkitAudioContext;
   // Play through the media channel on iPhone (not muted by the silent switch)
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (_) {}
-  actx = actx || new AC();
+  // The same output as the AI voices (assets/shared/speech.js)
+  actx = actx || Speech.audioContext() || new AC();
   if (actx.state === 'suspended') actx.resume().catch(() => {});
   return actx;
-}
-function stopAi() {
-  ttsRun++; ttsBusy = false;
-  for (const s of ttsSources) { try { s.stop(); } catch (_) {} }
-  ttsSources = []; ttsNext = 0;
 }
 // Progress of a voice download (instead of toasts): text and bar stay until the voice is loaded.
 // dlProgress(name) starts (bar without value until bytes arrive), dlProgress(name, { loaded, total }) updates,
@@ -692,77 +646,45 @@ function dlProgress(name, d) {
   $('aiDlText').textContent = t('set.aiLoading', { name, a: mb(d.loaded), b: mb(d.total), p });
   bar.value = p;
 }
-// Sentence by sentence: the next one is computed while the previous one plays
-async function speakAi([value, name, mb], parts, btn, off) {
-  const run = ++ttsRun;
-  ttsBusy = true;
-  const ctx = audioCtx();
-  const voice = value.slice(6);
-  const have = await aiDownloaded(voice);
-  if (!have && !await Tools.confirm(t('set.aiConfirm', { name, mb }), { action: 'download' })) { ttsBusy = false; off(); return; }
-  try {
-    if (!have) dlProgress(name);
-    try { await ttsAsk({ type: 'load', engine: 'piper', voice }, d => { if (!have) dlProgress(name, d); }); }
-    finally { dlProgress(null); }
-    for (let i = 0; i < parts.length; i++) {
-      if (run !== ttsRun) return;
-      const out = await ttsAsk({ type: 'speak', engine: 'piper', voice, text: parts[i], speed: settings.rate || 1.3 });
-      if (run !== ttsRun) return;
-      const buf = ctx.createBuffer(1, out.samples.length, out.sampleRate);
-      buf.copyToChannel(out.samples, 0);
-      const src = ctx.createBufferSource();
-      src.buffer = buf; src.connect(ctx.destination);
-      const at = Math.max(ctx.currentTime + 0.05, ttsNext);
-      src.start(at);
-      ttsNext = at + buf.duration + 0.2;
-      ttsSources.push(src);
-      if (i === parts.length - 1) src.onended = () => { if (run === ttsRun) { ttsBusy = false; ttsSources = []; off(); } };
-    }
-    log('ai voice read', { voice: name, parts: parts.length, rate: settings.rate });
-  } catch (e) {
-    if (run !== ttsRun) return;
-    ttsBusy = false;
-    log('ai voice failed', { voice: name, error: e.message });
-    Tools.toast(t('set.aiFail'));
-    speakDevice(parts, btn);
-  }
-}
+const off = btn => () => { if (btn) btn.classList.remove('on'); if (speakingBtn === btn) speakingBtn = null; };
 // text: a string or a list of texts that are read one after another
-function speak(text, btn) {
+async function speak(text, btn) {
+  if (speakingBtn && speakingBtn === btn && speech.busy()) { speech.stop(); return; }
+  speech.stop();
+  const parts = (Array.isArray(text) ? text : [text]).flatMap(chunks);
+  if (!parts.length) return;
+  if (speakingBtn) speakingBtn.classList.remove('on');
+  speakingBtn = btn || null;
+  if (btn) btn.classList.add('on');
+  const done = off(btn);
   const ai = aiVoice();
-  if (speakingBtn && speakingBtn === btn && ttsBusy) { stopAi(); btn.classList.remove('on'); speakingBtn = null; return; }
-  stopAi();
-  if (!ai) { speakDevice(text, btn); return; }
-  try { window.speechSynthesis.cancel(); } catch (_) {}
-  const parts = (Array.isArray(text) ? text : [text]).flatMap(chunks);
-  if (!parts.length) return;
-  if (speakingBtn) speakingBtn.classList.remove('on');
-  speakingBtn = btn || null;
-  if (btn) btn.classList.add('on');
-  speakAi(ai, parts, btn, () => { if (btn) btn.classList.remove('on'); if (speakingBtn === btn) speakingBtn = null; });
+  if (ai) {
+    audioCtx();   // inside the tap (autoplay rules)
+    const have = await Speech.downloaded(ai.engine, ai.voice);
+    if (!have && !await Tools.confirm(t('set.aiConfirm', { name: ai.name, mb: ai.mb }), { action: 'download' })) { done(); return; }
+    if (!have) dlProgress(ai.name);
+    try {
+      const how = await speech.speak(parts, { engine: ai.engine, voice: ai.voice, lang: Tools.lang(), rate: settings.rate || 1.3,
+        onProgress: d => { if (!have) dlProgress(ai.name, d); }, onLoaded: () => dlProgress(null) });
+      dlProgress(null);
+      log('ai voice read', { voice: ai.name, parts: parts.length, rate: settings.rate, how });
+      done();
+      return;
+    } catch (e) {
+      dlProgress(null);
+      log('ai voice failed', { voice: ai.name, error: e.message });
+      Tools.toast(t('set.aiFail'));
+    }
+  }
+  speakDevice(parts, done);
 }
-function speakDevice(text, btn) {
-  if (!('speechSynthesis' in window)) { Tools.toast(t('noSpeech')); return; }
-  const synth = window.speechSynthesis;
-  if (speakingBtn && speakingBtn === btn && synth.speaking) { synth.cancel(); return; }
-  synth.cancel();
-  const parts = (Array.isArray(text) ? text : [text]).flatMap(chunks);
-  if (!parts.length) return;
+function speakDevice(parts, done) {
+  if (!Speech.hasBrowser()) { Tools.toast(t('noSpeech')); done(); return; }
   const voice = pickVoice();
-  if (speakingBtn) speakingBtn.classList.remove('on');
-  speakingBtn = btn || null;
-  if (btn) btn.classList.add('on');
-  const off = () => { if (btn) btn.classList.remove('on'); if (speakingBtn === btn) speakingBtn = null; };
-  parts.forEach((p, i) => {
-    const u = new SpeechSynthesisUtterance(p);
-    u.lang = voice ? voice.lang : Tools.locale(); u.rate = 0.95; u.pitch = 1.05;
-    if (voice) u.voice = voice;
-    if (i === parts.length - 1) u.onend = off;
-    u.onerror = off;
-    synth.speak(u);
-  });
+  speech.speak(parts, { engine: 'browser', voice: voice ? voice.voiceURI : '', lang: Tools.lang(), rate: 0.95, pitch: 1.05 })
+    .then(done, done);
 }
-function stopSpeaking() { clearTimeout(autoTimer); stopAi(); try { window.speechSynthesis.cancel(); } catch (_) {} }
+function stopSpeaking() { clearTimeout(autoTimer); speech.stop(); }
 // Reads every text on the play screen in order (story, then the task or question that a puzzle adds right after)
 let autoTimer = 0;
 function autoRead(fallback) {
@@ -1702,17 +1624,7 @@ $('setMap').addEventListener('change', e => {
 });
 $('setRead').addEventListener('change', e => { settings.autoRead = e.target.checked; saveSettings(); });
 function fillVoices() {
-  const sel = $('setVoice'), list = voicesFor(Tools.lang());
-  while (sel.children.length > 1) sel.lastChild.remove();
-  const group = (label, items) => {
-    if (!items.length) return;
-    const g = document.createElement('optgroup'); g.label = label;
-    for (const [text, value] of items) g.append(new Option(text, value));
-    sel.append(g);
-  };
-  group(t('set.voiceAi'), aiList().map(([value, name, mb]) => [`${name} · ${mb} MB`, value]));
-  group(t('set.voiceDevice'), list.map(v => [`${v.name} (${v.lang})${v.localService === false ? ' (online)' : ''}`, v.voiceURI]));
-  sel.value = aiVoice() || list.some(v => v.voiceURI === settings.voice) ? settings.voice : '';
+  Speech.fillSelect($('setVoice'), Tools.lang(), settings.voice);
   $('rateBox').hidden = !aiVoice();
 }
 function fillRates() {
@@ -1723,7 +1635,7 @@ function fillRates() {
 }
 fillVoices(); fillRates();
 if ('speechSynthesis' in window) speechSynthesis.addEventListener('voiceschanged', fillVoices);
-$('setVoice').addEventListener('change', e => { settings.voice = e.target.value; saveSettings(); $('rateBox').hidden = !aiVoice(); log('voice', { v: aiVoice() ? aiVoice()[1] : settings.voice ? 'device' : 'auto' }); speak(t('set.voiceSample')); });
+$('setVoice').addEventListener('change', e => { settings.voice = e.target.value; saveSettings(); $('rateBox').hidden = !aiVoice(); log('voice', { v: aiVoice() ? aiVoice().name : settings.voice ? 'device' : 'auto' }); speak(t('set.voiceSample')); });
 $('setRate').addEventListener('change', e => { settings.rate = Number(e.target.value); saveSettings(); speak(t('set.voiceSample')); });
 $('btnVoice').addEventListener('click', () => speak(t('set.voiceSample')));
 $('setSound').addEventListener('change', e => { settings.sound = e.target.checked; saveSettings(); });
@@ -1775,7 +1687,7 @@ Tools.diag.info(() => ({
   game: H ? { stations: H.stations.length, scenes: E.allScenes(H).length, started: G.started, finished: G.finished, done: G.done.length, team: G.team.length, energy: G.energy, target: !!G.target, active: !!G.active } : null,
   gps: { supported: Geo.supported(), watching: Geo.id != null, error: Geo.err, accuracy: Geo.pos ? Math.round(Geo.pos.acc) : null },
   compass: { heading: Heading.value != null, needsPermission: Heading.needsPermission() },
-  heic: Heic.info(), map: settings.map, nav: settings.nav, speech: 'speechSynthesis' in window, aiVoice: aiVoice() ? aiVoice()[1] : null, rate: settings.rate, autoRead: settings.autoRead, puzzleRunning: !!curPuzzle,
+  heic: Heic.info(), map: settings.map, nav: settings.nav, speech: 'speechSynthesis' in window, aiVoice: aiVoice() ? aiVoice().name : null, rate: settings.rate, autoRead: settings.autoRead, puzzleRunning: !!curPuzzle,
 }));
 
 /* ---------- Start ---------- */

@@ -24,7 +24,7 @@ Alle Dateien liegen im App-Ordner und werden vom Service Worker offline gecacht.
 - **Karte nur auf Wunsch:** Ohne Einstellung keine einzige Anfrage nach außen; dann gibt es Kompass und Radar. Eingeschaltet lädt `map.js` Kacheln von `tile.openstreetmap.org` (eigene Ausnahme in `tool:connect`) und speichert sie im Cache `treasure-hunt:tiles`, damit einmal angesehene Gegenden offline gehen. Kein Vorab-Massendownload (OSM-Nutzungsregeln).
 - **Wiederaufnahme-Code statt Server:** Der Spielstand wird kompakt als Bits in einen Crockford-Base32-Code gepackt (Merker, Team, gewonnene Szenen, Besuche, Energie, Ziel) – mit Prüfsumme und Hash der Struktur der Schatzsuche. Auf dem anderen Gerät muss dieselbe Schatzsuche (Datei) vorhanden sein.
 - **Bilder** werden beim Auswählen auf höchstens 640 px (JPEG) verkleinert und als `data:`-URL eingebettet; beim Import werden nur `data:image/…`-URLs angenommen (keine Links zu fremden Servern).
-- **Vorlesen** über die Sprachausgabe des Geräts (`speechSynthesis`), kein Download.
+- **Vorlesen** über `assets/shared/speech.js`: Gerätestimmen (`speechSynthesis`) oder KI-Stimmen (Piper, Kokoro, Supertonic in `tts-worker.js`, Download nach Rückfrage, gemeinsamer Modell-Cache mit „Text zu Sprache“ und „Gedichte“).
 
 ## Einschränkungen
 
