@@ -23,7 +23,7 @@
 <meta name="tool:connect" content="https://tile.openstreetmap.org">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-VZisHkCnFspXlCcDlt2DTAX8MPuNKBa65UjIZ8PoEoM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tile.openstreetmap.org; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-mR451e+UIaSjLhBwVenDKKHOFhtyC4LZAIh6/xV/hSo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tile.openstreetmap.org; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -300,12 +300,13 @@ main{display:flex;flex-direction:column;padding:12px;padding-inline:max(12px,env
   <ul>
     <li>Eine Station öffnet sich, wenn ihr im Umkreis seid (Standard 20 m). Die gemeldete GPS-Ungenauigkeit (bis 30 m) zählt zu euren Gunsten. Ohne Koordinaten öffnet ihr die Station mit „Wir sind da!“.</li>
     <li>Der Kompass zeigt Richtung, Entfernung und „wärmer/kälter“. Auf dem iPhone muss der Kompass einmal erlaubt werden.</li>
-    <li><b>Karte:</b> Nur wenn ihr sie in den Einstellungen (Menü ☰) einschaltet, lädt die App Kartenbilder von <b>openstreetmap.org</b> – der Dienst erfährt dabei die angezeigte Gegend. Angesehene Kartenbilder bleiben für offline gespeichert. Ohne Karte zeigt die App ein Radar mit Entfernungsringen. Im Editor setzt ein Tipp auf die Karte die Station.</li>
+    <li><b>Karte:</b> Nur wenn ihr sie in den Einstellungen (Menü ☰) einschaltet, lädt die App Kartenbilder von <b>openstreetmap.org</b> – der Dienst erfährt dabei die angezeigte Gegend. Angesehene Kartenbilder bleiben für offline gespeichert. Ohne Karte zeigt die App ein Radar mit Entfernungsringen. Mit Kompass dreht sich die Karte mit dem Handy (oben ist, wohin ihr schaut), ein Pfeil zeigt von euch zum Ziel; ohne Kompass ist Norden oben (rotes N). Im Editor setzt ein Tipp auf die Karte die Station.</li>
   </ul>
   <h3>Speichern, Übertragen, Weiterspielen</h3>
   <ul>
     <li>Schatzsuchen und Spielstand werden getrennt nur auf diesem Gerät gespeichert. <b>Exportieren</b> speichert eine Schatzsuche als Datei (mit Bildern); auf einem anderen Gerät öffnen mit „Schatzsuche aus Datei öffnen“.</li>
     <li><b>Wiederaufnahme-Code:</b> im Eltern-Bereich. Auf dem anderen Gerät (mit derselben Schatzsuche) bei der Schatzsuche „Code eingeben“ – das Spiel geht an derselben Stelle weiter.</li>
+    <li><b>Von vorne:</b> In der Übersicht setzt „Von vorne“ den Spielstand einer Schatzsuche zurück (die Schatzsuche selbst bleibt; mit Eltern-PIN, falls gesetzt). Gleich danach lässt es sich rückgängig machen. Während des Spiels geht das auch im Eltern-Bereich.</li>
     <li><b>Eltern-PIN</b> (im Editor): schützt Eltern-Bereich und Freischalten vor neugierigen Kinderfingern. Kein Sicherheitsschutz – sie steht auch in der exportierten Datei.</li>
     <li>Bilder werden verkleinert in die Schatzsuche eingebettet. Der Speicher des Browsers ist begrenzt (einige MB) – lieber wenige Bilder. HEIC-Fotos (iPhone, viele Android-Handys) gehen auch: Safari öffnet sie selbst, sonst lädt die App beim ersten HEIC-Foto einen Decoder (libheif, ca. 1,5 MB) aus ihren eigenen Dateien – danach auch offline.</li>
   </ul>
@@ -340,12 +341,13 @@ main{display:flex;flex-direction:column;padding:12px;padding-inline:max(12px,env
   <ul>
     <li>A station opens when you are within its radius (default 20 m). The reported GPS inaccuracy (up to 30 m) counts in your favour. Without coordinates you open the station with “We are here!”.</li>
     <li>The compass shows direction, distance and “warmer/colder”. On an iPhone the compass has to be allowed once.</li>
-    <li><b>Map:</b> only if you switch it on in the settings (menu ☰) does the app load map images from <b>openstreetmap.org</b> – the service learns the area shown. Viewed map images stay saved for offline use. Without the map the app shows a radar with distance rings. In the editor a tap on the map places the station.</li>
+    <li><b>Map:</b> only if you switch it on in the settings (menu ☰) does the app load map images from <b>openstreetmap.org</b> – the service learns the area shown. Viewed map images stay saved for offline use. Without the map the app shows a radar with distance rings. With a compass the map turns with the phone (up is where you are facing) and an arrow points from you to the target; without a compass north is up (red N). In the editor a tap on the map places the station.</li>
   </ul>
   <h3>Saving, transferring, continuing</h3>
   <ul>
     <li>Treasure hunts and progress are stored separately, on this device only. <b>Export</b> saves a hunt as a file (with pictures); open it on another device with “Open treasure hunt from file”.</li>
     <li><b>Resume code:</b> in the parents’ area. On the other device (with the same hunt) use “Enter code” on the hunt – the game continues at the same point.</li>
+    <li><b>Start over:</b> in the overview, “Start over” resets the progress of a hunt (the hunt itself stays; asks for the parent PIN if set). It can be undone right afterwards. During the game this is also in the parents’ area.</li>
     <li><b>Parent PIN</b> (in the editor): keeps curious children out of the parents’ area and unlocking. Not a security feature – it is also in the exported file.</li>
     <li>Pictures are shrunk and embedded in the hunt. Browser storage is limited (a few MB) – better use few pictures. HEIC photos (iPhone, many Android phones) work too: Safari opens them itself; otherwise the app loads a decoder (libheif, about 1.5 MB) from its own files for the first HEIC photo – offline too after that.</li>
   </ul>
@@ -385,7 +387,7 @@ main{display:flex;flex-direction:column;padding:12px;padding-inline:max(12px,env
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version c0d91935f638</p>
+  <p class="footer-version">Version a1435c0c2055</p>
   <!-- footer:end -->
 </footer>
 
@@ -404,7 +406,7 @@ Tools.i18n({
   de: Object.assign({
     untitled: 'Ohne Titel', next: 'Weiter', close: 'Schließen', yes: 'Ja', cancel: 'Abbrechen', ok: 'OK',
     'home.play': 'Spielen', 'home.continue': 'Weiterspielen', 'home.edit': 'Bearbeiten', 'home.export': 'Exportieren', 'home.share': 'Teilen …',
-    'home.code': 'Code eingeben', 'home.delete': 'Löschen', 'home.meta': '{s} Stationen · {c} Figuren', 'home.progress': '{n} Szenen geschafft',
+    'home.code': 'Code eingeben', 'home.restart': 'Von vorne', 'home.restarted': 'Spielstand zurückgesetzt', 'home.delete': 'Löschen', 'home.meta': '{s} Stationen · {c} Figuren', 'home.progress': '{n} Szenen geschafft',
     'home.finished': 'Schatz gefunden', 'home.empty': 'Noch keine Schatzsuche – legt das Beispiel an oder erstellt eine eigene.',
     'home.confirmDel': 'Schatzsuche „{t}“ samt Spielstand löschen?', 'home.deleted': 'Gelöscht', 'home.exported': 'Datei gespeichert',
     'home.exampleWhere': 'Beispiel rund um euren aktuellen Standort anlegen?\nDie Stationen liegen 30–60 m entfernt.\n„Abbrechen“ legt es ohne GPS-Punkte an.',
@@ -485,7 +487,7 @@ Tools.i18n({
     'set.read': 'Read texts aloud automatically', 'set.sound': 'Sounds and vibration', 'set.tiles': 'Delete saved map images',
     untitled: 'Untitled', next: 'Next', close: 'Close', yes: 'Yes', cancel: 'Cancel', ok: 'OK',
     'home.play': 'Play', 'home.continue': 'Continue', 'home.edit': 'Edit', 'home.export': 'Export', 'home.share': 'Share …',
-    'home.code': 'Enter code', 'home.delete': 'Delete', 'home.meta': '{s} stations · {c} characters', 'home.progress': '{n} scenes done',
+    'home.code': 'Enter code', 'home.restart': 'Start over', 'home.restarted': 'Progress reset', 'home.delete': 'Delete', 'home.meta': '{s} stations · {c} characters', 'home.progress': '{n} scenes done',
     'home.finished': 'Treasure found', 'home.empty': 'No treasure hunt yet – create the example or your own.',
     'home.confirmDel': 'Delete the treasure hunt “{t}” and its progress?', 'home.deleted': 'Deleted', 'home.exported': 'File saved',
     'home.exampleWhere': 'Create the example around your current position?\nThe stations are 30–60 m away.\n“Cancel” creates it without GPS points.',
@@ -791,6 +793,7 @@ function renderHome() {
         <button type="button" class="btn" data-act="export" data-id="${id}">${Tools.icon('download')}${esc(t('home.export'))}</button>
         ${canShareFiles ? `<button type="button" class="btn" data-act="share" data-id="${id}">${Tools.icon('share')}${esc(t('home.share'))}</button>` : ''}
         <button type="button" class="btn" data-act="code-in" data-id="${id}">${esc(t('home.code'))}</button>
+        ${g.started || g.finished || g.done.length ? `<button type="button" class="btn" data-act="restart" data-id="${id}">${Tools.icon('restore')}${esc(t('home.restart'))}</button>` : ''}
         <button type="button" class="btn danger" data-act="del" data-id="${id}">${esc(t('home.delete'))}</button>
       </div></article>`;
   }).join('') : `<p class="empty">${esc(t('home.empty'))}</p>`;
@@ -1294,8 +1297,10 @@ function updateNav() {
   if (c.map) {
     c.map.markers = [
       ...H.stations.filter(s => s !== st && E.hasCoords(s) && E.stationState(H, G, s) !== 'locked').map(s => ({ lat: s.lat, lon: s.lon, emoji: s.emoji || '', kind: 'dim' })),
-      { lat: st.lat, lon: st.lon, emoji: st.emoji || '', kind: 'target', radius: st.radius || H.radius },
+      { lat: st.lat, lon: st.lon, emoji: st.emoji || '', kind: 'target', radius: st.radius || H.radius, arrow: true },
       ...(pos ? [{ lat: pos.lat, lon: pos.lon, acc: pos.acc, kind: 'me' }] : [])];
+    // With a compass the map turns along: ahead of the phone is up (like the compass arrow)
+    c.map.rotation = Heading.value;
     if (c.map.follow && pos) c.map.fit([st, pos], 18); else c.map.draw();
   }
   if (!pos) return;
@@ -1480,8 +1485,8 @@ function dialog(title, html) {
   if (!dlg.open) dlg.showModal();
   return $('dlgBody');
 }
-function parentGate() {
-  if (!H || !H.pin || Date.now() < parentUntil) return Promise.resolve(true);
+function parentGate(h = H) {
+  if (!h || !h.pin || Date.now() < parentUntil) return Promise.resolve(true);
   return new Promise(resolve => {
     const b = dialog(t('parent.pin'), `<form id="pinForm" class="dlg-body" style="padding:0"><label for="pinIn">${esc(t('parent.pin'))}</label>
       <input type="password" id="pinIn" inputmode="numeric" autocomplete="off"><p class="pz-msg err" role="status"></p>
@@ -1492,7 +1497,7 @@ function parentGate() {
     dlg.addEventListener('close', onClose);
     b.querySelector('form').addEventListener('submit', e => {
       e.preventDefault();
-      if (b.querySelector('input').value === H.pin) { parentUntil = Date.now() + 5 * 60000; finish(true); dlg.close(); }
+      if (b.querySelector('input').value === h.pin) { parentUntil = Date.now() + 5 * 60000; finish(true); dlg.close(); }
       else { b.querySelector('.pz-msg').textContent = t('parent.pinWrong'); log('pin wrong'); }
     });
     setTimeout(() => b.querySelector('input').focus(), 50);
@@ -1581,6 +1586,17 @@ document.addEventListener('click', async e => {
       break;
     }
     case 'code-in': enterCode(id); break;
+    case 'restart': {
+      // Progress of one hunt back to the start; the hunt itself stays. Undo puts the old progress back.
+      const h = loadHunt(id);
+      if (!h || !(await parentGate(h))) break;
+      const old = Tools.load(gameKey(id), null);
+      Tools.remove(gameKey(id));
+      log('game reset from overview');
+      renderHome();
+      Tools.undo(t('home.restarted'), () => { if (old) Tools.save(gameKey(id), old); renderHome(); });
+      break;
+    }
     case 'del': {
       const h = loadHunt(id);
       if (h && await Tools.confirm(t('home.confirmDel', { t: h.title || t('untitled') }), { action: 'delete' })) { Tools.remove(huntKey(id)); Tools.remove(gameKey(id)); Tools.toast(t('home.deleted')); renderHome(); }
@@ -1686,7 +1702,7 @@ Tools.diag.info(() => ({
   hunts: huntIds().length, screen: screen_, editorView: ed ? ed.view : '',
   game: H ? { stations: H.stations.length, scenes: E.allScenes(H).length, started: G.started, finished: G.finished, done: G.done.length, team: G.team.length, energy: G.energy, target: !!G.target, active: !!G.active } : null,
   gps: { supported: Geo.supported(), watching: Geo.id != null, error: Geo.err, accuracy: Geo.pos ? Math.round(Geo.pos.acc) : null },
-  compass: { heading: Heading.value != null, needsPermission: Heading.needsPermission() },
+  compass: { heading: Heading.value != null, needsPermission: Heading.needsPermission(), mapTurned: !!(navCtx && navCtx.map && Number.isFinite(navCtx.map.rotation)) },
   heic: Heic.info(), map: settings.map, nav: settings.nav, speech: 'speechSynthesis' in window, aiVoice: aiVoice() ? aiVoice().name : null, rate: settings.rate, autoRead: settings.autoRead, puzzleRunning: !!curPuzzle,
 }));
 
