@@ -1,0 +1,153 @@
+/* Map tiles for apps with a map (map-measure, treasure-hunt) – window.MapTiles. No library, no DOM.
+   Layers ("base"):
+     'osm'  OpenStreetMap standard map (tile.openstreetmap.org) – kept in the app's Cache Storage cache, so an area
+            seen once also works offline (the oldest are dropped above MAX_CACHED).
+     'sat'  Esri World Imagery (server.arcgisonline.com) – kept only in memory: Esri does not allow storing this layer
+            for offline use. With labels on, Esri's transparent "World Transportation" (roads and street names, partly
+            from OpenStreetMap) and "World Boundaries and Places" (place names) are drawn on top (hybrid).
+     null   no tiles: the app draws its own fallback (grid, radar).
+   Every request tells the server which area is shown, so an app sets a layer only after the user agreed (the app
+   asks; this module never decides that). Each app lists the hosts in <meta name="tool:connect"> and explains them in
+   its help. Attribution for the shown layer: MapTiles.attribution(layer, labels, lang) (HTML of fixed strings).
+   Usage:
+     const tiles = MapTiles.create({ cache: 'my-app:tiles', log: Tools.diag.log });
+     tiles.setLayer('osm' | 'sat' | null); tiles.setLabels(true);
+     // per visible tile (z ≤ MapTiles.MAX_TILE_Z, x already wrapped into 0 … 2^z−1):
+     const state = tiles.draw(ctx, z, x, y, dx, dy, size, redraw, wanted);  // 'drawn' | 'pending' | 'none'
+   redraw() is called when a tile arrives; wanted(z, x, y) says whether a queued tile is still on screen. */
+window.MapTiles = (function () {
+  'use strict';
+
+  const TILE = 256, MAX_TILE_Z = 19, MAX_CACHED = 4000, MAX_MEMORY = 300, PARALLEL = 6;
+  const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
+  // y before x in Esri's addresses
+  const SOURCES = {
+    osm: { url: (z, x, y) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`, cache: true },
+    sat: { url: (z, x, y) => `${ESRI}World_Imagery/MapServer/tile/${z}/${y}/${x}` },
+    roads: { url: (z, x, y) => `${ESRI}Reference/World_Transportation/MapServer/tile/${z}/${y}/${x}` },
+    places: { url: (z, x, y) => `${ESRI}Reference/World_Boundaries_and_Places/MapServer/tile/${z}/${y}/${x}` },
+  };
+  const OVERLAYS = { sat: ['roads', 'places'] };
+
+  const TEXT = {
+    de: { osm: 'OpenStreetMap-Mitwirkende', sat: 'Bild: Esri, Vantor, Earthstar Geographics', labels: 'Straßen: Esri, HERE, Garmin, OpenStreetMap' },
+    en: { osm: 'OpenStreetMap contributors', sat: 'Imagery: Esri, Vantor, Earthstar Geographics', labels: 'Roads: Esri, HERE, Garmin, OpenStreetMap' },
+  };
+  function attribution(layer, labels, lang) {
+    const tx = TEXT[lang] || TEXT.de;
+    if (layer === 'osm') return `© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">${tx.osm}</a>`;
+    if (layer === 'sat') return `<a href="https://www.esri.com/" target="_blank" rel="noopener">Powered by Esri</a> · ${tx.sat}` +
+      (labels ? ` · ${tx.labels}` : '');
+    return '';
+  }
+
+  function create(opts) {
+    const cacheName = opts.cache, log = opts.log || (() => {});
+    const mem = new Map(); // "source/z/x/y" -> { img, failed, pending }
+    const queue = [];
+    let layer = null, labels = true, loading = 0, puts = 0;
+
+    async function prune(cache) {
+      try {
+        const keys = await cache.keys();
+        for (let i = 0; i < keys.length - MAX_CACHED; i++) await cache.delete(keys[i]);
+      } catch (_) {}
+    }
+    const active = src => src === layer || (layer && labels && (OVERLAYS[layer] || []).includes(src));
+    async function load(src, z, x, y) {
+      const def = SOURCES[src], url = def.url(z, x, y);
+      let cache = null, res = null;
+      if (def.cache) try { cache = await caches.open(cacheName); res = await cache.match(url); } catch (_) {}
+      if (!res) {
+        if (!active(src) || navigator.onLine === false) throw new Error('offline');
+        res = await fetch(url, { credentials: 'omit', mode: 'cors' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        if (cache) {
+          try { await cache.put(url, res.clone()); } catch (_) {}
+          if (++puts % 200 === 0) prune(cache);
+        }
+      }
+      return createImageBitmap(await res.blob());
+    }
+    // At most PARALLEL downloads at once (OSM tile policy: no heavy parallel use); the newest wishes first
+    function pump() {
+      while (loading < PARALLEL && queue.length) {
+        const job = queue.pop();
+        if (!active(job.src) || !job.wanted(job.z, job.x, job.y)) { mem.delete(job.key); continue; }
+        loading++;
+        load(job.src, job.z, job.x, job.y).then(img => { job.t.img = img; job.redraw(); }, e => {
+          job.t.failed = Date.now();
+          if (layer && e.message !== 'offline') log('tile failed', { source: job.src, error: e.message });
+        }).finally(() => { job.t.pending = false; loading--; pump(); });
+      }
+    }
+    // Image of a tile if it is in memory; otherwise start loading it (fetch = true)
+    function get(src, z, x, y, fetch, redraw, wanted) {
+      if (!active(src)) return null;
+      const key = `${src}/${z}/${x}/${y}`;
+      let t = mem.get(key);
+      if (t && (t.img || t.pending || Date.now() - t.failed < 15000)) return t.img;
+      if (!fetch) return null;
+      t = { img: null, failed: 0, pending: true };
+      mem.set(key, t);
+      // the oldest tiles are released (≈ 80 MB decoded at most)
+      if (mem.size > MAX_MEMORY) {
+        const [k, old] = mem.entries().next().value;
+        mem.delete(k);
+        if (old.img && old.img.close) old.img.close();
+      }
+      queue.push({ src, z, x, y, key, t, redraw, wanted: wanted || (() => true) });
+      if (queue.length > 160) queue.shift();
+      Promise.resolve().then(pump);
+      return null;
+    }
+    const isPending = (src, z, x, y) => { const t = mem.get(`${src}/${z}/${x}/${y}`); return !!(t && t.pending); };
+
+    // Draws the base tile (or a coarser one from memory while it loads) and the overlays on top
+    function draw(ctx, z, x, y, dx, dy, size, redraw, wanted) {
+      if (!layer) return 'none';
+      let state = 'none';
+      const img = get(layer, z, x, y, true, redraw, wanted);
+      if (img) { ctx.drawImage(img, dx, dy, size + 0.5, size + 0.5); state = 'drawn'; }
+      else {
+        if (isPending(layer, z, x, y)) state = 'pending';
+        for (let up = 1; up <= 5 && z - up >= 0; up++) {
+          const k = 2 ** up, px = Math.floor(x / k), py = Math.floor(y / k);
+          const pimg = get(layer, z - up, px, py, false);
+          if (!pimg) continue;
+          const sub = TILE / k;
+          ctx.drawImage(pimg, (x - px * k) * sub, (y - py * k) * sub, sub, sub, dx, dy, size + 0.5, size + 0.5);
+          state = 'drawn'; break;
+        }
+      }
+      if (labels && OVERLAYS[layer]) {
+        for (const src of OVERLAYS[layer]) {
+          const o = get(src, z, x, y, true, redraw, wanted);
+          if (o) ctx.drawImage(o, dx, dy, size + 0.5, size + 0.5);
+        }
+      }
+      return state;
+    }
+
+    return {
+      draw,
+      setLayer(v) {
+        layer = SOURCES[v] && !['roads', 'places'].includes(v) ? v : null;
+        queue.length = 0;
+        for (const [k, t] of mem) if (!t.img) mem.delete(k);
+      },
+      layer: () => layer,
+      setLabels(v) { labels = !!v; },
+      labels: () => labels,
+      async clearCache() {
+        for (const k of [...mem.keys()]) if (k.startsWith('osm/')) mem.delete(k);
+        try { return await caches.delete(cacheName); } catch (_) { return false; }
+      },
+      async cachedCount() {
+        try { if (!(await caches.has(cacheName))) return 0; return (await (await caches.open(cacheName)).keys()).length; } catch (_) { return 0; }
+      },
+    };
+  }
+
+  return { create, attribution, TILE, MAX_TILE_Z, SOURCES: Object.keys(SOURCES) };
+})();

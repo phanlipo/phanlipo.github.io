@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "map-measure";
-const VERSION = '2cd37310cb26';
+const VERSION = 'c1b5309f5edf';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",
@@ -17,7 +17,8 @@ const FILES = [
   "map.js",
   "../assets/base.css",
   "../assets/common.js",
-  "../assets/icons.svg"
+  "../assets/icons.svg",
+  "../assets/shared/map-tiles.js"
 ];
 // Large libraries: folder -> cache name (contains the library version, survives app updates)
 const RUNTIME = {};

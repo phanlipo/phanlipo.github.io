@@ -1,9 +1,10 @@
 /* Small map for the treasure hunt (no library): OpenStreetMap tiles on a canvas, markers, drag to pan,
    +/- to zoom, tap to pick a point (editor). Exposes window.HuntMap.
-   Tiles are loaded only when the user switched the map on (setting) – each request tells
-   tile.openstreetmap.org which area is shown. Loaded tiles are kept in the cache "treasure-hunt:tiles", so an area
-   seen once also works offline. Without tiles (off, offline, not cached) a grid with distance rings is drawn
-   instead ("radar"), so navigation works anyway.
+   Tiles come from the shared module assets/shared/map-tiles.js and are loaded only when the user switched the map
+   on (setting) – each request tells the server which area is shown. OpenStreetMap tiles are kept in the cache
+   "treasure-hunt:tiles", so an area seen once also works offline; the satellite image (Esri, setLayer('sat'), with
+   roads and names on top unless setRoads(false)) only in memory. Without tiles (off, offline, not cached) a grid
+   with distance rings is drawn instead ("radar"), so navigation works anyway.
    Orientation: "rotation" (degrees, the phone's compass heading) turns the map so that what lies ahead of the phone is
    at the top; null = north up. Markers stay upright; "you" then shows a heading arrow. A marker with "arrow" (the
    target) gets a dashed line with an arrow head from "you" towards it – works with and without compass. */
@@ -12,9 +13,9 @@ window.HuntMap = (function () {
 
   const TILE = 256, MIN_Z = 3, MAX_Z = 19;
   const CACHE = 'treasure-hunt:tiles';
-  const tileUrl = (z, x, y) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
-  const tiles = new Map(); // "z/x/y" -> { img, failed }
-  let enabled = false, onLog = () => {};
+  let enabled = false, base = 'osm', onLog = () => {};
+  const tiles = MapTiles.create({ cache: CACHE, log: (...a) => onLog(...a) });
+  const apply = () => tiles.setLayer(enabled ? base : null);
 
   function project(lat, lon, z) {
     const n = TILE * 2 ** z, s = Math.sin(lat * Math.PI / 180);
@@ -29,33 +30,6 @@ window.HuntMap = (function () {
   function turn(x, y, deg) {
     const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
     return { x: x * c - y * s, y: x * s + y * c };
-  }
-
-  async function loadTile(z, x, y) {
-    const url = tileUrl(z, x, y);
-    let cache = null, res = null;
-    try { cache = await caches.open(CACHE); res = await cache.match(url); } catch (_) {}
-    if (!res) {
-      if (!enabled || navigator.onLine === false) throw new Error('offline');
-      res = await fetch(url, { credentials: 'omit', mode: 'cors' });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      if (cache) try { await cache.put(url, res.clone()); } catch (_) {}
-    }
-    return createImageBitmap(await res.blob());
-  }
-  function tile(z, x, y, redraw) {
-    if (!enabled) return null;
-    const key = `${z}/${x}/${y}`;
-    let t = tiles.get(key);
-    if (t && (t.img || !t.failed || Date.now() - t.failed < 15000)) return t.img;
-    t = { img: null, failed: 0 };
-    tiles.set(key, t);
-    if (tiles.size > 400) tiles.delete(tiles.keys().next().value);
-    loadTile(z, x, y).then(img => { t.img = img; redraw(); }, e => {
-      t.failed = Date.now();
-      if (enabled && e.message !== 'offline') onLog('tile failed', { error: e.message });
-    });
-    return null;
   }
 
   class Map2 {
@@ -134,8 +108,8 @@ window.HuntMap = (function () {
       for (let tx = Math.floor((ox + Math.min(0, w / 2 - R)) / TILE); tx <= Math.floor((ox + Math.max(w, w / 2 + R)) / TILE); tx++) {
         for (let ty = Math.floor((oy + Math.min(0, h / 2 - R)) / TILE); ty <= Math.floor((oy + Math.max(h, h / 2 + R)) / TILE); ty++) {
           if (ty < 0 || ty >= n) continue;
-          const img = tile(this.z, ((tx % n) + n) % n, ty, () => this.draw());
-          if (img) { ctx.drawImage(img, tx * TILE - ox, ty * TILE - oy, TILE, TILE); drawn++; }
+          const st = tiles.draw(ctx, this.z, ((tx % n) + n) % n, ty, tx * TILE - ox, ty * TILE - oy, TILE, () => this.draw());
+          if (st === 'drawn') drawn++;
         }
       }
       // Radar: rings every "step" metres around the first marker (you), so distances can be read without tiles
@@ -209,9 +183,13 @@ window.HuntMap = (function () {
 
   return {
     Map: Map2, CACHE, project, unproject, metersPerPixel,
-    setEnabled(v) { enabled = !!v; if (enabled) for (const [k, t] of tiles) if (!t.img) tiles.delete(k); },
+    setEnabled(v) { enabled = !!v; apply(); },
+    // 'osm' (map) or 'sat' (Esri satellite image) – shown only while the map is enabled
+    setLayer(v) { base = v === 'sat' ? 'sat' : 'osm'; apply(); },
+    layer: () => tiles.layer(),
+    setRoads(v) { tiles.setLabels(v); },
     setLogger(fn) { onLog = fn; },
-    async clearCache() { tiles.clear(); try { return await caches.delete(CACHE); } catch (_) { return false; } },
-    async cachedCount() { try { return (await (await caches.open(CACHE)).keys()).length; } catch (_) { return 0; } },
+    clearCache: () => tiles.clearCache(),
+    cachedCount: () => tiles.cachedCount(),
   };
 })();

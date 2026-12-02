@@ -498,11 +498,11 @@ test('editor: own hunt with a quiz, conditions and effects; saved separately fro
   await page.getByRole('textbox', { name: 'Eltern-PIN' }).fill('12a34');
   await expect(page.locator('.warn-list')).toContainText('Noch keine Station');
   await page.getByRole('button', { name: /Figur hinzufügen/ }).click();
-  await page.getByLabel('Name').fill('Hase');
+  await page.getByLabel('Name', { exact: true }).fill('Hase');
   await page.getByLabel('Emoji').fill('🐰');
   await page.getByRole('button', { name: 'Zurück' }).click();
   await page.getByRole('button', { name: /Station hinzufügen/ }).click();
-  await page.getByLabel('Name').fill('Sandkasten');
+  await page.getByLabel('Name', { exact: true }).fill('Sandkasten');
   await page.locator('[data-act="ed-sc"]').first().click();
   await page.getByLabel('Story-Text').fill('Der Hase hat eine Frage.');
   await page.getByLabel('Figur', { exact: true }).selectOption({ label: '🐰 Hase' });
@@ -594,7 +594,7 @@ test.describe('microphone not allowed', () => {
 });
 
 test.describe('map', () => {
-  test.use({ geolocation: HOME, permissions: ['geolocation'], allowedProblems: /tile\.openstreetmap\.org/ });
+  test.use({ geolocation: HOME, permissions: ['geolocation'], allowedProblems: /tile\.openstreetmap\.org|server\.arcgisonline\.com/ });
 
   test('tiles only after the map is switched on, then cached for offline use', async ({ page, context }) => {
     const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
@@ -633,6 +633,62 @@ test.describe('map', () => {
     await page.getByRole('button', { name: 'Gespeicherte Kartenbilder löschen' }).click();
     await expect.poll(() => page.evaluate(() => HuntMap.cachedCount())).toBe(0);
     await closeMenu(page);
+  });
+
+  test('satellite image from Esri only after asking, with roads and names on top, not cached', async ({ page, context }) => {
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+    const osm = [], esri = [];
+    const ok = { status: 200, contentType: 'image/png', body: png, headers: { 'Access-Control-Allow-Origin': '*' } };
+    await context.route('https://tile.openstreetmap.org/**', route => { osm.push(route.request().url()); route.fulfill(ok); });
+    await context.route('https://server.arcgisonline.com/**', route => { esri.push(route.request().url()); route.fulfill(ok); });
+    await page.goto(URL_);
+    await createExample(page, true);
+    await page.getByRole('button', { name: 'Spielen' }).click();
+    await page.getByRole('button', { name: 'Los geht’s!' }).click();
+    await page.locator('[data-act="target"][data-id="castle"]').click();
+    await page.getByRole('button', { name: 'Karte' }).click();
+    await expect(page.locator('#navMap')).toBeVisible();
+    // no satellite button while the map is off
+    await expect(page.getByRole('button', { name: 'Satellitenbild' })).toHaveCount(0);
+    await onDialog(page, d => d.accept(), { once: true });
+    await page.getByRole('button', { name: 'Karte einschalten' }).click();
+    await expect.poll(() => osm.length).toBeGreaterThan(0);
+    const sat = page.getByRole('button', { name: 'Satellitenbild' });
+    await expect(sat).toHaveAttribute('aria-pressed', 'false');
+    // declined: nothing from Esri, still the map
+    await onDialog(page, d => d.dismiss(), { once: true });
+    await sat.click();
+    await page.waitForTimeout(400);
+    expect(esri).toEqual([]);
+    await expect(sat).toHaveAttribute('aria-pressed', 'false');
+    // accepted: imagery plus both overlays, zoom 15–18 (y before x in Esri's addresses)
+    await onDialog(page, d => d.accept(), { once: true });
+    await sat.click();
+    await expect(sat).toHaveAttribute('aria-pressed', 'true');
+    const re = /^https:\/\/server\.arcgisonline\.com\/ArcGIS\/rest\/services\/(World_Imagery|Reference\/World_Transportation|Reference\/World_Boundaries_and_Places)\/MapServer\/tile\/1[5-8]\/\d+\/\d+$/;
+    await expect.poll(() => new Set(esri.map(u => u.match(re) && u.match(re)[1])).size).toBe(3);
+    expect(esri.every(u => re.test(u))).toBe(true);
+    const attr = page.locator('.map-attr');
+    await expect(attr.getByRole('link', { name: 'Powered by Esri' })).toBeVisible();
+    await expect(attr).toContainText('Straßen: Esri, HERE, Garmin, OpenStreetMap');
+    await expect(attr.getByRole('link', { name: 'OpenStreetMap' })).toHaveCount(0);
+    // Esri tiles are never stored for offline use
+    const cachedEsri = await page.evaluate(async () => (await (await caches.open(HuntMap.CACHE)).keys()).filter(r => r.url.includes('arcgisonline')).length);
+    expect(cachedEsri).toBe(0);
+    // overlay off in the settings: only the imagery is requested
+    await openMenu(page);
+    await expect(page.getByLabel('Satellitenbilder von Esri verwenden')).toBeChecked();
+    await page.getByLabel('Straßen und Namen über dem Satellitenbild').click();
+    await closeMenu(page);
+    await expect(attr).not.toContainText('Straßen:');
+    esri.length = 0;
+    await page.getByRole('button', { name: 'Verkleinern' }).click();
+    await expect.poll(() => esri.length).toBeGreaterThan(0);
+    expect(esri.every(u => u.includes('/World_Imagery/'))).toBe(true);
+    // back to the map: OpenStreetMap again, no second question
+    await sat.click();
+    await expect(sat).toHaveAttribute('aria-pressed', 'false');
+    await expect(attr.getByRole('link', { name: 'OpenStreetMap' })).toBeVisible();
   });
 
   test('turned map: ahead of the phone is up; tapping and panning follow the turn', async ({ page }) => {
