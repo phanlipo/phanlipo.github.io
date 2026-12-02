@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Website-Baukasten</title>
+<meta name="description" content="Einfache Website (z. B. für eine Arztpraxis) aus einer YAML-Datei: Inhalte und Design sofort sehen, als HTML-Datei speichern.">
+<meta name="tool:tags" content="Arbeit, Werkzeug, Dokumente">
+<meta name="tool:features" content="Datei öffnen, KI-Agent">
+<meta name="tool:webmcp" content="get_site, set_yaml, set_design">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann die YAML-Datei lesen und ersetzen (mit Rückgängig) und eine Design-Vorlage für die Vorschau wählen.">
+<meta name="tool:webmcp-help-en" content="An AI agent can read and replace the YAML file (with undo) and pick a design preset for the preview.">
+<meta name="tool:icon" content="layout-navbar">
+<meta name="tool:color" content="#0f766e">
+<meta name="tool:short-name" content="Website">
+<meta name="tool:title-en" content="Website Builder">
+<meta name="tool:description-en" content="A simple website (e.g. for a doctor’s practice) from a YAML file: see content and design at once, save it as an HTML file.">
+<meta name="tool:short-name-en" content="Website">
+<meta name="tool:storage" content="site-builder.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Website">
+<meta name="theme-color" content="#0f766e">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+:root{--accent:#0f766e;--accent-text:#ffffff;--page-width:1280px}
+@media (prefers-color-scheme: dark){:root{--accent:#5eead4;--accent-text:#0b1f1d}}
+main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;gap:12px}
+#setup{max-width:760px;width:100%;justify-self:center}
+#setup .row{margin-top:8px}
+#yaml{min-height:52vh;font-size:14px;line-height:1.5;tab-size:2;white-space:pre;overflow-wrap:normal;overflow-x:auto}
+.problems{display:grid;gap:6px;margin:8px 0 0;padding:0;list-style:none}
+.problems:empty{display:none}
+.problems li{margin:0}
+.preview-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.preview-bar>*{flex:1 1 100%}
+.swatch{width:14px;height:14px;border-radius:50%;flex:none;border:1px solid rgba(0,0,0,.2)}
+.frame{position:relative;margin-top:10px;height:clamp(380px,72vh,960px);border:1px solid var(--border);border-radius:12px;overflow:hidden;background:#fff}
+.frame-host{position:absolute;top:0;left:0;overflow-y:auto;overflow-x:hidden;transform-origin:0 0;background:#fff;overscroll-behavior:contain}
+.frame:fullscreen{height:100%;border:0;border-radius:0}
+.frame:-webkit-full-screen{height:100%;border:0;border-radius:0}
+#presetNote .btn{display:flex;width:fit-content;margin-top:8px}
+.scale-note{margin:6px 0 0;font-size:13px;color:var(--muted)}
+#viewSeg{display:none}
+#work[hidden],#editCard[hidden],#previewCard[hidden]{display:none}
+@media (max-width:860px){
+  #viewSeg{display:flex}
+  main[data-view="preview"] #editCard,main[data-view="edit"] #previewCard{display:none}
+}
+@media (min-width:861px){
+  main.cols.ready{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+  #yaml{min-height:clamp(380px,72vh,960px)}
+}
+.icon-names{font-family:var(--mono, ui-monospace, monospace);font-size:14px;line-height:1.7;word-spacing:4px}
+.help table{width:100%;border-collapse:collapse;font-size:15px}
+.help th,.help td{text-align:left;vertical-align:top;padding:6px 8px;border-bottom:1px solid var(--border)}
+</style>
+</head>
+<body>
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Website-Baukasten</span></h1>
+  <p class="sub" data-i18n="sub">Website aus einer YAML-Datei – sofort sehen, wie sie aussieht.</p>
+</header>
+
+<main class="cols" id="main" data-view="preview">
+  <!-- Erster Start: nur die Einrichtung -->
+  <section class="card full" id="setup" aria-labelledby="h-setup">
+    <h2 id="h-setup" data-i18n="setupH">Website aus YAML</h2>
+    <p data-i18n="setupIntro">Inhalte (Name, Sprechzeiten, Leistungen, Team, Kontakt …) und Design stehen in einer YAML-Datei. Die App zeigt daraus sofort die fertige Website – auf Handy, Tablet und Computer – und speichert sie als HTML-Datei.</p>
+    <label class="dropzone" id="drop">
+      <input type="file" id="file" class="sr-only" accept=".yaml,.yml,application/yaml,text/yaml,application/x-yaml,text/x-yaml,text/plain">
+      <svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#file-upload"/></svg>
+      <strong data-i18n="pick">YAML-Datei wählen</strong>
+      <span class="dz-hint" data-i18n="dropHint">oder hierher ziehen</span>
+    </label>
+    <p class="form-error" id="setupError" role="alert" hidden></p>
+    <button type="button" class="btn primary block" id="btnExample"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#stethoscope"/></svg><span data-i18n="example">Beispiel laden: Hausarztpraxis</span></button>
+    <div class="row">
+      <button type="button" class="btn" id="btnBlank"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#file-plus"/></svg><span data-i18n="blank">Mit leerer Vorlage beginnen</span></button>
+    </div>
+  </section>
+
+  <div class="seg full" role="group" id="viewSeg" aria-label="Ansicht" data-i18n-attr="aria-label:viewLabel" hidden>
+    <button type="button" data-view="preview" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#layout-navbar"/></svg><span data-i18n="tabPreview">Vorschau</span></button>
+    <button type="button" data-view="edit" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#code"/></svg><span data-i18n="tabEdit">YAML</span></button>
+  </div>
+
+  <section class="card" id="editCard" aria-labelledby="h-edit" hidden>
+    <h2 id="h-edit" data-i18n="editH">YAML</h2>
+    <label for="yaml" class="sr-only" data-i18n="yamlLabel">Inhalt der YAML-Datei</label>
+    <textarea id="yaml" class="mono" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea>
+    <ul class="problems" id="problems" aria-live="polite"></ul>
+    <div class="toolbar">
+      <button type="button" id="btnOpen" aria-label="YAML-Datei öffnen" title="YAML-Datei öffnen" data-i18n-attr="aria-label:openLong; title:openLong"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#folder-open"/></svg><span data-i18n="open">Öffnen</span></button>
+      <button type="button" id="btnSaveYaml" aria-label="YAML-Datei speichern" title="YAML-Datei speichern" data-i18n-attr="aria-label:saveYamlLong; title:saveYamlLong"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg><span data-i18n="save">Speichern</span></button>
+      <button type="button" id="btnCopy" aria-label="YAML kopieren" title="YAML kopieren" data-i18n-attr="aria-label:copyLong; title:copyLong"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#copy"/></svg><span data-i18n="copy">Kopieren</span></button>
+    </div>
+  </section>
+
+  <section class="card" id="previewCard" aria-labelledby="h-preview" hidden>
+    <h2 id="h-preview" data-i18n="previewH">Vorschau</h2>
+    <div class="preview-bar">
+      <div class="seg" role="group" id="deviceSeg" aria-label="Breite der Vorschau" data-i18n-attr="aria-label:deviceLabel">
+        <button type="button" data-device="mobile" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#device-mobile"/></svg><span data-i18n="mobile">Handy</span></button>
+        <button type="button" data-device="tablet" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#device-tablet"/></svg><span data-i18n="tablet">Tablet</span></button>
+        <button type="button" data-device="desktop" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#device-desktop"/></svg><span data-i18n="desktop">Computer</span></button>
+      </div>
+      <div class="chips" role="group" id="presetChips" aria-label="Design" data-i18n-attr="aria-label:designLabel"></div>
+    </div>
+    <p class="notice info" id="presetNote" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#info-circle"/></svg><span><span data-i18n="presetNote">Die Vorlage gilt für Vorschau und Export. Übernehmen schreibt sie in den Abschnitt design: der Datei.</span> <button type="button" class="btn" id="btnApplyPreset"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#check"/></svg><span data-i18n="applyPreset">Ins YAML übernehmen</span></button></span></p>
+    <div class="frame" id="frame"><div class="frame-host" id="host"></div></div>
+    <p class="scale-note" id="scaleNote" role="status"></p>
+    <div class="toolbar">
+      <button type="button" id="btnExport" aria-label="Website als HTML-Datei speichern" title="Website als HTML-Datei speichern" data-i18n-attr="aria-label:exportLong; title:exportLong"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg><span data-i18n="export">HTML</span></button>
+      <button type="button" id="btnShare" aria-label="Website als HTML-Datei teilen" title="Website als HTML-Datei teilen" data-i18n-attr="aria-label:shareLong; title:shareLong" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#share"/></svg><span data-i18n="share">Teilen</span></button>
+      <button type="button" id="btnFull" aria-label="Vorschau im Vollbild" title="Vorschau im Vollbild" data-i18n-attr="aria-label:fullLong; title:fullLong" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#maximize"/></svg><span data-i18n="full">Vollbild</span></button>
+    </div>
+  </section>
+</main>
+
+<div class="menu-list" data-menu id="fileMenu" hidden>
+  <button type="button" id="mOpen"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#folder-open"/></svg><span data-i18n="openLong">YAML-Datei öffnen</span></button>
+  <button type="button" id="mExample"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#stethoscope"/></svg><span data-i18n="example">Beispiel laden: Hausarztpraxis</span></button>
+  <button type="button" id="mBlank"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#file-plus"/></svg><span data-i18n="blankShort">Leere Vorlage</span></button>
+  <button type="button" id="mReset" class="danger"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="reset">Neu beginnen</span></button>
+</div>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Anleitung &amp; Hinweise</summary>
+  <div data-lang="de">
+  <p>Mit dem Website-Baukasten entsteht eine einfache, einseitige Website – etwa für eine Arztpraxis, einen Verein oder ein kleines Geschäft. Alle Inhalte und das Aussehen stehen in einer YAML-Datei, einer gut lesbaren Textdatei. Die App zeigt sofort, wie die Website auf Handy, Tablet und Computer aussieht.</p>
+  <h3>Bedienung</h3>
+  <ul>
+    <li><strong>Datei wählen</strong> oder das <strong>Beispiel Hausarztpraxis</strong> laden. Das Beispiel ist eine überarbeitete Fassung einer echten Praxis-Website und zeigt alle Bereichs-Arten.</li>
+    <li>Unter <em>YAML</em> den Text ändern – die Vorschau folgt beim Tippen. Fehler und Hinweise (z. B. unbekanntes Symbol, abgelaufene Meldung) stehen unter dem Text, bei Tippfehlern mit Zeilennummer.</li>
+    <li><strong>Handy / Tablet / Computer</strong> schaltet die Breite der Vorschau um. Die <strong>Design-Vorlagen</strong> probieren Farben, Schrift und Ecken aus; <em>Ins YAML übernehmen</em> schreibt die Wahl in die Datei.</li>
+    <li><strong>HTML</strong> speichert die fertige Website als eine einzige Datei ohne Skripte, Cookies oder fremde Dienste. Sie lässt sich bei jedem Webhoster hochladen (als <code>index.html</code>). <strong>Speichern</strong> unter dem Text sichert die YAML-Datei.</li>
+  </ul>
+  <h3>Aufbau der YAML-Datei</h3>
+  <p>Oben stehen <code>site</code> (Name, Unterzeile, Beschreibung, <code>logo</code> als Symbol oder bis zu 3 Buchstaben, <code>lang: de</code>/<code>en</code>), <code>design</code>, <code>topbar</code> (Leiste ganz oben, z. B. Notfallnummern), dann die Liste <code>sections</code> und am Ende <code>footer</code> (<code>text</code>, <code>links</code>). Jeder Bereich hat <code>type</code>, meist <code>title</code> und <code>intro</code>; <code>id</code> legt die Sprungmarke fest, <code>nav</code> den Text im Menü der Website (<code>nav: false</code> = nicht im Menü).</p>
+  <table>
+    <thead><tr><th>type</th><th>Inhalt</th></tr></thead>
+    <tbody>
+      <tr><td><code>hero</code></td><td>Großer Kopfbereich: <code>eyebrow</code>, <code>title</code>, <code>text</code>, <code>buttons</code>, <code>facts</code> (Kacheln mit <code>icon</code>, <code>label</code>, <code>value</code>, <code>href</code>)</td></tr>
+      <tr><td><code>news</code></td><td>Meldungen <code>items</code> mit <code>title</code>, <code>text</code>, <code>date</code>, <code>until</code>, <code>tone</code> (info, warning, success). Nach <code>until</code> verschwindet eine Meldung von selbst.</td></tr>
+      <tr><td><code>hours</code></td><td>Öffnungszeiten: <code>columns</code> (Spaltenköpfe), <code>rows</code> mit <code>day</code> und <code>times</code> (je Spalte ein Text, „\n“ = neue Zeile), <code>note</code></td></tr>
+      <tr><td><code>cards</code></td><td>Kacheln <code>items</code> mit <code>icon</code>, <code>title</code>, <code>text</code>; <code>columns</code> 1–4</td></tr>
+      <tr><td><code>team</code></td><td><code>groups</code> mit <code>title</code> und <code>members</code> (<code>name</code>, <code>role</code>, <code>text</code>, <code>details</code> als Liste); <code>compact: true</code> zeigt nur Namen</td></tr>
+      <tr><td><code>text</code></td><td>Freier Text <code>text</code></td></tr>
+      <tr><td><code>faq</code></td><td>Fragen zum Aufklappen: <code>items</code> mit <code>q</code> und <code>a</code></td></tr>
+      <tr><td><code>contact</code></td><td><code>address</code>, <code>phone</code>, <code>fax</code>, <code>email</code>, weitere <code>items</code>, <code>text</code>; die Adresse verlinkt auf OpenStreetMap (<code>map: false</code> schaltet das ab)</td></tr>
+      <tr><td><code>notice</code></td><td>Hervorgehobener Hinweis: <code>tone</code>, <code>title</code>, <code>text</code>, <code>icon</code></td></tr>
+    </tbody>
+  </table>
+  <p>Knöpfe (<code>buttons</code>) haben <code>label</code>, <code>href</code> (<code>https://…</code>, <code>tel:…</code>, <code>mailto:…</code> oder <code>#id</code>), <code>icon</code> und <code>style: secondary</code>. In Texten gilt: Leerzeile = neuer Absatz, ein Zeilenumbruch bleibt erhalten, Zeilen mit „- “ = Liste, <code>**fett**</code>, <code>*kursiv*</code>, <code>[Linktext](https://…)</code>.</p>
+  <p><code>design</code>: <code>preset</code> (fresh, warm, classic, calm, bold), <code>primary</code> und <code>accent</code> als Farbe wie <code>"#0f766e"</code>, <code>font</code> (sans, serif, rounded), <code>corners</code> (round, soft, square), <code>hero</code> (gradient, solid, light). Zu helle Farben dunkelt die App für Texte so weit ab, dass sie gut lesbar bleiben.</p>
+  <p>Symbole (<code>icon</code>): <span class="icon-names" id="iconNamesDe"></span></p>
+  <h3>Grenzen</h3>
+  <ul>
+    <li>Bilder und Fotos werden noch nicht unterstützt – die Website kommt mit Farben, Symbolen und Monogrammen aus.</li>
+    <li>Rechtliche Angaben (Impressum, Datenschutz) prüft die App nicht. Vor dem Veröffentlichen selbst kontrollieren.</li>
+  </ul>
+  <h3>Gespeichert</h3>
+  <p>Der YAML-Text und die gewählte Vorschau bleiben nur in diesem Browser gespeichert (sichern und übertragen unter „Daten sichern“). Nichts wird an einen Server geschickt; die App läuft auch offline. YAML liest die Bibliothek js-yaml (MIT), die Symbole stammen von Tabler Icons (MIT).</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>The Website Builder makes a simple one-page website – for a doctor’s practice, a club or a small shop. All content and the look live in a YAML file, an easy-to-read text file. The app shows at once how the website looks on phone, tablet and computer.</p>
+  <h3>How to use</h3>
+  <ul>
+    <li><strong>Choose a file</strong> or load the <strong>GP practice example</strong>. The example is a reworked version of a real practice website (in German) and shows every kind of section.</li>
+    <li>Edit the text under <em>YAML</em> – the preview follows as you type. Errors and hints (e.g. unknown icon, expired notice) appear below the text, typos with a line number.</li>
+    <li><strong>Phone / Tablet / Computer</strong> switches the width of the preview. The <strong>design presets</strong> try out colours, font and corners; <em>Apply to YAML</em> writes the choice into the file.</li>
+    <li><strong>HTML</strong> saves the finished website as a single file without scripts, cookies or third-party services. Upload it to any web host (as <code>index.html</code>). <strong>Save</strong> below the text keeps the YAML file.</li>
+  </ul>
+  <h3>Structure of the YAML file</h3>
+  <p>At the top: <code>site</code> (name, tagline, description, <code>logo</code> as an icon or up to 3 letters, <code>lang: de</code>/<code>en</code>), <code>design</code>, <code>topbar</code> (bar at the very top, e.g. emergency numbers), then the list <code>sections</code> and finally <code>footer</code> (<code>text</code>, <code>links</code>). Each section has a <code>type</code>, usually a <code>title</code> and <code>intro</code>; <code>id</code> sets the anchor, <code>nav</code> the label in the website’s menu (<code>nav: false</code> = not in the menu).</p>
+  <table>
+    <thead><tr><th>type</th><th>Content</th></tr></thead>
+    <tbody>
+      <tr><td><code>hero</code></td><td>Large top area: <code>eyebrow</code>, <code>title</code>, <code>text</code>, <code>buttons</code>, <code>facts</code> (tiles with <code>icon</code>, <code>label</code>, <code>value</code>, <code>href</code>)</td></tr>
+      <tr><td><code>news</code></td><td>Notices <code>items</code> with <code>title</code>, <code>text</code>, <code>date</code>, <code>until</code>, <code>tone</code> (info, warning, success). After <code>until</code> a notice disappears by itself.</td></tr>
+      <tr><td><code>hours</code></td><td>Opening hours: <code>columns</code> (headers), <code>rows</code> with <code>day</code> and <code>times</code> (one text per column, “\n” = new line), <code>note</code></td></tr>
+      <tr><td><code>cards</code></td><td>Tiles <code>items</code> with <code>icon</code>, <code>title</code>, <code>text</code>; <code>columns</code> 1–4</td></tr>
+      <tr><td><code>team</code></td><td><code>groups</code> with <code>title</code> and <code>members</code> (<code>name</code>, <code>role</code>, <code>text</code>, <code>details</code> as a list); <code>compact: true</code> shows names only</td></tr>
+      <tr><td><code>text</code></td><td>Free text <code>text</code></td></tr>
+      <tr><td><code>faq</code></td><td>Questions to expand: <code>items</code> with <code>q</code> and <code>a</code></td></tr>
+      <tr><td><code>contact</code></td><td><code>address</code>, <code>phone</code>, <code>fax</code>, <code>email</code>, more <code>items</code>, <code>text</code>; the address links to OpenStreetMap (<code>map: false</code> turns that off)</td></tr>
+      <tr><td><code>notice</code></td><td>Highlighted note: <code>tone</code>, <code>title</code>, <code>text</code>, <code>icon</code></td></tr>
+    </tbody>
+  </table>
+  <p>Buttons (<code>buttons</code>) have <code>label</code>, <code>href</code> (<code>https://…</code>, <code>tel:…</code>, <code>mailto:…</code> or <code>#id</code>), <code>icon</code> and <code>style: secondary</code>. In texts: blank line = new paragraph, a line break is kept, lines starting with “- ” = list, <code>**bold**</code>, <code>*italic*</code>, <code>[link text](https://…)</code>.</p>
+  <p><code>design</code>: <code>preset</code> (fresh, warm, classic, calm, bold), <code>primary</code> and <code>accent</code> as a colour like <code>"#0f766e"</code>, <code>font</code> (sans, serif, rounded), <code>corners</code> (round, soft, square), <code>hero</code> (gradient, solid, light). Colours that are too light are darkened for text until they are easy to read.</p>
+  <p>Icons (<code>icon</code>): <span class="icon-names" id="iconNamesEn"></span></p>
+  <h3>Limits</h3>
+  <ul>
+    <li>Pictures and photos are not supported yet – the website makes do with colours, icons and monograms.</li>
+    <li>The app does not check legal information (imprint, privacy policy). Check it yourself before publishing.</li>
+  </ul>
+  <h3>Stored</h3>
+  <p>The YAML text and the chosen preview stay only in this browser (back them up or move them under “Back up data”). Nothing is sent to a server; the app also works offline. YAML is read by the js-yaml library (MIT), the icons come from Tabler Icons (MIT).</p>
+  </div>
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann die YAML-Datei lesen und ersetzen (mit Rückgängig) und eine Design-Vorlage für die Vorschau wählen. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can read and replace the YAML file (with undo) and pick a design preset for the preview. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version c79ebc9d5997</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/vendor/js-yaml/js-yaml.umd.min.js"></script>
+<script src="site-render.js"></script>
+<script src="../assets/common.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
