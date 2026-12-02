@@ -9,7 +9,7 @@ Einseitige Website (z. B. Arztpraxis, Verein, kleines Geschäft) aus einer YAML-
 | `site-render.js` | Renderer ohne DOM (`window.SiteRender`): Daten → HTML + CSS, Warnungen als Codes, Design-Vorlagen, `withDesign` (ersetzt den `design:`-Block im YAML-Text, Kommentare bleiben) |
 | `app.js` | Seite: YAML lesen (js-yaml, `json: true`), Vorschau im Shadow Root, Gerätebreiten, Export, WebMCP |
 | `heic-worker.js` | HEIC-Fotos lesen (Code in `assets/shared/heic-decode.js`) |
-| `example.js` | Eingebautes Beispiel: erfundene Hausarztpraxis (`SiteExample.yaml(heute)`, Urlaub immer 20–30 Tage voraus) – absichtlich keine echten Praxisdaten im Repo |
+| `example.js` | Eingebautes Beispiel: anonymisierte Hausarztpraxis (Aufbau und Inhalte einer echten Praxis-Website, Namen/Orte/Nummern ersetzt) (`SiteExample.yaml(heute)`, Urlaub immer 20–30 Tage voraus) – absichtlich keine echten Praxisdaten im Repo |
 
 ## Entscheidungen
 

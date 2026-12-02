@@ -38,7 +38,7 @@ footer:
 
 async function loadExample(page) {
   await page.click('#btnExample');
-  await expect(shadow(page).locator('h1')).toHaveText('Gut versorgt – von Anfang an.');
+  await expect(shadow(page).locator('h1')).toHaveText('Kompetent, zuverlässig und freundlich.');
 }
 async function typeYaml(page, text) {
   await page.evaluate(t => { const ta = document.getElementById('yaml'); ta.value = t; ta.dispatchEvent(new Event('input')); }, text);
@@ -56,23 +56,23 @@ test('first start shows only the setup; the example fills editor and preview and
   expect(await page.inputValue('#yaml')).toBe(EXAMPLE);
   const s = shadow(page);
   await expect(s.locator('.s-brand strong')).toHaveText('Hausarztpraxis am Lindenplatz');
-  await expect(s.locator('.s-nav a')).toHaveText(['Aktuelles', 'Sprechzeiten', 'Leistungen', 'Unser Team', 'Fragen', 'Kontakt & Anfahrt']);
-  await expect(s.locator('#aktuelles .s-item h3')).toHaveText(['Praxisurlaub', 'Grippeimpfung']);
+  await expect(s.locator('.s-nav a')).toHaveText(['Aktuelles', 'Sprechzeiten', 'Leistungen', 'Impfungen & Reisemedizin', 'Unser Team', 'Fragen', 'Kontakt & Anfahrt']);
+  await expect(s.locator('#aktuelles .s-item h3')).toHaveText(['Praxisurlaub', 'Grippe- und COVID-Impfung']);
   await expect(s.locator('#aktuelles .s-date')).toHaveText('22. Dezember 2026 – 1. Januar 2027');
   await expect(s.locator('#sprechzeiten tbody tr')).toHaveCount(5);
   await expect(s.locator('#sprechzeiten thead th')).toHaveText(['Tag', 'Sprechstunde', 'Telefon']);
   await expect(s.locator('#sprechzeiten tbody tr').nth(1).locator('td').nth(1)).toHaveText('8:00–11:00\n15:00–17:30', { useInnerText: true });
-  await expect(s.locator('#leistungen .s-card')).toHaveCount(6);
-  await expect(s.locator('#leistungen .s-card svg.ic')).toHaveCount(6);   // every icon of the example exists
+  await expect(s.locator('#leistungen .s-card')).toHaveCount(9);
+  await expect(s.locator('#leistungen .s-card svg.ic')).toHaveCount(9);   // every icon of the example exists
   await expect(s.locator('#team .s-avatar').first()).toHaveText('AB');
   await expect(s.locator('#kontakt a[href="tel:01234567890"]')).toHaveText('01234 56 78 90');
-  await expect(s.locator('#kontakt .s-lines svg.ic')).toHaveCount(6);   // address, phone, fax, mail, bus, wheelchair
+  await expect(s.locator('#kontakt .s-lines svg.ic')).toHaveCount(6);   // address, phone, fax, mail, bus, car
   await expect(s.locator('.s-topbar a[href="tel:116117"]')).toHaveText('116 117');
   // In the app the preview uses no landmarks of its own (the app has header/main/footer)
   await expect(s.locator('header, main, footer')).toHaveCount(0);
   await expect(page.locator('#problems li')).toHaveCount(0);
   await page.reload();
-  await expect(shadow(page).locator('h1')).toHaveText('Gut versorgt – von Anfang an.');
+  await expect(shadow(page).locator('h1')).toHaveText('Kompetent, zuverlässig und freundlich.');
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('site-builder.yaml.v1')))).toBe(EXAMPLE);
 });
 
@@ -106,7 +106,7 @@ test('a YAML error names the line and keeps the last good preview; warnings for 
   await typeYaml(page, MINI.replace('  tagline: Seit 1950', '  tagline: [Seit 1950'));
   await expect(page.locator('#problems li.form-error')).toContainText('YAML-Fehler in Zeile');
   await expect(page.locator('#problems li.form-error')).toContainText('Die Vorschau zeigt den letzten fehlerfreien Stand.');
-  await expect(shadow(page).locator('h1')).toHaveText('Gut versorgt – von Anfang an.');
+  await expect(shadow(page).locator('h1')).toHaveText('Kompetent, zuverlässig und freundlich.');
   await typeYaml(page, 'site:\n  tagline: x\nsections:\n  - type: slider\n  - type: cards\n    items:\n      - icon: unicorn\n        title: A\n');
   await expect(page.locator('#problems li')).toHaveText([
     'Unter site: fehlt name (Name der Website).',
@@ -206,7 +206,7 @@ test('export: one HTML file without scripts, with landmarks, inline icons and th
   expect(html).toContain('© 2026 Hausarztpraxis am Lindenplatz');
   // The exported file works on its own
   await page.setContent(html);
-  await expect(page.locator('h1')).toHaveText('Gut versorgt – von Anfang an.');
+  await expect(page.locator('h1')).toHaveText('Kompetent, zuverlässig und freundlich.');
   await expect(page.locator('#kontakt')).toBeVisible();
 });
 
@@ -224,7 +224,7 @@ test('YAML: open a file (also replacing after asking), save and copy', async ({ 
   await expect(shadow(page).locator('h1')).toHaveText('Frisches Brot');
   await onDialog(page, d => d.accept(), { once: true });
   await page.setInputFiles('#file', { name: 'x.yaml', mimeType: 'text/yaml', buffer: Buffer.from(EXAMPLE) });
-  await expect(shadow(page).locator('h1')).toHaveText('Gut versorgt – von Anfang an.');
+  await expect(shadow(page).locator('h1')).toHaveText('Kompetent, zuverlässig und freundlich.');
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#btnSaveYaml')]);
   expect(dl.suggestedFilename()).toBe('hausarztpraxis-am-lindenplatz.yaml');
   expect(readFileSync(await dl.path(), 'utf8')).toBe(EXAMPLE);
@@ -262,7 +262,7 @@ test('works offline: the example and the icons come from the cache', async ({ pa
   await context.setOffline(true);
   await page.reload();
   await loadExample(page);
-  await expect(shadow(page).locator('#leistungen .s-card svg.ic')).toHaveCount(6);
+  await expect(shadow(page).locator('#leistungen .s-card svg.ic')).toHaveCount(9);
   await context.setOffline(false);
 });
 
