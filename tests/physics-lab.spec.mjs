@@ -1454,7 +1454,11 @@ test.describe('circuit kit', () => {
     expect(st.t).toBeGreaterThan(9.5);
     const txt = await row(page, 'C1').textContent(), v = Number(txt.match(/F: ([\d,]+) V/)[1].replace(',', '.'));
     expect(v).toBeCloseTo(U(st.t), 1);                                   // ≈ 3,79 V after one τ
-    await expect(row(page, 'L1')).toContainText(`${de(6 - v, 2)} V`);    // the rest of the 6 V lies on the bulb
+    // The rest of the 6 V lies on the bulb. Both values are rounded to 0,01 V on their own, and the bulb shows the
+    // solution at the end of the next implicit step (U_C grows ≈ 0,22 A · 1/120 s / 1 F ≈ 0,002 V per step), so the
+    // two shown numbers add up to 6 V within 0,005 + 0,005 + 0,002 V – never off by more than one last digit.
+    const vL = Number((await row(page, 'L1').textContent()).match(/Ω: ([\d,]+) V/)[1].replace(',', '.'));
+    expect(Math.abs(vL + v - 6)).toBeLessThan(0.0125);
     await expect(page.locator('#bdChart polyline')).toHaveCount(1);
     await page.click('#p-build summary:has-text("Knotenanalyse")');
     await expect(page.locator('#bdMath')).toContainText('Kondensator C1: so schnell ändert sich seine Spannung');
