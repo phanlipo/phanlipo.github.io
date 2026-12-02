@@ -9,7 +9,7 @@ Interaktive Schatzsuche für Kindergeburtstage: Eltern bauen Stationen mit Story
 | `index.html` | Oberfläche: Übersicht, Editor, Spiel (Ziel wählen, Kompass/Karte, Szene, Kampf, Ergebnis, Schatz), Eltern-Bereich, Beispiel „Der Schattendrache“, WebMCP, Diagnose |
 | `engine.js` | `HuntEngine` – Datenmodell, Bereinigung importierter Daten, Story-Engine (Bedingungen, Effekte, Szenenwahl), Kampf, Wiederaufnahme-Code, Geo-Rechnung. Kein DOM. |
 | `puzzles.js` | `HuntPuzzles` – Rätseltypen (Editor-Felder, Bereinigung, Spielablauf) und Formular-Helfer |
-| `map.js` | `HuntMap` – kleine Karte ohne Bibliothek: OSM-Kacheln auf einem Canvas, Radar-Ersatz, Verschieben/Zoomen/Tippen |
+| `map.js` | `HuntMap` – kleine Karte ohne Bibliothek: Kacheln aus `assets/shared/map-tiles.js` (`MapTiles`, gemeinsam mit `map-measure`) auf einem Canvas, Radar-Ersatz, Verschieben/Zoomen/Tippen |
 
 Alle Dateien liegen im App-Ordner und werden vom Service Worker offline gecacht. Keine Fremdbibliothek.
 
@@ -22,6 +22,7 @@ Alle Dateien liegen im App-Ordner und werden vom Service Worker offline gecacht.
 - **Rätseltypen als Registry** (`HuntPuzzles.TYPES`): ein neuer Typ ist ein Eintrag mit `defaults`, `clean`, `edit`, `play` plus Texten. Die Engine kennt nur `type`.
 - **Unzuverlässige Sensoren:** Jede Sensor-Aufgabe (Mikrofon, GPS) hat „Eltern: als geschafft werten“; im Eltern-Bereich lässt sich jede Aufgabe werten und jede Station öffnen. GPS-Ungenauigkeit (bis 30 m) zählt zugunsten der Kinder. Stationen ohne Koordinaten öffnet man per Knopf (auch für drinnen).
 - **Karte nur auf Wunsch:** Ohne Einstellung keine einzige Anfrage nach außen; dann gibt es Kompass und Radar. Eingeschaltet lädt `map.js` Kacheln von `tile.openstreetmap.org` (eigene Ausnahme in `tool:connect`) und speichert sie im Cache `treasure-hunt:tiles`, damit einmal angesehene Gegenden offline gehen. Kein Vorab-Massendownload (OSM-Nutzungsregeln).
+- **Satellitenbild:** Knopf auf der Karte (nur bei eingeschalteter Karte), beim ersten Mal mit eigener Rückfrage (`settings.sat`, Ebene in `settings.layer`); Esri World Imagery von `server.arcgisonline.com` mit Straßen und Ortsnamen von Esri darüber (`settings.roads`). Nie im Cache Storage (Esri erlaubt keinen Offline-Export) – offline zeigt die App dann das Radar. Namensnennung je Ebene aus `MapTiles.attribution`.
 - **Karte dreht sich mit dem Kompass:** Liefert das Handy eine Richtung, steht oben auf der Karte, wohin es zeigt (wie der Kompass-Pfeil); Marken bleiben aufrecht, ein rotes N zeigt Norden. Eine gestrichelte Linie mit Pfeil führt von „ihr“ zum Ziel – auch ohne Kompass (dann Norden oben).
 - **Von vorne:** In der Übersicht setzt „Von vorne“ nur den Spielstand zurück (Eltern-PIN, falls gesetzt), mit „Rückgängig“ statt Rückfrage.
 - **Wiederaufnahme-Code statt Server:** Der Spielstand wird kompakt als Bits in einen Crockford-Base32-Code gepackt (Merker, Team, gewonnene Szenen, Besuche, Energie, Ziel) – mit Prüfsumme und Hash der Struktur der Schatzsuche. Auf dem anderen Gerät muss dieselbe Schatzsuche (Datei) vorhanden sein.

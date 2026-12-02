@@ -459,10 +459,28 @@ test.describe('satellite image', () => {
     await expect.poll(() => sat.length).toBeGreaterThan(0);
     const x = Math.floor((7.1 + 180) / 360 * 2 ** 17);
     const y = Math.floor((1 - Math.log(Math.tan(50.7 * RAD) + 1 / Math.cos(50.7 * RAD)) / Math.PI) / 2 * 2 ** 17);
-    expect(sat.every(u => /^https:\/\/server\.arcgisonline\.com\/ArcGIS\/rest\/services\/World_Imagery\/MapServer\/tile\/17\/\d+\/\d+$/.test(u))).toBe(true);
-    expect(sat).toContain(`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/17/${y}/${x}`);
+    const esri = /^https:\/\/server\.arcgisonline\.com\/ArcGIS\/rest\/services\/(World_Imagery|Reference\/World_Transportation|Reference\/World_Boundaries_and_Places)\/MapServer\/tile\/17\/\d+\/\d+$/;
+    expect(sat.every(u => esri.test(u)), sat.join('\n')).toBe(true);
+    // the image and, on top by default, roads and place names – all for the tile in view
+    for (const l of ['World_Imagery', 'Reference/World_Transportation', 'Reference/World_Boundaries_and_Places'])
+      await expect.poll(() => sat).toContain(`https://server.arcgisonline.com/ArcGIS/rest/services/${l}/MapServer/tile/17/${y}/${x}`);
     await expect(page.getByRole('link', { name: 'Powered by Esri' })).toBeVisible();
-    await expect(page.locator('#attr')).toBeHidden();
+    await expect(page.locator('#attr')).toContainText('Straßen: Esri, HERE, Garmin, OpenStreetMap');
+    await expect(page.getByRole('link', { name: 'OpenStreetMap-Mitwirkende' })).toBeHidden();
+    // roads and names off: only the image is asked for, the attribution says so
+    await openMenu(page);
+    await expect(page.getByLabel('Straßen und Namen über dem Satellitenbild')).toBeChecked();
+    await page.getByLabel('Straßen und Namen über dem Satellitenbild').uncheck();
+    await closeMenu(page);
+    await expect(page.locator('#attr')).not.toContainText('Straßen');
+    const m = sat.length;
+    await page.getByRole('button', { name: 'Verkleinern' }).click();
+    await expect.poll(() => sat.length).toBeGreaterThan(m);
+    await page.waitForTimeout(300);
+    expect(sat.slice(m).every(u => u.includes('/World_Imagery/')), sat.slice(m).join('\n')).toBe(true);
+    await openMenu(page);
+    await page.getByLabel('Straßen und Namen über dem Satellitenbild').check();
+    await closeMenu(page);
     const cached = await page.evaluate(async () => (await (await caches.open(MeasureMap.CACHE)).keys()).map(r => r.url));
     expect(cached.some(u => u.includes('arcgisonline'))).toBe(false);
     // stays after a reload without asking again

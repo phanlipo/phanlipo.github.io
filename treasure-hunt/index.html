@@ -19,11 +19,12 @@
 <meta name="tool:webmcp" content="get_status, create_hunt">
 <meta name="tool:webmcp-help" content="Ein KI-Agent kann den Spielstand lesen und eine neue Schatzsuche aus JSON anlegen.">
 <meta name="tool:webmcp-help-en" content="An AI agent can read the progress and create a new hunt from JSON.">
-<!-- Map tiles from OpenStreetMap – only after the user switched the map on (setting), see the help -->
-<meta name="tool:connect" content="https://tile.openstreetmap.org">
+<!-- Map tiles from OpenStreetMap, satellite images (with roads and names on top) from Esri – each only after the user
+     switched it on (setting / confirm), see the help -->
+<meta name="tool:connect" content="https://tile.openstreetmap.org https://server.arcgisonline.com">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-mR451e+UIaSjLhBwVenDKKHOFhtyC4LZAIh6/xV/hSo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tile.openstreetmap.org; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-SYokt+AdHg30gFPhx9dNVKbPYcUQQLvEE/WvQYqgdPA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tile.openstreetmap.org https://server.arcgisonline.com; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -75,8 +76,9 @@ main{display:flex;flex-direction:column;padding:12px;padding-inline:max(12px,env
 .mapbox canvas{display:block;width:100%;height:100%;min-height:220px;touch-action:none;cursor:crosshair}
 .ed-map{height:260px}
 .map-ctl{position:absolute;inset-block-start:8px;inset-inline-end:8px;display:grid;gap:6px}
-.map-ctl button{width:44px;height:44px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:20px;cursor:pointer}
-.map-attr{position:absolute;inset-block-end:0;inset-inline-end:0;margin:0;background:var(--surface);color:var(--text);font-size:12px;padding:2px 6px;border-start-start-radius:6px}
+.map-ctl button{width:44px;height:44px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:20px;cursor:pointer;display:grid;place-items:center}
+.map-ctl button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-text)}
+.map-attr{position:absolute;inset-block-end:0;inset-inline-end:0;max-width:calc(100% - 8px);text-align:end;margin:0;background:var(--surface);color:var(--text);font-size:12px;padding:2px 6px;border-start-start-radius:6px}
 .map-attr a{color:inherit}
 .map-off{position:absolute;inset:auto 8px 30px 8px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:8px 10px;font-size:14px;display:grid;gap:6px}
 .map-off p{margin:0}
@@ -234,6 +236,9 @@ main{display:flex;flex-direction:column;padding:12px;padding-inline:max(12px,env
   <h2 id="h-set" data-i18n="set.h">Einstellungen</h2>
   <label class="check"><input type="checkbox" id="setMap"><span data-i18n="set.map">OpenStreetMap-Karte verwenden</span></label>
   <p class="muted" data-i18n="set.mapNote">Lädt Kartenbilder von openstreetmap.org – dabei erfährt der Kartendienst, welche Gegend ihr anseht. Ohne Karte gibt es Kompass und Radar.</p>
+  <label class="check"><input type="checkbox" id="setSat"><span data-i18n="set.sat">Satellitenbilder von Esri verwenden</span></label>
+  <p class="muted" data-i18n="set.satNote">Lädt Satellitenbilder von arcgisonline.com (Esri) – der Dienst erfährt, welche Gegend ihr anseht. Sie bleiben nicht für offline gespeichert. Umschalten mit dem Knopf auf der Karte.</p>
+  <label class="check"><input type="checkbox" id="setRoads"><span data-i18n="set.roads">Straßen und Namen über dem Satellitenbild</span></label>
   <label class="check"><input type="checkbox" id="setRead"><span data-i18n="set.read">Texte automatisch vorlesen</span></label>
   <label for="setVoice" class="voice-label" data-i18n="set.voice">Vorlese-Stimme</label>
   <div class="row voice-row"><select id="setVoice"><option value="" data-i18n="set.voiceAuto">Automatisch (beste Stimme)</option></select>
@@ -301,6 +306,7 @@ main{display:flex;flex-direction:column;padding:12px;padding-inline:max(12px,env
     <li>Eine Station öffnet sich, wenn ihr im Umkreis seid (Standard 20 m). Die gemeldete GPS-Ungenauigkeit (bis 30 m) zählt zu euren Gunsten. Ohne Koordinaten öffnet ihr die Station mit „Wir sind da!“.</li>
     <li>Der Kompass zeigt Richtung, Entfernung und „wärmer/kälter“. Auf dem iPhone muss der Kompass einmal erlaubt werden.</li>
     <li><b>Karte:</b> Nur wenn ihr sie in den Einstellungen (Menü ☰) einschaltet, lädt die App Kartenbilder von <b>openstreetmap.org</b> – der Dienst erfährt dabei die angezeigte Gegend. Angesehene Kartenbilder bleiben für offline gespeichert. Ohne Karte zeigt die App ein Radar mit Entfernungsringen. Mit Kompass dreht sich die Karte mit dem Handy (oben ist, wohin ihr schaut), ein Pfeil zeigt von euch zum Ziel; ohne Kompass ist Norden oben (rotes N). Im Editor setzt ein Tipp auf die Karte die Station.</li>
+    <li><b>Satellitenbild:</b> Der Knopf mit dem Satelliten auf der Karte zeigt nach einer Rückfrage Satellitenbilder von <b>Esri</b> (arcgisonline.com) statt der Karte – auch Esri erfährt die angezeigte Gegend. Darüber liegen Straßen und Ortsnamen von Esri (abschaltbar in den Einstellungen). Satellitenbilder bleiben nicht für offline gespeichert (das erlaubt Esri nicht); ohne Netz zeigt die App dann das Radar. Die Quellen stehen unten rechts auf der Karte.</li>
   </ul>
   <h3>Speichern, Übertragen, Weiterspielen</h3>
   <ul>
@@ -342,6 +348,7 @@ main{display:flex;flex-direction:column;padding:12px;padding-inline:max(12px,env
     <li>A station opens when you are within its radius (default 20 m). The reported GPS inaccuracy (up to 30 m) counts in your favour. Without coordinates you open the station with “We are here!”.</li>
     <li>The compass shows direction, distance and “warmer/colder”. On an iPhone the compass has to be allowed once.</li>
     <li><b>Map:</b> only if you switch it on in the settings (menu ☰) does the app load map images from <b>openstreetmap.org</b> – the service learns the area shown. Viewed map images stay saved for offline use. Without the map the app shows a radar with distance rings. With a compass the map turns with the phone (up is where you are facing) and an arrow points from you to the target; without a compass north is up (red N). In the editor a tap on the map places the station.</li>
+    <li><b>Satellite image:</b> after asking, the button with the satellite on the map shows satellite images from <b>Esri</b> (arcgisonline.com) instead of the map – Esri also learns the area shown. Roads and place names from Esri are drawn on top (can be switched off in the settings). Satellite images are not stored for offline use (Esri does not allow it); without a connection the app then shows the radar. The sources are shown at the bottom right of the map.</li>
   </ul>
   <h3>Saving, transferring, continuing</h3>
   <ul>
@@ -387,7 +394,7 @@ main{display:flex;flex-direction:column;padding:12px;padding-inline:max(12px,env
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version a1435c0c2055</p>
+  <p class="footer-version">Version 6fcfa5b48d1a</p>
   <!-- footer:end -->
 </footer>
 
@@ -396,6 +403,7 @@ main{display:flex;flex-direction:column;padding:12px;padding-inline:max(12px,env
 <script src="../assets/shared/speech.js"></script>
 <script src="engine.js"></script>
 <script src="puzzles.js"></script>
+<script src="../assets/shared/map-tiles.js"></script>
 <script src="map.js"></script>
 <script>
 (function(){
@@ -450,6 +458,9 @@ Tools.i18n({
     'nav.gpsDenied': 'Standort nicht erlaubt – Eltern können die Station öffnen.', 'nav.gpsErr': 'Kein GPS – Eltern können die Station öffnen.',
     'nav.here': 'Ihr seid da!', 'nav.heading': 'Kompass einschalten', 'nav.headingNo': 'Kein Kompass: Der Pfeil stimmt, wenn das Handy nach Norden zeigt.',
     'nav.noCoords': 'Sucht den Ort mit dem Hinweis. Seid ihr da, tippt auf „Wir sind da!“.', 'nav.mapLabel': 'Karte mit eurem Standort und dem Ziel', 'nav.center': 'Zentrieren',
+    'nav.sat': 'Satellitenbild', 'set.sat': 'Satellitenbilder von Esri verwenden', 'set.roads': 'Straßen und Namen über dem Satellitenbild',
+    'set.satNote': 'Lädt Satellitenbilder von arcgisonline.com (Esri) – der Dienst erfährt, welche Gegend ihr anseht. Sie bleiben nicht für offline gespeichert. Umschalten mit dem Knopf auf der Karte.',
+    'set.satAsk': 'Satellitenbilder von Esri laden?\nDie App lädt dann Bilder von arcgisonline.com – Esri erfährt, welche Gegend ihr anseht. Sie werden nicht für offline gespeichert.',
     'nav.zoomIn': 'Vergrößern', 'nav.zoomOut': 'Verkleinern', 'nav.mapOffText': 'Karte ist aus – das Radar zeigt Entfernungen.',
     'dir.N': 'Norden', 'dir.NO': 'Nordosten', 'dir.O': 'Osten', 'dir.SO': 'Südosten', 'dir.S': 'Süden', 'dir.SW': 'Südwesten', 'dir.W': 'Westen', 'dir.NW': 'Nordwesten',
     'b.start': 'Zum Kampf!', 'b.hp': 'Lebenskraft', 'b.kids': 'Ihr', 'b.kidsSub': 'Mut', 'b.bonus': 'Aufgabe gelöst', 'b.puzzleFirst': 'Erst die Aufgabe! Gelöst gibt sie {n} Extra-Kraft.',
@@ -531,6 +542,9 @@ Tools.i18n({
     'nav.gpsDenied': 'Location not allowed – parents can open the station.', 'nav.gpsErr': 'No GPS – parents can open the station.',
     'nav.here': 'You are here!', 'nav.heading': 'Switch the compass on', 'nav.headingNo': 'No compass: the arrow is right when the phone points north.',
     'nav.noCoords': 'Find the place with the hint. When you are there, tap “We are here!”.', 'nav.mapLabel': 'Map with your position and the target', 'nav.center': 'Centre',
+    'nav.sat': 'Satellite image', 'set.sat': 'Use satellite images from Esri', 'set.roads': 'Roads and names over the satellite image',
+    'set.satNote': 'Loads satellite images from arcgisonline.com (Esri) – the service learns which area you are looking at. They are not stored for offline use. Switch with the button on the map.',
+    'set.satAsk': 'Load satellite images from Esri?\nThe app then loads images from arcgisonline.com – Esri learns which area you are looking at. They are not stored for offline use.',
     'nav.zoomIn': 'Zoom in', 'nav.zoomOut': 'Zoom out', 'nav.mapOffText': 'The map is off – the radar shows distances.',
     'dir.N': 'north', 'dir.NO': 'north-east', 'dir.O': 'east', 'dir.SO': 'south-east', 'dir.S': 'south', 'dir.SW': 'south-west', 'dir.W': 'west', 'dir.NW': 'north-west',
     'b.start': 'To battle!', 'b.hp': 'Life force', 'b.kids': 'You', 'b.kidsSub': 'Courage', 'b.bonus': 'Task solved', 'b.puzzleFirst': 'First the task! Solved, it gives {n} extra power.',
@@ -559,9 +573,14 @@ const log = Tools.diag.log;
 const PFX = 'treasure-hunt.';
 const KEY_SET = PFX + 'settings.v1';
 const huntKey = id => `${PFX}hunt.${id}.v1`, gameKey = id => `${PFX}game.${id}.v1`;
-const settings = Object.assign({ map: false, autoRead: false, sound: true, playing: '', nav: 'compass', voice: '', rate: 1.3 }, Tools.load(KEY_SET, {}));
+const settings = Object.assign({ map: false, sat: false, layer: 'map', roads: true, autoRead: false, sound: true, playing: '', nav: 'compass', voice: '', rate: 1.3 }, Tools.load(KEY_SET, {}));
 const saveSettings = () => Tools.save(KEY_SET, settings);
-HuntMap.setEnabled(settings.map);
+// Tile layer: null (map off → radar), 'osm' or 'sat' (Esri, only after its own consent)
+const mapLayer = () => !settings.map ? null : settings.layer === 'sat' && settings.sat ? 'sat' : 'osm';
+function applyMap() {
+  HuntMap.setEnabled(settings.map); HuntMap.setLayer(mapLayer() === 'sat' ? 'sat' : 'osm'); HuntMap.setRoads(settings.roads);
+}
+applyMap();
 HuntMap.setLogger(log);
 
 function huntIds() {
@@ -1041,7 +1060,16 @@ function edMarkers(fit) {
   } else ed.map.draw();
 }
 Geo.on(() => { if (screen_ === 'edit' && ed && ed.map) { if (!ed.mapFitted && Geo.pos && !E.hasCoords(edObj())) { ed.mapFitted = true; edMarkers(true); } else edMarkers(); } });
-const mapControls = () => `<div class="map-ctl"><button type="button" data-act="zoom" data-z="1" aria-label="${esc(t('nav.zoomIn'))}">+</button><button type="button" data-act="zoom" data-z="-1" aria-label="${esc(t('nav.zoomOut'))}">−</button><button type="button" data-act="map-center" aria-label="${esc(t('nav.center'))}">◎</button></div><p class="map-attr">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></p>`;
+const mapAttr = () => MapTiles.attribution(mapLayer(), settings.roads, Tools.lang());
+const mapControls = () => `<div class="map-ctl"><button type="button" data-act="zoom" data-z="1" aria-label="${esc(t('nav.zoomIn'))}">+</button><button type="button" data-act="zoom" data-z="-1" aria-label="${esc(t('nav.zoomOut'))}">−</button><button type="button" data-act="map-center" aria-label="${esc(t('nav.center'))}">◎</button>${settings.map ? `<button type="button" data-act="map-sat" aria-pressed="${mapLayer() === 'sat'}" aria-label="${esc(t('nav.sat'))}" title="${esc(t('nav.sat'))}">${Tools.icon('satellite')}</button>` : ''}</div><p class="map-attr"${settings.map ? '' : ' hidden'}>${mapAttr()}</p>`;
+// After a change of layer/overlay: buttons, attribution and the open map(s) without rebuilding the view
+function refreshMap() {
+  applyMap();
+  for (const b of document.querySelectorAll('[data-act="map-sat"]')) b.setAttribute('aria-pressed', String(mapLayer() === 'sat'));
+  for (const p of document.querySelectorAll('.map-attr')) p.innerHTML = mapAttr();
+  $('setSat').checked = settings.sat; $('setRoads').checked = settings.roads;
+  for (const m of [ed && ed.map, navCtx && navCtx.map]) if (m) m.draw();
+}
 
 function setPath(o, path, v) {
   const keys = path.split('.');
@@ -1616,6 +1644,13 @@ document.addEventListener('click', async e => {
       else if (navCtx && navCtx.map) { navCtx.map.follow = true; updateNav(); if (!Geo.pos) navCtx.map.fit([navCtx.st], 18); }
       break;
     }
+    case 'map-sat':
+      if (mapLayer() !== 'sat' && !settings.sat) {
+        if (!await Tools.confirm(t('set.satAsk'))) return;
+        settings.sat = true;
+      }
+      settings.layer = mapLayer() === 'sat' ? 'map' : 'sat'; saveSettings(); refreshMap(); log('map layer', { layer: settings.layer });
+      break;
     case 'map-on':
       if (!await Tools.confirm(t('set.mapAsk'))) return;
       settings.map = true; saveSettings(); HuntMap.setEnabled(true); $('setMap').checked = true; log('map switched on');
@@ -1632,12 +1667,19 @@ document.addEventListener('click', async e => {
 
 /* ---------- Settings (menu) ---------- */
 $('setMap').checked = settings.map;
+$('setSat').checked = settings.sat;
+$('setRoads').checked = settings.roads;
 $('setRead').checked = settings.autoRead;
 $('setSound').checked = settings.sound;
 $('setMap').addEventListener('change', e => {
   settings.map = e.target.checked; saveSettings(); HuntMap.setEnabled(settings.map); log('map setting', { on: settings.map });
   if (screen_ === 'play' && navCtx) renderNav(); else if (screen_ === 'edit' && ed && ed.view === 'station') renderEditor();
 });
+$('setSat').addEventListener('change', async e => {
+  if (e.target.checked && !await Tools.confirm(t('set.satAsk'))) { e.target.checked = false; return; }
+  settings.sat = e.target.checked; settings.layer = settings.sat ? 'sat' : 'map'; saveSettings(); refreshMap(); log('sat setting', { on: settings.sat });
+});
+$('setRoads').addEventListener('change', e => { settings.roads = e.target.checked; saveSettings(); refreshMap(); log('roads setting', { on: settings.roads }); });
 $('setRead').addEventListener('change', e => { settings.autoRead = e.target.checked; saveSettings(); });
 function fillVoices() {
   Speech.fillSelect($('setVoice'), Tools.lang(), settings.voice);
@@ -1703,7 +1745,7 @@ Tools.diag.info(() => ({
   game: H ? { stations: H.stations.length, scenes: E.allScenes(H).length, started: G.started, finished: G.finished, done: G.done.length, team: G.team.length, energy: G.energy, target: !!G.target, active: !!G.active } : null,
   gps: { supported: Geo.supported(), watching: Geo.id != null, error: Geo.err, accuracy: Geo.pos ? Math.round(Geo.pos.acc) : null },
   compass: { heading: Heading.value != null, needsPermission: Heading.needsPermission(), mapTurned: !!(navCtx && navCtx.map && Number.isFinite(navCtx.map.rotation)) },
-  heic: Heic.info(), map: settings.map, nav: settings.nav, speech: 'speechSynthesis' in window, aiVoice: aiVoice() ? aiVoice().name : null, rate: settings.rate, autoRead: settings.autoRead, puzzleRunning: !!curPuzzle,
+  heic: Heic.info(), map: settings.map, layer: mapLayer(), roads: settings.roads, nav: settings.nav, speech: 'speechSynthesis' in window, aiVoice: aiVoice() ? aiVoice().name : null, rate: settings.rate, autoRead: settings.autoRead, puzzleRunning: !!curPuzzle,
 }));
 
 /* ---------- Start ---------- */
