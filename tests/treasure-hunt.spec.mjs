@@ -295,6 +295,45 @@ test('a reload (app update, phone ending the app) comes back to the same screen'
   expect(text).not.toContain('Geänderter');
 });
 
+test('overview: "Von vorne" resets the progress of one hunt (with PIN), undo brings it back', async ({ page }) => {
+  await page.goto(URL_);
+  await createExample(page, false);
+  await expect(page.getByRole('button', { name: 'Von vorne' })).toHaveCount(0);   // nothing played yet
+  await page.getByRole('button', { name: 'Spielen' }).click();
+  await page.getByRole('button', { name: 'Los geht’s!' }).click();
+  await station(page, 'spring');
+  await page.getByLabel('Eure Antwort').fill('Kamm');
+  await page.getByRole('button', { name: 'Prüfen' }).click();
+  await next(page);
+  await page.getByRole('button', { name: 'Eltern-Bereich' }).click();
+  await page.getByRole('button', { name: 'Zur Übersicht (Spiel bleibt gespeichert)' }).click();
+  const card = page.locator('.hunt');
+  await expect(card).toContainText('1 Szenen geschafft');
+  await expect(card.getByRole('button', { name: 'Weiterspielen' })).toBeVisible();
+  await card.getByRole('button', { name: 'Von vorne' }).click();
+  await expect(card).not.toContainText('geschafft');
+  await expect(card.getByRole('button', { name: 'Spielen', exact: true })).toBeVisible();
+  await expect(card.getByRole('button', { name: 'Von vorne' })).toHaveCount(0);
+  await page.locator('.toast').getByRole('button', { name: 'Rückgängig' }).click();
+  await expect(card).toContainText('1 Szenen geschafft');
+  // With a parent PIN: only after the right PIN, the hunt itself stays
+  await page.evaluate(() => {
+    const k = Object.keys(localStorage).find(x => x.startsWith('treasure-hunt.hunt.'));
+    const h = JSON.parse(localStorage.getItem(k)); h.pin = '42'; localStorage.setItem(k, JSON.stringify(h));
+  });
+  await page.reload();
+  await card.getByRole('button', { name: 'Von vorne' }).click();
+  await page.getByRole('textbox', { name: 'Eltern-PIN' }).fill('1');
+  await page.getByRole('button', { name: 'OK' }).click();
+  await expect(page.getByText('Falsche PIN')).toBeVisible();
+  await page.getByRole('textbox', { name: 'Eltern-PIN' }).fill('42');
+  await page.getByRole('button', { name: 'OK' }).click();
+  await expect(card).not.toContainText('geschafft');
+  await page.reload();
+  await expect(card).not.toContainText('geschafft');
+  await expect(card.getByRole('heading')).toContainText('Schattendrache');
+});
+
 test.describe('GPS', () => {
   test.use({ geolocation: HOME, permissions: ['geolocation'] });
 
@@ -456,7 +495,7 @@ test('editor: own hunt with a quiz, conditions and effects; saved separately fro
   await page.goto(URL_);
   await page.getByRole('button', { name: 'Neue Schatzsuche' }).click();
   await page.getByLabel('Titel', { exact: true }).fill('Gartenabenteuer');
-  await page.getByLabel('Eltern-PIN').fill('12a34');
+  await page.getByRole('textbox', { name: 'Eltern-PIN' }).fill('12a34');
   await expect(page.locator('.warn-list')).toContainText('Noch keine Station');
   await page.getByRole('button', { name: /Figur hinzufügen/ }).click();
   await page.getByLabel('Name').fill('Hase');
@@ -594,6 +633,47 @@ test.describe('map', () => {
     await page.getByRole('button', { name: 'Gespeicherte Kartenbilder löschen' }).click();
     await expect.poll(() => page.evaluate(() => HuntMap.cachedCount())).toBe(0);
     await closeMenu(page);
+  });
+
+  test('turned map: ahead of the phone is up; tapping and panning follow the turn', async ({ page }) => {
+    await page.goto(URL_);
+    const r = await page.evaluate(() => {
+      const cv = document.createElement('canvas');
+      cv.style.cssText = 'position:fixed;left:0;top:0;width:300px;height:200px';
+      document.body.append(cv);
+      const taps = [];
+      const m = new HuntMap.Map(cv, { onTap: p => taps.push(p) });
+      m.setView({ lat: 48, lon: 11 }, 17);
+      const tap = (x, y) => { for (const type of ['pointerdown', 'pointerup']) cv.dispatchEvent(new PointerEvent(type, { clientX: x, clientY: y, pointerId: 1, bubbles: true })); };
+      tap(250, 100);                 // north up: right of the centre = east
+      m.rotation = 90; m.draw();     // phone points east: east is up, so right = south
+      tap(250, 100);
+      m.rotation = 180; m.draw();    // phone points south: the top of the screen is south
+      tap(150, 50);
+      cv.remove();
+      return taps;
+    });
+    expect(r[0].lat).toBeCloseTo(48, 5); expect(r[0].lon).toBeGreaterThan(11);
+    expect(r[1].lat).toBeLessThan(48); expect(r[1].lon).toBeCloseTo(11, 5);
+    expect(r[2].lat).toBeLessThan(48); expect(r[2].lon).toBeCloseTo(11, 5);
+    // 100 px at zoom 17 (independently: 156543.03392 m/px at zoom 0 at the equator)
+    const m100 = 100 * 156543.03392 * Math.cos(rad(48)) / 2 ** 17;
+    expect((48 - r[1].lat) * R * Math.PI / 180).toBeCloseTo(m100, 0);
+  });
+
+  test('navigation map turns with the compass and points to the target', async ({ page }) => {
+    await page.goto(URL_);
+    await createExample(page, true);
+    await page.getByRole('button', { name: 'Spielen' }).click();
+    await page.getByRole('button', { name: 'Los geht’s!' }).click();
+    await page.locator('[data-act="target"][data-id="castle"]').click();
+    await page.getByRole('button', { name: 'Karte' }).click();
+    await expect(page.locator('#navMap')).toBeVisible();
+    await expect.poll(() => page.evaluate(() => Tools.diag.text())).toContain('gps first fix');
+    const turned = async () => /"mapTurned":\s*true/.test(await page.evaluate(() => Tools.diag.text()));
+    expect(await turned(), 'without a compass north is up').toBe(false);
+    await page.evaluate(() => window.dispatchEvent(Object.assign(new Event('deviceorientationabsolute'), { alpha: 270, absolute: true })));
+    await expect.poll(turned).toBe(true);
   });
 });
 
