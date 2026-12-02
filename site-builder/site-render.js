@@ -23,7 +23,7 @@
     { icon: 'sun' }, { icon: 'leaf' }, { icon: 'file-text' }, { icon: 'shield-check' }, { icon: 'mood-smile' },
     { icon: 'school' }, { icon: 'briefcase' }, { icon: 'tools' }, { icon: 'coffee' }, { icon: 'scissors' },
     { icon: 'paw' }, { icon: 'world' }, { icon: 'message' }, { icon: 'shopping-cart' }, { icon: 'music' },
-    { icon: 'camera' }, { icon: 'book' }, { icon: 'run' }, { icon: 'massage' }, { icon: 'eye' }, { icon: 'dental' },
+    { icon: 'camera' }, { icon: 'photo' }, { icon: 'book' }, { icon: 'run' }, { icon: 'massage' }, { icon: 'eye' }, { icon: 'dental' },
   ];
   const ICONS = ICON_LIST.map(x => x.icon);
 
@@ -41,7 +41,15 @@
     rounded: { body: 'ui-rounded,"SF Pro Rounded","Nunito","Varela Round",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif', head: null },
   };
   const RADIUS = { round: [18, 999], soft: [10, 10], square: [3, 3] };
-  const TYPES = ['hero', 'news', 'hours', 'cards', 'team', 'text', 'faq', 'contact', 'notice'];
+  const TYPES = ['hero', 'news', 'hours', 'cards', 'team', 'text', 'gallery', 'faq', 'contact', 'notice'];
+  const IMAGE_EXT = /\.(jpe?g|png|webp|gif|svg|avif)$/i;
+  // Bild-Angabe: Adresse im Netz (nur https) oder Name eines hochgeladenen Bildes („praxis.jpg“)
+  function imageRef(v) {
+    const s = str(v).trim();
+    if (/^https:\/\/[^\s"'<>()\\]+$/i.test(s)) return { kind: 'url', src: s, key: s };
+    if (/^[\p{L}\p{N}_.-]{1,80}$/u.test(s) && IMAGE_EXT.test(s) && !s.startsWith('.')) return { kind: 'file', name: s, key: s };
+    return null;
+  }
   const TONES = ['info', 'warning', 'success'];
 
   /* ---------- Farben ---------- */
@@ -185,6 +193,25 @@
 .s-brand{display:flex;align-items:center;gap:10px;color:var(--ink);text-decoration:none;min-width:0}
 .s-logo{display:grid;place-items:center;width:42px;height:42px;flex:none;border-radius:calc(var(--r) * .7);background:var(--p);color:var(--on-p);font-weight:800;font-size:16px;letter-spacing:.02em}
 .s-logo .ic{width:24px;height:24px}
+.s-logo.has-img{background:#fff;border:1px solid var(--line);overflow:hidden}
+.s-logo img{width:100%;height:100%;object-fit:contain}
+.site img{max-width:100%;display:block}
+.s-ph{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:repeating-linear-gradient(135deg,#eef1f4 0 12px,#e4e8ec 12px 24px);color:#3f4854;font-size:14px;font-weight:600;text-align:center;padding:12px;min-height:120px}
+.s-ph .ic{width:28px;height:28px}
+.s-hero.photo{background:linear-gradient(rgba(12,17,26,.66),rgba(12,17,26,.66)),var(--hero-img) center/cover no-repeat;color:#fff}
+.s-hero.photo .s-eyebrow,.s-hero.photo .s-lead{color:#fff}
+.s-hero-grid{display:grid;gap:26px;align-items:center}
+.s-hero-media{border-radius:var(--r);overflow:hidden;box-shadow:0 10px 36px rgba(16,24,40,.22);aspect-ratio:4/3;background:#fff}
+.s-hero-media>*{width:100%;height:100%;object-fit:cover}
+.s-card-img{margin:-18px -18px 14px;width:calc(100% + 36px);max-width:none;aspect-ratio:16/10;object-fit:cover;border-radius:var(--r) var(--r) 0 0}
+.s-card:has(>.s-card-img){overflow:hidden}
+.s-avatar.s-photo{object-fit:cover;padding:0;width:72px;height:72px}
+.s-split{display:grid;gap:22px;align-items:start}
+.s-split figure,.s-gallery figure{margin:0}
+.s-split figure>:first-child{border-radius:var(--r);width:100%;object-fit:cover;max-height:520px}
+.s-gallery{display:grid;gap:14px}
+.s-gallery figure>:first-child{border-radius:var(--r);width:100%;aspect-ratio:4/3;object-fit:cover}
+.site figcaption{color:var(--muted);font-size:14px;margin-top:8px}
 .s-brand strong{display:block;text-wrap:balance;font-family:var(--font-head);font-size:17px;line-height:1.25}
 .s-brand small{display:block;color:var(--muted);font-size:13px;line-height:1.3}
 .s-nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:0 -18px;padding:0 14px 4px}
@@ -269,6 +296,7 @@
   .s-facts{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
   .s-grid.c2,.s-grid.c3,.s-grid.c4{grid-template-columns:repeat(2,1fr)}
   .s-contact{grid-template-columns:1fr 1fr}
+  .s-gallery.c2,.s-gallery.c3,.s-gallery.c4{grid-template-columns:repeat(2,1fr)}
 }
 @container site (min-width:900px){
   .s-head .s-wrap{padding-top:12px}
@@ -277,12 +305,19 @@
   .s-section{padding:64px 0}
   .s-grid.c3{grid-template-columns:repeat(3,1fr)}
   .s-grid.c4{grid-template-columns:repeat(4,1fr)}
+  .s-gallery.c3{grid-template-columns:repeat(3,1fr)}
+  .s-gallery.c4{grid-template-columns:repeat(4,1fr)}
+  .s-hero-grid.media{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+  .s-split.right{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+  .s-split.left{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}
+  .s-split.left figure{order:-1}
 }`;
   }
 
   /* ---------- Bereiche ---------- */
   function render(data, opts) {
-    const o = Object.assign({ icons: new Map(), preview: false, today: null, preset: null }, opts);
+    // image(ref) → { src } (anzeigen), { pending: true } / { failed: true } (Platzhalter in der Vorschau) oder null (unbekannt)
+    const o = Object.assign({ icons: new Map(), preview: false, today: null, preset: null, image: null, placeholder: null }, opts);
     const warnings = [];
     const warn = (code, v) => warnings.push(Object.assign({ code }, v || {}));
     const d = obj(data);
@@ -300,6 +335,20 @@
       return `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${o.icons.get(k)}</svg>`;
     };
     const ds = design(obj(d.design), o.preset, warn);
+    const images = [];
+    // Bild als <img> (oder Platzhalter); mode 'url' liefert nur die Adresse (Hintergrundbild)
+    const pic = (v, alt, cls, mode) => {
+      if (v == null || str(v).trim() === '') return '';
+      const ref = imageRef(v);
+      if (!ref) { warn('badImage', { value: str(v).trim() }); return ''; }
+      const r = o.image ? o.image(ref) : (ref.kind === 'url' ? { src: ref.src } : null);
+      if (!r) { warn('missingImage', { value: ref.key }); return ''; }
+      if (!images.some(x => x.key === ref.key)) images.push(ref);
+      if (mode === 'url') return r.src || '';
+      if (r.src) return `<img${cls ? ` class="${cls}"` : ''} src="${esc(r.src)}" alt="${esc(alt)}" loading="lazy" decoding="async">`;
+      const text = o.placeholder ? o.placeholder(r) : '';
+      return `<span class="${cls ? cls + ' ' : ''}s-ph">${o.icons.has('photo') ? `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${o.icons.get('photo')}</svg>` : ''}${esc(text)}</span>`;
+    };
     const tag = (t, cls, inner, extra) => {
       const real = o.preview && ['header', 'main', 'footer'].includes(t) ? 'div' : t;
       return `<${real}${cls ? ` class="${cls}"` : ''}${extra || ''}>${inner}</${real}>`;
@@ -349,10 +398,15 @@
             const inner = `<span class="s-ico">${ic(f.icon)}</span><div><small>${esc(f.label)}</small><span>${inline(str(f.value))}</span></div>`;
             return href ? `<a class="s-fact" href="${esc(href)}"${linkAttrs(href)}>${inner}</a>` : `<div class="s-fact">${inner}</div>`;
           }).join('');
-          return `<section class="s-hero" id="${id}"${title ? ` aria-labelledby="${id}-h"` : ''}><div class="s-wrap">`
+          const bgUrl = pic(s.background, '', '', 'url');
+          const media = pic(s.image, str(s.imageAlt), '');
+          const bgStyle = bgUrl ? ` style="--hero-img:url(&quot;${esc(bgUrl.replace(/["\\\n]/g, encodeURIComponent))}&quot;)"` : '';
+          return `<section class="s-hero${bgUrl ? ' photo' : ''}" id="${id}"${title ? ` aria-labelledby="${id}-h"` : ''}${bgStyle}><div class="s-wrap">`
+            + `<div class="s-hero-grid${media ? ' media' : ''}"><div>`
             + (s.eyebrow ? `<span class="s-eyebrow">${esc(s.eyebrow)}</span>` : '')
             + `<h1 id="${id}-h">${esc(title || name)}</h1>`
-            + (s.text ? `<div class="s-lead">${md(s.text)}</div>` : '') + btns(s.buttons)
+            + (s.text ? `<div class="s-lead">${md(s.text)}</div>` : '') + btns(s.buttons) + `</div>`
+            + (media ? `<div class="s-hero-media">${media}</div>` : '') + `</div>`
             + (facts ? `<div class="s-facts">${facts}</div>` : '') + `</div></section>`;
         }
         case 'news': {
@@ -387,7 +441,7 @@
         }
         case 'cards': {
           const items = list(s.items).map(it => typeof it === 'string' ? { title: it } : obj(it));
-          const html = items.map(it => `<div class="s-card">${it.icon ? `<div class="s-ico">${ic(it.icon)}</div>` : ''}`
+          const html = items.map(it => `<div class="s-card">${pic(it.image, str(it.imageAlt), 's-card-img')}${it.icon ? `<div class="s-ico">${ic(it.icon)}</div>` : ''}`
             + (it.title ? `<h3>${esc(it.title)}</h3>` : '') + md(it.text) + `</div>`).join('');
           return wrap(head(sec, id) + `<div class="s-body s-grid ${cols(s.columns, items.length)}">${html}</div>` + (s.note ? `<div class="s-note">${md(s.note)}</div>` : '') + btns(s.buttons));
         }
@@ -400,7 +454,8 @@
             if (compact) return `<div class="s-group">${gh}<ul class="s-names">${members.map(m => `<li>${esc(m.name)}${m.role ? `<small>${esc(m.role)}</small>` : ''}</li>`).join('')}</ul></div>`;
             const cards = members.map(m => {
               const details = list(m.details).map(str).filter(Boolean);
-              return `<div class="s-card s-member"><div class="s-avatar" aria-hidden="true">${esc(initials(m.name))}</div><div>`
+              const photo = pic(m.photo, '', 's-avatar s-photo');
+              return `<div class="s-card s-member">${photo || `<div class="s-avatar" aria-hidden="true">${esc(initials(m.name))}</div>`}<div>`
                 + `<h3>${esc(m.name)}</h3>${m.role ? `<div class="s-role">${esc(m.role)}</div>` : ''}${md(m.text)}`
                 + (details.length ? `<details><summary>${esc(str(g.detailsLabel) || (lang === 'en' ? 'Career' : 'Werdegang'))}</summary><div><ul>${details.map(x => `<li>${inline(x)}</li>`).join('')}</ul></div></details>` : '')
                 + `</div></div>`;
@@ -409,8 +464,21 @@
           }).join('');
           return wrap(head(sec, id) + `<div class="s-body">${html}</div>`);
         }
-        case 'text':
-          return wrap(head(sec, id) + `<div class="s-body s-narrow">${md(s.text)}</div>` + btns(s.buttons));
+        case 'text': {
+          const fig = pic(s.image, str(s.imageAlt), '');
+          if (!fig) return wrap(head(sec, id) + `<div class="s-body s-narrow">${md(s.text)}</div>` + btns(s.buttons));
+          const pos = str(s.imagePosition) === 'left' ? 'left' : 'right';
+          return wrap(head(sec, id) + `<div class="s-body s-split ${pos}"><div>${md(s.text)}${btns(s.buttons)}</div>`
+            + `<figure>${fig}${s.caption ? `<figcaption>${inline(str(s.caption))}</figcaption>` : ''}</figure></div>`);
+        }
+        case 'gallery': {
+          const items = list(s.items).map(it => typeof it === 'string' ? { image: it } : obj(it));
+          const figs = items.map(it => {
+            const im = pic(it.image, str(it.alt != null ? it.alt : (it.caption || '')), '');
+            return im ? `<figure>${im}${it.caption ? `<figcaption>${inline(str(it.caption))}</figcaption>` : ''}</figure>` : '';
+          }).join('');
+          return wrap(head(sec, id) + `<div class="s-body s-gallery ${cols(s.columns, items.length)}">${figs}</div>` + btns(s.buttons));
+        }
         case 'faq': {
           const items = list(s.items).map(obj).map(it => `<details><summary>${esc(it.q || it.question)}</summary><div>${md(it.a || it.answer)}</div></details>`).join('');
           return wrap(head(sec, id) + `<div class="s-body s-narrow">${items}</div>`);
@@ -440,8 +508,9 @@
     const top = obj(d.topbar);
     const topbar = str(top.text || (typeof d.topbar === 'string' ? d.topbar : '')).trim();
     const logo = str(site.logo).trim();
-    const logoHtml = ICONS.includes(logo) ? ic(logo) : esc(logo ? logo.slice(0, 3) : initials(name));
-    const header = tag('header', 's-head', `<div class="s-wrap"><a class="s-brand" href="#top"><span class="s-logo" aria-hidden="true">${logoHtml}</span>`
+    const logoImg = imageRef(logo) ? pic(logo, '', '') : '';
+    const logoHtml = logoImg || (ICONS.includes(logo) ? ic(logo) : esc(logo ? logo.slice(0, 3) : initials(name)));
+    const header = tag('header', 's-head', `<div class="s-wrap"><a class="s-brand" href="#top"><span class="s-logo${logoImg ? ' has-img' : ''}" aria-hidden="true">${logoHtml}</span>`
       + `<span><strong>${esc(name)}</strong>${site.tagline ? `<small>${esc(site.tagline)}</small>` : ''}</span></a>`
       + (nav.length ? `<nav class="s-nav" aria-label="${T.menu}">${nav.join('')}</nav>` : '') + `</div>`);
     const foot = obj(d.footer);
@@ -451,7 +520,7 @@
       + `<p class="s-copy">© ${year} ${esc(foot.copyright != null ? str(foot.copyright) : name)}</p></div>`);
     const html = `<div class="site" id="top">${topbar ? `<div class="s-topbar"><div class="s-wrap">${inline(topbar)}</div></div>` : ''}`
       + header + tag('main', '', body) + footer + `</div>`;
-    return { html, css: css(ds), title: name || 'Website', description: str(site.description).trim(), lang, warnings };
+    return { html, css: css(ds), title: name || 'Website', description: str(site.description).trim(), lang, warnings, images };
   }
 
   function documentHtml(r) {
@@ -492,5 +561,5 @@ ${r.html}
     return lines.join('\n');
   }
 
-  root.SiteRender = { render, document: documentHtml, ICONS, PRESETS, TYPES, designBlock, withDesign, md, initials, contrast: (a, b) => contrast(hex(a), hex(b)) };
+  root.SiteRender = { render, document: documentHtml, ICONS, PRESETS, TYPES, imageRef, designBlock, withDesign, md, initials, contrast: (a, b) => contrast(hex(a), hex(b)) };
 })(typeof window !== 'undefined' ? window : globalThis);

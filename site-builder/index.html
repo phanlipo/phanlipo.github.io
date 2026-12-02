@@ -18,9 +18,10 @@
 <meta name="tool:description-en" content="A simple website (e.g. for a doctor’s practice) from a YAML file: see content and design at once, save it as an HTML file.">
 <meta name="tool:short-name-en" content="Website">
 <meta name="tool:storage" content="site-builder.">
+<meta name="tool:connect" content="https:">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https:; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -45,6 +46,12 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
 .frame-host{position:absolute;top:0;left:0;overflow-y:auto;overflow-x:hidden;transform-origin:0 0;background:#fff;overscroll-behavior:contain}
 .frame:fullscreen{height:100%;border:0;border-radius:0}
 .frame:-webkit-full-screen{height:100%;border:0;border-radius:0}
+#remoteNote .btn{display:flex;width:fit-content;margin-top:8px}
+#remoteNote,#remoteFailed{margin-top:10px}
+#h-img{margin:18px 0 4px}
+.img-intro{margin:0 0 8px;font-size:14px;color:var(--muted)}
+.list-rows .thumb{width:44px;height:44px;object-fit:cover;border-radius:6px;flex:none;background:var(--surface)}
+.img-upload{margin-top:8px}
 #presetNote .btn{display:flex;width:fit-content;margin-top:8px}
 .scale-note{margin:6px 0 0;font-size:13px;color:var(--muted)}
 #viewSeg{display:none}
@@ -101,6 +108,10 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
       <button type="button" id="btnSaveYaml" aria-label="YAML-Datei speichern" title="YAML-Datei speichern" data-i18n-attr="aria-label:saveYamlLong; title:saveYamlLong"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg><span data-i18n="save">Speichern</span></button>
       <button type="button" id="btnCopy" aria-label="YAML kopieren" title="YAML kopieren" data-i18n-attr="aria-label:copyLong; title:copyLong"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#copy"/></svg><span data-i18n="copy">Kopieren</span></button>
     </div>
+    <h3 id="h-img" data-i18n="imgH">Bilder</h3>
+    <p class="img-intro" data-i18n="imgIntro">Im YAML mit dem Namen angeben, z. B. image: praxis.jpg – oder mit einer Adresse https://…</p>
+    <ul class="list-rows boxed" id="imgList" aria-labelledby="h-img"></ul>
+    <label class="btn img-upload"><input type="file" id="imgFile" class="sr-only" accept="image/*,.heic,.heif" multiple><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#photo"/></svg><span data-i18n="imgUpload">Bilder hochladen</span></label>
   </section>
 
   <section class="card" id="previewCard" aria-labelledby="h-preview" hidden>
@@ -114,6 +125,8 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
       <div class="chips" role="group" id="presetChips" aria-label="Design" data-i18n-attr="aria-label:designLabel"></div>
     </div>
     <p class="notice info" id="presetNote" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#info-circle"/></svg><span><span data-i18n="presetNote">Die Vorlage gilt für Vorschau und Export. Übernehmen schreibt sie in den Abschnitt design: der Datei.</span> <button type="button" class="btn" id="btnApplyPreset"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#check"/></svg><span data-i18n="applyPreset">Ins YAML übernehmen</span></button></span></p>
+    <p class="notice info" id="remoteNote" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#world"/></svg><span><span id="remoteText"></span> <button type="button" class="btn" id="btnLoadRemote"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#photo"/></svg><span data-i18n="loadRemote">Bilder laden</span></button></span></p>
+    <p class="notice warn" id="remoteFailed" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#alert-triangle"/></svg><span id="remoteFailedText"></span></p>
     <div class="frame" id="frame"><div class="frame-host" id="host"></div></div>
     <p class="scale-note" id="scaleNote" role="status"></p>
     <div class="toolbar">
@@ -166,6 +179,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
       <tr><td><code>cards</code></td><td>Kacheln <code>items</code> mit <code>icon</code>, <code>title</code>, <code>text</code>; <code>columns</code> 1–4</td></tr>
       <tr><td><code>team</code></td><td><code>groups</code> mit <code>title</code> und <code>members</code> (<code>name</code>, <code>role</code>, <code>text</code>, <code>details</code> als Liste); <code>compact: true</code> zeigt nur Namen</td></tr>
       <tr><td><code>text</code></td><td>Freier Text <code>text</code></td></tr>
+      <tr><td><code>gallery</code></td><td>Bildergalerie: <code>items</code> mit <code>image</code>, <code>caption</code>, <code>alt</code>; <code>columns</code> 1–4</td></tr>
       <tr><td><code>faq</code></td><td>Fragen zum Aufklappen: <code>items</code> mit <code>q</code> und <code>a</code></td></tr>
       <tr><td><code>contact</code></td><td><code>address</code>, <code>phone</code>, <code>fax</code>, <code>email</code>, weitere <code>items</code>, <code>text</code>; die Adresse verlinkt auf OpenStreetMap (<code>map: false</code> schaltet das ab)</td></tr>
       <tr><td><code>notice</code></td><td>Hervorgehobener Hinweis: <code>tone</code>, <code>title</code>, <code>text</code>, <code>icon</code></td></tr>
@@ -174,13 +188,19 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
   <p>Knöpfe (<code>buttons</code>) haben <code>label</code>, <code>href</code> (<code>https://…</code>, <code>tel:…</code>, <code>mailto:…</code> oder <code>#id</code>), <code>icon</code> und <code>style: secondary</code>. In Texten gilt: Leerzeile = neuer Absatz, ein Zeilenumbruch bleibt erhalten, Zeilen mit „- “ = Liste, <code>**fett**</code>, <code>*kursiv*</code>, <code>[Linktext](https://…)</code>.</p>
   <p><code>design</code>: <code>preset</code> (fresh, warm, classic, calm, bold), <code>primary</code> und <code>accent</code> als Farbe wie <code>"#0f766e"</code>, <code>font</code> (sans, serif, rounded), <code>corners</code> (round, soft, square), <code>hero</code> (gradient, solid, light). Zu helle Farben dunkelt die App für Texte so weit ab, dass sie gut lesbar bleiben.</p>
   <p>Symbole (<code>icon</code>): <span class="icon-names" id="iconNamesDe"></span></p>
+  <h3>Bilder</h3>
+  <ul>
+    <li><strong>Hochladen</strong> unter <em>Bilder</em> (auch mehrere, auch HEIC vom iPhone oder per Ziehen auf das Textfeld). Fotos werden auf höchstens 1600 Pixel verkleinert. Im YAML stehen sie mit ihrem Namen, z. B. <code>image: praxis.jpg</code>; Tippen auf ein Bild fügt den Namen an der Schreibmarke ein. Im Export stecken sie mit in der HTML-Datei.</li>
+    <li><strong>Aus dem Netz</strong> mit einer Adresse <code>https://…</code>. Die Vorschau lädt sie erst, wenn du auf <em>Bilder laden</em> tippst (ohne Cookies) – der fremde Server erfährt dabei deine IP-Adresse; manche Server erlauben das Laden in anderen Seiten nicht. Die exportierte Website lädt sie bei jedem Besuch vom fremden Server: Das gehört dann in die Datenschutzerklärung. Hochladen ist deshalb meist besser.</li>
+    <li>Wo Bilder gehen: <code>site.logo</code>, im <code>hero</code> als <code>image</code> (daneben) oder <code>background</code> (hinter dem Text, abgedunkelt), in <code>cards</code> je Kachel <code>image</code>, im <code>team</code> je Person <code>photo</code>, im <code>text</code> als <code>image</code> mit <code>imagePosition: left</code>/<code>right</code> und <code>caption</code>, und als <code>gallery</code>. Beschreibung für Screenreader mit <code>imageAlt</code> bzw. <code>alt</code>.</li>
+    <li>Hochgeladene Bilder bleiben auf diesem Gerät, auch nach dem Neuladen, sind aber nicht Teil der Sicherung unter „Daten sichern“ – zum Übertragen die Bilder selbst aufheben oder die HTML-Datei speichern.</li>
+  </ul>
   <h3>Grenzen</h3>
   <ul>
-    <li>Bilder und Fotos werden noch nicht unterstützt – die Website kommt mit Farben, Symbolen und Monogrammen aus.</li>
     <li>Rechtliche Angaben (Impressum, Datenschutz) prüft die App nicht. Vor dem Veröffentlichen selbst kontrollieren.</li>
   </ul>
   <h3>Gespeichert</h3>
-  <p>Der YAML-Text und die gewählte Vorschau bleiben nur in diesem Browser gespeichert (sichern und übertragen unter „Daten sichern“). Nichts wird an einen Server geschickt; die App läuft auch offline. YAML liest die Bibliothek js-yaml (MIT), die Symbole stammen von Tabler Icons (MIT).</p>
+  <p>Der YAML-Text, hochgeladene Bilder und die gewählte Vorschau bleiben nur in diesem Browser gespeichert (sichern und übertragen unter „Daten sichern“). Nichts wird an einen Server geschickt; die App läuft auch offline. Hochgeladene Bilder liegen im Speicher des Browsers für Dateien. YAML liest die Bibliothek js-yaml (MIT), HEIC-Fotos libheif (LGPL), die Symbole stammen von Tabler Icons (MIT).</p>
   </div>
   <div data-lang="en" lang="en" hidden>
   <p>The Website Builder makes a simple one-page website – for a doctor’s practice, a club or a small shop. All content and the look live in a YAML file, an easy-to-read text file. The app shows at once how the website looks on phone, tablet and computer.</p>
@@ -202,6 +222,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
       <tr><td><code>cards</code></td><td>Tiles <code>items</code> with <code>icon</code>, <code>title</code>, <code>text</code>; <code>columns</code> 1–4</td></tr>
       <tr><td><code>team</code></td><td><code>groups</code> with <code>title</code> and <code>members</code> (<code>name</code>, <code>role</code>, <code>text</code>, <code>details</code> as a list); <code>compact: true</code> shows names only</td></tr>
       <tr><td><code>text</code></td><td>Free text <code>text</code></td></tr>
+      <tr><td><code>gallery</code></td><td>Picture gallery: <code>items</code> with <code>image</code>, <code>caption</code>, <code>alt</code>; <code>columns</code> 1–4</td></tr>
       <tr><td><code>faq</code></td><td>Questions to expand: <code>items</code> with <code>q</code> and <code>a</code></td></tr>
       <tr><td><code>contact</code></td><td><code>address</code>, <code>phone</code>, <code>fax</code>, <code>email</code>, more <code>items</code>, <code>text</code>; the address links to OpenStreetMap (<code>map: false</code> turns that off)</td></tr>
       <tr><td><code>notice</code></td><td>Highlighted note: <code>tone</code>, <code>title</code>, <code>text</code>, <code>icon</code></td></tr>
@@ -210,13 +231,19 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
   <p>Buttons (<code>buttons</code>) have <code>label</code>, <code>href</code> (<code>https://…</code>, <code>tel:…</code>, <code>mailto:…</code> or <code>#id</code>), <code>icon</code> and <code>style: secondary</code>. In texts: blank line = new paragraph, a line break is kept, lines starting with “- ” = list, <code>**bold**</code>, <code>*italic*</code>, <code>[link text](https://…)</code>.</p>
   <p><code>design</code>: <code>preset</code> (fresh, warm, classic, calm, bold), <code>primary</code> and <code>accent</code> as a colour like <code>"#0f766e"</code>, <code>font</code> (sans, serif, rounded), <code>corners</code> (round, soft, square), <code>hero</code> (gradient, solid, light). Colours that are too light are darkened for text until they are easy to read.</p>
   <p>Icons (<code>icon</code>): <span class="icon-names" id="iconNamesEn"></span></p>
+  <h3>Images</h3>
+  <ul>
+    <li><strong>Upload</strong> them under <em>Images</em> (several at once, HEIC from an iPhone too, or drop them on the text field). Photos are scaled down to 1600 pixels at most. In the YAML they appear by name, e.g. <code>image: practice.jpg</code>; tapping an image inserts its name at the cursor. The export carries them inside the HTML file.</li>
+    <li><strong>From the web</strong> with an address <code>https://…</code>. The preview loads them only when you tap <em>Load images</em> (without cookies) – the other server learns your IP address; some servers do not allow loading in other pages. The exported website loads them from that server on every visit, which belongs in the privacy policy. Uploading is therefore usually better.</li>
+    <li>Where images go: <code>site.logo</code>, in the <code>hero</code> as <code>image</code> (beside the text) or <code>background</code> (behind the text, darkened), in <code>cards</code> one <code>image</code> per tile, in the <code>team</code> one <code>photo</code> per person, in <code>text</code> as <code>image</code> with <code>imagePosition: left</code>/<code>right</code> and <code>caption</code>, and as a <code>gallery</code>. A description for screen readers with <code>imageAlt</code> or <code>alt</code>.</li>
+    <li>Uploaded images stay on this device, also after a reload, but are not part of the backup under “Back up data” – to move them, keep the images yourself or save the HTML file.</li>
+  </ul>
   <h3>Limits</h3>
   <ul>
-    <li>Pictures and photos are not supported yet – the website makes do with colours, icons and monograms.</li>
     <li>The app does not check legal information (imprint, privacy policy). Check it yourself before publishing.</li>
   </ul>
   <h3>Stored</h3>
-  <p>The YAML text and the chosen preview stay only in this browser (back them up or move them under “Back up data”). Nothing is sent to a server; the app also works offline. YAML is read by the js-yaml library (MIT), the icons come from Tabler Icons (MIT).</p>
+  <p>The YAML text, uploaded images and the chosen preview stay only in this browser (back them up or move them under “Back up data”). Nothing is sent to a server; the app also works offline. Uploaded images are kept in the browser’s file storage. YAML is read by the js-yaml library (MIT), HEIC photos by libheif (LGPL), the icons come from Tabler Icons (MIT).</p>
   </div>
   <!-- agent:start -->
   <div data-lang="de">
@@ -237,11 +264,12 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version c79ebc9d5997</p>
+  <p class="footer-version">Version 88b0c042cbe6</p>
   <!-- footer:end -->
 </footer>
 
 <script src="../assets/vendor/js-yaml/js-yaml.umd.min.js"></script>
+<script src="../assets/shared/heic.js"></script>
 <script src="site-render.js"></script>
 <script src="../assets/common.js"></script>
 <script src="app.js"></script>

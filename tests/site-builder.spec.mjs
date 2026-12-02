@@ -105,7 +105,7 @@ test('a YAML error names the line and keeps the last good preview; warnings for 
   await typeYaml(page, 'site:\n  tagline: x\nsections:\n  - type: slider\n  - type: cards\n    items:\n      - icon: unicorn\n        title: A\n');
   await expect(page.locator('#problems li')).toHaveText([
     'Unter site: fehlt name (Name der Website).',
-    'Bereich 1: unbekannte Art „slider“ (erlaubt: hero, news, hours, cards, team, text, faq, contact, notice).',
+    'Bereich 1: unbekannte Art „slider“ (erlaubt: hero, news, hours, cards, team, text, gallery, faq, contact, notice).',
     'Unbekanntes Symbol „unicorn“ – die Liste steht in der Anleitung.',
   ]);
   await expect(shadow(page).locator('.s-card h3')).toHaveText('A');
@@ -252,6 +252,142 @@ test('works offline: the example and the icons come from the cache', async ({ pa
   await context.setOffline(false);
 });
 
+/* ---------- Bilder ---------- */
+// Test-Bild im Browser gezeichnet: zwei Farbflächen, als PNG oder JPEG
+async function makeImage(page, w, h, type = 'image/png') {
+  const b64 = await page.evaluate(([w, h, type]) => {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const x = c.getContext('2d'); x.fillStyle = '#0f766e'; x.fillRect(0, 0, w, h); x.fillStyle = '#f59e0b'; x.fillRect(0, 0, w / 2, h);
+    return c.toDataURL(type, 0.9).split(',')[1];
+  }, [w, h, type]);
+  return Buffer.from(b64, 'base64');
+}
+const IMG_YAML = `site:
+  name: Galerie Test
+  logo: logo.png
+sections:
+  - type: hero
+    title: Willkommen
+    background: foto.jpg
+  - type: cards
+    title: Kacheln
+    items:
+      - title: Eins
+        image: foto.jpg
+        imageAlt: Ein Foto
+  - type: team
+    members:
+      - name: Dr. A
+        text: Hallo
+        photo: logo.png
+  - type: gallery
+    title: Galerie
+    items:
+      - image: foto.jpg
+        caption: Wartezimmer
+      - image: fehlt.jpg
+      - image: "ftp://x/y.png"
+footer:
+  text: Fuß
+`;
+
+test('images: upload (scaled, unique names), use by name everywhere, survive a reload, embedded in the export', async ({ page }) => {
+  await page.goto(URL_);
+  await page.click('#btnBlank');
+  await expect(page.locator('#imgList li')).toHaveText(['Noch keine Bilder hochgeladen.']);
+  const jpg = await makeImage(page, 2400, 1200, 'image/jpeg');
+  const png = await makeImage(page, 300, 200);
+  await page.setInputFiles('#imgFile', [
+    { name: 'Foto.JPG', mimeType: 'image/jpeg', buffer: jpg },
+    { name: 'logo.png', mimeType: 'image/png', buffer: png },
+    { name: 'kaputt.png', mimeType: 'image/png', buffer: Buffer.from('nope') },
+  ]);
+  await expect(page.locator('#imgList .name')).toHaveText(['foto.jpg', 'logo.png']);
+  await expect(page.locator('#imgList .meta').first()).toContainText('1.600 × 800 px');   // longest side 1600
+  await expect(page.locator('#imgList .meta').nth(1)).toContainText('300 × 200 px');       // small: unchanged
+  await typeYaml(page, IMG_YAML);
+  const s = shadow(page);
+  await expect(s.locator('.s-card-img')).toHaveAttribute('src', /^blob:/);
+  await expect(s.locator('.s-card-img')).toHaveAttribute('alt', 'Ein Foto');
+  await expect(s.locator('.s-logo img')).toHaveAttribute('src', /^blob:/);
+  await expect(s.locator('img.s-photo')).toHaveCount(1);
+  await expect(s.locator('.s-hero.photo')).toHaveCount(1);
+  await expect(s.locator('.s-gallery figure')).toHaveCount(1);
+  await expect(s.locator('.s-gallery figcaption')).toHaveText('Wartezimmer');
+  expect(await s.locator('.s-card-img').evaluate(im => im.complete && im.naturalWidth)).toBe(1600);
+  await expect(page.locator('#problems li')).toHaveText([
+    'Bild „fehlt.jpg“ ist noch nicht hochgeladen (unter „Bilder“ hinzufügen).',
+    'Bild „ftp://x/y.png“: Angabe nicht erkannt – Name eines hochgeladenen Bildes (z. B. praxis.jpg) oder Adresse mit https://.',
+  ]);
+  // Same name again: a new, unique name
+  await page.setInputFiles('#imgFile', { name: 'logo.png', mimeType: 'image/png', buffer: png });
+  await expect(page.locator('#imgList .name')).toHaveText(['foto.jpg', 'logo.png', 'logo-2.png']);
+  await page.reload();
+  await expect(page.locator('#imgList .name')).toHaveText(['foto.jpg', 'logo-2.png', 'logo.png']);
+  await expect(shadow(page).locator('.s-card-img')).toHaveAttribute('src', /^blob:/);
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#btnExport')]);
+  const html = readFileSync(await dl.path(), 'utf8');
+  expect(html).not.toContain('blob:');
+  expect(html).toContain('class="s-card-img" src="data:image/jpeg;base64,');
+  expect(html).toMatch(/--hero-img:url\(&quot;data:image\/jpeg;base64,[^&]+&quot;\)/);
+  expect(html.match(/data:image\/png;base64,/g).length).toBe(2);   // logo and team photo
+  expect(html).not.toContain('logo-2.png');                        // only used images are embedded
+  await page.setContent(html);
+  expect(await page.locator('.s-card-img').evaluate(async im => { await im.decode(); return im.naturalWidth; })).toBe(1600);
+});
+
+test('images: tapping inserts the name at the cursor; deleting offers undo', async ({ page }) => {
+  await page.goto(URL_);
+  await page.click('#btnBlank');
+  await page.setInputFiles('#imgFile', { name: 'bild.png', mimeType: 'image/png', buffer: await makeImage(page, 40, 30) });
+  await typeYaml(page, 'site:\n  name: A\n  logo: \nsections:\n  - type: text\n    text: x\n');
+  await page.locator('#yaml').evaluate(ta => { ta.focus(); ta.setSelectionRange(24, 24); });
+  await page.click('#imgList [data-insert="bild.png"]');
+  expect(await page.inputValue('#yaml')).toBe('site:\n  name: A\n  logo: bild.png\nsections:\n  - type: text\n    text: x\n');
+  await expect(shadow(page).locator('.s-logo img')).toHaveCount(1);
+  await page.click('#imgList [data-del="bild.png"]');
+  await expect(page.locator('#imgList li')).toHaveText(['Noch keine Bilder hochgeladen.']);
+  await expect(page.locator('#problems li')).toHaveText(['Bild „bild.png“ ist noch nicht hochgeladen (unter „Bilder“ hinzufügen).']);
+  await page.locator('#toast button').click();
+  await expect(page.locator('#imgList .name')).toHaveText(['bild.png']);
+  await expect(shadow(page).locator('.s-logo img')).toHaveCount(1);
+  await page.reload();
+  await expect(page.locator('#imgList .name')).toHaveText(['bild.png']);
+});
+
+test.describe('images from the web', () => {
+  test.use({ allowedProblems: /external request: https:\/\/img\.example\.org\/|Failed to load resource: net::ERR_FAILED/ });
+  test('loaded only after tapping, without cookies; unreachable or blocking servers are reported; the export keeps the address', async ({ page }) => {
+    const png = await (async () => { await page.goto(URL_); return makeImage(page, 64, 48); })();
+    const seen = [];
+    await page.route('https://img.example.org/**', route => {
+      const req = route.request();
+      seen.push({ url: req.url(), cookie: req.headers().cookie || null });
+      // A server without CORS looks to fetch() like a network error (Playwright's fulfill skips the CORS check)
+      if (!req.url().endsWith('/ok.png')) return route.abort('failed');
+      return route.fulfill({ status: 200, headers: { 'content-type': 'image/png', 'access-control-allow-origin': '*' }, body: png });
+    });
+    await page.click('#btnBlank');
+    await typeYaml(page, 'site:\n  name: Web\nsections:\n  - type: gallery\n    items:\n      - image: https://img.example.org/ok.png\n        alt: Gut\n      - image: https://img.example.org/nocors.png\n');
+    const s = shadow(page);
+    await expect(s.locator('.s-ph')).toHaveText(['Bild aus dem Netz – erscheint nach „Bilder laden“', 'Bild aus dem Netz – erscheint nach „Bilder laden“']);
+    await expect(page.locator('#remoteText')).toHaveText('Die Datei nutzt 2 Bild(er) aus dem Netz. Die Vorschau lädt sie erst nach Tippen – der fremde Server erfährt dabei deine IP-Adresse.');
+    expect(seen).toEqual([]);   // nothing loaded before the tap
+    await page.click('#btnLoadRemote');
+    await expect(s.locator('.s-gallery img')).toHaveAttribute('src', /^blob:/);
+    await expect(s.locator('.s-gallery img')).toHaveAttribute('alt', 'Gut');
+    await expect(s.locator('.s-ph')).toHaveText(['Bild ließ sich nicht laden']);
+    await expect(page.locator('#remoteNote')).toBeHidden();
+    await expect(page.locator('#remoteFailedText')).toContainText('1 Bild(er) aus dem Netz ließen sich nicht laden');
+    expect(seen.map(x => x.url).sort()).toEqual(['https://img.example.org/nocors.png', 'https://img.example.org/ok.png']);
+    expect(seen.every(x => x.cookie === null)).toBe(true);
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#btnExport')]);
+    const html = readFileSync(await dl.path(), 'utf8');
+    expect(html).toContain('<img src="https://img.example.org/ok.png" alt="Gut" loading="lazy" decoding="async">');
+    expect(html).toContain('<img src="https://img.example.org/nocors.png" alt="" loading="lazy" decoding="async">');
+  });
+});
+
 for (const scheme of ['light', 'dark']) {
   test(`accessible with the example loaded, all presets and open details (${scheme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
@@ -274,11 +410,11 @@ test.describe('English', () => {
     await expect(page.locator('#btnExample')).toHaveText('Load example: GP practice');
     await page.click('#btnBlank');
     await typeYaml(page, 'site:\n  name: Shop\n  lang: en\nsections:\n  - type: hours\n    columns: [Open]\n    rows:\n      - day: Sunday\n        times: [closed]\n  - type: x\n');
-    await expect(page.locator('#problems li')).toHaveText(['Section 2: unknown type “x” (allowed: hero, news, hours, cards, team, text, faq, contact, notice).']);
+    await expect(page.locator('#problems li')).toHaveText(['Section 2: unknown type “x” (allowed: hero, news, hours, cards, team, text, gallery, faq, contact, notice).']);
     await expect(shadow(page).locator('thead th').first()).toHaveText('Day');
     await expect(shadow(page).locator('td.closed')).toHaveText('closed');
     await switchLang(page, 'de');
-    await expect(page.locator('#problems li')).toHaveText(['Bereich 2: unbekannte Art „x“ (erlaubt: hero, news, hours, cards, team, text, faq, contact, notice).']);
+    await expect(page.locator('#problems li')).toHaveText(['Bereich 2: unbekannte Art „x“ (erlaubt: hero, news, hours, cards, team, text, gallery, faq, contact, notice).']);
     await expect(page.locator('#presetChips [data-preset=""]')).toHaveText('Aus der Datei');
   });
 });

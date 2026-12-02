@@ -32,6 +32,16 @@
       scale: 'Breite {w} px, verkleinert auf {p} %', scaleFull: 'Breite {w} px',
       presetFile: 'Aus der Datei', fresh: 'Frisch', warm: 'Warm', classic: 'Klassisch', calm: 'Ruhig', bold: 'Kräftig',
       'mcp.yaml': 'YAML ersetzt', 'mcp.design': 'Design gewählt',
+      'w.badImage': 'Bild „{value}“: Angabe nicht erkannt – Name eines hochgeladenen Bildes (z. B. praxis.jpg) oder Adresse mit https://.',
+      'w.missingImage': 'Bild „{value}“ ist noch nicht hochgeladen (unter „Bilder“ hinzufügen).',
+      phRemote: 'Bild aus dem Netz – erscheint nach „Bilder laden“', phFailed: 'Bild ließ sich nicht laden',
+      remoteNote: 'Die Datei nutzt {n} Bild(er) aus dem Netz. Die Vorschau lädt sie erst nach Tippen – der fremde Server erfährt dabei deine IP-Adresse.',
+      remoteFailed: '{n} Bild(er) aus dem Netz ließen sich nicht laden: Der Server ist nicht erreichbar oder erlaubt das Laden in anderen Seiten nicht. Auf der fertigen Website erscheinen sie trotzdem, wenn die Adresse stimmt. Sicherer: Bild herunterladen und hier hochladen.',
+      imgNone: 'Noch keine Bilder hochgeladen.', imgMeta: '{w} × {h} px · {size}', imgInsert: '{name} ins YAML einfügen',
+      imgDel: 'Löschen: {name}', imgDeleted: 'Bild gelöscht: {name}', imgAdded: 'Hochgeladen: {names}',
+      imgTooBig: '{name}: zu groß (höchstens 25 MB, GIF/SVG 3 MB).', imgBad: '{name}: kein lesbares Bild.',
+      imgNoKeep: 'Bilder bleiben nur bis zum Neuladen – dieser Browser kann sie nicht dauerhaft speichern.',
+      inserted: 'Eingefügt: {name}',
     },
     en: {
       title: 'Website Builder', sub: 'A website from a YAML file – see at once how it looks.',
@@ -72,6 +82,18 @@
       scale: 'Width {w} px, scaled to {p} %', scaleFull: 'Width {w} px',
       presetFile: 'From the file', fresh: 'Fresh', warm: 'Warm', classic: 'Classic', calm: 'Calm', bold: 'Bold',
       'mcp.yaml': 'YAML replaced', 'mcp.design': 'Design chosen',
+      'w.badImage': 'Image “{value}”: not recognised – name of an uploaded image (e.g. practice.jpg) or an address with https://.',
+      'w.missingImage': 'Image “{value}” is not uploaded yet (add it under “Images”).',
+      phRemote: 'Image from the web – appears after “Load images”', phFailed: 'Image could not be loaded',
+      remoteNote: 'The file uses {n} image(s) from the web. The preview loads them only after a tap – the other server learns your IP address.',
+      remoteFailed: '{n} image(s) from the web could not be loaded: the server cannot be reached or does not allow loading in other pages. On the finished website they still appear if the address is right. Safer: download the image and upload it here.',
+      imgNone: 'No images uploaded yet.', imgMeta: '{w} × {h} px · {size}', imgInsert: 'Insert {name} into the YAML',
+      imgDel: 'Delete: {name}', imgDeleted: 'Image deleted: {name}', imgAdded: 'Uploaded: {names}',
+      imgTooBig: '{name}: too large (25 MB at most, GIF/SVG 3 MB).', imgBad: '{name}: not a readable image.',
+      imgNoKeep: 'Images last only until the page reloads – this browser cannot keep them.',
+      inserted: 'Inserted: {name}',
+      imgH: 'Images', imgIntro: 'Use them in the YAML by name, e.g. image: practice.jpg – or with an address https://…',
+      imgUpload: 'Upload images', loadRemote: 'Load images',
     },
   });
   const t = Tools.t, $ = Tools.$;
@@ -130,6 +152,130 @@ footer:
     Tools.diag.log('icons loaded', { count: icons.size });
   }).catch(e => Tools.diag.log('icons failed', e));
 
+  /* ---------- Bilder: hochgeladen (Tools.keep, Präfix img/) und aus dem Netz (nur nach Tippen) ---------- */
+  const uploads = new Map();   // Name → { file, url, w, h }
+  const remote = new Map();    // https-Adresse → { state: 'loading' | 'ok' | 'failed', url }
+  const IMG_MAX = 1600, IMG_BYTES = 25 * 1024 * 1024, IMG_KEEP_AS_IS = 3 * 1024 * 1024;
+  const fmtSize = b => b < 1024 * 1024 ? Tools.fmt(b / 1024, 0) + ' KB' : Tools.fmt(b / 1024 / 1024, 1) + ' MB';
+  async function measure(file) {
+    try { const bmp = await createImageBitmap(file); const r = { w: bmp.width, h: bmp.height }; bmp.close(); return r; }
+    catch (_) {
+      return new Promise(res => { const im = new Image(), u = URL.createObjectURL(file); im.onload = () => { res({ w: im.naturalWidth, h: im.naturalHeight }); URL.revokeObjectURL(u); }; im.onerror = () => { res({ w: 0, h: 0 }); URL.revokeObjectURL(u); }; im.src = u; });
+    }
+  }
+  function addUpload(name, file, size) {
+    const old = uploads.get(name);
+    if (old) URL.revokeObjectURL(old.url);
+    uploads.set(name, Object.assign({ file, url: URL.createObjectURL(file) }, size));
+  }
+  const imagesReady = (async () => {
+    for (const key of (await Tools.keep.names()).filter(k => k.startsWith('img/')).sort()) {
+      const f = await Tools.keep.get(key);
+      if (!f || !/^image\//.test(f.type)) { await Tools.keep.remove(key); continue; }   // beschädigt: verwerfen
+      addUpload(key.slice(4), f, await measure(f));
+    }
+    Tools.diag.log('images restored', { count: uploads.size });
+  })().catch(e => Tools.diag.log('images restore failed', e));
+
+  function imageName(file, ext) {
+    const base = (file.name || 'bild').replace(/\.[^.]*$/, '').toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
+      .replace(/[^a-z0-9_-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'bild';
+    let name = `${base}.${ext}`, i = 2;
+    while (uploads.has(name)) name = `${base}-${i++}.${ext}`;
+    return name;
+  }
+  // Fotos auf höchstens 1600 px verkleinern (JPEG; PNG bleibt PNG wegen Transparenz), SVG/GIF unverändert
+  async function prepareImage(file) {
+    const type = file.type || '', lower = (file.name || '').toLowerCase();
+    if (file.size > IMG_BYTES) throw new Error('tooBig');
+    if (type === 'image/svg+xml' || lower.endsWith('.svg') || type === 'image/gif' || lower.endsWith('.gif')) {
+      if (file.size > IMG_KEEP_AS_IS) throw new Error('tooBig');
+      const ext = type === 'image/gif' || lower.endsWith('.gif') ? 'gif' : 'svg';
+      const out = new File([file], 'x.' + ext, { type: ext === 'gif' ? 'image/gif' : 'image/svg+xml' });
+      const size = await measure(out);
+      if (!size.w) throw new Error('bad');
+      return { file: out, ext, size };
+    }
+    let bmp = null;
+    try { bmp = (window.Heic && await Heic.load(file)) || await createImageBitmap(file); }
+    catch (e) { Tools.diag.log('image decode failed', e); throw new Error('bad'); }
+    const scale = Math.min(1, IMG_MAX / Math.max(bmp.width, bmp.height));
+    const w = Math.max(1, Math.round(bmp.width * scale)), h = Math.max(1, Math.round(bmp.height * scale));
+    const png = type === 'image/png';
+    const canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!png) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); }
+    ctx.drawImage(bmp, 0, 0, w, h);
+    if (bmp.close) bmp.close();
+    let blob = await Tools.canvasBlob(canvas, png ? 'image/png' : 'image/jpeg', 0.85);
+    if (!blob) throw new Error('bad');
+    let ext = png ? 'png' : 'jpg';
+    // Schon klein genug und sparsamer als neu kodiert: Original behalten
+    if (scale === 1 && /^image\/(jpeg|png|webp)$/.test(type) && file.size <= blob.size) { blob = file; ext = type === 'image/webp' ? 'webp' : type === 'image/png' ? 'png' : 'jpg'; }
+    return { file: new File([blob], 'x.' + ext, { type: blob.type || (png ? 'image/png' : 'image/jpeg') }), ext, size: { w, h } };
+  }
+  async function uploadImages(files) {
+    const added = [];
+    for (const f of files) {
+      try {
+        const r = await prepareImage(f);
+        const name = imageName(f, r.ext);
+        const file = new File([r.file], name, { type: r.file.type });
+        if (!await Tools.keep.put('img/' + name, file)) Tools.toast(t('imgNoKeep'));
+        addUpload(name, file, r.size);
+        added.push(name);
+        Tools.diag.log('image added', { bytes: file.size, w: r.size.w, h: r.size.h, type: file.type });
+      } catch (e) {
+        Tools.toast(t(e.message === 'tooBig' ? 'imgTooBig' : 'imgBad', { name: f.name || '?' }));
+      }
+    }
+    if (added.length) { Tools.toast(t('imgAdded', { names: added.join(', ') })); renderImages(); renderPreview(); }
+    return added;
+  }
+  function renderImages() {
+    const list = $('imgList');
+    if (!uploads.size) { list.innerHTML = `<li class="muted">${Tools.esc(t('imgNone'))}</li>`; return; }
+    list.innerHTML = [...uploads].map(([name, u]) => `<li><img class="thumb" src="${Tools.esc(u.url)}" alt="">`
+      + `<button type="button" class="open" data-insert="${Tools.esc(name)}" aria-label="${Tools.esc(t('imgInsert', { name }))}" title="${Tools.esc(t('imgInsert', { name }))}"><span class="name">${Tools.esc(name)}</span>`
+      + `<span class="meta">${Tools.esc(t('imgMeta', { w: Tools.fmt(u.w, 0), h: Tools.fmt(u.h, 0), size: fmtSize(u.file.size) }))}</span></button>`
+      + `<button type="button" class="btn icon" data-del="${Tools.esc(name)}" aria-label="${Tools.esc(t('imgDel', { name }))}" title="${Tools.esc(t('imgDel', { name }))}">${Tools.icon('trash')}</button></li>`).join('');
+  }
+  async function loadRemote() {
+    const urls = last ? last.result.images.filter(r => r.kind === 'url').map(r => r.src) : [];
+    Tools.diag.log('remote images', { count: urls.length });
+    for (const u of urls) if (!remote.has(u) || remote.get(u).state === 'failed') remote.set(u, { state: 'loading' });
+    renderPreview();
+    await Promise.all(urls.filter(u => remote.get(u).state === 'loading').map(async u => {
+      try {
+        const r = await fetch(u, { credentials: 'omit', mode: 'cors', referrerPolicy: 'no-referrer' });
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const blob = await r.blob();
+        if (!/^image\//.test(blob.type) || blob.size > IMG_BYTES) throw new Error('not an image');
+        remote.set(u, { state: 'ok', url: URL.createObjectURL(blob) });
+      } catch (e) {
+        remote.set(u, { state: 'failed' });
+        Tools.diag.log('remote image failed', { reason: String(e && e.message || e).slice(0, 60) });
+      }
+    }));
+    renderPreview();
+  }
+  function renderRemoteNote() {
+    const urls = last && !parseError ? last.result.images.filter(r => r.kind === 'url').map(r => r.src) : [];
+    const open = urls.filter(u => !remote.has(u)).length, failed = urls.filter(u => remote.has(u) && remote.get(u).state === 'failed').length;
+    $('remoteNote').hidden = !open;
+    $('remoteText').textContent = t('remoteNote', { n: open });
+    $('remoteFailed').hidden = !failed;
+    $('remoteFailedText').textContent = t('remoteFailed', { n: failed });
+  }
+  function previewImage(ref) {
+    if (ref.kind === 'file') { const u = uploads.get(ref.name); return u ? { src: u.url } : null; }
+    const r = remote.get(ref.src);
+    return r && r.state === 'ok' ? { src: r.url } : { pending: !r || r.state === 'loading', failed: !!r && r.state === 'failed' };
+  }
+  const placeholder = r => t(r.failed ? 'phFailed' : 'phRemote');
+  const dataUrl = file => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = () => rej(fr.error); fr.readAsDataURL(file); });
+
   /* ---------- Lesen und Darstellen ---------- */
   const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
   let last = null;          // letztes Ergebnis ohne YAML-Fehler: { result, data }
@@ -143,19 +289,23 @@ footer:
       return { error: { line, msg: String((e && (e.reason || e.message)) || e).split('\n')[0] } };
     }
   }
-  function build(data) { return SiteRender.render(data, { icons, today: today(), preview: false, preset: settings.preset || null }); }
+  // Export: hochgeladene Bilder als Daten-URL (eine Datei), Bilder aus dem Netz mit ihrer Adresse
+  function build(data, embedded) {
+    return SiteRender.render(data, { icons, today: today(), preview: false, preset: settings.preset || null,
+      image: ref => ref.kind === 'url' ? { src: ref.src } : (embedded && embedded.has(ref.name) ? { src: embedded.get(ref.name) } : (uploads.has(ref.name) ? { src: ref.name } : null)) });
+  }
 
   function renderPreview() {
     if (yamlText == null) return;
     const p = parse(yamlText);
     parseError = p.error || null;
     if (!parseError) {
-      const result = build(p.data);
+      const result = SiteRender.render(p.data, { icons, today: today(), preview: true, preset: settings.preset || null, image: previewImage, placeholder });
       last = { result, data: p.data };
-      shadow.innerHTML = `<style>:host{all:initial;display:block}${result.css}</style>`
-        + SiteRender.render(p.data, { icons, today: today(), preview: true, preset: settings.preset || null }).html;
+      shadow.innerHTML = `<style>:host{all:initial;display:block}${result.css}</style>` + result.html;
     } else Tools.diag.log('yaml error', { line: parseError.line });
     renderProblems();
+    renderRemoteNote();
     layoutFrame();
   }
   function renderProblems() {
@@ -230,6 +380,7 @@ footer:
     $('presetNote').hidden = !settings.preset;
     $('btnShare').hidden = !Tools.canShareFile('website.html', 'text/html');
     $('btnFull').hidden = !Tools.fullscreen.supported();
+    renderImages();
     const names = SiteRender.ICONS.join(' · ');
     $('iconNamesDe').textContent = names; $('iconNamesEn').textContent = names;
     renderPreview();
@@ -286,9 +437,11 @@ footer:
     const name = last && last.result.title || 'website';
     return name.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 50) || 'website';
   }
-  function htmlFile() {
-    if (!last) return null;
-    return new File([SiteRender.document(build(last.data))], fileBase() + '.html', { type: 'text/html' });
+  async function htmlFile() {
+    if (!last || parseError) return null;
+    const embedded = new Map();
+    for (const ref of last.result.images) if (ref.kind === 'file' && uploads.has(ref.name)) embedded.set(ref.name, await dataUrl(uploads.get(ref.name).file));
+    return new File([SiteRender.document(build(last.data, embedded))], fileBase() + '.html', { type: 'text/html' });
   }
 
   /* ---------- Bedienung ---------- */
@@ -298,9 +451,13 @@ footer:
     el.addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); drop.classList.add('over'); } });
     el.addEventListener('dragleave', () => drop.classList.remove('over'));
     el.addEventListener('drop', e => {
-      const f = e.dataTransfer && e.dataTransfer.files[0];
+      const files = e.dataTransfer ? [...e.dataTransfer.files] : [];
       drop.classList.remove('over');
-      if (f) { e.preventDefault(); openFile(f); }
+      if (!files.length) return;
+      e.preventDefault();
+      const isImg = f => /^image\//.test(f.type) || /\.(heic|heif)$/i.test(f.name);
+      if (yamlText != null && files.every(isImg)) uploadImages(files);
+      else openFile(files[0]);
     });
   }
   $('btnExample').addEventListener('click', loadExample);
@@ -346,20 +503,44 @@ footer:
     const ok = await Tools.copyText(yamlText || '');
     Tools.toast(t(ok ? 'copied' : 'copyFail'));
   });
-  $('btnExport').addEventListener('click', () => {
-    const f = htmlFile();
+  $('btnExport').addEventListener('click', async () => {
+    const f = await htmlFile();
     if (!f) return;
     Tools.download(f);
     Tools.diag.log('html exported', { bytes: f.size });
     Tools.toast(t('exported', { name: f.name }));
   });
   $('btnShare').addEventListener('click', async () => {
-    const f = htmlFile();
+    const f = await htmlFile();
     if (!f) return;
     try { await navigator.share({ files: [f], title: last.result.title }); Tools.diag.log('html shared'); }
     catch (e) { if (e && e.name !== 'AbortError') Tools.diag.log('share failed', e); }
   });
   $('btnFull').addEventListener('click', () => Tools.fullscreen.toggle($('frame')));
+  $('imgFile').addEventListener('change', e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) uploadImages(fs); });
+  $('btnLoadRemote').addEventListener('click', loadRemote);
+  $('imgList').addEventListener('click', async e => {
+    const ins = e.target.closest('[data-insert]'), del = e.target.closest('[data-del]');
+    if (ins) {
+      const ta = $('yaml'), name = ins.dataset.insert;
+      const at = ta.selectionStart ?? ta.value.length;
+      ta.setRangeText(name, at, ta.selectionEnd ?? at, 'end');
+      ta.dispatchEvent(new Event('input'));
+      Tools.toast(t('inserted', { name }));
+    } else if (del) {
+      const name = del.dataset.del, u = uploads.get(name);
+      if (!u) return;
+      uploads.delete(name);
+      await Tools.keep.remove('img/' + name);
+      Tools.diag.log('image deleted');
+      renderImages(); renderPreview();
+      Tools.undo(t('imgDeleted', { name }), async () => {
+        uploads.set(name, u);
+        await Tools.keep.put('img/' + name, u.file);
+        renderImages(); renderPreview();
+      });
+    }
+  });
   Tools.fullscreen.onChange(() => requestAnimationFrame(layoutFrame));
 
   for (const b of document.querySelectorAll('#viewSeg button')) b.addEventListener('click', () => {
@@ -391,6 +572,8 @@ footer:
     hasYaml: yamlText != null, bytes: yamlText ? yamlText.length : 0, yamlError: parseError ? parseError.line : null,
     sections: last && last.data && Array.isArray(last.data.sections) ? last.data.sections.length : 0,
     warnings: last ? last.result.warnings.length : 0, preset: settings.preset || 'file', device: deviceNow(), icons: icons.size,
+    uploads: uploads.size, remoteOk: [...remote.values()].filter(r => r.state === 'ok').length, remoteFailed: [...remote.values()].filter(r => r.state === 'failed').length,
+    heic: window.Heic ? Heic.info() : null,
   }));
   Tools.onLang(renderUi);
 
@@ -405,11 +588,12 @@ footer:
       sections: last && last.data && Array.isArray(last.data.sections) ? last.data.sections.map(s => (s && s.type) || null) : [],
       warnings: last ? last.result.warnings.map(w => w.code) : [],
       design_preset: settings.preset || 'file',
+      uploaded_images: [...uploads.keys()],
     }),
   });
   Tools.mcp.register({
     name: 'set_yaml', title: 'Replace website YAML',  // no label: the undo note below is the visible notice
-    description: `Replaces the YAML text the website is built from and updates the preview; the user can undo it. Top-level keys: site (name, tagline, description, logo, lang), design (preset, primary, accent, font, corners, hero), topbar, sections (list; type one of ${SiteRender.TYPES.join(', ')}), footer (text, links). Returns YAML errors and warnings.`,
+    description: `Replaces the YAML text the website is built from and updates the preview; the user can undo it. Images: the name of an uploaded image (see get_site uploaded_images) or an https address (the preview loads web images only after the user taps). Top-level keys: site (name, tagline, description, logo – icon, letters or image, lang), design (preset, primary, accent, font, corners, hero), topbar, sections (list; type one of ${SiteRender.TYPES.join(', ')}), footer (text, links). Returns YAML errors and warnings.`,
     inputSchema: { type: 'object', properties: { yaml: { type: 'string', minLength: 1, maxLength: MAX_BYTES, description: 'The complete YAML text.' } }, required: ['yaml'], additionalProperties: false },
     execute: ({ yaml }) => {
       const before = yamlText;
@@ -430,5 +614,5 @@ footer:
 
   // Start: erst die Symbole, dann darstellen (sonst fehlen sie in der ersten Vorschau)
   renderUi();
-  iconsReady.then(() => renderPreview());
+  Promise.all([iconsReady, imagesReady]).then(() => { renderImages(); renderPreview(); });
 })();

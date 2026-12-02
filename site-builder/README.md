@@ -8,6 +8,7 @@ Einseitige Website (z. B. Arztpraxis, Verein, kleines Geschäft) aus einer YAML-
 |---|---|
 | `site-render.js` | Renderer ohne DOM (`window.SiteRender`): Daten → HTML + CSS, Warnungen als Codes, Design-Vorlagen, `withDesign` (ersetzt den `design:`-Block im YAML-Text, Kommentare bleiben) |
 | `app.js` | Seite: YAML lesen (js-yaml, `json: true`), Vorschau im Shadow Root, Gerätebreiten, Export, WebMCP |
+| `heic-worker.js` | HEIC-Fotos lesen (Code in `assets/shared/heic-decode.js`) |
 | `examples/hausarztpraxis.yaml` | Beispiel: überarbeitete Fassung von praxis-stoeckheim.de (Inhalte Stand 12/2026) – zeigt jede Bereichs-Art |
 
 ## Entscheidungen
@@ -20,8 +21,11 @@ Einseitige Website (z. B. Arztpraxis, Verein, kleines Geschäft) aus einer YAML-
 - **Meldungen mit `until`** verschwinden nach dem Datum von selbst (beim Export: Stand des Exports) und erscheinen als Hinweis im Editor.
 - **Design-Vorlage** gilt für Vorschau und Export, ohne die Datei zu ändern, bis man sie übernimmt.
 
+- **Bilder hochladen:** verkleinert auf 1600 px (JPEG 0,85; PNG bleibt PNG, SVG/GIF unverändert, HEIC über `assets/shared/heic.js`), gespeichert mit `Tools.keep` unter `img/<name>` – nicht Teil der Sicherung. Im YAML per Name, im Export als Daten-URL (eine Datei bleibt eine Datei; nur benutzte Bilder).
+- **Bilder aus dem Netz** (`tool:connect "https:"`): die Vorschau lädt sie nur nach Tippen auf „Bilder laden“, per `fetch` ohne Cookies und Referrer, als Blob – braucht CORS beim fremden Server (`img-src` bleibt `'self' data: blob:`). Nie per KI-Agent. Der Export behält die Adresse.
+
 ## Offene Erweiterungen
 
-- Bilder (Logo, Team-Fotos) – bräuchten `Tools.keep` bzw. Einbettung als Daten-URL im Export.
+- Bild aus dem Netz mit einem Tippen in ein hochgeladenes übernehmen.
 - Mehrere Seiten (Impressum/Datenschutz als eigene Datei) und ZIP-Export.
 - Dunkle Variante der erzeugten Website.

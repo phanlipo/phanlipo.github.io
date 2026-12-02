@@ -2,13 +2,14 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "site-builder";
-const VERSION = 'c79ebc9d5997';
+const VERSION = '88b0c042cbe6';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",
   "index.html",
   "app.js",
   "examples/hausarztpraxis.yaml",
+  "heic-worker.js",
   "icon-180.png",
   "icon-192.png",
   "icon-512.png",
@@ -19,10 +20,14 @@ const FILES = [
   "../assets/base.css",
   "../assets/common.js",
   "../assets/icons.svg",
+  "../assets/shared/heic-decode.js",
+  "../assets/shared/heic.js",
   "../assets/vendor/js-yaml/js-yaml.umd.min.js"
 ];
 // Large libraries: folder -> cache name (contains the library version, survives app updates)
-const RUNTIME = {};
+const RUNTIME = {
+  "../assets/vendor/libheif/": "vendor:libheif@1.23.5"
+};
 const RUNTIME_URLS = Object.entries(RUNTIME).map(([dir, cache]) => [new URL(dir, self.location).href, cache]);
 
 self.addEventListener('install', event => {
