@@ -5283,3 +5283,43 @@ test.describe('site-builder tools', () => {
     expect(requests).toEqual([]);
   });
 });
+
+test.describe('map-measure tools', () => {
+  test.beforeEach(async ({ page }) => {
+    await fakeModelContext(page);
+    await page.addInitScript(() => {
+      if (!localStorage.getItem('map-measure.settings.v1')) localStorage.setItem('map-measure.settings.v1', JSON.stringify({ map: false }));
+    });
+    await page.goto('/map-measure/');
+  });
+
+  test('add points and switch to area: shown in the app, values on the ellipsoid, undo, limits; the map stays', async ({ page }) => {
+    const view = await page.evaluate(() => localStorage.getItem('map-measure.view.v1'));
+    const pts = [{ lat: 50, lon: 7 }, { lat: 50, lon: 7.001 }, { lat: 50.001, lon: 7.001 }, { lat: 50.001, lon: 7 }];
+    const r1 = await call(page, 'map_measure_add_points', { points: pts });
+    expect(r1.ok).toBe(true);
+    expect(r1.result.mode).toBe('distance');
+    expect(r1.result.points).toEqual(pts);
+    // 0.001° of latitude (meridian arc ≈ 111.2 m) + 2 × 0.001° of longitude at 50° (≈ 71.7 m)
+    expect(r1.result.length_m).toBeGreaterThan(111.1 + 2 * 71.6); expect(r1.result.length_m).toBeLessThan(111.3 + 2 * 71.8);
+    await expect(page.locator('#toast')).toHaveText('KI-Agent: Punkte angehängt');
+    const r2 = await call(page, 'map_measure_set_mode', { mode: 'area' });
+    const area = await page.evaluate(p => Geo.area(p), pts);
+    expect(r2.result.area_m2).toBeCloseTo(area, 1);
+    expect(r2.result.area_m2).toBeGreaterThan(7900); expect(r2.result.area_m2).toBeLessThan(8000);
+    expect(r2.result.edges_cross).toBe(false);
+    await expect(page.getByRole('button', { name: 'Fläche' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#result')).toContainText('4 Punkte');
+    expect(await call(page, 'map_measure_get_measurement', {})).toEqual({ ok: true, result: r2.result });
+    // one undo step per call
+    await page.getByRole('button', { name: 'Rückgängig', exact: true }).click();
+    await page.getByRole('button', { name: 'Rückgängig', exact: true }).click();
+    await expect(page.locator('#result')).toHaveText('Noch keine Punkte');
+    // the view was not moved by the agent
+    expect(await page.evaluate(() => localStorage.getItem('map-measure.view.v1'))).toBe(view);
+    expect(await call(page, 'map_measure_add_points', { points: [{ lat: 91, lon: 0 }] })).toEqual({ ok: false, error: 'input.points[0].lat must be <= 90' });
+    expect(await call(page, 'map_measure_add_points', { points: [] })).toMatchObject({ ok: false });
+    expect(await call(page, 'map_measure_set_mode', { mode: 'volume' })).toMatchObject({ ok: false });
+    expect(await call(page, 'map_measure_add_points', { points: Array.from({ length: 501 }, () => ({ lat: 1, lon: 1 })) })).toMatchObject({ ok: false });
+  });
+});
