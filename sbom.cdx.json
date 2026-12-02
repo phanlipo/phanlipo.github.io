@@ -2,7 +2,7 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:48b726e2-471c-82a5-9fee-27509a6314ce",
+  "serialNumber": "urn:uuid:84cae936-1829-87f4-b053-d75d16233766",
   "version": 1,
   "metadata": {
     "lifecycles": [
@@ -687,6 +687,18 @@
         {
           "type": "website",
           "url": "https://phanlipo.github.io/minesweeper/"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "app:molecule-viewer",
+      "name": "molecule-viewer",
+      "description": "Molekül-Viewer",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://phanlipo.github.io/molecule-viewer/"
         }
       ]
     },
@@ -7650,7 +7662,7 @@
         },
         {
           "name": "phanlipo:used-by",
-          "value": "anatomy"
+          "value": "anatomy, molecule-viewer"
         },
         {
           "name": "phanlipo:offline-cache",
@@ -7853,6 +7865,86 @@
           ]
         }
       ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "vendor:openchemlib",
+      "name": "openchemlib",
+      "version": "9.26.0",
+      "description": "Chemie-Bibliothek im Molekül-Viewer: SMILES und Molfiles lesen, 3D-Struktur (Konformer, MMFF94) und 2D-Formel berechnen",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "purl": "pkg:npm/openchemlib@9.26.0",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/cheminfo/openchemlib-js"
+        },
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/openchemlib/-/openchemlib-9.26.0.tgz",
+          "hashes": [
+            {
+              "alg": "SHA-512",
+              "content": "a5b07ae3573dca48590bc7918ea43369a62130e5a2ca9d914ec668fdfbe0c3b7e27ba7ef324833b12bcafbafc4452393673c99e17f2e921246fccc48eda18530"
+            }
+          ]
+        }
+      ],
+      "properties": [
+        {
+          "name": "phanlipo:folder",
+          "value": "assets/vendor/openchemlib"
+        },
+        {
+          "name": "phanlipo:used-by",
+          "value": "molecule-viewer"
+        },
+        {
+          "name": "phanlipo:offline-cache",
+          "value": "on install"
+        }
+      ],
+      "components": [
+        {
+          "type": "file",
+          "bom-ref": "file:assets/vendor/openchemlib/LICENSE",
+          "name": "assets/vendor/openchemlib/LICENSE",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "38dc3aed3def8cc4dd15ac879daa4af9b0d71af86fef82611ca1752497c6f464"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:assets/vendor/openchemlib/openchemlib.js",
+          "name": "assets/vendor/openchemlib/openchemlib.js",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "2d7fb693bc4ee83dbc8d3a2fd3cd7edcc0195ac2af3b5daac948b4f99cede4b3"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:assets/vendor/openchemlib/resources.json",
+          "name": "assets/vendor/openchemlib/resources.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "d2741130d5a5546aeebebc43eb3dac937881b04755fefe5925e4b228a56bee14"
+            }
+          ]
+        }
+      ]
     }
   ],
   "dependencies": [
@@ -7913,6 +8005,7 @@
         "app:medical-codes",
         "app:mind-map",
         "app:minesweeper",
+        "app:molecule-viewer",
         "app:move-play",
         "app:nfc-tags",
         "app:office-viewer",
@@ -8245,6 +8338,13 @@
     {
       "ref": "app:minesweeper",
       "dependsOn": []
+    },
+    {
+      "ref": "app:molecule-viewer",
+      "dependsOn": [
+        "vendor:openchemlib",
+        "vendor:three"
+      ]
     },
     {
       "ref": "app:move-play",
@@ -8651,6 +8751,10 @@
     },
     {
       "ref": "vendor:libredwg",
+      "dependsOn": []
+    },
+    {
+      "ref": "vendor:openchemlib",
       "dependsOn": []
     }
   ]
