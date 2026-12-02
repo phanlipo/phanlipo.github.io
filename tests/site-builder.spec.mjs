@@ -388,6 +388,19 @@ test.describe('images from the web', () => {
   });
 });
 
+test('example with pictures: no warnings, web images wait for the tap, credits in the footer', async ({ page }) => {
+  const requests = [];
+  page.on('request', r => { if (!r.url().startsWith('http://localhost')) requests.push(r.url()); });
+  await page.goto(URL_);
+  await page.setInputFiles('#file', new URL('../site-builder/examples/hausarztpraxis-bilder.yaml', import.meta.url).pathname);
+  await expect(shadow(page).locator('h1')).toHaveText('Kompetent, zuverlässig und freundlich.');
+  await expect(page.locator('#problems li')).toHaveCount(0);
+  await expect(page.locator('#remoteText')).toContainText('5 Bild(er) aus dem Netz');
+  await expect(shadow(page).locator('#praxisraeume .s-ph')).toHaveCount(3);
+  await expect(shadow(page).locator('.s-foot')).toContainText('Fotos (Wikimedia Commons)');
+  expect(requests).toEqual([]);
+});
+
 for (const scheme of ['light', 'dark']) {
   test(`accessible with the example loaded, all presets and open details (${scheme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
