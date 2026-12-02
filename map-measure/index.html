@@ -22,7 +22,7 @@
 <meta name="tool:connect" content="https://tile.openstreetmap.org https://server.arcgisonline.com https://nominatim.openstreetmap.org">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-s4xPaD31Iro7nBPbfI3mcCG0noDQiQQfgu+Fg/54NYc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tile.openstreetmap.org https://server.arcgisonline.com https://nominatim.openstreetmap.org; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-RJLPEshZUyNlxDF9g4twDypI/t3Jbz4jq6Lwj6crEVU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tile.openstreetmap.org https://server.arcgisonline.com https://nominatim.openstreetmap.org; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -70,7 +70,6 @@ main{display:flex;flex-direction:column}
   <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Karte vermessen</span></h1>
   <div class="stage-actions">
     <button type="button" class="head-btn" id="btnSearch" aria-label="Ort suchen" title="Ort suchen" data-i18n-attr="aria-label:search; title:search"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg></button>
-    <button type="button" class="head-btn" id="btnKeep" aria-label="Messung merken" title="Messung merken" data-i18n-attr="aria-label:keep; title:keep"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#bookmark-plus"/></svg></button>
   </div>
 </header>
 
@@ -134,7 +133,7 @@ main{display:flex;flex-direction:column}
 
 <details class="card" data-menu data-menu-page data-icon="bookmarks" id="savedPage">
   <summary data-i18n="saved.h">Gemerkte Messungen</summary>
-  <p class="muted" id="savedEmpty" data-i18n="saved.empty">Noch nichts gemerkt. Mit dem Lesezeichen oben merkst du die aktuelle Messung.</p>
+  <p class="muted" id="savedEmpty" data-i18n-html="saved.empty">Noch nichts gemerkt. <em>Messung merken</em> im Menü legt die aktuelle Messung hier ab.</p>
   <ul class="list-rows" id="savedList"></ul>
 </details>
 
@@ -145,6 +144,7 @@ main{display:flex;flex-direction:column}
 </details>
 
 <div class="menu-list" data-menu>
+  <button type="button" id="btnKeep"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#bookmark-plus"/></svg><span data-i18n="keep">Messung merken</span></button>
   <button type="button" id="btnGeoJson"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg><span data-i18n="geojson">Als GeoJSON speichern</span></button>
 </div>
 
@@ -184,7 +184,7 @@ main{display:flex;flex-direction:column}
     <li><b>Mitte</b> setzt einen Punkt genau unter das Kreuz in der Kartenmitte – praktisch, wenn der Finger die Stelle verdeckt: Karte verschieben, bis das Kreuz passt, dann tippen.</li>
     <li><b>Standort</b> setzt einen Punkt dort, wo du gerade stehst (GPS). So lässt sich ein Grundstück ablaufen: an jeder Ecke einmal tippen. Die Genauigkeit des Handys (oft 3–10 m) steht in der Meldung; bei mehr als 20 m warnt die App.</li>
     <li><b>Ort suchen</b> (Lupe oben): Adresse oder Ort eingeben, oder Koordinaten wie <code>52.52, 13.40</code>, <code>52,52 13,40</code> oder <code>52°31'N 13°24'E</code>.</li>
-    <li><b>Messung merken</b> (Lesezeichen oben) legt sie mit einem Namen unter <em>Gemerkte Messungen</em> im Menü ab; dort wieder öffnen oder entfernen. <em>Als GeoJSON speichern</em> gibt die aktuelle Messung als Datei für GIS-Programme, Google Earth (nach Umwandlung) oder geojson.io aus.</li>
+    <li><b>Messung merken</b> (im Menü) legt sie mit einem Namen unter <em>Gemerkte Messungen</em> im Menü ab; dort wieder öffnen oder entfernen. <em>Als GeoJSON speichern</em> gibt die aktuelle Messung als Datei für GIS-Programme, Google Earth (nach Umwandlung) oder geojson.io aus.</li>
     <li>Unter <em>Punkte der Messung</em> im Menü stehen alle Koordinaten; dort lässt sich auch ein einzelner Punkt entfernen.</li>
   </ul>
   <h3>Genauigkeit</h3>
@@ -215,7 +215,7 @@ main{display:flex;flex-direction:column}
     <li><b>Centre</b> sets a point exactly under the cross in the middle of the map – handy when your finger hides the spot: pan until the cross fits, then tap.</li>
     <li><b>Location</b> sets a point where you are standing (GPS). Walk around a plot and tap once at every corner. The phone’s accuracy (often 3–10 m) is shown; above 20 m the app warns you.</li>
     <li><b>Search place</b> (magnifier at the top): enter an address or place, or coordinates such as <code>52.52, 13.40</code>, <code>52,52 13,40</code> or <code>52°31'N 13°24'E</code>.</li>
-    <li><b>Keep measurement</b> (bookmark at the top) stores it with a name under <em>Kept measurements</em> in the menu; open or remove it there. <em>Save as GeoJSON</em> exports the current measurement as a file for GIS programs or geojson.io.</li>
+    <li><b>Keep measurement</b> (in the menu) stores it with a name under <em>Kept measurements</em> in the menu; open or remove it there. <em>Save as GeoJSON</em> exports the current measurement as a file for GIS programs or geojson.io.</li>
     <li><em>Points of the measurement</em> in the menu lists all coordinates; you can remove a single point there too.</li>
   </ul>
   <h3>Accuracy</h3>
@@ -255,7 +255,7 @@ main{display:flex;flex-direction:column}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 96ac4917eb5e</p>
+  <p class="footer-version">Version 2cd37310cb26</p>
   <!-- footer:end -->
 </footer>
 
@@ -297,7 +297,7 @@ Tools.i18n({
     gpsPt:'Location',gpsPtLong:'Location: set a point here',copy:'Copy',copyLong:'Copy result',clear:'Clear',clearLong:'Clear: remove all points',
     close:'Close',cancel:'Cancel',searchQ:'Address, place or coordinates',searchPh:'e.g. 10 Downing Street, London',
     searchNote:'The app looks up addresses at nominatim.openstreetmap.org – the service learns the search term. Coordinates (e.g. 52.52, 13.40) need no request.',
-    searchGo:'Search','saved.h':'Kept measurements','saved.empty':'Nothing kept yet. The bookmark at the top keeps the current measurement.',
+    searchGo:'Search','saved.h':'Kept measurements','saved.empty':'Nothing kept yet. <em>Keep measurement</em> in the menu stores the current measurement here.',
     'pts.h':'Points of the measurement','pts.empty':'No points yet.',geojson:'Save as GeoJSON',
     'set.h':'Settings','set.map':'Use the OpenStreetMap map','set.mapNote':'Loads map images from openstreetmap.org – the service learns which area you look at. Without the map the app measures on a grid.',
     'set.labels':'Show the length on every edge','set.tiles':'Delete saved map images',
@@ -618,6 +618,7 @@ $('btnKeep').addEventListener('click',async()=>{
   const def=t(state.mode==='area'?'keepDefArea':'keepDefDist',{n:saved.length+1});
   const name=await Tools.prompt(t('keepQ'),{value:def});
   if(name===null)return;
+  Tools.menu.close();
   const m={id:Tools.uid(),name:(name.trim()||def).slice(0,80),mode:state.mode,points:state.points.slice(),date:new Date().toISOString()};
   saved.unshift(m); saveSaved(); renderSaved();
   Tools.toast(t('kept',{name:m.name}));

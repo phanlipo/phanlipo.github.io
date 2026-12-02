@@ -266,6 +266,7 @@ test.describe('measuring', () => {
   test('keep a measurement, open it again, remove it with undo', async ({ page }) => {
     await start(page, { current: { mode: 'area', points: [{ lat: 50, lon: 7 }, { lat: 50, lon: 7.001 }, { lat: 50.001, lon: 7.001 }] } });
     await onDialog(page, d => d.accept('Garten'), { once: true });
+    await openMenu(page);
     await page.getByRole('button', { name: 'Messung merken' }).click();
     await expect(page.locator('#toast')).toHaveText('Gemerkt: Garten');
     await page.getByRole('button', { name: 'Leeren: alle Punkte entfernen' }).click();
