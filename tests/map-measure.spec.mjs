@@ -429,6 +429,65 @@ test.describe('map tiles', () => {
   });
 });
 
+test.describe('satellite image', () => {
+  test.use({ allowedProblems: /server\.arcgisonline\.com|tile\.openstreetmap\.org/ });
+  test('asks once, loads Esri tiles (z/y/x) only after that, never into the offline cache; back to the map; withdraw in the settings', async ({ page, context }) => {
+    const sat = [], osm = [];
+    await context.route('https://server.arcgisonline.com/**', route => {
+      sat.push(route.request().url());
+      route.fulfill({ status: 200, contentType: 'image/jpeg', body: PNG, headers: { 'Access-Control-Allow-Origin': '*' } });
+    });
+    await context.route('https://tile.openstreetmap.org/**', route => {
+      osm.push(route.request().url());
+      route.fulfill({ status: 200, contentType: 'image/png', body: PNG, headers: { 'Access-Control-Allow-Origin': '*' } });
+    });
+    await start(page, { view: { lat: 50.7, lon: 7.1, z: 17 }, map: true });
+    await expect.poll(() => osm.length).toBeGreaterThan(0);
+    const btn = page.getByRole('button', { name: 'Satellitenbild' });
+    await expect(btn).toHaveAttribute('aria-pressed', 'false');
+    // declined: nothing loaded, still the map
+    await onDialog(page, d => d.dismiss(), { once: true });
+    await btn.click();
+    await page.waitForTimeout(400);
+    expect(sat).toEqual([]);
+    await expect(btn).toHaveAttribute('aria-pressed', 'false');
+    // accepted: Esri tiles of the view (zoom 17 around 50.7 / 7.1: x ≈ 68768, y ≈ 44288 – y comes first in the URL)
+    await onDialog(page, d => d.accept(), { once: true });
+    await btn.click();
+    await expect(btn).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => sat.length).toBeGreaterThan(0);
+    const x = Math.floor((7.1 + 180) / 360 * 2 ** 17);
+    const y = Math.floor((1 - Math.log(Math.tan(50.7 * RAD) + 1 / Math.cos(50.7 * RAD)) / Math.PI) / 2 * 2 ** 17);
+    expect(sat.every(u => /^https:\/\/server\.arcgisonline\.com\/ArcGIS\/rest\/services\/World_Imagery\/MapServer\/tile\/17\/\d+\/\d+$/.test(u))).toBe(true);
+    expect(sat).toContain(`https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/17/${y}/${x}`);
+    await expect(page.getByRole('link', { name: 'Powered by Esri' })).toBeVisible();
+    await expect(page.locator('#attr')).toBeHidden();
+    const cached = await page.evaluate(async () => (await (await caches.open(MeasureMap.CACHE)).keys()).map(r => r.url));
+    expect(cached.some(u => u.includes('arcgisonline'))).toBe(false);
+    // stays after a reload without asking again
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Satellitenbild' })).toHaveAttribute('aria-pressed', 'true');
+    // back to the map: no more Esri requests
+    await page.getByRole('button', { name: 'Satellitenbild' }).click();
+    await expect(page.locator('#attr')).toBeVisible();
+    const n = sat.length;
+    await page.getByRole('button', { name: 'Verkleinern' }).click();
+    await page.waitForTimeout(400);
+    expect(sat.length).toBe(n);
+    // switching on again needs no question; withdrawing in the settings turns it off
+    await page.getByRole('button', { name: 'Satellitenbild' }).click();
+    await expect(page.getByRole('button', { name: 'Satellitenbild' })).toHaveAttribute('aria-pressed', 'true');
+    await openMenu(page);
+    await expect(page.getByLabel('Satellitenbilder von Esri verwenden')).toBeChecked();
+    await page.getByLabel('Satellitenbilder von Esri verwenden').uncheck();
+    await closeMenu(page);
+    await expect(page.getByRole('button', { name: 'Satellitenbild' })).toHaveAttribute('aria-pressed', 'false');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('map-measure.settings.v1')))).toMatchObject({ map: true, sat: false, layer: 'map' });
+    const diag = await page.evaluate(() => Tools.diag.text());
+    expect(diag).toContain('layer');
+  });
+});
+
 test.describe('English', () => {
   test.use({ locale: 'en-US' });
   test('texts, numbers and copy text in English', async ({ page }) => {

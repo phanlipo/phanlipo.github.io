@@ -1,8 +1,10 @@
 /* Map view for measuring (no library) – window.MeasureMap.
-   OpenStreetMap tiles on a canvas (Web Mercator), the measured line or area on top, the own position as a dot.
-   Tiles are loaded only after the user switched the map on (setEnabled(true)) – every request tells
-   tile.openstreetmap.org which area is shown. Loaded tiles stay in the cache "map-measure:tiles" (an area seen once
-   also works offline; the oldest are dropped above MAX_CACHED). Without tiles a grid with the scale step is drawn.
+   Map or satellite tiles on a canvas (Web Mercator), the measured line or area on top, the own position as a dot.
+   Tiles are loaded only from the source the user switched on (setSource('osm' | 'sat' | null)) – every request tells
+   the server which area is shown. OpenStreetMap tiles stay in the cache "map-measure:tiles" (an area seen once also
+   works offline; the oldest are dropped above MAX_CACHED). Satellite images (Esri World Imagery) are kept only in
+   memory: Esri does not allow this layer to be stored for offline use. Without tiles a grid with the scale step
+   is drawn.
    Zoom is fractional: tiles of the nearest zoom level are scaled; while they load, tiles of coarser levels that are
    already in memory fill the gaps.
    Touch: one finger pans; a tap adds a point; dragging a point moves it; a tap on a point selects it; the small
@@ -15,9 +17,13 @@ window.MeasureMap = (function () {
 
   const TILE = 256, MIN_Z = 2, MAX_Z = 21, MAX_TILE_Z = 19, MAX_CACHED = 4000;
   const CACHE = 'map-measure:tiles';
-  const tileUrl = (z, x, y) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`;
-  const tiles = new Map(); // "z/x/y" -> { img, failed }
-  let enabled = false, onLog = () => {}, puts = 0, loading = 0;
+  // Tile sources: OpenStreetMap (cached for offline use) and Esri World Imagery (note: y before x, memory only)
+  const SOURCES = {
+    osm: { url: (z, x, y) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`, cache: true },
+    sat: { url: (z, x, y) => `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`, cache: false },
+  };
+  const tiles = new Map(); // "source/z/x/y" -> { img, failed, pending }
+  let source = null, onLog = () => {}, puts = 0, loading = 0;
   const queue = [];
 
   function project(lat, lon, z) {
@@ -38,12 +44,12 @@ window.MeasureMap = (function () {
       for (let i = 0; i < keys.length - MAX_CACHED; i++) await cache.delete(keys[i]);
     } catch (_) {}
   }
-  async function loadTile(z, x, y) {
-    const url = tileUrl(z, x, y);
+  async function loadTile(src, z, x, y) {
+    const def = SOURCES[src], url = def.url(z, x, y);
     let cache = null, res = null;
-    try { cache = await caches.open(CACHE); res = await cache.match(url); } catch (_) {}
+    if (def.cache) try { cache = await caches.open(CACHE); res = await cache.match(url); } catch (_) {}
     if (!res) {
-      if (!enabled || navigator.onLine === false) throw new Error('offline');
+      if (source !== src || navigator.onLine === false) throw new Error('offline');
       res = await fetch(url, { credentials: 'omit', mode: 'cors' });
       if (!res.ok) throw new Error('HTTP ' + res.status);
       if (cache) {
@@ -59,23 +65,28 @@ window.MeasureMap = (function () {
       const job = queue.pop();
       if (!job.wanted()) { job.t.failed = 0; tiles.delete(job.key); continue; }
       loading++;
-      loadTile(job.z, job.x, job.y).then(img => { job.t.img = img; job.redraw(); }, e => {
+      loadTile(job.src, job.z, job.x, job.y).then(img => { job.t.img = img; job.redraw(); }, e => {
         job.t.failed = Date.now();
-        if (enabled && e.message !== 'offline') onLog('tile failed', { error: e.message });
+        if (source && e.message !== 'offline') onLog('tile failed', { source: job.src, error: e.message });
       }).finally(() => { job.t.pending = false; loading--; pump(); });
     }
   }
   // Image of a tile if it is in memory; otherwise start loading it (when fetch is true)
   function tile(z, x, y, fetch, redraw, wanted) {
-    if (!enabled) return null;
-    const key = `${z}/${x}/${y}`;
+    if (!source) return null;
+    const src = source, key = `${src}/${z}/${x}/${y}`;
     let t = tiles.get(key);
     if (t && (t.img || t.pending || Date.now() - t.failed < 15000)) return t.img;
     if (!fetch) return null;
     t = { img: null, failed: 0, pending: true };
     tiles.set(key, t);
-    if (tiles.size > 600) tiles.delete(tiles.keys().next().value);
-    queue.push({ z, x, y, key, t, redraw, wanted: () => wanted(z, x, y) });
+    // at most 300 tiles in memory (≈ 80 MB decoded); the oldest are released
+    if (tiles.size > 300) {
+      const [k, old] = tiles.entries().next().value;
+      tiles.delete(k);
+      if (old.img && old.img.close) old.img.close();
+    }
+    queue.push({ src, z, x, y, key, t, redraw, wanted: () => src === source && wanted(z, x, y) });
     if (queue.length > 120) queue.shift();
     Promise.resolve().then(pump);
     return null;
@@ -275,17 +286,21 @@ window.MeasureMap = (function () {
       this.drawShape(ctx, col);
       if (this.me) this.drawMe(ctx, mpp);
       // Centre cross (Enter / "point in the middle" put a point here)
-      ctx.strokeStyle = drawn ? '#1f2937' : col('--muted'); ctx.lineWidth = 1.5; ctx.globalAlpha = 0.7;
-      ctx.beginPath(); ctx.moveTo(w / 2 - 9, h / 2); ctx.lineTo(w / 2 + 9, h / 2); ctx.moveTo(w / 2, h / 2 - 9); ctx.lineTo(w / 2, h / 2 + 9); ctx.stroke();
+      // light halo + dark line: visible on map, satellite image and grid
+      const cross = () => { ctx.beginPath(); ctx.moveTo(w / 2 - 9, h / 2); ctx.lineTo(w / 2 + 9, h / 2); ctx.moveTo(w / 2, h / 2 - 9); ctx.lineTo(w / 2, h / 2 + 9); ctx.stroke(); };
+      ctx.globalAlpha = 0.8;
+      if (drawn) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.5; cross(); }
+      ctx.strokeStyle = drawn ? '#1f2937' : col('--muted'); ctx.lineWidth = 1.5; cross();
       ctx.globalAlpha = 1;
       // Scale bar with a light backing (readable on tiles and in dark mode)
       const len = step / mpp, label = step >= 1000 ? step / 1000 + ' km' : step + ' m';
       ctx.font = '600 12px system-ui, sans-serif';
       const tw = Math.max(len, ctx.measureText(label).width) + 12;
-      ctx.fillStyle = col('--surface'); ctx.globalAlpha = 0.85; ctx.fillRect(4, h - 32, tw, 28); ctx.globalAlpha = 1;
+      const b = source ? h - 24 : h; // above the attribution line at the bottom
+      ctx.fillStyle = col('--surface'); ctx.globalAlpha = 0.85; ctx.fillRect(4, b - 32, tw, 28); ctx.globalAlpha = 1;
       ctx.fillStyle = col('--text'); ctx.strokeStyle = col('--text'); ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(10, h - 14); ctx.lineTo(10, h - 10); ctx.lineTo(10 + len, h - 10); ctx.lineTo(10 + len, h - 14); ctx.stroke();
-      ctx.textAlign = 'left'; ctx.fillText(label, 10, h - 17);
+      ctx.beginPath(); ctx.moveTo(10, b - 14); ctx.lineTo(10, b - 10); ctx.lineTo(10 + len, b - 10); ctx.lineTo(10 + len, b - 14); ctx.stroke();
+      ctx.textAlign = 'left'; ctx.fillText(label, 10, b - 17);
     }
     // Tiles on screen at the zoom level whose tiles are shown
     visible() {
@@ -297,7 +312,7 @@ window.MeasureMap = (function () {
         y0: Math.max(0, Math.floor((c.y - h / 2 / s) / TILE)), y1: Math.min(n - 1, Math.floor((c.y + h / 2 / s) / TILE)) };
     }
     drawTiles(ctx) {
-      if (!enabled) return 0;
+      if (!source) return 0;
       const v = this.visible(), { tz, s, n, c, w, h } = v, size = TILE * s;
       const redraw = () => { cancelAnimationFrame(this._raf); this._raf = requestAnimationFrame(() => this.draw()); };
       const wanted = (z, x, y) => {
@@ -313,7 +328,7 @@ window.MeasureMap = (function () {
           const sx = w / 2 + (tx * TILE - c.x) * s, sy = h / 2 + (ty * TILE - c.y) * s;
           const img = tile(tz, wx, ty, true, redraw, wanted);
           if (img) { ctx.drawImage(img, sx, sy, size + 0.5, size + 0.5); drawn++; continue; }
-          const t = tiles.get(`${tz}/${wx}/${ty}`);
+          const t = tiles.get(`${source}/${tz}/${wx}/${ty}`);
           if (t && t.pending) pending++;
           // a coarser tile that is already in memory fills the gap
           for (let up = 1; up <= 5 && tz - up >= 0; up++) {
@@ -340,12 +355,14 @@ window.MeasureMap = (function () {
     drawShape(ctx, col) {
       const s = this.app.shape(), pts = s.points.map(p => this.toScreen(p)), n = pts.length;
       if (!n) return;
-      const closed = s.closed && n > 2, color = this.color;
+      // on the satellite image a bright yellow (green would vanish in fields and gardens)
+      // with a dark edge instead of the white one (white would blend into the yellow)
+      const sat = source === 'sat', closed = s.closed && n > 2, color = sat ? '#facc15' : this.color, edge = sat ? '#1f2937' : '#ffffff';
       ctx.lineJoin = 'round'; ctx.lineCap = 'round';
       const path = () => { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); if (closed) ctx.closePath(); };
       if (closed) { path(); ctx.fillStyle = color; ctx.globalAlpha = 0.18; ctx.fill(); ctx.globalAlpha = 1; }
       if (n > 1) {
-        path(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 6; ctx.stroke();
+        path(); ctx.strokeStyle = edge; ctx.lineWidth = 6; ctx.stroke();
         path(); ctx.strokeStyle = color; ctx.lineWidth = 3; ctx.stroke();
       }
       // Lengths of the edges (only where there is room)
@@ -369,13 +386,13 @@ window.MeasureMap = (function () {
       }
       // Handles in the middle of the edges (insert a point)
       for (const m of this.mids(s, pts)) {
-        ctx.fillStyle = '#ffffff'; ctx.strokeStyle = color; ctx.lineWidth = 2;
+        ctx.fillStyle = '#ffffff'; ctx.strokeStyle = sat ? edge : color; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(m.x, m.y, 5, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
       }
       // Points: the first one ringed (where an area closes), the selected one bigger
       pts.forEach((p, i) => {
         const sel = i === s.selected, r = sel ? 10 : 7;
-        ctx.fillStyle = sel ? '#ffffff' : color; ctx.strokeStyle = sel ? color : '#ffffff'; ctx.lineWidth = sel ? 4 : 2.5;
+        ctx.fillStyle = sel ? '#ffffff' : color; ctx.strokeStyle = sel ? (sat ? edge : color) : edge; ctx.lineWidth = sel ? 4 : 2.5;
         ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
         if (i === 0 && n > 1 && !sel) { ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, r + 4, 0, 2 * Math.PI); ctx.stroke(); }
       });
@@ -390,10 +407,15 @@ window.MeasureMap = (function () {
 
   return {
     Map: MeasureMap, CACHE, project, unproject, metersPerPixel,
-    setEnabled(v) { enabled = !!v; if (enabled) for (const [k, t] of tiles) if (!t.img) tiles.delete(k); },
-    enabled: () => enabled,
+    // 'osm', 'sat' or null (no tiles, grid)
+    setSource(v) {
+      source = SOURCES[v] ? v : null;
+      queue.length = 0;
+      for (const [k, t] of tiles) if (!t.img) tiles.delete(k);
+    },
+    source: () => source,
     setLogger(fn) { onLog = fn; },
-    async clearCache() { tiles.clear(); try { return await caches.delete(CACHE); } catch (_) { return false; } },
+    async clearCache() { for (const k of [...tiles.keys()]) if (k.startsWith('osm/')) tiles.delete(k); try { return await caches.delete(CACHE); } catch (_) { return false; } },
     async cachedCount() { try { if (!(await caches.has(CACHE))) return 0; return (await (await caches.open(CACHE)).keys()).length; } catch (_) { return 0; } },
   };
 })();

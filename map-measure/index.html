@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
 <title>Karte vermessen</title>
-<meta name="description" content="Strecken und Flächen auf der OpenStreetMap-Karte messen: Punkte antippen für Weglänge, Grundstücksfläche und Umfang – auch per GPS abgelaufen, Messungen merken und als GeoJSON speichern.">
+<meta name="description" content="Strecken und Flächen auf der OpenStreetMap-Karte oder dem Satellitenbild messen: Punkte antippen für Weglänge, Grundstücksfläche und Umfang – auch per GPS abgelaufen, Messungen merken und als GeoJSON speichern.">
 <meta name="tool:tags" content="Alltag, Messen">
 <meta name="tool:features" content="Standort, Kopieren, KI-Agent">
 <meta name="tool:webmcp" content="get_measurement, add_points, set_mode">
@@ -16,13 +16,13 @@
 <meta name="tool:color" content="#15803d">
 <meta name="tool:short-name" content="Vermessen">
 <meta name="tool:title-en" content="Map Measure">
-<meta name="tool:description-en" content="Measure distances and areas on the OpenStreetMap map: tap points for path length, plot area and perimeter – also walked by GPS, keep measurements and save them as GeoJSON.">
+<meta name="tool:description-en" content="Measure distances and areas on the OpenStreetMap map or the satellite image: tap points for path length, plot area and perimeter – also walked by GPS, keep measurements and save them as GeoJSON.">
 <meta name="tool:short-name-en" content="Measure">
 <meta name="tool:storage" content="map-measure.">
-<meta name="tool:connect" content="https://tile.openstreetmap.org https://nominatim.openstreetmap.org">
+<meta name="tool:connect" content="https://tile.openstreetmap.org https://server.arcgisonline.com https://nominatim.openstreetmap.org">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-r5M0JnJR3bJ7mlfQX4JUXv8Lg0UyE2qzGGsZ1NL5WvI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tile.openstreetmap.org https://nominatim.openstreetmap.org; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-s4xPaD31Iro7nBPbfI3mcCG0noDQiQQfgu+Fg/54NYc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tile.openstreetmap.org https://server.arcgisonline.com https://nominatim.openstreetmap.org; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -49,6 +49,7 @@ main{display:flex;flex-direction:column}
 .map-ctl .btn.icon{background:var(--surface);box-shadow:0 1px 4px rgb(0 0 0 / .2)}
 .map-attr{position:absolute;inset-block-end:0;inset-inline-end:0;margin:0;background:var(--surface);color:var(--text);font-size:12px;padding:2px 6px;border-start-start-radius:6px;opacity:.92}
 .map-attr a{color:inherit}
+.map-ctl .btn.icon[aria-pressed="true"]{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
 .map-hint{position:absolute;inset-block-start:8px;inset-inline:8px 60px;margin:0;justify-self:start;width:max-content;max-width:calc(100% - 68px);
   padding:6px 10px;border-radius:8px;background:var(--surface);color:var(--text);font-size:14px;box-shadow:0 1px 4px rgb(0 0 0 / .2);pointer-events:none}
 .sel-box{position:absolute;inset-block-end:40px;inset-inline-start:50%;transform:translateX(-50%);box-shadow:0 1px 6px rgb(0 0 0 / .25)}
@@ -88,10 +89,12 @@ main{display:flex;flex-direction:column}
       <button type="button" class="btn icon" id="btnZoomIn" aria-label="Vergrößern" title="Vergrößern" data-i18n-attr="aria-label:zoomIn; title:zoomIn"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#zoom-in"/></svg></button>
       <button type="button" class="btn icon" id="btnZoomOut" aria-label="Verkleinern" title="Verkleinern" data-i18n-attr="aria-label:zoomOut; title:zoomOut"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#zoom-out"/></svg></button>
       <button type="button" class="btn icon" id="btnFit" aria-label="Messung einpassen" title="Messung einpassen" data-i18n-attr="aria-label:fit; title:fit"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#focus-centered"/></svg></button>
+      <button type="button" class="btn icon" id="btnSat" aria-pressed="false" aria-label="Satellitenbild" title="Satellitenbild" data-i18n-attr="aria-label:sat; title:sat"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#satellite"/></svg></button>
       <button type="button" class="btn icon" id="btnLocate" aria-label="Mein Standort" title="Mein Standort" data-i18n-attr="aria-label:locate; title:locate"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#current-location"/></svg></button>
     </div>
     <button type="button" class="btn sel-box" id="btnDelPt" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="delPt">Punkt entfernen</span></button>
     <p class="map-attr" id="attr" hidden>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" data-i18n="osmCredit">OpenStreetMap-Mitwirkende</a></p>
+    <p class="map-attr" id="attrSat" hidden><a href="https://www.esri.com/" target="_blank" rel="noopener">Powered by Esri</a> · <span data-i18n="satCredit">Bild: Esri, Maxar, Earthstar Geographics</span></p>
     <div class="map-off" id="mapOff" hidden>
       <div class="card">
         <h2 data-i18n="off.h">Karte laden?</h2>
@@ -149,6 +152,8 @@ main{display:flex;flex-direction:column}
   <h2 id="setH" data-i18n="set.h">Einstellungen</h2>
   <label class="check"><input type="checkbox" id="setMap"><span data-i18n="set.map">OpenStreetMap-Karte verwenden</span></label>
   <p class="muted" data-i18n="set.mapNote">Lädt Kartenbilder von openstreetmap.org – der Dienst erfährt, welche Gegend du ansiehst. Ohne Karte misst die App auf einem Raster.</p>
+  <label class="check"><input type="checkbox" id="setSat"><span data-i18n="set.sat">Satellitenbilder von Esri verwenden</span></label>
+  <p class="muted" data-i18n="set.satNote">Lädt Satellitenbilder von arcgisonline.com (Esri) – der Dienst erfährt, welche Gegend du ansiehst. Sie bleiben nicht für offline gespeichert.</p>
   <label class="check"><input type="checkbox" id="setLabels"><span data-i18n="set.labels">Länge an jeder Kante zeigen</span></label>
   <p class="tile-info" id="tileInfo" role="status"></p>
   <div class="row"><button type="button" class="btn" id="btnTiles"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="set.tiles">Gespeicherte Kartenbilder löschen</span></button></div>
@@ -193,8 +198,9 @@ main{display:flex;flex-direction:column}
   <ul>
     <li>Die Kartenbilder kommen von <b>openstreetmap.org</b>, aber erst, nachdem du die Karte eingeschaltet hast. Der Dienst erfährt dabei deine IP-Adresse und welche Gegend du ansiehst – nicht deine Punkte. Angesehene Kartenbilder bleiben im Browser gespeichert, damit diese Gegend auch offline geht (löschen in den Einstellungen).</li>
     <li>Die Suche nach Adressen schickt den Suchbegriff an <b>nominatim.openstreetmap.org</b>, nur wenn du auf <em>Suchen</em> tippst. Koordinaten verarbeitet die App selbst.</li>
+    <li><b>Satellitenbild:</b> Der Knopf mit dem Satelliten auf der Karte schaltet zwischen Karte und Satellitenbild um. Die Bilder kommen von <b>Esri</b> (World Imagery, Server arcgisonline.com) – beim ersten Mal fragt die App, denn auch Esri erfährt deine IP-Adresse und die angezeigte Gegend. Satellitenbilder bleiben nur, solange die App offen ist, und gehen nicht offline: Esri erlaubt das Speichern dieser Bilder nicht. Je nach Gegend sind sie einige Jahre alt und um ein paar Meter versetzt; Grenzen, Zäune und Feldränder sind darauf oft besser zu erkennen als auf der Karte. Zurücknehmen lässt sich die Zustimmung in den Einstellungen.</li>
     <li>Ohne Karte misst die App auf einem Raster – sinnvoll mit GPS-Punkten oder eingegebenen Koordinaten.</li>
-    <li>Kartendaten © OpenStreetMap-Mitwirkende, Lizenz ODbL.</li>
+    <li>Kartendaten © OpenStreetMap-Mitwirkende, Lizenz ODbL. Satellitenbilder: Esri, Maxar, Earthstar Geographics und GIS-Nutzergemeinschaft.</li>
   </ul>
   <h3>Gespeichert</h3>
   <p>Aktuelle Messung, gemerkte Messungen, Kartenausschnitt und Einstellungen bleiben nur in diesem Browser (sichern und übertragen unter „Daten sichern“). Der Standort wird nicht gespeichert, außer als Punkt, den du selbst setzt.</p>
@@ -223,8 +229,9 @@ main{display:flex;flex-direction:column}
   <ul>
     <li>Map images come from <b>openstreetmap.org</b>, but only after you switched the map on. The service learns your IP address and the area you look at – not your points. Viewed map images stay in the browser so that area also works offline (delete them in the settings).</li>
     <li>Searching for an address sends the search term to <b>nominatim.openstreetmap.org</b>, only when you tap <em>Search</em>. Coordinates are handled by the app itself.</li>
+    <li><b>Satellite image:</b> the button with the satellite on the map switches between map and satellite image. The images come from <b>Esri</b> (World Imagery, server arcgisonline.com) – the first time the app asks, because Esri also learns your IP address and the area shown. Satellite images are kept only while the app is open and do not work offline: Esri does not allow storing them. Depending on the area they are a few years old and off by a few metres; borders, fences and field edges are often easier to see on them than on the map. You can withdraw your consent in the settings.</li>
     <li>Without the map the app measures on a grid – useful with GPS points or entered coordinates.</li>
-    <li>Map data © OpenStreetMap contributors, licence ODbL.</li>
+    <li>Map data © OpenStreetMap contributors, licence ODbL. Satellite images: Esri, Maxar, Earthstar Geographics and the GIS User Community.</li>
   </ul>
   <h3>Stored</h3>
   <p>The current measurement, kept measurements, the map view and settings stay only in this browser (back them up or move them under “Back up data”). Your location is not stored, except as a point you set yourself.</p>
@@ -248,7 +255,7 @@ main{display:flex;flex-direction:column}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 7e4a6083712c</p>
+  <p class="footer-version">Version 96ac4917eb5e</p>
   <!-- footer:end -->
 </footer>
 
@@ -274,6 +281,8 @@ Tools.i18n({
     'search.empty':'Bitte einen Ort oder Koordinaten eingeben','search.wait':'Sucht …',
     tilesDone:'Kartenbilder gelöscht',tilesCount:'{n} Kartenbilder für offline gespeichert',tilesNone:'Keine Kartenbilder gespeichert',
     mapAsk:'OpenStreetMap-Karte einschalten?\nDie App lädt dann Kartenbilder von openstreetmap.org – der Dienst erfährt, welche Gegend du ansiehst.',
+    satAsk:'Satellitenbilder von Esri laden?\nDie App lädt dann Bilder von arcgisonline.com – Esri erfährt, welche Gegend du ansiehst. Sie werden nicht für offline gespeichert.',
+    satOn:'Satellitenbild',satOff:'Karte',
     ptN:'Punkt {n}','mcp.added':'Punkte angehängt','mcp.mode':'Messart gewählt',untitled:'Messung'
   },
   en:{
@@ -306,6 +315,9 @@ Tools.i18n({
     'search.empty':'Please enter a place or coordinates','search.wait':'Searching …',
     tilesDone:'Map images deleted',tilesCount:'{n} map images saved for offline use',tilesNone:'No map images saved',
     mapAsk:'Switch the OpenStreetMap map on?\nThe app then loads map images from openstreetmap.org – the service learns which area you look at.',
+    satAsk:'Load satellite images from Esri?\nThe app then loads images from arcgisonline.com – Esri learns which area you look at. They are not stored for offline use.',
+    satOn:'Satellite image',satOff:'Map',sat:'Satellite image',satCredit:'Imagery: Esri, Maxar, Earthstar Geographics',
+    'set.sat':'Use satellite images from Esri','set.satNote':'Loads satellite images from arcgisonline.com (Esri) – the service learns which area you look at. They are not stored for offline use.',
     ptN:'Point {n}','mcp.added':'Points appended','mcp.mode':'Mode chosen',untitled:'Measurement'
   }
 });
@@ -315,7 +327,8 @@ const MAX_PTS=500, SHAPE_COLOR='#15803d';
 const LS_CUR='map-measure.current.v1', LS_SAVED='map-measure.saved.v1', LS_VIEW='map-measure.view.v1', LS_SET='map-measure.settings.v1';
 const validPt=p=>p&&Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&Math.abs(p.lat)<=90&&Math.abs(p.lon)<=180;
 const cleanPts=a=>Array.isArray(a)?a.filter(validPt).slice(0,MAX_PTS).map(p=>({lat:+p.lat,lon:+p.lon})):[];
-const settings=Object.assign({map:null,labels:true},Tools.load(LS_SET,{}));
+// map: OSM tiles allowed (null = not asked yet); sat: Esri images allowed; layer: 'map' or 'sat' shown
+const settings=Object.assign({map:null,sat:false,layer:'map',labels:true},Tools.load(LS_SET,{}));
 const cur0=Tools.load(LS_CUR,{});
 const state={mode:cur0.mode==='area'?'area':'distance',points:cleanPts(cur0.points),selected:-1};
 let saved=(Tools.load(LS_SAVED,[])||[]).filter(m=>m&&typeof m.name==='string'&&Array.isArray(m.points));
@@ -441,11 +454,16 @@ function renderSaved(){
     li.append(b,del); ul.append(li);
   });
 }
+const tileSource=()=>settings.layer==='sat'&&settings.sat?'sat':settings.map?'osm':null;
 function renderMap(){
-  MeasureMap.setEnabled(!!settings.map);
+  const src=tileSource();
+  MeasureMap.setSource(src);
   $('mapOff').hidden=settings.map!==null;
-  $('attr').hidden=!settings.map;
+  $('attr').hidden=src!=='osm';
+  $('attrSat').hidden=src!=='sat';
+  $('btnSat').setAttribute('aria-pressed',String(src==='sat'));
   $('setMap').checked=!!settings.map;
+  $('setSat').checked=!!settings.sat;
   $('setLabels').checked=!!settings.labels;
   view.labels=!!settings.labels;
   view.draw();
@@ -493,6 +511,23 @@ $('btnNoMap').addEventListener('click',()=>mapOn(false));
 $('setMap').addEventListener('change',async e=>{
   if(e.target.checked&&settings.map!==true&&!await Tools.confirm(t('mapAsk'))){e.target.checked=false;return;}
   mapOn(e.target.checked);
+});
+// Satellite image: asks once (Esri learns the area shown), then the button switches map ↔ satellite
+async function setLayer(layer){
+  if(layer==='sat'&&!settings.sat){
+    if(!await Tools.confirm(t('satAsk')))return false;
+    settings.sat=true;
+  }
+  settings.layer=layer; saveSet(); renderMap();
+  log('layer',{layer:tileSource()||'grid'});
+  return true;
+}
+$('btnSat').addEventListener('click',async()=>{
+  if(await setLayer(settings.layer==='sat'&&settings.sat?'map':'sat'))Tools.toast(t(settings.layer==='sat'?'satOn':'satOff'));
+});
+$('setSat').addEventListener('change',async e=>{
+  if(e.target.checked){ if(!await setLayer('sat'))e.target.checked=false; return; }
+  settings.sat=false; settings.layer='map'; saveSet(); renderMap(); log('satellite off');
 });
 $('setLabels').addEventListener('change',e=>{ settings.labels=e.target.checked; saveSet(); renderMap(); });
 async function updateTileInfo(){
@@ -614,7 +649,7 @@ const v0=Tools.load(LS_VIEW,null);
 if(v0&&validPt(v0)&&Number.isFinite(v0.z))view.setView(v0,v0.z);
 else if(state.points.length)requestAnimationFrame(()=>view.fit(state.points));
 renderMap(); render(); renderSaved(); updateTileInfo();
-Tools.diag.info(()=>({map:settings.map,mode:state.mode,points:state.points.length,saved:saved.length,zoom:+view.z.toFixed(1),tilesOn:MeasureMap.enabled()}));
+Tools.diag.info(()=>({map:settings.map,mode:state.mode,points:state.points.length,saved:saved.length,zoom:+view.z.toFixed(1),tiles:MeasureMap.source()||'none'}));
 Tools.onLang(()=>{ render(); renderSaved(); updateTileInfo(); });
 document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('.menu-btn'))updateTileInfo(); },true);
 
