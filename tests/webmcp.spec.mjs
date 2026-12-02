@@ -5247,3 +5247,39 @@ test.describe('molecule-viewer tools', () => {
     await expect(page.locator('#molName')).toHaveText('Alkohol');
   });
 });
+
+test.describe('site-builder tools', () => {
+  test.beforeEach(async ({ page }) => {
+    await fakeModelContext(page);
+    await page.goto('/site-builder/');
+  });
+
+  test('set_yaml replaces the text with undo, get_site reads it, set_design only changes the preview', async ({ page }) => {
+    expect(await call(page, 'site_builder_get_site', {})).toEqual({ ok: true, result: { yaml: null, error: null, sections: [], warnings: [], design_preset: 'file', uploaded_images: [] } });
+    const yaml = 'site:\n  name: Agent\nsections:\n  - type: hero\n    title: Hallo\n  - type: cards\n    items:\n      - icon: unicorn\n';
+    const set = await call(page, 'site_builder_set_yaml', { yaml });
+    expect(set).toEqual({ ok: true, result: { error: null, warnings: [{ code: 'badIcon', value: 'unicorn' }] } });
+    await expect(page.locator('#host').locator('h1')).toHaveText('Hallo');
+    await expect(page.locator('#toast')).toContainText('KI-Agent: YAML ersetzt');
+    expect((await call(page, 'site_builder_get_site', {})).result).toEqual({ yaml, error: null, sections: ['hero', 'cards'], warnings: ['badIcon'], design_preset: 'file', uploaded_images: [] });
+    expect(await call(page, 'site_builder_set_design', { preset: 'bold' })).toEqual({ ok: true, result: { design_preset: 'bold' } });
+    await expect(page.locator('#presetChips [data-preset="bold"]')).toHaveAttribute('aria-pressed', 'true');
+    expect(await page.inputValue('#yaml')).toBe(yaml);
+    const bad = await call(page, 'site_builder_set_yaml', { yaml: 'a: [' });
+    expect(bad.result.error.line).toBe(1);
+    await expect(page.locator('#host').locator('h1')).toHaveText('Hallo');
+    // Undo brings the previous text back
+    await page.locator('#toast button').click();
+    expect(await page.inputValue('#yaml')).toBe(yaml);
+  });
+
+  test('images from the web in set_yaml are never loaded by the agent', async ({ page }) => {
+    const requests = [];
+    page.on('request', r => { if (!r.url().startsWith('http://localhost')) requests.push(r.url()); });
+    const res = await call(page, 'site_builder_set_yaml', { yaml: 'site:\n  name: A\nsections:\n  - type: gallery\n    items:\n      - image: https://img.example.org/a.png\n' });
+    expect(res.result.warnings).toEqual([]);
+    await expect(page.locator('#host').locator('.s-ph')).toHaveCount(1);
+    await expect(page.locator('#remoteNote')).toBeVisible();
+    expect(requests).toEqual([]);
+  });
+});

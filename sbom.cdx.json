@@ -2,7 +2,7 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:84cae936-1829-87f4-b053-d75d16233766",
+  "serialNumber": "urn:uuid:c153a776-082d-8e9c-b789-72b3ce0e8c86",
   "version": 1,
   "metadata": {
     "lifecycles": [
@@ -1071,6 +1071,18 @@
         {
           "type": "website",
           "url": "https://phanlipo.github.io/sensors/"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "app:site-builder",
+      "name": "site-builder",
+      "description": "Website-Baukasten",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://phanlipo.github.io/site-builder/"
         }
       ]
     },
@@ -6310,7 +6322,7 @@
         },
         {
           "name": "phanlipo:used-by",
-          "value": "api-check"
+          "value": "api-check, site-builder"
         },
         {
           "name": "phanlipo:offline-cache",
@@ -6912,7 +6924,7 @@
         },
         {
           "name": "phanlipo:used-by",
-          "value": "business-card, code-scanner, collage-maker, doc-scanner, face-timelapse, image-converter, paint, photo-editor, securpharm-scanner, treasure-hunt"
+          "value": "business-card, code-scanner, collage-maker, doc-scanner, face-timelapse, image-converter, paint, photo-editor, securpharm-scanner, site-builder, treasure-hunt"
         },
         {
           "name": "phanlipo:offline-cache",
@@ -8037,6 +8049,7 @@
         "app:secret-santa",
         "app:securpharm-scanner",
         "app:sensors",
+        "app:site-builder",
         "app:songbook",
         "app:spin-the-bottle",
         "app:split-costs",
@@ -8513,6 +8526,13 @@
     {
       "ref": "app:sensors",
       "dependsOn": []
+    },
+    {
+      "ref": "app:site-builder",
+      "dependsOn": [
+        "vendor:js-yaml",
+        "vendor:libheif"
+      ]
     },
     {
       "ref": "app:songbook",
