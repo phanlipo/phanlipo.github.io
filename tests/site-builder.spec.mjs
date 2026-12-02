@@ -1,9 +1,13 @@
 // Website-Baukasten: YAML → Vorschau (Shadow Root) → HTML-Export. Allgemeine Prüfungen laufen ohnehin.
 import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
 import { test, expect, openMenu, onDialog, switchLang, axe } from './helpers.mjs';
 
 const URL_ = '/site-builder/';
-const EXAMPLE = readFileSync(new URL('../site-builder/examples/hausarztpraxis.yaml', import.meta.url), 'utf8');
+// The built-in example (example.js) for the fixed test date 2 Dec 2026: holiday 22 Dec – 1 Jan
+const exampleCtx = {};
+vm.runInNewContext(readFileSync(new URL('../site-builder/example.js', import.meta.url), 'utf8'), exampleCtx);
+const EXAMPLE = exampleCtx.SiteExample.yaml(new Date(2026, 11, 2, 10));
 const shadow = page => page.locator('#host');   // Playwright-Locators gehen durch offene Shadow Roots
 const MINI = `site:
   name: Bäckerei Korn
@@ -51,17 +55,18 @@ test('first start shows only the setup; the example fills editor and preview and
   await expect(page.locator('#setup')).toBeHidden();
   expect(await page.inputValue('#yaml')).toBe(EXAMPLE);
   const s = shadow(page);
-  await expect(s.locator('.s-brand strong')).toHaveText('Hausarztpraxis am Großen Weghaus');
+  await expect(s.locator('.s-brand strong')).toHaveText('Hausarztpraxis am Lindenplatz');
   await expect(s.locator('.s-nav a')).toHaveText(['Aktuelles', 'Sprechzeiten', 'Leistungen', 'Impfungen & Reisemedizin', 'Unser Team', 'Fragen', 'Kontakt & Anfahrt']);
-  await expect(s.locator('#aktuelles .s-item h3')).toHaveText(['Praxisurlaub zwischen den Jahren', 'Grippe- und COVID-Impfung']);
+  await expect(s.locator('#aktuelles .s-item h3')).toHaveText(['Praxisurlaub', 'Grippe- und COVID-Impfung']);
   await expect(s.locator('#aktuelles .s-date')).toHaveText('22. Dezember 2026 – 1. Januar 2027');
   await expect(s.locator('#sprechzeiten tbody tr')).toHaveCount(5);
   await expect(s.locator('#sprechzeiten thead th')).toHaveText(['Tag', 'Sprechstunde', 'Telefon']);
-  await expect(s.locator('#sprechzeiten tbody tr').nth(1).locator('td').nth(1)).toHaveText('8:00–10:30\n14:00–18:00', { useInnerText: true });
+  await expect(s.locator('#sprechzeiten tbody tr').nth(1).locator('td').nth(1)).toHaveText('8:00–11:00\n15:00–17:30', { useInnerText: true });
   await expect(s.locator('#leistungen .s-card')).toHaveCount(9);
   await expect(s.locator('#leistungen .s-card svg.ic')).toHaveCount(9);   // every icon of the example exists
-  await expect(s.locator('#team .s-avatar').first()).toHaveText('KB');
-  await expect(s.locator('#kontakt a[href="tel:05312601711"]')).toHaveText('0531 26 01 711');
+  await expect(s.locator('#team .s-avatar').first()).toHaveText('AB');
+  await expect(s.locator('#kontakt a[href="tel:01234567890"]')).toHaveText('01234 56 78 90');
+  await expect(s.locator('#kontakt .s-lines svg.ic')).toHaveCount(6);   // address, phone, fax, mail, bus, car
   await expect(s.locator('.s-topbar a[href="tel:116117"]')).toHaveText('116 117');
   // In the app the preview uses no landmarks of its own (the app has header/main/footer)
   await expect(s.locator('header, main, footer')).toHaveCount(0);
@@ -114,9 +119,18 @@ test('a YAML error names the line and keeps the last good preview; warnings for 
 test('expired notices disappear by themselves and are reported', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2027-01-05T10:00:00'));
   await page.goto(URL_);
+  await page.click('#btnBlank');
+  await typeYaml(page, 'site:\n  name: A\nsections:\n  - type: news\n    items:\n      - title: Urlaub\n        date: 22.12.2026\n        until: 2027-01-01\n      - title: Bleibt\n        until: 2027-01-05\n');
+  await expect(shadow(page).locator('.s-item h3')).toHaveText(['Bleibt']);
+  await expect(page.locator('#problems li')).toHaveText(['Meldung „Urlaub“ ist seit 1.1.2027 abgelaufen und wird nicht angezeigt.']);
+});
+
+test('the built-in example keeps its holiday notice 20–30 days ahead', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2027-03-30T10:00:00'));
+  await page.goto(URL_);
   await loadExample(page);
-  await expect(shadow(page).locator('#aktuelles .s-item h3')).toHaveText(['Grippe- und COVID-Impfung']);
-  await expect(page.locator('#problems li')).toHaveText(['Meldung „Praxisurlaub zwischen den Jahren“ ist seit 1.1.2027 abgelaufen und wird nicht angezeigt.']);
+  await expect(shadow(page).locator('#aktuelles .s-date')).toHaveText('19. April 2027 – 29. April 2027');
+  await expect(page.locator('#problems li')).toHaveCount(0);
 });
 
 test('design presets change preview and export; apply writes the design block into the YAML', async ({ page }) => {
@@ -178,18 +192,18 @@ test('export: one HTML file without scripts, with landmarks, inline icons and th
   await page.goto(URL_);
   await loadExample(page);
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#btnExport')]);
-  expect(dl.suggestedFilename()).toBe('hausarztpraxis-am-grossen-weghaus.html');
+  expect(dl.suggestedFilename()).toBe('hausarztpraxis-am-lindenplatz.html');
   const html = readFileSync(await dl.path(), 'utf8');
   expect(html).toMatch(/^<!DOCTYPE html>\n<html lang="de">/);
-  expect(html).toContain('<title>Hausarztpraxis am Großen Weghaus</title>');
-  expect(html).toContain('<meta name="description" content="Hausarztpraxis Dr. med. Katharina Blonski');
+  expect(html).toContain('<title>Hausarztpraxis am Lindenplatz</title>');
+  expect(html).toContain('<meta name="description" content="Hausarztpraxis Dr. med. Anna Beispiel');
   expect(html).not.toMatch(/<script|<link|<use |src=|@import|url\(/i);
   expect(html).toContain('<header class="s-head">');
   expect(html).toContain('<main>');
   expect(html).toContain('<footer class="s-foot">');
   expect(html).toContain('<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path');
   expect(html).toContain('--p:#0f766e');
-  expect(html).toContain('© 2026 Hausarztpraxis am Großen Weghaus');
+  expect(html).toContain('© 2026 Hausarztpraxis am Lindenplatz');
   // The exported file works on its own
   await page.setContent(html);
   await expect(page.locator('h1')).toHaveText('Kompetent, zuverlässig und freundlich.');
@@ -212,7 +226,7 @@ test('YAML: open a file (also replacing after asking), save and copy', async ({ 
   await page.setInputFiles('#file', { name: 'x.yaml', mimeType: 'text/yaml', buffer: Buffer.from(EXAMPLE) });
   await expect(shadow(page).locator('h1')).toHaveText('Kompetent, zuverlässig und freundlich.');
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#btnSaveYaml')]);
-  expect(dl.suggestedFilename()).toBe('hausarztpraxis-am-grossen-weghaus.yaml');
+  expect(dl.suggestedFilename()).toBe('hausarztpraxis-am-lindenplatz.yaml');
   expect(readFileSync(await dl.path(), 'utf8')).toBe(EXAMPLE);
 });
 
@@ -386,19 +400,6 @@ test.describe('images from the web', () => {
     expect(html).toContain('<img src="https://img.example.org/ok.png" alt="Gut" loading="lazy" decoding="async">');
     expect(html).toContain('<img src="https://img.example.org/nocors.png" alt="" loading="lazy" decoding="async">');
   });
-});
-
-test('example with pictures: no warnings, web images wait for the tap, credits in the footer', async ({ page }) => {
-  const requests = [];
-  page.on('request', r => { if (!r.url().startsWith('http://localhost')) requests.push(r.url()); });
-  await page.goto(URL_);
-  await page.setInputFiles('#file', new URL('../site-builder/examples/hausarztpraxis-bilder.yaml', import.meta.url).pathname);
-  await expect(shadow(page).locator('h1')).toHaveText('Kompetent, zuverlässig und freundlich.');
-  await expect(page.locator('#problems li')).toHaveCount(0);
-  await expect(page.locator('#remoteText')).toContainText('5 Bild(er) aus dem Netz');
-  await expect(shadow(page).locator('#praxisraeume .s-ph')).toHaveCount(3);
-  await expect(shadow(page).locator('.s-foot')).toContainText('Fotos (Wikimedia Commons)');
-  expect(requests).toEqual([]);
 });
 
 for (const scheme of ['light', 'dark']) {

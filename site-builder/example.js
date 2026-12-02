@@ -1,18 +1,28 @@
-# Beispiel für den Website-Baukasten: überarbeitete Fassung von www.praxis-stoeckheim.de
-# Inhalte von der bisherigen Website übernommen (Stand Dezember 2026), neu gegliedert:
-# Wichtiges (Telefon, Sprechzeiten, Notfall, Urlaub) steht oben, Texte sind kürzer.
-# Vor dem Veröffentlichen prüfen: Angaben aktuell? Impressum und Datenschutz vollständig?
-#
+/* Website-Baukasten – eingebautes Beispiel: anonymisierte Hausarztpraxis. Aufbau und Inhalte folgen einer echten
+   Praxis-Website; Namen, Orte, Werdegänge und Nummern sind ersetzt (nur 116 117 und 112 sind die echten
+   Notrufnummern, Adressen nutzen example.org). Zeigt jede Bereichs-Art außer gallery.
+   SiteExample.yaml(heute) → YAML-Text; der Praxisurlaub liegt immer 20–30 Tage in der Zukunft, damit die
+   Meldung nicht veraltet. */
+(function (root) {
+  'use strict';
+  const pad = n => String(n).padStart(2, '0');
+  const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const plus = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+
+  function yaml(today) {
+    const now = today instanceof Date ? today : new Date();
+    const from = plus(now, 20), until = plus(now, 30);
+    return `# Beispiel für den Website-Baukasten: anonymisierte Hausarztpraxis (alle Namen und Nummern erfunden)
 # Aufbau: site (Name), design (Aussehen), topbar (Leiste ganz oben), sections (Bereiche untereinander), footer.
 # Bereichs-Arten: hero, news, hours, cards, team, text, gallery, faq, contact, notice.
-# Bilder: Name eines hochgeladenen Bildes (image: praxis.jpg) oder Adresse https://…
 # Texte: Leerzeile = neuer Absatz, Zeilenumbruch bleibt erhalten, "- " = Liste, **fett**, *kursiv*, [Linktext](https://…).
+# Bilder: Name eines hochgeladenen Bildes (image: praxis.jpg) oder Adresse https://…
 
 site:
-  name: Hausarztpraxis am Großen Weghaus
-  tagline: Allgemeinmedizin in Braunschweig-Stöckheim
-  description: Hausarztpraxis Dr. med. Katharina Blonski und Dr. med. Daniela Kirstein in Braunschweig-Stöckheim – Sprechzeiten, Leistungen, Impfungen, Anfahrt.
-  logo: stethoscope   # Symbol-Name oder bis zu 3 Buchstaben
+  name: Hausarztpraxis am Lindenplatz
+  tagline: Allgemeinmedizin in Musterstadt
+  description: Hausarztpraxis Dr. med. Anna Beispiel und Dr. med. Jonas Muster in Musterstadt – Sprechzeiten, Leistungen, Team, Anfahrt.
+  logo: stethoscope   # Symbol-Name, bis zu 3 Buchstaben oder ein Bild
   lang: de
 
 design:
@@ -28,15 +38,13 @@ topbar: "Notfall außerhalb der Sprechzeiten: Bereitschaftsdienst [116 117](tel:
 sections:
   - type: hero
     id: start
-    eyebrow: Ihre Hausarztpraxis in Stöckheim
+    eyebrow: Ihre Hausarztpraxis in Musterstadt
     title: Kompetent, zuverlässig und freundlich.
+    text: Liebe Patientinnen und Patienten, herzlich willkommen! Wir begleiten Sie in allen Fragen der hausärztlichen Versorgung – von der Vorsorge über die Behandlung bis zur Pflege.
     # image: praxis.jpg          # eigenes Foto unter „Bilder“ hochladen und hier eintragen
-    # imageAlt: Empfang der Praxis
-    text: |
-      Liebe Patientinnen und Patienten, herzlich willkommen! Wir begleiten Sie in allen Fragen der hausärztlichen Versorgung – von der Vorsorge über die Behandlung bis zur Pflege.
     buttons:
-      - label: 0531 26 01 711 anrufen
-        href: tel:+495312601711
+      - label: 01234 56 78 90 anrufen
+        href: tel:+491234567890
         icon: phone
       - label: Sprechzeiten
         href: "#sprechzeiten"
@@ -45,50 +53,48 @@ sections:
     facts:
       - icon: phone
         label: Termine & Rezepte
-        value: 0531 26 01 711
-        href: tel:+495312601711
+        value: 01234 56 78 90
+        href: tel:+491234567890
       - icon: map-pin
         label: Adresse
-        value: Leipziger Straße 222a, Braunschweig
+        value: Lindenplatz 3, Musterstadt
         href: "#kontakt"
       - icon: bus
-        label: Straßenbahn M1
-        value: Haltestelle „Großes Weghaus“
+        label: Bus 5
+        value: Haltestelle „Lindenplatz“
         href: "#kontakt"
 
   - type: news
     id: aktuelles
     title: Aktuelles
     items:
-      - title: Praxisurlaub zwischen den Jahren
-        date: 2026-12-22
-        until: 2027-01-01
+      - title: Praxisurlaub
+        date: ${iso(from)}
+        until: ${iso(until)}
         tone: warning
-        text: |
-          Vom 22. Dezember bis 1. Januar ist die Praxis geschlossen. Unsere Vertretungen geben wir rechtzeitig hier bekannt.
+        text: In dieser Zeit ist die Praxis geschlossen. Die Vertretung übernimmt die Praxis Dr. Vorbild, Marktstraße 8, Telefon 01234 98 76 54.
       - title: Grippe- und COVID-Impfung
         tone: success
-        text: |
-          Wir bieten Impftermine gegen Grippe und COVID-19 an. Die Grippeimpfung übernimmt Ihre Krankenkasse. Rufen Sie uns gerne für einen Termin an.
+        text: Wir bieten Impftermine gegen Grippe und COVID-19 an. Die Grippeimpfung übernimmt Ihre Krankenkasse – rufen Sie uns für einen Termin an.
 
   - type: hours
     id: sprechzeiten
     title: Sprechzeiten
-    intro: Termine bitte telefonisch vereinbaren. Praxisurlaub und geänderte Zeiten finden Sie unter „Aktuelles“.
+    intro: Termine bitte telefonisch vereinbaren. Praxisurlaub und geänderte Zeiten stehen unter „Aktuelles“.
     columns: [Sprechstunde, Telefon]
     rows:
       - day: Montag
-        times: ["8:00–12:00\n14:30–17:30", "8:00–12:00\n14:30–17:30"]
+        times: ["8:00–12:00\\n15:00–18:00", "8:00–12:00\\n15:00–17:30"]
       - day: Dienstag
-        times: ["8:00–13:00\n14:00–18:00", "8:00–10:30\n14:00–18:00"]
+        times: ["8:00–12:00\\n15:00–18:00", "8:00–11:00\\n15:00–17:30"]
       - day: Mittwoch
         times: ["8:00–12:00", "8:00–12:00"]
       - day: Donnerstag
-        times: ["8:00–13:00\n14:00–18:00", "8:00–10:30\n14:00–18:00"]
+        times: ["8:00–12:00\\n15:00–19:00", "8:00–11:00\\n15:00–18:30"]
       - day: Freitag
         times: ["8:00–12:00", "8:00–12:00"]
     note: |
-      **Außerhalb der Sprechzeiten:** Ärztlicher Bereitschaftsdienst [116 117](tel:116117) – die Bereitschaftspraxis im Klinikum Salzdahlumer Straße ist ohne Anmeldung geöffnet.
+      **Außerhalb der Sprechzeiten:** Ärztlicher Bereitschaftsdienst [116 117](tel:116117) – die Bereitschaftspraxis im Städtischen Klinikum ist ohne Anmeldung geöffnet.
 
       **Bei Lebensgefahr: [112](tel:112).**
 
@@ -109,7 +115,7 @@ sections:
         text: Messung der Lungenfunktion, z. B. bei Asthma oder COPD.
       - icon: microscope
         title: Labor
-        text: Blutuntersuchungen mit täglichem Laborservice in Braunschweig.
+        text: Blutuntersuchungen mit täglichem Laborservice.
       - icon: sun
         title: Hautkrebsvorsorge
         text: Untersuchung der Haut im Rahmen der Vorsorge.
@@ -167,6 +173,11 @@ sections:
         title: Akupunktur
         text: Als Wunschbehandlung.
 
+  - type: notice
+    tone: info
+    title: Neu bei uns?
+    text: Bringen Sie zum ersten Termin Ihre Versichertenkarte, Ihren Medikamentenplan und – wenn vorhanden – Befunde mit.
+
   - type: team
     id: team
     title: Unser Team
@@ -174,38 +185,34 @@ sections:
       - title: Ärztinnen und Ärzte
         columns: 2
         members:
-          - name: Dr. med. Katharina Blonski
+          - name: Dr. med. Anna Beispiel
             role: Fachärztin für Allgemeinmedizin, Notfall- und Palliativmedizin
-            # photo: blonski.jpg
-            text: Erfahrung aus Dermatologie (u. a. Hautkrebs-Sprechstunde), Pathologie, Innerer Medizin und Anästhesie.
+            text: Erfahrung aus Dermatologie (u. a. Hautkrebs-Sprechstunde), Innerer Medizin und Anästhesie.
+            # photo: beispiel.jpg
             details:
-              - 2004–2007 Dermatologie, Universitätsklinikum Hamburg
-              - 2007–2012 Pathologie in Norwegen
-              - 2012–2015 Innere Medizin in Braunschweig und Salzgitter-Bad
-              - 2016–2021 Allgemeinmedizin, zuletzt Mitinhaberin einer Hausarztpraxis in Salzgitter-Fredenberg
-              - 2022 Anästhesie, Klinikum Braunschweig
-          - name: Dr. med. Daniela Kirstein
-            role: Fachärztin für Allgemein- und Arbeitsmedizin, Notfall- und Sportmedizin
+              - Dermatologie an einer Universitätsklinik
+              - Innere Medizin an zwei Krankenhäusern der Region
+              - Allgemeinmedizin, zuletzt Mitinhaberin einer Hausarztpraxis
+              - Anästhesie am Städtischen Klinikum
+          - name: Dr. med. Jonas Muster
+            role: Facharzt für Allgemein- und Arbeitsmedizin, Notfall- und Sportmedizin
             text: Schwerpunkte Prävention und Akupunktur.
             details:
-              - 1997–1998 Chirurgie und Innere Medizin in Braunschweig und Salzgitter-Bad
-              - 1999–2001 Allgemeinmedizin in zwei Hausarztpraxen in Braunschweig
-              - 2002–2010 Werkärztin, VW Salzgitter
-              - 2010–2023 Leitende Werkärztin, VW Braunschweig
-          - name: Dr. med. Tobias Schirdewan
-          - name: Dr. med. Stephanie Matis
+              - Chirurgie und Innere Medizin
+              - Allgemeinmedizin in zwei Hausarztpraxen
+              - viele Jahre leitender Betriebsarzt eines großen Unternehmens
+          - name: Dr. med. Lea Vorbild
+          - name: Dr. med. Paul Entwurf
       - title: Praxisteam
-        members:
-          - name: Heidi Kubus
-            role: Verwaltung & Telefon
-          - M. Fricke
-          - Anna Lena Ranta
-          - Heike Mustafa-Schmidt
-          - Jennifer Trautmann
-          - Rahime Verhulst
-          - Julia Dickmann
-          - Sabrina Aschenbrenner
         compact: true
+        members:
+          - name: Petra Probe
+            role: Verwaltung & Telefon
+          - Lena Vorlage
+          - Sara Skizze
+          - Mia Muster
+          - Tom Testmann
+          - Jana Platzhalter
 
   - type: faq
     id: fragen
@@ -213,14 +220,13 @@ sections:
     nav: Fragen
     items:
       - q: Wie bekomme ich einen Termin?
-        a: Bitte rufen Sie uns während der telefonischen Sprechzeiten an unter [0531 26 01 711](tel:+495312601711).
+        a: Bitte rufen Sie uns während der telefonischen Sprechzeiten an unter [01234 56 78 90](tel:+491234567890).
       - q: Wie bestelle ich ein Wiederholungsrezept oder eine Überweisung?
-        a: Telefonisch oder per E-Mail an [praxis.stoeckheim@gmx.de](mailto:praxis.stoeckheim@gmx.de). Bitte nennen Sie Name, Geburtsdatum und das Medikament.
+        a: Telefonisch oder per E-Mail an [praxis@example.org](mailto:praxis@example.org). Bitte nennen Sie Name, Geburtsdatum und das Medikament.
       - q: Kann ich mich per E-Mail beraten lassen?
-        a: Nein. Die Berufsordnung der Ärztekammer Niedersachsen erlaubt keine individuelle Beratung von Personen, die wir nicht persönlich kennen. Bitte vereinbaren Sie einen Termin.
+        a: Nein. Die ärztliche Berufsordnung erlaubt keine individuelle Beratung von Personen, die wir nicht persönlich kennen. Bitte vereinbaren Sie einen Termin.
       - q: Was tun im Notfall nachts oder am Wochenende?
-        a: |
-          Ärztlicher Bereitschaftsdienst: [116 117](tel:116117). Die Bereitschaftspraxis im Klinikum Salzdahlumer Straße ist ohne Anmeldung geöffnet. Bei Lebensgefahr sofort die [112](tel:112) wählen.
+        a: Ärztlicher Bereitschaftsdienst [116 117](tel:116117) – die Bereitschaftspraxis im Städtischen Klinikum ist ohne Anmeldung geöffnet. Bei Lebensgefahr sofort die [112](tel:112) wählen.
       - q: Wer hilft beim Antrag auf Pflegegeld?
         a: Den Antrag stellen Sie bei Ihrer Pflegeversicherung. Wir beraten Sie zu den Leistungen und bereiten mit Ihnen die Begutachtung vor.
 
@@ -228,16 +234,16 @@ sections:
     id: kontakt
     title: Kontakt & Anfahrt
     address: |
-      Leipziger Straße 222a
-      38124 Braunschweig
-    phone: 0531 26 01 711
-    fax: 0531 26 01 733
-    email: praxis.stoeckheim@gmx.de
+      Lindenplatz 3
+      12345 Musterstadt
+    phone: 01234 56 78 90
+    fax: 01234 56 78 99
+    email: praxis@example.org
+    map: false
     items:
       - icon: bus
         label: Mit Bus und Bahn
-        value: Straßenbahn M1 (Richtung Stöckheim) bis „Großes Weghaus“
-        href: https://www.verkehr-bs.de
+        value: Bus 5 bis „Lindenplatz“
       - icon: car
         label: Mit dem Auto
         value: Parkmöglichkeiten in der Umgebung
@@ -245,10 +251,10 @@ sections:
       **Rezepte und Überweisungen** bestellen Sie telefonisch oder per E-Mail. Für Termine rufen Sie uns bitte an.
     buttons:
       - label: Anrufen
-        href: tel:+495312601711
+        href: tel:+491234567890
         icon: phone
       - label: E-Mail schreiben
-        href: mailto:praxis.stoeckheim@gmx.de
+        href: mailto:praxis@example.org
         icon: mail
         style: secondary
 
@@ -257,17 +263,16 @@ sections:
     title: Impressum
     nav: false
     text: |
-      **Hausarztpraxis am Großen Weghaus**
-      Dr. med. Katharina Blonski · Dr. med. Daniela Kirstein
-      Leipziger Straße 222a, 38124 Braunschweig
-      Telefon 0531 26 01 711 · Fax 0531 26 01 733 · praxis.stoeckheim@gmx.de
+      **Hausarztpraxis am Lindenplatz**
+      Dr. med. Anna Beispiel · Dr. med. Jonas Muster
+      Lindenplatz 3, 12345 Musterstadt
+      Telefon 01234 56 78 90 · praxis@example.org
 
-      Gesetzliche Berufsbezeichnung: Ärztin (verliehen in Deutschland).
-      Zuständige Kammer: Ärztekammer Niedersachsen, Berliner Allee 20, 30175 Hannover ([www.aekn.de](https://www.aekn.de)).
-      Kassenärztliche Vereinigung Niedersachsen, Berliner Allee 22, 30175 Hannover ([www.kvn.de](https://www.kvn.de)).
-      Berufsordnung: [Berufsordnung der Ärztekammer Niedersachsen](https://www.aekn.de).
+      Gesetzliche Berufsbezeichnung: Ärztin / Arzt (verliehen in Deutschland).
+      Zuständige Kammer: Ärztekammer Musterland, Kammerweg 1, 12345 Musterstadt.
+      Kassenärztliche Vereinigung Musterland, Kammerweg 2, 12345 Musterstadt.
 
-      Mitglied im Gesundheitsverbund Braunschweig e. V.
+      *Beispieltext – vor dem Veröffentlichen durch die echten Pflichtangaben ersetzen.*
 
   # Vor dem Veröffentlichen ergänzen: Anbieter, bei dem die Website liegt (Hoster), und dessen Server-Protokolle.
   - type: text
@@ -275,20 +280,24 @@ sections:
     title: Datenschutz
     nav: false
     text: |
-      Verantwortlich: Dr. med. Katharina Blonski und Dr. med. Daniela Kirstein, Anschrift wie im Impressum.
+      Verantwortlich: Dr. med. Anna Beispiel und Dr. med. Jonas Muster, Anschrift wie im Impressum.
 
-      Diese Website setzt keine Cookies, nutzt keine Analyse- oder Werbedienste und bindet keine Karten, Schriften oder Videos fremder Anbieter ein. Links zu anderen Websites (z. B. Karte, Fahrplan) öffnen erst nach Ihrem Klick.
+      Diese Website setzt keine Cookies, nutzt keine Analyse- oder Werbedienste und bindet keine Karten, Schriften oder Videos fremder Anbieter ein. Links zu anderen Websites öffnen erst nach Ihrem Klick.
 
       Wenn Sie uns eine E-Mail schreiben, verwenden wir Ihre Angaben nur, um Ihr Anliegen zu bearbeiten. Bitte schicken Sie keine ausführlichen Gesundheitsdaten per E-Mail – rufen Sie uns lieber an.
 
-      Sie haben das Recht auf Auskunft, Berichtigung, Löschung und Einschränkung der Verarbeitung sowie auf Beschwerde bei der Landesbeauftragten für den Datenschutz Niedersachsen.
+      Sie haben das Recht auf Auskunft, Berichtigung, Löschung und Einschränkung der Verarbeitung sowie auf Beschwerde bei der zuständigen Datenschutz-Aufsichtsbehörde.
 
 footer:
   text: |
-    **Hausarztpraxis am Großen Weghaus** · Leipziger Straße 222a · 38124 Braunschweig · Telefon [0531 26 01 711](tel:+495312601711)
+    **Hausarztpraxis am Lindenplatz** · Lindenplatz 3 · 12345 Musterstadt · Telefon [01234 56 78 90](tel:+491234567890)
   links:
     - label: Impressum
       href: "#impressum"
     - label: Datenschutz
       href: "#datenschutz"
-  copyright: Hausarztpraxis am Großen Weghaus
+`;
+  }
+
+  root.SiteExample = { yaml };
+})(typeof window !== 'undefined' ? window : globalThis);

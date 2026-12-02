@@ -28,7 +28,6 @@
       resetQ: 'Den YAML-Text löschen und neu beginnen?',
       copied: 'YAML kopieren: erledigt', copyFail: 'Kopieren hat nicht geklappt',
       exported: 'Website gespeichert: {name}', applied: 'Design ins YAML übernommen',
-      exampleError: 'Das Beispiel ließ sich nicht laden. Bist du offline und die App war noch nie online?',
       scale: 'Breite {w} px, verkleinert auf {p} %', scaleFull: 'Breite {w} px',
       presetFile: 'Aus der Datei', fresh: 'Frisch', warm: 'Warm', classic: 'Klassisch', calm: 'Ruhig', bold: 'Kräftig',
       'mcp.yaml': 'YAML ersetzt', 'mcp.design': 'Design gewählt',
@@ -78,7 +77,6 @@
       resetQ: 'Delete the YAML text and start over?',
       copied: 'YAML copied', copyFail: 'Copying did not work',
       exported: 'Website saved: {name}', applied: 'Design applied to YAML',
-      exampleError: 'The example could not be loaded. Are you offline and the app was never online?',
       scale: 'Width {w} px, scaled to {p} %', scaleFull: 'Width {w} px',
       presetFile: 'From the file', fresh: 'Fresh', warm: 'Warm', classic: 'Classic', calm: 'Calm', bold: 'Bold',
       'mcp.yaml': 'YAML replaced', 'mcp.design': 'Design chosen',
@@ -415,15 +413,8 @@ footer:
 
   async function loadExample() {
     if (!await confirmReplace()) return;
-    try {
-      const r = await fetch('examples/hausarztpraxis.yaml');
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      setYaml(await r.text(), 'example');
-      Tools.toast(t('exampleLoaded'));
-    } catch (e) {
-      Tools.diag.log('example failed', e);
-      Tools.toast(t('exampleError'));
-    }
+    setYaml(SiteExample.yaml(new Date()), 'example');
+    Tools.toast(t('exampleLoaded'));
   }
   async function loadBlank() {
     if (!await confirmReplace()) return;
