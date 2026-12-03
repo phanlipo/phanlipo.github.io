@@ -10,7 +10,8 @@
   const plus = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 
   function yaml(today) {
-    const now = today instanceof Date ? today : new Date();
+    // not instanceof: a Date from another realm (the tests load this file in a vm context) would fail it
+    const now = today && typeof today.getFullYear === 'function' ? today : new Date();
     const from = plus(now, 20), until = plus(now, 30);
     return `# Beispiel für den Website-Baukasten: anonymisierte Hausarztpraxis (alle Namen und Nummern erfunden)
 # Aufbau: site (Name), design (Aussehen), topbar (Leiste ganz oben), sections (Bereiche untereinander), footer.
