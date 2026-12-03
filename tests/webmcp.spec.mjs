@@ -5340,3 +5340,32 @@ test.describe('map-measure tools', () => {
     expect(await call(page, 'map_measure_add_points', { points: Array.from({ length: 501 }, () => ({ lat: 1, lon: 1 })) })).toMatchObject({ ok: false });
   });
 });
+
+test.describe('white-elephant-dice tools', () => {
+  test.beforeEach(async ({ page }) => page.emulateMedia({ reducedMotion: 'reduce' }));
+
+  test('roll_die shows the number and its rule; set_rules changes what a number means', async ({ page }) => {
+    await open(page, '/white-elephant-dice/');
+    const { result: rules } = await call(page, 'white_elephant_dice_set_rules', { rules: [{ number: 3, text: 'Sing a song' }, { number: 6, text: '' }] });
+    expect(rules.rules[2]).toEqual({ number: 3, text: 'Sing a song', standard: false });
+    expect(rules.rules[5]).toEqual({ number: 6, text: 'Nimm dir ein Geschenk aus der Mitte – ausgepackt wird erst am Ende!', standard: true });
+    const { ok, result } = await call(page, 'white_elephant_dice_roll_die', {});
+    expect(ok).toBe(true);
+    expect(result.number).toBeGreaterThanOrEqual(1);
+    expect(result.number).toBeLessThanOrEqual(6);
+    expect(result).toMatchObject({ rolls: 1, last_number: result.number, last_rule: result.rule, game_length_minutes: null, time_up: false });
+    await expect(page.locator('#die')).toHaveAttribute('data-v', String(result.number));
+    await expect(page.locator('#rule .txt')).toHaveText(result.rule);
+    const { result: game } = await call(page, 'white_elephant_dice_get_game', {});
+    expect(game).toMatchObject({ rolls: 1, last_number: result.number });
+    expect(game.rules).toHaveLength(6);
+    expect(game.rules[2].text).toBe('Sing a song');
+  });
+
+  test('bad input is rejected', async ({ page }) => {
+    await open(page, '/white-elephant-dice/');
+    expect((await call(page, 'white_elephant_dice_set_rules', { rules: [{ number: 7, text: 'x' }] })).ok).toBe(false);
+    expect((await call(page, 'white_elephant_dice_set_rules', { rules: [] })).ok).toBe(false);
+    expect((await call(page, 'white_elephant_dice_roll_die', { sides: 20 })).ok).toBe(false);
+  });
+});
