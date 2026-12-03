@@ -14,6 +14,7 @@ async function fakeMic(page, amp = 0.4) {
       const osc = ctx.createOscillator(), gain = ctx.createGain(), dest = ctx.createMediaStreamDestination();
       osc.frequency.value = 440; gain.gain.value = amp;
       osc.connect(gain).connect(dest); osc.start();
+      window.__mic = { ctx, gain, amp };
       window.__micCalls = (window.__micCalls || 0) + 1;
       return dest.stream;
     };
@@ -61,6 +62,40 @@ async function markDownloaded(page, model = BASE) {
 }
 
 const rec = page => page.locator('#btnRec');
+// Fake microphone on (speaking) or off (pause)
+const speak = (page, on) => page.evaluate(on => { window.__mic.gain.gain.value = on ? window.__mic.amp : 0; }, on);
+
+/**
+ * Stand-in for the browser's speech recognition (Web Speech API). The test says what the service "hears":
+ * __say(text, final) delivers an interim or final result, __srEnd() ends the recognition as Chrome does after
+ * a while, __srError(code) fails it. stop() turns a pending interim result into a final one, like Chrome.
+ */
+async function fakeSpeechRecognition(page) {
+  await page.addInitScript(() => {
+    class FakeSR {
+      constructor() { window.__srObj = this; this.results = []; }
+      start() { window.__srStarts = (window.__srStarts || 0) + 1; window.__srLang = this.lang; window.__srContinuous = this.continuous; }
+      stop() {
+        setTimeout(() => {
+          const i = this.results.length - 1;
+          if (i >= 0 && !this.results[i].isFinal) { this.results[i].isFinal = true; this.onresult({ resultIndex: i, results: this.results }); }
+          this.onend();
+        }, 30);
+      }
+      abort() { this.onend(); }
+    }
+    window.SpeechRecognition = window.webkitSpeechRecognition = FakeSR;
+    window.__say = (text, final) => {
+      const r = window.__srObj, last = r.results[r.results.length - 1];
+      const item = Object.assign([{ transcript: text, confidence: 0.9 }], { isFinal: final });
+      const i = last && !last.isFinal ? r.results.length - 1 : r.results.length;
+      r.results[i] = item;
+      r.onresult({ resultIndex: i, results: r.results });
+    };
+    window.__srEnd = () => { const r = window.__srObj; r.results = []; r.onend(); };
+    window.__srError = code => { const r = window.__srObj; r.onerror({ error: code }); r.onend(); };
+  });
+}
 const status = page => page.locator('#status');
 
 // Records until the timer shows one second (enough audio for the app), then taps "Fertig"
@@ -172,6 +207,135 @@ test.describe('model not reachable', () => {
     await record(page);
     await expect(status(page)).toHaveText(/^Das Modell konnte nicht geladen werden\. .*\(fake load error\)$/);
     await expect(page.locator('#btnRetry')).toBeVisible();
+  });
+});
+
+test('converts while recording: pieces at pauses, the text grows during the recording', async ({ page }) => {
+  await fakeMic(page);
+  await fakeWorker(page);
+  await page.goto(URL_);
+  await markDownloaded(page);
+  await rec(page).click();
+  await expect(rec(page)).toHaveAttribute('aria-pressed', 'true');
+  await expect(status(page)).toContainText('0:03');   // the first piece is long enough
+  await speak(page, false);
+  // The pause ends the first piece; it is converted while the recording goes on
+  await expect(page.locator('#text')).toHaveValue(/^Memo 1 \((3|4)(\.\d)? s, german\)$/, { timeout: 10000 });
+  await expect(rec(page)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#text')).toHaveJSProperty('readOnly', true);
+  await speak(page, true);
+  await expect(status(page)).toContainText('0:05');
+  await rec(page).click();
+  // "Fertig" only converts the rest; both pieces in order, copied together
+  await expect(page.locator('#text')).toHaveValue(/^Memo 1 \([\d.]+ s, german\) Memo 2 \([\d.]+ s, german\)$/);
+  await expect(status(page)).toHaveText('Text in der Zwischenablage');
+  expect(await clipboardText(page)).toBe(await page.locator('#text').inputValue());
+  await expect(page.locator('#text')).toHaveJSProperty('readOnly', false);
+  // One history entry for the whole recording
+  await openMenu(page);
+  await page.locator('#histPage summary').click();
+  await expect(page.locator('#histList .name')).toHaveText([/^Memo 1 .* Memo 2 /]);
+});
+
+test('converting while recording can be switched off: one piece after "Fertig"', async ({ page }) => {
+  await fakeMic(page);
+  await fakeWorker(page);
+  await page.goto(URL_);
+  await markDownloaded(page);
+  await openMenu(page);
+  await page.locator('#settingsBox summary').click();
+  await expect(page.locator('#optLive')).toBeChecked();
+  await page.locator('#optLive').uncheck();
+  await closeMenu(page);
+  await rec(page).click();
+  await expect(status(page)).toContainText('0:03');
+  await speak(page, false);
+  await expect(status(page)).toContainText('0:05');
+  await expect(page.locator('#text')).toHaveValue('');
+  await speak(page, true);
+  await expect(status(page)).toContainText('0:06');
+  await rec(page).click();
+  await expect(page.locator('#text')).toHaveValue(/^Memo 1 \((5|6|7)(\.\d)? s, german\)$/);
+});
+
+test.describe('browser speech recognition', () => {
+  test('only after asking; text appears while speaking, goes on after the service stops, lands on the clipboard', async ({ page }) => {
+    await fakeMic(page);
+    await fakeWorker(page);
+    await fakeSpeechRecognition(page);
+    await page.goto(URL_);
+    await openMenu(page);
+    await page.locator('#settingsBox summary').click();
+    await expect(page.locator('#engine')).toHaveValue('whisper');
+    await expect(page.locator('#engineInfo')).toHaveText(/verlässt das Gerät nicht/);
+    const answers = [false, true], asked = [];
+    await onDialog(page, d => { asked.push(d.message()); if (answers.shift()) d.accept(); else d.dismiss(); });
+    // Declined: stays on the device
+    await page.selectOption('#engine', 'browser');
+    await expect.poll(() => asked.length).toBe(1);
+    expect(asked[0]).toMatch(/^Mit dem Browser-Dienst schickt der Browser deine Aufnahmen .* an Google/);
+    await expect(page.locator('#engine')).toHaveValue('whisper');
+    await expect(page.locator('#model')).toBeVisible();
+    await page.selectOption('#engine', 'browser');
+    await expect(page.locator('#engine')).toHaveValue('browser');
+    await expect(page.locator('#model')).toBeHidden();
+    await expect(page.locator('#optLive')).toBeHidden();
+    await expect(page.locator('#engineInfo')).toHaveText(/Chrome: Google/);
+    await closeMenu(page);
+    await page.reload();
+    // No model download needed, no microphone of the page
+    await rec(page).click();
+    await expect(rec(page)).toHaveAttribute('aria-pressed', 'true');
+    expect(asked.length).toBe(2);
+    await expect(status(page)).toHaveText(/^Höre zu 0:0\d – zum Beenden nochmal tippen$/);
+    await expect(page.locator('#meter')).toBeHidden();
+    expect(await page.evaluate(() => [window.__srLang, window.__srContinuous, window.__micCalls || 0])).toEqual(['de-DE', true, 0]);
+    await page.evaluate(() => window.__say('Hallo', false));
+    await expect(page.locator('#text')).toHaveValue('Hallo');
+    await page.evaluate(() => window.__say('Hallo Welt', true));
+    // The service ends on its own: the app listens on
+    await page.evaluate(() => window.__srEnd());
+    await expect.poll(() => page.evaluate(() => window.__srStarts)).toBe(2);
+    await expect(rec(page)).toHaveAttribute('aria-pressed', 'true');
+    await page.evaluate(() => window.__say('wie geht es', false));
+    await expect(page.locator('#text')).toHaveValue('Hallo Welt wie geht es');
+    await rec(page).click();
+    await expect(status(page)).toHaveText('Text in der Zwischenablage');
+    await expect(page.locator('#text')).toHaveValue('Hallo Welt wie geht es');
+    expect(await clipboardText(page)).toBe('Hallo Welt wie geht es');
+    await openMenu(page);
+    await page.locator('#histPage summary').click();
+    await expect(page.locator('#histList .name')).toHaveText(['Hallo Welt wie geht es']);
+  });
+
+  test('errors of the service are explained; the old text stays', async ({ page }) => {
+    await fakeSpeechRecognition(page);
+    await page.goto(URL_);
+    await page.evaluate(() => localStorage.setItem('voice-memo.settings.v1', JSON.stringify({ engine: 'browser' })));
+    await page.reload();
+    await page.fill('#text', 'Alter Text');
+    for (const [code, msg] of [['network', /nicht erreichbar/], ['not-allowed', /^Zugriff auf das Mikrofon wurde abgelehnt\.$/], ['service-not-allowed', /bietet die Spracherkennung nicht an/]]) {
+      await rec(page).click();
+      await expect(rec(page)).toHaveAttribute('aria-pressed', 'true');
+      await page.evaluate(code => window.__srError(code), code);
+      await expect(status(page)).toHaveText(msg);
+      await expect(status(page)).toHaveClass(/err/);
+      await expect(rec(page)).toHaveText('Aufnehmen');
+      await expect(page.locator('#btnRetry')).toBeHidden();
+      await expect(page.locator('#text')).toHaveValue('Alter Text');
+    }
+  });
+
+  test('not offered where the browser has none (Firefox)', async ({ page }) => {
+    await page.addInitScript(() => { delete window.SpeechRecognition; delete window.webkitSpeechRecognition; });
+    await page.goto(URL_);
+    await page.evaluate(() => localStorage.setItem('voice-memo.settings.v1', JSON.stringify({ engine: 'browser' })));
+    await page.reload();
+    await openMenu(page);
+    await page.locator('#settingsBox summary').click();
+    await expect(page.locator('#engine')).toHaveValue('whisper');
+    expect(await page.locator('#engine option[value="browser"]').evaluate(o => o.hidden && o.disabled)).toBe(true);
+    await expect(page.locator('#model')).toBeVisible();
   });
 });
 
