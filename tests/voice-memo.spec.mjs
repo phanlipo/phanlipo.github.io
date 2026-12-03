@@ -203,6 +203,49 @@ test('copy, delete with undo, text survives a reload', async ({ page }) => {
   await expect(page.locator('#text')).toHaveValue('');
 });
 
+test('history: every text is kept, a tap brings it back and copies it, entries can be deleted', async ({ page }) => {
+  await fakeMic(page);
+  await fakeWorker(page);
+  await page.goto(URL_);
+  await markDownloaded(page);
+  await openMenu(page);
+  await page.locator('#histPage summary').click();
+  await expect(page.locator('#histList li')).toHaveText(['Noch keine Texte.']);
+  await expect(page.locator('#btnClearHist')).toBeHidden();
+  await closeMenu(page);
+  await record(page);
+  await expect(page.locator('#text')).toHaveValue(/^Memo 1 /);
+  await record(page);
+  await expect(page.locator('#text')).toHaveValue(/^Memo 2 /);
+  // "Löschen" below the field leaves the history alone
+  await page.locator('#btnClear').click();
+  await page.reload();
+  await openMenu(page);
+  await page.locator('#histPage summary').click();
+  const names = page.locator('#histList .name');
+  await expect(names).toHaveText([/^Memo 2 /, /^Memo 1 /]);
+  await expect(page.locator('#histList .meta').first()).toHaveText(/\d{2}\.\d{2}\.\d{2}, \d{1,2}:\d{2}/);
+  // Tap: back into the field and on the clipboard, menu closed
+  const first = await names.nth(1).textContent();
+  await names.nth(1).click();
+  await expect(page.locator('#text')).toHaveValue(first);
+  await expect(status(page)).toHaveText('Aus dem Verlauf – in der Zwischenablage');
+  expect(await clipboardText(page)).toBe(first);
+  await expect(page.locator('#histPage')).toBeHidden();
+  // Delete one entry at once, undo brings it back
+  await openMenu(page);
+  await page.locator('#histPage summary').click();
+  await page.locator('#histList li').first().getByRole('button', { name: 'Eintrag löschen' }).click();
+  await expect(names).toHaveText([/^Memo 1 /]);
+  await page.locator('.toast button').click();
+  await expect(names).toHaveText([/^Memo 2 /, /^Memo 1 /]);
+  // Clear all after asking
+  await onDialog(page, d => { expect(d.message()).toBe('Alle 2 Texte im Verlauf löschen?'); d.accept(); }, { once: true });
+  await page.locator('#btnClearHist').click();
+  await expect(page.locator('#histList li')).toHaveText(['Noch keine Texte.']);
+  expect(await page.evaluate(() => localStorage.getItem('voice-memo.history.v1'))).toBeNull();
+});
+
 test('settings: no automatic copy, append, language and model persist', async ({ page }) => {
   await fakeMic(page);
   await fakeWorker(page);

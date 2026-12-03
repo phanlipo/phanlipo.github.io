@@ -8,10 +8,10 @@
 <title>Sprach-Memo</title>
 <meta name="description" content="Sprechen statt tippen: Aufnahme antippen, reden, fertig – der Text liegt sofort in der Zwischenablage. Spracherkennung (Whisper) direkt im Browser, auf dem Computer als kleines Fenster immer im Vordergrund.">
 <meta name="tool:tags" content="Alltag, KI, Sprache">
-<meta name="tool:features" content="Mikrofon, Kopieren, Download nötig, KI-Agent">
-<meta name="tool:webmcp" content="get_memo">
-<meta name="tool:webmcp-help" content="Ein KI-Agent kann den Text des Memos lesen, z. B. um ihn weiterzuverarbeiten. Aufnehmen startest du selbst.">
-<meta name="tool:webmcp-help-en" content="An AI agent can read the text of the memo, e.g. to process it further. You start recording yourself.">
+<meta name="tool:features" content="Mikrofon, Kopieren, Verlauf, Download nötig, KI-Agent">
+<meta name="tool:webmcp" content="get_memo, get_memo_history">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann den Text des Memos und den Verlauf lesen, z. B. um ihn weiterzuverarbeiten. Aufnehmen startest du selbst.">
+<meta name="tool:webmcp-help-en" content="An AI agent can read the text of the memo and the history, e.g. to process it further. You start recording yourself.">
 <meta name="tool:icon" content="microphone-2">
 <meta name="tool:color" content="#6d28d9">
 <meta name="tool:short-name" content="Sprach-Memo">
@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="voice-memo.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-7ki9MI5/QIyt+pRNpZDzMQf7L+py3daBYRtXzuAwh7Q='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-JniODRIgF+szYTyeNEtstDEyfidXpPLzK99imIx7V6Q='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -119,6 +119,15 @@ body.pip .memo .toolbar>button{min-height:44px}
   <p class="muted" id="modelInfo"></p>
 </details>
 
+<details class="card" id="histPage" data-menu data-menu-page data-icon="history">
+  <summary data-i18n="history">Verlauf</summary>
+  <p class="muted" data-i18n="histIntro">Antippen holt den Text zurück und kopiert ihn.</p>
+  <ul class="list-rows" id="histList"></ul>
+  <div class="row" style="margin-block-start:12px">
+    <button type="button" class="btn danger" id="btnClearHist"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="clearHist">Verlauf löschen</span></button>
+  </div>
+</details>
+
 <!-- data:start -->
 <details class="data card">
   <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
@@ -139,6 +148,7 @@ body.pip .memo .toolbar>button{min-height:44px}
   <h3>Bedienung</h3>
   <ul>
     <li><strong>Kopieren</strong> legt den Text (auch nach Korrekturen im Feld) erneut in die Zwischenablage, <strong>Löschen</strong> leert das Feld (rückgängig machbar).</li>
+    <li>Im Menü unter <em>Verlauf</em> stehen die letzten 100 erkannten Texte, neueste zuerst. Antippen holt einen Text ins Feld und kopiert ihn; einzelne Einträge oder den ganzen Verlauf kannst du dort löschen. „Löschen“ unter dem Textfeld lässt den Verlauf unberührt.</li>
     <li>Im Menü unter <em>Einstellungen</em>: gesprochene Sprache, genaueres Modell, automatisches Kopieren aus und „anhängen statt ersetzen“ für längere Diktate in mehreren Stücken.</li>
     <li>Eine Aufnahme dauert höchstens 5 Minuten; danach wird sie automatisch umgewandelt.</li>
   </ul>
@@ -159,13 +169,14 @@ body.pip .memo .toolbar>button{min-height:44px}
     <li>Spracherkennung macht Fehler, besonders bei Namen und Fachwörtern. Den Text vor dem Absenden kurz lesen.</li>
   </ul>
   <h3>Gespeichert</h3>
-  <p>Der letzte Text und die Einstellungen bleiben nur in diesem Browser (sichern und übertragen unter „Daten sichern“). Nichts wird an einen Server geschickt.</p>
+  <p>Der letzte Text, der Verlauf und die Einstellungen bleiben nur in diesem Browser (sichern und übertragen unter „Daten sichern“). Nichts wird an einen Server geschickt.</p>
   </div>
   <div data-lang="en" lang="en" hidden>
   <p>For short notes and texts you would rather say than type: tap <strong>Record</strong>, speak, tap again. The recognised text appears in the field and is on the <strong>clipboard</strong> right away – ready to paste into a mail, chat or document.</p>
   <h3>How to use</h3>
   <ul>
     <li><strong>Copy</strong> puts the text (including your corrections in the field) on the clipboard again, <strong>Delete</strong> empties the field (can be undone).</li>
+    <li>In the menu under <em>History</em> you find the last 100 recognised texts, newest first. A tap brings a text back into the field and copies it; you can delete single entries or the whole history there. “Delete” below the text field leaves the history alone.</li>
     <li>In the menu under <em>Settings</em>: spoken language, a more accurate model, automatic copying off and “append instead of replace” for longer dictations in several parts.</li>
     <li>A recording lasts 5 minutes at most; after that it is converted automatically.</li>
   </ul>
@@ -186,16 +197,16 @@ body.pip .memo .toolbar>button{min-height:44px}
     <li>Speech recognition makes mistakes, especially with names and technical terms. Read the text briefly before sending it.</li>
   </ul>
   <h3>Stored</h3>
-  <p>The last text and the settings stay only in this browser (back them up or move them under “Back up data”). Nothing is sent to a server.</p>
+  <p>The last text, the history and the settings stay only in this browser (back them up or move them under “Back up data”). Nothing is sent to a server.</p>
   </div>
   <!-- agent:start -->
   <div data-lang="de">
   <h3>KI-Agenten (WebMCP)</h3>
-  <p>Ein KI-Agent kann den Text des Memos lesen, z. B. um ihn weiterzuverarbeiten. Aufnehmen startest du selbst. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  <p>Ein KI-Agent kann den Text des Memos und den Verlauf lesen, z. B. um ihn weiterzuverarbeiten. Aufnehmen startest du selbst. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
   </div>
   <div data-lang="en" lang="en" hidden>
   <h3>AI agents (WebMCP)</h3>
-  <p>An AI agent can read the text of the memo, e.g. to process it further. You start recording yourself. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  <p>An AI agent can read the text of the memo and the history, e.g. to process it further. You start recording yourself. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
   </div>
   <!-- agent:end -->
   <h3 data-i18n="diag.h">Fehlersuche</h3>
@@ -207,7 +218,7 @@ body.pip .memo .toolbar>button{min-height:44px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 1b178399c5e2</p>
+  <p class="footer-version">Version 37652bcb50f5</p>
   <!-- footer:end -->
 </footer>
 
@@ -233,7 +244,9 @@ Tools.i18n({
     pipFail: 'Das Mini-Fenster konnte nicht geöffnet werden.',
     'm.base': 'Standard – base', 'm.small': 'Genauer – small', 'm.slower': 'langsamer', 'm.size': '{label} (ca. {mb} MB{note})',
     modelReady: 'Modell ist heruntergeladen – Spracherkennung geht offline.', modelMissing: 'Modell noch nicht heruntergeladen – beim ersten Aufnehmen fragt die App.',
-    'mcp.memo': 'Memo gelesen',
+    histEmpty: 'Noch keine Texte.', histTaken: 'Aus dem Verlauf – in der Zwischenablage', histTakenNoCopy: 'Aus dem Verlauf übernommen',
+    delEntry: 'Eintrag löschen', entryDeleted: 'Eintrag gelöscht', clearHistQ: 'Alle {n} Texte im Verlauf löschen?', histCleared: 'Verlauf gelöscht',
+    'mcp.memo': 'Memo gelesen', 'mcp.history': 'Verlauf gelesen',
   },
   en: {
     title: 'Voice Memo', sub: 'Speak – the text lands on the clipboard', pip: 'Mini window on top', memo: 'Memo',
@@ -257,12 +270,16 @@ Tools.i18n({
     pipFail: 'The mini window could not be opened.',
     'm.base': 'Standard – base', 'm.small': 'More accurate – small', 'm.slower': 'slower', 'm.size': '{label} (approx. {mb} MB{note})',
     modelReady: 'Model downloaded – speech recognition works offline.', modelMissing: 'Model not downloaded yet – the app asks when you first record.',
-    'mcp.memo': 'memo read',
+    history: 'History', histIntro: 'A tap brings the text back and copies it.', clearHist: 'Clear history',
+    histEmpty: 'No texts yet.', histTaken: 'From the history – on the clipboard', histTakenNoCopy: 'Taken from the history',
+    delEntry: 'Delete entry', entryDeleted: 'Entry deleted', clearHistQ: 'Delete all {n} texts in the history?', histCleared: 'History cleared',
+    'mcp.memo': 'memo read', 'mcp.history': 'history read',
   },
 });
 const t = Tools.t;
 
-const LS_SET = 'voice-memo.settings.v1', LS_TEXT = 'voice-memo.text.v1';
+const LS_SET = 'voice-memo.settings.v1', LS_TEXT = 'voice-memo.text.v1', LS_HIST = 'voice-memo.history.v1';
+const MAX_HIST = 100;
 const MODEL_CACHE = 'transformers-cache';
 const MAX_SECONDS = 300;      // longer recordings are converted automatically
 const SILENCE = 0.01;         // loudest 93 ms block (RMS) below this = nothing said; Whisper invents text for silence
@@ -329,6 +346,54 @@ const saveText = () => { clearTimeout(saveTimer); save(LS_TEXT, el.text.value); 
 el.text.addEventListener('input', () => { clearTimeout(saveTimer); saveTimer = setTimeout(saveText, 400); });
 el.text.addEventListener('change', saveText);
 addEventListener('pagehide', saveText);
+
+/* ---------- History: every recognised text, newest first ---------- */
+const loadHist = () => { const h = load(LS_HIST, []); return Array.isArray(h) ? h.filter(e => e && typeof e.text === 'string') : []; };
+const saveHist = h => save(LS_HIST, h.slice(0, MAX_HIST));
+function addHist(text) { saveHist([{ t: Date.now(), text }, ...loadHist()]); renderHist(); }
+function renderHist() {
+  const h = loadHist(), ul = $('histList');
+  ul.textContent = '';
+  if (!h.length) { const li = document.createElement('li'); li.className = 'muted'; li.textContent = t('histEmpty'); ul.append(li); }
+  h.forEach((e, i) => {
+    const li = document.createElement('li'), b = document.createElement('button');
+    b.type = 'button'; b.className = 'open';
+    const name = document.createElement('span'), meta = document.createElement('span');
+    name.className = 'name'; name.textContent = e.text;
+    meta.className = 'meta'; meta.textContent = new Date(e.t).toLocaleString(Tools.locale(), { dateStyle: 'short', timeStyle: 'short' });
+    b.append(name, meta);
+    b.addEventListener('click', async () => {
+      if (state !== 'idle') return;
+      el.text.value = e.text;
+      saveText();
+      // The tap counts as user activation here in the page, so copying works in every browser
+      const ok = settings.autoCopy && await copyNow(window, e.text);
+      setStatus(ok ? 'histTaken' : 'histTakenNoCopy', ok ? 'ok' : '');
+      Tools.menu.close();
+    });
+    const d = document.createElement('button');
+    d.type = 'button'; d.className = 'btn icon'; d.innerHTML = Tools.icon('trash');
+    d.setAttribute('aria-label', t('delEntry')); d.title = t('delEntry');
+    d.addEventListener('click', () => {
+      const all = loadHist(), at = all.findIndex(x => x.t === e.t && x.text === e.text);
+      if (at < 0) return;
+      const [gone] = all.splice(at, 1);
+      saveHist(all); renderHist();
+      Tools.undo(t('entryDeleted'), () => { const now = loadHist(); now.splice(Math.min(at, now.length), 0, gone); saveHist(now); renderHist(); });
+    });
+    li.append(b, d);
+    ul.append(li);
+  });
+  $('btnClearHist').hidden = !h.length;
+}
+$('btnClearHist').addEventListener('click', async () => {
+  const n = loadHist().length;
+  if (!n || !await Tools.confirm(t('clearHistQ', { n: fmt(n, 0) }), { action: 'delete' })) return;
+  Tools.remove(LS_HIST);
+  renderHist();
+  Tools.toast(t('histCleared'));
+});
+renderHist();
 
 /* ---------- State and status line ---------- */
 let state = 'idle';           // idle | starting | recording | transcribing
@@ -543,6 +608,7 @@ async function done(said) {
   const old = el.text.value.trim();
   el.text.value = settings.append && old ? old + (/\n$/.test(el.text.value) ? '' : ' ') + said : said;
   saveText();
+  addHist(said);
   updateModelInfo();
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (_) {}
   if (!settings.autoCopy) { setStatus('done', 'ok'); return; }
@@ -650,9 +716,9 @@ detectGPU();
 Tools.diag.info(async () => ({
   settings: { language: settings.language || 'auto', model: settings.model, autoCopy: settings.autoCopy, append: settings.append },
   state, webgpu: hasGPU, worker: !!worker, miniWindow: !!pipWin, pipSupported: 'documentPictureInPicture' in window,
-  modelCached: await modelCached(settings.model), textChars: el.text.value.length,
+  modelCached: await modelCached(settings.model), textChars: el.text.value.length, history: loadHist().length,
 }));
-Tools.onLang(() => { setState(state); setStatus(statusKey, statusKind, statusArgs); labelModels(); updateModelInfo(); });
+Tools.onLang(() => { setState(state); setStatus(statusKey, statusKind, statusArgs); labelModels(); updateModelInfo(); renderHist(); });
 
 /* ---------- WebMCP: tools for AI agents in the browser (see AGENTS.md "WebMCP") ----------
    Read only. Recording (microphone) and the model download stay with the user. */
@@ -664,6 +730,17 @@ Tools.mcp.register({
     const text = el.text.value.trim();
     if (!text) throw new Error('No memo yet – the user has to tap "Aufnehmen" (Record) in the app and speak.');
     return { text };
+  },
+});
+Tools.mcp.register({
+  name: 'get_memo_history', title: 'Read the memo history', label: 'mcp.history', readOnly: true, untrusted: true,
+  description: 'Returns the texts the user dictated earlier (one per recording, as recognised), newest first, with the time.',
+  inputSchema: { type: 'object', properties: {
+    limit: { type: 'integer', minimum: 1, maximum: MAX_HIST, description: 'Maximum number of entries. Default 10.' },
+  }, additionalProperties: false },
+  execute: ({ limit = 10 }) => {
+    const h = loadHist();
+    return { total: h.length, entries: h.slice(0, limit).map(e => ({ time: new Date(e.t).toISOString(), text: e.text })) };
   },
 });
 })();

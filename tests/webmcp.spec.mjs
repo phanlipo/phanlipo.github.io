@@ -1208,6 +1208,13 @@ test.describe('voice-memo tools', () => {
     await page.fill('#text', 'Morgen Bäcker anrufen');
     expect((await call(page, 'voice_memo_get_memo', {})).result).toEqual({ text: 'Morgen Bäcker anrufen' });
     expect((await call(page, 'voice_memo_get_memo', { text: 'x' })).ok).toBe(false);
+    const t = Date.UTC(2026, 11, 3, 9, 30, 0);
+    await page.evaluate(t => localStorage.setItem('voice-memo.history.v1', JSON.stringify([
+      { t: t + 60000, text: 'Zweites Memo' }, { t, text: 'Erstes Memo' },
+    ])), t);
+    expect((await call(page, 'voice_memo_get_memo_history', { limit: 1 })).result).toEqual({
+      total: 2, entries: [{ time: '2026-12-03T09:31:00.000Z', text: 'Zweites Memo' }] });
+    expect((await call(page, 'voice_memo_get_memo_history', { limit: 101 })).ok).toBe(false);
   });
 });
 
