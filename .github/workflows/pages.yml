@@ -45,10 +45,27 @@ jobs:
         with:
           path: _site
           name: github-pages-${{ github.run_attempt }}
-      - id: deployment
+      # Right after the upload GitHub sometimes does not list the artifact yet ("Fetching artifact metadata failed …
+      # No artifacts named github-pages-1 were found", December 2026, twice in a row). A "Re-run failed jobs" cannot
+      # help (it looks for github-pages-2, which only a new upload creates), so the deploy itself waits and tries again.
+      - id: deploy-first
+        continue-on-error: true
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
         with:
           artifact_name: github-pages-${{ github.run_attempt }}
+      - name: Wait before the second deploy attempt
+        if: steps.deploy-first.outcome == 'failure'
+        run: sleep 60
+      - id: deploy-second
+        if: steps.deploy-first.outcome == 'failure'
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
+      - id: deployment
+        name: Deployed address
+        env:
+          URL: ${{ steps.deploy-first.outputs.page_url || steps.deploy-second.outputs.page_url }}
+        run: echo "page_url=$URL" >> "$GITHUB_OUTPUT"
 
   # SBOM of the published libraries: signed attestation (subject = the shipped vendor files),
   # workflow artifact and dependency graph. Not published on the site itself.
