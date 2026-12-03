@@ -5153,3 +5153,173 @@ test.describe('office-viewer tools', () => {
     expect((await call(page, 'office_viewer_show_part', { part: 1 })).error).toBe('A text document has no slides or sheets.');
   });
 });
+
+test.describe('dwg-viewer tools', () => {
+  test.beforeEach(async ({ page }) => open(page, '/dwg-viewer/'));
+
+  test('without an open drawing the tools say so', async ({ page }) => {
+    expect((await call(page, 'dwg_viewer_get_drawing_info', {})).result).toEqual({ open: false });
+    for (const [name, input] of [['get_texts', {}], ['find_text', { query: 'x' }], ['set_layers', { all: 'show' }], ['fit_view', {}]])
+      expect((await call(page, 'dwg_viewer_' + name, input)).error).toMatch(/^No drawing is open/);
+  });
+
+  test('info, texts, finding a text and switching layers – visible in the app', async ({ page }) => {
+    await page.setInputFiles('#fileIn', 'tests/fixtures/cad/plan.dxf');
+    await expect(page.locator('#board')).toBeVisible({ timeout: 30000 });
+    const tools = await listTools(page);
+    expect(tools.find(t => t.name === 'dwg_viewer_get_texts').annotations).toEqual({ readOnlyHint: true, untrustedContentHint: true });
+    expect(tools.find(t => t.name === 'dwg_viewer_set_layers').annotations).toEqual({ readOnlyHint: false });
+    const info = (await call(page, 'dwg_viewer_get_drawing_info', {})).result;
+    // the fixture: room 5 × 4 m, dimension 600 mm below with 120 mm ticks (see tests/fixtures/cad/make.py)
+    expect(info).toEqual({ open: true, name: 'plan.dxf', version: 'DXF', unit: 'millimeters', width: 5120, height: 4660,
+      objects: 16, texts: 3, truncated: false, layers: [
+        { name: 'Wände', objects: 5, visible: true }, { name: 'Möbel', objects: 6, visible: true },
+        { name: 'Beschriftung', objects: 8, visible: true }, { name: 'Schraffur', objects: 2, visible: true },
+        { name: 'Hilfslinien', objects: 1, visible: false }, { name: 'Haustechnik', objects: 1, visible: true }] });
+    const texts = (await call(page, 'dwg_viewer_get_texts', { layer: 'Beschriftung' })).result;
+    expect(texts.count).toBe(3);
+    expect(texts.texts.slice(0, 2)).toEqual([{ text: 'Wohnzimmer', layer: 'Beschriftung', x: 2500, y: 2200 },
+      { text: 'Fläche\n20,0 m²', layer: 'Beschriftung', x: 2000, y: 1300 }]);
+    expect(texts.texts[2].text).toBe('5000');
+    expect((await call(page, 'dwg_viewer_get_texts', { layer: 'Gibt es nicht' })).error).toBe('There is no layer named "Gibt es nicht".');
+    expect((await call(page, 'dwg_viewer_get_texts', { max: 1 })).result).toMatchObject({ count: 3, truncated: true });
+
+    expect((await call(page, 'dwg_viewer_set_layers', { hide: ['Wände', 'Möbel'], show: ['Hilfslinien'] })).result).toEqual({ visibleLayers: 4 }); // 5 − 2 + 1
+    await page.click('#tbLayers');
+    await expect(page.locator('#layerList label.check', { hasText: 'Wände' }).locator('input')).not.toBeChecked();
+    await expect(page.locator('#layerList label.check', { hasText: 'Hilfslinien' }).locator('input')).toBeChecked();
+    await closeMenu(page);
+    expect((await call(page, 'dwg_viewer_set_layers', { show: ['Keller'] })).error).toBe('Unknown layers: Keller');
+    expect((await call(page, 'dwg_viewer_set_layers', { all: 'show' })).result).toEqual({ visibleLayers: 6 });
+
+    const found = (await call(page, 'dwg_viewer_find_text', { query: 'wohn' })).result;
+    expect(found).toEqual({ count: 1, shown: 1, matches: [{ text: 'Wohnzimmer', layer: 'Beschriftung' }] });
+    expect((await call(page, 'dwg_viewer_find_text', { query: 'wohn', which: 2 })).error).toBe('There are only 1 matches.');
+    expect((await call(page, 'dwg_viewer_find_text', { query: 'Sauna' })).result).toEqual({ count: 0, matches: [] });
+    expect((await call(page, 'dwg_viewer_fit_view', {})).result).toEqual({ shown: 'all' });
+  });
+});
+
+test.describe('molecule-viewer tools', () => {
+  test.beforeEach(async ({ page }) => {
+    await fakeModelContext(page);
+    await page.goto('/molecule-viewer/');
+    await page.waitForFunction(() => window.__molecule && window.__molecule.cur() && document.querySelector('#status').hidden);
+  });
+
+  test('list_molecules searches names and formulas; get_molecule reads the shown one', async ({ page }) => {
+    let r = await call(page, 'molecule_viewer_list_molecules', { query: 'Coffein' });
+    expect(r.result).toEqual({ total: 1, molecules: [{ id: 'caffeine', name: 'Caffeine', name_de: 'Coffein', formula: 'C8H10N4O2', category: 'everyday' }] });
+    r = await call(page, 'molecule_viewer_list_molecules', { category: 'basics', limit: 2 });
+    expect(r.result.molecules.map(m => m.id)).toEqual(['water', 'carbon-dioxide']);
+    expect(r.result.total).toBeGreaterThan(5);
+    r = await call(page, 'molecule_viewer_get_molecule', {});
+    expect(r.result).toMatchObject({ source: 'collection', id: 'caffeine', name: 'Coffein', formula: 'C8H10N4O2', molar_mass_g_per_mol: 194.19,
+      atoms: 24, bonds: 25, elements: { C: 8, H: 10, N: 4, O: 2 }, has_structural_formula: true,
+      view: { style: 'ball-and-stick', hydrogens: true, labels: false, rotate: false, measuring: false } });
+  });
+
+  test('show_molecule, set_view and measure act in the app', async ({ page }) => {
+    let r = await call(page, 'molecule_viewer_show_molecule', { id: 'water' });
+    expect(r.result).toMatchObject({ id: 'water', formula: 'H2O', atoms: 3 });
+    await expect(page.locator('#molName')).toHaveText('Wasser');
+    await expect(page.locator('#toast')).toHaveText('KI-Agent: Molekül gezeigt');
+    expect((await call(page, 'molecule_viewer_show_molecule', { id: 'unobtainium' })).error).toBe('No molecule with id "unobtainium". Use list_molecules.');
+    r = await call(page, 'molecule_viewer_set_view', { style: 'space-filling', labels: true });
+    expect(r.result).toEqual({ style: 'space-filling', hydrogens: true, labels: true, rotate: false, measuring: false });
+    await expect(page.locator('[data-mode="space"]')).toHaveAttribute('aria-pressed', 'true');
+    r = await call(page, 'molecule_viewer_measure', { atoms: [2, 1, 3] });
+    expect(r.result.atoms).toEqual([{ number: 2, element: 'H' }, { number: 1, element: 'O' }, { number: 3, element: 'H' }]);
+    expect(r.result.distances_angstrom[0].atoms).toEqual(['H2', 'O1']);
+    expect(r.result.distances_angstrom[0].value).toBeGreaterThan(0.94);
+    expect(r.result.distances_angstrom[0].value).toBeLessThan(1);
+    expect(r.result.angles_degrees[0].value).toBeGreaterThan(100);
+    expect(r.result.angles_degrees[0].value).toBeLessThan(110);
+    await expect(page.locator('#measures li')).toHaveCount(3);
+    expect((await call(page, 'molecule_viewer_measure', { atoms: [1, 9] })).error).toBe('The molecule has only 3 atoms.');
+  });
+
+  test('show_smiles computes on the device; invalid SMILES give an error', async ({ page }) => {
+    const r = await call(page, 'molecule_viewer_show_smiles', { smiles: 'CCO', name: 'Alkohol' });
+    expect(r.result).toMatchObject({ source: 'smiles', name: 'Alkohol', formula: 'C2H6O', smiles: 'CCO', atoms: 9 });
+    await expect(page.locator('#molName')).toHaveText('Alkohol');
+    expect((await call(page, 'molecule_viewer_show_smiles', { smiles: 'C1CC(' })).error).toBe('Invalid SMILES.');
+    await expect(page.locator('#molName')).toHaveText('Alkohol');
+  });
+});
+
+test.describe('site-builder tools', () => {
+  test.beforeEach(async ({ page }) => {
+    await fakeModelContext(page);
+    await page.goto('/site-builder/');
+  });
+
+  test('set_yaml replaces the text with undo, get_site reads it, set_design only changes the preview', async ({ page }) => {
+    expect(await call(page, 'site_builder_get_site', {})).toEqual({ ok: true, result: { yaml: null, error: null, sections: [], warnings: [], design_preset: 'file', uploaded_images: [] } });
+    const yaml = 'site:\n  name: Agent\nsections:\n  - type: hero\n    title: Hallo\n  - type: cards\n    items:\n      - icon: unicorn\n';
+    const set = await call(page, 'site_builder_set_yaml', { yaml });
+    expect(set).toEqual({ ok: true, result: { error: null, warnings: [{ code: 'badIcon', value: 'unicorn' }] } });
+    await expect(page.locator('#host').locator('h1')).toHaveText('Hallo');
+    await expect(page.locator('#toast')).toContainText('KI-Agent: YAML ersetzt');
+    expect((await call(page, 'site_builder_get_site', {})).result).toEqual({ yaml, error: null, sections: ['hero', 'cards'], warnings: ['badIcon'], design_preset: 'file', uploaded_images: [] });
+    expect(await call(page, 'site_builder_set_design', { preset: 'bold' })).toEqual({ ok: true, result: { design_preset: 'bold' } });
+    await expect(page.locator('#presetChips [data-preset="bold"]')).toHaveAttribute('aria-pressed', 'true');
+    expect(await page.inputValue('#yaml')).toBe(yaml);
+    const bad = await call(page, 'site_builder_set_yaml', { yaml: 'a: [' });
+    expect(bad.result.error.line).toBe(1);
+    await expect(page.locator('#host').locator('h1')).toHaveText('Hallo');
+    // Undo brings the previous text back
+    await page.locator('#toast button').click();
+    expect(await page.inputValue('#yaml')).toBe(yaml);
+  });
+
+  test('images from the web in set_yaml are never loaded by the agent', async ({ page }) => {
+    const requests = [];
+    page.on('request', r => { if (!r.url().startsWith('http://localhost')) requests.push(r.url()); });
+    const res = await call(page, 'site_builder_set_yaml', { yaml: 'site:\n  name: A\nsections:\n  - type: gallery\n    items:\n      - image: https://img.example.org/a.png\n' });
+    expect(res.result.warnings).toEqual([]);
+    await expect(page.locator('#host').locator('.s-ph')).toHaveCount(1);
+    await expect(page.locator('#remoteNote')).toBeVisible();
+    expect(requests).toEqual([]);
+  });
+});
+
+test.describe('map-measure tools', () => {
+  test.beforeEach(async ({ page }) => {
+    await fakeModelContext(page);
+    await page.addInitScript(() => {
+      if (!localStorage.getItem('map-measure.settings.v1')) localStorage.setItem('map-measure.settings.v1', JSON.stringify({ map: false }));
+    });
+    await page.goto('/map-measure/');
+  });
+
+  test('add points and switch to area: shown in the app, values on the ellipsoid, undo, limits; the map stays', async ({ page }) => {
+    const view = await page.evaluate(() => localStorage.getItem('map-measure.view.v1'));
+    const pts = [{ lat: 50, lon: 7 }, { lat: 50, lon: 7.001 }, { lat: 50.001, lon: 7.001 }, { lat: 50.001, lon: 7 }];
+    const r1 = await call(page, 'map_measure_add_points', { points: pts });
+    expect(r1.ok).toBe(true);
+    expect(r1.result.mode).toBe('distance');
+    expect(r1.result.points).toEqual(pts);
+    // 0.001° of latitude (meridian arc ≈ 111.2 m) + 2 × 0.001° of longitude at 50° (≈ 71.7 m)
+    expect(r1.result.length_m).toBeGreaterThan(111.1 + 2 * 71.6); expect(r1.result.length_m).toBeLessThan(111.3 + 2 * 71.8);
+    await expect(page.locator('#toast')).toHaveText('KI-Agent: Punkte angehängt');
+    const r2 = await call(page, 'map_measure_set_mode', { mode: 'area' });
+    const area = await page.evaluate(p => Geo.area(p), pts);
+    expect(r2.result.area_m2).toBeCloseTo(area, 1);
+    expect(r2.result.area_m2).toBeGreaterThan(7900); expect(r2.result.area_m2).toBeLessThan(8000);
+    expect(r2.result.edges_cross).toBe(false);
+    await expect(page.getByRole('button', { name: 'Fläche' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#result')).toContainText('4 Punkte');
+    expect(await call(page, 'map_measure_get_measurement', {})).toEqual({ ok: true, result: r2.result });
+    // one undo step per call
+    await page.getByRole('button', { name: 'Rückgängig', exact: true }).click();
+    await page.getByRole('button', { name: 'Rückgängig', exact: true }).click();
+    await expect(page.locator('#result')).toHaveText('Noch keine Punkte');
+    // the view was not moved by the agent
+    expect(await page.evaluate(() => localStorage.getItem('map-measure.view.v1'))).toBe(view);
+    expect(await call(page, 'map_measure_add_points', { points: [{ lat: 91, lon: 0 }] })).toEqual({ ok: false, error: 'input.points[0].lat must be <= 90' });
+    expect(await call(page, 'map_measure_add_points', { points: [] })).toMatchObject({ ok: false });
+    expect(await call(page, 'map_measure_set_mode', { mode: 'volume' })).toMatchObject({ ok: false });
+    expect(await call(page, 'map_measure_add_points', { points: Array.from({ length: 501 }, () => ({ lat: 1, lon: 1 })) })).toMatchObject({ ok: false });
+  });
+});

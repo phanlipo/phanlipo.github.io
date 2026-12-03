@@ -2,15 +2,17 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "board-games";
-const VERSION = '4230c2644ebc';
+const VERSION = '99e61f5d2afb';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",
   "index.html",
   "backgammon.js",
+  "checkers.js",
   "core.js",
   "domino.js",
   "five-dice.js",
+  "go.js",
   "icon-180.png",
   "icon-192.png",
   "icon-512.png",
@@ -19,6 +21,7 @@ const FILES = [
   "ludo.js",
   "manifest.webmanifest",
   "maze.js",
+  "mill.js",
   "pairs.js",
   "walls.js",
   "../assets/base.css",

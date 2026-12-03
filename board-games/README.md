@@ -1,6 +1,6 @@
 # Brettspiele – Aufbau
 
-Sieben Spiele mit vollständiger Information (keine geheimen Karten): Ludo, Domino (offene Hände), Fünf Würfel, Schiebe-Labyrinth, Backgammon, Mauerlauf und Paare finden. Gespielt wird zu mehreren an **einem** Gerät (Tablet, Computer, weitergereichtes Handy), gegen den Computer oder mit mehreren Handys über WebRTC. (`.md` wird nicht veröffentlicht.)
+Zehn Spiele mit vollständiger Information (keine geheimen Karten): Ludo, Domino (offene Hände), Fünf Würfel, Schiebe-Labyrinth, Backgammon, Mauerlauf, Paare finden, Dame, Mühle und Go. Gespielt wird zu mehreren an **einem** Gerät (Tablet, Computer, weitergereichtes Handy), gegen den Computer oder mit mehreren Handys über WebRTC. (`.md` wird nicht veröffentlicht.)
 
 Die Spiele sind eigene Umsetzungen bekannter Spielprinzipien – Namen, Aussehen und Symbole sind eigene (keine geschützten Spielnamen wie „Kniffel“, „Das verrückte Labyrinth“, „Quoridor“, „Memory“).
 
@@ -14,6 +14,9 @@ maze.js        … Schiebe-Labyrinth (7 × 7, lose Karte, offene Schatzlisten)
 backgammon.js  … Backgammon (ohne Verdopplungswürfel; Gammon/Backgammon zählen 2/3)
 walls.js       … Mauerlauf (9 × 9, Mauern, nie jemanden einsperren)
 pairs.js       … Paare finden (Computer merkt sich je nach Stärke die letzten aufgedeckten Karten)
+checkers.js    … Dame (deutsche Regeln: Schlagzwang, Steine schlagen rückwärts, fliegende Damen; Computer: Alpha-Beta-Suche, Schlagfolgen bis zum Ende)
+mill.js        … Mühle (Springen mit 3 Steinen als Option; Computer: Alpha-Beta-Suche)
+go.js          … Go (9 × 9, 13 × 13, 19 × 19; einfaches Ko, Gebietswertung mit Komi 7,5; Computer bewertet jeden Punkt: Schlagen, Retten, Atari, Form)
 ../assets/shared/p2p.js, p2p-connect.js   Verbindung ohne Server (QR-Codes, WebRTC, Scanner), P2PConnect.room
 ```
 
@@ -73,3 +76,5 @@ Icon-Namen (Schätze, Bilder) stehen wörtlich als `{ icon: 'name' }` in den Dat
 - Mauerlauf: Mauern diagonal anzeigen, wo sie gesetzt würden (Vorschau beim Darüberfahren).
 - Rückgängig für Spiele ohne Zufall (Mauerlauf, Labyrinth-Laufen) an einem Gerät.
 - Wiederverbinden eines Handys nach Abbruch (heute übernimmt der Computer).
+- Dame/Mühle/Go: Zug zurücknehmen, Aufgeben; Go: tote Steine beim Zählen antippen (heute müssen sie vorher geschlagen werden), stärkerer Computer (Monte-Carlo im Worker).
+- Dame: Varianten (internationale Dame 10 × 10, englische Regeln ohne Rückwärtsschlagen).

@@ -75,7 +75,7 @@ const FEATURES = ['Kamera', 'Mikrofon', 'Bewegungssensor', 'Standort', 'NFC', 'D
 // English names of all tags and features (start page filter). A new tag needs an entry here.
 const TAGS_EN = {
   Alltag: 'Everyday', Arbeit: 'Work', Freizeit: 'Leisure',
-  Apotheke: 'Pharmacy', Barcode: 'Barcode', Bierbrauen: 'Homebrewing', Dokumente: 'Documents', KI: 'AI',
+  Apotheke: 'Pharmacy', Barcode: 'Barcode', Bierbrauen: 'Homebrewing', Chemie: 'Chemistry', Dokumente: 'Documents', KI: 'AI',
   Kinder: 'Kids', Lernen: 'Learning', Medizin: 'Medicine', Messen: 'Measuring', Musik: 'Music', Physik: 'Physics', Rechner: 'Calculators', Spiele: 'Games', Sport: 'Sports', Sprache: 'Speech',
   Werkzeug: 'Tools', Zufall: 'Random', Finanzen: 'Finance', Kommunikation: 'Communication',
   Kamera: 'Camera', Mikrofon: 'Microphone', Bewegungssensor: 'Motion sensor', Standort: 'Location', NFC: 'NFC',
@@ -349,6 +349,10 @@ const FILE_TYPES = {
   '.ics': 'text/calendar',
   '.zip': 'application/zip',
   '.kdbx': 'application/x-keepass2',
+  // Chemical structures (molecule-viewer)
+  '.mol': 'chemical/x-mdl-molfile', '.sdf': 'chemical/x-mdl-sdfile', '.xyz': 'chemical/x-xyz', '.pdb': 'chemical/x-pdb',
+  // CAD drawings (dwg-viewer)
+  '.dwg': 'image/vnd.dwg', '.dxf': 'image/vnd.dxf',
   // Office documents (office-viewer)
   '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', '.doc': 'application/msword',
   '.odt': 'application/vnd.oasis.opendocument.text', '.rtf': 'application/rtf',

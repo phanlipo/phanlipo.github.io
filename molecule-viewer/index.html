@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="color-scheme" content="light dark">
+<title>Molekül-Viewer</title>
+<meta name="description" content="Moleküle in 3D drehen und verstehen: über 70 Stoffe von Wasser bis Coffein, eigene SMILES oder Dateien (MOL, SDF, XYZ, PDB), Kugel-Stab-, Kalotten- und Strukturformel, Abstände und Winkel messen.">
+<meta name="tool:tags" content="Freizeit, Chemie, Lernen">
+<meta name="tool:features" content="Datei öffnen, Teilen an App, Kopieren, KI-Agent">
+<meta name="tool:share-target" content=".mol, .sdf, .xyz, .pdb">
+<meta name="tool:webmcp" content="list_molecules, show_molecule, show_smiles, set_view, get_molecule, measure">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann Moleküle aus der Sammlung suchen und zeigen, eine Struktur aus SMILES berechnen lassen, die Darstellung umstellen, Abstände und Winkel messen und lesen, welches Molekül gerade zu sehen ist.">
+<meta name="tool:webmcp-help-en" content="An AI agent can search and show molecules from the collection, compute a structure from SMILES, change the display, measure distances and angles and read which molecule is shown right now.">
+<meta name="tool:icon" content="atom-2">
+<meta name="tool:color" content="#0f766e">
+<meta name="tool:short-name" content="Moleküle">
+<meta name="tool:title-en" content="Molecule Viewer">
+<meta name="tool:description-en" content="Turn molecules in 3D and understand them: over 70 substances from water to caffeine, your own SMILES or files (MOL, SDF, XYZ, PDB), ball-and-stick, space-filling and structural formula, measure distances and angles.">
+<meta name="tool:short-name-en" content="Molecules">
+<meta name="tool:storage" content="molecule-viewer.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-gmJgsMlAhubitBvnHIedYz++DzgefKaiukUfcQpZcVU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Moleküle">
+<meta name="theme-color" content="#0f766e">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+/* Accent = tool:color (light); a lighter shade of it for dark mode */
+:root{--accent:#0f766e;--accent-text:#ffffff}
+@media (prefers-color-scheme: dark){:root{--accent:#5eead4;--accent-text:#042f2c}}
+/* Stage: display modes on top, the molecule fills the rest, atom/measure/info panel and tools at the bottom (thumb) */
+main{display:flex;flex-direction:column}
+.modes{flex:none;padding:6px 8px 2px}
+.molbar{flex:none;display:flex;align-items:center;gap:8px;min-height:44px;margin:0;padding:2px 12px;border:0;background:none;color:var(--text);font:inherit;text-align:start;cursor:pointer}
+.molbar:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.molbar .name{font-weight:700;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.molbar .formula{color:var(--muted);font-size:15px;white-space:nowrap}
+.molbar .ic{flex:none;margin-inline-start:auto;color:var(--muted)}
+.view{position:relative;flex:1;min-height:200px;overflow:hidden;background:var(--bg)}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;outline:none;touch-action:none}
+#cv:focus-visible{box-shadow:inset 0 0 0 2px var(--accent)}
+.flat{position:absolute;inset:0;padding:12px;display:flex;align-items:center;justify-content:center;background:var(--bg)}
+.flat[hidden]{display:none}
+.flat svg{width:100%;height:100%;max-width:900px}
+.flat line{stroke:var(--text);stroke-width:2.2;stroke-linecap:round}
+.flat text{font:600 17px system-ui,sans-serif;fill:var(--text);dominant-baseline:central}
+.flat tspan.sub,.flat tspan.sup{font-size:12px}
+.flat .el-O{fill:#c62828}.flat .el-N{fill:#1d4ed8}.flat .el-S{fill:#7a5c00}.flat .el-P{fill:#a84f00}
+.flat :is(.el-F,.el-Cl){fill:#1b7a1b}.flat .el-Br{fill:#8b2323}.flat .el-I{fill:#7b1fa2}
+@media (prefers-color-scheme: dark){
+  .flat .el-O{fill:#ff8a80}.flat .el-N{fill:#93b4ff}.flat .el-S{fill:#ffd54f}.flat .el-P{fill:#ffb366}
+  .flat :is(.el-F,.el-Cl){fill:#7ee07e}.flat .el-Br{fill:#ff9e9e}.flat .el-I{fill:#d59cf0}
+}
+.view-status{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;text-align:center;pointer-events:none}
+.view-status[hidden]{display:none}
+.view-status p{margin:0;max-width:30em}
+.view-status .notice{pointer-events:auto}
+.spinner{width:36px;height:36px;border-radius:50%;border:4px solid var(--border);border-top-color:var(--accent);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion: reduce){.spinner{animation-duration:3s}}
+.zoom{position:absolute;inset-inline-end:8px;inset-block-end:8px;display:flex;flex-direction:column;gap:6px}
+.zoom .btn.icon{background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.2)}
+/* Element symbols and numbers of measured atoms on top of the 3D view */
+.labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.labels span{position:absolute;transform:translate(-50%,-50%);padding:0 4px;border-radius:6px;background:var(--surface);color:var(--text);
+  font-size:12px;font-weight:700;line-height:18px;opacity:.88;white-space:nowrap}
+.labels span.sel{min-width:20px;text-align:center;background:var(--accent);color:var(--accent-text);opacity:1;transform:translate(-50%,-140%)}
+/* Panel above the tool bar: atom, measurements or the molecule's details */
+.panel{flex:none;margin:0;border-radius:0;border-inline:0;border-block-end:0;box-shadow:none;padding:8px 12px 10px;display:grid;gap:6px;max-height:45vh;overflow-y:auto}
+.panel[hidden]{display:none}
+.panel-head{display:flex;align-items:flex-start;gap:8px}
+.panel-head h2{flex:1;margin:0;font-size:18px;line-height:1.3;padding-block-start:10px}
+.panel p{margin:0}
+.panel .sub{color:var(--muted);font-size:14px}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:0;font-size:14px}
+.facts dt{color:var(--muted)}
+.facts dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.facts .mono{font-family:var(--mono);font-size:13px}
+.measures{list-style:none;margin:0;padding:0;display:grid;gap:2px;font-variant-numeric:tabular-nums}
+.measures b{font-weight:700}
+.bar{flex:none;justify-content:center;padding:4px 8px;border-block-start:1px solid var(--border);background:var(--surface)}
+/* Molecule picker */
+#libList{min-height:120px}
+#libList .formula{color:var(--muted);font-size:13px;white-space:nowrap}
+.lib-cats{margin-block-end:8px}
+.own-h{margin:16px 0 8px;font-size:16px}
+</style>
+</head>
+<body class="stage">
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Molekül-Viewer</span></h1>
+  <div class="stage-actions">
+    <button type="button" class="head-btn" id="btnHome" aria-label="Ansicht zurücksetzen" title="Ansicht zurücksetzen" data-i18n-attr="aria-label:home; title:home"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#focus-centered"/></svg></button>
+  </div>
+</header>
+
+<main>
+  <div class="chips modes" id="modes" role="group" aria-label="Darstellung" data-i18n-attr="aria-label:modes">
+    <button type="button" data-mode="ball" aria-pressed="true" data-i18n="modeBall">Kugel-Stab</button>
+    <button type="button" data-mode="space" aria-pressed="false" data-i18n="modeSpace">Kalotten</button>
+    <button type="button" data-mode="stick" aria-pressed="false" data-i18n="modeStick">Stäbe</button>
+    <button type="button" data-mode="flat" aria-pressed="false" data-i18n="modeFlat">Strukturformel</button>
+  </div>
+  <button type="button" class="molbar" id="btnInfo" aria-expanded="false" aria-controls="molInfo">
+    <span class="name" id="molName"></span><span class="formula" id="molFormula"></span>
+    <svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#info-circle"/></svg>
+  </button>
+  <div class="view" id="view">
+    <canvas id="cv" tabindex="0" role="img" aria-label="Molekül in 3D: ziehen zum Drehen, zwei Finger zum Zoomen, Atom antippen für Details" data-i18n-attr="aria-label:canvas"></canvas>
+    <div class="labels" id="labels" aria-hidden="true"></div>
+    <div class="flat" id="flat" hidden></div>
+    <div class="view-status" id="status" role="status"></div>
+    <div class="zoom" id="zoom">
+      <button type="button" class="btn icon" id="btnZoomIn" aria-label="Vergrößern" title="Vergrößern" data-i18n-attr="aria-label:zoomIn; title:zoomIn"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#zoom-in"/></svg></button>
+      <button type="button" class="btn icon" id="btnZoomOut" aria-label="Verkleinern" title="Verkleinern" data-i18n-attr="aria-label:zoomOut; title:zoomOut"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#zoom-out"/></svg></button>
+    </div>
+  </div>
+
+  <section class="card panel" id="atomPanel" aria-live="polite" hidden>
+    <div class="panel-head">
+      <h2 id="atomName"></h2>
+      <button type="button" class="btn icon" id="btnAtomClose" aria-label="Schließen" title="Schließen" data-i18n-attr="aria-label:close; title:close"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg></button>
+    </div>
+    <p class="sub" id="atomSub"></p>
+    <ul class="measures" id="measures"></ul>
+  </section>
+
+  <section class="card panel" id="molInfo" hidden>
+    <div class="panel-head">
+      <h2 id="infoName"></h2>
+      <button type="button" class="btn icon" id="btnInfoClose" aria-label="Schließen" title="Schließen" data-i18n-attr="aria-label:close; title:close"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg></button>
+    </div>
+    <p id="infoDesc"></p>
+    <dl class="facts" id="infoFacts"></dl>
+    <div class="toolbar" id="infoBar">
+      <button type="button" id="btnCopySmiles" aria-label="SMILES kopieren" title="SMILES kopieren" data-i18n-attr="aria-label:copySmiles; title:copySmiles"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#copy"/></svg><span class="tb-label" data-i18n="copy">Kopieren</span></button>
+      <button type="button" id="btnRename" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#pencil"/></svg><span class="tb-label" data-i18n="rename">Umbenennen</span></button>
+      <button type="button" id="btnSaveImg" aria-label="Bild speichern" title="Bild speichern" data-i18n-attr="aria-label:saveImg; title:saveImg"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg><span class="tb-label" data-i18n="save">Speichern</span></button>
+      <button type="button" id="btnShareImg" aria-label="Bild teilen" title="Bild teilen" data-i18n-attr="aria-label:shareImg; title:shareImg" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#share"/></svg><span class="tb-label" data-i18n="share">Teilen</span></button>
+    </div>
+  </section>
+
+  <div class="toolbar bar" id="bar">
+    <button type="button" id="btnLib"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#list-search"/></svg><span class="tb-label" data-i18n="molecules">Moleküle</span></button>
+    <button type="button" id="btnMeasure" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#ruler-measure"/></svg><span class="tb-label" data-i18n="measure">Messen</span></button>
+    <button type="button" id="btnRotate" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#rotate-360"/></svg><span class="tb-label" data-i18n="rotate">Drehen</span></button>
+    <button type="button" id="btnLabels" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#tags"/></svg><span class="tb-label" data-i18n="labels">Symbole</span></button>
+    <button type="button" id="btnHydrogens" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#letter-h"/></svg><span class="tb-label" data-i18n="hydrogens">H-Atome</span></button>
+  </div>
+</main>
+
+<section class="card" aria-labelledby="h-settings" data-menu data-icon="settings">
+  <h2 id="h-settings" data-i18n="settings">Einstellungen</h2>
+  <label class="check"><input type="checkbox" id="optMultiple"><span data-i18n="optMultiple">Doppel- und Dreifachbindungen als mehrere Stäbe</span></label>
+  <label class="check"><input type="checkbox" id="optNumbers"><span data-i18n="optNumbers">Atome nummerieren (bei „Symbole“)</span></label>
+</section>
+
+<div class="menu-list" data-menu>
+  <button type="button" id="menuSave"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg><span data-i18n="saveImg">Bild speichern</span></button>
+  <button type="button" id="menuShare" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#share"/></svg><span data-i18n="shareImg">Bild teilen</span></button>
+</div>
+
+<dialog class="dialog" id="libDlg" aria-labelledby="libH">
+  <div class="dialog-head"><h2 id="libH" data-i18n="libH">Molekül wählen</h2><button type="button" class="head-btn" data-close aria-label="Schließen" title="Schließen" data-i18n-attr="aria-label:close; title:close"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg></button></div>
+  <div class="dialog-body">
+    <div class="form-field">
+      <label for="libSearch" data-i18n="libSearch">Name oder Summenformel</label>
+      <input type="search" id="libSearch" autocomplete="off" enterkeyhint="search" maxlength="60">
+    </div>
+    <div class="chips lib-cats" id="libCats" role="group" aria-label="Gruppe" data-i18n-attr="aria-label:category"></div>
+    <ul class="list-rows" id="libList"></ul>
+
+    <h3 class="own-h" data-i18n="ownH">Eigene Struktur</h3>
+    <div class="form-field">
+      <label for="smilesInput" data-i18n="smilesLabel">SMILES</label>
+      <input type="text" id="smilesInput" class="mono" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" maxlength="1000" placeholder="CC(=O)OC1=CC=CC=C1C(=O)O">
+      <p class="form-hint" data-i18n="smilesHint">Die Kurzschreibweise einer Struktur, z. B. aus Wikipedia (Infobox) oder PubChem.</p>
+    </div>
+    <p class="form-error" id="smilesError" role="alert"></p>
+    <button type="button" class="btn primary block" id="btnSmiles"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#atom-2"/></svg><span data-i18n="showSmiles">In 3D zeigen</span></button>
+    <p></p>
+    <label class="dropzone" id="drop">
+      <input type="file" id="fileInput" class="sr-only" accept=".mol,.sdf,.sd,.xyz,.pdb,.ent,.smi,chemical/x-mdl-molfile,chemical/x-mdl-sdfile,chemical/x-xyz,chemical/x-pdb">
+      <svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#file-upload"/></svg>
+      <strong data-i18n="pickFile">Datei öffnen</strong>
+      <span class="dz-hint" data-i18n="dropHint">MOL, SDF, XYZ oder PDB – oder hierher ziehen</span>
+    </label>
+  </div>
+</dialog>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Anleitung &amp; Hinweise</summary>
+  <div data-lang="de">
+  <p>Moleküle räumlich ansehen: wie die Atome angeordnet sind, welche Winkel sie bilden und wie groß das Molekül ist. Für Schule, Studium und Neugier.</p>
+  <h3>Bedienung</h3>
+  <ul>
+    <li><strong>Molekül wählen:</strong> <em>Moleküle</em> unten öffnet die Sammlung mit über 70 Stoffen – von Wasser und Methan über Zucker, Aminosäuren und DNA-Basen bis zu Arzneistoffen, Coffein und dem Fußball-Molekül C₆₀. Suche nach deutschem oder englischem Namen oder nach der Summenformel.</li>
+    <li><strong>Drehen und Zoomen:</strong> mit einem Finger (oder der Maus) ziehen dreht das Molekül in jede Richtung; mit zwei Fingern zoomen und verschieben, am Computer Mausrad und rechte Maustaste bzw. Umschalttaste, auf der Tastatur Pfeiltasten und +/−. <em>Drehen</em> lässt es von selbst kreisen, <em>Ansicht zurücksetzen</em> oben zeigt es wieder ganz.</li>
+    <li><strong>Darstellung:</strong> <em>Kugel-Stab</em> zeigt Atome und Bindungen (Doppel- und Dreifachbindungen als zwei bzw. drei Stäbe), <em>Kalotten</em> die Atome in ihrer echten Größe (Van-der-Waals-Radius) – so sieht man, wie viel Platz ein Molekül einnimmt –, <em>Stäbe</em> nur das Gerüst. <em>Strukturformel</em> zeigt die Skelettformel wie im Chemiebuch: Ecken und Enden ohne Buchstaben sind Kohlenstoffatome, ihre Wasserstoffatome werden nicht gezeichnet.</li>
+    <li><strong>Farben:</strong> wie in Chemie-Modellbaukästen (CPK): Kohlenstoff grau, Wasserstoff weiß, Sauerstoff rot, Stickstoff blau, Schwefel gelb, Phosphor orange, Chlor grün.</li>
+    <li><strong>Atom antippen</strong> zeigt Element, Ordnungszahl, Atommasse und die Bindungspartner. <em>H-Atome</em> blendet die Wasserstoffatome aus, <em>Symbole</em> beschriftet die Atome.</li>
+    <li><strong>Messen:</strong> Schalte <em>Messen</em> ein und tippe nacheinander 2 bis 4 Atome an: Abstand in Ångström (1 Å = 100 pm), Bindungswinkel aus 3 Atomen und Diederwinkel (Torsionswinkel) aus 4 Atomen. Ein fünftes Atom beginnt eine neue Messung.</li>
+    <li><strong>Infos zum Molekül:</strong> Tippe auf den Namen über dem Bild – dort stehen Beschreibung, Summenformel, molare Masse und SMILES; außerdem kannst du ein Bild der Ansicht speichern oder teilen.</li>
+  </ul>
+  <h3>Eigene Moleküle</h3>
+  <ul>
+    <li><strong>SMILES:</strong> Jede Struktur lässt sich als SMILES schreiben, z. B. <code>CCO</code> für Ethanol. Du findest sie bei Wikipedia in der Infobox oder bei PubChem. Die App berechnet daraus eine räumliche Struktur (eine günstige Konformation, mit dem Kraftfeld MMFF94 verfeinert) – das dauert bei großen Molekülen einige Sekunden. Eigene Moleküle stehen danach in der Gruppe <em>Eigene</em>.</li>
+    <li><strong>Dateien:</strong> MOL/SDF (aus Chemie-Programmen, PubChem „3D Conformer“), XYZ (Rechenprogramme) und PDB (Proteine und DNA aus der Protein Data Bank, bis 20 000 Atome). Bei PDB-Dateien bleiben Wassermoleküle weg; Bindungen werden aus den Abständen bestimmt, alle als Einfachbindungen. Geöffnete Dateien bleiben nach dem Neuladen erhalten, bis du ein anderes Molekül wählst.</li>
+    <li>Auf Android kannst du solche Dateien aus anderen Apps an den Molekül-Viewer teilen, wenn er installiert ist.</li>
+  </ul>
+  <h3>Wie genau ist das?</h3>
+  <p>Die Strukturen sind berechnet, nicht gemessen: Bindungslängen und -winkel stimmen meist auf wenige Prozent, bei beweglichen Molekülen zeigt die App eine von vielen möglichen Konformationen. Die Spiegelbilder chiraler Moleküle (z. B. L-Alanin, R-Limonen) sind richtig wiedergegeben. Mesomere Strukturen wie Benzol und Ozon erscheinen als eine Grenzformel.</p>
+  <h3>Gespeichert</h3>
+  <p>Gewähltes Molekül, Darstellung, eigene SMILES und die zuletzt geöffnete Datei bleiben nur in diesem Browser (sichern und übertragen unter „Daten sichern“). Die Chemie-Bibliothek OpenChemLib (BSD-Lizenz) ist Teil der App; alles wird auf dem Gerät berechnet, die App läuft auch offline und schickt nichts an einen Server. 3D-Darstellung mit three.js.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>Look at molecules in space: how the atoms are arranged, which angles they form and how big the molecule is. For school, university and curiosity.</p>
+  <h3>How to use</h3>
+  <ul>
+    <li><strong>Choose a molecule:</strong> <em>Molecules</em> at the bottom opens the collection of over 70 substances – from water and methane to sugars, amino acids and DNA bases, drugs, caffeine and the football molecule C₆₀. Search by English or German name or by molecular formula.</li>
+    <li><strong>Turn and zoom:</strong> drag with one finger (or the mouse) to turn the molecule in any direction; pinch and drag with two fingers to zoom and move, on a computer use the mouse wheel and the right mouse button or Shift, on the keyboard the arrow keys and +/−. <em>Turn</em> spins it by itself, <em>Reset view</em> at the top shows all of it again.</li>
+    <li><strong>Display:</strong> <em>Ball and stick</em> shows atoms and bonds (double and triple bonds as two or three sticks), <em>Space-filling</em> shows the atoms at their real size (van der Waals radius) – so you see how much room a molecule takes –, <em>Sticks</em> only the framework. <em>Structural formula</em> shows the skeletal formula as in a chemistry book: corners and ends without letters are carbon atoms, their hydrogens are not drawn.</li>
+    <li><strong>Colours:</strong> as in molecular model kits (CPK): carbon grey, hydrogen white, oxygen red, nitrogen blue, sulfur yellow, phosphorus orange, chlorine green.</li>
+    <li><strong>Tap an atom</strong> to see its element, atomic number, atomic mass and bonded neighbours. <em>H atoms</em> hides the hydrogens, <em>Symbols</em> labels the atoms.</li>
+    <li><strong>Measure:</strong> switch <em>Measure</em> on and tap 2 to 4 atoms one after the other: distance in ångström (1 Å = 100 pm), bond angle from 3 atoms and dihedral (torsion) angle from 4 atoms. A fifth atom starts a new measurement.</li>
+    <li><strong>About the molecule:</strong> tap the name above the picture – it shows the description, molecular formula, molar mass and SMILES; you can also save or share a picture of the view.</li>
+  </ul>
+  <h3>Your own molecules</h3>
+  <ul>
+    <li><strong>SMILES:</strong> every structure can be written as SMILES, e.g. <code>CCO</code> for ethanol. You find them in the Wikipedia infobox or on PubChem. The app computes a 3D structure from it (a favourable conformation, refined with the MMFF94 force field) – for large molecules this takes a few seconds. Your molecules then appear in the group <em>Mine</em>.</li>
+    <li><strong>Files:</strong> MOL/SDF (from chemistry software, PubChem “3D conformer”), XYZ (computational chemistry) and PDB (proteins and DNA from the Protein Data Bank, up to 20,000 atoms). Water molecules in PDB files are left out; bonds are worked out from the distances, all as single bonds. An opened file is still there after reloading until you choose another molecule.</li>
+    <li>On Android you can share such files from other apps to the Molecule Viewer once it is installed.</li>
+  </ul>
+  <h3>How accurate is it?</h3>
+  <p>The structures are computed, not measured: bond lengths and angles are usually within a few percent; for flexible molecules the app shows one of many possible conformations. Mirror images of chiral molecules (e.g. L-alanine, R-limonene) are shown correctly. Resonance structures such as benzene and ozone appear as one of their forms.</p>
+  <h3>Stored</h3>
+  <p>The chosen molecule, display, your SMILES and the last opened file stay only in this browser (back them up or move them under “Back up data”). The chemistry library OpenChemLib (BSD licence) is part of the app; everything is computed on the device, the app works offline and sends nothing to a server. 3D graphics with three.js.</p>
+  </div>
+  <!-- files:start -->
+  <div data-lang="de">
+  <h3>Dateien an die App geben</h3>
+  <ul>
+    <li><b>Android:</b> App installieren (☰ → <i>Als App installieren</i>). Dann die Datei in Galerie, Dateien-, Mail- oder Messenger-App <i>teilen</i> und „Moleküle“ wählen – das klappt auch offline.</li>
+    <li><b>Windows/Computer:</b> Als installierte App (Chrome oder Edge) steht sie unter <i>Öffnen mit</i> (Rechtsklick auf die Datei); als Standard-App öffnet sie Dateien per Doppelklick. Mit Edge erscheint sie auch im Teilen-Menü von Windows.</li>
+    <li><b>iPhone/iPad:</b> Teilen an Web-Apps und <i>Öffnen mit</i> gibt es dort nicht – die Datei hier in der App auswählen.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Giving files to the app</h3>
+  <ul>
+    <li><b>Android:</b> install the app (☰ → <i>Install as an app</i>). Then <i>share</i> the file from the gallery, files, mail or messenger app and pick “Molecules” – this works offline too.</li>
+    <li><b>Windows/computer:</b> as an installed app (Chrome or Edge) it is listed under <i>Open with</i> (right-click the file); set as default app, it opens files with a double-click. With Edge it also appears in the Windows share menu.</li>
+    <li><b>iPhone/iPad:</b> sharing to web apps and <i>Open with</i> do not exist there – choose the file here in the app.</li>
+  </ul>
+  </div>
+  <!-- files:end -->
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann Moleküle aus der Sammlung suchen und zeigen, eine Struktur aus SMILES berechnen lassen, die Darstellung umstellen, Abstände und Winkel messen und lesen, welches Molekül gerade zu sehen ist. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can search and show molecules from the collection, compute a structure from SMILES, change the display, measure distances and angles and read which molecule is shown right now. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <!-- Troubleshooting: keep in every app. The button copies Tools.diag.text() (see assets/common.js). -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version d47d8aebc25c</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script type="module">
+import { MolView, supported } from './viewer.mjs';
+import { MOLECULES } from './molecules.mjs';
+import { formulaSvg } from './formula2d.mjs';
+import { element } from './elements.mjs';
+import { parseXYZ, parsePDB, sniff } from './structure.mjs';
+
+Tools.i18n({
+  de: {
+    'cat.all': 'Alle', 'cat.basics': 'Grundlagen', 'cat.organic': 'Organisch', 'cat.bio': 'Biomoleküle', 'cat.drugs': 'Arzneistoffe',
+    'cat.everyday': 'Alltag & Genuss', 'cat.shapes': 'Formen', 'cat.own': 'Eigene',
+    noResults: 'Nichts gefunden.', noOwn: 'Noch keine eigenen Moleküle – unten SMILES eingeben oder eine Datei öffnen.',
+    computing: '3D-Struktur wird berechnet …', loadingLib: 'Chemie-Bibliothek wird geladen …', reading: 'Datei wird gelesen …',
+    'err.smiles': 'Das ist kein gültiges SMILES. Prüfe Klammern, Ringziffern und Großschreibung (aromatische Atome klein: c1ccccc1).',
+    'err.format': 'Die Datei konnte nicht gelesen werden. Unterstützt sind MOL, SDF, XYZ und PDB.',
+    'err.no3d': 'Für diese Struktur ließ sich keine 3D-Anordnung finden.',
+    'err.tooBig': 'Zu groß: höchstens 20 000 Atome.', 'err.tooBigSmiles': 'Zu groß für SMILES: höchstens 250 Atome ohne Wasserstoff. Größere Moleküle als PDB- oder SDF-Datei mit 3D-Koordinaten öffnen.',
+    'err.empty': 'Die Datei enthält keine Atome.', 'err.load': 'Die Chemie-Bibliothek konnte nicht geladen werden. Mit Internet einmal neu laden, danach geht es auch offline.',
+    'err.fileSize': 'Die Datei ist zu groß (höchstens 50 MB).', 'err.noSmiles': 'Bitte ein SMILES eingeben.',
+    noWebgl: 'Dein Browser kann keine 3D-Grafik (WebGL) anzeigen. Die Strukturformel funktioniert trotzdem.',
+    lost: 'Die 3D-Ansicht wurde vom Browser beendet. Bitte die Seite neu laden.',
+    noFlat: 'Für dieses Molekül gibt es keine Strukturformel (nur bei Sammlung, SMILES und MOL/SDF).',
+    'f.formula': 'Summenformel', 'f.mass': 'Molare Masse', 'f.atoms': 'Atome', 'f.bonds': 'Bindungen', 'f.smiles': 'SMILES', 'f.source': 'Quelle', 'f.charge': 'Ladung',
+    massUnit: '{n} g/mol', atomsVal: '{n} ({h} Wasserstoff)', fromFile: 'Datei {name}', fromSmiles: 'aus SMILES berechnet',
+    ownName: 'Eigenes Molekül', descOwn: 'Aus SMILES berechnet: eine günstige räumliche Anordnung, verfeinert mit dem Kraftfeld MMFF94.',
+    descFile: 'Aus einer Datei geöffnet.',
+    atomTitle: '{el} ({sym}) · Atom {n}', atomZ: 'Ordnungszahl {z} · {mass} u', atomBonds: 'Gebunden an {list}', atomNoBonds: 'Keine Bindung',
+    atomCharge: 'Ladung {c}',
+    measureTitle: 'Messen', measureHint: 'Tippe 2 bis 4 Atome nacheinander an.', measureMore: 'Ein weiteres Atom für Winkel, noch eins für den Diederwinkel.',
+    dist: 'Abstand {a}–{b}', angle: 'Winkel {a}–{b}–{c}', dihedral: 'Diederwinkel {a}–{b}–{c}–{d}',
+    distVal: '{a} Å ({pm} pm)', angleVal: '{a}°',
+    rename: 'Umbenennen', renameQ: 'Name des Moleküls', copied: 'SMILES kopiert', imgSaved: 'Bild gespeichert', delOwn: '{name} entfernt', removeOwn: 'Entfernen: {name}',
+    'mcp.show': 'Molekül gezeigt', 'mcp.smiles': 'Struktur berechnet', 'mcp.view': 'Darstellung geändert', 'mcp.measure': 'gemessen',
+  },
+  en: {
+    title: 'Molecule Viewer', home: 'Reset view', modes: 'Display', modeBall: 'Ball and stick', modeSpace: 'Space-filling', modeStick: 'Sticks', modeFlat: 'Structural formula',
+    canvas: 'Molecule in 3D: drag to turn, two fingers to zoom, tap an atom for details', zoomIn: 'Zoom in', zoomOut: 'Zoom out', close: 'Close',
+    copySmiles: 'Copy SMILES', copy: 'Copy', saveImg: 'Save picture', save: 'Save', shareImg: 'Share picture', share: 'Share',
+    molecules: 'Molecules', measure: 'Measure', rotate: 'Turn', labels: 'Symbols', hydrogens: 'H atoms',
+    settings: 'Settings', optMultiple: 'Double and triple bonds as several sticks', optNumbers: 'Number the atoms (with “Symbols”)',
+    libH: 'Choose a molecule', libSearch: 'Name or molecular formula', category: 'Group', ownH: 'Your own structure', smilesLabel: 'SMILES',
+    smilesHint: 'The short notation of a structure, e.g. from Wikipedia (infobox) or PubChem.', showSmiles: 'Show in 3D',
+    pickFile: 'Open file', dropHint: 'MOL, SDF, XYZ or PDB – or drop it here',
+    'cat.all': 'All', 'cat.basics': 'Basics', 'cat.organic': 'Organic', 'cat.bio': 'Biomolecules', 'cat.drugs': 'Drugs',
+    'cat.everyday': 'Everyday & food', 'cat.shapes': 'Shapes', 'cat.own': 'Mine',
+    noResults: 'Nothing found.', noOwn: 'No molecules of your own yet – enter SMILES below or open a file.',
+    computing: 'Computing the 3D structure …', loadingLib: 'Loading the chemistry library …', reading: 'Reading the file …',
+    'err.smiles': 'This is not valid SMILES. Check brackets, ring numbers and case (aromatic atoms in lower case: c1ccccc1).',
+    'err.format': 'The file could not be read. Supported are MOL, SDF, XYZ and PDB.',
+    'err.no3d': 'No 3D arrangement could be found for this structure.',
+    'err.tooBig': 'Too large: at most 20,000 atoms.', 'err.tooBigSmiles': 'Too large for SMILES: at most 250 atoms without hydrogen. Open larger molecules as a PDB or SDF file with 3D coordinates.',
+    'err.empty': 'The file contains no atoms.', 'err.load': 'The chemistry library could not be loaded. Reload once with internet; after that it works offline too.',
+    'err.fileSize': 'The file is too large (at most 50 MB).', 'err.noSmiles': 'Please enter SMILES.',
+    noWebgl: 'Your browser cannot show 3D graphics (WebGL). The structural formula still works.',
+    lost: 'The browser stopped the 3D view. Please reload the page.',
+    noFlat: 'There is no structural formula for this molecule (only for the collection, SMILES and MOL/SDF).',
+    'f.formula': 'Formula', 'f.mass': 'Molar mass', 'f.atoms': 'Atoms', 'f.bonds': 'Bonds', 'f.smiles': 'SMILES', 'f.source': 'Source', 'f.charge': 'Charge',
+    massUnit: '{n} g/mol', atomsVal: '{n} ({h} hydrogen)', fromFile: 'File {name}', fromSmiles: 'computed from SMILES',
+    ownName: 'My molecule', descOwn: 'Computed from SMILES: a favourable arrangement in space, refined with the MMFF94 force field.',
+    descFile: 'Opened from a file.',
+    atomTitle: '{el} ({sym}) · atom {n}', atomZ: 'Atomic number {z} · {mass} u', atomBonds: 'Bonded to {list}', atomNoBonds: 'No bond',
+    atomCharge: 'Charge {c}',
+    measureTitle: 'Measure', measureHint: 'Tap 2 to 4 atoms one after the other.', measureMore: 'One more atom for an angle, another one for the dihedral angle.',
+    dist: 'Distance {a}–{b}', angle: 'Angle {a}–{b}–{c}', dihedral: 'Dihedral {a}–{b}–{c}–{d}',
+    distVal: '{a} Å ({pm} pm)', angleVal: '{a}°',
+    rename: 'Rename', renameQ: 'Name of the molecule', copied: 'SMILES copied', imgSaved: 'Picture saved', delOwn: '{name} removed', removeOwn: 'Remove: {name}',
+    'mcp.show': 'molecule shown', 'mcp.smiles': 'structure computed', 'mcp.view': 'display changed', 'mcp.measure': 'measured',
+  },
+});
+const t = Tools.t, $ = Tools.$;
+const CATS = ['basics', 'organic', 'bio', 'drugs', 'everyday', 'shapes'];
+const MODES = ['ball', 'space', 'stick', 'flat'];
+const LS = 'molecule-viewer.settings.v1', LS_OWN = 'molecule-viewer.own.v1', KEEP_FILE = 'molecule-file';
+const MAX_OWN = 50, MAX_FILE = 50 * 1024 * 1024, MAX_LABELS = 400;
+const settings = Object.assign({ mol: 'caffeine', mode: 'ball', hydrogens: true, labels: false, numbers: false, rotate: false, multiple: true }, Tools.load(LS, {}));
+if (!MODES.includes(settings.mode)) settings.mode = 'ball';
+let own = Tools.load(LS_OWN, []);
+if (!Array.isArray(own)) own = [];
+const save = () => Tools.save(LS, settings);
+const saveOwn = () => Tools.save(LS_OWN, own);
+
+/* ---------- Current molecule ---------- */
+// cur = { kind: 'lib' | 'own' | 'file', id, model, smiles, fileName, title }
+let cur = null, measuring = false, sel = [], token = 0;
+const libById = id => MOLECULES.find(m => m.id === id);
+const nameOf = c => !c ? '' : c.kind === 'lib' ? libById(c.id)[Tools.lang() === 'en' ? 'en' : 'de']
+  : c.kind === 'own' ? (own.find(o => o.id === c.id)?.name || t('ownName')) : (c.title || c.fileName || t('descFile'));
+const descOf = c => !c ? '' : c.kind === 'lib' ? libById(c.id)[Tools.lang() === 'en' ? 'descEn' : 'descDe'] : c.kind === 'own' ? t('descOwn') : t('descFile');
+const formulaHtml = f => Tools.esc(f).replace(/(\d+)/g, '<sub>$1</sub>');
+const fmtNum = (x, d) => Tools.fmt(x, d);
+
+const view = supported() ? new MolView($('cv'), {
+  onTap: atom => tapAtom(atom),
+  onRender: () => drawLabels(),
+  onLost: () => showStatus('err', t('lost')),
+}) : null;
+if (!view) Tools.diag.log('no WebGL');
+const accent = () => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#0f766e';
+
+function showStatus(kind, text) {
+  const s = $('status');
+  s.hidden = !kind;
+  s.replaceChildren();
+  if (!kind) return;
+  if (kind === 'busy') { const sp = document.createElement('div'); sp.className = 'spinner'; const p = document.createElement('p'); p.textContent = text; s.append(sp, p); }
+  else { const p = document.createElement('p'); p.className = 'notice ' + (kind === 'err' ? 'err' : 'info'); p.innerHTML = Tools.icon(kind === 'err' ? 'alert-circle' : 'info-circle'); const sp = document.createElement('span'); sp.textContent = text; p.append(sp); s.append(p); }
+}
+
+function setMolecule(c) {
+  cur = c;
+  sel = [];
+  if (settings.mode === 'flat' && !c.model.n2d) settings.mode = 'ball';   // XYZ/PDB have no structural formula
+  if (view) { view.setModel(c.model); view.setSelection([], accent()); }
+  closePanels();
+  showStatus(null);
+  renderAll();
+  Tools.diag.log('molecule', { kind: c.kind, id: c.kind === 'lib' ? c.id : undefined, atoms: c.model.z.length, bonds: c.model.bonds.length, flat: !!c.model.n2d });
+}
+
+function showLibrary(id) {
+  const m = libById(id);
+  if (!m) return false;
+  token++;
+  const model = { z: m.z, charge: m.charge || m.z.map(() => 0), pos: m.pos, bonds: m.bonds, xy: m.xy, n2d: m.n2d, formula: m.formula, mass: m.mass, info: null };
+  setMolecule({ kind: 'lib', id, model, smiles: m.smiles });
+  settings.mol = id; save();
+  dropKeptFile();
+  return true;
+}
+
+/* ---------- Worker (OpenChemLib, loaded on first use) ---------- */
+let worker = null, reqId = 0;
+const pending = new Map();
+function chem(type, text) {
+  if (!worker) {
+    worker = new Worker('./chem-worker.mjs', { type: 'module' });
+    worker.onmessage = e => {
+      const d = e.data;
+      if (d.ready) { Tools.diag.log('worker ready'); return; }
+      const p = pending.get(d.id);
+      if (!p) return;
+      pending.delete(d.id);
+      if (d.error) p.reject(new Error(d.error)); else { Tools.diag.log('worker done', { type, ms: d.ms, atoms: d.model.z.length }); p.resolve(d); }
+    };
+    worker.onerror = e => {
+      Tools.diag.log('worker failed', e.message || 'error');
+      for (const p of pending.values()) p.reject(new Error('load'));
+      pending.clear(); worker = null;
+    };
+    Tools.diag.log('worker started');
+  }
+  const id = ++reqId;
+  return new Promise((resolve, reject) => { pending.set(id, { resolve, reject }); worker.postMessage({ id, type, text }); });
+}
+
+async function showSmiles(smiles, name) {
+  smiles = String(smiles || '').trim();
+  if (!smiles) throw new Error('noSmiles');
+  const my = ++token;
+  showStatus('busy', t('computing'));
+  try {
+    const { model } = await chem('smiles', smiles);
+    if (my !== token) return null;
+    let entry = own.find(o => o.smiles === smiles);
+    if (!entry) {
+      entry = { id: Tools.uid('m'), smiles, name: name || '' };
+      own.unshift(entry);
+      if (own.length > MAX_OWN) own.length = MAX_OWN;
+    } else if (name) entry.name = name;
+    saveOwn();
+    setMolecule({ kind: 'own', id: entry.id, model, smiles });
+    settings.mol = 'own:' + entry.id; save();
+    dropKeptFile();
+    return cur;
+  } catch (e) {
+    if (my === token) showStatus(cur ? null : 'err', t('err.' + e.message));
+    throw e;
+  }
+}
+
+async function openFile(file, restored = false) {
+  if (!file) return;
+  const my = ++token;
+  Tools.diag.log('open file', { size: file.size, type: file.type || '-', restored });
+  try {
+    if (file.size > MAX_FILE) throw new Error('fileSize');
+    showStatus('busy', t('reading'));
+    const text = await file.text();
+    const fmt = sniff(text, file.name);
+    let res;
+    if (fmt === 'xyz') res = parseXYZ(text);
+    else if (fmt === 'pdb') res = parsePDB(text);
+    else if (fmt === 'mol') { showStatus('busy', t('computing')); res = await chem('mol', text); }
+    else if (fmt === 'smiles') { $('libDlg').close(); await showSmiles(text.trim().split(/\s+/)[0]); return; }
+    else throw new Error('format');
+    if (my !== token) return;
+    Tools.diag.log('file read', { format: fmt, atoms: res.model.z.length });
+    setMolecule({ kind: 'file', model: res.model, fileName: file.name, title: res.title || '', smiles: '' });
+    settings.mol = 'file'; save();
+    if (!restored) Tools.keep.put(KEEP_FILE, file);
+  } catch (e) {
+    Tools.diag.log('file failed', e.message);
+    if (my !== token) return;
+    const code = /^(format|tooBig|empty|fileSize|load|no3d)$/.test(e.message) ? e.message : 'format';
+    if (restored) { dropKeptFile(); showLibrary('caffeine'); return; }    // a broken kept file is dropped, not retried
+    showStatus(cur ? null : 'err', t('err.' + code));
+    Tools.toast(t('err.' + code));
+  }
+}
+function dropKeptFile() { Tools.keep.remove(KEEP_FILE); }
+
+/* ---------- Rendering of texts, modes and panels ---------- */
+function renderAll() {
+  for (const b of document.querySelectorAll('#modes button')) {
+    b.setAttribute('aria-pressed', String(b.dataset.mode === settings.mode));
+    if (b.dataset.mode === 'flat') b.disabled = !!cur && !cur.model.n2d;
+  }
+  $('btnMeasure').setAttribute('aria-pressed', String(measuring));
+  $('btnRotate').setAttribute('aria-pressed', String(settings.rotate));
+  $('btnLabels').setAttribute('aria-pressed', String(settings.labels));
+  $('btnHydrogens').setAttribute('aria-pressed', String(settings.hydrogens));
+  $('optMultiple').checked = settings.multiple;
+  $('optNumbers').checked = settings.numbers;
+  const flat = settings.mode === 'flat';
+  for (const id of ['btnMeasure', 'btnRotate', 'btnLabels', 'btnHydrogens']) { $(id).hidden = flat; $(id).disabled = !view; }
+  $('zoom').hidden = flat || !view;
+  $('btnHome').disabled = flat || !view;
+  if (!cur) return;
+  $('molName').textContent = nameOf(cur);
+  $('molFormula').innerHTML = formulaHtml(cur.model.formula);
+  // 2D or 3D
+  const svg = flat ? formulaSvg(cur.model, nameOf(cur) + ', ' + cur.model.formula) : null;
+  $('flat').hidden = !flat;
+  $('cv').hidden = flat;
+  $('labels').hidden = flat;
+  if (flat) {
+    if (svg) $('flat').innerHTML = svg;
+    else { $('flat').replaceChildren(); }
+    showStatus(svg ? null : 'info', svg ? '' : t('noFlat'));
+  } else if (!view) showStatus('info', t('noWebgl'));
+  else if ($('status').querySelector('.notice.info')) showStatus(null);
+  if (view) {
+    view.setStyle({ mode: flat ? view.style.mode : settings.mode, hydrogens: settings.hydrogens, multiple: settings.multiple });
+    view.autoRotate = settings.rotate;
+    view.dirty = true;
+  }
+  renderInfo();
+  renderAtomPanel();
+}
+
+function renderInfo() {
+  if (!cur) return;
+  const m = cur.model;
+  $('infoName').textContent = nameOf(cur);
+  $('infoDesc').textContent = descOf(cur);
+  const h = m.z.filter(z => z === 1).length, q = (m.charge || []).reduce((s, c) => s + c, 0);
+  const rows = [
+    [t('f.formula'), formulaHtml(m.formula)],
+    [t('f.mass'), Tools.esc(t('massUnit', { n: fmtNum(m.mass, 2) }))],
+    [t('f.atoms'), Tools.esc(t('atomsVal', { n: Tools.fmt(m.z.length, 0), h: Tools.fmt(h, 0) }))],
+    [t('f.bonds'), Tools.esc(Tools.fmt(m.bonds.length, 0))],
+  ];
+  if (q) rows.push([t('f.charge'), Tools.esc((q > 0 ? '+' : '−') + Math.abs(q))]);
+  if (cur.smiles) rows.push([t('f.smiles'), `<span class="mono">${Tools.esc(cur.smiles)}</span>`]);
+  if (cur.kind === 'file') rows.push([t('f.source'), Tools.esc(t('fromFile', { name: cur.fileName || '' }))]);
+  $('infoFacts').innerHTML = rows.map(([k, v]) => `<dt>${Tools.esc(k)}</dt><dd>${v}</dd>`).join('');
+  $('btnCopySmiles').hidden = !cur.smiles;
+  $('btnRename').hidden = cur.kind !== 'own';
+}
+
+const atomName = i => element(cur.model.z[i]).symbol + (i + 1);
+function renderAtomPanel() {
+  const panel = $('atomPanel');
+  if (!cur || (!measuring && !sel.length)) { panel.hidden = true; return; }
+  panel.hidden = false;
+  $('molInfo').hidden = true; $('btnInfo').setAttribute('aria-expanded', 'false');
+  const list = $('measures');
+  list.replaceChildren();
+  if (!measuring) {
+    const i = sel[0], m = cur.model, el = element(m.z[i]);
+    $('atomName').textContent = t('atomTitle', { el: el[Tools.lang() === 'en' ? 'en' : 'de'], sym: el.symbol, n: i + 1 });
+    const nb = m.bonds.filter(b => b[0] === i || b[1] === i).map(b => (b[0] === i ? b[1] : b[0])).sort((a, b) => a - b);
+    const parts = [t('atomZ', { z: el.z, mass: fmtNum(el.mass, el.mass < 100 ? 3 : 2) })];
+    if (m.charge?.[i]) parts.push(t('atomCharge', { c: (m.charge[i] > 0 ? '+' : '−') + Math.abs(m.charge[i]) }));
+    parts.push(nb.length ? t('atomBonds', { list: nb.map(atomName).join(', ') }) : t('atomNoBonds'));
+    if (m.info?.[i]) parts.unshift(m.info[i]);
+    $('atomSub').textContent = parts.join(' · ');
+    return;
+  }
+  $('atomName').textContent = t('measureTitle');
+  const r = measure(sel);
+  $('atomSub').textContent = sel.length < 2 ? t('measureHint') : sel.length < 4 && r.angles.length < 2 ? t('measureMore') : '';
+  $('atomSub').hidden = !$('atomSub').textContent;
+  const add = (label, value) => { const li = document.createElement('li'); li.append(label + ': '); const b = document.createElement('b'); b.textContent = value; li.append(b); list.append(li); };
+  for (const d of r.distances) add(t('dist', { a: atomName(d.atoms[0]), b: atomName(d.atoms[1]) }), t('distVal', { a: fmtNum(d.value, 3), pm: Tools.fmt(d.value * 100, 0) }));
+  for (const a of r.angles) add(t('angle', { a: atomName(a.atoms[0]), b: atomName(a.atoms[1]), c: atomName(a.atoms[2]) }), t('angleVal', { a: fmtNum(a.value, 1) }));
+  if (r.dihedral) add(t('dihedral', { a: atomName(sel[0]), b: atomName(sel[1]), c: atomName(sel[2]), d: atomName(sel[3]) }), t('angleVal', { a: fmtNum(r.dihedral.value, 1) }));
+}
+
+/* ---------- Geometry ---------- */
+const P = i => cur.model.pos.slice(i * 3, i * 3 + 3);
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const len = a => Math.sqrt(dot(a, a));
+const deg = r => r * 180 / Math.PI;
+function measure(atoms) {
+  const out = { distances: [], angles: [], dihedral: null };
+  for (let k = 0; k + 1 < atoms.length; k++) out.distances.push({ atoms: [atoms[k], atoms[k + 1]], value: len(sub(P(atoms[k]), P(atoms[k + 1]))) });
+  for (let k = 0; k + 2 < atoms.length; k++) {
+    const u = sub(P(atoms[k]), P(atoms[k + 1])), v = sub(P(atoms[k + 2]), P(atoms[k + 1]));
+    out.angles.push({ atoms: atoms.slice(k, k + 3), value: deg(Math.acos(Math.max(-1, Math.min(1, dot(u, v) / (len(u) * len(v) || 1))))) });
+  }
+  if (atoms.length === 4) {
+    const [p0, p1, p2, p3] = atoms.map(P);
+    const b0 = sub(p0, p1), b1 = sub(p2, p1), b2 = sub(p3, p2);
+    const n1 = len(b1) || 1, b1n = b1.map(x => x / n1);
+    const v = sub(b0, b1n.map(x => x * dot(b0, b1n))), w = sub(b2, b1n.map(x => x * dot(b2, b1n)));
+    out.dihedral = { atoms, value: deg(Math.atan2(dot(cross(b1n, v), w), dot(v, w))) };
+  }
+  return out;
+}
+
+/* ---------- Labels on top of the 3D view ---------- */
+const labelEls = [];
+function drawLabels() {
+  const box = $('labels');
+  if (!cur || !view || settings.mode === 'flat') { box.replaceChildren(); return; }
+  const m = cur.model, want = [];
+  if (settings.labels && m.z.length <= MAX_LABELS) {
+    for (let i = 0; i < m.z.length; i++) if (m.z[i] !== 1 || (settings.hydrogens && settings.numbers)) want.push([i, element(m.z[i]).symbol + (settings.numbers ? i + 1 : ''), false]);
+  }
+  if (measuring) sel.forEach((i, k) => want.push([i, String(k + 1), true]));
+  while (labelEls.length < want.length) { const s = document.createElement('span'); labelEls.push(s); }
+  box.replaceChildren(...labelEls.slice(0, want.length));
+  want.forEach(([i, text, isSel], k) => {
+    const el = labelEls[k], p = view.project(i);
+    el.textContent = text;
+    el.className = isSel ? 'sel' : '';
+    el.hidden = !p.front;
+    el.style.left = p.x + 'px'; el.style.top = p.y + 'px';
+  });
+}
+
+/* ---------- Taps, panels and buttons ---------- */
+function tapAtom(i) {
+  if (!cur) return;
+  if (i < 0) { if (!measuring && sel.length) { sel = []; view.setSelection([]); renderAtomPanel(); } return; }
+  if (measuring) {
+    if (sel.includes(i)) sel = sel.filter(x => x !== i);
+    else { if (sel.length >= 4) sel = []; sel.push(i); }
+  } else sel = sel[0] === i ? [] : [i];
+  view.setSelection(sel, accent());
+  renderAtomPanel();
+  drawLabels();
+}
+function closePanels() {
+  $('atomPanel').hidden = true;
+  $('molInfo').hidden = true;
+  $('btnInfo').setAttribute('aria-expanded', 'false');
+}
+$('btnAtomClose').addEventListener('click', () => {
+  measuring = false; sel = [];
+  view?.setSelection([]);
+  renderAll(); drawLabels();
+});
+$('btnInfo').addEventListener('click', () => {
+  const open = $('molInfo').hidden;
+  if (open && measuring) { measuring = false; sel = []; view?.setSelection([]); renderAll(); }
+  else if (open && sel.length) { sel = []; view?.setSelection([]); renderAtomPanel(); }
+  $('atomPanel').hidden = true;
+  $('molInfo').hidden = !open;
+  $('btnInfo').setAttribute('aria-expanded', String(open));
+});
+$('btnInfoClose').addEventListener('click', () => { $('molInfo').hidden = true; $('btnInfo').setAttribute('aria-expanded', 'false'); $('btnInfo').focus(); });
+
+for (const b of document.querySelectorAll('#modes button')) b.addEventListener('click', () => setMode(b.dataset.mode));
+function setMode(mode) {
+  if (mode === settings.mode) return;
+  if (mode === 'flat' && measuring) { measuring = false; sel = []; view?.setSelection([]); }
+  settings.mode = mode; save();
+  Tools.diag.log('mode ' + mode);
+  renderAll();
+}
+$('btnMeasure').addEventListener('click', () => {
+  measuring = !measuring;
+  sel = [];
+  view?.setSelection([], accent());
+  renderAll(); drawLabels();
+});
+$('btnRotate').addEventListener('click', () => { settings.rotate = !settings.rotate; save(); renderAll(); });
+$('btnLabels').addEventListener('click', () => { settings.labels = !settings.labels; save(); renderAll(); drawLabels(); });
+$('btnHydrogens').addEventListener('click', () => {
+  settings.hydrogens = !settings.hydrogens; save();
+  if (!settings.hydrogens && cur) { sel = sel.filter(i => cur.model.z[i] !== 1); view?.setSelection(sel); }
+  renderAll(); drawLabels();
+});
+$('optMultiple').addEventListener('change', e => { settings.multiple = e.target.checked; save(); renderAll(); });
+$('optNumbers').addEventListener('change', e => { settings.numbers = e.target.checked; save(); drawLabels(); });
+$('btnHome').addEventListener('click', () => view?.reset());
+$('btnZoomIn').addEventListener('click', () => view?.zoom(0.8));
+$('btnZoomOut').addEventListener('click', () => view?.zoom(1.25));
+
+/* ---------- Picture ---------- */
+async function pictureFile() {
+  if (!cur) return null;
+  const bg = getComputedStyle(document.body).backgroundColor || '#ffffff';
+  let canvas;
+  if (settings.mode === 'flat' || !view) {
+    const svg = $('flat').querySelector('svg');
+    if (!svg) return null;
+    const clone = svg.cloneNode(true), cs = getComputedStyle(document.body);
+    clone.setAttribute('width', 1200); clone.setAttribute('height', 900);
+    const style = document.createElementNS('http://www.w3.org/2000/svg', 'style');
+    const ink = cs.color;
+    style.textContent = `line{stroke:${ink};stroke-width:2.2;stroke-linecap:round}text{font:600 17px sans-serif;fill:${ink};dominant-baseline:central}tspan.sub,tspan.sup{font-size:12px}` +
+      [...svg.querySelectorAll('text[class]')].map(e => `.${e.getAttribute('class')}{fill:${getComputedStyle(e).fill}}`).join('');
+    clone.prepend(style);
+    const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(clone)], { type: 'image/svg+xml' }));
+    try {
+      const img = new Image();
+      await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+      canvas = document.createElement('canvas'); canvas.width = 1200; canvas.height = 900;
+      const g = canvas.getContext('2d'); g.fillStyle = bg; g.fillRect(0, 0, 1200, 900); g.drawImage(img, 0, 0, 1200, 900);
+    } finally { URL.revokeObjectURL(url); }
+  } else canvas = view.snapshot(bg);
+  const blob = await Tools.canvasBlob(canvas, 'image/png');
+  if (!blob) return null;
+  const base = (nameOf(cur) || 'molecule').replace(/[^\p{L}\p{N}-]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 40) || 'molecule';
+  return new File([blob], base + '.png', { type: 'image/png' });
+}
+async function savePicture() {
+  const f = await pictureFile();
+  if (!f) return;
+  Tools.download(f); Tools.toast(t('imgSaved'));
+  Tools.diag.log('picture saved', { size: f.size });
+}
+async function sharePicture() {
+  const f = await pictureFile();
+  if (!f) return;
+  try { await navigator.share({ files: [f], title: nameOf(cur) }); Tools.diag.log('picture shared'); }
+  catch (e) { if (e.name !== 'AbortError') Tools.diag.log('share failed', e.name); }
+}
+const canShare = Tools.canShareFile('molecule.png', 'image/png');
+$('btnShareImg').hidden = !canShare; $('menuShare').hidden = !canShare;
+$('btnSaveImg').addEventListener('click', savePicture);
+$('btnShareImg').addEventListener('click', sharePicture);
+$('menuSave').addEventListener('click', () => { Tools.menu.close(); savePicture(); });
+$('menuShare').addEventListener('click', () => { Tools.menu.close(); sharePicture(); });
+$('btnRename').addEventListener('click', async () => {
+  const o = cur?.kind === 'own' && own.find(x => x.id === cur.id);
+  if (!o) return;
+  const v = await Tools.prompt(t('renameQ'), { value: o.name || '' });
+  if (v == null) return;
+  o.name = String(v).trim().slice(0, 80); saveOwn(); renderAll();
+});
+$('btnCopySmiles').addEventListener('click', async () => { if (cur?.smiles && await Tools.copyText(cur.smiles)) Tools.toast(t('copied')); });
+
+/* ---------- Molecule picker ---------- */
+let libCat = 'all';
+const catLabel = c => t('cat.' + c);
+function renderCats() {
+  const cats = ['all', ...CATS, 'own'];
+  $('libCats').replaceChildren(...cats.map(c => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = catLabel(c); b.dataset.cat = c;
+    b.setAttribute('aria-pressed', String(c === libCat));
+    b.addEventListener('click', () => { libCat = c; renderCats(); renderLib(); });
+    return b;
+  }));
+}
+const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '');
+function searchLib(query, cat = 'all') {
+  const q = norm(query);
+  const hit = (...fields) => !q || fields.some(f => f && norm(f).includes(q));
+  const lib = cat === 'own' ? [] : MOLECULES.filter(m => (cat === 'all' || m.cat === cat) && hit(m.de, m.en, m.formula, m.id));
+  const mine = cat === 'own' || (cat === 'all' && q) ? own.filter(o => hit(o.name, o.smiles)) : [];
+  return { lib, mine };
+}
+function renderLib() {
+  const { lib, mine } = searchLib($('libSearch').value, libCat);
+  const list = $('libList'), rows = [];
+  const row = (name, meta, current, onOpen, onDelete) => {
+    const li = document.createElement('li');
+    if (current) li.className = 'current';
+    const open = document.createElement('button');
+    open.type = 'button'; open.className = 'open';
+    if (current) open.setAttribute('aria-current', 'true');
+    const n = document.createElement('span'); n.className = 'name'; n.textContent = name;
+    const mt = document.createElement('span'); mt.className = 'meta'; mt.innerHTML = meta;
+    open.append(n, mt);
+    open.addEventListener('click', onOpen);
+    li.append(open);
+    if (onDelete) {
+      const del = document.createElement('button');
+      del.type = 'button'; del.className = 'btn icon';
+      del.setAttribute('aria-label', t('removeOwn', { name })); del.title = t('removeOwn', { name });
+      del.innerHTML = Tools.icon('trash');
+      del.addEventListener('click', onDelete);
+      li.append(del);
+    }
+    return li;
+  };
+  for (const o of mine) {
+    const name = o.name || t('ownName');
+    rows.push(row(name, `<span class="mono">${Tools.esc(o.smiles.slice(0, 60))}</span>`, cur?.kind === 'own' && cur.id === o.id,
+      () => { $('libDlg').close(); showSmiles(o.smiles).catch(() => {}); },
+      () => removeOwn(o)));
+  }
+  const lang = Tools.lang() === 'en' ? 'en' : 'de';
+  for (const m of lib) {
+    rows.push(row(m[lang], `<span class="formula">${formulaHtml(m.formula)}</span> · ${Tools.esc(catLabel(m.cat))}`,
+      cur?.kind === 'lib' && cur.id === m.id, () => { $('libDlg').close(); showLibrary(m.id); }));
+  }
+  if (!rows.length) {
+    const li = document.createElement('li'); li.className = 'muted';
+    li.textContent = libCat === 'own' && !$('libSearch').value ? t('noOwn') : t('noResults');
+    rows.push(li);
+  }
+  list.replaceChildren(...rows);
+}
+function removeOwn(o) {
+  const at = own.indexOf(o);
+  if (at < 0) return;
+  own.splice(at, 1); saveOwn(); renderLib();
+  Tools.undo(t('delOwn', { name: o.name || t('ownName') }), () => { own.splice(Math.min(at, own.length), 0, o); saveOwn(); renderLib(); });
+}
+$('btnLib').addEventListener('click', () => {
+  $('smilesError').textContent = '';
+  renderCats(); renderLib();
+  $('libDlg').showModal();
+  Tools.diag.log('picker opened');
+});
+$('libSearch').addEventListener('input', () => {
+  if ($('libSearch').value && libCat !== 'all' && libCat !== 'own') { libCat = 'all'; renderCats(); }
+  renderLib();
+});
+async function submitSmiles() {
+  const s = $('smilesInput').value.trim();
+  $('smilesError').textContent = '';
+  if (!s) { $('smilesError').textContent = t('err.noSmiles'); return; }
+  $('btnSmiles').disabled = true;
+  showStatus('busy', t('computing'));
+  try {
+    await showSmiles(s);
+    $('libDlg').close();
+    $('smilesInput').value = '';
+  } catch (e) {
+    $('smilesError').textContent = t('err.' + (/^(smiles|no3d|tooBigSmiles|load|noSmiles)$/.test(e.message) ? e.message : 'smiles'));
+  } finally { $('btnSmiles').disabled = false; }
+}
+$('btnSmiles').addEventListener('click', submitSmiles);
+$('smilesInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submitSmiles(); } });
+$('fileInput').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) { $('libDlg').close(); openFile(f); } });
+const drop = $('drop');
+drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
+drop.addEventListener('dragleave', () => drop.classList.remove('over'));
+drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) { $('libDlg').close(); openFile(f); } });
+
+Tools.onLang(() => { renderAll(); if ($('libDlg').open) { renderCats(); renderLib(); } });
+Tools.theme.onChange(() => { if (view) { view.setSelection(sel, accent()); } });
+
+/* ---------- Start: shared file, then the kept file, then the last molecule ---------- */
+async function start() {
+  const shared = await Tools.takeSharedFile();
+  if (shared) {
+    Tools.diag.log('shared file');
+    await openFile(shared);
+    if (!cur && !showLibrary(settings.mol)) showLibrary('caffeine');
+    return;
+  }
+  if (settings.mol === 'file') {
+    const kept = await Tools.keep.get(KEEP_FILE);
+    if (kept) { showStatus('busy', t('reading')); return openFile(kept, true); }
+  }
+  if (String(settings.mol).startsWith('own:')) {
+    const o = own.find(x => 'own:' + x.id === settings.mol);
+    if (o) { showStatus('busy', t('computing')); return showSmiles(o.smiles).catch(() => showLibrary('caffeine')); }
+  }
+  if (!showLibrary(settings.mol)) showLibrary('caffeine');
+}
+renderAll();
+const started = start();
+window.__molecule = { view, started, cur: () => cur, sel: () => sel.slice() };   // for the tests
+
+Tools.diag.info(async () => ({
+  webgl: !!view, kind: cur?.kind || null, id: cur?.kind === 'lib' ? cur.id : null, atoms: cur?.model.z.length || 0,
+  bonds: cur?.model.bonds.length || 0, flat: !!cur?.model.n2d, settings: { ...settings, mol: cur?.kind === 'lib' ? settings.mol : cur?.kind },
+  own: own.length, measuring, selected: sel.length, worker: !!worker, kept: (await Tools.keep.names()).includes(KEEP_FILE),
+}));
+
+/* ---------- WebMCP: tools for AI agents (see AGENTS.md "WebMCP") ----------
+   The collection, SMILES typed by the agent (computed on the device, nothing is sent) and the shown molecule.
+   No opening files, no deleting own molecules. Names and titles from files are untrusted content. */
+const STYLE_NAMES = { ball: 'ball-and-stick', space: 'space-filling', stick: 'sticks', flat: 'structural-formula' };
+const molInfo = () => {
+  if (!cur) return null;
+  const m = cur.model, counts = {};
+  for (const z of m.z) { const s = element(z).symbol; counts[s] = (counts[s] || 0) + 1; }
+  return {
+    source: cur.kind === 'lib' ? 'collection' : cur.kind === 'own' ? 'smiles' : 'file', id: cur.kind === 'lib' ? cur.id : undefined,
+    name: nameOf(cur), description: descOf(cur), formula: m.formula, molar_mass_g_per_mol: m.mass,
+    atoms: m.z.length, bonds: m.bonds.length, elements: counts, smiles: cur.smiles || undefined,
+    has_structural_formula: !!m.n2d,
+    view: { style: STYLE_NAMES[settings.mode], hydrogens: settings.hydrogens, labels: settings.labels, rotate: settings.rotate, measuring },
+  };
+};
+Tools.mcp.register({
+  name: 'list_molecules', title: 'List molecules', readOnly: true,
+  description: 'Searches the built-in collection of molecules (basics such as water and methane, organic compounds, biomolecules, drugs, everyday substances, special shapes) by English or German name or by molecular formula. Returns ids for show_molecule.',
+  inputSchema: { type: 'object', properties: {
+    query: { type: 'string', maxLength: 60, description: 'Name or formula or part of it, e.g. "caffeine", "Glucose", "C6H6". Empty lists everything.' },
+    category: { type: 'string', enum: CATS, description: 'Only this group.' },
+    limit: { type: 'integer', minimum: 1, maximum: 100, description: 'Most results. Default 30.' },
+  }, additionalProperties: false },
+  execute: ({ query = '', category, limit = 30 }) => {
+    const { lib } = searchLib(query, category || 'all');
+    return { total: lib.length, molecules: lib.slice(0, limit).map(m => ({ id: m.id, name: m.en, name_de: m.de, formula: m.formula, category: m.cat })) };
+  },
+});
+Tools.mcp.register({
+  name: 'show_molecule', title: 'Show a molecule', label: 'mcp.show',
+  description: 'Shows a molecule from the built-in collection in the app (3D model or structural formula, whichever display is chosen), as if the user had picked it. Use an id from list_molecules. Returns its details.',
+  inputSchema: { type: 'object', properties: {
+    id: { type: 'string', minLength: 1, maxLength: 40, description: 'Molecule id from list_molecules, e.g. "caffeine".' },
+  }, required: ['id'], additionalProperties: false },
+  execute: ({ id }) => {
+    if (!libById(id)) throw new Error(`No molecule with id "${id}". Use list_molecules.`);
+    $('libDlg').open && $('libDlg').close();
+    showLibrary(id);
+    return molInfo();
+  },
+});
+Tools.mcp.register({
+  name: 'show_smiles', title: 'Show a structure from SMILES', label: 'mcp.smiles',
+  description: 'Computes a 3D structure from a SMILES string on the device (OpenChemLib conformer, MMFF94 force field) and shows it in the app; it is added to the user\'s own molecules. Takes up to a few seconds for large molecules; at most 250 non-hydrogen atoms.',
+  inputSchema: { type: 'object', properties: {
+    smiles: { type: 'string', minLength: 1, maxLength: 1000, description: 'SMILES, e.g. "CCO" for ethanol.' },
+    name: { type: 'string', maxLength: 80, description: 'Name to show for it. Optional.' },
+  }, required: ['smiles'], additionalProperties: false },
+  execute: async ({ smiles, name }) => {
+    try { await showSmiles(smiles, name ? String(name).trim() : ''); }
+    catch (e) { throw new Error({ smiles: 'Invalid SMILES.', no3d: 'No 3D structure could be found.', tooBigSmiles: 'Too large: at most 250 non-hydrogen atoms.', load: 'The chemistry library could not be loaded.' }[e.message] || 'The structure could not be computed.'); }
+    return molInfo();
+  },
+});
+Tools.mcp.register({
+  name: 'set_view', title: 'Change the display', label: 'mcp.view',
+  description: 'Changes how the molecule is shown, like the buttons of the app: style (ball-and-stick, space-filling with van der Waals radii, sticks, or the 2D structural formula), hydrogens shown or hidden, element symbols as labels, slow automatic turning. Omitted fields stay as they are.',
+  inputSchema: { type: 'object', properties: {
+    style: { type: 'string', enum: Object.values(STYLE_NAMES), description: 'Display style.' },
+    hydrogens: { type: 'boolean', description: 'Show hydrogen atoms (3D).' },
+    labels: { type: 'boolean', description: 'Label atoms with their element symbols (3D).' },
+    rotate: { type: 'boolean', description: 'Turn the molecule slowly by itself (3D).' },
+  }, additionalProperties: false },
+  execute: ({ style, hydrogens, labels, rotate }) => {
+    if (style) {
+      const mode = Object.keys(STYLE_NAMES).find(k => STYLE_NAMES[k] === style);
+      if (mode === 'flat' && cur && !cur.model.n2d) throw new Error('This molecule has no structural formula (files in XYZ or PDB format).');
+      setMode(mode);
+    }
+    if (hydrogens != null) settings.hydrogens = hydrogens;
+    if (labels != null) settings.labels = labels;
+    if (rotate != null) settings.rotate = rotate;
+    save(); renderAll(); drawLabels();
+    return molInfo().view;
+  },
+});
+Tools.mcp.register({
+  name: 'get_molecule', title: 'Read the shown molecule', readOnly: true, untrusted: true,
+  description: 'Reads the molecule shown in the app: name, description, molecular formula, molar mass, number of atoms and bonds, element counts, SMILES (if known) and the current display. Names of opened files are file content.',
+  execute: () => molInfo() || { shown: null },
+});
+Tools.mcp.register({
+  name: 'measure', title: 'Measure distances and angles', label: 'mcp.measure',
+  description: 'Measures in the shown 3D structure, like the measure mode of the app: 2 atoms give their distance (angstrom), 3 atoms also the bond angle, 4 atoms also the dihedral angle (degrees). Atoms are numbered from 1 in the order of the structure (hydrogens last); the atoms are highlighted in the app.',
+  inputSchema: { type: 'object', properties: {
+    atoms: { type: 'array', items: { type: 'integer', minimum: 1, maximum: 20000 }, minItems: 2, maxItems: 4, description: 'Atom numbers (from 1).' },
+  }, required: ['atoms'], additionalProperties: false },
+  execute: ({ atoms }) => {
+    if (!cur) throw new Error('No molecule is shown.');
+    const idx = atoms.map(a => a - 1);
+    if (idx.some(i => i >= cur.model.z.length)) throw new Error(`The molecule has only ${cur.model.z.length} atoms.`);
+    if (new Set(idx).size !== idx.length) throw new Error('Each atom only once.');
+    if (settings.mode === 'flat') setMode('ball');
+    if (!settings.hydrogens && idx.some(i => cur.model.z[i] === 1)) settings.hydrogens = true;
+    measuring = true; sel = idx;
+    view?.setSelection(sel, accent());
+    save(); renderAll(); drawLabels();
+    const r = measure(idx), nm = i => atomName(i);
+    return {
+      atoms: idx.map(i => ({ number: i + 1, element: element(cur.model.z[i]).symbol })),
+      distances_angstrom: r.distances.map(d => ({ atoms: d.atoms.map(nm), value: Math.round(d.value * 1000) / 1000 })),
+      angles_degrees: r.angles.map(a => ({ atoms: a.atoms.map(nm), value: Math.round(a.value * 10) / 10 })),
+      dihedral_degrees: r.dihedral ? Math.round(r.dihedral.value * 10) / 10 : undefined,
+    };
+  },
+});
+</script>
+</body>
+</html>

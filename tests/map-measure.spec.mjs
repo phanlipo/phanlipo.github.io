@@ -1,0 +1,524 @@
+// Karte vermessen: geometry on the WGS84 ellipsoid against independent calculations, measuring by tapping,
+// moving, inserting and removing points, undo, keeping measurements, GPS points, search (coordinates and
+// a routed Nominatim), GeoJSON, map tiles only after switching on (then offline from the cache), English.
+import { test, expect, openMenu, closeMenu, onDialog, switchLang, clipboardText } from './helpers.mjs';
+
+const URL_ = '/map-measure/';
+const A = 6378137, F = 1 / 298.257223563, E2 = F * (2 - F);
+const RAD = Math.PI / 180;
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+
+// Simpson's rule
+function integrate(f, a, b, n = 2000) {
+  const h = (b - a) / n;
+  let s = f(a) + f(b);
+  for (let i = 1; i < n; i++) s += (i % 2 ? 4 : 2) * f(a + i * h);
+  return s * h / 3;
+}
+// Meridian arc between two latitudes (M = a(1-e²)/(1-e² sin²φ)^1.5)
+const meridian = (p1, p2) => integrate(p => A * (1 - E2) / (1 - E2 * Math.sin(p) ** 2) ** 1.5, p1 * RAD, p2 * RAD);
+// Area of the cell between two parallels and two meridians on the ellipsoid (dA = M·N·cosφ dφ dλ)
+const cell = (p1, p2, dLon) => dLon * RAD * integrate(p => A * A * (1 - E2) * Math.cos(p) / (1 - E2 * Math.sin(p) ** 2) ** 2, p1 * RAD, p2 * RAD);
+
+// Start with the map off (grid) at a known view, without the first-start question
+async function start(page, { view = { lat: 50.7, lon: 7.1, z: 18 }, current, saved, map = false } = {}) {
+  await page.addInitScript(([v, c, s, m]) => {
+    if (sessionStorage.getItem('seeded')) return;
+    sessionStorage.setItem('seeded', '1');
+    localStorage.setItem('map-measure.view.v1', JSON.stringify(v));
+    localStorage.setItem('map-measure.settings.v1', JSON.stringify({ map: m, labels: true }));
+    if (c) localStorage.setItem('map-measure.current.v1', JSON.stringify(c));
+    if (s) localStorage.setItem('map-measure.saved.v1', JSON.stringify(s));
+  }, [view, current || null, saved || null, map]);
+  await page.goto(URL_);
+}
+// Screen position (page coordinates) of a point, and the point under an offset from the map centre
+async function screenOf(page, p) {
+  const box = await page.locator('#map').boundingBox();
+  const view = await page.evaluate(() => JSON.parse(localStorage.getItem('map-measure.view.v1')));
+  return page.evaluate(([p, box, view]) => {
+    const c = MeasureMap.project(view.lat, view.lon, view.z), q = MeasureMap.project(p.lat, p.lon, view.z);
+    return { x: box.x + box.width / 2 + q.x - c.x, y: box.y + box.height / 2 + q.y - c.y };
+  }, [p, box, view]);
+}
+async function tapAt(page, dx, dy) {
+  const box = await page.locator('#map').boundingBox();
+  await page.mouse.click(box.x + box.width / 2 + dx, box.y + box.height / 2 + dy);
+}
+const current = page => page.evaluate(() => JSON.parse(localStorage.getItem('map-measure.current.v1')));
+
+test.describe('geometry', () => {
+  test.beforeEach(async ({ page }) => { await page.goto(URL_); });
+
+  test('distances on the ellipsoid match independent values', async ({ page }) => {
+    const r = await page.evaluate(() => ({
+      eq: Geo.distance({ lat: 0, lon: 0 }, { lat: 0, lon: 1 }),
+      mer: Geo.distance({ lat: 50, lon: 7 }, { lat: 51, lon: 7 }),
+      mer0: Geo.distance({ lat: 0, lon: 0 }, { lat: 1, lon: 0 }),
+      same: Geo.distance({ lat: 50, lon: 7 }, { lat: 50, lon: 7 }),
+      across: Geo.distance({ lat: 10, lon: 179.9 }, { lat: 10, lon: -179.9 }),
+      across2: Geo.distance({ lat: 10, lon: -0.1 }, { lat: 10, lon: 0.1 }),
+      far: Geo.distance({ lat: 52.5163, lon: 13.3777 }, { lat: 48.1374, lon: 11.5755 }),
+      farH: Geo.haversine({ lat: 52.5163, lon: 13.3777 }, { lat: 48.1374, lon: 11.5755 }),
+      anti: Geo.distance({ lat: 0, lon: 0 }, { lat: 0.5, lon: 179.7 }),
+      path: Geo.pathLength([{ lat: 0, lon: 0 }, { lat: 0, lon: 1 }, { lat: 0, lon: 2 }]),
+      ring: Geo.pathLength([{ lat: 0, lon: 0 }, { lat: 0, lon: 1 }, { lat: 1, lon: 1 }], true),
+    }));
+    // On the equator the geodesic is the equator itself: a·Δλ
+    expect(r.eq).toBeCloseTo(A * RAD, 3);
+    // Along a meridian: the meridian arc (numerically integrated here)
+    expect(r.mer).toBeCloseTo(meridian(50, 51), 3);
+    expect(r.mer0).toBeCloseTo(110574.389, 2);
+    expect(r.same).toBe(0);
+    // Across the 180° meridian the same as across 0°
+    expect(r.across).toBeCloseTo(r.across2, 6);
+    // Berlin – Munich: within the sphere's error of the mean-radius great circle (< 0.5 %)
+    expect(Math.abs(r.far - r.farH) / r.far).toBeLessThan(0.005);
+    expect(r.far).toBeGreaterThan(500000); expect(r.far).toBeLessThan(510000);
+    // Nearly antipodal (Vincenty does not converge) still gives a sensible value: half the circumference ± 1 %
+    expect(Math.abs(r.anti - Math.PI * 6371008.8) / r.anti).toBeLessThan(0.01);
+    expect(r.path).toBeCloseTo(2 * A * RAD, 2);
+    // closed: back along the diagonal (0,0)–(1,1), 156 899.568 m by GeographicLib
+    expect(Math.abs(r.ring - r.eq - meridian(0, 1) - 156899.568)).toBeLessThan(0.01);
+  });
+
+  test('areas on the ellipsoid match the integrated surface element', async ({ page }) => {
+    const r = await page.evaluate(() => {
+      const rect = (la1, la2, lo1, lo2) => [{ lat: la1, lon: lo1 }, { lat: la1, lon: lo2 }, { lat: la2, lon: lo2 }, { lat: la2, lon: lo1 }];
+      return {
+        eq: Geo.area(rect(0, 1, 0, 1)),
+        eqRev: Geo.area(rect(0, 1, 0, 1).reverse()),
+        mid: Geo.area(rect(50, 50.001, 7, 7.002)),
+        across: Geo.area(rect(-30, -29, 179.5, -179.5)),
+        tri: Geo.area([{ lat: 0, lon: 0 }, { lat: 0, lon: 0.001 }, { lat: 0.001, lon: 0 }]),
+        two: Geo.area([{ lat: 0, lon: 0 }, { lat: 1, lon: 1 }]),
+      };
+    });
+    expect(r.eq / 1e6).toBeCloseTo(cell(0, 1, 1) / 1e6, 4); // ≈ 12 308.46 km²
+    expect(r.eqRev).toBeCloseTo(r.eq, 3); // direction does not matter
+    expect(r.mid).toBeCloseTo(cell(50, 50.001, 0.002), 3); // a plot of about 111 × 143 m
+    expect(r.across / 1e6).toBeCloseTo(cell(-30, -29, 1) / 1e6, 4);
+    // A small right triangle on the equator: half the rectangle (flat at this size, 1e-6 relative)
+    expect(Math.abs(r.tri - cell(0, 0.001, 0.001) / 2) / r.tri).toBeLessThan(1e-4);
+    expect(r.two).toBe(0);
+  });
+
+  test('crossing edges and coordinate input', async ({ page }) => {
+    const r = await page.evaluate(() => ({
+      bow: Geo.selfIntersects([{ lat: 0, lon: 0 }, { lat: 1, lon: 1 }, { lat: 0, lon: 1 }, { lat: 1, lon: 0 }]),
+      square: Geo.selfIntersects([{ lat: 0, lon: 0 }, { lat: 0, lon: 1 }, { lat: 1, lon: 1 }, { lat: 1, lon: 0 }]),
+      concave: Geo.selfIntersects([{ lat: 0, lon: 0 }, { lat: 0, lon: 2 }, { lat: 2, lon: 2 }, { lat: 1, lon: 1 }, { lat: 2, lon: 0 }]),
+      parse: ['52.52, 13.40', '52,52 13,40', '52,52; 13,40', '52.52,13.4', '-33.9 18.4', '52°31\'12"N 13°24\'E',
+        '33°52\'S 151°12\'E', '52.5 N, 13.4 O', 'Bonn', '91, 0', '10, 181', '', '52°61\'N 13°E'].map(s => Geo.parseLatLon(s)),
+    }));
+    expect(r.bow).toBe(true);
+    expect(r.square).toBe(false);
+    expect(r.concave).toBe(false);
+    const near = (p, lat, lon) => { expect(p.lat).toBeCloseTo(lat, 6); expect(p.lon).toBeCloseTo(lon, 6); };
+    near(r.parse[0], 52.52, 13.4); near(r.parse[1], 52.52, 13.4); near(r.parse[2], 52.52, 13.4); near(r.parse[3], 52.52, 13.4);
+    near(r.parse[4], -33.9, 18.4); near(r.parse[5], 52 + 31 / 60 + 12 / 3600, 13.4);
+    near(r.parse[6], -(33 + 52 / 60), 151.2); near(r.parse[7], 52.5, 13.4);
+    expect(r.parse.slice(8)).toEqual([null, null, null, null, null]);
+  });
+});
+
+test.describe('measuring', () => {
+  test('first start asks before loading the map; without map a grid', async ({ page }) => {
+    await page.goto(URL_);
+    await expect(page.getByRole('heading', { name: 'Karte laden?' })).toBeVisible();
+    await page.getByRole('button', { name: 'Ohne Karte messen (Raster)' }).click();
+    await expect(page.locator('#mapOff')).toBeHidden();
+    await expect(page.locator('#attr')).toBeHidden();
+    await expect(page.locator('#hint')).toBeVisible();
+    await page.reload();
+    await expect(page.locator('#mapOff')).toBeHidden();
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('map-measure.settings.v1')).map)).toBe(false);
+  });
+
+  test('tapping sets points; distance and area as computed on the ellipsoid; survives a reload', async ({ page }) => {
+    await start(page);
+    await expect(page.locator('#result')).toHaveText('Noch keine Punkte');
+    await tapAt(page, -100, -80);
+    await expect(page.locator('#result')).toContainText('1 Punkt');
+    await tapAt(page, 100, -80);
+    await tapAt(page, 100, 80);
+    await tapAt(page, -100, 80);
+    const cur = await current(page);
+    expect(cur.mode).toBe('distance');
+    expect(cur.points).toHaveLength(4);
+    // the tapped points: at zoom 18 about 0.38 m per pixel → 200 px wide = about 76 m
+    const len = await page.evaluate(p => Geo.pathLength(p), cur.points);
+    const w = await page.evaluate(p => Geo.distance(p[0], p[1]), cur.points);
+    expect(w).toBeGreaterThan(70); expect(w).toBeLessThan(80);
+    await expect(page.locator('#result .big')).toHaveText(len.toLocaleString('de-DE', { maximumFractionDigits: 0, minimumFractionDigits: 0 }) + ' m');
+    await expect(page.locator('#result')).toContainText('4 Punkte');
+    await page.getByRole('button', { name: 'Fläche' }).click();
+    await expect(page.getByRole('button', { name: 'Fläche' })).toHaveAttribute('aria-pressed', 'true');
+    const area = await page.evaluate(p => Geo.area(p), cur.points);
+    const per = await page.evaluate(p => Geo.pathLength(p, true), cur.points);
+    expect(area).toBeGreaterThan(4000); expect(area).toBeLessThan(5500);
+    const de = (v, d) => v.toLocaleString('de-DE', { maximumFractionDigits: d, minimumFractionDigits: d });
+    await expect(page.locator('#result .big')).toHaveText(`${de(area, 0)} m²`);
+    await expect(page.locator('#result')).toContainText(`Umfang ${de(per, 0)} m · 4 Punkte`);
+    // copy
+    await page.getByRole('button', { name: 'Ergebnis kopieren' }).click();
+    expect(await clipboardText(page)).toBe(`Fläche: ${de(area, 0)} m² · Umfang: ${de(per, 0)} m (4 Punkte)`);
+    await page.reload();
+    await expect(page.locator('#result .big')).toHaveText(`${de(area, 0)} m²`);
+    await expect(page.getByRole('button', { name: 'Fläche' })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('large areas in hectares and square kilometres; crossing edges are reported', async ({ page }) => {
+    await start(page, { current: { mode: 'area', points: [{ lat: 50, lon: 7 }, { lat: 50, lon: 7.02 }, { lat: 50.02, lon: 7.02 }, { lat: 50.02, lon: 7 }] } });
+    const a = await page.evaluate(() => Geo.area(JSON.parse(localStorage.getItem('map-measure.current.v1')).points));
+    const de = (v, d) => v.toLocaleString('de-DE', { maximumFractionDigits: d, minimumFractionDigits: d });
+    await expect(page.locator('#result .big')).toHaveText(`${de(a / 1e6, 3)} km² · ${de(a / 1e4, 0)} ha`);
+    await page.evaluate(() => localStorage.setItem('map-measure.current.v1', JSON.stringify({ mode: 'area', points: [{ lat: 50, lon: 7 }, { lat: 50, lon: 7.002 }, { lat: 50.002, lon: 7.002 }, { lat: 50.002, lon: 7 }] })));
+    await page.reload();
+    const b = await page.evaluate(() => Geo.area(JSON.parse(localStorage.getItem('map-measure.current.v1')).points));
+    await expect(page.locator('#result .big')).toHaveText(`${de(b, 0)} m² · ${de(b / 1e4, 2)} ha`);
+    // below a hectare only m²
+    await page.evaluate(() => localStorage.setItem('map-measure.current.v1', JSON.stringify({ mode: 'area', points: [{ lat: 50, lon: 7 }, { lat: 50, lon: 7.0005 }, { lat: 50.0005, lon: 7.0005 }] })));
+    await page.reload();
+    await expect(page.locator('#result .big')).toHaveText(/^[\d.]+ m²$/);
+    await page.evaluate(() => localStorage.setItem('map-measure.current.v1', JSON.stringify({ mode: 'area', points: [{ lat: 50, lon: 7 }, { lat: 50.001, lon: 7.001 }, { lat: 50, lon: 7.001 }, { lat: 50.001, lon: 7 }] })));
+    await page.reload();
+    await expect(page.locator('#result')).toContainText('Kanten kreuzen sich – Fläche ungültig');
+  });
+
+  test('drag a point, insert one in the middle of an edge, select and remove it, undo and redo', async ({ page }) => {
+    const pts = [{ lat: 50.7, lon: 7.0995 }, { lat: 50.7, lon: 7.1005 }];
+    await start(page, { current: { mode: 'distance', points: pts } });
+    // drag the second point 60 px down
+    const b = await screenOf(page, pts[1]);
+    await page.mouse.move(b.x, b.y); await page.mouse.down();
+    await page.mouse.move(b.x, b.y + 30, { steps: 3 }); await page.mouse.move(b.x, b.y + 60, { steps: 3 });
+    await page.mouse.up();
+    let cur = await current(page);
+    expect(cur.points).toHaveLength(2);
+    expect(cur.points[0]).toEqual(pts[0]);
+    expect(cur.points[1].lat).toBeLessThan(pts[1].lat);
+    expect(cur.points[1].lon).toBeCloseTo(pts[1].lon, 6);
+    // tap the handle in the middle of the edge: a third point between them, selected
+    const a = await screenOf(page, cur.points[0]), c = await screenOf(page, cur.points[1]);
+    await page.mouse.click((a.x + c.x) / 2, (a.y + c.y) / 2);
+    cur = await current(page);
+    expect(cur.points).toHaveLength(3);
+    expect(cur.points[1].lon).toBeCloseTo((pts[0].lon + pts[1].lon) / 2, 5);
+    await expect(page.getByRole('button', { name: 'Punkt entfernen' })).toBeVisible();
+    await page.getByRole('button', { name: 'Punkt entfernen' }).click();
+    expect((await current(page)).points).toHaveLength(2);
+    await expect(page.locator('#toast')).toContainText('Punkt entfernt');
+    await page.locator('#toast').getByRole('button', { name: 'Rückgängig' }).click();
+    expect((await current(page)).points).toHaveLength(3);
+    // undo three times: insert, drag → back to the start; redo
+    await page.locator('#btnUndo').click();
+    await page.locator('#btnUndo').click();
+    expect((await current(page)).points).toEqual(pts);
+    await expect(page.locator('#btnUndo')).toBeDisabled();
+    await page.keyboard.press('Control+Shift+Z');
+    expect((await current(page)).points).toHaveLength(2);
+    expect((await current(page)).points[1].lat).toBeLessThan(pts[1].lat);
+    // clear with undo
+    await page.getByRole('button', { name: 'Leeren: alle Punkte entfernen' }).click();
+    await expect(page.locator('#result')).toHaveText('Noch keine Punkte');
+    await page.locator('#toast').getByRole('button', { name: 'Rückgängig' }).click();
+    expect((await current(page)).points).toHaveLength(2);
+  });
+
+  test('touch: two fingers zoom around their middle without setting a point; one finger pans', async ({ page }) => {
+    await start(page, { view: { lat: 50.7, lon: 7.1, z: 16 } });
+    const send = (type, id, x, y) => page.evaluate(([type, id, x, y]) => {
+      const cv = document.getElementById('map'), r = cv.getBoundingClientRect();
+      cv.dispatchEvent(new PointerEvent(type, { pointerId: id, pointerType: 'touch', isPrimary: id === 1, bubbles: true,
+        clientX: r.left + r.width / 2 + x, clientY: r.top + r.height / 2 + y }));
+    }, [type, id, x, y]);
+    await send('pointerdown', 1, -50, 0); await send('pointerdown', 2, 50, 0);
+    for (const d of [60, 80, 100]) { await send('pointermove', 1, -d, 0); await send('pointermove', 2, d, 0); }
+    await send('pointerup', 1, -100, 0); await send('pointerup', 2, 100, 0);
+    await expect.poll(async () => (await page.evaluate(() => JSON.parse(localStorage.getItem('map-measure.view.v1')))).z).toBeCloseTo(17, 5);
+    let v = await page.evaluate(() => JSON.parse(localStorage.getItem('map-measure.view.v1')));
+    expect(v.lat).toBeCloseTo(50.7, 5); expect(v.lon).toBeCloseTo(7.1, 5); // the middle stayed in place
+    expect(await current(page)).toBeNull();
+    // one finger: pan by 100 px to the right → the centre moves west
+    await send('pointerdown', 1, 0, 0); await send('pointermove', 1, 50, 0); await send('pointermove', 1, 100, 0); await send('pointerup', 1, 100, 0);
+    await expect.poll(async () => (await page.evaluate(() => JSON.parse(localStorage.getItem('map-measure.view.v1')))).lon).toBeLessThan(7.1);
+    expect(await current(page)).toBeNull();
+    // a short tap sets a point
+    await send('pointerdown', 1, 10, 10); await send('pointerup', 1, 10, 10);
+    expect((await current(page)).points).toHaveLength(1);
+  });
+
+  test('keyboard: Enter sets a point at the centre cross, arrows pan', async ({ page }) => {
+    await start(page);
+    await page.locator('#map').focus();
+    await page.keyboard.press('Enter');
+    let cur = await current(page);
+    expect(cur.points).toHaveLength(1);
+    expect(cur.points[0].lat).toBeCloseTo(50.7, 5); expect(cur.points[0].lon).toBeCloseTo(7.1, 5);
+    await page.keyboard.press('ArrowRight');
+    await page.getByRole('button', { name: 'Mitte: Punkt am Kreuz setzen' }).click();
+    cur = await current(page);
+    expect(cur.points[1].lon).toBeGreaterThan(7.1);
+    expect(cur.points[1].lat).toBeCloseTo(50.7, 5);
+  });
+
+  test('keep a measurement, open it again, remove it with undo', async ({ page }) => {
+    await start(page, { current: { mode: 'area', points: [{ lat: 50, lon: 7 }, { lat: 50, lon: 7.001 }, { lat: 50.001, lon: 7.001 }] } });
+    await onDialog(page, d => d.accept('Garten'), { once: true });
+    await openMenu(page);
+    await page.getByRole('button', { name: 'Messung merken' }).click();
+    await expect(page.locator('#toast')).toHaveText('Gemerkt: Garten');
+    await page.getByRole('button', { name: 'Leeren: alle Punkte entfernen' }).click();
+    await openMenu(page);
+    await page.locator('#savedPage > summary').click();
+    await page.getByRole('button', { name: /^Öffnen: Garten, .* m²/ }).click();
+    expect((await current(page)).points).toHaveLength(3);
+    expect((await current(page)).mode).toBe('area');
+    await openMenu(page);
+    await page.locator('#savedPage > summary').click();
+    await page.getByRole('button', { name: 'Entfernen: Garten' }).click();
+    await expect(page.locator('#savedEmpty')).toBeVisible();
+    await page.locator('#toast').getByRole('button', { name: 'Rückgängig' }).click();
+    await expect(page.getByRole('button', { name: /^Öffnen: Garten/ })).toBeVisible();
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('map-measure.saved.v1')).map(m => m.name))).toEqual(['Garten']);
+    await closeMenu(page);
+  });
+
+  test('points list in the menu: coordinates, remove one', async ({ page }) => {
+    await start(page, { current: { mode: 'distance', points: [{ lat: 50.1, lon: 7.2 }, { lat: 50.2, lon: 7.3 }] } });
+    await openMenu(page);
+    await page.locator('#pointsPage > summary').click();
+    await expect(page.locator('#ptList li')).toHaveCount(2);
+    await expect(page.locator('#ptList li').first()).toContainText('50.100000, 7.200000');
+    await page.getByRole('button', { name: 'Entfernen: Punkt 1' }).click();
+    await expect(page.locator('#ptList li')).toHaveCount(1);
+    await expect(page.locator('#ptList li').first()).toContainText('50.200000, 7.300000');
+    await closeMenu(page);
+  });
+
+  test('GeoJSON of an area: closed polygon, lon/lat, area as computed', async ({ page }) => {
+    const pts = [{ lat: 50, lon: 7 }, { lat: 50, lon: 7.001 }, { lat: 50.001, lon: 7.001 }];
+    await start(page, { current: { mode: 'area', points: pts } });
+    await openMenu(page);
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Als GeoJSON speichern' }).click()]);
+    expect(dl.suggestedFilename()).toBe('area.geojson');
+    const fs = await import('node:fs');
+    const json = JSON.parse(fs.readFileSync(await dl.path(), 'utf8'));
+    const f = json.features[0];
+    expect(json.type).toBe('FeatureCollection');
+    expect(f.geometry).toEqual({ type: 'Polygon', coordinates: [[[7, 50], [7.001, 50], [7.001, 50.001], [7, 50]]] });
+    const a = await page.evaluate(p => Geo.area(p), pts);
+    expect(f.properties.area_m2).toBeCloseTo(a, 1);
+  });
+
+  test.describe('location', () => {
+    test.use({ geolocation: { latitude: 50.71, longitude: 7.11, accuracy: 5 }, permissions: ['geolocation'] });
+    test('a point at the own position; my location centres the map', async ({ page }) => {
+      await start(page);
+      await page.getByRole('button', { name: 'Standort: Punkt hier setzen' }).click();
+      await expect(page.locator('#toast')).toHaveText('Punkt gesetzt (Genauigkeit ± 5 m)');
+      expect((await current(page)).points).toEqual([{ lat: 50.71, lon: 7.11 }]);
+      await page.getByRole('button', { name: 'Mein Standort' }).click();
+      await expect.poll(async () => (await page.evaluate(() => JSON.parse(localStorage.getItem('map-measure.view.v1')))).lat).toBeCloseTo(50.71, 4);
+      expect(await page.evaluate(() => Tools.diag.text())).not.toContain('50.71');
+    });
+  });
+  test.describe('location denied', () => {
+    test.use({ permissions: [] });
+    test('says how to allow it', async ({ page, context }) => {
+      await context.clearPermissions();
+      await start(page);
+      await page.getByRole('button', { name: 'Standort: Punkt hier setzen' }).click();
+      await expect(page.locator('#toast')).toContainText('Standort nicht erlaubt');
+      expect(await current(page)).toBeNull();
+    });
+  });
+});
+
+test.describe('search', () => {
+  test('coordinates go there without a request', async ({ page }) => {
+    await start(page);
+    await page.getByRole('button', { name: 'Ort suchen' }).click();
+    await page.getByLabel('Adresse, Ort oder Koordinaten').fill('48,137 11,575');
+    await page.getByRole('button', { name: 'Suchen', exact: true }).click();
+    await expect(page.locator('#searchDlg')).toBeHidden();
+    await expect.poll(async () => (await page.evaluate(() => JSON.parse(localStorage.getItem('map-measure.view.v1')))).lat).toBeCloseTo(48.137, 4);
+  });
+
+  test.describe('addresses', () => {
+    test.use({ allowedProblems: /nominatim\.openstreetmap\.org/ });
+    test('Nominatim on tap only, results as text, choosing one moves the map', async ({ page, context }) => {
+      const asked = [];
+      await context.route('https://nominatim.openstreetmap.org/**', route => {
+        asked.push(route.request());
+        route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' },
+          body: JSON.stringify([{ lat: '50.7374', lon: '7.0982', display_name: 'Bonn <img src=x>, Nordrhein-Westfalen', boundingbox: ['50.63', '50.77', '7.02', '7.21'] }]) });
+      });
+      await start(page);
+      await page.getByRole('button', { name: 'Ort suchen' }).click();
+      await page.getByLabel('Adresse, Ort oder Koordinaten').fill('Bonn');
+      await page.waitForTimeout(300);
+      expect(asked).toHaveLength(0);
+      await page.getByRole('button', { name: 'Suchen', exact: true }).click();
+      await expect(page.locator('#searchList li')).toHaveCount(1);
+      await expect(page.locator('#searchList img')).toHaveCount(0);
+      const u = new URL(asked[0].url());
+      expect(u.searchParams.get('q')).toBe('Bonn');
+      expect(u.searchParams.get('format')).toBe('jsonv2');
+      expect(asked[0].headers().cookie).toBeUndefined();
+      await page.locator('#searchList .open').click();
+      await expect(page.locator('#searchDlg')).toBeHidden();
+      await expect.poll(async () => (await page.evaluate(() => JSON.parse(localStorage.getItem('map-measure.view.v1')))).lat).toBeCloseTo(50.7, 1);
+      const diag = await page.evaluate(() => Tools.diag.text());
+      expect(diag).toContain('search done');
+      expect(diag).not.toContain('Bonn');
+    });
+  });
+});
+
+test.describe('map tiles', () => {
+  test.use({ allowedProblems: /tile\.openstreetmap\.org/ });
+  test('only after switching on, then cached for offline use; delete in the settings', async ({ page, context }) => {
+    const asked = [];
+    await context.route('https://tile.openstreetmap.org/**', route => {
+      asked.push(route.request().url());
+      route.fulfill({ status: 200, contentType: 'image/png', body: PNG, headers: { 'Access-Control-Allow-Origin': '*' } });
+    });
+    await page.goto(URL_);
+    await expect(page.locator('#mapOff')).toBeVisible();
+    await page.waitForTimeout(500);
+    expect(asked, 'no tiles before the map is switched on').toEqual([]);
+    await page.getByRole('button', { name: 'Karte einschalten' }).click();
+    await expect.poll(() => asked.length).toBeGreaterThan(0);
+    expect(asked.every(u => /^https:\/\/tile\.openstreetmap\.org\/\d+\/\d+\/\d+\.png$/.test(u))).toBe(true);
+    await expect(page.getByRole('link', { name: 'OpenStreetMap-Mitwirkende' })).toHaveAttribute('href', 'https://www.openstreetmap.org/copyright');
+    await expect.poll(() => page.evaluate(() => MeasureMap.cachedCount())).toBeGreaterThan(0);
+    // Offline: the same view comes from the cache, nothing new is asked
+    await page.waitForTimeout(300);
+    const before = asked.length;
+    await context.setOffline(true);
+    await page.reload();
+    await expect(page.locator('#map')).toBeVisible();
+    await page.waitForTimeout(800);
+    expect(asked.length).toBe(before);
+    await context.setOffline(false);
+    await openMenu(page);
+    await expect(page.getByLabel('OpenStreetMap-Karte verwenden')).toBeChecked();
+    await expect(page.locator('#tileInfo')).toContainText('Kartenbilder für offline gespeichert');
+    await page.getByRole('button', { name: 'Gespeicherte Kartenbilder löschen' }).click();
+    await expect.poll(() => page.evaluate(() => MeasureMap.cachedCount())).toBe(0);
+    await expect(page.locator('#tileInfo')).toHaveText('Keine Kartenbilder gespeichert');
+    // switching off: no more requests
+    await page.getByLabel('OpenStreetMap-Karte verwenden').uncheck();
+    await closeMenu(page);
+    const n = asked.length;
+    await page.getByRole('button', { name: 'Vergrößern' }).click();
+    await page.waitForTimeout(400);
+    expect(asked.length).toBe(n);
+    await expect(page.locator('#attr')).toBeHidden();
+  });
+
+  test('switching on in the settings asks first', async ({ page }) => {
+    await start(page);
+    await openMenu(page);
+    await onDialog(page, d => d.dismiss(), { once: true });
+    await page.getByLabel('OpenStreetMap-Karte verwenden').click();
+    await expect(page.getByLabel('OpenStreetMap-Karte verwenden')).not.toBeChecked();
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('map-measure.settings.v1')).map)).toBe(false);
+    await closeMenu(page);
+  });
+});
+
+test.describe('satellite image', () => {
+  test.use({ allowedProblems: /server\.arcgisonline\.com|tile\.openstreetmap\.org/ });
+  test('asks once, loads Esri tiles (z/y/x) only after that, never into the offline cache; back to the map; withdraw in the settings', async ({ page, context }) => {
+    const sat = [], osm = [];
+    await context.route('https://server.arcgisonline.com/**', route => {
+      sat.push(route.request().url());
+      route.fulfill({ status: 200, contentType: 'image/jpeg', body: PNG, headers: { 'Access-Control-Allow-Origin': '*' } });
+    });
+    await context.route('https://tile.openstreetmap.org/**', route => {
+      osm.push(route.request().url());
+      route.fulfill({ status: 200, contentType: 'image/png', body: PNG, headers: { 'Access-Control-Allow-Origin': '*' } });
+    });
+    await start(page, { view: { lat: 50.7, lon: 7.1, z: 17 }, map: true });
+    await expect.poll(() => osm.length).toBeGreaterThan(0);
+    const btn = page.getByRole('button', { name: 'Satellitenbild' });
+    await expect(btn).toHaveAttribute('aria-pressed', 'false');
+    // declined: nothing loaded, still the map
+    await onDialog(page, d => d.dismiss(), { once: true });
+    await btn.click();
+    await page.waitForTimeout(400);
+    expect(sat).toEqual([]);
+    await expect(btn).toHaveAttribute('aria-pressed', 'false');
+    // accepted: Esri tiles of the view (zoom 17 around 50.7 / 7.1: x ≈ 68768, y ≈ 44288 – y comes first in the URL)
+    await onDialog(page, d => d.accept(), { once: true });
+    await btn.click();
+    await expect(btn).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => sat.length).toBeGreaterThan(0);
+    const x = Math.floor((7.1 + 180) / 360 * 2 ** 17);
+    const y = Math.floor((1 - Math.log(Math.tan(50.7 * RAD) + 1 / Math.cos(50.7 * RAD)) / Math.PI) / 2 * 2 ** 17);
+    const esri = /^https:\/\/server\.arcgisonline\.com\/ArcGIS\/rest\/services\/(World_Imagery|Reference\/World_Transportation|Reference\/World_Boundaries_and_Places)\/MapServer\/tile\/17\/\d+\/\d+$/;
+    expect(sat.every(u => esri.test(u)), sat.join('\n')).toBe(true);
+    // the image and, on top by default, roads and place names – all for the tile in view
+    for (const l of ['World_Imagery', 'Reference/World_Transportation', 'Reference/World_Boundaries_and_Places'])
+      await expect.poll(() => sat).toContain(`https://server.arcgisonline.com/ArcGIS/rest/services/${l}/MapServer/tile/17/${y}/${x}`);
+    await expect(page.getByRole('link', { name: 'Powered by Esri' })).toBeVisible();
+    await expect(page.locator('#attr')).toContainText('Straßen: Esri, HERE, Garmin, OpenStreetMap');
+    await expect(page.getByRole('link', { name: 'OpenStreetMap-Mitwirkende' })).toBeHidden();
+    // roads and names off: only the image is asked for, the attribution says so
+    await openMenu(page);
+    await expect(page.getByLabel('Straßen und Namen über dem Satellitenbild')).toBeChecked();
+    await page.getByLabel('Straßen und Namen über dem Satellitenbild').uncheck();
+    await closeMenu(page);
+    await expect(page.locator('#attr')).not.toContainText('Straßen');
+    const m = sat.length;
+    await page.getByRole('button', { name: 'Verkleinern' }).click();
+    await expect.poll(() => sat.length).toBeGreaterThan(m);
+    await page.waitForTimeout(300);
+    expect(sat.slice(m).every(u => u.includes('/World_Imagery/')), sat.slice(m).join('\n')).toBe(true);
+    await openMenu(page);
+    await page.getByLabel('Straßen und Namen über dem Satellitenbild').check();
+    await closeMenu(page);
+    const cached = await page.evaluate(async () => (await (await caches.open(MeasureMap.CACHE)).keys()).map(r => r.url));
+    expect(cached.some(u => u.includes('arcgisonline'))).toBe(false);
+    // stays after a reload without asking again
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Satellitenbild' })).toHaveAttribute('aria-pressed', 'true');
+    // back to the map: no more Esri requests
+    await page.getByRole('button', { name: 'Satellitenbild' }).click();
+    await expect(page.locator('#attr')).toBeVisible();
+    const n = sat.length;
+    await page.getByRole('button', { name: 'Verkleinern' }).click();
+    await page.waitForTimeout(400);
+    expect(sat.length).toBe(n);
+    // switching on again needs no question; withdrawing in the settings turns it off
+    await page.getByRole('button', { name: 'Satellitenbild' }).click();
+    await expect(page.getByRole('button', { name: 'Satellitenbild' })).toHaveAttribute('aria-pressed', 'true');
+    await openMenu(page);
+    await expect(page.getByLabel('Satellitenbilder von Esri verwenden')).toBeChecked();
+    await page.getByLabel('Satellitenbilder von Esri verwenden').uncheck();
+    await closeMenu(page);
+    await expect(page.getByRole('button', { name: 'Satellitenbild' })).toHaveAttribute('aria-pressed', 'false');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('map-measure.settings.v1')))).toMatchObject({ map: true, sat: false, layer: 'map' });
+    const diag = await page.evaluate(() => Tools.diag.text());
+    expect(diag).toContain('layer');
+  });
+});
+
+test.describe('English', () => {
+  test.use({ locale: 'en-US' });
+  test('texts, numbers and copy text in English', async ({ page }) => {
+    await start(page, { current: { mode: 'area', points: [{ lat: 50, lon: 7 }, { lat: 50, lon: 7.002 }, { lat: 50.002, lon: 7.002 }, { lat: 50.002, lon: 7 }] } });
+    const a = await page.evaluate(() => Geo.area(JSON.parse(localStorage.getItem('map-measure.current.v1')).points));
+    const en = (v, d) => v.toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: d });
+    await expect(page.getByRole('button', { name: 'Area' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#result .big')).toHaveText(`${en(a, 0)} m² · ${en(a / 1e4, 2)} ha`);
+    await expect(page.locator('#result')).toContainText('Perimeter');
+    await page.getByRole('button', { name: 'Copy result' }).click();
+    expect(await clipboardText(page)).toMatch(/^Area: .* m² · .* ha · Perimeter: .* m \(4 points\)$/);
+    await switchLang(page, 'de');
+    await expect(page.locator('#result')).toContainText('Umfang');
+  });
+});

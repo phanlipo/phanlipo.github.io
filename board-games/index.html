@@ -6,14 +6,14 @@
 <meta name="color-scheme" content="light dark">
 <!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
 <title>Brettspiele</title>
-<meta name="description" content="Ludo, Domino, Fünf Würfel, Schiebe-Labyrinth, Backgammon, Mauerlauf und Paare finden – alles liegt offen: zusammen an einem Tablet oder Handy, gegen den Computer oder mit mehreren Handys.">
+<meta name="description" content="Ludo, Domino, Fünf Würfel, Schiebe-Labyrinth, Backgammon, Mauerlauf, Paare finden, Dame, Mühle und Go – alles liegt offen: zusammen an einem Tablet oder Handy, gegen den Computer oder mit mehreren Handys.">
 <meta name="tool:tags" content="Freizeit, Spiele, Kinder">
 <meta name="tool:features" content="Kamera, KI-Agent">
 <meta name="tool:icon" content="dice-5">
 <meta name="tool:color" content="#9a3412">
 <meta name="tool:short-name" content="Brettspiele">
 <meta name="tool:title-en" content="Board Games">
-<meta name="tool:description-en" content="Ludo, dominoes, five dice, shifting maze, backgammon, wall run and pairs – everything lies open: together on one tablet or phone, against the computer or with several phones.">
+<meta name="tool:description-en" content="Ludo, dominoes, five dice, shifting maze, backgammon, wall run, pairs, checkers, mill and Go – everything lies open: together on one tablet or phone, against the computer or with several phones.">
 <meta name="tool:short-name-en" content="Board Games">
 <meta name="tool:storage" content="board-games.">
 <meta name="tool:webmcp" content="get_game, play_move">
@@ -21,7 +21,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can read the running game (board, dice, whose turn it is, allowed moves) and make a move when a human at this device is on turn. It cannot start games or connect devices.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-xTpBNL1NC7lX0XVkj+ApoLnmmOimswYtTEJODRaABJs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-kFAA8dqgHtYaj7yR5i/EqaGcCwDpHMB6rkvuWwiUxb0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -34,11 +34,13 @@
   --p-red:#d32f2f;--p-blue:#1e63c4;--p-green:#2e7d32;--p-yellow:#e9b200;--p-purple:#7b3fb5;--p-orange:#e8710a;
   --felt:#f1e7da;--board-line:#8a7766;--die-bg:#fbfbf8;--die-pip:#1b2430;--die-line:#9aa5b1;
   --mz-wall:#5b7f4a;--mz-path:#f3ead7;--mz-ink:#4a3212;--on-mark:#000000;--mz-fixed:#efe0bf;--bg-pt1:#b5542c;--bg-pt2:#d9c29a;--bg-wood:#e9dcc6;--wl-groove:#a58c74;
+  --ck-light:#f0dfbf;--ck-dark:#8d6748;--go-wood:#dcb46c;--go-line:#3b2a12;
   --pic0:#c62828;--pic1:#1565c0;--pic2:#2e7d32;--pic3:#8e24aa;--pic4:#ef6c00;--pic5:#00838f;--pic6:#ad1457;--pic7:#5d4037}
 @media (prefers-color-scheme: dark){:root{--accent:#fb9a6a;--accent-text:#2a1006;
   --p-red:#ef5350;--p-blue:#5c9cf0;--p-green:#57b65b;--p-yellow:#ffd54f;--p-purple:#b07be0;--p-orange:#ffa04d;
   --felt:#2a241e;--board-line:#a8927d;--die-bg:#eef0f2;--die-pip:#141b24;--die-line:#5f6b78;
   --mz-wall:#3e5a33;--mz-path:#d9ceb6;--mz-ink:#3a270d;--on-mark:#000000;--mz-fixed:#cdbb93;--bg-pt1:#a24a26;--bg-pt2:#8f7a58;--bg-wood:#3a3027;--wl-groove:#6e5b49;
+  --ck-light:#6b5a48;--ck-dark:#3b2f25;--go-wood:#5e4729;--go-line:#e0cba0;
   --pic0:#ef5350;--pic1:#64a8f0;--pic2:#66bb6a;--pic3:#ce93d8;--pic4:#ffa726;--pic5:#4dd0e1;--pic6:#f06292;--pic7:#bcaaa4}}
 [data-c="red"]{--pc:var(--p-red)}[data-c="blue"]{--pc:var(--p-blue)}[data-c="green"]{--pc:var(--p-green)}
 [data-c="yellow"]{--pc:var(--p-yellow)}[data-c="purple"]{--pc:var(--p-purple)}[data-c="orange"]{--pc:var(--p-orange)}
@@ -280,7 +282,49 @@ button.pr-card:focus-visible{outline:3px solid var(--text);outline-offset:2px}
 [data-pic="0"]{color:var(--pic0)}[data-pic="1"]{color:var(--pic1)}[data-pic="2"]{color:var(--pic2)}[data-pic="3"]{color:var(--pic3)}
 [data-pic="4"]{color:var(--pic4)}[data-pic="5"]{color:var(--pic5)}[data-pic="6"]{color:var(--pic6)}[data-pic="7"]{color:var(--pic7)}
 
-@media (prefers-reduced-motion:reduce){button.ld-tok{animation:none}.fd-dice .die{transition:none}}
+/* ---------- Checkers ---------- */
+.ck-board{display:grid;grid-template:repeat(8,1fr)/repeat(8,1fr);border:3px solid var(--board-line);border-radius:6px;overflow:hidden;box-sizing:border-box}
+.ck-sq{position:relative;background:var(--ck-light);display:grid;place-items:center;border:0;padding:0;min-width:0;min-height:0;font:inherit;color:inherit}
+.ck-sq.dark{background:var(--ck-dark)}
+.ck-sq.last{box-shadow:inset 0 0 0 3px var(--p-yellow)}
+button.ck-sq{cursor:pointer}
+button.ck-sq:focus-visible{outline:3px solid var(--text);outline-offset:-3px}
+button.ck-sq.to::after{content:"";position:absolute;inset:33%;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--ck-dark)}
+.ck-pc{width:78%;height:78%;border-radius:50%;background:var(--pc);border:2px solid rgba(0,0,0,.45);box-sizing:border-box;box-shadow:0 2px 3px rgba(0,0,0,.35),inset 0 -3px 0 rgba(0,0,0,.18);display:grid;place-items:center;color:#fff}
+.ck-pc .ic{width:62%;height:62%;stroke-width:2.2}
+.ck-pc.gone{opacity:.35}
+button.ck-sq.from .ck-pc{outline:3px solid var(--accent);outline-offset:2px}
+button.ck-sq.sel .ck-pc,.ck-sq .ck-pc.moving{outline:4px solid var(--text);outline-offset:2px}
+
+/* ---------- Mill ---------- */
+.ml-board{position:relative;background:var(--bg-wood);border:3px solid var(--board-line);border-radius:10px;box-sizing:border-box}
+.ml-lines{position:absolute;inset:0;width:100%;height:100%}
+.ml-lines line{stroke:var(--board-line);stroke-width:1.2;stroke-linecap:round}
+.ml-pt{position:absolute;width:13%;height:13%;transform:translate(-50%,-50%);border:0;padding:0;background:none;border-radius:50%;font:inherit;color:inherit}
+.ml-pt::before{content:"";position:absolute;inset:38%;border-radius:50%;background:var(--board-line)}
+.ml-st{position:absolute;inset:8%;border-radius:50%;background:var(--pc);border:2px solid rgba(0,0,0,.45);box-sizing:border-box;box-shadow:0 2px 3px rgba(0,0,0,.35),inset 0 -3px 0 rgba(0,0,0,.18)}
+button.ml-pt{cursor:pointer}
+button.ml-pt:focus-visible{outline:3px solid var(--text);outline-offset:0}
+button.ml-pt.to::before{inset:30%;background:var(--accent)}
+button.ml-pt.from .ml-st,button.ml-pt.x .ml-st{outline:3px solid var(--accent);outline-offset:2px}
+button.ml-pt.x .ml-st{animation:pulse 1s ease-in-out infinite alternate}
+.ml-pt.sel .ml-st,button.ml-pt.sel .ml-st{outline:4px solid var(--text);outline-offset:2px}
+.ml-pt.last::after,.ml-pt.gone::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px dashed var(--text)}
+
+/* ---------- Go ---------- */
+.go-board{position:relative;background:var(--go-wood);border-radius:6px;box-sizing:border-box}
+.go-lines{position:absolute;inset:0;width:100%;height:100%}
+.go-lines path{fill:none;stroke:var(--go-line);stroke-width:1.2px;vector-effect:non-scaling-stroke}
+.go-lines circle{fill:var(--go-line)}
+.go-grid{position:absolute;inset:0;display:grid;grid-template-columns:repeat(var(--n),1fr);grid-template-rows:repeat(var(--n),1fr)}
+.go-pt{position:relative;border:0;padding:0;background:none;min-width:0;min-height:0;display:grid;place-items:center;font:inherit;color:inherit}
+button.go-pt{cursor:pointer}
+button.go-pt:focus-visible{outline:3px solid var(--accent);outline-offset:-2px;border-radius:50%}
+.go-st{width:94%;height:94%;border-radius:50%;background:var(--pc);border:1px solid rgba(0,0,0,.55);box-sizing:border-box;box-shadow:0 1px 2px rgba(0,0,0,.4),inset 0 -2px 0 rgba(0,0,0,.18);display:grid;place-items:center}
+.go-st.last::after{content:"";width:40%;height:40%;border-radius:50%;border:2px solid #fff;box-sizing:border-box}
+.go-pt.ghost .go-st{opacity:.5;outline:2px dashed var(--text);outline-offset:1px}
+
+@media (prefers-reduced-motion:reduce){button.ml-pt.x .ml-st{animation:none}button.ld-tok{animation:none}.fd-dice .die{transition:none}}
 </style>
 </head>
 <body class="stage">
@@ -433,7 +477,7 @@ button.pr-card:focus-visible{outline:3px solid var(--text);outline-offset:2px}
 <details class="help card">
   <summary data-i18n="help.summary">Anleitung &amp; Hinweise</summary>
   <div data-lang="de">
-  <p>Sieben Spiele ohne geheime Karten: Brett, Würfel und alle Steine sieht jeder. Darum spielt ihr bequem zu mehreren an <strong>einem</strong> Tablet, Computer oder Handy, das ihr weiterreicht – oder jeder an seinem eigenen Handy. Fehlende Mitspieler übernimmt der Computer.</p>
+  <p>Zehn Spiele ohne geheime Karten: Brett, Würfel und alle Steine sieht jeder. Darum spielt ihr bequem zu mehreren an <strong>einem</strong> Tablet, Computer oder Handy, das ihr weiterreicht – oder jeder an seinem eigenen Handy. Fehlende Mitspieler übernimmt der Computer.</p>
   <h3>Spiel einrichten</h3>
   <ul>
     <li>Spiel wählen, dann die <strong>Spieler</strong>: Jede Zeile ist ein Platz mit Farbe. Wähle bei jedem Platz <strong>Mensch</strong> (spielt an diesem Gerät) oder <strong>Computer</strong>. Den Namen änderst du durch Antippen.</li>
@@ -488,6 +532,24 @@ button.pr-card:focus-visible{outline:3px solid var(--text);outline-offset:2px}
     <li>Die Karten liegen verdeckt. Wer dran ist, dreht zwei um. Ein Paar behältst du und bist nochmal dran; sonst drehen sie sich nach kurzer Zeit zurück (oder mit <strong>Weiter</strong>), und der Nächste ist dran.</li>
     <li>Wer die meisten Paare hat, gewinnt. Allein zählt, wie viele Versuche du brauchst. Der Computer merkt sich je nach Stärke nur die letzten aufgedeckten Karten.</li>
   </ul>
+  <h3>Dame (2 Spieler)</h3>
+  <ul>
+    <li>Jeder hat 12 Steine auf den dunklen Feldern. Ein Stein zieht ein Feld schräg nach vorn. Steht schräg daneben ein gegnerischer Stein und dahinter ist frei, springst du darüber und schlägst ihn – vorwärts und rückwärts.</li>
+    <li><strong>Schlagen ist Pflicht</strong> (welcher Schlag, darfst du wählen), und ein Schlag geht weiter, solange noch einer möglich ist. Stein antippen, dann das Ziel; gibt es unterwegs mehrere Wege, tippst du die Zwischenstopps nacheinander an.</li>
+    <li>Wer am Ende seines Zugs die gegnerische Grundreihe erreicht, bekommt eine <strong>Dame</strong> (Krone): Sie zieht und schlägt schräg beliebig weit. Wer keinen Zug mehr hat, verliert. 25 Züge je Spieler nur mit Damen und ohne Schlagen: unentschieden.</li>
+  </ul>
+  <h3>Mühle (2 Spieler)</h3>
+  <ul>
+    <li>Jeder hat 9 Steine. Zuerst setzt ihr abwechselnd je einen Stein auf einen freien Punkt. Sind alle gesetzt, zieht ihr: eigenen Stein antippen, dann einen freien Nachbarpunkt auf der Linie.</li>
+    <li>Drei eigene Steine in einer Linie sind eine <strong>Mühle</strong>: Dann tippst du einen Stein des anderen an, der weg soll. Steine in einer Mühle sind geschützt, außer alle stehen in Mühlen.</li>
+    <li>Wer nur noch 3 Steine hat, darf <strong>springen</strong> (auf jeden freien Punkt; abschaltbar beim Spiel wählen). Wer nur noch 2 Steine hat oder nicht ziehen kann, verliert. 30 Züge je Spieler ohne Mühle: unentschieden.</li>
+  </ul>
+  <h3>Go (2 Spieler)</h3>
+  <ul>
+    <li>Brett 9 × 9, 13 × 13 oder 19 × 19. Abwechselnd setzt ihr einen Stein auf einen freien Punkt (auf den großen Brettern: antippen, zum Setzen nochmal tippen) – oder <strong>passt</strong>.</li>
+    <li>Steine, die über die Linien zusammenhängen, sind eine Gruppe. Hat sie keinen freien Nachbarpunkt mehr, wird sie geschlagen. Selbstmord ist verboten; einen einzelnen gerade geschlagenen Stein darfst du nicht sofort zurückschlagen (<strong>Ko</strong>).</li>
+    <li>Passen beide nacheinander, wird gezählt (Gebietswertung): eigene Steine plus leere Gebiete, die nur an eigene Steine grenzen; wer nicht begonnen hat, bekommt 7,5 Punkte <strong>Komi</strong>. Tote Steine im eigenen Gebiet vorher schlagen – sonst zählen sie für den anderen.</li>
+  </ul>
   <h3>Verbindung &amp; Datenschutz</h3>
   <ul>
     <li>Die Verbindung nutzt <strong>WebRTC</strong>, wie bei den Kartenspielen. Die QR-Codes enthalten nur, wie die Geräte sich erreichen (zufälliger Gerätename im WLAN, Port, Schlüssel-Fingerabdruck). Danach laufen die Züge verschlüsselt direkt zwischen den Geräten, ohne Server.</li>
@@ -499,7 +561,7 @@ button.pr-card:focus-visible{outline:3px solid var(--text);outline-offset:2px}
   </ul>
   </div>
   <div data-lang="en" lang="en" hidden>
-  <p>Seven games without secret cards: everyone sees the board, the dice and all pieces. So you can play together on <strong>one</strong> tablet, computer or phone that you pass around – or each on their own phone. The computer fills empty seats.</p>
+  <p>Ten games without secret cards: everyone sees the board, the dice and all pieces. So you can play together on <strong>one</strong> tablet, computer or phone that you pass around – or each on their own phone. The computer fills empty seats.</p>
   <h3>Setting up a game</h3>
   <ul>
     <li>Pick a game, then the <strong>players</strong>: each row is a seat with a colour. Choose <strong>Human</strong> (plays on this device) or <strong>Computer</strong> for every seat. Tap a name to change it.</li>
@@ -554,6 +616,24 @@ button.pr-card:focus-visible{outline:3px solid var(--text);outline-offset:2px}
     <li>The cards lie face down. On your turn turn over two. Keep a pair and go again; otherwise they turn back after a moment (or with <strong>Continue</strong>) and the next player goes.</li>
     <li>Most pairs win. Alone, it counts how many tries you need. Depending on its level the computer only remembers the last cards shown.</li>
   </ul>
+  <h3>Checkers (2 players)</h3>
+  <ul>
+    <li>Everyone has 12 pieces on the dark squares. A piece moves one square diagonally forward. If an opposing piece stands diagonally next to it with a free square behind, jump over it to capture it – forwards and backwards.</li>
+    <li><strong>Capturing is compulsory</strong> (you may choose which capture), and a capture goes on as long as another one is possible. Tap a piece, then its target; if there are several ways, tap the stops one after another.</li>
+    <li>A piece that ends its move on the opposing back row becomes a <strong>king</strong> (crown): it moves and captures diagonally any distance. Whoever cannot move loses. 25 moves each with only kings and no capture: draw.</li>
+  </ul>
+  <h3>Mill (2 players)</h3>
+  <ul>
+    <li>Everyone has 9 stones. First you take turns placing one stone on a free point. Once all are placed, you move: tap one of your stones, then a free neighbouring point along a line.</li>
+    <li>Three of your stones in a line are a <strong>mill</strong>: then tap a stone of the other player to take it. Stones in a mill are protected unless all of them are in mills.</li>
+    <li>With only 3 stones left you may <strong>jump</strong> (to any free point; can be switched off when picking the game). Whoever is down to 2 stones or cannot move loses. 30 moves each without a mill: draw.</li>
+  </ul>
+  <h3>Go (2 players)</h3>
+  <ul>
+    <li>Board 9 × 9, 13 × 13 or 19 × 19. Take turns placing a stone on a free point (on the big boards: tap, then tap again to place) – or <strong>pass</strong>.</li>
+    <li>Stones joined along the lines form a group. When it has no free neighbouring point left it is captured. Suicide is not allowed; a single stone that was just captured may not be retaken at once (<strong>ko</strong>).</li>
+    <li>When both pass one after the other, the game is counted (area scoring): own stones plus empty regions that only touch own stones; the player who did not begin gets 7.5 points <strong>komi</strong>. Capture dead stones in your territory first – otherwise they count for the other player.</li>
+  </ul>
   <h3>Connection &amp; privacy</h3>
   <ul>
     <li>The connection uses <strong>WebRTC</strong>, as in Card Games. The QR codes only contain how the devices reach each other (random device name in the Wi-Fi, port, key fingerprint). After that the moves travel encrypted directly between the devices, without a server.</li>
@@ -599,7 +679,7 @@ button.pr-card:focus-visible{outline:3px solid var(--text);outline-offset:2px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 4230c2644ebc</p>
+  <p class="footer-version">Version 99e61f5d2afb</p>
   <!-- footer:end -->
 </footer>
 
@@ -616,11 +696,14 @@ button.pr-card:focus-visible{outline:3px solid var(--text);outline-offset:2px}
 <script src="backgammon.js"></script>
 <script src="walls.js"></script>
 <script src="pairs.js"></script>
+<script src="checkers.js"></script>
+<script src="mill.js"></script>
+<script src="go.js"></script>
 <script>
 (function(){
 'use strict';
-const BG=window.BoardGames,GAMES=BG.games,ORDER=['ludo','domino','five-dice','maze','backgammon','walls','pairs'];
-const KEY={ludo:'ld',domino:'dm','five-dice':'fd',maze:'mz',backgammon:'bg',walls:'wl',pairs:'pr'};
+const BG=window.BoardGames,GAMES=BG.games,ORDER=['ludo','domino','five-dice','maze','backgammon','walls','pairs','checkers','mill','go'];
+const KEY={ludo:'ld',domino:'dm','five-dice':'fd',maze:'mz',backgammon:'bg',walls:'wl',pairs:'pr',checkers:'ck',mill:'ml',go:'go'};
 const strings={
 de:{...P2PConnect.texts.de,
   host:'Handy einladen',pasteOfferLbl:'Spiel-Code oder Link des Gastgebers (z. B. per Nachricht geschickt):',
@@ -1203,7 +1286,7 @@ function agentView(){
 }
 Tools.mcp.register({
   name:'get_game',title:'Read the board game',label:'mcp.read',readOnly:true,untrusted:true,
-  description:'Reads the running board game (Ludo, dominoes, Five Dice, Shifting Maze, backgammon, Wall Run or Pairs) – everything is open information: phase (lobby, waiting, playing, over), the players with colour, kind (human at this device, other phone, computer) and whose turn it is, the whole table (board, dice, tiles, score sheet, walls, treasures …, see table.rules), the last event, and – when a human at this device is on turn – the list of legal moves with their index for play_move. Player names may come from other devices.',
+  description:'Reads the running board game (Ludo, dominoes, Five Dice, Shifting Maze, backgammon, Wall Run, Pairs, checkers, Mill or Go) – everything is open information: phase (lobby, waiting, playing, over), the players with colour, kind (human at this device, other phone, computer) and whose turn it is, the whole table (board, dice, tiles, score sheet, walls, treasures …, see table.rules), the last event, and – when a human at this device is on turn – the list of legal moves with their index for play_move. Player names may come from other devices.',
   inputSchema:{type:'object',properties:{},additionalProperties:false},
   execute:()=>agentView()
 });

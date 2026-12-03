@@ -97,7 +97,8 @@ test('Tools.handOff: files arrive in the other app in order, once; invalid calls
   expect(await page.evaluate(() => Tools.handOff('../evil', new File(['x'], 'a.txt')))).toBe(false);
   expect(await page.evaluate(() => Tools.handOff('image-converter', []))).toBe(false);
   await expect(page).toHaveURL(/\/template\/$/);
-  await page.evaluate(() => Tools.handOff('image-converter', [new File(['eins'], 'a.txt', { type: 'text/plain' }), new File(['zwei'], 'ü b.txt')]));
+  // handOff leaves the page: do not wait for its result, or the navigation destroys the evaluation (flaky in CI)
+  await page.evaluate(() => { Tools.handOff('image-converter', [new File(['eins'], 'a.txt', { type: 'text/plain' }), new File(['zwei'], 'ü b.txt')]); });
   await expect(page).toHaveURL(/\/image-converter\/\?shared=1$|\/image-converter\/$/);
   // read them the way the app does (the app itself may already have taken them – then the cache is empty)
   const got = await page.evaluate(async () => {

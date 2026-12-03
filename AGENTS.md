@@ -13,7 +13,7 @@ Statische Web-Tools auf GitHub Pages (https://phanlipo.github.io/), ohne Server 
 - `UI-KONZEPT.md`: Bedienelemente, Icon-Lexikon, Menüaufbau (Regeln kurz unter „Bedienelemente & Icons“).
 - `IDEAS.md`: Ideen für neue Seiten und zurückgestellte/verworfene Ideen (passen nicht zur Architektur) mit Begründung – **vor neuen Apps lesen**; Ideen, die nicht passen (z. B. brauchen Server), dort eintragen statt umsetzen.
 
-**Generiert, nie von Hand bearbeiten:** Bereiche zwischen `<!-- tools/head/footer/data/agent/files/vibrate:start -->` und `…:end -->`, `manifest.webmanifest`, `sw.js`, Icons (auch `assets/icons.svg`), `NOTICE.md`, `sbom.cdx.json`, `assets/vendor/`, `quartet/decks.js`, `laser-mirrors/levels.js`.
+**Generiert, nie von Hand bearbeiten:** Bereiche zwischen `<!-- tools/head/footer/data/agent/files/vibrate:start -->` und `…:end -->`, `manifest.webmanifest`, `sw.js`, Icons (auch `assets/icons.svg`), `NOTICE.md`, `sbom.cdx.json`, `assets/vendor/`, `quartet/decks.js`, `laser-mirrors/levels.js`, `molecule-viewer/molecules.mjs`.
 
 ## Neue App
 
@@ -77,6 +77,7 @@ Gleiche Handlungen sehen in jeder App gleich aus. Begründung, Lexikon und Baust
 - **Aktionen zu einem Ergebnis** (Kopieren, Vorlesen, Teilen, Speichern, Drucken, Leeren … unter einem Text, Bild oder einer Tabelle): ab 2 Stück als `.toolbar` direkt unter dem Ergebnis, nie als `.row` aus `.btn` – eine Zeile, kurze Wörter, Genaueres in `aria-label`/`title` (Beispiel `translator`; geprüft in `tests/ui.spec.mjs`).
 - **Pro Ansicht eine Hauptaktion** (`.btn.primary`, auf dem Handy volle Breite). Gesperrte Knöpfe sind grau; daneben steht, was fehlt.
 - **Einstellungen:** Sprache, Darstellung (Hell/Dunkel/System) und Ansicht (Auto/Mobil/Desktop) setzt `common.js` als Block „Allgemein“ ans Ende des App-eigenen Einstellungsbereichs (`data-menu data-icon="settings"`, höchstens einer je App) bzw. ohne ihn als Unterseite „Einstellungen“ oben in die Standardliste. Die Startseite bekommt dasselbe Menü über `<body data-app-menu>`. Keine eigenen Sprach-, Farb- oder Ansichtsumschalter in Apps; App-Einstellungen immer in diesen einen Bereich.
+- **Weiterempfehlen:** Jede App (und die Startseite) hat im Menü die Unterseite „App weiterempfehlen“ (`common.js`): Text aus `<title>`/`tool:title-en`, Beschreibung und Adresse, teilen (Web Share, nur Text) oder kopieren. Keine eigenen „App teilen“-Knöpfe – eine gute Beschreibung in den Meta-Angaben ist der Werbetext.
 - **Menü:** Aktionen als `<div class="menu-list" data-menu>` (Gefährliches am Ende, `danger`), Bereiche mit `data-icon`, große Bereiche (lange Einstellungen, Listen zum Verwalten) als Unterseite `<details class="card" data-menu data-menu-page data-icon="…">`. `Tools.menu.open('id')` öffnet direkt eine Unterseite.
 
 ## Speicher & „Daten sichern“
