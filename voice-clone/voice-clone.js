@@ -18,26 +18,26 @@ Tools.i18n({
     voiceMissing: 'Die Aufnahme dieser Stimme fehlt in diesem Browser – bitte neu aufnehmen oder als Audiodatei hinzufügen.',
     confirmDl: 'KI-Modell Pocket TTS ({lang}) einmalig herunterladen (ca. {mb} MB)? Am besten im WLAN.',
     downloading: 'Modell wird geladen … {p}', preparing: 'Stimme wird vorbereitet …', loadFailed: 'Das Modell ließ sich nicht laden ({m}). Internetverbindung prüfen und noch einmal versuchen.',
-    speaking: 'Satz {i} von {n} …', speakingRt: 'Satz {i} von {n} … · {rt}× Echtzeit', done: 'Fertig · {s} s Audio in {c} s gerechnet', stopped: 'Angehalten.',
-    speakFailed: 'Beim Sprechen ging etwas schief ({m}).', voiceShort: 'Die Aufnahme ist zu kurz.',
+    speaking: 'Satz {i} von {n} wird erzeugt …', speakingRt: 'Satz {i} von {n} wird erzeugt … · {rt}× Echtzeit', done: 'Fertig · {s} s Audio in {c} s erzeugt', stopped: 'Abgebrochen.',
+    speakFailed: 'Beim Erzeugen ging etwas schief ({m}).', replay: 'Anhören', replayStop: 'Stopp', replayL: 'Audio noch einmal anhören', replayStopL: 'Wiedergabe stoppen', voiceShort: 'Die Aufnahme ist zu kurz.',
     missing: 'Aufnahme fehlt', meta: '{s} s · {d}', select: '{name} wählen', playL: '{name} anhören', renameL: '{name} umbenennen', exportL: '{name} als WAV speichern', deleteL: '{name} löschen',
     renameQ: 'Neuer Name der Stimme', deleted: '„{name}“ gelöscht', noVoices: 'Noch keine Stimme gespeichert.',
-    confirmDel: 'Heruntergeladene Pocket-TTS-Modelle löschen? Beim nächsten Vorlesen werden sie neu geladen.', modelsDeleted: 'Modelle gelöscht',
+    confirmDel: 'Heruntergeladene Pocket-TTS-Modelle löschen? Beim nächsten Generieren werden sie neu geladen.', modelsDeleted: 'Modelle gelöscht',
     chars: '{n} Zeichen', 'lang.de.name': 'Deutsch', 'lang.en.name': 'Englisch',
     sampleText: 'Guten Morgen! Heute ist ein schöner Tag, um etwas Neues auszuprobieren. Diese Stimme wurde aus einer kurzen Aufnahme gelernt und läuft ganz ohne Server, direkt hier im Browser.',
     sampleTextEn: 'Good morning! Today is a fine day to try something new. This voice was learned from a short recording and runs without any server, right here in the browser.',
     'mcp.text': 'Text eingetragen', 'mcp.voice': 'Stimme gewählt',
   },
   en: {
-    title: 'Voice Clone', sub: 'Record your own voice – and have any text read aloud with it.',
+    title: 'Voice Clone', sub: 'Record your own voice – and turn any text into audio with it.',
     'h.setup': 'Record a new voice', recHint: 'Read the text calmly and clearly – about 10 seconds are enough. Best in a quiet room, with the phone a hand\'s width from your mouth.',
     otherText: 'Other text', recStart: 'Start recording', recStop: 'Stop recording', or: 'or', drop: 'Choose audio file',
     dropHint: 'a recording of your voice, e.g. a saved voice of this app', listen: 'Listen', listenStop: 'Pause', voiceName: 'Name of the voice',
     consent: 'This is my own voice – or the person agreed.', saveVoice: 'Save voice', cancel: 'Cancel',
-    'h.text': 'Text', textLabel: 'Text to read aloud', textPh: 'Type or paste text …', sample: 'Sample text', clear: 'Clear',
-    'h.speak': 'Read aloud', voice: 'Voice', lang: 'Language of the text', 'lang.de': 'German', 'lang.en': 'English',
-    speak: 'Read aloud', stop: 'Stop', replay: 'Play', replayL: 'Play the result again', save: 'Save', saveL: 'Save the result as WAV',
-    share: 'Share', shareL: 'Share the result as WAV', 'h.voices': 'My voices', addVoice: 'Record another voice', 'h.settings': 'Settings',
+    'h.text': 'Text', textLabel: 'Text for the audio', textPh: 'Type or paste text …', sample: 'Sample text', clear: 'Clear',
+    'h.speak': 'Create audio', voice: 'Voice', lang: 'Language of the text', 'lang.de': 'German', 'lang.en': 'English',
+    generate: 'Generate', replay: 'Listen', replayStop: 'Stop', replayL: 'Listen to the audio again', replayStopL: 'Stop playback',
+    save: 'Download', saveL: 'Download the audio as WAV', share: 'Share', shareL: 'Share the audio as WAV', 'h.voices': 'My voices', addVoice: 'Record another voice', 'h.settings': 'Settings',
     temp: 'Liveliness', tempHint: 'Low sounds more even, high more lively – but also more likely to stumble.', deleteModels: 'Delete downloaded AI models',
     takeInfo: '{s} s of speech', defaultName: 'My voice', defaultNameN: 'Voice {n}',
     errMicApi: 'This browser cannot record. You can choose an audio file instead.',
@@ -51,11 +51,11 @@ Tools.i18n({
     voiceMissing: 'The recording of this voice is missing in this browser – please record it again or add it as an audio file.',
     confirmDl: 'Download the AI model Pocket TTS ({lang}) once (about {mb} MB)? Wi-Fi recommended.',
     downloading: 'Loading the model … {p}', preparing: 'Preparing the voice …', loadFailed: 'The model could not be loaded ({m}). Check the internet connection and try again.',
-    speaking: 'Sentence {i} of {n} …', speakingRt: 'Sentence {i} of {n} … · {rt}× real time', done: 'Done · {s} s of audio computed in {c} s', stopped: 'Stopped.',
-    speakFailed: 'Something went wrong while speaking ({m}).', voiceShort: 'The recording is too short.',
+    speaking: 'Creating sentence {i} of {n} …', speakingRt: 'Creating sentence {i} of {n} … · {rt}× real time', done: 'Done · {s} s of audio created in {c} s', stopped: 'Cancelled.',
+    speakFailed: 'Something went wrong while creating the audio ({m}).', voiceShort: 'The recording is too short.',
     missing: 'Recording missing', meta: '{s} s · {d}', select: 'Choose {name}', playL: 'Listen to {name}', renameL: 'Rename {name}', exportL: 'Save {name} as WAV', deleteL: 'Delete {name}',
     renameQ: 'New name of the voice', deleted: '“{name}” deleted', noVoices: 'No voice saved yet.',
-    confirmDel: 'Delete the downloaded Pocket TTS models? They are downloaded again the next time you read aloud.', modelsDeleted: 'Models deleted',
+    confirmDel: 'Delete the downloaded Pocket TTS models? They are downloaded again the next time you generate.', modelsDeleted: 'Models deleted',
     chars: '{n} characters', 'lang.de.name': 'German', 'lang.en.name': 'English',
     sampleText: 'Guten Morgen! Heute ist ein schöner Tag, um etwas Neues auszuprobieren. Diese Stimme wurde aus einer kurzen Aufnahme gelernt und läuft ganz ohne Server, direkt hier im Browser.',
     sampleTextEn: 'Good morning! Today is a fine day to try something new. This voice was learned from a short recording and runs without any server, right here in the browser.',
@@ -153,13 +153,15 @@ function prepareVoice(samples) {
 }
 
 /* ---------- Playback ---------- */
-let player = null;                // { src, btn } – one short playback at a time (takes, voices, result)
+let player = null;                // { src, tag } – one playback at a time (takes, voices, result)
 function stopPlayer() {
   if (!player) return;
+  const tag = player.tag;
   try { player.src.onended = null; player.src.stop(); } catch (_) {}
   player = null;
+  if (tag === 'result') renderReplay();
 }
-function play(samples, sampleRate, onEnd) {
+function play(samples, sampleRate, onEnd, tag) {
   stopPlayer();
   const c = Speech.audioContext();
   const buf = c.createBuffer(1, samples.length, sampleRate);
@@ -168,7 +170,20 @@ function play(samples, sampleRate, onEnd) {
   src.buffer = buf; src.connect(c.destination);
   src.onended = () => { if (player && player.src === src) player = null; if (onEnd) onEnd(); };
   src.start();
-  player = { src };
+  player = { src, tag };
+}
+const resultPlaying = () => !!(player && player.tag === 'result');
+function playResult() {
+  if (!result) return;
+  play(result.samples, result.sampleRate, renderReplay, 'result');
+  renderReplay();
+}
+function renderReplay() {
+  const b = $('btnReplay'), on = resultPlaying();
+  b.querySelector('use').setAttribute('href', '../assets/icons.svg#' + (on ? 'player-stop' : 'player-play'));
+  b.querySelector('.tb-label').textContent = t(on ? 'replayStop' : 'replay');
+  b.setAttribute('aria-label', t(on ? 'replayStopL' : 'replayL'));
+  b.title = t(on ? 'replayStopL' : 'replayL');
 }
 
 /* ---------- Recording (ScriptProcessor: raw samples everywhere, also on older iPhones) ---------- */
@@ -382,28 +397,26 @@ async function deleteModels() {
   Tools.menu.close();
 }
 
-/* ---------- Reading aloud ---------- */
+/* ---------- Generating: all sentences first, then one piece that plays automatically ---------- */
 const client = Speech.client({ onnx: 'tts-worker.js' });
-let run = 0, sources = [], result = null, speaking = false;
+let run = 0, result = null, speaking = false;
 
 function setStatus(text, err) { const el = $('status'); el.textContent = text || ''; el.classList.toggle('err', !!err); }
 function stopSpeaking() {
   run++;
-  for (const s of sources) { try { s.stop(); } catch (_) {} }
-  sources = [];
-  if (speaking) setStatus(t('stopped'));
+  if (speaking) { setStatus(t('stopped')); Tools.diag.log('generate cancelled'); }
   speaking = false;
   $('progress').hidden = true;
   render();
 }
-async function speakAll() {
+async function generate() {
   const text = $('text').value.trim();
   if (!text) { setStatus(t('noText'), true); return; }
   const v = currentVoice();
   if (!v) { setStatus(t('noVoice'), true); return; }
   const lang = settings.lang;
   stopPlayer();
-  const c = Speech.audioContext();     // inside the tap (autoplay rules)
+  Speech.audioContext();               // create/resume inside the tap (autoplay rules), plays the result later
   if (!await modelCached(lang) && !await Tools.confirm(t('confirmDl', { lang: t('lang.' + lang + '.name'), mb: MODEL_MB }), { action: 'download' })) return;
   const my = ++run;
   const live = () => my === run;
@@ -431,48 +444,40 @@ async function speakAll() {
     return;
   }
   if (!live()) return;
-  prog.hidden = true;
   const parts = Speech.splitText(text, 200);
   const outs = [];
-  let next = 0, computed = 0, audioSec = 0;
+  let computed = 0, audioSec = 0;
   const t0 = performance.now();
-  Tools.diag.log('speak', { parts: parts.length, lang, temperature: settings.temperature });
+  Tools.diag.log('generate', { parts: parts.length, lang, temperature: settings.temperature });
+  prog.hidden = false;
   for (let i = 0; i < parts.length; i++) {
+    prog.value = Math.round(i / parts.length * 100);
     setStatus(i && computed ? t('speakingRt', { i: i + 1, n: parts.length, rt: fmt(audioSec / computed, 1) }) : t('speaking', { i: i + 1, n: parts.length }));
     let out;
     try { out = await client.ask('onnx', { type: 'speak', lang, voice: v.id, text: parts[i].text, temperature: settings.temperature }); }
     catch (e) {
       if (!live()) return;
-      Tools.diag.log('speak failed', { part: i, error: e.message });
-      for (const s of sources) { try { s.stop(); } catch (_) {} }
-      speaking = false; setStatus(t('speakFailed', { m: e.message }), true); render();
+      Tools.diag.log('generate failed', { part: i, error: e.message });
+      speaking = false; prog.hidden = true; setStatus(t('speakFailed', { m: e.message }), true); render();
       return;
     }
     if (!live()) return;
     computed += out.seconds; audioSec += out.samples.length / out.sampleRate;
     outs.push({ samples: out.samples, sampleRate: out.sampleRate, pause: parts[i].pause });
-    if (!out.samples.length) continue;
-    const buf = c.createBuffer(1, out.samples.length, out.sampleRate);
-    buf.copyToChannel(out.samples, 0);
-    const src = c.createBufferSource();
-    src.buffer = buf; src.connect(c.destination);
-    const at = Math.max(c.currentTime + 0.05, next);
-    src.start(at);
-    next = at + buf.duration + (parts[i].pause || 0);
-    sources.push(src);
   }
-  // One piece for "play again" and WAV: the sentences with their pauses
+  prog.hidden = true;
+  // One piece for playing, WAV and sharing: the sentences with their pauses
   const sr = outs.length ? outs[0].sampleRate : SR;
   const total = outs.reduce((n, o, i) => n + o.samples.length + (i < outs.length - 1 ? Math.round(o.pause * sr) : 0), 0);
   const all = new Float32Array(total);
   let o = 0;
   outs.forEach((x, i) => { all.set(x.samples, o); o += x.samples.length + (i < outs.length - 1 ? Math.round(x.pause * sr) : 0); });
   result = { samples: all, sampleRate: sr, voice: v.name };
+  speaking = false;
   setStatus(t('done', { s: fmt(total / sr, 1), c: fmt((performance.now() - t0) / 1000, 1) }));
-  const last = sources[sources.length - 1];
-  const finish = () => { if (live()) { speaking = false; sources = []; render(); } };
-  if (last) last.addEventListener('ended', finish); else finish();
+  Tools.diag.log('generated', { seconds: Math.round(total / sr * 10) / 10 });
   render();
+  if (total) playResult();
 }
 const resultFile = () => new File([wav(result.samples, result.sampleRate)], safeName(result.voice) + '.wav', { type: 'audio/wav' });
 
@@ -498,9 +503,10 @@ function render() {
   renderVoiceSelect();
   renderVoiceList();
   for (const b of document.querySelectorAll('#lang button')) b.setAttribute('aria-pressed', String(b.dataset.langOpt === settings.lang));
-  $('btnSpeak').disabled = speaking || !currentVoice();
-  $('btnStop').disabled = !speaking;
+  $('btnGenerate').disabled = speaking || !currentVoice();
+  $('btnCancelGen').hidden = !speaking;
   $('resultBar').hidden = !result || speaking;
+  renderReplay();
   $('btnShare').hidden = !Tools.canShareFile('voice.wav', 'audio/wav');
   $('temp').value = settings.temperature;
   $('tempVal').textContent = fmt(settings.temperature, 1);
@@ -528,9 +534,9 @@ let textTimer = 0;
 textEl.addEventListener('input', () => { render(); clearTimeout(textTimer); textTimer = setTimeout(() => { settings.text = textEl.value; saveSettings(); }, 400); });
 $('btnSample').addEventListener('click', () => { textEl.value = t(settings.lang === 'en' ? 'sampleTextEn' : 'sampleText'); settings.text = textEl.value; saveSettings(); render(); });
 $('btnClear').addEventListener('click', () => { textEl.value = ''; settings.text = ''; saveSettings(); render(); textEl.focus(); });
-$('btnSpeak').addEventListener('click', speakAll);
-$('btnStop').addEventListener('click', stopSpeaking);
-$('btnReplay').addEventListener('click', () => { if (result) play(result.samples, result.sampleRate); });
+$('btnGenerate').addEventListener('click', generate);
+$('btnCancelGen').addEventListener('click', stopSpeaking);
+$('btnReplay').addEventListener('click', () => (resultPlaying() ? stopPlayer() : playResult()));
 $('btnSaveWav').addEventListener('click', () => { if (result) Tools.download(resultFile(), resultFile().name); });
 $('btnShare').addEventListener('click', async () => {
   if (!result) return;
@@ -557,8 +563,8 @@ Tools.diag.info(() => ({
 /* ---------- WebMCP ---------- */
 Tools.mcp.register({
   name: 'set_text', title: 'Set the text', label: 'mcp.text',
-  description: 'Writes text into the text field of the app (replacing what is there). The user starts reading aloud with a saved voice themselves. Returns the number of characters.',
-  inputSchema: { type: 'object', properties: { text: { type: 'string', minLength: 1, maxLength: 5000, description: 'Text to read aloud (German or English).' } }, required: ['text'], additionalProperties: false },
+  description: 'Writes text into the text field of the app (replacing what is there). The user starts generating the audio with a saved voice themselves. Returns the number of characters.',
+  inputSchema: { type: 'object', properties: { text: { type: 'string', minLength: 1, maxLength: 5000, description: 'Text to turn into speech (German or English).' } }, required: ['text'], additionalProperties: false },
   execute: ({ text }) => { textEl.value = String(text).slice(0, 5000); settings.text = textEl.value; saveSettings(); render(); return { characters: textEl.value.length }; },
 });
 Tools.mcp.register({
@@ -571,7 +577,7 @@ Tools.mcp.register({
 });
 Tools.mcp.register({
   name: 'select_voice', title: 'Choose a voice', label: 'mcp.voice',
-  description: 'Chooses one of the saved voices (id from list_voices) and/or the language of the text (de or en). Does not record, download or speak anything.',
+  description: 'Chooses one of the saved voices (id from list_voices) and/or the language of the text (de or en). Does not record, download or generate anything.',
   inputSchema: { type: 'object', properties: {
     id: { type: 'string', maxLength: 40, description: 'Voice id from list_voices.' },
     language: { type: 'string', enum: ['de', 'en'], description: 'Language of the text.' },

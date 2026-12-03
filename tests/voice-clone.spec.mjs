@@ -275,28 +275,53 @@ test('backup brings only the names: a voice without its recording is marked and 
 test.describe('worker pipeline', () => {
   test.use({ allowedProblems: HF_PROBLEMS });
 
-  test('asks before the download, speaks sentence by sentence, WAV = frames + pause; offline afterwards; models can be deleted', async ({ page, context }) => {
+  test('asks before the download, generates all sentences, then plays them as one piece; WAV = frames + pause; offline afterwards; models can be deleted', async ({ page, context }) => {
     test.setTimeout(180000);
     const seen = [];
     await serveTinyModels(context, seen);
+    // Count what is played: duration of each buffer started on the speakers
+    await page.addInitScript(() => {
+      window.__played = [];
+      const start = AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start = function (...args) {
+        if (!(this.context instanceof OfflineAudioContext)) window.__played.push(this.buffer ? this.buffer.duration : 0);   // not the decoding of the voice
+        return start.apply(this, args);
+      };
+    });
     await page.goto(URL_);
     await page.evaluate(() => navigator.serviceWorker.ready);
     await page.reload();                                   // page now controlled → onnxruntime goes through the offline cache
     await addVoiceFromFile(page, 'Test');
 
     // Cancelled download: nothing requested
-    await onDialog(page, d => { expect(d.message()).toBe('KI-Modell Pocket TTS (Deutsch) einmalig herunterladen (ca. 146 MB)? Am besten im WLAN.'); d.dismiss(); }, { once: true });
+    let declined = false;
+    await onDialog(page, d => { expect(d.message()).toBe('KI-Modell Pocket TTS (Deutsch) einmalig herunterladen (ca. 146 MB)? Am besten im WLAN.'); d.dismiss(); declined = true; }, { once: true });
     await page.fill('#text', 'Hallo Welt, wie geht es dir heute an diesem Tag? Ja, gut.');
-    await page.click('#btnSpeak');
-    await expect(page.locator('#btnSpeak')).toBeEnabled();
+    await page.click('#btnGenerate');
+    await expect.poll(() => declined).toBe(true);
+    await expect(page.locator('#btnGenerate')).toBeEnabled();
+    await expect(page.locator('#resultBar')).toBeHidden();
     expect(seen).toEqual([]);
 
     await onDialog(page, d => d.accept(), { once: true });
-    await page.click('#btnSpeak');
-    await expect(page.locator('#status')).toHaveText(/^Fertig · 1,6 s Audio in [\d,]+ s gerechnet$/, { timeout: 60000 });
+    await page.evaluate(() => { window.__played = []; });
+    await page.click('#btnGenerate');
+    await expect(page.locator('#status')).toHaveText(/^Fertig · 1,6 s Audio in [\d,]+ s erzeugt$/, { timeout: 60000 });
     expect(seen.every(u => u.includes('/onnx/german/'))).toBe(true);
     await expect(page.locator('#resultBar')).toBeVisible();
-    await expect(page.locator('#btnStop')).toBeDisabled({ timeout: 10000 });
+    await expect(page.locator('#btnCancelGen')).toBeHidden();
+    await expect(page.locator('#progress')).toBeHidden();
+    // Played automatically, once, as one piece of 8 + 10 frames and the pause (not sentence by sentence)
+    const full = (8 * 1920 + Math.round(0.15 * 24000) + 10 * 1920) / 24000;
+    await expect.poll(() => page.evaluate(() => window.__played.length)).toBe(1);
+    expect(await page.evaluate(() => window.__played[0])).toBeCloseTo(full, 3);
+    // While it plays the button stops it; afterwards it plays it again
+    const replay = page.locator('#btnReplay');
+    await expect(replay).toHaveAccessibleName('Audio noch einmal anhören', { timeout: 10000 });
+    await expect(replay).toHaveText('Anhören');
+    await replay.click();
+    await expect.poll(() => page.evaluate(() => window.__played.length)).toBe(2);
+    await expect(page.locator('#btnSaveWav')).toHaveText('Herunterladen');
 
     // Two parts: "Hallo Welt, … Tag?" (10 words: end of speech at frame 6, then 1 + 2 frames → 8 frames) and
     // "Ja, gut." (2 words: 3 + 2 frames after the end → 10 frames), 1920 samples per frame, 0.15 s pause between
@@ -316,7 +341,7 @@ test.describe('worker pipeline', () => {
     await page.click('#lang [data-lang-opt=en]');
     await onDialog(page, d => { expect(d.message()).toContain('(Englisch)'); d.accept(); }, { once: true });
     await page.fill('#text', 'Hello there.');
-    await page.click('#btnSpeak');
+    await page.click('#btnGenerate');
     await expect(page.locator('#status')).toHaveText(/^Fertig · 0,8 s Audio/, { timeout: 60000 });
     expect(seen.some(u => u.includes('/onnx/english_2026-04/flow_lm_main_int8.onnx'))).toBe(true);
 
@@ -326,7 +351,7 @@ test.describe('worker pipeline', () => {
     await page.reload();
     await page.click('#lang [data-lang-opt=de]');
     await page.fill('#text', 'Hallo Welt.');
-    await page.click('#btnSpeak');
+    await page.click('#btnGenerate');
     await expect(page.locator('#status')).toHaveText(/^Fertig · 0,8 s Audio/, { timeout: 60000 });
     await context.setOffline(false);
 
@@ -338,7 +363,7 @@ test.describe('worker pipeline', () => {
     expect(await page.evaluate(() => caches.open('text-to-speech-models').then(c => c.keys()).then(k => k.filter(r => r.url.includes('pocket-tts')).length))).toBe(0);
     let asked = false;
     await onDialog(page, d => { asked = true; d.dismiss(); }, { once: true });
-    await page.click('#btnSpeak');
+    await page.click('#btnGenerate');
     await expect.poll(() => asked).toBe(true);
 
     // Diagnostics: no text, no voice names
@@ -354,17 +379,17 @@ test.describe('worker pipeline', () => {
     await addVoiceFromFile(page, 'Test');
     await page.fill('#text', 'Hallo Welt.');
     await onDialog(page, d => d.accept(), { once: true });
-    await page.click('#btnSpeak');
+    await page.click('#btnGenerate');
     await expect(page.locator('#status')).toHaveText(/^Das Modell ließ sich nicht laden \(.+\)\. Internetverbindung prüfen und noch einmal versuchen\.$/, { timeout: 30000 });
     await expect(page.locator('#status')).toHaveClass(/err/);
-    await expect(page.locator('#btnSpeak')).toBeEnabled();
+    await expect(page.locator('#btnGenerate')).toBeEnabled();
     await expect(page.locator('#resultBar')).toBeHidden();
   });
 
   test('no text: hint instead of a download question', async ({ page }) => {
     await page.goto(URL_);
     await addVoiceFromFile(page, 'Test');
-    await page.click('#btnSpeak');
+    await page.click('#btnGenerate');
     await expect(page.locator('#status')).toHaveText('Bitte zuerst einen Text eingeben.');
   });
 });
