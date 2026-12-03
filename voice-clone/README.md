@@ -1,13 +1,13 @@
 # Stimme klonen (`voice-clone`)
 
-Eigene Stimme ein paar Sekunden aufnehmen (oder eine Audiodatei wählen), danach beliebigen Text damit vorlesen lassen. Zero-Shot-Voice-Cloning mit **Pocket TTS** (Kyutai) ganz im Browser – kein Training, kein Server: aus der Aufnahme wird ein Sprecher-Zustand berechnet, mit dem das Modell spricht.
+Eigene Stimme ein paar Sekunden aufnehmen (oder eine Audiodatei wählen), danach aus beliebigem Text Audio mit dieser Stimme erzeugen („Generieren“), das automatisch abgespielt wird und sich danach noch einmal anhören, als WAV herunterladen oder teilen lässt. Zero-Shot-Voice-Cloning mit **Pocket TTS** (Kyutai) ganz im Browser – kein Training, kein Server: aus der Aufnahme wird ein Sprecher-Zustand berechnet, mit dem das Modell spricht.
 
 ## Dateien
 
 | Datei | Inhalt |
 |---|---|
-| `index.html` | Oberfläche: Aufnahme/Datei → Stimme speichern, Text, Vorlesen, Menü „Meine Stimmen“, Einstellungen, Hilfe |
-| `voice-clone.js` | Seiten-Script: Aufnahme (ScriptProcessor), Aufbereitung, Stimmenliste, Wiedergabe Satz für Satz, WAV, WebMCP |
+| `index.html` | Oberfläche: Aufnahme/Datei → Stimme speichern, Text, Generieren, Menü „Meine Stimmen“, Einstellungen, Hilfe |
+| `voice-clone.js` | Seiten-Script: Aufnahme (ScriptProcessor), Aufbereitung, Stimmenliste, Generieren (alle Sätze, dann ein Stück), Wiedergabe, WAV, WebMCP |
 | `tts-worker.js` | Modell-Worker (klassisch, `onnxruntime-web` aus `assets/vendor`): Download mit Fortschritt, Stimme vorbereiten, Sprechen |
 | `tokenizer.js` | SentencePiece-Unigram-Tokenizer (eigene kleine Umsetzung, liest `tokenizer.model` direkt) |
 
@@ -26,7 +26,7 @@ Eigene Stimme ein paar Sekunden aufnehmen (oder eine Audiodatei wählen), danach
 
 Die Zustände (`state_*`) beschreibt `bundle.json` (`flow_lm_state_manifest`, `mimi_state_manifest`): Form, Typ, Startwert. Sessions verändern ihre Eingaben nicht, deshalb startet jeder Satz direkt vom gespeicherten Stimm-Zustand.
 
-Der Text wird auf der Seite mit `Speech.splitText` in Sätze (≤ 200 Zeichen) geteilt; jeder Satz wird einzeln erzeugt und sofort eingeplant, während der nächste rechnet.
+Der Text wird auf der Seite mit `Speech.splitText` in Sätze (≤ 200 Zeichen) geteilt; jeder Satz wird einzeln erzeugt (Fortschrittsbalken je Satz). Erst wenn alle fertig sind, werden sie mit ihren Pausen zu einem Stück zusammengesetzt und automatisch abgespielt – kein Stocken, wenn das Rechnen langsamer als Echtzeit ist (auf dem Handy die Regel). Das `AudioContext` wird beim Tippen auf „Generieren“ entsperrt, deshalb darf die Wiedergabe später ohne weiteres Tippen starten. Danach: Anhören/Stopp, Herunterladen (WAV), Teilen.
 
 ## Speicher
 

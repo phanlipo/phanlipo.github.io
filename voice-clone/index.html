@@ -6,17 +6,17 @@
 <meta name="color-scheme" content="light dark">
 <!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
 <title>Stimme klonen</title>
-<meta name="description" content="Die eigene Stimme ein paar Sekunden aufnehmen und dann jeden Text damit vorlesen lassen – KI-Stimme (Pocket TTS) direkt im Browser, nichts verlässt das Gerät.">
+<meta name="description" content="Die eigene Stimme ein paar Sekunden aufnehmen und dann aus jedem Text Audio damit erzeugen – anhören, herunterladen, teilen. KI-Stimme (Pocket TTS) direkt im Browser, nichts verlässt das Gerät.">
 <meta name="tool:tags" content="Freizeit, KI, Sprache">
 <meta name="tool:features" content="Mikrofon, Datei öffnen, Download nötig, KI-Agent">
 <meta name="tool:webmcp" content="set_text, list_voices, select_voice">
-<meta name="tool:webmcp-help" content="Ein KI-Agent kann Text ins Textfeld schreiben, deine gespeicherten Stimmen auflisten und eine davon wählen. Aufnehmen und Vorlesen startest du selbst.">
-<meta name="tool:webmcp-help-en" content="An AI agent can write text into the text field, list your saved voices and choose one. You start recording and reading yourself.">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann Text ins Textfeld schreiben, deine gespeicherten Stimmen auflisten und eine davon wählen. Aufnehmen und Generieren startest du selbst.">
+<meta name="tool:webmcp-help-en" content="An AI agent can write text into the text field, list your saved voices and choose one. You start recording and generating yourself.">
 <meta name="tool:icon" content="voice">
 <meta name="tool:color" content="#7c3aed">
 <meta name="tool:short-name" content="Stimme">
 <meta name="tool:title-en" content="Voice Clone">
-<meta name="tool:description-en" content="Record your own voice for a few seconds, then have any text read aloud with it – AI voice (Pocket TTS) right in the browser, nothing leaves the device.">
+<meta name="tool:description-en" content="Record your own voice for a few seconds, then turn any text into audio with it – listen, download, share. AI voice (Pocket TTS) right in the browser, nothing leaves the device.">
 <meta name="tool:short-name-en" content="Voice">
 <meta name="tool:storage" content="voice-clone.">
 <!-- head:start -->
@@ -55,7 +55,7 @@ select{min-height:44px;padding-inline:10px;width:100%;font-size:16px}
 <body>
 <header>
   <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Stimme klonen</span></h1>
-  <p class="sub" data-i18n="sub">Eigene Stimme aufnehmen – und jeden Text damit vorlesen lassen.</p>
+  <p class="sub" data-i18n="sub">Eigene Stimme aufnehmen – und aus jedem Text Audio damit erzeugen.</p>
 </header>
 
 <main class="cols">
@@ -99,7 +99,7 @@ select{min-height:44px;padding-inline:10px;width:100%;font-size:16px}
 
   <section class="card" aria-labelledby="h-text" id="textCard" hidden>
     <h2 id="h-text" data-i18n="h.text">Text</h2>
-    <label class="sr-only" for="text" data-i18n="textLabel">Text zum Vorlesen</label>
+    <label class="sr-only" for="text" data-i18n="textLabel">Text für das Audio</label>
     <textarea id="text" maxlength="5000" placeholder="Text eingeben oder einfügen …" data-i18n-attr="placeholder:textPh"></textarea>
     <div class="row" style="justify-content:space-between;margin-block-start:6px">
       <span class="count" id="count"></span>
@@ -111,7 +111,7 @@ select{min-height:44px;padding-inline:10px;width:100%;font-size:16px}
   </section>
 
   <section class="card" aria-labelledby="h-speak" id="speakCard" hidden>
-    <h2 id="h-speak" data-i18n="h.speak">Vorlesen</h2>
+    <h2 id="h-speak" data-i18n="h.speak">Audio erzeugen</h2>
     <div class="form-field">
       <label for="voice" data-i18n="voice">Stimme</label>
       <select id="voice"></select>
@@ -124,15 +124,15 @@ select{min-height:44px;padding-inline:10px;width:100%;font-size:16px}
       </div>
     </div>
     <div class="row">
-      <button type="button" class="btn primary big" id="btnSpeak"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-play"/></svg><span data-i18n="speak">Vorlesen</span></button>
-      <button type="button" class="btn big" id="btnStop" disabled><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-stop"/></svg><span data-i18n="stop">Stopp</span></button>
+      <button type="button" class="btn primary big" id="btnGenerate"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#sparkles"/></svg><span data-i18n="generate">Generieren</span></button>
+      <button type="button" class="btn big" id="btnCancelGen" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg><span data-i18n="cancel">Abbrechen</span></button>
     </div>
     <progress id="progress" max="100" hidden></progress>
     <p class="status" id="status" role="status"></p>
     <div class="toolbar" id="resultBar" hidden>
-      <button type="button" id="btnReplay" aria-label="Ergebnis noch einmal abspielen" title="Ergebnis noch einmal abspielen" data-i18n-attr="aria-label:replayL;title:replayL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-play"/></svg><span class="tb-label" data-i18n="replay">Abspielen</span></button>
-      <button type="button" id="btnSaveWav" aria-label="Ergebnis als WAV speichern" title="Ergebnis als WAV speichern" data-i18n-attr="aria-label:saveL;title:saveL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg><span class="tb-label" data-i18n="save">Speichern</span></button>
-      <button type="button" id="btnShare" aria-label="Ergebnis als WAV teilen" title="Ergebnis als WAV teilen" data-i18n-attr="aria-label:shareL;title:shareL" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#share"/></svg><span class="tb-label" data-i18n="share">Teilen</span></button>
+      <button type="button" id="btnReplay" aria-label="Audio noch einmal anhören" title="Audio noch einmal anhören"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-play"/></svg><span class="tb-label">Anhören</span></button>
+      <button type="button" id="btnSaveWav" aria-label="Audio als WAV herunterladen" title="Audio als WAV herunterladen" data-i18n-attr="aria-label:saveL;title:saveL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg><span class="tb-label" data-i18n="save">Herunterladen</span></button>
+      <button type="button" id="btnShare" aria-label="Audio als WAV teilen" title="Audio als WAV teilen" data-i18n-attr="aria-label:shareL;title:shareL" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#share"/></svg><span class="tb-label" data-i18n="share">Teilen</span></button>
     </div>
   </section>
 </main>
@@ -174,57 +174,57 @@ select{min-height:44px;padding-inline:10px;width:100%;font-size:16px}
 <details class="help card">
   <summary data-i18n="help.summary">Anleitung &amp; Hinweise</summary>
   <div data-lang="de">
-  <p>Die App lernt aus einer kurzen Aufnahme, wie deine Stimme klingt, und liest danach beliebige Texte damit vor („Voice Cloning“). Alles läuft auf deinem Gerät – die Aufnahme und die Texte verlassen es nie.</p>
+  <p>Die App lernt aus einer kurzen Aufnahme, wie deine Stimme klingt, und spricht danach beliebige Texte damit („Voice Cloning“). Alles läuft auf deinem Gerät – die Aufnahme und die Texte verlassen es nie.</p>
   <h3>Bedienung</h3>
   <ul>
     <li><strong>Stimme aufnehmen:</strong> Den angezeigten Text etwa 10 Sekunden lang ruhig und deutlich vorlesen. Gut ist ein leiser Raum ohne Hall, das Handy eine Handbreit vor dem Mund. Statt aufzunehmen kannst du auch eine Audiodatei wählen. Verwendet werden höchstens 12 Sekunden, Stille am Anfang und Ende wird abgeschnitten.</li>
-    <li><strong>Vorlesen:</strong> Text eingeben, Stimme und Sprache wählen, <em>Vorlesen</em>. Gelesen wird Satz für Satz; danach lässt sich das Ergebnis noch einmal abspielen, als WAV speichern oder teilen.</li>
+    <li><strong>Generieren:</strong> Text eingeben, Stimme und Sprache wählen, <em>Generieren</em>. Die App erzeugt das Audio Satz für Satz (der Balken zeigt den Fortschritt) und spielt es danach automatisch ab. Dann kannst du es noch einmal anhören, als WAV herunterladen oder teilen.</li>
     <li><strong>Meine Stimmen</strong> (Menü): Aufnahmen anhören, umbenennen, als WAV speichern und löschen; weitere Stimmen hinzufügen.</li>
     <li><strong>Lebendigkeit</strong> (Einstellungen): wie viel Zufall die KI beim Sprechen hat. Jede Ausgabe klingt etwas anders.</li>
   </ul>
   <h3>Gut zu wissen</h3>
   <ul>
     <li>Die geklonte Stimme ist eine Annäherung: Klangfarbe und Sprechweise kommen aus deiner Aufnahme, perfekt wird sie nicht. Eine saubere Aufnahme macht den größten Unterschied.</li>
-    <li>Das Rechnen braucht Zeit: auf dem Handy dauert ein Satz oft länger, als er gesprochen wird. Lange Texte am besten erst erzeugen lassen und danach als WAV speichern.</li>
+    <li>Das Rechnen braucht Zeit: auf dem Handy dauert ein Satz oft länger, als er gesprochen wird. Bei langen Texten also etwas Geduld – die App kann dabei offen bleiben, abgespielt wird erst, wenn alles fertig ist.</li>
     <li>Die Sprache des Textes (Deutsch oder Englisch) wählt das passende Modell. Eine deutsche Aufnahme kann auch englische Texte sprechen und umgekehrt.</li>
   </ul>
   <h3>Nur mit Erlaubnis</h3>
   <p>Klone nur deine eigene Stimme oder die einer Person, die zugestimmt hat. Eine fremde Stimme ohne Einwilligung zu verwenden oder jemanden damit nachzuahmen, kann Persönlichkeitsrechte verletzen und strafbar sein – das verbietet auch die Lizenz des Modells.</p>
   <h3>KI-Modell</h3>
-  <p><strong>Pocket TTS</strong> von Kyutai (Lizenz CC BY 4.0, ONNX-Fassung von KevinAHM), je Sprache einmalig ca. 146 MB von Hugging Face. Die App fragt vor dem Download; Hugging Face sieht dabei nur, dass die Modelldateien geladen werden – nie deine Aufnahme oder Texte. Danach liegen die Modelle im Browser und funktionieren offline, auch in „Text zu Sprache“ geteilt. Löschen: Menü → <em>Heruntergeladene KI-Modelle löschen</em>. Gerechnet wird mit ONNX Runtime Web.</p>
+  <p><strong>Pocket TTS</strong> von Kyutai (Lizenz CC BY 4.0, ONNX-Fassung von KevinAHM), je Sprache einmalig ca. 146 MB von Hugging Face, beim ersten Generieren. Die App fragt vor dem Download; Hugging Face sieht dabei nur, dass die Modelldateien geladen werden – nie deine Aufnahme oder Texte. Danach liegen die Modelle im Browser und funktionieren offline, auch in „Text zu Sprache“ geteilt. Löschen: Menü → <em>Heruntergeladene KI-Modelle löschen</em>. Gerechnet wird mit ONNX Runtime Web.</p>
   <h3>Gespeichert</h3>
   <p>Deine Aufnahmen (als WAV) liegen nur in diesem Browser; Namen und Einstellungen ebenso. Die Sicherung unter „Daten sichern“ enthält nur Namen und Einstellungen, nicht die Aufnahmen – die lassen sich unter <em>Meine Stimmen</em> als WAV speichern und auf einem anderen Gerät als Audiodatei wieder hinzufügen. „Alle Daten löschen“ entfernt auch die Aufnahmen.</p>
   </div>
   <div data-lang="en" lang="en" hidden>
-  <p>The app learns from a short recording what your voice sounds like and then reads any text with it (“voice cloning”). Everything runs on your device – the recording and the texts never leave it.</p>
+  <p>The app learns from a short recording what your voice sounds like and then speaks any text with it (“voice cloning”). Everything runs on your device – the recording and the texts never leave it.</p>
   <h3>How to use</h3>
   <ul>
     <li><strong>Record a voice:</strong> read the text shown calmly and clearly for about 10 seconds. A quiet room without echo is best, with the phone a hand's width from your mouth. Instead of recording you can choose an audio file. At most 12 seconds are used; silence at the start and end is cut off.</li>
-    <li><strong>Read aloud:</strong> enter text, choose the voice and language, <em>Read aloud</em>. It reads sentence by sentence; afterwards you can play the result again, save it as WAV or share it.</li>
+    <li><strong>Generate:</strong> enter text, choose the voice and language, <em>Generate</em>. The app creates the audio sentence by sentence (the bar shows the progress) and plays it automatically when done. Then you can listen to it again, download it as WAV or share it.</li>
     <li><strong>My voices</strong> (menu): listen to the recordings, rename them, save them as WAV and delete them; add more voices.</li>
     <li><strong>Liveliness</strong> (settings): how much randomness the AI has while speaking. Every output sounds a little different.</li>
   </ul>
   <h3>Good to know</h3>
   <ul>
     <li>The cloned voice is an approximation: timbre and way of speaking come from your recording, it will not be perfect. A clean recording makes the biggest difference.</li>
-    <li>Computing takes time: on a phone a sentence often takes longer than it takes to speak. For long texts, let it generate first and then save it as WAV.</li>
+    <li>Computing takes time: on a phone a sentence often takes longer than it takes to speak. So be patient with long texts – playback starts once everything is ready.</li>
     <li>The language of the text (German or English) picks the matching model. A German recording can speak English texts too, and the other way round.</li>
   </ul>
   <h3>Only with permission</h3>
   <p>Only clone your own voice or that of a person who agreed. Using someone else's voice without consent or impersonating someone can violate personal rights and be a criminal offence – the model's licence forbids it as well.</p>
   <h3>AI model</h3>
-  <p><strong>Pocket TTS</strong> by Kyutai (licence CC BY 4.0, ONNX version by KevinAHM), about 146 MB once per language from Hugging Face. The app asks before downloading; Hugging Face only sees that the model files are loaded – never your recording or texts. Afterwards the models stay in the browser and work offline, shared with “Text to Speech” too. Delete: menu → <em>Delete downloaded AI models</em>. Computing uses ONNX Runtime Web.</p>
+  <p><strong>Pocket TTS</strong> by Kyutai (licence CC BY 4.0, ONNX version by KevinAHM), about 146 MB once per language from Hugging Face, the first time you generate. The app asks before downloading; Hugging Face only sees that the model files are loaded – never your recording or texts. Afterwards the models stay in the browser and work offline, shared with “Text to Speech” too. Delete: menu → <em>Delete downloaded AI models</em>. Computing uses ONNX Runtime Web.</p>
   <h3>Stored</h3>
   <p>Your recordings (as WAV) stay only in this browser; so do names and settings. The backup under “Back up data” contains only names and settings, not the recordings – save those as WAV under <em>My voices</em> and add them as an audio file on another device. “Delete all data” removes the recordings too.</p>
   </div>
   <!-- agent:start -->
   <div data-lang="de">
   <h3>KI-Agenten (WebMCP)</h3>
-  <p>Ein KI-Agent kann Text ins Textfeld schreiben, deine gespeicherten Stimmen auflisten und eine davon wählen. Aufnehmen und Vorlesen startest du selbst. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  <p>Ein KI-Agent kann Text ins Textfeld schreiben, deine gespeicherten Stimmen auflisten und eine davon wählen. Aufnehmen und Generieren startest du selbst. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
   </div>
   <div data-lang="en" lang="en" hidden>
   <h3>AI agents (WebMCP)</h3>
-  <p>An AI agent can write text into the text field, list your saved voices and choose one. You start recording and reading yourself. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  <p>An AI agent can write text into the text field, list your saved voices and choose one. You start recording and generating yourself. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
   </div>
   <!-- agent:end -->
   <!-- Troubleshooting: keep in every app. The button copies Tools.diag.text() (see assets/common.js). -->
@@ -237,7 +237,7 @@ select{min-height:44px;padding-inline:10px;width:100%;font-size:16px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 05e4aa37ff7c</p>
+  <p class="footer-version">Version 3813e4d66c9a</p>
   <!-- footer:end -->
 </footer>
 
