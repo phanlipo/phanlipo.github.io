@@ -2,7 +2,7 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:d7af3ba0-3006-8916-bc97-9ed468e4d452",
+  "serialNumber": "urn:uuid:44e121ed-4a80-81ca-a93f-88b2464476e8",
   "version": 1,
   "metadata": {
     "lifecycles": [
@@ -1275,6 +1275,18 @@
         {
           "type": "website",
           "url": "https://phanlipo.github.io/voice-clone/"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "app:voice-memo",
+      "name": "voice-memo",
+      "description": "Sprach-Memo",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://phanlipo.github.io/voice-memo/"
         }
       ]
     },
@@ -4992,7 +5004,7 @@
         },
         {
           "name": "phanlipo:used-by",
-          "value": "ai-chat, text-to-speech, translator, voice-transcriber"
+          "value": "ai-chat, text-to-speech, translator, voice-memo, voice-transcriber"
         },
         {
           "name": "phanlipo:offline-cache",
@@ -5061,7 +5073,7 @@
         },
         {
           "name": "phanlipo:used-by",
-          "value": "ai-chat, poems, text-to-speech, translator, treasure-hunt, voice-clone, voice-transcriber"
+          "value": "ai-chat, poems, text-to-speech, translator, treasure-hunt, voice-clone, voice-memo, voice-transcriber"
         },
         {
           "name": "phanlipo:offline-cache",
@@ -8078,6 +8090,7 @@
         "app:video-analysis",
         "app:video-to-audio",
         "app:voice-clone",
+        "app:voice-memo",
         "app:voice-transcriber",
         "app:whip",
         "app:whoopee-cushion",
@@ -8628,6 +8641,13 @@
       "ref": "app:voice-clone",
       "dependsOn": [
         "vendor:onnxruntime-web"
+      ]
+    },
+    {
+      "ref": "app:voice-memo",
+      "dependsOn": [
+        "vendor:onnxruntime-web",
+        "vendor:transformers"
       ]
     },
     {

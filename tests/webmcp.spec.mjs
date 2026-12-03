@@ -1201,6 +1201,16 @@ test.describe('voice-transcriber tools', () => {
   });
 });
 
+test.describe('voice-memo tools', () => {
+  test('get_memo returns the text shown in the app, also after corrections', async ({ page }) => {
+    await open(page, '/voice-memo/');
+    expect((await call(page, 'voice_memo_get_memo', {})).error).toMatch(/No memo yet/);
+    await page.fill('#text', 'Morgen Bäcker anrufen');
+    expect((await call(page, 'voice_memo_get_memo', {})).result).toEqual({ text: 'Morgen Bäcker anrufen' });
+    expect((await call(page, 'voice_memo_get_memo', { text: 'x' })).ok).toBe(false);
+  });
+});
+
 test.describe('translator tools', () => {
   test('translate_text with downloaded language packs, never starts a download; get_translation', async ({ page }) => {
     await fakeTranslatorApi(page, { avail: { 'de-en': 'available', 'fr-de': 'available', 'de-it': 'downloadable' } });

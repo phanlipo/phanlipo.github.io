@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Sprach-Memo</title>
+<meta name="description" content="Sprechen statt tippen: Aufnahme antippen, reden, fertig – der Text liegt sofort in der Zwischenablage. Spracherkennung (Whisper) direkt im Browser, auf dem Computer als kleines Fenster immer im Vordergrund.">
+<meta name="tool:tags" content="Alltag, KI, Sprache">
+<meta name="tool:features" content="Mikrofon, Kopieren, Download nötig, KI-Agent">
+<meta name="tool:webmcp" content="get_memo">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann den Text des Memos lesen, z. B. um ihn weiterzuverarbeiten. Aufnehmen startest du selbst.">
+<meta name="tool:webmcp-help-en" content="An AI agent can read the text of the memo, e.g. to process it further. You start recording yourself.">
+<meta name="tool:icon" content="microphone-2">
+<meta name="tool:color" content="#6d28d9">
+<meta name="tool:short-name" content="Sprach-Memo">
+<meta name="tool:title-en" content="Voice Memo">
+<meta name="tool:description-en" content="Talk instead of typing: tap record, speak, done – the text is on the clipboard right away. Speech recognition (Whisper) right in the browser, on a computer as a small window that stays on top.">
+<meta name="tool:short-name-en" content="Voice Memo">
+<meta name="tool:storage" content="voice-memo.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-7ki9MI5/QIyt+pRNpZDzMQf7L+py3daBYRtXzuAwh7Q='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Sprach-Memo">
+<meta name="theme-color" content="#6d28d9">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+:root{--accent:#6d28d9;--accent-text:#ffffff}
+@media (prefers-color-scheme: dark){:root{--accent:#c4b5fd;--accent-text:#1e1038}}
+body.stage>main{display:flex;flex-direction:column}
+#memoHome{flex:1;min-height:0;display:flex;flex-direction:column}
+#memoHome[hidden]{display:none}
+/* The memo: record button, status, text, actions – the same block in the page and in the mini window */
+.memo{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;width:100%;max-width:760px;margin-inline:auto;padding:10px 12px}
+.memo .rec{flex:none;min-height:56px;font-size:18px}
+.memo .rec[aria-pressed="true"]{background:#b91c1c;border-color:#b91c1c;color:#fff}
+.memo .rec .ic[hidden]{display:none}
+.memo .rec .ic{width:26px;height:26px}
+.memo .status{flex:none;display:flex;align-items:center;gap:8px;min-height:24px;margin:0;font-size:14px;color:var(--muted)}
+.memo .status.ok{color:var(--ok)}.memo .status.warn{color:var(--warn)}.memo .status.err{color:var(--err)}
+.memo .status .ic{flex:none;width:18px;height:18px}
+.memo .status span{min-width:0}
+.memo .meter{flex:none}
+.memo progress{flex:none;width:100%}
+.memo .editor-area{min-height:72px}
+.memo .toolbar{flex:none}
+.memo .retry{flex:none;align-self:flex-start}
+.pip-note{margin:12px auto;max-width:760px;width:calc(100% - 24px)}
+/* Mini window (Document Picture-in-Picture): only the memo, as compact as possible */
+body.pip{margin:0;height:100vh;display:flex;flex-direction:column;background:var(--bg);overflow:hidden}
+body.pip .memo{max-width:none;padding:8px;gap:6px}
+body.pip .memo .rec{min-height:48px}
+body.pip .memo .toolbar>button{min-height:44px}
+@media (max-height:420px){body.stage>header .sub{display:none}}
+</style>
+</head>
+<body class="stage">
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Sprach-Memo</span></h1>
+  <p class="sub" data-i18n="sub">Sprechen – der Text landet in der Zwischenablage</p>
+  <div class="stage-actions">
+    <button type="button" class="head-btn" id="btnPip" hidden aria-label="Mini-Fenster im Vordergrund" title="Mini-Fenster im Vordergrund" data-i18n-attr="aria-label:pip; title:pip"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#picture-in-picture"/></svg></button>
+  </div>
+</header>
+
+<main>
+  <div id="memoHome">
+    <section class="memo" id="memo" aria-label="Memo" data-i18n-attr="aria-label:memo" data-state="idle">
+      <button type="button" class="btn primary block rec" id="btnRec" aria-pressed="false">
+        <svg class="ic" aria-hidden="true" data-when="idle"><use href="../assets/icons.svg#microphone"/></svg>
+        <svg class="ic" aria-hidden="true" data-when="recording" hidden><use href="../assets/icons.svg#player-stop"/></svg>
+        <span id="btnRecLabel">Aufnehmen</span>
+      </button>
+      <p class="status" id="status" role="status"><span id="statusText"></span></p>
+      <div class="meter" id="meter" hidden><i></i></div>
+      <progress id="progress" max="100" hidden></progress>
+      <button type="button" class="btn small retry" id="btnRetry" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#refresh"/></svg><span data-i18n="retry">Nochmal umwandeln</span></button>
+      <label class="sr-only" for="text" data-i18n="textLabel">Text des Memos</label>
+      <div class="editor-area"><textarea id="text" placeholder="Hier erscheint der Text – du kannst ihn auch bearbeiten." data-i18n-attr="placeholder:textPh"></textarea></div>
+      <div class="toolbar">
+        <button type="button" id="btnCopy" aria-label="In die Zwischenablage kopieren" title="In die Zwischenablage kopieren" data-i18n-attr="aria-label:copy; title:copy"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#copy"/></svg><span class="tb-label" data-i18n="tb.copy">Kopieren</span></button>
+        <button type="button" id="btnClear" aria-label="Text löschen" title="Text löschen" data-i18n-attr="aria-label:clear; title:clear"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span class="tb-label" data-i18n="tb.clear">Löschen</span></button>
+      </div>
+    </section>
+  </div>
+  <div class="notice info pip-note" id="pipNote" hidden>
+    <svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#picture-in-picture"/></svg>
+    <div>
+      <p data-i18n="pipOpen">Das Memo ist gerade im Mini-Fenster.</p>
+      <div class="row"><button type="button" class="btn" id="btnPipBack"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrow-back-up"/></svg><span data-i18n="pipBack">Zurück in dieses Fenster</span></button></div>
+    </div>
+  </div>
+</main>
+
+<details class="card" id="settingsBox" data-menu data-menu-page data-icon="settings">
+  <summary data-i18n="settings">Einstellungen</summary>
+  <div class="form-field">
+    <label for="language" data-i18n="language">Gesprochene Sprache</label>
+    <select id="language">
+      <option value="german" data-i18n="lang.de">Deutsch</option>
+      <option value="english" data-i18n="lang.en">Englisch</option>
+      <option value="" data-i18n="lang.auto">Automatisch erkennen</option>
+    </select>
+  </div>
+  <div class="form-field">
+    <label for="model" data-i18n="model">Modell</label>
+    <select id="model">
+      <option value="onnx-community/whisper-base">Standard – base</option>
+      <option value="onnx-community/whisper-small">Genauer – small</option>
+    </select>
+  </div>
+  <label class="check"><input type="checkbox" id="optCopy"><span data-i18n="optCopy">Text nach der Aufnahme automatisch kopieren</span></label>
+  <label class="check"><input type="checkbox" id="optAppend"><span data-i18n="optAppend">Neue Aufnahme an den Text anhängen (statt ihn zu ersetzen)</span></label>
+  <p class="muted" id="modelInfo"></p>
+</details>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Anleitung &amp; Hinweise</summary>
+  <div data-lang="de">
+  <p>Für kurze Notizen und Texte, die du lieber sprichst als tippst: <strong>Aufnehmen</strong> antippen, sprechen, nochmal antippen. Der erkannte Text erscheint im Feld und liegt sofort in der <strong>Zwischenablage</strong> – zum Einfügen in Mail, Chat oder Dokument.</p>
+  <h3>Bedienung</h3>
+  <ul>
+    <li><strong>Kopieren</strong> legt den Text (auch nach Korrekturen im Feld) erneut in die Zwischenablage, <strong>Löschen</strong> leert das Feld (rückgängig machbar).</li>
+    <li>Im Menü unter <em>Einstellungen</em>: gesprochene Sprache, genaueres Modell, automatisches Kopieren aus und „anhängen statt ersetzen“ für längere Diktate in mehreren Stücken.</li>
+    <li>Eine Aufnahme dauert höchstens 5 Minuten; danach wird sie automatisch umgewandelt.</li>
+  </ul>
+  <h3>Als kleines Fenster immer im Vordergrund</h3>
+  <ul>
+    <li><strong>Computer mit Chrome oder Edge:</strong> Das Symbol <em>Mini-Fenster</em> oben öffnet ein kleines Fenster, das über allen anderen Programmen bleibt. Es lässt sich verschieben und in der Größe ändern; Schließen holt das Memo zurück. Das Mikrofon einmal vorher im normalen Fenster erlauben und beim ersten Mal dort das Modell laden.</li>
+    <li><strong>Als App installiert</strong> (Menü → Installieren) startet Sprach-Memo in einem eigenen Fenster, das du beliebig klein ziehen kannst – die Oberfläche passt sich an. Über allen Fenstern bleibt es nur als Mini-Fenster.</li>
+    <li><strong>Handy und Firefox/Safari:</strong> Ein Fenster im Vordergrund erlauben die Browser dort nicht. Auf dem Handy die App installieren und per Symbol starten.</li>
+  </ul>
+  <h3>Zwischenablage</h3>
+  <ul>
+    <li>Browser lassen eine Seite nur kopieren, solange sie im Vordergrund ist. Wechselst du während der Umwandlung in ein anderes Programm, klappt das automatische Kopieren nicht – dann steht es unter dem Knopf, und ein Tipp auf <strong>Kopieren</strong> holt es nach.</li>
+  </ul>
+  <h3>Spracherkennung und Datenschutz</h3>
+  <ul>
+    <li>Die Spracherkennung (<strong>Whisper</strong>) läuft direkt im Browser. Die Aufnahme verlässt das Gerät nicht und wird nicht gespeichert.</li>
+    <li>Beim ersten Mal lädt der Browser das Modell einmalig von <strong>Hugging Face</strong> (ca. 75 MB, mit Grafikkarten-Unterstützung ca. 200 MB; dabei wird kein Audio übertragen) – vorher fragt die App. Danach funktioniert alles offline. Das Modell teilt sich Sprach-Memo mit der App <a href="../voice-transcriber/">Sprache zu Text</a>; dort lässt es sich auch löschen.</li>
+    <li>Spracherkennung macht Fehler, besonders bei Namen und Fachwörtern. Den Text vor dem Absenden kurz lesen.</li>
+  </ul>
+  <h3>Gespeichert</h3>
+  <p>Der letzte Text und die Einstellungen bleiben nur in diesem Browser (sichern und übertragen unter „Daten sichern“). Nichts wird an einen Server geschickt.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>For short notes and texts you would rather say than type: tap <strong>Record</strong>, speak, tap again. The recognised text appears in the field and is on the <strong>clipboard</strong> right away – ready to paste into a mail, chat or document.</p>
+  <h3>How to use</h3>
+  <ul>
+    <li><strong>Copy</strong> puts the text (including your corrections in the field) on the clipboard again, <strong>Delete</strong> empties the field (can be undone).</li>
+    <li>In the menu under <em>Settings</em>: spoken language, a more accurate model, automatic copying off and “append instead of replace” for longer dictations in several parts.</li>
+    <li>A recording lasts 5 minutes at most; after that it is converted automatically.</li>
+  </ul>
+  <h3>As a small window that stays on top</h3>
+  <ul>
+    <li><strong>Computer with Chrome or Edge:</strong> the <em>mini window</em> icon at the top opens a small window that stays above all other programs. You can move and resize it; closing it brings the memo back. Allow the microphone once in the normal window first, and download the model there the first time.</li>
+    <li><strong>Installed as an app</strong> (menu → Install), Voice Memo starts in its own window that you can make as small as you like – the layout adapts. It stays above all windows only as a mini window.</li>
+    <li><strong>Phone and Firefox/Safari:</strong> browsers do not allow a window on top there. On a phone, install the app and start it from its icon.</li>
+  </ul>
+  <h3>Clipboard</h3>
+  <ul>
+    <li>Browsers only let a page copy while it is in front. If you switch to another program during the conversion, automatic copying does not work – the app says so below the button, and a tap on <strong>Copy</strong> makes up for it.</li>
+  </ul>
+  <h3>Speech recognition and privacy</h3>
+  <ul>
+    <li>The speech recognition (<strong>Whisper</strong>) runs right in the browser. The recording never leaves the device and is not stored.</li>
+    <li>The first time, the browser downloads the model once from <strong>Hugging Face</strong> (about 75 MB, with graphics card support about 200 MB; no audio is sent) – the app asks first. After that everything works offline. Voice Memo shares the model with the app <a href="../voice-transcriber/">Speech to Text</a>, where it can also be deleted.</li>
+    <li>Speech recognition makes mistakes, especially with names and technical terms. Read the text briefly before sending it.</li>
+  </ul>
+  <h3>Stored</h3>
+  <p>The last text and the settings stay only in this browser (back them up or move them under “Back up data”). Nothing is sent to a server.</p>
+  </div>
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann den Text des Memos lesen, z. B. um ihn weiterzuverarbeiten. Aufnehmen startest du selbst. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can read the text of the memo, e.g. to process it further. You start recording yourself. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version 1b178399c5e2</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script>
+(function(){
+'use strict';
+const { $, load, save, fmt } = Tools;
+Tools.i18n({
+  de: {
+    rec: 'Aufnehmen', stop: 'Fertig', busy: 'Wandle um …', hint: 'Antippen und sprechen.',
+    recording: 'Aufnahme {t} – zum Beenden nochmal tippen', transcribing: 'Wandle Sprache in Text um …', preparing: 'Modell wird vorbereitet …',
+    loadingModel: 'Modell wird geladen{n} (nur beim ersten Mal) …', ofTotal: ': {a} von {b}',
+    copied: 'Text in der Zwischenablage', copyTap: 'Fertig – zum Kopieren auf „Kopieren“ tippen', done: 'Fertig',
+    nothing: 'Nichts gehört – bitte näher ans Mikrofon und nochmal.', noText: 'Noch kein Text', copyFail: 'Kopieren nicht möglich',
+    deleted: 'Text gelöscht', restored: 'Text wiederhergestellt',
+    confirmDl: 'Für die Spracherkennung lädt der Browser jetzt einmalig das Modell „{m}“ (ca. {mb} MB) von Hugging Face. Dabei wird kein Audio übertragen; danach geht es offline.',
+    dlInMain: 'Beim ersten Mal das Modell im normalen Fenster laden (Mini-Fenster schließen und dort aufnehmen).',
+    'err.api': 'Dieser Browser kann nicht aufs Mikrofon zugreifen.', 'err.denied': 'Zugriff auf das Mikrofon wurde abgelehnt.',
+    'err.none': 'Kein Mikrofon gefunden.', 'err.mic': 'Mikrofon konnte nicht gestartet werden: {m}',
+    loadFail: 'Das Modell konnte nicht geladen werden. Für den ersten Download ist eine Internetverbindung nötig. ({m})',
+    runFail: 'Fehler bei der Umwandlung: {m}', noStart: 'Die Spracherkennung konnte nicht gestartet werden.',
+    pipFail: 'Das Mini-Fenster konnte nicht geöffnet werden.',
+    'm.base': 'Standard – base', 'm.small': 'Genauer – small', 'm.slower': 'langsamer', 'm.size': '{label} (ca. {mb} MB{note})',
+    modelReady: 'Modell ist heruntergeladen – Spracherkennung geht offline.', modelMissing: 'Modell noch nicht heruntergeladen – beim ersten Aufnehmen fragt die App.',
+    'mcp.memo': 'Memo gelesen',
+  },
+  en: {
+    title: 'Voice Memo', sub: 'Speak – the text lands on the clipboard', pip: 'Mini window on top', memo: 'Memo',
+    retry: 'Convert again', textLabel: 'Text of the memo', textPh: 'The text appears here – you can edit it too.',
+    copy: 'Copy to the clipboard', 'tb.copy': 'Copy', clear: 'Delete text', 'tb.clear': 'Delete',
+    pipOpen: 'The memo is in the mini window right now.', pipBack: 'Back into this window',
+    settings: 'Settings', language: 'Spoken language', 'lang.de': 'German', 'lang.en': 'English', 'lang.auto': 'Detect automatically',
+    model: 'Model', optCopy: 'Copy the text automatically after recording', optAppend: 'Append a new recording to the text (instead of replacing it)',
+    rec: 'Record', stop: 'Done', busy: 'Converting …', hint: 'Tap and speak.',
+    recording: 'Recording {t} – tap again to finish', transcribing: 'Turning speech into text …', preparing: 'Preparing model …',
+    loadingModel: 'Loading model{n} (first time only) …', ofTotal: ': {a} of {b}',
+    copied: 'Text is on the clipboard', copyTap: 'Done – tap “Copy” to copy it', done: 'Done',
+    nothing: 'Nothing heard – please move closer to the microphone and try again.', noText: 'No text yet', copyFail: 'Copying is not possible',
+    deleted: 'Text deleted', restored: 'Text restored',
+    confirmDl: 'For speech recognition the browser now downloads the model “{m}” (approx. {mb} MB) from Hugging Face once. No audio is sent; afterwards it works offline.',
+    dlInMain: 'The first time, download the model in the normal window (close the mini window and record there).',
+    'err.api': 'This browser cannot access the microphone.', 'err.denied': 'Access to the microphone was denied.',
+    'err.none': 'No microphone found.', 'err.mic': 'The microphone could not be started: {m}',
+    loadFail: 'The model could not be loaded. The first download needs an internet connection. ({m})',
+    runFail: 'Conversion error: {m}', noStart: 'Speech recognition could not be started.',
+    pipFail: 'The mini window could not be opened.',
+    'm.base': 'Standard – base', 'm.small': 'More accurate – small', 'm.slower': 'slower', 'm.size': '{label} (approx. {mb} MB{note})',
+    modelReady: 'Model downloaded – speech recognition works offline.', modelMissing: 'Model not downloaded yet – the app asks when you first record.',
+    'mcp.memo': 'memo read',
+  },
+});
+const t = Tools.t;
+
+const LS_SET = 'voice-memo.settings.v1', LS_TEXT = 'voice-memo.text.v1';
+const MODEL_CACHE = 'transformers-cache';
+const MAX_SECONDS = 300;      // longer recordings are converted automatically
+const SILENCE = 0.01;         // loudest 93 ms block (RMS) below this = nothing said; Whisper invents text for silence
+// Download size per model and device, files as loaded by worker.js (same models as voice-transcriber):
+// WebGPU fp32 encoder + q4 decoder; processor (WASM) q8 encoder + q8 decoder. base uses the graphics card
+// where there is one, small the processor (its WebGPU variant is ~560 MB).
+const MODELS = {
+  'onnx-community/whisper-base': { label: 'm.base', autoGPU: true, mbGPU: 200, mbCPU: 75 },
+  'onnx-community/whisper-small': { label: 'm.small', autoGPU: false, mbGPU: 560, mbCPU: 240, note: 'm.slower' },
+};
+const MODEL_FILES = { gpu: ['onnx/encoder_model.onnx', 'onnx/decoder_model_merged_q4.onnx'], cpu: ['onnx/encoder_model_quantized.onnx', 'onnx/decoder_model_merged_quantized.onnx'] };
+
+// Elements: kept as references, because the memo moves into the mini window (another document)
+const el = {};
+for (const id of ['memo', 'btnRec', 'btnRecLabel', 'status', 'statusText', 'meter', 'progress', 'btnRetry', 'text', 'btnCopy', 'btnClear', 'memoHome', 'pipNote', 'btnPip', 'btnPipBack', 'language', 'model', 'optCopy', 'optAppend', 'modelInfo']) el[id] = $(id);
+// Icons of the memo with absolute addresses, so they also show in the mini window
+for (const u of el.memo.querySelectorAll('use')) u.setAttribute('href', new URL(u.getAttribute('href'), location.href).href);
+
+/* ---------- Settings ---------- */
+// The spoken language follows the language of the app until the user chooses one
+const settings = Object.assign({ language: Tools.lang() === 'en' ? 'english' : 'german', model: 'onnx-community/whisper-base', autoCopy: true, append: false }, load(LS_SET, {}));
+if (!MODELS[settings.model]) settings.model = 'onnx-community/whisper-base';
+if ([...el.language.options].some(o => o.value === settings.language)) el.language.value = settings.language;
+el.model.value = settings.model;
+el.optCopy.checked = settings.autoCopy;
+el.optAppend.checked = settings.append;
+const saveSettings = () => save(LS_SET, settings);
+el.language.addEventListener('change', () => { settings.language = el.language.value; saveSettings(); });
+el.model.addEventListener('change', () => { settings.model = el.model.value; saveSettings(); updateModelInfo(); });
+el.optCopy.addEventListener('change', () => { settings.autoCopy = el.optCopy.checked; saveSettings(); });
+el.optAppend.addEventListener('change', () => { settings.append = el.optAppend.checked; saveSettings(); });
+
+let hasGPU = false;
+const useGPU = model => hasGPU && MODELS[model].autoGPU;
+const modelMb = model => useGPU(model) ? MODELS[model].mbGPU : MODELS[model].mbCPU;
+function labelModels() {
+  for (const o of el.model.options) {
+    const m = MODELS[o.value];
+    o.textContent = t('m.size', { label: t(m.label), mb: modelMb(o.value), note: m.note ? ', ' + t(m.note) : '' });
+  }
+}
+async function detectGPU() {
+  try { hasGPU = !!(navigator.gpu && await navigator.gpu.requestAdapter()); } catch (_) { hasGPU = false; }
+  el.model.dataset.gpu = hasGPU ? 'yes' : 'no';
+  Tools.diag.log('webgpu', { available: hasGPU });
+  labelModels();
+  updateModelInfo();
+}
+// Model files of transformers.js in Cache Storage (shared with voice-transcriber)
+async function modelCached(model) {
+  try {
+    if (!await caches.has(MODEL_CACHE)) return false;
+    const keys = (await (await caches.open(MODEL_CACHE)).keys()).map(r => r.url);
+    return MODEL_FILES[useGPU(model) ? 'gpu' : 'cpu'].every(f => keys.some(u => u.includes('/' + model + '/') && u.endsWith('/' + f)));
+  } catch (_) { return false; }
+}
+async function updateModelInfo() { el.modelInfo.textContent = t(await modelCached(settings.model) ? 'modelReady' : 'modelMissing'); }
+$('settingsBox').addEventListener('toggle', () => { if ($('settingsBox').open) updateModelInfo(); });
+
+/* ---------- Text ---------- */
+el.text.value = load(LS_TEXT, '') || '';
+let saveTimer = null;
+const saveText = () => { clearTimeout(saveTimer); save(LS_TEXT, el.text.value); };
+el.text.addEventListener('input', () => { clearTimeout(saveTimer); saveTimer = setTimeout(saveText, 400); });
+el.text.addEventListener('change', saveText);
+addEventListener('pagehide', saveText);
+
+/* ---------- State and status line ---------- */
+let state = 'idle';           // idle | starting | recording | transcribing
+let statusKey = 'hint', statusArgs = null, statusKind = '';
+function setStatus(key, kind = '', args = null) {
+  statusKey = key; statusArgs = args; statusKind = kind;
+  el.statusText.textContent = key ? t(key, args || {}) : '';
+  el.status.className = 'status' + (kind ? ' ' + kind : '');
+}
+function setState(s) {
+  state = s;
+  el.memo.dataset.state = s;
+  const rec = s === 'recording';
+  el.btnRec.setAttribute('aria-pressed', String(rec));
+  el.btnRec.disabled = s === 'starting' || s === 'transcribing';
+  for (const i of el.btnRec.querySelectorAll('[data-when]')) i.toggleAttribute('hidden', (i.dataset.when === 'recording') !== rec);   // svg has no .hidden
+  el.btnRecLabel.textContent = t(rec ? 'stop' : s === 'transcribing' ? 'busy' : 'rec');
+  el.meter.hidden = !rec;
+  if (s !== 'idle') el.btnRetry.hidden = true;
+}
+const mmss = s => { s = Math.floor(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const mb = b => fmt(b / 1048576, 0) + ' MB';
+
+// The window the memo is in right now: the page or the mini window. Microphone, audio and clipboard are
+// used from there, because a tap in the mini window only counts as user activation in that document.
+const win = () => el.memo.ownerDocument.defaultView || window;
+
+/* ---------- Microphone ---------- */
+let rec = null;               // { stream, ctx, src, proc, mute, chunks, length, rate, peak, timer }
+async function startMic(w) {
+  const md = w.navigator.mediaDevices;
+  if (!md || !md.getUserMedia) throw new Error(t('err.api'));
+  let stream;
+  try { stream = await md.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false }); }
+  catch (e) {
+    Tools.diag.log('microphone failed', { name: e.name });
+    throw new Error(e.name === 'NotAllowedError' || e.name === 'SecurityError' ? t('err.denied') : e.name === 'NotFoundError' ? t('err.none') : t('err.mic', { m: e.message }));
+  }
+  const AC = w.AudioContext || w.webkitAudioContext;
+  const ctx = new AC();
+  if (ctx.state === 'suspended') { try { await ctx.resume(); } catch (_) {} }
+  // ScriptProcessor: simple and available everywhere (also older iPhones); 4096 samples ≈ 93 ms at 44.1 kHz
+  const src = ctx.createMediaStreamSource(stream), proc = ctx.createScriptProcessor(4096, 1, 1), mute = ctx.createGain();
+  mute.gain.value = 0;
+  src.connect(proc); proc.connect(mute); mute.connect(ctx.destination);
+  rec = { stream, ctx, src, proc, mute, chunks: [], length: 0, rate: ctx.sampleRate, peak: 0, started: Date.now() };
+  const bar = el.meter.firstElementChild;
+  proc.onaudioprocess = e => {
+    if (!rec) return;
+    const d = e.inputBuffer.getChannelData(0);
+    rec.chunks.push(d.slice());
+    rec.length += d.length;
+    let sum = 0;
+    for (let i = 0; i < d.length; i++) sum += d[i] * d[i];
+    const rms = Math.sqrt(sum / d.length);
+    if (rms > rec.peak) rec.peak = rms;
+    bar.style.width = Math.min(100, rms * 400) + '%';
+    if (rec.length / rec.rate >= MAX_SECONDS) finishRecording(null);
+  };
+  Tools.diag.log('microphone on', { rate: ctx.sampleRate, state: ctx.state, mini: w !== window });
+}
+function stopMic() {
+  const r = rec;
+  if (!r) return null;
+  rec = null;
+  clearInterval(r.timer);
+  r.proc.onaudioprocess = null;
+  try { r.src.disconnect(); r.proc.disconnect(); r.mute.disconnect(); } catch (_) {}
+  r.stream.getTracks().forEach(tr => tr.stop());
+  try { r.ctx.close(); } catch (_) {}
+  el.meter.firstElementChild.style.width = '0';
+  Tools.diag.log('microphone off', { seconds: Math.round(r.length / r.rate), peak: Math.round(r.peak * 1000) / 1000 });
+  return r;
+}
+async function to16k(r) {
+  const all = new Float32Array(r.length);
+  let o = 0;
+  for (const c of r.chunks) { all.set(c, o); o += c.length; }
+  if (r.rate === 16000) return all;
+  const ctx = new OfflineAudioContext(1, Math.max(1, Math.ceil(r.length * 16000 / r.rate)), 16000);
+  const buf = ctx.createBuffer(1, r.length, r.rate);
+  buf.copyToChannel(all, 0);
+  const src = ctx.createBufferSource();
+  src.buffer = buf; src.connect(ctx.destination); src.start();
+  return (await ctx.startRendering()).getChannelData(0).slice();
+}
+
+/* ---------- Clipboard ----------
+   Safari (and Firefox) only let a page write to the clipboard during a tap; the text is ready seconds
+   later. So the tap on "Fertig" already starts the write, with a promise for the text (ClipboardItem).
+   If that is not possible or fails, writeText afterwards (Chrome allows that while the page has the focus). */
+function clipboardPromise(w) {
+  try {
+    const cb = w.navigator.clipboard;
+    if (!w.ClipboardItem || !cb || !cb.write) return null;
+    let resolve, reject;
+    const text = new Promise((a, b) => { resolve = a; reject = b; });
+    const blob = text.then(s => new w.Blob([s], { type: 'text/plain' }));
+    blob.catch(() => {});
+    const done = cb.write([new w.ClipboardItem({ 'text/plain': blob })]).then(() => true, e => { Tools.diag.log('clipboard write failed', { error: e && e.name }); return false; });
+    return { resolve, cancel: () => reject(new Error('cancelled')), done };
+  } catch (e) {
+    Tools.diag.log('clipboard item failed', { error: e && e.name });
+    return null;
+  }
+}
+async function copyNow(w, text) {
+  try { await w.navigator.clipboard.writeText(text); return true; } catch (_) {}
+  return w === window ? Tools.copyText(text) : false;
+}
+
+/* ---------- Recording → transcription ---------- */
+let worker = null, runId = 0, pendingCopy = null, lastAudio = null;
+function getWorker() {
+  if (worker) return worker;
+  worker = new Worker('worker.js', { type: 'module' });
+  worker.onmessage = ({ data }) => handle(data);
+  worker.onerror = e => {
+    Tools.diag.log('worker error', { error: e.message || '?' });
+    worker = null;
+    if (state === 'transcribing') failed(t('noStart'));
+  };
+  Tools.diag.log('worker started');
+  return worker;
+}
+function workerOptions() { return { model: settings.model, allowGPU: useGPU(settings.model) }; }
+
+async function startRecording() {
+  if (state !== 'idle') return;
+  setState('starting');
+  const w = win();
+  if (!await modelCached(settings.model)) {
+    // Ask before the large download – in the page, because dialogs do not show in the mini window
+    if (w !== window) { setState('idle'); setStatus('dlInMain', 'warn'); return; }
+    const ok = await Tools.confirm(t('confirmDl', { m: t(MODELS[settings.model].label), mb: modelMb(settings.model) }), { action: 'download' });
+    if (!ok) { setState('idle'); setStatus('hint'); return; }
+    Tools.diag.log('download confirmed', { model: settings.model, gpu: useGPU(settings.model) });
+  }
+  try { await startMic(w); }
+  catch (e) { setState('idle'); setStatus(null, 'err'); el.statusText.textContent = e.message; return; }
+  setState('recording');
+  const tick = () => setStatus('recording', '', { t: mmss((Date.now() - rec.started) / 1000) });
+  tick(); rec.timer = setInterval(tick, 500);
+  // Load the model while the user speaks
+  el.progress.hidden = true;
+  getWorker().postMessage({ type: 'load', id: 0, ...workerOptions() });
+}
+
+function finishRecording(w) {
+  const r = stopMic();
+  if (!r) return;
+  if (r.length / r.rate < 0.3 || r.peak < SILENCE) {
+    setState('idle');
+    setStatus('nothing', 'warn');
+    return;
+  }
+  // Starts the clipboard write while the tap counts (not for the automatic stop after 5 minutes)
+  const copy = settings.autoCopy && w ? clipboardPromise(w) : null;
+  setState('transcribing');
+  setStatus('transcribing');
+  to16k(r).then(samples => { lastAudio = samples; transcribe(copy); }, e => failed(t('runFail', { m: e.message })));
+}
+
+function transcribe(copy) {
+  if (pendingCopy) pendingCopy.cancel();
+  pendingCopy = copy;
+  setState('transcribing');
+  setStatus('transcribing');
+  runId++;
+  Tools.diag.log('transcribe start', { model: settings.model, language: settings.language || 'auto', gpu: useGPU(settings.model), seconds: Math.round(lastAudio.length / 16000) });
+  const samples = lastAudio.slice();   // the page keeps the audio for "Nochmal umwandeln"
+  getWorker().postMessage({ type: 'transcribe', id: runId, audio: samples, language: settings.language, ...workerOptions() }, [samples.buffer]);
+}
+
+function handle(m) {
+  if (m.type === 'progress' && m.total) {
+    // Small totals = only config files so far
+    if (m.total > 5e6) {
+      el.progress.hidden = false;
+      el.progress.value = Math.min(100, m.loaded / m.total * 100);
+    }
+    if (state === 'transcribing') setStatus('loadingModel', '', { n: m.total > 5e6 ? t('ofTotal', { a: mb(m.loaded), b: mb(m.total) }) : '' });
+    return;
+  }
+  if (m.type === 'ready') { el.progress.hidden = true; Tools.diag.log('model ready', { device: m.device }); updateModelInfo(); return; }
+  if (m.type === 'status') {
+    if (m.status === 'transcribing') el.progress.hidden = true;
+    if (state === 'transcribing') setStatus(m.status === 'loading' ? 'preparing' : 'transcribing');
+    return;
+  }
+  if (m.id !== runId || state !== 'transcribing') {
+    // An error while preloading: shown once the user stops recording and the transcription fails too
+    if (m.type === 'error') Tools.diag.log('preload failed', { error: String(m.message || '').slice(0, 160) });
+    return;
+  }
+  if (m.type === 'result') {
+    Tools.diag.log('transcript done', { device: m.device, seconds: Math.round(m.seconds * 10) / 10, chars: (m.text || '').length });
+    el.progress.hidden = true;
+    lastAudio = null;
+    done(m.text || '');
+  } else if (m.type === 'error') {
+    Tools.diag.log('transcribe failed', { stage: m.stage, error: String(m.message || '').slice(0, 160), online: navigator.onLine });
+    failed(m.stage === 'load' ? t('loadFail', { m: m.message }) : t('runFail', { m: m.message }));
+  }
+}
+
+async function done(said) {
+  const copy = pendingCopy;
+  pendingCopy = null;
+  setState('idle');
+  if (!said) { if (copy) copy.cancel(); setStatus('nothing', 'warn'); return; }
+  const old = el.text.value.trim();
+  el.text.value = settings.append && old ? old + (/\n$/.test(el.text.value) ? '' : ' ') + said : said;
+  saveText();
+  updateModelInfo();
+  try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (_) {}
+  if (!settings.autoCopy) { setStatus('done', 'ok'); return; }
+  const text = el.text.value;
+  let ok = false;
+  if (copy) { copy.resolve(text); ok = await copy.done; }
+  if (!ok) ok = await copyNow(win(), text);
+  Tools.diag.log('auto copy', { ok, deferred: !!copy });
+  setStatus(ok ? 'copied' : 'copyTap', ok ? 'ok' : 'warn');
+}
+
+function failed(msg) {
+  if (pendingCopy) { pendingCopy.cancel(); pendingCopy = null; }
+  el.progress.hidden = true;
+  setState('idle');
+  setStatus(null, 'err');
+  el.statusText.textContent = msg;
+  el.btnRetry.hidden = !lastAudio;
+}
+
+el.btnRec.addEventListener('click', () => {
+  if (state === 'recording') finishRecording(win());
+  else startRecording();
+});
+el.btnRetry.addEventListener('click', () => {
+  if (!lastAudio || state !== 'idle') return;
+  transcribe(settings.autoCopy ? clipboardPromise(win()) : null);
+});
+
+/* ---------- Actions ---------- */
+el.btnCopy.addEventListener('click', async () => {
+  const text = el.text.value.trim();
+  if (!text) return setStatus('noText', 'warn');
+  saveText();
+  const ok = await copyNow(win(), el.text.value);
+  setStatus(ok ? 'copied' : 'copyFail', ok ? 'ok' : 'err');
+});
+el.btnClear.addEventListener('click', () => {
+  const old = el.text.value;
+  if (!old.trim()) return setStatus('noText', 'warn');
+  el.text.value = '';
+  saveText();
+  setStatus('deleted');
+  Tools.undo(t('deleted'), () => { el.text.value = old; saveText(); setStatus('restored'); });
+});
+
+/* ---------- Mini window: Document Picture-in-Picture (Chrome/Edge on computers) ----------
+   A small window that stays above all other windows. The memo element moves into it (event listeners
+   move along), the page's style rules are copied, and closing the window brings the memo back. */
+let pipWin = null;
+function pipStyles() {
+  if (!pipWin) return;
+  const d = pipWin.document;
+  for (const s of d.head.querySelectorAll('style')) s.remove();
+  // Copied as they are now: common.js has already applied light/dark and the view to the rules
+  for (const sheet of document.styleSheets) {
+    try {
+      const st = d.createElement('style');
+      st.textContent = [...sheet.cssRules].map(r => r.cssText).join('\n');
+      d.head.append(st);
+    } catch (_) {}
+  }
+  for (const a of document.documentElement.attributes) d.documentElement.setAttribute(a.name, a.value);
+}
+async function openPip() {
+  if (pipWin) { pipWin.close(); return; }
+  if (state === 'recording') return;
+  let w;
+  try { w = await window.documentPictureInPicture.requestWindow({ width: 340, height: 300 }); }
+  catch (e) { Tools.diag.log('mini window failed', { error: e && e.name }); setStatus('pipFail', 'err'); return; }
+  pipWin = w;
+  w.document.title = document.title;
+  w.document.body.className = 'pip';
+  pipStyles();
+  w.document.body.append(el.memo);
+  el.memoHome.hidden = true;
+  el.pipNote.hidden = false;
+  el.btnPip.setAttribute('aria-pressed', 'true');
+  Tools.diag.log('mini window open');
+  w.addEventListener('pagehide', () => {
+    if (pipWin !== w) return;
+    pipWin = null;
+    // A recording in the closed window ends with it (its audio context is gone)
+    if (state === 'recording') finishRecording(null);
+    el.memoHome.append(el.memo);
+    el.memoHome.hidden = false;
+    el.pipNote.hidden = true;
+    el.btnPip.setAttribute('aria-pressed', 'false');
+    Tools.diag.log('mini window closed');
+  });
+}
+if ('documentPictureInPicture' in window) {
+  el.btnPip.hidden = false;
+  el.btnPip.setAttribute('aria-pressed', 'false');
+  el.btnPip.addEventListener('click', openPip);
+  el.btnPipBack.addEventListener('click', () => { if (pipWin) pipWin.close(); });
+  Tools.theme.onChange(pipStyles);
+}
+
+/* ---------- Start ---------- */
+setState('idle');
+setStatus('hint');
+labelModels();
+detectGPU();
+Tools.diag.info(async () => ({
+  settings: { language: settings.language || 'auto', model: settings.model, autoCopy: settings.autoCopy, append: settings.append },
+  state, webgpu: hasGPU, worker: !!worker, miniWindow: !!pipWin, pipSupported: 'documentPictureInPicture' in window,
+  modelCached: await modelCached(settings.model), textChars: el.text.value.length,
+}));
+Tools.onLang(() => { setState(state); setStatus(statusKey, statusKind, statusArgs); labelModels(); updateModelInfo(); });
+
+/* ---------- WebMCP: tools for AI agents in the browser (see AGENTS.md "WebMCP") ----------
+   Read only. Recording (microphone) and the model download stay with the user. */
+Tools.mcp.register({
+  name: 'get_memo', title: 'Read the voice memo', label: 'mcp.memo', readOnly: true, untrusted: true,
+  description: 'Returns the text of the voice memo shown in the app: what the user dictated (speech recognition), including corrections they typed.',
+  inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+  execute: () => {
+    const text = el.text.value.trim();
+    if (!text) throw new Error('No memo yet – the user has to tap "Aufnehmen" (Record) in the app and speak.');
+    return { text };
+  },
+});
+})();
+</script>
+</body>
+</html>
