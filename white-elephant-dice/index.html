@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="white-elephant-dice.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-8XpxUotiuenPoe83t2nPERWlbmMzp8cdPbbf1K3o/tI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-1GZdtuB5eyIwWFmHComCUib3d9VUyZrUtojR41WVIVs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -90,6 +90,10 @@ main{max-width:var(--page-width);margin-inline:auto;padding:8px;display:flex;fle
     </div>
   </section>
 
+  <div class="menu-list" data-menu>
+    <button type="button" id="btnNew"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#restore"/></svg><span data-i18n="newGame">Neues Spiel – Zeit und Würfe auf null</span></button>
+  </div>
+
   <details class="card" id="rulesPage" data-menu data-menu-page data-icon="list-numbers">
     <summary data-i18n="rules">Regeln</summary>
     <p data-i18n="rules.intro">Was bei welcher Zahl passiert. Ändern wirkt sofort; ein leeres Feld nimmt wieder die Standardregel.</p>
@@ -110,9 +114,6 @@ main{max-width:var(--page-width);margin-inline:auto;padding:8px;display:flex;fle
     <label class="check"><input type="checkbox" id="optVibrate"> <span data-i18n="vibrate">Vibration (Handy)</span></label>
   </section>
 
-  <div class="menu-list" data-menu>
-    <button type="button" id="btnNew"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#restore"/></svg><span data-i18n="newGame">Neues Spiel (Zeit auf null)</span></button>
-  </div>
 </main>
 
 <!-- data:start -->
@@ -218,7 +219,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:8px;display:flex;fle
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version d0381d5d8859</p>
+  <p class="footer-version">Version 0a4d9cc0eb8f</p>
   <!-- footer:end -->
 </footer>
 
@@ -240,7 +241,7 @@ Tools.i18n({
     denied:'Kein Zugriff auf die Bewegungssensoren – Schütteln bleibt aus.','mcp.roll':'gewürfelt','mcp.rules':'Regeln geändert','mcp.game':'Spielstand gelesen'},
   en:{title:'White Elephant Dice',rules:'Rules',board:'Die',roll:'Roll',settings:'Settings',defaults:'Standard rules',
     'rules.intro':'What happens at which number. Changes apply at once; an empty field goes back to the standard rule.',
-    limit:'Game length in minutes (0 = no end)',shake:'Shake to roll (phone)',sound:'Sound',vibrate:'Vibration (phone)',newGame:'New game (time back to zero)',
+    limit:'Game length in minutes (0 = no end)',shake:'Shake to roll (phone)',sound:'Sound',vibrate:'Vibration (phone)',newGame:'New game – time and rolls back to zero',
     start:'Tap “Roll” – the playing time starts with the first roll.',dieEmpty:'Die, not rolled yet – tap to roll',
     die:'Die: {n} – tap to roll',rollsN:'{n} rolls',rolls1:'1 roll',ruleN:'Rule for {n}',
     timeUp:'Time is up – unwrap your gifts!',timeOf:'{a} of {b}',newQ:'Start a new game? Playing time and rolls go back to zero.',
