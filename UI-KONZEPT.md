@@ -99,6 +99,7 @@ Verbindliche Zuordnung von Bedeutung zu Tabler-Name. Alle Namen sind gegen `@tab
 | Zurück / Weiter (Seite, Woche, Oktave) | `chevron-left` / `chevron-right` | `piano`, `duty-roster` |
 | Aufklappen | `chevron-down` | (▸ ▾ als Zeichen in `<summary>`) |
 | Vollbild / Vollbild beenden | `maximize` / `minimize` | `pdf-viewer` |
+| Mini-Fenster im Vordergrund (Document Picture-in-Picture) | `picture-in-picture` | `voice-memo` |
 | Alles zeigen, Einpassen | `focus-centered` | `mind-map` |
 | Vergrößern / Verkleinern | `zoom-in` / `zoom-out` | – („+“/„−“ als Text in `function-plotter`) |
 | Neu laden (Update) | `refresh` | `common.js` |

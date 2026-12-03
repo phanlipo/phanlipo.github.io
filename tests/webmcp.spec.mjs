@@ -1201,6 +1201,23 @@ test.describe('voice-transcriber tools', () => {
   });
 });
 
+test.describe('voice-memo tools', () => {
+  test('get_memo returns the text shown in the app, also after corrections', async ({ page }) => {
+    await open(page, '/voice-memo/');
+    expect((await call(page, 'voice_memo_get_memo', {})).error).toMatch(/No memo yet/);
+    await page.fill('#text', 'Morgen Bäcker anrufen');
+    expect((await call(page, 'voice_memo_get_memo', {})).result).toEqual({ text: 'Morgen Bäcker anrufen' });
+    expect((await call(page, 'voice_memo_get_memo', { text: 'x' })).ok).toBe(false);
+    const t = Date.UTC(2026, 11, 3, 9, 30, 0);
+    await page.evaluate(t => localStorage.setItem('voice-memo.history.v1', JSON.stringify([
+      { t: t + 60000, text: 'Zweites Memo' }, { t, text: 'Erstes Memo' },
+    ])), t);
+    expect((await call(page, 'voice_memo_get_memo_history', { limit: 1 })).result).toEqual({
+      total: 2, entries: [{ time: '2026-12-03T09:31:00.000Z', text: 'Zweites Memo' }] });
+    expect((await call(page, 'voice_memo_get_memo_history', { limit: 101 })).ok).toBe(false);
+  });
+});
+
 test.describe('translator tools', () => {
   test('translate_text with downloaded language packs, never starts a download; get_translation', async ({ page }) => {
     await fakeTranslatorApi(page, { avail: { 'de-en': 'available', 'fr-de': 'available', 'de-it': 'downloadable' } });
