@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="voice-memo.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-JniODRIgF+szYTyeNEtstDEyfidXpPLzK99imIx7V6Q='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-/x2eCYZfJasnM7Wh4Lp3Tu2KlFd3IPeuvgaLjFkETFU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -108,15 +108,26 @@ body.pip .memo .toolbar>button{min-height:44px}
     </select>
   </div>
   <div class="form-field">
-    <label for="model" data-i18n="model">Modell</label>
-    <select id="model">
-      <option value="onnx-community/whisper-base">Standard – base</option>
-      <option value="onnx-community/whisper-small">Genauer – small</option>
+    <label for="engine" data-i18n="engine">Spracherkennung</label>
+    <select id="engine">
+      <option value="whisper" data-i18n="eng.whisper">Auf dem Gerät (Whisper)</option>
+      <option value="browser" data-i18n="eng.browser">Browser-Dienst (Internet)</option>
     </select>
+  </div>
+  <p class="muted" id="engineInfo"></p>
+  <div id="whisperOpts">
+    <div class="form-field">
+      <label for="model" data-i18n="model">Modell</label>
+      <select id="model">
+        <option value="onnx-community/whisper-base">Standard – base</option>
+        <option value="onnx-community/whisper-small">Genauer – small</option>
+      </select>
+    </div>
+    <label class="check"><input type="checkbox" id="optLive"><span data-i18n="optLive">Schon während der Aufnahme umwandeln (schneller fertig)</span></label>
+    <p class="muted" id="modelInfo"></p>
   </div>
   <label class="check"><input type="checkbox" id="optCopy"><span data-i18n="optCopy">Text nach der Aufnahme automatisch kopieren</span></label>
   <label class="check"><input type="checkbox" id="optAppend"><span data-i18n="optAppend">Neue Aufnahme an den Text anhängen (statt ihn zu ersetzen)</span></label>
-  <p class="muted" id="modelInfo"></p>
 </details>
 
 <details class="card" id="histPage" data-menu data-menu-page data-icon="history">
@@ -150,7 +161,8 @@ body.pip .memo .toolbar>button{min-height:44px}
     <li><strong>Kopieren</strong> legt den Text (auch nach Korrekturen im Feld) erneut in die Zwischenablage, <strong>Löschen</strong> leert das Feld (rückgängig machbar).</li>
     <li>Im Menü unter <em>Verlauf</em> stehen die letzten 100 erkannten Texte, neueste zuerst. Antippen holt einen Text ins Feld und kopiert ihn; einzelne Einträge oder den ganzen Verlauf kannst du dort löschen. „Löschen“ unter dem Textfeld lässt den Verlauf unberührt.</li>
     <li>Im Menü unter <em>Einstellungen</em>: gesprochene Sprache, genaueres Modell, automatisches Kopieren aus und „anhängen statt ersetzen“ für längere Diktate in mehreren Stücken.</li>
-    <li>Eine Aufnahme dauert höchstens 5 Minuten; danach wird sie automatisch umgewandelt.</li>
+    <li><strong>Schon während der Aufnahme umwandeln</strong> (Einstellung, an): Die App schneidet die Aufnahme an kurzen Sprechpausen in Stücke und wandelt jedes fertige Stück um, während du weitersprichst – der Text wächst mit, und nach „Fertig“ fehlt nur noch das letzte Stück. An den Schnittstellen kann Whisper etwas ungenauer sein (z. B. Satzzeichen); auf schwächeren Handys lässt sich das abschalten, dann wird erst nach „Fertig“ alles am Stück umgewandelt.</li>
+    <li>Eine Aufnahme dauert höchstens 15 Minuten (ohne Umwandeln während der Aufnahme 5 Minuten); danach endet sie automatisch.</li>
   </ul>
   <h3>Als kleines Fenster immer im Vordergrund</h3>
   <ul>
@@ -164,12 +176,18 @@ body.pip .memo .toolbar>button{min-height:44px}
   </ul>
   <h3>Spracherkennung und Datenschutz</h3>
   <ul>
-    <li>Die Spracherkennung (<strong>Whisper</strong>) läuft direkt im Browser. Die Aufnahme verlässt das Gerät nicht und wird nicht gespeichert.</li>
+    <li>Standardmäßig läuft die Spracherkennung (<strong>Whisper</strong>) direkt im Browser. Die Aufnahme verlässt das Gerät nicht und wird nicht gespeichert.</li>
     <li>Beim ersten Mal lädt der Browser das Modell einmalig von <strong>Hugging Face</strong> (ca. 75 MB, mit Grafikkarten-Unterstützung ca. 200 MB; dabei wird kein Audio übertragen) – vorher fragt die App. Danach funktioniert alles offline. Das Modell teilt sich Sprach-Memo mit der App <a href="../voice-transcriber/">Sprache zu Text</a>; dort lässt es sich auch löschen.</li>
     <li>Spracherkennung macht Fehler, besonders bei Namen und Fachwörtern. Den Text vor dem Absenden kurz lesen.</li>
   </ul>
+  <h3>Browser-Dienst (Internet)</h3>
+  <ul>
+    <li>Statt Whisper kannst du in den Einstellungen die eingebaute Spracherkennung des Browsers wählen: kein Modell-Download, der Text erscheint schon beim Sprechen, und sie läuft auch auf schwachen Handys flott.</li>
+    <li><strong>Dafür schickt der Browser deine Aufnahme an den Dienst seines Herstellers</strong> – bei Chrome an Google, bei Edge an Microsoft, bei Safari an Apple. Die App selbst bekommt nur den Text und schickt nichts weiter. Ohne Internet geht es nicht. Deshalb ist der Dienst nie voreingestellt, und die App fragt beim Einschalten nach.</li>
+    <li>Firefox bietet keinen solchen Dienst; dort fehlt die Auswahl. Manche Browser (z. B. Brave) bieten ihn an, er funktioniert aber nicht – dann meldet die App einen Fehler.</li>
+  </ul>
   <h3>Gespeichert</h3>
-  <p>Der letzte Text, der Verlauf und die Einstellungen bleiben nur in diesem Browser (sichern und übertragen unter „Daten sichern“). Nichts wird an einen Server geschickt.</p>
+  <p>Der letzte Text, der Verlauf und die Einstellungen bleiben nur in diesem Browser (sichern und übertragen unter „Daten sichern“). Mit Whisper wird nichts an einen Server geschickt.</p>
   </div>
   <div data-lang="en" lang="en" hidden>
   <p>For short notes and texts you would rather say than type: tap <strong>Record</strong>, speak, tap again. The recognised text appears in the field and is on the <strong>clipboard</strong> right away – ready to paste into a mail, chat or document.</p>
@@ -178,7 +196,8 @@ body.pip .memo .toolbar>button{min-height:44px}
     <li><strong>Copy</strong> puts the text (including your corrections in the field) on the clipboard again, <strong>Delete</strong> empties the field (can be undone).</li>
     <li>In the menu under <em>History</em> you find the last 100 recognised texts, newest first. A tap brings a text back into the field and copies it; you can delete single entries or the whole history there. “Delete” below the text field leaves the history alone.</li>
     <li>In the menu under <em>Settings</em>: spoken language, a more accurate model, automatic copying off and “append instead of replace” for longer dictations in several parts.</li>
-    <li>A recording lasts 5 minutes at most; after that it is converted automatically.</li>
+    <li><strong>Convert while recording</strong> (setting, on): the app cuts the recording into pieces at short pauses and converts each finished piece while you keep speaking – the text grows along, and after “Done” only the last piece is left. Whisper can be a little less accurate where pieces meet (e.g. punctuation); on weaker phones you can switch it off, then everything is converted in one go after “Done”.</li>
+    <li>A recording lasts 15 minutes at most (5 minutes without converting while recording); then it ends automatically.</li>
   </ul>
   <h3>As a small window that stays on top</h3>
   <ul>
@@ -192,12 +211,18 @@ body.pip .memo .toolbar>button{min-height:44px}
   </ul>
   <h3>Speech recognition and privacy</h3>
   <ul>
-    <li>The speech recognition (<strong>Whisper</strong>) runs right in the browser. The recording never leaves the device and is not stored.</li>
+    <li>By default the speech recognition (<strong>Whisper</strong>) runs right in the browser. The recording never leaves the device and is not stored.</li>
     <li>The first time, the browser downloads the model once from <strong>Hugging Face</strong> (about 75 MB, with graphics card support about 200 MB; no audio is sent) – the app asks first. After that everything works offline. Voice Memo shares the model with the app <a href="../voice-transcriber/">Speech to Text</a>, where it can also be deleted.</li>
     <li>Speech recognition makes mistakes, especially with names and technical terms. Read the text briefly before sending it.</li>
   </ul>
+  <h3>Browser service (internet)</h3>
+  <ul>
+    <li>Instead of Whisper you can choose the browser's built-in speech recognition in the settings: no model download, the text appears while you speak, and it is quick even on weak phones.</li>
+    <li><strong>In exchange, the browser sends your recording to its maker's service</strong> – Google for Chrome, Microsoft for Edge, Apple for Safari. The app itself only gets the text and sends nothing on. It does not work without internet. That is why the service is never preset and the app asks when you switch it on.</li>
+    <li>Firefox has no such service; the choice is missing there. Some browsers (e.g. Brave) offer it, but it does not work – the app then reports an error.</li>
+  </ul>
   <h3>Stored</h3>
-  <p>The last text, the history and the settings stay only in this browser (back them up or move them under “Back up data”). Nothing is sent to a server.</p>
+  <p>The last text, the history and the settings stay only in this browser (back them up or move them under “Back up data”). With Whisper nothing is sent to a server.</p>
   </div>
   <!-- agent:start -->
   <div data-lang="de">
@@ -218,7 +243,7 @@ body.pip .memo .toolbar>button{min-height:44px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 37652bcb50f5</p>
+  <p class="footer-version">Version b7d566d3467c</p>
   <!-- footer:end -->
 </footer>
 
@@ -247,6 +272,13 @@ Tools.i18n({
     histEmpty: 'Noch keine Texte.', histTaken: 'Aus dem Verlauf – in der Zwischenablage', histTakenNoCopy: 'Aus dem Verlauf übernommen',
     delEntry: 'Eintrag löschen', entryDeleted: 'Eintrag gelöscht', clearHistQ: 'Alle {n} Texte im Verlauf löschen?', histCleared: 'Verlauf gelöscht',
     'mcp.memo': 'Memo gelesen', 'mcp.history': 'Verlauf gelesen',
+    'info.whisper': 'Die Aufnahme verlässt das Gerät nicht. Beim ersten Mal wird das Modell geladen.',
+    'info.browser': 'Der Browser schickt die Aufnahme an den Dienst seines Herstellers (Chrome: Google). Kein Download, Text schon beim Sprechen, nur mit Internet.',
+    confirmBrowser: 'Mit dem Browser-Dienst schickt der Browser deine Aufnahmen zur Erkennung an seinen Hersteller (bei Chrome an Google, bei Edge an Microsoft, bei Safari an Apple). Ohne Internet geht es nicht. Trotzdem einschalten?',
+    confirmBrowserOk: 'Einschalten', listening: 'Höre zu {t} – zum Beenden nochmal tippen',
+    'err.network': 'Der Spracherkennungsdienst des Browsers ist nicht erreichbar (Internet?).',
+    'err.service': 'Dieser Browser bietet die Spracherkennung nicht an. In den Einstellungen „Auf dem Gerät (Whisper)“ wählen.',
+    'err.lang': 'Der Browser-Dienst kann diese Sprache nicht. Eine andere Sprache wählen.', 'err.sr': 'Fehler der Browser-Spracherkennung ({m}).',
   },
   en: {
     title: 'Voice Memo', sub: 'Speak – the text lands on the clipboard', pip: 'Mini window on top', memo: 'Memo',
@@ -274,6 +306,15 @@ Tools.i18n({
     histEmpty: 'No texts yet.', histTaken: 'From the history – on the clipboard', histTakenNoCopy: 'Taken from the history',
     delEntry: 'Delete entry', entryDeleted: 'Entry deleted', clearHistQ: 'Delete all {n} texts in the history?', histCleared: 'History cleared',
     'mcp.memo': 'memo read', 'mcp.history': 'history read',
+    engine: 'Speech recognition', 'eng.whisper': 'On the device (Whisper)', 'eng.browser': 'Browser service (internet)',
+    optLive: 'Convert while recording (done sooner)',
+    'info.whisper': 'The recording never leaves the device. The model is downloaded the first time.',
+    'info.browser': 'The browser sends the recording to its maker\'s service (Chrome: Google). No download, text while you speak, internet only.',
+    confirmBrowser: 'With the browser service, the browser sends your recordings to its maker for recognition (Google for Chrome, Microsoft for Edge, Apple for Safari). It does not work without internet. Switch it on anyway?',
+    confirmBrowserOk: 'Switch on', listening: 'Listening {t} – tap again to finish',
+    'err.network': 'The browser\'s speech recognition service cannot be reached (internet?).',
+    'err.service': 'This browser does not offer speech recognition. Choose “On the device (Whisper)” in the settings.',
+    'err.lang': 'The browser service cannot handle this language. Choose another language.', 'err.sr': 'Browser speech recognition error ({m}).',
   },
 });
 const t = Tools.t;
@@ -281,8 +322,13 @@ const t = Tools.t;
 const LS_SET = 'voice-memo.settings.v1', LS_TEXT = 'voice-memo.text.v1', LS_HIST = 'voice-memo.history.v1';
 const MAX_HIST = 100;
 const MODEL_CACHE = 'transformers-cache';
-const MAX_SECONDS = 300;      // longer recordings are converted automatically
+const MAX_SECONDS = 300, MAX_SECONDS_LIVE = 900;   // a recording ends automatically after this
 const SILENCE = 0.01;         // loudest 93 ms block (RMS) below this = nothing said; Whisper invents text for silence
+// Converting while recording: a piece ends at a pause of PAUSE_S (blocks quieter than PAUSE_RMS) once it is
+// PIECE_MIN_S long, and at the latest after PIECE_MAX_S (Whisper works in 30-second windows)
+const PAUSE_RMS = 0.012, PAUSE_S = 0.6, PIECE_MIN_S = 3, PIECE_MAX_S = 25;
+const SR_LANG = { german: 'de-DE', english: 'en-US' };
+const hasBrowserSR = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
 // Download size per model and device, files as loaded by worker.js (same models as voice-transcriber):
 // WebGPU fp32 encoder + q4 decoder; processor (WASM) q8 encoder + q8 decoder. base uses the graphics card
 // where there is one, small the processor (its WebGPU variant is ~560 MB).
@@ -294,13 +340,13 @@ const MODEL_FILES = { gpu: ['onnx/encoder_model.onnx', 'onnx/decoder_model_merge
 
 // Elements: kept as references, because the memo moves into the mini window (another document)
 const el = {};
-for (const id of ['memo', 'btnRec', 'btnRecLabel', 'status', 'statusText', 'meter', 'progress', 'btnRetry', 'text', 'btnCopy', 'btnClear', 'memoHome', 'pipNote', 'btnPip', 'btnPipBack', 'language', 'model', 'optCopy', 'optAppend', 'modelInfo']) el[id] = $(id);
+for (const id of ['memo', 'btnRec', 'btnRecLabel', 'status', 'statusText', 'meter', 'progress', 'btnRetry', 'text', 'btnCopy', 'btnClear', 'memoHome', 'pipNote', 'btnPip', 'btnPipBack', 'language', 'model', 'optCopy', 'optAppend', 'modelInfo', 'engine', 'engineInfo', 'whisperOpts', 'optLive']) el[id] = $(id);
 // Icons of the memo with absolute addresses, so they also show in the mini window
 for (const u of el.memo.querySelectorAll('use')) u.setAttribute('href', new URL(u.getAttribute('href'), location.href).href);
 
 /* ---------- Settings ---------- */
 // The spoken language follows the language of the app until the user chooses one
-const settings = Object.assign({ language: Tools.lang() === 'en' ? 'english' : 'german', model: 'onnx-community/whisper-base', autoCopy: true, append: false }, load(LS_SET, {}));
+const settings = Object.assign({ language: Tools.lang() === 'en' ? 'english' : 'german', model: 'onnx-community/whisper-base', autoCopy: true, append: false, live: true, engine: 'whisper' }, load(LS_SET, {}));
 if (!MODELS[settings.model]) settings.model = 'onnx-community/whisper-base';
 if ([...el.language.options].some(o => o.value === settings.language)) el.language.value = settings.language;
 el.model.value = settings.model;
@@ -311,6 +357,27 @@ el.language.addEventListener('change', () => { settings.language = el.language.v
 el.model.addEventListener('change', () => { settings.model = el.model.value; saveSettings(); updateModelInfo(); });
 el.optCopy.addEventListener('change', () => { settings.autoCopy = el.optCopy.checked; saveSettings(); });
 el.optAppend.addEventListener('change', () => { settings.append = el.optAppend.checked; saveSettings(); });
+el.optLive.checked = settings.live;
+el.optLive.addEventListener('change', () => { settings.live = el.optLive.checked; saveSettings(); });
+
+// Engine: Whisper on the device (default) or the browser's speech recognition, which sends the audio to the
+// browser maker's service – only by the user's own choice, after asking; never preset, no agent tool
+const engine = () => settings.engine === 'browser' && hasBrowserSR ? 'browser' : 'whisper';
+const browserOpt = el.engine.querySelector('option[value="browser"]');
+browserOpt.hidden = browserOpt.disabled = !hasBrowserSR;
+function renderEngine() {
+  el.engine.value = engine();
+  el.whisperOpts.hidden = engine() !== 'whisper';
+  el.engineInfo.textContent = t('info.' + engine());
+}
+el.engine.addEventListener('change', async () => {
+  if (el.engine.value === 'browser' && !await Tools.confirm(t('confirmBrowser'), { ok: t('confirmBrowserOk') })) { renderEngine(); return; }
+  settings.engine = el.engine.value;
+  saveSettings();
+  Tools.diag.log('engine', { engine: settings.engine });
+  renderEngine();
+});
+renderEngine();
 
 let hasGPU = false;
 const useGPU = model => hasGPU && MODELS[model].autoGPU;
@@ -411,7 +478,8 @@ function setState(s) {
   el.btnRec.disabled = s === 'starting' || s === 'transcribing';
   for (const i of el.btnRec.querySelectorAll('[data-when]')) i.toggleAttribute('hidden', (i.dataset.when === 'recording') !== rec);   // svg has no .hidden
   el.btnRecLabel.textContent = t(rec ? 'stop' : s === 'transcribing' ? 'busy' : 'rec');
-  el.meter.hidden = !rec;
+  el.meter.hidden = !(rec && session && session.engine === 'whisper');
+  el.text.readOnly = s !== 'idle';   // the field shows the text as it is recognised
   if (s !== 'idle') el.btnRetry.hidden = true;
 }
 const mmss = s => { s = Math.floor(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
@@ -421,8 +489,28 @@ const mb = b => fmt(b / 1048576, 0) + ' MB';
 // used from there, because a tap in the mini window only counts as user activation in that document.
 const win = () => el.memo.ownerDocument.defaultView || window;
 
-/* ---------- Microphone ---------- */
-let rec = null;               // { stream, ctx, src, proc, mute, chunks, length, rate, peak, timer }
+/* ---------- Session: one recording and the text recognised from it ----------
+   Whisper: with "convert while recording" the audio is cut into pieces at pauses, and each finished piece
+   is converted while the user keeps speaking – "Fertig" only waits for the last one. Pieces are converted
+   one after the other, in order. Browser engine: the browser's speech recognition delivers text as it hears. */
+let session = null;   // { engine, old, base, started, pieces: [{ samples }], next, parts: [text], interim, busy, ending, copy, error, sr }
+function newSession(eng) {
+  const old = el.text.value;
+  return { engine: eng, old, base: settings.append && old.trim() ? old.replace(/\s+$/, '') : '', started: Date.now(),
+    pieces: [], next: 0, parts: [], interim: '', busy: false, ending: false, copy: null, error: null, sr: null };
+}
+const joinParts = parts => parts.map(p => p.trim()).filter(Boolean).join(' ');
+const withBase = (s, said) => s.base ? s.base + ' ' + said : said;
+// The text field while recording: the text so far, or the old text until something was recognised
+function preview(s) {
+  if (s !== session) return;
+  const said = joinParts(s.parts.concat(s.interim ? [s.interim] : []));
+  el.text.value = said ? withBase(s, said) : s.old;
+  el.text.scrollTop = el.text.scrollHeight;
+}
+
+/* ---------- Microphone (Whisper) ---------- */
+let rec = null;               // { stream, ctx, src, proc, mute, rate, total, seg, segLen, segPeak, quiet }
 async function startMic(w) {
   const md = w.navigator.mediaDevices;
   if (!md || !md.getUserMedia) throw new Error(t('err.api'));
@@ -439,33 +527,47 @@ async function startMic(w) {
   const src = ctx.createMediaStreamSource(stream), proc = ctx.createScriptProcessor(4096, 1, 1), mute = ctx.createGain();
   mute.gain.value = 0;
   src.connect(proc); proc.connect(mute); mute.connect(ctx.destination);
-  rec = { stream, ctx, src, proc, mute, chunks: [], length: 0, rate: ctx.sampleRate, peak: 0, started: Date.now() };
-  const bar = el.meter.firstElementChild;
+  rec = { stream, ctx, src, proc, mute, rate: ctx.sampleRate, total: 0, seg: [], segLen: 0, segPeak: 0, quiet: 0 };
+  const bar = el.meter.firstElementChild, live = settings.live, max = live ? MAX_SECONDS_LIVE : MAX_SECONDS;
   proc.onaudioprocess = e => {
     if (!rec) return;
     const d = e.inputBuffer.getChannelData(0);
-    rec.chunks.push(d.slice());
-    rec.length += d.length;
+    rec.seg.push(d.slice());
+    rec.segLen += d.length;
+    rec.total += d.length;
     let sum = 0;
     for (let i = 0; i < d.length; i++) sum += d[i] * d[i];
     const rms = Math.sqrt(sum / d.length);
-    if (rms > rec.peak) rec.peak = rms;
+    if (rms > rec.segPeak) rec.segPeak = rms;
+    rec.quiet = rms < PAUSE_RMS ? rec.quiet + d.length : 0;
     bar.style.width = Math.min(100, rms * 400) + '%';
-    if (rec.length / rec.rate >= MAX_SECONDS) finishRecording(null);
+    const segS = rec.segLen / rec.rate;
+    if (live && (segS >= PIECE_MAX_S || (segS >= PIECE_MIN_S && rec.quiet / rec.rate >= PAUSE_S))) cutPiece();
+    if (rec.total / rec.rate >= max) finishRecording(null);
   };
-  Tools.diag.log('microphone on', { rate: ctx.sampleRate, state: ctx.state, mini: w !== window });
+  Tools.diag.log('microphone on', { rate: ctx.sampleRate, state: ctx.state, mini: w !== window, live });
+}
+// The audio since the last cut becomes a piece (unless it is silence) and is converted
+function cutPiece() {
+  const r = rec, s = session;
+  const piece = { chunks: r.seg, length: r.segLen, rate: r.rate, peak: r.segPeak };
+  r.seg = []; r.segLen = 0; r.segPeak = 0;
+  if (piece.length / piece.rate < 0.3 || piece.peak < SILENCE) return;
+  const i = s.pieces.length;
+  s.pieces.push({ samples: null });
+  Tools.diag.log('piece', { n: i + 1, seconds: Math.round(piece.length / piece.rate * 10) / 10 });
+  to16k(piece).then(x => { s.pieces[i].samples = x; pump(s); }, e => { s.error = true; if (s === session) failed(t('runFail', { m: e.message })); });
 }
 function stopMic() {
   const r = rec;
   if (!r) return null;
   rec = null;
-  clearInterval(r.timer);
   r.proc.onaudioprocess = null;
   try { r.src.disconnect(); r.proc.disconnect(); r.mute.disconnect(); } catch (_) {}
   r.stream.getTracks().forEach(tr => tr.stop());
   try { r.ctx.close(); } catch (_) {}
   el.meter.firstElementChild.style.width = '0';
-  Tools.diag.log('microphone off', { seconds: Math.round(r.length / r.rate), peak: Math.round(r.peak * 1000) / 1000 });
+  Tools.diag.log('microphone off', { seconds: Math.round(r.total / r.rate) });
   return r;
 }
 async function to16k(r) {
@@ -479,6 +581,54 @@ async function to16k(r) {
   const src = ctx.createBufferSource();
   src.buffer = buf; src.connect(ctx.destination); src.start();
   return (await ctx.startRendering()).getChannelData(0).slice();
+}
+
+/* ---------- Browser speech recognition (Web Speech API, online service of the browser maker) ---------- */
+function startBrowserSR(w, s) {
+  const C = w.SpeechRecognition || w.webkitSpeechRecognition;
+  const r = new C();
+  r.continuous = true;
+  r.interimResults = true;
+  r.lang = SR_LANG[settings.language] || navigator.language || 'de-DE';
+  s.sr = r;
+  r.onresult = e => {
+    if (s !== session) return;
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const res = e.results[i];
+      if (res.isFinal) s.parts.push(res[0].transcript); else interim += res[0].transcript;
+    }
+    s.interim = interim;
+    preview(s);
+  };
+  r.onerror = e => {
+    Tools.diag.log('speech recognition error', { error: e.error });
+    if (e.error === 'no-speech' || e.error === 'aborted') return;
+    s.error = e.error;
+  };
+  // Chrome ends a recognition after a while of silence: go on listening until the user taps "Fertig"
+  r.onend = () => {
+    if (s !== session || s.ended) return;
+    if (state === 'recording' && !s.error) { try { r.start(); return; } catch (_) {} }
+    browserEnded(s);
+  };
+  r.start();
+  Tools.diag.log('speech recognition on', { lang: r.lang, mini: w !== window });
+}
+function browserEnded(s) {
+  if (s.ended) return;
+  s.ended = true;
+  clearTimeout(s.endTimer);
+  if (s.error) {
+    const e = s.error;
+    session = null;
+    failed(t(e === 'not-allowed' ? 'err.denied' : e === 'service-not-allowed' ? 'err.service' : e === 'audio-capture' ? 'err.none'
+      : e === 'network' ? 'err.network' : e === 'language-not-supported' ? 'err.lang' : 'err.sr', { m: e }));
+    if (!joinParts(s.parts)) el.text.value = s.old;
+    return;
+  }
+  if (s.interim) { s.parts.push(s.interim); s.interim = ''; }
+  done(s);
 }
 
 /* ---------- Clipboard ----------
@@ -505,8 +655,8 @@ async function copyNow(w, text) {
   return w === window ? Tools.copyText(text) : false;
 }
 
-/* ---------- Recording → transcription ---------- */
-let worker = null, runId = 0, pendingCopy = null, lastAudio = null;
+/* ---------- Recording → text ---------- */
+let worker = null, runId = 0;
 function getWorker() {
   if (worker) return worker;
   worker = new Worker('worker.js', { type: 'module' });
@@ -514,7 +664,7 @@ function getWorker() {
   worker.onerror = e => {
     Tools.diag.log('worker error', { error: e.message || '?' });
     worker = null;
-    if (state === 'transcribing') failed(t('noStart'));
+    if (session && session.busy) { session.busy = false; session.error = true; failed(t('noStart')); }
   };
   Tools.diag.log('worker started');
   return worker;
@@ -524,48 +674,62 @@ function workerOptions() { return { model: settings.model, allowGPU: useGPU(sett
 async function startRecording() {
   if (state !== 'idle') return;
   setState('starting');
-  const w = win();
-  if (!await modelCached(settings.model)) {
+  const w = win(), eng = engine();
+  if (eng === 'whisper' && !await modelCached(settings.model)) {
     // Ask before the large download – in the page, because dialogs do not show in the mini window
     if (w !== window) { setState('idle'); setStatus('dlInMain', 'warn'); return; }
     const ok = await Tools.confirm(t('confirmDl', { m: t(MODELS[settings.model].label), mb: modelMb(settings.model) }), { action: 'download' });
     if (!ok) { setState('idle'); setStatus('hint'); return; }
     Tools.diag.log('download confirmed', { model: settings.model, gpu: useGPU(settings.model) });
   }
-  try { await startMic(w); }
-  catch (e) { setState('idle'); setStatus(null, 'err'); el.statusText.textContent = e.message; return; }
+  const s = newSession(eng);
+  session = s;
+  try {
+    if (eng === 'whisper') await startMic(w);
+    else startBrowserSR(w, s);
+  } catch (e) { session = null; setState('idle'); setStatus(null, 'err'); el.statusText.textContent = e.message; return; }
   setState('recording');
-  const tick = () => setStatus('recording', '', { t: mmss((Date.now() - rec.started) / 1000) });
-  tick(); rec.timer = setInterval(tick, 500);
-  // Load the model while the user speaks
-  el.progress.hidden = true;
-  getWorker().postMessage({ type: 'load', id: 0, ...workerOptions() });
+  const tick = () => { if (session === s && state === 'recording') setStatus(eng === 'whisper' ? 'recording' : 'listening', '', { t: mmss((Date.now() - s.started) / 1000) }); else clearInterval(s.timer); };
+  tick(); s.timer = setInterval(tick, 500);
+  if (eng === 'whisper') {
+    // Load the model while the user speaks
+    el.progress.hidden = true;
+    getWorker().postMessage({ type: 'load', id: 0, ...workerOptions() });
+  }
 }
 
 function finishRecording(w) {
-  const r = stopMic();
-  if (!r) return;
-  if (r.length / r.rate < 0.3 || r.peak < SILENCE) {
-    setState('idle');
-    setStatus('nothing', 'warn');
-    return;
+  const s = session;
+  if (!s || state !== 'recording') return;
+  clearInterval(s.timer);
+  s.ending = true;
+  if (s.engine === 'whisper') {
+    if (rec) cutPiece();
+    stopMic();
+    if (!s.pieces.length) { session = null; el.text.value = s.old; setState('idle'); setStatus('nothing', 'warn'); return; }
   }
-  // Starts the clipboard write while the tap counts (not for the automatic stop after 5 minutes)
-  const copy = settings.autoCopy && w ? clipboardPromise(w) : null;
+  // Starts the clipboard write while the tap counts (not for the automatic stop at the time limit)
+  s.copy = settings.autoCopy && w ? clipboardPromise(w) : null;
   setState('transcribing');
   setStatus('transcribing');
-  to16k(r).then(samples => { lastAudio = samples; transcribe(copy); }, e => failed(t('runFail', { m: e.message })));
+  if (s.engine === 'browser') {
+    s.sr.stop();
+    // Should the service not answer: end after a few seconds with what was heard
+    s.endTimer = setTimeout(() => { try { s.sr.abort(); } catch (_) {} browserEnded(s); }, 5000);
+  } else pump(s);
 }
 
-function transcribe(copy) {
-  if (pendingCopy) pendingCopy.cancel();
-  pendingCopy = copy;
-  setState('transcribing');
-  setStatus('transcribing');
-  runId++;
-  Tools.diag.log('transcribe start', { model: settings.model, language: settings.language || 'auto', gpu: useGPU(settings.model), seconds: Math.round(lastAudio.length / 16000) });
-  const samples = lastAudio.slice();   // the page keeps the audio for "Nochmal umwandeln"
-  getWorker().postMessage({ type: 'transcribe', id: runId, audio: samples, language: settings.language, ...workerOptions() }, [samples.buffer]);
+// Sends the next piece to the worker once it is ready; when all are done after "Fertig", finishes
+function pump(s) {
+  if (s !== session || s.busy || s.error) return;
+  const p = s.pieces[s.next];
+  if (!p) { if (s.ending) done(s); return; }
+  if (!p.samples) return;
+  s.busy = true;
+  s.runId = ++runId;
+  Tools.diag.log('transcribe start', { piece: s.next + 1, model: settings.model, language: settings.language || 'auto', gpu: useGPU(settings.model), seconds: Math.round(p.samples.length / 16000) });
+  const samples = p.samples.slice();   // the session keeps the audio for "Nochmal umwandeln"
+  getWorker().postMessage({ type: 'transcribe', id: s.runId, audio: samples, language: settings.language, ...workerOptions() }, [samples.buffer]);
 }
 
 function handle(m) {
@@ -584,32 +748,41 @@ function handle(m) {
     if (state === 'transcribing') setStatus(m.status === 'loading' ? 'preparing' : 'transcribing');
     return;
   }
-  if (m.id !== runId || state !== 'transcribing') {
-    // An error while preloading: shown once the user stops recording and the transcription fails too
+  const s = session;
+  if (!s || !s.busy || m.id !== s.runId) {
+    // An error while preloading: shown once a piece is converted and fails too
     if (m.type === 'error') Tools.diag.log('preload failed', { error: String(m.message || '').slice(0, 160) });
     return;
   }
+  s.busy = false;
   if (m.type === 'result') {
-    Tools.diag.log('transcript done', { device: m.device, seconds: Math.round(m.seconds * 10) / 10, chars: (m.text || '').length });
+    Tools.diag.log('piece done', { piece: s.next + 1, device: m.device, seconds: Math.round(m.seconds * 10) / 10, chars: (m.text || '').length });
     el.progress.hidden = true;
-    lastAudio = null;
-    done(m.text || '');
+    s.parts[s.next] = m.text || '';
+    s.pieces[s.next].samples = null;
+    s.next++;
+    preview(s);
+    pump(s);
   } else if (m.type === 'error') {
     Tools.diag.log('transcribe failed', { stage: m.stage, error: String(m.message || '').slice(0, 160), online: navigator.onLine });
+    s.error = true;
+    if (rec) { clearInterval(s.timer); stopMic(); s.ending = true; }
     failed(m.stage === 'load' ? t('loadFail', { m: m.message }) : t('runFail', { m: m.message }));
   }
 }
 
-async function done(said) {
-  const copy = pendingCopy;
-  pendingCopy = null;
+async function done(s) {
+  if (s !== session) return;
+  session = null;
+  const copy = s.copy;
+  s.copy = null;
   setState('idle');
-  if (!said) { if (copy) copy.cancel(); setStatus('nothing', 'warn'); return; }
-  const old = el.text.value.trim();
-  el.text.value = settings.append && old ? old + (/\n$/.test(el.text.value) ? '' : ' ') + said : said;
+  const said = joinParts(s.parts);
+  if (!said) { if (copy) copy.cancel(); el.text.value = s.old; setStatus('nothing', 'warn'); return; }
+  el.text.value = withBase(s, said);
   saveText();
   addHist(said);
-  updateModelInfo();
+  if (s.engine === 'whisper') updateModelInfo();
   try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (_) {}
   if (!settings.autoCopy) { setStatus('done', 'ok'); return; }
   const text = el.text.value;
@@ -621,12 +794,14 @@ async function done(said) {
 }
 
 function failed(msg) {
-  if (pendingCopy) { pendingCopy.cancel(); pendingCopy = null; }
+  const s = session;
+  if (s && s.copy) { s.copy.cancel(); s.copy = null; }
   el.progress.hidden = true;
   setState('idle');
   setStatus(null, 'err');
   el.statusText.textContent = msg;
-  el.btnRetry.hidden = !lastAudio;
+  // Whisper: the pieces not converted yet stay, "Nochmal umwandeln" goes on from there
+  el.btnRetry.hidden = !(s && s.engine === 'whisper' && s.error && s.pieces.slice(s.next).some(p => p.samples));
 }
 
 el.btnRec.addEventListener('click', () => {
@@ -634,8 +809,14 @@ el.btnRec.addEventListener('click', () => {
   else startRecording();
 });
 el.btnRetry.addEventListener('click', () => {
-  if (!lastAudio || state !== 'idle') return;
-  transcribe(settings.autoCopy ? clipboardPromise(win()) : null);
+  const s = session;
+  if (!s || !s.error || state !== 'idle') return;
+  s.error = false;
+  s.ending = true;
+  s.copy = settings.autoCopy ? clipboardPromise(win()) : null;
+  setState('transcribing');
+  setStatus('transcribing');
+  pump(s);
 });
 
 /* ---------- Actions ---------- */
@@ -714,11 +895,12 @@ setStatus('hint');
 labelModels();
 detectGPU();
 Tools.diag.info(async () => ({
-  settings: { language: settings.language || 'auto', model: settings.model, autoCopy: settings.autoCopy, append: settings.append },
+  settings: { language: settings.language || 'auto', model: settings.model, autoCopy: settings.autoCopy, append: settings.append, live: settings.live, engine: engine() },
+  browserSR: hasBrowserSR, pieces: session ? { total: session.pieces.length, done: session.next } : null,
   state, webgpu: hasGPU, worker: !!worker, miniWindow: !!pipWin, pipSupported: 'documentPictureInPicture' in window,
   modelCached: await modelCached(settings.model), textChars: el.text.value.length, history: loadHist().length,
 }));
-Tools.onLang(() => { setState(state); setStatus(statusKey, statusKind, statusArgs); labelModels(); updateModelInfo(); renderHist(); });
+Tools.onLang(() => { setState(state); setStatus(statusKey, statusKind, statusArgs); labelModels(); updateModelInfo(); renderHist(); renderEngine(); });
 
 /* ---------- WebMCP: tools for AI agents in the browser (see AGENTS.md "WebMCP") ----------
    Read only. Recording (microphone) and the model download stay with the user. */
