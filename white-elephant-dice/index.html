@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Schrottwichteln</title>
+<meta name="description" content="Würfeln beim Schrottwichteln: großer Würfel, die passende Regel zur Zahl, eigene Regeln und die Spielzeit im Blick – auch per Schütteln.">
+<meta name="tool:tags" content="Freizeit, Spiele, Zufall">
+<meta name="tool:features" content="Schütteln, KI-Agent">
+<meta name="tool:webmcp" content="roll_die, get_game, set_rules">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann würfeln, die Regeln ändern und den Spielstand lesen (Würfe, letzte Zahl, Spielzeit). Ein neues Spiel startet er nicht.">
+<meta name="tool:webmcp-help-en" content="An AI agent can roll, change the rules and read the game status (rolls, last number, playing time). It does not start a new game.">
+<meta name="tool:icon" content="dice-6">
+<meta name="tool:color" content="#b42318">
+<meta name="tool:short-name" content="Wichtelspiel">
+<meta name="tool:title-en" content="White Elephant Dice">
+<meta name="tool:description-en" content="Roll the dice for a white elephant gift swap: a big die, the matching rule for each number, your own rules and the playing time at a glance – shaking works too.">
+<meta name="tool:short-name-en" content="Gift Dice">
+<meta name="tool:storage" content="white-elephant-dice.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-8XpxUotiuenPoe83t2nPERWlbmMzp8cdPbbf1K3o/tI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Wichtelspiel">
+<meta name="theme-color" content="#b42318">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+/* Accent = tool:color (light); a lighter shade of it for dark mode */
+:root{--accent:#b42318;--accent-text:#ffffff;--page-width:640px;--die:#ffffff;--pip:#1b2430}
+@media (prefers-color-scheme: dark){:root{--accent:#f97066;--accent-text:#2b0805;--die:#eef1f5;--pip:#11161d}}
+/* Stage: die in the middle, rule below it, roll button at the thumb; rules and options in the menu */
+main{max-width:var(--page-width);margin-inline:auto;padding:8px;display:flex;flex-direction:column}
+.play{flex:1;min-height:0;display:flex;flex-direction:column;padding:12px;gap:8px}
+.meta{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:30px;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+.meta>span{display:inline-flex;align-items:center;gap:6px}
+.meta .ic{width:18px;height:18px}
+.meta .over{color:var(--err);font-weight:600}
+.arena{flex:1;min-height:150px;container-type:size;display:grid;place-items:center}
+.die{--s:min(76cqw,76cqh,340px);width:var(--s);height:var(--s);border-radius:calc(var(--s)*.18);background:var(--die);border:2px solid var(--border);
+  box-shadow:0 calc(var(--s)*.03) 0 rgba(0,0,0,.2);display:grid;place-items:center;padding:0;cursor:pointer;
+  user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.die:active{transform:scale(.97)}
+.die:focus-visible{outline:3px solid var(--accent);outline-offset:4px}
+.pips{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);width:74%;height:74%}
+.pip{width:64%;height:64%;border-radius:50%;place-self:center}
+.pip.on{background:var(--pip)}
+.die[data-v="1"] .pip.on{background:var(--accent)}
+.die .q{font-size:calc(var(--s)*.5);font-weight:700;color:var(--muted);line-height:1}
+.rolling{animation:tumble .6s ease-out}
+@keyframes tumble{0%{transform:rotate(0) scale(1)}25%{transform:rotate(-200deg) scale(.85)}55%{transform:rotate(80deg) scale(1.05)}80%{transform:rotate(-15deg)}100%{transform:rotate(0) scale(1)}}
+@media (prefers-reduced-motion:reduce){.rolling{animation:none}}
+.rule{min-height:4.2em;display:flex;align-items:center;justify-content:center;gap:12px;text-align:center;margin:0;font-size:22px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.rule .num{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--accent);color:var(--accent-text);font-size:22px;font-weight:700}
+.rule.hint{font-weight:400;font-size:16px;color:var(--muted)}
+.actions .btn{min-height:56px;font-size:18px;font-weight:600}
+@media (min-width:700px){.rule{font-size:26px}}
+
+/* Menu: rule editor */
+.rules{display:grid;gap:10px;margin-block:8px 12px}
+.rules .form-field label{display:flex;align-items:center;gap:8px}
+.mini{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:6px;background:var(--accent);color:var(--accent-text);font-weight:700;font-size:14px}
+.rules textarea{min-height:3.2em}
+</style>
+</head>
+<body class="stage">
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Schrottwichteln</span></h1>
+  <div class="stage-actions">
+    <button type="button" class="head-btn" id="btnRules" aria-label="Regeln" title="Regeln" data-i18n-attr="aria-label:rules; title:rules"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#list-numbers"/></svg></button>
+  </div>
+</header>
+
+<main>
+  <section class="card play" aria-label="Würfel" data-i18n-attr="aria-label:board">
+    <div class="meta">
+      <span id="time" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#clock"/></svg><span id="timeText"></span></span>
+      <span id="rolls" hidden></span>
+    </div>
+    <div class="arena">
+      <button type="button" class="die" id="die" data-v=""><span class="q" aria-hidden="true">?</span></button>
+    </div>
+    <p class="rule hint" id="rule" role="status" aria-live="polite"></p>
+    <div class="actions">
+      <button type="button" class="btn primary block" id="btnRoll"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#dice-5"/></svg><span data-i18n="roll">Würfeln</span></button>
+    </div>
+  </section>
+
+  <details class="card" id="rulesPage" data-menu data-menu-page data-icon="list-numbers">
+    <summary data-i18n="rules">Regeln</summary>
+    <p data-i18n="rules.intro">Was bei welcher Zahl passiert. Ändern wirkt sofort; ein leeres Feld nimmt wieder die Standardregel.</p>
+    <div class="rules" id="ruleFields"></div>
+    <div class="row">
+      <button type="button" class="btn" id="btnDefaults"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#restore"/></svg><span data-i18n="defaults">Standardregeln</span></button>
+    </div>
+  </details>
+
+  <section class="card" aria-labelledby="h-settings" data-menu data-icon="settings">
+    <h2 id="h-settings" data-i18n="settings">Einstellungen</h2>
+    <div class="form-field">
+      <label for="limit" data-i18n="limit">Spieldauer in Minuten (0 = ohne Ende)</label>
+      <input type="number" id="limit" inputmode="numeric" min="0" max="240" step="1">
+    </div>
+    <label class="check"><input type="checkbox" id="optShake"> <span data-i18n="shake">Schütteln zum Würfeln (Handy)</span></label>
+    <label class="check"><input type="checkbox" id="optSound"> <span data-i18n="sound">Ton</span></label>
+    <label class="check"><input type="checkbox" id="optVibrate"> <span data-i18n="vibrate">Vibration (Handy)</span></label>
+  </section>
+
+  <div class="menu-list" data-menu>
+    <button type="button" id="btnNew"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#restore"/></svg><span data-i18n="newGame">Neues Spiel (Zeit auf null)</span></button>
+  </div>
+</main>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Anleitung &amp; Hinweise</summary>
+  <div data-lang="de">
+  <p>Schrottwichteln mit Würfel: Alle legen ihr verpacktes Geschenk in die Mitte, dann wird reihum im Uhrzeigersinn gewürfelt. Die App zeigt groß die Zahl und darunter, was jetzt passiert.</p>
+  <h3>Bedienung</h3>
+  <ul>
+    <li><b>Würfeln</b> tippen, auf den Würfel tippen oder – wenn eingeschaltet – das Handy schütteln. Am Computer würfeln auch <span class="kbd">Leertaste</span> und <span class="kbd">Enter</span>.</li>
+    <li>Die <b>Spielzeit</b> läuft ab dem ersten Wurf klein oben mit, auch wenn die App zwischendurch geschlossen wird. Mit einer <b>Spieldauer</b> (Einstellungen) meldet die App, wenn die Zeit um ist – dann wird ausgepackt. Weiterwürfeln geht trotzdem.</li>
+    <li><b>Regeln</b> (Knopf oben oder im Menü ☰): Für jede Zahl einen eigenen Text eintragen. Ein leeres Feld nimmt wieder die Standardregel.</li>
+    <li><b>Neues Spiel</b> im Menü setzt Spielzeit und Würfe auf null; die Regeln bleiben.</li>
+    <li>Solange ein Spiel läuft, bleibt der Bildschirm an (wenn der Browser das kann).</li>
+  </ul>
+  <h3>Standardregeln</h3>
+  <ol>
+    <li>Tausche dein Geschenk mit einer Person deiner Wahl.</li>
+    <li>Alle geben ihr Geschenk im Uhrzeigersinn weiter.</li>
+    <li>Tausche dein Geschenk mit dem linken Nachbarn.</li>
+    <li>Tausche dein Geschenk mit dem rechten Nachbarn.</li>
+    <li>Bestimme zwei Spieler, die ihre Geschenke tauschen.</li>
+    <li>Nimm dir ein Geschenk aus der Mitte – ausgepackt wird erst am Ende!</li>
+  </ol>
+  <h3>Hinweise</h3>
+  <ul>
+    <li>Die Zahl kommt aus dem Zufallsgenerator des Browsers, jede Zahl ist gleich wahrscheinlich.</li>
+    <li>Schütteln: Auf dem iPhone fragt Safari beim Einschalten bzw. beim ersten Wurf nach dem Zugriff auf die Bewegungssensoren. Am Computer gibt es kein Schütteln.</li>
+    <li>Gespeichert werden nur Regeln, Einstellungen und der Spielstand (Beginn, Würfe, letzte Zahl) – in diesem Browser. Nichts wird an einen Server geschickt; die App läuft auch offline.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>White elephant gift swap with a die: everyone puts their wrapped gift in the middle, then you take turns rolling clockwise. The app shows the number in big and, below it, what happens now.</p>
+  <h3>How to use</h3>
+  <ul>
+    <li>Tap <b>Roll</b>, tap the die or – when switched on – shake the phone. On a computer <span class="kbd">Space</span> and <span class="kbd">Enter</span> roll too.</li>
+    <li>The <b>playing time</b> runs small at the top from the first roll, even if the app is closed in between. With a <b>game length</b> (settings) the app tells you when time is up – then it’s unwrapping time. You can keep rolling anyway.</li>
+    <li><b>Rules</b> (button at the top or in the ☰ menu): enter your own text for each number. An empty field goes back to the standard rule.</li>
+    <li><b>New game</b> in the menu sets playing time and rolls back to zero; the rules stay.</li>
+    <li>While a game is running, the screen stays on (if the browser supports it).</li>
+  </ul>
+  <h3>Standard rules</h3>
+  <ol>
+    <li>Swap your gift with anyone you like.</li>
+    <li>Everyone passes their gift on clockwise.</li>
+    <li>Swap your gift with your left neighbour.</li>
+    <li>Swap your gift with your right neighbour.</li>
+    <li>Pick two players who must swap their gifts.</li>
+    <li>Take a gift from the middle – unwrap only at the end!</li>
+  </ol>
+  <h3>Notes</h3>
+  <ul>
+    <li>The number comes from the browser’s random generator; every number is equally likely.</li>
+    <li>Shaking: on iPhone, Safari asks for access to the motion sensors when you switch it on or at the first roll. Computers cannot shake.</li>
+    <li>Only rules, settings and the game status (start, rolls, last number) are stored – in this browser. Nothing is sent to a server; the app also works offline.</li>
+  </ul>
+  </div>
+  <!-- vibrate:start -->
+  <div data-lang="de">
+  <h3>Vibration</h3>
+  <ul>
+    <li>Android zählt kurze Vibrationen (bis 1 Sekunde), wie diese App sie nutzt, zum haptischen Feedback. Spürst du nichts, in den Einstellungen unter <em>Ton &amp; Vibration → Vibration &amp; haptisches Feedback</em> den Regler <em>Haptisches Feedback</em> (je nach Handy „Berührungsfeedback“) über null stellen. Auch Lautlos-, Nicht-stören- und Energiesparmodus können Vibration abschalten.</li>
+    <li>Ausprobieren lässt es sich mit <a href="../sensors/?shortcut=vibe">Handy-Sensoren → Vibration testen</a>. iPhone und iPad können im Browser nicht vibrieren.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Vibration</h3>
+  <ul>
+    <li>Android counts short vibrations (up to 1 second), as this app uses them, as haptic feedback. If you feel nothing, open the settings under <em>Sound &amp; vibration → Vibration &amp; haptics</em> and move the <em>Haptic feedback</em> slider (on some phones “Touch feedback”) above zero. Silent, do-not-disturb and battery saver mode can switch vibration off too.</li>
+    <li>You can try it with <a href="../sensors/?shortcut=vibe">Phone Sensors → Vibration test</a>. iPhone and iPad cannot vibrate in the browser.</li>
+  </ul>
+  </div>
+  <!-- vibrate:end -->
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann würfeln, die Regeln ändern und den Spielstand lesen (Würfe, letzte Zahl, Spielzeit). Ein neues Spiel startet er nicht. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can roll, change the rules and read the game status (rolls, last number, playing time). It does not start a new game. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <!-- Troubleshooting: keep in every app. The button copies Tools.diag.text() (see assets/common.js). -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version d0381d5d8859</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script>
+(function(){
+'use strict';
+const RULES={
+  de:['Tausche dein Geschenk mit einer Person deiner Wahl.','Alle geben ihr Geschenk im Uhrzeigersinn weiter.','Tausche dein Geschenk mit dem linken Nachbarn.',
+    'Tausche dein Geschenk mit dem rechten Nachbarn.','Bestimme zwei Spieler, die ihre Geschenke tauschen.','Nimm dir ein Geschenk aus der Mitte – ausgepackt wird erst am Ende!'],
+  en:['Swap your gift with anyone you like.','Everyone passes their gift on clockwise.','Swap your gift with your left neighbour.',
+    'Swap your gift with your right neighbour.','Pick two players who must swap their gifts.','Take a gift from the middle – unwrap only at the end!']
+};
+Tools.i18n({
+  de:{start:'Tippe auf „Würfeln“ – die Spielzeit startet mit dem ersten Wurf.',dieEmpty:'Würfel, noch nicht geworfen – tippen zum Würfeln',
+    die:'Würfel: {n} – tippen zum Würfeln',rollsN:'{n} Würfe',rolls1:'1 Wurf',ruleN:'Regel bei {n}',
+    timeUp:'Zeit ist um – jetzt wird ausgepackt!',timeOf:'{a} von {b}',newQ:'Neues Spiel beginnen? Spielzeit und Würfe gehen auf null.',
+    defaultsQ:'Alle Regeln auf die Standardregeln zurücksetzen?',noSensor:'Dieses Gerät meldet keine Bewegung – Schütteln geht hier nicht.',
+    denied:'Kein Zugriff auf die Bewegungssensoren – Schütteln bleibt aus.','mcp.roll':'gewürfelt','mcp.rules':'Regeln geändert','mcp.game':'Spielstand gelesen'},
+  en:{title:'White Elephant Dice',rules:'Rules',board:'Die',roll:'Roll',settings:'Settings',defaults:'Standard rules',
+    'rules.intro':'What happens at which number. Changes apply at once; an empty field goes back to the standard rule.',
+    limit:'Game length in minutes (0 = no end)',shake:'Shake to roll (phone)',sound:'Sound',vibrate:'Vibration (phone)',newGame:'New game (time back to zero)',
+    start:'Tap “Roll” – the playing time starts with the first roll.',dieEmpty:'Die, not rolled yet – tap to roll',
+    die:'Die: {n} – tap to roll',rollsN:'{n} rolls',rolls1:'1 roll',ruleN:'Rule for {n}',
+    timeUp:'Time is up – unwrap your gifts!',timeOf:'{a} of {b}',newQ:'Start a new game? Playing time and rolls go back to zero.',
+    defaultsQ:'Reset all rules to the standard rules?',noSensor:'This device reports no motion – shaking does not work here.',
+    denied:'No access to the motion sensors – shaking stays off.','mcp.roll':'rolled','mcp.rules':'rules changed','mcp.game':'game status read'}
+});
+const {$,t}=Tools;
+const MAX_RULE=160,MAX_LIMIT=240;
+
+/* ---------- Stored state ----------
+   settings: rules[i] = '' means the standard rule (shown in the current language, never stored translated)
+   game: start = ms timestamp of the first roll (null = not started), rolls, last value, ended = time-up announced */
+const LS_SET='white-elephant-dice.settings.v1',LS_GAME='white-elephant-dice.game.v1';
+const settings=Object.assign({rules:['','','','','',''],limit:0,shake:true,sound:true,vibrate:true},Tools.load(LS_SET,{}));
+if(!Array.isArray(settings.rules))settings.rules=[];
+settings.rules=Array.from({length:6},(_,i)=>typeof settings.rules[i]==='string'?settings.rules[i].slice(0,MAX_RULE):'');
+settings.limit=Number.isInteger(settings.limit)?Tools.clamp(settings.limit,0,MAX_LIMIT):0;
+for(const k of ['shake','sound','vibrate'])if(typeof settings[k]!=='boolean')settings[k]=true;
+const game=Object.assign({start:null,rolls:0,last:null,ended:false},Tools.load(LS_GAME,{}));
+if(!(Number.isFinite(game.start)&&game.start>0))game.start=null;
+if(!(Number.isInteger(game.rolls)&&game.rolls>=0))game.rolls=0;
+if(!(Number.isInteger(game.last)&&game.last>=1&&game.last<=6))game.last=null;
+game.ended=!!game.ended;
+const saveSet=()=>Tools.save(LS_SET,settings);
+const saveGame=()=>Tools.save(LS_GAME,game);
+
+const defaultRule=i=>(RULES[Tools.lang()]||RULES.de)[i];
+const isDefault=(i,v)=>!v||v===RULES.de[i]||v===RULES.en[i];
+const ruleText=n=>settings.rules[n-1]||defaultRule(n-1);
+
+/* ---------- Die ---------- */
+// Cells of the 3×3 grid (0 top left … 8 bottom right) that carry a pip
+const PIPS={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+const dieEl=$('die'),ruleEl=$('rule'),btnRoll=$('btnRoll');
+function face(v){
+  dieEl.dataset.v=v||'';
+  if(!v){dieEl.innerHTML='<span class="q" aria-hidden="true">?</span>';return;}
+  const on=PIPS[v];
+  dieEl.innerHTML='<span class="pips" aria-hidden="true">'+Array.from({length:9},(_,i)=>`<span class="pip${on.includes(i)?' on':''}"></span>`).join('')+'</span>';
+}
+function renderResult(){
+  face(game.last);
+  dieEl.setAttribute('aria-label',game.last?t('die',{n:game.last}):t('dieEmpty'));
+  ruleEl.classList.toggle('hint',!game.last);
+  if(!game.last){ruleEl.textContent=t('start');return;}
+  ruleEl.innerHTML=`<span class="num" aria-hidden="true">${game.last}</span><span class="txt"></span>`;
+  ruleEl.querySelector('.txt').textContent=ruleText(game.last);
+}
+
+/* ---------- Playing time ---------- */
+function clock(ms){
+  const s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s/60)%60,sec=s%60;
+  const two=x=>String(x).padStart(2,'0');
+  return h?`${h}:${two(m)}:${two(sec)}`:`${m}:${two(sec)}`;
+}
+function renderTime(){
+  const started=game.start!=null;
+  $('time').hidden=!started;$('rolls').hidden=!started;
+  if(!started)return;
+  const el=Date.now()-game.start,limit=settings.limit*60000;
+  $('timeText').textContent=limit?t('timeOf',{a:clock(el),b:clock(limit)}):clock(el);
+  $('time').classList.toggle('over',!!limit&&el>=limit);
+  $('rolls').textContent=game.rolls===1?t('rolls1'):t('rollsN',{n:Tools.fmt(game.rolls,0)});
+  if(limit&&el>=limit&&!game.ended){
+    game.ended=true;saveGame();
+    Tools.diag.log('time up',{minutes:settings.limit});
+    Tools.toast(t('timeUp'));
+    if(settings.sound){Tools.audio.tone({freq:660,ms:180,vol:.3});Tools.audio.tone({freq:880,ms:260,vol:.3,at:.2});}
+    if(settings.vibrate)Tools.vibrate([200,100,200]);
+  }
+}
+let ticker=null;
+function startTicker(){
+  if(ticker||game.start==null)return;
+  ticker=setInterval(renderTime,1000);
+  Tools.wakeLock.hold('game');
+}
+function stopTicker(){clearInterval(ticker);ticker=null;Tools.wakeLock.release('game');}
+
+/* ---------- Rolling ---------- */
+let busy=null;
+const unlock=()=>{if(settings.sound)Tools.audio.unlock();};
+function roll(){
+  if(busy)return busy;
+  const v=1+Tools.randomInt(6);
+  if(game.start==null){game.start=Date.now();game.ended=false;Tools.diag.log('game started');}
+  let resolve;
+  const result=busy=new Promise(r=>{resolve=r;});
+  const done=()=>{
+    game.last=v;game.rolls++;saveGame();
+    dieEl.classList.remove('rolling');
+    renderResult();renderTime();startTicker();
+    if(settings.sound)Tools.audio.tone({freq:520+v*60,ms:120,type:'triangle',vol:.25});
+    if(settings.vibrate)Tools.vibrate(50);
+    Tools.diag.log('rolled',{rolls:game.rolls});
+    busy=null;btnRoll.disabled=false;
+    resolve(v);
+  };
+  btnRoll.disabled=true;
+  if(Tools.reducedMotion()){done();return result;}
+  // A few random faces while the die tumbles, then the drawn number
+  dieEl.classList.remove('rolling');void dieEl.offsetWidth;dieEl.classList.add('rolling');
+  let n=0;
+  const iv=setInterval(()=>{
+    face(1+Tools.randomInt(6));
+    if(settings.sound)Tools.audio.tone({freq:300+Tools.randomInt(200),ms:25,type:'square',vol:.08});
+    if(++n>=7){clearInterval(iv);done();}
+  },80);
+  return result;
+}
+async function userRoll(){unlock();await askMotion();roll();}
+btnRoll.addEventListener('click',userRoll);
+dieEl.addEventListener('click',userRoll);
+document.addEventListener('keydown',e=>{
+  if((e.key===' '||e.key==='Enter')&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+    const tg=e.target;if(tg.closest&&tg.closest('input,select,textarea,button,summary,a,dialog'))return;
+    e.preventDefault();userRoll();
+  }
+});
+
+/* ---------- Shake to roll ----------
+   Where DeviceMotionEvent.requestPermission() exists (iPhone, newer Chrome) it is tried at start; Safari only
+   allows it in a tap – then it is asked when switching the option on or at the first roll. */
+const needsPermission=()=>typeof DeviceMotionEvent!=='undefined'&&typeof DeviceMotionEvent.requestPermission==='function';
+let shakeOn=false,lastShake=0,permission=needsPermission()?'unknown':'granted';
+function onMotion(e){
+  const a=e.accelerationIncludingGravity||e.acceleration;if(!a)return;
+  const g=Math.sqrt((a.x||0)**2+(a.y||0)**2+(a.z||0)**2),now=Date.now();
+  if(g>24&&now-lastShake>1500&&!busy&&!document.querySelector('dialog[open]')){lastShake=now;Tools.diag.log('shake roll');roll();}
+}
+function setShake(on){
+  if(on&&!shakeOn&&typeof DeviceMotionEvent!=='undefined'&&permission==='granted'){window.addEventListener('devicemotion',onMotion);shakeOn=true;}
+  if(!on&&shakeOn){window.removeEventListener('devicemotion',onMotion);shakeOn=false;}
+}
+// silent: at start without a tap – Chrome answers right away, Safari refuses and asks at the next tap instead
+async function askMotion(silent){
+  if(!settings.shake||permission!=='unknown')return;
+  let res;
+  try{res=await DeviceMotionEvent.requestPermission();}catch(err){res='error: '+(err&&err.name||err);}
+  Tools.diag.log('motion permission',{result:res,silent:!!silent});
+  if(res==='granted')permission='granted';
+  else if(!silent)permission='denied';
+  setShake(settings.shake);
+}
+$('optShake').addEventListener('change',async e=>{
+  let on=e.target.checked;
+  if(on&&typeof DeviceMotionEvent==='undefined'){Tools.diag.log('no motion sensor');Tools.toast(t('noSensor'));on=false;}
+  settings.shake=on;
+  if(on&&permission!=='granted'){
+    if(permission==='denied')permission='unknown';
+    await askMotion();
+    if(permission!=='granted'){Tools.toast(t('denied'));settings.shake=false;}
+  }
+  e.target.checked=settings.shake;saveSet();setShake(settings.shake);
+});
+
+/* ---------- Rule editor and settings ---------- */
+const fields=$('ruleFields');
+fields.innerHTML=Array.from({length:6},(_,i)=>`<div class="form-field"><label for="rule${i+1}"><span class="mini" aria-hidden="true">${i+1}</span><span data-n="${i+1}"></span></label>`+
+  `<textarea id="rule${i+1}" data-i="${i}" rows="2" maxlength="${MAX_RULE}"></textarea></div>`).join('');
+function renderRules(){
+  for(const ta of fields.querySelectorAll('textarea')){const i=+ta.dataset.i;if(document.activeElement!==ta)ta.value=settings.rules[i]||defaultRule(i);}
+  for(const s of fields.querySelectorAll('[data-n]'))s.textContent=t('ruleN',{n:s.dataset.n});
+}
+fields.addEventListener('input',e=>{
+  const ta=e.target.closest('textarea');if(!ta)return;
+  const i=+ta.dataset.i,v=ta.value.trim().slice(0,MAX_RULE);
+  settings.rules[i]=isDefault(i,v)?'':v;saveSet();renderResult();
+});
+fields.addEventListener('focusout',renderRules);
+$('btnDefaults').addEventListener('click',async()=>{
+  if(settings.rules.some(Boolean)&&!await Tools.confirm(t('defaultsQ'),{action:'reset'}))return;
+  settings.rules=['','','','','',''];saveSet();renderRules();renderResult();
+  Tools.diag.log('rules reset');
+});
+$('limit').addEventListener('change',e=>{
+  const n=Tools.parseNum(e.target.value);
+  settings.limit=Number.isFinite(n)?Tools.clamp(Math.round(n),0,MAX_LIMIT):0;
+  e.target.value=settings.limit;
+  if(game.start!=null)game.ended=!!settings.limit&&Date.now()-game.start>=settings.limit*60000;
+  saveSet();saveGame();renderTime();
+});
+for(const [id,key] of [['optSound','sound'],['optVibrate','vibrate']])
+  $(id).addEventListener('change',e=>{settings[key]=e.target.checked;saveSet();if(key==='sound')unlock();});
+$('btnRules').addEventListener('click',()=>Tools.menu.open('rulesPage'));
+$('btnNew').addEventListener('click',async()=>{
+  if(game.start!=null&&!await Tools.confirm(t('newQ'),{action:'reset'}))return;
+  stopTicker();
+  Object.assign(game,{start:null,rolls:0,last:null,ended:false});saveGame();
+  renderResult();renderTime();Tools.menu.close();
+  Tools.diag.log('new game');
+});
+
+function renderSettings(){
+  $('limit').value=settings.limit;
+  $('optShake').checked=settings.shake;$('optSound').checked=settings.sound;$('optVibrate').checked=settings.vibrate;
+}
+renderSettings();renderRules();renderResult();renderTime();startTicker();setShake(settings.shake);askMotion(true);
+// Back from the background: catch up on the time straight away
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderTime();});
+Tools.onLang(()=>{renderRules();renderResult();renderTime();});
+Tools.diag.info(()=>({started:game.start!=null,rolls:game.rolls,limit:settings.limit,customRules:settings.rules.filter(Boolean).length,
+  shake:settings.shake,shakeListening:shakeOn,motionPermission:permission,motionApi:typeof DeviceMotionEvent!=='undefined',
+  sound:settings.sound,vibrate:settings.vibrate,wakeLock:Tools.wakeLock.active(),reducedMotion:Tools.reducedMotion()}));
+
+/* ---------- WebMCP: tools for AI agents in the browser (see AGENTS.md "WebMCP") ---------- */
+const status=()=>({rolls:game.rolls,last_number:game.last,last_rule:game.last?ruleText(game.last):null,
+  elapsed_seconds:game.start!=null?Math.floor((Date.now()-game.start)/1000):0,game_length_minutes:settings.limit||null,
+  time_up:game.start!=null&&!!settings.limit&&Date.now()-game.start>=settings.limit*60000});
+Tools.mcp.register({
+  name:'roll_die',title:'Roll the die',label:'mcp.roll',
+  description:'Rolls the die in the app, as if the player tapped "Roll" (starts the playing time at the first roll). The number and the rule for it are shown in big in the app. Returns the number (1–6), the rule text for it and the game status.',
+  inputSchema:{type:'object',properties:{},additionalProperties:false},
+  execute:async()=>{const v=await roll();return Object.assign({number:v,rule:ruleText(v)},status());}
+});
+Tools.mcp.register({
+  name:'set_rules',title:'Change the rules',label:'mcp.rules',
+  description:'Changes the rule texts for one or more numbers of the die, as in the rules page of the menu. An empty text goes back to the standard rule for that number. Returns all six rules as they now apply.',
+  inputSchema:{type:'object',properties:{
+    rules:{type:'array',minItems:1,maxItems:6,description:'The rules to change.',items:{type:'object',properties:{
+      number:{type:'integer',minimum:1,maximum:6,description:'Die number the rule belongs to.'},
+      text:{type:'string',maxLength:MAX_RULE,description:'What happens at this number; empty = standard rule.'}
+    },required:['number','text'],additionalProperties:false}}
+  },required:['rules'],additionalProperties:false},
+  execute:({rules})=>{
+    if(!Array.isArray(rules)||!rules.length)throw new Error('Give at least one rule to change.');
+    for(const r of rules){const i=r.number-1,v=String(r.text).trim().slice(0,MAX_RULE);settings.rules[i]=isDefault(i,v)?'':v;}
+    saveSet();renderRules();renderResult();
+    return {rules:Array.from({length:6},(_,i)=>({number:i+1,text:ruleText(i+1),standard:!settings.rules[i]}))};
+  }
+});
+Tools.mcp.register({
+  name:'get_game',title:'Read the game status',label:'mcp.game',readOnly:true,
+  description:'Reads the game status: number of rolls, last number and its rule, playing time in seconds since the first roll, the game length (null = no end) and whether the time is up, plus all six rules.',
+  inputSchema:{type:'object',properties:{},additionalProperties:false},
+  execute:()=>Object.assign(status(),{rules:Array.from({length:6},(_,i)=>({number:i+1,text:ruleText(i+1),standard:!settings.rules[i]}))})
+});
+})();
+</script>
+</body>
+</html>
