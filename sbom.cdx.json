@@ -2,7 +2,7 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:e2ed47ee-3196-809f-bd45-aa2da5b56fd5",
+  "serialNumber": "urn:uuid:d7af3ba0-3006-8916-bc97-9ed468e4d452",
   "version": 1,
   "metadata": {
     "lifecycles": [
@@ -380,6 +380,18 @@
     },
     {
       "type": "application",
+      "bom-ref": "app:dwg-viewer",
+      "name": "dwg-viewer",
+      "description": "DWG ansehen",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://phanlipo.github.io/dwg-viewer/"
+        }
+      ]
+    },
+    {
+      "type": "application",
       "bom-ref": "app:face-timelapse",
       "name": "face-timelapse",
       "description": "Gesichter-Zeitraffer",
@@ -596,6 +608,18 @@
     },
     {
       "type": "application",
+      "bom-ref": "app:map-measure",
+      "name": "map-measure",
+      "description": "Karte vermessen",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://phanlipo.github.io/map-measure/"
+        }
+      ]
+    },
+    {
+      "type": "application",
       "bom-ref": "app:marble-maze",
       "name": "marble-maze",
       "description": "Murmel-Labyrinth",
@@ -675,6 +699,18 @@
         {
           "type": "website",
           "url": "https://phanlipo.github.io/minesweeper/"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "app:molecule-viewer",
+      "name": "molecule-viewer",
+      "description": "Molekül-Viewer",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://phanlipo.github.io/molecule-viewer/"
         }
       ]
     },
@@ -1047,6 +1083,18 @@
         {
           "type": "website",
           "url": "https://phanlipo.github.io/sensors/"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "app:site-builder",
+      "name": "site-builder",
+      "description": "Website-Baukasten",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://phanlipo.github.io/site-builder/"
         }
       ]
     },
@@ -6286,7 +6334,7 @@
         },
         {
           "name": "phanlipo:used-by",
-          "value": "api-check"
+          "value": "api-check, site-builder"
         },
         {
           "name": "phanlipo:offline-cache",
@@ -6888,7 +6936,7 @@
         },
         {
           "name": "phanlipo:used-by",
-          "value": "business-card, code-scanner, collage-maker, doc-scanner, face-timelapse, image-converter, paint, photo-editor, securpharm-scanner, treasure-hunt"
+          "value": "business-card, code-scanner, collage-maker, doc-scanner, face-timelapse, image-converter, paint, photo-editor, securpharm-scanner, site-builder, treasure-hunt"
         },
         {
           "name": "phanlipo:offline-cache",
@@ -7638,7 +7686,7 @@
         },
         {
           "name": "phanlipo:used-by",
-          "value": "anatomy"
+          "value": "anatomy, molecule-viewer"
         },
         {
           "name": "phanlipo:offline-cache",
@@ -7749,6 +7797,178 @@
           ]
         }
       ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "vendor:libredwg",
+      "group": "@mlightcad",
+      "name": "libredwg-web",
+      "version": "0.9.3",
+      "description": "Lesen von DWG- und DXF-Zeichnungen (GNU LibreDWG als WebAssembly) im DWG-Viewer",
+      "licenses": [
+        {
+          "license": {
+            "id": "GPL-3.0"
+          }
+        }
+      ],
+      "purl": "pkg:npm/%40mlightcad/libredwg-web@0.9.3",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/mlightcad/libredwg-web"
+        },
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/@mlightcad/libredwg-web/-/libredwg-web-0.9.3.tgz",
+          "hashes": [
+            {
+              "alg": "SHA-512",
+              "content": "5691dc5e39f7273b07ff16b636994fecb5b47fc9c0f923b31fb98d057c03f0f9dd1944246d1fd363c199c41c6b8364b5251705a2a2f1d09328b288ac164c9d0a"
+            }
+          ]
+        }
+      ],
+      "properties": [
+        {
+          "name": "phanlipo:folder",
+          "value": "assets/vendor/libredwg"
+        },
+        {
+          "name": "phanlipo:used-by",
+          "value": "dwg-viewer"
+        },
+        {
+          "name": "phanlipo:offline-cache",
+          "value": "on first use"
+        }
+      ],
+      "components": [
+        {
+          "type": "file",
+          "bom-ref": "file:assets/vendor/libredwg/LICENSE",
+          "name": "assets/vendor/libredwg/LICENSE",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "154320fc85a1407d7375a5c359d3e3838c82c0d479e3e7df249ef628449c281b"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:assets/vendor/libredwg/dist/libredwg-web.js",
+          "name": "assets/vendor/libredwg/dist/libredwg-web.js",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "5a4d030aa86d8801aff3be3ab267910d21deb571d14a39448fa50fc9a103f0d1"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:assets/vendor/libredwg/wasm/libredwg-web.js",
+          "name": "assets/vendor/libredwg/wasm/libredwg-web.js",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "f54e7deb951c5a9fa4494152bc68318674404d8c9c4c4a5b0be361c5b046d79d"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:assets/vendor/libredwg/wasm/libredwg-web.wasm",
+          "name": "assets/vendor/libredwg/wasm/libredwg-web.wasm",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "d2e329824863c4cf61a653579bd7d840d3509aef8b4517533ed3f6668d83c1b6"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "vendor:openchemlib",
+      "name": "openchemlib",
+      "version": "9.26.0",
+      "description": "Chemie-Bibliothek im Molekül-Viewer: SMILES und Molfiles lesen, 3D-Struktur (Konformer, MMFF94) und 2D-Formel berechnen",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "purl": "pkg:npm/openchemlib@9.26.0",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/cheminfo/openchemlib-js"
+        },
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/openchemlib/-/openchemlib-9.26.0.tgz",
+          "hashes": [
+            {
+              "alg": "SHA-512",
+              "content": "a5b07ae3573dca48590bc7918ea43369a62130e5a2ca9d914ec668fdfbe0c3b7e27ba7ef324833b12bcafbafc4452393673c99e17f2e921246fccc48eda18530"
+            }
+          ]
+        }
+      ],
+      "properties": [
+        {
+          "name": "phanlipo:folder",
+          "value": "assets/vendor/openchemlib"
+        },
+        {
+          "name": "phanlipo:used-by",
+          "value": "molecule-viewer"
+        },
+        {
+          "name": "phanlipo:offline-cache",
+          "value": "on install"
+        }
+      ],
+      "components": [
+        {
+          "type": "file",
+          "bom-ref": "file:assets/vendor/openchemlib/LICENSE",
+          "name": "assets/vendor/openchemlib/LICENSE",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "38dc3aed3def8cc4dd15ac879daa4af9b0d71af86fef82611ca1752497c6f464"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:assets/vendor/openchemlib/openchemlib.js",
+          "name": "assets/vendor/openchemlib/openchemlib.js",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "2d7fb693bc4ee83dbc8d3a2fd3cd7edcc0195ac2af3b5daac948b4f99cede4b3"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:assets/vendor/openchemlib/resources.json",
+          "name": "assets/vendor/openchemlib/resources.json",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "d2741130d5a5546aeebebc43eb3dac937881b04755fefe5925e4b228a56bee14"
+            }
+          ]
+        }
+      ]
     }
   ],
   "dependencies": [
@@ -7783,6 +8003,7 @@
         "app:doc-scanner",
         "app:dots-and-boxes",
         "app:duty-roster",
+        "app:dwg-viewer",
         "app:face-timelapse",
         "app:file-transfer",
         "app:finance-calculator",
@@ -7801,6 +8022,7 @@
         "app:lucky-wheel",
         "app:mail-account-qr",
         "app:mailto-generator",
+        "app:map-measure",
         "app:marble-maze",
         "app:markdown-editor",
         "app:marquee",
@@ -7808,6 +8030,7 @@
         "app:medical-codes",
         "app:mind-map",
         "app:minesweeper",
+        "app:molecule-viewer",
         "app:move-play",
         "app:nfc-tags",
         "app:office-viewer",
@@ -7839,6 +8062,7 @@
         "app:secret-santa",
         "app:securpharm-scanner",
         "app:sensors",
+        "app:site-builder",
         "app:songbook",
         "app:spin-the-bottle",
         "app:split-costs",
@@ -8009,6 +8233,12 @@
       "dependsOn": []
     },
     {
+      "ref": "app:dwg-viewer",
+      "dependsOn": [
+        "vendor:libredwg"
+      ]
+    },
+    {
       "ref": "app:face-timelapse",
       "dependsOn": [
         "vendor:libheif",
@@ -8100,6 +8330,10 @@
       ]
     },
     {
+      "ref": "app:map-measure",
+      "dependsOn": []
+    },
+    {
       "ref": "app:marble-maze",
       "dependsOn": []
     },
@@ -8134,6 +8368,13 @@
     {
       "ref": "app:minesweeper",
       "dependsOn": []
+    },
+    {
+      "ref": "app:molecule-viewer",
+      "dependsOn": [
+        "vendor:openchemlib",
+        "vendor:three"
+      ]
     },
     {
       "ref": "app:move-play",
@@ -8302,6 +8543,13 @@
     {
       "ref": "app:sensors",
       "dependsOn": []
+    },
+    {
+      "ref": "app:site-builder",
+      "dependsOn": [
+        "vendor:js-yaml",
+        "vendor:libheif"
+      ]
     },
     {
       "ref": "app:songbook",
@@ -8536,6 +8784,14 @@
     },
     {
       "ref": "vendor:hash-wasm",
+      "dependsOn": []
+    },
+    {
+      "ref": "vendor:libredwg",
+      "dependsOn": []
+    },
+    {
+      "ref": "vendor:openchemlib",
       "dependsOn": []
     }
   ]

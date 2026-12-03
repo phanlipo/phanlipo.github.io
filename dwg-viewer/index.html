@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>DWG ansehen</title>
+<meta name="description" content="CAD-Zeichnungen wie Grundrisse ansehen (DWG und DXF): verschieben, zoomen, Ebenen ein- und ausblenden, Abstände messen und als Bild speichern. Ohne Upload.">
+<meta name="tool:tags" content="Arbeit, Dokumente, Messen">
+<meta name="tool:features" content="Datei öffnen, Teilen an App, KI-Agent">
+<meta name="tool:webmcp" content="get_drawing_info, get_texts, find_text, set_layers, fit_view">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann Angaben zur geöffneten Zeichnung und ihre Ebenen abfragen, die Texte der Zeichnung lesen, zu einem Text springen, Ebenen ein- und ausblenden und die ganze Zeichnung zeigen. Öffnen, Speichern und Teilen kann er nichts.">
+<meta name="tool:webmcp-help-en" content="An AI agent can ask for details of the open drawing and its layers, read the drawing’s texts, jump to a text, show and hide layers and show the whole drawing. It cannot open, save or share anything.">
+<meta name="tool:share-target" content=".dwg, .dxf">
+<meta name="tool:icon" content="file-vector">
+<meta name="tool:color" content="#1f6f8b">
+<meta name="tool:short-name" content="DWG">
+<meta name="tool:title-en" content="DWG Viewer">
+<meta name="tool:description-en" content="View CAD drawings such as floor plans (DWG and DXF): pan, zoom, show and hide layers, measure distances and save as a picture. No upload.">
+<meta name="tool:short-name-en" content="DWG">
+<meta name="tool:storage" content="dwg-viewer.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-MIRpYdPsjN9E4wI6PqgQ8J+eGn04xhCR7NQCNVb1Bpo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="DWG">
+<meta name="theme-color" content="#1f6f8b">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+/* Accent = tool:color (light); a lighter shade of it for dark mode */
+:root{--accent:#1f6f8b;--accent-text:#ffffff;--page-width:760px;
+  /* Drawing area: white paper in light mode, dark like CAD programs in dark mode */
+  --cad-bg:#ffffff;--cad-fg:#1b1f24;--cad-measure:#c2410c}
+@media (prefers-color-scheme: dark){:root{--accent:#7cc4dd;--accent-text:#06202a;--cad-bg:#14171b;--cad-fg:#e6e9ed;--cad-measure:#fb923c}}
+main{display:flex;flex-direction:column;min-width:0}
+#start{margin:12px auto;width:min(100% - 24px,var(--page-width))}
+.formats{margin:0;color:var(--muted);font-size:14px}
+#loading{display:flex;flex-direction:column;gap:6px}
+#loading progress{width:100%}
+/* Drawing: fills the stage, gestures handled in the script */
+.board{position:relative;flex:1;min-height:200px;overflow:hidden;background:var(--cad-bg)}
+.board[hidden]{display:none}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+#cv.measuring{cursor:crosshair}
+#cv:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+.overlay{position:absolute;inset-inline:8px;inset-block-start:8px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;pointer-events:none}
+.pill{margin:0;padding:6px 12px;border-radius:999px;background:var(--surface);color:var(--text);border:1px solid var(--border);
+  box-shadow:0 1px 4px rgb(0 0 0 / .15);font-size:14px;max-width:100%;overflow-wrap:anywhere}
+.pill[hidden]{display:none}
+.pill b{font-variant-numeric:tabular-nums}
+.bar{flex:none;justify-content:center;padding:4px 6px;border-radius:0;border-inline:0;border-block-end:0;box-shadow:none;margin:0}
+.bar[hidden]{display:none}
+/* Layers (menu page) */
+.layer-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-bottom:8px}
+.layer-tools .form-field{flex:1 1 12em;margin:0}
+.layer-list{display:grid;gap:2px;max-height:none}
+.layer-list label.check{min-height:44px;margin:0}
+.swatch{flex:none;width:14px;height:14px;border-radius:3px;border:1px solid var(--border)}
+.layer-list .lname{flex:1;min-width:0;overflow-wrap:anywhere}
+.layer-list .lcount{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.layer-sum{margin:0 0 8px;color:var(--muted);font-size:14px}
+dl.info{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0}
+dl.info dt{color:var(--muted)}
+dl.info dd{margin:0;overflow-wrap:anywhere}
+</style>
+</head>
+<body class="stage">
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">DWG ansehen</span></h1>
+  <div class="stage-actions">
+    <button type="button" class="head-btn" id="btnFit" hidden aria-label="Alles zeigen" title="Alles zeigen" data-i18n-attr="aria-label:fit; title:fit"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#focus-centered"/></svg></button>
+    <button type="button" class="head-btn" id="btnOpen" aria-label="Datei öffnen" title="Datei öffnen" data-i18n-attr="aria-label:open; title:open"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#folder-open"/></svg></button>
+  </div>
+</header>
+
+<main>
+  <section class="card" id="start" aria-labelledby="h-start">
+    <h2 id="h-start" data-i18n="startH">Zeichnung öffnen</h2>
+    <label class="dropzone" id="dropzone"><input type="file" id="fileIn" class="sr-only" accept=".dwg,.dxf">
+      <svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#file-upload"/></svg>
+      <strong data-i18n="pick">Datei wählen</strong>
+      <span class="dz-hint" data-i18n="pickHint">oder hierher ziehen</span>
+    </label>
+    <p class="formats" data-i18n="formats">DWG (AutoCAD R13 bis 2025) und DXF – z. B. Grundrisse, Schnitte, Lagepläne.</p>
+    <p class="notice info"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#lock"/></svg><span data-i18n="private">Die Datei wird nur auf diesem Gerät gelesen und nirgends hochgeladen.</span></p>
+    <p class="notice err" id="openErr" role="alert" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#alert-circle"/></svg><span id="openErrText"></span></p>
+    <div id="loading" role="status" hidden>
+      <span id="loadingText" data-i18n="loading">Wird geöffnet …</span>
+      <progress id="loadingBar" max="3" value="0"></progress>
+    </div>
+  </section>
+
+  <div class="board" id="board" hidden>
+    <canvas id="cv" tabindex="0" role="img" aria-label="Zeichnung" data-i18n-attr="aria-label:drawing"></canvas>
+    <div class="overlay">
+      <p class="pill" id="measureInfo" role="status" hidden></p>
+    </div>
+  </div>
+  <section class="card bar toolbar" id="bar" hidden aria-label="Ansicht" data-i18n-attr="aria-label:barLabel">
+    <button type="button" id="tbLayers"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#stack-2"/></svg><span class="tb-label" data-i18n="layers">Ebenen</span></button>
+    <button type="button" id="tbMeasure" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#ruler-measure"/></svg><span class="tb-label" data-i18n="measure">Messen</span></button>
+    <button type="button" id="tbMono" aria-pressed="false" aria-label="S/W (Schwarzweiß)" title="S/W (Schwarzweiß)" data-i18n-attr="aria-label:monoLong; title:monoLong"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#contrast"/></svg><span class="tb-label" data-i18n="mono">S/W</span></button>
+    <button type="button" id="tbSave" aria-label="Als Bild speichern" title="Als Bild speichern" data-i18n-attr="aria-label:saveLong; title:saveLong"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg><span class="tb-label" data-i18n="save">Bild</span></button>
+  </section>
+</main>
+
+<div class="menu-list" data-menu>
+  <button type="button" id="mOpen"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#folder-open"/></svg><span data-i18n="openOther">Andere Zeichnung öffnen</span></button>
+  <button type="button" id="mShare" hidden disabled><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#share"/></svg><span data-i18n="shareImg">Ansicht als Bild teilen</span></button>
+  <button type="button" id="mClose" disabled><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg><span data-i18n="close">Zeichnung schließen</span></button>
+</div>
+
+<details class="card" id="layersPage" data-menu data-menu-page data-icon="stack-2">
+  <summary data-i18n="layersH">Ebenen</summary>
+  <p class="layer-sum" id="layerSum" data-i18n="noDrawing">Noch keine Zeichnung geöffnet.</p>
+  <div class="layer-tools" id="layerTools" hidden>
+    <div class="form-field"><label for="layerFilter" data-i18n="filter">Ebenen filtern</label><input type="search" id="layerFilter" autocomplete="off"></div>
+    <button type="button" class="btn" id="layersAll"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#eye"/></svg><span data-i18n="allOn">Alle zeigen</span></button>
+    <button type="button" class="btn" id="layersNone"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#eye-off"/></svg><span data-i18n="allOff">Alle ausblenden</span></button>
+  </div>
+  <div class="layer-list" id="layerList"></div>
+</details>
+
+<details class="card" id="infoPage" data-menu data-menu-page data-icon="info-circle">
+  <summary data-i18n="infoH">Über die Zeichnung</summary>
+  <p class="layer-sum" id="infoEmpty" data-i18n="noDrawing">Noch keine Zeichnung geöffnet.</p>
+  <dl class="info" id="infoList" hidden></dl>
+</details>
+
+<details class="card" id="setPage" data-menu data-menu-page data-icon="settings">
+  <summary data-i18n="set.h">Einstellungen</summary>
+  <label class="check"><input type="checkbox" id="optKeep"> <span data-i18n="set.keep">Zuletzt geöffnete Zeichnung beim nächsten Start wieder öffnen</span></label>
+  <label class="check"><input type="checkbox" id="optTexts"> <span data-i18n="set.texts">Texte zeigen</span></label>
+  <label class="check"><input type="checkbox" id="optHatch"> <span data-i18n="set.hatch">Schraffuren und Füllungen zeigen</span></label>
+</details>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Anleitung &amp; Hinweise</summary>
+  <div data-lang="de">
+  <p>Zeigt CAD-Zeichnungen im Format DWG (AutoCAD) und DXF direkt im Browser an – etwa Grundrisse vom Architekten, Schnitte oder Lagepläne. Ohne CAD-Programm und ohne die Datei hochzuladen. Nur zum Ansehen; bearbeiten lässt sich nichts.</p>
+  <h3>Bedienung</h3>
+  <ul>
+    <li><b>Öffnen:</b> Datei wählen oder hierher ziehen. In der installierten App auf Android auch über <i>Teilen</i> oder <i>Öffnen mit</i>. Beim ersten Öffnen lädt die App das Lese-Programm (rund 8 MB) von dieser Seite; danach geht es auch offline.</li>
+    <li><b>Verschieben und zoomen:</b> mit einem Finger ziehen, mit zwei Fingern zoomen, doppelt tippen zum Vergrößern. Am Computer mit der Maus ziehen und mit dem Mausrad zoomen; mit der Tastatur Pfeiltasten, <kbd>+</kbd>, <kbd>−</kbd> und <kbd>0</kbd> (alles zeigen).</li>
+    <li><b>Alles zeigen</b> (Symbol oben) passt die Zeichnung ein. Einzelne Objekte weit abseits der eigentlichen Zeichnung werden dabei nicht berücksichtigt.</li>
+    <li><b>Ebenen:</b> Unten auf <i>Ebenen</i> tippen und Ebenen (Layer) ein- oder ausblenden, z. B. Möblierung, Bemaßung oder Haustechnik. Ebenen, die in der Datei ausgeschaltet oder gefroren sind, sind zuerst ausgeblendet.</li>
+    <li><b>Messen:</b> <i>Messen</i> antippen, dann zwei Punkte antippen. Der Abstand steht oben, in Metern, wenn die Zeichnung in mm, cm oder m angelegt ist. Punkte rasten an Linienenden und Ecken in der Nähe ein. Die Genauigkeit hängt von der Zeichnung ab – für Bestellungen oder Bauarbeiten immer vor Ort nachmessen.</li>
+    <li><b>S/W</b> zeigt alles schwarz auf weiß (im dunklen Modus hell auf dunkel), gut für farbige Pläne auf dem Handy.</li>
+    <li><b>Bild</b> speichert den sichtbaren Ausschnitt als PNG-Bild; teilen lässt er sich über ☰.</li>
+  </ul>
+  <h3>Was dargestellt wird</h3>
+  <ul>
+    <li>Der Modellbereich mit Linien, Polylinien, Kreisen, Bögen, Ellipsen, Splines, Blöcken (auch verschachtelt), Bemaßungen, Texten, Schraffuren und Füllungen, Farben und Linientypen.</li>
+    <li>Nicht dargestellt werden Layouts (Papierbereich), externe Referenzen (XREF) und eingefügte Bilder, 3D-Körper, Linienstärken und Maskierungen (Wipeouts). Schriften werden durch eine Schrift des Geräts ersetzt – Texte können deshalb etwas breiter oder schmaler sein.</li>
+    <li>Sehr große Zeichnungen werden ab etwa 6 Millionen Punkten gekürzt; dann erscheint ein Hinweis in <i>Über die Zeichnung</i>.</li>
+    <li>Gelesen wird die Datei mit GNU LibreDWG (GPL-3.0). Manche Dateien lassen sich nur teilweise lesen; dann fehlen einzelne Objekte.</li>
+  </ul>
+  <h3>Gespeichert</h3>
+  <p>Die zuletzt geöffnete Zeichnung bleibt auf dem Gerät, damit sie nach einem Neuladen oder App-Update wieder da ist (abschaltbar in den Einstellungen; ☰ → <i>Zeichnung schließen</i> entfernt sie). Sie gehört nicht zur Sicherung unter „Daten sichern“, die nur die Einstellungen enthält. Nichts wird an einen Server geschickt.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>Shows CAD drawings in DWG (AutoCAD) and DXF format right in the browser – such as floor plans from your architect, sections or site plans. No CAD program needed and the file is not uploaded. View only; nothing can be edited.</p>
+  <h3>How to use</h3>
+  <ul>
+    <li><b>Open:</b> choose a file or drop it here. In the installed app on Android also via <i>Share</i> or <i>Open with</i>. The first time, the app loads the reader (about 8 MB) from this site; after that it also works offline.</li>
+    <li><b>Pan and zoom:</b> drag with one finger, pinch with two, double-tap to zoom in. On a computer drag with the mouse and zoom with the wheel; on the keyboard arrow keys, <kbd>+</kbd>, <kbd>−</kbd> and <kbd>0</kbd> (show all).</li>
+    <li><b>Show all</b> (icon at the top) fits the drawing. Single objects far away from the actual drawing are left out.</li>
+    <li><b>Layers:</b> tap <i>Layers</i> at the bottom and show or hide layers, e.g. furniture, dimensions or building services. Layers that are switched off or frozen in the file start hidden.</li>
+    <li><b>Measure:</b> tap <i>Measure</i>, then tap two points. The distance appears at the top, in metres if the drawing uses mm, cm or m. Points snap to nearby line ends and corners. Accuracy depends on the drawing – always measure on site before ordering or building.</li>
+    <li><b>B/W</b> shows everything black on white (light on dark in dark mode), handy for colourful plans on a phone.</li>
+    <li><b>Picture</b> saves the visible part as a PNG picture; share it via ☰.</li>
+  </ul>
+  <h3>What is shown</h3>
+  <ul>
+    <li>Model space with lines, polylines, circles, arcs, ellipses, splines, blocks (nested too), dimensions, texts, hatches and fills, colours and line types.</li>
+    <li>Not shown: layouts (paper space), external references (XREF) and inserted pictures, 3D solids, line weights and wipeouts. Fonts are replaced by a font of the device – texts can therefore be a little wider or narrower.</li>
+    <li>Very large drawings are cut off at about 6 million points; a note then appears under <i>About the drawing</i>.</li>
+    <li>The file is read with GNU LibreDWG (GPL-3.0). Some files can only be read in part; single objects are then missing.</li>
+  </ul>
+  <h3>Stored</h3>
+  <p>The last opened drawing stays on the device so it is back after a reload or app update (can be switched off in the settings; ☰ → <i>Close drawing</i> removes it). It is not part of the backup under “Back up data”, which only contains the settings. Nothing is sent to a server.</p>
+  </div>
+  <!-- files:start -->
+  <div data-lang="de">
+  <h3>Dateien an die App geben</h3>
+  <ul>
+    <li><b>Android:</b> App installieren (☰ → <i>Als App installieren</i>). Dann die Datei in Galerie, Dateien-, Mail- oder Messenger-App <i>teilen</i> und „DWG“ wählen – das klappt auch offline.</li>
+    <li><b>Windows/Computer:</b> Als installierte App (Chrome oder Edge) steht sie unter <i>Öffnen mit</i> (Rechtsklick auf die Datei); als Standard-App öffnet sie Dateien per Doppelklick. Mit Edge erscheint sie auch im Teilen-Menü von Windows.</li>
+    <li><b>iPhone/iPad:</b> Teilen an Web-Apps und <i>Öffnen mit</i> gibt es dort nicht – die Datei hier in der App auswählen.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Giving files to the app</h3>
+  <ul>
+    <li><b>Android:</b> install the app (☰ → <i>Install as an app</i>). Then <i>share</i> the file from the gallery, files, mail or messenger app and pick “DWG” – this works offline too.</li>
+    <li><b>Windows/computer:</b> as an installed app (Chrome or Edge) it is listed under <i>Open with</i> (right-click the file); set as default app, it opens files with a double-click. With Edge it also appears in the Windows share menu.</li>
+    <li><b>iPhone/iPad:</b> sharing to web apps and <i>Open with</i> do not exist there – choose the file here in the app.</li>
+  </ul>
+  </div>
+  <!-- files:end -->
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann Angaben zur geöffneten Zeichnung und ihre Ebenen abfragen, die Texte der Zeichnung lesen, zu einem Text springen, Ebenen ein- und ausblenden und die ganze Zeichnung zeigen. Öffnen, Speichern und Teilen kann er nichts. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can ask for details of the open drawing and its layers, read the drawing’s texts, jump to a text, show and hide layers and show the whole drawing. It cannot open, save or share anything. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version 943284212eec</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script>
+(function(){
+'use strict';
+Tools.i18n({
+  de:{'step.load':'Lese-Programm wird geladen …','step.read':'Zeichnung wird gelesen …','step.convert':'Zeichnung wird aufbereitet …',
+    'err.unknown':'Das ist keine DWG- oder DXF-Datei.','err.corrupt':'Die Datei ist beschädigt oder diese Variante kann nicht gelesen werden.',
+    'err.memory':'Für diese Zeichnung reicht der Speicher des Geräts bzw. Browsers nicht. Am Computer oder in einem anderen Browser versuchen.',
+    'err.load':'Das Lese-Programm konnte nicht geladen werden. Beim ersten Öffnen ist eine Internetverbindung nötig.',
+    'err.oldBrowser':'Dieser Browser ist zu alt für diese App. Bitte den Browser aktualisieren.',
+    'err.empty':'Die Zeichnung enthält im Modellbereich nichts, was sich anzeigen lässt.','err.tooBig':'Die Datei ist zu groß für die Anzeige im Browser.',
+    measureHint:'Ersten Punkt antippen',measureHint2:'Zweiten Punkt antippen',distance:'Abstand: {d}',units:'Einheiten',
+    layerSum:'{shown} von {n} Ebenen sichtbar',objects:'{n} Objekte',noMatch:'Keine Ebene passt.',
+    'info.file':'Datei','info.version':'Version','info.units':'Einheit','info.layers':'Ebenen','info.objects':'Objekte',
+    'info.texts':'Texte','info.size':'Ausdehnung','info.cut':'Hinweis','info.cutText':'Zeichnung zu groß – nicht alles wird gezeigt.',
+    'info.skipped':'Nicht dargestellt',closed:'Zeichnung geschlossen',saved:'Bild gespeichert','mcp.layers':'Ebenen geändert','mcp.find':'Text gezeigt','mcp.fit':'Alles gezeigt',
+    'u.0':'ohne Einheit','u.1':'Zoll','u.2':'Fuß','u.4':'Millimeter','u.5':'Zentimeter','u.6':'Meter','u.7':'Kilometer','u.14':'Dezimeter'},
+  en:{title:'DWG Viewer',open:'Open file',fit:'Show all',startH:'Open drawing',pick:'Choose file',pickHint:'or drop it here',
+    formats:'DWG (AutoCAD R13 to 2025) and DXF – e.g. floor plans, sections, site plans.',private:'The file is only read on this device and never uploaded.',
+    loading:'Opening …',drawing:'Drawing',barLabel:'View',layers:'Layers',measure:'Measure',mono:'B/W',monoLong:'B/W (black and white)',save:'Picture',saveLong:'Save as picture',
+    openOther:'Open another drawing',shareImg:'Share view as picture',close:'Close drawing',layersH:'Layers',noDrawing:'No drawing open yet.',
+    filter:'Filter layers',allOn:'Show all',allOff:'Hide all',infoH:'About the drawing',
+    'set.h':'Settings','set.keep':'Open the last drawing again at the next start','set.texts':'Show texts','set.hatch':'Show hatches and fills',
+    'step.load':'Loading the reader …','step.read':'Reading the drawing …','step.convert':'Preparing the drawing …',
+    'err.unknown':'This is not a DWG or DXF file.','err.corrupt':'The file is damaged or this variant cannot be read.',
+    'err.memory':'The memory of this device or browser is not enough for this drawing. Try on a computer or in another browser.',
+    'err.load':'The reader could not be loaded. The first time, an internet connection is needed.',
+    'err.oldBrowser':'This browser is too old for this app. Please update the browser.',
+    'err.empty':'The drawing has nothing in model space that can be shown.','err.tooBig':'The file is too big to show in the browser.',
+    measureHint:'Tap the first point',measureHint2:'Tap the second point',distance:'Distance: {d}',units:'units',
+    layerSum:'{shown} of {n} layers visible',objects:'{n} objects',noMatch:'No layer matches.',
+    'info.file':'File','info.version':'Version','info.units':'Unit','info.layers':'Layers','info.objects':'Objects',
+    'info.texts':'Texts','info.size':'Extent','info.cut':'Note','info.cutText':'Drawing too big – not everything is shown.',
+    'info.skipped':'Not shown',closed:'Drawing closed',saved:'Picture saved','mcp.layers':'layers changed','mcp.find':'text shown','mcp.fit':'showing all',
+    'u.0':'no unit','u.1':'inches','u.2':'feet','u.4':'millimetres','u.5':'centimetres','u.6':'metres','u.7':'kilometres','u.14':'decimetres'}
+});
+const t=Tools.t, $=Tools.$;
+const LS='dwg-viewer.settings.v1';
+const settings=Object.assign({keep:true,texts:true,hatch:true,mono:false},Tools.load(LS,{}));
+const save=()=>Tools.save(LS,settings);
+const FG=-1;
+
+/* ---------- State ---------- */
+let cur=null;     // {file, model, visible: Uint8Array per layer, paths (cached Path2D)}
+let token=0;
+const view={cx:0,cy:0,s:1};   // centre of the screen in drawing coordinates, pixels per drawing unit
+const cv=$('cv'), ctx=cv.getContext('2d');
+let W=0,H=0,DPR=1;
+
+/* ---------- Opening ---------- */
+const KEEP_KEY='kept-file', KEEP_MAX=60*1024*1024, MAX_SIZE=150*1024*1024;
+let worker=null, jobId=0;
+function getWorker(){
+  if(worker)return worker;
+  worker=new Worker('dwg-worker.mjs',{type:'module'});
+  worker.addEventListener('error',e=>{Tools.diag.log('worker error',{message:String(e.message||'').slice(0,160)});});
+  return worker;
+}
+function sniff(bytes){
+  const head=String.fromCharCode(...bytes.subarray(0,Math.min(bytes.length,64)));
+  if(/^AC1\d{3}/.test(head))return 'dwg';
+  if(/^AutoCAD Binary DXF/.test(head))return 'dxf';
+  // ASCII DXF starts with group code 0 / 999 and SECTION
+  const text=new TextDecoder('latin1').decode(bytes.subarray(0,Math.min(bytes.length,4096)));
+  if(/^\s*(0|999)\s*\r?\n/.test(text)&&/\bSECTION\b/.test(text))return 'dxf';
+  return null;
+}
+function readBuffer(f){return f.arrayBuffer?f.arrayBuffer():new Response(f).arrayBuffer();}
+async function openFile(f,restored){
+  if(!f)return;
+  const my=++token;
+  $('openErr').hidden=true;
+  showLoading('load');
+  Tools.diag.log('open',{size:f.size,ext:(/\.([a-z0-9]{1,5})$/i.exec(f.name||'')||[])[1]||'-',restored:!!restored});
+  const fail=(code,detail)=>{
+    if(my!==token)return;
+    Tools.diag.log('open failed',{code,detail:detail||'-'});
+    $('loading').hidden=true;
+    if(restored){forget();return;}
+    if(cur){showStart(false);}
+    showError(code);
+  };
+  if(typeof WebAssembly!=='object'||!('Worker' in window)){fail('oldBrowser');return;}
+  if(f.size>MAX_SIZE){fail('tooBig');return;}
+  let buf;
+  try{buf=await readBuffer(f);}catch(e){fail('corrupt',String(e&&e.message||e).slice(0,100));return;}
+  if(my!==token)return;
+  const kind=sniff(new Uint8Array(buf));
+  if(!kind){fail('unknown');return;}
+  const t0=performance.now();
+  const id=++jobId;
+  let res;
+  try{
+    res=await new Promise((resolve,reject)=>{
+      const w=getWorker();
+      const onMsg=e=>{
+        if(e.data.id!==id)return;
+        if(e.data.step){showLoading(e.data.step);return;}
+        w.removeEventListener('message',onMsg);w.removeEventListener('error',onErr);
+        resolve(e.data);
+      };
+      const onErr=e=>{w.removeEventListener('message',onMsg);w.removeEventListener('error',onErr);reject(new Error(e.message||'worker'));};
+      w.addEventListener('message',onMsg);w.addEventListener('error',onErr);
+      w.postMessage({id,buf,kind},[buf]);
+    });
+  }catch(e){
+    // A crashed worker (out of memory, module scripts unsupported) is started again next time
+    if(worker){worker.terminate();worker=null;}
+    fail(/memory/i.test(String(e.message))?'memory':'load',String(e.message).slice(0,100));
+    return;
+  }
+  if(my!==token)return;
+  if(!res.ok){if(res.code==='memory'||res.code==='load'){worker&&worker.terminate();worker=null;}fail(res.code,res.detail);return;}
+  const m=res.model;
+  Tools.diag.log('opened',{kind,version:m.version,ms:Math.round(performance.now()-t0),entities:m.stats.entities,
+    layers:m.layers.length,strokes:m.strokes.length,fills:m.fills.length,hatches:m.hatches.length,texts:m.texts.length,
+    points:m.stats.numbers,truncated:m.stats.truncated,readError:m.stats.readError,libMessages:m.stats.libMessages,skipped:Object.keys(m.stats.skipped).join(' ')||'-'});
+  measure.reset();
+  await geometryReady;
+  if(my!==token)return;
+  cur={file:f,model:m,visible:Uint8Array.from(m.layers,l=>l.on?1:0),paths:null,grid:null,centers:null,ext:null};
+  $('loading').hidden=true;
+  showDrawing();
+  fitView();
+  renderLayers();renderInfo();
+  if(!restored)keep(f);
+}
+function showLoading(step){
+  const steps={load:1,read:2,convert:3};
+  $('loading').hidden=false;
+  $('loadingText').textContent=t('step.'+step);
+  $('loadingBar').value=steps[step]||0;
+}
+function showError(code){
+  const key='err.'+(code||'corrupt');
+  $('openErrText').textContent=t(Tools.t(key)===key?'err.corrupt':key);
+  $('openErrText').dataset.code=code||'corrupt';
+  $('openErr').hidden=false;
+}
+function showDrawing(){
+  $('start').hidden=true;$('board').hidden=false;$('bar').hidden=false;$('btnFit').hidden=false;
+  $('mClose').disabled=false;
+  updateShareItem();
+  resize();
+}
+function showStart(clear){
+  $('start').hidden=false;$('board').hidden=true;$('bar').hidden=true;$('btnFit').hidden=true;
+  $('mClose').disabled=true;$('mShare').disabled=true;
+  if(clear){cur=null;renderLayers();renderInfo();}
+}
+function closeDrawing(){
+  token++;measure.reset();setMeasuring(false);
+  showStart(true);forget();
+}
+/* Kept file: Cache Storage "file:dwg-viewer" (Tools.keep), opened again at the next start */
+async function keep(f){
+  if(!settings.keep||!Tools.keep.supported())return;
+  if(f.size>KEEP_MAX){Tools.diag.log('keep: too big',{size:f.size});forget();return;}
+  if(await Tools.keep.put(KEEP_KEY,f))Tools.diag.log('kept',{size:f.size});
+}
+const forget=()=>Tools.keep.remove(KEEP_KEY);
+
+/* ---------- Colours ---------- */
+let colorCache=new Map(), bgRGB=[255,255,255], fgCss='#000';
+function readTheme(){
+  const cs=getComputedStyle(document.documentElement);
+  const bg=cs.getPropertyValue('--cad-bg').trim()||'#ffffff';
+  fgCss=cs.getPropertyValue('--cad-fg').trim()||'#000000';
+  bgRGB=hexRGB(bg);
+  colorCache=new Map();
+}
+function hexRGB(h){const m=/^#?([0-9a-f]{6})$/i.exec(h);const v=m?parseInt(m[1],16):0xffffff;return [v>>16&255,v>>8&255,v&255];}
+const lum=([r,g,b])=>{const f=c=>{c/=255;return c<=0.03928?c/12.92:Math.pow((c+0.055)/1.055,2.4);};return 0.2126*f(r)+0.7152*f(g)+0.0722*f(b);};
+const contrast=(a,b)=>{const x=lum(a),y=lum(b);return (Math.max(x,y)+0.05)/(Math.min(x,y)+0.05);};
+// Drawing colour → CSS colour with enough contrast to the background (yellow on white, dark blue on black …)
+function color(c){
+  if(c===FG||settings.mono)return fgCss;
+  let s=colorCache.get(c);
+  if(s)return s;
+  let rgb=[c>>16&255,c>>8&255,c&255];
+  const target=bgRGB[0]+bgRGB[1]+bgRGB[2]>382?[0,0,0]:[255,255,255];
+  for(let i=0;i<12&&contrast(rgb,bgRGB)<2.6;i++)rgb=rgb.map((v,k)=>Math.round(v+(target[k]-v)*0.18));
+  s='#'+rgb.map(v=>v.toString(16).padStart(2,'0')).join('');
+  colorCache.set(c,s);
+  return s;
+}
+
+/* ---------- Drawing ---------- */
+// Path2D objects in drawing coordinates, built once per drawing (relative to model.origin)
+function buildPaths(m){
+  const strokes=m.strokes.map(b=>{
+    const p=new Path2D(),pts=b.pts,st=b.starts;
+    for(let i=0;i<st.length;i++){
+      const a=st[i]*2,e=(i+1<st.length?st[i+1]:pts.length/2)*2;
+      p.moveTo(pts[a],pts[a+1]);
+      for(let k=a+2;k<e;k+=2)p.lineTo(pts[k],pts[k+1]);
+    }
+    return p;
+  });
+  const fills=m.fills.map(b=>{
+    const shapes=[];
+    for(let s=0;s<b.shapes.length;s++){
+      const r0=b.shapes[s],r1=s+1<b.shapes.length?b.shapes[s+1]:b.starts.length;
+      const p=new Path2D();
+      for(let r=r0;r<r1;r++){
+        const a=b.starts[r]*2,e=(r+1<b.starts.length?b.starts[r+1]:b.pts.length/2)*2;
+        p.moveTo(b.pts[a],b.pts[a+1]);
+        for(let k=a+2;k<e;k+=2)p.lineTo(b.pts[k],b.pts[k+1]);
+        p.closePath();
+      }
+      shapes.push(p);
+    }
+    return shapes;
+  });
+  const hatches=m.hatches.map(h=>{
+    const p=new Path2D();
+    for(const r of h.rings){p.moveTo(r[0],r[1]);for(let k=2;k<r.length;k+=2)p.lineTo(r[k],r[k+1]);p.closePath();}
+    return p;
+  });
+  return {strokes,fills,hatches};
+}
+// World transform: drawing units → device pixels (y up in the drawing, down on screen)
+function worldTransform(c,v,w,h,dpr){c.setTransform(dpr*v.s,0,0,-dpr*v.s,dpr*(w/2-v.cx*v.s),dpr*(h/2+v.cy*v.s));}
+const toWorld=(x,y)=>({x:view.cx+(x-W/2)/view.s,y:view.cy-(y-H/2)/view.s});
+const toScreen=(x,y)=>({x:W/2+(x-view.cx)*view.s,y:H/2-(y-view.cy)*view.s});
+
+let lastRenderMs=0;
+function drawScene(c,v,w,h,dpr){
+  const m=cur.model;
+  if(!cur.paths)cur.paths=buildPaths(m);
+  const P=cur.paths, vis=cur.visible;
+  c.setTransform(1,0,0,1,0,0);
+  c.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--cad-bg').trim()||'#fff';
+  c.fillRect(0,0,w*dpr,h*dpr);
+  // visible rectangle in drawing units
+  const vx0=v.cx-w/2/v.s, vx1=v.cx+w/2/v.s, vy0=v.cy-h/2/v.s, vy1=v.cy+h/2/v.s;
+  worldTransform(c,v,w,h,dpr);
+  c.lineJoin='round';c.lineCap='butt';
+  if(settings.hatch){
+    for(let i=0;i<m.fills.length;i++){
+      const b=m.fills[i];
+      if(!vis[b.L])continue;
+      c.fillStyle=color(b.c);c.globalAlpha=settings.mono?Math.min(b.a,1)*0.3:b.a;
+      for(const p of P.fills[i])c.fill(p,'evenodd');
+    }
+    c.globalAlpha=1;
+    for(let i=0;i<m.hatches.length;i++){
+      const hh=m.hatches[i];
+      if(!vis[hh.L])continue;
+      const bb=hh.bb;
+      if(bb[2]<vx0||bb[0]>vx1||bb[3]<vy0||bb[1]>vy1)continue;
+      drawHatch(c,hh,P.hatches[i],v,[Math.max(bb[0],vx0),Math.max(bb[1],vy0),Math.min(bb[2],vx1),Math.min(bb[3],vy1)]);
+    }
+  }
+  c.lineWidth=1/v.s;
+  for(let i=0;i<m.strokes.length;i++){
+    const b=m.strokes[i];
+    if(!vis[b.L])continue;
+    c.strokeStyle=color(b.c);
+    // dash patterns only when they are big enough on screen to be seen (else a solid line)
+    if(b.dash&&b.dash.reduce((n,x)=>n+x,0)*v.s>=6)c.setLineDash(b.dash);else c.setLineDash([]);
+    c.stroke(P.strokes[i]);
+  }
+  c.setLineDash([]);
+  if(settings.texts)drawTexts(c,v,w,h,dpr,[vx0,vy0,vx1,vy1]);
+}
+function drawHatch(c,hh,path,v,box){
+  c.save();
+  c.clip(path,'evenodd');
+  c.strokeStyle=color(hh.c);c.fillStyle=color(hh.c);
+  c.lineWidth=1/v.s;
+  let lines=0;
+  for(const ln of hh.lines){
+    const dx=Math.cos(ln.a),dy=Math.sin(ln.a),nx=-dy,ny=dx;
+    const sp=ln.ox*nx+ln.oy*ny, shift=ln.ox*dx+ln.oy*dy;
+    if(Math.abs(sp)*v.s<3){
+      // lines too dense to tell apart: a light tint instead
+      c.globalAlpha=0.25;c.fillRect(box[0],box[1],box[2]-box[0],box[3]-box[1]);c.globalAlpha=1;
+      break;
+    }
+    // range of line numbers k crossing the box, measured along the normal from the base point
+    let pmin=Infinity,pmax=-Infinity,tmin=Infinity,tmax=-Infinity;
+    for(const [x,y] of [[box[0],box[1]],[box[2],box[1]],[box[0],box[3]],[box[2],box[3]]]){
+      const p=(x-ln.bx)*nx+(y-ln.by)*ny, q=(x-ln.bx)*dx+(y-ln.by)*dy;
+      pmin=Math.min(pmin,p);pmax=Math.max(pmax,p);tmin=Math.min(tmin,q);tmax=Math.max(tmax,q);
+    }
+    const k0=Math.ceil(Math.min(pmin/sp,pmax/sp)), k1=Math.floor(Math.max(pmin/sp,pmax/sp));
+    if(k1-k0>4000)continue;
+    const period=ln.dashes?ln.dashes.reduce((n,x)=>n+x,0):0;
+    const dashed=ln.dashes&&period*v.s>=4;
+    c.beginPath();
+    if(!dashed){
+      for(let k=k0;k<=k1;k++){
+        const ox=ln.bx+k*ln.ox, oy=ln.by+k*ln.oy;
+        const a=tmin-k*shift, b=tmax-k*shift;
+        c.moveTo(ox+dx*a,oy+dy*a);c.lineTo(ox+dx*b,oy+dy*b);
+      }
+      c.stroke();
+    }else{
+      c.setLineDash(ln.dashes);
+      for(let k=k0;k<=k1;k++){
+        const ox=ln.bx+k*ln.ox, oy=ln.by+k*ln.oy;
+        const a=tmin-k*shift, b=tmax-k*shift;
+        c.lineDashOffset=((a%period)+period)%period;
+        c.beginPath();c.moveTo(ox+dx*a,oy+dy*a);c.lineTo(ox+dx*b,oy+dy*b);c.stroke();
+      }
+      c.setLineDash([]);c.lineDashOffset=0;
+    }
+    lines+=k1-k0+1;
+    if(lines>20000)break;
+  }
+  c.restore();
+}
+const FONT='Arial, "Helvetica Neue", Helvetica, "Liberation Sans", sans-serif';
+const CAP=1.4; // CAD text height is the height of capitals; CSS font size ≈ 1.4 × that
+function textLines(tx,c){
+  if(tx._lines)return tx._lines;
+  let lines=String(tx.s).split('\n');
+  if(tx.mw>0){
+    // MTEXT wraps at its box width: measured once at 100 px and scaled to drawing units
+    c.font='100px '+FONT;
+    const unit=tx.h*CAP/100*(tx.w||1), out=[];
+    for(const line of lines){
+      const words=line.split(' ');let curLine='';
+      for(const wd of words){
+        const test=curLine?curLine+' '+wd:wd;
+        if(curLine&&c.measureText(test).width*unit>tx.mw*1.02){out.push(curLine);curLine=wd;}else curLine=test;
+      }
+      out.push(curLine);
+    }
+    lines=out;
+  }
+  return tx._lines=lines;
+}
+function drawTexts(c,v,w,h,dpr,box){
+  const m=cur.model, vis=cur.visible;
+  let n=0;
+  c.textAlign='left';
+  for(const tx of m.texts){
+    if(!vis[tx.L])continue;
+    const px=tx.h*v.s;
+    if(px<2.5)continue;
+    const reach=Math.max(tx.h*(tx.s.length+2)*(tx.w||1),tx.mw||0,tx.h*4);
+    if(tx.x+reach<box[0]||tx.x-reach>box[2]||tx.y+reach<box[1]||tx.y-reach>box[3])continue;
+    if(++n>6000)break;
+    const lines=textLines(tx,c);
+    const sp=toScreenV(tx.x,tx.y,v,w,h);
+    c.setTransform(dpr,0,0,dpr,0,0);
+    c.translate(sp.x,sp.y);c.rotate(-tx.r);c.scale(tx.w||1,1);
+    c.font=(px*CAP).toFixed(2)+'px '+FONT;
+    c.fillStyle=color(tx.c);
+    c.textAlign=tx.ax===0.5?'center':tx.ax===1?'right':'left';
+    const adv=px*(tx.ls||1.667);
+    let y0=0,base='alphabetic';
+    if(tx.ay==='mtop'){base='top';y0=-px*0.2;}
+    else if(tx.ay==='mmiddle'){base='middle';y0=-(lines.length-1)*adv/2;}
+    else if(tx.ay==='mbottom'){base='alphabetic';y0=-(lines.length-1)*adv;}
+    else if(tx.ay==='middle')base='middle';
+    else if(tx.ay==='top')base='top';
+    else if(tx.ay==='bottom')base='bottom';
+    c.textBaseline=base;
+    for(let i=0;i<lines.length;i++)c.fillText(lines[i],0,y0+i*adv);
+  }
+}
+const toScreenV=(x,y,v,w,h)=>({x:w/2+(x-v.cx)*v.s,y:h/2-(y-v.cy)*v.s});
+
+function render(){
+  if(!cur||!W)return;
+  const t0=performance.now();
+  drawScene(ctx,view,W,H,DPR);
+  measure.draw();
+  lastRenderMs=performance.now()-t0;
+  snapshot();
+}
+// Smooth gestures on big drawings: move a snapshot of the last full picture while the finger moves,
+// draw everything again once it rests
+const snap={cv:document.createElement('canvas'),view:null};
+function snapshot(){
+  if(lastRenderMs<25){snap.view=null;return;}
+  snap.cv.width=cv.width;snap.cv.height=cv.height;
+  snap.cv.getContext('2d').drawImage(cv,0,0);
+  snap.view={...view};
+}
+let raf=0,idleTimer=0;
+function schedule(){
+  if(raf)return;
+  raf=requestAnimationFrame(()=>{
+    raf=0;
+    if(!cur)return;
+    if(snap.view&&lastRenderMs>=25){
+      const sv=snap.view,k=view.s/sv.s;
+      ctx.setTransform(1,0,0,1,0,0);
+      ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--cad-bg').trim()||'#fff';
+      ctx.fillRect(0,0,cv.width,cv.height);
+      // screen position of the snapshot's top-left corner in the current view
+      const tl=toScreen(sv.cx-W/2/sv.s,sv.cy+H/2/sv.s);
+      ctx.drawImage(snap.cv,tl.x*DPR,tl.y*DPR,cv.width*k,cv.height*k);
+      measure.draw();
+      clearTimeout(idleTimer);
+      idleTimer=setTimeout(render,140);
+    }else render();
+  });
+}
+
+function resize(){
+  const r=$('board').getBoundingClientRect();
+  if(!r.width||!r.height)return;
+  DPR=Math.min(window.devicePixelRatio||1,3);
+  W=r.width;H=r.height;
+  cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
+  render();
+}
+new ResizeObserver(()=>{if(cur&&!$('board').hidden)resize();}).observe($('board'));
+
+// Extents of the visible layers (geometry.mjs leaves out stray objects far away), cached until layers change
+let geometry=null;
+const geometryReady=import('./geometry.mjs').then(m=>{geometry=m;}).catch(e=>Tools.diag.log('geometry module failed',{message:String(e&&e.message||e).slice(0,120)}));
+function visibleExtents(){
+  const key=cur.visible.join('');
+  if(cur.ext&&cur.ext.key===key)return cur.ext.box;
+  let box=cur.model.fit;
+  if(geometry){
+    if(!cur.centers){const b=cur.model.boxes;cur.centers=[];for(let i=0;i<b.length;i+=7)cur.centers.push(Array.from(b.subarray(i,i+7)));}
+    if(cur.visible.some(v=>v))box=geometry.extents(cur.centers,L=>!!cur.visible[L]).fit;
+  }
+  cur.ext={key,box};
+  return box;
+}
+function fitView(){
+  if(!cur)return;
+  const b=visibleExtents();
+  const r=$('board').getBoundingClientRect();
+  const w=r.width||W||360,h=r.height||H||480;
+  const bw=Math.max(b.maxX-b.minX,1e-6),bh=Math.max(b.maxY-b.minY,1e-6);
+  view.s=Math.min((w-24)/bw,(h-24)/bh);
+  view.cx=(b.minX+b.maxX)/2;view.cy=(b.minY+b.maxY)/2;
+  schedule();
+}
+function zoomAt(f,sx,sy){
+  const before=toWorld(sx,sy);
+  const b=cur.model.full, size=Math.max(b.maxX-b.minX,b.maxY-b.minY,1);
+  view.s=Tools.clamp(view.s*f,Math.min(W,H)/size/20,1e6);
+  const after=toWorld(sx,sy);
+  view.cx+=before.x-after.x;view.cy+=before.y-after.y;
+  schedule();
+}
+
+/* ---------- Gestures ---------- */
+const pointers=new Map();
+let gesture=null, lastTap=0;
+cv.addEventListener('pointerdown',e=>{
+  if(!cur)return;
+  cv.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId,{x:e.offsetX,y:e.offsetY,x0:e.offsetX,y0:e.offsetY});
+  gesture=pointers.size===1?{type:'pan',moved:false}:{type:'pinch',moved:true,d:dist2(),c:mid2(),s:view.s};
+});
+cv.addEventListener('pointermove',e=>{
+  const p=pointers.get(e.pointerId);
+  if(!p||!gesture)return;
+  const dx=e.offsetX-p.x,dy=e.offsetY-p.y;
+  p.x=e.offsetX;p.y=e.offsetY;
+  if(gesture.type==='pan'){
+    if(!gesture.moved&&Math.hypot(p.x-p.x0,p.y-p.y0)<6)return;
+    gesture.moved=true;
+    view.cx-=dx/view.s;view.cy+=dy/view.s;
+    schedule();
+  }else if(pointers.size>=2){
+    const d=dist2(),c=mid2();
+    const before=toWorld(gesture.c.x,gesture.c.y);
+    view.s=Tools.clamp(gesture.s*d/gesture.d,1e-9,1e6);
+    const after=toWorld(c.x,c.y);
+    view.cx+=before.x-after.x;view.cy+=before.y-after.y;
+    gesture.c=c;gesture.s=view.s;gesture.d=d;
+    schedule();
+  }
+});
+function endPointer(e){
+  const p=pointers.get(e.pointerId);
+  if(!p)return;
+  pointers.delete(e.pointerId);
+  if(gesture&&gesture.type==='pan'&&!gesture.moved&&e.type==='pointerup'){
+    const now=performance.now();
+    if(measuring)measure.tap(p.x,p.y);
+    else if(now-lastTap<320){zoomAt(2,p.x,p.y);lastTap=0;}
+    else lastTap=now;
+  }
+  gesture=pointers.size===1?{type:'pan',moved:true}:pointers.size?gesture:null;
+}
+cv.addEventListener('pointerup',endPointer);
+cv.addEventListener('pointercancel',endPointer);
+const dist2=()=>{const [a,b]=[...pointers.values()];return Math.max(1,Math.hypot(a.x-b.x,a.y-b.y));};
+const mid2=()=>{const [a,b]=[...pointers.values()];return {x:(a.x+b.x)/2,y:(a.y+b.y)/2};};
+cv.addEventListener('wheel',e=>{
+  if(!cur)return;
+  e.preventDefault();
+  const f=Math.exp(-Math.max(-300,Math.min(300,e.deltaMode===1?e.deltaY*30:e.deltaY))/300);
+  zoomAt(f,e.offsetX,e.offsetY);
+},{passive:false});
+cv.addEventListener('keydown',e=>{
+  if(!cur)return;
+  const step=60/view.s;
+  const k=e.key;
+  if(k==='ArrowLeft')view.cx-=step;else if(k==='ArrowRight')view.cx+=step;
+  else if(k==='ArrowUp')view.cy+=step;else if(k==='ArrowDown')view.cy-=step;
+  else if(k==='+'||k==='=')return void(e.preventDefault(),zoomAt(1.4,W/2,H/2));
+  else if(k==='-'||k==='_')return void(e.preventDefault(),zoomAt(1/1.4,W/2,H/2));
+  else if(k==='0')return void(e.preventDefault(),fitView());
+  else if(k==='Escape'&&measuring)return void setMeasuring(false);
+  else return;
+  e.preventDefault();schedule();
+});
+
+/* ---------- Measuring ---------- */
+let measuring=false;
+const measure={
+  a:null,b:null,
+  reset(){this.a=this.b=null;},
+  tap(x,y){
+    const p=snapPoint(x,y);
+    if(!this.a||this.b){this.a=p;this.b=null;}else this.b=p;
+    Tools.diag.log('measure point',{n:this.b?2:1,snapped:p.snapped});
+    showMeasure();schedule();
+  },
+  draw(){
+    if(!measuring||!this.a)return;
+    const c=ctx;c.setTransform(DPR,0,0,DPR,0,0);
+    const col=getComputedStyle(document.documentElement).getPropertyValue('--cad-measure').trim()||'#c2410c';
+    const A=toScreen(this.a.x,this.a.y);
+    c.strokeStyle=col;c.fillStyle=col;c.lineWidth=2;
+    if(this.b){const B=toScreen(this.b.x,this.b.y);c.beginPath();c.moveTo(A.x,A.y);c.lineTo(B.x,B.y);c.stroke();mark(c,B);}
+    mark(c,A);
+  }
+};
+function mark(c,p){c.beginPath();c.arc(p.x,p.y,5,0,Math.PI*2);c.stroke();c.beginPath();c.moveTo(p.x-9,p.y);c.lineTo(p.x+9,p.y);c.moveTo(p.x,p.y-9);c.lineTo(p.x,p.y+9);c.stroke();}
+// Snap to the nearest vertex (line end, corner) within 16 px; vertices indexed in a grid on first use
+function snapPoint(x,y){
+  const w=toWorld(x,y);
+  const g=grid();
+  const r=16/view.s;
+  const ci=Math.floor((w.x-g.x0)/g.cell),cj=Math.floor((w.y-g.y0)/g.cell),cr=Math.ceil(r/g.cell);
+  let best=null,bd=r*r;
+  if(cr<=40){
+    for(let i=ci-cr;i<=ci+cr;i++)for(let j=cj-cr;j<=cj+cr;j++){
+      const list=g.map.get(i*100003+j);
+      if(!list)continue;
+      for(let k=0;k<list.length;k+=3){
+        if(!cur.visible[list[k+2]])continue;
+        const d=(list[k]-w.x)**2+(list[k+1]-w.y)**2;
+        if(d<bd){bd=d;best={x:list[k],y:list[k+1]};}
+      }
+    }
+  }
+  return best?{...best,snapped:true}:{...w,snapped:false};
+}
+function grid(){
+  if(cur.grid)return cur.grid;
+  const m=cur.model,f=m.fit;
+  const cell=Math.max(f.maxX-f.minX,f.maxY-f.minY,1)/400;
+  const map=new Map();
+  const add=(x,y,L)=>{const key=Math.floor((x-f.minX)/cell)*100003+Math.floor((y-f.minY)/cell);let l=map.get(key);if(!l)map.set(key,l=[]);l.push(x,y,L);};
+  for(const b of m.strokes){
+    const pts=b.pts,st=b.starts;
+    for(let i=0;i<st.length;i++){
+      const a=st[i]*2,e=(i+1<st.length?st[i+1]:pts.length/2)*2;
+      // corners: every vertex of short polylines, ends of long (tessellated) ones
+      if(e-a<=64)for(let k=a;k<e;k+=2)add(pts[k],pts[k+1],b.L);
+      else{add(pts[a],pts[a+1],b.L);add(pts[e-2],pts[e-1],b.L);}
+    }
+  }
+  return cur.grid={x0:f.minX,y0:f.minY,cell,map};
+}
+function unitLabel(){const u=cur?cur.model.units:0;const k='u.'+u;return t(k)===k?String(u):t(k);}
+function formatDistance(d){
+  const u=cur.model.units;
+  const toM={4:0.001,5:0.01,6:1,14:0.1,7:1000}[u];
+  if(toM)return Tools.fmt(d*toM,d*toM<10?3:2)+' m';
+  if(u===1)return Tools.fmt(d,2)+' in';
+  if(u===2)return Tools.fmt(d,3)+' ft';
+  return Tools.fmt(d,d<10?3:2)+' '+t('units');
+}
+function showMeasure(){
+  const el=$('measureInfo');
+  if(!measuring){el.hidden=true;return;}
+  el.hidden=false;
+  if(measure.a&&measure.b){
+    const d=Math.hypot(measure.b.x-measure.a.x,measure.b.y-measure.a.y);
+    el.replaceChildren();
+    const [pre,post]=t('distance',{d:'\u0000'}).split('\u0000');
+    const b=document.createElement('b');b.textContent=formatDistance(d);
+    el.append(pre,b,post||'');
+  }else el.textContent=t(measure.a?'measureHint2':'measureHint');
+}
+function setMeasuring(on){
+  measuring=on;
+  $('tbMeasure').setAttribute('aria-pressed',String(on));
+  cv.classList.toggle('measuring',on);
+  if(!on)measure.reset();
+  showMeasure();schedule();
+}
+$('tbMeasure').addEventListener('click',()=>{setMeasuring(!measuring);Tools.diag.log('measure',{on:measuring});});
+
+/* ---------- Layers ---------- */
+function renderLayers(){
+  const list=$('layerList');list.replaceChildren();
+  $('layerTools').hidden=!cur;
+  if(!cur){$('layerSum').textContent=t('noDrawing');return;}
+  const m=cur.model,q=$('layerFilter').value.trim().toLowerCase();
+  const order=m.layers.map((l,i)=>i).filter(i=>m.layers[i].count>0||!q).sort((a,b)=>m.layers[a].name.localeCompare(m.layers[b].name,Tools.locale(),{numeric:true}));
+  let shown=0;
+  for(const i of order){
+    const l=m.layers[i];
+    if(q&&!l.name.toLowerCase().includes(q))continue;
+    if(!l.count)continue;
+    const lab=document.createElement('label');lab.className='check';
+    const cb=document.createElement('input');cb.type='checkbox';cb.checked=!!cur.visible[i];cb.dataset.layer=String(i);
+    const sw=document.createElement('span');sw.className='swatch';sw.style.background=color(l.color);sw.setAttribute('aria-hidden','true');
+    const nm=document.createElement('span');nm.className='lname';nm.textContent=l.name;
+    const ct=document.createElement('span');ct.className='lcount';ct.textContent=Tools.fmt(l.count,0);ct.title=t('objects',{n:Tools.fmt(l.count,0)});
+    lab.append(cb,sw,nm,ct);list.append(lab);shown++;
+  }
+  if(!shown){const p=document.createElement('p');p.className='layer-sum';p.textContent=t('noMatch');list.append(p);}
+  updateLayerSum();
+}
+function updateLayerSum(){
+  if(!cur)return;
+  const used=cur.model.layers.map((l,i)=>i).filter(i=>cur.model.layers[i].count>0);
+  $('layerSum').textContent=t('layerSum',{shown:Tools.fmt(used.filter(i=>cur.visible[i]).length,0),n:Tools.fmt(used.length,0)});
+}
+$('layerList').addEventListener('change',e=>{
+  const cb=e.target.closest('input[data-layer]');
+  if(!cb||!cur)return;
+  cur.visible[+cb.dataset.layer]=cb.checked?1:0;
+  updateLayerSum();render();
+});
+$('layerFilter').addEventListener('input',renderLayers);
+function setAllLayers(on){
+  if(!cur)return;
+  const q=$('layerFilter').value.trim().toLowerCase();
+  cur.model.layers.forEach((l,i)=>{if(!q||l.name.toLowerCase().includes(q))cur.visible[i]=on?1:0;});
+  renderLayers();render();
+}
+$('layersAll').addEventListener('click',()=>setAllLayers(true));
+$('layersNone').addEventListener('click',()=>setAllLayers(false));
+$('tbLayers').addEventListener('click',()=>Tools.menu.open('layersPage'));
+
+/* ---------- Info ---------- */
+function renderInfo(){
+  const dl=$('infoList');dl.replaceChildren();
+  $('infoEmpty').hidden=!!cur;dl.hidden=!cur;
+  if(!cur)return;
+  const m=cur.model,s=m.stats;
+  const row=(k,v)=>{const dt=document.createElement('dt');dt.textContent=t(k);const dd=document.createElement('dd');dd.textContent=v;dl.append(dt,dd);};
+  row('info.file',cur.file.name||'–');
+  row('info.version',m.version||'–');
+  row('info.units',unitLabel());
+  row('info.layers',Tools.fmt(m.layers.filter(l=>l.count).length,0));
+  row('info.objects',Tools.fmt(s.entities,0));
+  row('info.texts',Tools.fmt(m.texts.length,0));
+  const f=m.fit;
+  row('info.size',formatDistance(f.maxX-f.minX)+' × '+formatDistance(f.maxY-f.minY));
+  const sk=Object.keys(s.skipped);
+  if(sk.length)row('info.skipped',sk.join(', '));
+  if(s.truncated)row('info.cut',t('info.cutText'));
+}
+
+/* ---------- Picture ---------- */
+async function viewImage(){
+  const scale=Math.max(2,DPR);
+  const c=document.createElement('canvas');
+  c.width=Math.round(W*scale);c.height=Math.round(H*scale);
+  const cx=c.getContext('2d');
+  drawScene(cx,view,W,H,scale);
+  const blob=await Tools.canvasBlob(c,'image/png');
+  const base=(cur.file.name||'zeichnung').replace(/\.[^.]+$/,'');
+  return new File([blob],base+'.png',{type:'image/png'});
+}
+$('tbSave').addEventListener('click',async()=>{
+  if(!cur)return;
+  try{const f=await viewImage();Tools.download(f);Tools.toast(t('saved'));Tools.diag.log('picture saved',{size:f.size});}
+  catch(e){Tools.diag.log('picture failed',{message:String(e&&e.message||e).slice(0,120)});}
+});
+function updateShareItem(){
+  let ok=false;
+  try{ok=!!(navigator.canShare&&navigator.canShare({files:[new File([''],'a.png',{type:'image/png'})]}));}catch(_){ok=false;}
+  $('mShare').hidden=!ok;$('mShare').disabled=!cur;
+}
+$('mShare').addEventListener('click',async()=>{
+  Tools.menu.close();
+  if(!cur)return;
+  try{const f=await viewImage();await navigator.share({files:[f],title:f.name});Tools.diag.log('picture shared');}
+  catch(e){if(e.name!=='AbortError')Tools.diag.log('share failed',{name:e.name});}
+});
+
+/* ---------- Controls ---------- */
+$('tbMono').addEventListener('click',()=>{
+  settings.mono=!settings.mono;save();
+  $('tbMono').setAttribute('aria-pressed',String(settings.mono));
+  render();renderLayers();
+});
+$('tbMono').setAttribute('aria-pressed',String(settings.mono));
+$('btnFit').addEventListener('click',()=>fitView());
+const fileIn=$('fileIn');
+fileIn.addEventListener('change',()=>{const f=fileIn.files[0];fileIn.value='';openFile(f);});
+const pick=()=>{Tools.menu.close();fileIn.click();};
+$('btnOpen').addEventListener('click',pick);
+$('mOpen').addEventListener('click',pick);
+$('mClose').addEventListener('click',()=>{Tools.menu.close();closeDrawing();Tools.toast(t('closed'));Tools.diag.log('closed');});
+const dz=$('dropzone');
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('over');});
+dz.addEventListener('dragleave',()=>dz.classList.remove('over'));
+dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('over');openFile(e.dataTransfer.files[0]);});
+document.addEventListener('dragover',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files'))e.preventDefault();});
+document.addEventListener('drop',e=>{if(e.target.closest&&e.target.closest('#dropzone'))return;const f=e.dataTransfer&&e.dataTransfer.files[0];if(f){e.preventDefault();openFile(f);}});
+
+$('optKeep').checked=settings.keep;
+$('optKeep').addEventListener('change',e=>{settings.keep=e.target.checked;save();if(!settings.keep)forget();else if(cur)keep(cur.file);});
+$('optTexts').checked=settings.texts;
+$('optTexts').addEventListener('change',e=>{settings.texts=e.target.checked;save();render();});
+$('optHatch').checked=settings.hatch;
+$('optHatch').addEventListener('change',e=>{settings.hatch=e.target.checked;save();render();});
+
+readTheme();
+Tools.theme.onChange(()=>{readTheme();render();renderLayers();});
+Tools.onLang(()=>{
+  if(!$('openErr').hidden)showError($('openErrText').dataset.code);
+  showMeasure();renderLayers();renderInfo();
+});
+
+// File shared to the installed app or opened with it; otherwise the kept file from last time
+Tools.takeSharedFile().then(async f=>{
+  if(f){Tools.diag.log('shared file');openFile(f);return;}
+  if(!settings.keep)return;
+  const k=await Tools.keep.get(KEEP_KEY);
+  if(k&&token===0){Tools.diag.log('restore kept file',{size:k.size});openFile(k,true);}
+});
+Tools.diag.info(async()=>({open:!!cur,version:cur?cur.model.version:null,units:cur?cur.model.units:null,
+  entities:cur?cur.model.stats.entities:0,layers:cur?cur.model.layers.length:0,visibleLayers:cur?cur.visible.reduce((n,v)=>n+v,0):0,
+  truncated:cur?cur.model.stats.truncated:null,renderMs:Math.round(lastRenderMs),scale:view.s,measuring,settings,
+  kept:(await Tools.keep.names()).includes(KEEP_KEY),wasm:typeof WebAssembly==='object'}));
+
+/* ---------- WebMCP: tools for AI agents (see AGENTS.md "WebMCP") ----------
+   Only the drawing the user opened; layer names and texts are file content (untrusted). No opening, saving or sharing. */
+const noFile=()=>{throw new Error('No drawing is open. Ask the user to open a DWG or DXF file first.');};
+const unitName=u=>({0:'unitless',1:'inches',2:'feet',4:'millimeters',5:'centimeters',6:'meters',7:'kilometers',14:'decimeters'}[u]||'code '+u);
+Tools.mcp.register({
+  name:'get_drawing_info',title:'Drawing info',readOnly:true,untrusted:true,
+  description:'Describes the CAD drawing open in the viewer: file name, DWG version, drawing unit, size of the drawing, number of objects and texts, and every layer with its number of objects and whether it is visible.',
+  execute:()=>{
+    if(!cur)return {open:false};
+    const m=cur.model,f=m.fit;
+    return {open:true,name:cur.file.name,version:m.version,unit:unitName(m.units),
+      width:Math.round((f.maxX-f.minX)*1000)/1000,height:Math.round((f.maxY-f.minY)*1000)/1000,
+      objects:m.stats.entities,texts:m.texts.length,truncated:!!m.stats.truncated,
+      layers:m.layers.map((l,i)=>({name:l.name,objects:l.count,visible:!!cur.visible[i]})).filter(l=>l.objects>0)};
+  }
+});
+Tools.mcp.register({
+  name:'get_texts',title:'Read texts',readOnly:true,untrusted:true,
+  description:'Returns the texts written in the open drawing (room names, areas, dimensions, notes), optionally only those on one layer or of visible layers. Each text with its layer and position (drawing coordinates). Long lists are cut at max.',
+  inputSchema:{type:'object',properties:{
+    layer:{type:'string',maxLength:255,description:'Only texts on this layer (exact name).'},
+    visibleOnly:{type:'boolean',description:'Only texts on visible layers. Default false.'},
+    max:{type:'integer',minimum:1,maximum:2000,description:'Maximum number of texts. Default 500.'}
+  },additionalProperties:false},
+  execute:({layer,visibleOnly=false,max=500}={})=>{
+    if(!cur)noFile();
+    const m=cur.model;
+    const li=layer!=null?m.layers.findIndex(l=>l.name===layer):-1;
+    if(layer!=null&&li<0)throw new Error('There is no layer named "'+layer+'".');
+    const all=m.texts.filter(tx=>(li<0||tx.L===li)&&(!visibleOnly||cur.visible[tx.L]));
+    return {count:all.length,truncated:all.length>max,texts:all.slice(0,max).map(tx=>({text:tx.s,layer:m.layers[tx.L].name,
+      x:Math.round((tx.x+m.origin.x)*1000)/1000,y:Math.round((tx.y+m.origin.y)*1000)/1000}))};
+  }
+});
+Tools.mcp.register({
+  name:'find_text',title:'Find text',label:'mcp.find',untrusted:true,
+  description:'Searches the texts of the open drawing (case-insensitive) and zooms the view to a match, so the user sees that place (e.g. a room name). Returns the matches; which selects the match to show (1-based, default 1).',
+  inputSchema:{type:'object',properties:{
+    query:{type:'string',minLength:1,maxLength:200,description:'Text to look for.'},
+    which:{type:'integer',minimum:1,maximum:10000,description:'Which match to show (1-based). Default 1.'}
+  },required:['query'],additionalProperties:false},
+  execute:({query,which=1})=>{
+    if(!cur)noFile();
+    const m=cur.model,q=query.toLowerCase();
+    const hits=m.texts.filter(tx=>tx.s.toLowerCase().includes(q));
+    if(!hits.length)return {count:0,matches:[]};
+    if(which>hits.length)throw new Error('There are only '+hits.length+' matches.');
+    const tx=hits[which-1];
+    cur.visible[tx.L]=1;renderLayers();
+    view.cx=tx.x;view.cy=tx.y;view.s=Math.min(W,H)/(tx.h*40);
+    schedule();
+    return {count:hits.length,shown:which,matches:hits.slice(0,50).map(h=>({text:h.s,layer:m.layers[h.L].name}))};
+  }
+});
+Tools.mcp.register({
+  name:'set_layers',title:'Show or hide layers',label:'mcp.layers',
+  description:'Shows or hides layers of the open drawing by exact name, or all layers at once. Hidden layers are not drawn. Returns the number of visible layers.',
+  inputSchema:{type:'object',properties:{
+    show:{type:'array',items:{type:'string',maxLength:255},maxItems:500,description:'Layer names to show.'},
+    hide:{type:'array',items:{type:'string',maxLength:255},maxItems:500,description:'Layer names to hide.'},
+    all:{type:'string',enum:['show','hide'],description:'Show or hide all layers first (then show/hide apply).'}
+  },additionalProperties:false},
+  execute:({show=[],hide=[],all}={})=>{
+    if(!cur)noFile();
+    const m=cur.model,idx=n=>m.layers.findIndex(l=>l.name===n);
+    const unknown=[...show,...hide].filter(n=>idx(n)<0);
+    if(unknown.length)throw new Error('Unknown layers: '+unknown.slice(0,20).join(', '));
+    if(all)cur.visible.fill(all==='show'?1:0);
+    for(const n of show)cur.visible[idx(n)]=1;
+    for(const n of hide)cur.visible[idx(n)]=0;
+    renderLayers();render();
+    return {visibleLayers:m.layers.filter((l,i)=>l.count&&cur.visible[i]).length};
+  }
+});
+Tools.mcp.register({
+  name:'fit_view',title:'Show whole drawing',label:'mcp.fit',
+  description:'Zooms the view of the open drawing so the whole drawing is visible (stray objects far away are left out).',
+  execute:()=>{if(!cur)noFile();fitView();return {shown:'all'};}
+});
+})();
+</script>
+</body>
+</html>

@@ -41,6 +41,8 @@ neben jeder Bibliothek in `assets/vendor/<name>/LICENSE` und wird mit ihr ausgel
 | [highlight](https://highlightjs.org) (`@highlightjs/cdn-assets`) | 11.12.0 | [BSD-3-Clause](assets/vendor/highlight/LICENSE) | Copyright (c) 2006, Ivan Sagalaev. | Syntax-Hervorhebung im Code-Editor |
 | [three](https://threejs.org) (`three`) | 0.187.0 | [MIT](assets/vendor/three/LICENSE) | Copyright © 2010-2026 three.js authors | 3D-Darstellung (WebGL) des Körpers in der Anatomie-App |
 | [hash-wasm](https://github.com/Daninet/hash-wasm) (`hash-wasm`) | 4.13.0 | [MIT](assets/vendor/hash-wasm/LICENSE) | Copyright (c) 2020 Dani Biró | Argon2 (WebAssembly) zum Entschlüsseln von KeePass-Datenbanken (KDBX 4) im KeePass-Betrachter |
+| [libredwg](https://github.com/mlightcad/libredwg-web) (`@mlightcad/libredwg-web`) | 0.9.3 | [GPL-3.0](assets/vendor/libredwg/LICENSE) | Copyright (c) MLight Lee | Lesen von DWG- und DXF-Zeichnungen (GNU LibreDWG als WebAssembly) im DWG-Viewer |
+| [openchemlib](https://github.com/cheminfo/openchemlib-js) (`openchemlib`) | 9.26.0 | [BSD-3-Clause](assets/vendor/openchemlib/LICENSE) | Copyright (c) 2015-2017, cheminfo | Chemie-Bibliothek im Molekül-Viewer: SMILES und Molfiles lesen, 3D-Struktur (Konformer, MMFF94) und 2D-Formel berechnen |
 
 ## Weitere Lizenzdateien
 

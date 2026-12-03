@@ -95,8 +95,9 @@ test('two players: wrong tap costs a point and locks, first right tap scores, ma
   await pad(page, 1).click();
   await expect(score(page, 1)).toHaveText('0');
   await expect(pad(page, 1)).toHaveClass(/locked/);
+  await expect(pad(page, 1)).toHaveAttribute('aria-disabled', 'true');
   await until(true);
-  await pad(page, 1).click();                 // locked: nothing happens
+  await pad(page, 1).click({ force: true });  // locked (aria-disabled, but a finger still taps it): nothing happens
   await expect(score(page, 1)).toHaveText('0');
   await pad(page, 2).click();
   await expect(score(page, 2)).toHaveText('1');
@@ -104,6 +105,7 @@ test('two players: wrong tap costs a point and locks, first right tap scores, ma
   await expect(page.locator('#stim .banner')).toHaveText('Spieler 2+1');
   await page.clock.runFor(BANNER + INTRO);
   await expect(pad(page, 1)).not.toHaveClass(/locked/);
+  await expect(pad(page, 1)).not.toHaveAttribute('aria-disabled');
   // New round: player 2 taps wrong and loses the point again
   expect(RULES.dice(await picture(page))).toBe(false);
   sinceHit = 0;
@@ -116,8 +118,9 @@ test('two players: wrong tap costs a point and locks, first right tap scores, ma
     await pad(page, 1).click();
     p1++;
     await expect(score(page, 1)).toHaveText(String(p1));
-    // A second tap in the same moment doesn't score any more
-    await pad(page, 2).click();
+    // A second tap in the same moment doesn't score any more (in the first round player 2 is still locked – a
+    // finger taps it all the same)
+    await pad(page, 2).click({ force: true });
     await expect(score(page, 2)).toHaveText('0');
     if (p1 < 5) { await page.clock.runFor(BANNER + INTRO); sinceHit = 0; }
   }

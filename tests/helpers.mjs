@@ -287,6 +287,22 @@ export const lastBadge = page => page.evaluate(() => window.__badge.at(-1) ?? nu
  * with `.exclude(…)`. Legacy mode runs axe directly in the page instead of opening an extra page
  * to merge results from iframes – same results, 2–3 × faster. The pages have no iframes.
  */
-export const axe = page => new AxeBuilder({ page })
-  .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-  .setLegacyMode(true);
+export const axe = page => {
+  const builder = new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+    .setLegacyMode(true);
+  // Elements in the middle of a CSS transition (e.g. the toast fading out) would be measured half transparent and
+  // fail the contrast check by chance – so wait until running finite animations are done (endless ones, such as
+  // spinners, are not waited for; at most 2 s).
+  const analyze = builder.analyze.bind(builder);
+  builder.analyze = async () => {
+    await page.evaluate(() => Promise.race([
+      Promise.all(document.getAnimations()
+        .filter(a => a.playState === 'running' && a.effect && Number.isFinite(a.effect.getComputedTiming().endTime))
+        .map(a => a.finished.catch(() => {}))),
+      new Promise(r => setTimeout(r, 2000)),
+    ]));
+    return analyze();
+  };
+  return builder;
+};

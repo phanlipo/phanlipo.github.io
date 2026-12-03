@@ -64,3 +64,13 @@ Office ansehen (`office-viewer.spec.mjs`, `webmcp.spec.mjs`):
   schreibt `office/make.py` mit python-docx, openpyxl und python-pptx; LibreOffice macht daraus ODT/DOC/RTF, ODS/XLS
   (die XLSX läuft einmal durch LibreOffice, damit die Formel ein gespeichertes Ergebnis hat) und ODP/PPT.
   `python make.py .` (`pip install python-docx openpyxl python-pptx Pillow`, LibreOffice als `soffice` im Pfad).
+
+DWG ansehen (`dwg-viewer.spec.mjs`, `webmcp.spec.mjs`), Ordner `cad/`:
+
+- `plan.dxf` – Raum 5 × 4 m (mm) mit Wänden, Tür, Schraffuren, Block „Tisch“ (zweimal, einmal gedreht), Ellipse,
+  Spline, Texten, Bemaßung, gestrichelter Leitung, einer ausgeschalteten Ebene und einer Linie 900 m abseits.
+  Erzeugt mit `cad/make.py` (`pip install ezdxf`, dann `python3 tests/fixtures/cad/make.py`), dort auch die Maße.
+- `broken.dwg` (gültiger DWG-Kopf, dann Unsinn) und `not-cad.dxf` (Text) – für die Fehlermeldungen; ebenfalls aus `make.py`.
+
+Echte DWG-Dateien liegen nicht im Repository (Grundrisse sind privat, freie Beispiele gibt es kaum); DWG und DXF
+unterscheiden sich in der App nur im Lese-Teil von LibreDWG.
