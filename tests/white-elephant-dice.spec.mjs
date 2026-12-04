@@ -7,7 +7,7 @@ const RULES_DE = {
   1: [NOTHING, NOTHING, NOTHING, NOTHING, NOTHING, 'Nimm dir ein Geschenk aus der Mitte!'],
   2: ['Tausche dein Geschenk mit einer Person deiner Wahl.', 'Alle geben ihr Geschenk im Uhrzeigersinn weiter.',
     'Tausche dein Geschenk mit dem linken Nachbarn.', 'Tausche dein Geschenk mit dem rechten Nachbarn.',
-    'Bestimme zwei Spieler, die ihre Geschenke tauschen.', 'Nimm dir ein Geschenk aus der Mitte – ausgepackt wird erst am Ende!'],
+    'Bestimme zwei Spieler, die ihre Geschenke tauschen.', 'Alle geben ihr Geschenk gegen den Uhrzeigersinn weiter.'],
   3: ['Pack dein Geschenk aus!', 'Dein linker Nachbar packt sein Geschenk aus.', 'Dein rechter Nachbar packt sein Geschenk aus.',
     'Bestimme, wer als Nächstes auspackt.', 'Pack dein Geschenk aus – aber nur mit einer Hand!', 'Pack dein Geschenk aus und würfle gleich noch einmal.'],
 };

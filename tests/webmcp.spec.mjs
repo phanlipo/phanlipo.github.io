@@ -5355,7 +5355,7 @@ test.describe('white-elephant-dice tools', () => {
     const { result: rules } = await call(page, 'white_elephant_dice_set_rules', { rules: [{ number: 3, text: 'Sing a song' }, { number: 6, text: '' }] });
     expect(rules.round).toBe(2);
     expect(rules.rules[2]).toEqual({ number: 3, text: 'Sing a song', standard: false });
-    expect(rules.rules[5]).toEqual({ number: 6, text: 'Nimm dir ein Geschenk aus der Mitte – ausgepackt wird erst am Ende!', standard: true });
+    expect(rules.rules[5]).toEqual({ number: 6, text: 'Alle geben ihr Geschenk gegen den Uhrzeigersinn weiter.', standard: true });
     const { ok, result } = await call(page, 'white_elephant_dice_roll_die', {});
     expect(ok).toBe(true);
     expect(result).toMatchObject({ round: 2, rolls: 2, last_number: result.number, last_rule: result.rule, swap_round_minutes: null });
