@@ -24,6 +24,12 @@ async function expectRound(page, r) {
   await expect(page.locator('#roundNo')).toHaveText(String(r));
   await expect(page.locator('#roundText')).toHaveText(ROUND_NAMES[r]);
 }
+/** "Nächste Runde" sits in the menu, so it is not tapped by mistake while rolling */
+async function nextRound(page) {
+  await openMenu(page);
+  await page.click('#btnNext');
+  await expect(page.locator('#btnNext')).toBeHidden(); // the menu closed
+}
 const shake = page => page.evaluate(() => window.dispatchEvent(new DeviceMotionEvent('devicemotion', {
   accelerationIncludingGravity: { x: 30, y: 10, z: 9.8 }, interval: 16,
 })));
@@ -47,7 +53,7 @@ test('each round shows every number 1…6 with its pips and the rule of that rou
   let n = 0;
   for (const r of [1, 2, 3]) {
     if (r > 1) {
-      await page.click('#btnNext');
+      await nextRound(page);
       await expectRound(page, r);
       await expect(page.locator('#die')).toHaveAttribute('data-v', '');
     }
@@ -59,7 +65,9 @@ test('each round shows every number 1…6 with its pips and the rule of that rou
       await expect(page.locator('#die')).toHaveAccessibleName(`Würfel: ${v} – tippen zum Würfeln`);
     }
   }
-  // Last round: no further round
+  // Last round: no further round in the menu
+  await openMenu(page);
+  await expect(page.locator('#btnNew')).toBeVisible();
   await expect(page.locator('#btnNext')).toBeHidden();
 });
 
@@ -72,11 +80,16 @@ test('real random numbers stay within 1…6', async ({ page }) => {
   }
 });
 
-test('next round can be undone; the button names the next round', async ({ page }) => {
-  await expect(page.locator('#btnNext')).toHaveAccessibleName('Nächste Runde: Das große Tauschen');
+test('next round is the first entry of the menu, names the next round and can be undone', async ({ page }) => {
+  // Not on the playing screen, where it was tapped by mistake
+  await expect(page.locator('.play #btnNext')).toHaveCount(0);
+  await openMenu(page);
+  await expect(page.locator('#btnNext')).toHaveText('Nächste Runde: Das große Tauschen');
+  await expect(page.locator('#btnNext')).toBeInViewport();
+  await closeMenu(page);
   await rollOnce(page, 1);
   const v = await value(page);
-  await page.click('#btnNext');
+  await nextRound(page);
   await expectRound(page, 2);
   await expect(page.locator('#rule')).toHaveText(/Jetzt wird getauscht/);
   await page.locator('#toast').getByRole('button').click();
@@ -93,7 +106,7 @@ test('tapping the die and the keyboard roll too', async ({ page }) => {
 });
 
 test('own rules per round apply at once and survive a reload; an empty field brings back the standard rule', async ({ page }) => {
-  await page.click('#btnNext'); // round 2
+  await nextRound(page); // round 2
   await page.click('#btnRules');
   // Opens the rules of the round being played
   await expect(page.locator('#rulesRound2')).toBeInViewport();
@@ -150,7 +163,7 @@ test('playing time starts with the first roll, keeps running across a reload and
   await expect(page.locator('#timeText')).toHaveText('0:00');
   await page.clock.runFor(65_000);
   await expect(page.locator('#timeText')).toHaveText('1:05');
-  await page.click('#btnNext');
+  await nextRound(page);
   await page.reload();
   await page.clock.runFor(1_000);
   await expect(page.locator('#timeText')).toHaveText('1:06');
@@ -179,7 +192,7 @@ test('a swap round with a length ends by itself and the unwrapping begins', asyn
   await page.clock.runFor(30_000);
   // Round 1 has no time limit
   await expect(page.locator('#timeText')).toHaveText('0:30');
-  await page.click('#btnNext');
+  await nextRound(page);
   await expect(page.locator('#timeText')).toHaveText('0:30 · Tauschen 0:00 von 2:00');
   await page.clock.runFor(61_000);
   await expect(page.locator('#timeText')).toHaveText('1:31 · Tauschen 1:01 von 2:00');
