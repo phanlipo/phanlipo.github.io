@@ -5344,28 +5344,38 @@ test.describe('map-measure tools', () => {
 test.describe('white-elephant-dice tools', () => {
   test.beforeEach(async ({ page }) => page.emulateMedia({ reducedMotion: 'reduce' }));
 
-  test('roll_die shows the number and its rule; set_rules changes what a number means', async ({ page }) => {
+  test('roll_die shows the number and the rule of the current round; next_round and set_rules', async ({ page }) => {
     await open(page, '/white-elephant-dice/');
+    const { result: first } = await call(page, 'white_elephant_dice_roll_die', {});
+    expect(first).toMatchObject({ round: 1, round_name: 'hand_out', rolls: 1 });
+    expect(first.rule).toBe(first.number === 6 ? 'Nimm dir ein Geschenk aus der Mitte!' : 'Leider nichts – der Nächste ist dran.');
+    const { result: next } = await call(page, 'white_elephant_dice_next_round', {});
+    expect(next).toMatchObject({ round: 2, round_name: 'swap', last_number: null, swap_seconds: 0 });
+    await expect(page.locator('#roundText')).toHaveText('Das große Tauschen');
     const { result: rules } = await call(page, 'white_elephant_dice_set_rules', { rules: [{ number: 3, text: 'Sing a song' }, { number: 6, text: '' }] });
+    expect(rules.round).toBe(2);
     expect(rules.rules[2]).toEqual({ number: 3, text: 'Sing a song', standard: false });
     expect(rules.rules[5]).toEqual({ number: 6, text: 'Nimm dir ein Geschenk aus der Mitte – ausgepackt wird erst am Ende!', standard: true });
     const { ok, result } = await call(page, 'white_elephant_dice_roll_die', {});
     expect(ok).toBe(true);
-    expect(result.number).toBeGreaterThanOrEqual(1);
-    expect(result.number).toBeLessThanOrEqual(6);
-    expect(result).toMatchObject({ rolls: 1, last_number: result.number, last_rule: result.rule, game_length_minutes: null, time_up: false });
+    expect(result).toMatchObject({ round: 2, rolls: 2, last_number: result.number, last_rule: result.rule, swap_round_minutes: null });
     await expect(page.locator('#die')).toHaveAttribute('data-v', String(result.number));
     await expect(page.locator('#rule .txt')).toHaveText(result.rule);
+    await call(page, 'white_elephant_dice_set_rules', { round: 3, rules: [{ number: 1, text: 'Unwrap with your feet' }] });
+    expect((await call(page, 'white_elephant_dice_next_round', {})).result.round).toBe(3);
+    expect((await call(page, 'white_elephant_dice_next_round', {})).error).toMatch(/last round/);
     const { result: game } = await call(page, 'white_elephant_dice_get_game', {});
-    expect(game).toMatchObject({ rolls: 1, last_number: result.number });
-    expect(game.rules).toHaveLength(6);
-    expect(game.rules[2].text).toBe('Sing a song');
+    expect(game).toMatchObject({ round: 3, round_name: 'unwrap', rolls: 2 });
+    expect(game.rules.swap[2].text).toBe('Sing a song');
+    expect(game.rules.unwrap[0]).toEqual({ number: 1, text: 'Unwrap with your feet', standard: false });
+    expect(game.rules.hand_out[5].text).toBe('Nimm dir ein Geschenk aus der Mitte!');
   });
 
   test('bad input is rejected', async ({ page }) => {
     await open(page, '/white-elephant-dice/');
     expect((await call(page, 'white_elephant_dice_set_rules', { rules: [{ number: 7, text: 'x' }] })).ok).toBe(false);
     expect((await call(page, 'white_elephant_dice_set_rules', { rules: [] })).ok).toBe(false);
+    expect((await call(page, 'white_elephant_dice_set_rules', { round: 4, rules: [{ number: 1, text: 'x' }] })).ok).toBe(false);
     expect((await call(page, 'white_elephant_dice_roll_die', { sides: 20 })).ok).toBe(false);
   });
 });
