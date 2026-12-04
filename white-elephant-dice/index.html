@@ -6,22 +6,22 @@
 <meta name="color-scheme" content="light dark">
 <!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
 <title>Schrottwichteln</title>
-<meta name="description" content="Würfeln beim Schrottwichteln: großer Würfel, die passende Regel zur Zahl, eigene Regeln und die Spielzeit im Blick – auch per Schütteln.">
+<meta name="description" content="Würfeln beim Schrottwichteln in drei Runden – Verteilen, Tauschen, Auspacken: großer Würfel, die passende Regel zur Zahl, eigene Regeln und die Spielzeit im Blick.">
 <meta name="tool:tags" content="Freizeit, Spiele, Zufall">
 <meta name="tool:features" content="Schütteln, KI-Agent">
-<meta name="tool:webmcp" content="roll_die, get_game, set_rules">
-<meta name="tool:webmcp-help" content="Ein KI-Agent kann würfeln, die Regeln ändern und den Spielstand lesen (Würfe, letzte Zahl, Spielzeit). Ein neues Spiel startet er nicht.">
-<meta name="tool:webmcp-help-en" content="An AI agent can roll, change the rules and read the game status (rolls, last number, playing time). It does not start a new game.">
+<meta name="tool:webmcp" content="roll_die, get_game, set_rules, next_round">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann würfeln, zur nächsten Runde wechseln, die Regeln ändern und den Spielstand lesen (Runde, Würfe, letzte Zahl, Spielzeit). Ein neues Spiel startet er nicht.">
+<meta name="tool:webmcp-help-en" content="An AI agent can roll, move on to the next round, change the rules and read the game status (round, rolls, last number, playing time). It does not start a new game.">
 <meta name="tool:icon" content="dice-6">
 <meta name="tool:color" content="#b42318">
 <meta name="tool:short-name" content="Wichtelspiel">
 <meta name="tool:title-en" content="White Elephant Dice">
-<meta name="tool:description-en" content="Roll the dice for a white elephant gift swap: a big die, the matching rule for each number, your own rules and the playing time at a glance – shaking works too.">
+<meta name="tool:description-en" content="Roll the dice for a white elephant gift swap in three rounds – hand out, swap, unwrap: a big die, the matching rule for each number, your own rules and the playing time at a glance.">
 <meta name="tool:short-name-en" content="Gift Dice">
 <meta name="tool:storage" content="white-elephant-dice.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-1GZdtuB5eyIwWFmHComCUib3d9VUyZrUtojR41WVIVs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-VdFmxVyibOaethlydDpgFBLZo/ZaLyqs7pw9Fjw6W4s='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -40,6 +40,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:8px;display:flex;fle
 .meta>span{display:inline-flex;align-items:center;gap:6px}
 .meta .ic{width:18px;height:18px}
 .meta .over{color:var(--err);font-weight:600}
+.round-name{margin:0;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:600;font-size:18px;text-align:center}
 .arena{flex:1;min-height:150px;container-type:size;display:grid;place-items:center}
 .die{--s:min(76cqw,76cqh,340px);width:var(--s);height:var(--s);border-radius:calc(var(--s)*.18);background:var(--die);border:2px solid var(--border);
   box-shadow:0 calc(var(--s)*.03) 0 rgba(0,0,0,.2);display:grid;place-items:center;padding:0;cursor:pointer;
@@ -57,11 +58,16 @@ main{max-width:var(--page-width);margin-inline:auto;padding:8px;display:flex;fle
 .rule{min-height:4.2em;display:flex;align-items:center;justify-content:center;gap:12px;text-align:center;margin:0;font-size:22px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
 .rule .num{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--accent);color:var(--accent-text);font-size:22px;font-weight:700}
 .rule.hint{font-weight:400;font-size:16px;color:var(--muted)}
+.actions{display:flex;gap:8px}
 .actions .btn{min-height:56px;font-size:18px;font-weight:600}
+.actions .btn.primary{flex:1}
+.actions #btnNext{flex:none;font-size:16px}
 @media (min-width:700px){.rule{font-size:26px}}
 
 /* Menu: rule editor */
 .rules{display:grid;gap:10px;margin-block:8px 12px}
+.rules h3{scroll-margin-top:64px;margin:12px 0 0;display:flex;align-items:center;gap:8px;font-size:16px}
+.rules h3:first-child{margin-top:0}
 .rules .form-field label{display:flex;align-items:center;gap:8px}
 .mini{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:6px;background:var(--accent);color:var(--accent-text);font-weight:700;font-size:14px}
 .rules textarea{min-height:3.2em}
@@ -81,22 +87,24 @@ main{max-width:var(--page-width);margin-inline:auto;padding:8px;display:flex;fle
       <span id="time" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#clock"/></svg><span id="timeText"></span></span>
       <span id="rolls" hidden></span>
     </div>
+    <p class="round-name" id="roundName"><span class="step" id="roundNo">1</span><span id="roundText"></span></p>
     <div class="arena">
       <button type="button" class="die" id="die" data-v=""><span class="q" aria-hidden="true">?</span></button>
     </div>
     <p class="rule hint" id="rule" role="status" aria-live="polite"></p>
     <div class="actions">
-      <button type="button" class="btn primary block" id="btnRoll"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#dice-5"/></svg><span data-i18n="roll">Würfeln</span></button>
+      <button type="button" class="btn" id="btnNext"><span data-i18n="next">Nächste Runde</span><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-right"/></svg></button>
+      <button type="button" class="btn primary" id="btnRoll"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#dice-5"/></svg><span data-i18n="roll">Würfeln</span></button>
     </div>
   </section>
 
   <div class="menu-list" data-menu>
-    <button type="button" id="btnNew"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#restore"/></svg><span data-i18n="newGame">Neues Spiel – Zeit und Würfe auf null</span></button>
+    <button type="button" id="btnNew"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#restore"/></svg><span data-i18n="newGame">Neues Spiel – zurück zu Runde 1, Zeit auf null</span></button>
   </div>
 
   <details class="card" id="rulesPage" data-menu data-menu-page data-icon="list-numbers">
     <summary data-i18n="rules">Regeln</summary>
-    <p data-i18n="rules.intro">Was bei welcher Zahl passiert. Ändern wirkt sofort; ein leeres Feld nimmt wieder die Standardregel.</p>
+    <p data-i18n="rules.intro">Was in jeder Runde bei welcher Zahl passiert. Ändern wirkt sofort; ein leeres Feld nimmt wieder die Standardregel.</p>
     <div class="rules" id="ruleFields"></div>
     <div class="row">
       <button type="button" class="btn" id="btnDefaults"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#restore"/></svg><span data-i18n="defaults">Standardregeln</span></button>
@@ -106,7 +114,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:8px;display:flex;fle
   <section class="card" aria-labelledby="h-settings" data-menu data-icon="settings">
     <h2 id="h-settings" data-i18n="settings">Einstellungen</h2>
     <div class="form-field">
-      <label for="limit" data-i18n="limit">Spieldauer in Minuten (0 = ohne Ende)</label>
+      <label for="limit" data-i18n="limit">Dauer der Tauschrunde in Minuten (0 = ohne Ende)</label>
       <input type="number" id="limit" inputmode="numeric" min="0" max="240" step="1">
     </div>
     <label class="check"><input type="checkbox" id="optShake"> <span data-i18n="shake">Schütteln zum Würfeln (Handy)</span></label>
@@ -132,16 +140,24 @@ main{max-width:var(--page-width);margin-inline:auto;padding:8px;display:flex;fle
 <details class="help card">
   <summary data-i18n="help.summary">Anleitung &amp; Hinweise</summary>
   <div data-lang="de">
-  <p>Schrottwichteln mit Würfel: Alle legen ihr verpacktes Geschenk in die Mitte, dann wird reihum im Uhrzeigersinn gewürfelt. Die App zeigt groß die Zahl und darunter, was jetzt passiert.</p>
+  <p>Schrottwichteln mit Würfel: Alle legen ihr verpacktes Geschenk in die Mitte, dann wird reihum im Uhrzeigersinn gewürfelt. Die App zeigt groß die Zahl und darunter, was jetzt passiert. Gespielt wird in drei Runden:</p>
+  <ol>
+    <li><b>Geschenke verteilen:</b> Nur wer eine 6 würfelt, nimmt sich ein Geschenk aus der Mitte. Ist die Mitte leer, geht es mit „Nächste Runde“ weiter.</li>
+    <li><b>Das große Tauschen:</b> Jede Zahl hat eine Tauschregel (siehe unten). Mit einer Dauer für die Tauschrunde (Einstellungen) wechselt die App nach Ablauf von selbst in Runde 3, sonst per „Nächste Runde“.</li>
+    <li><b>Das große Auspacken:</b> Gewürfelt wird, wer auspacken muss. Wer schon ausgepackt hat und nochmal getroffen wird, gibt weiter an den linken Nachbarn.</li>
+  </ol>
   <h3>Bedienung</h3>
   <ul>
     <li><b>Würfeln</b> tippen, auf den Würfel tippen oder – wenn eingeschaltet – das Handy schütteln. Am Computer würfeln auch <span class="kbd">Leertaste</span> und <span class="kbd">Enter</span>.</li>
-    <li>Die <b>Spielzeit</b> läuft ab dem ersten Wurf klein oben mit, auch wenn die App zwischendurch geschlossen wird. Mit einer <b>Spieldauer</b> (Einstellungen) meldet die App, wenn die Zeit um ist – dann wird ausgepackt. Weiterwürfeln geht trotzdem.</li>
-    <li><b>Regeln</b> (Knopf oben oder im Menü ☰): Für jede Zahl einen eigenen Text eintragen. Ein leeres Feld nimmt wieder die Standardregel.</li>
-    <li><b>Neues Spiel</b> im Menü setzt Spielzeit und Würfe auf null; die Regeln bleiben.</li>
+    <li><b>Nächste Runde</b> wechselt sofort; aus Versehen getippt? Im Hinweis unten „Rückgängig“ tippen.</li>
+    <li>Die <b>Spielzeit</b> läuft ab dem ersten Wurf klein oben mit, auch wenn die App zwischendurch geschlossen wird. In der Tauschrunde mit eingestellter Dauer steht daneben, wie lange getauscht wird.</li>
+    <li><b>Regeln</b> (Knopf oben oder im Menü ☰): Für jede Runde und jede Zahl einen eigenen Text eintragen. Ein leeres Feld nimmt wieder die Standardregel.</li>
+    <li><b>Neues Spiel</b> ganz oben im Menü geht zurück zu Runde 1 und setzt Spielzeit und Würfe auf null; die Regeln bleiben.</li>
     <li>Solange ein Spiel läuft, bleibt der Bildschirm an (wenn der Browser das kann).</li>
   </ul>
   <h3>Standardregeln</h3>
+  <p><b>Runde 1:</b> 6 = Nimm dir ein Geschenk aus der Mitte. 1–5 = Leider nichts, der Nächste ist dran.</p>
+  <p><b>Runde 2:</b></p>
   <ol>
     <li>Tausche dein Geschenk mit einer Person deiner Wahl.</li>
     <li>Alle geben ihr Geschenk im Uhrzeigersinn weiter.</li>
@@ -150,24 +166,41 @@ main{max-width:var(--page-width);margin-inline:auto;padding:8px;display:flex;fle
     <li>Bestimme zwei Spieler, die ihre Geschenke tauschen.</li>
     <li>Nimm dir ein Geschenk aus der Mitte – ausgepackt wird erst am Ende!</li>
   </ol>
+  <p><b>Runde 3:</b></p>
+  <ol>
+    <li>Pack dein Geschenk aus!</li>
+    <li>Dein linker Nachbar packt sein Geschenk aus.</li>
+    <li>Dein rechter Nachbar packt sein Geschenk aus.</li>
+    <li>Bestimme, wer als Nächstes auspackt.</li>
+    <li>Pack dein Geschenk aus – aber nur mit einer Hand!</li>
+    <li>Pack dein Geschenk aus und würfle gleich noch einmal.</li>
+  </ol>
   <h3>Hinweise</h3>
   <ul>
     <li>Die Zahl kommt aus dem Zufallsgenerator des Browsers, jede Zahl ist gleich wahrscheinlich.</li>
     <li>Schütteln: Auf dem iPhone fragt Safari beim Einschalten bzw. beim ersten Wurf nach dem Zugriff auf die Bewegungssensoren. Am Computer gibt es kein Schütteln.</li>
-    <li>Gespeichert werden nur Regeln, Einstellungen und der Spielstand (Beginn, Würfe, letzte Zahl) – in diesem Browser. Nichts wird an einen Server geschickt; die App läuft auch offline.</li>
+    <li>Gespeichert werden nur Regeln, Einstellungen und der Spielstand (Runde, Beginn, Würfe, letzte Zahl) – in diesem Browser. Nichts wird an einen Server geschickt; die App läuft auch offline.</li>
   </ul>
   </div>
   <div data-lang="en" lang="en" hidden>
-  <p>White elephant gift swap with a die: everyone puts their wrapped gift in the middle, then you take turns rolling clockwise. The app shows the number in big and, below it, what happens now.</p>
+  <p>White elephant gift swap with a die: everyone puts their wrapped gift in the middle, then you take turns rolling clockwise. The app shows the number in big and, below it, what happens now. There are three rounds:</p>
+  <ol>
+    <li><b>Hand out the gifts:</b> only a 6 lets you take a gift from the middle. Once the middle is empty, go on with “Next round”.</li>
+    <li><b>The big swap:</b> every number has a swap rule (see below). With a length for the swap round (settings) the app moves on to round 3 by itself when time is up, otherwise with “Next round”.</li>
+    <li><b>The big unwrapping:</b> the die decides who unwraps. Anyone who already unwrapped and is picked again passes on to their left neighbour.</li>
+  </ol>
   <h3>How to use</h3>
   <ul>
     <li>Tap <b>Roll</b>, tap the die or – when switched on – shake the phone. On a computer <span class="kbd">Space</span> and <span class="kbd">Enter</span> roll too.</li>
-    <li>The <b>playing time</b> runs small at the top from the first roll, even if the app is closed in between. With a <b>game length</b> (settings) the app tells you when time is up – then it’s unwrapping time. You can keep rolling anyway.</li>
-    <li><b>Rules</b> (button at the top or in the ☰ menu): enter your own text for each number. An empty field goes back to the standard rule.</li>
-    <li><b>New game</b> in the menu sets playing time and rolls back to zero; the rules stay.</li>
+    <li><b>Next round</b> switches at once; tapped by mistake? Tap “Undo” in the note at the bottom.</li>
+    <li>The <b>playing time</b> runs small at the top from the first roll, even if the app is closed in between. In the swap round with a set length, it also shows how long you have been swapping.</li>
+    <li><b>Rules</b> (button at the top or in the ☰ menu): enter your own text for each round and number. An empty field goes back to the standard rule.</li>
+    <li><b>New game</b> at the top of the menu goes back to round 1 and sets playing time and rolls to zero; the rules stay.</li>
     <li>While a game is running, the screen stays on (if the browser supports it).</li>
   </ul>
   <h3>Standard rules</h3>
+  <p><b>Round 1:</b> 6 = take a gift from the middle. 1–5 = no luck, next player.</p>
+  <p><b>Round 2:</b></p>
   <ol>
     <li>Swap your gift with anyone you like.</li>
     <li>Everyone passes their gift on clockwise.</li>
@@ -176,11 +209,20 @@ main{max-width:var(--page-width);margin-inline:auto;padding:8px;display:flex;fle
     <li>Pick two players who must swap their gifts.</li>
     <li>Take a gift from the middle – unwrap only at the end!</li>
   </ol>
+  <p><b>Round 3:</b></p>
+  <ol>
+    <li>Unwrap your gift!</li>
+    <li>Your left neighbour unwraps their gift.</li>
+    <li>Your right neighbour unwraps their gift.</li>
+    <li>Choose who unwraps next.</li>
+    <li>Unwrap your gift – with one hand only!</li>
+    <li>Unwrap your gift and roll again right away.</li>
+  </ol>
   <h3>Notes</h3>
   <ul>
     <li>The number comes from the browser’s random generator; every number is equally likely.</li>
     <li>Shaking: on iPhone, Safari asks for access to the motion sensors when you switch it on or at the first roll. Computers cannot shake.</li>
-    <li>Only rules, settings and the game status (start, rolls, last number) are stored – in this browser. Nothing is sent to a server; the app also works offline.</li>
+    <li>Only rules, settings and the game status (round, start, rolls, last number) are stored – in this browser. Nothing is sent to a server; the app also works offline.</li>
   </ul>
   </div>
   <!-- vibrate:start -->
@@ -202,11 +244,11 @@ main{max-width:var(--page-width);margin-inline:auto;padding:8px;display:flex;fle
   <!-- agent:start -->
   <div data-lang="de">
   <h3>KI-Agenten (WebMCP)</h3>
-  <p>Ein KI-Agent kann würfeln, die Regeln ändern und den Spielstand lesen (Würfe, letzte Zahl, Spielzeit). Ein neues Spiel startet er nicht. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  <p>Ein KI-Agent kann würfeln, zur nächsten Runde wechseln, die Regeln ändern und den Spielstand lesen (Runde, Würfe, letzte Zahl, Spielzeit). Ein neues Spiel startet er nicht. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
   </div>
   <div data-lang="en" lang="en" hidden>
   <h3>AI agents (WebMCP)</h3>
-  <p>An AI agent can roll, change the rules and read the game status (rolls, last number, playing time). It does not start a new game. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  <p>An AI agent can roll, move on to the next round, change the rules and read the game status (round, rolls, last number, playing time). It does not start a new game. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
   </div>
   <!-- agent:end -->
   <!-- Troubleshooting: keep in every app. The button copies Tools.diag.text() (see assets/common.js). -->
@@ -219,7 +261,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:8px;display:flex;fle
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 0a4d9cc0eb8f</p>
+  <p class="footer-version">Version 58329b5168f2</p>
   <!-- footer:end -->
 </footer>
 
@@ -227,69 +269,126 @@ main{max-width:var(--page-width);margin-inline:auto;padding:8px;display:flex;fle
 <script>
 (function(){
 'use strict';
+/* Three rounds: 1 hand out the gifts (only a 6 counts), 2 the big swap, 3 the big unwrapping.
+   Standard rules per round and language; stored rules are '' for "standard" (never stored translated). */
+const NOTHING={de:'Leider nichts – der Nächste ist dran.',en:'No luck – next player.'};
 const RULES={
-  de:['Tausche dein Geschenk mit einer Person deiner Wahl.','Alle geben ihr Geschenk im Uhrzeigersinn weiter.','Tausche dein Geschenk mit dem linken Nachbarn.',
-    'Tausche dein Geschenk mit dem rechten Nachbarn.','Bestimme zwei Spieler, die ihre Geschenke tauschen.','Nimm dir ein Geschenk aus der Mitte – ausgepackt wird erst am Ende!'],
-  en:['Swap your gift with anyone you like.','Everyone passes their gift on clockwise.','Swap your gift with your left neighbour.',
-    'Swap your gift with your right neighbour.','Pick two players who must swap their gifts.','Take a gift from the middle – unwrap only at the end!']
+  1:{de:[NOTHING.de,NOTHING.de,NOTHING.de,NOTHING.de,NOTHING.de,'Nimm dir ein Geschenk aus der Mitte!'],
+     en:[NOTHING.en,NOTHING.en,NOTHING.en,NOTHING.en,NOTHING.en,'Take a gift from the middle!']},
+  2:{de:['Tausche dein Geschenk mit einer Person deiner Wahl.','Alle geben ihr Geschenk im Uhrzeigersinn weiter.','Tausche dein Geschenk mit dem linken Nachbarn.',
+       'Tausche dein Geschenk mit dem rechten Nachbarn.','Bestimme zwei Spieler, die ihre Geschenke tauschen.','Nimm dir ein Geschenk aus der Mitte – ausgepackt wird erst am Ende!'],
+     en:['Swap your gift with anyone you like.','Everyone passes their gift on clockwise.','Swap your gift with your left neighbour.',
+       'Swap your gift with your right neighbour.','Pick two players who must swap their gifts.','Take a gift from the middle – unwrap only at the end!']},
+  3:{de:['Pack dein Geschenk aus!','Dein linker Nachbar packt sein Geschenk aus.','Dein rechter Nachbar packt sein Geschenk aus.',
+       'Bestimme, wer als Nächstes auspackt.','Pack dein Geschenk aus – aber nur mit einer Hand!','Pack dein Geschenk aus und würfle gleich noch einmal.'],
+     en:['Unwrap your gift!','Your left neighbour unwraps their gift.','Your right neighbour unwraps their gift.',
+       'Choose who unwraps next.','Unwrap your gift – with one hand only!','Unwrap your gift and roll again right away.']}
 };
+const ROUND_KEYS={1:'rules1',2:'rules',3:'rules3'}; // 'rules' (round 2) is the key of the first version
 Tools.i18n({
-  de:{start:'Tippe auf „Würfeln“ – die Spielzeit startet mit dem ersten Wurf.',dieEmpty:'Würfel, noch nicht geworfen – tippen zum Würfeln',
-    die:'Würfel: {n} – tippen zum Würfeln',rollsN:'{n} Würfe',rolls1:'1 Wurf',ruleN:'Regel bei {n}',
-    timeUp:'Zeit ist um – jetzt wird ausgepackt!',timeOf:'{a} von {b}',newQ:'Neues Spiel beginnen? Spielzeit und Würfe gehen auf null.',
+  de:{'round.1':'Geschenke verteilen','round.2':'Das große Tauschen','round.3':'Das große Auspacken',
+    'intro.1':'Reihum würfeln: Nur wer eine 6 würfelt, nimmt sich ein Geschenk aus der Mitte. Die Spielzeit startet mit dem ersten Wurf.',
+    'intro.2':'Jetzt wird getauscht – nach jedem Wurf steht hier, was passiert.',
+    'intro.3':'Jetzt wird ausgepackt – der Würfel entscheidet, wer dran ist.',
+    nextTo:'Nächste Runde: {name}',roundN:'Runde {n} von 3',movedTo:'Runde {n}: {name}',
+    dieEmpty:'Würfel, noch nicht geworfen – tippen zum Würfeln',die:'Würfel: {n} – tippen zum Würfeln',
+    rollsN:'{n} Würfe',rolls1:'1 Wurf',ruleN:'Regel bei {n}',
+    timeUp:'Zeit ist um – jetzt wird ausgepackt!',swapOf:'Tauschen {a} von {b}',newQ:'Neues Spiel beginnen? Es geht zurück zu Runde 1, Spielzeit und Würfe gehen auf null.',
     defaultsQ:'Alle Regeln auf die Standardregeln zurücksetzen?',noSensor:'Dieses Gerät meldet keine Bewegung – Schütteln geht hier nicht.',
-    denied:'Kein Zugriff auf die Bewegungssensoren – Schütteln bleibt aus.','mcp.roll':'gewürfelt','mcp.rules':'Regeln geändert','mcp.game':'Spielstand gelesen'},
-  en:{title:'White Elephant Dice',rules:'Rules',board:'Die',roll:'Roll',settings:'Settings',defaults:'Standard rules',
-    'rules.intro':'What happens at which number. Changes apply at once; an empty field goes back to the standard rule.',
-    limit:'Game length in minutes (0 = no end)',shake:'Shake to roll (phone)',sound:'Sound',vibrate:'Vibration (phone)',newGame:'New game – time and rolls back to zero',
-    start:'Tap “Roll” – the playing time starts with the first roll.',dieEmpty:'Die, not rolled yet – tap to roll',
-    die:'Die: {n} – tap to roll',rollsN:'{n} rolls',rolls1:'1 roll',ruleN:'Rule for {n}',
-    timeUp:'Time is up – unwrap your gifts!',timeOf:'{a} of {b}',newQ:'Start a new game? Playing time and rolls go back to zero.',
+    denied:'Kein Zugriff auf die Bewegungssensoren – Schütteln bleibt aus.','mcp.roll':'gewürfelt','mcp.rules':'Regeln geändert','mcp.game':'Spielstand gelesen','mcp.next':'nächste Runde'},
+  en:{title:'White Elephant Dice',rules:'Rules',board:'Die',roll:'Roll',settings:'Settings',defaults:'Standard rules',next:'Next round',
+    'rules.intro':'What happens at which number in each round. Changes apply at once; an empty field goes back to the standard rule.',
+    limit:'Length of the swap round in minutes (0 = no end)',shake:'Shake to roll (phone)',sound:'Sound',vibrate:'Vibration (phone)',newGame:'New game – back to round 1, time to zero',
+    'round.1':'Hand out the gifts','round.2':'The big swap','round.3':'The big unwrapping',
+    'intro.1':'Take turns rolling: only a 6 lets you take a gift from the middle. The playing time starts with the first roll.',
+    'intro.2':'Swapping time – after each roll this says what happens.',
+    'intro.3':'Unwrapping time – the die decides whose turn it is.',
+    nextTo:'Next round: {name}',roundN:'Round {n} of 3',movedTo:'Round {n}: {name}',
+    dieEmpty:'Die, not rolled yet – tap to roll',die:'Die: {n} – tap to roll',
+    rollsN:'{n} rolls',rolls1:'1 roll',ruleN:'Rule for {n}',
+    timeUp:'Time is up – unwrap your gifts!',swapOf:'Swapping {a} of {b}',newQ:'Start a new game? It goes back to round 1, playing time and rolls go back to zero.',
     defaultsQ:'Reset all rules to the standard rules?',noSensor:'This device reports no motion – shaking does not work here.',
-    denied:'No access to the motion sensors – shaking stays off.','mcp.roll':'rolled','mcp.rules':'rules changed','mcp.game':'game status read'}
+    denied:'No access to the motion sensors – shaking stays off.','mcp.roll':'rolled','mcp.rules':'rules changed','mcp.game':'game status read','mcp.next':'next round'}
 });
 const {$,t}=Tools;
-const MAX_RULE=160,MAX_LIMIT=240;
+const MAX_RULE=160,MAX_LIMIT=240,ROUNDS=[1,2,3];
 
 /* ---------- Stored state ----------
-   settings: rules[i] = '' means the standard rule (shown in the current language, never stored translated)
-   game: start = ms timestamp of the first roll (null = not started), rolls, last value, ended = time-up announced */
+   settings: rules1/rules/rules3 = rules of round 1/2/3 ('' = standard), limit = minutes of the swap round (0 = no end)
+   game: round, start = ms of the first roll (null = not started), swapStart = ms when round 2 began, rolls, last value.
+   A game stored by the first version (no round) was played with the swap rules → round 2. */
 const LS_SET='white-elephant-dice.settings.v1',LS_GAME='white-elephant-dice.game.v1';
-const settings=Object.assign({rules:['','','','','',''],limit:0,shake:true,sound:true,vibrate:true},Tools.load(LS_SET,{}));
-if(!Array.isArray(settings.rules))settings.rules=[];
-settings.rules=Array.from({length:6},(_,i)=>typeof settings.rules[i]==='string'?settings.rules[i].slice(0,MAX_RULE):'');
+const settings=Object.assign({limit:0,shake:true,sound:true,vibrate:true},Tools.load(LS_SET,{}));
+const cleanRules=a=>Array.from({length:6},(_,i)=>Array.isArray(a)&&typeof a[i]==='string'?a[i].slice(0,MAX_RULE):'');
+for(const r of ROUNDS)settings[ROUND_KEYS[r]]=cleanRules(settings[ROUND_KEYS[r]]);
 settings.limit=Number.isInteger(settings.limit)?Tools.clamp(settings.limit,0,MAX_LIMIT):0;
 for(const k of ['shake','sound','vibrate'])if(typeof settings[k]!=='boolean')settings[k]=true;
-const game=Object.assign({start:null,rolls:0,last:null,ended:false},Tools.load(LS_GAME,{}));
-if(!(Number.isFinite(game.start)&&game.start>0))game.start=null;
-if(!(Number.isInteger(game.rolls)&&game.rolls>=0))game.rolls=0;
-if(!(Number.isInteger(game.last)&&game.last>=1&&game.last<=6))game.last=null;
-game.ended=!!game.ended;
+delete settings.ended;
+const stored=Tools.load(LS_GAME,{});
+const game={round:1,start:null,swapStart:null,rolls:0,last:null};
+if(Number.isFinite(stored.start)&&stored.start>0)game.start=stored.start;
+if(Number.isInteger(stored.rolls)&&stored.rolls>=0)game.rolls=stored.rolls;
+if(Number.isInteger(stored.last)&&stored.last>=1&&stored.last<=6)game.last=stored.last;
+if(ROUNDS.includes(stored.round))game.round=stored.round;
+else if(game.start!=null)game.round=2;
+if(Number.isFinite(stored.swapStart)&&stored.swapStart>0)game.swapStart=stored.swapStart;
+if(game.round===2&&game.swapStart==null)game.swapStart=game.start;
 const saveSet=()=>Tools.save(LS_SET,settings);
 const saveGame=()=>Tools.save(LS_GAME,game);
 
-const defaultRule=i=>(RULES[Tools.lang()]||RULES.de)[i];
-const isDefault=(i,v)=>!v||v===RULES.de[i]||v===RULES.en[i];
-const ruleText=n=>settings.rules[n-1]||defaultRule(n-1);
+const rulesOf=r=>settings[ROUND_KEYS[r]];
+const defaultRule=(r,i)=>(RULES[r][Tools.lang()]||RULES[r].de)[i];
+const isDefault=(r,i,v)=>!v||v===RULES[r].de[i]||v===RULES[r].en[i];
+const ruleText=(n,r=game.round)=>rulesOf(r)[n-1]||defaultRule(r,n-1);
+const roundName=r=>t('round.'+r);
 
 /* ---------- Die ---------- */
 // Cells of the 3×3 grid (0 top left … 8 bottom right) that carry a pip
 const PIPS={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
-const dieEl=$('die'),ruleEl=$('rule'),btnRoll=$('btnRoll');
+const dieEl=$('die'),ruleEl=$('rule'),btnRoll=$('btnRoll'),btnNext=$('btnNext');
 function face(v){
   dieEl.dataset.v=v||'';
   if(!v){dieEl.innerHTML='<span class="q" aria-hidden="true">?</span>';return;}
   const on=PIPS[v];
   dieEl.innerHTML='<span class="pips" aria-hidden="true">'+Array.from({length:9},(_,i)=>`<span class="pip${on.includes(i)?' on':''}"></span>`).join('')+'</span>';
 }
+function renderRound(){
+  $('roundNo').textContent=game.round;
+  $('roundNo').setAttribute('aria-label',t('roundN',{n:game.round}));
+  $('roundText').textContent=roundName(game.round);
+  $('roundName').dataset.round=game.round;
+  btnNext.hidden=game.round>=3;
+  if(game.round<3){const l=t('nextTo',{name:roundName(game.round+1)});btnNext.setAttribute('aria-label',l);btnNext.title=l;}
+}
 function renderResult(){
+  renderRound();
   face(game.last);
   dieEl.setAttribute('aria-label',game.last?t('die',{n:game.last}):t('dieEmpty'));
   ruleEl.classList.toggle('hint',!game.last);
-  if(!game.last){ruleEl.textContent=t('start');return;}
+  if(!game.last){ruleEl.textContent=t('intro.'+game.round);return;}
   ruleEl.innerHTML=`<span class="num" aria-hidden="true">${game.last}</span><span class="txt"></span>`;
   ruleEl.querySelector('.txt').textContent=ruleText(game.last);
 }
+
+/* ---------- Rounds ---------- */
+function goRound(r,{auto=false}={}){
+  if(!ROUNDS.includes(r)||r===game.round)return;
+  const before=Object.assign({},game);
+  const now=Date.now();
+  if(game.start==null)game.start=now;
+  game.round=r;game.last=null;
+  game.swapStart=r===2?now:r>2?game.swapStart:null;
+  saveGame();renderResult();renderTime();startTicker();
+  Tools.diag.log('round',{round:r,auto});
+  if(auto){
+    Tools.toast(t('timeUp'));
+    if(settings.sound){Tools.audio.tone({freq:660,ms:180,vol:.3});Tools.audio.tone({freq:880,ms:260,vol:.3,at:.2});}
+    if(settings.vibrate)Tools.vibrate([200,100,200]);
+    return;
+  }
+  Tools.undo(t('movedTo',{n:r,name:roundName(r)}),()=>{Object.assign(game,before);saveGame();renderResult();renderTime();});
+}
+btnNext.addEventListener('click',()=>{unlock();goRound(game.round+1);});
 
 /* ---------- Playing time ---------- */
 function clock(ms){
@@ -297,21 +396,17 @@ function clock(ms){
   const two=x=>String(x).padStart(2,'0');
   return h?`${h}:${two(m)}:${two(sec)}`:`${m}:${two(sec)}`;
 }
+const limitMs=()=>settings.limit*60000;
+const swapMs=()=>game.round===2&&game.swapStart!=null?Date.now()-game.swapStart:0;
 function renderTime(){
   const started=game.start!=null;
   $('time').hidden=!started;$('rolls').hidden=!started;
   if(!started)return;
-  const el=Date.now()-game.start,limit=settings.limit*60000;
-  $('timeText').textContent=limit?t('timeOf',{a:clock(el),b:clock(limit)}):clock(el);
-  $('time').classList.toggle('over',!!limit&&el>=limit);
+  // Swap round with a length: it ends by itself, the game goes on with unwrapping
+  if(game.round===2&&limitMs()&&swapMs()>=limitMs()){goRound(3,{auto:true});return;}
+  const total=clock(Date.now()-game.start);
+  $('timeText').textContent=game.round===2&&limitMs()?`${total} · ${t('swapOf',{a:clock(swapMs()),b:clock(limitMs())})}`:total;
   $('rolls').textContent=game.rolls===1?t('rolls1'):t('rollsN',{n:Tools.fmt(game.rolls,0)});
-  if(limit&&el>=limit&&!game.ended){
-    game.ended=true;saveGame();
-    Tools.diag.log('time up',{minutes:settings.limit});
-    Tools.toast(t('timeUp'));
-    if(settings.sound){Tools.audio.tone({freq:660,ms:180,vol:.3});Tools.audio.tone({freq:880,ms:260,vol:.3,at:.2});}
-    if(settings.vibrate)Tools.vibrate([200,100,200]);
-  }
 }
 let ticker=null;
 function startTicker(){
@@ -327,7 +422,7 @@ const unlock=()=>{if(settings.sound)Tools.audio.unlock();};
 function roll(){
   if(busy)return busy;
   const v=1+Tools.randomInt(6);
-  if(game.start==null){game.start=Date.now();game.ended=false;Tools.diag.log('game started');}
+  if(game.start==null){game.start=Date.now();Tools.diag.log('game started');}
   let resolve;
   const result=busy=new Promise(r=>{resolve=r;});
   const done=()=>{
@@ -336,7 +431,7 @@ function roll(){
     renderResult();renderTime();startTicker();
     if(settings.sound)Tools.audio.tone({freq:520+v*60,ms:120,type:'triangle',vol:.25});
     if(settings.vibrate)Tools.vibrate(50);
-    Tools.diag.log('rolled',{rolls:game.rolls});
+    Tools.diag.log('rolled',{round:game.round,rolls:game.rolls});
     busy=null;btnRoll.disabled=false;
     resolve(v);
   };
@@ -400,37 +495,43 @@ $('optShake').addEventListener('change',async e=>{
 
 /* ---------- Rule editor and settings ---------- */
 const fields=$('ruleFields');
-fields.innerHTML=Array.from({length:6},(_,i)=>`<div class="form-field"><label for="rule${i+1}"><span class="mini" aria-hidden="true">${i+1}</span><span data-n="${i+1}"></span></label>`+
-  `<textarea id="rule${i+1}" data-i="${i}" rows="2" maxlength="${MAX_RULE}"></textarea></div>`).join('');
+fields.innerHTML=ROUNDS.map(r=>`<h3 id="rulesRound${r}"><span class="step" aria-hidden="true">${r}</span><span data-round="${r}"></span></h3>`+
+  Array.from({length:6},(_,i)=>`<div class="form-field"><label for="rule${r}-${i+1}"><span class="mini" aria-hidden="true">${i+1}</span><span data-n="${i+1}"></span></label>`+
+  `<textarea id="rule${r}-${i+1}" data-r="${r}" data-i="${i}" rows="2" maxlength="${MAX_RULE}"></textarea></div>`).join('')).join('');
 function renderRules(){
-  for(const ta of fields.querySelectorAll('textarea')){const i=+ta.dataset.i;if(document.activeElement!==ta)ta.value=settings.rules[i]||defaultRule(i);}
+  for(const ta of fields.querySelectorAll('textarea')){const r=+ta.dataset.r,i=+ta.dataset.i;if(document.activeElement!==ta)ta.value=rulesOf(r)[i]||defaultRule(r,i);}
   for(const s of fields.querySelectorAll('[data-n]'))s.textContent=t('ruleN',{n:s.dataset.n});
+  for(const s of fields.querySelectorAll('[data-round]'))s.textContent=`${t('roundN',{n:s.dataset.round})}: ${roundName(+s.dataset.round)}`;
 }
+function setRule(r,i,text){const v=String(text).trim().slice(0,MAX_RULE);rulesOf(r)[i]=isDefault(r,i,v)?'':v;}
 fields.addEventListener('input',e=>{
   const ta=e.target.closest('textarea');if(!ta)return;
-  const i=+ta.dataset.i,v=ta.value.trim().slice(0,MAX_RULE);
-  settings.rules[i]=isDefault(i,v)?'':v;saveSet();renderResult();
+  setRule(+ta.dataset.r,+ta.dataset.i,ta.value);saveSet();renderResult();
 });
 fields.addEventListener('focusout',renderRules);
 $('btnDefaults').addEventListener('click',async()=>{
-  if(settings.rules.some(Boolean)&&!await Tools.confirm(t('defaultsQ'),{action:'reset'}))return;
-  settings.rules=['','','','','',''];saveSet();renderRules();renderResult();
+  if(ROUNDS.some(r=>rulesOf(r).some(Boolean))&&!await Tools.confirm(t('defaultsQ'),{action:'reset'}))return;
+  for(const r of ROUNDS)settings[ROUND_KEYS[r]]=cleanRules([]);
+  saveSet();renderRules();renderResult();
   Tools.diag.log('rules reset');
 });
 $('limit').addEventListener('change',e=>{
   const n=Tools.parseNum(e.target.value);
   settings.limit=Number.isFinite(n)?Tools.clamp(Math.round(n),0,MAX_LIMIT):0;
   e.target.value=settings.limit;
-  if(game.start!=null)game.ended=!!settings.limit&&Date.now()-game.start>=settings.limit*60000;
-  saveSet();saveGame();renderTime();
+  saveSet();renderTime();
 });
 for(const [id,key] of [['optSound','sound'],['optVibrate','vibrate']])
   $(id).addEventListener('change',e=>{settings[key]=e.target.checked;saveSet();if(key==='sound')unlock();});
-$('btnRules').addEventListener('click',()=>Tools.menu.open('rulesPage'));
+// Rules of the round being played: open the page there
+$('btnRules').addEventListener('click',()=>{
+  Tools.menu.open('rulesPage');
+  setTimeout(()=>$(`rulesRound${game.round}`).scrollIntoView({block:'start'}),50);
+});
 $('btnNew').addEventListener('click',async()=>{
   if(game.start!=null&&!await Tools.confirm(t('newQ'),{action:'reset'}))return;
   stopTicker();
-  Object.assign(game,{start:null,rolls:0,last:null,ended:false});saveGame();
+  Object.assign(game,{round:1,start:null,swapStart:null,rolls:0,last:null});saveGame();
   renderResult();renderTime();Tools.menu.close();
   Tools.diag.log('new game');
 });
@@ -439,45 +540,59 @@ function renderSettings(){
   $('limit').value=settings.limit;
   $('optShake').checked=settings.shake;$('optSound').checked=settings.sound;$('optVibrate').checked=settings.vibrate;
 }
+saveSet();
 renderSettings();renderRules();renderResult();renderTime();startTicker();setShake(settings.shake);askMotion(true);
 // Back from the background: catch up on the time straight away
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderTime();});
 Tools.onLang(()=>{renderRules();renderResult();renderTime();});
-Tools.diag.info(()=>({started:game.start!=null,rolls:game.rolls,limit:settings.limit,customRules:settings.rules.filter(Boolean).length,
+Tools.diag.info(()=>({round:game.round,started:game.start!=null,rolls:game.rolls,limit:settings.limit,
+  customRules:ROUNDS.map(r=>rulesOf(r).filter(Boolean).length).join('/'),
   shake:settings.shake,shakeListening:shakeOn,motionPermission:permission,motionApi:typeof DeviceMotionEvent!=='undefined',
   sound:settings.sound,vibrate:settings.vibrate,wakeLock:Tools.wakeLock.active(),reducedMotion:Tools.reducedMotion()}));
 
 /* ---------- WebMCP: tools for AI agents in the browser (see AGENTS.md "WebMCP") ---------- */
-const status=()=>({rolls:game.rolls,last_number:game.last,last_rule:game.last?ruleText(game.last):null,
-  elapsed_seconds:game.start!=null?Math.floor((Date.now()-game.start)/1000):0,game_length_minutes:settings.limit||null,
-  time_up:game.start!=null&&!!settings.limit&&Date.now()-game.start>=settings.limit*60000});
+const ROUND_IDS={1:'hand_out',2:'swap',3:'unwrap'};
+const rulesList=r=>Array.from({length:6},(_,i)=>({number:i+1,text:ruleText(i+1,r),standard:!rulesOf(r)[i]}));
+const status=()=>({round:game.round,round_name:ROUND_IDS[game.round],rolls:game.rolls,last_number:game.last,last_rule:game.last?ruleText(game.last):null,
+  elapsed_seconds:game.start!=null?Math.floor((Date.now()-game.start)/1000):0,
+  swap_round_minutes:settings.limit||null,swap_seconds:game.round===2&&game.swapStart!=null?Math.floor(swapMs()/1000):null});
 Tools.mcp.register({
   name:'roll_die',title:'Roll the die',label:'mcp.roll',
-  description:'Rolls the die in the app, as if the player tapped "Roll" (starts the playing time at the first roll). The number and the rule for it are shown in big in the app. Returns the number (1–6), the rule text for it and the game status.',
+  description:'Rolls the die in the app, as if the player tapped "Roll" (starts the playing time at the first roll). The number and the rule for it in the current round are shown in big in the app. Rounds: 1 hand out the gifts (only a 6 takes a gift), 2 swap, 3 unwrap. Returns the number (1-6), the rule text for it and the game status.',
   inputSchema:{type:'object',properties:{},additionalProperties:false},
   execute:async()=>{const v=await roll();return Object.assign({number:v,rule:ruleText(v)},status());}
 });
 Tools.mcp.register({
+  name:'next_round',title:'Go to the next round',label:'mcp.next',
+  description:'Moves the game on to the next round, as the "Next round" button does: from 1 (hand out the gifts) to 2 (swap), from 2 to 3 (unwrap). Fails in round 3, the last one. Returns the game status.',
+  inputSchema:{type:'object',properties:{},additionalProperties:false},
+  execute:()=>{
+    if(game.round>=3)throw new Error('Already in the last round (3, unwrap). A new game can only be started by the user.');
+    goRound(game.round+1);return status();
+  }
+});
+Tools.mcp.register({
   name:'set_rules',title:'Change the rules',label:'mcp.rules',
-  description:'Changes the rule texts for one or more numbers of the die, as in the rules page of the menu. An empty text goes back to the standard rule for that number. Returns all six rules as they now apply.',
+  description:'Changes the rule texts for one or more numbers of the die in one round, as in the rules page of the menu. An empty text goes back to the standard rule for that number. Returns all six rules of that round as they now apply.',
   inputSchema:{type:'object',properties:{
+    round:{type:'integer',minimum:1,maximum:3,description:'Round the rules belong to: 1 hand out the gifts, 2 swap, 3 unwrap. Default: the current round.'},
     rules:{type:'array',minItems:1,maxItems:6,description:'The rules to change.',items:{type:'object',properties:{
       number:{type:'integer',minimum:1,maximum:6,description:'Die number the rule belongs to.'},
       text:{type:'string',maxLength:MAX_RULE,description:'What happens at this number; empty = standard rule.'}
     },required:['number','text'],additionalProperties:false}}
   },required:['rules'],additionalProperties:false},
-  execute:({rules})=>{
+  execute:({round=game.round,rules})=>{
     if(!Array.isArray(rules)||!rules.length)throw new Error('Give at least one rule to change.');
-    for(const r of rules){const i=r.number-1,v=String(r.text).trim().slice(0,MAX_RULE);settings.rules[i]=isDefault(i,v)?'':v;}
+    for(const r of rules)setRule(round,r.number-1,r.text);
     saveSet();renderRules();renderResult();
-    return {rules:Array.from({length:6},(_,i)=>({number:i+1,text:ruleText(i+1),standard:!settings.rules[i]}))};
+    return {round,rules:rulesList(round)};
   }
 });
 Tools.mcp.register({
   name:'get_game',title:'Read the game status',label:'mcp.game',readOnly:true,
-  description:'Reads the game status: number of rolls, last number and its rule, playing time in seconds since the first roll, the game length (null = no end) and whether the time is up, plus all six rules.',
+  description:'Reads the game status: current round (1 hand out the gifts, 2 swap, 3 unwrap), number of rolls, last number and its rule, playing time in seconds since the first roll, the length of the swap round (null = no end) and how long round 2 has been running, plus the six rules of each round.',
   inputSchema:{type:'object',properties:{},additionalProperties:false},
-  execute:()=>Object.assign(status(),{rules:Array.from({length:6},(_,i)=>({number:i+1,text:ruleText(i+1),standard:!settings.rules[i]}))})
+  execute:()=>Object.assign(status(),{rules:Object.fromEntries(ROUNDS.map(r=>[ROUND_IDS[r],rulesList(r)]))})
 });
 })();
 </script>
