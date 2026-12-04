@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="white-elephant-dice.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-SsPhqpEpjVIpQZUb4929HM2fOD0UB28exOLnhTtibyQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-JQchMl+wXhVdSYr/r2wnfmyzuhoTobSrTvqu4kO0n/E='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -58,10 +58,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:8px;display:flex;fle
 .rule{min-height:4.2em;display:flex;align-items:center;justify-content:center;gap:12px;text-align:center;margin:0;font-size:22px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
 .rule .num{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--accent);color:var(--accent-text);font-size:22px;font-weight:700}
 .rule.hint{font-weight:400;font-size:16px;color:var(--muted)}
-.actions{display:flex;gap:8px}
 .actions .btn{min-height:56px;font-size:18px;font-weight:600}
-.actions .btn.primary{flex:1}
-.actions #btnNext{flex:none;font-size:16px}
 @media (min-width:700px){.rule{font-size:26px}}
 
 /* Menu: rule editor */
@@ -93,12 +90,12 @@ main{max-width:var(--page-width);margin-inline:auto;padding:8px;display:flex;fle
     </div>
     <p class="rule hint" id="rule" role="status" aria-live="polite"></p>
     <div class="actions">
-      <button type="button" class="btn" id="btnNext"><span data-i18n="next">Nächste Runde</span><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-right"/></svg></button>
-      <button type="button" class="btn primary" id="btnRoll"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#dice-5"/></svg><span data-i18n="roll">Würfeln</span></button>
+      <button type="button" class="btn primary block" id="btnRoll"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#dice-5"/></svg><span data-i18n="roll">Würfeln</span></button>
     </div>
   </section>
 
   <div class="menu-list" data-menu>
+    <button type="button" id="btnNext"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrow-right"/></svg><span id="nextText">Nächste Runde</span></button>
     <button type="button" id="btnNew"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#restore"/></svg><span data-i18n="newGame">Neues Spiel – zurück zu Runde 1, Zeit auf null</span></button>
   </div>
 
@@ -142,14 +139,14 @@ main{max-width:var(--page-width);margin-inline:auto;padding:8px;display:flex;fle
   <div data-lang="de">
   <p>Schrottwichteln mit Würfel: Alle legen ihr verpacktes Geschenk in die Mitte, dann wird reihum im Uhrzeigersinn gewürfelt. Die App zeigt groß die Zahl und darunter, was jetzt passiert. Gespielt wird in drei Runden:</p>
   <ol>
-    <li><b>Geschenke verteilen:</b> Nur wer eine 6 würfelt, nimmt sich ein Geschenk aus der Mitte. Ist die Mitte leer, geht es mit „Nächste Runde“ weiter.</li>
-    <li><b>Das große Tauschen:</b> Jede Zahl hat eine Tauschregel (siehe unten). Mit einer Dauer für die Tauschrunde (Einstellungen) wechselt die App nach Ablauf von selbst in Runde 3, sonst per „Nächste Runde“.</li>
+    <li><b>Geschenke verteilen:</b> Nur wer eine 6 würfelt, nimmt sich ein Geschenk aus der Mitte. Ist die Mitte leer, geht es im Menü mit „Nächste Runde“ weiter.</li>
+    <li><b>Das große Tauschen:</b> Jede Zahl hat eine Tauschregel (siehe unten). Mit einer Dauer für die Tauschrunde (Einstellungen) wechselt die App nach Ablauf von selbst in Runde 3, sonst per „Nächste Runde“ im Menü.</li>
     <li><b>Das große Auspacken:</b> Gewürfelt wird, wer auspacken muss. Wer schon ausgepackt hat und nochmal getroffen wird, gibt weiter an den linken Nachbarn.</li>
   </ol>
   <h3>Bedienung</h3>
   <ul>
     <li><b>Würfeln</b> tippen, auf den Würfel tippen oder – wenn eingeschaltet – das Handy schütteln. Am Computer würfeln auch <span class="kbd">Leertaste</span> und <span class="kbd">Enter</span>.</li>
-    <li><b>Nächste Runde</b> wechselt sofort; aus Versehen getippt? Im Hinweis unten „Rückgängig“ tippen.</li>
+    <li><b>Nächste Runde</b> steht oben im Menü ☰, damit niemand beim Würfeln aus Versehen wechselt. Doch daneben getippt? Im Hinweis unten „Rückgängig“ tippen.</li>
     <li>Die <b>Spielzeit</b> läuft ab dem ersten Wurf klein oben mit, auch wenn die App zwischendurch geschlossen wird. In der Tauschrunde mit eingestellter Dauer steht daneben, wie lange getauscht wird.</li>
     <li><b>Regeln</b> (Knopf oben oder im Menü ☰): Für jede Runde und jede Zahl einen eigenen Text eintragen. Ein leeres Feld nimmt wieder die Standardregel.</li>
     <li><b>Neues Spiel</b> ganz oben im Menü geht zurück zu Runde 1 und setzt Spielzeit und Würfe auf null; die Regeln bleiben.</li>
@@ -185,14 +182,14 @@ main{max-width:var(--page-width);margin-inline:auto;padding:8px;display:flex;fle
   <div data-lang="en" lang="en" hidden>
   <p>White elephant gift swap with a die: everyone puts their wrapped gift in the middle, then you take turns rolling clockwise. The app shows the number in big and, below it, what happens now. There are three rounds:</p>
   <ol>
-    <li><b>Hand out the gifts:</b> only a 6 lets you take a gift from the middle. Once the middle is empty, go on with “Next round”.</li>
-    <li><b>The big swap:</b> every number has a swap rule (see below). With a length for the swap round (settings) the app moves on to round 3 by itself when time is up, otherwise with “Next round”.</li>
+    <li><b>Hand out the gifts:</b> only a 6 lets you take a gift from the middle. Once the middle is empty, go on with “Next round” in the menu.</li>
+    <li><b>The big swap:</b> every number has a swap rule (see below). With a length for the swap round (settings) the app moves on to round 3 by itself when time is up, otherwise with “Next round” in the menu.</li>
     <li><b>The big unwrapping:</b> the die decides who unwraps. Anyone who already unwrapped and is picked again passes on to their left neighbour.</li>
   </ol>
   <h3>How to use</h3>
   <ul>
     <li>Tap <b>Roll</b>, tap the die or – when switched on – shake the phone. On a computer <span class="kbd">Space</span> and <span class="kbd">Enter</span> roll too.</li>
-    <li><b>Next round</b> switches at once; tapped by mistake? Tap “Undo” in the note at the bottom.</li>
+    <li><b>Next round</b> sits at the top of the ☰ menu, so nobody switches by mistake while rolling. Tapped it anyway? Tap “Undo” in the note at the bottom.</li>
     <li>The <b>playing time</b> runs small at the top from the first roll, even if the app is closed in between. In the swap round with a set length, it also shows how long you have been swapping.</li>
     <li><b>Rules</b> (button at the top or in the ☰ menu): enter your own text for each round and number. An empty field goes back to the standard rule.</li>
     <li><b>New game</b> at the top of the menu goes back to round 1 and sets playing time and rolls to zero; the rules stay.</li>
@@ -261,7 +258,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:8px;display:flex;fle
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 22962afdfa45</p>
+  <p class="footer-version">Version b2456dc23f13</p>
   <!-- footer:end -->
 </footer>
 
@@ -296,7 +293,7 @@ Tools.i18n({
     timeUp:'Zeit ist um – jetzt wird ausgepackt!',swapOf:'Tauschen {a} von {b}',newQ:'Neues Spiel beginnen? Es geht zurück zu Runde 1, Spielzeit und Würfe gehen auf null.',
     defaultsQ:'Alle Regeln auf die Standardregeln zurücksetzen?',noSensor:'Dieses Gerät meldet keine Bewegung – Schütteln geht hier nicht.',
     denied:'Kein Zugriff auf die Bewegungssensoren – Schütteln bleibt aus.','mcp.roll':'gewürfelt','mcp.rules':'Regeln geändert','mcp.game':'Spielstand gelesen','mcp.next':'nächste Runde'},
-  en:{title:'White Elephant Dice',rules:'Rules',board:'Die',roll:'Roll',settings:'Settings',defaults:'Standard rules',next:'Next round',
+  en:{title:'White Elephant Dice',rules:'Rules',board:'Die',roll:'Roll',settings:'Settings',defaults:'Standard rules',
     'rules.intro':'What happens at which number in each round. Changes apply at once; an empty field goes back to the standard rule.',
     limit:'Length of the swap round in minutes (0 = no end)',shake:'Shake to roll (phone)',sound:'Sound',vibrate:'Vibration (phone)',newGame:'New game – back to round 1, time to zero',
     'round.1':'Hand out the gifts','round.2':'The big swap','round.3':'The big unwrapping',
@@ -358,7 +355,7 @@ function renderRound(){
   $('roundText').textContent=roundName(game.round);
   $('roundName').dataset.round=game.round;
   btnNext.hidden=game.round>=3;
-  if(game.round<3){const l=t('nextTo',{name:roundName(game.round+1)});btnNext.setAttribute('aria-label',l);btnNext.title=l;}
+  if(game.round<3)$('nextText').textContent=t('nextTo',{name:roundName(game.round+1)});
 }
 function renderResult(){
   renderRound();
@@ -388,7 +385,7 @@ function goRound(r,{auto=false}={}){
   }
   Tools.undo(t('movedTo',{n:r,name:roundName(r)}),()=>{Object.assign(game,before);saveGame();renderResult();renderTime();});
 }
-btnNext.addEventListener('click',()=>{unlock();goRound(game.round+1);});
+btnNext.addEventListener('click',()=>{unlock();Tools.menu.close();goRound(game.round+1);});
 
 /* ---------- Playing time ---------- */
 function clock(ms){
