@@ -2372,7 +2372,7 @@ test.describe('poems tools', () => {
     });
     await page.goto('/poems/');
     let r = await call(page, 'poems_list_poems', { category: 'weihnachten', query: 'walde' });
-    expect(r.result.poems.map(p => p.id)).toEqual(['knecht-ruprecht', 'vom-christkind', 'advent-rilke', 'weihnachtslied-storm']);   // "Winterwalde", "Tannenwalde" too
+    expect(r.result.poems.map(p => p.id)).toEqual(['knecht-ruprecht', 'vom-christkind', 'advent-rilke', 'weihnachtslied-storm', 'weihnachten-ringelnatz']);   // "Winterwalde", "Tannenwalde", "Wälderduft" too
     expect(r.result.poems[0]).toEqual({ id: 'knecht-ruprecht', title: 'Knecht Ruprecht', author: 'Theodor Storm', language: 'de', categories: ['weihnachten', 'kinder'], favorite: false });
     expect((await call(page, 'poems_list_poems', { category: 'xmas' })).ok).toBe(false);
     r = await call(page, 'poems_open_poem', { id: 'wandrers-nachtlied' });

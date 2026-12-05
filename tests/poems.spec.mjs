@@ -68,7 +68,7 @@ test('categories, search and random', async ({ page }) => {
   await page.fill('#q', 'tannenspitzen');
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toContainText('Theodor Storm');
-  await page.fill('#q', 'strasse');
+  await page.fill('#q', 'strasse markt');
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toContainText('Weihnachten');
   await page.fill('#q', 'xyz');
