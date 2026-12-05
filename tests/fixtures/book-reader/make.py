@@ -37,7 +37,7 @@ sample = [
     ('OPS/package.opf', '''<?xml version="1.0" encoding="utf-8"?>
 <package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id">
 <metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">urn:uuid:test-sample-1</dc:identifier><dc:title>Das Testbuch</dc:title>
-<dc:creator>Erika Muster</dc:creator><dc:creator>Max Probe</dc:creator><dc:language>de</dc:language><dc:description>Ein Buch für Tests.</dc:description></metadata>
+<dc:creator>Erika Muster</dc:creator><dc:creator>Max Probe</dc:creator><dc:language>de</dc:language><dc:description>&lt;p&gt;Ein &lt;b&gt;Buch&lt;/b&gt; für Tests.&lt;/p&gt;&lt;img src="x" onerror="alert(1)"&gt;</dc:description></metadata>
 <manifest>
 <item id="nav" href="text/nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>
 <item id="cover" href="images/cover.png" media-type="image/png" properties="cover-image"/>

@@ -181,6 +181,8 @@ function parseXhtml(s) {
   if (!x.getElementsByTagName('parsererror').length && x.documentElement && x.documentElement.localName === 'html') return x;
   return new DOMParser().parseFromString(s, 'text/html');
 }
+// The OPF description may hold escaped HTML: keep only its text (parsed inertly, never put into the page)
+const plainText = s => !/[<&]/.test(s) ? s : (new DOMParser().parseFromString(stripHandlers(s), 'text/html').body.textContent || '').replace(/\s+/g, ' ').trim();
 const byLocal = (root, name) => [...root.getElementsByTagNameNS('*', name)];
 const firstText = (root, name) => { const e = byLocal(root, name)[0]; return e ? e.textContent.replace(/\s+/g, ' ').trim() : ''; };
 
@@ -209,7 +211,7 @@ Epub.open = async function (bytes) {
     authors: byLocal(md, 'creator').map(e => e.textContent.replace(/\s+/g, ' ').trim()).filter(Boolean),
     language: firstText(md, 'language'),
     identifier: firstText(md, 'identifier'),
-    description: firstText(md, 'description').replace(/<[^>]*>/g, ''),
+    description: plainText(firstText(md, 'description')),
   };
   const manifest = new Map();
   for (const it of byLocal(opf, 'item')) {

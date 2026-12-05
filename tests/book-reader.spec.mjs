@@ -104,7 +104,9 @@ test('an EPUB 3 file: metadata, cover, safe text with picture and links, nested 
   await page.locator('#books .open').click();
   await openMenu(page);
   await page.click('#mInfo');
-  await expect(page.locator('#infoList')).toContainText('Ein Buch für Tests.');
+  // The description holds escaped HTML: only its text is shown
+  await expect(page.locator('#infoList dd', { hasText: 'Ein Buch' })).toHaveText('Ein Buch für Tests.');
+  await expect(page.locator('#infoList img, #infoList b')).toHaveCount(0);
   await expect(page.locator('#infoList')).toContainText('Erika Muster, Max Probe');
 });
 
