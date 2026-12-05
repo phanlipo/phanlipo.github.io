@@ -127,6 +127,65 @@ test('phone: a poem replaces the list, back returns to it', async ({ page }) => 
   await expect(page).toHaveURL(/\/poems\/$/);
 });
 
+test('phone: the author’s name lists all of their poems', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 740 });
+  await page.goto(URL_);
+  await page.click('#cats [data-cat="weihnachten"]');
+  await page.click('#list .open[data-id="morgen-kommt-der-weihnachtsmann"]');
+  const link = page.locator('#pAuthor #btnAuthor');
+  await expect(link).toHaveText('Hoffmann von Fallersleben');
+  await expect(link).toHaveAccessibleName('Alle Gedichte von Hoffmann von Fallersleben');
+  await expect(page.locator('#pAuthor')).toHaveText('Hoffmann von Fallersleben (1798–1874)');
+  await link.click();
+  await expect(page.locator('#listCard')).toBeVisible();
+  await expect(page.locator('#poemCard')).toBeHidden();
+  await expect(page.locator('#q')).toHaveValue('Hoffmann von Fallersleben');
+  await expect(page.locator('#cats [data-cat="all"]')).toHaveAttribute('aria-pressed', 'true');
+  // all six of them, beyond the Christmas category – and not Heinrich Hoffmann’s Struwwelpeter
+  const ids = POEMS.filter(p => p.author === 'Hoffmann von Fallersleben').map(p => p.id);
+  expect(ids.length).toBe(6);
+  await expect(page.locator('#list .open')).toHaveCount(ids.length);
+  expect(await page.locator('#list .open').evaluateAll(b => b.map(x => x.dataset.id))).toEqual(ids);
+  await expect(page.locator('#list .open[data-id="morgen-kommt-der-weihnachtsmann"]')).toBeFocused();
+  await expect(page).toHaveURL(/\/poems\/$/);
+  // the back gesture does not lead into the poem again
+  await expect.poll(() => page.evaluate(() => history.state && history.state.poem)).toBeFalsy();
+  // traditional rhymes have no name to tap
+  await page.fill('#q', '');
+  await page.click('#list .open[data-id="advent-advent"]');
+  await expect(page.locator('#pAuthor')).toHaveText('Volksgut');
+  await expect(page.locator('#btnAuthor')).toHaveCount(0);
+});
+
+test('wide screen: the author’s name filters the list next to the poem', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await page.goto(URL_);
+  await page.click('#list .open[data-id="buergschaft"]');
+  await page.click('#btnAuthor');
+  await expect(page.locator('#poemCard')).toBeVisible();
+  await expect(page.locator('#pTitle')).toHaveText('Die Bürgschaft');
+  await expect(page.locator('#list .open')).toHaveCount(POEMS.filter(p => p.author === 'Friedrich Schiller').length);
+  await expect(page.locator('#list .current .open')).toHaveAttribute('data-id', 'buergschaft');
+});
+
+test('phone: a verse that wraps continues indented, a new verse starts at the margin', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 740 });
+  await page.goto(URL_);
+  await page.click('#list .open[data-id="knecht-ruprecht"]');
+  const lefts = await page.locator('#pText .line').evaluateAll(lines => lines.map(l => {
+    const r = document.createRange(); r.selectNodeContents(l);
+    const rects = [...r.getClientRects()];
+    return rects.map(x => Math.round(x.left));
+  }));
+  const wrapped = lefts.filter(l => l.length > 1);
+  expect(wrapped.length).toBeGreaterThan(0);
+  const start = lefts[0][0];
+  // (± 1 px for rounding in other browsers)
+  for (const l of lefts) expect(Math.abs(l[0] - start)).toBeLessThanOrEqual(1);
+  // 1.5em at 18 px = 27 px (at most 28 px with large text, so it does not cost too much width)
+  for (const l of wrapped) for (const x of l.slice(1)) expect(Math.abs(x - start - 27)).toBeLessThanOrEqual(1);
+});
+
 test('wide screen: list and poem side by side, the last poem comes back', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto(URL_);

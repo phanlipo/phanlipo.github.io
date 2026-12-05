@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="poems.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-vjJRE1mayMWuGQMhBBZzBGphbx8+fPZ4CI6aWiVo8aI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-kTcyctqNfyTfJ5mkuZ/6CpnkicXBhvOXKijcEi5kXtc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -51,13 +51,17 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
 .poem-head>div{flex:1;min-width:0}
 .poem-head h2{margin:0;font-size:22px;line-height:1.25;overflow-wrap:anywhere}
 .byline{margin:4px 0 0;color:var(--muted)}
+/* The author's name opens the list of all their poems; padding gives a 44 px touch target without moving the line */
+.author-link{font:inherit;color:var(--accent);background:none;border:0;padding:12px 0;margin:-12px 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-align:start}
+.author-link:hover{text-decoration-thickness:2px}
 .cats{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0;padding:0;list-style:none}
 .cats li{padding:2px 8px;border-radius:999px;background:var(--surface-2);border:1px solid var(--border);font-size:13px}
 .poem-text{margin:16px 0;font-family:Georgia,'Times New Roman',serif;font-size:18px;line-height:1.6;--size:1}
 .poem-text.size-l{font-size:22px}
 .poem-text.size-xl{font-size:27px}
 .stanza{margin:0 0 1em}
-.line{display:block;padding-inline:4px;margin-inline:-4px;border-radius:4px;transition:background-color .2s}
+/* Hanging indent: a verse that wraps on a small screen continues indented, so a new verse is always recognisable */
+.line{--hang:min(1.5em,28px);display:block;padding-inline:calc(4px + var(--hang)) 4px;margin-inline:-4px;text-indent:calc(-1 * var(--hang));border-radius:4px;transition:background-color .2s}
 .poem-head h2.cur,.byline.cur,.line.cur{background:color-mix(in srgb,var(--accent) 22%,transparent)}
 .note{font-size:13px;color:var(--muted);margin:0 0 12px}
 .read-row{display:grid;gap:8px}
@@ -76,6 +80,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   body{background:#fff}
   main{display:block;padding:0}
   .card{border:0;box-shadow:none}
+  .author-link{color:inherit;text-decoration:none}
 }
 </style>
 </head>
@@ -178,10 +183,10 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <p>Eine kleine Sammlung bekannter Gedichte, deren Rechte abgelaufen sind – zum Lesen, Auswendiglernen und Vorlesen-Lassen, auch für Kinder.</p>
   <h3>Bedienung</h3>
   <ul>
-    <li>Oben nach Anlass wählen (Weihnachten, Jahreszeiten, Abend, Tiere, Lustiges …) oder im Suchfeld nach Titel, Autor oder einem Wort aus dem Gedicht suchen. <em>Für Kinder</em> zeigt Gedichte, die sich für Kinder eignen; <em>Zufall</em> öffnet ein zufälliges Gedicht aus der aktuellen Auswahl.</li>
+    <li>Oben nach Anlass wählen (Weihnachten, Jahreszeiten, Abend, Tiere, Lustiges …) oder im Suchfeld nach Titel, Autor oder einem Wort aus dem Gedicht suchen. Ein Tipp auf den Namen über einem Gedicht zeigt alle Gedichte derselben Person. <em>Für Kinder</em> zeigt Gedichte, die sich für Kinder eignen; <em>Zufall</em> öffnet ein zufälliges Gedicht aus der aktuellen Auswahl.</li>
     <li>Mit dem Stern merkst du ein Gedicht als Favorit; <em>Favoriten</em> zeigt nur diese.</li>
     <li><em>Vorlesen</em> liest Titel, Autor und das Gedicht Zeile für Zeile vor; die gerade gelesene Zeile ist farbig markiert, zwischen den Strophen gibt es eine kleine Pause. Tempo und Stimme stellst du im Menü unter <em>Einstellungen</em> ein – für Kinder ist ein Tempo um 80 % gut zum Mitlesen.</li>
-    <li>Die Schriftgröße lässt sich im Menü vergrößern, damit Kinder mitlesen können.</li>
+    <li>Die Schriftgröße lässt sich im Menü vergrößern, damit Kinder mitlesen können. Passt eine Verszeile nicht in die Breite, geht sie eingerückt weiter – so siehst du auch auf dem Handy, wo ein neuer Vers beginnt.</li>
   </ul>
   <h3>Vorlesen</h3>
   <p>Im Menü unter <em>Einstellungen</em> wählst du je Sprache eine Stimme:</p>
@@ -198,10 +203,10 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <p>A small collection of well-known poems whose copyright has expired – to read, learn by heart and have read aloud, also for children.</p>
   <h3>How to use</h3>
   <ul>
-    <li>Pick an occasion at the top (Christmas, seasons, evening, animals, funny …) or search for a title, an author or a word from the poem. <em>For kids</em> shows poems that suit children; <em>Random</em> opens a random poem of the current selection.</li>
+    <li>Pick an occasion at the top (Christmas, seasons, evening, animals, funny …) or search for a title, an author or a word from the poem. Tapping the name above a poem shows all poems by the same poet. <em>For kids</em> shows poems that suit children; <em>Random</em> opens a random poem of the current selection.</li>
     <li>The star marks a poem as a favourite; <em>Favourites</em> shows only those.</li>
     <li><em>Read aloud</em> reads the title, the author and the poem line by line; the line being read is highlighted, with a short pause between stanzas. Set speed and voice in the menu under <em>Settings</em> – for children a speed of about 80 % is good to follow along.</li>
-    <li>The text size can be raised in the menu so children can read along.</li>
+    <li>The text size can be raised in the menu so children can read along. A verse too long for the screen continues indented – so even on a phone you can see where a new verse begins.</li>
   </ul>
   <h3>Reading aloud</h3>
   <p>In the menu under <em>Settings</em> you choose a voice for each language:</p>
@@ -234,7 +239,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 904e0ac82c65</p>
+  <p class="footer-version">Version 2d7353194d81</p>
   <!-- footer:end -->
 </footer>
 
@@ -256,7 +261,7 @@ Tools.i18n({
     dlQ:'Die Stimme {name} einmalig herunterladen (ca. {mb} MB)? Danach funktioniert sie offline. Am besten im WLAN.',loadingVoice:'Lade Stimme {name} …',
     loadingMb:'Lade Stimme {name} … {a} von {b} MB',aiFail:'Die KI-Stimme konnte nicht geladen werden – es liest die Gerätestimme.',
     favAdded:'Als Favorit gemerkt',favRemoved:'Aus den Favoriten entfernt',copied:'Gedicht kopiert',copyFail:'Kopieren nicht möglich',
-    favOf:'Favorit: {t}',inEnglish:'Englisch',
+    favOf:'Favorit: {t}',inEnglish:'Englisch',authorAll:'Alle Gedichte von {a}',
     'mcp.open':'Gedicht geöffnet','mcp.read':'Vorlesen','mcp.fav':'Favorit geändert'
   },
   en:{
@@ -276,7 +281,7 @@ Tools.i18n({
     dlQ:'Download the voice {name} once (about {mb} MB)? After that it works offline. Wi-Fi recommended.',loadingVoice:'Loading voice {name} …',
     loadingMb:'Loading voice {name} … {a} of {b} MB',aiFail:'The AI voice could not be loaded – reading with the device voice.',
     favAdded:'Kept as a favourite',favRemoved:'Removed from favourites',copied:'Poem copied',copyFail:'Copying is not possible',
-    favOf:'Favourite: {t}',inEnglish:'English',
+    favOf:'Favourite: {t}',inEnglish:'English',authorAll:'All poems by {a}',
     'mcp.open':'Poem opened','mcp.read':'Reading aloud','mcp.fav':'Favourite changed'
   }
 });
@@ -370,7 +375,8 @@ function renderPoem(){
   const p=current;
   $('pTitle').textContent=p.title;
   $('pTitle').lang=p.lang;
-  $('pAuthor').textContent=p.author?`${p.author}${p.life?` (${p.life})`:''}`:t('trad');
+  const all=Tools.esc(t('authorAll',{a:p.author}));
+  $('pAuthor').innerHTML=p.author?`<button type="button" class="author-link" id="btnAuthor" aria-label="${all}" title="${all}">${Tools.esc(p.author)}</button>${p.life?` (${Tools.esc(p.life)})`:''}`:Tools.esc(t('trad'));
   $('pCats').innerHTML=p.cats.map(c=>`<li>${Tools.esc(t('cat.'+c))}</li>`).join('');
   const text=$('pText');
   text.lang=p.lang;
@@ -404,6 +410,17 @@ function showList(){
   b.focus({preventScroll:true});
 }
 $('btnBack').addEventListener('click',()=>{ if(history.state&&history.state.poem) history.back(); else showList(); });
+// Tapping the author: all their poems (category "All", the name in the search field), on a phone back in the list
+$('pAuthor').addEventListener('click',e=>{
+  if(!e.target.closest('#btnAuthor')||!current) return;
+  query=current.author; $('q').value=query;
+  settings.cat='all'; saveSettings();
+  for(const o of $('cats').querySelectorAll('button'))o.setAttribute('aria-pressed',String(o.dataset.cat==='all'));
+  Tools.diag.log('author list',{id:current.id});
+  if(wide()){ renderList(); $('h-list').focus({preventScroll:true}); }
+  else if(history.state&&history.state.poem) history.back();
+  else showList();
+});
 window.addEventListener('popstate',()=>{
   const s=history.state;
   // Other entries (the menu's) come back here too: only a change of poem or the way back to the list counts
