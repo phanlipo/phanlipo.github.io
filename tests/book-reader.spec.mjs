@@ -85,12 +85,60 @@ test('the bundled classics are text only: no pictures, no Project Gutenberg lice
   expect(report['lutherbibel-1912']).toMatchObject({ title: 'Lutherbibel 1912', sections: 66, toc: 66 + 1189, sub: 1189 });
 });
 
+test('contents: choice of levels per book, a single group opens with its arrow', async ({ page }) => {
+  // The Bible (66 books, 1189 chapters) starts with the first level
+  await page.locator('#classicsMain button', { hasText: 'Lutherbibel 1912' }).click();
+  await page.click('#btnToc');
+  await expect(page.locator('#tocDepth button')).toHaveText(['1', 'Alle']);
+  await expect(page.locator('#tocDepth button', { hasText: '1' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#tocList li')).toHaveCount(66);
+  // Open one book: its chapters show below it
+  const exodus = page.getByRole('button', { name: 'Unterpunkte zeigen: 2. Mose' });
+  await expect(exodus).toHaveAttribute('aria-expanded', 'false');
+  await exodus.click();
+  await expect(page.getByRole('button', { name: 'Unterpunkte verbergen: 2. Mose' })).toBeFocused();
+  await expect(page.locator('#tocList li')).toHaveCount(66 + 40);
+  await page.getByRole('button', { name: 'Unterpunkte verbergen: 2. Mose' }).click();
+  await expect(page.locator('#tocList li')).toHaveCount(66);
+  // All levels, kept for this book after a reload
+  await page.locator('#tocDepth button', { hasText: 'Alle' }).click();
+  await expect(page.locator('#tocList li')).toHaveCount(66 + 1189);
+  await expect(page.locator('#tocList [data-grp]')).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await page.reload();
+  await expect(page.locator('#bookName')).toHaveText('Lutherbibel 1912');
+  await page.click('#btnToc');
+  await expect(page.locator('#tocList li')).toHaveCount(66 + 1189);
+  await page.locator('#tocDepth button', { hasText: '1' }).click();
+  await expect(page.locator('#tocList li')).toHaveCount(66);
+  await page.keyboard.press('Escape');
+  // A short book with sub-entries shows everything; the choice belongs to each book
+  await addFile(page, 'sample.epub');
+  await page.click('#btnToc');
+  await expect(page.locator('#tocList .t')).toHaveText(['Titelseite', 'Erstes Kapitel', 'Am Leuchtturm', 'Zweites Kapitel', 'Anmerkungen']);
+  await expect(page.locator('#tocDepth button', { hasText: 'Alle' })).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#tocDepth button', { hasText: '1' }).click();
+  await expect(page.locator('#tocList .t')).toHaveText(['Titelseite', 'Erstes Kapitel', 'Zweites Kapitel', 'Anmerkungen']);
+  // Bookmarks tab: no choice of levels
+  await page.locator('#tocSeg button', { hasText: 'Lesezeichen' }).click();
+  await expect(page.locator('#tocDepthRow')).toBeHidden();
+  // A book without sub-entries: no choice either
+  await page.keyboard.press('Escape');
+  await page.click('#btnLib');
+  await page.click('#btnAdd');
+  await page.locator('#classicsMenu button', { hasText: 'Immensee' }).click();
+  await expect(page.locator('#bookName')).toHaveText('Immensee');
+  await page.click('#btnToc');
+  await expect(page.locator('#tocDepthRow')).toBeHidden();
+});
+
 test('Bible: a chapter from the contents, the chapter links of a book, verse numbers', async ({ page }) => {
   await page.locator('#classicsMain button', { hasText: 'Lutherbibel 1912' }).click();
   await expect(text(page).locator('h2')).toHaveText('1. Mose');
   await expect(text(page)).toContainText('Am Anfang schuf Gott Himmel und Erde.');
   await page.click('#btnToc');
-  await expect(page.locator('#tocList button', { hasText: 'Psalmen' })).toHaveCount(1);
+  await expect(page.locator('#tocList button[data-s]', { hasText: 'Psalmen' })).toHaveCount(1);
+  await page.getByRole('button', { name: 'Unterpunkte zeigen: Psalmen' }).click();
   await page.locator('#tocList button').filter({ has: page.locator('.t', { hasText: /^Psalm 23$/ }) }).click();
   await expect(text(page).locator('h2')).toHaveText('Psalmen');
   // The heading of Psalm 23 is at the top of the screen
