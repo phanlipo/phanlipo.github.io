@@ -1,0 +1,503 @@
+// Bücher lesen: test books from tests/fixtures/book-reader (made by make.py with Python's zipfile, independent of the
+// app's EPUB writer), the bundled classics, Wikisource with a stand-in API, reading in both modes, contents,
+// bookmarks, search, saving and deleting, errors, reload and offline.
+import { readFileSync } from 'node:fs';
+import { test, expect, openMenu, closeMenu, axe, expectNoHorizontalScroll, mockLaunchQueue } from './helpers.mjs';
+
+const FIX = 'tests/fixtures/book-reader/';
+const epub = name => ({ name, mimeType: 'application/epub+zip', buffer: readFileSync(FIX + name) });
+const addFile = (page, name) => page.setInputFiles('#fileIn', FIX + name);
+const text = page => page.locator('#text');
+// Scrolling hides the bars (setting "hide the bars while reading"); a tap in the middle brings them back
+async function showBars(page) {
+  // let a pending scroll event hide the bars first
+  await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+  if (await page.locator('body.bars-hidden').count()) {
+    const v = page.viewportSize();
+    await page.mouse.click(Math.round(v.width / 2), Math.round(v.height / 2));
+  }
+  await expect(page.locator('body')).not.toHaveClass(/bars-hidden/);
+}
+
+test.beforeEach(async ({ page }) => { await page.goto('/book-reader/'); });
+
+test('first start: empty library with classics; a classic opens in the reader and stays in the library', async ({ page }) => {
+  await expect(page.locator('#emptyLib')).toBeVisible();
+  await expect(page.locator('#classicsMain li')).toHaveCount(4);
+  await page.locator('#classicsMain button', { hasText: 'Die Verwandlung' }).click();
+  await expect(page.locator('body')).toHaveClass(/reading/);
+  await expect(page.locator('#bookName')).toHaveText('Die Verwandlung');
+  await expect(text(page).locator('h2').first()).toHaveText('I.');
+  await expect(text(page)).toContainText('Als Gregor Samsa eines Morgens aus unruhigen Träumen erwachte');
+  // Contents: the three parts of the story
+  await page.click('#btnToc');
+  await expect(page.locator('#tocList button .t')).toHaveText(['I.', 'II.', 'III.']);
+  await page.locator('#tocList button', { hasText: 'III.' }).click();
+  await expect(text(page).locator('h2').first()).toHaveText('III.');
+  await page.click('#btnLib');
+  await expect(page.locator('body')).not.toHaveClass(/reading/);
+  await expect(page.locator('#books li')).toHaveCount(1);
+  await expect(page.locator('#books .name')).toHaveText('Die Verwandlung');
+  await expect(page.locator('#books .meta')).toContainText('Franz Kafka');
+  await expect(page.locator('#btnContinue')).toContainText('Die Verwandlung');
+  // A second tap on the classic opens the copy in the library instead of adding it again
+  await page.click('#btnAdd');
+  await page.locator('#classicsMenu button', { hasText: 'Die Verwandlung' }).click();
+  await expect(page.locator('body')).toHaveClass(/reading/);
+  await page.click('#btnLib');
+  await expect(page.locator('#books li')).toHaveCount(1);
+});
+
+test('every bundled classic opens with author, title and text', async ({ page }) => {
+  const names = await page.locator('#classicsMain .name').allTextContents();
+  for (const name of names) {
+    await page.click('#btnAdd');
+    await page.locator('#classicsMenu button', { hasText: name }).click();
+    await expect(page.locator('#bookName')).toHaveText(name);
+    expect((await text(page).textContent()).length).toBeGreaterThan(1500);
+    await page.click('#btnLib');
+  }
+  await expect(page.locator('#books li')).toHaveCount(4);
+});
+
+test('an EPUB 3 file: metadata, cover, safe text with picture and links, nested contents', async ({ page }) => {
+  await addFile(page, 'sample.epub');
+  await expect(page.locator('#bookName')).toHaveText('Das Testbuch');
+  // Starts at the first section (title page)
+  await expect(text(page).locator('h1')).toHaveText('Das Testbuch');
+  await expect(text(page).locator('h1')).toHaveCSS('text-align', 'center');
+  await expect(text(page).locator('p').first()).toHaveClass('ta-c');
+  await page.click('#btnToc');
+  const toc = page.locator('#tocList button');
+  await expect(toc.locator('.t')).toHaveText(['Titelseite', 'Erstes Kapitel', 'Am Leuchtturm', 'Zweites Kapitel', 'Anmerkungen']);
+  // Nested entry indented
+  expect(await toc.nth(2).evaluate(b => getComputedStyle(b).paddingInlineStart)).not.toBe(await toc.nth(1).evaluate(b => getComputedStyle(b).paddingInlineStart));
+  await toc.nth(1).click();
+  await expect(text(page).locator('h2')).toHaveText('Erstes Kapitel');
+  // No script, no event handlers, no frames from the book
+  expect(await page.evaluate(() => window.__bad)).toBeUndefined();
+  await expect(text(page).locator('script,iframe,[onclick],[style]')).toHaveCount(0);
+  // The picture comes from the EPUB (blob: URL, file name with a space)
+  const img = text(page).locator('img');
+  await expect(img).toHaveAttribute('alt', 'Blaues Bild');
+  await expect(img).toHaveAttribute('src', /^blob:/);
+  expect(await img.evaluate(i => i.decode().then(() => i.naturalWidth))).toBe(40);
+  // External link opens in a new tab without referrer
+  const ext = text(page).locator('a[href="https://example.org/mehr"]');
+  await expect(ext).toHaveAttribute('target', '_blank');
+  await expect(ext).toHaveAttribute('rel', 'noopener noreferrer');
+  // Footnote link leads into the notes section
+  await text(page).locator('a.noteref').click();
+  await expect(text(page).locator('h2')).toHaveText('Anmerkungen');
+  await expect(page.locator('#s3-fn1')).toContainText('Eine Fußnote zum Turm.');
+  // A section that is not well-formed XML is read with the HTML parser
+  await page.click('#barPrev');
+  await expect(text(page).locator('h2')).toHaveText('Zweites Kapitel');
+  await expect(text(page)).toContainText('Am Ende stand der Leuchtturm noch immer — wie seit hundert Jahren.');
+  // Library: cover thumbnail from the EPUB, both authors
+  await page.click('#btnLib');
+  await expect(page.locator('#books .meta')).toContainText('Erika Muster, Max Probe');
+  const cover = page.locator('#books .cover img');
+  await expect(cover).toHaveCount(1);
+  expect(await cover.evaluate(i => [i.naturalWidth, i.naturalHeight])).toEqual([60, 90]);
+  // Info about the book
+  await page.locator('#books .open').click();
+  await openMenu(page);
+  await page.click('#mInfo');
+  // The description holds escaped HTML: only its text is shown
+  await expect(page.locator('#infoList dd', { hasText: 'Ein Buch' })).toHaveText('Ein Buch für Tests.');
+  await expect(page.locator('#infoList img, #infoList b')).toHaveCount(0);
+  await expect(page.locator('#infoList')).toContainText('Erika Muster, Max Probe');
+});
+
+test('an EPUB 2 file: contents from the NCX, jump to an anchor', async ({ page }) => {
+  await addFile(page, 'epub2.epub');
+  await expect(page.locator('#bookName')).toHaveText('Altes Format');
+  await page.click('#btnToc');
+  await expect(page.locator('#tocList .t')).toHaveText(['Part One', 'Section 1.1', 'Part Two']);
+  await page.locator('#tocList button', { hasText: 'Part Two' }).click();
+  await expect(text(page).locator('h1')).toHaveText('Part Two');
+  await expect(text(page)).toHaveAttribute('lang', 'en');
+});
+
+test('files that are not EPUB or are copy-protected are refused with a message', async ({ page }) => {
+  await addFile(page, 'broken.epub');
+  await expect(page.locator('#libError')).toContainText('keine EPUB-Datei');
+  await addFile(page, 'drm.epub');
+  await expect(page.locator('#libError')).toContainText('kopiergeschützt');
+  await expect(page.locator('#books li')).toHaveCount(0);
+  await expect(page.locator('body')).not.toHaveClass(/reading/);
+});
+
+test('the same book is added only once; several files at once', async ({ page }) => {
+  await page.setInputFiles('#fileIn', [FIX + 'sample.epub', FIX + 'epub2.epub']);
+  await expect(page.locator('#bookName')).toHaveText('Altes Format');
+  await page.click('#btnLib');
+  await expect(page.locator('#books li')).toHaveCount(2);
+  await addFile(page, 'sample.epub');
+  await expect(page.locator('.toast')).toContainText('schon in der Bibliothek');
+  await page.click('#btnLib');
+  await expect(page.locator('#books li')).toHaveCount(2);
+});
+
+test('search finds every match (also across formatting) and marks the chosen one', async ({ page }) => {
+  await addFile(page, 'sample.epub');
+  await page.click('#btnFind');
+  await page.fill('#findInput', 'leuchtturm');
+  await page.press('#findInput', 'Enter');
+  // "Leuchtturm" in chapter 1 (text, heading "Am Leuchtturm", Leucht<em>turm</em>) and chapter 2 (once); the
+  // contents page (nav) is not part of the reading order and does not count
+  await expect(page.locator('#findInfo')).toHaveText('4 Treffer');
+  await expect(page.locator('#findList button .t')).toHaveText([/^Erstes Kapitel/, /^Erstes Kapitel/, /^Erstes Kapitel/, /^Zweites Kapitel/]);
+  await expect(page.locator('#findList .snip b').nth(2)).toHaveText('Leuchtturm');
+  await expect(page.locator('#findList .snip').nth(2)).toContainText('Der Leuchtturm leuchtete hell.');
+  await page.locator('#findList button').nth(2).click();
+  const hit = text(page).locator('mark.hit');
+  await expect(hit).toHaveCount(2);   // split by <em>
+  await expect(hit.first()).toHaveText('Leucht');
+  await expect(hit.nth(1)).toHaveText('turm');
+  await expect(hit.first()).toBeInViewport();
+  await showBars(page);
+  await page.click('#btnFind');
+  await page.fill('#findInput', 'x');
+  await page.press('#findInput', 'Enter');
+  await expect(page.locator('#findInfo')).toContainText('mindestens 2 Zeichen');
+  await page.fill('#findInput', 'Zebra');
+  await page.press('#findInput', 'Enter');
+  await expect(page.locator('#findInfo')).toHaveText('Kein Treffer.');
+});
+
+test('bookmarks: set, list, jump, delete with undo', async ({ page }) => {
+  await addFile(page, 'sample.epub');
+  await page.click('#btnToc');
+  await page.locator('#tocList button', { hasText: 'Erstes Kapitel' }).click();
+  await page.locator('#view').evaluate(v => { v.scrollTop = 1500; });
+  await showBars(page);
+  await page.click('#btnMark');
+  await expect(page.locator('#btnMark')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.toast')).toContainText('Lesezeichen gesetzt');
+  const marked = await page.evaluate(() => JSON.parse(localStorage.getItem('book-reader.bookmarks.v1')));
+  const [m] = Object.values(marked)[0];
+  expect(m.s).toBe(1);
+  expect(m.text).toMatch(/^Absatz \d+:/);
+  await page.locator('#view').evaluate(v => { v.scrollTop = 0; });
+  await showBars(page);
+  await page.click('#btnToc');
+  await page.locator('#tocSeg button', { hasText: 'Lesezeichen' }).click();
+  await expect(page.locator('#markList li')).toHaveCount(1);
+  await expect(page.locator('#markList .snip')).toHaveText(m.text);
+  await page.locator('#markList button[data-s]').click();
+  await expect(page.locator('#btnMark')).toHaveAttribute('aria-pressed', 'true');
+  await showBars(page);
+  await page.click('#btnMark');
+  await expect(page.locator('#btnMark')).toHaveAttribute('aria-pressed', 'false');
+  await page.locator('.toast button', { hasText: 'Rückgängig' }).click();
+  await expect(page.locator('#btnMark')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('reading position survives a reload; back in the library a reload shows the library', async ({ page }) => {
+  await addFile(page, 'sample.epub');
+  await page.click('#btnToc');
+  await page.locator('#tocList button', { hasText: 'Erstes Kapitel' }).click();
+  await page.locator('#view').evaluate(v => { v.scrollTop = 2000; });
+  const first = await page.evaluate(() => document.elementFromPoint(150, 300).textContent.slice(0, 12));
+  await page.waitForTimeout(600);
+  await page.reload();
+  await expect(page.locator('body')).toHaveClass(/reading/);
+  await expect(text(page).locator('h2')).toHaveText('Erstes Kapitel');
+  await expect.poll(() => page.evaluate(() => document.elementFromPoint(150, 300).textContent.slice(0, 12))).toBe(first);
+  await showBars(page);
+  await page.click('#btnLib');
+  await expect(page.locator('#books .meta')).toContainText('% gelesen');
+  await page.reload();
+  await expect(page.locator('body')).not.toHaveClass(/reading/);
+  await expect(page.locator('#books li')).toHaveCount(1);
+});
+
+test('back gesture leaves the book for the library', async ({ page }) => {
+  await addFile(page, 'epub2.epub');
+  await expect(page.locator('body')).toHaveClass(/reading/);
+  await page.goBack();
+  await expect(page.locator('body')).not.toHaveClass(/reading/);
+  await expect(page).toHaveURL(/\/book-reader\/$/);
+  await expect(page.locator('#books li')).toHaveCount(1);
+});
+
+test('turning pages: page number, keys, taps, swipes and chapter changes; nothing scrolls sideways', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 700 });
+  await addFile(page, 'sample.epub');
+  await openMenu(page);
+  await page.locator('#setPage summary').click();
+  await page.locator('#optMode button', { hasText: 'Blättern' }).click();
+  await closeMenu(page);
+  await page.click('#btnToc');
+  await page.locator('#tocList button', { hasText: 'Erstes Kapitel' }).click();
+  await expect(text(page).locator('h2')).toHaveText('Erstes Kapitel');
+  const no = page.locator('#pageNo');
+  await expect(no).toHaveText(/^1 \/ \d+$/);
+  const total = +(await no.textContent()).split('/')[1];
+  expect(total).toBeGreaterThan(5);
+  await expectNoHorizontalScroll(page);
+  await page.keyboard.press('ArrowRight');
+  await expect(no).toHaveText(`2 / ${total}`);
+  // The text moved by exactly one page
+  const left = await page.locator('#text').evaluate(el => el.scrollLeft);
+  expect(left).toBeGreaterThan(300);
+  // Tap at the right edge turns forward, at the left edge back, in the middle it shows/hides the bars
+  await page.mouse.click(360, 400);
+  await expect(no).toHaveText(`3 / ${total}`);
+  await page.mouse.click(15, 400);
+  await expect(no).toHaveText(`2 / ${total}`);
+  // turning a page hid the bars (setting "hide the bars while reading")
+  await expect(page.locator('body')).toHaveClass(/bars-hidden/);
+  await page.mouse.click(187, 400);
+  await expect(page.locator('body')).not.toHaveClass(/bars-hidden/);
+  await page.mouse.click(187, 400);
+  await expect(page.locator('body')).toHaveClass(/bars-hidden/);
+  // Swipe to the left = forward
+  await page.locator('#reader').dispatchEvent('pointerdown', { clientX: 300, clientY: 400, isPrimary: true });
+  await page.locator('#reader').dispatchEvent('pointerup', { clientX: 150, clientY: 410, isPrimary: true });
+  await expect(no).toHaveText(`3 / ${total}`);
+  // From the first page back into the previous section (its last page), forward again into chapter 2
+  await page.keyboard.press('Home');
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowLeft');
+  await expect(text(page).locator('h1')).toHaveText('Das Testbuch');
+  await page.keyboard.press('ArrowRight');
+  await expect(text(page).locator('h2')).toHaveText('Erstes Kapitel');
+  await expect(no).toHaveText(`1 / ${total}`);
+  await showBars(page);
+  await page.click('#barNext');
+  await expect(text(page).locator('h2')).toHaveText('Zweites Kapitel');
+  await expect(no).toHaveText('1 / 1');
+  await expectNoHorizontalScroll(page);
+});
+
+test('font size and font change the text and keep the place', async ({ page }) => {
+  await addFile(page, 'sample.epub');
+  await page.click('#btnToc');
+  await page.locator('#tocList button', { hasText: 'Erstes Kapitel' }).click();
+  await page.locator('#view').evaluate(v => { v.scrollTop = 2500; });
+  const before = await page.evaluate(() => [...document.querySelectorAll('#text p')].find(p => p.getBoundingClientRect().bottom > 8).textContent.slice(0, 12));
+  await showBars(page);
+  await openMenu(page);
+  await page.locator('#setPage summary').click();
+  await page.locator('#optSize').fill('26');
+  await expect(page.locator('#optSizeOut')).toHaveText('26 px');
+  await page.locator('#optFont button', { hasText: 'Ohne Serifen' }).click();
+  await page.locator('#optLh button', { hasText: 'Weit' }).click();
+  await closeMenu(page);
+  await expect(text(page).locator('p').nth(5)).toHaveCSS('font-size', '26px');
+  expect(await text(page).evaluate(el => getComputedStyle(el).fontFamily)).toMatch(/sans-serif/);
+  // The paragraph at the top of the screen is still the one read before
+  const after = await page.evaluate(() => [...document.querySelectorAll('#text p')].find(p => p.getBoundingClientRect().bottom > 64).textContent.slice(0, 12));
+  expect(after).toBe(before);
+  await page.reload();
+  await expect(text(page).locator('p').nth(5)).toHaveCSS('font-size', '26px');
+});
+
+test('save the EPUB, delete the book with undo; the file goes with it', async ({ page }) => {
+  await addFile(page, 'sample.epub');
+  await openMenu(page);
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#mSave')]);
+  expect(dl.suggestedFilename()).toBe('Das Testbuch.epub');
+  const saved = readFileSync(await dl.path());
+  expect(saved.equals(readFileSync(FIX + 'sample.epub'))).toBe(true);
+  await page.click('#btnLib');
+  await page.getByRole('button', { name: 'Löschen: Das Testbuch' }).click();
+  await expect(page.locator('#books li')).toHaveCount(0);
+  await page.locator('.toast button', { hasText: 'Rückgängig' }).click();
+  await expect(page.locator('#books li')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Löschen: Das Testbuch' }).click();
+  await expect(page.locator('#emptyLib')).toBeVisible();
+  // Gone after the undo time (or at the next start)
+  await page.reload();
+  await expect.poll(() => page.evaluate(async () => (await Tools.keep.names()).length)).toBe(0);
+});
+
+test('a book shared to the app (or opened with it) is added and opened', async ({ page }) => {
+  await mockLaunchQueue(page, [epub('epub2.epub')]);
+  await page.goto('/book-reader/?opened=1');
+  await expect(page.locator('#bookName')).toHaveText('Altes Format');
+  await page.click('#btnLib');
+  await expect(page.locator('#books li')).toHaveCount(1);
+});
+
+test('classics and books in the library work offline', async ({ page, context }) => {
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload();
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await addFile(page, 'epub2.epub');
+  await page.click('#btnLib');
+  await context.setOffline(true);
+  await page.reload();
+  await page.locator('#btnAdd').click();
+  await page.locator('#classicsMenu button', { hasText: 'Das Urteil' }).click();
+  await expect(page.locator('#bookName')).toHaveText('Das Urteil');
+  await page.click('#btnLib');
+  await page.locator('#books button.open', { hasText: 'Altes Format' }).click();
+  await expect(text(page).locator('h1')).toHaveText('Part One');
+  await context.setOffline(false);
+});
+
+test('reader and library are accessible and fit a phone (light and dark)', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 700 });
+  await addFile(page, 'sample.epub');
+  await expect(page.locator('#bookName')).toBeVisible();
+  await expectNoHorizontalScroll(page);
+  expect((await axe(page).analyze()).violations).toEqual([]);
+  await page.click('#btnToc');
+  expect((await axe(page).analyze()).violations).toEqual([]);
+  await page.keyboard.press('Escape');
+  await page.click('#btnLib');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  expect((await axe(page).analyze()).violations).toEqual([]);
+  await expectNoHorizontalScroll(page);
+});
+
+test.describe('English', () => {
+  test.use({ locale: 'en-US' });
+  test('library and reader speak English', async ({ page }) => {
+    await page.goto('/book-reader/');
+    await expect(page.locator('#appTitle')).toHaveText('Book Reader');
+    await expect(page.locator('#classicsMain .meta').first()).toContainText('Add to the library');
+    await addFile(page, 'epub2.epub');
+    await page.click('#btnFind');
+    await page.fill('#findInput', 'words');
+    await page.press('#findInput', 'Enter');
+    await expect(page.locator('#findInfo')).toHaveText('3 matches');
+    // In the search field the first Escape empties it (browser), the second closes the dialog
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#findInput')).toHaveValue('');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#findDlg')).not.toBeVisible();
+    await showBars(page);
+    await page.click('#btnLib');
+    await expect(page.getByRole('button', { name: 'Delete: Altes Format' })).toBeVisible();
+  });
+});
+
+/* ---------- Wikisource with a stand-in API ---------- */
+const WS = 'https://de.wikisource.org/w/api.php';
+const MAIN = `<div class="mw-content-ltr mw-parser-output"><div id="textdaten" class="ws-noexport"><span id="ws-author"><a href="/wiki/Erna_Ernst">Erna Ernst</a></span><span id="ws-title">Das Werk</span></div>
+<p>Inhalt:</p><ul><li><a href="/wiki/Das_Werk/Erstes_Buch" title="Das Werk/Erstes Buch">Erstes Buch</a></li><li><a href="/wiki/Das_Werk/Zweites_Buch" title="Das Werk/Zweites Buch">Zweites Buch</a></li><li><a href="/wiki/Erna_Ernst">Autorin</a></li></ul></div>`;
+const SUB = n => `<div class="mw-parser-output"><span class="PageNumber">[<a href="/wiki/Seite:X_${n}.jpg">${n}</a>]</span><p><br>
+Text des Buches ${n}. Mit <i>Kursivem</i> und einem <a href="/wiki/Woanders">Link</a>.</p><figure typeof="mw:File"><img src="//upload.wikimedia.org/x.png"></figure></div>`;
+const SHORT = `<div class="mw-parser-output"><div id="textdaten"><span id="ws-author">Karl Kurz</span><span id="ws-title">Kurzgeschichte</span></div>
+<div style="display:table"><div style="text-align:center"><i>Karl Kurz:</i></div><div style="text-align:center">I.</div><p>Erster Teil.</p>
+<div style="text-align:center">II.</div><p>Zweiter Teil.</p><div style="text-align:center"><b>Das Ende.</b></div><p>Schluss.</p></div></div>`;
+
+async function mockWikisource(page, { fail } = {}) {
+  const calls = [];
+  await page.route(`${WS}**`, async route => {
+    const req = route.request();
+    const u = new URL(req.url());
+    const p = Object.fromEntries(u.searchParams);
+    calls.push({ ...p, cookie: req.headers().cookie || '' });
+    if (fail === 'offline') return route.abort();
+    const json = body => route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
+    if (fail === 'busy' && calls.length === 1) return route.fulfill({ status: 429, headers: { 'access-control-allow-origin': '*', 'retry-after': '1' }, body: '' });
+    if (p.list === 'search') return json({ query: { search: [
+      { title: 'Das Werk', snippet: '<span class="searchmatch">Werk</span> in zwei Büchern', wordcount: 5400 },
+      { title: 'Das Werk/Zweites Buch', snippet: '', wordcount: 2000 },
+      { title: 'MKL1888:Werk', snippet: 'Lexikon', wordcount: 50 },
+      { title: 'Kurzgeschichte', snippet: 'Kurz', wordcount: 900 },
+    ] } });
+    if (p.action === 'parse') {
+      const pages = { 'Das Werk': MAIN, 'Das Werk/Erstes Buch': SUB(1), 'Das Werk/Zweites Buch': SUB(2), Kurzgeschichte: SHORT };
+      if (!pages[p.page]) return json({ error: { code: 'missingtitle' } });
+      return json({ parse: { title: p.page, displaytitle: p.page, text: pages[p.page] } });
+    }
+    return route.fulfill({ status: 400, body: '' });
+  });
+  return calls;
+}
+
+test.describe('Wikisource', () => {
+  // Requests to the (stand-in) API, and the browser's console notes about the failed ones in the error test
+  test.use({ allowedProblems: /wikisource\.org|Failed to load resource/ });
+
+  test('search (works only, subpages folded), load a work with subpages as chapters, then offline from the library', async ({ page, context }) => {
+    const calls = await mockWikisource(page);
+    await page.click('#btnAdd');
+    await page.fill('#wsQuery', 'Werk');
+    await page.click('#wsGo');
+    await expect(page.locator('#wsResults .name')).toHaveText(['Das Werk', 'Kurzgeschichte']);
+    await expect(page.locator('#wsResults .meta').first()).toHaveText('5.400 Wörter · Werk in zwei Büchern');
+    expect(calls[0]).toMatchObject({ action: 'query', list: 'search', srsearch: 'Werk', origin: '*', srnamespace: '0', cookie: '' });
+    await page.locator('#wsResults button', { hasText: 'Das Werk' }).click();
+    await expect(page.locator('body')).toHaveClass(/reading/);
+    await expect(page.locator('#bookName')).toHaveText('Das Werk');
+    expect(calls.filter(c => c.action === 'parse').map(c => c.page)).toEqual(['Das Werk', 'Das Werk/Erstes Buch', 'Das Werk/Zweites Buch']);
+    await page.click('#btnToc');
+    await expect(page.locator('#tocList .t')).toHaveText(['Erstes Buch', 'Zweites Buch']);
+    await page.keyboard.press('Escape');
+    await expect(text(page)).toContainText('Text des Buches 1. Mit Kursivem und einem Link.');
+    // Page numbers of the scans, pictures and wiki links are not part of the book
+    await expect(text(page)).not.toContainText('[1]');
+    await expect(text(page).locator('img,a')).toHaveCount(0);
+    await expect(text(page).locator('i')).toHaveText('Kursivem');
+    await page.click('#btnLib');
+    await expect(page.locator('#books .meta')).toContainText('Erna Ernst');
+    // The book is a real EPUB: it can be saved and read again
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Speichern: Das Werk' }).click()]);
+    const bytes = readFileSync(await dl.path());
+    expect(bytes.subarray(0, 4).toString('latin1')).toBe('PK\u0003\u0004');
+    expect(bytes.subarray(30, 38).toString('latin1')).toBe('mimetype');
+    expect(bytes.subarray(38, 58).toString('latin1')).toBe('application/epub+zip');
+    await context.setOffline(true);
+    await page.locator('#books button.open').click();
+    await expect(text(page)).toContainText('Text des Buches 1.');
+    await context.setOffline(false);
+  });
+
+  test('a single page is split at its chapter headings', async ({ page }) => {
+    await mockWikisource(page);
+    await page.click('#btnAdd');
+    await page.fill('#wsQuery', 'Kurz');
+    await page.press('#wsQuery', 'Enter');
+    await page.locator('#wsResults button', { hasText: 'Kurzgeschichte' }).click();
+    await expect(page.locator('#bookName')).toHaveText('Kurzgeschichte');
+    await page.click('#btnToc');
+    await expect(page.locator('#tocList .t')).toHaveText(['I.', 'II.', 'Das Ende']);
+    await page.keyboard.press('Escape');
+    await expect(text(page)).toContainText('Karl Kurz:');
+    await expect(text(page)).toContainText('Erster Teil.');
+    await expect(text(page)).not.toContainText('Zweiter Teil.');
+  });
+
+  test('errors: offline and too many requests (tried again after Retry-After)', async ({ page }) => {
+    await mockWikisource(page, { fail: 'offline' });
+    await page.click('#btnAdd');
+    await page.fill('#wsQuery', 'Werk');
+    await page.click('#wsGo');
+    await expect(page.locator('#wsInfo')).toHaveText('Wikisource ist nicht erreichbar. Bist du online?');
+    await page.unrouteAll();
+    const calls = await mockWikisource(page, { fail: 'busy' });
+    await page.click('#wsGo');
+    await expect(page.locator('#wsResults li')).toHaveCount(2);
+    expect(calls).toHaveLength(2);
+    await page.fill('#wsQuery', 'W');
+    await page.click('#wsGo');
+    await expect(page.locator('#wsInfo')).toContainText('mindestens 2 Zeichen');
+  });
+});
+
+test.describe('EPUB from an address', () => {
+  test.use({ allowedProblems: /books\.example\.org|Failed to load resource/ });
+  test('loads a file from a server that allows it; explains when it does not', async ({ page }) => {
+    await page.route('https://books.example.org/**', route => {
+      if (route.request().url().endsWith('/ok.epub')) return route.fulfill({ status: 200, contentType: 'application/epub+zip', headers: { 'access-control-allow-origin': '*' }, body: readFileSync(FIX + 'epub2.epub') });
+      return route.abort();   // what the page sees when the server does not allow it (CORS) or cannot be reached
+    });
+    await page.click('#btnAdd');
+    await page.fill('#urlIn', 'http://books.example.org/ok.epub');
+    await page.click('#urlGo');
+    await expect(page.locator('#urlError')).toContainText('https://');
+    await page.fill('#urlIn', 'https://books.example.org/blocked.epub');
+    await page.click('#urlGo');
+    await expect(page.locator('#urlError')).toContainText('erlaubt das direkte Laden nicht');
+    await page.fill('#urlIn', 'https://books.example.org/ok.epub');
+    await page.click('#urlGo');
+    await expect(page.locator('#bookName')).toHaveText('Altes Format');
+  });
+});
