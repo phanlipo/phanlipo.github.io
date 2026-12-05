@@ -522,10 +522,11 @@ function goToElement(el) {
     goPage(Math.floor((r.left - tr.left + textEl.scrollLeft + 1) / stride));
   } else {
     const top = el.getBoundingClientRect().top - view.getBoundingClientRect().top + view.scrollTop;
-    view.scrollTop = Math.max(0, top - (barsHidden() ? 16 : 72));
+    view.scrollTop = Math.max(0, top - READ_LINE - 8);
   }
 }
 // Index of the first block that is (partly) visible: the reading position
+const READ_LINE = 64;
 function currentBlock() {
   if (!blocks.length) return 0;
   let lo = 0, hi = blocks.length - 1, ans = blocks.length - 1;
@@ -536,7 +537,8 @@ function currentBlock() {
     const r = blocks[ans].getBoundingClientRect();
     if (r.left < left - 2 && ans + 1 < blocks.length && blocks[ans + 1].getBoundingClientRect().left >= left - 2) ans++;
   } else {
-    const top = view.getBoundingClientRect().top + (barsHidden() ? 8 : 64);
+    // A fixed reading line below the top bar – the same whether the bars show or not (hiding them must not move the place)
+    const top = view.getBoundingClientRect().top + READ_LINE;
     while (lo <= hi) { const m = (lo + hi) >> 1; const r = blocks[m].getBoundingClientRect(); if (r.bottom > top) { ans = m; hi = m - 1; } else lo = m + 1; }
   }
   return ans;

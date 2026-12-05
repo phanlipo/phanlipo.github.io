@@ -231,6 +231,15 @@ test('bookmarks: set, list, jump, delete with undo', async ({ page }) => {
   await expect(page.locator('#markList .snip')).toHaveText(m.text);
   await page.locator('#markList button[data-s]').click();
   await expect(page.locator('#btnMark')).toHaveAttribute('aria-pressed', 'true');
+  // Showing or hiding the bars does not move the place: still at the bookmark
+  const v = page.viewportSize();
+  for (let i = 0; i < 2; i++) {
+    const hidden = await page.locator('body.bars-hidden').count();
+    await page.mouse.click(Math.round(v.width / 2), Math.round(v.height / 2));
+    await expect(page.locator('body.bars-hidden')).toHaveCount(hidden ? 0 : 1);
+    await page.evaluate(() => document.getElementById('view').dispatchEvent(new Event('scroll')));
+    await expect(page.locator('#btnMark')).toHaveAttribute('aria-pressed', 'true');
+  }
   await showBars(page);
   await page.click('#btnMark');
   await expect(page.locator('#btnMark')).toHaveAttribute('aria-pressed', 'false');
@@ -351,7 +360,7 @@ test('font size and font change the text and keep the place', async ({ page }) =
   await page.click('#btnToc');
   await page.locator('#tocList button', { hasText: 'Erstes Kapitel' }).click();
   await page.locator('#view').evaluate(v => { v.scrollTop = 2500; });
-  const before = await page.evaluate(() => [...document.querySelectorAll('#text p')].find(p => p.getBoundingClientRect().bottom > 8).textContent.slice(0, 12));
+  const before = await page.evaluate(() => [...document.querySelectorAll('#text p')].find(p => p.getBoundingClientRect().bottom > 64).textContent.slice(0, 12));
   await showBars(page);
   await openMenu(page);
   await page.locator('#setPage summary').click();
