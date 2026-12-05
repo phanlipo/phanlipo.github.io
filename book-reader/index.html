@@ -101,6 +101,8 @@ body.paged.reading>main{overflow:hidden}
 body.paged #reader{height:100%;box-sizing:border-box;padding-block:calc(28px + env(safe-area-inset-top)) calc(36px + env(safe-area-inset-bottom))}
 body.paged #text{height:100%;max-width:none;margin:0;column-width:var(--col-w,320px);column-gap:var(--col-gap,36px);column-fill:auto;overflow:hidden}
 body.paged #text img{max-height:calc(var(--page-h,500px) - 2em);object-fit:contain}
+/* Turning pages: swipes belong to the page (otherwise the browser takes the gesture and cancels it); pinch zoom stays */
+body.paged #reader{touch-action:pinch-zoom}
 body.paged .sec-nav,body.paged #endNote{display:none}
 #pageNo{position:fixed;inset-block-end:calc(8px + env(safe-area-inset-bottom));inset-inline:0;text-align:center;font-size:13px;color:var(--muted);
   font-variant-numeric:tabular-nums;pointer-events:none;z-index:1}
@@ -403,7 +405,7 @@ body.bars-hidden #bar{transform:translateY(110%);opacity:0;pointer-events:none}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 415ef7b7b4ed</p>
+  <p class="footer-version">Version 6f9e3e6b3d86</p>
   <!-- footer:end -->
 </footer>
 

@@ -315,6 +315,37 @@ test('turning pages: page number, keys, taps, swipes and chapter changes; nothin
   await expectNoHorizontalScroll(page);
 });
 
+test.describe('touch screen', () => {
+  test.use({ viewport: { width: 390, height: 740 }, hasTouch: true, isMobile: true });
+  // Real touch input (not synthetic pointer events): the browser must not take the swipe for itself
+  test('a swipe turns the page, left forward and right back', async ({ page, context }) => {
+    await page.evaluate(() => localStorage.setItem('book-reader.settings.v1', JSON.stringify({ mode: 'pages' })));
+    await page.reload();
+    await addFile(page, 'sample.epub');
+    await page.click('#btnToc');
+    await page.locator('#tocList button', { hasText: 'Erstes Kapitel' }).click();
+    await expect(text(page).locator('h2')).toHaveText('Erstes Kapitel');
+    const no = page.locator('#pageNo');
+    await expect(no).toHaveText(/^1 \/ \d+$/);
+    const total = +(await no.textContent()).split('/')[1];
+    const cdp = await context.newCDPSession(page);
+    const swipe = async (x0, x1, y = 400) => {
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: x0, y }] });
+      for (let i = 1; i <= 8; i++) await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: x0 + (x1 - x0) * i / 8, y: y + i }] });
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    };
+    await swipe(300, 100);
+    await expect(no).toHaveText(`2 / ${total}`);
+    await swipe(300, 100);
+    await expect(no).toHaveText(`3 / ${total}`);
+    await swipe(100, 300);
+    await expect(no).toHaveText(`2 / ${total}`);
+    // A small movement is no swipe (a tap in the middle only shows or hides the bars)
+    await swipe(200, 210, 300);
+    await expect(no).toHaveText(`2 / ${total}`);
+  });
+});
+
 test('font size and font change the text and keep the place', async ({ page }) => {
   await addFile(page, 'sample.epub');
   await page.click('#btnToc');
