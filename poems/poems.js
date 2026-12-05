@@ -300,6 +300,29 @@ Rein wie Licht und himmelklar,
 Wie das Kindlein Jesus war.`,
 },
 {
+  id: 'morgen-kommt-der-weihnachtsmann', title: 'Morgen kommt der Weihnachtsmann', author: 'Hoffmann von Fallersleben', life: '1798–1874', lang: 'de', cats: ['weihnachten', 'kinder'],
+  text: `Morgen kommt der Weihnachtsmann,
+Kommt mit seinen Gaben.
+Trommel, Pfeife und Gewehr,
+Fahn’ und Säbel und noch mehr,
+Ja ein ganzes Kriegesheer
+Möcht’ ich gerne haben.
+
+Bring’ uns, lieber Weihnachtsmann,
+Bring’ auch morgen, bringe
+Musketier und Grenadier,
+Zottelbär und Pantherthier,
+Roß und Esel, Schaf und Stier,
+Lauter schöne Dinge!
+
+Doch du weißt ja unsern Wunsch,
+Kennst ja unsre Herzen.
+Kinder, Vater und Mama,
+Auch sogar der Großpapa,
+Alle, alle sind wir da,
+Warten dein mit Schmerzen.`,
+},
+{
   id: 'visit-from-st-nicholas', title: 'A Visit from St. Nicholas', author: 'Clement Clarke Moore', life: '1779–1863', lang: 'en', cats: ['weihnachten', 'kinder'],
   text: `'Twas the night before Christmas, when all through the house
 Not a creature was stirring, not even a mouse;
@@ -429,6 +452,84 @@ Nun, armes Herz, vergiß der Qual!
 Nun muß sich alles, alles wenden.`,
 },
 {
+  id: 'winter-ade', title: 'Winter ade!', author: 'Hoffmann von Fallersleben', life: '1798–1874', lang: 'de', cats: ['fruehling', 'winter', 'kinder'],
+  text: `Winter ade!
+Scheiden thut weh.
+Aber dein Scheiden macht,
+Daß mir das Herze lacht.
+Winter ade!
+Scheiden thut weh.
+
+Winter ade!
+Scheiden thut weh.
+Gerne vergeß’ ich dein,
+Kannst immer ferne sein.
+Winter ade!
+Scheiden thut weh.
+
+Winter ade!
+Scheiden thut weh.
+Gehst du nicht bald nach Haus,
+Lacht dich der Kuckuck aus.
+Winter ade!
+Scheiden thut weh.`,
+},
+{
+  id: 'alle-voegel', title: 'Alle Vögel sind schon da', author: 'Hoffmann von Fallersleben', life: '1798–1874', lang: 'de', cats: ['fruehling', 'tiere', 'kinder'],
+  text: `Alle Vögel sind schon da,
+Alle Vögel, alle!
+Welch ein Singen, Musiziern,
+Pfeifen, Zwitschern, Tireliern!
+Frühling will nun einmarschiern,
+Kommt mit Sang und Schalle.
+
+Wie sie alle lustig sind,
+Flink und froh sich regen!
+Amsel, Drossel, Fink und Star
+Und die ganze Vogelschar
+Wünschen dir ein frohes Jahr,
+Lauter Heil und Segen.
+
+Was sie uns verkünden nun,
+Nehmen wir zu Herzen:
+Wir auch wollen lustig sein,
+Lustig wie die Vögelein,
+Hier und dort, feldaus, feldein,
+Singen, springen, scherzen.`,
+},
+{
+  id: 'maedchen-aus-der-fremde', title: 'Das Mädchen aus der Fremde', author: 'Friedrich Schiller', life: '1759–1805', lang: 'de', cats: ['fruehling'],
+  text: `In einem Thal bei armen Hirten
+Erschien mit jedem jungen Jahr,
+Sobald die ersten Lerchen schwirrten,
+Ein Mädchen, schön und wunderbar.
+
+Sie war nicht in dem Thal geboren,
+Man wußte nicht, woher sie kam;
+Und schnell war ihre Spur verloren,
+Sobald das Mädchen Abschied nahm.
+
+Beseligend war ihre Nähe,
+Und alle Herzen wurden weit;
+Doch eine Würde, eine Höhe
+Entfernte die Vertraulichkeit.
+
+Sie brachte Blumen mit und Früchte,
+Gereift auf einer andern Flur,
+In einem andern Sonnenlichte,
+In einer glücklichern Natur.
+
+Und theilte jedem eine Gabe,
+Dem Früchte, jenem Blumen aus;
+Der Jüngling und der Greis am Stabe,
+Ein jeder ging beschenkt nach Haus.
+
+Willkommen waren alle Gäste;
+Doch nahte sich ein liebend Paar,
+Dem reichte sie der Gaben beste,
+Der Blumen allerschönste dar.`,
+},
+{
   id: 'osterspaziergang', title: 'Osterspaziergang', author: 'Johann Wolfgang von Goethe', life: '1749–1832', lang: 'de', cats: ['ostern', 'fruehling'], note: 'excerpt',
   text: `Vom Eise befreit sind Strom und Bäche
 Durch des Frühlings holden, belebenden Blick;
@@ -497,6 +598,29 @@ Und pflanzt' es wieder
 Am stillen Ort;
 Nun zweigt es immer
 Und blüht so fort.`,
+},
+{
+  id: 'summ-summ-summ', title: 'Summ, summ, summ!', author: 'Hoffmann von Fallersleben', life: '1798–1874', lang: 'de', cats: ['sommer', 'tiere', 'kinder'],
+  text: `Summ, summ, summ!
+Bienchen, summ herum!
+Ei, wir thun dir nichts zu Leide,
+Flieg nur aus in Wald und Heide!
+Summ, summ, summ!
+Bienchen, summ herum!
+
+Summ, summ, summ!
+Bienchen, summ herum!
+Such in Blumen, such in Blümchen
+Dir ein Tröpfchen, dir ein Krümchen!
+Summ, summ, summ!
+Bienchen, summ herum!
+
+Summ, summ, summ!
+Bienchen, summ herum!
+Kehre heim mit reicher Habe,
+Bau uns manche volle Wabe!
+Summ, summ, summ!
+Bienchen, summ herum!`,
 },
 {
   id: 'juli', title: 'Juli', author: 'Theodor Storm', life: '1817–1888', lang: 'de', cats: ['sommer', 'natur'],
@@ -593,6 +717,20 @@ Bald siehst du, wenn der Schleier fällt,
 Den blauen Himmel unverstellt,
 Herbstkräftig die gedämpfte Welt
 In warmem Golde fließen.`,
+},
+{
+  id: 'maennlein-im-walde', title: 'Ein Männlein steht im Walde', author: 'Hoffmann von Fallersleben', life: '1798–1874', lang: 'de', cats: ['herbst', 'natur', 'kinder'],
+  text: `Ein Männlein steht im Walde ganz still und stumm,
+Es hat von lauter Purpur ein Mäntlein um.
+Sagt, wer mag das Männlein sein,
+Das da steht im Wald allein
+Mit dem purpurrothen Mäntelein?
+
+Das Männlein steht im Walde auf einem Bein
+Und hat auf seinem Haupte schwarz Käpplein klein.
+Sagt, wer mag das Männlein sein,
+Das da steht im Wald allein
+Mit dem kleinen schwarzen Käppelein?`,
 },
 {
   id: 'abendlied', title: 'Abendlied', author: 'Matthias Claudius', life: '1740–1815', lang: 'de', cats: ['abend', 'kinder'],
@@ -748,6 +886,245 @@ Und das hat mit ihrem Singen
 Die Loreley getan.`,
 },
 {
+  id: 'handschuh', title: 'Der Handschuh', author: 'Friedrich Schiller', life: '1759–1805', lang: 'de', cats: ['ballade', 'tiere'],
+  text: `Vor seinem Löwengarten,
+Das Kampfspiel zu erwarten,
+Saß König Franz,
+Und um ihn die Großen der Krone,
+Und rings auf hohem Balkone
+Die Damen in schönem Kranz.
+
+Und wie er winkt mit dem Finger,
+Auf thut sich der weite Zwinger,
+Und hinein mit bedächtigem Schritt
+Ein Löwe tritt
+Und sieht sich stumm
+Rings um,
+Mit langem Gähnen,
+Und schüttelt die Mähnen
+Und streckt die Glieder
+Und legt sich nieder.
+
+Und der König winkt wieder,
+Da öffnet sich behend
+Ein zweites Thor,
+Daraus rennt
+Mit wildem Sprunge
+Ein Tiger hervor.
+Wie der den Löwen erschaut,
+Brüllt er laut,
+Schlägt mit dem Schweif
+Einen furchtbaren Reif
+Und recket die Zunge,
+Und im Kreise scheu
+Umgeht er den Leu,
+Grimmig schnurrend;
+Drauf streckt er sich murrend
+Zur Seite nieder.
+
+Und der König winkt wieder,
+Da speit das doppelt geöffnete Haus
+Zwei Leoparden auf einmal aus,
+Die stürzen mit muthiger Kampfbegier
+Auf das Tigerthier;
+Das packt sie mit seinen grimmigen Tatzen,
+Und der Leu mit Gebrüll
+Richtet sich auf, da wird’s still;
+Und herum im Kreis,
+Von Mordsucht heiß,
+Lagern sich die gräulichen Katzen.
+
+Da fällt von des Altans Rand
+Ein Handschuh von schöner Hand
+Zwischen den Tiger und den Leun
+Mitten hinein.
+
+Und zu Ritter Delorges spottender Weis’
+Wendet sich Fräulein Kunigund:
+„Herr Ritter, ist Eure Lieb’ so heiß,
+Wie Ihr mir’s schwört zu jeder Stund’,
+Ei, so hebt mir den Handschuh auf!“
+
+Und der Ritter in schnellem Lauf
+Steigt hinab in den furchtbaren Zwinger
+Mit festem Schritte,
+Und aus der Ungeheuer Mitte
+Nimmt er den Handschuh mit keckem Finger.
+
+Und mit Erstaunen und mit Grauen
+Sehen’s die Ritter und Edelfrauen,
+Und gelassen bringt er den Handschuh zurück.
+Da schallt ihm sein Lob aus jedem Munde,
+Aber mit zärtlichem Liebesblick –
+Er verheißt ihm sein nahes Glück –
+Empfängt ihn Fräulein Kunigunde.
+Und er wirft ihr den Handschuh ins Gesicht:
+„Den Dank, Dame, begehr’ ich nicht!“
+Und verläßt sie zur selben Stunde.`,
+},
+{
+  id: 'buergschaft', title: 'Die Bürgschaft', author: 'Friedrich Schiller', life: '1759–1805', lang: 'de', cats: ['ballade'],
+  text: `Zu Dionys, dem Tyrannen, schlich
+Damon, den Dolch im Gewande;
+Ihn schlugen die Häscher in Bande.
+„Was wolltest du mit dem Dolche? sprich!“
+Entgegnet ihm finster der Wüterich.
+„Die Stadt vom Tyrannen befreien!“
+„Das sollst du am Kreuze bereuen.“
+
+„Ich bin“, spricht jener, „zu sterben bereit
+Und bitte nicht um mein Leben;
+Doch willst du Gnade mir geben,
+Ich flehe dich um drei Tage Zeit,
+Bis ich die Schwester dem Gatten gefreit;
+Ich lasse den Freund dir als Bürgen,
+Ihn magst du, entrinn’ ich, erwürgen.“
+
+Da lächelt der König mit arger List
+Und spricht nach kurzem Bedenken:
+„Drei Tage will ich dir schenken;
+Doch wisse, wenn sie verstrichen, die Frist,
+Eh’ du zurück mir gegeben bist,
+So muß er statt deiner erblassen,
+Doch dir ist die Strafe erlassen.“
+
+Und er kommt zum Freunde: „Der König gebeut,
+Daß ich am Kreuz mit dem Leben
+Bezahle das frevelnde Streben.
+Doch will er mir gönnen drei Tage Zeit,
+Bis ich die Schwester dem Gatten gefreit;
+So bleib du dem König zum Pfande,
+Bis ich komme zu lösen die Bande.“
+
+Und schweigend umarmt ihn der treue Freund
+Und liefert sich aus dem Tyrannen;
+Der andere ziehet von dannen.
+Und ehe das dritte Morgenroth scheint,
+Hat er schnell mit dem Gatten die Schwester vereint,
+Eilt heim mit sorgender Seele,
+Damit er die Frist nicht verfehle.
+
+Da gießt unendlicher Regen herab,
+Von den Bergen stürzen die Quellen,
+Und die Bäche, die Ströme schwellen.
+Und er kommt an’s Ufer mit wanderndem Stab,
+Da reißet die Brücke der Strudel hinab,
+Und donnernd sprengen die Wogen
+Des Gewölbes krachenden Bogen.
+
+Und trostlos irrt er an Ufers Rand;
+Wie weit er auch spähet und blicket
+Und die Stimme, die rufende, schicket,
+Da stößet kein Nachen vom sichern Strand,
+Der ihn setze an das gewünschte Land,
+Kein Schiffer lenket die Fähre,
+Und der wilde Strom wird zum Meere.
+
+Da sinkt er an’s Ufer und weint und fleht,
+Die Hände zum Zeus erhoben:
+„O hemme des Stromes Toben!
+Es eilen die Stunden, im Mittag steht
+Die Sonne, und wenn sie niedergeht,
+Und ich kann die Stadt nicht erreichen,
+So muß der Freund mir erbleichen.“
+
+Doch wachsend erneut sich des Stromes Wuth,
+Und Welle auf Welle zerrinnet,
+Und Stunde an Stunde entrinnet.
+Da treibt ihn die Angst, da faßt er sich Muth
+Und wirft sich hinein in die brausende Fluth
+Und theilt mit gewaltigen Armen
+Den Strom, und ein Gott hat Erbarmen.
+
+Und gewinnt das Ufer und eilet fort
+Und danket dem rettenden Gotte;
+Da stürzet die raubende Rotte
+Hervor aus des Waldes nächtlichem Ort,
+Den Pfad ihm sperrend, und schnaubet Mord
+Und hemmet des Wanderers Eile
+Mit drohend geschwungener Keule.
+
+„Was wollt ihr?“ ruft er, für Schrecken bleich,
+„Ich habe nichts als mein Leben,
+Das muß ich dem Könige geben!“
+Und entreißt die Keule dem nächsten gleich:
+„Um des Freundes willen erbarmet euch!“
+Und drei mit gewaltigen Streichen
+Erlegt er, die andern entweichen.
+
+Und die Sonne versendet glühenden Brand,
+Und von der unendlichen Mühe
+Ermattet sinken die Kniee.
+„O hast du mich gnädig aus Räubershand,
+Aus dem Strom mich gerettet an’s heilige Land,
+Und soll hier verschmachtend verderben,
+Und der Freund mir, der liebende, sterben!“
+
+Und horch! da sprudelt es silberhell,
+Ganz nahe, wie rieselndes Rauschen,
+Und stille hält er, zu lauschen;
+Und sieh, aus dem Felsen, geschwätzig, schnell,
+Springt murmelnd hervor ein lebendiger Quell,
+Und freudig bückt er sich nieder
+Und erfrischet die brennenden Glieder.
+
+Und die Sonne blickt durch der Zweige Grün
+Und malt auf den glänzenden Matten
+Der Bäume gigantische Schatten;
+Und zwei Wanderer sieht er die Straße ziehn,
+Will eilenden Laufes vorüber fliehn,
+Da hört er die Worte sie sagen:
+„Jetzt wird er an’s Kreuz geschlagen.“
+
+Und die Angst beflügelt den eilenden Fuß,
+Ihn jagen der Sorge Qualen;
+Da schimmern in Abendroths Strahlen
+Von ferne die Zinnen von Syrakus,
+Und entgegen kommt ihm Philostratus,
+Des Hauses redlicher Hüter,
+Der erkennet entsetzt den Gebieter:
+
+„Zurück! du rettest den Freund nicht mehr,
+So rette das eigene Leben!
+Den Tod erleidet er eben.
+Von Stunde zu Stunde gewartet’ er
+Mit hoffender Seele der Wiederkehr,
+Ihm konnte den muthigen Glauben
+Der Hohn des Tyrannen nicht rauben.“
+
+„Und ist es zu spät, und kann ich ihm nicht
+Ein Retter willkommen erscheinen,
+So soll mich der Tod ihm vereinen.
+Deß rühme der blut’ge Tyrann sich nicht,
+Daß der Freund dem Freunde gebrochen die Pflicht,
+Er schlachte der Opfer zweie
+Und glaube an Liebe und Treue!“
+
+Und die Sonne geht unter, da steht er am Thor
+Und sieht das Kreuz schon erhöhet,
+Das die Menge gaffend umstehet;
+An dem Seile schon zieht man den Freund empor,
+Da zertrennt er gewaltig den dichten Chor:
+„Mich, Henker!“ ruft er, „erwürget!
+Da bin ich, für den er gebürget!“
+
+Und Erstaunen ergreifet das Volk umher,
+In den Armen liegen sich beide
+Und weinen vor Schmerzen und Freude.
+Da sieht man kein Auge thränenleer,
+Und zum Könige bringt man die Wundermähr’;
+Der fühlt ein menschliches Rühren,
+Läßt schnell vor den Thron sie führen,
+
+Und blicket sie lange verwundert an.
+Drauf spricht er: „Es ist euch gelungen,
+Ihr habt das Herz mir bezwungen;
+Und die Treue, sie ist doch kein leerer Wahn –
+So nehmet auch mich zum Genossen an:
+Ich sei, gewährt mir die Bitte,
+In eurem Bunde der Dritte!“`,
+},
+{
   id: 'panther', title: 'Der Panther', author: 'Rainer Maria Rilke', life: '1875–1926', lang: 'de', cats: ['tiere'],
   text: `Sein Blick ist vom Vorübergehn der Stäbe
 so müd geworden, daß er nichts mehr hält.
@@ -763,6 +1140,23 @@ Nur manchmal schiebt der Vorhang der Pupille
 sich lautlos auf –. Dann geht ein Bild hinein,
 geht durch der Glieder angespannte Stille –
 und hört im Herzen auf zu sein.`,
+},
+{
+  id: 'kuckuck-und-esel', title: 'Der Kuckuck und der Esel', author: 'Hoffmann von Fallersleben', life: '1798–1874', lang: 'de', cats: ['tiere', 'lustig', 'kinder'],
+  text: `Der Kuckuck und der Esel,
+Die hatten großen Streit,
+Wer wohl am besten sänge
+Zur schönen Maienzeit.
+
+Der Kuckuck sprach: „Das kann ich!“
+Und hub gleich an zu schrein.
+„Ich aber kann es besser!“
+Fiel gleich der Esel ein.
+
+Das klang so schön und lieblich,
+So schön von fern und nah;
+Sie sangen alle beide:
+„Kuckuck, Kuckuck, I-a!“`,
 },
 {
   id: 'vogel-auf-dem-leim', title: 'Es sitzt ein Vogel auf dem Leim', author: 'Wilhelm Busch', life: '1832–1908', lang: 'de', cats: ['tiere', 'lustig'],
