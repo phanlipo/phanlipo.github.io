@@ -303,10 +303,10 @@ Wie das Kindlein Jesus war.`,
   id: 'morgen-kommt-der-weihnachtsmann', title: 'Morgen kommt der Weihnachtsmann', author: 'Hoffmann von Fallersleben', life: '1798–1874', lang: 'de', cats: ['weihnachten', 'kinder'],
   text: `Morgen kommt der Weihnachtsmann,
 Kommt mit seinen Gaben.
-Trommel, Pfeife und Gewehr,
-Fahn’ und Säbel und noch mehr,
-Ja ein ganzes Kriegesheer
-Möcht’ ich gerne haben.
+Trommel, Pfeifen und Gewehr,
+Fahn’ und Säbel, und noch mehr,
+Ja, ein ganzes Kriegesheer
+Möcht’ ich gerne haben!
 
 Bring’ uns, lieber Weihnachtsmann,
 Bring’ auch morgen, bringe
@@ -321,6 +321,272 @@ Kinder, Vater und Mama,
 Auch sogar der Großpapa,
 Alle, alle sind wir da,
 Warten dein mit Schmerzen.`,
+},
+{
+  id: 'fremdes-kind', title: 'Des fremden Kindes heiliger Christ', author: 'Friedrich Rückert', life: '1788–1866', lang: 'de', cats: ['weihnachten', 'kinder', 'ballade'],
+  text: `Es läuft ein fremdes Kind
+Am Abend vor Weihnachten
+Durch eine Stadt geschwind,
+Die Lichter zu betrachten,
+Die angezündet sind.
+
+Es steht vor jedem Haus
+Und sieht die hellen Räume,
+Die drinnen schaun heraus,
+Die lampenvollen Bäume;
+Weh wird’s ihm überaus.
+
+Das Kindlein weint und spricht:
+„Ein jedes Kind hat heute
+Ein Bäumchen und ein Licht,
+Und hat daran seine Freude,
+Nur blos ich armes nicht!
+
+An der Geschwister Hand,
+Als ich daheim gesessen,
+Hat es mir auch gebrannt;
+Doch hier bin ich vergessen
+In diesem fremden Land.
+
+Läßt mich denn Niemand ein
+Und gönnt mir auch ein Fleckchen?
+In all’ den Häuserreih’n,
+Ist denn für mich kein Eckchen,
+Und wär’ es noch so klein?
+
+Läßt mich denn niemand ein?
+Ich will ja selbst Nichts haben,
+Ich will ja nur am Schein
+Der fremden Weihnachtsgaben
+Mich laben ganz allein!“
+
+Es klopft an Thür und Thor,
+An Fenster und an Laden,
+Doch Niemand tritt hervor,
+Das Kindlein einzuladen;
+Sie haben drin’ kein Ohr.
+
+Ein jeder Vater lenkt
+Den Sinn auf seine Kinder;
+Die Mutter sie beschenkt,
+Denkt sonst nichts mehr noch minder.
+An’s Kindlein niemand denkt.
+
+„O lieber, heil’ger Christ!
+Nicht Mutter und nicht Vater
+Hab ich, wenn du’s nicht bist.
+O, sei du mein Berather,
+Weil man mich hier vergißt!“
+
+Das Kindlein reibt die Hand,
+Sie ist von Frost erstarret;
+Es kriecht in sein Gewand
+Und in dem Gäßlein harret,
+Den Blick hinaus gewandt.
+
+Da kommt mit einem Licht
+Durch’s Gäßlein hergewallet,
+Im weißen Kleide schlicht,
+Ein ander Kind; – wie schallet
+Es lieblich, da es spricht:
+
+„Ich bin der heil’ge Christ,
+War auch ein Kind vordessen,
+Wie du ein Kindlein bist.
+Ich will dich nicht vergessen,
+Wenn alles dich vergißt;
+
+Ich bin mit meinem Wort
+Bei Allen gleichermaßen;
+Ich biete meinen Hort
+So gut hier auf den Straßen,
+Wie in den Zimmern dort.
+
+Ich will dir deinen Baum,
+Fremd Kind, hier lassen schimmern
+Auf diesem offnen Raum,
+So schön, daß die in Zimmern
+So schön sein sollen kaum.“
+
+Da deutet mit der Hand
+Christkindlein auf zum Himmel,
+Und droben leuchtend stand
+Ein Baum voll Sterngewimmel
+Vielästig ausgespannt.
+
+So fern und doch so nah,
+Wie funkelten die Kerzen!
+Wie ward dem Kindlein da,
+Dem fremden, still zu Herzen,
+Das seinen Christbaum sah!
+
+Es ward ihm wie im Traum;
+Da langten hergebogen
+Englein herab vom Baum
+Zum Kindlein, das sie zogen
+Hinauf zum lichten Raum.
+
+Das fremde Kindlein ist
+Zur Heimat nun gekehret,
+Bei seinem heil’gen Christ;
+Und was hier wird bescheeret,
+Es dorten leicht vergißt.`,
+},
+{
+  id: 'weihnachten-ringelnatz', title: 'Weihnachten', author: 'Joachim Ringelnatz', life: '1883–1934', lang: 'de', cats: ['weihnachten'],
+  text: `Liebeläutend zieht durch Kerzenhelle,
+Mild, wie Wälderduft, die Weihnachtszeit
+Und ein schlichtes Glück streut auf die Schwelle
+Schöne Blumen der Vergangenheit.
+
+Hand schmiegt sich an Hand im engen Kreise
+Und das alte Lied von Gott und Christ
+Bebt durch Seelen und verkündet leise,
+Daß die kleinste Welt die größte ist.`,
+},
+{
+  id: 'einsiedlers-heiliger-abend', title: 'Einsiedlers heiliger Abend', author: 'Joachim Ringelnatz', life: '1883–1934', lang: 'de', cats: ['weihnachten', 'lustig'],
+  text: `Ich hab’ in den Weihnachtstagen –
+Ich weiß auch, warum –
+Mir selbst einen Christbaum geschlagen,
+Der ist ganz verkrüppelt und krumm.
+
+Ich bohrte ein Loch in die Diele
+Und steckte ihn da hinein
+Und stellte rings um ihn viele
+Flaschen Burgunderwein.
+
+Und zierte, um Baumschmuck und Lichter
+Zu sparen, ihn abends noch spät
+Mit Löffeln, Gabeln und Trichter
+Und anderem blanken Gerät.
+
+Ich kochte zur heiligen Stunde
+Mir Erbsensuppe mit Speck
+Und gab meinem fröhlichen Hunde
+Gulasch und litt seinen Dreck.
+
+Und sang aus burgundernder Kehle
+Das Pfannenflickerlied.
+Und pries mit bewundernder Seele
+Alles das, was ich mied.
+
+Es glimmte petroleumbetrunken
+Später der Lampendocht.
+Ich saß in Gedanken versunken.
+Da hat’s an der Türe gepocht,
+
+Und pochte wieder und wieder.
+Es konnte das Christkind sein.
+Und klang’s nicht wie Weihnachtslieder?
+Ich aber rief nicht: „Herein!“
+
+Ich zog mich aus und ging leise
+Zu Bett, ohne Angst, ohne Spott,
+Und dankte auf krumme Weise
+Lallend dem lieben Gott.`,
+},
+{
+  id: 'weihnachten-thoma', title: 'Weihnachten', author: 'Ludwig Thoma', life: '1867–1921', lang: 'de', cats: ['weihnachten', 'lustig'],
+  text: `Christabend.
+Knirschender Schnee.
+Eisige Blumen
+An allen Fenstern.
+Wie sitzt es sich wohlig
+Im warmen Zimmer
+Hinter der dampfenden
+Punschterrine,
+Lachende Augen um mich herum.
+Fröhliche Worte
+Und frohe Herzen.
+Ei, Kinder, wie ist das behaglich!
+Da wird einem warm,
+Ruft Erinnerung wach
+An die helle, freundliche Jugendzeit.
+Und weißt du es noch?
+Und wie ’s damals war
+In dem alten, traulichen Försterhaus?
+Das will ich erzählen.
+In der Winternacht,
+Die Berge wie riesige Zuckerhüte,
+Mit Demanten bestreut,
+Und alle die Tannen
+Mit Reif bedeckt,
+Ein Glitzern und Flimmern
+Um Strauch und Baum,
+Als hätten die Englein,
+Den Herrn zu ehren,
+Viel tausend Lichter
+Rings aufgesetzt.
+Und die Sterne funkeln
+So mild und hell.
+Drinnen im Haus
+Die kleine Schar
+Erwartungsfreudig, voll Ungeduld.
+Da führt uns die Mutter
+Zum Fenster hinan.
+In banger Scheu
+Blicken die glänzenden Kinderaugen
+In das Glitzern und Flimmern,
+In die schweigende Nacht.
+Und horcht!
+Ein Singen und Klingen
+Geht durch die Luft,
+Christkindlein kommt,
+Christkindlein zieht durch den Wald,
+Wie klopfen die Herzen!
+Wie glühen die Wangen!
+Schon ist es da,
+Öffnet die Tür,
+Und im hellen Schein
+Strahlet wieder der Weihnachtsbaum!
+Jubelnde Stimmen.
+Glückliche Kinder.
+Wißt Ihr es noch?
+Wißt Ihr, wie ’s damals war?
+Stille wird es im Kreise,
+Und in jedem erwacht
+Mächtig Erinnerung
+An die helle,
+An die sonnige Jugendzeit.
+Alle schweigen. Nur eine spricht,
+Nur ein älteres Fräulein spricht.
+Seufzend sagt sie, wer so erzählt,
+Hat doch eigentlich ein Gemüt,
+Und er sollte, sobald es geht,
+Sich verheiraten.`,
+},
+{
+  id: 'grossstadt-weihnachten', title: 'Großstadt-Weihnachten', author: 'Kurt Tucholsky', life: '1890–1935', lang: 'de', cats: ['weihnachten', 'lustig'],
+  text: `Nun senkt sich wieder auf die heim’schen Fluren
+die Weihenacht! die Weihenacht!
+Was die Mamas bepackt nach Hause fuhren,
+wir kriegens jetzo freundlich dargebracht.
+
+Der Asphalt glitscht. Kann Emil das gebrauchen?
+Die Braut kramt schämig in dem Portemonnaie.
+Sie schenkt ihm, teils zum Schmuck und teils zum Rauchen,
+den Aschenbecher aus Emalch glasé.
+
+Das Christkind kommt! Wir jungen Leute lauschen
+auf einen stillen heiligen Grammophon.
+Das Christkind kommt und ist bereit zu tauschen
+den Schlips, die Puppe und das Lexikohn.
+
+Und sitzt der wackre Bürger bei den Seinen,
+voll Karpfen, still im Stuhl, um halber Zehn,
+dann ist er mit sich selbst zufrieden und im Reinen:
+„Ach ja. so’n Christfest is doch ooch janz scheen!“
+
+Und frohgelaunt spricht er vom ‚Weihnachtswetter‘,
+mag es nun regnen oder mag es schnei’n.
+Jovial und schmauchend liest er seine Morgenblätter,
+die trächtig sind von süßen Plauderei’n.
+
+So trifft denn nur auf eitel Glück hinieden
+in dieser Residenz Christkindleins Flug?
+Mein Gott, sie mimen eben Weihnachtsfrieden …
+„Wir spielen alle. Wer es weiß, ist klug.“`,
 },
 {
   id: 'visit-from-st-nicholas', title: 'A Visit from St. Nicholas', author: 'Clement Clarke Moore', life: '1779–1863', lang: 'en', cats: ['weihnachten', 'kinder'],
@@ -452,65 +718,65 @@ Nun, armes Herz, vergiß der Qual!
 Nun muß sich alles, alles wenden.`,
 },
 {
-  id: 'winter-ade', title: 'Winter ade!', author: 'Hoffmann von Fallersleben', life: '1798–1874', lang: 'de', cats: ['fruehling', 'winter', 'kinder'],
-  text: `Winter ade!
+  id: 'winter-ade', title: 'Winter, ade!', author: 'Hoffmann von Fallersleben', life: '1798–1874', lang: 'de', cats: ['fruehling', 'winter', 'kinder'],
+  text: `Winter, ade!
 Scheiden thut weh.
 Aber dein Scheiden macht,
-Daß mir das Herze lacht.
-Winter ade!
+Daß jetzt mein Herze lacht.
+Winter, ade!
 Scheiden thut weh.
 
-Winter ade!
+Winter, ade!
 Scheiden thut weh.
-Gerne vergeß’ ich dein,
+Gerne vergess’ ich dein,
 Kannst immer ferne sein.
-Winter ade!
+Winter, ade!
 Scheiden thut weh.
 
-Winter ade!
+Winter, ade!
 Scheiden thut weh.
 Gehst du nicht bald nach Haus,
 Lacht dich der Kuckuck aus.
-Winter ade!
+Winter, ade!
 Scheiden thut weh.`,
 },
 {
   id: 'alle-voegel', title: 'Alle Vögel sind schon da', author: 'Hoffmann von Fallersleben', life: '1798–1874', lang: 'de', cats: ['fruehling', 'tiere', 'kinder'],
   text: `Alle Vögel sind schon da,
 Alle Vögel, alle!
-Welch ein Singen, Musiziern,
-Pfeifen, Zwitschern, Tireliern!
-Frühling will nun einmarschiern,
+Welch ein Singen, Musicir’n,
+Pfeifen, Zwitschern, Tirelir’n,
+Frühling will nun einmarschir’n,
 Kommt mit Sang und Schalle.
 
 Wie sie alle lustig sind,
 Flink und froh sich regen!
-Amsel, Drossel, Fink und Star
-Und die ganze Vogelschar
-Wünschen dir ein frohes Jahr,
+Amsel, Droßel, Fink und Staar,
+Und die ganze Vogelschaar
+Wünschet uns ein frohes Jahr,
 Lauter Heil und Segen.
 
-Was sie uns verkünden nun,
+Was sie uns verkündet nun,
 Nehmen wir zu Herzen:
 Wir auch wollen lustig sein,
 Lustig wie die Vögelein,
-Hier und dort, feldaus, feldein,
-Singen, springen, scherzen.`,
+Hier und dort, feldaus, feldein
+Singen, springen, scherzen!`,
 },
 {
   id: 'maedchen-aus-der-fremde', title: 'Das Mädchen aus der Fremde', author: 'Friedrich Schiller', life: '1759–1805', lang: 'de', cats: ['fruehling'],
-  text: `In einem Thal bei armen Hirten
+  text: `In einem Thal bey armen Hirten
 Erschien mit jedem jungen Jahr,
 Sobald die ersten Lerchen schwirrten,
 Ein Mädchen, schön und wunderbar.
 
-Sie war nicht in dem Thal geboren,
-Man wußte nicht, woher sie kam;
+Sie war nicht in dem Thal gebohren,
+Man wußte nicht, woher sie kam,
 Und schnell war ihre Spur verloren,
 Sobald das Mädchen Abschied nahm.
 
-Beseligend war ihre Nähe,
-Und alle Herzen wurden weit;
+Beseligend war ihre Nähe
+Und alle Herzen wurden weit,
 Doch eine Würde, eine Höhe
 Entfernte die Vertraulichkeit.
 
@@ -520,11 +786,11 @@ In einem andern Sonnenlichte,
 In einer glücklichern Natur.
 
 Und theilte jedem eine Gabe,
-Dem Früchte, jenem Blumen aus;
+Dem Früchte, jenem Blumen aus,
 Der Jüngling und der Greis am Stabe,
-Ein jeder ging beschenkt nach Haus.
+Ein jeder gieng beschenkt nach Haus.
 
-Willkommen waren alle Gäste;
+Willkommen waren alle Gäste,
 Doch nahte sich ein liebend Paar,
 Dem reichte sie der Gaben beste,
 Der Blumen allerschönste dar.`,
@@ -601,26 +867,40 @@ Und blüht so fort.`,
 },
 {
   id: 'summ-summ-summ', title: 'Summ, summ, summ!', author: 'Hoffmann von Fallersleben', life: '1798–1874', lang: 'de', cats: ['sommer', 'tiere', 'kinder'],
-  text: `Summ, summ, summ!
-Bienchen, summ herum!
-Ei, wir thun dir nichts zu Leide,
-Flieg nur aus in Wald und Heide!
-Summ, summ, summ!
-Bienchen, summ herum!
+  text: `Summ summ summ!
+Bienchen summ’ herum!
+ei! wir thun dir nichts zu Leide,
+flieg’ nun aus in Wald und Heide!
+Summ summ summ!
+Bienchen summ’ herum!
 
-Summ, summ, summ!
-Bienchen, summ herum!
-Such in Blumen, such in Blümchen
-Dir ein Tröpfchen, dir ein Krümchen!
-Summ, summ, summ!
-Bienchen, summ herum!
+Summ summ summ!
+Bienchen summ’ herum!
+such’ in Blumen, such’ in Blümchen
+dir ein Tröpfchen, dir ein Krümchen!
+Summ summ summ!
+Bienchen summ’ herum!
 
-Summ, summ, summ!
-Bienchen, summ herum!
-Kehre heim mit reicher Habe,
-Bau uns manche volle Wabe!
-Summ, summ, summ!
-Bienchen, summ herum!`,
+Summ summ summ!
+Bienchen summ’ herum!
+kehre heim mit reicher Habe,
+bau’ uns manche volle Wabe!
+Summ summ summ!
+Bienchen summ’ herum!
+
+Summ summ summ!
+Bienchen summ’ herum!
+bei den heilig Christ-Geschenken
+wollen wir auch dein gedenken –
+Summ summ summ!
+Bienchen summ’ herum!
+
+Summ summ summ!
+Bienchen summ’ herum!
+wenn wir mit dem Wachsstock suchen
+Pfeffernüss’ und Honigkuchen.
+Summ summ summ!
+Bienchen summ’ herum!`,
 },
 {
   id: 'juli', title: 'Juli', author: 'Theodor Storm', life: '1817–1888', lang: 'de', cats: ['sommer', 'natur'],
@@ -720,17 +1000,26 @@ In warmem Golde fließen.`,
 },
 {
   id: 'maennlein-im-walde', title: 'Ein Männlein steht im Walde', author: 'Hoffmann von Fallersleben', life: '1798–1874', lang: 'de', cats: ['herbst', 'natur', 'kinder'],
-  text: `Ein Männlein steht im Walde ganz still und stumm,
-Es hat von lauter Purpur ein Mäntlein um.
+  text: `Ein Männlein steht im Walde
+Ganz still und stumm,
+Es hat von lauter Purpur
+Ein Mäntlein um.
 Sagt, wer mag das Männlein sein,
-Das da steht im Wald allein
+Das da steht im Wald’ allein
 Mit dem purpurrothen Mäntelein?
 
-Das Männlein steht im Walde auf einem Bein
-Und hat auf seinem Haupte schwarz Käpplein klein.
+Das Männlein steht im Walde
+Auf Einem Bein
+Und hat auf seinem Haupte
+Schwarz Käpplein klein.
 Sagt, wer mag das Männlein sein,
-Das da steht im Wald allein
-Mit dem kleinen schwarzen Käppelein?`,
+Das da steht im Wald’ allein
+Mit dem kleinen schwarzen Käppelein?
+
+Das Männlein dort auf Einem Bein,
+Mit seinem rothen Mäntelein
+Und seinem schwarzen Käppelein,
+Kann nur die Hagebutte sein!`,
 },
 {
   id: 'abendlied', title: 'Abendlied', author: 'Matthias Claudius', life: '1740–1815', lang: 'de', cats: ['abend', 'kinder'],
@@ -1614,15 +1903,15 @@ Die hatten großen Streit,
 Wer wohl am besten sänge
 Zur schönen Maienzeit.
 
-Der Kuckuck sprach: „Das kann ich!“
-Und hub gleich an zu schrein.
+Der Kuckuck sprach: „das kann ich!“
+Und hub gleich an zu schrei’n.
 „Ich aber kann es besser!“
 Fiel gleich der Esel ein.
 
 Das klang so schön und lieblich,
-So schön von fern und nah;
-Sie sangen alle beide:
-„Kuckuck, Kuckuck, I-a!“`,
+So schön von fern und nah:
+Sie sangen alle beide
+Kuku kuku ia!`,
 },
 {
   id: 'vogel-auf-dem-leim', title: 'Es sitzt ein Vogel auf dem Leim', author: 'Wilhelm Busch', life: '1832–1908', lang: 'de', cats: ['tiere', 'lustig'],
