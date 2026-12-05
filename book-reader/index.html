@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Bücher lesen</title>
+<meta name="description" content="E-Books (EPUB) lesen – eigene Dateien oder gemeinfreie Klassiker von Wikisource, mit Kapiteln, Suche, Lesezeichen und Blättern. Offline, ohne Konto.">
+<meta name="tool:tags" content="Freizeit, Lernen">
+<meta name="tool:features" content="Datei öffnen, Teilen an App, Vollbild, KI-Agent">
+<meta name="tool:icon" content="book">
+<meta name="tool:color" content="#8a4b1f">
+<meta name="tool:short-name" content="Bücher">
+<meta name="tool:title-en" content="Book Reader">
+<meta name="tool:description-en" content="Read e-books (EPUB) – your own files or public-domain classics from Wikisource, with chapters, search, bookmarks and page turning. Offline, no account.">
+<meta name="tool:short-name-en" content="Books">
+<meta name="tool:storage" content="book-reader.">
+<meta name="tool:share-target" content="application/epub+zip, .epub">
+<meta name="tool:connect" content="https:">
+<meta name="tool:webmcp" content="list_books, open_book, get_reading_state, list_chapters, go_to_chapter, get_chapter_text, search_book, add_bookmark">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann deine Bibliothek auflisten, ein Buch daraus öffnen, Kapitel und Leseposition abfragen, zu einem Kapitel springen, den Text eines Kapitels lesen, im Buch suchen und ein Lesezeichen setzen. Bücher herunterladen, löschen oder teilen kann er nicht.">
+<meta name="tool:webmcp-help-en" content="An AI agent can list your library, open a book from it, ask for the chapters and reading position, go to a chapter, read the text of a chapter, search the book and set a bookmark. It cannot download, delete or share books.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https:; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Bücher">
+<meta name="theme-color" content="#8a4b1f">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+:root{--accent:#8a4b1f;--accent-text:#ffffff;--rd-size:19px;--rd-lh:1.6;--rd-font:Georgia,'Iowan Old Style','Palatino Linotype',Palatino,'Noto Serif','Times New Roman',serif}
+@media (prefers-color-scheme: dark){:root{--accent:#e8ac7c;--accent-text:#2b1405}}
+:root.sans{--rd-font:system-ui,-apple-system,'Segoe UI',Roboto,'Noto Sans',sans-serif}
+
+/* ---------- Library ---------- */
+#shelf{max-width:900px;margin-inline:auto;padding:12px;display:grid;gap:12px;align-content:start}
+#shelf[hidden]{display:none}
+#emptyLib .empty-state .ic{color:var(--accent)}
+#emptyLib .row{justify-content:center}
+.lib-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lib-head h2{margin:0;flex:1}
+#libFilter{flex:1 1 12em;min-height:44px;padding-inline:10px;font-size:16px}
+.books{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+@media (min-width:700px){.books{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.books>li{display:flex;align-items:center;gap:4px;min-width:0;border:1px solid var(--border);border-radius:10px;background:var(--surface);padding:6px}
+.books .open{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:44px;padding:0;margin:0;background:none;border:0;color:var(--text);font:inherit;text-align:start;cursor:pointer;border-radius:6px}
+.books .open:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cover{flex:none;width:52px;height:78px;border-radius:4px;overflow:hidden;display:grid;place-items:center;background:var(--surface-2);box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.cover img{width:100%;height:100%;object-fit:cover;display:block}
+.cover.gen{background:hsl(var(--h,25) 45% 36%);color:#ffffff;padding:4px;box-sizing:border-box;font:600 9px/1.2 var(--rd-font);text-align:center;overflow-wrap:anywhere;hyphens:auto}
+.books .info{flex:1;min-width:0;display:grid;gap:2px}
+.books .name{font-weight:600;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.3}
+.books .meta{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.books .bar{height:4px;border-radius:2px;background:var(--surface-2);overflow:hidden;margin-block-start:4px}
+.books .bar>span{display:block;height:100%;background:var(--accent)}
+.books>li.current{border-color:var(--accent)}
+.continue{display:flex;align-items:center;gap:12px;width:100%;padding:12px;border:1px solid var(--accent);border-radius:12px;background:var(--surface);color:var(--text);font:inherit;text-align:start;cursor:pointer}
+.continue .ic{flex:none;width:28px;height:28px;color:var(--accent)}
+.continue span{display:grid;min-width:0}
+.continue small{color:var(--muted);font-size:13px}
+.continue b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.result-list .meta{white-space:normal}
+#busy{display:flex;align-items:center;gap:10px}
+#busy[hidden]{display:none}
+#busy progress{flex:1}
+.drop #shelf{outline:3px dashed var(--accent);outline-offset:-6px}
+
+/* ---------- Reader: header and bottom bar float over the text and slide away (body.bars-hidden) ---------- */
+body.reading>header{position:fixed;inset-inline:0;inset-block-start:0;z-index:5;transition:transform .2s ease,opacity .2s ease}
+body:not(.reading) .rd-only,body.reading .lib-only{display:none}
+#bookName{font-size:16px}
+#reader{padding-block:calc(64px + env(safe-area-inset-top)) calc(84px + env(safe-area-inset-bottom));
+  padding-inline:max(18px,env(safe-area-inset-left)) max(18px,env(safe-area-inset-right))}
+#reader[hidden]{display:none}
+.book-text{font-family:var(--rd-font);font-size:var(--rd-size);line-height:var(--rd-lh);color:var(--text);max-width:36em;margin-inline:auto;
+  overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto}
+.book-text p{margin:0 0 .65em}
+.book-text.justify p{text-align:justify}
+.book-text :is(h1,h2,h3,h4,h5,h6){line-height:1.25;text-align:center;margin:1.1em 0 .8em;font-weight:600;break-after:avoid}
+.book-text h1{font-size:1.5em}.book-text h2{font-size:1.3em}.book-text h3{font-size:1.15em}.book-text :is(h4,h5,h6){font-size:1em}
+.book-text :is(.ta-c,.ta-c p){text-align:center}.book-text :is(.ta-r,.ta-r p){text-align:right}
+.book-text img{display:block;max-width:100%;height:auto;margin:1em auto;break-inside:avoid}
+.book-text a{color:var(--accent)}
+.book-text blockquote{margin:1em 1.2em}
+.book-text pre{white-space:pre-wrap;font-size:.85em}
+.book-text table{border-collapse:collapse;display:block;max-width:100%;overflow-x:auto;margin-block:1em}
+.book-text :is(td,th){border:1px solid var(--border);padding:4px 6px;vertical-align:top}
+.book-text hr{border:0;border-block-start:1px solid var(--border);margin:1.5em 20%}
+.book-text sup,.book-text sub{line-height:0}
+.book-text mark.hit{background:#ffd54a;color:#000000;border-radius:2px}
+.book-text mark.hit.cur{background:#ff9d2e;box-shadow:0 0 0 2px #b84d00}
+.sec-nav{display:flex;justify-content:space-between;gap:8px;max-width:36em;margin:24px auto 0;flex-wrap:wrap}
+.sec-nav .btn{flex:1 1 12em}
+#endNote{text-align:center;color:var(--muted);margin:24px 0 0}
+/* Pages: CSS columns one screen wide, scrolled sideways by whole pages */
+body.paged.reading>main{overflow:hidden}
+body.paged #reader{height:100%;box-sizing:border-box;padding-block:calc(28px + env(safe-area-inset-top)) calc(36px + env(safe-area-inset-bottom))}
+body.paged #text{height:100%;max-width:none;margin:0;column-width:var(--col-w,320px);column-gap:var(--col-gap,36px);column-fill:auto;overflow:hidden}
+body.paged #text img{max-height:calc(var(--page-h,500px) - 2em);object-fit:contain}
+body.paged .sec-nav,body.paged #endNote{display:none}
+#pageNo{position:fixed;inset-block-end:calc(8px + env(safe-area-inset-bottom));inset-inline:0;text-align:center;font-size:13px;color:var(--muted);
+  font-variant-numeric:tabular-nums;pointer-events:none;z-index:1}
+body:not(.paged) #pageNo,body:not(.reading) #pageNo{display:none}
+#bar{position:fixed;inset-inline:0;inset-block-end:0;z-index:5;display:flex;align-items:center;gap:6px;background:var(--surface);
+  border-block-start:1px solid var(--border);padding-block:6px max(6px,env(safe-area-inset-bottom));
+  padding-inline:max(6px,env(safe-area-inset-left)) max(6px,env(safe-area-inset-right));transition:transform .2s ease,opacity .2s ease}
+#bar[hidden]{display:none}
+#bar input[type=range]{flex:1;min-width:0}
+#posLabel{flex:none;min-width:4.2em;text-align:center;font-size:14px;font-variant-numeric:tabular-nums}
+body.edge-gap #bar{padding-block-end:max(28px,env(safe-area-inset-bottom))}
+body.bars-hidden.reading>header{transform:translateY(-110%);opacity:0;pointer-events:none}
+body.bars-hidden #bar{transform:translateY(110%);opacity:0;pointer-events:none}
+@media (prefers-reduced-motion: reduce){body.reading>header,#bar{transition:none}}
+/* Dialogs: contents, bookmarks, search */
+.toc-list{list-style:none;margin:0;padding:0}
+.toc-list button{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:6px 8px;padding-inline-start:calc(8px + var(--lvl,0) * 16px);
+  background:none;border:0;border-block-end:1px solid var(--border);color:var(--text);font:inherit;text-align:start;cursor:pointer}
+.toc-list button:hover{background:var(--surface-2)}
+.toc-list button[aria-current="true"]{font-weight:700;color:var(--accent)}
+.toc-list .t{flex:1;min-width:0;overflow-wrap:anywhere}
+.toc-list .p{flex:none;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.toc-list li.mark{display:flex;align-items:center;border-block-end:1px solid var(--border)}
+.toc-list li.mark button{border:0}
+.toc-list li.mark .btn.icon{flex:none}
+.snip{display:block;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.snip b{color:var(--text);background:#ffd54a33}
+.dialog-body .seg{margin-block-end:8px}
+#findForm{display:flex;gap:6px;align-items:center}
+#findInput{flex:1;min-width:0;min-height:44px;padding-inline:10px;font-size:16px}
+#findInfo{margin:8px 0;color:var(--muted);font-size:14px}
+#findInfo:empty{display:none}
+:is(#findDlg,#tocDlg,#infoDlg) .dialog-body{grid-template-columns:minmax(0,1fr)}
+#wsForm{margin-block-start:8px;flex-wrap:nowrap}
+#wsQuery{flex:1;min-width:0;min-height:44px;padding-inline:10px;font-size:16px}
+#setPage .seg-group{margin-block-start:8px}
+#infoList{display:grid;grid-template-columns:max-content 1fr;gap:6px 12px;margin:0}
+#infoList dt{color:var(--muted)}
+#infoList dd{margin:0;overflow-wrap:anywhere}
+.result-list .open .name{white-space:normal}
+</style>
+</head>
+<body class="stage">
+<header>
+  <button type="button" class="head-btn rd-only" id="btnLib" aria-label="Bibliothek" title="Bibliothek" data-i18n-attr="aria-label:lib; title:lib"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-left"/></svg></button>
+  <h1><img class="app-logo lib-only" src="icon.svg" alt="" width="32" height="32"><span id="appTitle" class="lib-only" data-i18n="title">Bücher lesen</span><span id="bookName" class="rd-only"></span></h1>
+  <div class="stage-actions">
+    <button type="button" class="head-btn lib-only" id="btnAdd" aria-label="Bücher hinzufügen" title="Bücher hinzufügen" data-i18n-attr="aria-label:add; title:add"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#plus"/></svg></button>
+    <button type="button" class="head-btn rd-only" id="btnToc" aria-label="Inhalt und Lesezeichen" title="Inhalt und Lesezeichen" data-i18n-attr="aria-label:toc; title:toc"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#list"/></svg></button>
+    <button type="button" class="head-btn rd-only" id="btnFind" aria-label="Im Buch suchen" title="Im Buch suchen (Strg + F)" data-i18n-attr="aria-label:find; title:findKey"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg></button>
+    <button type="button" class="head-btn rd-only" id="btnMark" aria-pressed="false" aria-label="Lesezeichen" title="Lesezeichen" data-i18n-attr="aria-label:mark; title:mark"><svg class="ic" id="icoMark" aria-hidden="true"><use href="../assets/icons.svg#bookmark"/></svg></button>
+  </div>
+</header>
+
+<main id="view" aria-label="Bücher" data-i18n-attr="aria-label:view">
+  <div id="shelf">
+    <div id="emptyLib" hidden>
+      <div class="empty-state">
+        <svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#book"/></svg>
+        <p data-i18n="emptyText">Noch keine Bücher. Öffne eine EPUB-Datei oder hole dir einen gemeinfreien Klassiker.</p>
+      </div>
+      <div class="row">
+        <button type="button" class="btn primary js-pick"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#folder-open"/></svg><span data-i18n="openEpub">EPUB öffnen</span></button>
+        <button type="button" class="btn js-find-free"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#world-search"/></svg><span data-i18n="findFree">Gemeinfreie Bücher finden</span></button>
+      </div>
+    </div>
+    <section class="card" id="startCard" aria-labelledby="h-start" hidden>
+      <h2 id="h-start" data-i18n="classicsH">Klassiker zum Start</h2>
+      <p class="form-hint" data-i18n="classicsHint">Gemeinfreie Texte von Wikisource, schon in der App – auch offline.</p>
+      <ul class="list-rows wrap" id="classicsMain"></ul>
+    </section>
+    <div id="libWrap" hidden>
+      <button type="button" class="continue" id="btnContinue" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#book"/></svg><span><small data-i18n="continue">Weiterlesen</small><b id="continueTitle"></b><small id="continueMeta"></small></span></button>
+      <div class="lib-head">
+        <h2 id="h-lib" data-i18n="myBooks">Meine Bücher</h2>
+        <input type="search" id="libFilter" hidden enterkeyhint="search" autocomplete="off" maxlength="100" aria-label="Bibliothek durchsuchen" placeholder="Titel oder Autor …" data-i18n-attr="aria-label:filter; placeholder:filterPh">
+      </div>
+      <ul class="books" id="books" aria-labelledby="h-lib"></ul>
+      <p id="noMatch" class="empty-state" hidden data-i18n="noMatch">Kein Buch passt zur Suche.</p>
+    </div>
+    <div id="busy" role="status" hidden><span id="busyText"></span><progress id="busyProg" max="1"></progress></div>
+    <p class="notice err" id="libError" role="alert" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#alert-circle"/></svg><span id="libErrorText"></span></p>
+  </div>
+  <div id="reader" hidden>
+    <article id="text" class="book-text"></article>
+    <div class="sec-nav">
+      <button type="button" class="btn" id="secPrev"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-left"/></svg><span data-i18n="prevCh">Voriges Kapitel</span></button>
+      <button type="button" class="btn primary" id="secNext"><span data-i18n="nextCh">Nächstes Kapitel</span><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-right"/></svg></button>
+    </div>
+    <p id="endNote" hidden data-i18n="theEnd">Ende des Buches</p>
+  </div>
+</main>
+<div id="pageNo" aria-hidden="true"></div>
+<div id="bar" hidden>
+  <button type="button" class="head-btn" id="barPrev" aria-label="Voriges Kapitel" title="Voriges Kapitel" data-i18n-attr="aria-label:prevCh; title:prevCh"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-skip-back"/></svg></button>
+  <input type="range" id="posRange" min="0" max="1000" value="0" aria-label="Position im Buch" data-i18n-attr="aria-label:pos">
+  <output id="posLabel" for="posRange">0 %</output>
+  <button type="button" class="head-btn" id="barNext" aria-label="Nächstes Kapitel" title="Nächstes Kapitel" data-i18n-attr="aria-label:nextCh; title:nextCh"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-skip-forward"/></svg></button>
+</div>
+<input type="file" id="fileIn" accept=".epub,application/epub+zip" multiple hidden>
+
+<dialog class="dialog" id="tocDlg" aria-labelledby="tocDlgH">
+  <form method="dialog">
+    <div class="dialog-head"><h2 id="tocDlgH" data-i18n="tocH">Inhalt</h2><button type="submit" class="head-btn" aria-label="Schließen" title="Schließen" data-i18n-attr="aria-label:close; title:close"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg></button></div>
+    <div class="dialog-body">
+      <div class="seg" role="group" aria-label="Ansicht" data-i18n-attr="aria-label:tocView" id="tocSeg">
+        <button type="button" aria-pressed="true" data-tab="toc"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#list"/></svg><span data-i18n="chapters">Kapitel</span></button>
+        <button type="button" aria-pressed="false" data-tab="marks"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#bookmarks"/></svg><span data-i18n="marks">Lesezeichen</span></button>
+      </div>
+      <ul class="toc-list" id="tocList"></ul>
+      <ul class="toc-list" id="markList" hidden></ul>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="dialog" id="findDlg" aria-labelledby="findDlgH">
+  <form method="dialog">
+    <div class="dialog-head"><h2 id="findDlgH" data-i18n="find">Im Buch suchen</h2><button type="submit" class="head-btn" aria-label="Schließen" title="Schließen" data-i18n-attr="aria-label:close; title:close"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg></button></div>
+  </form>
+  <div class="dialog-body">
+    <form id="findForm" role="search">
+      <input type="search" id="findInput" enterkeyhint="search" autocomplete="off" spellcheck="false" maxlength="200" aria-label="Suchbegriff" placeholder="Suchen …" data-i18n-attr="aria-label:findTerm; placeholder:findPh">
+      <button type="submit" class="btn primary" id="findGo"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg><span data-i18n="search">Suchen</span></button>
+    </form>
+    <p id="findInfo" role="status" aria-live="polite"></p>
+    <ul class="toc-list" id="findList"></ul>
+  </div>
+</dialog>
+
+<dialog class="dialog" id="infoDlg" aria-labelledby="infoDlgH">
+  <form method="dialog">
+    <div class="dialog-head"><h2 id="infoDlgH" data-i18n="infoH">Über dieses Buch</h2><button type="submit" class="head-btn" aria-label="Schließen" title="Schließen" data-i18n-attr="aria-label:close; title:close"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg></button></div>
+    <div class="dialog-body"><dl id="infoList"></dl></div>
+  </form>
+</dialog>
+
+<!-- Adding books: a page of the menu (the library itself is the content) -->
+<details class="card" data-menu data-menu-page data-icon="plus" id="addPage">
+  <summary data-i18n="add">Bücher hinzufügen</summary>
+  <label class="dropzone" id="drop">
+    <input type="file" class="sr-only" id="fileIn2" accept=".epub,application/epub+zip" multiple>
+    <svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#file-upload"/></svg>
+    <strong data-i18n="openEpub">EPUB öffnen</strong>
+    <span class="dz-hint" data-i18n="dropHint">oder hierher ziehen – auch mehrere</span>
+  </label>
+  <h3 data-i18n="wsH">Gemeinfreie Bücher (Wikisource)</h3>
+  <p class="form-hint" data-i18n="wsHint">Sucht auf Wikisource, der freien Textsammlung der Wikipedia-Familie. Das Buch wird als EPUB in deine Bibliothek gelegt.</p>
+  <div class="seg" role="group" aria-label="Sprache der Bücher" data-i18n-attr="aria-label:wsLang" id="wsLang">
+    <button type="button" aria-pressed="true" data-lang-ws="de">Deutsch</button>
+    <button type="button" aria-pressed="false" data-lang-ws="en">English</button>
+  </div>
+  <form id="wsForm" class="row" role="search">
+    <input type="search" id="wsQuery" enterkeyhint="search" autocomplete="off" maxlength="200" aria-label="Titel oder Autor" placeholder="Titel oder Autor, z. B. Kafka" data-i18n-attr="aria-label:wsQueryL; placeholder:wsQueryPh">
+    <button type="submit" class="btn primary" id="wsGo"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg><span data-i18n="search">Suchen</span></button>
+  </form>
+  <p id="wsInfo" class="form-hint" role="status" aria-live="polite"></p>
+  <ul class="list-rows wrap result-list" id="wsResults"></ul>
+  <h3 data-i18n="classicsH">Klassiker zum Start</h3>
+  <ul class="list-rows wrap" id="classicsMenu"></ul>
+  <h3 data-i18n="urlH">EPUB aus dem Netz</h3>
+  <form id="urlForm" novalidate>
+    <div class="form-field">
+      <label for="urlIn" data-i18n="urlL">Adresse einer EPUB-Datei</label>
+      <input type="url" id="urlIn" inputmode="url" spellcheck="false" autocomplete="off" placeholder="https://…/buch.epub">
+      <p class="form-hint" data-i18n="urlHint">Viele Seiten erlauben das direkte Laden nicht. Dann die Datei im Browser herunterladen und oben öffnen.</p>
+    </div>
+    <p class="form-error" id="urlError" role="alert"></p>
+    <div class="row"><button type="submit" class="btn" id="urlGo"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg><span data-i18n="load">Laden</span></button></div>
+  </form>
+</details>
+
+<!-- Actions for the open book -->
+<div class="menu-list" data-menu id="bookActions">
+  <button type="button" id="mSave" class="rd-only"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg><span data-i18n="saveEpub">EPUB speichern</span></button>
+  <button type="button" id="mShare" class="rd-only" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#share"/></svg><span data-i18n="shareEpub">EPUB teilen …</span></button>
+  <button type="button" id="mFs" class="rd-only" hidden aria-pressed="false"><svg class="ic" id="icoFsOn" aria-hidden="true"><use href="../assets/icons.svg#maximize"/></svg><svg class="ic" id="icoFsOff" hidden aria-hidden="true"><use href="../assets/icons.svg#minimize"/></svg><span data-i18n="fs">Vollbild</span></button>
+  <button type="button" id="mInfo" class="rd-only"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#info-circle"/></svg><span data-i18n="info">Über dieses Buch</span></button>
+</div>
+
+<details class="card" data-menu data-menu-page data-icon="settings" id="setPage">
+  <summary data-i18n="settings">Einstellungen</summary>
+  <h3 data-i18n="lookH">Darstellung beim Lesen</h3>
+  <div class="form-field range"><label for="optSize"><span data-i18n="size">Schriftgröße</span> <output id="optSizeOut" for="optSize"></output></label><input type="range" id="optSize" min="14" max="32" step="1"></div>
+  <fieldset class="seg-group"><legend data-i18n="font">Schrift</legend>
+    <div class="seg" id="optFont">
+      <button type="button" data-v="serif" aria-pressed="true" data-i18n="serif">Mit Serifen</button>
+      <button type="button" data-v="sans" aria-pressed="false" data-i18n="sans">Ohne Serifen</button>
+    </div>
+  </fieldset>
+  <fieldset class="seg-group"><legend data-i18n="lh">Zeilenabstand</legend>
+    <div class="seg" id="optLh">
+      <button type="button" data-v="1.35" aria-pressed="false" data-i18n="lhS">Eng</button>
+      <button type="button" data-v="1.6" aria-pressed="true" data-i18n="lhM">Normal</button>
+      <button type="button" data-v="1.9" aria-pressed="false" data-i18n="lhL">Weit</button>
+    </div>
+  </fieldset>
+  <fieldset class="seg-group"><legend data-i18n="mode">Weiter durch</legend>
+    <div class="seg" id="optMode">
+      <button type="button" data-v="scroll" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrows-vertical"/></svg><span data-i18n="scroll">Scrollen</span></button>
+      <button type="button" data-v="pages" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrows-horizontal"/></svg><span data-i18n="pages">Blättern</span></button>
+    </div>
+  </fieldset>
+  <label class="check"><input type="checkbox" id="optJustify"><span data-i18n="justify">Blocksatz</span></label>
+  <label class="check"><input type="checkbox" id="optAutoHide"><span data-i18n="autoHide">Leisten beim Lesen ausblenden</span></label>
+</details>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Anleitung &amp; Hinweise</summary>
+  <div data-lang="de">
+  <p>Ein Lesegerät für E-Books im EPUB-Format: eigene Bücher öffnen oder gemeinfreie Klassiker von Wikisource holen. Die Bücher bleiben auf diesem Gerät.</p>
+  <h3>Bücher in die Bibliothek</h3>
+  <ul>
+    <li><strong>EPUB öffnen:</strong> über <em>+</em> oder per Ziehen auf die Bibliothek (Computer). Auf Android lässt sich eine EPUB-Datei auch aus dem Dateimanager oder Browser an die installierte App teilen.</li>
+    <li><strong>Gemeinfreie Bücher:</strong> Unter <em>+ → Gemeinfreie Bücher</em> nach Titel oder Autor suchen und ein Ergebnis laden. Die App fragt dafür Wikisource (de.wikisource.org bzw. en.wikisource.org) – erst wenn du auf <em>Suchen</em> bzw. <em>Herunterladen</em> tippst, und nur mit deinen Suchwörtern. Werke mit Kapitel-Unterseiten werden Kapitel für Kapitel geladen. Wikisource enthält auch Lexikonartikel und Autorenseiten; die Wortzahl hilft, das eigentliche Werk zu finden.</li>
+    <li><strong>Klassiker zum Start</strong> sind schon in der App enthalten und laden ohne Netz.</li>
+    <li><strong>Project Gutenberg, Standard Ebooks</strong> und andere Sammlungen: EPUB im Browser herunterladen und hier öffnen. Unter <em>EPUB aus dem Netz</em> lässt sich eine Adresse auch direkt laden – das klappt nur, wenn der Server es erlaubt (CORS).</li>
+    <li><strong>Kopierschutz (DRM):</strong> Gekaufte Bücher mit Kopierschutz kann die App nicht öffnen.</li>
+  </ul>
+  <h3>Lesen</h3>
+  <ul>
+    <li>Tippen in die Mitte blendet die Leisten ein und aus. Unten springt der Regler an jede Stelle im Buch, die Pfeile zum vorigen oder nächsten Kapitel.</li>
+    <li><strong>Blättern</strong> (Einstellungen): Wischen oder Tippen an den linken bzw. rechten Rand blättert um. Am Computer auch mit den Pfeiltasten, Bild auf/ab und Leertaste.</li>
+    <li><strong>Inhalt</strong> zeigt die Kapitel und deine Lesezeichen. Das Lesezeichen-Symbol oben merkt sich die aktuelle Stelle.</li>
+    <li><strong>Suchen</strong> durchsucht das ganze Buch; ein Treffer springt an seine Stelle und wird markiert.</li>
+    <li>Schriftgröße, Schrift, Zeilenabstand und Blocksatz stellst du unter <em>Einstellungen</em> ein. Hell oder dunkel folgt der Darstellung der App.</li>
+    <li>Die Leseposition merkt sich die App für jedes Buch.</li>
+  </ul>
+  <h3>Gespeichert</h3>
+  <p>Die Bücher selbst liegen im Speicher dieses Browsers (Cache), Lesepositionen, Lesezeichen und Einstellungen im lokalen Speicher. „Daten sichern“ überträgt Positionen, Lesezeichen und Einstellungen, aber <strong>nicht die Bücher</strong> – die speicherst du einzeln als EPUB (Menü → <em>EPUB speichern</em> oder in der Bibliothek). Gibt der Browser Speicher frei, kann ein Buch fehlen; dann einfach neu öffnen.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>A reader for e-books in EPUB format: open your own books or get public-domain classics from Wikisource. The books stay on this device.</p>
+  <h3>Adding books</h3>
+  <ul>
+    <li><strong>Open EPUB:</strong> via <em>+</em> or by dragging onto the library (computer). On Android you can also share an EPUB file from the file manager or browser to the installed app.</li>
+    <li><strong>Public-domain books:</strong> Under <em>+ → Public-domain books</em>, search for a title or author and load a result. For this the app asks Wikisource (de.wikisource.org or en.wikisource.org) – only when you tap <em>Search</em> or <em>Download</em>, and only with your search words. Works with chapter subpages are loaded chapter by chapter. Wikisource also holds encyclopedia articles and author pages; the word count helps to find the actual work.</li>
+    <li><strong>Classics to start with</strong> come with the app and load without a network.</li>
+    <li><strong>Project Gutenberg, Standard Ebooks</strong> and other collections: download the EPUB in the browser and open it here. Under <em>EPUB from the web</em> you can also load an address directly – this only works if the server allows it (CORS).</li>
+    <li><strong>Copy protection (DRM):</strong> the app cannot open bought books with copy protection.</li>
+  </ul>
+  <h3>Reading</h3>
+  <ul>
+    <li>A tap in the middle shows and hides the bars. At the bottom the slider jumps to any place in the book, the arrows to the previous or next chapter.</li>
+    <li><strong>Turn pages</strong> (settings): swipe or tap the left or right edge to turn the page. On a computer also with the arrow keys, Page Up/Down and Space.</li>
+    <li><strong>Contents</strong> shows the chapters and your bookmarks. The bookmark icon at the top remembers the current place.</li>
+    <li><strong>Search</strong> looks through the whole book; a match jumps to its place and is highlighted.</li>
+    <li>Set font size, font, line spacing and justification under <em>Settings</em>. Light or dark follows the app's appearance.</li>
+    <li>The app remembers the reading position of every book.</li>
+  </ul>
+  <h3>Stored</h3>
+  <p>The books themselves are kept in this browser's storage (cache), reading positions, bookmarks and settings in local storage. “Back up data” moves positions, bookmarks and settings, but <strong>not the books</strong> – save those one by one as EPUB (menu → <em>Save EPUB</em> or in the library). If the browser frees storage, a book may be missing; then just open it again.</p>
+  </div>
+  <!-- files:start -->
+  <div data-lang="de">
+  <h3>Dateien an die App geben</h3>
+  <ul>
+    <li><b>Android:</b> App installieren (☰ → <i>Als App installieren</i>). Dann die Datei in Galerie, Dateien-, Mail- oder Messenger-App <i>teilen</i> und „Bücher“ wählen – das klappt auch offline.</li>
+    <li><b>Windows/Computer:</b> Als installierte App (Chrome oder Edge) steht sie unter <i>Öffnen mit</i> (Rechtsklick auf die Datei); als Standard-App öffnet sie Dateien per Doppelklick. Mit Edge erscheint sie auch im Teilen-Menü von Windows.</li>
+    <li><b>iPhone/iPad:</b> Teilen an Web-Apps und <i>Öffnen mit</i> gibt es dort nicht – die Datei hier in der App auswählen.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Giving files to the app</h3>
+  <ul>
+    <li><b>Android:</b> install the app (☰ → <i>Install as an app</i>). Then <i>share</i> the file from the gallery, files, mail or messenger app and pick “Books” – this works offline too.</li>
+    <li><b>Windows/computer:</b> as an installed app (Chrome or Edge) it is listed under <i>Open with</i> (right-click the file); set as default app, it opens files with a double-click. With Edge it also appears in the Windows share menu.</li>
+    <li><b>iPhone/iPad:</b> sharing to web apps and <i>Open with</i> do not exist there – choose the file here in the app.</li>
+  </ul>
+  </div>
+  <!-- files:end -->
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann deine Bibliothek auflisten, ein Buch daraus öffnen, Kapitel und Leseposition abfragen, zu einem Kapitel springen, den Text eines Kapitels lesen, im Buch suchen und ein Lesezeichen setzen. Bücher herunterladen, löschen oder teilen kann er nicht. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can list your library, open a book from it, ask for the chapters and reading position, go to a chapter, read the text of a chapter, search the book and set a bookmark. It cannot download, delete or share books. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version 8e1a57339fd9</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script src="epub.js"></script>
+<script src="wikisource.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

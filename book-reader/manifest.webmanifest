@@ -1,0 +1,74 @@
+{
+  "id": "/book-reader/",
+  "name": "Bücher lesen",
+  "short_name": "Bücher",
+  "description": "E-Books (EPUB) lesen – eigene Dateien oder gemeinfreie Klassiker von Wikisource, mit Kapiteln, Suche, Lesezeichen und Blättern. Offline, ohne Konto.",
+  "lang": "de",
+  "name_localized": {
+    "en": "Book Reader"
+  },
+  "short_name_localized": {
+    "en": "Books"
+  },
+  "description_localized": {
+    "en": "Read e-books (EPUB) – your own files or public-domain classics from Wikisource, with chapters, search, bookmarks and page turning. Offline, no account."
+  },
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "background_color": "#f4f6f9",
+  "theme_color": "#8a4b1f",
+  "share_target": {
+    "action": "./share-target",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "files": [
+        {
+          "name": "file",
+          "accept": [
+            "application/epub+zip",
+            ".epub"
+          ]
+        }
+      ]
+    }
+  },
+  "file_handlers": [
+    {
+      "action": "./?opened=1",
+      "name": "Bücher lesen",
+      "accept": {
+        "application/epub+zip": [
+          ".epub"
+        ]
+      }
+    }
+  ],
+  "launch_handler": {
+    "client_mode": "navigate-new"
+  },
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

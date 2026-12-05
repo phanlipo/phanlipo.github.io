@@ -5379,3 +5379,60 @@ test.describe('white-elephant-dice tools', () => {
     expect((await call(page, 'white_elephant_dice_roll_die', { sides: 20 })).ok).toBe(false);
   });
 });
+
+test.describe('book-reader tools', () => {
+  const FIX = 'tests/fixtures/book-reader/';
+
+  test('list, open, chapters, text, search and bookmark work on the book the user added', async ({ page }) => {
+    await open(page, '/book-reader/');
+    expect((await call(page, 'book_reader_get_reading_state', {})).result).toEqual({ open: false, books: 0 });
+    expect((await call(page, 'book_reader_list_chapters', {})).error).toMatch(/no book is open/);
+    await page.setInputFiles('#fileIn', [FIX + 'epub2.epub', FIX + 'sample.epub']);
+    // the last file chosen opens in the reader
+    await expect(page.locator('#bookName')).toHaveText('Das Testbuch');
+    const { result: lib } = await call(page, 'book_reader_list_books', {});
+    expect(lib.books.map(b => b.title).sort()).toEqual(['Altes Format', 'Das Testbuch']);
+    expect(lib.books.find(b => b.title === 'Das Testbuch')).toMatchObject({ author: 'Erika Muster, Max Probe', open: true });
+    const old = lib.books.find(b => b.title === 'Altes Format');
+    expect(old).toMatchObject({ author: 'Anna Alt', open: false, progressPercent: 0 });
+    expect((await call(page, 'book_reader_open_book', { id: old.id })).result).toMatchObject({ title: 'Altes Format', chapter: 1 });
+    await expect(page.locator('#bookName')).toHaveText('Altes Format');
+    const { result: opened } = await call(page, 'book_reader_open_book', { title: 'testbuch' });
+    expect(opened).toMatchObject({ title: 'Das Testbuch', chapter: 1 });
+    await expect(page.locator('#bookName')).toHaveText('Das Testbuch');
+    const { result: toc } = await call(page, 'book_reader_list_chapters', {});
+    const second = toc.chapters.find(c => c.title === 'Zweites Kapitel');
+    expect(toc.chapters.find(c => c.title === 'Erstes Kapitel').chapter).toBe(second.chapter - 1);
+    expect((await call(page, 'book_reader_go_to_chapter', { chapter: second.chapter - 1 })).result).toEqual({ chapter: second.chapter - 1, title: 'Erstes Kapitel' });
+    await expect(page.locator('#text h2')).toHaveText('Erstes Kapitel');
+    const { result: txt } = await call(page, 'book_reader_get_chapter_text', { maxChars: 200 });
+    expect(txt).toMatchObject({ chapter: second.chapter - 1, title: 'Erstes Kapitel', truncated: true });
+    expect(txt.text).toHaveLength(200);
+    expect(txt.text).toContain('Absatz 1');
+    expect(txt.length).toBeGreaterThan(2000);
+    const { result: found } = await call(page, 'book_reader_search_book', { query: 'Absatz 120' });
+    expect(found.total).toBe(1);
+    expect(found.matches[0]).toMatchObject({ chapter: second.chapter - 1 });
+    expect(found.matches[0].excerpt).toContain('Absatz 120');
+    await expect(page.locator('#findDlg')).toBeVisible();
+    await expect(page.locator('#findList li')).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#findDlg')).not.toBeVisible();
+    const { result: mark } = await call(page, 'book_reader_add_bookmark', {});
+    expect(mark.chapter).toBe(second.chapter - 1);
+    await expect(page.locator('#btnMark')).toHaveAttribute('aria-pressed', 'true');
+    expect((await call(page, 'book_reader_get_reading_state', {})).result).toMatchObject({ open: true, title: 'Das Testbuch', chapter: second.chapter - 1, chapterTitle: 'Erstes Kapitel', mode: 'scroll', bookmarks: 1 });
+  });
+
+  test('bad input is rejected', async ({ page }) => {
+    await open(page, '/book-reader/');
+    expect((await call(page, 'book_reader_open_book', { title: 'Nichts' })).error).toMatch(/no such book/);
+    await page.setInputFiles('#fileIn', FIX + 'epub2.epub');
+    await expect(page.locator('body')).toHaveClass(/reading/);
+    expect((await call(page, 'book_reader_go_to_chapter', { chapter: 99 })).error).toMatch(/between 1 and/);
+    expect((await call(page, 'book_reader_get_chapter_text', { chapter: 99 })).ok).toBe(false);
+    expect((await call(page, 'book_reader_search_book', { query: 'x' })).ok).toBe(false);
+    expect((await call(page, 'book_reader_go_to_chapter', {})).ok).toBe(false);
+  });
+});

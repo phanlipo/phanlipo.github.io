@@ -348,6 +348,8 @@ const FILE_TYPES = {
   '.ico': 'image/x-icon', '.svg': 'image/svg+xml',
   '.ics': 'text/calendar',
   '.zip': 'application/zip',
+  // E-books (book-reader)
+  '.epub': 'application/epub+zip',
   '.kdbx': 'application/x-keepass2',
   // Chemical structures (molecule-viewer)
   '.mol': 'chemical/x-mdl-molfile', '.sdf': 'chemical/x-mdl-sdfile', '.xyz': 'chemical/x-xyz', '.pdb': 'chemical/x-pdb',
