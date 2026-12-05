@@ -30,7 +30,7 @@ Tools.i18n({
     title: 'Book Reader', lib: 'Library', add: 'Add books', toc: 'Contents and bookmarks', find: 'Search the book', findKey: 'Search the book (Ctrl + F)',
     mark: 'Bookmark', fs: 'Full screen', view: 'Books', emptyText: 'No books yet. Open an EPUB file or get a public-domain classic.',
     openEpub: 'Open EPUB', findFree: 'Find public-domain books', classicsH: 'Classics to start with',
-    classicsHint: 'Public-domain texts from Wikisource, already inside the app – offline too.', continue: 'Continue reading', myBooks: 'My books',
+    classicsHint: 'Fairy tales, the Bible, hymns and stories – public domain, already inside the app, offline too.', continue: 'Continue reading', myBooks: 'My books',
     filter: 'Search the library', filterPh: 'Title or author …', noMatch: 'No book matches the search.', prevCh: 'Previous chapter', nextCh: 'Next chapter',
     theEnd: 'End of the book', pos: 'Position in the book', tocH: 'Contents', close: 'Close', tocView: 'View', chapters: 'Chapters', marks: 'Bookmarks',
     findTerm: 'Search term', findPh: 'Search …', search: 'Search', dropHint: 'or drag here – several at once too',
@@ -85,10 +85,14 @@ const memFiles = new Map();   // books that could not be kept (no Cache Storage 
 
 // Classics that come with the app (made from Wikisource with this app, see README.md)
 const CLASSICS = [
+  { file: 'classics/grimm-maerchen.epub', title: 'Grimms Märchen', author: 'Brüder Grimm', ident: 'urn:book-reader:grimm-maerchen' },
+  { file: 'classics/hauff-maerchen.epub', title: 'Hauffs Märchen', author: 'Wilhelm Hauff', ident: 'urn:book-reader:hauff-maerchen' },
+  { file: 'classics/bechstein-maerchen.epub', title: 'Ludwig Bechsteins Märchenbuch', author: 'Ludwig Bechstein', ident: 'urn:book-reader:bechstein-maerchen' },
+  { file: 'classics/lutherbibel-1912.epub', title: 'Lutherbibel 1912', author: 'Martin Luther', ident: 'urn:book-reader:lutherbibel-1912' },
+  { file: 'classics/luther-lieder.epub', title: 'Geistliche Lieder', author: 'Martin Luther', ident: 'urn:book-reader:luther-lieder' },
   { file: 'classics/die-verwandlung.epub', title: 'Die Verwandlung', author: 'Franz Kafka', ident: 'urn:wikisource:de:Die Verwandlung (Franz Kafka)' },
   { file: 'classics/das-urteil.epub', title: 'Das Urteil', author: 'Franz Kafka', ident: 'urn:wikisource:de:Das Urteil' },
   { file: 'classics/immensee.epub', title: 'Immensee', author: 'Theodor Storm', ident: 'urn:wikisource:de:Immensee' },
-  { file: 'classics/bremer-stadtmusikanten.epub', title: 'Die Bremer Stadtmusikanten', author: 'Brüder Grimm', ident: 'urn:wikisource:de:Die Bremer Stadtmusikanten (1857)' },
 ];
 
 const fmtSize = n => n >= 1048576 ? Tools.fmt(n / 1048576, 1) + ' MB' : Tools.fmt(Math.max(1, Math.round(n / 1024)), 0) + ' KB';
@@ -518,10 +522,11 @@ function goToElement(el) {
     goPage(Math.floor((r.left - tr.left + textEl.scrollLeft + 1) / stride));
   } else {
     const top = el.getBoundingClientRect().top - view.getBoundingClientRect().top + view.scrollTop;
-    view.scrollTop = Math.max(0, top - (barsHidden() ? 16 : 72));
+    view.scrollTop = Math.max(0, top - READ_LINE - 8);
   }
 }
 // Index of the first block that is (partly) visible: the reading position
+const READ_LINE = 64;
 function currentBlock() {
   if (!blocks.length) return 0;
   let lo = 0, hi = blocks.length - 1, ans = blocks.length - 1;
@@ -532,7 +537,8 @@ function currentBlock() {
     const r = blocks[ans].getBoundingClientRect();
     if (r.left < left - 2 && ans + 1 < blocks.length && blocks[ans + 1].getBoundingClientRect().left >= left - 2) ans++;
   } else {
-    const top = view.getBoundingClientRect().top + (barsHidden() ? 8 : 64);
+    // A fixed reading line below the top bar – the same whether the bars show or not (hiding them must not move the place)
+    const top = view.getBoundingClientRect().top + READ_LINE;
     while (lo <= hi) { const m = (lo + hi) >> 1; const r = blocks[m].getBoundingClientRect(); if (r.bottom > top) { ans = m; hi = m - 1; } else lo = m + 1; }
   }
   return ans;
