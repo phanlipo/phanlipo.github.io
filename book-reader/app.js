@@ -4,6 +4,7 @@
 'use strict';
 Tools.i18n({
   de: {
+    levels: 'Ebenen', levelsAll: 'Alle', subShow: 'Unterpunkte zeigen: {t}', subHide: 'Unterpunkte verbergen: {t}',
     lib: 'Bibliothek', chapterN: 'Kapitel {n}', partN: 'Teil {n}', posLabel: '{p} %', pageOf: '{a} / {b}',
     progress: '{p} % gelesen', unread: 'ungelesen', finished: 'gelesen', byUnknown: 'Unbekannt',
     saveBook: 'Speichern: {t}', deleteBook: 'Löschen: {t}', deleted: '„{t}“ gelöscht', added: '„{t}“ hinzugefügt', already: '„{t}“ ist schon in der Bibliothek',
@@ -32,7 +33,7 @@ Tools.i18n({
     openEpub: 'Open EPUB', findFree: 'Find public-domain books', classicsH: 'Classics to start with',
     classicsHint: 'Fairy tales, the Bible, hymns and stories – public domain, already inside the app, offline too.', continue: 'Continue reading', myBooks: 'My books',
     filter: 'Search the library', filterPh: 'Title or author …', noMatch: 'No book matches the search.', prevCh: 'Previous chapter', nextCh: 'Next chapter',
-    theEnd: 'End of the book', pos: 'Position in the book', tocH: 'Contents', close: 'Close', tocView: 'View', chapters: 'Chapters', marks: 'Bookmarks',
+    theEnd: 'End of the book', pos: 'Position in the book', tocH: 'Contents', levels: 'Levels', levelsAll: 'All', subShow: 'Show sub-entries: {t}', subHide: 'Hide sub-entries: {t}', close: 'Close', tocView: 'View', chapters: 'Chapters', marks: 'Bookmarks',
     findTerm: 'Search term', findPh: 'Search …', search: 'Search', dropHint: 'or drag here – several at once too',
     wsH: 'Public-domain books (Wikisource)', wsHint: 'Searches Wikisource, the free text library of the Wikipedia family. The book is put into your library as an EPUB.',
     wsLang: 'Language of the books', wsQueryL: 'Title or author', wsQueryPh: 'Title or author, e.g. Dickens', urlH: 'EPUB from the web', urlL: 'Address of an EPUB file',
@@ -350,6 +351,7 @@ async function openBook(id, { restore = true } = {}) {
   const entry = library.find(e => e.id === id);
   if (!entry) return false;
   const token = ++loadToken;
+  tocOpen = new Set();
   showLibError('');
   busy(t('reading'));
   try {
@@ -756,13 +758,49 @@ fs.onChange(() => { renderFs(); setTimeout(() => relayout(), 200); });
 renderFs();
 
 /* ================= Contents and bookmarks ================= */
+// Contents: how many levels show (per book, 0 = all; long nested contents like the Bible start with the first level);
+// a group whose sub-entries are hidden opens on its own with its arrow button
+let tocOpen = new Set();
+function tocItems() {
+  const entries = cur.book.toc.filter(e => e.index >= 0);
+  return entries.length ? entries : cur.book.spine.map((s, i) => ({ title: t('partN', { n: i + 1 }), index: i, level: 0, frag: '' }));
+}
+function tocDepth(items) {
+  const max = Math.max(0, ...items.map(e => e.level || 0));
+  if (!max) return 0;
+  const saved = (settings.tocDepth || {})[cur.id];
+  if (saved != null) return saved > max ? 0 : saved;
+  return items.length > 100 ? 1 : 0;
+}
 function renderToc() {
   if (!cur) return;
   const list = $('tocList');
-  const entries = cur.book.toc.filter(e => e.index >= 0);
-  const items = entries.length ? entries : cur.book.spine.map((s, i) => ({ title: t('partN', { n: i + 1 }), index: i, level: 0, frag: '' }));
-  const curEntry = entries.length ? chapterOf(section) : items[section];
-  list.replaceChildren(...items.map(e => {
+  const items = tocItems();
+  const curEntry = cur.book.toc.some(e => e.index >= 0) ? chapterOf(section) : items[section];
+  const max = Math.max(0, ...items.map(e => e.level || 0));
+  const depth = tocDepth(items);
+  // Choice of levels: 1, 2 (if there are more than two) and all
+  $('tocDepthRow').hidden = !max;
+  const opts = [...Array(Math.min(max, 2)).keys()].map(n => n + 1).concat(0);
+  $('tocDepth').replaceChildren(...opts.map(n => {
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.depth = String(n);
+    b.textContent = n ? Tools.fmt(n, 0) : t('levelsAll'); b.setAttribute('aria-pressed', String(n === depth));
+    return b;
+  }));
+  // Parents of each entry; the group of the current entry stays open
+  const parent = [], stack = [];
+  items.forEach((e, i) => {
+    const l = e.level || 0;
+    while (stack.length && (items[stack[stack.length - 1]].level || 0) >= l) stack.pop();
+    parent[i] = stack.length ? stack[stack.length - 1] : -1;
+    stack.push(i);
+  });
+  if (depth) for (let p = parent[items.indexOf(curEntry)]; p >= 0; p = parent[p]) if ((items[p].level || 0) >= depth - 1) tocOpen.add(p);
+  const shown = [];
+  items.forEach((e, i) => { const l = e.level || 0; shown[i] = !depth || l < depth || (shown[parent[i]] && tocOpen.has(parent[i])); });
+  const lis = [];
+  items.forEach((e, i) => {
+    if (!shown[i]) return;
     const li = document.createElement('li');
     const b = document.createElement('button');
     b.type = 'button'; b.style.setProperty('--lvl', String(Math.min(e.level || 0, 4)));
@@ -771,9 +809,26 @@ function renderToc() {
     const tt = document.createElement('span'); tt.className = 't'; tt.textContent = e.title;
     const pp = document.createElement('span'); pp.className = 'p'; pp.textContent = Tools.fmt(Math.floor(cur.before[e.index] / cur.total * 100), 0) + ' %';
     b.append(tt, pp); li.appendChild(b);
-    return li;
-  }));
+    // Sub-entries hidden by the chosen levels: an arrow opens just this group
+    const hasSub = i + 1 < items.length && (items[i + 1].level || 0) > (e.level || 0);
+    if (depth && hasSub && (e.level || 0) + 1 >= depth) {
+      const open = tocOpen.has(i);
+      const tg = document.createElement('button'); tg.type = 'button'; tg.className = 'btn icon sub-toggle'; tg.dataset.grp = String(i);
+      tg.setAttribute('aria-expanded', String(open));
+      tg.setAttribute('aria-label', t(open ? 'subHide' : 'subShow', { t: e.title })); tg.title = tg.getAttribute('aria-label');
+      tg.innerHTML = Tools.icon('chevron-down');
+      li.className = 'grp'; li.appendChild(tg);
+    }
+    lis.push(li);
+  });
+  list.replaceChildren(...lis);
 }
+$('tocDepth').addEventListener('click', e => {
+  const b = e.target.closest('button[data-depth]'); if (!b || !cur) return;
+  settings.tocDepth = Object.assign({}, settings.tocDepth, { [cur.id]: +b.dataset.depth });
+  saveSettings(); tocOpen = new Set(); renderToc();
+  $('tocDepth').querySelector(`[data-depth="${b.dataset.depth}"]`).focus();
+});
 function renderMarks() {
   if (!cur) return;
   const list = $('markList');
@@ -796,6 +851,7 @@ function renderMarks() {
 function setTocTab(tab) {
   for (const b of $('tocSeg').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.tab === tab));
   $('tocList').hidden = tab !== 'toc'; $('markList').hidden = tab !== 'marks';
+  $('tocDepthRow').classList.toggle('off', tab !== 'toc');
   $('tocDlgH').textContent = t(tab === 'toc' ? 'tocH' : 'marks');
 }
 $('tocSeg').addEventListener('click', e => { const b = e.target.closest('button[data-tab]'); if (b) setTocTab(b.dataset.tab); });
@@ -807,6 +863,14 @@ $('btnToc').addEventListener('click', () => {
   if (c) c.scrollIntoView({ block: 'center' });
 });
 $('tocList').addEventListener('click', e => {
+  const g = e.target.closest('button[data-grp]');
+  if (g) {
+    const i = +g.dataset.grp;
+    if (tocOpen.has(i)) tocOpen.delete(i); else tocOpen.add(i);
+    renderToc();
+    $('tocList').querySelector(`[data-grp="${i}"]`).focus();
+    return;
+  }
   const b = e.target.closest('button[data-s]'); if (!b) return;
   $('tocDlg').close();
   showSection(+b.dataset.s, b.dataset.id ? { id: b.dataset.id } : {});
