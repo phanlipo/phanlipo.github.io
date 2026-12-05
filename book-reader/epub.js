@@ -408,7 +408,7 @@ Epub.textOf = function (root) {
 };
 
 /* ---------- Writing an EPUB 3 (with NCX for older readers) ----------
-   book: { title, authors[], language, identifier, source, description, chapters: [{ title, nodes }] } where nodes is
+   book: { title, authors[], language, identifier, source, description, chapters: [{ title, nodes, hasHeading, sub: [{ title, id }] }] } where nodes is
    an Element whose children are already safe (from Epub.sanitize or built by the app). */
 const xmlEsc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 Epub.build = async function (book) {
@@ -423,6 +423,7 @@ Epub.build = async function (book) {
     { name: 'OEBPS/style.css', data: css },
   ];
   const items = [], spine = [], navLis = [], ncxPoints = [];
+  let order = 0;
   book.chapters.forEach((ch, i) => {
     const name = `chapter-${String(i + 1).padStart(3, '0')}.xhtml`;
     // XHTML: serialise each safe child in the XHTML namespace
@@ -435,8 +436,11 @@ Epub.build = async function (book) {
     files.push({ name: 'OEBPS/' + name, data: `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="${lang}" lang="${lang}">\n<head><meta charset="UTF-8"/><title>${chTitle}</title><link rel="stylesheet" type="text/css" href="style.css"/></head>\n<body>${inner}</body>\n</html>\n` });
     items.push(`<item id="c${i + 1}" href="${name}" media-type="application/xhtml+xml"/>`);
     spine.push(`<itemref idref="c${i + 1}"/>`);
-    navLis.push(`<li><a href="${name}">${chTitle}</a></li>`);
-    ncxPoints.push(`<navPoint id="n${i + 1}" playOrder="${i + 1}"><navLabel><text>${chTitle}</text></navLabel><content src="${name}"/></navPoint>`);
+    // Entries inside the chapter (ch.sub: [{ title, id }], the id of an element in ch.nodes) nest below it
+    const sub = (ch.sub || []).map(e => ({ title: xmlEsc(e.title), href: `${name}#${xmlEsc(e.id)}` }));
+    navLis.push(`<li><a href="${name}">${chTitle}</a>${sub.length ? `<ol>${sub.map(e => `<li><a href="${e.href}">${e.title}</a></li>`).join('')}</ol>` : ''}</li>`);
+    const point = (label, src) => `<navPoint id="n${++order}" playOrder="${order}"><navLabel><text>${label}</text></navLabel><content src="${src}"/>`;
+    ncxPoints.push(point(chTitle, name) + sub.map(e => point(e.title, e.href) + '</navPoint>').join('') + '</navPoint>');
   });
   const modified = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
   const authors = (book.authors || []).map((a, i) => `<dc:creator id="a${i + 1}">${xmlEsc(a)}</dc:creator>`).join('');

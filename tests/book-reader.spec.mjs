@@ -23,7 +23,7 @@ test.beforeEach(async ({ page }) => { await page.goto('/book-reader/'); });
 
 test('first start: empty library with classics; a classic opens in the reader and stays in the library', async ({ page }) => {
   await expect(page.locator('#emptyLib')).toBeVisible();
-  await expect(page.locator('#classicsMain li')).toHaveCount(4);
+  await expect(page.locator('#classicsMain li')).toHaveCount(8);
   await page.locator('#classicsMain button', { hasText: 'Die Verwandlung' }).click();
   await expect(page.locator('body')).toHaveClass(/reading/);
   await expect(page.locator('#bookName')).toHaveText('Die Verwandlung');
@@ -57,7 +57,50 @@ test('every bundled classic opens with author, title and text', async ({ page })
     expect((await text(page).textContent()).length).toBeGreaterThan(1500);
     await page.click('#btnLib');
   }
-  await expect(page.locator('#books li')).toHaveCount(4);
+  await expect(page.locator('#books li')).toHaveCount(8);
+});
+
+test('the bundled classics are text only: no pictures, no Project Gutenberg licence text, sensible contents', async ({ page }) => {
+  const files = await page.evaluate(() => [...document.querySelectorAll('#classicsMain button[data-classic]')].length);
+  expect(files).toBe(8);
+  const report = await page.evaluate(async () => {
+    const out = {};
+    for (const f of ['grimm-maerchen', 'hauff-maerchen', 'bechstein-maerchen', 'lutherbibel-1912', 'luther-lieder', 'die-verwandlung', 'das-urteil', 'immensee']) {
+      const book = await Epub.open(new Uint8Array(await (await fetch(`classics/${f}.epub`)).arrayBuffer()));
+      let text = '';
+      for (let i = 0; i < book.spine.length; i++) text += Epub.textOf((await Epub.section(book, i)).body) + '\n';
+      out[f] = { title: book.meta.title, sections: book.spine.length, toc: book.toc.length, sub: book.toc.filter(e => e.level > 0).length,
+        images: book.zip.names().filter(n => /\.(png|jpe?g|gif|svg|webp)$/i.test(n)).length, gutenberg: /gutenberg/i.test(text), length: text.length };
+    }
+    return out;
+  });
+  for (const [f, r] of Object.entries(report)) {
+    expect(r.images, f).toBe(0);
+    expect(r.gutenberg, f).toBe(false);
+    expect(r.length, f).toBeGreaterThan(20000);
+  }
+  expect(report['grimm-maerchen']).toMatchObject({ title: 'Grimms Märchen', sections: 62, toc: 62 });
+  expect(report['luther-lieder']).toMatchObject({ title: 'Geistliche Lieder', sections: 39 });
+  // 66 books with their 1189 chapters
+  expect(report['lutherbibel-1912']).toMatchObject({ title: 'Lutherbibel 1912', sections: 66, toc: 66 + 1189, sub: 1189 });
+});
+
+test('Bible: a chapter from the contents, the chapter links of a book, verse numbers', async ({ page }) => {
+  await page.locator('#classicsMain button', { hasText: 'Lutherbibel 1912' }).click();
+  await expect(text(page).locator('h2')).toHaveText('1. Mose');
+  await expect(text(page)).toContainText('Am Anfang schuf Gott Himmel und Erde.');
+  await page.click('#btnToc');
+  await expect(page.locator('#tocList button', { hasText: 'Psalmen' })).toHaveCount(1);
+  await page.locator('#tocList button').filter({ has: page.locator('.t', { hasText: /^Psalm 23$/ }) }).click();
+  await expect(text(page).locator('h2')).toHaveText('Psalmen');
+  // The heading of Psalm 23 is at the top of the screen
+  await expect.poll(() => page.evaluate(() => { const h = [...document.querySelectorAll('#text h3')].find(e => e.textContent === 'Psalm 23'); return Math.round(h.getBoundingClientRect().top); })).toBeLessThan(150);
+  await expect(text(page)).toContainText('Der HERR ist mein Hirte; mir wird nichts mangeln.');
+  await expect(text(page).locator('sup').first()).toHaveText('1');
+  // Links at the top of the book jump to its chapters
+  await page.locator('#view').evaluate(v => { v.scrollTop = 0; });
+  await text(page).locator('a', { hasText: /^100$/ }).click();
+  await expect.poll(() => page.evaluate(() => { const h = [...document.querySelectorAll('#text h3')].find(e => e.textContent === 'Psalm 100'); return Math.round(h.getBoundingClientRect().top); })).toBeLessThan(150);
 });
 
 test('an EPUB 3 file: metadata, cover, safe text with picture and links, nested contents', async ({ page }) => {
