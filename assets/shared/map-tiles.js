@@ -46,6 +46,10 @@ window.MapTiles = (function () {
     return '';
   }
 
+  // Deleting the saved tiles bumps the generation of that cache: downloads that started before do not put their tile
+  // back (shared by all instances on the same cache, e.g. the two halves of a comparison)
+  const generation = new Map();
+
   function create(opts) {
     const cacheName = opts.cache, log = opts.log || (() => {});
     const mem = new Map(); // "source/z/x/y" -> { img, failed, pending }
@@ -60,14 +64,14 @@ window.MapTiles = (function () {
     }
     const active = src => src === layer || (layer && labels && (OVERLAYS[layer] || []).includes(src));
     async function load(src, z, x, y, rel) {
-      const def = SOURCES[src], url = def.url(z, x, y, rel);
+      const def = SOURCES[src], url = def.url(z, x, y, rel), gen = generation.get(cacheName) || 0;
       let cache = null, res = null;
       if (def.cache) try { cache = await caches.open(cacheName); res = await cache.match(url); } catch (_) {}
       if (!res) {
         if (!active(src) || navigator.onLine === false) throw new Error('offline');
         res = await fetch(url, { credentials: 'omit', mode: 'cors' });
         if (!res.ok) throw new Error('HTTP ' + res.status);
-        if (cache) {
+        if (cache && gen === (generation.get(cacheName) || 0)) {
           try { await cache.put(url, res.clone()); } catch (_) {}
           if (++puts % 200 === 0) prune(cache);
         }
@@ -157,8 +161,10 @@ window.MapTiles = (function () {
       release: () => release,
       setLabels(v) { labels = !!v; },
       labels: () => labels,
+      // Only the saved copies go; images already in memory stay, so redrawing the view does not download and save
+      // them again right away
       async clearCache() {
-        for (const k of [...mem.keys()]) if (k.startsWith('osm/')) mem.delete(k);
+        generation.set(cacheName, (generation.get(cacheName) || 0) + 1);
         try { return await caches.delete(cacheName); } catch (_) { return false; }
       },
       async cachedCount() {
