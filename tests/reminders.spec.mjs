@@ -48,7 +48,15 @@ async function open(page, permission) {
   await page.clock.install({ time: START });
   await fakeNotifications(page, permission);
   await page.goto('/reminders/');
+  await checked(page);
 }
+// The check of due reminders at the start reads the stored list only after an await (Cache Storage): a reminder that
+// a test stores right after opening could be fired by that check, on the old page, before the test reloads – the
+// notification is then lost (flaky, December 2026). The check holds the Web Lock 'reminders.check' while it runs.
+const checked = page => expect.poll(() => page.evaluate(async () => {
+  const { held = [], pending = [] } = await navigator.locks.query();
+  return [...held, ...pending].filter(l => l.name === 'reminders.check').length;
+})).toBe(0);
 async function add(page, text, at, repeat) {
   await page.fill('#text', text);
   await page.fill('#at', at);

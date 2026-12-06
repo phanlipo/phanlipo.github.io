@@ -300,7 +300,10 @@ export const axe = page => {
     .setLegacyMode(true);
   // Elements in the middle of a CSS transition (e.g. the toast fading out) would be measured half transparent and
   // fail the contrast check by chance – so wait until running finite animations are done (endless ones, such as
-  // spinners, are not waited for; at most 2 s).
+  // spinners, are not waited for; at most 2 s). A transition can also start while axe is measuring (the toast hides
+  // after its time, axe takes 1–2 s on a busy runner: file-transfer and site-builder were flaky, December 2026), so
+  // transitions are off during the check: an element is either shown fully or gone, never half faded.
+  // A constructed style sheet, because the pages' CSP allows no inline <style>.
   const analyze = builder.analyze.bind(builder);
   builder.analyze = async () => {
     await page.evaluate(() => Promise.race([
@@ -309,7 +312,17 @@ export const axe = page => {
         .map(a => a.finished.catch(() => {}))),
       new Promise(r => setTimeout(r, 2000)),
     ]));
-    return analyze();
+    await page.evaluate(() => {
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync('*, *::before, *::after { transition: none !important; }');
+      window.__axeNoTransitions = sheet;
+      document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+    });
+    try { return await analyze(); } finally {
+      await page.evaluate(() => {
+        document.adoptedStyleSheets = document.adoptedStyleSheets.filter(s => s !== window.__axeNoTransitions);
+      }).catch(() => {});
+    }
   };
   return builder;
 };

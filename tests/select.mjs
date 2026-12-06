@@ -25,6 +25,7 @@
 //   - shared code:   assets/shared/<f>, assets/vendor/<lib>/… → every app whose sw.js caches that file or
 //                    library, plus tests/<f>.spec.mjs if it exists (p2p-connect.spec.mjs …)
 //   - test helpers:  tests/<x>.mjs, tests/fixtures/<f> → the spec files that import or name them
+//                    (tests/durations.json, the weights of tests/shard.mjs → shard.spec.mjs)
 //   - start page:    index.html, manifest.webmanifest, icon* at the top → the start page tests, which run
 //                    with every selection anyway (the tool list changes with almost every app PR)
 //   - everything:    assets/base.css, assets/common.js, scripts/, tests/helpers.mjs, tests/server.mjs,
@@ -138,6 +139,8 @@ export function select(files, { baseText = () => null } = {}) {
       if (folders.has(app)) addApps(f, [app], 'tests of');
       else if (existsSync(join(ROOT, f))) addSpecs(f, [parts[1]]);
       else everything(f, 'removed spec');
+    } else if (f === 'tests/durations.json') {
+      addSpecs(f, ['shard.spec.mjs']); // only the weights of the split over the runners
     } else if (top === 'tests' && (parts[1] === 'fixtures' || (parts.length === 2 && f.endsWith('.mjs')))
       && !['tests/helpers.mjs', 'tests/server.mjs'].includes(f)) {
       const users = importers(parts.at(-1));

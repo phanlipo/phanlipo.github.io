@@ -2,11 +2,13 @@
 import { test, expect, axe, apps, translatedApps } from './helpers.mjs';
 
 const pages = [{ folder: '', title: 'Startseite' }, ...apps()];
-// English too where a page is translated (texts of other length, lang attributes)
+// English too where a page is translated (texts of other length, lang attributes) – in light mode only: the colours
+// are the same as in German (checked light and dark), the texts the same as in light mode, so English in dark mode
+// found nothing the other three runs miss (about 110 runs of 2 s saved)
 const english = new Set(['', ...translatedApps().map(a => a.folder)]);
 
 for (const p of pages) {
-  for (const [scheme, lang] of [['light', 'de'], ['dark', 'de'], ...(english.has(p.folder) ? [['light', 'en'], ['dark', 'en']] : [])]) {
+  for (const [scheme, lang] of [['light', 'de'], ['dark', 'de'], ...(english.has(p.folder) ? [['light', 'en']] : [])]) {
     test(`${p.folder || 'start page'} has no accessibility violations (${scheme}${lang === 'en' ? ', English' : ''})`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme });
       await page.goto(`/${p.folder ? p.folder + '/' : ''}?lang=${lang}`);
@@ -42,4 +44,21 @@ test('the accessibility check finds planted violations', async ({ page }) => {
   });
   const { violations } = await axe(page).analyze();
   expect(violations.map(v => v.id).sort()).toEqual(['button-name', 'color-contrast']);
+});
+
+// A message that is fading out while axe measures is not seen half transparent (file-transfer and site-builder were
+// flaky because of the toast): transitions are off during the check, the toast is gone at once
+test('an element in the middle of fading out is not measured half transparent', async ({ page }) => {
+  await page.goto('/dice-coin/');
+  await page.evaluate(() => Tools.toast('Kurze Meldung', 60000));
+  await expect(page.locator('#toast')).toHaveCSS('opacity', '1');
+  await page.evaluate(() => {
+    const t = document.querySelector('#toast');
+    t.style.transition = 'opacity 4s linear';
+    t.classList.remove('show'); // axe waits up to 2 s for running animations: without the switch-off it measures 50 %
+  });
+  const { violations } = await axe(page).analyze();
+  expect(violations.map(v => v.id)).toEqual([]);
+  // afterwards the page has its transitions again
+  expect(await page.evaluate(() => getComputedStyle(document.querySelector('#toast')).transitionDuration)).toBe('4s');
 });

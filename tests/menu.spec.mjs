@@ -2,11 +2,28 @@
 // Every app: settings/history marked data-menu, data backup, help and footer are in the menu, which "back" closes.
 // Stage apps additionally fill the screen, the page does not scroll.
 import { test, expect, apps, stageApps, VIEWPORTS, expectNoHorizontalScroll, animationsDone, openSettings, switchTheme, closeMenu } from './helpers.mjs';
+import { readFileSync, readdirSync } from 'node:fs';
 
 const list = stageApps();
 
 test('stage apps are found', () => {
   expect(list.map(a => a.folder)).toEqual(expect.arrayContaining(['ai-chat', 'paint', 'talking-animal']));
+});
+
+// How the menu opens, closes with "back" and shows messages is common.js and base.css alone – the same in every app.
+// These checks run on typical apps of each layout (cards, two columns, stage, toolbox, menu pages, full screen) and on
+// every app that uses the browser history itself (it could get in the way of "back"); the checks of each app's own
+// menu content run everywhere. Saves about 450 runs.
+const usesHistory = a => readdirSync(new URL(`../${a.folder}/`, import.meta.url))
+  .filter(f => f === 'index.html' || (f.endsWith('.js') && f !== 'sw.js'))
+  .some(f => /pushState|replaceState|popstate|history\.(back|go)\b/.test(readFileSync(new URL(`../${a.folder}/${f}`, import.meta.url), 'utf8')));
+const MECHANICS = new Set(['dice-coin', 'translator', 'paint', 'sensors', 'rss-reader', 'pdf-viewer', 'collage-maker',
+  ...apps().filter(usesHistory).map(a => a.folder)]);
+
+test('typical apps for the menu mechanics exist', () => {
+  const all = new Set(apps().map(a => a.folder));
+  for (const f of ['dice-coin', 'translator', 'paint', 'sensors', 'rss-reader', 'pdf-viewer', 'collage-maker']) expect(all.has(f), f).toBe(true);
+  expect(MECHANICS.has('book-reader') && MECHANICS.has('playlist-player'), 'apps with their own history steps are found').toBe(true);
 });
 
 const PHONES = { portrait: { width: 375, height: 667 }, landscape: { width: 667, height: 375 }, desktop: VIEWPORTS.desktop };
@@ -126,7 +143,7 @@ for (const app of apps()) {
       await expectNoHorizontalScroll(page);
     });
 
-    test('back closes the menu instead of leaving the app', async ({ page }) => {
+    if (MECHANICS.has(app.folder)) test('back closes the menu instead of leaving the app', async ({ page }) => {
       await page.goto('/');
       await page.goto(url);
       await page.evaluate(() => { window.__stillHere = true; });
@@ -142,7 +159,7 @@ for (const app of apps()) {
       await expect(page.locator('.app').first()).toBeVisible();
     });
 
-    test('messages stay visible while the menu is open', async ({ page }) => {
+    if (MECHANICS.has(app.folder)) test('messages stay visible while the menu is open', async ({ page }) => {
       await page.goto(url);
       await page.locator('.menu-btn').click();
       await page.evaluate(() => Tools.toast('Hallo'));
@@ -150,7 +167,7 @@ for (const app of apps()) {
       await expect(page.locator('#toast')).toBeVisible();
     });
 
-    test('wide screens: the menu is a side panel', async ({ page }) => {
+    if (MECHANICS.has(app.folder)) test('wide screens: the menu is a side panel', async ({ page }) => {
       await page.setViewportSize(VIEWPORTS.desktop);
       await page.goto(url);
       await page.locator('.menu-btn').click();
@@ -162,7 +179,7 @@ for (const app of apps()) {
       expect(box.width).toBeLessThanOrEqual(460);
     });
 
-    test('phones: the menu is a bottom sheet with its content visible', async ({ page }) => {
+    if (MECHANICS.has(app.folder)) test('phones: the menu is a bottom sheet with its content visible', async ({ page }) => {
       await page.setViewportSize(PHONES.portrait);
       await page.goto(url);
       await page.locator('.menu-btn').click();

@@ -665,10 +665,12 @@ function showBars(on) {
 function autoHideBars() { if (settings.autoHide && cur && !barsHidden() && !document.querySelector('dialog[open]')) showBars(false); }
 view.tabIndex = -1;
 let down = null;
-readerEl.addEventListener('pointerdown', e => { if (e.isPrimary) down = { x: e.clientX, y: e.clientY, t: Date.now() }; });
+// Times from the events (when the finger touched and left), not from when the page got round to them: on a busy page
+// (slow phone, large book being laid out) a quick tap would otherwise count as a long press and be ignored
+readerEl.addEventListener('pointerdown', e => { if (e.isPrimary) down = { x: e.clientX, y: e.clientY, t: e.timeStamp }; });
 readerEl.addEventListener('pointerup', e => {
   if (!down || !e.isPrimary || !cur) return;
-  const dx = e.clientX - down.x, dy = e.clientY - down.y, dt = Date.now() - down.t;
+  const dx = e.clientX - down.x, dy = e.clientY - down.y, dt = e.timeStamp - down.t;
   down = null;
   if (e.target.closest('a,button,input')) return;
   const sel = window.getSelection();
