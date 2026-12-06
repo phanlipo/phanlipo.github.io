@@ -1,4 +1,6 @@
-/* Reading and writing geo files – window.GeoFiles. No network, no page DOM (only DOMParser for XML).
+/* Reading and writing geo files – window.GeoFiles. No network, no DOM: XML is read by a small reader of its own
+   (elements, attributes, text, CDATA, entities; comments, declarations and DOCTYPE are skipped), so text from a
+   file never becomes a document of the page.
      GeoFiles.parse(text, fileName) → { places: [{ name, lat, lon, ele, time }], tracks: [{ name, pts }] }
        GPX (wpt; trk/trkseg/trkpt and rte/rtept as tracks), KML (Placemark with Point, LineString, gx:Track,
        Polygon outline) and GeoJSON (Point, MultiPoint, LineString, MultiLineString, Polygon outer ring; Feature,
@@ -19,23 +21,79 @@ window.GeoFiles = (function () {
   const round = (v, d) => v === null ? null : +v.toFixed(d);
   const pt = (lat, lon, ele = null, time = null) => [round(lat, 6), round(lon, 6), ele === null ? null : Math.round(ele * 10) / 10, time];
 
-  /* ---------- reading ---------- */
-  // Children by local name (namespaces differ between files: gpx 1.0/1.1, kml 2.2, gx)
-  const kids = (el, name) => [...el.children].filter(c => c.localName === name);
+  /* ---------- XML ---------- */
+  // Element: { name, local (without namespace prefix), attrs: { local: value }, content: [text | element] }
+  const TAG = /<(\/?)([A-Za-z_][\w.:-]*)((?:\s+[^\s=/>]+\s*=\s*(?:"[^"]*"|'[^']*'))*)\s*(\/?)>/y;
+  const ATTR = /([^\s=/>]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g;
+  const NAMED = { lt: '<', gt: '>', amp: '&', quot: '"', apos: "'" };
+  const local = n => n.slice(n.lastIndexOf(':') + 1);
+  const entities = t => t.indexOf('&') < 0 ? t : t.replace(/&(#x[0-9a-fA-F]+|#[0-9]+|[a-zA-Z]+);/g, (m, e) => {
+    if (e[0] !== '#') return NAMED[e] ?? m;
+    const n = e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+    return n > 0 && n < 0x110000 ? String.fromCodePoint(n) : '';
+  });
+  const bad = () => new Error('format');
+  function readXml(s) {
+    const top = { name: '', local: '', attrs: {}, content: [] }, stack = [top];
+    const cur = () => stack[stack.length - 1];
+    const addText = t => { if (stack.length > 1) cur().content.push(entities(t)); else if (t.trim()) throw bad(); };
+    let i = 0;
+    while (i < s.length) {
+      const lt = s.indexOf('<', i);
+      if (lt < 0) { addText(s.slice(i)); break; }
+      if (lt > i) addText(s.slice(i, lt));
+      const skip = (open, close) => { const e = s.indexOf(close, lt + open.length); if (e < 0) throw bad(); return e + close.length; };
+      if (s.startsWith('<!--', lt)) { i = skip('<!--', '-->'); continue; }
+      if (s.startsWith('<![CDATA[', lt)) {
+        const e = skip('<![CDATA[', ']]>');
+        if (stack.length < 2) throw bad();
+        cur().content.push(s.slice(lt + 9, e - 3)); i = e; continue;
+      }
+      if (s.startsWith('<?', lt)) { i = skip('<?', '?>'); continue; }
+      if (s.startsWith('<!', lt)) { // DOCTYPE, possibly with an internal subset in [ … ]
+        const b = s.indexOf('[', lt), g = s.indexOf('>', lt);
+        i = b >= 0 && b < g ? skip('<!', ']>') : skip('<!', '>'); continue;
+      }
+      TAG.lastIndex = lt;
+      const m = TAG.exec(s);
+      if (!m) throw bad();
+      i = TAG.lastIndex;
+      if (m[1]) { // end tag
+        if (stack.length < 2 || cur().name !== m[2] || m[3] || m[4]) throw bad();
+        stack.pop(); continue;
+      }
+      const el = { name: m[2], local: local(m[2]), attrs: {}, content: [] };
+      for (const a of m[3].matchAll(ATTR)) el.attrs[local(a[1])] = entities(a[2] ?? a[3]);
+      if (stack.length === 1 && top.content.length) throw bad(); // one root element only
+      cur().content.push(el);
+      if (!m[4]) stack.push(el);
+    }
+    if (stack.length !== 1 || top.content.length !== 1) throw bad();
+    return top.content[0];
+  }
+  const elements = el => el.content.filter(c => typeof c !== 'string');
+  const textOf = el => el.content.map(c => typeof c === 'string' ? c : textOf(c)).join('');
+  // Children and descendants by local name (namespaces differ between files: gpx 1.0/1.1, kml 2.2, gx)
+  const kids = (el, name) => elements(el).filter(c => c.local === name);
   const kid = (el, name) => kids(el, name)[0] || null;
-  const all = (el, name) => [...el.getElementsByTagNameNS('*', name)];
-  const text = (el, name) => { const c = el && kid(el, name); return c ? c.textContent : ''; };
+  function all(el, name, out = []) {
+    for (const c of elements(el)) { if (c.local === name) out.push(c); all(c, name, out); }
+    return out;
+  }
+  const text = (el, name) => { const c = el && kid(el, name); return c ? textOf(c) : ''; };
+  const attr = (el, name) => el.attrs[name] ?? null;
 
-  function parseGpx(doc) {
-    const out = { places: [], tracks: [] }, root = doc.documentElement;
+  /* ---------- reading ---------- */
+  function parseGpx(root) {
+    const out = { places: [], tracks: [] };
     for (const w of all(root, 'wpt')) {
-      const lat = num(w.getAttribute('lat')), lon = num(w.getAttribute('lon'));
+      const lat = num(attr(w, 'lat')), lon = num(attr(w, 'lon'));
       if (okLatLon(lat, lon)) out.places.push({ name: cleanName(text(w, 'name')), lat: round(lat, 6), lon: round(lon, 6), ele: num(text(w, 'ele')), time: secs(text(w, 'time')) });
     }
     const line = (el, ptName) => {
       const pts = [];
       for (const p of all(el, ptName)) {
-        const lat = num(p.getAttribute('lat')), lon = num(p.getAttribute('lon'));
+        const lat = num(attr(p, 'lat')), lon = num(attr(p, 'lon'));
         if (okLatLon(lat, lon)) pts.push(pt(lat, lon, num(text(p, 'ele')), secs(text(p, 'time'))));
       }
       return pts;
@@ -48,9 +106,9 @@ window.GeoFiles = (function () {
   // "lon,lat[,alt] lon,lat[,alt] …"
   const kmlCoords = s => String(s || '').trim().split(/\s+/).map(c => c.split(',').map(num))
     .filter(c => okLatLon(c[1], c[0])).map(c => pt(c[1], c[0], c[2] ?? null));
-  function parseKml(doc) {
+  function parseKml(root) {
     const out = { places: [], tracks: [] };
-    for (const pm of all(doc.documentElement, 'Placemark')) {
+    for (const pm of all(root, 'Placemark')) {
       const name = cleanName(text(pm, 'name'));
       for (const p of all(pm, 'Point')) {
         const c = kmlCoords(text(p, 'coordinates'))[0];
@@ -58,13 +116,13 @@ window.GeoFiles = (function () {
       }
       for (const l of all(pm, 'LineString')) out.tracks.push({ name, pts: kmlCoords(text(l, 'coordinates')) });
       for (const p of all(pm, 'Polygon')) {
-        const ring = p.getElementsByTagNameNS('*', 'outerBoundaryIs')[0];
-        if (ring) out.tracks.push({ name, pts: kmlCoords(all(ring, 'coordinates')[0] && all(ring, 'coordinates')[0].textContent) });
+        const ring = all(p, 'outerBoundaryIs')[0], coords = ring && all(ring, 'coordinates')[0];
+        if (coords) out.tracks.push({ name, pts: kmlCoords(textOf(coords)) });
       }
       for (const tr of all(pm, 'Track')) { // gx:Track: <when> and <gx:coord>lon lat alt</gx:coord>
-        const when = all(tr, 'when').map(w => secs(w.textContent)), pts = [];
+        const when = all(tr, 'when').map(w => secs(textOf(w))), pts = [];
         all(tr, 'coord').forEach((c, i) => {
-          const v = c.textContent.trim().split(/\s+/).map(num);
+          const v = textOf(c).trim().split(/\s+/).map(num);
           if (okLatLon(v[1], v[0])) pts.push(pt(v[1], v[0], v[2] ?? null, when[i] ?? null));
         });
         out.tracks.push({ name, pts });
@@ -107,11 +165,9 @@ window.GeoFiles = (function () {
       if (!data || typeof data.type !== 'string') throw new Error('format');
       out = parseGeoJson(data);
     } else if (s.startsWith('<')) {
-      const doc = new DOMParser().parseFromString(s, 'application/xml');
-      if (doc.getElementsByTagName('parsererror').length) throw new Error('format');
-      const root = doc.documentElement.localName;
-      if (root === 'gpx') out = parseGpx(doc);
-      else if (root === 'kml') out = parseKml(doc);
+      const root = readXml(s);
+      if (root.local === 'gpx') out = parseGpx(root);
+      else if (root.local === 'kml') out = parseKml(root);
       else throw new Error('format');
     } else throw new Error('format');
     // nameless items get the file name (and a number when there are several)
@@ -187,5 +243,5 @@ window.GeoFiles = (function () {
     return { length, duration, ascent };
   }
 
-  return { parse, gpx, simplify, stats, dist };
+  return { parse, gpx, simplify, stats, dist, readXml };
 })();

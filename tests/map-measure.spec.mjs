@@ -843,6 +843,25 @@ test.describe('places and tracks', () => {
     expect(r.errors).toEqual(['format', 'empty', 'format', 'format']);
   });
 
+  test('the XML reader: entities, CDATA, comments, DOCTYPE, namespaces; broken XML is refused', async ({ page }) => {
+    await start(page);
+    const r = await page.evaluate(() => {
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>
+        <!DOCTYPE gpx [ <!ENTITY x "y"> ]>
+        <!-- a comment with <tags> -->
+        <g:gpx xmlns:g="http://www.topografix.com/GPX/1/1" version='1.1'>
+          <g:wpt lat="50.5" lon='7.25' note="a > b"><g:name>A &amp; B &#x2014; &#252; <![CDATA[<script>x</script>]]></g:name></g:wpt>
+          <g:wpt lat="51" lon="8"/>
+        </g:gpx>`;
+      const parsed = GeoFiles.parse(xml, 'n.gpx');
+      const err = s => { try { GeoFiles.readXml(s); return 'ok'; } catch (e) { return e.message; } };
+      return { places: parsed.places.map(p => [p.name, p.lat, p.lon]),
+        errors: [err('<a><b></a></b>'), err('<a></a><b></b>'), err('text<a/>'), err('<a>'), err('<a x=1></a>'), err('<a><!-- open</a>'), err('<a/>')] };
+    });
+    expect(r.places).toEqual([['A & B — ü <script>x</script>', 50.5, 7.25], ['n', 51, 8]]);
+    expect(r.errors).toEqual(['format', 'format', 'format', 'format', 'format', 'format', 'ok']);
+  });
+
   test('measurement as GPX: a closed area as a track back to the start', async ({ page }) => {
     await start(page, { current: { mode: 'area', points: [{ lat: 50, lon: 7 }, { lat: 50, lon: 7.001 }, { lat: 50.001, lon: 7.001 }] } });
     await openMenu(page);
