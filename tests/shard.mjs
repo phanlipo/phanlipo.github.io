@@ -74,7 +74,9 @@ if (process.argv[1] === import.meta.filename) {
   if (args[0] === '--durations') {
     const runs = args.slice(1).flatMap(f => parseLog(readFileSync(f, 'utf8')));
     if (!runs.length) throw new Error('no test durations found in ' + args.slice(1).join(', '));
-    writeFileSync(TABLE, JSON.stringify(durationTable(runs), null, 0).replace(/,"/g, ',\n"').replace('{', '{\n').replace(/}$/, '\n}\n'));
+    // one test line per row, so a new table reads well in a diff
+    const rows = Object.entries(durationTable(runs)).map(([k, v]) => `${JSON.stringify(k)}:${v}`);
+    writeFileSync(TABLE, `{\n${rows.join(',\n')}\n}\n`);
     console.error(`tests/durations.json: ${runs.length} results`);
   } else {
     const m = /^(\d+)\/(\d+)$/.exec(args[0] || '');
