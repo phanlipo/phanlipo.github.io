@@ -162,6 +162,22 @@ test.describe('weather', () => {
   });
 
   test.describe(() => {
+  // A phone widens its layout viewport to everything that sticks out: the hidden texts in the hour strip
+  // (.sr-only, position absolute) must stay inside the strip instead of making the page 3000 px wide
+  test.use({ viewport: { width: 375, height: 800 }, isMobile: true, hasTouch: true });
+  test('with data loaded the page fits a phone: no sideways scrolling, no empty space below', async ({ page }) => {
+    await start(page, { mock: { rain: band() } });
+    await expect(page.locator('#hours li:not(.day)')).toHaveCount(48);
+    await expect(page.locator('#days li')).toHaveCount(10);
+    const m = await page.evaluate(() => ({ w: document.documentElement.scrollWidth, iw: innerWidth,
+      h: document.documentElement.scrollHeight, body: Math.ceil(document.body.getBoundingClientRect().bottom + scrollY) }));
+    expect(m.w).toBeLessThanOrEqual(375);
+    expect(m.iw).toBe(375);
+    expect(m.h).toBeLessThanOrEqual(Math.max(800, m.body));
+  });
+  });
+
+  test.describe(() => {
   // Bright Sky answers 404 when no station is near; the browser logs that
   test.use({ allowedProblems: new RegExp(WEATHER_PROBLEMS.source + '|status of 404') });
   test('no station nearby: forecast only, with a note', async ({ page }) => {

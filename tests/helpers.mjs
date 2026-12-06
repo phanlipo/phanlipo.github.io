@@ -202,9 +202,16 @@ export function animationsDone(locator) {
 export async function closeMenu(page) {
   if (!(await page.locator('#appMenu[open]').count())) return;
   await page.locator('#appMenu .menu-close').click();
+  await menuClosed(page);
+}
+
+/**
+ * Waits until the menu is closed, also when an action in it closed it (Tools.menu.close()): closing goes back over
+ * the menu's history entry (history.go, asynchronous) – a reload or goto during that traversal fails with ERR_ABORTED.
+ */
+export async function menuClosed(page) {
   await expect(page.locator('#appMenu')).toBeHidden();
-  // Closing goes back over the menu's history entry (asynchronous) – wait for it before navigating
-  await expect.poll(() => page.evaluate(() => !(history.state && history.state.toolsMenu))).toBe(true);
+  await expect.poll(() => page.evaluate(() => !(history.state && (history.state.toolsMenu || history.state.toolsMenuPage)))).toBe(true);
 }
 
 /** Opens the menu where the shared settings are (language, appearance): the app's own settings section or the
