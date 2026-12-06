@@ -1,5 +1,7 @@
 // Liederbuch: shared song data (bars, lyrics), sheet music with scale numbers and note names, playback with
 // the highlighted note, tempo, tapping a note, MIDI file, the link to the Klavier app and back, persistence.
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
 import { test, expect, openMenu, closeMenu, switchLang, VIEWPORTS, onDialog } from './helpers.mjs';
 
 const URL_ = '/songbook/';
@@ -7,15 +9,31 @@ test.use({ viewport: VIEWPORTS.mobile });
 const score = page => page.locator('#score');
 const labelsOf = (page, i) => page.locator(`#score [data-i="${i}"] .abcjs-annotation`);
 
+// The checks over every song run in groups of 12 songs, one test each: the song list keeps growing, a single test
+// over all of them would run into the time limit on a slow runner. The ids come from the shared song file itself.
+const SONG_IDS = (() => {
+  const sandbox = { window: {} };
+  vm.runInNewContext(readFileSync(new URL('../assets/shared/songs.js', import.meta.url), 'utf8'), sandbox);
+  return sandbox.window.Songs.list.map(s => s.id);
+})();
+const GROUP = 12;
+const songGroups = [];
+for (let i = 0; i < SONG_IDS.length; i += GROUP) songGroups.push(SONG_IDS.slice(i, i + GROUP));
+const groupName = (ids, i) => `(songs ${i * GROUP + 1}–${i * GROUP + ids.length} of ${SONG_IDS.length})`;
+
+test('the song groups of the tests cover exactly the songs of the page', async ({ page }) => {
+  await page.goto(URL_);
+  expect(await page.evaluate(() => Songs.list.map(s => s.id))).toEqual(songGroups.flat());
+  expect(SONG_IDS.length).toBeGreaterThanOrEqual(7);
+});
+
 async function pick(page, id) {
   await page.selectOption('#song', id);
   await expect(score(page)).toHaveAttribute('data-song', id);
 }
 
-test('every song: bars fit the meter, each note is drawn, each verse has one syllable per note', async ({ page }) => {
+for (const [g, ids] of songGroups.entries()) test(`every song: bars fit the meter, each note is drawn, each verse has one syllable per note ${groupName(ids, g)}`, async ({ page }) => {
   await page.goto(URL_);
-  const ids = await page.evaluate(() => Songs.list.map(s => s.id));
-  expect(ids.length).toBeGreaterThanOrEqual(7);
   for (const id of ids) {
     await pick(page, id);
     const info = await page.evaluate(id => {
@@ -37,9 +55,8 @@ test('every song: bars fit the meter, each note is drawn, each verse has one syl
   }
 });
 
-test('every syllable is drawn under its own note, also after held notes inside a word (freu-_-_-e)', async ({ page }) => {
+for (const [g, ids] of songGroups.entries()) test(`every syllable is drawn under its own note ${groupName(ids, g)}`, async ({ page }) => {
   await page.goto(URL_);
-  const ids = await page.evaluate(() => Songs.list.map(s => s.id));
   for (const id of ids) {
     await pick(page, id);
     const [drawn, want] = await page.evaluate(() => {
@@ -51,6 +68,10 @@ test('every syllable is drawn under its own note, also after held notes inside a
     });
     expect(drawn, id).toBe(want);
   }
+});
+
+test('a held note inside a word (freu-_-_-e): the next syllables stay under their own notes', async ({ page }) => {
+  await page.goto(URL_);
   // A held note inside a word: "e" and "dich" stay under their notes (abcjs reads "-" after "_" as one more note)
   await pick(page, 'tochter-zion');
   // One text per sung note (empty under held notes), the first tspan is verse 1
@@ -58,10 +79,9 @@ test('every syllable is drawn under its own note, also after held notes inside a
   expect(under).toEqual(['Toch-', 'ter', '', 'Zi-', 'on,', 'freu-', '', '', '', '', 'e', 'dich,', 'jauch-']);
 });
 
-for (const [where, vp] of [['on a phone', VIEWPORTS.mobile], ['on a computer (larger notes)', VIEWPORTS.desktop]]) test(`lyrics and numbers never overlap ${where}`, async ({ page }) => {
+for (const [where, vp] of [['on a phone', VIEWPORTS.mobile], ['on a computer (larger notes)', VIEWPORTS.desktop]]) for (const [g, ids] of songGroups.entries()) test(`lyrics and numbers never overlap ${where} ${groupName(ids, g)}`, async ({ page }) => {
   await page.setViewportSize(vp);
   await page.goto(URL_);
-  const ids = await page.evaluate(() => Songs.list.map(s => s.id));
   for (const id of ids) {
     await pick(page, id);
     const clash = await page.evaluate(() => {
