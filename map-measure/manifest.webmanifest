@@ -1,23 +1,60 @@
 {
   "id": "/map-measure/",
-  "name": "Karte vermessen",
-  "short_name": "Vermessen",
-  "description": "Strecken und Flächen auf der OpenStreetMap-Karte oder dem Satellitenbild messen: Punkte antippen für Weglänge, Grundstücksfläche und Umfang – auch per GPS abgelaufen, Messungen merken und als GeoJSON speichern.",
+  "name": "Karte",
+  "short_name": "Karte",
+  "description": "Karte und Satellitenbild, auch frühere Bilder seit 2014 im Vergleich mit heute: Strecken und Flächen messen, Orte merken, Wege per GPS aufzeichnen, GPX-, KML- und GeoJSON-Dateien öffnen und als GPX speichern.",
   "lang": "de",
   "name_localized": {
-    "en": "Map Measure"
+    "en": "Map"
   },
   "short_name_localized": {
-    "en": "Measure"
+    "en": "Map"
   },
   "description_localized": {
-    "en": "Measure distances and areas on the OpenStreetMap map or the satellite image: tap points for path length, plot area and perimeter – also walked by GPS, keep measurements and save them as GeoJSON."
+    "en": "Map and satellite image, also earlier images since 2014 compared with today: measure distances and areas, keep places, record tracks by GPS, open GPX, KML and GeoJSON files and save as GPX."
   },
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f4f6f9",
   "theme_color": "#15803d",
+  "share_target": {
+    "action": "./share-target",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "files": [
+        {
+          "name": "file",
+          "accept": [
+            ".gpx",
+            ".kml",
+            ".geojson"
+          ]
+        }
+      ]
+    }
+  },
+  "file_handlers": [
+    {
+      "action": "./?opened=1",
+      "name": "Karte",
+      "accept": {
+        "application/gpx+xml": [
+          ".gpx"
+        ],
+        "application/vnd.google-earth.kml+xml": [
+          ".kml"
+        ],
+        "application/geo+json": [
+          ".geojson"
+        ]
+      }
+    }
+  ],
+  "launch_handler": {
+    "client_mode": "navigate-new"
+  },
   "icons": [
     {
       "src": "icon.svg",

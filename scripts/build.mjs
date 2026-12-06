@@ -347,6 +347,8 @@ const FILE_TYPES = {
   '.heic': 'image/heic', '.heif': 'image/heif', '.avif': 'image/avif', '.gif': 'image/gif', '.bmp': 'image/bmp',
   '.ico': 'image/x-icon', '.svg': 'image/svg+xml',
   '.ics': 'text/calendar',
+  // Geo files (map-measure)
+  '.gpx': 'application/gpx+xml', '.kml': 'application/vnd.google-earth.kml+xml', '.geojson': 'application/geo+json',
   '.zip': 'application/zip',
   // E-books (book-reader)
   '.epub': 'application/epub+zip',
