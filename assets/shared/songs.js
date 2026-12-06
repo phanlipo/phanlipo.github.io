@@ -360,6 +360,25 @@ const LIST = [
     credits: { melody: 'Nikolaus Herman (1554)', text: 'Nikolaus Herman (1560)' }
   },
   {
+    id: 'kommet-ihr-hirten', group: 'christmas', eg: 48,
+    title: { de: 'Kommet, ihr Hirten', en: 'Come, All You Shepherds' },
+    meter: '3/4', bpm: 100,
+    melody: 'G4 G4:.5 E4:.5 A4:.5 F4:.5 | G4 G4:.5 E4:.5 A4:.5 F4:.5 | G4 E4:.5 G4:.5 D4:.5 E4:.5 | C4:2 r | ' +
+      'G4 G4:.5 E4:.5 A4:.5 F4:.5 | G4 G4:.5 E4:.5 A4:.5 F4:.5 | G4 E4:.5 G4:.5 D4:.5 E4:.5 | C4:2 r | ' +
+      'C4 E4:.5 C4:.5 E4:.5 G4:.5 | C4 E4:.5 C4:.5 D4:.5 G3:.5 | C4 E4:.5 C4:.5 E4:.5 G4:.5 | ' +
+      'C4 E4:.5 C4:.5 D4:.5 G3:.5 | G4 E4:.5 G4:.5 D4:.5 E4:.5 | C4:2',
+    lyrics: ['Kom-met, _ ihr _ Hir-ten, _ ihr _ Män-ner _ und _ Fraun, kom-met, _ das _ lieb-li-_-che _ Kind-lein _ zu ' +
+      '_ schaun, Chris-tus, der Herr, ist heu-te ge-bo-ren, den Gott zum Hei-land euch hat er-ko-ren. Fürch-tet ' +
+      '_ euch _ nicht!',
+      'Las-set _ uns _ se-hen _ in _ Beth-le-_-hems _ Stall, was uns _ ver-_-hei-ßen _ der _ himm-li-_-sche _ ' +
+      'Schall; was wir dort fin-den, las-set uns kün-den, las-set uns prei-sen in from-men Wei-sen: ' +
+      'Hal-le-_-lu-_-ja!',
+      'Wahr-lich, _ die _ En-gel _ ver-_-kün-di-_-gen _ heut Beth-le-_-hems _ Hir-ten-_-volk _ gar gro-_-ße _ ' +
+      'Freud: Nun soll es wer-den Frie-de auf Er-den, den Men-schen al-len ein Wohl-ge-fal-len: Eh-re _ sei _ ' +
+      'Gott!'],
+    credits: { melody: 'Olmütz (1847)', text: 'Carl Riedel (1870)' }
+  },
+  {
     id: 'macht-hoch', group: 'church', eg: 1,
     title: { de: 'Macht hoch die Tür', en: 'Lift Up Your Heads, Ye Mighty Gates' },
     meter: '6/4', bpm: 132, upbeat: 1,
@@ -521,6 +540,85 @@ const LIST = [
       'fröh-lich sind _ im Ta-ges-lauf? Gott im Him-_-mel hat an al-_-len sei-ne Lust, _ sein Wohl-ge-fal-_-len, ' +
       'kennt auch dich und hat dich lieb, _ kennt auch dich _ und hat dich lieb.'],
     credits: { melody: 'trad', text: 'Wilhelm Hey (1837)' }
+  },
+  {
+    id: 'ein-feste-burg', group: 'church', eg: 362,
+    title: { de: 'Ein feste Burg ist unser Gott', en: 'A Mighty Fortress Is Our God' },
+    meter: '4/4', bpm: 112, upbeat: 1,
+    melody: 'C5 | C5 C5 G4 B4 | C5:.5 B4:.5 A4 G4:2 | r C5 B4 A4 | G4 A4 F4:.5 E4:.5 D4 | C4:2 r C5 | C5 C5 G4 B4 | ' +
+      'C5:.5 B4:.5 A4 G4:2 | r C5 B4 A4 | G4 A4 F4:.5 E4:.5 D4 | C4:2 r C4 | G4 A4:.5 G4:.5 F#4 G4~ | ' +
+      'G4 C4 G4 A4 | B4 C5:2 B4 | C5 B4 A4 G4~ | G4 r A4 A4 | G4 A4 F4 E4~ | E4 r C5 B4 | A4 G4 A4 F4:.5 E4:.5 | ' +
+      'D4 C4:2',
+    lyrics: ['Ein fes-te Burg ist un-_-ser Gott, ein gu-te Wehr und Waf-_-_-fen. Er hilft uns frei aus al-_-ler Not, ' +
+      'die uns jetzt hat be-trof-_-_-fen. Der alt bö-_-se Feind _ mit Ernst er’s jetzt meint; groß Macht und ' +
+      'viel List _ sein grau-sam Rüs-tung ist, _ auf Erd ist nicht seins-glei-_-_-chen.',
+      'Mit uns-rer Macht ist nichts _ ge-tan, wir sind gar bald ver-lo-_-_-ren; es streit für uns der rech-_-te ' +
+      'Mann, den Gott hat selbst er-ko-_-_-ren. Fragst du, wer _ der ist? _ Er heißt Je-sus Christ, der Herr ' +
+      'Ze-ba-oth, _ und ist kein an-drer Gott, _ das Feld muss er be-hal-_-_-ten.',
+      'Und wenn die Welt voll Teu-_-fel wär und wollt uns gar ver-schlin-_-_-gen, so fürch-ten wir uns nicht _ ' +
+      'so sehr, es soll uns doch ge-lin-_-_-gen. Der Fürst die-_-ser Welt, _ wie saur er sich stellt, tut er uns ' +
+      'doch nicht; _ das macht, er ist ge-richt: _ ein Wört-lein kann ihn fäl-_-_-len.',
+      'Das Wort sie sol-len las-_-sen stahn und kein Dank da-zu ha-_-_-ben; er ist bei uns wohl auf _ dem Plan ' +
+      'mit sei-nem Geist und Ga-_-_-ben. Neh-men sie _ den Leib, _ Gut, Ehr, Kind und Weib: lass fah-ren da-hin, ' +
+      '_ sie ha-bens kein Ge-winn, _ das Reich muss uns doch blei-_-_-ben.'],
+    credits: { melody: 'Martin Luther (1529)', text: 'Martin Luther (1529)' }
+  },
+  {
+    id: 'o-haupt', group: 'church', eg: 85,
+    title: { de: 'O Haupt voll Blut und Wunden', en: 'O Sacred Head, Now Wounded' },
+    meter: '3/2', bpm: 132, upbeat: 2,
+    melody: 'E4:2 | A4:2 G4 F4:2 E4 | D4:2 E4:2 B4:2 | C5:2 C5 B4:2 B4 | A4:4 E4:2 | A4:2 G4 F4:2 E4 | D4:2 E4:2 B4:2 | ' +
+      'C5:2 C5 B4:2 B4 | A4:3 C5 B4 G4 | A4 B4 C5:2 C5 G4 | A4 G4 A4 F4 E4:2~ | E4:2 C5:2 B4:2 | D5 C5:2 B4 A4:2 | ' +
+      'B4:2 E4:2 F4:2 | E4 D4:2 D4 E4:2~ | E4:2',
+    lyrics: ['O Haupt voll Blut und Wun-den, voll Schmerz und vol-ler Hohn, o Haupt, zum Spott ge-bun-den mit ei-ner ' +
+      'Dor-nen-kron, o Haupt, sonst schön ge-zie-ret mit höchs-ter Ehr und Zier, _ jetzt a-ber hoch ' +
+      'schimp-fie-ret: ge-grü-ßet seist du mir! _',
+      'Du ed-les An-ge-sich-te, da-vor sonst schrickt und scheut das gro-ße Welt-ge-wich-te: wie bist du so ' +
+      'be-speit, wie bist du so er-blei-chet! Wer hat dein Au-gen-licht, _ dem sonst kein Licht nicht glei-chet, ' +
+      'so schänd-lich zu-ge-richt? _',
+      'Wenn ich ein-mal soll schei-den, so schei-de nicht von mir, wenn ich den Tod soll lei-den, so tritt du ' +
+      'dann her-für; wenn mir am al-ler-bängs-ten wird um das Her-ze sein, _ so reiß mich aus den Ängs-ten kraft ' +
+      'dei-ner Angst und Pein. _'],
+    credits: { melody: 'Hans Leo Haßler (1601)', text: 'Paul Gerhardt (1656)' }
+  },
+  {
+    id: 'befiehl', group: 'church', eg: 361,
+    title: { de: 'Befiehl du deine Wege', en: 'Commit Whatever Grieves Thee' },
+    meter: '4/4', bpm: 112, upbeat: 1,
+    melody: 'D4 | F4 E4 F4 G4 | A4:2 A4 C5 | B4 A4 A4 G#4 | A4:2 r D4 | F4 E4 F4 G4 | A4:2 A4 C5 | B4 A4 A4 G#4 | ' +
+      'A4:2 r A4 | B4 C5 D5 B4 | C5:2 A4 A4 | G4 F4 F4 E4 | F4:2 r A4 | F4 G4 A4 G4 | F4:2 E4 F4 | G4 A4 F4 E4 | ' +
+      'D4:3',
+    lyrics: ['Be-fiehl du dei-ne We-ge und was dein Her-ze kränkt der al-ler-treus-ten Pfle-ge des, der den Him-mel ' +
+      'lenkt. Der Wol-ken, Luft und Win-den gibt We-ge, Lauf und Bahn, der wird auch We-ge fin-den, da dein Fuß ' +
+      'ge-hen kann.',
+      'Dem Her-ren musst du trau-en, wenn dir’s soll wohl-er-gehn; auf sein Werk musst du schau-en, wenn dein ' +
+      'Werk soll be-stehn. Mit Sor-gen und mit Grä-men und mit selbst-eig-ner Pein lässt Gott sich gar nichts ' +
+      'neh-men, es muss er-be-ten sein.',
+      'Mach End, o Herr, mach En-de mit al-ler uns-rer Not; stärk uns-re Füß und Hän-de und lass bis in den Tod ' +
+      'uns all-zeit dei-ner Pfle-ge und Treu emp-foh-len sein, so ge-hen uns-re We-ge ge-wiss zum Him-mel ein.'],
+    credits: { melody: 'Bartholomäus Gesius (1603)', text: 'Paul Gerhardt (1653)' }
+  },
+  {
+    id: 'wir-pfluegen', group: 'church', eg: 508,
+    title: { de: 'Wir pflügen und wir streuen', en: 'We Plough the Fields and Scatter' },
+    meter: '4/4', bpm: 116, upbeat: 1,
+    melody: 'G4 | C5 C5 G4 G4 | E5:2 C5 G4 | F4 E4 D4 C4 | G4:2 r C5 | B4 A4 G4 E5 | D5 C5 B4 G4 | A4 E5 D5 F#4 | ' +
+      'G4:2 r G4 | D5 D5 E5 E5 | F5:2 D5 G4 | G5 G5 F5 E5 | D5:2 r G4 | C5 C5 G4 G4 | A4:2 E4 E4 | ' +
+      'F4:1.5 D4:.5 G4 B4 | C5:3 r | C5 C5 C5 C5 | D5:2 D5 D5 | E5 G5 F5 E5 | D5:2 r D5 | E5 D5 E5:1.5 D5:.5 | ' +
+      'C5 B4 C5:1.5 G4:.5 | A4 D5 C5 B4 | C5:2',
+    lyrics: ['Wir pflü-gen und wir streu-en den Sa-men auf das Land, doch Wachs-tum und Ge-dei-_-hen steht in des ' +
+      'Him-mels Hand: der tut mit lei-sem We-hen sich mild und heim-lich auf und träuft, wenn heim wir ge-hen, ' +
+      'Wuchs und Ge-dei-hen drauf. Al-le gu-te Ga-be kommt her von Gott, dem Herrn, drum dankt ihm, dankt, drum ' +
+      'dankt ihm, dankt und hofft _ _ auf ihn!',
+      'Er sen-det Tau und Re-gen und Sonn und Mon-den-schein, er wi-ckelt sei-nen Se-_-gen gar zart und ' +
+      'künst-lich ein und bringt ihn dann be-hen-de in un-ser Feld und Brot: es geht durch uns-re Hän-de, kommt ' +
+      'a-ber her von Gott. Al-le gu-te Ga-be kommt her von Gott, dem Herrn, drum dankt ihm, dankt, drum dankt ' +
+      'ihm, dankt und hofft _ _ auf ihn!',
+      'Was nah ist und was fer-ne, von Gott kommt al-les her, der Stroh-halm und die Ster-_-ne, der Sper-ling ' +
+      'und das Meer. Von ihm sind Büsch und Blät-ter und Korn und Obst von ihm, das schö-ne Früh-lings-wet-ter ' +
+      'und Schnee und Un-ge-stüm. Al-le gu-te Ga-be kommt her von Gott, dem Herrn, drum dankt ihm, dankt, drum ' +
+      'dankt ihm, dankt und hofft _ _ auf ihn!'],
+    credits: { melody: 'Johann Abraham Peter Schulz (1800)', text: 'Matthias Claudius (1783)' }
   },
   {
     id: 'ode', group: 'classical',
