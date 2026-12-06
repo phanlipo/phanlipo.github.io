@@ -114,6 +114,8 @@ test('contents: choice of levels per book, a single group opens with its arrow',
   await page.keyboard.press('Escape');
   // A short book with sub-entries shows everything; the choice belongs to each book
   await addFile(page, 'sample.epub');
+  // wait until it is open – otherwise the contents of the Bible (still open) would show
+  await expect(page.locator('#bookName')).toHaveText('Das Testbuch');
   await page.click('#btnToc');
   await expect(page.locator('#tocList .t')).toHaveText(['Titelseite', 'Erstes Kapitel', 'Am Leuchtturm', 'Zweites Kapitel', 'Anmerkungen']);
   await expect(page.locator('#tocDepth button', { hasText: 'Alle' })).toHaveAttribute('aria-pressed', 'true');
@@ -282,6 +284,8 @@ test('bookmarks: set, list, jump, delete with undo', async ({ page }) => {
   // Showing or hiding the bars does not move the place: still at the bookmark
   const v = page.viewportSize();
   for (let i = 0; i < 2; i++) {
+    // the jump scrolls: let its scroll event (which may hide the bars) run before reading the state
+    await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
     const hidden = await page.locator('body.bars-hidden').count();
     await page.mouse.click(Math.round(v.width / 2), Math.round(v.height / 2));
     await expect(page.locator('body.bars-hidden')).toHaveCount(hidden ? 0 : 1);
@@ -474,6 +478,8 @@ test('reader and library are accessible and fit a phone (light and dark)', async
   await page.setViewportSize({ width: 375, height: 700 });
   await addFile(page, 'sample.epub');
   await expect(page.locator('#bookName')).toBeVisible();
+  // the "added" toast fades out after a while; measured half transparent it would fail the contrast check
+  await expect(page.locator('#toast')).not.toHaveClass(/show/);
   await expectNoHorizontalScroll(page);
   expect((await axe(page).analyze()).violations).toEqual([]);
   await page.click('#btnToc');

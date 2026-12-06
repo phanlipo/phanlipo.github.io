@@ -1,0 +1,318 @@
+// Wetter & Radar: RADOLAN projection against PROJ, radar decoding, nowcast "rain in N minutes" from a moving rain band,
+// radar drawn at the right place on the map, first start with only the form (no requests), places (coordinates,
+// search, location, rename, remove with undo), forecast, warnings, offline copy, map only after consent, English.
+// Bright Sky and Nominatim are stand-ins (weather-mock.mjs).
+import { test, expect, openMenu, onDialog, switchLang, axe } from './helpers.mjs';
+import { mockWeather, band, grid, WEATHER_PROBLEMS, NOW, PLACE } from './weather-mock.mjs';
+
+const URL_ = '/weather/';
+test.use({ allowedProblems: WEATHER_PROBLEMS, timezoneId: 'Europe/Berlin' });
+
+async function seed(page, { places = [{ id: 'bs', name: 'Braunschweig', ...PLACE }], settings = { current: 'bs', map: false, auto: true }, view } = {}) {
+  await page.addInitScript(([p, s, v]) => {
+    if (sessionStorage.getItem('seeded')) return;
+    sessionStorage.setItem('seeded', '1');
+    localStorage.setItem('weather.places.v1', JSON.stringify(p));
+    localStorage.setItem('weather.settings.v1', JSON.stringify(s));
+    if (v) localStorage.setItem('weather.view.v1', JSON.stringify(v));
+  }, [places, settings, view || null]);
+}
+async function start(page, opts = {}) {
+  await page.clock.setFixedTime(NOW);
+  const seen = await mockWeather(page, opts.mock || {});
+  await seed(page, opts);
+  await page.goto(URL_);
+  return seen;
+}
+
+test.describe('projection and decoding', () => {
+  test.beforeEach(async ({ page }) => { await page.goto(URL_); });
+
+  test('grid positions match PROJ (DE1200, polar stereographic on WGS84)', async ({ page }) => {
+    const r = await page.evaluate(() => ({
+      berlin: Radar.toGrid(52.52, 13.4), nw: Radar.toGrid(55.86209, 1.4633), se: Radar.toGrid(45.68461, 16.58087),
+      back: Radar.toLatLon(400, 700), box: Radar.bboxAround([{ lat: 52.52, lon: 13.4 }], 100), out: Radar.bboxAround([{ lat: 30, lon: -40 }], 10),
+    }));
+    // reference values: pyproj with +proj=stere +lat_0=90 +lat_ts=60 +lon_0=10 +a=6378137 +b=6356752.3142451802 +x_0=543196.835 +y_0=3622588.862
+    expect(r.berlin.x).toBeCloseTo(783.1499, 3); expect(r.berlin.y).toBeCloseTo(416.2807, 3);
+    // corners of the grid as Bright Sky gives them: the outer edges of the pixels
+    expect(r.nw.x).toBeCloseTo(-0.5, 2); expect(r.nw.y).toBeCloseTo(-0.5, 2);
+    expect(r.se.x).toBeCloseTo(1099.5, 2); expect(r.se.y).toBeCloseTo(1199.5, 2);
+    // independent forward formula (weather-mock.mjs) on the inverse
+    const g = grid(r.back.lat, r.back.lon);
+    expect(g.x).toBeCloseTo(400, 6); expect(g.y).toBeCloseTo(700, 6);
+    // same box as Bright Sky's answer for lat 52.52, lon 13.4, distance 100 km: [316, 683, 516, 883]
+    expect(r.box).toEqual([316, 683, 517, 884]);
+    expect(r.out).toBeNull();
+  });
+
+  test('decodes zlib uint16 frames into colour levels, keeps the strongest cell when coarsened, rain at the place', async ({ page }) => {
+    const { radarAnswer } = await import('./weather-mock.mjs');
+    const p = grid(PLACE.lat, PLACE.lon), col = Math.round(p.x), row = Math.round(p.y);
+    const bbox = [row - 3, col - 3, row + 3, col + 3];
+    // 0.6 mm/h at the place, 30 mm/h one cell east of it; second frame dry
+    const json = radarAnswer(bbox, NOW - 5 * 60000, NOW, NOW - 5 * 60000, (c, r, t) => t < NOW && r === row ? (c === col ? 0.6 : c === col + 1 ? 30 : 0) : 0);
+    const r = await page.evaluate(async ([json, bbox, place]) => {
+      const fr = await Radar.frames(json, bbox, 1, place), co = await Radar.frames(json, bbox, 2, place);
+      return { n: fr.length, at: fr.map(f => f.at), measured: fr.map(f => f.measured), lv: Array.from(fr[0].levels.slice(21, 28)), w: co[0].w, co: Array.from(co[0].levels) };
+    }, [json, bbox, PLACE]);
+    expect(r.n).toBe(2);
+    expect(r.measured).toEqual([true, false]);
+    // 0.6 mm/h → 5 (0.05 mm in 5 min) → 0.6 mm/h back; dry afterwards
+    expect(r.at).toEqual([0.6, 0]);
+    // row 3 of the box: levels 0.5–1 → 2, 20–50 → 7
+    expect(r.lv).toEqual([0, 0, 0, 2, 7, 0, 0]);
+    // 7×7 with step 2 → 4×4: column 3 falls into block 1, column 4 into block 2 (row 3 → block row 1)
+    expect(r.w).toBe(4);
+    expect(r.co[1 * 4 + 1]).toBe(2);
+    expect(r.co[1 * 4 + 2]).toBe(7);
+    expect(r.co.filter(v => v).length).toBe(2);
+    // strongest of a block: a box starting one column later puts both cells into block 1
+    const bbox2 = [row - 3, col - 2, row + 3, col + 4];
+    const json2 = radarAnswer(bbox2, NOW, NOW, NOW, (c, r) => r === row ? (c === col ? 0.6 : c === col + 1 ? 30 : 0) : 0);
+    const r2 = await page.evaluate(async ([json, bbox, place]) => Array.from((await Radar.frames(json, bbox, 2, place))[0].levels), [json2, bbox2, PLACE]);
+    expect(r2.filter(v => v)).toEqual([7]);
+    expect(r2[1 * 4 + 1]).toBe(7);
+  });
+});
+
+test.describe('first start', () => {
+  test('only the form, nothing loads; coordinates add the place and load weather, warnings and radar', async ({ page }) => {
+    await page.clock.setFixedTime(NOW);
+    const seen = await mockWeather(page, { rain: band({ arrive: 25 * 60000 }) });
+    await page.goto(URL_);
+    await expect(page.getByRole('heading', { name: 'Für welchen Ort?' })).toBeVisible();
+    await expect(page.locator('#nowCard')).toBeHidden();
+    await expect(page.locator('#radarCard')).toBeHidden();
+    await expect(page.locator('#btnRefresh')).toBeHidden();
+    expect(seen).toEqual([]);
+    await page.getByLabel('Ort, Adresse oder Koordinaten').fill('52,27 10,52');
+    await page.getByRole('button', { name: 'Suchen' }).click();
+    await expect(page.locator('#setupCard')).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Koordinaten 52,27, 10,52' })).toHaveAttribute('aria-pressed', 'true');
+    // Nominatim not asked for coordinates
+    expect(seen.some(u => u.includes('nominatim'))).toBe(false);
+    await expect(page.locator('#nowTemp')).toHaveText('3°');
+    await expect(page.locator('#nowCond')).toHaveText('Bewölkt');
+    await expect(page.locator('#nowGrid')).toContainText('14 km/h W');
+    await expect(page.locator('#nowGrid')).toContainText('1.018 hPa');
+    await expect(page.locator('#station')).toHaveText('Messstation Braunschweig (6 km entfernt) · 12:50');
+    await expect(page.locator('.alert b')).toHaveText('Amtliche WARNUNG vor FROST');
+    await expect(page.locator('.alert small')).toHaveText('bis Morgen 10:00');
+    // band front 25 minutes away: rain from 13:25 local time
+    await expect(page.locator('#rainNotice')).toHaveText('Regen ab etwa 13:25 Uhr (in 25 Min.).');
+    // requests: rounded coordinates only, radar for a box, forecast for 11 days
+    expect(seen).toContain('/current_weather?lat=52.27&lon=10.52');
+    expect(seen).toContain('/alerts?lat=52.27&lon=10.52');
+    expect(seen).toContain('/weather?lat=52.27&lon=10.52&date=2026-12-06T11:00:00Z&last_date=2026-12-17T11:00:00Z');
+    expect(seen.find(u => u.startsWith('/radar?'))).toMatch(/^\/radar\?bbox=\d+,\d+,\d+,\d+&date=2026-12-06T10:55:00Z&last_date=2026-12-06T14:05:00Z$/);
+    // stored for the next start
+    const places = await page.evaluate(() => JSON.parse(localStorage.getItem('weather.places.v1')));
+    expect(places).toEqual([expect.objectContaining({ lat: 52.27, lon: 10.52 })]);
+  });
+
+  test('search through Nominatim and pick a result', async ({ page }) => {
+    await page.clock.setFixedTime(NOW);
+    const seen = await mockWeather(page, { places: [{ lat: '52.2646577', lon: '10.5236066', name: 'Braunschweig', display_name: 'Braunschweig, Niedersachsen, Deutschland' }] });
+    await page.goto(URL_);
+    await page.getByLabel('Ort, Adresse oder Koordinaten').fill('Braunschweig');
+    await page.getByRole('button', { name: 'Suchen' }).click();
+    await page.getByRole('button', { name: /Braunschweig, Niedersachsen/ }).click();
+    await expect(page.getByRole('button', { name: 'Braunschweig', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    expect(seen.find(u => u.includes('nominatim'))).toContain('q=Braunschweig');
+    // stored rounded to 3 decimals
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('weather.places.v1'))[0])).toMatchObject({ name: 'Braunschweig', lat: 52.265, lon: 10.524 });
+    await expect(page.locator('#nowTemp')).toHaveText('3°');
+  });
+
+  test('my location: rounded to about 1 km; denied gives a hint', async ({ page, context }) => {
+    await page.clock.setFixedTime(NOW);
+    const seen = await mockWeather(page);
+    await context.grantPermissions(['geolocation']);
+    await context.setGeolocation({ latitude: 52.26789, longitude: 10.52345 });
+    await page.goto(URL_);
+    await page.getByRole('button', { name: 'Mein Standort' }).click();
+    await expect(page.getByRole('button', { name: 'Mein Standort' })).toHaveAttribute('aria-pressed', 'true');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('weather.places.v1'))[0])).toMatchObject({ lat: 52.27, lon: 10.52 });
+    expect(seen).toContain('/current_weather?lat=52.27&lon=10.52');
+    // the position never appears in the diagnostics
+    expect(await page.evaluate(() => Tools.diag.text())).not.toContain('52.26');
+  });
+});
+
+test.describe('weather', () => {
+  test('48 hours and 10 days from the forecast, values recomputed', async ({ page }) => {
+    await start(page);
+    // first hour shown: the hour of "now" (13:00 local) and onward
+    await expect(page.locator('#hours .h-time').first()).toHaveText('13:00');
+    await expect(page.locator('#hours li:not(.day)')).toHaveCount(48);
+    // day separators "Morgen" and the weekday after it
+    await expect(page.locator('#hours li.day')).toHaveText(['Morgen', 'Di']);
+    // rain on day 2 from 10 to 15 h, 0.8 mm each hour → 4.8 mm, 80 %
+    const days = page.locator('#days li');
+    await expect(days).toHaveCount(10);
+    await expect(days.nth(1).locator('.d-name > span')).toHaveText('Morgen');
+    await expect(days.nth(1).locator('.d-rain')).toHaveText('80 %4,8 mm');
+    await expect(days.nth(1).locator('.sr-only')).toHaveText('Regen');
+    // temperature 2 + 0.5·day + 4·sin((h − 9)/24·2π) by local hour h: today (from 12 h local) at most 2 + 4 = 6° (15 h);
+    // tomorrow at least 2.5 − 4 = −1.5° (3 h), shown rounded as −2°
+    await expect(days.nth(0).locator('.d-temp > b:last-child')).toHaveText('6°');
+    await expect(days.nth(1).locator('.d-temp .lo')).toHaveText('−2°');
+    await expect(page.locator('#status')).toContainText('Stand 13:00');
+  });
+
+  test.describe(() => {
+  // Bright Sky answers 404 when no station is near; the browser logs that
+  test.use({ allowedProblems: new RegExp(WEATHER_PROBLEMS.source + '|status of 404') });
+  test('no station nearby: forecast only, with a note', async ({ page }) => {
+    await start(page, { mock: { current: null } });
+    await expect(page.locator('#station')).toContainText('keine Messstation in der Nähe');
+    await expect(page.locator('#station')).toContainText('Vorhersage für BRAUNSCHWEIG');
+    await expect(page.locator('#nowTemp')).toHaveText('6°');
+    await expect(page.locator('#status')).not.toContainText('fehlgeschlagen');
+  });
+  });
+
+  test('offline after a visit: the last forecast with its time, no requests', async ({ page, context }) => {
+    await start(page);
+    await expect(page.locator('#nowTemp')).toHaveText('3°');
+    await context.setOffline(true);
+    await page.reload();
+    await expect(page.locator('#nowTemp')).toHaveText('3°');
+    await expect(page.locator('#days li')).toHaveCount(10);
+    await expect(page.locator('#status')).toContainText('Offline – Stand 13:00');
+  });
+
+  test('automatic refresh off: nothing loads until "Refresh"', async ({ page }) => {
+    const seen = await start(page, { settings: { current: 'bs', map: false, auto: false } });
+    await expect(page.locator('#status')).toContainText('Noch keine Daten');
+    expect(seen).toEqual([]);
+    await page.getByRole('button', { name: 'Aktualisieren' }).click();
+    await expect(page.locator('#nowTemp')).toHaveText('3°');
+    expect(seen.length).toBe(4);
+  });
+});
+
+test.describe('radar', () => {
+  test('raining now: until when; slider and play show measured and forecast times', async ({ page }) => {
+    // band over the place for the next 20 minutes (front passed 10 min ago, 30 km wide, moving 1 km/min)
+    await start(page, { mock: { rain: band({ arrive: -10 * 60000, width: 30 }) } });
+    await expect(page.locator('#rainNotice')).toHaveText('Es regnet – voraussichtlich bis etwa 13:20 Uhr.');
+    // default: latest measurement 12:55
+    await expect(page.locator('#mapTime')).toHaveText('12:55 gemessen · vor 5 Min.');
+    await expect(page.locator('#frame')).toHaveAttribute('max', '38');
+    await page.locator('#frame').fill('20');
+    await expect(page.locator('#mapTime')).toHaveText('13:35 Vorhersage · in 35 Min.');
+    await expect(page.locator('#mapTime')).toHaveClass(/fc/);
+    await page.getByRole('button', { name: 'Abspielen' }).click();
+    await expect(page.getByRole('button', { name: 'Pause' })).toBeVisible();
+    await expect(page.locator('#mapTime')).not.toHaveText(/13:35/);
+    await page.getByRole('button', { name: 'Pause' }).click();
+    // nowcast bars from the latest measurement (11:55 UTC) to the last frame asked for (14:05 UTC): 27 steps of 5 min
+    await expect(page.locator('#bars span')).toHaveCount(27);
+  });
+
+  test('no rain at all and a place outside the radar', async ({ page }) => {
+    await start(page, { places: [{ id: 'bs', name: 'Braunschweig', ...PLACE }, { id: 'rome', name: 'Rom', lat: 41.9, lon: 12.5 }] });
+    await expect(page.locator('#rainNotice')).toHaveText('Kein Regen in den nächsten 2 Stunden.');
+    await page.getByRole('button', { name: 'Rom' }).click();
+    await expect(page.locator('#rainNotice')).toHaveText('Kein Radar für diesen Ort (nur Deutschland und Grenzgebiete).');
+  });
+
+  test('rain is drawn where it falls (map off)', async ({ page }) => {
+    // rain only in the 10 × 10 km cell block south-east of the place, measured now
+    const p = grid(PLACE.lat, PLACE.lon), c0 = Math.round(p.x) + 20, r0 = Math.round(p.y) + 20;
+    await start(page, { view: { lat: PLACE.lat, lon: PLACE.lon, z: 8 },
+      mock: { rain: (c, r) => c >= c0 && c < c0 + 10 && r >= r0 && r < r0 + 10 ? 30 : 0 } });
+    await expect(page.locator('#mapTime')).toContainText('12:55');
+    const at = async (col, row) => {
+      const box = await page.locator('#map').boundingBox();
+      return page.evaluate(([col, row, box, pl]) => {
+        const ll = Radar.toLatLon(col, row), c = RadarMap.project(pl.lat, pl.lon, 8), q = RadarMap.project(ll.lat, ll.lon, 8);
+        const x = box.width / 2 + q.x - c.x, y = box.height / 2 + q.y - c.y, cv = document.getElementById('map'), k = cv.width / box.width;
+        return Array.from(cv.getContext('2d').getImageData(Math.round(x * k), Math.round(y * k), 1, 1).data);
+      }, [col, row, box, PLACE]);
+    };
+    // 30 mm/h = level 7 (#d92626), drawn over the background
+    const inside = await at(c0 + 5, r0 + 5), outside = await at(c0 - 5, r0 + 5), below = await at(c0 + 5, r0 + 15);
+    expect(inside[0]).toBeGreaterThan(180); expect(inside[1]).toBeLessThan(110);
+    for (const px of [outside, below]) expect(Math.abs(px[0] - px[1])).toBeLessThan(20);
+  });
+
+  test('map tiles only after switching the map on; attribution shown', async ({ page }) => {
+    const tiles = [];
+    await page.context().route(/^https:\/\/tile\.openstreetmap\.org\//, route => {
+      tiles.push(route.request().url());
+      return route.fulfill({ status: 200, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' },
+        body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64') });
+    });
+    await start(page, { settings: { current: 'bs', map: null, auto: true } });
+    await expect(page.getByRole('heading', { name: 'Karte dazu laden?' })).toBeVisible();
+    await expect(page.locator('#nowTemp')).toHaveText('3°');
+    expect(tiles).toEqual([]);
+    await page.getByRole('button', { name: 'Karte einschalten' }).click();
+    await expect(page.locator('#mapOff')).toBeHidden();
+    await expect.poll(() => tiles.length).toBeGreaterThan(0);
+    await expect(page.locator('#attr')).toContainText('OpenStreetMap');
+  });
+
+  test('full screen inside the page, Escape leaves it', async ({ page }) => {
+    await start(page);
+    await page.getByRole('button', { name: 'Vollbild' }).click();
+    await expect(page.locator('body')).toHaveClass(/radar-full/);
+    const box = await page.locator('#map').boundingBox();
+    expect(box.height).toBeGreaterThan(500);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('body')).not.toHaveClass(/radar-full/);
+  });
+});
+
+test.describe('places', () => {
+  test('switch, rename, remove with undo; removing the last one returns to the form', async ({ page }) => {
+    const seen = await start(page, { places: [{ id: 'bs', name: 'Braunschweig', ...PLACE }, { id: 'b', name: 'Berlin', lat: 52.52, lon: 13.4 }] });
+    await expect(page.locator('#nowTemp')).toHaveText('3°');
+    await page.getByRole('button', { name: 'Berlin' }).click();
+    await expect.poll(() => seen.filter(u => u.startsWith('/current_weather?lat=52.52&lon=13.4')).length).toBe(1);
+    await openMenu(page);
+    await page.locator('#placesPage summary').click();
+    onDialog(page, d => d.accept('Hauptstadt'), { once: true });
+    await page.getByRole('button', { name: 'Umbenennen: Berlin' }).click();
+    await expect(page.locator('#placeList .name')).toHaveText(['Braunschweig', 'Hauptstadt']);
+    await page.getByRole('button', { name: 'Entfernen: Hauptstadt' }).click();
+    await expect(page.locator('#placeList .name')).toHaveText(['Braunschweig']);
+    await page.locator('#toast').getByRole('button').click();
+    await expect(page.locator('#placeList .name')).toHaveText(['Braunschweig', 'Hauptstadt']);
+    await page.getByRole('button', { name: 'Entfernen: Braunschweig' }).click();
+    await page.getByRole('button', { name: 'Entfernen: Hauptstadt' }).click();
+    await expect(page.getByRole('heading', { name: 'Für welchen Ort?' })).toBeVisible();
+    await expect(page.locator('#placeForm')).toBeVisible();
+  });
+});
+
+test.describe('accessibility with data', () => {
+  for (const scheme of ['light', 'dark']) {
+    test(`loaded view with warning, rain and radar (${scheme})`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await start(page, { mock: { rain: band({ arrive: -10 * 60000 }) } });
+      await expect(page.locator('#rainNotice')).toContainText('Es regnet');
+      await page.locator('.alert summary').click();
+      await page.locator('#frame').fill('20');
+      const r = await axe(page).analyze();
+      expect(r.violations.map(v => `${v.id}: ${v.nodes.map(n => n.target.join(' ')).join(', ')}`)).toEqual([]);
+    });
+  }
+});
+
+test.describe('English', () => {
+  test.use({ locale: 'en-US' });
+  test('texts, warnings and the rain hint in English', async ({ page }) => {
+    await start(page, { mock: { rain: band({ arrive: 40 * 60000 }) } });
+    await expect(page.locator('#nowCond')).toHaveText('Cloudy');
+    await expect(page.locator('.alert b')).toHaveText('Official WARNING of FROST');
+    await expect(page.locator('#rainNotice')).toContainText('(in 40 min).');
+    await expect(page.locator('#days li').nth(1).locator('.d-name > span')).toHaveText('Tomorrow');
+    await switchLang(page, 'de');
+    await expect(page.locator('#nowCond')).toHaveText('Bewölkt');
+    await expect(page.locator('.alert b')).toHaveText('Amtliche WARNUNG vor FROST');
+  });
+});

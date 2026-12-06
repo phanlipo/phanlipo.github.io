@@ -3,7 +3,7 @@
 // (spec file name, describe blocks, test name).
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
-import { select, grepFor } from './select.mjs';
+import { select, grepFor, runners } from './select.mjs';
 
 const matches = (sel, title) => new RegExp(grepFor(sel)).test(title);
 
@@ -92,4 +92,18 @@ test('with every app selected, general specs that use an app as example run whol
   const sel = select(['dice-coin/app.js']);
   const every = { ...sel, apps: [...sel.apps, ...sel.others].sort(), others: [] };
   expect(matches(every, 'menu.spec.mjs closes with Escape and the back button')).toBe(true);
+});
+
+test('runners: the whole suite on 4 (the first of 3 parts hit the 15-minute job limit), small selections on fewer', () => {
+  expect(runners({ all: true })).toBe(4);
+  const sel = n => ({ apps: Array.from({ length: n }, (_, i) => 'app' + i), specs: [], partial: [] });
+  expect(runners(sel(1))).toBe(1);
+  expect(runners(sel(7))).toBe(1);
+  expect(runners(sel(8))).toBe(2);
+  expect(runners(sel(19))).toBe(2);
+  expect(runners(sel(20))).toBe(3);
+  expect(runners(sel(40))).toBe(4);
+  // the workflow takes the numbers from select.mjs, it has no fixed count of its own
+  const wf = readFileSync(new URL('../.github/workflows/test.yml', import.meta.url), 'utf8');
+  expect(wf).toContain('fromJSON(needs.select.outputs.shards)');
 });

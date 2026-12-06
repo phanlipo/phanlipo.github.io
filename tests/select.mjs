@@ -178,11 +178,13 @@ export function grepFor({ apps, specs, partial, others }) {
   return parts.join('|');
 }
 
-// Runners for the Chromium tests: the whole suite (~4500 tests) on 3, one app (~100) fits on one
+// Runners for the Chromium tests: the whole suite (~7000 tests) on 4, one app (~100) fits on one. Playwright splits
+// by test count, not by time: with 3 runners the first third (the heavy a–m apps: OCR, camera, video) took ~15 minutes
+// and hit the job limit (December 2026), the other two 7–8 minutes.
 export function runners(sel) {
-  if (sel.all) return 3;
+  if (sel.all) return 4;
   const n = sel.apps.length + sel.specs.length + sel.partial.length;
-  return n < 8 ? 1 : n < 20 ? 2 : 3;
+  return n < 8 ? 1 : n < 20 ? 2 : n < 40 ? 3 : 4;
 }
 
 if (process.argv[1] === import.meta.filename) {

@@ -16,6 +16,7 @@ import { PODCAST_PROBLEMS, SHOW_LINK, mockPodcasts } from './podcast-mock.mjs';
 import { fakeNfc, wscCredential } from './nfc-fake.mjs';
 import { fakeTranslatorApi } from './translator-fakes.mjs';
 import { icdZip, alphaZip } from './medical-codes-data.mjs';
+import { mockWeather, band, NOW, PLACE, WEATHER_PROBLEMS } from './weather-mock.mjs';
 
 /** Installs a stand-in modelContext before the page loads (on document, or on navigator for older drafts) */
 async function fakeModelContext(page, where = 'document') {
@@ -5350,6 +5351,49 @@ test.describe('map-measure tools', () => {
     await expect(page.locator('#result')).toBeVisible();
     await expect(page.locator('#result')).toContainText('2 Punkte');
     await expect(page.locator('#btnMeasure')).toHaveAttribute('aria-label', 'Werkzeug: Strecke messen');
+  });
+});
+
+test.describe('weather tools', () => {
+  test.use({ allowedProblems: WEATHER_PROBLEMS, timezoneId: 'Europe/Berlin' });
+
+  test('read loaded weather and rain, pick a radar time; no requests by the agent; nothing before data is there', async ({ page }) => {
+    await fakeModelContext(page);
+    await page.clock.setFixedTime(NOW);
+    const seen = await mockWeather(page, { rain: band({ arrive: 25 * 60000 }) });
+    await page.addInitScript(p => {
+      if (localStorage.getItem('weather.places.v1')) return;
+      localStorage.setItem('weather.places.v1', JSON.stringify([{ id: 'bs', name: 'Braunschweig', lat: p.lat, lon: p.lon }]));
+      localStorage.setItem('weather.settings.v1', JSON.stringify({ current: 'bs', map: false, auto: false }));
+    }, PLACE);
+    await page.goto('/weather/');
+    // auto refresh off: nothing loaded yet
+    expect(await call(page, 'weather_get_weather', {})).toEqual({ ok: false, error: 'No weather loaded yet' });
+    expect(await call(page, 'weather_get_rain', {})).toEqual({ ok: false, error: 'No radar loaded yet' });
+    expect(seen).toEqual([]);
+    await page.getByRole('button', { name: 'Aktualisieren' }).click();
+    await expect(page.locator('#rainNotice')).toContainText('in 25 Min.');
+    const before = seen.length;
+    const w = await call(page, 'weather_get_weather', { hours: 3 });
+    expect(w.ok).toBe(true);
+    expect(w.result.place).toBe('Braunschweig');
+    expect(w.result.current).toMatchObject({ condition: 'cloudy', temperature: 3.4, windSpeed: 14.4, station: 'Braunschweig' });
+    expect(w.result.hourly).toHaveLength(3);
+    expect(w.result.daily[1]).toMatchObject({ precipitation: 4.8, precipitationProbability: 80, condition: 'rain' });
+    expect(w.result.warnings[0]).toMatchObject({ severity: 'minor', headline: 'Official WARNING of FROST' });
+    const tool = (await page.evaluate(() => window.__webmcp.list())).find(t => t.name === 'weather_get_weather');
+    expect(tool.annotations).toMatchObject({ readOnlyHint: true, untrustedContentHint: true });
+    const r = await call(page, 'weather_get_rain', {});
+    expect(r.result).toMatchObject({ rainingNow: false, rainStarts: '2026-12-06T12:25:00.000Z', rainEnds: null });
+    expect(r.result.steps[0]).toMatchObject({ time: '2026-12-06T11:55:00.000Z', measured: true });
+    const s = await call(page, 'weather_set_radar_time', { minutes: 32 });
+    expect(s.result).toEqual({ time: '2026-12-06T12:30:00.000Z', measured: false });
+    await expect(page.locator('#mapTime')).toHaveText('13:30 Vorhersage · in 30 Min.');
+    await expect(page.locator('#toast')).toHaveText('KI-Agent: Radarzeit gewählt');
+    expect(await call(page, 'weather_set_radar_time', { minutes: 500 })).toMatchObject({ ok: false });
+    expect(await call(page, 'weather_get_weather', { hours: 49 })).toMatchObject({ ok: false });
+    // agents never caused a request
+    expect(seen.length).toBe(before);
   });
 });
 
