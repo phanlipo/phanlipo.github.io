@@ -3,7 +3,7 @@
 Browser-Tests mit [Playwright](https://playwright.dev/) – sie laufen automatisch bei jedem Pull Request
 und jedem Push auf `main` (`.github/workflows/test.yml`), je Runner mit 4 Workern. Der Check **test** (Pflicht für den Merge) ist grün, wenn alle Teile grün sind.
 
-- **Push auf `main` und manueller Start:** immer alle Tests, aufgeteilt auf 3 Runner (`--shard=1/3` …). Einen Teil lokal nachstellen: `npx playwright test --shard=2/3`.
+- **Push auf `main` und manueller Start:** immer alle Tests, aufgeteilt auf 4 Runner (`--shard=1/4` …; Playwright teilt nach Anzahl, nicht nach Laufzeit – mit 3 Runnern lief der erste Teil ins 15-Minuten-Limit). Einen Teil lokal nachstellen: `npx playwright test --shard=2/4`.
 - **Pull Request:** nur die Tests, die die Änderungen brauchen – `tests/select.mjs` wählt sie aus den geänderten Dateien aus (Regeln im Kopf der Datei, geprüft von `select.spec.mjs`): eine App → ihre Tests und alle allgemeinen Prüfungen, die sie nennen (wie `test:app`), dazu allgemeine Tests, die ihre Seite als Beispiel öffnen; gemeinsame Skripte/Bibliotheken → alle Apps, deren `sw.js` sie enthält; Test-Helfer/Fixtures → die Tests, die sie nutzen; `base.css`, `common.js`, `scripts/`, Test-Einrichtung, Unbekanntes → alles; nur Dokumentation → keine Browser-Tests. Was `build.mjs` erzeugt (`sw.js`, Fußzeile mit Cache-Version …), zählt nicht als Änderung einer App – es ändert sich z. B. bei einem neuen Icon im Sprite in allen Apps. Startseiten-Tests, `build.spec.mjs` und `select.spec.mjs` laufen immer mit. Was die Auswahl übersieht, fällt spätestens beim Push auf `main` auf – dann die Regel in `select.mjs` ergänzen.
 - Was ein PR auslöst, lokal ansehen: `node tests/select.mjs` (gegen `origin/main`) zeigt Begründung und den `--grep` zum Nachstellen.
 

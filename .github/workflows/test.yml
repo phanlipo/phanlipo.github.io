@@ -53,7 +53,7 @@ jobs:
             node tests/select.mjs --all
           fi
 
-  # The suite is split over up to 3 runners in parallel (Playwright --shard), each with 4 workers.
+  # The suite is split over up to 4 runners in parallel (Playwright --shard), each with 4 workers.
   shard:
     name: Tests ${{ matrix.shard }}/${{ needs.select.outputs.total }}
     needs: select
