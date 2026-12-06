@@ -5325,7 +5325,7 @@ test.describe('map-measure tools', () => {
     expect(r2.result.area_m2).toBeCloseTo(area, 1);
     expect(r2.result.area_m2).toBeGreaterThan(7900); expect(r2.result.area_m2).toBeLessThan(8000);
     expect(r2.result.edges_cross).toBe(false);
-    await expect(page.locator('#btnMeasure')).toHaveAttribute('aria-label', 'Messen: Fläche');
+    await expect(page.locator('#btnMeasure')).toHaveAttribute('aria-label', 'Werkzeug: Fläche messen');
     await expect(page.locator('#result')).toContainText('4 Punkte');
     expect(await call(page, 'map_measure_get_measurement', {})).toEqual({ ok: true, result: r2.result });
     // one undo step per call
@@ -5340,7 +5340,7 @@ test.describe('map-measure tools', () => {
     expect(await call(page, 'map_measure_add_points', { points: Array.from({ length: 501 }, () => ({ lat: 1, lon: 1 })) })).toMatchObject({ ok: false });
   });
 
-  test('with measuring switched off, an agent call switches it on again and the result shows', async ({ page }) => {
+  test('with measuring switched off (older setting measure: false), an agent call switches it on again and the result shows', async ({ page }) => {
     await page.evaluate(() => localStorage.setItem('map-measure.settings.v1', JSON.stringify({ map: false, measure: false })));
     await page.reload();
     await expect(page.locator('#result')).toBeHidden();
@@ -5349,7 +5349,7 @@ test.describe('map-measure tools', () => {
     expect(r.result.measuring).toBe(true);
     await expect(page.locator('#result')).toBeVisible();
     await expect(page.locator('#result')).toContainText('2 Punkte');
-    await expect(page.locator('#btnMeasure')).toHaveAttribute('aria-label', 'Messen: Strecke');
+    await expect(page.locator('#btnMeasure')).toHaveAttribute('aria-label', 'Werkzeug: Strecke messen');
   });
 });
 

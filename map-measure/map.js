@@ -12,7 +12,10 @@
    circle in the middle of an edge inserts a point there (tap or drag). Two fingers pinch-zoom. Mouse wheel zooms
    around the pointer. Keyboard on the canvas: arrows pan, +/- zoom, Enter adds a point at the centre cross.
    The app owns the points: new MeasureMap(canvas, { shape: () => ({ points, closed, selected }), add(p),
-   insert(i, p), move(i, p), begin(), commit(), select(i), onView() }). */
+   insert(i, p), move(i, p), begin(), commit(), select(i), onView() }).
+   Kept places and tracks: app.overlay() → { tracks: [{ id, pts: [[lat, lon, …]], color, selected }],
+   places: [{ id, lat, lon, name, selected }] }; a tap that hits no point of the measurement goes to app.tap(p,
+   { x, y, touch }) (if given, else app.add(p)); map.itemAt(x, y, touch) says which place or track is there. */
 window.MeasureMap = (function () {
   'use strict';
 
@@ -200,7 +203,35 @@ window.MeasureMap = (function () {
       if (g.moved) { this.app.onView && this.app.onView(); return; }
       if (g.kind === 'vertex') this.app.select(this.app.shape().selected === g.i ? -1 : g.i);
       else if (g.kind === 'mid') { this.app.begin(); this.app.insert(g.i, this.toLatLon(g.start.x, g.start.y)); this.app.select(g.i); this.app.commit(); }
+      else if (this.app.tap) this.app.tap(this.toLatLon(p.x, p.y), { x: p.x, y: p.y, touch: e.pointerType !== 'mouse' });
       else this.app.add(this.toLatLon(p.x, p.y));
+    }
+    // The kept place or track under a screen position: places first (the pin above its point), then track lines
+    itemAt(x, y, touch) {
+      const o = this.app.overlay ? this.app.overlay() : null;
+      if (!o) return null;
+      let best = null, bd = touch ? 24 : 14;
+      for (const pl of o.places || []) {
+        const q = this.toScreen(pl), d = Math.min(Math.hypot(q.x - x, q.y - 15 - y), Math.hypot(q.x - x, q.y - y));
+        if (d < bd) { bd = d; best = { kind: 'place', id: pl.id }; }
+      }
+      if (best) return best;
+      bd = touch ? 16 : 9;
+      for (const t of o.tracks || []) {
+        if (!t.id) continue;
+        let a = null;
+        for (const p of t.pts) {
+          const b = this.toScreen({ lat: p[0], lon: p[1] });
+          if (a) {
+            const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy;
+            const u = l2 ? Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / l2)) : 0;
+            const d = Math.hypot(x - a.x - u * dx, y - a.y - u * dy);
+            if (d < bd) { bd = d; best = { kind: 'track', id: t.id }; }
+          }
+          a = b;
+        }
+      }
+      return best;
     }
     setSplit(v) { this.split = Math.max(0.05, Math.min(0.95, v)); this.draw(); }
     endGesture() { if (this.g && this.g.dragging) this.app.commit(); this.g = null; this.app.onView && this.app.onView(); }
@@ -241,7 +272,10 @@ window.MeasureMap = (function () {
       const step = steps.find(s => s / mpp >= 70) || steps[steps.length - 1];
       if (!drawn) this.drawGrid(ctx, w, h, step / mpp, col('--border'));
       if (comparing()) this.drawSplit(ctx, w, h);
+      const o = this.app.overlay ? this.app.overlay() : null;
+      if (o) this.drawTracks(ctx, o.tracks || [], w, h);
       this.drawShape(ctx, col);
+      if (o) this.drawPlaces(ctx, o.places || [], w, h);
       if (this.me) this.drawMe(ctx, mpp);
       // Centre cross (Enter / "point in the middle" put a point here)
       // light halo + dark line: visible on map, satellite image and grid
@@ -316,6 +350,48 @@ window.MeasureMap = (function () {
         ctx.beginPath(); ctx.roundRect ? ctx.roundRect(lx, ly - 11, tw, 22, 6) : ctx.rect(lx, ly - 11, tw, 22); ctx.fill();
         ctx.globalAlpha = 1; ctx.fillStyle = '#111827'; ctx.textAlign = 'left'; ctx.fillText(text, lx + 6, ly + 1);
       });
+      ctx.textBaseline = 'alphabetic';
+    }
+    // Kept and recorded tracks: coloured line with a light edge, thicker when selected; start and end dots
+    drawTracks(ctx, tracks, w, h) {
+      ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      for (const t of tracks) {
+        if (t.pts.length < 1) continue;
+        const ps = t.pts.map(p => this.toScreen({ lat: p[0], lon: p[1] }));
+        const xs = ps.map(p => p.x), ys = ps.map(p => p.y);
+        if (Math.max(...xs) < -20 || Math.min(...xs) > w + 20 || Math.max(...ys) < -20 || Math.min(...ys) > h + 20) continue;
+        const path = () => { ctx.beginPath(); ps.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); };
+        const lw = t.selected ? 6 : 4;
+        if (ps.length > 1) {
+          path(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = lw + 3; ctx.globalAlpha = 0.9; ctx.stroke(); ctx.globalAlpha = 1;
+          path(); ctx.strokeStyle = t.color; ctx.lineWidth = lw; ctx.stroke();
+        }
+        for (const [i, p] of [[0, ps[0]], [1, ps[ps.length - 1]]]) {
+          if (i && ps.length < 2) continue;
+          ctx.fillStyle = i ? t.color : '#ffffff'; ctx.strokeStyle = i ? '#ffffff' : t.color; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(p.x, p.y, t.selected ? 6 : 5, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+        }
+      }
+    }
+    // Kept places: pins with the point at the bottom; names beside them when there is room
+    drawPlaces(ctx, places, w, h) {
+      const on = places.map(pl => ({ pl, q: this.toScreen(pl) })).filter(({ q }) => q.x > -30 && q.x < w + 30 && q.y > -10 && q.y < h + 40);
+      const names = this.z >= 14 && on.length <= 60;
+      ctx.font = '600 12px system-ui, sans-serif'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+      for (const { pl, q } of on) {
+        const s = pl.selected ? 1.3 : 1, cy = q.y - 15 * s;
+        ctx.fillStyle = '#ea580c'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(q.x, q.y);
+        ctx.arc(q.x, cy, 9 * s, Math.PI * 0.75, Math.PI * 2.25); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(q.x, cy, 3.5 * s, 0, 2 * Math.PI); ctx.fill();
+        if (names && pl.name) {
+          const text = pl.name.length > 28 ? pl.name.slice(0, 27) + '…' : pl.name, tw = ctx.measureText(text).width + 10;
+          const lx = q.x + 12 * s, ly = cy;
+          ctx.fillStyle = '#ffffff'; ctx.globalAlpha = 0.9;
+          ctx.beginPath(); ctx.roundRect ? ctx.roundRect(lx, ly - 10, tw, 20, 6) : ctx.rect(lx, ly - 10, tw, 20); ctx.fill();
+          ctx.globalAlpha = 1; ctx.fillStyle = '#111827'; ctx.fillText(text, lx + 5, ly + 1);
+        }
+      }
       ctx.textBaseline = 'alphabetic';
     }
     drawShape(ctx, col) {

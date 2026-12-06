@@ -5,28 +5,29 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
-<title>Karte vermessen</title>
-<meta name="description" content="Strecken und Flächen auf der OpenStreetMap-Karte oder dem Satellitenbild messen: Punkte antippen für Weglänge, Grundstücksfläche und Umfang – auch per GPS abgelaufen, als GeoJSON speichern. Dazu frühere Satellitenbilder seit 2014 mit heute vergleichen.">
-<meta name="tool:tags" content="Alltag, Messen">
-<meta name="tool:features" content="Standort, Kopieren, KI-Agent">
-<meta name="tool:webmcp" content="get_measurement, add_points, set_mode">
-<meta name="tool:webmcp-help" content="Ein KI-Agent kann die aktuelle Messung lesen (Punkte, Länge, Fläche), Punkte mit Koordinaten anhängen und zwischen Strecke und Fläche umschalten. Die Karte bewegt er nicht.">
-<meta name="tool:webmcp-help-en" content="An AI agent can read the current measurement (points, length, area), append points by coordinates and switch between distance and area. It does not move the map.">
-<meta name="tool:icon" content="ruler-measure">
+<title>Karte</title>
+<meta name="description" content="Karte und Satellitenbild, auch frühere Bilder seit 2014 im Vergleich mit heute: Strecken und Flächen messen, Orte merken, Wege per GPS aufzeichnen, GPX-, KML- und GeoJSON-Dateien öffnen und als GPX speichern.">
+<meta name="tool:tags" content="Alltag, Messen, Sport">
+<meta name="tool:features" content="Standort, Datei öffnen, Teilen an App, Kopieren, KI-Agent">
+<meta name="tool:share-target" content=".gpx, .kml, .geojson">
+<meta name="tool:webmcp" content="get_measurement, add_points, set_mode, get_places_and_tracks, add_place">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann die aktuelle Messung lesen (Punkte, Länge, Fläche), Punkte mit Koordinaten anhängen und zwischen Strecke und Fläche umschalten. Er kann die gemerkten Orte und Wege lesen (Namen, Längen, Koordinaten der Orte) und einen Ort mit Namen und Koordinaten merken. Die Karte bewegt er nicht, und eine Aufzeichnung startet er nicht.">
+<meta name="tool:webmcp-help-en" content="An AI agent can read the current measurement (points, length, area), append points by coordinates and switch between distance and area. It can read the kept places and tracks (names, lengths, coordinates of the places) and keep a place with a name and coordinates. It does not move the map and does not start a recording.">
+<meta name="tool:icon" content="map-2">
 <meta name="tool:color" content="#15803d">
-<meta name="tool:short-name" content="Vermessen">
-<meta name="tool:title-en" content="Map Measure">
-<meta name="tool:description-en" content="Measure distances and areas on the OpenStreetMap map or the satellite image: tap points for path length, plot area and perimeter – also walked by GPS, save as GeoJSON. Plus earlier satellite images since 2014 compared with today.">
-<meta name="tool:short-name-en" content="Measure">
+<meta name="tool:short-name" content="Karte">
+<meta name="tool:title-en" content="Map">
+<meta name="tool:description-en" content="Map and satellite image, also earlier images since 2014 compared with today: measure distances and areas, keep places, record tracks by GPS, open GPX, KML and GeoJSON files and save as GPX.">
+<meta name="tool:short-name-en" content="Map">
 <meta name="tool:storage" content="map-measure.">
 <meta name="tool:connect" content="https://tile.openstreetmap.org https://server.arcgisonline.com https://wayback.maptiles.arcgis.com https://metadata.maptiles.arcgis.com https://nominatim.openstreetmap.org">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-uWdBoKy1qvBdZCs6pfx6vm2ikg0hd/YKlWZvZSZQZ00='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tile.openstreetmap.org https://server.arcgisonline.com https://wayback.maptiles.arcgis.com https://metadata.maptiles.arcgis.com https://nominatim.openstreetmap.org; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-gm5xO1sMylPOZtOuNk1bcnM3sZHwYgIyF3ZdyCQT0a4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tile.openstreetmap.org https://server.arcgisonline.com https://wayback.maptiles.arcgis.com https://metadata.maptiles.arcgis.com https://nominatim.openstreetmap.org; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="apple-mobile-web-app-title" content="Vermessen">
+<meta name="apple-mobile-web-app-title" content="Karte">
 <meta name="theme-color" content="#15803d">
 <!-- head:end -->
 <link rel="stylesheet" href="../assets/base.css">
@@ -60,6 +61,21 @@ main{display:flex;flex-direction:column}
 .time-info{margin:0;min-height:20px;color:var(--muted);font-size:14px}
 .time-bar .form-field{margin:0}
 .time-bar>*{width:min(100%,640px)}
+.map-ctl{max-height:calc(100% - 16px);overflow-y:auto;scrollbar-width:none;padding:2px;margin:-2px}
+/* Selected place or track: card at the bottom of the map */
+.item-card{position:absolute;inset-inline:8px;inset-block-end:28px;margin:0;padding:8px;display:grid;gap:4px;max-width:520px;box-shadow:0 2px 10px rgb(0 0 0 / .25);z-index:1}
+.item-head{display:flex;gap:8px;align-items:flex-start}
+.item-head>.ic{flex:none;margin-block-start:4px;color:var(--accent)}
+.item-text{flex:1;min-width:0}
+.item-text h2{margin:0;font-size:16px;overflow-wrap:anywhere}
+.item-meta{margin:0;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+/* Recording a track */
+.rec-bar{flex:none;display:flex;gap:6px;align-items:center;padding:6px 8px;border-block-start:1px solid var(--border);background:var(--surface)}
+.rec-stat{flex:1;min-width:0;margin:0;display:flex;gap:8px;align-items:center;font-weight:600;font-variant-numeric:tabular-nums}
+.rec-dot{flex:none;width:12px;height:12px;border-radius:50%;background:var(--err)}
+.rec-bar.paused .rec-dot{background:var(--muted)}
+#itemsList .open{padding-inline:4px}
+#btnRec{color:var(--err)}
 .map-hint{position:absolute;inset-block-start:8px;inset-inline:8px 60px;margin:0;justify-self:start;width:max-content;max-width:calc(100% - 68px);
   padding:6px 10px;border-radius:8px;background:var(--surface);color:var(--text);font-size:14px;box-shadow:0 1px 4px rgb(0 0 0 / .2);pointer-events:none}
 .sel-box{position:absolute;inset-block-end:40px;inset-inline-start:50%;transform:translateX(-50%);box-shadow:0 1px 6px rgb(0 0 0 / .25)}
@@ -77,7 +93,7 @@ main{display:flex;flex-direction:column}
 </head>
 <body class="stage">
 <header>
-  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Karte vermessen</span></h1>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Karte</span></h1>
   <div class="stage-actions">
     <button type="button" class="head-btn" id="btnSearch" aria-label="Ort suchen" title="Ort suchen" data-i18n-attr="aria-label:search; title:search"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg></button>
   </div>
@@ -93,21 +109,37 @@ main{display:flex;flex-direction:column}
     <div class="map-ctl">
       <button type="button" class="btn icon" id="btnZoomIn" aria-label="Vergrößern" title="Vergrößern" data-i18n-attr="aria-label:zoomIn; title:zoomIn"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#zoom-in"/></svg></button>
       <button type="button" class="btn icon" id="btnZoomOut" aria-label="Verkleinern" title="Verkleinern" data-i18n-attr="aria-label:zoomOut; title:zoomOut"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#zoom-out"/></svg></button>
-      <button type="button" class="btn icon" id="btnMeasure" aria-haspopup="true" aria-expanded="false" aria-controls="measurePop" aria-label="Messen" title="Messen"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#ruler-measure"/></svg></button>
+      <button type="button" class="btn icon" id="btnMeasure" aria-haspopup="true" aria-expanded="false" aria-controls="measurePop" aria-label="Werkzeug" title="Werkzeug"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#ruler-measure"/></svg></button>
       <button type="button" class="btn icon" id="btnLayer" aria-haspopup="true" aria-expanded="false" aria-controls="layerPop" aria-label="Kartenart" title="Kartenart"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#stack-2"/></svg></button>
       <button type="button" class="btn icon" id="btnFit" aria-label="Messung einpassen" title="Messung einpassen" data-i18n-attr="aria-label:fit; title:fit"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#focus-centered"/></svg></button>
+      <button type="button" class="btn icon" id="btnRec" aria-label="Weg aufzeichnen" title="Weg aufzeichnen" data-i18n-attr="aria-label:rec; title:rec"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-record"/></svg></button>
       <button type="button" class="btn icon" id="btnLocate" aria-label="Mein Standort" title="Mein Standort" data-i18n-attr="aria-label:locate; title:locate"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#current-location"/></svg></button>
     </div>
-    <div class="menu-list map-pop" id="measurePop" role="group" aria-label="Messen" data-i18n-attr="aria-label:measure" hidden>
-      <button type="button" data-measure="distance" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#route"/></svg><span data-i18n="mode.distance">Strecke</span></button>
-      <button type="button" data-measure="area" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#polygon"/></svg><span data-i18n="mode.area">Fläche</span></button>
-      <button type="button" data-measure="off" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#ruler-off"/></svg><span data-i18n="mode.off">Nicht messen</span></button>
+    <div class="menu-list map-pop" id="measurePop" role="group" aria-label="Werkzeug: was ein Tippen auf die Karte tut" data-i18n-attr="aria-label:toolQ" hidden>
+      <button type="button" data-tool="distance" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#route"/></svg><span data-i18n="tool.distance">Strecke messen</span></button>
+      <button type="button" data-tool="area" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#polygon"/></svg><span data-i18n="tool.area">Fläche messen</span></button>
+      <button type="button" data-tool="place" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#map-pin-plus"/></svg><span data-i18n="tool.place">Ort markieren</span></button>
+      <button type="button" data-tool="view" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#pointer"/></svg><span data-i18n="tool.view">Nur ansehen</span></button>
     </div>
     <div class="menu-list map-pop" id="layerPop" role="group" aria-label="Kartenart" data-i18n-attr="aria-label:layer" hidden>
       <button type="button" data-layer="map" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#map"/></svg><span data-i18n="layer.map">Karte</span></button>
       <button type="button" data-layer="sat" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#satellite"/></svg><span data-i18n="layer.sat">Satellitenbild heute</span></button>
       <button type="button" data-layer="wb" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#history"/></svg><span data-i18n="layer.wb">Satellitenbild früher</span></button>
     </div>
+    <section class="card item-card" id="itemCard" aria-labelledby="itemName" hidden>
+      <div class="item-head">
+        <svg class="ic" aria-hidden="true" id="itemIcon"><use href="../assets/icons.svg#map-pin"/></svg>
+        <div class="item-text"><h2 id="itemName"></h2><p class="item-meta" id="itemMeta"></p></div>
+        <button type="button" class="head-btn" id="itemClose" aria-label="Schließen" title="Schließen" data-i18n-attr="aria-label:close; title:close"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg></button>
+      </div>
+      <div class="toolbar" role="group" aria-label="Aktionen" data-i18n-attr="aria-label:actions">
+        <button type="button" id="itemRename" aria-label="Umbenennen" title="Umbenennen" data-i18n-attr="aria-label:rename; title:rename"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#pencil"/></svg><span class="tb-label" data-i18n="rename">Umbenennen</span></button>
+        <button type="button" id="itemCopy" aria-label="Koordinaten kopieren" title="Koordinaten kopieren" data-i18n-attr="aria-label:copyCoords; title:copyCoords"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#copy"/></svg><span class="tb-label" data-i18n="copy">Kopieren</span></button>
+        <button type="button" id="itemShare" aria-label="Teilen" title="Teilen" data-i18n-attr="aria-label:share; title:share"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#share"/></svg><span class="tb-label" data-i18n="share">Teilen</span></button>
+        <button type="button" id="itemGpx" aria-label="Als GPX speichern" title="Als GPX speichern" data-i18n-attr="aria-label:gpxSave; title:gpxSave"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg><span class="tb-label">GPX</span></button>
+        <button type="button" id="itemDel" class="danger" aria-label="Löschen" title="Löschen" data-i18n-attr="aria-label:delete; title:delete"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span class="tb-label" data-i18n="delete">Löschen</span></button>
+      </div>
+    </section>
     <button type="button" class="btn sel-box" id="btnDelPt" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="delPt">Punkt entfernen</span></button>
     <p class="map-attr" id="attr" hidden></p>
     <div class="map-off" id="mapOff" hidden>
@@ -128,6 +160,12 @@ main{display:flex;flex-direction:column}
     </div>
     <p class="time-info" id="wbInfo" role="status" aria-live="polite"></p>
     <div class="form-field range" id="splitField" hidden><label for="wbSplit" data-i18n="split">Teilung: links früher, rechts heute</label><input type="range" id="wbSplit" min="5" max="95" step="1" value="50"></div>
+  </section>
+  <section class="rec-bar" id="recBar" aria-label="Aufzeichnung" data-i18n-attr="aria-label:recH" hidden>
+    <p class="rec-stat" id="recStat" role="timer"><span class="rec-dot" aria-hidden="true"></span><span id="recText"></span></p>
+    <button type="button" class="btn icon" id="btnRecPause" aria-label="Pause" title="Pause" data-i18n-attr="aria-label:pause; title:pause"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-pause"/></svg></button>
+    <button type="button" class="btn icon" id="btnRecGo" aria-label="Fortsetzen" title="Fortsetzen" data-i18n-attr="aria-label:resume; title:resume" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-play"/></svg></button>
+    <button type="button" class="btn" id="btnRecStop"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-stop"/></svg><span data-i18n="recStop">Beenden</span></button>
   </section>
   <div class="bottom" id="bottom">
     <div class="toolbar" id="tools" role="group" aria-label="Werkzeuge" data-i18n-attr="aria-label:tools">
@@ -157,6 +195,16 @@ main{display:flex;flex-direction:column}
   </form>
 </dialog>
 
+<details class="card" data-menu data-menu-page data-icon="map-pins" id="itemsPage">
+  <summary data-i18n="items.h">Orte &amp; Wege</summary>
+  <p class="muted" id="itemsEmpty" data-i18n-html="items.empty">Noch keine Orte oder Wege. Orte markierst du mit dem Werkzeug <em>Ort markieren</em>, Wege zeichnest du mit dem Aufnahme-Knopf auf oder öffnest sie als GPX-, KML- oder GeoJSON-Datei.</p>
+  <ul class="list-rows" id="itemsList"></ul>
+  <div class="row">
+    <button type="button" class="btn" id="btnOpenFile2"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#folder-open"/></svg><span data-i18n="openFile">Datei öffnen (GPX, KML, GeoJSON)</span></button>
+    <button type="button" class="btn" id="btnGpxAll"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg><span data-i18n="gpxAll">Alle als GPX speichern</span></button>
+  </div>
+</details>
+
 <details class="card" data-menu data-menu-page data-icon="bookmarks" id="savedPage">
   <summary data-i18n="saved.h">Gemerkte Messungen</summary>
   <p class="muted" id="savedEmpty" data-i18n-html="saved.empty">Noch nichts gemerkt. <em>Messung merken</em> im Menü legt die aktuelle Messung hier ab.</p>
@@ -171,8 +219,11 @@ main{display:flex;flex-direction:column}
 
 <div class="menu-list" data-menu>
   <button type="button" id="btnKeep"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#bookmark-plus"/></svg><span data-i18n="keep">Messung merken</span></button>
-  <button type="button" id="btnGeoJson"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg><span data-i18n="geojson">Als GeoJSON speichern</span></button>
+  <button type="button" id="btnGeoJson"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg><span data-i18n="geojson">Messung als GeoJSON speichern</span></button>
+  <button type="button" id="btnMeasureGpx"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg><span data-i18n="measureGpx">Messung als GPX speichern</span></button>
+  <button type="button" id="btnOpenFile"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#folder-open"/></svg><span data-i18n="openFile">Datei öffnen (GPX, KML, GeoJSON)</span></button>
 </div>
+<input type="file" id="fileInput" class="sr-only" accept=".gpx,.kml,.geojson,.json,application/gpx+xml,application/vnd.google-earth.kml+xml,application/geo+json" multiple tabindex="-1" aria-hidden="true">
 
 <section class="card" data-menu data-icon="settings" aria-labelledby="setH">
   <h2 id="setH" data-i18n="set.h">Einstellungen</h2>
@@ -204,10 +255,10 @@ main{display:flex;flex-direction:column}
 <details class="help card">
   <summary data-i18n="help.summary">Anleitung &amp; Hinweise</summary>
   <div data-lang="de">
-  <p>Misst Wege und Flächen auf der OpenStreetMap-Karte – etwa die Länge einer Laufrunde, den Zaun um den Garten oder die Fläche eines Grundstücks.</p>
+  <p>Karte und Satellitenbild – auch so, wie die Gegend vor Jahren aussah. Misst Wege und Flächen (Laufrunde, Gartenzaun, Grundstück), merkt Orte, zeichnet Wege per GPS auf und öffnet oder speichert GPX-Dateien.</p>
   <h3>Bedienung</h3>
   <ul>
-    <li>Der <b>Lineal-Knopf</b> rechts auf der Karte wählt, was du misst: <b>Strecke</b>, <b>Fläche</b> oder <b>Nicht messen</b>. Bei der Strecke zählt der Weg von Punkt zu Punkt, bei der Fläche schließt sich der Umriss vom letzten zum ersten Punkt (der erste Punkt hat einen Ring). Umschalten behält die Punkte. <em>Nicht messen</em> blendet Punkte, Ergebnis und Werkzeuge aus, damit du dir die Karte ungestört ansehen kannst – die Punkte bleiben erhalten.</li>
+    <li>Der <b>Werkzeug-Knopf</b> rechts auf der Karte (unter den Lupen) wählt, was ein Tippen auf die Karte tut: <b>Strecke messen</b>, <b>Fläche messen</b>, <b>Ort markieren</b> oder <b>Nur ansehen</b>. Bei der Strecke zählt der Weg von Punkt zu Punkt, bei der Fläche schließt sich der Umriss vom letzten zum ersten Punkt (der erste Punkt hat einen Ring). Umschalten behält die Punkte. Bei <em>Ort markieren</em> und <em>Nur ansehen</em> sind Messpunkte, Ergebnis und Werkzeugleiste ausgeblendet, aber nicht gelöscht.</li>
     <li>Der <b>Ebenen-Knopf</b> darunter wählt die Kartenart: <b>Karte</b>, <b>Satellitenbild heute</b> oder <b>Satellitenbild früher</b>.</li>
     <li><b>Tippen</b> auf die Karte setzt einen Punkt. Mit einem Finger verschieben, mit zwei Fingern zoomen (am Computer Mausrad oder Lupen-Knöpfe).</li>
     <li><b>Punkt verschieben:</b> antippen und ziehen. <b>Punkt einfügen:</b> den kleinen Kreis in der Mitte einer Kante antippen oder ziehen. <b>Punkt entfernen:</b> Punkt antippen (wird groß), dann <em>Punkt entfernen</em>.</li>
@@ -215,7 +266,15 @@ main{display:flex;flex-direction:column}
     <li><b>Standort</b> setzt einen Punkt dort, wo du gerade stehst (GPS). So lässt sich ein Grundstück ablaufen: an jeder Ecke einmal tippen. Die Genauigkeit des Handys (oft 3–10 m) steht in der Meldung; bei mehr als 20 m warnt die App.</li>
     <li><b>Ort suchen</b> (Lupe oben): Adresse oder Ort eingeben, oder Koordinaten wie <code>52.52, 13.40</code>, <code>52,52 13,40</code> oder <code>52°31'N 13°24'E</code>.</li>
     <li><b>Messung merken</b> (im Menü) legt sie mit einem Namen unter <em>Gemerkte Messungen</em> im Menü ab; dort wieder öffnen oder entfernen. <em>Als GeoJSON speichern</em> gibt die aktuelle Messung als Datei für GIS-Programme, Google Earth (nach Umwandlung) oder geojson.io aus.</li>
-    <li>Unter <em>Punkte der Messung</em> im Menü stehen alle Koordinaten; dort lässt sich auch ein einzelner Punkt entfernen.</li>
+    <li>Unter <em>Punkte der Messung</em> im Menü stehen alle Koordinaten; dort lässt sich auch ein einzelner Punkt entfernen. <em>Messung als GPX speichern</em> gibt die Strecke als Weg für Navi- und Wander-Apps aus – so lässt sich eine Route planen.</li>
+  </ul>
+  <h3>Orte und Wege</h3>
+  <ul>
+    <li><b>Ort markieren:</b> Werkzeug wählen und auf die Karte tippen. Ein Ort (oder Weg) lässt sich antippen; unten erscheinen Name, Koordinaten (Dezimalgrad und Grad/Minuten/Sekunden) und <em>Umbenennen</em>, <em>Kopieren</em>, <em>Teilen</em>, <em>GPX</em> (speichern) und <em>Löschen</em>.</li>
+    <li><b>Weg aufzeichnen</b> (roter Punkt rechts auf der Karte): zeichnet deinen Weg per GPS auf und zeigt Strecke, Zeit und Tempo. <em>Pause</em> unterbricht, <em>Beenden</em> fragt nach einem Namen und legt den Weg ab. Gespeichert werden nur Positionen, die auf 50 m genau sind, im Abstand von mindestens 5 m.</li>
+    <li>Wichtig: Browser bestimmen den Standort nur, solange die App offen und der <b>Bildschirm an</b> ist. Die App hält ihn deshalb während der Aufzeichnung wach (wo der Browser das kann). Wechselst du in eine andere App oder sperrst das Handy, entsteht eine Lücke, die als gerade Linie überbrückt wird. Für stundenlange Touren in der Hosentasche ist eine Navi-App besser.</li>
+    <li>Eine angefangene Aufzeichnung übersteht Neuladen und Schließen der App; sie geht pausiert weiter.</li>
+    <li><b>Dateien öffnen:</b> <em>Datei öffnen</em> im Menü liest GPX (Wegpunkte, Tracks, Routen), KML (Google Earth, Google My Maps) und GeoJSON. Orte und Wege daraus landen unter <em>Orte &amp; Wege</em> im Menü; dort lässt sich alles wieder als eine GPX-Datei speichern. Sehr lange Wege kürzt die App auf höchstens 3000 Punkte, ohne den Verlauf merklich zu ändern.</li>
   </ul>
   <h3>Genauigkeit</h3>
   <ul>
@@ -237,13 +296,13 @@ main{display:flex;flex-direction:column}
     <li>Kartendaten © OpenStreetMap-Mitwirkende, Lizenz ODbL. Satellitenbilder: Esri, Vantor, Earthstar Geographics und GIS-Nutzergemeinschaft; Straßen und Namen: Esri, HERE, Garmin, OpenStreetMap-Mitwirkende.</li>
   </ul>
   <h3>Gespeichert</h3>
-  <p>Aktuelle Messung, gemerkte Messungen, Kartenausschnitt und Einstellungen bleiben nur in diesem Browser (sichern und übertragen unter „Daten sichern“). Der Standort wird nicht gespeichert, außer als Punkt, den du selbst setzt.</p>
+  <p>Aktuelle Messung, gemerkte Messungen, Orte, Wege, eine laufende Aufzeichnung, Kartenausschnitt und Einstellungen bleiben nur in diesem Browser (sichern und übertragen unter „Daten sichern“; der Platz dort ist begrenzt – große Wegsammlungen besser zusätzlich als GPX sichern). Der Standort wird nicht gespeichert, außer als Punkt, Ort oder Weg, den du selbst anlegst. Geöffnete Dateien verlassen das Gerät nicht.</p>
   </div>
   <div data-lang="en" lang="en" hidden>
-  <p>Measures paths and areas on the OpenStreetMap map – the length of a running loop, the fence around the garden or the area of a plot.</p>
+  <p>Map and satellite image – also as the area looked years ago. Measures paths and areas (running loop, garden fence, plot), keeps places, records tracks by GPS and opens or saves GPX files.</p>
   <h3>How to use</h3>
   <ul>
-    <li>The <b>ruler button</b> on the right of the map chooses what you measure: <b>Distance</b>, <b>Area</b> or <b>Don’t measure</b>. Distance counts the way from point to point; area closes the outline from the last point back to the first (the first point has a ring). Switching keeps the points. <em>Don’t measure</em> hides points, result and tools so you can look at the map undisturbed – the points are kept.</li>
+    <li>The <b>tool button</b> on the right of the map (below the magnifiers) chooses what a tap on the map does: <b>Measure distance</b>, <b>Measure area</b>, <b>Mark a place</b> or <b>Just look</b>. Distance counts the way from point to point; area closes the outline from the last point back to the first (the first point has a ring). Switching keeps the points. With <em>Mark a place</em> and <em>Just look</em> the measuring points, result and toolbar are hidden, not deleted.</li>
     <li>The <b>layers button</b> below it chooses the map type: <b>Map</b>, <b>Satellite image today</b> or <b>Satellite image earlier</b>.</li>
     <li><b>Tap</b> the map to set a point. Pan with one finger, zoom with two (on a computer the mouse wheel or the magnifier buttons).</li>
     <li><b>Move a point:</b> touch and drag it. <b>Insert a point:</b> tap or drag the small circle in the middle of an edge. <b>Remove a point:</b> tap it (it grows), then <em>Remove point</em>.</li>
@@ -251,7 +310,15 @@ main{display:flex;flex-direction:column}
     <li><b>Location</b> sets a point where you are standing (GPS). Walk around a plot and tap once at every corner. The phone’s accuracy (often 3–10 m) is shown; above 20 m the app warns you.</li>
     <li><b>Search place</b> (magnifier at the top): enter an address or place, or coordinates such as <code>52.52, 13.40</code>, <code>52,52 13,40</code> or <code>52°31'N 13°24'E</code>.</li>
     <li><b>Keep measurement</b> (in the menu) stores it with a name under <em>Kept measurements</em> in the menu; open or remove it there. <em>Save as GeoJSON</em> exports the current measurement as a file for GIS programs or geojson.io.</li>
-    <li><em>Points of the measurement</em> in the menu lists all coordinates; you can remove a single point there too.</li>
+    <li><em>Points of the measurement</em> in the menu lists all coordinates; you can remove a single point there too. <em>Save measurement as GPX</em> exports the path as a track for navigation and hiking apps – a way to plan a route.</li>
+  </ul>
+  <h3>Places and tracks</h3>
+  <ul>
+    <li><b>Mark a place:</b> choose the tool and tap the map. Tap a place (or track) to see its name, coordinates (decimal degrees and degrees/minutes/seconds) and <em>Rename</em>, <em>Copy</em>, <em>Share</em>, <em>GPX</em> (save) and <em>Delete</em>.</li>
+    <li><b>Record a track</b> (red dot on the right of the map): records your way by GPS and shows distance, time and speed. <em>Pause</em> interrupts, <em>Finish</em> asks for a name and keeps the track. Only positions accurate to 50 m are kept, at least 5 m apart.</li>
+    <li>Note: browsers only get the location while the app is open and the <b>screen is on</b>. So the app keeps the screen awake while recording (where the browser can). If you switch to another app or lock the phone there is a gap, bridged by a straight line. For hours in your pocket a navigation app is better.</li>
+    <li>An unfinished recording survives reloading and closing the app; it continues paused.</li>
+    <li><b>Opening files:</b> <em>Open file</em> in the menu reads GPX (waypoints, tracks, routes), KML (Google Earth, Google My Maps) and GeoJSON. Their places and tracks go to <em>Places &amp; tracks</em> in the menu; there you can save everything again as one GPX file. Very long tracks are shortened to at most 3000 points without visibly changing their course.</li>
   </ul>
   <h3>Accuracy</h3>
   <ul>
@@ -273,16 +340,34 @@ main{display:flex;flex-direction:column}
     <li>Map data © OpenStreetMap contributors, licence ODbL. Satellite images: Esri, Vantor, Earthstar Geographics and the GIS User Community; roads and names: Esri, HERE, Garmin, OpenStreetMap contributors.</li>
   </ul>
   <h3>Stored</h3>
-  <p>The current measurement, kept measurements, the map view and settings stay only in this browser (back them up or move them under “Back up data”). Your location is not stored, except as a point you set yourself.</p>
+  <p>The current measurement, kept measurements, places, tracks, a running recording, the map view and settings stay only in this browser (back them up or move them under “Back up data”; space there is limited – also save large track collections as GPX). Your location is not stored, except as a point, place or track you create yourself. Opened files do not leave the device.</p>
   </div>
+  <!-- files:start -->
+  <div data-lang="de">
+  <h3>Dateien an die App geben</h3>
+  <ul>
+    <li><b>Android:</b> App installieren (☰ → <i>Als App installieren</i>). Dann die Datei in Galerie, Dateien-, Mail- oder Messenger-App <i>teilen</i> und „Karte“ wählen – das klappt auch offline.</li>
+    <li><b>Windows/Computer:</b> Als installierte App (Chrome oder Edge) steht sie unter <i>Öffnen mit</i> (Rechtsklick auf die Datei); als Standard-App öffnet sie Dateien per Doppelklick. Mit Edge erscheint sie auch im Teilen-Menü von Windows.</li>
+    <li><b>iPhone/iPad:</b> Teilen an Web-Apps und <i>Öffnen mit</i> gibt es dort nicht – die Datei hier in der App auswählen.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Giving files to the app</h3>
+  <ul>
+    <li><b>Android:</b> install the app (☰ → <i>Install as an app</i>). Then <i>share</i> the file from the gallery, files, mail or messenger app and pick “Map” – this works offline too.</li>
+    <li><b>Windows/computer:</b> as an installed app (Chrome or Edge) it is listed under <i>Open with</i> (right-click the file); set as default app, it opens files with a double-click. With Edge it also appears in the Windows share menu.</li>
+    <li><b>iPhone/iPad:</b> sharing to web apps and <i>Open with</i> do not exist there – choose the file here in the app.</li>
+  </ul>
+  </div>
+  <!-- files:end -->
   <!-- agent:start -->
   <div data-lang="de">
   <h3>KI-Agenten (WebMCP)</h3>
-  <p>Ein KI-Agent kann die aktuelle Messung lesen (Punkte, Länge, Fläche), Punkte mit Koordinaten anhängen und zwischen Strecke und Fläche umschalten. Die Karte bewegt er nicht. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  <p>Ein KI-Agent kann die aktuelle Messung lesen (Punkte, Länge, Fläche), Punkte mit Koordinaten anhängen und zwischen Strecke und Fläche umschalten. Er kann die gemerkten Orte und Wege lesen (Namen, Längen, Koordinaten der Orte) und einen Ort mit Namen und Koordinaten merken. Die Karte bewegt er nicht, und eine Aufzeichnung startet er nicht. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
   </div>
   <div data-lang="en" lang="en" hidden>
   <h3>AI agents (WebMCP)</h3>
-  <p>An AI agent can read the current measurement (points, length, area), append points by coordinates and switch between distance and area. It does not move the map. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  <p>An AI agent can read the current measurement (points, length, area), append points by coordinates and switch between distance and area. It can read the kept places and tracks (names, lengths, coordinates of the places) and keep a place with a name and coordinates. It does not move the map and does not start a recording. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
   </div>
   <!-- agent:end -->
   <h3 data-i18n="diag.h">Fehlersuche</h3>
@@ -294,7 +379,7 @@ main{display:flex;flex-direction:column}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version ed248a173b7f</p>
+  <p class="footer-version">Version 7afdcca0939a</p>
   <!-- footer:end -->
 </footer>
 
@@ -303,6 +388,7 @@ main{display:flex;flex-direction:column}
 <script src="../assets/shared/map-tiles.js"></script>
 <script src="map.js"></script>
 <script src="wayback.js"></script>
+<script src="geofiles.js"></script>
 <script>
 (function(){
 'use strict';
@@ -324,15 +410,36 @@ Tools.i18n({
     mapAsk:'OpenStreetMap-Karte einschalten?\nDie App lädt dann Kartenbilder von openstreetmap.org – der Dienst erfährt, welche Gegend du ansiehst.',
     satAsk:'Satellitenbilder von Esri laden?\nDie App lädt dann Bilder von arcgisonline.com – Esri erfährt, welche Gegend du ansiehst. Sie werden nicht für offline gespeichert.',
     wbAsk:'Frühere Satellitenbilder von Esri laden?\nDie App lädt dann ältere Stände des Satellitenbilds und ihre Aufnahmedaten von maptiles.arcgis.com (Esri World Imagery Wayback) – Esri erfährt, welche Gegend du ansiehst. Sie werden nicht für offline gespeichert.',
-    measureIs:'Messen: {v}',layerIs:'Kartenart: {v}',
+    toolIs:'Werkzeug: {v}',layerIs:'Kartenart: {v}',hintPlace:'Tippe auf die Karte, um einen Ort zu markieren.',
+    placeDef:'Ort {n}',placeAdded:'Ort markiert',trackDef:'Weg {d}',renameQ:'Neuer Name',removed2:'„{name}“ gelöscht',
+    full:'Speicher voll – nicht gespeichert. Alte Wege löschen oder als GPX sichern.',maxPlaces:'Höchstens {n} Orte',
+    'kind.place':'Ort','kind.track':'Weg',ascent:'Anstieg {v}',N:'N',S:'S',E:'O',W:'W',
+    fileBad:'„{name}“ ist keine lesbare GPX-, KML- oder GeoJSON-Datei',fileEmpty:'In „{name}“ sind keine Orte oder Wege',fileBig:'Datei zu groß (höchstens 20 MB)',
+    imported:'Geöffnet: {what}',nTracks:'{n} Wege',nTrack:'1 Weg',nPlaces:'{n} Orte',nPlace:'1 Ort',and:'{a} und {b}',
+    recStarted:'Aufzeichnung läuft – lass die App offen und den Bildschirm an.',recPaused:'Pause',
+    recFew:'Noch keine Strecke aufgezeichnet. Aufzeichnung verwerfen?',recDiscard:'Verwerfen',recNameQ:'Name des Wegs',recSaved:'Gespeichert: {name}',
+    shareFail:'Teilen nicht möglich',nothingItems:'Noch keine Orte oder Wege','mcp.place':'Ort gemerkt',
     'wb.opt':'Stand {d}','wb.taken':'Aufnahme {d}','wb.noDate':'Aufnahmedatum unbekannt','wb.loading':'Sucht frühere Bilder dieser Gegend …',
     'wb.offline':'Keine Verbindung – frühere Satellitenbilder brauchen Internet.','wb.fail':'Frühere Bilder nicht abrufbar ({e})',
     'wb.early':'früher','wb.today':'heute',
     ptN:'Punkt {n}','mcp.added':'Punkte angehängt','mcp.mode':'Messart gewählt',untitled:'Messung'
   },
   en:{
-    title:'Map Measure',measurement:'Measurement','mode.distance':'Distance','mode.area':'Area','mode.off':'Don’t measure',
-    measure:'Measure',measureIs:'Measure: {v}',layer:'Map type',layerIs:'Map type: {v}',
+    title:'Map',measurement:'Measurement',toolQ:'Tool: what a tap on the map does',toolIs:'Tool: {v}',
+    'tool.distance':'Measure distance','tool.area':'Measure area','tool.place':'Mark a place','tool.view':'Just look',
+    hintPlace:'Tap the map to mark a place.',layer:'Map type',layerIs:'Map type: {v}',
+    rec:'Record a track',recH:'Recording',pause:'Pause',resume:'Resume',recStop:'Finish',actions:'Actions',rename:'Rename',
+    copyCoords:'Copy coordinates',share:'Share',gpxSave:'Save as GPX',delete:'Delete',
+    'items.h':'Places & tracks','items.empty':'No places or tracks yet. Mark places with the tool <em>Mark a place</em>, record tracks with the record button or open them as a GPX, KML or GeoJSON file.',
+    openFile:'Open file (GPX, KML, GeoJSON)',gpxAll:'Save all as GPX',measureGpx:'Save measurement as GPX',
+    placeDef:'Place {n}',placeAdded:'Place marked',trackDef:'Track {d}',renameQ:'New name',removed2:'“{name}” deleted',
+    full:'Storage full – not saved. Delete old tracks or back them up as GPX.',maxPlaces:'At most {n} places',
+    'kind.place':'Place','kind.track':'Track',ascent:'Ascent {v}',N:'N',S:'S',E:'E',W:'W',
+    fileBad:'“{name}” is not a readable GPX, KML or GeoJSON file',fileEmpty:'“{name}” contains no places or tracks',fileBig:'File too large (at most 20 MB)',
+    imported:'Opened: {what}',nTracks:'{n} tracks',nTrack:'1 track',nPlaces:'{n} places',nPlace:'1 place',and:'{a} and {b}',
+    recStarted:'Recording – keep the app open and the screen on.',recPaused:'Paused',
+    recFew:'No distance recorded yet. Discard the recording?',recDiscard:'Discard',recNameQ:'Name of the track',recSaved:'Saved: {name}',
+    shareFail:'Sharing not possible',nothingItems:'No places or tracks yet','mcp.place':'Place kept',
     'layer.map':'Map','layer.sat':'Satellite image today','layer.wb':'Satellite image earlier',
     older:'Older version',newer:'Newer version',wbSel:'Version of the satellite image',compare:'Compare with today',
     split:'Divider: earlier on the left, today on the right',
@@ -384,8 +491,11 @@ const cleanPts=a=>Array.isArray(a)?a.filter(validPt).slice(0,MAX_PTS).map(p=>({l
 // map: OSM tiles allowed (null = not asked yet); sat: Esri images allowed; wb: Esri's earlier images (Wayback) allowed
 // layer: 'map', 'sat' or 'wb' shown; wbRel: chosen Wayback release (0 = the oldest); compare: earlier | today side by side
 // roads: Esri's roads and place names over the satellite image (hybrid); measure: false = only look at the map
-const settings=Object.assign({map:null,sat:false,wb:false,wbRel:0,compare:false,layer:'map',roads:true,labels:true,measure:true},Tools.load(LS_SET,{}));
-const measuring=()=>settings.measure!==false;
+// tool: what a tap on the map does – 'measure' (distance/area = state.mode), 'place' (mark a place), 'view' (nothing)
+const settings=Object.assign({map:null,sat:false,wb:false,wbRel:0,compare:false,layer:'map',roads:true,labels:true,tool:null},Tools.load(LS_SET,{}));
+if(!['measure','place','view'].includes(settings.tool))settings.tool=settings.measure===false?'view':'measure'; // before: measure on/off
+delete settings.measure;
+const measuring=()=>settings.tool==='measure';
 const cur0=Tools.load(LS_CUR,{});
 const state={mode:cur0.mode==='area'?'area':'distance',points:cleanPts(cur0.points),selected:-1};
 let saved=(Tools.load(LS_SAVED,[])||[]).filter(m=>m&&typeof m.name==='string'&&Array.isArray(m.points));
@@ -437,7 +547,16 @@ function removePoint(i){
 }
 const view=new MeasureMap.Map($('map'),{
   shape:()=>measuring()?{points:state.points,closed:state.mode==='area',selected:state.selected}:{points:[],closed:false,selected:-1},
-  add:p=>{ if(!measuring())return; addPoint(p); log('point added',{n:state.points.length}); },
+  add:p=>{ if(measuring()){ addPoint(p); log('point added',{n:state.points.length}); } else if(settings.tool==='place')addPlace(p); },
+  // a tap: measuring sets a point; otherwise a place or track under the finger is selected, or a place is marked
+  tap:(p,s)=>{
+    if(measuring()){ addPoint(p); log('point added',{n:state.points.length}); return; }
+    const hit=view.itemAt(s.x,s.y,s.touch);
+    if(hit){ selectItem(hit); return; }
+    if(selItem){ selectItem(null); return; }
+    if(settings.tool==='place')addPlace(p);
+  },
+  overlay:()=>overlay(),
   insert:(i,p)=>{ if(state.points.length<MAX_PTS)state.points.splice(i,0,{lat:+p.lat.toFixed(7),lon:+p.lon.toFixed(7)}); },
   move:(i,p)=>{ state.points[i]={lat:+p.lat.toFixed(7),lon:+p.lon.toFixed(7)}; renderResult(); },
   begin, commit:changed,
@@ -468,11 +587,14 @@ function renderResult(){
   }
   view.draw();
 }
-function renderSel(){ $('btnDelPt').hidden=!(state.selected>=0&&state.selected<state.points.length); }
+function renderSel(){ $('btnDelPt').hidden=!(state.selected>=0&&state.selected<state.points.length)||!$('itemCard').hidden; }
+const TOOL_ICON={distance:'route',area:'polygon',place:'map-pin-plus',view:'pointer'};
+const curTool=()=>measuring()?state.mode:settings.tool;
 function renderMode(){
-  const on=measuring(), b=$('btnMeasure'), v=t(on?'mode.'+state.mode:'mode.off');
-  b.classList.toggle('on',on); b.setAttribute('aria-label',t('measureIs',{v})); b.title=t('measureIs',{v});
-  for(const o of document.querySelectorAll('#measurePop [data-measure]'))o.setAttribute('aria-pressed',String(on?o.dataset.measure===state.mode:o.dataset.measure==='off'));
+  const on=measuring(), k=curTool(), b=$('btnMeasure'), v=t('tool.'+k);
+  b.classList.toggle('on',settings.tool!=='view'); b.setAttribute('aria-label',t('toolIs',{v})); b.title=t('toolIs',{v});
+  b.querySelector('use').setAttribute('href','../assets/icons.svg#'+TOOL_ICON[k]);
+  for(const o of document.querySelectorAll('#measurePop [data-tool]'))o.setAttribute('aria-pressed',String(o.dataset.tool===k));
   $('resultBar').hidden=!on; $('bottom').hidden=!on; $('btnFit').hidden=!on;
 }
 function renderPoints(){
@@ -544,19 +666,23 @@ function renderMap(){
 }
 function render(){
   renderMode(); renderSel(); renderPoints(); renderResult();
-  $('hint').hidden=state.points.length>0||settings.map===null||!measuring();
+  $('hint').textContent=t(settings.tool==='place'?'hintPlace':'hint');
+  $('hint').hidden=settings.map===null||settings.tool==='view'||(measuring()&&state.points.length>0)||(settings.tool==='place'&&places.length>0);
   $('btnUndo').disabled=!undoStack.length; $('btnRedo').disabled=!redoStack.length;
 }
 
 /* ---------- controls ---------- */
-// What to measure: distance, area or nothing (then a tap only looks; points, result and tools are hidden, not lost)
-function setMeasure(m){
-  if(m==='off'){ if(!measuring())return; settings.measure=false; saveSet(); state.selected=-1; render(); log('measure',{mode:'off'}); return; }
-  if(!measuring()){ settings.measure=true; saveSet(); }
-  if(m!==state.mode){ begin(); state.mode=m; changed(); } else render();
-  log('measure',{mode:m});
+// Tool: measure a distance or an area, mark places, or just look (then points, result and tools are hidden, not lost)
+function setTool(k){
+  if(k==='place'||k==='view'){
+    if(settings.tool===k)return;
+    settings.tool=k; saveSet(); state.selected=-1; render(); log('tool',{tool:k}); return;
+  }
+  if(!measuring()){ settings.tool='measure'; saveSet(); }
+  if(k!==state.mode){ begin(); state.mode=k; changed(); } else render();
+  log('tool',{tool:k});
 }
-const setMode=setMeasure;
+const setMode=setTool;
 
 /* ---------- small choices next to the map buttons ---------- */
 const POPS={btnMeasure:'measurePop',btnLayer:'layerPop'};
@@ -586,7 +712,7 @@ document.addEventListener('pointerdown',e=>{
   closePops();
   if(e.target===$('map'))e.stopPropagation();
 },true);
-for(const o of document.querySelectorAll('#measurePop [data-measure]'))o.addEventListener('click',()=>{ closePops(true); setMeasure(o.dataset.measure); });
+for(const o of document.querySelectorAll('#measurePop [data-tool]'))o.addEventListener('click',()=>{ closePops(true); setTool(o.dataset.tool); });
 for(const o of document.querySelectorAll('#layerPop [data-layer]'))o.addEventListener('click',async()=>{ closePops(true); await setLayer(o.dataset.layer); });
 $('btnUndo').addEventListener('click',undo);
 $('btnRedo').addEventListener('click',redo);
@@ -869,16 +995,298 @@ $('btnGeoJson').addEventListener('click',()=>{
   Tools.menu.close();
   log('geojson saved',{points:c.length});
 });
+$('btnMeasureGpx').addEventListener('click',()=>{
+  if(!state.points.length){Tools.toast(t('nothing'));return;}
+  const area=state.mode==='area'&&state.points.length>2, pts=state.points.map(p=>[p.lat,p.lon,null,null]);
+  if(area)pts.push(pts[0]);
+  const name=t(area?'tool.area':'tool.distance'), tr={name,pts};
+  const text=pts.length>1?GeoFiles.gpx({name,tracks:[tr]}):GeoFiles.gpx({name,places:[{name,lat:pts[0][0],lon:pts[0][1]}]});
+  Tools.download(new File([text],(area?'area':'distance')+'.gpx',{type:'application/gpx+xml'}));
+  Tools.menu.close();
+  log('measurement gpx saved',{points:pts.length});
+});
+
+/* ---------- kept places and tracks ---------- */
+const LS_PLACES='map-measure.places.v1', LS_TRACKS='map-measure.tracks.v1', LS_REC='map-measure.rec.v1';
+const MAX_PLACES=1000, MAX_TRACKS=200, MAX_TRACK_PTS=3000, MAX_REC_PTS=20000, TRACK_COLOR='#7c3aed', REC_COLOR='#dc2626';
+// track point: [lat, lon, ele | null, time in s | null]
+const cleanTrackPts=a=>Array.isArray(a)?a.filter(q=>Array.isArray(q)&&validPt({lat:q[0],lon:q[1]}))
+  .map(q=>[+q[0],+q[1],Number.isFinite(q[2])?+q[2]:null,Number.isFinite(q[3])?+q[3]:null]):[];
+let places=(Tools.load(LS_PLACES,[])||[]).filter(p=>p&&typeof p.name==='string'&&validPt(p))
+  .map(p=>({id:String(p.id||Tools.uid()),name:p.name.slice(0,80),lat:+p.lat,lon:+p.lon,date:typeof p.date==='string'?p.date:null}));
+let tracks=(Tools.load(LS_TRACKS,[])||[]).filter(x=>x&&typeof x.name==='string')
+  .map(x=>({id:String(x.id||Tools.uid()),name:x.name.slice(0,80),date:typeof x.date==='string'?x.date:null,pts:cleanTrackPts(x.pts)})).filter(x=>x.pts.length>=2);
+function saveItems(){
+  const ok=Tools.save(LS_PLACES,places)&&Tools.save(LS_TRACKS,tracks);
+  if(!ok){ Tools.toast(t('full'),{ms:6000}); log('storage full'); }
+  return ok;
+}
+let selItem=null; // { kind: 'place' | 'track', id }
+let rec=null;     // track being recorded: { pts, running, elapsed (ms before since), since, dist }
+function overlay(){
+  const sel=(k,id)=>!!selItem&&selItem.kind===k&&selItem.id===id;
+  const tr=tracks.map(x=>({id:x.id,pts:x.pts,color:TRACK_COLOR,selected:sel('track',x.id)}));
+  if(rec&&rec.pts.length)tr.push({id:null,pts:rec.pts,color:REC_COLOR,selected:false});
+  return {tracks:tr,places:places.map(p=>({id:p.id,lat:p.lat,lon:p.lon,name:p.name,selected:sel('place',p.id)}))};
+}
+const getSel=()=>{
+  if(!selItem)return null;
+  const it=(selItem.kind==='place'?places:tracks).find(x=>x.id===selItem.id);
+  return it?{kind:selItem.kind,it}:null;
+};
+function dms(v,pos,neg){
+  const a=Math.abs(v), d=Math.floor(a), m=Math.floor((a-d)*60), s=(a-d-m/60)*3600;
+  return d+'° '+m+'′ '+Tools.fmt(s,1)+'″ '+t(v<0?neg:pos);
+}
+const coordText=p=>p.lat.toFixed(5)+', '+p.lon.toFixed(5)+' · '+dms(p.lat,'N','S')+', '+dms(p.lon,'E','W');
+function fmtDur(sec){
+  sec=Math.max(0,Math.round(sec));
+  const h=Math.floor(sec/3600), m=Math.floor(sec%3600/60), x=sec%60;
+  return h+':'+String(m).padStart(2,'0')+':'+String(x).padStart(2,'0');
+}
+const fmtDate=d=>{ const x=new Date(d); return d&&!isNaN(x)?x.toLocaleDateString(Tools.locale()):''; };
+function trackMeta(x){
+  const st=GeoFiles.stats(x.pts), parts=[fmtLen(st.length)];
+  if(st.duration)parts.push(fmtDur(st.duration));
+  if(st.ascent!==null&&st.ascent>0)parts.push(t('ascent',{v:Tools.fmt(Math.round(st.ascent),0)+' m'}));
+  if(fmtDate(x.date))parts.push(fmtDate(x.date));
+  return parts.join(' · ');
+}
+function selectItem(h){
+  selItem=h;
+  if(h){ state.selected=-1; }
+  renderCard(); renderSel(); view.draw();
+}
+function renderCard(){
+  const s=getSel(), card=$('itemCard');
+  if(!s){ card.hidden=true; selItem=null; return; }
+  card.hidden=false;
+  $('itemIcon').querySelector('use').setAttribute('href','../assets/icons.svg#'+(s.kind==='place'?'map-pin':'route-2'));
+  $('itemName').textContent=s.it.name;
+  $('itemMeta').textContent=s.kind==='place'?coordText(s.it):trackMeta(s.it);
+  $('itemCopy').hidden=s.kind!=='place';
+  $('itemShare').hidden=s.kind==='place'?!('share' in navigator):!Tools.canShareFile('track.gpx','application/gpx+xml');
+}
+function addPlace(p,name){
+  if(places.length>=MAX_PLACES){ Tools.toast(t('maxPlaces',{n:MAX_PLACES})); return null; }
+  const pl={id:Tools.uid(),name:String(name||t('placeDef',{n:places.length+1})).slice(0,80),lat:+(+p.lat).toFixed(6),lon:+(+p.lon).toFixed(6),date:new Date().toISOString()};
+  places.push(pl);
+  if(!saveItems()){ places.pop(); return null; }
+  selectItem({kind:'place',id:pl.id}); renderItems(); render();
+  log('place added',{n:places.length});
+  return pl;
+}
+function removeItem(kind,id){
+  const list=kind==='place'?places:tracks, i=list.findIndex(x=>x.id===id);
+  if(i<0)return;
+  const [it]=list.splice(i,1);
+  saveItems(); if(selItem&&selItem.id===id)selectItem(null); renderItems(); view.draw();
+  Tools.undo(t('removed2',{name:it.name}),()=>{ list.splice(Math.min(i,list.length),0,it); saveItems(); renderItems(); selectItem({kind,id}); });
+  log('item removed',{kind});
+}
+const fileName=s=>(String(s).replace(/[\\/:*?"<>|\u0000-\u001f]+/g,'_').trim().slice(0,60)||'map')+'.gpx';
+const gpxFile=(name,items)=>new File([GeoFiles.gpx(Object.assign({name},items))],fileName(name),{type:'application/gpx+xml'});
+const itemGpx=s=>gpxFile(s.it.name,s.kind==='place'?{places:[s.it]}:{tracks:[s.it]});
+$('itemClose').addEventListener('click',()=>selectItem(null));
+$('itemRename').addEventListener('click',async()=>{
+  const s=getSel(); if(!s)return;
+  const name=await Tools.prompt(t('renameQ'),{value:s.it.name});
+  if(name===null||!name.trim())return;
+  s.it.name=name.trim().slice(0,80); saveItems(); renderCard(); renderItems(); view.draw();
+});
+$('itemCopy').addEventListener('click',async()=>{
+  const s=getSel(); if(!s)return;
+  Tools.toast(t(await Tools.copyText(s.it.lat.toFixed(6)+', '+s.it.lon.toFixed(6))?'copied':'copyFail'));
+});
+$('itemShare').addEventListener('click',async()=>{
+  const s=getSel(); if(!s)return;
+  try{
+    if(s.kind==='place'){
+      const {lat,lon}=s.it;
+      await navigator.share({title:s.it.name,text:s.it.name+'\n'+lat.toFixed(6)+', '+lon.toFixed(6)+'\nhttps://www.openstreetmap.org/?mlat='+lat.toFixed(6)+'&mlon='+lon.toFixed(6)+'#map=17/'+lat.toFixed(5)+'/'+lon.toFixed(5)});
+    } else await navigator.share({files:[itemGpx(s)],title:s.it.name});
+    log('item shared',{kind:s.kind});
+  }catch(e){ if(e.name!=='AbortError'){ log('share failed',{error:e.name}); Tools.toast(t('shareFail')); } }
+});
+$('itemGpx').addEventListener('click',()=>{ const s=getSel(); if(s){ Tools.download(itemGpx(s)); log('item gpx saved',{kind:s.kind}); } });
+$('itemDel').addEventListener('click',()=>{ const s=getSel(); if(s)removeItem(s.kind,s.it.id); });
+function showItem(kind,it){
+  Tools.menu.close();
+  selectItem({kind,id:it.id});
+  if(kind==='place')view.setView(it,Math.max(view.z,16));
+  else view.fit(it.pts.map(q=>({lat:q[0],lon:q[1]})),18);
+}
+function renderItems(){
+  const ul=$('itemsList'); ul.textContent='';
+  const all=[...tracks.map(it=>({kind:'track',it})),...places.map(it=>({kind:'place',it}))]
+    .sort((a,b)=>String(b.it.date||'').localeCompare(String(a.it.date||'')));
+  $('itemsEmpty').hidden=all.length>0;
+  $('btnGpxAll').disabled=!all.length;
+  for(const {kind,it} of all){
+    const li=document.createElement('li'), b=document.createElement('button');
+    b.type='button'; b.className='open';
+    b.innerHTML='<span class="name"></span><span class="meta"></span>';
+    b.firstChild.textContent=it.name;
+    const meta=t('kind.'+kind)+' · '+(kind==='place'?it.lat.toFixed(5)+', '+it.lon.toFixed(5):trackMeta(it));
+    b.lastChild.textContent=meta;
+    b.addEventListener('click',()=>showItem(kind,it));
+    li.append(b); ul.append(li);
+  }
+}
+$('btnGpxAll').addEventListener('click',()=>{
+  if(!places.length&&!tracks.length){ Tools.toast(t('nothingItems')); return; }
+  Tools.download(gpxFile(t('items.h'),{places,tracks}));
+  log('all gpx saved',{places:places.length,tracks:tracks.length});
+});
+
+/* ---------- opening files (GPX, KML, GeoJSON; also shared to the app) ---------- */
+const count=(n,one,many)=>n===1?t(one):t(many,{n:Tools.fmt(n,0)});
+async function importFiles(files){
+  const before={places:places.slice(),tracks:tracks.slice()}, fit=[];
+  let nP=0, nT=0, last=null;
+  for(const f of files){
+    if(f.size>20*1024*1024){ Tools.toast(t('fileBig')); continue; }
+    try{
+      const r=GeoFiles.parse(await f.text(),f.name), now=new Date().toISOString();
+      for(const p of r.places){
+        if(places.length>=MAX_PLACES)break;
+        const pl={id:Tools.uid(),name:p.name,lat:p.lat,lon:p.lon,date:now};
+        places.push(pl); nP++; fit.push(p); last={kind:'place',id:pl.id};
+      }
+      for(const x of r.tracks){
+        if(tracks.length>=MAX_TRACKS)break;
+        const pts=GeoFiles.simplify(x.pts,1,MAX_TRACK_PTS), tr={id:Tools.uid(),name:x.name,date:now,pts};
+        tracks.push(tr); nT++; last={kind:'track',id:tr.id};
+        for(let i=0;i<pts.length;i+=Math.ceil(pts.length/200))fit.push({lat:pts[i][0],lon:pts[i][1]});
+        fit.push({lat:pts[pts.length-1][0],lon:pts[pts.length-1][1]});
+      }
+      log('file opened',{ext:((/\.([a-z0-9]+)$/i.exec(f.name)||[])[1]||'?').toLowerCase(),places:r.places.length,tracks:r.tracks.length});
+    }catch(e){
+      log('file failed',{error:e.message});
+      Tools.toast(t(e.message==='empty'?'fileEmpty':'fileBad',{name:String(f.name).slice(0,60)}),{ms:5000});
+    }
+  }
+  if(!nP&&!nT)return;
+  if(!saveItems()){ places=before.places; tracks=before.tracks; renderItems(); view.draw(); return; }
+  Tools.menu.close();
+  renderItems(); render();
+  selectItem(nP+nT===1?last:null);
+  if(fit.length)view.fit(fit,17);
+  const parts=[nT&&count(nT,'nTrack','nTracks'),nP&&count(nP,'nPlace','nPlaces')].filter(Boolean);
+  Tools.undo(t('imported',{what:parts.length>1?t('and',{a:parts[0],b:parts[1]}):parts[0]}),()=>{
+    places=before.places; tracks=before.tracks; saveItems(); selectItem(null); renderItems(); render();
+  });
+}
+for(const id of ['btnOpenFile','btnOpenFile2'])$(id).addEventListener('click',()=>$('fileInput').click());
+$('fileInput').addEventListener('change',e=>{ const fs=[...e.target.files]; e.target.value=''; if(fs.length)importFiles(fs); });
+
+/* ---------- recording a track (GPS while the app is open) ---------- */
+let watchId=null, recTimer=0, recSavedAt=0;
+const recElapsed=()=>rec?rec.elapsed+(rec.running?Date.now()-rec.since:0):0;
+function recSave(force){
+  if(!rec)return;
+  const now=Date.now(); if(!force&&now-recSavedAt<10000)return;
+  recSavedAt=now;
+  if(!Tools.save(LS_REC,{pts:rec.pts,elapsed:recElapsed()}))log('recording not saved (storage full)');
+}
+function renderRec(){
+  $('recBar').hidden=!rec; $('btnRec').hidden=!!rec;
+  if(!rec)return;
+  $('recBar').classList.toggle('paused',!rec.running);
+  $('btnRecPause').hidden=!rec.running; $('btnRecGo').hidden=rec.running;
+  const sec=recElapsed()/1000, parts=[fmtLen(rec.dist),fmtDur(sec)];
+  if(sec>30&&rec.dist>50)parts.push(Tools.fmt(rec.dist/sec*3.6,1)+' km/h');
+  $('recText').textContent=(rec.running?'':t('recPaused')+' · ')+parts.join(' · ');
+}
+function stopWatch(){
+  if(watchId!==null){ navigator.geolocation.clearWatch(watchId); watchId=null; }
+  clearInterval(recTimer);
+  Tools.wakeLock.release('recording');
+}
+function startRec(){
+  if(!('geolocation' in navigator)){ Tools.toast(t('loc.none')); return; }
+  const fresh=!rec;
+  if(fresh)rec={pts:[],running:false,elapsed:0,since:0,dist:0};
+  if(rec.running)return;
+  rec.running=true; rec.since=Date.now();
+  watchId=navigator.geolocation.watchPosition(onRecPos,onRecErr,{enableHighAccuracy:true,maximumAge:0,timeout:30000});
+  Tools.wakeLock.hold('recording');
+  clearInterval(recTimer); recTimer=setInterval(renderRec,1000);
+  recSave(true); renderRec(); view.draw();
+  if(fresh)Tools.toast(t('recStarted'),{ms:4000});
+  log('recording',{state:'on',points:rec.pts.length});
+}
+function pauseRec(){
+  if(!rec||!rec.running)return;
+  rec.elapsed=recElapsed(); rec.running=false;
+  stopWatch(); recSave(true); renderRec();
+  log('recording',{state:'paused',points:rec.pts.length});
+}
+function onRecPos(pos){
+  const c=pos.coords, me={lat:c.latitude,lon:c.longitude,acc:c.accuracy};
+  view.me=me;
+  if(!rec||!rec.running){ view.draw(); return; }
+  // only fixes of 50 m or better, at least 5 m (or a third of the accuracy) from the last point
+  const q=[+me.lat.toFixed(6),+me.lon.toFixed(6),c.altitude!=null&&Number.isFinite(c.altitude)?Math.round(c.altitude*10)/10:null,Math.round((pos.timestamp||Date.now())/1000)];
+  const prev=rec.pts[rec.pts.length-1], d=prev?GeoFiles.dist(prev,q):0;
+  if(c.accuracy<=50&&(!prev||d>=Math.max(5,c.accuracy/3))){
+    rec.pts.push(q); rec.dist+=d;
+    if(rec.pts.length>MAX_REC_PTS)rec.pts=GeoFiles.simplify(rec.pts,2,MAX_REC_PTS/2);
+    recSave(rec.pts.length===1);
+  }
+  // keep the own position in view
+  const sp=view.toScreen(me), sz=view.size();
+  if(sp.x<40||sp.y<40||sp.x>sz.w-40||sp.y>sz.h-40)view.setView(me); else view.draw();
+  renderRec();
+}
+function onRecErr(e){
+  log('recording gps error',{code:e.code});
+  if(e.code===1){ Tools.toast(t('loc.denied'),{ms:5000}); pauseRec(); if(rec&&!rec.pts.length)clearRec(); }
+}
+function clearRec(){ stopWatch(); rec=null; Tools.remove(LS_REC); renderRec(); view.draw(); }
+async function stopRec(){
+  if(!rec)return;
+  const was=rec.running;
+  pauseRec();
+  if(rec.pts.length<2){
+    if(await Tools.confirm(t('recFew'),{action:t('recDiscard')})){ clearRec(); log('recording discarded'); }
+    else if(was)startRec();
+    return;
+  }
+  const def=t('trackDef',{d:new Date().toLocaleString(Tools.locale(),{dateStyle:'short',timeStyle:'short'})});
+  const name=await Tools.prompt(t('recNameQ'),{value:def});
+  if(name===null){ if(was)startRec(); return; }
+  const tr={id:Tools.uid(),name:(name.trim()||def).slice(0,80),date:new Date().toISOString(),pts:GeoFiles.simplify(rec.pts,1,MAX_TRACK_PTS)};
+  tracks.push(tr);
+  if(!saveItems()){ tracks.pop(); return; } // the recording stays, nothing is lost
+  clearRec(); renderItems(); selectItem({kind:'track',id:tr.id});
+  Tools.toast(t('recSaved',{name:tr.name}));
+  log('recording saved',{points:tr.pts.length});
+}
+$('btnRec').addEventListener('click',startRec);
+$('btnRecPause').addEventListener('click',pauseRec);
+$('btnRecGo').addEventListener('click',startRec);
+$('btnRecStop').addEventListener('click',stopRec);
+// an unfinished recording (reload, app closed) comes back paused
+{
+  const r=Tools.load(LS_REC,null);
+  if(r&&Array.isArray(r.pts)){
+    const pts=cleanTrackPts(r.pts);
+    rec={pts,running:false,elapsed:Number.isFinite(r.elapsed)?r.elapsed:0,since:0,dist:GeoFiles.stats(pts).length};
+  }
+}
 
 /* ---------- start ---------- */
 const v0=Tools.load(LS_VIEW,null);
 if(v0&&validPt(v0)&&Number.isFinite(v0.z))view.setView(v0,v0.z);
 else if(state.points.length)requestAnimationFrame(()=>view.fit(state.points));
-renderMap(); render(); renderSaved(); updateTileInfo(); renderWb();
+renderMap(); render(); renderSaved(); updateTileInfo(); renderWb(); renderItems(); renderRec();
 if(tileSource()==='wb')refreshWayback();
-Tools.diag.info(()=>({map:settings.map,mode:measuring()?state.mode:'off',points:state.points.length,saved:saved.length,zoom:+view.z.toFixed(1),
+Tools.takeSharedFiles().then(fs=>{ if(fs.length){ log('files shared to the app',{n:fs.length}); importFiles(fs); } });
+Tools.diag.info(()=>({map:settings.map,tool:curTool(),points:state.points.length,saved:saved.length,places:places.length,tracks:tracks.length,
+  recording:rec?(rec.running?'on':'paused'):'off',recPoints:rec?rec.pts.length:undefined,zoom:+view.z.toFixed(1),
   tiles:MeasureMap.source()||'none',release:MeasureMap.source()==='wb'?wbRelease():undefined,versionsHere:wb.local?wb.local.length:undefined,compare:MeasureMap.comparing()}));
-Tools.onLang(()=>{ render(); renderSaved(); updateTileInfo(); renderMap(); renderWb(); });
+Tools.onLang(()=>{ render(); renderSaved(); updateTileInfo(); renderMap(); renderWb(); renderItems(); renderCard(); renderRec(); });
 document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('.menu-btn'))updateTileInfo(); },true);
 
 /* ---------- WebMCP ---------- */
@@ -902,11 +1310,33 @@ Tools.mcp.register({
   execute:({points})=>{
     if(!Array.isArray(points)||!points.length||!points.every(validPt))throw new Error('points must be a list of {lat, lon} in range');
     if(state.points.length+points.length>MAX_PTS)throw new Error('at most '+MAX_PTS+' points in one measurement');
-    if(!measuring()){ settings.measure=true; saveSet(); }
+    if(!measuring()){ settings.tool='measure'; saveSet(); }
     begin();
     for(const p of points)addPoint(p,true);
     changed();
     return mcpResult();
+  }
+});
+Tools.mcp.register({
+  name:'get_places_and_tracks',title:'Read kept places and tracks',readOnly:true,untrusted:true,
+  description:'Lists the places and tracks kept in the app (marked, recorded by GPS or opened from GPX/KML/GeoJSON files): places with name and WGS84 latitude/longitude, tracks with name, number of points, length in metres, duration in seconds (if the file had times) and the date they were added. Names may come from files of other people.',
+  execute:()=>({
+    places:places.map(p=>({name:p.name,lat:p.lat,lon:p.lon})),
+    tracks:tracks.map(x=>{ const st=GeoFiles.stats(x.pts); return {name:x.name,points:x.pts.length,length_m:Math.round(st.length),duration_s:st.duration,added:x.date}; })
+  })
+});
+Tools.mcp.register({
+  name:'add_place',title:'Keep a place',label:'mcp.place',
+  description:'Keeps a place with a name at WGS84 latitude/longitude in degrees, shown as a pin on the map and in "Places & tracks"; the user can rename or delete it. The map view is not moved. Returns the kept place.',
+  inputSchema:{type:'object',properties:{
+    name:{type:'string',minLength:1,maxLength:80},lat:{type:'number',minimum:-90,maximum:90},lon:{type:'number',minimum:-180,maximum:180}
+  },required:['name','lat','lon'],additionalProperties:false},
+  execute:({name,lat,lon})=>{
+    if(typeof name!=='string'||!name.trim())throw new Error('name must not be empty');
+    if(!validPt({lat,lon}))throw new Error('lat/lon out of range');
+    const pl=addPlace({lat,lon},name.trim());
+    if(!pl)throw new Error('place could not be kept (limit or storage full)');
+    return {name:pl.name,lat:pl.lat,lon:pl.lon};
   }
 });
 Tools.mcp.register({
