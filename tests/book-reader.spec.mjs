@@ -638,3 +638,20 @@ test.describe('EPUB from an address', () => {
     await expect(page.locator('#bookName')).toHaveText('Altes Format');
   });
 });
+
+// A quick tap counts as a tap although the page was busy in between (slow phone, a large book being laid out): the
+// app takes the times of the events, not the time it handled them (the bookmark test was flaky on busy runners)
+test('a quick tap toggles the bars even when the page is busy between touching and letting go', async ({ page }) => {
+  await addFile(page, 'sample.epub');
+  await expect(page.locator('#bookName')).toHaveText('Das Testbuch');
+  await showBars(page);
+  await page.locator('#reader').evaluate(el => el.addEventListener('pointerdown', () => {
+    const end = performance.now() + 800;
+    while (performance.now() < end) { /* busy */ }
+  }, { once: true }));
+  // Touch and let go right away: the browser stamps both at once, the page handles pointerup 800 ms later
+  const h = await text(page).locator('h1').boundingBox();
+  await page.mouse.move(Math.round(h.x + h.width / 2), Math.round(h.y + h.height / 2));
+  await Promise.all([page.mouse.down(), page.mouse.up()]);
+  await expect(page.locator('body.bars-hidden')).toHaveCount(1);
+});

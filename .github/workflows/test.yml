@@ -53,7 +53,7 @@ jobs:
             node tests/select.mjs --all
           fi
 
-  # The suite is split over up to 4 runners in parallel (Playwright --shard), each with 4 workers.
+  # The suite is split over up to 4 runners in parallel (tests/shard.mjs), each with 4 workers.
   shard:
     name: Tests ${{ matrix.shard }}/${{ needs.select.outputs.total }}
     needs: select
@@ -81,11 +81,15 @@ jobs:
       # "build" Action has not committed it yet.
       - name: Build generated files
         run: node scripts/build.mjs
+      # Split by expected duration (tests/shard.mjs, tests/durations.json), not by count like --shard
       - name: Run tests
         env:
           SHARD: ${{ matrix.shard }}/${{ needs.select.outputs.total }}
           GREP: ${{ needs.select.outputs.grep }}
-        run: npx playwright test --project=chromium --shard="$SHARD" ${GREP:+--grep "$GREP"}
+        run: |
+          node tests/shard.mjs "$SHARD" ${GREP:+--grep "$GREP"} > "$RUNNER_TEMP/test-list.txt"
+          if [ ! -s "$RUNNER_TEMP/test-list.txt" ]; then echo "No tests for this runner"; exit 0; fi
+          npx playwright test --project=chromium --test-list "$RUNNER_TEMP/test-list.txt" ${GREP:+--grep "$GREP"}
       - name: List flaky tests
         id: flaky
         if: always()

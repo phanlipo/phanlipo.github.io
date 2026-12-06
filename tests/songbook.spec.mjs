@@ -32,7 +32,31 @@ async function pick(page, id) {
   await expect(score(page)).toHaveAttribute('data-song', id);
 }
 
-for (const [g, ids] of songGroups.entries()) test(`every song: bars fit the meter, each note is drawn, each verse has one syllable per note ${groupName(ids, g)}`, async ({ page }) => {
+// Layout of the drawn song: no text overlaps another in its row, the score fills the card
+async function checkLayout(page, id) {
+  const clash = await page.evaluate(() => {
+    const rows = new Map();
+    for (const tx of document.querySelectorAll('#score .abcjs-lyric, #score .abcjs-annotation')) {
+      const r = tx.getBoundingClientRect();
+      const key = Math.round(r.top / 3);
+      if (!rows.has(key)) rows.set(key, []);
+      rows.get(key).push({ r, text: tx.textContent });
+    }
+    for (const list of rows.values()) {
+      list.sort((a, b) => a.r.left - b.r.left);
+      for (let i = 1; i < list.length; i++) if (list[i].r.left < list[i - 1].r.right) return `${list[i - 1].text} / ${list[i].text}`;
+    }
+    return null;
+  });
+  expect(clash, id).toBeNull();
+  // The score fills the card without being shrunk below the card width
+  const w = await page.evaluate(() => [document.querySelector('#score svg').getBoundingClientRect().width, document.querySelector('#score').clientWidth]);
+  expect(Math.abs(w[0] - w[1]), id).toBeLessThan(2);
+}
+
+// Each song is drawn once per screen size and all its checks run on that drawing (they used to draw every song four
+// times, once per check)
+for (const [g, ids] of songGroups.entries()) test(`every song on a phone: bars fit the meter, each note is drawn, each verse has one syllable per note, every syllable under its own note, lyrics and numbers never overlap ${groupName(ids, g)}`, async ({ page }) => {
   await page.goto(URL_);
   for (const id of ids) {
     await pick(page, id);
@@ -42,31 +66,30 @@ for (const [g, ids] of songGroups.entries()) test(`every song: bars fit the mete
       const toks = Songs.tokens(s.melody);
       const sung = toks.filter(x => x.n != null).length;
       // Syllables, "_" (held) and "*" (no text) each take one note
-      const verses = s.lyrics.map(v => v.trim().split(/\s+/).flatMap(w => w.split('-')).length);
+      const words = s.lyrics.map(v => v.trim().split(/\s+/).flatMap(w => w.split('-')));
       // A canon or accompaniment for the Klavier app must be as long as the melody (or shorter)
       const len = Songs.parts(s).map(p => p.notes.reduce((m, x) => Math.max(m, x.t + x.d), 0));
-      return { bars: bars.length, tokens: toks.length, sung, verses, len, credits: s.credits };
+      // One text per note, one tspan per verse
+      const drawn = [...document.querySelectorAll('#score .abcjs-lyric tspan')].filter(x => x.textContent.trim()).length;
+      return { bars: bars.length, tokens: toks.length, sung, verses: words.map(w => w.length), len, credits: s.credits,
+        drawn, want: words.flat().filter(x => x !== '_' && x !== '*').length };
     }, id);
     await expect(score(page), id).toHaveAttribute('data-notes', String(info.tokens));
     for (const n of info.verses) expect(n, id).toBe(info.sung);
     expect(Math.max(...info.len.slice(1), 0), id).toBeLessThanOrEqual(info.len[0] + 8.01);
     expect(info.credits.melody, id).toBeTruthy();
     await expect(page.locator('#where')).toHaveText(`Takt 1 / ${info.bars}`);
+    expect(info.drawn, `${id}: every syllable is drawn under its own note`).toBe(info.want);
+    await checkLayout(page, id);
   }
 });
 
-for (const [g, ids] of songGroups.entries()) test(`every syllable is drawn under its own note ${groupName(ids, g)}`, async ({ page }) => {
+for (const [g, ids] of songGroups.entries()) test(`lyrics and numbers never overlap on a computer (larger notes) ${groupName(ids, g)}`, async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS.desktop);
   await page.goto(URL_);
   for (const id of ids) {
     await pick(page, id);
-    const [drawn, want] = await page.evaluate(() => {
-      const s = Songs.get(document.querySelector('#song').value);
-      const want = s.lyrics.flatMap(v => v.trim().split(/\s+/).flatMap(w => w.split('-'))).filter(x => x !== '_' && x !== '*').length;
-      // One text per note, one tspan per verse
-      const drawn = [...document.querySelectorAll('#score .abcjs-lyric tspan')].filter(x => x.textContent.trim()).length;
-      return [drawn, want];
-    });
-    expect(drawn, id).toBe(want);
+    await checkLayout(page, id);
   }
 });
 
@@ -77,32 +100,6 @@ test('a held note inside a word (freu-_-_-e): the next syllables stay under thei
   // One text per sung note (empty under held notes), the first tspan is verse 1
   const under = await page.evaluate(() => [...document.querySelectorAll('#score .abcjs-lyric')].map(x => x.querySelector('tspan').textContent.trim()).slice(0, 13));
   expect(under).toEqual(['Toch-', 'ter', '', 'Zi-', 'on,', 'freu-', '', '', '', '', 'e', 'dich,', 'jauch-']);
-});
-
-for (const [where, vp] of [['on a phone', VIEWPORTS.mobile], ['on a computer (larger notes)', VIEWPORTS.desktop]]) for (const [g, ids] of songGroups.entries()) test(`lyrics and numbers never overlap ${where} ${groupName(ids, g)}`, async ({ page }) => {
-  await page.setViewportSize(vp);
-  await page.goto(URL_);
-  for (const id of ids) {
-    await pick(page, id);
-    const clash = await page.evaluate(() => {
-      const rows = new Map();
-      for (const tx of document.querySelectorAll('#score .abcjs-lyric, #score .abcjs-annotation')) {
-        const r = tx.getBoundingClientRect();
-        const key = Math.round(r.top / 3);
-        if (!rows.has(key)) rows.set(key, []);
-        rows.get(key).push({ r, text: tx.textContent });
-      }
-      for (const list of rows.values()) {
-        list.sort((a, b) => a.r.left - b.r.left);
-        for (let i = 1; i < list.length; i++) if (list[i].r.left < list[i - 1].r.right) return `${list[i - 1].text} / ${list[i].text}`;
-      }
-      return null;
-    });
-    expect(clash, id).toBeNull();
-    // The score fills the card without being shrunk below the card width
-    const w = await page.evaluate(() => [document.querySelector('#score svg').getBoundingClientRect().width, document.querySelector('#score').clientWidth]);
-    expect(Math.abs(w[0] - w[1])).toBeLessThan(2);
-  }
 });
 
 test('wide screens: larger notes instead of longer lines (1.5× on a computer, 1.25× on a tablet, 1× on a phone)', async ({ page }) => {
