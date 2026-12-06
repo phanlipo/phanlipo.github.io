@@ -5,13 +5,16 @@
      'sat'  Esri World Imagery (server.arcgisonline.com) – kept only in memory: Esri does not allow storing this layer
             for offline use. With labels on, Esri's transparent "World Transportation" (roads and street names, partly
             from OpenStreetMap) and "World Boundaries and Places" (place names) are drawn on top (hybrid).
+     'wb'   Esri World Imagery Wayback (wayback.maptiles.arcgis.com): earlier versions of World Imagery since 2014, the
+            version chosen with setRelease(n) (n = release number "M" of Esri's list). Like 'sat': only in memory,
+            roads and names on top. The server answers with a redirect to the release that holds the tile.
      null   no tiles: the app draws its own fallback (grid, radar).
    Every request tells the server which area is shown, so an app sets a layer only after the user agreed (the app
    asks; this module never decides that). Each app lists the hosts in <meta name="tool:connect"> and explains them in
    its help. Attribution for the shown layer: MapTiles.attribution(layer, labels, lang) (HTML of fixed strings).
    Usage:
      const tiles = MapTiles.create({ cache: 'my-app:tiles', log: Tools.diag.log });
-     tiles.setLayer('osm' | 'sat' | null); tiles.setLabels(true);
+     tiles.setLayer('osm' | 'sat' | 'wb' | null); tiles.setLabels(true); tiles.setRelease(10);
      // per visible tile (z ≤ MapTiles.MAX_TILE_Z, x already wrapped into 0 … 2^z−1):
      const state = tiles.draw(ctx, z, x, y, dx, dy, size, redraw, wanted);  // 'drawn' | 'pending' | 'none'
    redraw() is called when a tile arrives; wanted(z, x, y) says whether a queued tile is still on screen. */
@@ -20,23 +23,25 @@ window.MapTiles = (function () {
 
   const TILE = 256, MAX_TILE_Z = 19, MAX_CACHED = 4000, MAX_MEMORY = 300, PARALLEL = 6;
   const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
+  const WAYBACK = 'https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer/tile/';
   // y before x in Esri's addresses
   const SOURCES = {
     osm: { url: (z, x, y) => `https://tile.openstreetmap.org/${z}/${x}/${y}.png`, cache: true },
     sat: { url: (z, x, y) => `${ESRI}World_Imagery/MapServer/tile/${z}/${y}/${x}` },
+    wb: { url: (z, x, y, rel) => `${WAYBACK}${rel}/${z}/${y}/${x}`, release: true },
     roads: { url: (z, x, y) => `${ESRI}Reference/World_Transportation/MapServer/tile/${z}/${y}/${x}` },
     places: { url: (z, x, y) => `${ESRI}Reference/World_Boundaries_and_Places/MapServer/tile/${z}/${y}/${x}` },
   };
-  const OVERLAYS = { sat: ['roads', 'places'] };
+  const OVERLAYS = { sat: ['roads', 'places'], wb: ['roads', 'places'] };
 
   const TEXT = {
-    de: { osm: 'OpenStreetMap-Mitwirkende', sat: 'Bild: Esri, Vantor, Earthstar Geographics', labels: 'Straßen: Esri, HERE, Garmin, OpenStreetMap' },
-    en: { osm: 'OpenStreetMap contributors', sat: 'Imagery: Esri, Vantor, Earthstar Geographics', labels: 'Roads: Esri, HERE, Garmin, OpenStreetMap' },
+    de: { osm: 'OpenStreetMap-Mitwirkende', sat: 'Bild: Esri, Vantor, Earthstar Geographics', wb: 'Wayback: Esri, Vantor, Earthstar Geographics', labels: 'Straßen: Esri, HERE, Garmin, OpenStreetMap' },
+    en: { osm: 'OpenStreetMap contributors', sat: 'Imagery: Esri, Vantor, Earthstar Geographics', wb: 'Wayback: Esri, Vantor, Earthstar Geographics', labels: 'Roads: Esri, HERE, Garmin, OpenStreetMap' },
   };
   function attribution(layer, labels, lang) {
     const tx = TEXT[lang] || TEXT.de;
     if (layer === 'osm') return `© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">${tx.osm}</a>`;
-    if (layer === 'sat') return `<a href="https://www.esri.com/" target="_blank" rel="noopener">Powered by Esri</a> · ${tx.sat}` +
+    if (layer === 'sat' || layer === 'wb') return `<a href="https://www.esri.com/" target="_blank" rel="noopener">Powered by Esri</a> · ${tx[layer]}` +
       (labels ? ` · ${tx.labels}` : '');
     return '';
   }
@@ -45,7 +50,7 @@ window.MapTiles = (function () {
     const cacheName = opts.cache, log = opts.log || (() => {});
     const mem = new Map(); // "source/z/x/y" -> { img, failed, pending }
     const queue = [];
-    let layer = null, labels = true, loading = 0, puts = 0;
+    let layer = null, labels = true, release = 0, loading = 0, puts = 0;
 
     async function prune(cache) {
       try {
@@ -54,8 +59,8 @@ window.MapTiles = (function () {
       } catch (_) {}
     }
     const active = src => src === layer || (layer && labels && (OVERLAYS[layer] || []).includes(src));
-    async function load(src, z, x, y) {
-      const def = SOURCES[src], url = def.url(z, x, y);
+    async function load(src, z, x, y, rel) {
+      const def = SOURCES[src], url = def.url(z, x, y, rel);
       let cache = null, res = null;
       if (def.cache) try { cache = await caches.open(cacheName); res = await cache.match(url); } catch (_) {}
       if (!res) {
@@ -73,9 +78,9 @@ window.MapTiles = (function () {
     function pump() {
       while (loading < PARALLEL && queue.length) {
         const job = queue.pop();
-        if (!active(job.src) || !job.wanted(job.z, job.x, job.y)) { mem.delete(job.key); continue; }
+        if (!active(job.src) || (job.rel && job.rel !== release) || !job.wanted(job.z, job.x, job.y)) { mem.delete(job.key); continue; }
         loading++;
-        load(job.src, job.z, job.x, job.y).then(img => { job.t.img = img; job.redraw(); }, e => {
+        load(job.src, job.z, job.x, job.y, job.rel).then(img => { job.t.img = img; job.redraw(); }, e => {
           job.t.failed = Date.now();
           if (layer && e.message !== 'offline') log('tile failed', { source: job.src, error: e.message });
         }).finally(() => { job.t.pending = false; loading--; pump(); });
@@ -84,7 +89,9 @@ window.MapTiles = (function () {
     // Image of a tile if it is in memory; otherwise start loading it (fetch = true)
     function get(src, z, x, y, fetch, redraw, wanted) {
       if (!active(src)) return null;
-      const key = `${src}/${z}/${x}/${y}`;
+      const rel = SOURCES[src].release ? release : 0;
+      if (SOURCES[src].release && !rel) return null;
+      const key = `${src}${rel ? ':' + rel : ''}/${z}/${x}/${y}`;
       let t = mem.get(key);
       if (t && (t.img || t.pending || Date.now() - t.failed < 15000)) return t.img;
       if (!fetch) return null;
@@ -96,12 +103,15 @@ window.MapTiles = (function () {
         mem.delete(k);
         if (old.img && old.img.close) old.img.close();
       }
-      queue.push({ src, z, x, y, key, t, redraw, wanted: wanted || (() => true) });
+      queue.push({ src, z, x, y, rel, key, t, redraw, wanted: wanted || (() => true) });
       if (queue.length > 160) queue.shift();
       Promise.resolve().then(pump);
       return null;
     }
-    const isPending = (src, z, x, y) => { const t = mem.get(`${src}/${z}/${x}/${y}`); return !!(t && t.pending); };
+    const isPending = (src, z, x, y) => {
+      const t = mem.get(`${src}${SOURCES[src].release && release ? ':' + release : ''}/${z}/${x}/${y}`);
+      return !!(t && t.pending);
+    };
 
     // Draws the base tile (or a coarser one from memory while it loads) and the overlays on top
     function draw(ctx, z, x, y, dx, dy, size, redraw, wanted) {
@@ -137,6 +147,14 @@ window.MapTiles = (function () {
         for (const [k, t] of mem) if (!t.img) mem.delete(k);
       },
       layer: () => layer,
+      // Wayback version shown by 'wb' (release number); tiles of other versions stay in memory for switching back
+      setRelease(n) {
+        n = Number.isInteger(n) && n > 0 ? n : 0;
+        if (n === release) return;
+        release = n;
+        for (let i = queue.length - 1; i >= 0; i--) if (queue[i].rel && queue[i].rel !== n) { mem.delete(queue[i].key); queue.splice(i, 1); }
+      },
+      release: () => release,
       setLabels(v) { labels = !!v; },
       labels: () => labels,
       async clearCache() {

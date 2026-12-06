@@ -1,6 +1,7 @@
 // Karte vermessen: geometry on the WGS84 ellipsoid against independent calculations, measuring by tapping,
 // moving, inserting and removing points, undo, keeping measurements, GPS points, search (coordinates and
-// a routed Nominatim), GeoJSON, map tiles only after switching on (then offline from the cache), English.
+// a routed Nominatim), GeoJSON, map tiles only after switching on (then offline from the cache), the measure and
+// map-type choices next to zoom, earlier satellite images (routed Esri Wayback) with compare, English.
 import { test, expect, openMenu, closeMenu, onDialog, switchLang, clipboardText } from './helpers.mjs';
 
 const URL_ = '/map-measure/';
@@ -46,6 +47,17 @@ async function tapAt(page, dx, dy) {
   await page.mouse.click(box.x + box.width / 2 + dx, box.y + box.height / 2 + dy);
 }
 const current = page => page.evaluate(() => JSON.parse(localStorage.getItem('map-measure.current.v1')));
+// The small choices next to the map buttons: what to measure, kind of map
+async function chooseMeasure(page, name) {
+  await page.locator('#btnMeasure').click();
+  await page.locator('#measurePop').getByRole('button', { name, exact: true }).click();
+  await expect(page.locator('#measurePop')).toBeHidden();
+}
+async function chooseLayer(page, name) {
+  await page.locator('#btnLayer').click();
+  await page.locator('#layerPop').getByRole('button', { name, exact: true }).click();
+}
+const settingsOf = page => page.evaluate(() => JSON.parse(localStorage.getItem('map-measure.settings.v1')));
 
 test.describe('geometry', () => {
   test.beforeEach(async ({ page }) => { await page.goto(URL_); });
@@ -152,8 +164,9 @@ test.describe('measuring', () => {
     expect(w).toBeGreaterThan(70); expect(w).toBeLessThan(80);
     await expect(page.locator('#result .big')).toHaveText(len.toLocaleString('de-DE', { maximumFractionDigits: 0, minimumFractionDigits: 0 }) + ' m');
     await expect(page.locator('#result')).toContainText('4 Punkte');
-    await page.getByRole('button', { name: 'Fläche' }).click();
-    await expect(page.getByRole('button', { name: 'Fläche' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#btnMeasure')).toHaveAttribute('aria-label', 'Messen: Strecke');
+    await chooseMeasure(page, 'Fläche');
+    await expect(page.locator('#btnMeasure')).toHaveAttribute('aria-label', 'Messen: Fläche');
     const area = await page.evaluate(p => Geo.area(p), cur.points);
     const per = await page.evaluate(p => Geo.pathLength(p, true), cur.points);
     expect(area).toBeGreaterThan(4000); expect(area).toBeLessThan(5500);
@@ -165,7 +178,43 @@ test.describe('measuring', () => {
     expect(await clipboardText(page)).toBe(`Fläche: ${de(area, 0)} m² · Umfang: ${de(per, 0)} m (4 Punkte)`);
     await page.reload();
     await expect(page.locator('#result .big')).toHaveText(`${de(area, 0)} m²`);
-    await expect(page.getByRole('button', { name: 'Fläche' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#btnMeasure')).toHaveAttribute('aria-label', 'Messen: Fläche');
+  });
+
+  test('measure button: a small choice next to zoom; "Don\'t measure" hides points and tools, a tap only looks', async ({ page }) => {
+    await start(page, { current: { mode: 'distance', points: [{ lat: 50.7, lon: 7.1 }, { lat: 50.7003, lon: 7.1 }] } });
+    const btn = page.locator('#btnMeasure');
+    await expect(btn).toHaveAttribute('aria-expanded', 'false');
+    await btn.click();
+    await expect(btn).toHaveAttribute('aria-expanded', 'true');
+    const pop = page.locator('#measurePop');
+    await expect(pop.getByRole('button', { name: 'Strecke', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(pop.getByRole('button', { name: 'Strecke', exact: true })).toBeFocused();
+    // Escape closes it, focus back on the button
+    await page.keyboard.press('Escape');
+    await expect(pop).toBeHidden();
+    await expect(btn).toBeFocused();
+    // a tap outside closes it without setting a point
+    await btn.click();
+    await tapAt(page, -120, 100);
+    await expect(pop).toBeHidden();
+    await chooseMeasure(page, 'Nicht messen');
+    await expect(btn).toHaveAttribute('aria-label', 'Messen: Nicht messen');
+    await expect(page.locator('#result')).toBeHidden();
+    await expect(page.locator('#tools')).toBeHidden();
+    await expect(page.locator('#btnFit')).toBeHidden();
+    await tapAt(page, -100, -80);
+    await page.keyboard.press('Enter');
+    expect((await current(page)).points).toHaveLength(2);
+    expect(await settingsOf(page)).toMatchObject({ measure: false });
+    // stays after a reload; back on: the points are still there
+    await page.reload();
+    await expect(page.locator('#result')).toBeHidden();
+    await chooseMeasure(page, 'Strecke');
+    await expect(page.locator('#result')).toContainText('2 Punkte');
+    await expect(page.locator('#tools')).toBeVisible();
+    await tapAt(page, -100, -80);
+    await expect(page.locator('#result')).toContainText('3 Punkte');
   });
 
   test('large areas in hectares and square kilometres; crossing edges are reported', async ({ page }) => {
@@ -444,18 +493,19 @@ test.describe('satellite image', () => {
     });
     await start(page, { view: { lat: 50.7, lon: 7.1, z: 17 }, map: true });
     await expect.poll(() => osm.length).toBeGreaterThan(0);
-    const btn = page.getByRole('button', { name: 'Satellitenbild' });
-    await expect(btn).toHaveAttribute('aria-pressed', 'false');
+    const btn = page.locator('#btnLayer');
+    await expect(btn).toHaveAttribute('aria-label', 'Kartenart: Karte');
     // declined: nothing loaded, still the map
     await onDialog(page, d => d.dismiss(), { once: true });
-    await btn.click();
+    await chooseLayer(page, 'Satellitenbild heute');
     await page.waitForTimeout(400);
     expect(sat).toEqual([]);
-    await expect(btn).toHaveAttribute('aria-pressed', 'false');
+    await expect(btn).toHaveAttribute('aria-label', 'Kartenart: Karte');
     // accepted: Esri tiles of the view (zoom 17 around 50.7 / 7.1: x ≈ 68768, y ≈ 44288 – y comes first in the URL)
     await onDialog(page, d => d.accept(), { once: true });
-    await btn.click();
-    await expect(btn).toHaveAttribute('aria-pressed', 'true');
+    await chooseLayer(page, 'Satellitenbild heute');
+    await expect(btn).toHaveAttribute('aria-label', 'Kartenart: Satellitenbild heute');
+    await expect(page.locator('#timeBar')).toBeHidden();
     await expect.poll(() => sat.length).toBeGreaterThan(0);
     const x = Math.floor((7.1 + 180) / 360 * 2 ** 17);
     const y = Math.floor((1 - Math.log(Math.tan(50.7 * RAD) + 1 / Math.cos(50.7 * RAD)) / Math.PI) / 2 * 2 ** 17);
@@ -485,25 +535,150 @@ test.describe('satellite image', () => {
     expect(cached.some(u => u.includes('arcgisonline'))).toBe(false);
     // stays after a reload without asking again
     await page.reload();
-    await expect(page.getByRole('button', { name: 'Satellitenbild' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(btn).toHaveAttribute('aria-label', 'Kartenart: Satellitenbild heute');
     // back to the map: no more Esri requests
-    await page.getByRole('button', { name: 'Satellitenbild' }).click();
+    await chooseLayer(page, 'Karte');
+    await expect(btn).toHaveAttribute('aria-label', 'Kartenart: Karte');
     await expect(page.locator('#attr')).toBeVisible();
     const n = sat.length;
     await page.getByRole('button', { name: 'Verkleinern' }).click();
     await page.waitForTimeout(400);
     expect(sat.length).toBe(n);
     // switching on again needs no question; withdrawing in the settings turns it off
-    await page.getByRole('button', { name: 'Satellitenbild' }).click();
-    await expect(page.getByRole('button', { name: 'Satellitenbild' })).toHaveAttribute('aria-pressed', 'true');
+    await chooseLayer(page, 'Satellitenbild heute');
+    await expect(btn).toHaveAttribute('aria-label', 'Kartenart: Satellitenbild heute');
     await openMenu(page);
-    await expect(page.getByLabel('Satellitenbilder von Esri verwenden')).toBeChecked();
-    await page.getByLabel('Satellitenbilder von Esri verwenden').uncheck();
+    await expect(page.getByLabel('Satellitenbilder von Esri verwenden', { exact: true })).toBeChecked();
+    await page.getByLabel('Satellitenbilder von Esri verwenden', { exact: true }).uncheck();
     await closeMenu(page);
-    await expect(page.getByRole('button', { name: 'Satellitenbild' })).toHaveAttribute('aria-pressed', 'false');
+    await expect(btn).toHaveAttribute('aria-label', 'Kartenart: Karte');
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('map-measure.settings.v1')))).toMatchObject({ map: true, sat: false, layer: 'map' });
     const diag = await page.evaluate(() => Tools.diag.text());
     expect(diag).toContain('layer');
+  });
+});
+
+test.describe('earlier satellite images (Wayback)', () => {
+  test.use({ allowedProblems: /arcgis(online)?\.com|tile\.openstreetmap\.org/ });
+  test('asks once; versions that differ here, capture date of the shown one, older/newer; compare with today by dragging; never cached; withdraw', async ({ page, context }) => {
+    const tiles = [], tilemaps = [], meta = [], sat = [];
+    const cors = { 'Access-Control-Allow-Origin': '*' };
+    // Esri's list (one broken entry), newest first
+    const list = { Service: 'Wayback', Selection: [
+      { Name: 'World Imagery (Wayback 2024-01-10)', M: '400', ID: 'WB_2024_R01' },
+      { Name: 'World Imagery (Wayback 2022-05-05)', M: '300', ID: 'WB_2022_R05' },
+      { Name: 'World Imagery (Wayback 2019-03-01)', M: '200', ID: 'WB_2019_R03' },
+      { Name: 'broken', M: 'x', ID: 'nope' },
+      { Name: 'World Imagery (Wayback 2014-02-20)', M: '10', ID: 'WB_2014_R01' },
+    ] };
+    // here 2024 shows the image of 2022, and 2019 the one of 2014: two different images
+    const select = { 400: 300, 300: 300, 200: 10, 10: 10 };
+    await context.route('https://wayback.maptiles.arcgis.com/**', route => {
+      const u = new URL(route.request().url());
+      let m;
+      if (u.pathname === '/arcgis/rest/services/World_Imagery/MapServer' && u.searchParams.get('f') === 'json')
+        return route.fulfill({ json: list, headers: cors });
+      if ((m = /\/MapServer\/tilemap\/(\d+)\/(\d+)\/(\d+)\/(\d+)$/.exec(u.pathname))) {
+        tilemaps.push(m.slice(1).join('/'));
+        return route.fulfill({ json: { data: [1], select: [select[m[1]]], valid: true }, headers: cors });
+      }
+      if (/\/WMTS\/1\.0\.0\/default028mm\/MapServer\/tile\/\d+\/\d+\/\d+\/\d+$/.test(u.pathname)) {
+        tiles.push(u.pathname.split('/tile/')[1]);
+        return route.fulfill({ status: 200, contentType: 'image/jpeg', body: PNG, headers: cors });
+      }
+      return route.fulfill({ status: 404, headers: cors });
+    });
+    await context.route('https://metadata.maptiles.arcgis.com/**', route => {
+      const u = new URL(route.request().url());
+      meta.push(u.pathname);
+      const old = u.pathname.includes('_2014_r01');
+      const attributes = old ? { SRC_DATE2: Date.UTC(2012, 7, 19), SRC_RES: 0.3, NICE_DESC: 'Microsoft' } : { SRC_DATE2: Date.UTC(2021, 5, 1), SRC_RES: 0.5, NICE_DESC: 'Vantor' };
+      route.fulfill({ json: { features: [{ attributes }] }, headers: cors });
+    });
+    await context.route('https://server.arcgisonline.com/**', route => {
+      sat.push(route.request().url());
+      route.fulfill({ status: 200, contentType: 'image/jpeg', body: PNG, headers: cors });
+    });
+    await context.route('https://tile.openstreetmap.org/**', route => route.fulfill({ status: 200, contentType: 'image/png', body: PNG, headers: cors }));
+    await start(page, { view: { lat: 50.7, lon: 7.1, z: 17 }, map: true });
+    const btn = page.locator('#btnLayer');
+    // declined: nothing asked from Esri
+    await onDialog(page, d => d.dismiss(), { once: true });
+    await chooseLayer(page, 'Satellitenbild früher');
+    await page.waitForTimeout(400);
+    expect([tiles, tilemaps, meta]).toEqual([[], [], []]);
+    await expect(btn).toHaveAttribute('aria-label', 'Kartenart: Karte');
+    await expect(page.locator('#timeBar')).toBeHidden();
+    // accepted
+    await onDialog(page, d => d.accept(), { once: true });
+    await chooseLayer(page, 'Satellitenbild früher');
+    await expect(btn).toHaveAttribute('aria-label', 'Kartenart: Satellitenbild früher');
+    await expect(page.locator('#timeBar')).toBeVisible();
+    const sel = page.getByLabel('Stand des Satellitenbilds');
+    // only the two images of this place, oldest first; the oldest is shown first
+    await expect(sel.locator('option')).toHaveText(['Stand 20.2.2014', 'Stand 5.5.2022']);
+    await expect(sel).toHaveValue('10');
+    const x = Math.floor((7.1 + 180) / 360 * 2 ** 17);
+    const y = Math.floor((1 - Math.log(Math.tan(50.7 * RAD) + 1 / Math.cos(50.7 * RAD)) / Math.PI) / 2 * 2 ** 17);
+    // the chain of tile maps: newest release, then the one before each holder (y before x)
+    expect(tilemaps).toEqual([`400/17/${y}/${x}`, `200/17/${y}/${x}`]);
+    await expect.poll(() => tiles).toContain(`10/17/${y}/${x}`);
+    expect(tiles.every(t => t.startsWith('10/17/')), tiles.join('\n')).toBe(true);
+    // the capture date is not the date of the version; metadata layer 6 for zoom 17
+    await expect(page.locator('#wbInfo')).toHaveText('Aufnahme 19.8.2012 · 30 cm · Microsoft');
+    expect(meta).toEqual(['/arcgis/rest/services/World_Imagery_Metadata_2014_r01/MapServer/6/query']);
+    await expect(page.getByRole('button', { name: 'Älterer Stand' })).toBeDisabled();
+    await expect(page.getByRole('link', { name: 'Powered by Esri' })).toBeVisible();
+    await expect(page.locator('#attr')).toContainText('Wayback: Esri');
+    // newer
+    await page.getByRole('button', { name: 'Neuerer Stand' }).click();
+    await expect(sel).toHaveValue('300');
+    await expect(page.locator('#wbInfo')).toHaveText('Aufnahme 1.6.2021 · 50 cm · Vantor');
+    await expect.poll(() => tiles).toContain(`300/17/${y}/${x}`);
+    await expect(page.getByRole('button', { name: 'Neuerer Stand' })).toBeDisabled();
+    expect((await settingsOf(page)).wbRel).toBe(300);
+    await sel.selectOption('10');
+    await expect(page.locator('#wbInfo')).toHaveText('Aufnahme 19.8.2012 · 30 cm · Microsoft');
+    // a short pan in the same tile needs no new list
+    const n = tilemaps.length;
+    // (the centre sits 8 px into its tile at zoom 17: 80 px to the east stay inside)
+    await page.locator('#map').focus();
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(1000);
+    expect(tilemaps.length).toBe(n);
+    // compare with today: asks for today's satellite image first
+    await onDialog(page, d => d.accept(), { once: true });
+    await page.getByRole('button', { name: 'Mit heute vergleichen' }).click();
+    await expect(page.getByRole('button', { name: 'Mit heute vergleichen' })).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => sat.some(u => u.includes('/World_Imagery/MapServer/tile/17/'))).toBe(true);
+    const split = page.getByLabel('Teilung: links früher, rechts heute');
+    await expect(split).toHaveValue('50');
+    // dragging the divider moves it and sets no point
+    const box = await page.locator('#map').boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 60);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 - 50, box.y + box.height / 2 + 60, { steps: 4 });
+    await page.mouse.move(box.x + box.width * 0.3, box.y + box.height / 2 + 60, { steps: 4 });
+    await page.mouse.up();
+    await expect(split).toHaveValue('30');
+    await expect(page.locator('#result')).toHaveText('Noch keine Punkte');
+    // nothing of Esri in the offline cache
+    const cached = await page.evaluate(async () => (await (await caches.open(MeasureMap.CACHE)).keys()).map(r => r.url));
+    expect(cached.some(u => u.includes('arcgis'))).toBe(false);
+    // stays after a reload without asking again
+    await page.reload();
+    await expect(btn).toHaveAttribute('aria-label', 'Kartenart: Satellitenbild früher');
+    await expect(sel).toHaveValue('10');
+    await expect(page.getByRole('button', { name: 'Mit heute vergleichen' })).toHaveAttribute('aria-pressed', 'true');
+    expect(await page.evaluate(() => Tools.diag.text())).toContain('wayback versions here');
+    // withdraw in the settings: back to today's image
+    await openMenu(page);
+    await expect(page.getByLabel('Frühere Satellitenbilder von Esri verwenden')).toBeChecked();
+    await page.getByLabel('Frühere Satellitenbilder von Esri verwenden').uncheck();
+    await closeMenu(page);
+    await expect(btn).toHaveAttribute('aria-label', 'Kartenart: Satellitenbild heute');
+    await expect(page.locator('#timeBar')).toBeHidden();
+    expect(await settingsOf(page)).toMatchObject({ wb: false, sat: true, layer: 'sat' });
   });
 });
 
@@ -513,7 +688,7 @@ test.describe('English', () => {
     await start(page, { current: { mode: 'area', points: [{ lat: 50, lon: 7 }, { lat: 50, lon: 7.002 }, { lat: 50.002, lon: 7.002 }, { lat: 50.002, lon: 7 }] } });
     const a = await page.evaluate(() => Geo.area(JSON.parse(localStorage.getItem('map-measure.current.v1')).points));
     const en = (v, d) => v.toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: d });
-    await expect(page.getByRole('button', { name: 'Area' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#btnMeasure')).toHaveAttribute('aria-label', 'Measure: Area');
     await expect(page.locator('#result .big')).toHaveText(`${en(a, 0)} m² · ${en(a / 1e4, 2)} ha`);
     await expect(page.locator('#result')).toContainText('Perimeter');
     await page.getByRole('button', { name: 'Copy result' }).click();

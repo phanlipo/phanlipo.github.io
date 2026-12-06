@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
 <title>Karte vermessen</title>
-<meta name="description" content="Strecken und Flächen auf der OpenStreetMap-Karte oder dem Satellitenbild messen: Punkte antippen für Weglänge, Grundstücksfläche und Umfang – auch per GPS abgelaufen, Messungen merken und als GeoJSON speichern.">
+<meta name="description" content="Strecken und Flächen auf der OpenStreetMap-Karte oder dem Satellitenbild messen: Punkte antippen für Weglänge, Grundstücksfläche und Umfang – auch per GPS abgelaufen, als GeoJSON speichern. Dazu frühere Satellitenbilder seit 2014 mit heute vergleichen.">
 <meta name="tool:tags" content="Alltag, Messen">
 <meta name="tool:features" content="Standort, Kopieren, KI-Agent">
 <meta name="tool:webmcp" content="get_measurement, add_points, set_mode">
@@ -16,13 +16,13 @@
 <meta name="tool:color" content="#15803d">
 <meta name="tool:short-name" content="Vermessen">
 <meta name="tool:title-en" content="Map Measure">
-<meta name="tool:description-en" content="Measure distances and areas on the OpenStreetMap map or the satellite image: tap points for path length, plot area and perimeter – also walked by GPS, keep measurements and save them as GeoJSON.">
+<meta name="tool:description-en" content="Measure distances and areas on the OpenStreetMap map or the satellite image: tap points for path length, plot area and perimeter – also walked by GPS, save as GeoJSON. Plus earlier satellite images since 2014 compared with today.">
 <meta name="tool:short-name-en" content="Measure">
 <meta name="tool:storage" content="map-measure.">
-<meta name="tool:connect" content="https://tile.openstreetmap.org https://server.arcgisonline.com https://nominatim.openstreetmap.org">
+<meta name="tool:connect" content="https://tile.openstreetmap.org https://server.arcgisonline.com https://wayback.maptiles.arcgis.com https://metadata.maptiles.arcgis.com https://nominatim.openstreetmap.org">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-p/5HdKu5UyUxnpobrldJmyUp91h128nepAGbA0Tev5E='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tile.openstreetmap.org https://server.arcgisonline.com https://nominatim.openstreetmap.org; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-uWdBoKy1qvBdZCs6pfx6vm2ikg0hd/YKlWZvZSZQZ00='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tile.openstreetmap.org https://server.arcgisonline.com https://wayback.maptiles.arcgis.com https://metadata.maptiles.arcgis.com https://nominatim.openstreetmap.org; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -36,8 +36,7 @@
 @media (prefers-color-scheme: dark){:root{--accent:#4ade80;--accent-text:#052e16}}
 /* Stage: result on top, the map fills the rest, tools at the bottom (thumb) */
 main{display:flex;flex-direction:column}
-.result-bar{flex:none;display:grid;gap:8px;padding:8px 12px;border-radius:0;border-inline:0;border-block-start:0;box-shadow:none}
-.result-bar .seg{max-width:420px}
+.result-bar{flex:none;display:grid;gap:8px;padding:4px 12px;border-radius:0;border-inline:0;border-block-start:0;box-shadow:none}
 .result{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;min-height:44px;margin:0}
 .result .big{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
 .result .small{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
@@ -49,7 +48,18 @@ main{display:flex;flex-direction:column}
 .map-ctl .btn.icon{background:var(--surface);box-shadow:0 1px 4px rgb(0 0 0 / .2)}
 .map-attr{max-width:calc(100% - 150px);text-align:end;position:absolute;inset-block-end:0;inset-inline-end:0;margin:0;background:var(--surface);color:var(--text);font-size:12px;padding:2px 6px;border-start-start-radius:6px;opacity:.92}
 .map-attr a{color:inherit}
-.map-ctl .btn.icon[aria-pressed="true"]{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+.map-ctl .btn.icon:is([aria-pressed="true"],.on){background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+/* Small choices next to the map buttons (what to measure, kind of map) */
+.map-pop{position:absolute;inset-inline-end:60px;z-index:2;min-width:200px;max-width:calc(100% - 76px)}
+.map-pop>button[aria-pressed="true"]{color:var(--accent);font-weight:700}
+.map-pop>button[aria-pressed="true"]::after{content:"";margin-inline-start:auto;width:8px;height:8px;border-radius:50%;background:currentColor}
+/* Time travel (earlier satellite images) below the map */
+.time-bar{flex:none;display:grid;gap:4px;padding:6px 8px;border-block-start:1px solid var(--border);background:var(--surface)}
+.time-row{display:flex;gap:6px;align-items:center}
+.time-row select{flex:1;min-width:0;min-height:44px;padding:0 8px}
+.time-info{margin:0;min-height:20px;color:var(--muted);font-size:14px}
+.time-bar .form-field{margin:0}
+.time-bar>*{width:min(100%,640px)}
 .map-hint{position:absolute;inset-block-start:8px;inset-inline:8px 60px;margin:0;justify-self:start;width:max-content;max-width:calc(100% - 68px);
   padding:6px 10px;border-radius:8px;background:var(--surface);color:var(--text);font-size:14px;box-shadow:0 1px 4px rgb(0 0 0 / .2);pointer-events:none}
 .sel-box{position:absolute;inset-block-end:40px;inset-inline-start:50%;transform:translateX(-50%);box-shadow:0 1px 6px rgb(0 0 0 / .25)}
@@ -74,11 +84,7 @@ main{display:flex;flex-direction:column}
 </header>
 
 <main>
-  <section class="card result-bar" aria-label="Messung" data-i18n-attr="aria-label:measurement">
-    <div class="seg" role="group" aria-label="Was messen?" data-i18n-attr="aria-label:modeQ" id="mode">
-      <button type="button" aria-pressed="true" data-mode="distance"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#route"/></svg><span data-i18n="mode.distance">Strecke</span></button>
-      <button type="button" aria-pressed="false" data-mode="area"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#polygon"/></svg><span data-i18n="mode.area">Fläche</span></button>
-    </div>
+  <section class="card result-bar" id="resultBar" aria-label="Messung" data-i18n-attr="aria-label:measurement">
     <p class="result" id="result" role="status" aria-live="polite"></p>
   </section>
   <div class="map-wrap" id="wrap">
@@ -87,9 +93,20 @@ main{display:flex;flex-direction:column}
     <div class="map-ctl">
       <button type="button" class="btn icon" id="btnZoomIn" aria-label="Vergrößern" title="Vergrößern" data-i18n-attr="aria-label:zoomIn; title:zoomIn"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#zoom-in"/></svg></button>
       <button type="button" class="btn icon" id="btnZoomOut" aria-label="Verkleinern" title="Verkleinern" data-i18n-attr="aria-label:zoomOut; title:zoomOut"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#zoom-out"/></svg></button>
+      <button type="button" class="btn icon" id="btnMeasure" aria-haspopup="true" aria-expanded="false" aria-controls="measurePop" aria-label="Messen" title="Messen"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#ruler-measure"/></svg></button>
+      <button type="button" class="btn icon" id="btnLayer" aria-haspopup="true" aria-expanded="false" aria-controls="layerPop" aria-label="Kartenart" title="Kartenart"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#stack-2"/></svg></button>
       <button type="button" class="btn icon" id="btnFit" aria-label="Messung einpassen" title="Messung einpassen" data-i18n-attr="aria-label:fit; title:fit"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#focus-centered"/></svg></button>
-      <button type="button" class="btn icon" id="btnSat" aria-pressed="false" aria-label="Satellitenbild" title="Satellitenbild" data-i18n-attr="aria-label:sat; title:sat"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#satellite"/></svg></button>
       <button type="button" class="btn icon" id="btnLocate" aria-label="Mein Standort" title="Mein Standort" data-i18n-attr="aria-label:locate; title:locate"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#current-location"/></svg></button>
+    </div>
+    <div class="menu-list map-pop" id="measurePop" role="group" aria-label="Messen" data-i18n-attr="aria-label:measure" hidden>
+      <button type="button" data-measure="distance" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#route"/></svg><span data-i18n="mode.distance">Strecke</span></button>
+      <button type="button" data-measure="area" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#polygon"/></svg><span data-i18n="mode.area">Fläche</span></button>
+      <button type="button" data-measure="off" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#ruler-off"/></svg><span data-i18n="mode.off">Nicht messen</span></button>
+    </div>
+    <div class="menu-list map-pop" id="layerPop" role="group" aria-label="Kartenart" data-i18n-attr="aria-label:layer" hidden>
+      <button type="button" data-layer="map" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#map"/></svg><span data-i18n="layer.map">Karte</span></button>
+      <button type="button" data-layer="sat" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#satellite"/></svg><span data-i18n="layer.sat">Satellitenbild heute</span></button>
+      <button type="button" data-layer="wb" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#history"/></svg><span data-i18n="layer.wb">Satellitenbild früher</span></button>
     </div>
     <button type="button" class="btn sel-box" id="btnDelPt" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="delPt">Punkt entfernen</span></button>
     <p class="map-attr" id="attr" hidden></p>
@@ -102,7 +119,17 @@ main{display:flex;flex-direction:column}
       </div>
     </div>
   </div>
-  <div class="bottom">
+  <section class="time-bar" id="timeBar" aria-label="Satellitenbild früher" data-i18n-attr="aria-label:layer.wb" hidden>
+    <div class="time-row">
+      <button type="button" class="btn icon" id="btnOlder" aria-label="Älterer Stand" title="Älterer Stand" data-i18n-attr="aria-label:older; title:older"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-left"/></svg></button>
+      <select id="wbSel" aria-label="Stand des Satellitenbilds" data-i18n-attr="aria-label:wbSel"></select>
+      <button type="button" class="btn icon" id="btnNewer" aria-label="Neuerer Stand" title="Neuerer Stand" data-i18n-attr="aria-label:newer; title:newer"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-right"/></svg></button>
+      <button type="button" class="btn icon" id="btnCompare" aria-pressed="false" aria-label="Mit heute vergleichen" title="Mit heute vergleichen" data-i18n-attr="aria-label:compare; title:compare"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#columns-2"/></svg></button>
+    </div>
+    <p class="time-info" id="wbInfo" role="status" aria-live="polite"></p>
+    <div class="form-field range" id="splitField" hidden><label for="wbSplit" data-i18n="split">Teilung: links früher, rechts heute</label><input type="range" id="wbSplit" min="5" max="95" step="1" value="50"></div>
+  </section>
+  <div class="bottom" id="bottom">
     <div class="toolbar" id="tools" role="group" aria-label="Werkzeuge" data-i18n-attr="aria-label:tools">
       <button type="button" id="btnUndo" aria-label="Rückgängig" title="Rückgängig" data-i18n-attr="aria-label:undo; title:undo"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrow-back-up"/></svg><span class="tb-label" data-i18n="undo">Rückgängig</span></button>
       <button type="button" id="btnRedo" aria-label="Wiederholen" title="Wiederholen" data-i18n-attr="aria-label:redo; title:redo"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrow-forward-up"/></svg><span class="tb-label" data-i18n="redo">Wiederholen</span></button>
@@ -153,6 +180,8 @@ main{display:flex;flex-direction:column}
   <p class="muted" data-i18n="set.mapNote">Lädt Kartenbilder von openstreetmap.org – der Dienst erfährt, welche Gegend du ansiehst. Ohne Karte misst die App auf einem Raster.</p>
   <label class="check"><input type="checkbox" id="setSat"><span data-i18n="set.sat">Satellitenbilder von Esri verwenden</span></label>
   <p class="muted" data-i18n="set.satNote">Lädt Satellitenbilder von arcgisonline.com (Esri) – der Dienst erfährt, welche Gegend du ansiehst. Sie bleiben nicht für offline gespeichert.</p>
+  <label class="check"><input type="checkbox" id="setWb"><span data-i18n="set.wb">Frühere Satellitenbilder von Esri verwenden</span></label>
+  <p class="muted" data-i18n="set.wbNote">Lädt ältere Stände des Satellitenbilds und ihre Aufnahmedaten von maptiles.arcgis.com (Esri World Imagery Wayback) – der Dienst erfährt, welche Gegend du ansiehst. Sie bleiben nicht für offline gespeichert.</p>
   <label class="check"><input type="checkbox" id="setRoads"><span data-i18n="set.roads">Straßen und Namen über dem Satellitenbild</span></label>
   <label class="check"><input type="checkbox" id="setLabels"><span data-i18n="set.labels">Länge an jeder Kante zeigen</span></label>
   <p class="tile-info" id="tileInfo" role="status"></p>
@@ -178,7 +207,8 @@ main{display:flex;flex-direction:column}
   <p>Misst Wege und Flächen auf der OpenStreetMap-Karte – etwa die Länge einer Laufrunde, den Zaun um den Garten oder die Fläche eines Grundstücks.</p>
   <h3>Bedienung</h3>
   <ul>
-    <li><b>Strecke</b> oder <b>Fläche</b> oben wählen. Bei der Strecke zählt der Weg von Punkt zu Punkt, bei der Fläche schließt sich der Umriss vom letzten zum ersten Punkt (der erste Punkt hat einen Ring). Umschalten behält die Punkte.</li>
+    <li>Der <b>Lineal-Knopf</b> rechts auf der Karte wählt, was du misst: <b>Strecke</b>, <b>Fläche</b> oder <b>Nicht messen</b>. Bei der Strecke zählt der Weg von Punkt zu Punkt, bei der Fläche schließt sich der Umriss vom letzten zum ersten Punkt (der erste Punkt hat einen Ring). Umschalten behält die Punkte. <em>Nicht messen</em> blendet Punkte, Ergebnis und Werkzeuge aus, damit du dir die Karte ungestört ansehen kannst – die Punkte bleiben erhalten.</li>
+    <li>Der <b>Ebenen-Knopf</b> darunter wählt die Kartenart: <b>Karte</b>, <b>Satellitenbild heute</b> oder <b>Satellitenbild früher</b>.</li>
     <li><b>Tippen</b> auf die Karte setzt einen Punkt. Mit einem Finger verschieben, mit zwei Fingern zoomen (am Computer Mausrad oder Lupen-Knöpfe).</li>
     <li><b>Punkt verschieben:</b> antippen und ziehen. <b>Punkt einfügen:</b> den kleinen Kreis in der Mitte einer Kante antippen oder ziehen. <b>Punkt entfernen:</b> Punkt antippen (wird groß), dann <em>Punkt entfernen</em>.</li>
     <li><b>Mitte</b> setzt einen Punkt genau unter das Kreuz in der Kartenmitte – praktisch, wenn der Finger die Stelle verdeckt: Karte verschieben, bis das Kreuz passt, dann tippen.</li>
@@ -198,7 +228,11 @@ main{display:flex;flex-direction:column}
   <ul>
     <li>Die Kartenbilder kommen von <b>openstreetmap.org</b>, aber erst, nachdem du die Karte eingeschaltet hast. Der Dienst erfährt dabei deine IP-Adresse und welche Gegend du ansiehst – nicht deine Punkte. Angesehene Kartenbilder bleiben im Browser gespeichert, damit diese Gegend auch offline geht (löschen in den Einstellungen).</li>
     <li>Die Suche nach Adressen schickt den Suchbegriff an <b>nominatim.openstreetmap.org</b>, nur wenn du auf <em>Suchen</em> tippst. Koordinaten verarbeitet die App selbst.</li>
-    <li><b>Satellitenbild:</b> Der Knopf mit dem Satelliten auf der Karte schaltet zwischen Karte und Satellitenbild um. Die Bilder kommen von <b>Esri</b> (World Imagery, Server arcgisonline.com) – beim ersten Mal fragt die App, denn auch Esri erfährt deine IP-Adresse und die angezeigte Gegend. Darüber liegen Straßen, Straßennamen und Ortsnamen von Esri (abschaltbar in den Einstellungen; die Straßen stammen von Esri, HERE, Garmin und OpenStreetMap). Satellitenbilder bleiben nur, solange die App offen ist, und gehen nicht offline: Esri erlaubt das Speichern dieser Bilder nicht. Je nach Gegend sind sie einige Jahre alt und um ein paar Meter versetzt; Grenzen, Zäune und Feldränder sind darauf oft besser zu erkennen als auf der Karte. Zurücknehmen lässt sich die Zustimmung in den Einstellungen.</li>
+    <li><b>Satellitenbild:</b> Über den Ebenen-Knopf auf der Karte wählst du zwischen Karte und Satellitenbild. Die Bilder kommen von <b>Esri</b> (World Imagery, Server arcgisonline.com) – beim ersten Mal fragt die App, denn auch Esri erfährt deine IP-Adresse und die angezeigte Gegend. Darüber liegen Straßen, Straßennamen und Ortsnamen von Esri (abschaltbar in den Einstellungen; die Straßen stammen von Esri, HERE, Garmin und OpenStreetMap). Satellitenbilder bleiben nur, solange die App offen ist, und gehen nicht offline: Esri erlaubt das Speichern dieser Bilder nicht. Je nach Gegend sind sie einige Jahre alt und um ein paar Meter versetzt; Grenzen, Zäune und Feldränder sind darauf oft besser zu erkennen als auf der Karte. Zurücknehmen lässt sich die Zustimmung in den Einstellungen.</li>
+    <li><b>Satellitenbild früher:</b> Esri bewahrt jeden Stand seines Satellitenbilds seit Februar 2014 auf (<b>World Imagery Wayback</b>). Unter der Karte wählst du den Stand; ‹ und › springen zum nächsten älteren oder neueren Bild. Angeboten werden nur Stände, deren Bild sich in der Mitte der Karte von den anderen unterscheidet – in Städten oft 15–25, auf dem Land weniger. Neu gesucht wird nach dem Verschieben der Karte.</li>
+    <li>Wichtig: Der <em>Stand</em> sagt nur, wann Esri das Bild veröffentlicht hat. Wann es <b>aufgenommen</b> wurde, steht darunter (mit Auflösung und Anbieter) und kann Jahre früher sein – der Stand von 2016 zeigt manche Gegend etwa so, wie sie 2012 aussah.</li>
+    <li><b>Mit heute vergleichen</b> (Knopf mit den zwei Spalten) zeigt links das frühere, rechts das heutige Bild. Die Trennlinie lässt sich auf der Karte ziehen oder mit dem Regler darunter verschieben.</li>
+    <li>Frühere Bilder kommen von <b>maptiles.arcgis.com</b> (Esri), erst nachdem du zugestimmt hast; auch hier erfährt Esri deine IP-Adresse und die angezeigte Gegend. Sie bleiben nur, solange die App offen ist, und gehen nicht offline. Zurücknehmen lässt sich die Zustimmung in den Einstellungen.</li>
     <li>Ohne Karte misst die App auf einem Raster – sinnvoll mit GPS-Punkten oder eingegebenen Koordinaten.</li>
     <li>Kartendaten © OpenStreetMap-Mitwirkende, Lizenz ODbL. Satellitenbilder: Esri, Vantor, Earthstar Geographics und GIS-Nutzergemeinschaft; Straßen und Namen: Esri, HERE, Garmin, OpenStreetMap-Mitwirkende.</li>
   </ul>
@@ -209,7 +243,8 @@ main{display:flex;flex-direction:column}
   <p>Measures paths and areas on the OpenStreetMap map – the length of a running loop, the fence around the garden or the area of a plot.</p>
   <h3>How to use</h3>
   <ul>
-    <li>Choose <b>Distance</b> or <b>Area</b> at the top. Distance counts the way from point to point; area closes the outline from the last point back to the first (the first point has a ring). Switching keeps the points.</li>
+    <li>The <b>ruler button</b> on the right of the map chooses what you measure: <b>Distance</b>, <b>Area</b> or <b>Don’t measure</b>. Distance counts the way from point to point; area closes the outline from the last point back to the first (the first point has a ring). Switching keeps the points. <em>Don’t measure</em> hides points, result and tools so you can look at the map undisturbed – the points are kept.</li>
+    <li>The <b>layers button</b> below it chooses the map type: <b>Map</b>, <b>Satellite image today</b> or <b>Satellite image earlier</b>.</li>
     <li><b>Tap</b> the map to set a point. Pan with one finger, zoom with two (on a computer the mouse wheel or the magnifier buttons).</li>
     <li><b>Move a point:</b> touch and drag it. <b>Insert a point:</b> tap or drag the small circle in the middle of an edge. <b>Remove a point:</b> tap it (it grows), then <em>Remove point</em>.</li>
     <li><b>Centre</b> sets a point exactly under the cross in the middle of the map – handy when your finger hides the spot: pan until the cross fits, then tap.</li>
@@ -229,7 +264,11 @@ main{display:flex;flex-direction:column}
   <ul>
     <li>Map images come from <b>openstreetmap.org</b>, but only after you switched the map on. The service learns your IP address and the area you look at – not your points. Viewed map images stay in the browser so that area also works offline (delete them in the settings).</li>
     <li>Searching for an address sends the search term to <b>nominatim.openstreetmap.org</b>, only when you tap <em>Search</em>. Coordinates are handled by the app itself.</li>
-    <li><b>Satellite image:</b> the button with the satellite on the map switches between map and satellite image. The images come from <b>Esri</b> (World Imagery, server arcgisonline.com) – the first time the app asks, because Esri also learns your IP address and the area shown. On top are roads, street names and place names from Esri (switch off in the settings; the roads come from Esri, HERE, Garmin and OpenStreetMap). Satellite images are kept only while the app is open and do not work offline: Esri does not allow storing them. Depending on the area they are a few years old and off by a few metres; borders, fences and field edges are often easier to see on them than on the map. You can withdraw your consent in the settings.</li>
+    <li><b>Satellite image:</b> the layers button on the map chooses between map and satellite image. The images come from <b>Esri</b> (World Imagery, server arcgisonline.com) – the first time the app asks, because Esri also learns your IP address and the area shown. On top are roads, street names and place names from Esri (switch off in the settings; the roads come from Esri, HERE, Garmin and OpenStreetMap). Satellite images are kept only while the app is open and do not work offline: Esri does not allow storing them. Depending on the area they are a few years old and off by a few metres; borders, fences and field edges are often easier to see on them than on the map. You can withdraw your consent in the settings.</li>
+    <li><b>Satellite image earlier:</b> Esri keeps every version of its satellite image since February 2014 (<b>World Imagery Wayback</b>). Below the map you choose the version; ‹ and › jump to the next older or newer image. Only versions whose image in the middle of the map differs from the others are offered – often 15–25 in cities, fewer in the countryside. After panning the map the app looks again.</li>
+    <li>Note: the <em>version</em> only says when Esri published the image. When it was <b>taken</b> is shown below it (with resolution and provider) and can be years earlier – the 2016 version shows some areas roughly as they looked in 2012.</li>
+    <li><b>Compare with today</b> (button with the two columns) shows the earlier image on the left and today’s on the right. Drag the divider on the map or move it with the slider below.</li>
+    <li>Earlier images come from <b>maptiles.arcgis.com</b> (Esri), only after you agreed; Esri again learns your IP address and the area shown. They are kept only while the app is open and do not work offline. You can withdraw your consent in the settings.</li>
     <li>Without the map the app measures on a grid – useful with GPS points or entered coordinates.</li>
     <li>Map data © OpenStreetMap contributors, licence ODbL. Satellite images: Esri, Vantor, Earthstar Geographics and the GIS User Community; roads and names: Esri, HERE, Garmin, OpenStreetMap contributors.</li>
   </ul>
@@ -255,7 +294,7 @@ main{display:flex;flex-direction:column}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version c1b5309f5edf</p>
+  <p class="footer-version">Version ed248a173b7f</p>
   <!-- footer:end -->
 </footer>
 
@@ -263,6 +302,7 @@ main{display:flex;flex-direction:column}
 <script src="geo.js"></script>
 <script src="../assets/shared/map-tiles.js"></script>
 <script src="map.js"></script>
+<script src="wayback.js"></script>
 <script>
 (function(){
 'use strict';
@@ -283,11 +323,24 @@ Tools.i18n({
     tilesDone:'Kartenbilder gelöscht',tilesCount:'{n} Kartenbilder für offline gespeichert',tilesNone:'Keine Kartenbilder gespeichert',
     mapAsk:'OpenStreetMap-Karte einschalten?\nDie App lädt dann Kartenbilder von openstreetmap.org – der Dienst erfährt, welche Gegend du ansiehst.',
     satAsk:'Satellitenbilder von Esri laden?\nDie App lädt dann Bilder von arcgisonline.com – Esri erfährt, welche Gegend du ansiehst. Sie werden nicht für offline gespeichert.',
-    satOn:'Satellitenbild',satOff:'Karte',
+    wbAsk:'Frühere Satellitenbilder von Esri laden?\nDie App lädt dann ältere Stände des Satellitenbilds und ihre Aufnahmedaten von maptiles.arcgis.com (Esri World Imagery Wayback) – Esri erfährt, welche Gegend du ansiehst. Sie werden nicht für offline gespeichert.',
+    measureIs:'Messen: {v}',layerIs:'Kartenart: {v}',
+    'wb.opt':'Stand {d}','wb.taken':'Aufnahme {d}','wb.noDate':'Aufnahmedatum unbekannt','wb.loading':'Sucht frühere Bilder dieser Gegend …',
+    'wb.offline':'Keine Verbindung – frühere Satellitenbilder brauchen Internet.','wb.fail':'Frühere Bilder nicht abrufbar ({e})',
+    'wb.early':'früher','wb.today':'heute',
     ptN:'Punkt {n}','mcp.added':'Punkte angehängt','mcp.mode':'Messart gewählt',untitled:'Messung'
   },
   en:{
-    title:'Map Measure',measurement:'Measurement',modeQ:'What to measure?','mode.distance':'Distance','mode.area':'Area',
+    title:'Map Measure',measurement:'Measurement','mode.distance':'Distance','mode.area':'Area','mode.off':'Don’t measure',
+    measure:'Measure',measureIs:'Measure: {v}',layer:'Map type',layerIs:'Map type: {v}',
+    'layer.map':'Map','layer.sat':'Satellite image today','layer.wb':'Satellite image earlier',
+    older:'Older version',newer:'Newer version',wbSel:'Version of the satellite image',compare:'Compare with today',
+    split:'Divider: earlier on the left, today on the right',
+    'set.wb':'Use earlier satellite images from Esri','set.wbNote':'Loads earlier versions of the satellite image and their capture dates from maptiles.arcgis.com (Esri World Imagery Wayback) – the service learns which area you look at. They are not stored for offline use.',
+    wbAsk:'Load earlier satellite images from Esri?\nThe app then loads earlier versions of the satellite image and their capture dates from maptiles.arcgis.com (Esri World Imagery Wayback) – Esri learns which area you look at. They are not stored for offline use.',
+    'wb.opt':'Version {d}','wb.taken':'Taken {d}','wb.noDate':'Capture date unknown','wb.loading':'Looking for earlier images of this area …',
+    'wb.offline':'No connection – earlier satellite images need the internet.','wb.fail':'Earlier images not available ({e})',
+    'wb.early':'earlier','wb.today':'today',
     search:'Search place',keep:'Keep measurement',map:'map',
     mapLabel:'Map: a tap sets a point. Arrow keys pan, plus and minus zoom, Enter sets a point at the cross in the middle.',
     hint:'Tap the map to set points.',zoomIn:'Zoom in',zoomOut:'Zoom out',fit:'Fit measurement',locate:'My location',
@@ -317,7 +370,7 @@ Tools.i18n({
     tilesDone:'Map images deleted',tilesCount:'{n} map images saved for offline use',tilesNone:'No map images saved',
     mapAsk:'Switch the OpenStreetMap map on?\nThe app then loads map images from openstreetmap.org – the service learns which area you look at.',
     satAsk:'Load satellite images from Esri?\nThe app then loads images from arcgisonline.com – Esri learns which area you look at. They are not stored for offline use.',
-    satOn:'Satellite image',satOff:'Map',sat:'Satellite image','set.roads':'Roads and names over the satellite image',
+    'set.roads':'Roads and names over the satellite image',
     'set.sat':'Use satellite images from Esri','set.satNote':'Loads satellite images from arcgisonline.com (Esri) – the service learns which area you look at. They are not stored for offline use.',
     ptN:'Point {n}','mcp.added':'Points appended','mcp.mode':'Mode chosen',untitled:'Measurement'
   }
@@ -328,9 +381,11 @@ const MAX_PTS=500, SHAPE_COLOR='#15803d';
 const LS_CUR='map-measure.current.v1', LS_SAVED='map-measure.saved.v1', LS_VIEW='map-measure.view.v1', LS_SET='map-measure.settings.v1';
 const validPt=p=>p&&Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&Math.abs(p.lat)<=90&&Math.abs(p.lon)<=180;
 const cleanPts=a=>Array.isArray(a)?a.filter(validPt).slice(0,MAX_PTS).map(p=>({lat:+p.lat,lon:+p.lon})):[];
-// map: OSM tiles allowed (null = not asked yet); sat: Esri images allowed; layer: 'map' or 'sat' shown
-// roads: Esri's roads and place names over the satellite image (hybrid)
-const settings=Object.assign({map:null,sat:false,layer:'map',roads:true,labels:true},Tools.load(LS_SET,{}));
+// map: OSM tiles allowed (null = not asked yet); sat: Esri images allowed; wb: Esri's earlier images (Wayback) allowed
+// layer: 'map', 'sat' or 'wb' shown; wbRel: chosen Wayback release (0 = the oldest); compare: earlier | today side by side
+// roads: Esri's roads and place names over the satellite image (hybrid); measure: false = only look at the map
+const settings=Object.assign({map:null,sat:false,wb:false,wbRel:0,compare:false,layer:'map',roads:true,labels:true,measure:true},Tools.load(LS_SET,{}));
+const measuring=()=>settings.measure!==false;
 const cur0=Tools.load(LS_CUR,{});
 const state={mode:cur0.mode==='area'?'area':'distance',points:cleanPts(cur0.points),selected:-1};
 let saved=(Tools.load(LS_SAVED,[])||[]).filter(m=>m&&typeof m.name==='string'&&Array.isArray(m.points));
@@ -381,15 +436,16 @@ function removePoint(i){
   Tools.undo(t('ptRemoved'),undo);
 }
 const view=new MeasureMap.Map($('map'),{
-  shape:()=>({points:state.points,closed:state.mode==='area',selected:state.selected}),
-  add:p=>{ addPoint(p); log('point added',{n:state.points.length}); },
+  shape:()=>measuring()?{points:state.points,closed:state.mode==='area',selected:state.selected}:{points:[],closed:false,selected:-1},
+  add:p=>{ if(!measuring())return; addPoint(p); log('point added',{n:state.points.length}); },
   insert:(i,p)=>{ if(state.points.length<MAX_PTS)state.points.splice(i,0,{lat:+p.lat.toFixed(7),lon:+p.lon.toFixed(7)}); },
   move:(i,p)=>{ state.points[i]={lat:+p.lat.toFixed(7),lon:+p.lon.toFixed(7)}; renderResult(); },
   begin, commit:changed,
   select:i=>{ state.selected=i; renderSel(); view.draw(); },
   remove:()=>removePoint(state.selected),
   edgeLabel:i=>fmtLen(edgeLen(i)),
-  onView:()=>saveViewSoon(),
+  onView:()=>{ saveViewSoon(); if(tileSource()==='wb')wbSoon(); },
+  onSplit:v=>{ $('wbSplit').value=String(Math.round(v*100)); },
 });
 view.color=SHAPE_COLOR;
 MeasureMap.setLogger(log);
@@ -413,7 +469,12 @@ function renderResult(){
   view.draw();
 }
 function renderSel(){ $('btnDelPt').hidden=!(state.selected>=0&&state.selected<state.points.length); }
-function renderMode(){ for(const b of document.querySelectorAll('#mode button'))b.setAttribute('aria-pressed',String(b.dataset.mode===state.mode)); }
+function renderMode(){
+  const on=measuring(), b=$('btnMeasure'), v=t(on?'mode.'+state.mode:'mode.off');
+  b.classList.toggle('on',on); b.setAttribute('aria-label',t('measureIs',{v})); b.title=t('measureIs',{v});
+  for(const o of document.querySelectorAll('#measurePop [data-measure]'))o.setAttribute('aria-pressed',String(on?o.dataset.measure===state.mode:o.dataset.measure==='off'));
+  $('resultBar').hidden=!on; $('bottom').hidden=!on; $('btnFit').hidden=!on;
+}
 function renderPoints(){
   const ul=$('ptList'); ul.textContent='';
   $('ptsEmpty').hidden=state.points.length>0;
@@ -456,17 +517,26 @@ function renderSaved(){
     li.append(b,del); ul.append(li);
   });
 }
-const tileSource=()=>settings.layer==='sat'&&settings.sat?'sat':settings.map?'osm':null;
+const tileSource=()=>settings.layer==='wb'&&settings.wb?'wb':settings.layer==='sat'&&settings.sat?'sat':settings.map?'osm':null;
 function renderMap(){
-  const src=tileSource();
+  const src=tileSource(), kind=src==='wb'||src==='sat'?src:'map';
   MeasureMap.setSource(src);
+  MeasureMap.setRelease(wbRelease());
+  MeasureMap.setCompare(src==='wb'&&settings.compare&&settings.sat);
   MeasureMap.setRoads(!!settings.roads);
   $('mapOff').hidden=settings.map!==null;
   $('attr').hidden=!src;
   $('attr').innerHTML=MapTiles.attribution(src,!!settings.roads,Tools.lang()); // fixed strings of the module
-  $('btnSat').setAttribute('aria-pressed',String(src==='sat'));
+  const lb=$('btnLayer'), v=t('layer.'+kind);
+  lb.classList.toggle('on',kind!=='map'); lb.setAttribute('aria-label',t('layerIs',{v})); lb.title=t('layerIs',{v});
+  for(const o of document.querySelectorAll('#layerPop [data-layer]'))o.setAttribute('aria-pressed',String(o.dataset.layer===kind));
+  $('timeBar').hidden=src!=='wb';
+  $('btnCompare').setAttribute('aria-pressed',String(MeasureMap.comparing()));
+  $('splitField').hidden=!MeasureMap.comparing();
+  renderSplitLabels();
   $('setMap').checked=!!settings.map;
   $('setSat').checked=!!settings.sat;
+  $('setWb').checked=!!settings.wb;
   $('setRoads').checked=!!settings.roads;
   $('setLabels').checked=!!settings.labels;
   view.labels=!!settings.labels;
@@ -474,13 +544,50 @@ function renderMap(){
 }
 function render(){
   renderMode(); renderSel(); renderPoints(); renderResult();
-  $('hint').hidden=state.points.length>0||settings.map===null;
+  $('hint').hidden=state.points.length>0||settings.map===null||!measuring();
   $('btnUndo').disabled=!undoStack.length; $('btnRedo').disabled=!redoStack.length;
 }
 
 /* ---------- controls ---------- */
-for(const b of document.querySelectorAll('#mode button'))b.addEventListener('click',()=>setMode(b.dataset.mode));
-function setMode(m){ if(m===state.mode)return; begin(); state.mode=m; changed(); log('mode',{mode:m}); }
+// What to measure: distance, area or nothing (then a tap only looks; points, result and tools are hidden, not lost)
+function setMeasure(m){
+  if(m==='off'){ if(!measuring())return; settings.measure=false; saveSet(); state.selected=-1; render(); log('measure',{mode:'off'}); return; }
+  if(!measuring()){ settings.measure=true; saveSet(); }
+  if(m!==state.mode){ begin(); state.mode=m; changed(); } else render();
+  log('measure',{mode:m});
+}
+const setMode=setMeasure;
+
+/* ---------- small choices next to the map buttons ---------- */
+const POPS={btnMeasure:'measurePop',btnLayer:'layerPop'};
+function closePops(focus){
+  for(const [b,p] of Object.entries(POPS)){
+    if($(p).hidden)continue;
+    $(p).hidden=true; $(b).setAttribute('aria-expanded','false');
+    if(focus)$(b).focus();
+  }
+}
+function togglePop(id){
+  const btn=$(id), pop=$(POPS[id]), open=pop.hidden;
+  closePops();
+  if(!open)return;
+  pop.hidden=false; btn.setAttribute('aria-expanded','true');
+  const ctl=btn.parentElement, top=ctl.offsetTop+btn.offsetTop;
+  pop.style.insetBlockStart=Math.max(8,Math.min(top,$('wrap').clientHeight-pop.offsetHeight-8))+'px';
+  (pop.querySelector('[aria-pressed="true"]')||pop.querySelector('button')).focus();
+}
+for(const id of Object.keys(POPS)){
+  $(id).addEventListener('click',()=>togglePop(id));
+  $(POPS[id]).addEventListener('keydown',e=>{ if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); closePops(true); } });
+}
+// a tap outside closes them; on the map that tap only closes (no point, no pan)
+document.addEventListener('pointerdown',e=>{
+  if(e.target.closest('.map-pop,#btnMeasure,#btnLayer')||Object.values(POPS).every(p=>$(p).hidden))return;
+  closePops();
+  if(e.target===$('map'))e.stopPropagation();
+},true);
+for(const o of document.querySelectorAll('#measurePop [data-measure]'))o.addEventListener('click',()=>{ closePops(true); setMeasure(o.dataset.measure); });
+for(const o of document.querySelectorAll('#layerPop [data-layer]'))o.addEventListener('click',async()=>{ closePops(true); await setLayer(o.dataset.layer); });
 $('btnUndo').addEventListener('click',undo);
 $('btnRedo').addEventListener('click',redo);
 Tools.undoKeys({undo:$('btnUndo'),redo:$('btnRedo')});
@@ -516,23 +623,136 @@ $('setMap').addEventListener('change',async e=>{
   if(e.target.checked&&settings.map!==true&&!await Tools.confirm(t('mapAsk'))){e.target.checked=false;return;}
   mapOn(e.target.checked);
 });
-// Satellite image: asks once (Esri learns the area shown), then the button switches map ↔ satellite
+// Kind of map: each Esri layer asks once (Esri learns the area shown); the map without consent shows the grid
 async function setLayer(layer){
   if(layer==='sat'&&!settings.sat){
     if(!await Tools.confirm(t('satAsk')))return false;
     settings.sat=true;
   }
+  if(layer==='wb'&&!settings.wb){
+    if(!await Tools.confirm(t('wbAsk')))return false;
+    settings.wb=true;
+  }
   settings.layer=layer; saveSet(); renderMap();
   log('layer',{layer:tileSource()||'grid'});
+  if(tileSource()==='wb')refreshWayback();
   return true;
 }
-$('btnSat').addEventListener('click',async()=>{
-  if(await setLayer(settings.layer==='sat'&&settings.sat?'map':'sat'))Tools.toast(t(settings.layer==='sat'?'satOn':'satOff'));
-});
 $('setSat').addEventListener('change',async e=>{
   if(e.target.checked){ if(!await setLayer('sat'))e.target.checked=false; return; }
-  settings.sat=false; settings.layer='map'; saveSet(); renderMap(); log('satellite off');
+  settings.sat=false; if(settings.layer==='sat')settings.layer='map'; saveSet(); renderMap(); log('satellite off');
 });
+$('setWb').addEventListener('change',async e=>{
+  if(e.target.checked){ if(!await setLayer('wb'))e.target.checked=false; return; }
+  settings.wb=false; if(settings.layer==='wb')settings.layer=settings.sat?'sat':'map'; saveSet(); renderMap(); log('wayback off');
+});
+
+/* ---------- earlier satellite images (Esri World Imagery Wayback) ---------- */
+// all: Esri's releases (newest first); local: the releases whose image differs at the tile in the middle of the map
+const wb={all:null,local:null,key:'',busy:false,err:'',info:null,takenKey:'',ac:null,metaAc:null};
+const wbRelease=()=>settings.wbRel||(wb.all?wb.all[wb.all.length-1].id:0);
+const wbList=()=>wb.local&&wb.local.length?wb.local:wb.all;
+const fmtDay=d=>new Date(d+'T12:00:00Z').toLocaleDateString(Tools.locale(),{timeZone:'UTC'});
+// The version shown in the middle of the map: the newest one of this place not newer than the chosen release
+function shownVersion(){
+  const l=wbList(); if(!l)return null;
+  const r=wb.all.find(v=>v.id===wbRelease());
+  return (r&&l.find(v=>v.date<=r.date))||l[l.length-1];
+}
+function renderSplitLabels(){
+  const i=wb.info, y=i&&i.date?String(i.date.getUTCFullYear()):t('wb.early');
+  view.splitLabels=[y,t('wb.today')]; view.draw();
+}
+function renderWb(){
+  const sel=$('wbSel'), l=wbList(), cur=shownVersion(), asc=l?l.slice().reverse():[];
+  sel.textContent='';
+  for(const v of asc){ const o=document.createElement('option'); o.value=String(v.id); o.textContent=t('wb.opt',{d:fmtDay(v.date)}); o.selected=v===cur; sel.append(o); }
+  const i=asc.indexOf(cur);
+  sel.disabled=!asc.length; $('btnOlder').disabled=i<=0; $('btnNewer').disabled=i<0||i>=asc.length-1;
+  let info='';
+  if(wb.err)info=wb.err==='offline'?t('wb.offline'):t('wb.fail',{e:wb.err});
+  else if(wb.busy||!l)info=t('wb.loading');
+  else if(wb.info&&cur&&wb.info.id===cur.id){
+    const p=[wb.info.date?t('wb.taken',{d:wb.info.date.toLocaleDateString(Tools.locale(),{timeZone:'UTC'})}):t('wb.noDate')];
+    if(wb.info.res)p.push(wb.info.res<1?Tools.fmt(wb.info.res*100,0)+' cm':Tools.fmt(wb.info.res,wb.info.res<10?1:0)+' m');
+    if(wb.info.source)p.push(wb.info.source);
+    info=p.join(' · ');
+  }
+  $('wbInfo').textContent=info;
+}
+let wbT=0;
+function wbSoon(){ clearTimeout(wbT); wbT=setTimeout(refreshWayback,700); }
+async function refreshWayback(){
+  if(tileSource()!=='wb')return;
+  if(navigator.onLine===false&&!wb.all){ wb.err='offline'; renderWb(); return; }
+  wb.err='';
+  try{
+    if(!wb.all){
+      renderWb();
+      wb.all=await Wayback.releases();
+      log('wayback releases',{n:wb.all.length});
+      if(settings.wbRel&&!wb.all.some(v=>v.id===settings.wbRel))settings.wbRel=0;
+      renderMap();
+    }
+  }catch(e){ wb.err=e.message||'error'; log('wayback list failed',{error:wb.err}); renderWb(); return; }
+  // which releases differ here: asked for the tile in the middle (zoom ≤ 17, so a short pan needs no new list)
+  const z=Math.max(2,Math.min(17,Math.round(view.z))), q=MeasureMap.project(view.center.lat,view.center.lon,z);
+  const key=z+'/'+Math.floor(q.x/256)+'/'+Math.floor(q.y/256);
+  if(key!==wb.key){
+    wb.key=key; if(wb.ac)wb.ac.abort();
+    const ac=wb.ac=new AbortController();
+    wb.busy=true; renderWb();
+    try{
+      const [, x, y]=key.split('/').map(Number);
+      wb.local=await Wayback.local(z,x,y,ac.signal);
+      log('wayback versions here',{n:wb.local.length,z});
+    }catch(e){
+      if(e.name==='AbortError')return;
+      wb.local=null; wb.key=''; log('wayback versions failed',{error:e.message});
+    }finally{ if(wb.ac===ac)wb.busy=false; }
+    renderWb();
+  }
+  updateTaken();
+}
+// When and how sharp the image of the shown version was taken in the middle of the map
+async function updateTaken(){
+  const v=shownVersion(); if(!v||tileSource()!=='wb')return;
+  const c=view.center, z=Math.round(view.z), k=v.id+'/'+c.lat.toFixed(4)+'/'+c.lon.toFixed(4)+'/'+z;
+  if(k===wb.takenKey)return;
+  wb.takenKey=k; if(wb.metaAc)wb.metaAc.abort();
+  const ac=wb.metaAc=new AbortController();
+  try{
+    const info=await Wayback.taken(v.id,c.lat,c.lon,z,ac.signal);
+    wb.info=Object.assign({date:null,res:null,source:''},info||{},{id:v.id});
+  }catch(e){
+    if(e.name==='AbortError')return;
+    wb.info=null; wb.takenKey=''; log('wayback date failed',{error:e.message});
+  }
+  renderWb(); renderSplitLabels();
+}
+function chooseRelease(id){
+  settings.wbRel=id; saveSet(); MeasureMap.setRelease(id); view.draw();
+  wb.info=null; renderWb(); renderSplitLabels(); updateTaken();
+  log('wayback release',{release:id});
+}
+$('wbSel').addEventListener('change',e=>chooseRelease(Number(e.target.value)));
+function stepRelease(d){
+  const l=wbList(), cur=shownVersion(); if(!l||!cur)return;
+  const asc=l.slice().reverse(), i=asc.indexOf(cur)+d;
+  if(i>=0&&i<asc.length)chooseRelease(asc[i].id);
+}
+$('btnOlder').addEventListener('click',()=>stepRelease(-1));
+$('btnNewer').addEventListener('click',()=>stepRelease(1));
+$('btnCompare').addEventListener('click',async()=>{
+  if(!settings.compare&&!settings.sat){
+    if(!await Tools.confirm(t('satAsk')))return;
+    settings.sat=true;
+  }
+  settings.compare=!MeasureMap.comparing(); saveSet(); renderMap();
+  log('compare',{on:settings.compare});
+});
+$('wbSplit').addEventListener('input',e=>view.setSplit(Number(e.target.value)/100));
+window.addEventListener('online',()=>{ if(tileSource()==='wb'){ wb.key=''; wb.takenKey=''; refreshWayback(); } });
 $('setLabels').addEventListener('change',e=>{ settings.labels=e.target.checked; saveSet(); renderMap(); });
 $('setRoads').addEventListener('change',e=>{ settings.roads=e.target.checked; saveSet(); renderMap(); log('roads',{on:settings.roads}); });
 async function updateTileInfo(){
@@ -654,25 +874,27 @@ $('btnGeoJson').addEventListener('click',()=>{
 const v0=Tools.load(LS_VIEW,null);
 if(v0&&validPt(v0)&&Number.isFinite(v0.z))view.setView(v0,v0.z);
 else if(state.points.length)requestAnimationFrame(()=>view.fit(state.points));
-renderMap(); render(); renderSaved(); updateTileInfo();
-Tools.diag.info(()=>({map:settings.map,mode:state.mode,points:state.points.length,saved:saved.length,zoom:+view.z.toFixed(1),tiles:MeasureMap.source()||'none'}));
-Tools.onLang(()=>{ render(); renderSaved(); updateTileInfo(); renderMap(); });
+renderMap(); render(); renderSaved(); updateTileInfo(); renderWb();
+if(tileSource()==='wb')refreshWayback();
+Tools.diag.info(()=>({map:settings.map,mode:measuring()?state.mode:'off',points:state.points.length,saved:saved.length,zoom:+view.z.toFixed(1),
+  tiles:MeasureMap.source()||'none',release:MeasureMap.source()==='wb'?wbRelease():undefined,versionsHere:wb.local?wb.local.length:undefined,compare:MeasureMap.comparing()}));
+Tools.onLang(()=>{ render(); renderSaved(); updateTileInfo(); renderMap(); renderWb(); });
 document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('.menu-btn'))updateTileInfo(); },true);
 
 /* ---------- WebMCP ---------- */
 const mcpResult=()=>{
-  const r=measure(), o={mode:r.mode,points:state.points.map(p=>({lat:p.lat,lon:p.lon})),length_m:+r.length.toFixed(2)};
+  const r=measure(), o={mode:r.mode,measuring:measuring(),points:state.points.map(p=>({lat:p.lat,lon:p.lon})),length_m:+r.length.toFixed(2)};
   if(r.mode==='area'){o.area_m2=+r.area.toFixed(2);o.perimeter_m=+r.perimeter.toFixed(2);o.edges_cross=!!r.crossing;}
   return o;
 };
 Tools.mcp.register({
   name:'get_measurement',title:'Read measurement',readOnly:true,
-  description:'Reads the current measurement on the map: mode (distance = open path, area = closed polygon), the points (WGS84 latitude/longitude), the path length in metres and, for an area, the area in square metres, the perimeter in metres and whether edges cross (then the area is not valid). Computed on the WGS84 ellipsoid.',
+  description:'Reads the current measurement on the map: mode (distance = open path, area = closed polygon), whether measuring is switched on (when off, the points are kept but hidden), the points (WGS84 latitude/longitude), the path length in metres and, for an area, the area in square metres, the perimeter in metres and whether edges cross (then the area is not valid). Computed on the WGS84 ellipsoid.',
   execute:()=>mcpResult()
 });
 Tools.mcp.register({
   name:'add_points',title:'Append points',label:'mcp.added',
-  description:'Appends points (WGS84 latitude/longitude in degrees) to the end of the current measurement, as if the user tapped them on the map. Can be undone in the app. The map view is not moved. Returns the updated measurement.',
+  description:'Appends points (WGS84 latitude/longitude in degrees) to the end of the current measurement, as if the user tapped them on the map, and switches measuring on if it was off. Can be undone in the app. The map view is not moved. Returns the updated measurement.',
   inputSchema:{type:'object',properties:{
     points:{type:'array',minItems:1,maxItems:MAX_PTS,description:'Points in order.',items:{type:'object',properties:{
       lat:{type:'number',minimum:-90,maximum:90},lon:{type:'number',minimum:-180,maximum:180}},required:['lat','lon'],additionalProperties:false}}
@@ -680,6 +902,7 @@ Tools.mcp.register({
   execute:({points})=>{
     if(!Array.isArray(points)||!points.length||!points.every(validPt))throw new Error('points must be a list of {lat, lon} in range');
     if(state.points.length+points.length>MAX_PTS)throw new Error('at most '+MAX_PTS+' points in one measurement');
+    if(!measuring()){ settings.measure=true; saveSet(); }
     begin();
     for(const p of points)addPoint(p,true);
     changed();
@@ -688,7 +911,7 @@ Tools.mcp.register({
 });
 Tools.mcp.register({
   name:'set_mode',title:'Choose distance or area',label:'mcp.mode',
-  description:'Switches the measurement between "distance" (length of the open path) and "area" (closed polygon: area and perimeter). The points stay. Returns the updated measurement.',
+  description:'Switches the measurement between "distance" (length of the open path) and "area" (closed polygon: area and perimeter), and switches measuring on if it was off. The points stay. Returns the updated measurement.',
   inputSchema:{type:'object',properties:{mode:{type:'string',enum:['distance','area']}},required:['mode'],additionalProperties:false},
   execute:({mode})=>{ if(mode!=='distance'&&mode!=='area')throw new Error('mode must be distance or area'); setMode(mode); return mcpResult(); }
 });
