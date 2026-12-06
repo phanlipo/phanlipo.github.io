@@ -1,7 +1,8 @@
 // Karte vermessen: geometry on the WGS84 ellipsoid against independent calculations, measuring by tapping,
 // moving, inserting and removing points, undo, keeping measurements, GPS points, search (coordinates and
-// a routed Nominatim), GeoJSON, map tiles only after switching on (then offline from the cache), English.
-import { test, expect, openMenu, closeMenu, onDialog, switchLang, clipboardText } from './helpers.mjs';
+// a routed Nominatim), GeoJSON, map tiles only after switching on (then offline from the cache), the measure and
+// map-type choices next to zoom, earlier satellite images (routed Esri Wayback) with compare, English.
+import { test, expect, openMenu, closeMenu, onDialog, switchLang, clipboardText, mockLaunchQueue } from './helpers.mjs';
 
 const URL_ = '/map-measure/';
 const A = 6378137, F = 1 / 298.257223563, E2 = F * (2 - F);
@@ -46,6 +47,17 @@ async function tapAt(page, dx, dy) {
   await page.mouse.click(box.x + box.width / 2 + dx, box.y + box.height / 2 + dy);
 }
 const current = page => page.evaluate(() => JSON.parse(localStorage.getItem('map-measure.current.v1')));
+// The small choices next to the map buttons: what to measure, kind of map
+async function chooseMeasure(page, name) {
+  await page.locator('#btnMeasure').click();
+  await page.locator('#measurePop').getByRole('button', { name, exact: true }).click();
+  await expect(page.locator('#measurePop')).toBeHidden();
+}
+async function chooseLayer(page, name) {
+  await page.locator('#btnLayer').click();
+  await page.locator('#layerPop').getByRole('button', { name, exact: true }).click();
+}
+const settingsOf = page => page.evaluate(() => JSON.parse(localStorage.getItem('map-measure.settings.v1')));
 
 test.describe('geometry', () => {
   test.beforeEach(async ({ page }) => { await page.goto(URL_); });
@@ -152,8 +164,9 @@ test.describe('measuring', () => {
     expect(w).toBeGreaterThan(70); expect(w).toBeLessThan(80);
     await expect(page.locator('#result .big')).toHaveText(len.toLocaleString('de-DE', { maximumFractionDigits: 0, minimumFractionDigits: 0 }) + ' m');
     await expect(page.locator('#result')).toContainText('4 Punkte');
-    await page.getByRole('button', { name: 'Fläche' }).click();
-    await expect(page.getByRole('button', { name: 'Fläche' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#btnMeasure')).toHaveAttribute('aria-label', 'Werkzeug: Strecke messen');
+    await chooseMeasure(page, 'Fläche messen');
+    await expect(page.locator('#btnMeasure')).toHaveAttribute('aria-label', 'Werkzeug: Fläche messen');
     const area = await page.evaluate(p => Geo.area(p), cur.points);
     const per = await page.evaluate(p => Geo.pathLength(p, true), cur.points);
     expect(area).toBeGreaterThan(4000); expect(area).toBeLessThan(5500);
@@ -165,7 +178,43 @@ test.describe('measuring', () => {
     expect(await clipboardText(page)).toBe(`Fläche: ${de(area, 0)} m² · Umfang: ${de(per, 0)} m (4 Punkte)`);
     await page.reload();
     await expect(page.locator('#result .big')).toHaveText(`${de(area, 0)} m²`);
-    await expect(page.getByRole('button', { name: 'Fläche' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#btnMeasure')).toHaveAttribute('aria-label', 'Werkzeug: Fläche messen');
+  });
+
+  test('tool button: a small choice next to zoom; "just look" hides points and tools, a tap only looks', async ({ page }) => {
+    await start(page, { current: { mode: 'distance', points: [{ lat: 50.7, lon: 7.1 }, { lat: 50.7003, lon: 7.1 }] } });
+    const btn = page.locator('#btnMeasure');
+    await expect(btn).toHaveAttribute('aria-expanded', 'false');
+    await btn.click();
+    await expect(btn).toHaveAttribute('aria-expanded', 'true');
+    const pop = page.locator('#measurePop');
+    await expect(pop.getByRole('button', { name: 'Strecke messen', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(pop.getByRole('button', { name: 'Strecke messen', exact: true })).toBeFocused();
+    // Escape closes it, focus back on the button
+    await page.keyboard.press('Escape');
+    await expect(pop).toBeHidden();
+    await expect(btn).toBeFocused();
+    // a tap outside closes it without setting a point
+    await btn.click();
+    await tapAt(page, -120, 100);
+    await expect(pop).toBeHidden();
+    await chooseMeasure(page, 'Nur ansehen');
+    await expect(btn).toHaveAttribute('aria-label', 'Werkzeug: Nur ansehen');
+    await expect(page.locator('#result')).toBeHidden();
+    await expect(page.locator('#tools')).toBeHidden();
+    await expect(page.locator('#btnFit')).toBeHidden();
+    await tapAt(page, -100, -80);
+    await page.keyboard.press('Enter');
+    expect((await current(page)).points).toHaveLength(2);
+    expect(await settingsOf(page)).toMatchObject({ tool: 'view' });
+    // stays after a reload; back on: the points are still there
+    await page.reload();
+    await expect(page.locator('#result')).toBeHidden();
+    await chooseMeasure(page, 'Strecke messen');
+    await expect(page.locator('#result')).toContainText('2 Punkte');
+    await expect(page.locator('#tools')).toBeVisible();
+    await tapAt(page, -100, -80);
+    await expect(page.locator('#result')).toContainText('3 Punkte');
   });
 
   test('large areas in hectares and square kilometres; crossing edges are reported', async ({ page }) => {
@@ -444,18 +493,19 @@ test.describe('satellite image', () => {
     });
     await start(page, { view: { lat: 50.7, lon: 7.1, z: 17 }, map: true });
     await expect.poll(() => osm.length).toBeGreaterThan(0);
-    const btn = page.getByRole('button', { name: 'Satellitenbild' });
-    await expect(btn).toHaveAttribute('aria-pressed', 'false');
+    const btn = page.locator('#btnLayer');
+    await expect(btn).toHaveAttribute('aria-label', 'Kartenart: Karte');
     // declined: nothing loaded, still the map
     await onDialog(page, d => d.dismiss(), { once: true });
-    await btn.click();
+    await chooseLayer(page, 'Satellitenbild heute');
     await page.waitForTimeout(400);
     expect(sat).toEqual([]);
-    await expect(btn).toHaveAttribute('aria-pressed', 'false');
+    await expect(btn).toHaveAttribute('aria-label', 'Kartenart: Karte');
     // accepted: Esri tiles of the view (zoom 17 around 50.7 / 7.1: x ≈ 68768, y ≈ 44288 – y comes first in the URL)
     await onDialog(page, d => d.accept(), { once: true });
-    await btn.click();
-    await expect(btn).toHaveAttribute('aria-pressed', 'true');
+    await chooseLayer(page, 'Satellitenbild heute');
+    await expect(btn).toHaveAttribute('aria-label', 'Kartenart: Satellitenbild heute');
+    await expect(page.locator('#timeBar')).toBeHidden();
     await expect.poll(() => sat.length).toBeGreaterThan(0);
     const x = Math.floor((7.1 + 180) / 360 * 2 ** 17);
     const y = Math.floor((1 - Math.log(Math.tan(50.7 * RAD) + 1 / Math.cos(50.7 * RAD)) / Math.PI) / 2 * 2 ** 17);
@@ -485,25 +535,422 @@ test.describe('satellite image', () => {
     expect(cached.some(u => u.includes('arcgisonline'))).toBe(false);
     // stays after a reload without asking again
     await page.reload();
-    await expect(page.getByRole('button', { name: 'Satellitenbild' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(btn).toHaveAttribute('aria-label', 'Kartenart: Satellitenbild heute');
     // back to the map: no more Esri requests
-    await page.getByRole('button', { name: 'Satellitenbild' }).click();
+    await chooseLayer(page, 'Karte');
+    await expect(btn).toHaveAttribute('aria-label', 'Kartenart: Karte');
     await expect(page.locator('#attr')).toBeVisible();
     const n = sat.length;
     await page.getByRole('button', { name: 'Verkleinern' }).click();
     await page.waitForTimeout(400);
     expect(sat.length).toBe(n);
     // switching on again needs no question; withdrawing in the settings turns it off
-    await page.getByRole('button', { name: 'Satellitenbild' }).click();
-    await expect(page.getByRole('button', { name: 'Satellitenbild' })).toHaveAttribute('aria-pressed', 'true');
+    await chooseLayer(page, 'Satellitenbild heute');
+    await expect(btn).toHaveAttribute('aria-label', 'Kartenart: Satellitenbild heute');
     await openMenu(page);
-    await expect(page.getByLabel('Satellitenbilder von Esri verwenden')).toBeChecked();
-    await page.getByLabel('Satellitenbilder von Esri verwenden').uncheck();
+    await expect(page.getByLabel('Satellitenbilder von Esri verwenden', { exact: true })).toBeChecked();
+    await page.getByLabel('Satellitenbilder von Esri verwenden', { exact: true }).uncheck();
     await closeMenu(page);
-    await expect(page.getByRole('button', { name: 'Satellitenbild' })).toHaveAttribute('aria-pressed', 'false');
+    await expect(btn).toHaveAttribute('aria-label', 'Kartenart: Karte');
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('map-measure.settings.v1')))).toMatchObject({ map: true, sat: false, layer: 'map' });
     const diag = await page.evaluate(() => Tools.diag.text());
     expect(diag).toContain('layer');
+  });
+});
+
+test.describe('earlier satellite images (Wayback)', () => {
+  test.use({ allowedProblems: /arcgis(online)?\.com|tile\.openstreetmap\.org/ });
+  test('asks once; versions that differ here, capture date of the shown one, older/newer; compare with today by dragging; never cached; withdraw', async ({ page, context }) => {
+    const tiles = [], tilemaps = [], meta = [], sat = [];
+    const cors = { 'Access-Control-Allow-Origin': '*' };
+    // Esri's list (one broken entry), newest first
+    const list = { Service: 'Wayback', Selection: [
+      { Name: 'World Imagery (Wayback 2024-01-10)', M: '400', ID: 'WB_2024_R01' },
+      { Name: 'World Imagery (Wayback 2022-05-05)', M: '300', ID: 'WB_2022_R05' },
+      { Name: 'World Imagery (Wayback 2019-03-01)', M: '200', ID: 'WB_2019_R03' },
+      { Name: 'broken', M: 'x', ID: 'nope' },
+      { Name: 'World Imagery (Wayback 2014-02-20)', M: '10', ID: 'WB_2014_R01' },
+    ] };
+    // here 2024 shows the image of 2022, and 2019 the one of 2014: two different images
+    const select = { 400: 300, 300: 300, 200: 10, 10: 10 };
+    await context.route('https://wayback.maptiles.arcgis.com/**', route => {
+      const u = new URL(route.request().url());
+      let m;
+      if (u.pathname === '/arcgis/rest/services/World_Imagery/MapServer' && u.searchParams.get('f') === 'json')
+        return route.fulfill({ json: list, headers: cors });
+      if ((m = /\/MapServer\/tilemap\/(\d+)\/(\d+)\/(\d+)\/(\d+)$/.exec(u.pathname))) {
+        tilemaps.push(m.slice(1).join('/'));
+        return route.fulfill({ json: { data: [1], select: [select[m[1]]], valid: true }, headers: cors });
+      }
+      if (/\/WMTS\/1\.0\.0\/default028mm\/MapServer\/tile\/\d+\/\d+\/\d+\/\d+$/.test(u.pathname)) {
+        tiles.push(u.pathname.split('/tile/')[1]);
+        return route.fulfill({ status: 200, contentType: 'image/jpeg', body: PNG, headers: cors });
+      }
+      return route.fulfill({ status: 404, headers: cors });
+    });
+    await context.route('https://metadata.maptiles.arcgis.com/**', route => {
+      const u = new URL(route.request().url());
+      meta.push(u.pathname);
+      const old = u.pathname.includes('_2014_r01');
+      const attributes = old ? { SRC_DATE2: Date.UTC(2012, 7, 19), SRC_RES: 0.3, NICE_DESC: 'Microsoft' } : { SRC_DATE2: Date.UTC(2021, 5, 1), SRC_RES: 0.5, NICE_DESC: 'Vantor' };
+      route.fulfill({ json: { features: [{ attributes }] }, headers: cors });
+    });
+    await context.route('https://server.arcgisonline.com/**', route => {
+      sat.push(route.request().url());
+      route.fulfill({ status: 200, contentType: 'image/jpeg', body: PNG, headers: cors });
+    });
+    await context.route('https://tile.openstreetmap.org/**', route => route.fulfill({ status: 200, contentType: 'image/png', body: PNG, headers: cors }));
+    await start(page, { view: { lat: 50.7, lon: 7.1, z: 17 }, map: true });
+    const btn = page.locator('#btnLayer');
+    // declined: nothing asked from Esri
+    await onDialog(page, d => d.dismiss(), { once: true });
+    await chooseLayer(page, 'Satellitenbild früher');
+    await page.waitForTimeout(400);
+    expect([tiles, tilemaps, meta]).toEqual([[], [], []]);
+    await expect(btn).toHaveAttribute('aria-label', 'Kartenart: Karte');
+    await expect(page.locator('#timeBar')).toBeHidden();
+    // accepted
+    await onDialog(page, d => d.accept(), { once: true });
+    await chooseLayer(page, 'Satellitenbild früher');
+    await expect(btn).toHaveAttribute('aria-label', 'Kartenart: Satellitenbild früher');
+    await expect(page.locator('#timeBar')).toBeVisible();
+    const sel = page.getByLabel('Stand des Satellitenbilds');
+    // only the two images of this place, oldest first; the oldest is shown first
+    await expect(sel.locator('option')).toHaveText(['Stand 20.2.2014', 'Stand 5.5.2022']);
+    await expect(sel).toHaveValue('10');
+    const x = Math.floor((7.1 + 180) / 360 * 2 ** 17);
+    const y = Math.floor((1 - Math.log(Math.tan(50.7 * RAD) + 1 / Math.cos(50.7 * RAD)) / Math.PI) / 2 * 2 ** 17);
+    // the chain of tile maps: newest release, then the one before each holder (y before x)
+    expect(tilemaps).toEqual([`400/17/${y}/${x}`, `200/17/${y}/${x}`]);
+    await expect.poll(() => tiles).toContain(`10/17/${y}/${x}`);
+    expect(tiles.every(t => t.startsWith('10/17/')), tiles.join('\n')).toBe(true);
+    // the capture date is not the date of the version; metadata layer 6 for zoom 17
+    await expect(page.locator('#wbInfo')).toHaveText('Aufnahme 19.8.2012 · 30 cm · Microsoft');
+    expect(meta).toEqual(['/arcgis/rest/services/World_Imagery_Metadata_2014_r01/MapServer/6/query']);
+    await expect(page.getByRole('button', { name: 'Älterer Stand' })).toBeDisabled();
+    await expect(page.getByRole('link', { name: 'Powered by Esri' })).toBeVisible();
+    await expect(page.locator('#attr')).toContainText('Wayback: Esri');
+    // newer
+    await page.getByRole('button', { name: 'Neuerer Stand' }).click();
+    await expect(sel).toHaveValue('300');
+    await expect(page.locator('#wbInfo')).toHaveText('Aufnahme 1.6.2021 · 50 cm · Vantor');
+    await expect.poll(() => tiles).toContain(`300/17/${y}/${x}`);
+    await expect(page.getByRole('button', { name: 'Neuerer Stand' })).toBeDisabled();
+    expect((await settingsOf(page)).wbRel).toBe(300);
+    await sel.selectOption('10');
+    await expect(page.locator('#wbInfo')).toHaveText('Aufnahme 19.8.2012 · 30 cm · Microsoft');
+    // a short pan in the same tile needs no new list
+    const n = tilemaps.length;
+    // (the centre sits 8 px into its tile at zoom 17: 80 px to the east stay inside)
+    await page.locator('#map').focus();
+    await page.keyboard.press('ArrowRight');
+    await page.waitForTimeout(1000);
+    expect(tilemaps.length).toBe(n);
+    // compare with today: asks for today's satellite image first
+    await onDialog(page, d => d.accept(), { once: true });
+    await page.getByRole('button', { name: 'Mit heute vergleichen' }).click();
+    await expect(page.getByRole('button', { name: 'Mit heute vergleichen' })).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => sat.some(u => u.includes('/World_Imagery/MapServer/tile/17/'))).toBe(true);
+    const split = page.getByLabel('Teilung: links früher, rechts heute');
+    await expect(split).toHaveValue('50');
+    // dragging the divider moves it and sets no point
+    const box = await page.locator('#map').boundingBox();
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 60);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 - 50, box.y + box.height / 2 + 60, { steps: 4 });
+    await page.mouse.move(box.x + box.width * 0.3, box.y + box.height / 2 + 60, { steps: 4 });
+    await page.mouse.up();
+    await expect(split).toHaveValue('30');
+    await expect(page.locator('#result')).toHaveText('Noch keine Punkte');
+    // nothing of Esri in the offline cache
+    const cached = await page.evaluate(async () => (await (await caches.open(MeasureMap.CACHE)).keys()).map(r => r.url));
+    expect(cached.some(u => u.includes('arcgis'))).toBe(false);
+    // stays after a reload without asking again
+    await page.reload();
+    await expect(btn).toHaveAttribute('aria-label', 'Kartenart: Satellitenbild früher');
+    await expect(sel).toHaveValue('10');
+    await expect(page.getByRole('button', { name: 'Mit heute vergleichen' })).toHaveAttribute('aria-pressed', 'true');
+    expect(await page.evaluate(() => Tools.diag.text())).toContain('wayback versions here');
+    // withdraw in the settings: back to today's image
+    await openMenu(page);
+    await expect(page.getByLabel('Frühere Satellitenbilder von Esri verwenden')).toBeChecked();
+    await page.getByLabel('Frühere Satellitenbilder von Esri verwenden').uncheck();
+    await closeMenu(page);
+    await expect(btn).toHaveAttribute('aria-label', 'Kartenart: Satellitenbild heute');
+    await expect(page.locator('#timeBar')).toBeHidden();
+    expect(await settingsOf(page)).toMatchObject({ wb: false, sat: true, layer: 'sat' });
+  });
+});
+
+// Degrees, minutes, seconds as the app writes them (German: decimal comma, O for east)
+function dms(v, pos, neg) {
+  const a = Math.abs(v), d = Math.floor(a), m = Math.floor((a - d) * 60), sec = (a - d - m / 60) * 3600;
+  return `${d}° ${m}′ ${sec.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}″ ${v < 0 ? neg : pos}`;
+}
+const GPX = `<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="test" xmlns="http://www.topografix.com/GPX/1/1">
+  <wpt lat="50.7372" lon="7.0990"><name>Café &amp; &lt;Treff&gt;</name></wpt>
+  <wpt lat="50.7380" lon="7.0950"></wpt>
+  <trk><name>Rheinrunde</name><trkseg>
+    <trkpt lat="50.7360" lon="7.0960"><ele>60</ele><time>2026-05-01T10:00:00Z</time></trkpt>
+    <trkpt lat="50.7365" lon="7.0975"><ele>62</ele><time>2026-05-01T10:02:00Z</time></trkpt>
+    <trkpt lat="50.7375" lon="7.0985"><ele>70</ele><time>2026-05-01T10:05:00Z</time></trkpt>
+    <trkpt lat="50.7385" lon="7.1000"><ele>66</ele><time>2026-05-01T10:09:00Z</time></trkpt>
+  </trkseg></trk>
+  <rte><name>Plan</name><rtept lat="50.70" lon="7.10"/><rtept lat="50.71" lon="7.11"/></rte>
+</gpx>`;
+const placesOf = page => page.evaluate(() => JSON.parse(localStorage.getItem('map-measure.places.v1') || '[]'));
+const tracksOf = page => page.evaluate(() => JSON.parse(localStorage.getItem('map-measure.tracks.v1') || '[]'));
+// Haversine on the mean earth radius (independent of the app's code)
+function hav(a, b) {
+  const R = 6371008.8, dLat = (b[0] - a[0]) * RAD, dLon = (b[1] - a[1]) * RAD;
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a[0] * RAD) * Math.cos(b[0] * RAD) * Math.sin(dLon / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+test.describe('places and tracks', () => {
+  test('mark a place: card with coordinates, copy, rename, select by tapping the pin, delete with undo; survives a reload', async ({ page }) => {
+    await start(page);
+    await chooseMeasure(page, 'Ort markieren');
+    await expect(page.locator('#btnMeasure')).toHaveAttribute('aria-label', 'Werkzeug: Ort markieren');
+    await expect(page.locator('#hint')).toHaveText('Tippe auf die Karte, um einen Ort zu markieren.');
+    await expect(page.locator('#result')).toBeHidden();
+    await tapAt(page, -60, -40);
+    const card = page.locator('#itemCard');
+    await expect(card.getByRole('heading')).toHaveText('Ort 1');
+    const [pl] = await placesOf(page);
+    // the place is where the finger was
+    const box = await page.locator('#map').boundingBox(), sp = await screenOf(page, pl);
+    expect(Math.abs(sp.x - (box.x + box.width / 2 - 60))).toBeLessThan(1.5);
+    expect(Math.abs(sp.y - (box.y + box.height / 2 - 40))).toBeLessThan(1.5);
+    await expect(page.locator('#itemMeta')).toHaveText(`${pl.lat.toFixed(5)}, ${pl.lon.toFixed(5)} · ${dms(pl.lat, 'N', 'S')}, ${dms(pl.lon, 'O', 'W')}`);
+    await card.getByRole('button', { name: 'Koordinaten kopieren' }).click();
+    expect(await clipboardText(page)).toBe(`${pl.lat.toFixed(6)}, ${pl.lon.toFixed(6)}`);
+    await onDialog(page, d => d.accept('Brunnen'), { once: true });
+    await card.getByRole('button', { name: 'Umbenennen' }).click();
+    await expect(card.getByRole('heading')).toHaveText('Brunnen');
+    expect((await placesOf(page))[0].name).toBe('Brunnen');
+    // a tap beside it closes the card and marks nothing; a tap on the pin selects it
+    await tapAt(page, 100, 100);
+    await expect(card).toBeHidden();
+    expect(await placesOf(page)).toHaveLength(1);
+    await page.mouse.click(sp.x, sp.y - 15);
+    await expect(card.getByRole('heading')).toHaveText('Brunnen');
+    await card.getByRole('button', { name: 'Löschen' }).click();
+    await expect(card).toBeHidden();
+    expect(await placesOf(page)).toEqual([]);
+    await page.locator('#toast').getByRole('button', { name: 'Rückgängig' }).click();
+    expect((await placesOf(page)).map(p => p.name)).toEqual(['Brunnen']);
+    await expect(card.getByRole('heading')).toHaveText('Brunnen');
+    // after a reload: in the menu under places & tracks, opening it selects it
+    await page.reload();
+    await expect(card).toBeHidden();
+    await openMenu(page);
+    await page.locator('#itemsPage > summary').click();
+    await page.locator('#itemsList').getByRole('button', { name: /^Brunnen/ }).click();
+    await expect(card.getByRole('heading')).toHaveText('Brunnen');
+    // measuring again: a tap sets a measuring point, also on a place
+    await chooseMeasure(page, 'Strecke messen');
+    await page.mouse.click(sp.x, sp.y);
+    await expect(page.locator('#result')).toContainText('1 Punkt');
+    expect(await placesOf(page)).toHaveLength(1);
+  });
+
+  test('open a GPX file: waypoints and tracks (routes too), names as text, undo; save everything again as GPX', async ({ page }) => {
+    await start(page);
+    await page.locator('#fileInput').setInputFiles({ name: 'tour.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(GPX) });
+    await expect(page.locator('#toast')).toContainText('Geöffnet: 2 Wege und 2 Orte');
+    const places = await placesOf(page), tracks = await tracksOf(page);
+    expect(places.map(p => [p.name, p.lat, p.lon])).toEqual([['Café & <Treff>', 50.7372, 7.099], ['tour', 50.738, 7.095]]);
+    expect(tracks.map(t => t.name)).toEqual(['Rheinrunde', 'Plan']);
+    expect(tracks[0].pts).toEqual([[50.736, 7.096, 60, 1777629600], [50.7365, 7.0975, 62, 1777629720], [50.7375, 7.0985, 70, 1777629900], [50.7385, 7.1, 66, 1777630140]]);
+    // the map shows all of it: centred between 50.70 (route) and 50.7385 (track end)
+    await expect.poll(async () => Math.abs((await page.evaluate(() => JSON.parse(localStorage.getItem('map-measure.view.v1')))).lat - 50.719)).toBeLessThan(0.002);
+    // list in the menu: track with length, duration and ascent (60 → 70: 10 m; the 2 m steps are noise)
+    await openMenu(page);
+    await page.locator('#itemsPage > summary').click();
+    const len = [0, 1, 2].reduce((s, i) => s + hav(tracks[0].pts[i], tracks[0].pts[i + 1]), 0);
+    const row = page.locator('#itemsList').getByRole('button', { name: /^Rheinrunde/ });
+    await expect(row).toContainText(`Weg · ${Math.round(len).toLocaleString('de-DE')} m · 0:09:00 · Anstieg 10 m`);
+    await expect(page.locator('#itemsList').getByRole('button', { name: /^Café & <Treff>/ })).toContainText('Ort · 50.73720, 7.09900');
+    // all as one GPX file: same places and tracks, names escaped
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Alle als GPX speichern' }).click()]);
+    expect(dl.suggestedFilename()).toBe('Orte & Wege.gpx');
+    const fs = await import('node:fs');
+    const text = fs.readFileSync(await dl.path(), 'utf8');
+    expect(text).toContain('<name>Café &amp; &lt;Treff&gt;</name>');
+    expect(text).toContain('<trkpt lat="50.736" lon="7.096"><ele>60</ele><time>2026-05-01T10:00:00Z</time></trkpt>');
+    const again = await page.evaluate(t => GeoFiles.parse(t, 'x.gpx'), text);
+    expect(again.places.map(p => [p.name, p.lat, p.lon])).toEqual(places.map(p => [p.name, p.lat, p.lon]));
+    expect(again.tracks.map(t => [t.name, t.pts])).toEqual(tracks.map(t => [t.name, t.pts]));
+    await closeMenu(page);
+    // undo removes what came from the file
+    await page.locator('#fileInput').setInputFiles({ name: 'zwei.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(GPX) });
+    await expect(page.locator('#toast')).toContainText('Geöffnet: 2 Wege und 2 Orte');
+    expect(await tracksOf(page)).toHaveLength(4);
+    await page.locator('#toast').getByRole('button', { name: 'Rückgängig' }).click();
+    expect(await tracksOf(page)).toHaveLength(2);
+    // a file that is not one
+    await page.locator('#fileInput').setInputFiles({ name: 'kaputt.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from('<gpx><trk>') });
+    await expect(page.locator('#toast')).toHaveText('„kaputt.gpx“ ist keine lesbare GPX-, KML- oder GeoJSON-Datei');
+  });
+
+  test('a single track: tap it to see length and actions, save it as GPX, delete', async ({ page }) => {
+    await start(page, { view: { lat: 50.7372, lon: 7.098, z: 17 } });
+    const one = GPX.replace(/<wpt[\s\S]*?<\/wpt>\s*/g, '').replace(/<rte>[\s\S]*<\/rte>/, '');
+    await page.locator('#fileInput').setInputFiles({ name: 'runde.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(one) });
+    const card = page.locator('#itemCard');
+    await expect(card.getByRole('heading')).toHaveText('Rheinrunde');
+    await card.getByRole('button', { name: 'Schließen' }).click();
+    await expect(card).toBeHidden();
+    // tap on the line between the 2nd and 3rd point (measuring tool: a tap sets points, so look first)
+    await chooseMeasure(page, 'Nur ansehen');
+    const [, t2, t3] = (await tracksOf(page))[0].pts;
+    const a = await screenOf(page, { lat: t2[0], lon: t2[1] }), b = await screenOf(page, { lat: t3[0], lon: t3[1] });
+    await page.mouse.click((a.x + b.x) / 2, (a.y + b.y) / 2);
+    await expect(card.getByRole('heading')).toHaveText('Rheinrunde');
+    await expect(page.locator('#itemMeta')).toContainText('0:09:00 · Anstieg 10 m');
+    await expect(card.getByRole('button', { name: 'Koordinaten kopieren' })).toBeHidden();
+    const [dl] = await Promise.all([page.waitForEvent('download'), card.getByRole('button', { name: 'Als GPX speichern' }).click()]);
+    expect(dl.suggestedFilename()).toBe('Rheinrunde.gpx');
+    await card.getByRole('button', { name: 'Löschen' }).click();
+    expect(await tracksOf(page)).toEqual([]);
+  });
+
+  test('KML and GeoJSON are read too; other files are refused', async ({ page }) => {
+    await start(page);
+    const r = await page.evaluate(() => {
+      const kml = `<?xml version="1.0"?><kml xmlns="http://www.opengis.net/kml/2.2" xmlns:gx="http://www.google.com/kml/ext/2.2"><Document>
+        <Placemark><name>Gipfel</name><Point><coordinates>11.5,47.25,2100</coordinates></Point></Placemark>
+        <Placemark><name>Aufstieg</name><LineString><coordinates>11.4,47.2,900 11.45,47.22,1500
+          11.5,47.25,2100</coordinates></LineString></Placemark>
+        <Placemark><name>Lauf</name><gx:Track><when>2026-01-01T08:00:00Z</when><when>2026-01-01T08:01:00Z</when>
+          <gx:coord>7 50 100</gx:coord><gx:coord>7.001 50 101</gx:coord></gx:Track></Placemark></Document></kml>`;
+      const geo = JSON.stringify({ type: 'FeatureCollection', features: [
+        { type: 'Feature', properties: { name: 'Bank' }, geometry: { type: 'Point', coordinates: [7.1, 50.7] } },
+        { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[[7, 50], [7.01, 50], [7.01, 50.01], [7, 50]]] } },
+        { type: 'Feature', properties: { name: 'kaputt' }, geometry: { type: 'Point', coordinates: [200, 95] } }] });
+      const err = s => { try { GeoFiles.parse(s, 'x'); return 'ok'; } catch (e) { return e.message; } };
+      return { kml: GeoFiles.parse(kml, 'a.kml'), geo: GeoFiles.parse(geo, 'garten.geojson'),
+        errors: [err('hallo'), err('{"type":"FeatureCollection","features":[]}'), err('<svg></svg>'), err('{kaputt')] };
+    });
+    expect(r.kml.places).toEqual([{ name: 'Gipfel', lat: 47.25, lon: 11.5, ele: 2100, time: null }]);
+    expect(r.kml.tracks).toEqual([
+      { name: 'Aufstieg', pts: [[47.2, 11.4, 900, null], [47.22, 11.45, 1500, null], [47.25, 11.5, 2100, null]] },
+      { name: 'Lauf', pts: [[50, 7, 100, 1767254400], [50, 7.001, 101, 1767254460]] }]);
+    expect(r.geo.places).toEqual([{ name: 'Bank', lat: 50.7, lon: 7.1, ele: null, time: null }]);
+    expect(r.geo.tracks).toEqual([{ name: 'garten', pts: [[50, 7, null, null], [50, 7.01, null, null], [50.01, 7.01, null, null], [50, 7, null, null]] }]);
+    expect(r.errors).toEqual(['format', 'empty', 'format', 'format']);
+  });
+
+  test('the XML reader: entities, CDATA, comments, DOCTYPE, namespaces; broken XML is refused', async ({ page }) => {
+    await start(page);
+    const r = await page.evaluate(() => {
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>
+        <!DOCTYPE gpx [ <!ENTITY x "y"> ]>
+        <!-- a comment with <tags> -->
+        <g:gpx xmlns:g="http://www.topografix.com/GPX/1/1" version='1.1'>
+          <g:wpt lat="50.5" lon='7.25' note="a > b"><g:name>A &amp; B &#x2014; &#252; <![CDATA[<script>x</script>]]></g:name></g:wpt>
+          <g:wpt lat="51" lon="8"/>
+        </g:gpx>`;
+      const parsed = GeoFiles.parse(xml, 'n.gpx');
+      const err = s => { try { GeoFiles.readXml(s); return 'ok'; } catch (e) { return e.message; } };
+      return { places: parsed.places.map(p => [p.name, p.lat, p.lon]),
+        errors: [err('<a><b></a></b>'), err('<a></a><b></b>'), err('text<a/>'), err('<a>'), err('<a x=1></a>'), err('<a><!-- open</a>'), err('<a/>')] };
+    });
+    expect(r.places).toEqual([['A & B — ü <script>x</script>', 50.5, 7.25], ['n', 51, 8]]);
+    expect(r.errors).toEqual(['format', 'format', 'format', 'format', 'format', 'format', 'ok']);
+  });
+
+  test('measurement as GPX: a closed area as a track back to the start', async ({ page }) => {
+    await start(page, { current: { mode: 'area', points: [{ lat: 50, lon: 7 }, { lat: 50, lon: 7.001 }, { lat: 50.001, lon: 7.001 }] } });
+    await openMenu(page);
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Messung als GPX speichern' }).click()]);
+    expect(dl.suggestedFilename()).toBe('area.gpx');
+    const fs = await import('node:fs');
+    const r = await page.evaluate(t => GeoFiles.parse(t, 'x.gpx'), fs.readFileSync(await dl.path(), 'utf8'));
+    expect(r.tracks).toEqual([{ name: 'Fläche messen', pts: [[50, 7, null, null], [50, 7.001, null, null], [50.001, 7.001, null, null], [50, 7, null, null]] }]);
+  });
+
+  test('simplifying keeps the course: points on a straight line go, corners stay, at most max', async ({ page }) => {
+    await start(page);
+    const r = await page.evaluate(() => {
+      const line = Array.from({ length: 101 }, (_, i) => [50, 7 + i * 0.0001, null, null]);  // straight east
+      const corner = [...line, ...Array.from({ length: 100 }, (_, i) => [50 + (i + 1) * 0.0001, 7.01, null, null])];
+      const zigzag = Array.from({ length: 5000 }, (_, i) => [50 + (i % 2) * 0.001, 7 + i * 0.0001, null, null]);
+      return { line: GeoFiles.simplify(line, 1, 3000), corner: GeoFiles.simplify(corner, 1, 3000), zig: GeoFiles.simplify(zigzag, 1, 3000).length };
+    });
+    expect(r.line).toEqual([[50, 7, null, null], [50, 7.01, null, null]]);
+    expect(r.corner).toEqual([[50, 7, null, null], [50, 7.01, null, null], [50.01, 7.01, null, null]]);
+    expect(r.zig).toBe(3000);
+  });
+});
+
+test.describe('recording a track', () => {
+  test.use({ geolocation: { latitude: 50.7, longitude: 7.1, accuracy: 6 }, permissions: ['geolocation'] });
+  test('records GPS positions (inaccurate and too close ones left out), pauses, survives a reload paused, finishes with a name', async ({ page, context }) => {
+    await start(page, { view: { lat: 50.7, lon: 7.1, z: 17 } });
+    await page.getByRole('button', { name: 'Weg aufzeichnen' }).click();
+    await expect(page.locator('#recBar')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Weg aufzeichnen' })).toBeHidden();
+    const rec = () => page.evaluate(() => JSON.parse(localStorage.getItem('map-measure.rec.v1')));
+    await expect.poll(async () => (await rec()).pts.length).toBe(1);
+    // 0.0005° north ≈ 55.6 m each; one fix 2 m away (dropped) and one with 80 m accuracy (dropped)
+    const fixes = [[50.7005, 7.1, 6], [50.70052, 7.1, 6], [50.701, 7.1, 80], [50.701, 7.1, 6], [50.7015, 7.1, 6]];
+    for (const [latitude, longitude, accuracy] of fixes) {
+      await context.setGeolocation({ latitude, longitude, accuracy });
+      await page.waitForTimeout(150);
+    }
+    await page.getByRole('button', { name: 'Pause' }).click();
+    const r = await rec();
+    expect(r.pts.map(p => [p[0], p[1]])).toEqual([[50.7, 7.1], [50.7005, 7.1], [50.701, 7.1], [50.7015, 7.1]]);
+    const len = hav(r.pts[0], r.pts[3]);
+    await expect(page.locator('#recText')).toContainText(`Pause · ${Math.round(len).toLocaleString('de-DE')} m · 0:00:`);
+    // paused: new positions are not recorded
+    await context.setGeolocation({ latitude: 50.702, longitude: 7.1, accuracy: 6 });
+    await page.waitForTimeout(300);
+    expect((await rec()).pts).toHaveLength(4);
+    // a reload keeps the recording, paused
+    await page.reload();
+    await expect(page.locator('#recBar')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Fortsetzen' })).toBeVisible();
+    await expect(page.locator('#recText')).toContainText(`Pause · ${Math.round(len).toLocaleString('de-DE')} m`);
+    await page.getByRole('button', { name: 'Fortsetzen' }).click();
+    // the current position (50.702) is the next point
+    const len2 = hav(r.pts[0], [50.702, 7.1]);
+    await expect(page.locator('#recText')).toContainText(`${Math.round(len2).toLocaleString('de-DE')} m · 0:00:`);
+    // finish: asks for a name, keeps the track, shows it
+    await onDialog(page, d => d.accept('Abendrunde'), { once: true });
+    await page.getByRole('button', { name: 'Beenden' }).click();
+    await expect(page.locator('#itemCard').getByRole('heading')).toHaveText('Abendrunde');
+    await expect(page.locator('#recBar')).toBeHidden();
+    expect(await rec()).toBe(null);
+    const [t] = await tracksOf(page);
+    expect(t.name).toBe('Abendrunde');
+    // a straight line north: simplified to start and end
+    expect(t.pts.map(p => [p[0], p[1]])).toEqual([[50.7, 7.1], [50.702, 7.1]]);
+    expect(await page.evaluate(() => Tools.wakeLock.reasons())).toEqual([]);
+  });
+
+  test('finishing without a distance offers to discard', async ({ page }) => {
+    await start(page, { view: { lat: 50.7, lon: 7.1, z: 17 } });
+    await page.getByRole('button', { name: 'Weg aufzeichnen' }).click();
+    await expect(page.locator('#recBar')).toBeVisible();
+    await onDialog(page, d => d.accept(), { once: true });
+    await page.getByRole('button', { name: 'Beenden' }).click();
+    await expect(page.locator('#recBar')).toBeHidden();
+    expect(await tracksOf(page)).toEqual([]);
+    expect(await page.evaluate(() => localStorage.getItem('map-measure.rec.v1'))).toBe(null);
+  });
+});
+
+test.describe('shared to the app', () => {
+  test('a GPX file shared or opened with the app is read at the start', async ({ page }) => {
+    await mockLaunchQueue(page, [{ name: 'geteilt.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from(GPX) }]);
+    await page.addInitScript(() => localStorage.setItem('map-measure.settings.v1', JSON.stringify({ map: false })));
+    await page.goto(URL_ + '?opened=1');
+    await expect(page.locator('#toast')).toContainText('Geöffnet: 2 Wege und 2 Orte');
+    expect((await tracksOf(page)).map(t => t.name)).toEqual(['Rheinrunde', 'Plan']);
   });
 });
 
@@ -513,7 +960,7 @@ test.describe('English', () => {
     await start(page, { current: { mode: 'area', points: [{ lat: 50, lon: 7 }, { lat: 50, lon: 7.002 }, { lat: 50.002, lon: 7.002 }, { lat: 50.002, lon: 7 }] } });
     const a = await page.evaluate(() => Geo.area(JSON.parse(localStorage.getItem('map-measure.current.v1')).points));
     const en = (v, d) => v.toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: d });
-    await expect(page.getByRole('button', { name: 'Area' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#btnMeasure')).toHaveAttribute('aria-label', 'Tool: Measure area');
     await expect(page.locator('#result .big')).toHaveText(`${en(a, 0)} m² · ${en(a / 1e4, 2)} ha`);
     await expect(page.locator('#result')).toContainText('Perimeter');
     await page.getByRole('button', { name: 'Copy result' }).click();
