@@ -1,6 +1,6 @@
 // Schrottwichteln: three rounds (hand out with a 6, swap, unwrap), the rule for each number, own rules,
 // playing time from the first roll, a swap round with a length that ends by itself.
-import { test, expect, openMenu, closeMenu, onDialog, switchLang } from './helpers.mjs';
+import { test, expect, openMenu, closeMenu, menuClosed, onDialog, switchLang } from './helpers.mjs';
 
 const NOTHING = 'Leider nichts – der Nächste ist dran.';
 const RULES_DE = {
@@ -28,7 +28,7 @@ async function expectRound(page, r) {
 async function nextRound(page) {
   await openMenu(page);
   await page.click('#btnNext');
-  await expect(page.locator('#btnNext')).toBeHidden(); // the menu closed
+  await menuClosed(page); // the menu closes itself (a reload right after must not meet its history step)
 }
 const shake = page => page.evaluate(() => window.dispatchEvent(new DeviceMotionEvent('devicemotion', {
   accelerationIncludingGravity: { x: 30, y: 10, z: 9.8 }, interval: 16,
@@ -157,6 +157,8 @@ test('standard rules follow the language, own rules stay as typed', async ({ pag
 test('playing time starts with the first roll, keeps running across a reload and resets with a new game', async ({ page }) => {
   await page.clock.install();
   await page.reload();
+  // Time stands still between the steps: otherwise the real time a reload takes under load counts as playing time
+  await page.clock.pauseAt(Date.now() + 10_000);
   await expect(page.locator('#time')).toBeHidden();
   await page.clock.runFor(60_000);
   await rollOnce(page, 1);
