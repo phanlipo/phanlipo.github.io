@@ -346,6 +346,20 @@ const LIST = [
     credits: { melody: 'Sizilien (18. Jh.)', text: 'Johannes Daniel Falk (1816), Heinrich Holzschuher (1829)' }
   },
   {
+    id: 'lobt-gott-christen', group: 'christmas', eg: 27,
+    title: { de: 'Lobt Gott, ihr Christen alle gleich', en: 'Praise God, You Christians, One and All' },
+    meter: '4/4', bpm: 112, upbeat: 1,
+    melody: 'C4 | G4 G4 G4 G4 | A4 G4:.5 F4:.5 E4 E4 | F4 G4 A4 A4 | G4:2 r G4 | G4 G4 G4 E4 | G4 F4:.5 E4:.5 D4 G4 | ' +
+      'E4 D4:.5 C4:.5 D4 D4 | C4:2 E4:2 | G4 F4:.5 E4:.5 D4 D4 | C4:2 r',
+    lyrics: ['Lobt Gott, ihr Chris-ten al-le _ gleich, in sei-nem höchs-ten Thron, der heut schließt auf sein ' +
+      'Him-mel-_-reich und schenkt uns _ sei-nen Sohn, und schenkt uns _ sei-nen Sohn.',
+      'Er kommt aus sei-nes Va-ters _ Schoß und wird ein Kind-lein klein, er liegt dort e-lend, nackt und _ bloß ' +
+      'in ei-nem _ Krip-pe-lein, in ei-nem _ Krip-pe-lein.',
+      'Heut schließt er wie-der auf die _ Tür zum schö-nen Pa-ra-deis; der Che-rub steht nicht mehr da-_-für. ' +
+      'Gott sei Lob, _ Ehr und Preis, Gott sei Lob, _ Ehr und Preis.'],
+    credits: { melody: 'Nikolaus Herman (1554)', text: 'Nikolaus Herman (1560)' }
+  },
+  {
     id: 'macht-hoch', group: 'church', eg: 1,
     title: { de: 'Macht hoch die Tür', en: 'Lift Up Your Heads, Ye Mighty Gates' },
     meter: '6/4', bpm: 132, upbeat: 1,
