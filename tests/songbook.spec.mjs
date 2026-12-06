@@ -37,6 +37,27 @@ test('every song: bars fit the meter, each note is drawn, each verse has one syl
   }
 });
 
+test('every syllable is drawn under its own note, also after held notes inside a word (freu-_-_-e)', async ({ page }) => {
+  await page.goto(URL_);
+  const ids = await page.evaluate(() => Songs.list.map(s => s.id));
+  for (const id of ids) {
+    await pick(page, id);
+    const [drawn, want] = await page.evaluate(() => {
+      const s = Songs.get(document.querySelector('#song').value);
+      const want = s.lyrics.flatMap(v => v.trim().split(/\s+/).flatMap(w => w.split('-'))).filter(x => x !== '_' && x !== '*').length;
+      // One text per note, one tspan per verse
+      const drawn = [...document.querySelectorAll('#score .abcjs-lyric tspan')].filter(x => x.textContent.trim()).length;
+      return [drawn, want];
+    });
+    expect(drawn, id).toBe(want);
+  }
+  // A held note inside a word: "e" and "dich" stay under their notes (abcjs reads "-" after "_" as one more note)
+  await pick(page, 'tochter-zion');
+  // One text per sung note (empty under held notes), the first tspan is verse 1
+  const under = await page.evaluate(() => [...document.querySelectorAll('#score .abcjs-lyric')].map(x => x.querySelector('tspan').textContent.trim()).slice(0, 13));
+  expect(under).toEqual(['Toch-', 'ter', '', 'Zi-', 'on,', 'freu-', '', '', '', '', 'e', 'dich,', 'jauch-']);
+});
+
 for (const [where, vp] of [['on a phone', VIEWPORTS.mobile], ['on a computer (larger notes)', VIEWPORTS.desktop]]) test(`lyrics and numbers never overlap ${where}`, async ({ page }) => {
   await page.setViewportSize(vp);
   await page.goto(URL_);
@@ -208,7 +229,7 @@ test('Im Klavier üben: opens the song in the Klavier app, which links back to i
   await expect(page.locator('#toSongbook')).toHaveAttribute('href', '../songbook/?song=stille-nacht');
   await page.click('#toSongbook');
   await expect(page.locator('#songTitle')).toHaveText('Stille Nacht');
-  await expect(page.locator('#credits')).toHaveText('Melodie: Franz Xaver Gruber (1818) · Text: Joseph Mohr (1816) · gemeinfrei');
+  await expect(page.locator('#credits')).toHaveText('EG 46 · Melodie: Franz Xaver Gruber (1818) · Text: Joseph Mohr (1816) · gemeinfrei');
   await expect(page.locator('#song')).toHaveValue('stille-nacht');
   await page.evaluate(() => localStorage.clear());
 });
@@ -223,6 +244,11 @@ test('credits: folk songs, one author for both, songs without lyrics', async ({ 
   await pick(page, 'fuer-elise');
   await expect(page.locator('#credits')).toHaveText('Melodie: Ludwig van Beethoven (1810) · ohne Text · gemeinfrei');
   await expect(page.locator('#score .abcjs-lyric')).toHaveCount(0);
+  // Hymns from the Evangelisches Gesangbuch: its number first
+  await pick(page, 'nun-danket');
+  await expect(page.locator('#credits')).toHaveText('EG 321 · Melodie: Johann Crüger (1647) · Text: Martin Rinckart (1636) · gemeinfrei');
+  await pick(page, 'wer-nur-den-lieben-gott');
+  await expect(page.locator('#credits')).toHaveText('EG 369 · Melodie und Text: Georg Neumark (1657) · gemeinfrei');
 });
 
 test('wide screen: several bars per line, the layout follows the width', async ({ page }) => {

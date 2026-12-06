@@ -8,6 +8,8 @@
    syllable over the next note, "*" leaves a note without text.
    credits: { melody, text } – "trad" = traditional; only songs whose melody and text are in the
    public domain (authors died more than 70 years ago, or traditional).
+   eg: number in the Evangelisches Gesangbuch (German Protestant hymnal, Stammteil) – only for songs printed there;
+   the melody and text follow the public-domain originals, not the hymnal's modern settings.
    group: one of GROUPS (below). Melodies are written in C major (the scale numbers count from C).
    Sources for checking melodies: de.wikibooks.org Liederbuch, Mutopia Project (public domain editions).
    piano: optional extras for the Klavier app – more parts (same token format) and their names. */
@@ -184,7 +186,7 @@ const LIST = [
     credits: { melody: 'trad', text: 'trad' }
   },
   {
-    id: 'stille-nacht', group: 'christmas',
+    id: 'stille-nacht', group: 'christmas', eg: 46,
     title: { de: 'Stille Nacht', en: 'Silent Night' },
     meter: '6/8', bpm: 84,
     melody: 'G4:1.5 A4:.5 G4 | E4:3 | G4:1.5 A4:.5 G4 | E4:3 | D5:2 D5 | B4:3 | C5:2 C5 | G4:3 | ' +
@@ -216,7 +218,7 @@ const LIST = [
     credits: { melody: 'Friedrich Silcher (1842)', text: 'Wilhelm Hey (1837)' }
   },
   {
-    id: 'kinderlein', group: 'christmas',
+    id: 'kinderlein', group: 'christmas', eg: 43,
     title: { de: 'Ihr Kinderlein, kommet', en: 'O Come, Little Children' },
     meter: '4/4', bpm: 100, upbeat: 1,
     melody: 'G4 | G4 E4:.5 G4:.5 G4 E4:.5 G4:.5 | F4 D4:.5 F4:.5 E4 r:.5 G4:.5 | G4 E4:.5 G4:.5 G4 E4:.5 G4:.5 | ' +
@@ -269,7 +271,7 @@ const LIST = [
     credits: { melody: 'Carl Gottlieb Hering (1809)', text: 'Karl Friedrich Splittegarb (1795)' }
   },
   {
-    id: 'ros', group: 'christmas',
+    id: 'ros', group: 'christmas', eg: 30,
     title: { de: 'Es ist ein Ros entsprungen', en: 'Lo, How a Rose E’er Blooming' },
     meter: '4/4', bpm: 84, upbeat: 2,
     melody: 'G4:2 | G4 G4 A4 G4 | G4:2 E4:2 | F4:2 E4 D4~ | D4 C4:2 B3 | C4:2 G4:2 | G4 G4 A4 G4 | G4:2 E4:2 | ' +
@@ -280,7 +282,71 @@ const LIST = [
     credits: { melody: 'Köln (1599)', text: 'Speyer (1599)' }
   },
   {
-    id: 'macht-hoch', group: 'church',
+    id: 'tochter-zion', group: 'christmas', eg: 13,
+    title: { de: 'Tochter Zion, freue dich', en: 'Daughter Zion, Rejoice' },
+    meter: '4/4', bpm: 108,
+    melody: 'G4:2 E4:1.5 F4:.5 | G4:2 C4:2 | D4:.5 E4:.5 F4:.5 G4:.5 F4 E4 | D4:4 | G4:.5 F4:.5 G4:.5 A4:.5 G4 G4 | ' +
+      'C5:2 G4:2 | F4 E4 D4 D4 | C4:4 | E4:.5 D4:.5 E4:.5 F4:.5 E4 E4 | D4:2 C4:2 | F4 E4 D4 C4 | B3:4 | ' +
+      'C4:.5 B3:.5 C4:.5 D4:.5 C4 C4 | A4:2 F#4:2 | G4 A4:.5 G4:.5 F#4:1.5 G4:.5 | G4:4 | G4:2 E4:1.5 F4:.5 | ' +
+      'G4:2 C4:2 | D4:.5 E4:.5 F4:.5 G4:.5 F4 E4 | D4:4 | G4:.5 F4:.5 G4:.5 A4:.5 G4 G4 | C5:2 G4:2 | ' +
+      'F4 E4 D4 D4 | C4:4',
+    lyrics: ['Toch-ter _ Zi-on, freu-_-_-_-_-e dich, jauch-_-_-_-_-ze laut, Je-ru-_-_-sa-lem! Sieh, _ _ _ _ dein Kö-nig ' +
+      'kommt _ _ zu dir, ja, _ _ _ _ er kommt, der Frie-_-_-_-de-fürst. Toch-ter _ Zi-on, freu-_-_-_-_-e dich, ' +
+      'jauch-_-_-_-_-ze laut, Je-ru-_-_-sa-lem!',
+      'Ho-si-_-an-na, Da-_-_-_-_-vids Sohn, sei _ _ _ _ ge-seg-net dei-_-_-nem Volk! Grün-_-_-_-_-de nun dein ' +
+      'ew-_-_-ges Reich, Ho-_-_-_-_-si-an-na in _ _ _ der Höh! Ho-si-_-an-na, Da-_-_-_-_-vids Sohn, sei _ _ _ _ ' +
+      'ge-seg-net dei-_-_-nem Volk!',
+      'Ho-si-_-an-na, Da-_-_-_-_-vids Sohn, sei _ _ _ _ ge-grü-ßet, Kö-_-_-nig mild! E-_-_-_-_-wig steht dein ' +
+      'Frie-_-_-dens-thron, du, _ _ _ _ des ew-gen Va-_-_-_-ters Kind. Ho-si-_-an-na, Da-_-_-_-_-vids Sohn, sei ' +
+      '_ _ _ _ ge-grü-ßet, Kö-_-_-nig mild!'],
+    credits: { melody: 'Georg Friedrich Händel (1747)', text: 'Friedrich Heinrich Ranke (um 1820)' }
+  },
+  {
+    id: 'wie-soll-ich', group: 'christmas', eg: 11,
+    title: { de: 'Wie soll ich dich empfangen', en: 'How Shall I Fitly Meet Thee' },
+    meter: '4/4', bpm: 100, upbeat: 1,
+    melody: 'C4 | E4 F4 G4 G4 | F4:2 E4 F4 | E4 C4 D4 D4 | C4:2 r C4 | E4 F4 G4 G4 | F4:2 E4 F4 | E4 C4 D4 D4 | ' +
+      'C4:2 r G4 | C5:2 B4:2 | A4 G4 G4 F#4 | G4:2 r E4 | G4 G4 F4 E4 | D4:2 r E4 | C4 C4 D4 E4 | F4:2 E4 G4 | ' +
+      'F4 E4 D4 D4 | C4:3',
+    lyrics: ['Wie soll ich dich emp-fan-gen und wie be-gegn ich dir, o al-ler Welt Ver-lan-gen, o mei-ner See-len Zier? ' +
+      'O Je-su, Je-su, set-_-ze mir selbst die Fa-ckel bei, da-mit, was dich er-göt-ze, mir kund und wis-send ' +
+      'sei.',
+      'Dein Zi-on streut dir Pal-men und grü-ne Zwei-ge hin, und ich will dir in Psal-men er-mun-tern mei-nen ' +
+      'Sinn. Mein Her-ze soll dir grü-_-nen in ste-tem Lob und Preis und dei-nem Na-men die-nen, so gut es kann ' +
+      'und weiß.'],
+    credits: { melody: 'Johann Crüger (1653)', text: 'Paul Gerhardt (1653)' }
+  },
+  {
+    id: 'vom-himmel-hoch', group: 'christmas', eg: 24,
+    title: { de: 'Vom Himmel hoch, da komm ich her', en: 'From Heaven Above to Earth I Come' },
+    meter: '4/4', bpm: 144, upbeat: 2,
+    melody: 'C5:2 | B4:2 A4:2 | B4:2 G4:2 | A4:2 B4:2 | C5:2 C5:2 | C5:2 G4:2 | G4:2 E4:2 | G4:2 F4:2 | E4:2 E4:2 | ' +
+      'A4:2 A4:2 | G4:2 B4:2 | C5:2 A4:2 | G4:2 C5:2 | B4:2 A4:2 | G4:2 A4:2 | F4:2 D4:2 | C4:2',
+    lyrics: ['Vom Him-mel hoch, da komm ich her, ich bring euch gu-te neu-e Mär; der gu-ten Mär bring ich so viel, ' +
+      'da-von ich singn und sa-gen will.',
+      'Euch ist ein Kind-lein heut ge-born von ei-ner Jung-frau aus-er-korn, ein Kin-de-lein so zart und fein, ' +
+      'das soll eu’r Freud und Won-ne sein.',
+      'Es ist der Herr Christ, un-ser Gott, der will euch führn aus al-ler Not, er will eu’r Hei-land sel-ber ' +
+      'sein, von al-len Sün-den ma-chen rein.'],
+    credits: { melody: 'Martin Luther (1539)', text: 'Martin Luther (1535)' }
+  },
+  {
+    id: 'o-du-froehliche', group: 'christmas', eg: 44,
+    title: { de: 'O du fröhliche', en: 'O How Joyfully' },
+    meter: '4/4', bpm: 120,
+    melody: 'G4:2 A4:2 | G4:1.5 F4:.5 E4 F4 | G4:2 A4:2 | G4:1.5 F4:.5 E4 F4 | G4:2 G4:2 | A4:2 B4 C5 | B4:2 A4:2 | ' +
+      'G4:4 | D4:1.5 E4:.5 D4 E4 | F4:1.5 G4:.5 F4:2 | E4:1.5 F4:.5 E4 F4 | G4:1.5 A4:.5 G4:2 | C5 B4 A4 G4 | ' +
+      'C5 A4 G4 F4 | E4:2 D4:2 | C4:4',
+    lyrics: ['O du fröh-li-che, _ o du se-li-ge, _ gna-den-brin-gen-de Weih-nachts-zeit! Welt _ ging ver-lo-_-ren, ' +
+      'Christ _ ist ge-bo-_-ren: Freu-_-e, _ freu-e dich, o Chris-ten-heit!',
+      'O du fröh-li-che, _ o du se-li-ge, _ gna-den-brin-gen-de Weih-nachts-zeit! Christ _ ist er-schie-_-nen, ' +
+      'uns _ zu ver-süh-_-nen: Freu-_-e, _ freu-e dich, o Chris-ten-heit!',
+      'O du fröh-li-che, _ o du se-li-ge, _ gna-den-brin-gen-de Weih-nachts-zeit! Himm-_-li-sche Hee-_-re ' +
+      'jauch-_-zen dir Eh-_-re: Freu-_-e, _ freu-e dich, o Chris-ten-heit!'],
+    credits: { melody: 'Sizilien (18. Jh.)', text: 'Johannes Daniel Falk (1816), Heinrich Holzschuher (1829)' }
+  },
+  {
+    id: 'macht-hoch', group: 'church', eg: 1,
     title: { de: 'Macht hoch die Tür', en: 'Lift Up Your Heads, Ye Mighty Gates' },
     meter: '6/4', bpm: 132, upbeat: 1,
     melody: 'E4 | G4:2 F4 E4:2 D4 | C4 D4 E4 D4:2 G4 | F4:2 F4 E4:2 E4 | D4 C4 D4 C4:2 E4 | D4:2 D4 E4 F#4 G4 | ' +
@@ -292,7 +358,7 @@ const LIST = [
     credits: { melody: 'Halle (1704)', text: 'Georg Weissel (1623)' }
   },
   {
-    id: 'lobe-den-herren', group: 'church',
+    id: 'lobe-den-herren', group: 'church', eg: 316,
     title: { de: 'Lobe den Herren', en: 'Praise to the Lord, the Almighty' },
     meter: '3/4', bpm: 120,
     melody: 'C4 C4 G4 | E4:1.5 D4:.5 C4 | B3 A3 G3 | A3 B3 C4 | D4:3 | C4:3 | ' +
@@ -315,7 +381,7 @@ const LIST = [
     credits: { melody: 'Köln (1623)', text: 'Friedrich Spee (1623)' }
   },
   {
-    id: 'mond', group: 'church',
+    id: 'mond', group: 'church', eg: 482,
     title: { de: 'Der Mond ist aufgegangen', en: 'The Moon Has Risen' },
     meter: '4/4', bpm: 100, upbeat: 1,
     melody: 'C4 | D4 C4 F4 E4 | D4:2 C4 E4 | E4 E4 A4 G4 | F4:2 E4 E4 | E4 E4 F4 E4 | D4:3 C4 | ' +
@@ -323,6 +389,124 @@ const LIST = [
     lyrics: ['Der Mond ist auf-ge-gan-gen, die gold-nen Stern-lein pran-gen am Him-mel hell und klar. ' +
       'Der Wald steht schwarz und schwei-get, und aus den Wie-sen stei-get der wei-ße Ne-bel wun-der-bar.'],
     credits: { melody: 'Johann Abraham Peter Schulz (1790)', text: 'Matthias Claudius (1779)' }
+  },
+  {
+    id: 'nun-danket', group: 'church', eg: 321,
+    title: { de: 'Nun danket alle Gott', en: 'Now Thank We All Our God' },
+    meter: '4/4', bpm: 100, upbeat: 1,
+    melody: 'G4 | G4 G4 A4 A4 | G4:3 E4 | F4 E4 D4 E4:.5 F4:.5 | D4:2 C4 G4 | G4 G4 A4 A4 | G4:3 E4 | ' +
+      'F4 E4 D4 E4:.5 F4:.5 | D4:2 C4 D4 | D4 D4 E4 E4 | D4:3 D4 | E4:.5 F#4:.5 G4 G4 F#4 | G4:3 G4 | ' +
+      'A4 G4 F4 E4 | F4:3 E4 | D4 E4:.5 F4:.5 D4:1.5 C4:.5 | C4:3',
+    lyrics: ['Nun dan-ket al-le Gott mit Her-zen, Mund und _ Hän-den, der gro-ße Din-ge tut an uns und al-len _ En-den, ' +
+      'der uns von Mut-ter-leib und Kin-_-des-bei-nen an un-zäh-lig viel zu-gut bis hier-her _ hat ge-tan.',
+      'Der e-wig-rei-che Gott woll uns bei un-serm _ Le-ben ein im-mer fröh-lich Herz und ed-len Frie-den _ ' +
+      'ge-ben und uns in sei-ner Gnad er-hal-_-ten fort und fort und uns aus al-ler Not er-lö-sen _ hier und ' +
+      'dort.',
+      'Lob, Ehr und Preis sei Gott, dem Va-ter und dem _ Soh-ne und Gott, dem Heil-gen Geist im höchs-ten ' +
+      'Him-mels-_-thro-ne, ihm, dem drei-ein-gen Gott, wie es _ im An-fang war und ist und blei-ben wird so ' +
+      'jetzt und _ im-mer-dar.'],
+    credits: { melody: 'Johann Crüger (1647)', text: 'Martin Rinckart (1636)' }
+  },
+  {
+    id: 'grosser-gott', group: 'church', eg: 331,
+    title: { de: 'Großer Gott, wir loben dich', en: 'Holy God, We Praise Thy Name' },
+    meter: '3/4', bpm: 108,
+    melody: 'C4:2 C4 | C4 B3 C4 | D4 E4 D4 | C4:3 | E4:2 E4 | E4 D4 C4 | G4 F4 E4 | E4 D4 r | C4:2 C4 | C4 B3 C4 | ' +
+      'D4 E4 D4 | C4:3 | E4:2 E4 | E4 D4 C4 | G4 F4 E4 | E4 D4 r | D4:2 E4 | F4 E4 D4 | E4:2 F4 | G4:3 | A4:2 A4 | ' +
+      'G4 F4 E4 | F4 E4 D4 | C4:3',
+    lyrics: ['Gro-ßer Gott, _ wir lo-_-ben dich; Herr, wir prei-_-sen dei-_-ne Stär-ke. Vor dir neigt _ die Er-_-de ' +
+      'sich und be-wun-_-dert dei-_-ne Wer-ke. Wie du warst _ vor al-ler Zeit, so bleibst du _ in E-_-wig-keit.',
+      'Al-les, was _ dich prei-_-sen kann, Che-ru-bim _ und Se-_-ra-phi-nen stim-men dir _ ein Lob-_-lied an; ' +
+      'al-le En-_-gel, die _ dir die-nen, ru-fen dir _ stets oh-ne Ruh „Hei-lig, hei-_-lig, hei-_-lig“ zu.',
+      'Hei-lig, Herr _ Gott Ze-_-ba-oth! Hei-lig, Herr _ der Him-_-mels-hee-re! Star-ker Hel-_-fer in _ der Not! ' +
+      'Him-mel, Er-_-de, Luft _ und Mee-re sind er-füllt _ von dei-nem Ruhm; al-les ist _ dein Ei-_-gen-tum.'],
+    credits: { melody: 'Wien (1776)', text: 'Ignaz Franz (1771)' }
+  },
+  {
+    id: 'ich-singe-dir', group: 'church', eg: 324,
+    title: { de: 'Ich singe dir mit Herz und Mund', en: 'I Sing to You with Heart and Mouth' },
+    meter: '3/2', bpm: 140, upbeat: 2,
+    melody: 'C4:2 | A3 G3 C4:2 D4:2 | E4 E4 D4:2 r E4 | G4 F4 E4:2 D4:2 | C4:4 G4:2 | E4 G4 A4:2 G4:2 | ' +
+      'F4 E4 D4:2 r G4 | C4 F4 E4:2 D4:2 | C4:4',
+    lyrics: ['Ich sin-ge dir mit Herz und Mund, Herr, mei-nes Her-zens Lust; ich sing und mach auf Er-den kund, was mir ' +
+      'von dir be-wusst.',
+      'Ich weiß, dass du der Brunn der Gnad und ew-ge Quel-le seist, dar-aus uns al-len früh und spat viel Heil ' +
+      'und Gu-tes fleußt.',
+      'Was sind wir doch? Was ha-ben wir auf die-ser gan-zen Erd, das uns, o Va-ter, nicht von dir al-lein ' +
+      'ge-ge-ben werd?'],
+    credits: { melody: 'Johann Crüger (1653)', text: 'Paul Gerhardt (1653)' }
+  },
+  {
+    id: 'wer-nur-den-lieben-gott', group: 'church', eg: 369,
+    title: { de: 'Wer nur den lieben Gott lässt walten', en: 'If You But Trust in God to Guide You' },
+    meter: '3/2', bpm: 160,
+    melody: 'E4:2 A4:2 B4:2 | C5:4 B4:2 | A4:4 B4:2 | G#4:2 E4:2 r:2 | G4:2 G4:2 F#4:2 | E4:4 A4:2 | A4:4 G#4:2 | A4:6 | ' +
+      'E4:2 A4:2 B4:2 | C5:4 B4:2 | A4:4 B4:2 | G#4:2 E4:2 r:2 | G4:2 G4:2 F#4:2 | E4:4 A4:2 | A4:4 G#4:2 | A4:6 | ' +
+      'C5:2 C5:2 D5:2 | E5:4 E5:2 | D5:4 C5:2 | C5:6 | C5:2 B4:2 A4:2 | G#4:4 A4:2 | A4:4 G#4:2 | A4:6',
+    lyrics: ['Wer nur den lie-ben Gott lässt wal-ten und hof-fet auf ihn al-le-zeit, den wird er wun-der-bar er-hal-ten ' +
+      'in al-ler Not und Trau-rig-keit. Wer Gott, dem Al-ler-höchs-ten, traut, der hat auf kei-nen Sand ge-baut.',
+      'Was hel-fen uns die schwe-ren Sor-gen, was hilft uns un-ser Weh und Ach? Was hilft es, dass wir al-le ' +
+      'Mor-gen be-seuf-zen un-ser Un-ge-mach? Wir ma-chen un-ser Kreuz und Leid nur grö-ßer durch die ' +
+      'Trau-rig-keit.',
+      'Sing, bet und geh auf Got-tes We-gen, ver-richt das Dei-ne nur ge-treu und trau des Him-mels rei-chem ' +
+      'Se-gen, so wird er bei dir wer-den neu. Denn wel-cher sei-ne Zu-ver-sicht auf Gott setzt, den ver-lässt ' +
+      'er nicht.'],
+    credits: { melody: 'Georg Neumark (1657)', text: 'Georg Neumark (1657)' }
+  },
+  {
+    id: 'gueldne-sonne', group: 'church', eg: 449,
+    title: { de: 'Die güldne Sonne', en: 'The Golden Sun' },
+    meter: '3/4', bpm: 120,
+    melody: 'G4 G4 A4 | G4:1.5 F4:.5 E4 | G4 F4 D4 | E4:1.5 D4:.5 C4 | E4 F4 G4 | A4 A4:2 | D4 E4 F4 | G4 G4:2 | ' +
+      'C4 C4 D4 | E4:1.5 F4:.5 G4 | D4 C4 B3 | C4:3 | G4 G4 F4 | E4 E4 D4 | C4 B3 A3 | B3 G3:2 | C4 C4 D4 | ' +
+      'E4 E4 D4 | E4 E4 F4 | G4 G4:2 | E4 C4 D4 | E4:1.5 F4:.5 G4 | D4 C4 B3 | C4:3',
+    lyrics: ['Die güld-ne Son-_-ne voll Freud und Won-_-ne bringt un-sern Gren-zen mit ih-rem Glän-zen ein ' +
+      'herz-er-quick-en-des, lieb-li-ches Licht. Mein Haupt und Glie-der, die la-gen dar-nie-der; a-ber nun steh ' +
+      'ich, bin mun-ter und fröh-lich, schau-e den Him-mel mit mei-nem Ge-sicht.',
+      'Mein Au-ge schau-_-et, was Gott ge-bau-_-et zu sei-nen Eh-ren und uns zu leh-ren, wie sein Ver-mö-gen sei ' +
+      'mäch-tig und groß, und wo die From-men dann sol-len hin-kom-men, wann sie mit Frie-den von hin-nen ' +
+      'ge-schie-den aus die-ser Er-den ver-gäng-li-chem Schoß.'],
+    credits: { melody: 'Johann Georg Ebeling (1666)', text: 'Paul Gerhardt (1666)' }
+  },
+  {
+    id: 'geh-aus', group: 'church', eg: 503,
+    title: { de: 'Geh aus, mein Herz, und suche Freud', en: 'Go Forth, My Heart, and Seek Delight' },
+    meter: '4/4', bpm: 132, upbeat: 1,
+    melody: 'G4 | G4:1.5 F4:.5 E4 E4 | E4:.5 F4:.5 E4:.5 D4:.5 C4 G4 | ' +
+      'C5 B4:.5 A4:.5 G4 E4 | D4:.5 E4:.5 F4:.5 G4:.5 E4 E4 | ' +
+      'D4:1.5 G4:.5 B4:.5 A4:.5 G4:.5 F#4:.5 | A4:2 G4 G3 | F4:1.5 E4:.5 D4 D4 | ' +
+      'G4:.5 A4:.5 G4:.5 F4:.5 E4 G3 | F4:1.5 E4:.5 D4 D4 | ' +
+      'G4:.5 A4:.5 G4:.5 F4:.5 E4 E4:.5 F4:.5 | G4 E4:.5 F4:.5 G4 E4:.5 F4:.5 | ' +
+      'G4:2 E4 G4 | C5:1.5 A4:.5 G4:.5 F4:.5 E4:.5 D4:.5 | D4:2 C4',
+    lyrics: ['Geh aus, mein Herz, und su-_-che _ Freud in die-ser _ lie-ben Som-_-mer-_-zeit an dei-nes Got-_-tes _ ' +
+      'Ga-ben; schau an der schö-nen Gär-_-ten _ Zier und sie-he, wie sie mir _ und _ dir sich _ ' +
+      'aus-ge-_-schmü-cket _ ha-ben, sich aus-ge-schmü-_-cket _ ha-ben.',
+      'Die Bäu-me ste-hen vol-_-ler _ Laub, das Erd-reich _ de-cket sei-_-nen _ Staub mit ei-nem grü-_-nen _ ' +
+      'Klei-de; Nar-zis-sus und die Tu-_-li-_-pan, die zie-hen sich viel schö-_-ner _ an als _ Sa-lo-_-mo-nis _ ' +
+      'Sei-de, als Sa-lo-mo-_-nis _ Sei-de.',
+      'Die Ler-che schwingt sich in _ die _ Luft, das Täub-lein _ fliegt aus sei-_-ner _ Kluft und macht sich in ' +
+      '_ die _ Wäl-der; die hoch-be-gab-te Nach-_-ti-_-gall er-götzt und füllt mit ih-_-rem _ Schall Berg, _ ' +
+      'Hü-gel, _ Tal und _ Fel-der, Berg, Hü-gel, Tal _ und _ Fel-der.'],
+    credits: { melody: 'August Harder (1813)', text: 'Paul Gerhardt (1653)' }
+  },
+  {
+    id: 'sternlein', group: 'church', eg: 511,
+    title: { de: 'Weißt du, wie viel Sternlein stehen', en: 'Do You Know How Many Stars' },
+    meter: '3/4', bpm: 92, upbeat: 1,
+    melody: 'C4:.5 D4:.5 | E4 E4 F4:.5 D4:.5 | A4:.5 G4:.5 G4 E4:.5 G4:.5 | G4:.5 F4:.5 F4 G4:.5 F4:.5 | ' +
+      'E4:2 C4:.5 D4:.5 | E4 E4 F4:.5 D4:.5 | A4:.5 G4:.5 G4 E4:.5 G4:.5 | G4:.5 F4:.5 F4 G4:.5 F4:.5 | ' +
+      'E4:2 G4:.5 E4:.5 | E4:.5 D4:.5 D4 A4:.5 F4:.5 | F4:.5 E4:.5 E4 G4:.5 E4:.5 | E4:.5 D4:.5 D4 A4:.5 F4:.5 | ' +
+      'F4:.5 E4:.5 E4 C4:.5 D4:.5 | E4 E4 F4:.5 D4:.5 | A4 G4 E4:.5 G4:.5 | G4:.5 F4:.5 F4 G4:.5 F4:.5 | E4:2',
+    lyrics: ['Weißt du, wie viel Stern-lein ste-_-hen an dem blau-_-en Him-mels-zelt? Weißt du, wie viel Wol-ken ' +
+      'ge-_-hen weit-hin ü-_-ber al-le Welt? Gott der Herr _ hat sie ge-zäh-_-let, dass ihm auch _ nicht ei-nes ' +
+      'feh-_-let an der gan-zen gro-ßen Zahl, _ an der gan-_-zen gro-ßen Zahl.',
+      'Weißt du, wie viel Mück-lein spie-_-len in der hei-_-ßen Son-nen-glut, wie viel Fisch-lein auch sich ' +
+      'küh-_-len in der hel-_-len Was-ser-flut? Gott der Herr _ rief sie mit Na-_-men, dass sie all _ ins Le-ben ' +
+      'ka-_-men, dass sie nun so fröh-lich sind, _ dass sie nun _ so fröh-lich sind.',
+      'Weißt du, wie viel Kin-der frü-_-he stehn aus ih-_-ren Bett-lein auf, dass sie oh-ne Sorg und Mü-_-he ' +
+      'fröh-lich sind _ im Ta-ges-lauf? Gott im Him-_-mel hat an al-_-len sei-ne Lust, _ sein Wohl-ge-fal-_-len, ' +
+      'kennt auch dich und hat dich lieb, _ kennt auch dich _ und hat dich lieb.'],
+    credits: { melody: 'trad', text: 'Wilhelm Hey (1837)' }
   },
   {
     id: 'ode', group: 'classical',
