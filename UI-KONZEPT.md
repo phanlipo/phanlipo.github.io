@@ -102,7 +102,8 @@ Verbindliche Zuordnung von Bedeutung zu Tabler-Name. Alle Namen sind gegen `@tab
 | Mini-Fenster im Vordergrund (Document Picture-in-Picture) | `picture-in-picture` | `voice-memo` |
 | Alles zeigen, Einpassen | `focus-centered` | `mind-map` |
 | Vergrößern / Verkleinern | `zoom-in` / `zoom-out` | – („+“/„−“ als Text in `function-plotter`) |
-| Neu laden (Update) | `refresh` | `common.js` |
+| Neu laden (Update) | `refresh` – in der Kopfleiste nur dafür | `common.js` |
+| Aktualisieren: neue Daten holen (Kopfleiste, Symbol ohne Text) | `cloud-download` | `weather` |
 | Favorit / Favourite (gefüllt = gesetzt) | `star` | Startseite |
 | Sperren / Entsperren / Lock, Unlock | `lock` / `lock-open` | `keepass-viewer`, `pdf-viewer` |
 | Geheimes zeigen / verbergen / Show, hide | `eye` / `eye-off` | `keepass-viewer`, `mail-account-qr` |

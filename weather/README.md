@@ -27,7 +27,7 @@ Wetter des Deutschen Wetterdienstes (DWD) für eigene Orte: Messwerte, Vorhersag
 
 ## Menü-Icons
 
-Orte `map-pins`. Kopfleiste: Kindermodus `mood-kid` (Umschalter mit `aria-pressed`).
+Orte `map-pins`. Kopfleiste: Aktualisieren `cloud-download` (`refresh` ist dort das App-Update von `common.js`), Kindermodus `mood-kid` (Umschalter mit `aria-pressed`).
 
 ## Ideen für später
 

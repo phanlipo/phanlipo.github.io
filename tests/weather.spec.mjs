@@ -387,14 +387,15 @@ test.describe('kids mode', () => {
     // now: 3.4 °C with 14.4 km/h wind is felt −0.1 °C; 0.2 mm in the last hour
     await expect(page.locator('#kidsTemp')).toHaveText('3°');
     await expect(page.locator('#kidsSay')).toHaveText('Eiskalt!mit Regen · gefühlt 0°');
-    await expect(page.locator('#kidsItems li')).toHaveText(['Mütze', 'Schal', 'Winterjacke', 'Pulli', 'Matschhose', 'Lange Hose', 'Handschuhe', 'Winterstiefel']);
+    // no list: the figure shows it, its name lists the clothes
+    await expect(page.getByRole('img', { name: 'Die Figur trägt: Mütze, Schal, Winterjacke, Pulli, Matschhose, Lange Hose, Handschuhe, Winterstiefel' })).toBeVisible();
     await expect(page.locator('#kidsFig svg.kid-figure')).toBeVisible();
     // tomorrow 7–19 h: 0.5 … 6.5 °C, rain at 10–15 h; rain near 0 °C counts as snow
     await page.getByRole('button', { name: 'Morgen' }).click();
     await expect(page.getByRole('button', { name: 'Morgen' })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#kidsTemp')).toHaveText('1° / 7°');
     await expect(page.locator('#kidsSay')).toHaveText('Eiskalt!mit Schnee · gefühlt −3°');
-    await expect(page.locator('#kidsItems li')).toHaveText(['Mütze', 'Schal', 'Schneeanzug', 'Pulli', 'Handschuhe', 'Winterstiefel']);
+    await expect(page.locator('#kidsFig')).toHaveAttribute('aria-label', 'Die Figur trägt: Mütze, Schal, Schneeanzug, Pulli, Handschuhe, Winterstiefel');
     await expect(page.locator('#kidsHints')).toHaveText('Vorsicht, es kann glatt sein!');
     await page.reload();
     await expect(page.locator('#kidsCard')).toBeVisible();
@@ -415,7 +416,7 @@ test.describe('kids mode', () => {
     test.use({ viewport: { width: 375, height: 800 }, isMobile: true, hasTouch: true });
     test('fits a phone', async ({ page }) => {
       await start(page, { settings: { current: 'bs', map: false, auto: true, kids: true } });
-      await expect(page.locator('#kidsItems li')).toHaveCount(8);
+      await expect(page.locator('#kidsFig')).toHaveAttribute('aria-label', /Winterstiefel$/);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
     });
   });
@@ -425,7 +426,7 @@ test.describe('kids mode', () => {
     test('in English', async ({ page }) => {
       await start(page, { settings: { current: 'bs', map: false, auto: true, kids: true } });
       await expect(page.getByRole('heading', { name: 'What should I wear?' })).toBeVisible();
-      await expect(page.locator('#kidsItems li')).toHaveText(['Woolly hat', 'Scarf', 'Winter coat', 'Jumper', 'Rain trousers', 'Long trousers', 'Gloves', 'Snow boots']);
+      await expect(page.locator('#kidsFig')).toHaveAttribute('aria-label', 'The figure wears: Woolly hat, Scarf, Winter coat, Jumper, Rain trousers, Long trousers, Gloves, Snow boots');
       await expect(page.getByRole('button', { name: 'Kids mode' })).toHaveAttribute('aria-pressed', 'true');
     });
   });
