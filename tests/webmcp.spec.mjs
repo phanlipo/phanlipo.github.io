@@ -17,6 +17,7 @@ import { fakeNfc, wscCredential } from './nfc-fake.mjs';
 import { fakeTranslatorApi } from './translator-fakes.mjs';
 import { icdZip, alphaZip } from './medical-codes-data.mjs';
 import { mockWeather, band, NOW, PLACE, WEATHER_PROBLEMS } from './weather-mock.mjs';
+import { mockFuel, FUEL_PROBLEMS, KEY as FUEL_KEY, PLACE as FUEL_PLACE } from './fuel-mock.mjs';
 
 /** Installs a stand-in modelContext before the page loads (on document, or on navigator for older drafts) */
 async function fakeModelContext(page, where = 'document') {
@@ -5700,5 +5701,41 @@ test.describe('family-tree tools', () => {
     await expect(page.locator('#views [data-view="ancestors"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('.pedigree .pbox')).toHaveText([/Friedrich Wilhelm Sommer/, /Johann Sommer/, /Katharina Vogt/]);
     expect((await call(page, 'family_tree_show_person', { id: 'I1', view: 'tree' })).ok).toBe(false);
+  });
+});
+
+test.describe('fuel-prices tools', () => {
+  test.use({ allowedProblems: FUEL_PROBLEMS });
+
+  test('read loaded prices, change fuel and sorting; no requests by the agent and never the key', async ({ page }) => {
+    await fakeModelContext(page);
+    const seen = await mockFuel(page);
+    await page.addInitScript(([k, p]) => {
+      if (localStorage.getItem('fuel-prices.settings.v1')) return;
+      localStorage.setItem('fuel-prices.settings.v1', JSON.stringify({ key: k, current: 'ks', auto: false }));
+      localStorage.setItem('fuel-prices.places.v1', JSON.stringify([{ id: 'ks', name: 'Kassel', lat: p.lat, lon: p.lon }]));
+    }, [FUEL_KEY, FUEL_PLACE]);
+    await page.goto('/fuel-prices/');
+    expect(await call(page, 'fuel_prices_get_prices', {})).toEqual({ ok: false, error: 'No prices loaded yet' });
+    expect(seen).toEqual([]);
+    await page.locator('#btnRefresh').click();
+    await expect(page.locator('#list > li')).toHaveCount(5);
+    const n = seen.length;
+
+    const r = (await call(page, 'fuel_prices_get_prices', { limit: 2 })).result;
+    expect(r).toMatchObject({ place: 'Kassel', radiusKm: 5, fuel: 'e5', sort: 'price', openOnly: false, cheapestOpen: 1.749, averageOpen: 1.766, stationCount: 5 });
+    expect(r.stations).toEqual([
+      { name: 'Freie Tankstelle Nord', brand: 'Freie Tankstelle', street: 'Teststraße 7', place: '34117 Kassel', distanceKm: 1.2, open: true, e5: 1.749, e10: 1.689, diesel: 1.609 },
+      { name: 'Jet Kassel', brand: 'JET', street: 'Teststraße 6', place: '34117 Kassel', distanceKm: 3.1, open: true, e5: 1.749, e10: 1.689, diesel: 1.629 }]);
+    expect(JSON.stringify(r)).not.toContain(FUEL_KEY);
+    expect((await call(page, 'fuel_prices_get_prices', { fuel: 'diesel', limit: 1 })).result).toMatchObject({ fuel: 'diesel', cheapestOpen: 1.589, stations: [{ name: 'Autohof Diesel' }] });
+
+    expect((await call(page, 'fuel_prices_set_view', { fuel: 'diesel', sort: 'dist' })).result).toEqual({ fuel: 'diesel', sort: 'dist' });
+    await expect(page.locator('#fuel button[aria-pressed="true"]')).toHaveText('Diesel');
+    await expect(page.locator('#sort button[aria-pressed="true"]')).toHaveText('Entfernung');
+    await expect(page.locator('#list .st-name > span:last-child').first()).toHaveText('Aral Tankstelle');
+    expect((await call(page, 'fuel_prices_set_view', {})).ok).toBe(false);
+    expect((await call(page, 'fuel_prices_set_view', { fuel: 'lpg' })).ok).toBe(false);
+    expect(seen).toHaveLength(n);
   });
 });
