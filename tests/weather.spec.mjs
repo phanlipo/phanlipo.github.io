@@ -305,7 +305,110 @@ test.describe('places', () => {
   });
 });
 
+test.describe('kids mode', () => {
+  test('what to wear: rules for cold, rain, snow, sun and heat; wind chill', async ({ page }) => {
+    await page.goto(URL_);
+    const r = await page.evaluate(() => {
+      const pick = rows => Outfit.pick(Outfit.summarize(rows));
+      return {
+        chill: Outfit.feels(-10, 20), calm: Outfit.feels(-10, 3), warm: Outfit.feels(15, 40),
+        hot: pick([{ temp: 30, wind: 5, sun: 60, icon: 'clear-day' }]),
+        mild: pick([{ temp: 16, wind: 10, sun: 0, icon: 'cloudy' }]),
+        wet: pick([{ temp: 11, wind: 10, rain: 1, icon: 'rain' }]),
+        snow: pick([{ temp: -1, wind: 10, icon: 'snow' }]),
+        storm: pick([{ temp: 22, wind: 30, gust: 70, icon: 'thunderstorm', rain: 3 }]),
+        day: pick([{ temp: 8, wind: 3, sun: 0, icon: 'cloudy' }, { temp: 20, wind: 3, sun: 50, icon: 'clear-day' }]),
+        night: Outfit.summarize([{ temp: 20, sun: 0, icon: 'clear-night' }]),
+        nowcast: Outfit.summarize([{ temp: 12, icon: 'cloudy' }], { nowcast: { known: true, raining: false, start: 1 } }).rain,
+        none: Outfit.summarize([{ temp: null }]),
+      };
+    });
+    // Environment Canada wind chill table: −10 °C at 20 km/h ≈ −18 °C; no chill when calm or above 10 °C
+    expect(r.chill).toBeCloseTo(-17.86, 1);
+    expect(r.calm).toBe(-10); expect(r.warm).toBe(15);
+    expect(r.hot).toEqual({ band: 'hot', precip: null, items: ['sunhat', 'sunglasses', 'tshirt', 'shorts', 'sandals', 'sunscreen'], hints: ['drink'] });
+    expect(r.mild.items).toEqual(['sweater', 'trousers', 'sneakers']);
+    // 11 °C, 10 km/h is felt about 10 °C: rain coat instead of jacket, rain trousers, wellies
+    expect(r.wet).toMatchObject({ band: 'cool', precip: 'rain', items: ['raincoat', 'sweater', 'raintrousers', 'trousers', 'rainboots'] });
+    expect(r.snow).toMatchObject({ band: 'freezing', precip: 'snow', items: ['beanie', 'scarf', 'snowsuit', 'sweater', 'gloves', 'winterboots'] });
+    expect(r.storm.hints).toEqual(['storm', 'wind']);
+    expect(r.storm.items).toContain('raincoat');
+    // dressed for the cold morning (8 °C), warmer later: take something off
+    expect(r.day).toMatchObject({ band: 'cool', hints: ['layers'] });
+    expect(r.day.items).toEqual(['cap', 'jacket', 'sweater', 'trousers', 'sneakers', 'sunscreen']);
+    expect(r.night).toMatchObject({ night: true, sunny: false });
+    expect(r.nowcast).toBe(true);
+    expect(r.none).toBeNull();
+  });
+
+  test('switch on: figure and list instead of the numbers, now/today/tomorrow, stays on after a reload', async ({ page }) => {
+    await start(page);
+    await expect(page.locator('#nowTemp')).toHaveText('3°');
+    const btn = page.getByRole('button', { name: 'Kindermodus' });
+    await expect(btn).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('#kidsCard')).toBeHidden();
+    await btn.click();
+    await expect(btn).toHaveAttribute('aria-pressed', 'true');
+    for (const id of ['#nowCard', '#radarCard', '#hourCard', '#dayCard']) await expect(page.locator(id)).toBeHidden();
+    await expect(page.getByRole('heading', { name: 'Was ziehe ich an?' })).toBeVisible();
+    // now: 3.4 °C with 14.4 km/h wind is felt −0.1 °C; 0.2 mm in the last hour
+    await expect(page.locator('#kidsTemp')).toHaveText('3°');
+    await expect(page.locator('#kidsSay')).toHaveText('Eiskalt!mit Regen · gefühlt 0°');
+    await expect(page.locator('#kidsItems li')).toHaveText(['Mütze', 'Schal', 'Winterjacke', 'Pulli', 'Matschhose', 'Lange Hose', 'Handschuhe', 'Winterstiefel']);
+    await expect(page.locator('#kidsFig svg.kid-figure')).toBeVisible();
+    // tomorrow 7–19 h: 0.5 … 6.5 °C, rain at 10–15 h; rain near 0 °C counts as snow
+    await page.getByRole('button', { name: 'Morgen' }).click();
+    await expect(page.getByRole('button', { name: 'Morgen' })).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#kidsTemp')).toHaveText('1° / 7°');
+    await expect(page.locator('#kidsSay')).toHaveText('Eiskalt!mit Schnee · gefühlt −3°');
+    await expect(page.locator('#kidsItems li')).toHaveText(['Mütze', 'Schal', 'Schneeanzug', 'Pulli', 'Handschuhe', 'Winterstiefel']);
+    await expect(page.locator('#kidsHints')).toHaveText('Vorsicht, es kann glatt sein!');
+    await page.reload();
+    await expect(page.locator('#kidsCard')).toBeVisible();
+    await expect(page.locator('#radarCard')).toBeHidden();
+    await page.getByRole('button', { name: 'Kindermodus' }).click();
+    await expect(page.locator('#nowCard')).toBeVisible();
+    await expect(page.locator('#kidsCard')).toBeHidden();
+  });
+
+  test('first start: no kids button before a place exists', async ({ page }) => {
+    await page.goto(URL_);
+    await expect(page.locator('#setupCard')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Kindermodus' })).toBeHidden();
+    await expect(page.locator('#kidsCard')).toBeHidden();
+  });
+
+  test.describe(() => {
+    test.use({ viewport: { width: 375, height: 800 }, isMobile: true, hasTouch: true });
+    test('fits a phone', async ({ page }) => {
+      await start(page, { settings: { current: 'bs', map: false, auto: true, kids: true } });
+      await expect(page.locator('#kidsItems li')).toHaveCount(8);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+    });
+  });
+
+  test.describe(() => {
+    test.use({ locale: 'en-US' });
+    test('in English', async ({ page }) => {
+      await start(page, { settings: { current: 'bs', map: false, auto: true, kids: true } });
+      await expect(page.getByRole('heading', { name: 'What should I wear?' })).toBeVisible();
+      await expect(page.locator('#kidsItems li')).toHaveText(['Woolly hat', 'Scarf', 'Winter coat', 'Jumper', 'Rain trousers', 'Long trousers', 'Gloves', 'Snow boots']);
+      await expect(page.getByRole('button', { name: 'Kids mode' })).toHaveAttribute('aria-pressed', 'true');
+    });
+  });
+});
+
 test.describe('accessibility with data', () => {
+  for (const scheme of ['light', 'dark']) {
+    test(`kids mode (${scheme})`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await start(page, { settings: { current: 'bs', map: false, auto: true, kids: true } });
+      await page.getByRole('button', { name: 'Morgen' }).click();
+      await expect(page.locator('#kidsHints .notice')).toHaveCount(1);
+      const r = await axe(page).analyze();
+      expect(r.violations.map(v => `${v.id}: ${v.nodes.map(n => n.target.join(' ')).join(', ')}`)).toEqual([]);
+    });
+  }
   for (const scheme of ['light', 'dark']) {
     test(`loaded view with warning, rain and radar (${scheme})`, async ({ page }) => {
       await page.emulateMedia({ colorScheme: scheme });
