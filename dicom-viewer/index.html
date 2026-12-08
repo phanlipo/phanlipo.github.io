@@ -5,18 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <title>DICOM ansehen</title>
-<meta name="description" content="Medizinische Bilder im DICOM-Format ansehen (Röntgen, CT, MRT, Ultraschall): Kontrast und Fenster einstellen, durch Serien und Filme blättern, Abstände messen, alle Tags lesen. Mit Beispielbildern, ohne Upload.">
+<meta name="description" content="Medizinische Bilder im DICOM-Format ansehen (Röntgen, CT, MRT, Ultraschall): Kontrast und Fenster einstellen, durch Serien und Filme blättern, Abstände messen, alle Tags lesen. Ohne Upload.">
 <meta name="tool:tags" content="Arbeit, Medizin, Dokumente">
 <meta name="tool:features" content="Datei öffnen, Teilen an App, KI-Agent">
-<meta name="tool:webmcp" content="open_example, get_image_info, set_window, show_image, set_playing">
-<meta name="tool:webmcp-help" content="Ein KI-Agent kann ein Beispielbild öffnen, technische Angaben zum geöffneten Bild abfragen (ohne Name, Patienten-ID und Geburtsdatum), Kontrast und Fenster einstellen, zu einem Bild der Serie springen und den Film abspielen oder anhalten. Eigene Dateien öffnen, speichern oder teilen kann er nicht.">
-<meta name="tool:webmcp-help-en" content="An AI agent can open a sample image, ask for technical details of the open image (without name, patient ID and date of birth), set contrast and window, jump to an image of the series and play or pause the movie. It cannot open, save or share your own files.">
+<meta name="tool:webmcp" content="get_image_info, set_window, show_image, set_playing">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann technische Angaben zum geöffneten Bild abfragen (ohne Name, Patienten-ID und Geburtsdatum), Kontrast und Fenster einstellen, zu einem Bild der Serie springen und den Film abspielen oder anhalten. Eigene Dateien öffnen, speichern oder teilen kann er nicht.">
+<meta name="tool:webmcp-help-en" content="An AI agent can ask for technical details of the open image (without name, patient ID and date of birth), set contrast and window, jump to an image of the series and play or pause the movie. It cannot open, save or share your own files.">
 <meta name="tool:share-target" content="application/dicom, .dcm, .dicom">
 <meta name="tool:icon" content="body-scan">
 <meta name="tool:color" content="#2f5d8a">
 <meta name="tool:short-name" content="DICOM">
 <meta name="tool:title-en" content="DICOM Viewer">
-<meta name="tool:description-en" content="View medical images in DICOM format (X-ray, CT, MRI, ultrasound): set contrast and window, scroll through series and movies, measure distances, read all tags. With sample images, no upload.">
+<meta name="tool:description-en" content="View medical images in DICOM format (X-ray, CT, MRI, ultrasound): set contrast and window, scroll through series and movies, measure distances, read all tags. No upload.">
 <meta name="tool:short-name-en" content="DICOM">
 <meta name="tool:storage" content="dicom-viewer.">
 <!-- head:start -->
@@ -38,10 +38,6 @@ main{display:flex;flex-direction:column;min-width:0}
 .formats{margin:0;color:var(--muted);font-size:14px}
 #loading{display:flex;flex-direction:column;gap:6px}
 #loading progress{width:100%}
-.examples h3{margin:4px 0 0;font-size:16px}
-.examples .tiles{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
-.examples .tiles small{color:var(--muted);font-weight:400}
-.examples .tiles>button[aria-busy="true"]{opacity:.6}
 /* Image: black like a light box in both themes, gestures handled in the script */
 .board{position:relative;flex:1;min-height:200px;overflow:hidden;background:#000;color:#fff}
 .board[hidden]{display:none}
@@ -113,13 +109,6 @@ dl.info dd{margin:0;overflow-wrap:anywhere}
     <div id="loading" role="status" hidden>
       <span id="loadingText" data-i18n="loading">Wird geöffnet …</span>
       <progress id="loadingBar" max="1" value="0"></progress>
-    </div>
-    <div class="examples">
-      <h3 data-i18n="examplesH">Beispiele zum Ausprobieren</h3>
-      <div class="tiles" id="examples">
-        <button type="button" data-example="echo"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#heart-rate-monitor"/></svg><span data-i18n="exEcho">Herz-Ultraschall</span><small data-i18n="exEchoSub">11 Bilder, Farbe</small></button>
-        <button type="button" data-example="angio"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#heart"/></svg><span data-i18n="exAngio">Herzkatheter</span><small data-i18n="exAngioSub">137 Bilder, Film</small></button>
-      </div>
     </div>
     <p class="notice warn"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#alert-triangle"/></svg><span data-i18n="noDiagnosis">Zum Ansehen, nicht zur Befundung: kein Medizinprodukt.</span></p>
   </section>
@@ -212,7 +201,6 @@ dl.info dd{margin:0;overflow-wrap:anywhere}
   <h3>Bedienung</h3>
   <ul>
     <li><b>Öffnen:</b> eine oder mehrere Dateien wählen oder hierher ziehen. Auf Patienten-CDs liegen die Bilder meist im Ordner <i>DICOM</i> und haben oft keine Endung; mehrere Bilder einer Serie (z. B. alle Schichten eines CT) zusammen auswählen – sie werden nach ihrer Lage sortiert. Die Datei <i>DICOMDIR</i> ist nur ein Inhaltsverzeichnis ohne Bild.</li>
-    <li><b>Beispiele:</b> ein Herz-Ultraschall (11 Bilder) und eine Herzkatheter-Aufnahme (137 Bilder als Film) – anonymisierte Beispieldateien von Rubo Medical Imaging, die als Demo-Dateien verbreitet werden.</li>
     <li><b>Kontrast:</b> Mit diesem Werkzeug auf dem Bild ziehen: nach rechts/links mehr oder weniger Kontrast, nach oben/unten heller oder dunkler. <i>Fenster</i> bietet die Werte der Datei, <i>Automatisch</i> und bei CT Vorgaben für Weichteile, Lunge, Knochen und Gehirn; Mitte und Breite lassen sich auch eintippen (bei CT in Hounsfield-Einheiten).</li>
     <li><b>Zoomen und verschieben:</b> mit zwei Fingern zoomen und verschieben, mit <i>Verschieben</i> auch mit einem Finger. Doppelt tippen oder <i>Einpassen</i> (oben) zeigt das ganze Bild.</li>
     <li><b>Blättern und Filme:</b> Bei mehreren Bildern mit dem Regler unten blättern oder <i>Abspielen</i> – im Tempo, das in der Datei steht. Am Computer mit dem Mausrad blättern (mit <kbd>Strg</kbd> zoomen).</li>
@@ -235,7 +223,6 @@ dl.info dd{margin:0;overflow-wrap:anywhere}
   <h3>How to use</h3>
   <ul>
     <li><b>Open:</b> choose one or more files or drop them here. On patient CDs the images are usually in the folder <i>DICOM</i> and often have no file extension; select several images of a series (e.g. all slices of a CT) together – they are sorted by their position. The file <i>DICOMDIR</i> is only a table of contents without an image.</li>
-    <li><b>Samples:</b> a heart ultrasound (11 images) and a cardiac catheter recording (137 images as a movie) – anonymised sample files by Rubo Medical Imaging that are shared as demo files.</li>
     <li><b>Contrast:</b> with this tool, drag on the image: right/left for more or less contrast, up/down for brighter or darker. <i>Window</i> offers the file’s values, <i>Automatic</i> and for CT presets for soft tissue, lung, bone and brain; centre and width can also be typed in (for CT in Hounsfield units).</li>
     <li><b>Zoom and pan:</b> pinch and move with two fingers, with <i>Pan</i> also with one finger. Double-tap or <i>Fit</i> (at the top) shows the whole image.</li>
     <li><b>Scrolling and movies:</b> with several images, move the slider at the bottom or tap <i>Play</i> – at the speed stored in the file. On a computer scroll with the mouse wheel (zoom with <kbd>Ctrl</kbd>).</li>
@@ -273,11 +260,11 @@ dl.info dd{margin:0;overflow-wrap:anywhere}
   <!-- agent:start -->
   <div data-lang="de">
   <h3>KI-Agenten (WebMCP)</h3>
-  <p>Ein KI-Agent kann ein Beispielbild öffnen, technische Angaben zum geöffneten Bild abfragen (ohne Name, Patienten-ID und Geburtsdatum), Kontrast und Fenster einstellen, zu einem Bild der Serie springen und den Film abspielen oder anhalten. Eigene Dateien öffnen, speichern oder teilen kann er nicht. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  <p>Ein KI-Agent kann technische Angaben zum geöffneten Bild abfragen (ohne Name, Patienten-ID und Geburtsdatum), Kontrast und Fenster einstellen, zu einem Bild der Serie springen und den Film abspielen oder anhalten. Eigene Dateien öffnen, speichern oder teilen kann er nicht. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
   </div>
   <div data-lang="en" lang="en" hidden>
   <h3>AI agents (WebMCP)</h3>
-  <p>An AI agent can open a sample image, ask for technical details of the open image (without name, patient ID and date of birth), set contrast and window, jump to an image of the series and play or pause the movie. It cannot open, save or share your own files. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  <p>An AI agent can ask for technical details of the open image (without name, patient ID and date of birth), set contrast and window, jump to an image of the series and play or pause the movie. It cannot open, save or share your own files. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
   </div>
   <!-- agent:end -->
   <h3 data-i18n="diag.h">Fehlersuche</h3>
@@ -289,7 +276,7 @@ dl.info dd{margin:0;overflow-wrap:anywhere}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 629dea7af729</p>
+  <p class="footer-version">Version 414541a125bd</p>
   <!-- footer:end -->
 </footer>
 

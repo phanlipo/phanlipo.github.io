@@ -11,7 +11,6 @@ Nur zum Ansehen, kein Medizinprodukt (steht auf der Startkarte und in der Hilfe)
 | `app.mjs` | Seitenlogik: Öffnen, Bildstapel, Zeichnen mit Fenster/Zoom/Drehung, Gesten, Messen, Abspielen, Tags, behaltene Dateien, WebMCP |
 | `dicom.mjs` | ohne DOM: Datei lesen (Part 10, Transfer-Syntax, Sequenzen), Bildbeschreibung, Bilder dekodieren (unkomprimiert, RLE), Fenster (VOI), Sortierung, Tag-Liste; von den Tests importiert |
 | `jpeg-lossless.mjs` | eigener Decoder für JPEG Lossless (Prozess 14, …4.57/…4.70) – kann kein Browser |
-| `demo/echo.dcm`, `demo/angio.dcm` | Beispielbilder (anonymisierte Demo-Dateien von Rubo Medical Imaging, Patient „Rubo DEMO“): Herz-Ultraschall (RLE, Farbpalette, 11 Bilder) und Herzkatheter (JPEG Baseline, 137 Bilder, 25 Bilder/s) – im Offline-Cache, rund 3 MB |
 
 ## Ablauf
 
@@ -38,8 +37,8 @@ Nur zum Ansehen, kein Medizinprodukt (steht auf der Startkarte und in der Hilfe)
   ImageOrientationPatient) sortiert, sonst nach InstanceNumber, sonst nach Dateiname. Das Fenster bleibt beim Blättern.
 - **Automatisches Fenster:** 0,5–99,5 % der Werte des ersten Bildes (ganzzahlige Werte exakt je Wert gezählt), damit
   einzelne Marker oder Polsterwerte das Bild nicht flach machen.
-- **Behalten:** eigene Dateien in `Tools.keep` (`file-0` …, Liste `kept`, zusammen bis 300 MB); ein Beispiel nur als
-  Name in den Einstellungen (`lastExample`), es liegt ja im App-Cache.
+- **Behalten:** eigene Dateien in `Tools.keep` (`file-0` …, Liste `kept`, zusammen bis 300 MB); die Einstellung
+  `lastExample` früherer Versionen (mitgelieferte Beispiele, inzwischen entfernt) wird beim Start gelöscht.
 - **Datenschutz:** Namen und IDs erscheinen nur in der App (Bildecken abschaltbar). Diagnose protokolliert nur
   Technisches (Transfer-Syntax, Größe, Modalität), WebMCP gibt Name, Patienten-ID und Geburtsdatum nie heraus.
 

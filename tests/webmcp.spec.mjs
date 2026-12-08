@@ -5228,38 +5228,46 @@ test.describe('dicom-viewer tools', () => {
       expect((await call(page, 'dicom_viewer_' + name, input)).error).toMatch(/^No image is open/);
   });
 
-  test('a sample: info without patient data, window, image and playback – visible in the app', async ({ page }) => {
+  test('a movie the user opened: info without patient data, window, image and playback – visible in the app', async ({ page }) => {
     const tools = await listTools(page);
+    expect(tools.map(t => t.name).filter(n => n.startsWith('dicom_viewer_')).sort())
+      .toEqual(['dicom_viewer_get_image_info', 'dicom_viewer_set_playing', 'dicom_viewer_set_window', 'dicom_viewer_show_image']);
     expect(tools.find(t => t.name === 'dicom_viewer_get_image_info').annotations).toEqual({ readOnlyHint: true, untrustedContentHint: true });
     expect(tools.find(t => t.name === 'dicom_viewer_set_window').annotations).toEqual({ readOnlyHint: false });
-    expect((await call(page, 'dicom_viewer_open_example', { example: 'angio' })).result).toEqual({ opened: 'angio', images: 137 });
+    // RLE, MONOCHROME1, 3 frames 16×16 with the values 0, 100, 200 (make.py); no window in the file, so the
+    // automatic one of the first frame: all 0 → centre 0, width 1
+    await page.setInputFiles('#fileIn', 'tests/fixtures/dicom/rle-mono1.dcm');
     await expect(page.locator('#board')).toBeVisible();
+    // a movie starts playing on its own; stop it for fixed values
+    expect((await call(page, 'dicom_viewer_set_playing', { playing: false })).result).toEqual({ playing: false });
     const info = (await call(page, 'dicom_viewer_get_image_info', {})).result;
-    expect(info).toMatchObject({ open: true, files: 1, images: 137, current: 1, modality: 'XA', columns: 512, rows: 512, bitsStored: 8,
-      photometric: 'MONOCHROME2', compression: 'JPEG Baseline', pixelSpacingMm: null, frameTimeMs: 40, window: { center: 128, width: 256 }, playing: false });
-    // no patient identifiers (the sample's name is "Rubo DEMO", its ID D97258/11053)
-    expect(JSON.stringify(info)).not.toMatch(/Rubo|D97258|patient/i);
+    expect(info).toMatchObject({ open: true, files: 1, images: 3, modality: 'XA', columns: 16, rows: 16, bitsStored: 8,
+      photometric: 'MONOCHROME1', compression: 'RLE Lossless', pixelSpacingMm: null, frameTimeMs: 50, playing: false });
+    // no patient identifiers (the file's name is "Testperson^Erika", its ID T-001)
+    expect(JSON.stringify(info)).not.toMatch(/Testperson|Erika|T-001|patient/i);
 
+    await call(page, 'dicom_viewer_show_image', { number: 1 });
+    expect((await call(page, 'dicom_viewer_set_window', { preset: 'auto' })).result).toEqual({ center: 0, width: 1 });
     expect((await call(page, 'dicom_viewer_set_window', { center: 100, width: 50 })).result).toEqual({ center: 100, width: 50 });
     await expect(page.locator('#ovBR')).toContainText('F: 100 / 50');
-    expect((await call(page, 'dicom_viewer_set_window', { preset: 'file' })).result).toEqual({ center: 128, width: 256 });
+    expect((await call(page, 'dicom_viewer_set_window', { preset: 'file' })).error).toBe('The file has no stored window.');
     expect((await call(page, 'dicom_viewer_set_window', { preset: 'lung' })).error).toBe('The preset lung is only available for CT images.');
     expect((await call(page, 'dicom_viewer_set_window', { center: 100 })).error).toBe('Give center and width, or a preset.');
     expect((await call(page, 'dicom_viewer_set_window', { center: 1, width: 0 })).error).toBe('input.width must be >= 0.001');
 
-    expect((await call(page, 'dicom_viewer_show_image', { number: 100 })).result).toEqual({ current: 100, images: 137 });
-    await expect(page.locator('#frameOut')).toHaveText('100 / 137');
-    expect((await call(page, 'dicom_viewer_show_image', { number: 138 })).error).toBe('There are only 137 images.');
+    expect((await call(page, 'dicom_viewer_show_image', { number: 2 })).result).toEqual({ current: 2, images: 3 });
+    await expect(page.locator('#frameOut')).toHaveText('2 / 3');
+    expect((await call(page, 'dicom_viewer_show_image', { number: 4 })).error).toBe('There are only 3 images.');
     expect((await call(page, 'dicom_viewer_set_playing', { playing: true })).result).toEqual({ playing: true });
     await expect(page.locator('#btnPlay')).toHaveAttribute('aria-label', 'Anhalten');
     expect((await call(page, 'dicom_viewer_set_playing', { playing: false })).result).toEqual({ playing: false });
     await expect(page.locator('#btnPlay')).toHaveAttribute('aria-label', 'Abspielen');
 
-    // the colour ultrasound has no window
-    expect((await call(page, 'dicom_viewer_open_example', { example: 'echo' })).result).toEqual({ opened: 'echo', images: 11 });
+    // a colour image has no window
+    await page.setInputFiles('#fileIn', 'tests/fixtures/dicom/palette.dcm');
+    await expect(page.locator('#frameOut')).toBeHidden();
     expect((await call(page, 'dicom_viewer_set_window', { preset: 'auto' })).error).toBe('Colour images have no window.');
-    expect((await call(page, 'dicom_viewer_get_image_info', {})).result).toMatchObject({ modality: 'US', photometric: 'PALETTECOLOR', window: null,
-      compression: 'RLE Lossless', studyDescription: 'Echocardiogram' });
+    expect((await call(page, 'dicom_viewer_get_image_info', {})).result).toMatchObject({ images: 1, modality: 'US', photometric: 'PALETTECOLOR', window: null });
   });
 
   test('a CT the user opened: presets in Hounsfield units', async ({ page }) => {
