@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Spritpreise</title>
+<meta name="description" content="Aktuelle Preise für Super E5, E10 und Diesel an den Tankstellen in deiner Nähe oder an gespeicherten Orten – nach Preis oder Entfernung sortiert, mit Öffnungszeiten und Route. Daten der Markttransparenzstelle über Tankerkönig (eigener kostenloser API-Schlüssel nötig).">
+<meta name="tool:tags" content="Alltag, Finanzen">
+<meta name="tool:features" content="Standort, KI-Agent">
+<meta name="tool:webmcp" content="get_prices, set_view">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann die schon geladenen Spritpreise lesen (Tankstellen, Preise, Entfernung, geöffnet oder nicht) und die Ansicht umstellen: Sorte (E5, E10, Diesel) und Sortierung nach Preis oder Entfernung. Neue Preise lädt er nicht, und den API-Schlüssel sieht er nie.">
+<meta name="tool:webmcp-help-en" content="An AI agent can read the fuel prices already loaded (stations, prices, distance, open or not) and change the view: fuel (E5, E10, diesel) and sorting by price or distance. It does not load new prices and never sees the API key.">
+<meta name="tool:icon" content="gas-station">
+<meta name="tool:color" content="#b45309">
+<meta name="tool:short-name" content="Spritpreise">
+<meta name="tool:title-en" content="Fuel Prices">
+<meta name="tool:description-en" content="Current prices for petrol E5, E10 and diesel at the stations near you or at saved places in Germany – sorted by price or distance, with opening hours and directions. Data of the German market transparency unit via Tankerkönig (your own free API key needed).">
+<meta name="tool:short-name-en" content="Fuel Prices">
+<meta name="tool:storage" content="fuel-prices.">
+<meta name="tool:connect" content="https://creativecommons.tankerkoenig.de https://nominatim.openstreetmap.org">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-0HA8cTxL7yk5Re/Yqnz4TjyCQYCC+2gkrMqTcg5hZ6c='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://creativecommons.tankerkoenig.de https://nominatim.openstreetmap.org; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Spritpreise">
+<meta name="theme-color" content="#b45309">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+/* Accent = tool:color (light); a lighter shade of it for dark mode */
+:root{--accent:#b45309;--accent-text:#ffffff;--page-width:760px}
+@media (prefers-color-scheme: dark){:root{--accent:#f5a524;--accent-text:#1c1204}}
+main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;gap:12px}
+main>.card{margin:0;min-width:0}
+.step-h{display:flex;align-items:center;gap:8px;font-size:16px;margin:16px 0 8px}
+.step-h:first-of-type{margin-top:8px}
+.key-input{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.search-list .meta{white-space:normal}
+#hereRow{margin-bottom:12px}
+#placeBar{min-width:0}
+/* View: fuel, sort, radius */
+.view{display:grid;gap:10px}
+.view-row{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}
+.view-row .form-field{margin:0}
+.view-row select{min-width:96px}
+/* Summary */
+.sum{margin-bottom:12px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sum .stat-box{min-width:0}
+.sum .stat-box b,.d-prices .stat-box b{font-size:20px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sum .stat-box span{font-size:13px;color:var(--muted)}
+.status{margin:0;color:var(--muted);font-size:13px;text-align:center}
+.status:empty{display:none}
+/* Station list */
+.stations{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.stations>li{min-width:0}
+.st{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;width:100%;min-height:64px;padding:10px 12px;
+  border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font:inherit;text-align:start;cursor:pointer}
+.st:hover{background:var(--surface-2)}
+.st:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.st.best{border-color:var(--accent);border-width:2px;padding:9px 11px}
+.st.closed{background:var(--surface-2)}
+.st.closed .price{color:var(--muted)}
+.price{grid-row:span 2;min-width:78px;font-size:26px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.price sup{font-size:15px;margin-inline-start:1px}
+.price .none{font-size:15px;font-weight:600;color:var(--muted)}
+.st-name{min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.st-meta{min-width:0;font-size:13px;color:var(--muted);display:flex;flex-wrap:wrap;gap:2px 10px}
+.st-meta .tag{font-weight:600}
+.st-meta .tag.best{color:var(--accent)}
+.st-meta .tag.shut{color:var(--err)}
+.attr{margin:12px 0 0;font-size:13px;color:var(--muted)}
+/* Station detail */
+.d-prices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}
+.d-prices .stat-box span{font-size:13px;color:var(--muted)}
+.d-prices .stat-box.on{border-color:var(--accent)}
+.d-times{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px}
+.d-times dt{color:var(--muted)}
+.d-times dd{margin:0;font-variant-numeric:tabular-nums}
+#dAddr{margin:0 0 4px}
+#dState{margin:0 0 12px;font-weight:600}
+</style>
+</head>
+<body>
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Spritpreise</span></h1>
+  <div class="stage-actions">
+    <button type="button" class="head-btn" id="btnRefresh" aria-label="Aktualisieren" title="Aktualisieren" data-i18n-attr="aria-label:refresh; title:refresh" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#cloud-download"/></svg></button>
+  </div>
+</header>
+
+<main id="main">
+  <!-- First start (no key or no place yet): only this form, no request -->
+  <section class="card" id="setupCard" aria-labelledby="setupH" hidden>
+    <h2 id="setupH" data-i18n="setupH">Einrichten</h2>
+    <p data-i18n-html="setupIntro">Die Preise meldet jede Tankstelle in Deutschland an die Markttransparenzstelle für Kraftstoffe (MTS-K). Die App holt sie über <a href="https://www.tankerkoenig.de" target="_blank" rel="noopener">Tankerkönig</a> – dafür brauchst du einen eigenen, kostenlosen API-Schlüssel.</p>
+    <h3 class="step-h"><span class="step">1</span><span data-i18n="keyH">API-Schlüssel</span></h3>
+    <div id="keyHome"></div>
+    <h3 class="step-h"><span class="step">2</span><span data-i18n="placeH">Wo suchen?</span></h3>
+    <div id="formHome"></div>
+  </section>
+
+  <div class="chips" id="placeBar" role="group" aria-label="Orte" data-i18n-attr="aria-label:places" hidden></div>
+
+  <section class="card view" id="viewCard" aria-label="Ansicht" data-i18n-attr="aria-label:viewL" hidden>
+    <div class="seg" id="fuel" role="group" aria-label="Sorte" data-i18n-attr="aria-label:fuelL">
+      <button type="button" data-fuel="e5" aria-pressed="false">Super E5</button>
+      <button type="button" data-fuel="e10" aria-pressed="false">Super E10</button>
+      <button type="button" data-fuel="diesel" aria-pressed="false">Diesel</button>
+    </div>
+    <div class="view-row">
+      <div class="seg" id="sort" role="group" aria-label="Sortieren" data-i18n-attr="aria-label:sortL">
+        <button type="button" data-sort="price" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#currency-euro"/></svg><span data-i18n="byPrice">Preis</span></button>
+        <button type="button" data-sort="dist" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#route"/></svg><span data-i18n="byDist">Entfernung</span></button>
+      </div>
+      <div class="form-field">
+        <label for="radius" data-i18n="radius">Umkreis</label>
+        <select id="radius">
+          <option value="1">1 km</option><option value="2">2 km</option><option value="3">3 km</option><option value="5">5 km</option>
+          <option value="10">10 km</option><option value="15">15 km</option><option value="25">25 km</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="listCard" aria-labelledby="listH" hidden>
+    <h2 id="listH" class="sr-only" data-i18n="listH">Tankstellen</h2>
+    <div class="sum" id="sum" hidden>
+      <div class="stat-box"><b id="sMin">–</b><span data-i18n="sMin">Günstigste</span></div>
+      <div class="stat-box"><b id="sAvg">–</b><span data-i18n="sAvg">Durchschnitt</span></div>
+      <div class="stat-box"><b id="sCount">–</b><span data-i18n="sCount">Geöffnet</span></div>
+    </div>
+    <p class="notice err" id="errBox" role="alert" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#alert-triangle"/></svg><span id="errText"></span></p>
+    <div class="empty-state" id="empty" hidden>
+      <svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#gas-station"/></svg>
+      <p id="emptyText"></p>
+    </div>
+    <ol class="stations" id="list" aria-labelledby="listH"></ol>
+    <p class="attr" data-i18n-html="attr">Daten: <a href="https://www.tankerkoenig.de" target="_blank" rel="noopener">Tankerkönig</a> / MTS-K, Lizenz <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener">CC BY 4.0</a>. Angaben ohne Gewähr.</p>
+  </section>
+
+  <p class="status" id="status" role="status"></p>
+</main>
+
+<!-- The API key field: on the first start in #setupCard, afterwards in the settings -->
+<div hidden>
+  <div id="keyForm">
+    <div class="form-field">
+      <label for="apiKey" data-i18n="keyL">Dein API-Schlüssel von Tankerkönig</label>
+      <input type="text" id="apiKey" class="key-input" maxlength="36" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" aria-describedby="keyNote">
+    </div>
+    <p class="form-error" role="alert" id="keyErr"></p>
+    <p class="muted" id="keyNote" data-i18n-html="keyNote">Kostenlos auf <a href="https://onboarding.tankerkoenig.de" target="_blank" rel="noopener">onboarding.tankerkoenig.de</a> (mit E-Mail-Adresse). Der Schlüssel bleibt in diesem Browser und geht nur mit jeder Abfrage an Tankerkönig.</p>
+  </div>
+</div>
+
+<!-- The place form: on the first start in #setupCard, afterwards in this dialog -->
+<dialog class="dialog" id="placeDlg" aria-labelledby="placeDlgH">
+  <div class="dialog-head"><h2 id="placeDlgH" data-i18n="addPlace">Ort hinzufügen</h2><button type="button" class="head-btn" data-close aria-label="Schließen" title="Schließen" data-i18n-attr="aria-label:close; title:close"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg></button></div>
+  <div class="dialog-body" id="formDlg">
+    <form id="placeForm" novalidate>
+      <div class="row" id="hereRow"><button type="button" class="btn primary block" id="btnHere"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#current-location"/></svg><span data-i18n="useHere">Mein Standort</span></button></div>
+      <div class="form-field"><label for="placeQ" data-i18n="placeQ">Oder Ort, Adresse oder Koordinaten</label><input type="search" id="placeQ" maxlength="200" autocomplete="off" enterkeyhint="search" placeholder="z. B. Kassel, Königsplatz" data-i18n-attr="placeholder:placePh"></div>
+      <div class="row"><button type="submit" class="btn" id="btnSearch"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg><span data-i18n="search">Suchen</span></button></div>
+      <p class="form-error" role="alert" id="placeErr"></p>
+      <ul class="list-rows search-list" id="searchList"></ul>
+      <p class="muted" data-i18n="placeNote">Mein Standort fragt den Browser bei jedem Laden neu. Orte sucht die App bei nominatim.openstreetmap.org (der Dienst erfährt den Suchbegriff), Koordinaten wie 51.31, 9.49 gehen ohne Anfrage.</p>
+    </form>
+  </div>
+</dialog>
+
+<!-- One station: all prices, opening hours (detail.php, only after a tap), directions -->
+<dialog class="dialog" id="stDlg" aria-labelledby="dName">
+  <div class="dialog-head"><h2 id="dName"></h2><button type="button" class="head-btn" data-close aria-label="Schließen" title="Schließen" data-i18n-attr="aria-label:close; title:close"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg></button></div>
+  <div class="dialog-body">
+    <p id="dAddr"></p>
+    <p id="dState"></p>
+    <div class="d-prices" id="dPrices"></div>
+    <h3 data-i18n="times">Öffnungszeiten</h3>
+    <p class="muted" id="dTimesMsg" role="status"></p>
+    <dl class="d-times" id="dTimes"></dl>
+    <div id="dOver"></div>
+    <div class="row"><a class="btn primary block" id="dRoute" href="#" target="_blank" rel="noopener"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#route"/></svg><span data-i18n="route">Route</span></a></div>
+  </div>
+</dialog>
+
+<details class="card" data-menu data-menu-page data-icon="map-pins" id="placesPage">
+  <summary data-i18n="places">Orte</summary>
+  <ul class="list-rows" id="placeList"></ul>
+  <div class="row"><button type="button" class="btn" id="btnAdd"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#plus"/></svg><span data-i18n="addPlace">Ort hinzufügen</span></button></div>
+</details>
+
+<section class="card" data-menu data-icon="settings" aria-labelledby="setH">
+  <h2 id="setH" data-i18n="set.h">Einstellungen</h2>
+  <div id="keySet"></div>
+  <div class="row" id="keySaveRow"><button type="button" class="btn" id="btnKeySave"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#device-floppy"/></svg><span data-i18n="keySave">Schlüssel speichern</span></button></div>
+  <label class="check"><input type="checkbox" id="setOpen"><span data-i18n="set.open">Nur geöffnete Tankstellen zeigen</span></label>
+  <label class="check"><input type="checkbox" id="setAuto"><span data-i18n="set.auto">Beim Öffnen der App laden</span></label>
+  <p class="muted" data-i18n="set.autoNote">Höchstens alle 5 Minuten. Aus: Neue Preise gibt es nur mit dem Knopf „Aktualisieren“ oben.</p>
+</section>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Anleitung &amp; Hinweise</summary>
+  <div data-lang="de">
+  <p>Zeigt die aktuellen Preise für Super E5, Super E10 und Diesel an den Tankstellen rund um deinen Standort oder einen gespeicherten Ort. Jede Tankstelle in Deutschland muss Preisänderungen innerhalb von 5 Minuten an die Markttransparenzstelle für Kraftstoffe (MTS-K) melden; <a href="https://www.tankerkoenig.de" target="_blank" rel="noopener">Tankerkönig</a> gibt diese Daten frei weiter.</p>
+  <h3>API-Schlüssel</h3>
+  <ul>
+    <li>Den Schlüssel gibt es kostenlos auf <a href="https://onboarding.tankerkoenig.de" target="_blank" rel="noopener">onboarding.tankerkoenig.de</a>; er kommt per E-Mail und sieht so aus: <code>xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx</code>.</li>
+    <li>Eintragen beim ersten Start, ändern unter <em>Einstellungen</em> im Menü. Er ist persönlich: nicht weitergeben oder veröffentlichen.</li>
+    <li>Tankerkönig erlaubt Abfragen nur auf Wunsch des Nutzers, nicht im Dauertakt. Die App lädt deshalb nur beim Öffnen (höchstens alle 5 Minuten, abschaltbar), beim Wechsel von Ort oder Umkreis und mit <em>Aktualisieren</em> (höchstens einmal pro Minute). Sorte und Sortierung wechseln ohne neue Abfrage.</li>
+    <li>Tankstellen, Mineralölfirmen und verbundene Unternehmen dürfen die Daten nach den Regeln von Tankerkönig nicht nutzen.</li>
+  </ul>
+  <h3>Bedienung</h3>
+  <ul>
+    <li>Oben wählst du den Ort: <em>Standort</em> bestimmt bei jedem Laden deine Position neu, gespeicherte Orte verwaltest du im Menü unter <em>Orte</em>.</li>
+    <li>Sorte, Sortierung (Preis oder Entfernung) und Umkreis (bis 25 km) darunter. Nach Preis stehen zuerst die geöffneten Tankstellen, dann die geschlossenen, zuletzt die ohne Preis für diese Sorte. Die günstigste geöffnete ist hervorgehoben.</li>
+    <li>Ein Tipp auf eine Tankstelle zeigt alle Preise, die Öffnungszeiten und den Knopf <em>Route</em> (öffnet Google Maps mit dem Ziel).</li>
+    <li>Ohne Netz zeigt die App die zuletzt geladenen Preise mit ihrem Stand.</li>
+  </ul>
+  <h3>Datenschutz &amp; Gespeichert</h3>
+  <ul>
+    <li>Bei jeder Abfrage gehen dein API-Schlüssel und die Koordinaten des Orts (dein Standort auf etwa 100 m gerundet) an creativecommons.tankerkoenig.de; beim Öffnen einer Tankstelle deren Kennung.</li>
+    <li>Die <b>Ortssuche</b> schickt den Suchbegriff an nominatim.openstreetmap.org, nur wenn du auf <em>Suchen</em> tippst. Deinen Standort speichert die App nicht.</li>
+    <li>Schlüssel, Orte, Ansicht und die zuletzt geladenen Preise bleiben nur in diesem Browser (sichern und übertragen unter „Daten sichern“; die Sicherung enthält auch den Schlüssel).</li>
+  </ul>
+  <h3>Daten &amp; Lizenz</h3>
+  <p>Preise und Tankstellen: Markttransparenzstelle für Kraftstoffe über <a href="https://creativecommons.tankerkoenig.de" target="_blank" rel="noopener">Tankerkönig</a>, Lizenz <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener">CC BY 4.0</a>. Alle Angaben ohne Gewähr – maßgeblich ist der Preis an der Zapfsäule.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>Shows the current prices for petrol E5, E10 and diesel at the stations around you or a saved place. Every filling station in Germany has to report price changes within 5 minutes to the German market transparency unit for fuels (MTS-K); <a href="https://www.tankerkoenig.de" target="_blank" rel="noopener">Tankerkönig</a> passes these data on freely. Only stations in Germany are covered.</p>
+  <h3>API key</h3>
+  <ul>
+    <li>Get the key for free at <a href="https://onboarding.tankerkoenig.de" target="_blank" rel="noopener">onboarding.tankerkoenig.de</a> (German); it arrives by email and looks like this: <code>xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx</code>.</li>
+    <li>Enter it on the first start, change it under <em>Settings</em> in the menu. It is personal: do not pass it on or publish it.</li>
+    <li>Tankerkönig only allows requests the user asks for, not on a timer. So the app only loads when it opens (at most every 5 minutes, can be switched off), when you change place or radius and with <em>Refresh</em> (at most once a minute). Fuel and sorting change without a new request.</li>
+    <li>By Tankerkönig's rules, filling stations, oil companies and related businesses must not use the data.</li>
+  </ul>
+  <h3>How to use</h3>
+  <ul>
+    <li>Choose the place at the top: <em>Location</em> finds your position again on every load; manage saved places in the menu under <em>Places</em>.</li>
+    <li>Fuel, sorting (price or distance) and radius (up to 25 km) below. By price, open stations come first, then closed ones, last those without a price for this fuel. The cheapest open station is highlighted.</li>
+    <li>Tap a station for all prices, the opening hours and the <em>Directions</em> button (opens Google Maps with the destination).</li>
+    <li>Without a connection the app shows the prices loaded last, with their time.</li>
+  </ul>
+  <h3>Privacy &amp; stored</h3>
+  <ul>
+    <li>Every request sends your API key and the coordinates of the place (your location rounded to about 100 m) to creativecommons.tankerkoenig.de; opening a station sends its id.</li>
+    <li>The <b>place search</b> sends the search term to nominatim.openstreetmap.org, only when you tap <em>Search</em>. The app does not store your location.</li>
+    <li>Key, places, view and the prices loaded last stay only in this browser (back them up or move them under “Back up data”; the backup includes the key).</li>
+  </ul>
+  <h3>Data &amp; licence</h3>
+  <p>Prices and stations: German market transparency unit for fuels via <a href="https://creativecommons.tankerkoenig.de" target="_blank" rel="noopener">Tankerkönig</a>, licence <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. No guarantee – the price at the pump counts.</p>
+  </div>
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann die schon geladenen Spritpreise lesen (Tankstellen, Preise, Entfernung, geöffnet oder nicht) und die Ansicht umstellen: Sorte (E5, E10, Diesel) und Sortierung nach Preis oder Entfernung. Neue Preise lädt er nicht, und den API-Schlüssel sieht er nie. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can read the fuel prices already loaded (stations, prices, distance, open or not) and change the view: fuel (E5, E10, diesel) and sorting by price or distance. It does not load new prices and never sees the API key. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version 9210ceb99022</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script src="stations.js"></script>
+<script>
+(function(){
+'use strict';
+Tools.i18n({
+  de:{
+    here:'Standort',hereName:'Mein Standort',rename:'Umbenennen',del:'Entfernen',renameQ:'Neuer Name für den Ort:',
+    removed:'„{name}“ entfernt',added:'„{name}“ hinzugefügt',exists:'Diesen Ort gibt es schon.',maxPlaces:'Höchstens {n} Orte.',noPlaces:'Noch keine gespeicherten Orte.',
+    'key.bad':'Das sieht nicht wie ein Tankerkönig-Schlüssel aus (8-4-4-4-12 Zeichen aus 0–9 und a–f).','key.missing':'Bitte zuerst den API-Schlüssel eintragen.',
+    'key.saved':'Schlüssel gespeichert','key.rejected':'Tankerkönig lehnt den Schlüssel ab. Prüfe ihn unter Einstellungen im Menü.',
+    'search.empty':'Bitte einen Ort eingeben.','search.offline':'Ohne Netz geht nur die Eingabe von Koordinaten.','search.wait':'Suche …','search.none':'Nichts gefunden.',
+    'search.fail':'Suche fehlgeschlagen ({e}).','search.coords':'Punkt {v}',
+    'loc.none':'Dieser Browser kann den Standort nicht bestimmen.','loc.wait':'Standort wird bestimmt …','loc.denied':'Der Standort ist nicht freigegeben. Erlaube ihn in den Browser-Einstellungen oder wähle einen Ort.',
+    'loc.fail':'Der Standort ließ sich nicht bestimmen.','loc.tap':'Tippe auf „Aktualisieren“, um die Preise rund um deinen Standort zu laden.',
+    loading:'Preise werden geladen …',stand:'Stand {t}',standOld:'Stand {t} – ältere Daten',offline:'Kein Netz – Stand {t}',offlineNone:'Kein Netz. Preise gibt es wieder mit Verbindung.',
+    wait:'Gerade erst geladen – neue Preise frühestens in {n} s (Regel von Tankerkönig).',
+    fail:'Laden fehlgeschlagen: {e}',server:'Tankerkönig meldet: {e}',
+    none:'Keine Tankstelle im Umkreis von {r} km.',noneOpen:'Keine geöffnete Tankstelle im Umkreis von {r} km.',noData:'Noch keine Preise geladen.',
+    open:'geöffnet',closed:'geschlossen',cheapest:'günstigste',noPrice:'kein Preis',notSold:'–',km:'{d} km',diffCt:'+{n} ct',
+    priceL:'{fuel} {p} €',
+    'times.load':'Öffnungszeiten werden geladen …','times.fail':'Öffnungszeiten nicht verfügbar ({e}).','times.none':'Keine Öffnungszeiten gemeldet.','times.whole':'Rund um die Uhr geöffnet',
+    'mcp.read':'Preise gelesen','mcp.view':'Ansicht geändert'
+  },
+  en:{
+    title:'Fuel Prices',refresh:'Refresh',setupH:'Set up',keyH:'API key',placeH:'Where to look?',
+    setupIntro:'Every filling station in Germany reports its prices to the German market transparency unit for fuels (MTS-K). The app gets them via <a href="https://www.tankerkoenig.de" target="_blank" rel="noopener">Tankerkönig</a> – for that you need your own free API key.',
+    places:'Places',viewL:'View',fuelL:'Fuel',sortL:'Sort',byPrice:'Price',byDist:'Distance',radius:'Radius',listH:'Filling stations',
+    sMin:'Cheapest',sAvg:'Average',sCount:'Open',
+    attr:'Data: <a href="https://www.tankerkoenig.de" target="_blank" rel="noopener">Tankerkönig</a> / MTS-K, licence <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. No guarantee.',
+    keyL:'Your API key from Tankerkönig',
+    keyNote:'Free at <a href="https://onboarding.tankerkoenig.de" target="_blank" rel="noopener">onboarding.tankerkoenig.de</a> (with an email address). The key stays in this browser and only goes to Tankerkönig with each request.',
+    addPlace:'Add place',close:'Close',useHere:'My location',placeQ:'Or place, address or coordinates',placePh:'e.g. Kassel, Königsplatz',search:'Search',
+    placeNote:'My location asks the browser again on every load. The app looks up places at nominatim.openstreetmap.org (the service learns the search term); coordinates such as 51.31, 9.49 need no request.',
+    times:'Opening hours',route:'Directions',
+    'set.h':'Settings',keySave:'Save key','set.open':'Show open stations only','set.auto':'Load when the app opens',
+    'set.autoNote':'At most every 5 minutes. Off: new prices only with the Refresh button at the top.',
+    here:'Location',hereName:'My location',rename:'Rename',del:'Remove',renameQ:'New name for the place:',
+    removed:'“{name}” removed',added:'“{name}” added',exists:'This place already exists.',maxPlaces:'At most {n} places.',noPlaces:'No saved places yet.',
+    'key.bad':'This does not look like a Tankerkönig key (8-4-4-4-12 characters of 0–9 and a–f).','key.missing':'Please enter the API key first.',
+    'key.saved':'Key saved','key.rejected':'Tankerkönig rejects the key. Check it under Settings in the menu.',
+    'search.empty':'Please enter a place.','search.offline':'Without a connection only coordinates work.','search.wait':'Searching …','search.none':'Nothing found.',
+    'search.fail':'Search failed ({e}).','search.coords':'Point {v}',
+    'loc.none':'This browser cannot find your location.','loc.wait':'Finding your location …','loc.denied':'Location is not allowed. Allow it in the browser settings or choose a place.',
+    'loc.fail':'Your location could not be found.','loc.tap':'Tap “Refresh” to load the prices around your location.',
+    loading:'Loading prices …',stand:'As of {t}',standOld:'As of {t} – older data',offline:'No connection – as of {t}',offlineNone:'No connection. Prices come back with a connection.',
+    wait:'Just loaded – new prices in {n} s at the earliest (Tankerkönig rule).',
+    fail:'Loading failed: {e}',server:'Tankerkönig says: {e}',
+    none:'No filling station within {r} km.',noneOpen:'No open filling station within {r} km.',noData:'No prices loaded yet.',
+    open:'open',closed:'closed',cheapest:'cheapest',noPrice:'no price',notSold:'–',km:'{d} km',diffCt:'+{n} ct',
+    priceL:'{fuel} {p} €',
+    'times.load':'Loading opening hours …','times.fail':'Opening hours not available ({e}).','times.none':'No opening hours reported.','times.whole':'Open around the clock',
+    'mcp.read':'Prices read','mcp.view':'View changed'
+  }
+});
+const t=Tools.t, $=Tools.$, log=Tools.diag.log;
+const API='https://creativecommons.tankerkoenig.de/json/';
+const LS_SET='fuel-prices.settings.v1', LS_PLACES='fuel-prices.places.v1', LS_CACHE='fuel-prices.cache.v1';
+const MAX_PLACES=8, FRESH=5*60000, MIN_GAP=60000, RADII=[1,2,3,5,10,15,25];
+const FUEL_NAME={e5:'Super E5',e10:'Super E10',diesel:'Diesel'};
+const KEY_RE=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const settings=Object.assign({key:'',current:null,fuel:'e5',sort:'price',radius:5,openOnly:false,auto:true},Tools.load(LS_SET,{}));
+if(!Stations.FUELS.includes(settings.fuel))settings.fuel='e5';
+if(!['price','dist'].includes(settings.sort))settings.sort='price';
+if(!RADII.includes(+settings.radius))settings.radius=5;
+let places=(Tools.load(LS_PLACES,[])||[]).filter(p=>p&&p.id&&Number.isFinite(p.lat)&&Number.isFinite(p.lon));
+const cache=Tools.load(LS_CACHE,{})||{};
+const saveSet=()=>Tools.save(LS_SET,settings), savePlaces=()=>Tools.save(LS_PLACES,places);
+const round=(x,d)=>Math.round(x*10**d)/10**d;
+let busy=false, lastErr='', statusKey=null;
+
+const place=()=>settings.current==='here'?{id:'here',name:t('hereName')}:places.find(p=>p.id===settings.current)||null;
+const entry=()=>settings.current?cache[settings.current]:null;
+const setupDone=()=>KEY_RE.test(settings.key)&&!!place();
+
+/* ---------- setup and places ---------- */
+function showSetup(on){
+  $('setupCard').hidden=!on;
+  for(const id of ['placeBar','viewCard','listCard'])$(id).hidden=on;
+  $('btnRefresh').hidden=on; $('hereRow').hidden=!on;
+  const kh=on?$('keyHome'):$('keySet');
+  if($('keyForm').parentNode!==kh)kh.append($('keyForm'));
+  $('keySaveRow').hidden=on;
+  const fh=on?$('formHome'):$('formDlg');
+  if($('placeForm').parentNode!==fh)fh.append($('placeForm'));
+  if(on)$('status').textContent='';
+}
+function renderPlaces(){
+  const bar=$('placeBar'); bar.textContent='';
+  const chip=(id,icon,name)=>{
+    const b=document.createElement('button'); b.type='button';
+    b.setAttribute('aria-pressed',String(settings.current===id));
+    b.innerHTML=Tools.icon(icon)+'<span></span>'; b.lastChild.textContent=name;
+    b.addEventListener('click',()=>selectPlace(id));
+    bar.append(b);
+  };
+  chip('here','current-location',t('here'));
+  for(const p of places)chip(p.id,'map-pin',p.name);
+  const add=document.createElement('button'); add.type='button'; add.innerHTML=Tools.icon('plus')+'<span></span>'; add.lastChild.textContent=t('addPlace');
+  add.addEventListener('click',openAdd); bar.append(add);
+  const ul=$('placeList'); ul.textContent='';
+  if(!places.length){const li=document.createElement('li');li.className='muted';li.textContent=t('noPlaces');ul.append(li);}
+  for(const p of places){
+    const li=document.createElement('li');
+    const open=document.createElement('button'); open.type='button'; open.className='open';
+    open.innerHTML='<span class="name"></span><span class="meta"></span>';
+    open.firstChild.textContent=p.name; open.lastChild.textContent=Tools.fmt(p.lat,3)+', '+Tools.fmt(p.lon,3);
+    open.addEventListener('click',()=>{Tools.menu.close();selectPlace(p.id);});
+    const ren=document.createElement('button'); ren.type='button'; ren.className='btn icon'; ren.innerHTML=Tools.icon('pencil');
+    ren.setAttribute('aria-label',t('rename')+': '+p.name); ren.title=t('rename');
+    ren.addEventListener('click',async()=>{
+      const name=await Tools.prompt(t('renameQ'),{value:p.name});
+      if(!name||!name.trim())return;
+      p.name=name.trim().slice(0,60); savePlaces(); renderPlaces();
+    });
+    const del=document.createElement('button'); del.type='button'; del.className='btn icon'; del.innerHTML=Tools.icon('trash');
+    del.setAttribute('aria-label',t('del')+': '+p.name); del.title=t('del');
+    del.addEventListener('click',()=>removePlace(p));
+    li.append(open,ren,del); ul.append(li);
+  }
+}
+function removePlace(p){
+  const i=places.indexOf(p); if(i<0)return;
+  const wasCurrent=settings.current===p.id, cached=cache[p.id];
+  places.splice(i,1); delete cache[p.id]; Tools.save(LS_CACHE,cache);
+  if(wasCurrent)settings.current='here';
+  savePlaces(); saveSet(); log('place removed',{n:places.length});
+  renderPlaces(); if(wasCurrent)render();
+  Tools.undo(t('removed',{name:p.name}),()=>{
+    places.splice(Math.min(i,places.length),0,p);
+    if(cached){cache[p.id]=cached;Tools.save(LS_CACHE,cache);}
+    if(wasCurrent)settings.current=p.id;
+    savePlaces(); saveSet(); renderPlaces(); if(wasCurrent)render();
+  });
+}
+function selectPlace(id){
+  if(settings.current===id)return;
+  settings.current=id; saveSet(); renderPlaces(); lastErr='';
+  log('place selected',{here:id==='here'});
+  render(); load('place');
+}
+function openAdd(){
+  if(places.length>=MAX_PLACES){Tools.toast(t('maxPlaces',{n:MAX_PLACES}));return;}
+  Tools.menu.close();
+  $('placeErr').textContent=''; $('searchList').textContent=''; $('placeQ').value='';
+  $('placeDlg').showModal(); $('placeQ').focus();
+}
+$('btnAdd').addEventListener('click',openAdd);
+// On the first start the key has to be valid before a place can be chosen
+function keyFromSetup(){
+  if(!$('setupCard').hidden){
+    const k=$('apiKey').value.trim();
+    if(!KEY_RE.test(k)){$('keyErr').textContent=t(k?'key.bad':'key.missing');$('apiKey').focus();return false;}
+    $('keyErr').textContent=''; settings.key=k.toLowerCase(); saveSet();
+  }
+  return true;
+}
+function finishChoice(id){
+  settings.current=id; saveSet();
+  if($('placeDlg').open)$('placeDlg').close();
+  showSetup(false); renderPlaces(); render(); load('place');
+}
+function addPlace(p,name){
+  if(!keyFromSetup())return;
+  p={lat:round(p.lat,3),lon:round(p.lon,3)};
+  const dup=places.find(x=>Math.abs(x.lat-p.lat)<0.002&&Math.abs(x.lon-p.lon)<0.002);
+  if(dup){Tools.toast(t('exists'));finishChoice(dup.id);return;}
+  if(places.length>=MAX_PLACES){Tools.toast(t('maxPlaces',{n:MAX_PLACES}));return;}
+  const np={id:Tools.uid(),name:String(name||'').trim().slice(0,60)||Tools.fmt(p.lat,3)+', '+Tools.fmt(p.lon,3),lat:p.lat,lon:p.lon};
+  places.push(np); savePlaces();
+  log('place added',{n:places.length});
+  Tools.toast(t('added',{name:np.name}));
+  finishChoice(np.id);
+}
+$('btnHere').addEventListener('click',()=>{ if(keyFromSetup())finishChoice('here'); });
+function parseLatLon(s){
+  const m=String(s).trim().match(/^(-?\d{1,2}(?:[.,]\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:[.,]\d+)?)$/);
+  if(!m)return null;
+  const p={lat:Tools.parseNum(m[1]),lon:Tools.parseNum(m[2])};
+  return Number.isFinite(p.lat)&&Number.isFinite(p.lon)&&Math.abs(p.lat)<=90&&Math.abs(p.lon)<=180?p:null;
+}
+let searching=false;
+$('placeForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  if(searching)return;
+  const q=$('placeQ').value.trim(), err=$('placeErr'), ul=$('searchList');
+  ul.textContent=''; err.textContent='';
+  if(!q){err.textContent=t('search.empty');return;}
+  const ll=parseLatLon(q);
+  if(ll){addPlace(ll,t('search.coords',{v:Tools.fmt(ll.lat,3)+', '+Tools.fmt(ll.lon,3)}));return;}
+  if(navigator.onLine===false){err.textContent=t('search.offline');return;}
+  searching=true; $('btnSearch').disabled=true; err.textContent=t('search.wait');
+  try{
+    const url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=de&q='+encodeURIComponent(q)+'&accept-language='+(Tools.lang()==='en'?'en':'de');
+    const res=await fetch(url,{credentials:'omit',mode:'cors'});
+    if(!res.ok)throw new Error('HTTP '+res.status);
+    const list=await res.json();
+    err.textContent='';
+    log('search done',{results:Array.isArray(list)?list.length:0});
+    if(!Array.isArray(list)||!list.length){err.textContent=t('search.none');return;}
+    for(const r of list.slice(0,6)){
+      const p={lat:+r.lat,lon:+r.lon};
+      if(!Number.isFinite(p.lat)||!Number.isFinite(p.lon))continue;
+      const li=document.createElement('li'), b=document.createElement('button');
+      b.type='button'; b.className='open';
+      b.innerHTML='<span class="name"></span><span class="meta"></span>';
+      const full=String(r.display_name||'').slice(0,200), short=String(r.name||full.split(',')[0]||'').slice(0,60);
+      b.firstChild.textContent=short; b.lastChild.textContent=full;
+      b.addEventListener('click',()=>addPlace(p,short));
+      li.append(b); ul.append(li);
+    }
+  }catch(ex){
+    log('search failed',{error:ex.message});
+    err.textContent=t('search.fail',{e:ex.message});
+  }finally{searching=false;$('btnSearch').disabled=false;}
+});
+
+/* ---------- loading (only on opening, a change of place/radius or Refresh – Tankerkönig rule) ---------- */
+function locate(){
+  return new Promise((res,rej)=>{
+    if(!('geolocation' in navigator)){rej(new Error('none'));return;}
+    navigator.geolocation.getCurrentPosition(x=>res({lat:round(x.coords.latitude,3),lon:round(x.coords.longitude,3)}),
+      e=>rej(new Error(e.code===1?'denied':'fail')),{enableHighAccuracy:false,timeout:20000,maximumAge:60000});
+  });
+}
+async function apiGet(method,params){
+  const u=new URL(API+method);
+  for(const [k,v] of Object.entries(params))u.searchParams.set(k,v);
+  u.searchParams.set('apikey',settings.key);
+  const res=await fetch(u.href,{credentials:'omit',mode:'cors',cache:'no-store'});
+  let json=null;
+  try{json=await res.json();}catch{ /* not JSON */ }
+  if(!json&&!res.ok)throw new Error('HTTP '+res.status);
+  return json;
+}
+function setStatus(key,vars){ statusKey=key?[key,vars]:null; $('status').textContent=key?t(key,vars):''; }
+function showError(msg){ lastErr=msg; render(); }
+async function load(reason,{force=false}={}){
+  if(busy||!setupDone())return;
+  const id=settings.current, c=cache[id], r=+settings.radius;
+  const age=c?Date.now()-c.at:Infinity, same=c&&c.radius===r;
+  if(!force&&same&&age<FRESH){log('load skipped',{reason,fresh:true});return;}
+  if(force&&same&&age<MIN_GAP){Tools.toast(t('wait',{n:Math.ceil((MIN_GAP-age)/1000)}));return;}
+  if(navigator.onLine===false){setStatus(c?'offline':'offlineNone',c?{t:when(c.at)}:undefined);return;}
+  busy=true; $('btnRefresh').disabled=true; lastErr='';
+  try{
+    let pt;
+    if(id==='here'){
+      setStatus('loc.wait');
+      try{pt=await locate();}
+      catch(ex){log('location failed',{error:ex.message});showError(t(ex.message==='denied'?'loc.denied':ex.message==='none'?'loc.none':'loc.fail'));setStatus(null);return;}
+    }else{const p=place(); if(!p)return; pt={lat:p.lat,lon:p.lon};}
+    setStatus('loading');
+    log('load',{reason,radius:r,here:id==='here'});
+    const json=await apiGet('list.php',{lat:pt.lat,lng:pt.lon,rad:r,sort:'dist',type:'all'});
+    const out=Stations.fromList(json);
+    if(out.error){
+      log('load refused',{bad:true});
+      showError(/key/i.test(out.error)?t('key.rejected')+' ('+out.error+')':t('server',{e:out.error}));
+      setStatus(null);return;
+    }
+    if(settings.current!==id)return; // place changed while loading
+    cache[id]={at:Date.now(),radius:r,stations:out.stations};
+    // keep the cache small: the current entry and saved places only
+    for(const k of Object.keys(cache))if(k!=='here'&&!places.some(p=>p.id===k))delete cache[k];
+    Tools.save(LS_CACHE,cache);
+    log('loaded',{stations:out.stations.length});
+    render();
+  }catch(ex){
+    log('load failed',{error:ex.message});
+    showError(t('fail',{e:ex.message}));
+    setStatus(null);
+  }finally{busy=false;$('btnRefresh').disabled=false;if(!lastErr)updateStatus();}
+}
+$('btnRefresh').addEventListener('click',()=>load('button',{force:true}));
+
+/* ---------- rendering ---------- */
+const when=ms=>new Date(ms).toLocaleString(Tools.locale(),{weekday:Date.now()-ms>20*36e5?'short':undefined,hour:'2-digit',minute:'2-digit'});
+function priceHtml(p){
+  if(p==null)return '<span class="none">'+Tools.esc(t('noPrice'))+'</span>';
+  const [a,b]=Stations.split(p);
+  return Tools.esc(Tools.fmt(+a,2))+'<sup>'+b+'</sup>';
+}
+const fmtPrice=p=>Tools.fmt(p,3);
+function visible(){
+  const c=entry(); if(!c)return [];
+  let list=c.stations;
+  if(settings.openOnly)list=list.filter(s=>s.open);
+  return Stations.sort(list,settings.fuel,settings.sort);
+}
+function render(){
+  for(const b of document.querySelectorAll('#fuel button'))b.setAttribute('aria-pressed',String(b.dataset.fuel===settings.fuel));
+  for(const b of document.querySelectorAll('#sort button'))b.setAttribute('aria-pressed',String(b.dataset.sort===settings.sort));
+  $('radius').value=String(settings.radius);
+  $('setOpen').checked=!!settings.openOnly; $('setAuto').checked=!!settings.auto;
+  if(!setupDone())return;
+  const c=entry(), f=settings.fuel, ul=$('list');
+  $('errBox').hidden=!lastErr; $('errText').textContent=lastErr;
+  ul.textContent='';
+  const list=visible(), st=c?Stations.stats(c.stations,f):null;
+  $('sum').hidden=!c||!c.stations.length;
+  if(st){
+    $('sMin').textContent=st.min==null?'–':fmtPrice(st.min)+' €';
+    $('sAvg').textContent=st.avg==null?'–':fmtPrice(st.avg)+' €';
+    $('sCount').textContent=Tools.fmt(st.priced,0)+' / '+Tools.fmt(st.count,0);
+  }
+  const emptyText=!c?(settings.current==='here'&&!lastErr?t('loc.tap'):t('noData')):!c.stations.length?t('none',{r:Tools.fmt(c.radius,0)}):!list.length?t('noneOpen',{r:Tools.fmt(c.radius,0)}):'';
+  $('empty').hidden=!emptyText||!!lastErr&&!c; $('emptyText').textContent=emptyText;
+  for(const s of list){
+    const li=document.createElement('li'), b=document.createElement('button');
+    const best=st&&st.cheapest.includes(s.id);
+    b.type='button'; b.className='st'+(best?' best':'')+(s.open?'':' closed');
+    const diff=s.open&&s[f]!=null&&st&&st.min!=null&&s[f]>st.min?Math.round((s[f]-st.min)*100):0;
+    const tags=[];
+    if(best)tags.push('<span class="tag best">'+Tools.esc(t('cheapest'))+'</span>');
+    tags.push(s.open?'<span class="sr-only">'+Tools.esc(t('open'))+'</span>':'<span class="tag shut">'+Tools.esc(t('closed'))+'</span>');
+    if(s.dist!=null)tags.push('<span>'+Tools.esc(t('km',{d:Tools.fmt(s.dist,1)}))+'</span>');
+    if(diff)tags.push('<span>'+Tools.esc(t('diffCt',{n:Tools.fmt(diff,0)}))+'</span>');
+    tags.push('<span></span>');
+    // Screen readers hear the price in full ("Super E5 1,749 €") instead of the board style 1,74⁹
+    const said=s[f]==null?t('noPrice'):t('priceL',{fuel:FUEL_NAME[f],p:fmtPrice(s[f])});
+    b.innerHTML='<span class="price" aria-hidden="true">'+priceHtml(s[f])+'</span><span class="st-name"><span class="sr-only">'+Tools.esc(said)+', </span><span></span></span>'
+      +'<span class="st-meta"><span class="sr-only">, </span>'+tags.join('<span class="sr-only">, </span>')+'</span>';
+    b.querySelector('.st-name>span:last-child').textContent=s.brand&&!s.name.toLowerCase().includes(s.brand.toLowerCase())?s.brand+' · '+s.name:s.name;
+    b.querySelector('.st-meta>span:last-child').textContent=s.street;
+    b.addEventListener('click',()=>openStation(s));
+    li.append(b); ul.append(li);
+  }
+  updateStatus();
+}
+// "As of …" under the list; while loading the loading text stays
+function updateStatus(){
+  if(busy)return;
+  const c=entry(), off=navigator.onLine===false;
+  if(c)setStatus(off?'offline':Date.now()-c.at>3*36e5?'standOld':'stand',{t:when(c.at)});
+  else setStatus(off&&setupDone()?'offlineNone':null);
+}
+for(const b of document.querySelectorAll('#fuel button'))b.addEventListener('click',()=>{settings.fuel=b.dataset.fuel;saveSet();render();});
+for(const b of document.querySelectorAll('#sort button'))b.addEventListener('click',()=>{settings.sort=b.dataset.sort;saveSet();render();});
+$('radius').addEventListener('change',e=>{settings.radius=+e.target.value;saveSet();lastErr='';render();load('radius');});
+$('setOpen').addEventListener('change',e=>{settings.openOnly=e.target.checked;saveSet();render();});
+$('setAuto').addEventListener('change',e=>{settings.auto=e.target.checked;saveSet();});
+$('btnKeySave').addEventListener('click',()=>{
+  const k=$('apiKey').value.trim();
+  if(!KEY_RE.test(k)){$('keyErr').textContent=t(k?'key.bad':'key.missing');return;}
+  $('keyErr').textContent='';
+  const changed=k.toLowerCase()!==settings.key;
+  settings.key=k.toLowerCase(); saveSet(); Tools.toast(t('key.saved')); log('key saved',{changed});
+  if(changed&&lastErr){lastErr='';Tools.menu.close();render();load('key',{force:false});}
+});
+
+/* ---------- one station ---------- */
+const details=new Map();
+function routeUrl(s){ return 'https://www.google.com/maps/dir/?api=1&destination='+s.lat.toFixed(6)+','+s.lng.toFixed(6); }
+function openStation(s){
+  $('dName').textContent=s.brand&&!s.name.toLowerCase().includes(s.brand.toLowerCase())?s.brand+' · '+s.name:s.name;
+  $('dAddr').textContent=[s.street,s.place].filter(Boolean).join(', ')+(s.dist!=null?' · '+t('km',{d:Tools.fmt(s.dist,1)}):'');
+  $('dState').textContent=t(s.open?'open':'closed');
+  const pr=$('dPrices'); pr.textContent='';
+  for(const f of Stations.FUELS){
+    const d=document.createElement('div'); d.className='stat-box'+(f===settings.fuel?' on':'');
+    d.innerHTML='<b></b><span></span>';
+    d.firstChild.textContent=s[f]==null?t('notSold'):fmtPrice(s[f])+' €'; d.lastChild.textContent=FUEL_NAME[f];
+    pr.append(d);
+  }
+  $('dRoute').href=routeUrl(s);
+  $('dTimes').textContent=''; $('dOver').textContent=''; $('dTimesMsg').textContent='';
+  $('stDlg').showModal();
+  showTimes(s.id);
+}
+async function showTimes(id){
+  const msg=$('dTimesMsg');
+  let d=details.get(id);
+  if(!d){
+    if(navigator.onLine===false){msg.textContent=t('times.fail',{e:'offline'});return;}
+    msg.textContent=t('times.load');
+    try{
+      const out=Stations.fromDetail(await apiGet('detail.php',{id}));
+      if(out.error)throw new Error(out.error);
+      d=out.detail; details.set(id,d); log('detail loaded');
+    }catch(ex){log('detail failed',{error:ex.message});msg.textContent=t('times.fail',{e:ex.message});return;}
+  }
+  if(!$('stDlg').open)return;
+  msg.textContent=d.wholeDay?t('times.whole'):d.times.length?'':t('times.none');
+  const dl=$('dTimes');
+  for(const o of d.times){
+    const dt=document.createElement('dt'), dd=document.createElement('dd');
+    dt.textContent=o.text; dd.textContent=o.start+' – '+o.end; dl.append(dt,dd);
+  }
+  for(const o of d.overrides){const p=document.createElement('p');p.className='notice warn';p.innerHTML=Tools.icon('alert-triangle')+'<span></span>';p.lastChild.textContent=o;$('dOver').append(p);}
+}
+
+/* ---------- start ---------- */
+$('apiKey').value=settings.key;
+renderPlaces();
+if(!setupDone())showSetup(true);
+else{
+  showSetup(false); render();
+  if(settings.auto){
+    if(settings.current!=='here')load('start');
+    // Location only without asking: on the first time the browser asks after a tap on Refresh
+    else if(navigator.permissions&&navigator.permissions.query)navigator.permissions.query({name:'geolocation'}).then(p=>{if(p.state==='granted')load('start');}).catch(()=>{});
+  }
+}
+addEventListener('online',()=>render());
+addEventListener('offline',()=>render());
+Tools.onLang(()=>{renderPlaces();render();if(statusKey)setStatus(...statusKey);});
+Tools.diag.info(()=>({hasKey:KEY_RE.test(settings.key),places:places.length,here:settings.current==='here',fuel:settings.fuel,sort:settings.sort,
+  radius:settings.radius,openOnly:!!settings.openOnly,auto:!!settings.auto,stations:entry()?entry().stations.length:0,
+  ageMin:entry()?Math.round((Date.now()-entry().at)/60000):null,error:!!lastErr}));
+
+/* ---------- WebMCP (only data that is already loaded; agents never trigger requests and never see the key) ---------- */
+Tools.mcp.register({
+  name:'get_prices',title:'Read fuel prices',readOnly:true,untrusted:true,label:'mcp.read',
+  description:'Reads the fuel prices already loaded in the app for the chosen place (German filling stations, data of the MTS-K via Tankerkoenig, CC BY 4.0): stations in the order shown, with name, brand, address, distance in km, open or closed and prices in EUR per litre for E5, E10 and diesel (null = no price). Also the fuel and sorting shown, the cheapest open price and when the data were loaded. Does not load new data.',
+  inputSchema:{type:'object',properties:{
+    fuel:{type:'string',enum:['e5','e10','diesel'],description:'Fuel to sort by and sum up (default: the one shown).'},
+    limit:{type:'integer',minimum:1,maximum:100,description:'How many stations to return (default 10).'}
+  },additionalProperties:false},
+  execute:({fuel=settings.fuel,limit=10})=>{
+    const p=place(); if(!setupDone()||!p)throw new Error('The app is not set up yet');
+    const c=entry(); if(!c)throw new Error('No prices loaded yet');
+    let list=settings.openOnly?c.stations.filter(s=>s.open):c.stations;
+    list=Stations.sort(list,fuel,settings.sort);
+    const st=Stations.stats(c.stations,fuel);
+    return {place:p.name,radiusKm:c.radius,loadedAt:new Date(c.at).toISOString(),fuel,sort:settings.sort,openOnly:!!settings.openOnly,
+      cheapestOpen:st.min,averageOpen:st.avg,stationCount:c.stations.length,
+      stations:list.slice(0,limit).map(s=>({name:s.name,brand:s.brand,street:s.street,place:s.place,distanceKm:s.dist,open:s.open,e5:s.e5,e10:s.e10,diesel:s.diesel}))};
+  }
+});
+Tools.mcp.register({
+  name:'set_view',title:'Change fuel and sorting',label:'mcp.view',
+  description:'Changes what the app shows, as if the user tapped the buttons: the fuel (E5, E10 or diesel) and the sorting (by price or by distance). No new data are loaded. Returns the view now shown.',
+  inputSchema:{type:'object',properties:{
+    fuel:{type:'string',enum:['e5','e10','diesel'],description:'Fuel to show.'},
+    sort:{type:'string',enum:['price','dist'],description:'Sort by price (cheapest first) or by distance (nearest first).'}
+  },additionalProperties:false},
+  execute:({fuel,sort})=>{
+    if(!fuel&&!sort)throw new Error('Give fuel or sort');
+    if(fuel)settings.fuel=fuel;
+    if(sort)settings.sort=sort;
+    saveSet(); render();
+    return {fuel:settings.fuel,sort:settings.sort};
+  }
+});
+})();
+</script>
+</body>
+</html>
