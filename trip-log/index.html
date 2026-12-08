@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Fahrtenbuch</title>
+<meta name="description" content="Fahrten per GPS aufzeichnen oder von Hand eintragen: km-Stand, Strecke, Ziel und Zweck (dienstlich, privat, Arbeitsweg), Summen je Monat und Jahr, als Tabelle (CSV) speichern oder drucken.">
+<meta name="tool:tags" content="Arbeit, Finanzen">
+<meta name="tool:features" content="Standort, Verlauf, KI-Agent">
+<meta name="tool:webmcp" content="list_trips, add_trip, get_recording">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann die Fahrten eines Zeitraums mit Summen lesen, eine Fahrt von Hand eintragen (Datum, Kilometer oder km-Stand, Orte, Zweck) und den Stand einer laufenden GPS-Fahrt lesen (Kilometer, Dauer, ohne Koordinaten). Eine GPS-Aufzeichnung startet oder beendet er nicht, und er löscht keine Fahrten.">
+<meta name="tool:webmcp-help-en" content="An AI agent can read the trips of a period with totals, add a trip by hand (date, kilometres or odometer, places, purpose) and read the state of a running GPS trip (kilometres, duration, no coordinates). It does not start or end a GPS recording and does not delete trips.">
+<meta name="tool:icon" content="car">
+<meta name="tool:color" content="#4338ca">
+<meta name="tool:short-name" content="Fahrtenbuch">
+<meta name="tool:title-en" content="Trip Log">
+<meta name="tool:description-en" content="Record trips by GPS or enter them by hand: odometer, distance, destination and purpose (business, private, commute), totals per month and year, save as a table (CSV) or print.">
+<meta name="tool:short-name-en" content="Trip Log">
+<meta name="tool:storage" content="trip-log.">
+<meta name="tool:shortcuts" content="gps: current-location: GPS-Fahrt | GPS trip; add: plus: Fahrt eintragen | Add trip">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-VuowvXqdwsAL2WRzLyFIQefRpBH9O+l5qgmG0vqt554='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Fahrtenbuch">
+<meta name="theme-color" content="#4338ca">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+:root{--accent:#4338ca;--accent-text:#ffffff;--page-width:1100px}
+@media (prefers-color-scheme: dark){:root{--accent:#a5b4fc;--accent-text:#1e1b4b}}
+main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;gap:12px}
+.card>h2{display:flex;align-items:center;gap:8px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-block:12px}
+.stats .stat-box>b{font-size:24px}
+@media (min-width:560px) and (max-width:860px),(min-width:1000px){#sum{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}
+.grid2>.form-field{margin:0}
+.dialog-body>.form-field{margin:0}
+#idleBox,#recBox{display:grid;gap:10px}
+#recBox[hidden],#idleBox[hidden]{display:none}
+#recBox .stats{margin:0}
+#recMore>.btn{flex:1 1 0}
+.list-rows .km{flex:none;font-variant-numeric:tabular-nums;font-weight:600;padding-inline-end:4px;white-space:nowrap}
+#list{margin-block-end:8px}
+#filterWrap{margin-block:12px 0}
+#printOut{display:none}
+@media print{
+  body>*:not(#printOut){display:none!important}
+  body{background:#fff;color:#000;margin:0;padding:0}
+  #printOut{display:block!important;font-size:10pt}
+  #printOut h1{font-size:14pt;margin:0 0 4pt}
+  #printOut table{width:100%;border-collapse:collapse}
+  #printOut :is(th,td){border:1px solid #999;padding:2pt 4pt;text-align:start;vertical-align:top}
+  #printOut td.num{text-align:end;white-space:nowrap}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Fahrtenbuch</span></h1>
+  <p class="sub" data-i18n="sub">Fahrten per GPS oder von Hand.</p>
+</header>
+
+<main class="cols">
+  <section class="card" aria-labelledby="h-trip">
+    <h2 id="h-trip"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#car"/></svg><span data-i18n="h.trip">Neue Fahrt</span></h2>
+    <div id="idleBox">
+      <div class="form-field" id="vehWrap" hidden>
+        <label for="vehicle" data-i18n="vehicle">Fahrzeug</label>
+        <select id="vehicle"></select>
+      </div>
+      <button type="button" class="btn primary block" id="btnGps"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#current-location"/></svg><span data-i18n="gpsStart">GPS-Fahrt starten</span></button>
+      <button type="button" class="btn block" id="btnManual"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#plus"/></svg><span data-i18n="manual">Fahrt von Hand eintragen</span></button>
+      <p class="form-hint" data-i18n="gpsHint">Bei GPS-Fahrten die App geöffnet lassen – der Bildschirm bleibt dafür an.</p>
+    </div>
+    <div id="recBox" hidden>
+      <div class="stats">
+        <div class="stat-box"><b id="recKm">0,0</b><span>km</span></div>
+        <div class="stat-box"><b id="recTime">0:00</b><span data-i18n="duration">Dauer</span></div>
+      </div>
+      <p class="notice info" id="recStatus" role="status"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#info-circle"/></svg><span id="recStatusText"></span></p>
+      <button type="button" class="btn primary block" id="btnStop"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-stop"/></svg><span data-i18n="stop">Fahrt beenden</span></button>
+      <button type="button" class="btn primary block" id="btnEnter" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#pencil"/></svg><span data-i18n="enter">Fahrt eintragen</span></button>
+      <div class="row" id="recMore">
+        <button type="button" class="btn" id="btnResume" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-play"/></svg><span data-i18n="resume">Fortsetzen</span></button>
+        <button type="button" class="btn danger" id="btnDiscard"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="discard">Verwerfen</span></button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-list">
+    <h2 id="h-list"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#list"/></svg><span data-i18n="h.list">Fahrten</span></h2>
+    <div class="chips" role="group" id="period" aria-label="Zeitraum" data-i18n-attr="aria-label:period">
+      <button type="button" data-p="month" aria-pressed="true" data-i18n="p.month">Dieser Monat</button>
+      <button type="button" data-p="lastMonth" aria-pressed="false" data-i18n="p.lastMonth">Letzter Monat</button>
+      <button type="button" data-p="year" aria-pressed="false" data-i18n="p.year">Dieses Jahr</button>
+      <button type="button" data-p="lastYear" aria-pressed="false" data-i18n="p.lastYear">Letztes Jahr</button>
+      <button type="button" data-p="all" aria-pressed="false" data-i18n="p.all">Alle</button>
+    </div>
+    <div class="form-field" id="filterWrap" hidden>
+      <label for="filterVeh" data-i18n="vehicle">Fahrzeug</label>
+      <select id="filterVeh"></select>
+    </div>
+    <div class="stats" id="sum">
+      <div class="stat-box"><b id="sumAll">0</b><span data-i18n="sum.all">km gesamt</span></div>
+      <div class="stat-box"><b id="sumBusiness">0</b><span data-i18n="sum.business">km dienstlich</span></div>
+      <div class="stat-box"><b id="sumPrivate">0</b><span data-i18n="sum.private">km privat</span></div>
+      <div class="stat-box"><b id="sumCommute">0</b><span data-i18n="sum.commute">km Arbeitsweg</span></div>
+    </div>
+    <p class="form-hint" id="sumInfo"></p>
+    <div class="empty-state" id="empty">
+      <svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#car"/></svg>
+      <p data-i18n="empty">Keine Fahrten in diesem Zeitraum.</p>
+    </div>
+    <ul class="list-rows" id="list"></ul>
+    <div class="toolbar" id="listTools">
+      <button type="button" id="btnPrint" aria-label="Drucken / PDF" title="Drucken / PDF" data-i18n-attr="aria-label:print; title:print"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#printer"/></svg><span class="tb-label" data-i18n="tb.print">Drucken</span></button>
+      <button type="button" id="btnCsv" aria-label="Als Tabelle speichern (CSV)" title="Als Tabelle speichern (CSV)" data-i18n-attr="aria-label:csv; title:csv"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg><span class="tb-label" data-i18n="tb.csv">CSV</span></button>
+    </div>
+  </section>
+</main>
+
+<dialog class="dialog" id="tripDlg" aria-labelledby="tripH">
+  <form id="tripForm" novalidate>
+  <div class="dialog-head"><h2 id="tripH"></h2><button type="button" class="head-btn" data-close aria-label="Schließen" title="Schließen" data-i18n-attr="aria-label:close; title:close"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg></button></div>
+  <div class="dialog-body">
+    <div class="form-field" id="fVehWrap" hidden>
+      <label for="fVehicle" data-i18n="vehicle">Fahrzeug</label>
+      <select id="fVehicle"></select>
+    </div>
+    <div class="form-field">
+      <label for="fDate" data-i18n="f.date">Datum</label>
+      <input type="date" id="fDate" required>
+    </div>
+    <div class="grid2">
+      <div class="form-field"><label for="fStart" data-i18n="f.start">Abfahrt</label><input type="time" id="fStart"></div>
+      <div class="form-field"><label for="fEnd" data-i18n="f.end">Ankunft</label><input type="time" id="fEnd"></div>
+    </div>
+    <div class="grid2">
+      <div class="form-field"><label for="fOdoStart" data-i18n="f.odoStart">km-Stand Beginn</label><input type="text" inputmode="decimal" id="fOdoStart" autocomplete="off" maxlength="9"></div>
+      <div class="form-field"><label for="fOdoEnd" data-i18n="f.odoEnd">km-Stand Ende</label><input type="text" inputmode="decimal" id="fOdoEnd" autocomplete="off" maxlength="9"></div>
+    </div>
+    <div class="form-field">
+      <label for="fKm" data-i18n="f.km">Gefahrene km</label>
+      <input type="text" inputmode="decimal" id="fKm" autocomplete="off" maxlength="7">
+    </div>
+    <p class="form-hint" id="fGpsHint" hidden></p>
+    <div class="form-field"><label for="fFrom" data-i18n="f.from">Von (Ort, Adresse)</label><input type="text" id="fFrom" list="placeNames" maxlength="80" autocomplete="off"></div>
+    <div class="form-field"><label for="fTo" data-i18n="f.to">Nach (Ziel)</label><input type="text" id="fTo" list="placeNames" maxlength="80" autocomplete="off"></div>
+    <datalist id="placeNames"></datalist>
+    <fieldset class="seg-group">
+      <legend data-i18n="f.purpose">Zweck</legend>
+      <div class="seg" id="fPurpose">
+        <button type="button" data-p="business" aria-pressed="true" data-i18n="pu.business">Dienstlich</button>
+        <button type="button" data-p="private" aria-pressed="false" data-i18n="pu.private">Privat</button>
+        <button type="button" data-p="commute" aria-pressed="false" data-i18n="pu.commute">Arbeitsweg</button>
+      </div>
+    </fieldset>
+    <div class="form-field" id="fReasonWrap"><label for="fReason" data-i18n="f.reason">Anlass, Kunde</label><input type="text" id="fReason" maxlength="120" autocomplete="off"></div>
+    <div class="form-field"><label for="fNote" data-i18n="f.note">Notiz</label><input type="text" id="fNote" maxlength="200" autocomplete="off"></div>
+    <p class="form-error" id="fErr" role="alert"></p>
+  </div>
+  <div class="dialog-actions">
+    <button type="button" class="btn danger" id="btnDel" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="del">Löschen</span></button>
+    <button type="button" class="btn" data-close><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg><span data-i18n="cancel">Abbrechen</span></button>
+    <button type="submit" class="btn primary" id="btnSave"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#check"/></svg><span data-i18n="save">Speichern</span></button>
+  </div>
+  </form>
+</dialog>
+
+<details class="card" data-menu data-menu-page data-icon="settings">
+  <summary data-i18n="h.settings">Fahrzeuge &amp; Einstellungen</summary>
+  <h3 data-i18n="h.vehicles">Fahrzeuge</h3>
+  <ul class="list-rows" id="vehList"></ul>
+  <div class="row"><button type="button" class="btn" id="btnAddVeh"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#plus"/></svg><span data-i18n="addVeh">Fahrzeug hinzufügen</span></button></div>
+  <h3 data-i18n="h.rate">Kilometersatz</h3>
+  <div class="form-field">
+    <label for="rate" data-i18n="rate">Dienstliche Fahrten, € je km</label>
+    <input type="text" inputmode="decimal" id="rate" maxlength="6" autocomplete="off">
+  </div>
+  <p class="form-hint" data-i18n="rateHint">Für den Betrag unter der Übersicht, z. B. 0,30 € je km. Leer lassen, um keinen Betrag zu zeigen.</p>
+</details>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Anleitung &amp; Hinweise</summary>
+  <div data-lang="de">
+  <p>Ein Fahrtenbuch fürs Auto (oder Motorrad, Transporter …): Fahrten per GPS aufzeichnen oder nachträglich von Hand eintragen, nach Zweck getrennt zusammenzählen und als Tabelle oder Ausdruck weitergeben.</p>
+  <h3>GPS-Fahrt</h3>
+  <ul>
+    <li>Vor der Abfahrt <b>GPS-Fahrt starten</b> tippen und den Standort erlauben. Die App zählt die Strecke, solange sie geöffnet ist; der Bildschirm bleibt dafür an (Handy am besten in die Halterung und ans Ladekabel).</li>
+    <li>Am Ziel <b>Fahrt beenden</b>: Datum, Uhrzeiten und Kilometer sind schon eingetragen. Den km-Stand vom Tacho übernehmen, Ziel und Zweck ergänzen, speichern.</li>
+    <li>Geht der Bildschirm doch aus oder wechselst du die App, pausiert der Browser das GPS. Danach zählt die App die Luftlinie bis zur neuen Position – die Strecke wird dann etwas zu kurz. GPS-Kilometer sind ohnehin nur ein Anhaltspunkt; maßgeblich ist der km-Stand am Tacho.</li>
+    <li>Eine angefangene Fahrt übersteht ein Neuladen der Seite und läuft danach weiter.</li>
+    <li>Die App merkt sich zu Start- und Zielpunkten die Namen, die du einträgst. Startest oder endest du später in der Nähe (etwa 200 m), schlägt sie den Namen wieder vor. Adressen sucht sie nicht nach – dafür bräuchte sie einen Kartendienst im Internet.</li>
+  </ul>
+  <h3>Von Hand</h3>
+  <ul>
+    <li><b>Fahrt von Hand eintragen</b>: Der km-Stand zu Beginn wird aus der letzten Fahrt des Fahrzeugs vorgeschlagen. Trägst du den km-Stand am Ende ein, rechnet die App die Kilometer aus – oder umgekehrt.</li>
+    <li>Eine Fahrt in der Liste antippen, um sie zu ändern oder zu löschen. Geänderte Fahrten bekommen den Vermerk „geändert“ (auch in CSV und Ausdruck).</li>
+    <li>Mehrere Autos? Im Menü unter <em>Fahrzeuge &amp; Einstellungen</em> anlegen; dann lässt sich die Liste nach Fahrzeug filtern.</li>
+  </ul>
+  <h3>Übersicht und Weitergabe</h3>
+  <ul>
+    <li>Oben in der Liste den Zeitraum wählen. Die Summen zeigen gesamt, dienstlich, privat und Arbeitsweg; mit einem Kilometersatz (Einstellungen) auch den Betrag der dienstlichen Fahrten.</li>
+    <li><b>Drucken</b> (im Druckdialog auch „Als PDF speichern“) oder als <b>CSV</b>-Tabelle für Excel, LibreOffice oder die Buchhaltung speichern.</li>
+  </ul>
+  <h3>Fürs Finanzamt</h3>
+  <p>Ein Fahrtenbuch für die Steuer muss zeitnah, vollständig und in geschlossener Form geführt werden; nachträgliche Änderungen müssen erkennbar sein, und dienstliche Fahrten brauchen Ziel und Anlass. Diese App kennzeichnet geänderte Fahrten, ist aber <b>kein zertifiziertes elektronisches Fahrtenbuch</b> – ob das Finanzamt die Aufzeichnungen anerkennt, ist nicht sicher. Am besten jeden Monat ausdrucken oder als PDF sichern und im Zweifel beim Steuerberater nachfragen.</p>
+  <h3>Gespeichert</h3>
+  <p>Fahrten, Fahrzeuge, Einstellungen, eine laufende Fahrt und die gemerkten Orte (Namen mit den Koordinaten von Start- und Zielpunkten) bleiben nur in diesem Browser (sichern und übertragen unter „Daten sichern“). Der Weg selbst wird nicht gespeichert. Nichts wird an einen Server geschickt; die App läuft auch offline.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>A trip log for your car (or motorbike, van …): record trips by GPS or enter them afterwards by hand, total them by purpose and pass them on as a table or printout.</p>
+  <h3>GPS trip</h3>
+  <ul>
+    <li>Before you set off, tap <b>Start GPS trip</b> and allow location. The app counts the distance while it is open; the screen stays on for that (best put the phone in a holder and on the charger).</li>
+    <li>At the destination tap <b>End trip</b>: date, times and kilometres are already filled in. Copy the odometer from the dashboard, add destination and purpose, save.</li>
+    <li>If the screen turns off anyway or you switch apps, the browser pauses GPS. The app then counts the straight line to the new position – the distance comes out a little short. GPS kilometres are only a guide anyway; the odometer is what counts.</li>
+    <li>A trip in progress survives a reload of the page and carries on afterwards.</li>
+    <li>The app remembers the names you enter for start and end points. If you later start or end nearby (about 200 m), it suggests the name again. It does not look up addresses – that would need a map service on the internet.</li>
+  </ul>
+  <h3>By hand</h3>
+  <ul>
+    <li><b>Add trip by hand</b>: the odometer at the start is suggested from the vehicle's last trip. Enter the odometer at the end and the app works out the kilometres – or the other way round.</li>
+    <li>Tap a trip in the list to change or delete it. Changed trips are marked “changed” (in CSV and printout too).</li>
+    <li>Several cars? Add them in the menu under <em>Vehicles &amp; settings</em>; the list can then be filtered by vehicle.</li>
+  </ul>
+  <h3>Overview and passing on</h3>
+  <ul>
+    <li>Choose the period at the top of the list. The totals show all, business, private and commute; with a rate per km (settings) also the amount for business trips.</li>
+    <li><b>Print</b> (the print dialog also offers “Save as PDF”) or save as a <b>CSV</b> table for Excel, LibreOffice or your accounting.</li>
+  </ul>
+  <h3>For the tax office</h3>
+  <p>A logbook for tax purposes usually has to be kept promptly, completely and in a closed form; later changes must be visible, and business trips need destination and reason. This app marks changed trips but is <b>not a certified electronic logbook</b> – whether your tax office accepts the records is not certain. Best print or save a PDF every month and ask a tax adviser when in doubt.</p>
+  <h3>Stored</h3>
+  <p>Trips, vehicles, settings, a trip in progress and the remembered places (names with the coordinates of start and end points) stay only in this browser (back them up or move them under “Back up data”). The route itself is not stored. Nothing is sent to a server; the app also works offline.</p>
+  </div>
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann die Fahrten eines Zeitraums mit Summen lesen, eine Fahrt von Hand eintragen (Datum, Kilometer oder km-Stand, Orte, Zweck) und den Stand einer laufenden GPS-Fahrt lesen (Kilometer, Dauer, ohne Koordinaten). Eine GPS-Aufzeichnung startet oder beendet er nicht, und er löscht keine Fahrten. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can read the trips of a period with totals, add a trip by hand (date, kilometres or odometer, places, purpose) and read the state of a running GPS trip (kilometres, duration, no coordinates). It does not start or end a GPS recording and does not delete trips. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version b8c445d3d96e</p>
+  <!-- footer:end -->
+</footer>
+
+<section id="printOut" aria-hidden="true"></section>
+
+<script src="../assets/common.js"></script>
+<script>
+(function(){
+'use strict';
+Tools.i18n({
+  de:{newTrip:'Fahrt eintragen',editTrip:'Fahrt ändern',noPlace:'Ohne Ort',changed:'geändert',gps:'GPS',manualSrc:'von Hand',
+    noVehicle:'Ohne Fahrzeug',allVehicles:'Alle Fahrzeuge',
+    'st.wait':'Warte auf GPS-Signal …','st.weak':'GPS ungenau (± {m} m) – warte auf ein besseres Signal …',
+    'st.ok':'GPS ± {m} m · App geöffnet lassen','st.err':'Gerade kein GPS-Signal – die Aufzeichnung läuft weiter.',
+    'st.denied':'Standort nicht erlaubt. In den Browser-Einstellungen für diese Seite erlauben.',
+    'st.ended':'Fahrt beendet – noch nicht eingetragen.','st.none':'Dieses Gerät oder dieser Browser kann den Standort nicht bestimmen.',
+    started:'GPS-Fahrt läuft',discardQ:'Die aufgezeichnete Fahrt ({km} km) verwerfen?',saved:'Fahrt gespeichert',deleted:'Fahrt gelöscht',
+    'e.date':'Bitte ein Datum wählen.','e.km':'Bitte die gefahrenen km (mehr als 0, höchstens 5000) oder beide km-Stände eintragen.',
+    'e.odo':'Der km-Stand am Ende ist kleiner als zu Beginn.',
+    gpsKm:'GPS hat {km} km gemessen.',sumCount:'{n} Fahrten',sumCount1:'1 Fahrt',sumRate:'{n} · dienstlich {eur} € bei {rate} € je km',
+    vehName:'Name des Fahrzeugs (z. B. Kennzeichen)',vehOdo:'Aktueller km-Stand (leer lassen, wenn unbekannt)',vehRename:'Neuer Name',
+    vehDeleted:'Fahrzeug entfernt',noVehicles:'Noch keine Fahrzeuge – ohne geht es auch.',
+    rename:'Umbenennen: {name}',remove:'Entfernen: {name}',
+    csvHead:'Datum;Abfahrt;Ankunft;Fahrzeug;km-Stand Beginn;km-Stand Ende;km;Von;Nach;Zweck;Anlass;Notiz;Erfasst;Geändert',
+    csvFile:'fahrtenbuch-{p}.csv',csvSaved:'CSV gespeichert',printTitle:'Fahrtenbuch',
+    th:'Datum|Zeit|Fahrzeug|km-Stand|km|Von → Nach|Zweck, Anlass',printSum:'Gesamt {all} km · dienstlich {b} km · privat {p} km · Arbeitsweg {c} km',
+    'mcp.add':'Fahrt eingetragen'},
+  en:{title:'Trip Log',sub:'Trips by GPS or by hand.','h.trip':'New trip',vehicle:'Vehicle',gpsStart:'Start GPS trip',manual:'Add trip by hand',
+    gpsHint:'Keep the app open during GPS trips – the screen stays on for that.',duration:'Duration',stop:'End trip',enter:'Add trip',
+    resume:'Continue',discard:'Discard','h.list':'Trips',period:'Period','p.month':'This month','p.lastMonth':'Last month',
+    'p.year':'This year','p.lastYear':'Last year','p.all':'All','sum.all':'km total','sum.business':'km business','sum.private':'km private',
+    'sum.commute':'km commute',empty:'No trips in this period.',print:'Print / PDF','tb.print':'Print',csv:'Save as table (CSV)','tb.csv':'CSV',
+    close:'Close','f.date':'Date','f.start':'Departure','f.end':'Arrival','f.odoStart':'Odometer start','f.odoEnd':'Odometer end',
+    'f.km':'Kilometres driven','f.from':'From (place, address)','f.to':'To (destination)','f.purpose':'Purpose','pu.business':'Business',
+    'pu.private':'Private','pu.commute':'Commute','f.reason':'Reason, client','f.note':'Note',del:'Delete',cancel:'Cancel',save:'Save',
+    'h.settings':'Vehicles & settings','h.vehicles':'Vehicles',addVeh:'Add vehicle','h.rate':'Rate per km',rate:'Business trips, € per km',
+    rateHint:'For the amount below the overview, e.g. 0.30 € per km. Leave empty to show no amount.',
+    newTrip:'Add trip',editTrip:'Change trip',noPlace:'No place',changed:'changed',gps:'GPS',manualSrc:'by hand',
+    noVehicle:'No vehicle',allVehicles:'All vehicles',
+    'st.wait':'Waiting for a GPS signal …','st.weak':'GPS inaccurate (± {m} m) – waiting for a better signal …',
+    'st.ok':'GPS ± {m} m · keep the app open','st.err':'No GPS signal right now – recording carries on.',
+    'st.denied':'Location not allowed. Allow it for this site in the browser settings.',
+    'st.ended':'Trip ended – not added yet.','st.none':'This device or browser cannot determine the location.',
+    started:'GPS trip running',discardQ:'Discard the recorded trip ({km} km)?',saved:'Trip saved',deleted:'Trip deleted',
+    'e.date':'Please choose a date.','e.km':'Please enter the kilometres driven (more than 0, at most 5000) or both odometer readings.',
+    'e.odo':'The odometer at the end is lower than at the start.',
+    gpsKm:'GPS measured {km} km.',sumCount:'{n} trips',sumCount1:'1 trip',sumRate:'{n} · business {eur} € at {rate} € per km',
+    vehName:'Name of the vehicle (e.g. number plate)',vehOdo:'Current odometer (leave empty if unknown)',vehRename:'New name',
+    vehDeleted:'Vehicle removed',noVehicles:'No vehicles yet – it works without, too.',
+    rename:'Rename: {name}',remove:'Remove: {name}',
+    csvHead:'Date,Departure,Arrival,Vehicle,Odometer start,Odometer end,km,From,To,Purpose,Reason,Note,Recorded,Changed',
+    csvFile:'trip-log-{p}.csv',csvSaved:'CSV saved',printTitle:'Trip log',
+    th:'Date|Time|Vehicle|Odometer|km|From → To|Purpose, reason',printSum:'Total {all} km · business {b} km · private {p} km · commute {c} km',
+    'mcp.add':'trip added'}
+});
+const t=Tools.t, $=Tools.$, log=Tools.diag.log;
+const LS_TRIPS='trip-log.trips.v1', LS_VEH='trip-log.vehicles.v1', LS_SET='trip-log.settings.v1', LS_REC='trip-log.recording.v1', LS_PLACES='trip-log.places.v1';
+const PURPOSES=['business','private','commute'], PERIODS=['month','lastMonth','year','lastYear','all'];
+const MAX_KM=5000, PLACE_RADIUS=200, MAX_PLACES=300, MAX_ACC=50;
+
+let trips=Tools.load(LS_TRIPS,[]); if(!Array.isArray(trips))trips=[];
+let vehicles=Tools.load(LS_VEH,[]); if(!Array.isArray(vehicles))vehicles=[];
+let places=Tools.load(LS_PLACES,[]); if(!Array.isArray(places))places=[];
+const settings=Object.assign({vehicle:'',period:'month',filter:'',rate:0.3},Tools.load(LS_SET,{}));
+if(!PERIODS.includes(settings.period))settings.period='month';
+let rec=Tools.load(LS_REC,null);
+const saveTrips=()=>Tools.save(LS_TRIPS,trips), saveVeh=()=>Tools.save(LS_VEH,vehicles), saveSet=()=>Tools.save(LS_SET,settings);
+const savePlaces=()=>Tools.save(LS_PLACES,places), saveRec=()=>rec?Tools.save(LS_REC,rec):Tools.remove(LS_REC);
+
+/* ---------- small helpers ---------- */
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const hm=d=>`${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const fromYmd=s=>{ const [y,m,d]=s.split('-').map(Number); return new Date(y,m-1,d); };
+const fmtKm=x=>Tools.fmt(x,1);
+// numbers for input fields: no grouping, so Tools.parseNum reads them back
+const numIn=x=>Number.isFinite(x)?x.toLocaleString(Tools.locale(),{useGrouping:false,maximumFractionDigits:1}):'';
+const round1=x=>Math.round(x*10)/10;
+const num=v=>typeof v==='number'&&Number.isFinite(v)?v:null;
+function dist(a,b){ // metres between [lat,lon] pairs (haversine)
+  const R=6371000, r=Math.PI/180, dLa=(b[0]-a[0])*r, dLo=(b[1]-a[1])*r;
+  const h=Math.sin(dLa/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dLo/2)**2;
+  return 2*R*Math.asin(Math.min(1,Math.sqrt(h)));
+}
+const vehName=id=>{ const v=vehicles.find(x=>x.id===id); return v?v.name:''; };
+const sortKey=tr=>tr.date+'T'+(tr.start||'00:00')+'|'+(tr.created||'');
+const sorted=list=>list.slice().sort((a,b)=>sortKey(b).localeCompare(sortKey(a)));
+const tripTitle=tr=>tr.from&&tr.to?`${tr.from} → ${tr.to}`:(tr.to||tr.from||t('noPlace'));
+
+/* ---------- period and filter ---------- */
+function periodRange(p,now=new Date()){
+  const y=now.getFullYear(), m=now.getMonth();
+  if(p==='month')return [ymd(new Date(y,m,1)),ymd(new Date(y,m+1,0))];
+  if(p==='lastMonth')return [ymd(new Date(y,m-1,1)),ymd(new Date(y,m,0))];
+  if(p==='year')return [`${y}-01-01`,`${y}-12-31`];
+  if(p==='lastYear')return [`${y-1}-01-01`,`${y-1}-12-31`];
+  return ['0000-01-01','9999-12-31'];
+}
+function filtered(p=settings.period,veh=settings.filter){
+  const [a,b]=periodRange(p);
+  return sorted(trips.filter(tr=>tr.date>=a&&tr.date<=b&&(!veh||tr.vehicle===veh)));
+}
+function totals(list){
+  const s={all:0,business:0,private:0,commute:0,n:list.length};
+  for(const tr of list){ s.all+=tr.km; if(s[tr.purpose]!=null)s[tr.purpose]+=tr.km; }
+  for(const k of ['all',...PURPOSES])s[k]=round1(s[k]);
+  return s;
+}
+
+/* ---------- rendering ---------- */
+function fillVehicleSelect(sel,value,withAll){
+  sel.textContent='';
+  if(withAll)sel.add(new Option(t('allVehicles'),''));
+  for(const v of vehicles)sel.add(new Option(v.name,v.id));
+  if(!withAll&&!vehicles.some(v=>v.id===value)&&value)sel.add(new Option(t('noVehicle'),value));
+  sel.value=value;
+  if(sel.selectedIndex<0)sel.selectedIndex=0;
+}
+function renderTop(){
+  $('vehWrap').hidden=!vehicles.length;
+  if(vehicles.length){
+    if(!vehicles.some(v=>v.id===settings.vehicle))settings.vehicle=vehicles[0].id;
+    fillVehicleSelect($('vehicle'),settings.vehicle,false);
+  }
+  renderRec();
+}
+function renderList(){
+  for(const b of document.querySelectorAll('#period button'))b.setAttribute('aria-pressed',String(b.dataset.p===settings.period));
+  $('filterWrap').hidden=vehicles.length<2;
+  if(settings.filter&&!vehicles.some(v=>v.id===settings.filter))settings.filter='';
+  if(vehicles.length>=2)fillVehicleSelect($('filterVeh'),settings.filter,true);
+  const list=filtered(), s=totals(list);
+  $('sumAll').textContent=fmtKm(s.all); $('sumBusiness').textContent=fmtKm(s.business);
+  $('sumPrivate').textContent=fmtKm(s.private); $('sumCommute').textContent=fmtKm(s.commute);
+  const n=s.n===1?t('sumCount1'):t('sumCount',{n:Tools.fmt(s.n,0)});
+  $('sumInfo').textContent=settings.rate>0&&s.business>0?t('sumRate',{n,eur:Tools.fmt(s.business*settings.rate,2),rate:Tools.fmt(settings.rate,2)}):n;
+  $('empty').hidden=!!list.length; $('listTools').hidden=!list.length;
+  const ul=$('list'); ul.textContent='';
+  for(const tr of list){
+    const li=document.createElement('li');
+    const b=document.createElement('button'); b.type='button'; b.className='open'; b.dataset.id=tr.id;
+    const name=document.createElement('span'); name.className='name'; name.textContent=tripTitle(tr);
+    const meta=document.createElement('span'); meta.className='meta';
+    const parts=[fromYmd(tr.date).toLocaleDateString(Tools.locale(),{weekday:'short',day:'2-digit',month:'2-digit',year:'2-digit'})];
+    if(tr.start)parts.push(tr.start+(tr.end?'–'+tr.end:''));
+    parts.push(t('pu.'+tr.purpose));
+    if(vehicles.length>1&&vehName(tr.vehicle))parts.push(vehName(tr.vehicle));
+    if(tr.gps)parts.push(t('gps'));
+    if(tr.edited)parts.push(t('changed'));
+    meta.textContent=parts.join(' · ');
+    b.append(name,meta);
+    const km=document.createElement('span'); km.className='km'; km.textContent=fmtKm(tr.km)+' km';
+    li.append(b,km); ul.append(li);
+  }
+}
+function renderSettings(){
+  const ul=$('vehList'); ul.textContent='';
+  if(!vehicles.length){ const li=document.createElement('li'); li.className='muted'; li.textContent=t('noVehicles'); ul.append(li); }
+  for(const v of vehicles){
+    const li=document.createElement('li');
+    const box=document.createElement('div'); box.className='open';
+    const name=document.createElement('span'); name.className='name'; name.textContent=v.name;
+    const meta=document.createElement('span'); meta.className='meta';
+    const cnt=trips.filter(tr=>tr.vehicle===v.id).length;
+    meta.textContent=cnt===1?t('sumCount1'):t('sumCount',{n:Tools.fmt(cnt,0)});
+    box.append(name,meta);
+    const ren=document.createElement('button'); ren.type='button'; ren.className='btn icon'; ren.innerHTML=Tools.icon('pencil');
+    ren.setAttribute('aria-label',t('rename',{name:v.name})); ren.title=ren.getAttribute('aria-label');
+    ren.addEventListener('click',()=>renameVehicle(v.id));
+    const del=document.createElement('button'); del.type='button'; del.className='btn icon'; del.innerHTML=Tools.icon('trash');
+    del.setAttribute('aria-label',t('remove',{name:v.name})); del.title=del.getAttribute('aria-label');
+    del.addEventListener('click',()=>removeVehicle(v.id));
+    li.append(box,ren,del); ul.append(li);
+  }
+  if(document.activeElement!==$('rate'))$('rate').value=settings.rate>0?Tools.fmt(settings.rate,2):'';
+}
+const render=()=>{ renderTop(); renderList(); renderSettings(); };
+
+/* ---------- vehicles and settings ---------- */
+$('vehicle').addEventListener('change',e=>{ settings.vehicle=e.target.value; saveSet(); });
+$('filterVeh').addEventListener('change',e=>{ settings.filter=e.target.value; saveSet(); renderList(); });
+for(const b of document.querySelectorAll('#period button'))b.addEventListener('click',()=>{ settings.period=b.dataset.p; saveSet(); renderList(); });
+$('btnAddVeh').addEventListener('click',async()=>{
+  const name=await Tools.prompt(t('vehName'),{value:'',maxlength:40});
+  if(name===null||!name.trim())return;
+  const odoS=await Tools.prompt(t('vehOdo'),{value:'',maxlength:9});
+  const odo=Tools.parseNum(odoS);
+  const v={id:Tools.uid(),name:name.trim().slice(0,40),odo:Number.isFinite(odo)&&odo>=0?round1(odo):null};
+  vehicles.push(v);
+  if(vehicles.length===1){
+    settings.vehicle=v.id;
+    // trips entered before the first vehicle existed belong to it
+    for(const tr of trips)if(!tr.vehicle)tr.vehicle=v.id;
+    saveTrips();
+  }
+  saveVeh(); saveSet(); render(); log('vehicle added',{count:vehicles.length});
+});
+async function renameVehicle(id){
+  const v=vehicles.find(x=>x.id===id); if(!v)return;
+  const name=await Tools.prompt(t('vehRename'),{value:v.name});
+  if(name===null||!name.trim())return;
+  v.name=name.trim().slice(0,40); saveVeh(); render();
+}
+function removeVehicle(id){
+  const i=vehicles.findIndex(x=>x.id===id); if(i<0)return;
+  const [v]=vehicles.splice(i,1); saveVeh(); render();
+  Tools.undo(t('vehDeleted'),()=>{ vehicles.splice(Math.min(i,vehicles.length),0,v); saveVeh(); render(); });
+}
+$('rate').addEventListener('change',e=>{
+  const r=Tools.parseNum(e.target.value);
+  settings.rate=Number.isFinite(r)&&r>0&&r<100?Math.round(r*100)/100:0;
+  saveSet(); renderSettings(); renderList();
+});
+
+/* ---------- odometer suggestion and places ---------- */
+function lastTripOf(veh){ return sorted(trips.filter(tr=>(tr.vehicle||'')===(veh||'')))[0]||null; }
+function suggestOdo(veh){
+  const last=lastTripOf(veh);
+  if(last&&num(last.odoEnd)!=null)return last.odoEnd;
+  const v=vehicles.find(x=>x.id===veh);
+  return v&&num(v.odo)!=null?v.odo:null;
+}
+function placeNear(pos){
+  if(!pos)return '';
+  let best=null, bd=PLACE_RADIUS;
+  for(const p of places){ const d=dist(pos,[p.lat,p.lon]); if(d<=bd){ bd=d; best=p; } }
+  return best?best.name:'';
+}
+function learnPlace(name,pos){
+  if(!name||!pos)return;
+  if(places.some(p=>p.name===name&&dist(pos,[p.lat,p.lon])<=PLACE_RADIUS))return;
+  places.push({name,lat:+pos[0].toFixed(5),lon:+pos[1].toFixed(5)});
+  if(places.length>MAX_PLACES)places.splice(0,places.length-MAX_PLACES);
+  savePlaces();
+}
+function fillPlaceNames(){
+  const names=new Set();
+  for(const tr of sorted(trips)){ if(tr.from)names.add(tr.from); if(tr.to)names.add(tr.to); if(names.size>=150)break; }
+  for(const p of places)names.add(p.name);
+  const dl=$('placeNames'); dl.textContent='';
+  for(const n of names){ const o=document.createElement('option'); o.value=n; dl.append(o); }
+}
+
+/* ---------- trip form ---------- */
+let editing=null;   // id of the trip being changed, 'rec' for a finished GPS trip, null for a new one
+let purpose='business';
+function setPurpose(p){
+  purpose=p;
+  for(const b of document.querySelectorAll('#fPurpose button'))b.setAttribute('aria-pressed',String(b.dataset.p===p));
+}
+for(const b of document.querySelectorAll('#fPurpose button'))b.addEventListener('click',()=>setPurpose(b.dataset.p));
+function openForm(tr,fromRec){
+  editing=tr?tr.id:fromRec?'rec':null;
+  const now=new Date();
+  const veh=tr?tr.vehicle||'':fromRec?rec.vehicle||'':settings.vehicle;
+  $('tripH').textContent=t(tr?'editTrip':'newTrip');
+  $('fVehWrap').hidden=!vehicles.length;
+  if(vehicles.length)fillVehicleSelect($('fVehicle'),veh,false);
+  let v;
+  if(tr)v=tr;
+  else if(fromRec){
+    const km=round1(rec.dist/1000), odo=suggestOdo(veh), last=lastTripOf(veh);
+    v={date:ymd(new Date(rec.t0)),start:hm(new Date(rec.t0)),end:hm(new Date(rec.t1||Date.now())),km,
+      odoStart:odo,odoEnd:odo!=null?round1(odo+km):null,
+      from:placeNear(rec.a)||(last?last.to:''),to:placeNear(rec.b),purpose:last?last.purpose:'business'};
+  }else{
+    const odo=suggestOdo(veh), last=lastTripOf(veh);
+    v={date:ymd(now),start:'',end:'',km:null,odoStart:odo,odoEnd:null,from:last?last.to:'',to:'',purpose:last?last.purpose:'business'};
+  }
+  $('fDate').value=v.date||''; $('fStart').value=v.start||''; $('fEnd').value=v.end||'';
+  $('fOdoStart').value=numIn(num(v.odoStart)); $('fOdoEnd').value=numIn(num(v.odoEnd)); $('fKm').value=numIn(num(v.km));
+  $('fFrom').value=v.from||''; $('fTo').value=v.to||''; $('fReason').value=v.reason||''; $('fNote').value=v.note||'';
+  setPurpose(PURPOSES.includes(v.purpose)?v.purpose:'business');
+  const gpsKm=fromRec?round1(rec.dist/1000):tr&&num(tr.gpsKm)!=null?tr.gpsKm:null;
+  $('fGpsHint').hidden=gpsKm==null; if(gpsKm!=null)$('fGpsHint').textContent=t('gpsKm',{km:fmtKm(gpsKm)});
+  $('btnDel').hidden=!tr; $('fErr').textContent='';
+  fillPlaceNames();
+  Tools.menu.close();
+  $('tripDlg').showModal();
+}
+$('fVehicle').addEventListener('change',()=>{
+  if(editing&&editing!=='rec')return;
+  const odo=suggestOdo($('fVehicle').value), km=Tools.parseNum($('fKm').value);
+  $('fOdoStart').value=numIn(odo);
+  $('fOdoEnd').value=odo!=null&&km>0?numIn(round1(odo+km)):'';
+});
+// odometer and kilometres follow each other: end − start = km
+$('fOdoStart').addEventListener('input',()=>{
+  const a=Tools.parseNum($('fOdoStart').value), b=Tools.parseNum($('fOdoEnd').value), km=Tools.parseNum($('fKm').value);
+  if(!Number.isFinite(a))return;
+  if(Number.isFinite(b)&&b>=a)$('fKm').value=numIn(round1(b-a));
+  else if(km>0)$('fOdoEnd').value=numIn(round1(a+km));
+});
+$('fOdoEnd').addEventListener('input',()=>{
+  const a=Tools.parseNum($('fOdoStart').value), b=Tools.parseNum($('fOdoEnd').value);
+  if(Number.isFinite(a)&&Number.isFinite(b)&&b>=a)$('fKm').value=numIn(round1(b-a));
+});
+$('fKm').addEventListener('input',()=>{
+  const a=Tools.parseNum($('fOdoStart').value), km=Tools.parseNum($('fKm').value);
+  if(Number.isFinite(a)&&km>0)$('fOdoEnd').value=numIn(round1(a+km));
+});
+/* Checks and builds a trip from plain values (form and WebMCP); returns {trip} or {error: key} */
+function buildTrip(v,old){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(v.date||'')||ymd(fromYmd(v.date))!==v.date)return {error:'e.date'};
+  const a=num(v.odoStart), b=num(v.odoEnd);
+  if(a!=null&&b!=null&&b<a)return {error:'e.odo'};
+  let km=num(v.km);
+  if(km==null&&a!=null&&b!=null)km=b-a;
+  if(km==null||!(km>0)||km>MAX_KM)return {error:'e.km'};
+  const clip=(s,n)=>String(s||'').trim().slice(0,n);
+  const tm=s=>/^\d{2}:\d{2}$/.test(s||'')?s:'';
+  const trip={id:old?old.id:Tools.uid(),vehicle:v.vehicle||'',date:v.date,start:tm(v.start),end:tm(v.end),
+    odoStart:a!=null&&a>=0?round1(a):null,odoEnd:b!=null&&b>=0?round1(b):null,km:round1(km),
+    from:clip(v.from,80),to:clip(v.to,80),purpose:PURPOSES.includes(v.purpose)?v.purpose:'business',
+    reason:clip(v.reason,120),note:clip(v.note,200),gps:old?!!old.gps:!!v.gps,
+    created:old?old.created:new Date().toISOString(),edited:old?new Date().toISOString():null};
+  if(old&&old.gpsKm!=null)trip.gpsKm=old.gpsKm; else if(v.gpsKm!=null)trip.gpsKm=v.gpsKm;
+  if(old&&old.edited&&!trip.edited)trip.edited=old.edited;
+  return {trip};
+}
+function addTrip(trip){
+  const i=trips.findIndex(x=>x.id===trip.id);
+  if(i>=0)trips[i]=trip; else trips.push(trip);
+  saveTrips();
+  // show the trip: switch to a period that contains it
+  if(!filtered().some(x=>x.id===trip.id)){
+    settings.period=PERIODS.find(p=>filtered(p,'').some(x=>x.id===trip.id))||'all';
+    if(settings.filter&&settings.filter!==trip.vehicle)settings.filter='';
+    saveSet();
+  }
+}
+$('tripForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const old=editing&&editing!=='rec'?trips.find(x=>x.id===editing):null;
+  const fromRec=editing==='rec'&&rec;
+  const nOr=id=>{ const x=Tools.parseNum($(id).value); return Number.isFinite(x)?x:null; };
+  const r=buildTrip({vehicle:vehicles.length?$('fVehicle').value:(old?old.vehicle:''),date:$('fDate').value,start:$('fStart').value,end:$('fEnd').value,
+    odoStart:nOr('fOdoStart'),odoEnd:nOr('fOdoEnd'),km:nOr('fKm'),from:$('fFrom').value,to:$('fTo').value,purpose,
+    reason:$('fReason').value,note:$('fNote').value,gps:!!fromRec,gpsKm:fromRec?round1(rec.dist/1000):null},old);
+  if(r.error){ $('fErr').textContent=t(r.error); return; }
+  if(old&&!changedTrip(old,r.trip))r.trip.edited=old.edited||null;
+  addTrip(r.trip);
+  if(fromRec){ learnPlace(r.trip.from,rec.a); learnPlace(r.trip.to,rec.b); clearRec(); }
+  if(!vehicles.some(v=>v.id===settings.vehicle)&&r.trip.vehicle)settings.vehicle=r.trip.vehicle;
+  $('tripDlg').close(); render(); Tools.toast(t('saved'));
+  log('trip saved',{gps:!!fromRec,edit:!!old,count:trips.length});
+});
+function changedTrip(a,b){
+  return ['vehicle','date','start','end','odoStart','odoEnd','km','from','to','purpose','reason','note'].some(k=>(a[k]??null)!==(b[k]??null));
+}
+$('btnDel').addEventListener('click',()=>{
+  const i=trips.findIndex(x=>x.id===editing); if(i<0)return;
+  const [tr]=trips.splice(i,1); saveTrips();
+  $('tripDlg').close(); render();
+  Tools.undo(t('deleted'),()=>{ trips.push(tr); saveTrips(); render(); });
+  log('trip deleted',{count:trips.length});
+});
+$('list').addEventListener('click',e=>{
+  const b=e.target.closest('button.open'); if(!b)return;
+  const tr=trips.find(x=>x.id===b.dataset.id); if(tr)openForm(tr,false);
+});
+$('btnManual').addEventListener('click',()=>openForm(null,false));
+
+/* ---------- GPS recording (while the app is open) ----------
+   rec = {vehicle, t0 start time, t1 end time or null, dist metres, a start [lat,lon], b last [lat,lon], n fixes}
+   Fixes worse than 50 m are skipped; a fix counts once it is further from the last one than its accuracy
+   (at least 15 m), so standing still adds no jitter. After a gap (screen off) the straight line is counted. */
+let watchId=null, timer=0, status='wait', acc=null;
+const geoOk=()=>'geolocation' in navigator;
+function startWatch(){
+  if(!geoOk()){ status='none'; renderRec(); return; }
+  if(watchId!==null)return;
+  status='wait';
+  watchId=navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:0,timeout:30000});
+  Tools.wakeLock.hold('recording');
+  clearInterval(timer); timer=setInterval(renderRec,1000);
+}
+function stopWatch(){
+  if(watchId!==null){ navigator.geolocation.clearWatch(watchId); watchId=null; }
+  clearInterval(timer); timer=0;
+  Tools.wakeLock.release('recording');
+}
+function onPos(p){
+  if(!rec||rec.t1)return;
+  const c=p.coords, here=[c.latitude,c.longitude];
+  acc=Math.round(c.accuracy);
+  if(!(c.accuracy<=MAX_ACC)){ status='weak'; renderRec(); return; }
+  status='ok';
+  if(!rec.a){ rec.a=here; rec.b=here; rec.n=1; saveRec(); log('gps first fix',{acc}); renderRec(); return; }
+  const d=dist(rec.b,here);
+  if(d>=Math.max(15,c.accuracy)){ rec.dist+=d; rec.b=here; rec.n=(rec.n||0)+1; saveRec(); }
+  renderRec();
+}
+function onErr(e){
+  log('gps error',{code:e.code});
+  if(e.code===1){
+    status='denied'; stopWatch();
+    if(rec&&!rec.a){ rec=null; saveRec(); }
+    Tools.toast(t('st.denied'),{ms:5000}); renderTop(); return;
+  }
+  status='err'; renderRec();
+}
+function startRec(){
+  if(rec&&!rec.t1)return;
+  if(!geoOk()){ Tools.toast(t('st.none'),{ms:4000}); log('gps unsupported'); return; }
+  rec={vehicle:vehicles.length?settings.vehicle:'',t0:Date.now(),t1:null,dist:0,a:null,b:null,n:0};
+  saveRec(); startWatch(); renderTop(); Tools.toast(t('started'));
+  log('gps trip started');
+}
+function endRec(){
+  if(!rec)return;
+  if(!rec.t1){ rec.t1=Date.now(); saveRec(); }
+  stopWatch(); renderRec(); log('gps trip ended',{fixes:rec.n||0});
+  openForm(null,true);
+}
+function resumeRec(){
+  if(!rec||!rec.t1)return;
+  rec.t1=null; saveRec(); startWatch(); renderRec(); log('gps trip resumed');
+}
+function clearRec(){ stopWatch(); rec=null; saveRec(); acc=null; renderTop(); }
+const fmtDur=ms=>{ const m=Math.floor(ms/60000); return `${Math.floor(m/60)}:${pad(m%60)}`; };
+function renderRec(){
+  $('idleBox').hidden=!!rec; $('recBox').hidden=!rec;
+  if(!rec)return;
+  const ended=!!rec.t1;
+  $('recKm').textContent=fmtKm(rec.dist/1000);
+  $('recTime').textContent=fmtDur((rec.t1||Date.now())-rec.t0);
+  $('btnStop').hidden=ended; $('btnEnter').hidden=!ended; $('btnResume').hidden=!ended;
+  const st=ended?'ended':status;
+  const good=st==='ok'||st==='ended'||st==='wait';
+  $('recStatusText').textContent=t('st.'+st,{m:Tools.fmt(acc||0,0)});
+  $('recStatus').className='notice '+(good?'info':'warn');
+  $('recStatus').querySelector('use').setAttribute('href','../assets/icons.svg#'+(good?'info-circle':'alert-triangle'));
+}
+$('btnGps').addEventListener('click',startRec);
+$('btnStop').addEventListener('click',endRec);
+$('btnEnter').addEventListener('click',()=>{ if(rec)openForm(null,true); });
+$('btnResume').addEventListener('click',resumeRec);
+$('btnDiscard').addEventListener('click',async()=>{
+  if(!rec)return;
+  if(rec.dist>=100&&!await Tools.confirm(t('discardQ',{km:fmtKm(rec.dist/1000)}),{action:'delete'}))return;
+  clearRec(); log('gps trip discarded');
+});
+
+/* ---------- export: CSV and print ---------- */
+const periodName=()=>{ const [a,b]=periodRange(settings.period); return settings.period==='all'?'alle':`${a}_${b}`; };
+function csv(){
+  const de=Tools.lang()==='de', sep=de?';':',';
+  const q=s=>{ s=String(s??''); return /["\n\r]/.test(s)||s.includes(sep)?'"'+s.replace(/"/g,'""')+'"':s; };
+  const n=x=>x==null?'':(de?String(x).replace('.',','):String(x));
+  const rows=[t('csvHead')];
+  for(const tr of filtered().reverse())rows.push([tr.date,tr.start,tr.end,vehName(tr.vehicle),n(tr.odoStart),n(tr.odoEnd),n(tr.km),
+    tr.from,tr.to,t('pu.'+tr.purpose),tr.reason,tr.note,tr.gps?t('gps'):t('manualSrc'),tr.edited?tr.edited.slice(0,10):''].map(q).join(sep));
+  return '﻿'+rows.join('\r\n')+'\r\n';
+}
+$('btnCsv').addEventListener('click',()=>{
+  Tools.download(new Blob([csv()],{type:'text/csv;charset=utf-8'}),t('csvFile',{p:periodName()}));
+  Tools.toast(t('csvSaved')); log('csv saved');
+});
+function renderPrint(){
+  const out=$('printOut'), list=filtered().reverse(), s=totals(list), [a,b]=periodRange(settings.period);
+  out.textContent='';
+  const h=document.createElement('h1');
+  const d=x=>fromYmd(x).toLocaleDateString(Tools.locale());
+  h.textContent=t('printTitle')+(settings.period==='all'?'':` ${d(a)} – ${d(b)}`)+(settings.filter?' · '+vehName(settings.filter):'');
+  const p=document.createElement('p');
+  p.textContent=t('printSum',{all:fmtKm(s.all),b:fmtKm(s.business),p:fmtKm(s.private),c:fmtKm(s.commute)});
+  const table=document.createElement('table'), tr0=table.insertRow();
+  for(const x of t('th').split('|')){ const th=document.createElement('th'); th.textContent=x; tr0.append(th); }
+  for(const tr of list){
+    const r=table.insertRow();
+    const cell=(x,cls)=>{ const c=r.insertCell(); c.textContent=x; if(cls)c.className=cls; };
+    cell(d(tr.date)); cell(tr.start?tr.start+(tr.end?'–'+tr.end:''):'');
+    cell(vehName(tr.vehicle));
+    const odo=x=>x==null?'?':Tools.fmt(x,Number.isInteger(x)?0:1);
+    cell(tr.odoStart!=null||tr.odoEnd!=null?`${odo(tr.odoStart)} – ${odo(tr.odoEnd)}`:'','num');
+    cell(fmtKm(tr.km),'num'); cell(tripTitle(tr));
+    cell([t('pu.'+tr.purpose),tr.reason,tr.note,tr.gps?t('gps'):'',tr.edited?t('changed')+' '+new Date(tr.edited).toLocaleDateString(Tools.locale()):''].filter(Boolean).join(' · '));
+  }
+  out.append(h,p,table);
+}
+window.addEventListener('beforeprint',renderPrint);
+$('btnPrint').addEventListener('click',()=>{ renderPrint(); log('print'); window.print(); });
+
+/* ---------- start ---------- */
+render();
+if(rec&&!rec.t1)startWatch();
+const sc=Tools.shortcut();
+if(sc==='gps')startRec();
+else if(sc==='add'&&!rec)openForm(null,false);
+Tools.diag.info(()=>({trips:trips.length,vehicles:vehicles.length,places:places.length,period:settings.period,
+  recording:rec?(rec.t1?'ended':'running'):'none',gps:status,fixes:rec?rec.n||0:0,watch:watchId!==null,
+  geolocation:geoOk(),wakeLock:Tools.wakeLock.active()}));
+Tools.onLang(()=>{ render(); if($('tripDlg').open)$('tripH').textContent=t(editing&&editing!=='rec'?'editTrip':'newTrip'); });
+
+/* ---------- WebMCP ---------- */
+const PERIOD_MAP={this_month:'month',last_month:'lastMonth',this_year:'year',last_year:'lastYear',all:'all'};
+const tripOut=tr=>({date:tr.date,start:tr.start||null,end:tr.end||null,vehicle:vehName(tr.vehicle)||null,
+  odometer_start:tr.odoStart,odometer_end:tr.odoEnd,km:tr.km,from:tr.from,to:tr.to,purpose:tr.purpose,
+  reason:tr.reason,note:tr.note,recorded:tr.gps?'gps':'manual',changed:!!tr.edited});
+Tools.mcp.register({
+  name:'list_trips',title:'List trips',readOnly:true,
+  description:'Lists the trips of the log for a period, newest first, with totals in km per purpose (business, private, commute). The app shows the same period. Distances in km, dates YYYY-MM-DD, times HH:MM (local).',
+  inputSchema:{type:'object',properties:{
+    period:{type:'string',enum:Object.keys(PERIOD_MAP),description:'Period to list. Default this_month.'},
+    limit:{type:'integer',minimum:1,maximum:500,description:'Maximum trips to return (totals always cover the whole period). Default 100.'}
+  },additionalProperties:false},
+  execute:({period='this_month',limit=100})=>{
+    settings.period=PERIOD_MAP[period]; settings.filter=''; saveSet(); renderList();
+    const list=filtered(), s=totals(list), [from,to]=periodRange(settings.period);
+    return {period,from:period==='all'?null:from,to:period==='all'?null:to,
+      totals:{trips:s.n,km:s.all,business_km:s.business,private_km:s.private,commute_km:s.commute},
+      trips:list.slice(0,limit).map(tripOut)};
+  }
+});
+Tools.mcp.register({
+  name:'add_trip',title:'Add trip',label:'mcp.add',
+  description:'Adds a trip to the log by hand, as the user would in the form, and shows it in the list. Give km, or both odometer readings (km is then their difference). Returns the saved trip.',
+  inputSchema:{type:'object',properties:{
+    date:{type:'string',pattern:'^\\d{4}-\\d{2}-\\d{2}$',description:'Date of the trip, YYYY-MM-DD.'},
+    start:{type:'string',pattern:'^\\d{2}:\\d{2}$',description:'Departure time HH:MM (optional).'},
+    end:{type:'string',pattern:'^\\d{2}:\\d{2}$',description:'Arrival time HH:MM (optional).'},
+    km:{type:'number',exclusiveMinimum:0,maximum:MAX_KM,description:'Kilometres driven.'},
+    odometer_start:{type:'number',minimum:0,maximum:9999999,description:'Odometer at the start in km (optional).'},
+    odometer_end:{type:'number',minimum:0,maximum:9999999,description:'Odometer at the end in km (optional).'},
+    from:{type:'string',maxLength:80,description:'Start place.'},
+    to:{type:'string',maxLength:80,description:'Destination.'},
+    purpose:{type:'string',enum:PURPOSES,description:'business, private or commute (between home and work).'},
+    reason:{type:'string',maxLength:120,description:'Reason or client of a business trip.'},
+    note:{type:'string',maxLength:200,description:'Note.'},
+    vehicle:{type:'string',maxLength:40,description:'Name of a vehicle set up in the app. Default: the vehicle chosen in the app.'}
+  },required:['date','purpose'],additionalProperties:false},
+  execute:input=>{
+    let veh=vehicles.length?settings.vehicle:'';
+    if(input.vehicle!=null){
+      const v=vehicles.find(x=>x.name.toLowerCase()===input.vehicle.trim().toLowerCase());
+      if(!v)throw new Error(`Unknown vehicle "${input.vehicle}". Vehicles: ${vehicles.map(x=>x.name).join(', ')||'none'}.`);
+      veh=v.id;
+    }
+    const r=buildTrip({vehicle:veh,date:input.date,start:input.start,end:input.end,km:input.km??null,
+      odoStart:input.odometer_start??null,odoEnd:input.odometer_end??null,from:input.from,to:input.to,
+      purpose:input.purpose,reason:input.reason,note:input.note},null);
+    if(r.error)throw new Error({'e.date':'date is not a valid date.','e.odo':'odometer_end is lower than odometer_start.',
+      'e.km':'Give km (more than 0, at most 5000) or both odometer readings.'}[r.error]);
+    addTrip(r.trip); render(); log('trip added by agent');
+    return {trip:tripOut(r.trip)};
+  }
+});
+Tools.mcp.register({
+  name:'get_recording',title:'GPS trip state',readOnly:true,
+  description:'Reads the state of a GPS trip being recorded in the app: none, running or ended (not yet added), with km so far and duration in minutes. Contains no coordinates.',
+  execute:()=>rec?{state:rec.t1?'ended':'running',km:round1(rec.dist/1000),
+    minutes:Math.floor(((rec.t1||Date.now())-rec.t0)/60000),started:new Date(rec.t0).toISOString(),gps:rec.t1?null:status}:{state:'none'}
+});
+})();
+</script>
+</body>
+</html>
