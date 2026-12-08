@@ -196,6 +196,65 @@ test.describe('prices', () => {
   });
 });
 
+test.describe('key and map', () => {
+  test('the key is hidden like a password; the eye shows and hides it', async ({ page }) => {
+    await mockFuel(page);
+    await page.goto(URL_);
+    const key = page.locator('#apiKey'), eye = page.locator('#btnShowKey');
+    await expect(key).toHaveAttribute('type', 'password');
+    await key.fill(KEY);
+    await expect(eye).toHaveAccessibleName('Schlüssel zeigen');
+    await eye.click();
+    await expect(key).toHaveAttribute('type', 'text');
+    await expect(eye).toHaveAttribute('aria-pressed', 'true');
+    await expect(eye).toHaveAccessibleName('Schlüssel verbergen');
+    await eye.click();
+    await expect(key).toHaveAttribute('type', 'password');
+    await expect(key).toHaveValue(KEY);
+  });
+
+  test('map: prices as labels, a tap opens the station; map tiles only after consent; view remembered', async ({ page }) => {
+    const seen = await mockFuel(page);
+    await seed(page);
+    await page.goto(URL_);
+    await expect(page.locator('#list > li')).toHaveCount(5);
+    await page.locator('#mode button', { hasText: 'Karte' }).click();
+    await expect(page.locator('#list')).toBeHidden();
+    await expect(page.locator('#mapWrap')).toBeVisible();
+    await expect(page.locator('#mapOff')).toBeVisible();
+    await page.locator('#btnNoMap').click();
+    await expect(page.locator('#mapOff')).toBeHidden();
+    // one label per station with a price for E5 (the diesel-only one shows "–"); cheapest drawn last (on top)
+    const hits = () => page.evaluate(() => document.getElementById('map').stationMap.hits.map(h => ({ ...h })));
+    await expect.poll(async () => (await hits()).length).toBe(5);
+    const h = await hits();
+    expect(h.slice(-2).map(x => x.id).sort()).toEqual(['b-cheap', 'e-same']);
+    expect(seen.filter(u => u.includes('tile.openstreetmap.org'))).toEqual([]);
+    // tap on the label of the Aral station (the visible part that no cheaper label covers)
+    const aral = h.find(x => x.id === 'a-near'), box = await page.locator('#map').boundingBox();
+    const covered = (x, y) => h.slice(h.indexOf(aral) + 1).some(r => x >= r.x - 4 && x <= r.x + r.w + 4 && y >= r.y - 4 && y <= r.y + r.h + 10);
+    let pt = null;
+    for (let y = aral.y; y <= aral.y + aral.h && !pt; y += 2) for (let x = aral.x; x <= aral.x + aral.w && !pt; x += 2) if (!covered(x, y)) pt = { x, y };
+    expect(pt).not.toBeNull();
+    await page.mouse.click(box.x + pt.x, box.y + pt.y);
+    await expect(page.locator('#stDlg')).toBeVisible();
+    await expect(page.locator('#dName')).toHaveText('Aral Tankstelle');
+    await page.locator('#stDlg [data-close]').click();
+    expect(lists(seen)).toHaveLength(1);
+    // switching the background on in the settings loads tiles and shows the attribution
+    await openMenu(page);
+    await page.getByLabel('Kartenbild von OpenStreetMap in der Karte').check();
+    await closeMenu(page);
+    await expect.poll(() => seen.filter(u => u.includes('tile.openstreetmap.org')).length).toBeGreaterThan(0);
+    await expect(page.locator('#mapAttr')).toContainText('OpenStreetMap');
+    expect((await axe(page).analyze()).violations.map(v => v.id)).toEqual([]);
+    await page.reload();
+    await expect(page.locator('#mode button[aria-pressed="true"]')).toHaveText('Karte');
+    await expect(page.locator('#mapWrap')).toBeVisible();
+    await expect(page.locator('#mapOff')).toBeHidden();
+  });
+});
+
 test.describe('places', () => {
   test('my location: only after a tap, rounded to about 100 m, not stored', async ({ page, context }) => {
     await context.grantPermissions(['geolocation']);

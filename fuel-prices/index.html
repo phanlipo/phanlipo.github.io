@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
 <title>Spritpreise</title>
-<meta name="description" content="Aktuelle Preise für Super E5, E10 und Diesel an den Tankstellen in deiner Nähe oder an gespeicherten Orten – nach Preis oder Entfernung sortiert, mit Öffnungszeiten und Route. Daten der Markttransparenzstelle über Tankerkönig (eigener kostenloser API-Schlüssel nötig).">
+<meta name="description" content="Aktuelle Preise für Super E5, E10 und Diesel an den Tankstellen in deiner Nähe oder an gespeicherten Orten – nach Preis oder Entfernung sortiert oder auf der Karte, mit Öffnungszeiten und Route. Daten der Markttransparenzstelle über Tankerkönig (eigener kostenloser API-Schlüssel nötig).">
 <meta name="tool:tags" content="Alltag, Finanzen">
 <meta name="tool:features" content="Standort, KI-Agent">
 <meta name="tool:webmcp" content="get_prices, set_view">
@@ -16,13 +16,13 @@
 <meta name="tool:color" content="#b45309">
 <meta name="tool:short-name" content="Spritpreise">
 <meta name="tool:title-en" content="Fuel Prices">
-<meta name="tool:description-en" content="Current prices for petrol E5, E10 and diesel at the stations near you or at saved places in Germany – sorted by price or distance, with opening hours and directions. Data of the German market transparency unit via Tankerkönig (your own free API key needed).">
+<meta name="tool:description-en" content="Current prices for petrol E5, E10 and diesel at the stations near you or at saved places in Germany – sorted by price or distance or on the map, with opening hours and directions. Data of the German market transparency unit via Tankerkönig (your own free API key needed).">
 <meta name="tool:short-name-en" content="Fuel Prices">
 <meta name="tool:storage" content="fuel-prices.">
-<meta name="tool:connect" content="https://creativecommons.tankerkoenig.de https://nominatim.openstreetmap.org">
+<meta name="tool:connect" content="https://creativecommons.tankerkoenig.de https://nominatim.openstreetmap.org https://tile.openstreetmap.org">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-0HA8cTxL7yk5Re/Yqnz4TjyCQYCC+2gkrMqTcg5hZ6c='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://creativecommons.tankerkoenig.de https://nominatim.openstreetmap.org; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-v1EP4azO9Dt14uNe3MsCugGOurg37PSEP3TZaInLLWQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://creativecommons.tankerkoenig.de https://nominatim.openstreetmap.org https://tile.openstreetmap.org; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -73,6 +73,21 @@ main>.card{margin:0;min-width:0}
 .st-meta .tag.best{color:var(--accent)}
 .st-meta .tag.shut{color:var(--err)}
 .attr{margin:12px 0 0;font-size:13px;color:var(--muted)}
+.pw-wrap{display:flex;gap:6px;align-items:stretch}
+.pw-wrap input{flex:1;min-width:0}
+#mode{margin-bottom:12px}
+/* Map (station-map.js) */
+.map-wrap{position:relative;height:min(62vh,520px);min-height:280px;border-radius:8px;overflow:hidden;background:var(--surface-2);touch-action:none}
+.map-wrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.map-wrap canvas:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+.map-ctl{position:absolute;inset-block-start:8px;inset-inline-end:8px;display:grid;gap:6px}
+.map-ctl .btn.icon{background:var(--surface);box-shadow:0 1px 4px rgb(0 0 0 / .2)}
+.map-attr{position:absolute;inset-block-end:0;inset-inline-end:0;max-width:100%;margin:0;padding:2px 6px;background:var(--surface);color:var(--text);font-size:12px;opacity:.92;border-start-start-radius:6px}
+.map-attr a{color:inherit}
+.map-off{position:absolute;inset:0;display:grid;place-items:center;padding:12px;background:color-mix(in srgb,var(--surface-2) 85%,transparent)}
+.map-off .card{max-width:420px;display:grid;gap:10px;margin:0}
+.map-off h3{margin:0;font-size:17px}
+.map-off p{margin:0;font-size:14px}
 /* Station detail */
 .d-prices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}
 .d-prices .stat-box span{font-size:13px;color:var(--muted)}
@@ -128,6 +143,10 @@ main>.card{margin:0;min-width:0}
 
   <section class="card" id="listCard" aria-labelledby="listH" hidden>
     <h2 id="listH" class="sr-only" data-i18n="listH">Tankstellen</h2>
+    <div class="seg" id="mode" role="group" aria-label="Darstellung" data-i18n-attr="aria-label:modeL">
+      <button type="button" data-mode="list" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#list"/></svg><span data-i18n="mode.list">Liste</span></button>
+      <button type="button" data-mode="map" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#map"/></svg><span data-i18n="mode.map">Karte</span></button>
+    </div>
     <div class="sum" id="sum" hidden>
       <div class="stat-box"><b id="sMin">–</b><span data-i18n="sMin">Günstigste</span></div>
       <div class="stat-box"><b id="sAvg">–</b><span data-i18n="sAvg">Durchschnitt</span></div>
@@ -139,6 +158,23 @@ main>.card{margin:0;min-width:0}
       <p id="emptyText"></p>
     </div>
     <ol class="stations" id="list" aria-labelledby="listH"></ol>
+    <div class="map-wrap" id="mapWrap" hidden>
+      <canvas id="map" tabindex="0" role="img" aria-roledescription="Karte" aria-label="Karte der Tankstellen mit Preisen: Tippen auf einen Preis zeigt die Tankstelle, ziehen verschiebt, zwei Finger oder Mausrad zoomen, Pfeiltasten verschieben, Plus und Minus zoomen. Alle Tankstellen stehen auch in der Liste." data-i18n-attr="aria-roledescription:mapRole; aria-label:mapLabel"></canvas>
+      <div class="map-ctl">
+        <button type="button" class="btn icon" id="btnZoomIn" aria-label="Vergrößern" title="Vergrößern" data-i18n-attr="aria-label:zoomIn; title:zoomIn"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#zoom-in"/></svg></button>
+        <button type="button" class="btn icon" id="btnZoomOut" aria-label="Verkleinern" title="Verkleinern" data-i18n-attr="aria-label:zoomOut; title:zoomOut"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#zoom-out"/></svg></button>
+        <button type="button" class="btn icon" id="btnFit" aria-label="Alle Tankstellen zeigen" title="Alle Tankstellen zeigen" data-i18n-attr="aria-label:fit; title:fit"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#map-pin"/></svg></button>
+      </div>
+      <p class="map-attr" id="mapAttr" hidden></p>
+      <div class="map-off" id="mapOff" hidden>
+        <div class="card">
+          <h3 data-i18n="off.h">Kartenbild dazu laden?</h3>
+          <p data-i18n="off.text">Unter den Preisen zeigt die App eine Karte von openstreetmap.org – der Dienst erfährt dabei, welche Gegend du ansiehst. Angesehene Kartenbilder bleiben für offline gespeichert.</p>
+          <button type="button" class="btn primary block" id="btnMapOn"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#map"/></svg><span data-i18n="off.on">Karte einschalten</span></button>
+          <button type="button" class="btn block" id="btnNoMap"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#map-pins"/></svg><span data-i18n="off.no">Ohne Kartenbild</span></button>
+        </div>
+      </div>
+    </div>
     <p class="attr" data-i18n-html="attr">Daten: <a href="https://www.tankerkoenig.de" target="_blank" rel="noopener">Tankerkönig</a> / MTS-K, Lizenz <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener">CC BY 4.0</a>. Angaben ohne Gewähr.</p>
   </section>
 
@@ -150,7 +186,10 @@ main>.card{margin:0;min-width:0}
   <div id="keyForm">
     <div class="form-field">
       <label for="apiKey" data-i18n="keyL">Dein API-Schlüssel von Tankerkönig</label>
-      <input type="text" id="apiKey" class="key-input" maxlength="36" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" aria-describedby="keyNote">
+      <div class="pw-wrap">
+        <input type="password" id="apiKey" class="key-input" maxlength="36" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx" aria-describedby="keyNote">
+        <button type="button" class="btn icon" id="btnShowKey" aria-pressed="false" aria-label="Schlüssel zeigen" title="Schlüssel zeigen" data-i18n-attr="aria-label:showKey; title:showKey"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#eye"/></svg></button>
+      </div>
     </div>
     <p class="form-error" role="alert" id="keyErr"></p>
     <p class="muted" id="keyNote" data-i18n-html="keyNote">Kostenlos auf <a href="https://onboarding.tankerkoenig.de" target="_blank" rel="noopener">onboarding.tankerkoenig.de</a> (mit E-Mail-Adresse). Der Schlüssel bleibt in diesem Browser und geht nur mit jeder Abfrage an Tankerkönig.</p>
@@ -200,6 +239,10 @@ main>.card{margin:0;min-width:0}
   <label class="check"><input type="checkbox" id="setOpen"><span data-i18n="set.open">Nur geöffnete Tankstellen zeigen</span></label>
   <label class="check"><input type="checkbox" id="setAuto"><span data-i18n="set.auto">Beim Öffnen der App laden</span></label>
   <p class="muted" data-i18n="set.autoNote">Höchstens alle 5 Minuten. Aus: Neue Preise gibt es nur mit dem Knopf „Aktualisieren“ oben.</p>
+  <label class="check"><input type="checkbox" id="setMap"><span data-i18n="set.map">Kartenbild von OpenStreetMap in der Karte</span></label>
+  <p class="muted" data-i18n="set.mapNote">Lädt Kartenbilder von openstreetmap.org – der Dienst erfährt, welche Gegend du ansiehst.</p>
+  <p class="muted" id="tileInfo" role="status"></p>
+  <div class="row"><button type="button" class="btn" id="btnTiles"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="set.tiles">Gespeicherte Kartenbilder löschen</span></button></div>
 </section>
 
 <!-- data:start -->
@@ -230,17 +273,19 @@ main>.card{margin:0;min-width:0}
   <ul>
     <li>Oben wählst du den Ort: <em>Standort</em> bestimmt bei jedem Laden deine Position neu, gespeicherte Orte verwaltest du im Menü unter <em>Orte</em>.</li>
     <li>Sorte, Sortierung (Preis oder Entfernung) und Umkreis (bis 25 km) darunter. Nach Preis stehen zuerst die geöffneten Tankstellen, dann die geschlossenen, zuletzt die ohne Preis für diese Sorte. Die günstigste geöffnete ist hervorgehoben.</li>
+    <li><em>Karte</em> zeigt die Tankstellen mit ihren Preisen und den Umkreis; ein Tipp auf einen Preis öffnet die Tankstelle. Das Kartenbild von OpenStreetMap lädt die App erst, wenn du es einschaltest (abschaltbar in den Einstellungen); ohne Kartenbild stehen die Preise auf leerem Grund.</li>
     <li>Ein Tipp auf eine Tankstelle zeigt alle Preise, die Öffnungszeiten und den Knopf <em>Route</em> (öffnet Google Maps mit dem Ziel).</li>
     <li>Ohne Netz zeigt die App die zuletzt geladenen Preise mit ihrem Stand.</li>
   </ul>
   <h3>Datenschutz &amp; Gespeichert</h3>
   <ul>
     <li>Bei jeder Abfrage gehen dein API-Schlüssel und die Koordinaten des Orts (dein Standort auf etwa 100 m gerundet) an creativecommons.tankerkoenig.de; beim Öffnen einer Tankstelle deren Kennung.</li>
+    <li>Das <b>Kartenbild</b> kommt von tile.openstreetmap.org (der Dienst erfährt, welche Gegend du ansiehst), nur nach Einschalten; angesehene Kartenbilder bleiben für offline gespeichert.</li>
     <li>Die <b>Ortssuche</b> schickt den Suchbegriff an nominatim.openstreetmap.org, nur wenn du auf <em>Suchen</em> tippst. Deinen Standort speichert die App nicht.</li>
     <li>Schlüssel, Orte, Ansicht und die zuletzt geladenen Preise bleiben nur in diesem Browser (sichern und übertragen unter „Daten sichern“; die Sicherung enthält auch den Schlüssel).</li>
   </ul>
   <h3>Daten &amp; Lizenz</h3>
-  <p>Preise und Tankstellen: Markttransparenzstelle für Kraftstoffe über <a href="https://creativecommons.tankerkoenig.de" target="_blank" rel="noopener">Tankerkönig</a>, Lizenz <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener">CC BY 4.0</a>. Alle Angaben ohne Gewähr – maßgeblich ist der Preis an der Zapfsäule.</p>
+  <p>Kartenbild: © OpenStreetMap-Mitwirkende. Preise und Tankstellen: Markttransparenzstelle für Kraftstoffe über <a href="https://creativecommons.tankerkoenig.de" target="_blank" rel="noopener">Tankerkönig</a>, Lizenz <a href="https://creativecommons.org/licenses/by/4.0/deed.de" target="_blank" rel="noopener">CC BY 4.0</a>. Alle Angaben ohne Gewähr – maßgeblich ist der Preis an der Zapfsäule.</p>
   </div>
   <div data-lang="en" lang="en" hidden>
   <p>Shows the current prices for petrol E5, E10 and diesel at the stations around you or a saved place. Every filling station in Germany has to report price changes within 5 minutes to the German market transparency unit for fuels (MTS-K); <a href="https://www.tankerkoenig.de" target="_blank" rel="noopener">Tankerkönig</a> passes these data on freely. Only stations in Germany are covered.</p>
@@ -255,17 +300,19 @@ main>.card{margin:0;min-width:0}
   <ul>
     <li>Choose the place at the top: <em>Location</em> finds your position again on every load; manage saved places in the menu under <em>Places</em>.</li>
     <li>Fuel, sorting (price or distance) and radius (up to 25 km) below. By price, open stations come first, then closed ones, last those without a price for this fuel. The cheapest open station is highlighted.</li>
+    <li><em>Map</em> shows the stations with their prices and the radius; tap a price to open the station. The app only loads the OpenStreetMap background once you switch it on (can be switched off in the settings); without it the prices sit on a blank background.</li>
     <li>Tap a station for all prices, the opening hours and the <em>Directions</em> button (opens Google Maps with the destination).</li>
     <li>Without a connection the app shows the prices loaded last, with their time.</li>
   </ul>
   <h3>Privacy &amp; stored</h3>
   <ul>
     <li>Every request sends your API key and the coordinates of the place (your location rounded to about 100 m) to creativecommons.tankerkoenig.de; opening a station sends its id.</li>
+    <li>The <b>map background</b> comes from tile.openstreetmap.org (the service learns which area you look at), only once switched on; tiles you have seen stay stored for offline use.</li>
     <li>The <b>place search</b> sends the search term to nominatim.openstreetmap.org, only when you tap <em>Search</em>. The app does not store your location.</li>
     <li>Key, places, view and the prices loaded last stay only in this browser (back them up or move them under “Back up data”; the backup includes the key).</li>
   </ul>
   <h3>Data &amp; licence</h3>
-  <p>Prices and stations: German market transparency unit for fuels via <a href="https://creativecommons.tankerkoenig.de" target="_blank" rel="noopener">Tankerkönig</a>, licence <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. No guarantee – the price at the pump counts.</p>
+  <p>Map background: © OpenStreetMap contributors. Prices and stations: German market transparency unit for fuels via <a href="https://creativecommons.tankerkoenig.de" target="_blank" rel="noopener">Tankerkönig</a>, licence <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. No guarantee – the price at the pump counts.</p>
   </div>
   <!-- agent:start -->
   <div data-lang="de">
@@ -286,12 +333,14 @@ main>.card{margin:0;min-width:0}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 9210ceb99022</p>
+  <p class="footer-version">Version a56382794c60</p>
   <!-- footer:end -->
 </footer>
 
 <script src="../assets/common.js"></script>
 <script src="stations.js"></script>
+<script src="../assets/shared/map-tiles.js"></script>
+<script src="station-map.js"></script>
 <script>
 (function(){
 'use strict';
@@ -312,7 +361,9 @@ Tools.i18n({
     open:'geöffnet',closed:'geschlossen',cheapest:'günstigste',noPrice:'kein Preis',notSold:'–',km:'{d} km',diffCt:'+{n} ct',
     priceL:'{fuel} {p} €',
     'times.load':'Öffnungszeiten werden geladen …','times.fail':'Öffnungszeiten nicht verfügbar ({e}).','times.none':'Keine Öffnungszeiten gemeldet.','times.whole':'Rund um die Uhr geöffnet',
-    'mcp.read':'Preise gelesen','mcp.view':'Ansicht geändert'
+    'mcp.read':'Preise gelesen','mcp.view':'Ansicht geändert',
+    showKey:'Schlüssel zeigen',hideKey:'Schlüssel verbergen',
+    tilesCount:'{n} Kartenbilder gespeichert.',tilesNone:'Keine Kartenbilder gespeichert.',tilesDone:'Kartenbilder gelöscht'
   },
   en:{
     title:'Fuel Prices',refresh:'Refresh',setupH:'Set up',keyH:'API key',placeH:'Where to look?',
@@ -342,7 +393,15 @@ Tools.i18n({
     open:'open',closed:'closed',cheapest:'cheapest',noPrice:'no price',notSold:'–',km:'{d} km',diffCt:'+{n} ct',
     priceL:'{fuel} {p} €',
     'times.load':'Loading opening hours …','times.fail':'Opening hours not available ({e}).','times.none':'No opening hours reported.','times.whole':'Open around the clock',
-    'mcp.read':'Prices read','mcp.view':'View changed'
+    'mcp.read':'Prices read','mcp.view':'View changed',
+    showKey:'Show key',hideKey:'Hide key',modeL:'Display','mode.list':'List','mode.map':'Map',
+    mapRole:'map',mapLabel:'Map of the filling stations with prices: tap a price to show the station, drag to pan, two fingers or the mouse wheel to zoom, arrow keys pan, plus and minus zoom. All stations are in the list as well.',
+    zoomIn:'Zoom in',zoomOut:'Zoom out',fit:'Show all stations',
+    'off.h':'Load a map background?','off.text':'Under the prices the app shows a map from openstreetmap.org – the service learns which area you look at. Tiles you have seen stay stored for offline use.',
+    'off.on':'Switch on map','off.no':'No map background',
+    'set.map':'OpenStreetMap background in the map','set.mapNote':'Loads map tiles from openstreetmap.org – the service learns which area you look at.',
+    'set.tiles':'Delete stored map tiles',
+    tilesCount:'{n} map tiles stored.',tilesNone:'No map tiles stored.',tilesDone:'Map tiles deleted'
   }
 });
 const t=Tools.t, $=Tools.$, log=Tools.diag.log;
@@ -352,15 +411,16 @@ const MAX_PLACES=8, FRESH=5*60000, MIN_GAP=60000, RADII=[1,2,3,5,10,15,25];
 const FUEL_NAME={e5:'Super E5',e10:'Super E10',diesel:'Diesel'};
 const KEY_RE=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const settings=Object.assign({key:'',current:null,fuel:'e5',sort:'price',radius:5,openOnly:false,auto:true},Tools.load(LS_SET,{}));
+const settings=Object.assign({key:'',current:null,fuel:'e5',sort:'price',radius:5,openOnly:false,auto:true,view:'list',map:null},Tools.load(LS_SET,{}));
 if(!Stations.FUELS.includes(settings.fuel))settings.fuel='e5';
 if(!['price','dist'].includes(settings.sort))settings.sort='price';
 if(!RADII.includes(+settings.radius))settings.radius=5;
+if(!['list','map'].includes(settings.view))settings.view='list';
 let places=(Tools.load(LS_PLACES,[])||[]).filter(p=>p&&p.id&&Number.isFinite(p.lat)&&Number.isFinite(p.lon));
 const cache=Tools.load(LS_CACHE,{})||{};
 const saveSet=()=>Tools.save(LS_SET,settings), savePlaces=()=>Tools.save(LS_PLACES,places);
 const round=(x,d)=>Math.round(x*10**d)/10**d;
-let busy=false, lastErr='', statusKey=null;
+let busy=false, lastErr='', statusKey=null, herePt=null;
 
 const place=()=>settings.current==='here'?{id:'here',name:t('hereName')}:places.find(p=>p.id===settings.current)||null;
 const entry=()=>settings.current?cache[settings.current]:null;
@@ -428,7 +488,7 @@ function removePlace(p){
 }
 function selectPlace(id){
   if(settings.current===id)return;
-  settings.current=id; saveSet(); renderPlaces(); lastErr='';
+  settings.current=id; saveSet(); renderPlaces(); lastErr=''; needFit=true;
   log('place selected',{here:id==='here'});
   render(); load('place');
 }
@@ -528,8 +588,10 @@ async function apiGet(method,params){
 }
 function setStatus(key,vars){ statusKey=key?[key,vars]:null; $('status').textContent=key?t(key,vars):''; }
 function showError(msg){ lastErr=msg; render(); }
+let queued=null; // a change of place or radius while loading: load again afterwards
 async function load(reason,{force=false}={}){
-  if(busy||!setupDone())return;
+  if(!setupDone())return;
+  if(busy){queued=[reason,{force}];return;}
   const id=settings.current, c=cache[id], r=+settings.radius;
   const age=c?Date.now()-c.at:Infinity, same=c&&c.radius===r;
   if(!force&&same&&age<FRESH){log('load skipped',{reason,fresh:true});return;}
@@ -540,7 +602,7 @@ async function load(reason,{force=false}={}){
     let pt;
     if(id==='here'){
       setStatus('loc.wait');
-      try{pt=await locate();}
+      try{pt=await locate();herePt=pt;}
       catch(ex){log('location failed',{error:ex.message});showError(t(ex.message==='denied'?'loc.denied':ex.message==='none'?'loc.none':'loc.fail'));setStatus(null);return;}
     }else{const p=place(); if(!p)return; pt={lat:p.lat,lon:p.lon};}
     setStatus('loading');
@@ -558,12 +620,15 @@ async function load(reason,{force=false}={}){
     for(const k of Object.keys(cache))if(k!=='here'&&!places.some(p=>p.id===k))delete cache[k];
     Tools.save(LS_CACHE,cache);
     log('loaded',{stations:out.stations.length});
-    render();
+    needFit=true; render();
   }catch(ex){
     log('load failed',{error:ex.message});
     showError(t('fail',{e:ex.message}));
     setStatus(null);
-  }finally{busy=false;$('btnRefresh').disabled=false;if(!lastErr)updateStatus();}
+  }finally{
+    busy=false;$('btnRefresh').disabled=false;if(!lastErr)updateStatus();
+    if(queued){const q=queued;queued=null;load(...q);}
+  }
 }
 $('btnRefresh').addEventListener('click',()=>load('button',{force:true}));
 
@@ -619,6 +684,7 @@ function render(){
     b.addEventListener('click',()=>openStation(s));
     li.append(b); ul.append(li);
   }
+  renderMap();
   updateStatus();
 }
 // "As of …" under the list; while loading the loading text stays
@@ -638,9 +704,62 @@ $('btnKeySave').addEventListener('click',()=>{
   if(!KEY_RE.test(k)){$('keyErr').textContent=t(k?'key.bad':'key.missing');return;}
   $('keyErr').textContent='';
   const changed=k.toLowerCase()!==settings.key;
-  settings.key=k.toLowerCase(); saveSet(); Tools.toast(t('key.saved')); log('key saved',{changed});
+  settings.key=k.toLowerCase(); saveSet(); showKey(false); Tools.toast(t('key.saved')); log('key saved',{changed});
   if(changed&&lastErr){lastErr='';Tools.menu.close();render();load('key',{force:false});}
 });
+
+/* ---------- map (station-map.js; the OpenStreetMap background only after the user agreed) ---------- */
+let needFit=true;
+StationMap.setLogger(log);
+const smap=new StationMap.Map($('map'),{
+  stations:()=>{
+    const c=entry(); if(!c)return [];
+    const f=settings.fuel, st=Stations.stats(c.stations,f);
+    return Stations.sort(settings.openOnly?c.stations.filter(x=>x.open):c.stations,f,'price').map(x=>({id:x.id,lat:x.lat,lng:x.lng,
+      label:x[f]==null?null:(([a,b])=>[Tools.fmt(+a,2),b])(Stations.split(x[f])),
+      kind:x[f]==null?'none':!x.open?'closed':st.cheapest.includes(x.id)?'best':'open'}));
+  },
+  center:()=>{ if(settings.current==='here')return herePt; const p=place(); return p?{lat:p.lat,lon:p.lon}:null; },
+  radius:()=>entry()?entry().radius:null,
+  dark:()=>Tools.theme.dark(),
+  onPick:id=>{ const x=entry()&&entry().stations.find(y=>y.id===id); if(x)openStation(x); },
+});
+function renderMap(){
+  const map=settings.view==='map';
+  for(const b of document.querySelectorAll('#mode button'))b.setAttribute('aria-pressed',String(b.dataset.mode===settings.view));
+  $('list').hidden=map; $('mapWrap').hidden=!map||!entry();
+  if(!map||!entry())return;
+  $('mapOff').hidden=settings.map!==null;
+  $('mapAttr').hidden=!StationMap.source(); $('mapAttr').innerHTML=MapTiles.attribution(StationMap.source(),false,Tools.lang());
+  if(needFit&&smap.fit())needFit=false; else smap.draw();
+}
+function applyMap(){
+  StationMap.setSource(settings.map?'osm':null);
+  $('setMap').checked=!!settings.map;
+  renderMap();
+}
+for(const b of document.querySelectorAll('#mode button'))b.addEventListener('click',()=>{
+  if(settings.view===b.dataset.mode)return;
+  settings.view=b.dataset.mode; saveSet(); needFit=true; log('view',{mode:settings.view}); renderMap();
+});
+$('btnZoomIn').addEventListener('click',()=>smap.zoom(1));
+$('btnZoomOut').addEventListener('click',()=>smap.zoom(-1));
+$('btnFit').addEventListener('click',()=>smap.fit());
+$('btnMapOn').addEventListener('click',()=>{settings.map=true;saveSet();log('map on');applyMap();tileInfo();});
+$('btnNoMap').addEventListener('click',()=>{settings.map=false;saveSet();log('map off');applyMap();});
+$('setMap').addEventListener('change',e=>{settings.map=e.target.checked;saveSet();applyMap();tileInfo();});
+async function tileInfo(){const n=await StationMap.cachedCount();$('tileInfo').textContent=n?t('tilesCount',{n:Tools.fmt(n,0)}):t('tilesNone');}
+$('btnTiles').addEventListener('click',async()=>{await StationMap.clearCache();Tools.toast(t('tilesDone'));tileInfo();});
+Tools.theme.onChange(()=>smap.draw());
+$('map').stationMap=smap; // for the tests: label positions (smap.hits)
+
+/* ---------- key field: hidden like a password, the eye shows it ---------- */
+function showKey(on){
+  const b=$('btnShowKey');
+  $('apiKey').type=on?'text':'password'; b.setAttribute('aria-pressed',String(on));
+  b.innerHTML=Tools.icon(on?'eye-off':'eye'); b.setAttribute('aria-label',t(on?'hideKey':'showKey')); b.title=t(on?'hideKey':'showKey');
+}
+$('btnShowKey').addEventListener('click',()=>showKey($('btnShowKey').getAttribute('aria-pressed')!=='true'));
 
 /* ---------- one station ---------- */
 const details=new Map();
@@ -685,6 +804,7 @@ async function showTimes(id){
 
 /* ---------- start ---------- */
 $('apiKey').value=settings.key;
+applyMap(); tileInfo();
 renderPlaces();
 if(!setupDone())showSetup(true);
 else{
@@ -697,9 +817,9 @@ else{
 }
 addEventListener('online',()=>render());
 addEventListener('offline',()=>render());
-Tools.onLang(()=>{renderPlaces();render();if(statusKey)setStatus(...statusKey);});
+Tools.onLang(()=>{renderPlaces();render();showKey($('btnShowKey').getAttribute('aria-pressed')==='true');tileInfo();if(statusKey)setStatus(...statusKey);});
 Tools.diag.info(()=>({hasKey:KEY_RE.test(settings.key),places:places.length,here:settings.current==='here',fuel:settings.fuel,sort:settings.sort,
-  radius:settings.radius,openOnly:!!settings.openOnly,auto:!!settings.auto,stations:entry()?entry().stations.length:0,
+  radius:settings.radius,openOnly:!!settings.openOnly,auto:!!settings.auto,view:settings.view,map:settings.map,stations:entry()?entry().stations.length:0,
   ageMin:entry()?Math.round((Date.now()-entry().at)/60000):null,error:!!lastErr}));
 
 /* ---------- WebMCP (only data that is already loaded; agents never trigger requests and never see the key) ---------- */
