@@ -1,6 +1,6 @@
 // DICOM ansehen: the reader (dicom.mjs, jpeg-lossless.mjs) against synthetic files with known values
 // (tests/fixtures/dicom/make.py; JPEG Lossless checked there against libjpeg), and the page: window, aspect,
-// measuring in mm, series order, movies, MONOCHROME1, colour, tags, errors, the two sample files, kept files,
+// measuring in mm, series order, movies, MONOCHROME1, colour, tags, errors, kept files (and that the app ships no sample files),
 // offline, English. WebMCP in webmcp.spec.mjs.
 import { readFileSync } from 'node:fs';
 import { test, expect, openMenu, closeMenu, menuClosed, openSettings, switchLang, switchTheme, axe, mockLaunchQueue } from './helpers.mjs';
@@ -122,16 +122,11 @@ test.describe('reader', () => {
     await expect(D.readFrame(cut, D.imageInfo(cut), 0)).rejects.toMatchObject({ code: 'corrupt' });
   });
 
-  test('the sample files: echo (RLE, palette, 11 frames) and angio (JPEG, 137 frames)', async () => {
-    const echo = await D.parse(readFileSync('dicom-viewer/demo/echo.dcm'));
-    expect(D.imageInfo(echo)).toMatchObject({ rows: 430, cols: 600, frames: 11, photometric: 'PALETTECOLOR', codec: 'rle', modality: 'US' });
-    const angio = await D.parse(readFileSync('dicom-viewer/demo/angio.dcm'));
-    expect(D.imageInfo(angio)).toMatchObject({ rows: 512, cols: 512, frames: 137, codec: 'jpeg', modality: 'XA', frameTime: 40 });
-    // the anonymised demo patient, nothing else
-    expect([echo.ds.string(D.T.PatientName), angio.ds.string(D.T.PatientName)]).toEqual(['Rubo DEMO', 'Rubo DEMO']);
-    const tags = D.listTags(angio.ds);
-    expect(tags.find(r => r.name === 'SourceImageSequence').value).toBe('1 item');
-    expect(tags.find(r => r.name === 'ReferencedSOPInstanceUID')).toMatchObject({ depth: 2 });
+  test('tags inside sequences are listed with their depth', async () => {
+    const tags = D.listTags((await read('report.dcm')).ds);
+    expect(tags.find(r => r.hex === '(0040,A730)')).toMatchObject({ vr: 'SQ', depth: 0, value: '1 item' });
+    expect(tags.find(r => r.item)).toMatchObject({ name: '#1', depth: 1 });
+    expect(tags.find(r => r.hex === '(0040,A160)')).toMatchObject({ depth: 2, value: 'Kein Befund' });
   });
 });
 
@@ -237,13 +232,18 @@ test('a series of three files is sorted by position; the window stays while scro
 });
 
 test('a movie: RLE frames play at the file speed, loop and pause; MONOCHROME1 is shown inverted', async ({ page }) => {
+  // every frame number shown, recorded in the page (polling from the test would sample the 50 ms frames too rarely)
+  await page.evaluate(() => {
+    window.__frames = new Set();
+    const out = document.getElementById('frameOut');
+    new MutationObserver(() => window.__frames.add(out.textContent)).observe(out, { childList: true, characterData: true, subtree: true });
+  });
   await open(page, 'rle-mono1.dcm');
   await opened(page);
   await expect(page.locator('#framesBar')).toBeVisible();
   // starts playing (frame time 50 ms) and loops through the three frames
   await expect(page.locator('#btnPlay')).toHaveAttribute('aria-label', 'Anhalten');
-  const seen = new Set();
-  await expect.poll(async () => { seen.add(await page.locator('#frameOut').textContent()); return seen.size; }).toBe(3);
+  await expect.poll(() => page.evaluate(() => [...window.__frames].sort())).toEqual(['1 / 3', '2 / 3', '3 / 3']);
   await page.click('#btnPlay');
   await expect(page.locator('#btnPlay')).toHaveAttribute('aria-label', 'Abspielen');
   await page.fill('#frameRange', '1');
@@ -324,26 +324,7 @@ test('tags and details; files the app cannot show still show their tags', async 
   await expect(page.locator('.toast').last()).toContainText('Übersprungen (kein DICOM oder beschädigt): 1');
 });
 
-test('the samples: heart ultrasound in colour, cardiac catheter movie (JPEG in the browser)', async ({ page }) => {
-  await page.click('[data-example="echo"]');
-  await opened(page);
-  await expect(page.locator('#frameOut')).toHaveText(/ \/ 11$/);
-  await expect.poll(async () => (await bright(page, 0, true)).n).toBeGreaterThan(2000);
-  await expect(page.locator('#ovTR')).toContainText('Echocardiogram');
-  await openMenu(page);
-  await page.click('#mClose');
-  await menuClosed(page);
-  await page.click('[data-example="angio"]');
-  await opened(page);
-  await expect(page.locator('#frameOut')).toHaveText(/ \/ 137$/);
-  await page.click('#btnPlay');
-  await page.fill('#frameRange', '60');
-  await expect(page.locator('#frameOut')).toHaveText('60 / 137');
-  await expect.poll(async () => (await bright(page, 100)).n).toBeGreaterThan(5000);
-  await expect(page.locator('#ovBR')).toContainText('F: 128 / 256');
-});
-
-test('opened files survive a reload; closing removes them; the sample is kept by name', async ({ page }) => {
+test('opened files survive a reload; closing removes them; no sample files', async ({ page }) => {
   await open(page, 'series/a.dcm', 'series/b.dcm', 'series/c.dcm');
   await opened(page);
   await expect.poll(() => page.evaluate(async () => (await caches.open('file:dicom-viewer')).keys().then(k => k.length))).toBe(4);
@@ -357,12 +338,14 @@ test('opened files survive a reload; closing removes them; the sample is kept by
   await expect.poll(() => page.evaluate(async () => (await caches.open('file:dicom-viewer')).keys().then(k => k.length))).toBe(0);
   await page.reload();
   await expect(page.locator('#start')).toBeVisible();
-  await page.click('[data-example="echo"]');
-  await opened(page);
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('dicom-viewer.settings.v1')).lastExample)).toBe('echo');
+  // the app ships no sample files; a sample kept by an earlier version is forgotten without opening anything
+  await expect(page.locator('[data-example]')).toHaveCount(0);
+  expect((await page.request.get('/dicom-viewer/demo/echo.dcm')).status()).toBe(404);
+  await page.evaluate(() => localStorage.setItem('dicom-viewer.settings.v1', JSON.stringify({ keep: true, lastExample: 'echo' })));
   await page.reload();
-  await opened(page);
-  await expect(page.locator('#ovTR')).toContainText('Echocardiogram');
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('dicom-viewer.settings.v1')).lastExample)).toBeUndefined();
+  await expect(page.locator('#start')).toBeVisible();
+  await expect(page.locator('#openErr')).toBeHidden();
 });
 
 test('picture of the view, rotation and the open-with launch', async ({ page }) => {
@@ -378,14 +361,16 @@ test('picture of the view, rotation and the open-with launch', async ({ page }) 
   expect(readFileSync(await dl.path()).subarray(1, 4).toString()).toBe('PNG');
 });
 
-test('works offline: the samples are part of the app', async ({ page, context }) => {
+test('works offline: opening a file needs no network', async ({ page, context }) => {
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();
   await context.setOffline(true);
   await page.reload();
-  await page.click('[data-example="angio"]');
+  await open(page, 'jpeg.dcm');
   await opened(page);
-  await expect.poll(async () => (await bright(page, 100)).n).toBeGreaterThan(5000);
+  // left half 50, right half 200 (auto window: left dark, right light)
+  await expect.poll(async () => (await pixel(page, 0.3, 0.5))[0]).toBeLessThan(40);
+  expect((await pixel(page, 0.7, 0.5))[0]).toBeGreaterThan(215);
   await context.setOffline(false);
 });
 

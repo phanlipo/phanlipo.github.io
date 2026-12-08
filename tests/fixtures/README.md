@@ -83,5 +83,3 @@ DICOM ansehen (`dicom-viewer.spec.mjs`, `webmcp.spec.mjs`), Ordner `dicom/`:
   drei Bildern, Farbpalette, RGB planar, YBR, JPEG Baseline, JPEG 2000 (für die Meldung), ein Befund ohne Bild,
   `not-dicom.dcm` (Text). Erzeugt mit `dicom/make.py` (`pip install pydicom numpy pillow pylibjpeg pylibjpeg-libjpeg`,
   dann im Ordner `python3 make.py`), dort auch die Werte.
-- Die echten Beispielbilder der App (`dicom-viewer/demo/`, anonymisierte Demo-Dateien von Rubo Medical Imaging) prüfen
-  die Tests ebenfalls.

@@ -8,7 +8,7 @@ Tools.i18n({
     'err.noImage':'Diese Datei enthält kein Bild (z. B. ein Inhaltsverzeichnis DICOMDIR oder ein Befund). Die Tags stehen unter ☰ → Bildangaben & Tags.',
     'err.codec':'Dieses Bild ist mit {name} komprimiert – das kann die App noch nicht anzeigen. Die Tags stehen unter ☰ → Bildangaben & Tags.',
     'err.oldBrowser':'Dieser Browser ist zu alt für diese Datei. Bitte den Browser aktualisieren.',
-    'err.tooBig':'Die Dateien sind zusammen zu groß für den Browser.','err.example':'Das Beispiel konnte nicht geladen werden.',
+    'err.tooBig':'Die Dateien sind zusammen zu groß für den Browser.',
     skipped:'Übersprungen (kein DICOM oder beschädigt): {n}',closed:'Bilder geschlossen',saved:'Bild gespeichert',
     measureHint:'Ersten Punkt antippen',measureHint2:'Zweiten Punkt antippen',distance:'Abstand: {d}',value:'Wert: {v}',
     pause:'Anhalten',frame:'Bild {n} / {total}',series:'Serie {n}',zoom:'Zoom {z} %',winShort:'F: {c} / {w}',
@@ -19,12 +19,11 @@ Tools.i18n({
     tagSum:'{shown} von {n} Tags',tagCut:'Nur die ersten {n} Treffer – Filter genauer eingeben.',noMatch:'Kein Tag passt.',
     'mod.CT':'CT','mod.MR':'MRT','mod.US':'Ultraschall','mod.XA':'Angiographie (Röntgen)','mod.CR':'Röntgen','mod.DX':'Röntgen','mod.MG':'Mammographie',
     'mod.PT':'PET','mod.NM':'Nuklearmedizin','mod.RF':'Durchleuchtung','mod.OT':'Sonstiges','mod.SC':'Sekundärbild','mod.ES':'Endoskopie','mod.OP':'Augenhintergrund',
-    'mcp.example':'Beispiel geöffnet','mcp.window':'Fenster eingestellt','mcp.show':'Bild gezeigt','mcp.play':'Wiedergabe geändert',
+    'mcp.window':'Fenster eingestellt','mcp.show':'Bild gezeigt','mcp.play':'Wiedergabe geändert',
     sex_F:'w',sex_M:'m',sex_O:'d'},
   en:{title:'DICOM Viewer',open:'Open file',fit:'Fit',startH:'Open DICOM images',pick:'Choose files',pickHint:'or drop them here – one file or a whole series',
     formats:'DICOM files (often without extension, e.g. from a patient CD) from X-ray, CT, MRI, ultrasound and cardiac catheter – also movies with many images.',
-    private:'The files are only read on this device and never uploaded.',loading:'Opening …',examplesH:'Samples to try',
-    exEcho:'Heart ultrasound',exEchoSub:'11 images, colour',exAngio:'Cardiac catheter',exAngioSub:'137 images, movie',
+    private:'The files are only read on this device and never uploaded.',loading:'Opening …',
     noDiagnosis:'For viewing, not for diagnosis: not a medical device.',image:'Image',imageNo:'Image',play:'Play',pause:'Pause',
     moreLabel:'More tools',invert:'Invert',rotate:'Rotate',flip:'Flip',reset:'Reset',save:'Picture',saveLong:'Save as picture',tags:'Tags',
     barLabel:'Tools',window:'Contrast',windowLong:'Contrast (dragging changes brightness and contrast)',pan:'Pan',measure:'Measure',
@@ -39,7 +38,7 @@ Tools.i18n({
     'err.noImage':'This file contains no image (e.g. a DICOMDIR table of contents or a report). The tags are under ☰ → Image details & tags.',
     'err.codec':'This image is compressed with {name} – the app cannot show that yet. The tags are under ☰ → Image details & tags.',
     'err.oldBrowser':'This browser is too old for this file. Please update the browser.',
-    'err.tooBig':'Together the files are too big for the browser.','err.example':'The sample could not be loaded.',
+    'err.tooBig':'Together the files are too big for the browser.',
     skipped:'Skipped (not DICOM or damaged): {n}',closed:'Images closed',saved:'Picture saved',
     measureHint:'Tap the first point',measureHint2:'Tap the second point',distance:'Distance: {d}',value:'Value: {v}',
     frame:'Image {n} / {total}',series:'Series {n}',zoom:'Zoom {z} %',winShort:'W: {c} / {w}',
@@ -50,14 +49,15 @@ Tools.i18n({
     tagSum:'{shown} of {n} tags',tagCut:'Only the first {n} matches – make the filter more precise.',noMatch:'No tag matches.',
     'mod.CT':'CT','mod.MR':'MRI','mod.US':'Ultrasound','mod.XA':'Angiography (X-ray)','mod.CR':'X-ray','mod.DX':'X-ray','mod.MG':'Mammography',
     'mod.PT':'PET','mod.NM':'Nuclear medicine','mod.RF':'Fluoroscopy','mod.OT':'Other','mod.SC':'Secondary capture','mod.ES':'Endoscopy','mod.OP':'Fundus',
-    'mcp.example':'sample opened','mcp.window':'window set','mcp.show':'image shown','mcp.play':'playback changed',
+    'mcp.window':'window set','mcp.show':'image shown','mcp.play':'playback changed',
     sex_F:'f',sex_M:'m',sex_O:'o'}
 });
 const t=Tools.t, $=Tools.$;
 const LS='dicom-viewer.settings.v1';
 const settings=Object.assign({overlay:true,smooth:true,loop:true,keep:true},Tools.load(LS,{}));
 const save=()=>Tools.save(LS,settings);
-const EXAMPLES={echo:'demo/echo.dcm',angio:'demo/angio.dcm'};
+// earlier versions shipped two sample files and kept the name of an opened one
+if('lastExample' in settings){delete settings.lastExample;save();}
 // CT presets (centre/width in Hounsfield units)
 const CT_PRESETS=[['soft',40,400],['lung',-600,1500],['bone',300,1500],['brain',40,80]];
 const MAX_TOTAL=1024*1024*1024, KEEP_MAX=300*1024*1024, CACHE_MAX=400*1024*1024;
@@ -67,7 +67,7 @@ let files=[];      // [{name, size, blob, parsed, info, error}]
 let stack=[];      // images in display order: [{f: file entry, i: frame index}]
 let cur=0;         // index into stack
 let win=null;      // {c, w} – same for the whole stack
-let invert=false, tool='window', example=null, token=0;
+let invert=false, tool='window', token=0;
 const view={zoom:1,x:0,y:0,rot:0,flip:false};
 const cv=$('cv'), ctx=cv.getContext('2d');
 let W=0,H=0,DPR=1;
@@ -109,7 +109,7 @@ async function openFiles(list,opts={}){
   stopPlay();
   $('openErr').hidden=true;
   const total=list.reduce((n,f)=>n+(f.size||0),0);
-  Tools.diag.log('open',{files:list.length,size:total,restored:!!opts.restored,example:opts.example||'-'});
+  Tools.diag.log('open',{files:list.length,size:total,restored:!!opts.restored});
   if(total>MAX_TOTAL)return fail('tooBig');
   const out=[];let skipped=0,firstErr=null;
   for(let k=0;k<list.length;k++){
@@ -138,7 +138,7 @@ async function openFiles(list,opts={}){
   if(skipped)Tools.toast(t('skipped',{n:Tools.fmt(skipped,0)}));
   // images first (sorted as a series), files without pixel data after them (tags only)
   out.sort((a,b)=>(!a.info-!b.info)||D.compareFiles(a.parsed,b.parsed)||a.name.localeCompare(b.name,undefined,{numeric:true}));
-  files=out;example=opts.example||null;
+  files=out;
   stack=[];
   for(const f of files)if(f.info)for(let i=0;i<f.info.frames;i++)stack.push({f,i});
   cache.clear();cacheBytes=0;shown=null;
@@ -182,15 +182,14 @@ function showStart(){
 }
 function closeAll(){
   token++;stopPlay();
-  files=[];stack=[];cache.clear();cacheBytes=0;shown=null;example=null;measure.reset();
+  files=[];stack=[];cache.clear();cacheBytes=0;shown=null;measure.reset();
   showStart();renderTags();forget();
 }
 
-/* ---------- Kept files: Cache Storage "file:dicom-viewer" (Tools.keep), or the sample's name in the settings ---------- */
+/* ---------- Kept files: Cache Storage "file:dicom-viewer" (Tools.keep), ---------- */
 async function keep(){
   await forget();
   if(!settings.keep)return;
-  if(example){settings.lastExample=example;save();return;}
   if(!Tools.keep.supported())return;
   const size=files.reduce((n,f)=>n+f.size,0);
   if(size>KEEP_MAX){Tools.diag.log('keep: too big',{size});return;}
@@ -200,14 +199,12 @@ async function keep(){
   Tools.diag.log('kept',{files:n,size});
 }
 async function forget(){
-  if(settings.lastExample){delete settings.lastExample;save();}
   const k=await Tools.keep.json('kept',null);
   if(k)for(let i=0;i<k.n;i++)await Tools.keep.remove('file-'+i);
   await Tools.keep.remove('kept');
 }
 async function restore(){
   if(!settings.keep)return;
-  if(settings.lastExample&&EXAMPLES[settings.lastExample]){openExample(settings.lastExample,{restored:true,noPlay:true});return;}
   const k=await Tools.keep.json('kept',null);
   if(!k||!k.n||token)return;
   const list=[];
@@ -215,20 +212,6 @@ async function restore(){
   Tools.diag.log('restore kept files',{files:list.length});
   if(list.length&&!token)openFiles(list,{restored:true,noPlay:true});
 }
-async function openExample(name,opts={}){
-  const btn=document.querySelector(`[data-example="${name}"]`);
-  btn&&btn.setAttribute('aria-busy','true');
-  try{
-    const res=await fetch(EXAMPLES[name]);
-    if(!res.ok)throw new Error('HTTP '+res.status);
-    const blob=await res.blob();
-    await openFiles([new File([blob],EXAMPLES[name].split('/').pop(),{type:'application/dicom'})],{...opts,example:name});
-  }catch(e){
-    Tools.diag.log('example failed',{name,message:String(e&&e.message||e).slice(0,100)});
-    if(!opts.restored)showError('example');
-  }finally{btn&&btn.removeAttribute('aria-busy');}
-}
-
 /* ---------- Showing an image ---------- */
 let showToken=0;
 async function showImage(k,first){
@@ -690,7 +673,6 @@ const pick=()=>{Tools.menu.close();fileIn.click();};
 $('btnOpen').addEventListener('click',pick);
 $('mOpen').addEventListener('click',pick);
 $('mClose').addEventListener('click',()=>{Tools.menu.close();closeAll();Tools.toast(t('closed'));Tools.diag.log('closed');});
-$('examples').addEventListener('click',e=>{const b=e.target.closest('[data-example]');if(b)openExample(b.dataset.example);});
 const dz=$('dropzone');
 dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('over');});
 dz.addEventListener('dragleave',()=>dz.classList.remove('over'));
@@ -721,21 +703,11 @@ Tools.takeSharedFiles().then(list=>{
 });
 Tools.diag.info(async()=>({open:files.length,images:stack.length,current:cur,codec:stack[cur]?stack[cur].f.info.codec:null,
   modality:stack[cur]?stack[cur].f.info.modality:null,kind:shown?shown.fr.kind:null,tool,playing,invert,zoom:view.zoom,rot:view.rot,
-  error:lastError,cacheMB:Math.round(cacheBytes/1048576),example,settings,kept:(await Tools.keep.names()).length}));
+  error:lastError,cacheMB:Math.round(cacheBytes/1048576),settings,kept:(await Tools.keep.names()).length}));
 
 /* ---------- WebMCP: tools for AI agents (see AGENTS.md "WebMCP") ----------
-   Only the images the user opened or a sample; no patient name, ID or birth date; no opening, saving or sharing of files. */
-const noImage=()=>{throw new Error('No image is open. Ask the user to open a DICOM file, or open a sample with open_example.');};
-Tools.mcp.register({
-  name:'open_example',title:'Open sample image',label:'mcp.example',
-  description:'Opens one of the two anonymised sample DICOM files that come with the app: "echo" (heart ultrasound, 11 colour images) or "angio" (cardiac catheter X-ray movie, 137 images). Replaces what is open.',
-  inputSchema:{type:'object',properties:{example:{type:'string',enum:['echo','angio'],description:'Which sample to open.'}},required:['example'],additionalProperties:false},
-  execute:async({example:name})=>{
-    await openExample(name,{noPlay:true});
-    if(!stack.length)throw new Error('The sample could not be opened.');
-    return {opened:name,images:stack.length};
-  }
-});
+   Only the images the user opened; no patient name, ID or birth date; no opening, saving or sharing of files. */
+const noImage=()=>{throw new Error('No image is open. Ask the user to open a DICOM file.');};
 Tools.mcp.register({
   name:'get_image_info',title:'Image info',readOnly:true,untrusted:true,
   description:'Describes the DICOM image open in the viewer: modality, study and series description, image size, number of images, the image shown, compression, pixel size in mm, and the current window (centre/width, in modality units such as Hounsfield units for CT). Patient name, ID and birth date are not returned.',
