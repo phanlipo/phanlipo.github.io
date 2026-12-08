@@ -2,7 +2,7 @@
    behind it – own drawing (no emoji, no library) – window.KidFigure.svg({ items, sky, ground }).
    items: Outfit.ITEMS ids; sky: 'sun' | 'cloud' | 'rain' | 'snow' | 'storm' | 'night' | 'fog'; ground: 'grass' | 'snow'.
    Decorative (aria-hidden): the list of clothes next to it says the same. Fixed colours (a picture, not UI), they work on
-   light and dark cards. viewBox 240 × 300; head at (120, 78), shoulders y 118, hips y 190, feet y 262. */
+   light and dark cards. viewBox 240 × 300; head at (120, 78), shoulders y 118, hips y 190, legs at x 104 and 136, soles at y 266. */
 (function (root) {
   'use strict';
   const SKIN = '#f2c9a0', SKIN_EDGE = '#c99a6d', HAIR = '#7a4a24', LINE = '#3d3a4b';
@@ -49,7 +49,10 @@
     `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
   const part = (a, f) => [a[0], a[1], a[0] + (a[2] - a[0]) * f, a[1] + (a[3] - a[1]) * f];
   const arms = (w, c, f = 1, edge = LINE) => limb(part(ARM_L, f), w, c, edge) + limb(part(ARM_R, f), w, c, edge);
-  const legs = (y2, w, c, edge = LINE) => limb([108, 196, 108, y2], w, c, edge) + limb([132, 196, 132, y2], w, c, edge);
+  const LEG_L = 104, LEG_R = 136;
+  const legs = (y2, w, c, edge = LINE) => limb([LEG_L, 196, LEG_L, y2], w, c, edge) + limb([LEG_R, 196, LEG_R, y2], w, c, edge);
+  // both feet: centred under the legs, the toes pointing outwards
+  const feet = shoe => `<g transform="translate(${LEG_L} 0) scale(-1 1)">${shoe}</g><g transform="translate(${LEG_R} 0)">${shoe}</g>`;
   const torso = (top, bottom, flare, c) => `<path d="M${96 - 2} ${top}q24-6 52 0l${2 + flare} ${bottom - top}h${-56 - flare * 2 - 4}z" fill="${c}" ${E(2)}/>`;
 
   function body() {
@@ -96,10 +99,11 @@
     scarf: () => `<path d="M100 108q20 12 40 0l2 12q-22 12-44 0z" fill="${C.scarf}" ${E(2)}/><path d="M128 116l6 40-12 2-2-38z" fill="${C.scarf}" ${E(2)}/>` +
       `<path d="M123 152l12-2M122 146l12-2" ${E(1.5, '#d9480f')}/>`,
     gloves: () => [79, 161].map(x => `<path d="M${x - 9} 182q0-6 9-6t9 6v10q0 8-9 8t-9-8z" fill="${C.gloves}" ${E(2)}/><ellipse cx="${x < 120 ? x + 9 : x - 9}" cy="186" rx="3.5" ry="5" fill="${C.gloves}" ${E(1.5)}/>`).join(''),
-    sneakers: () => [104, 136].map(x => `<path d="M${x - 12} 266q0-12 12-12t14 12z" fill="${C.sneakers}" ${E(2)}/><path d="M${x - 12} 266h26" ${E(3, '#e8590c')}/>`).join(''),
-    sandals: () => [104, 136].map(x => `<ellipse cx="${x}" cy="262" rx="12" ry="6" fill="${SKIN}" stroke="${SKIN_EDGE}" stroke-width="1.5"/><path d="M${x - 13} 267h26" ${E(3.5, '#8a5a2b')}/><path d="M${x - 8} 260l8 4 8-4" fill="none" ${E(2.5, '#8a5a2b')}/>`).join(''),
-    rainboots: () => [104, 136].map(x => `<path d="M${x - 9} 232h20v24q4 2 4 10h-30v-6q0-4 6-6z" fill="${C.rainboots}" ${E(2)}/><path d="M${x - 9} 238h20" ${E(1.5, '#237032')}/>`).join(''),
-    winterboots: () => [104, 136].map(x => `<path d="M${x - 10} 236h22v20q4 2 4 10h-32v-6q0-4 6-6z" fill="${C.winterboots}" ${E(2)}/><rect x="${x - 12}" y="230" width="26" height="9" rx="4" fill="#f8f0e3" ${E(1.5)}/>`).join(''),
+    // shoes: drawn for a right foot around the leg (x = 0, sole at y 266, toe to +x), mirrored for the left one
+    sneakers: () => feet(`<path d="M-11 266V257Q-11 250-4 250H3Q8 250 10 255Q18 256 18 266Z" fill="${C.sneakers}" ${E(2)}/><path d="M-11 266H18" ${E(3, '#e8590c')}/><path d="M-2 252l3 4M2 251l3 4" ${E(1.5)}/>`),
+    sandals: () => feet(`<ellipse cx="3" cy="261" rx="13" ry="5.5" fill="${SKIN}" stroke="${SKIN_EDGE}" stroke-width="1.5"/><path d="M-11 266H17" ${E(3.5, '#8a5a2b')}/><path d="M-4 258l6 5 7-5" fill="none" ${E(2.5, '#8a5a2b')}/>`),
+    rainboots: () => feet(`<path d="M-12 232H12V255Q19 257 19 266H-12Z" fill="${C.rainboots}" ${E(2)}/><path d="M-12 239H12" ${E(1.5, '#237032')}/>`),
+    winterboots: () => feet(`<path d="M-14 236H14V255Q21 257 21 266H-14Z" fill="${C.winterboots}" ${E(2)}/><rect x="-15" y="230" width="30" height="9" rx="4" fill="#f8f0e3" ${E(1.5)}/>`),
     hood: () => `<path d="M80 86c-4-34 16-54 40-54s44 20 40 54c-2 14-8 22-12 26h-56c-4-4-10-12-12-26z" fill="${C.raincoat}" ${E(2)}/>`,
     hoodRim: () => `<path d="M88 78c0-20 14-32 32-32s32 12 32 32" fill="none" ${E(5, '#f59f00')}/>`,
     beanie: () => `<path d="M85 70c0-24 16-36 35-36s35 12 35 36z" fill="${C.beanie}" ${E(2)}/><rect x="83" y="62" width="74" height="14" rx="6" fill="#e64980" ${E(2)}/>` +
