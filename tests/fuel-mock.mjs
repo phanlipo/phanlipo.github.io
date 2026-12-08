@@ -4,7 +4,7 @@
 
 export const API = 'https://creativecommons.tankerkoenig.de/json/';
 /** For test.use({ allowedProblems }) – the page talks to these (routed) services on purpose */
-export const FUEL_PROBLEMS = /creativecommons\.tankerkoenig\.de|nominatim\.openstreetmap\.org/;
+export const FUEL_PROBLEMS = /creativecommons\.tankerkoenig\.de|nominatim\.openstreetmap\.org|tile\.openstreetmap\.org/;
 /** A made-up key in the right format */
 export const KEY = '12345678-abcd-4ef0-9876-0123456789ab';
 /** Kassel, Königsplatz */
@@ -43,6 +43,12 @@ export async function mockFuel(page, { stations = STATIONS, list, places = [], d
         overrides: ['Wegen Umbau geschlossen bis 31.12.'], wholeDay: false, state: null } });
     }
     return route.fulfill({ status: 404, body: '' });
+  });
+  // A 1×1 grey PNG for every map tile
+  await page.context().route(/^https:\/\/tile\.openstreetmap\.org\//, route => {
+    seen.push(route.request().url());
+    return route.fulfill({ status: 200, contentType: 'image/png', headers: { 'access-control-allow-origin': '*' },
+      body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGNoAAAAggCBd81ytgAAAABJRU5ErkJggg==', 'base64') });
   });
   await page.context().route(/^https:\/\/nominatim\.openstreetmap\.org\//, route => {
     seen.push(route.request().url());
