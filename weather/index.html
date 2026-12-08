@@ -22,7 +22,7 @@
 <meta name="tool:connect" content="https://api.brightsky.dev https://tile.openstreetmap.org https://nominatim.openstreetmap.org">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-l2qR7hQm06Y3YCtRviH4obTiNHSbEhLWrpYtYcWIgUQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://api.brightsky.dev https://tile.openstreetmap.org https://nominatim.openstreetmap.org; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-JKt7ltSF8eUc3Pc9PqOwTiD0iv7lURkznkoWEOUbKy4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://api.brightsky.dev https://tile.openstreetmap.org https://nominatim.openstreetmap.org; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -59,6 +59,12 @@ main>.card{margin:0;min-width:0}
 .now-grid dt .ic{grid-row:span 2;color:var(--muted)}
 .now-grid dt span{font-size:13px;color:var(--muted)}
 .now-grid dd{grid-column:2;margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+/* Evening: tomorrow compared with today */
+.tmr{display:flex;align-items:center;gap:10px;margin-block-start:12px;padding:10px 12px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border)}
+.tmr p{margin:0}
+.tmr .tmr-h{font-weight:600}
+.tmr .tmr-cmp{font-size:17px;font-weight:700;color:var(--text)}
+.tmr .tmr-sub{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
 .station{margin:10px 0 0;color:var(--muted);font-size:13px}
 #rainNotice{margin-block:12px 0}
 .alerts{display:grid;gap:8px;margin-block-start:12px}
@@ -206,6 +212,7 @@ body:not(.kids) #kidsCard{display:none}
         <p class="now-sub" id="nowSub"></p>
       </div>
     </div>
+    <div class="tmr" id="tmr" hidden></div>
     <p class="notice info" id="rainNotice" role="status"></p>
     <dl class="now-grid" id="nowGrid"></dl>
     <p class="station" id="station"></p>
@@ -315,6 +322,7 @@ body:not(.kids) #kidsCard{display:none}
     <li><b>Jetzt:</b> Messwerte der nächsten DWD-Wetterstation (Name und Entfernung stehen darunter). Darunter der Hinweis, ob es in den nächsten 2 Stunden regnet – berechnet aus dem Radar genau für deinen Ort.</li>
     <li><b>Warnungen:</b> Amtliche Warnungen des DWD für deine Gemeinde erscheinen gelb bzw. rot; antippen zeigt Beschreibung und Empfehlungen.</li>
     <li><b>Regenradar:</b> Farben zeigen, wie stark es regnet oder schneit (Skala darunter in Millimetern pro Stunde). <em>Abspielen</em> zeigt die letzte Stunde und die Vorhersage bis 2 Stunden voraus im 5-Minuten-Takt; mit dem Regler wählst du einen Zeitpunkt. Vorhersage-Bilder haben einen gestrichelten Rahmen um die Uhrzeit. Ziehen verschiebt die Karte, zwei Finger oder das Mausrad zoomen. Die gestrichelte Linie ist der Rand des Radargebiets.</li>
+    <li><b>Morgen:</b> Ab 17 Uhr steht unter <em>Jetzt</em>, wie das Wetter morgen wird und um wie viel Grad wärmer oder kälter es tagsüber wird als heute (verglichen werden die Höchstwerte).</li>
     <li><b>48 Stunden und 10 Tage:</b> Vorhersage (DWD-Modell MOSMIX) mit Temperatur, Niederschlag und Regenwahrscheinlichkeit, Wind in km/h. Beim 10-Tage-Balken zeigt die Länge die Spanne vom Tiefst- zum Höchstwert.</li>
     <li><b>Kindermodus</b> (Kinder-Gesicht oben): Statt der Zahlen zeigt eine Figur, was man draußen anzieht – Mütze, Handschuhe, Regenjacke, Matschhose, Schneeanzug, kurze Hose, Sonnenhut und mehr –, darunter dieselben Sachen als Liste und Hinweise (Gewitter, Glätte, viel Wind, Hitze). <em>Jetzt</em> nimmt die Messwerte, die nächsten 2 Stunden und das Radar, <em>Heute</em> den Rest des Tages (7–19 Uhr), <em>Morgen</em> den nächsten Tag (7–19 Uhr) – zum Rauslegen am Abend. Angezogen wird für den kältesten Teil der Zeit, mit gefühlter Temperatur (Wind kühlt). <em>Vorlesen</em> spricht alles mit einer Stimme des Geräts. Die Empfehlung ist eine Faustregel; jedes Kind friert anders. Der Kindermodus bleibt eingeschaltet, bis du ihn oben wieder ausschaltest.</li>
   </ul>
@@ -338,6 +346,7 @@ body:not(.kids) #kidsCard{display:none}
     <li><b>Now:</b> observations of the nearest DWD weather station (name and distance below). Below that, whether it will rain in the next 2 hours – computed from the radar exactly for your place.</li>
     <li><b>Warnings:</b> official DWD warnings for your municipality show in yellow or red; tap one for its description and advice.</li>
     <li><b>Rain radar:</b> colours show how heavily it rains or snows (scale below in millimetres per hour). <em>Play</em> shows the last hour and the forecast up to 2 hours ahead in steps of 5 minutes; the slider picks a moment. Forecast images have a dashed frame around the time. Drag to pan the map, use two fingers or the mouse wheel to zoom. The dashed line is the edge of the radar area.</li>
+    <li><b>Tomorrow:</b> from 5 pm, <em>Now</em> shows tomorrow's weather and how many degrees warmer or colder the day gets than today (the highs are compared).</li>
     <li><b>48 hours and 10 days:</b> forecast (DWD model MOSMIX) with temperature, precipitation and chance of rain, wind in km/h. In the 10-day bars the length shows the span from the low to the high.</li>
     <li><b>Kids mode</b> (child's face at the top): instead of numbers a figure shows what to wear outside – woolly hat, gloves, raincoat, rain trousers, snowsuit, shorts, sun hat and more –, below it the same things as a list, and hints (thunderstorms, ice, strong wind, heat). <em>Now</em> uses the observations, the next 2 hours and the radar, <em>Today</em> the rest of the day (7 am–7 pm), <em>Tomorrow</em> the next day (7 am–7 pm) – for laying clothes out in the evening. It dresses for the coldest part of the time, with the felt temperature (wind cools). <em>Read aloud</em> speaks it all with a voice of the device. The advice is a rule of thumb; every child feels the cold differently. Kids mode stays on until you switch it off at the top again.</li>
   </ul>
@@ -372,7 +381,7 @@ body:not(.kids) #kidsCard{display:none}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 1b12e51d524d</p>
+  <p class="footer-version">Version 2736ef662560</p>
   <!-- footer:end -->
 </footer>
 
@@ -395,6 +404,8 @@ Tools.i18n({
     dirs:'N,NO,O,SO,S,SW,W,NW',
     wind:'Wind',gust:'Böen',hum:'Luftfeuchte',pressure:'Luftdruck',rain1h:'Niederschlag 1 h',vis:'Sicht',dew:'Taupunkt',cloud:'Bewölkung',
     windVal:'{v} km/h {d}',station:'Messstation {name} ({km} km entfernt) · {time}',stationNoDist:'Messstation {name} · {time}',noObs:'Für diesen Ort gibt es keine Messstation in der Nähe – nur die Vorhersage.',
+    'tmr.h':'Morgen: {cond}','tmr.warmer':'{n} wärmer als heute','tmr.colder':'{n} kälter als heute','tmr.same':'Etwa so warm wie heute',
+    'tmr.sub':'{min} / {max} · Regen {p}','tmr.subDry':'{min} / {max}',
     fcSource:'Vorhersage für {name}',today:'Heute',tomorrow:'Morgen',hourFmt:'{h} Uhr',now:'jetzt',
     'rain.dry':'Kein Regen in den nächsten 2 Stunden.','rain.start':'Regen ab etwa {time} Uhr (in {min} Min.).','rain.startNow':'Gleich beginnt es zu regnen.',
     'rain.on':'Es regnet – voraussichtlich bis etwa {time} Uhr.','rain.onLong':'Es regnet – in den nächsten 2 Stunden ohne Pause.',
@@ -447,6 +458,8 @@ Tools.i18n({
     dirs:'N,NE,E,SE,S,SW,W,NW',
     wind:'Wind',gust:'Gusts',hum:'Humidity',pressure:'Pressure',rain1h:'Precipitation 1 h',vis:'Visibility',dew:'Dew point',cloud:'Cloud cover',
     windVal:'{v} km/h {d}',station:'Station {name} ({km} km away) · {time}',stationNoDist:'Station {name} · {time}',noObs:'There is no weather station near this place – forecast only.',
+    'tmr.h':'Tomorrow: {cond}','tmr.warmer':'{n} warmer than today','tmr.colder':'{n} colder than today','tmr.same':'About as warm as today',
+    'tmr.sub':'{min} / {max} · rain {p}','tmr.subDry':'{min} / {max}',
     fcSource:'Forecast for {name}',today:'Today',tomorrow:'Tomorrow',hourFmt:'{h}:00',now:'now',
     'rain.dry':'No rain in the next 2 hours.','rain.start':'Rain from about {time} (in {min} min).','rain.startNow':'Rain is about to start.',
     'rain.on':'It is raining – probably until about {time}.','rain.onLong':'It is raining – without a break for the next 2 hours.',
@@ -600,7 +613,7 @@ async function refresh(reason){
   if(navigator.onLine===false){errText=t('offline');renderStatus();return;}
   loading=true; errText=''; renderStatus(); $('btnRefresh').disabled=true;
   const q=`lat=${round(p.lat,3)}&lon=${round(p.lon,3)}`;
-  const now=Date.now(), from=Math.floor(now/36e5)*36e5-36e5;
+  const now=Date.now(), from=Math.min(Math.floor(now/36e5)*36e5-36e5,new Date(now).setHours(0,0,0,0));
   log('refresh',{reason});
   try{
     const radarJob=loadRadar(true);
@@ -669,8 +682,28 @@ function renderNow(){
   const st=$('station');
   if(c&&c.station)st.textContent=c.distance!=null?t('station',{name:c.station,km:Tools.fmt(c.distance/1000,0),time:time(c.t)}):t('stationNoDist',{name:c.station,time:time(c.t)});
   else st.textContent=d&&d.hours?(d.current===null?t('noObs')+' ':'')+(d.fcName?t('fcSource',{name:d.fcName}):''):'';
+  renderTomorrow();
   renderAlerts();
   renderRain();
+}
+// In the evening (from 17 h): tomorrow's weather and how much warmer or colder its high is than today's
+// (compares the rounded highs, as shown)
+function tomorrowInfo(){
+  const d=data(); if(!d||!d.hours)return null;
+  const now=Date.now(), days=Forecast.days(d.hours,tz);
+  const today=days.find(x=>x.date===Forecast.dateKey(now,tz)), tmr=days.find(x=>x.date===Forecast.dateKey(now+864e5,tz));
+  // a day needs most of its hours, otherwise its high is not the high of the day
+  if(!today||!tmr||today.n<18||tmr.n<18||today.max==null||tmr.max==null)return null;
+  return {today,tmr,diff:Math.round(tmr.max)-Math.round(today.max)};
+}
+function renderTomorrow(){
+  const box=$('tmr'), info=new Date().getHours()>=17?tomorrowInfo():null;
+  box.hidden=!info; if(!info)return;
+  const {tmr,diff}=info, n=deg(Math.abs(diff));
+  box.innerHTML=WxIcons.svg(tmr.icon,48)+'<div><p class="tmr-h"></p><p class="tmr-cmp"></p><p class="tmr-sub"></p></div>';
+  box.querySelector('.tmr-h').textContent=t('tmr.h',{cond:cond(tmr.icon)});
+  box.querySelector('.tmr-cmp').textContent=diff>0?t('tmr.warmer',{n}):diff<0?t('tmr.colder',{n}):t('tmr.same');
+  box.querySelector('.tmr-sub').textContent=tmr.prob!=null&&tmr.prob>=10?t('tmr.sub',{min:deg(tmr.min),max:deg(tmr.max),p:Tools.fmt(tmr.prob,0)+' %'}):t('tmr.subDry',{min:deg(tmr.min),max:deg(tmr.max)});
 }
 function renderAlerts(){
   const box=$('alerts'); box.textContent='';

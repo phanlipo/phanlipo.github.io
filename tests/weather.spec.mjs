@@ -104,7 +104,7 @@ test.describe('first start', () => {
     // requests: rounded coordinates only, radar for a box, forecast for 11 days
     expect(seen).toContain('/current_weather?lat=52.27&lon=10.52');
     expect(seen).toContain('/alerts?lat=52.27&lon=10.52');
-    expect(seen).toContain('/weather?lat=52.27&lon=10.52&date=2026-12-06T11:00:00Z&last_date=2026-12-17T11:00:00Z');
+    expect(seen).toContain('/weather?lat=52.27&lon=10.52&date=2026-12-05T23:00:00Z&last_date=2026-12-16T23:00:00Z');
     expect(seen.find(u => u.startsWith('/radar?'))).toMatch(/^\/radar\?bbox=\d+,\d+,\d+,\d+&date=2026-12-06T10:55:00Z&last_date=2026-12-06T14:05:00Z$/);
     // stored for the next start
     const places = await page.evaluate(() => JSON.parse(localStorage.getItem('weather.places.v1')));
@@ -302,6 +302,39 @@ test.describe('places', () => {
     await page.getByRole('button', { name: 'Entfernen: Hauptstadt' }).click();
     await expect(page.getByRole('heading', { name: 'Für welchen Ort?' })).toBeVisible();
     await expect(page.locator('#placeForm')).toBeVisible();
+  });
+});
+
+test.describe('tomorrow in the evening', () => {
+  test('from 17 h: tomorrow\'s weather and how much warmer than today; not at midday', async ({ page }) => {
+    await start(page);
+    await expect(page.locator('#nowTemp')).toHaveText('3°');
+    await expect(page.locator('#tmr')).toBeHidden();
+  });
+  test('at 19 h, with today\'s high from the morning hours', async ({ page }) => {
+    await page.clock.setFixedTime(NOW + 6 * 36e5);
+    await mockWeather(page);
+    await seed(page);
+    await page.goto(URL_);
+    // highs: today 2 + 4 = 6° (15 h, loaded from midnight), tomorrow 2.5 + 4 = 6.5° → shown 7°: 1° warmer;
+    // tomorrow low 2.5 − 4 = −1.5° → −2°, rain 80 %
+    await expect(page.locator('#tmr .tmr-h')).toHaveText('Morgen: Regen');
+    await expect(page.locator('#tmr .tmr-cmp')).toHaveText('1° wärmer als heute');
+    await expect(page.locator('#tmr .tmr-sub')).toHaveText('−2° / 7° · Regen 80 %');
+  });
+  test.describe(() => {
+    test.use({ locale: 'en-US' });
+    test('colder, in English', async ({ page }) => {
+      const { weatherAnswer } = await import('./weather-mock.mjs');
+      const from = Date.parse('2026-12-05T23:00:00Z'), w = weatherAnswer(from);
+      // tomorrow 3.5 degrees colder: high 6.5 − 3.5 = 3° against 6° today
+      for (const h of w.weather) if (Date.parse(h.timestamp) >= from + 864e5) h.temperature -= 3.5;
+      await page.clock.setFixedTime(NOW + 6 * 36e5);
+      await mockWeather(page, { weather: w });
+      await seed(page);
+      await page.goto(URL_);
+      await expect(page.locator('#tmr .tmr-cmp')).toHaveText('3° colder than today');
+    });
   });
 });
 
