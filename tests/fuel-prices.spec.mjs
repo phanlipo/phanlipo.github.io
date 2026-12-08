@@ -19,6 +19,7 @@ async function seed(page, settings = {}, places = [{ id: 'ks', name: 'Kassel', .
 }
 const names = page => page.locator('#list .st-name > span:last-child').allTextContents();
 const lists = seen => seen.filter(u => u.includes('/list.php'));
+const tiles = seen => seen.filter(u => new URL(u).host === 'tile.openstreetmap.org');
 
 test.describe('stations (no DOM)', () => {
   test('shape, sorting and sums worked out by hand', async ({ page }) => {
@@ -229,7 +230,7 @@ test.describe('key and map', () => {
     await expect.poll(async () => (await hits()).length).toBe(5);
     const h = await hits();
     expect(h.slice(-2).map(x => x.id).sort()).toEqual(['b-cheap', 'e-same']);
-    expect(seen.filter(u => u.includes('tile.openstreetmap.org'))).toEqual([]);
+    expect(tiles(seen)).toEqual([]);
     // tap on the label of the Aral station (the visible part that no cheaper label covers)
     const aral = h.find(x => x.id === 'a-near'), box = await page.locator('#map').boundingBox();
     const covered = (x, y) => h.slice(h.indexOf(aral) + 1).some(r => x >= r.x - 4 && x <= r.x + r.w + 4 && y >= r.y - 4 && y <= r.y + r.h + 10);
@@ -245,7 +246,7 @@ test.describe('key and map', () => {
     await openMenu(page);
     await page.getByLabel('Kartenbild von OpenStreetMap in der Karte').check();
     await closeMenu(page);
-    await expect.poll(() => seen.filter(u => u.includes('tile.openstreetmap.org')).length).toBeGreaterThan(0);
+    await expect.poll(() => tiles(seen).length).toBeGreaterThan(0);
     await expect(page.locator('#mapAttr')).toContainText('OpenStreetMap');
     expect((await axe(page).analyze()).violations.map(v => v.id)).toEqual([]);
     await page.reload();
