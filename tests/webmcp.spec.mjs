@@ -5500,3 +5500,54 @@ test.describe('book-reader tools', () => {
     expect((await call(page, 'book_reader_go_to_chapter', {})).ok).toBe(false);
   });
 });
+
+test.describe('todo-notes tools', () => {
+  test.beforeEach(async ({ page }) => open(page, '/todo-notes/'));
+
+  test('add_note, add_items and check_item change what the app shows; list_notes reads it', async ({ page }) => {
+    const { result: { note: list } } = await call(page, 'todo_notes_add_note', { title: 'Einkauf', items: ['Milch', 'Brot'] });
+    expect(list).toMatchObject({ kind: 'list', title: 'Einkauf', items: [{ text: 'Milch', done: false }, { text: 'Brot', done: false }], pictures: 0, pinned: false });
+    await expect(page.locator('#toast')).toHaveText('KI-Agent: Notiz angelegt');
+    await expect(page.locator('#notes .note-items .check')).toHaveText(['Milch', 'Brot']);
+    await call(page, 'todo_notes_add_note', { title: 'Ideen', text: 'Mehr lesen', pinned: true });
+    await expect(page.locator('#notes .note-title').first()).toContainText('Ideen');
+
+    const added = await call(page, 'todo_notes_add_items', { id: list.id, items: ['Äpfel', '  '] });
+    expect(added.result.note.items.map(i => i.text)).toEqual(['Milch', 'Brot', 'Äpfel']);
+    await expect(page.locator('#notes .note-items .check')).toHaveText(['Milch', 'Brot', 'Äpfel']);
+
+    const checked = await call(page, 'todo_notes_check_item', { id: list.id, item: 'brot' });
+    expect(checked.result.note.items[1]).toEqual({ text: 'Brot', done: true });
+    await expect(page.locator('#notes .note-items .check')).toHaveText(['Milch', 'Äpfel']);
+    await expect(page.locator('#notes .note-sum')).toHaveText('1 erledigt');
+    // A part of the text that only one entry has
+    expect((await call(page, 'todo_notes_check_item', { id: list.id, item: 'pfe' })).result.note.items[2].done).toBe(true);
+    expect((await call(page, 'todo_notes_check_item', { id: list.id, item: 'Brot', done: false })).result.note.items[1].done).toBe(false);
+
+    const { result } = await call(page, 'todo_notes_list_notes', {});
+    expect(result.total).toBe(2);
+    expect(result.notes.map(n => n.title)).toEqual(['Ideen', 'Einkauf']);
+    expect(result.notes[0]).toMatchObject({ kind: 'text', text: 'Mehr lesen', pinned: true });
+    expect((await call(page, 'todo_notes_list_notes', { query: 'äpfel' })).result.notes.map(n => n.title)).toEqual(['Einkauf']);
+    expect((await call(page, 'todo_notes_list_notes', { kind: 'text', limit: 1 })).result.notes).toHaveLength(1);
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('todo-notes.notes.v1')).length)).toBe(2);
+  });
+
+  test('changes show up in the open editor; bad input is rejected', async ({ page }) => {
+    const { result: { note } } = await call(page, 'todo_notes_add_note', { title: 'Packen', items: ['Zelt', 'Zeltheringe'] });
+    await page.locator('#notes .note-open').click();
+    await call(page, 'todo_notes_add_items', { id: note.id, items: ['Lampe'] });
+    await expect(page.locator('#edOpen .item-text')).toHaveCount(3);
+    expect((await call(page, 'todo_notes_check_item', { id: note.id, item: 'zelt' })).ok).toBe(true);
+    await expect(page.locator('#edDone .item-text')).toHaveValue('Zelt');
+    expect((await call(page, 'todo_notes_check_item', { id: note.id, item: 'e' })).error).toMatch(/Several entries/);
+    expect((await call(page, 'todo_notes_check_item', { id: note.id, item: 'Kocher' })).error).toMatch(/No entry/);
+    expect((await call(page, 'todo_notes_add_items', { id: 'nope', items: ['x'] })).error).toMatch(/No note/);
+    expect((await call(page, 'todo_notes_add_note', {})).error).toMatch(/empty/);
+    expect((await call(page, 'todo_notes_add_note', { text: 'a', items: ['b'] })).error).toMatch(/either/);
+    const { result: { note: text } } = await call(page, 'todo_notes_add_note', { text: 'nur Text' });
+    expect((await call(page, 'todo_notes_add_items', { id: text.id, items: ['x'] })).error).toMatch(/not a checklist/);
+    expect((await call(page, 'todo_notes_add_note', { title: 'x'.repeat(201) })).ok).toBe(false);
+    expect((await call(page, 'todo_notes_list_notes', { pictures: true })).ok).toBe(false);
+  });
+});

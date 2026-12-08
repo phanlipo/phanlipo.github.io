@@ -1,0 +1,21 @@
+# To-dos & Notizen (`todo-notes/`)
+
+Listen zum Abhaken, freie Notizen und Bilder mit Text. Eine Seite, alles in `index.html`.
+
+## Daten
+
+- `todo-notes.notes.v1`: Array von Notizen `{ id, kind: 'list' | 'text', title, text, items: [{ id, text, done }], imgs: [Namen], pinned, created, updated }`. Beim Laden über `clean()` geprüft und gekürzt.
+- `todo-notes.settings.v1`: `{ filter }` (Ansicht der Übersicht).
+- **Bilder** liegen über `Tools.keep` (Cache Storage `file:todo-notes`) unter `img-<uid>`, verkleinert auf 1600 px (JPEG 0,85, PNG/WebP/GIF als PNG). Nicht in `localStorage`, weil sich alle Apps der Seite dort rund 5 MB teilen – deshalb auch nicht in der Sicherungsdatei (steht in der Hilfe). Beim Start werden nicht mehr benutzte Bilder entfernt (gelöschte Notizen/Bilder bleiben bis dahin für „Rückgängig“) und Verweise auf fehlende Bilder (Sicherung von einem anderen Gerät) gestrichen.
+
+## Entscheidungen
+
+- Eine Notiz ist entweder Liste oder Text; Umwandeln macht aus Zeilen Einträge und zurück (erledigte als `[x] …`), damit nichts verloren geht.
+- Abhaken in der Übersicht ändert `updated` nicht, sonst springt die Karte unter dem Finger nach oben.
+- Leere Notizen werden beim Schließen des Editors verworfen – „Neu“ legt sofort an, damit alles beim Tippen gespeichert wird.
+- Teilen an die App nimmt Bilder an (`tool:share-target`). Text/Links teilen (`tool:share-text`) geht zusätzlich noch nicht: `build.mjs` unterstützt beides zusammen nicht.
+
+## Offen
+
+- Einträge per Ziehen umsortieren.
+- Eigene Sicherung mit Bildern (z. B. ZIP) für den Umzug auf ein anderes Gerät.
