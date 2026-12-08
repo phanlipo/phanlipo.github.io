@@ -5651,3 +5651,54 @@ test.describe('food-diary tools', () => {
     expect(await page.evaluate(() => localStorage.getItem('food-diary.entries.v1'))).toBeNull();
   });
 });
+
+test.describe('family-tree tools', () => {
+  test.beforeEach(async ({ page }) => open(page, '/family-tree/'));
+
+  test('without an open tree the tools say so', async ({ page }) => {
+    expect((await call(page, 'family_tree_get_overview', {})).result).toEqual({ open: false });
+    for (const [name, input] of [['find_people', { query: 'a' }], ['get_person', {}], ['show_person', { id: 'I1' }], ['get_relationship', { to: 'I1' }]])
+      expect((await call(page, 'family_tree_' + name, input)).error).toMatch(/^No family tree is open/);
+  });
+
+  test('the sample: search, read a person, relationships and showing a person – visible in the app', async ({ page }) => {
+    const tools = await listTools(page);
+    for (const n of ['get_overview', 'find_people', 'get_person', 'get_relationship'])
+      expect(tools.find(t => t.name === 'family_tree_' + n).annotations, n).toEqual({ readOnlyHint: true, untrustedContentHint: true });
+    expect(tools.find(t => t.name === 'family_tree_show_person').annotations).toEqual({ readOnlyHint: false });
+    expect((await call(page, 'family_tree_open_example', {})).result).toEqual({ opened: 'sample', people: 24 });
+    await expect(page.locator('#pName')).toHaveText('Lena Sommer');
+
+    expect((await call(page, 'family_tree_get_overview', {})).result).toMatchObject({ open: true, people: 24, families: 11,
+      homePerson: { id: '@I1@', name: 'Lena Sommer', years: '* 1995', birthPlace: 'Kassel, Hessen, Deutschland' }, view: 'family',
+      surnames: expect.arrayContaining([{ surname: 'Sommer', count: 12 }]) });
+    // 12 born Sommer and 5 by marriage, sorted by surname: those by marriage first
+    expect((await call(page, 'family_tree_find_people', { query: 'sommer', limit: 2 })).result).toEqual({ total: 17, people: [
+      { id: '@I9@', name: 'Anna Berger', years: '* 1994', birthPlace: null },
+      { id: '@I12@', name: 'Gertrud Brandt', years: '1934–2018', birthPlace: 'Hann. Münden' }] });
+    expect((await call(page, 'family_tree_find_people', { query: 'sommer', limit: 51 })).ok).toBe(false);
+
+    const heinrich = (await call(page, 'family_tree_get_person', { id: 'I11' })).result;
+    expect(heinrich).toMatchObject({ id: '@I11@', name: 'Heinrich Karl Sommer', sex: 'male', nickname: 'Heini', relationshipToHomePerson: 'grandfather',
+      father: { id: '@I18@' }, mother: { id: '@I19@' }, siblings: [{ id: '@I22@', half: false }] });
+    expect(heinrich.events).toEqual([
+      { type: 'birth', value: null, date: '21 April 1931', place: 'Kassel, Hessen, Deutschland' },
+      { type: 'occupation', value: 'Schreiner', date: null, place: null },
+      { type: 'death', value: null, date: '9 November 2009', place: 'Kassel' },
+      { type: 'burial', value: null, date: null, place: 'Hauptfriedhof Kassel' }]);
+    expect(heinrich.partners).toEqual([{ partner: expect.objectContaining({ id: '@I12@' }), events: [{ type: 'marriage', value: null, date: '1955', place: 'Kassel' }],
+      children: [expect.objectContaining({ id: '@I13@' }), expect.objectContaining({ id: '@I2@' })] }]);
+    expect((await call(page, 'family_tree_get_person', { id: '@I99@' })).error).toMatch(/^Unknown person id/);
+
+    expect((await call(page, 'family_tree_get_relationship', { to: 'I15' })).result.relationship).toBe('first cousin once removed');
+    expect((await call(page, 'family_tree_get_relationship', { from: 'I7', to: 'I2' })).result.relationship).toBe('father-in-law');
+    expect((await call(page, 'family_tree_get_relationship', { to: 'I1' })).result.relationship).toBe('same person');
+
+    expect((await call(page, 'family_tree_show_person', { id: 'I18', view: 'ancestors', generations: 3 })).result)
+      .toEqual({ shown: expect.objectContaining({ id: '@I18@', name: 'Friedrich Wilhelm Sommer' }), view: 'ancestors', generations: 3 });
+    await expect(page.locator('#pName')).toHaveText('Friedrich Wilhelm Sommer');
+    await expect(page.locator('#views [data-view="ancestors"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.pedigree .pbox')).toHaveText([/Friedrich Wilhelm Sommer/, /Johann Sommer/, /Katharina Vogt/]);
+    expect((await call(page, 'family_tree_show_person', { id: 'I1', view: 'tree' })).ok).toBe(false);
+  });
+});

@@ -350,6 +350,8 @@ const FILE_TYPES = {
   // Geo files (map-measure)
   '.gpx': 'application/gpx+xml', '.kml': 'application/vnd.google-earth.kml+xml', '.geojson': 'application/geo+json',
   '.zip': 'application/zip',
+  // Family trees (family-tree)
+  '.ged': 'application/x-gedcom',
   // E-books (book-reader)
   '.epub': 'application/epub+zip',
   '.kdbx': 'application/x-keepass2',

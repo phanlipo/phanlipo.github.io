@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Stammbaum</title>
+<meta name="description" content="GEDCOM-Dateien aus Ahnenforschungs-Programmen (MyHeritage, Ancestry, Gramps …) ansehen: Familie, Vorfahren und Nachkommen, Lebensdaten, Notizen und Verwandtschaftsgrad – ohne Upload und offline.">
+<meta name="tool:tags" content="Freizeit, Dokumente">
+<meta name="tool:features" content="Datei öffnen, Teilen an App, Kopieren, KI-Agent">
+<meta name="tool:webmcp" content="open_example, get_overview, find_people, get_person, show_person, get_relationship">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann die Beispielfamilie öffnen, im geöffneten Stammbaum Personen suchen, ihre Lebensdaten, Eltern, Partner und Kinder lesen, den Verwandtschaftsgrad zweier Personen bestimmen und eine Person mit Familie, Vorfahren oder Nachkommen anzeigen. Eigene Dateien öffnen, ändern oder teilen kann er nicht.">
+<meta name="tool:webmcp-help-en" content="An AI agent can open the sample family, search the open family tree for people, read their life dates, parents, partners and children, work out how two people are related and show a person with their family, ancestors or descendants. It cannot open, change or share your own files.">
+<meta name="tool:share-target" content=".ged">
+<meta name="tool:icon" content="binary-tree-2">
+<meta name="tool:color" content="#5b7a3a">
+<meta name="tool:short-name" content="Stammbaum">
+<meta name="tool:title-en" content="Family Tree">
+<meta name="tool:description-en" content="View GEDCOM files from genealogy programs (MyHeritage, Ancestry, Gramps …): family, ancestors and descendants, life dates, notes and relationships – no upload, works offline.">
+<meta name="tool:short-name-en" content="Family Tree">
+<meta name="tool:storage" content="family-tree.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Stammbaum">
+<meta name="theme-color" content="#5b7a3a">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+:root{--accent:#5b7a3a;--accent-text:#ffffff}
+@media (prefers-color-scheme: dark){:root{--accent:#a5c77f;--accent-text:#13200a}}
+main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
+@media (min-width:861px){main.cols{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}}
+.formats{margin:8px 0;color:var(--muted);font-size:14px}
+#start .notice{margin-block:8px}
+.examples h3{margin:12px 0 8px;font-size:16px}
+.tiles small{color:inherit;opacity:.8;font-size:12px}
+/* Views and generations */
+.view-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-block-end:12px}
+.view-bar .chips{flex:1 1 auto}
+.gens{flex:none}
+.gens button{min-width:44px}
+/* Person boxes: a button with sex icon, name and years */
+.pbox{display:flex;align-items:center;gap:6px;width:100%;min-width:0;min-height:44px;margin:0;padding:6px 8px;
+  border:1px solid var(--border);border-inline-start:4px solid var(--muted);border-radius:8px;background:var(--surface);color:var(--text);
+  font:inherit;font-size:14px;line-height:1.25;text-align:start;cursor:pointer}
+button.pbox:hover{background:var(--surface-2)}
+.pbox:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pbox[data-sex="M"]{border-inline-start-color:#3d6fb4}
+.pbox[data-sex="F"]{border-inline-start-color:#b4436f}
+@media (prefers-color-scheme: dark){.pbox[data-sex="M"]{border-inline-start-color:#7fa8e0}.pbox[data-sex="F"]{border-inline-start-color:#e08aab}}
+.pbox>.ic{flex:none;width:18px;height:18px;color:var(--muted)}
+.pbox .pt{display:flex;flex-direction:column;min-width:0}
+.pbox .pn{overflow-wrap:anywhere;font-weight:600}
+.pbox .py{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+.pbox.empty{border-style:dashed;border-inline-start-width:1px;color:var(--muted);cursor:default;justify-content:center}
+div.pbox{cursor:default}
+.pbox.focus{border-color:var(--accent);border-width:2px;border-inline-start-width:6px;background:var(--surface-2);font-size:16px;padding:10px 12px}
+.pbox.focus .pn{font-size:17px}
+.pbox.home .pn::after{content:"";display:inline-block;width:8px;height:8px;margin-inline-start:6px;border-radius:50%;background:var(--accent);vertical-align:middle}
+/* Family view */
+.fam{display:grid;gap:10px}
+.fam h3{margin:4px 0 0;font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.fam-parents{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.fam-side{display:grid;gap:4px;align-content:start}
+.fam-side .gp .pbox{font-size:13px;min-height:44px;padding-block:4px}
+.fam-side .gp{display:grid;gap:4px;padding-inline-start:10px;border-inline-start:2px solid var(--border)}
+.fam-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.fam-partner{display:grid;gap:8px;padding:10px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface-2)}
+.fam-partner .pbox{background:var(--surface)}
+.marr{margin:0;color:var(--muted);font-size:13px}
+.none{margin:0;color:var(--muted);font-size:14px}
+/* Ancestors: one column per generation, every person spans the rows of their ancestors */
+.scroll-x{overflow-x:auto;padding-block-end:4px}
+.pedigree{display:grid;column-gap:20px;row-gap:6px;min-width:min-content}
+.ped-cell{position:relative;display:flex;align-items:center;min-width:0}
+.ped-cell .pbox{font-size:13px}
+.ped-cell.up::before,.ped-cell.down::before{content:"";position:absolute;inset-inline-start:-10px;width:0;border-inline-start:2px solid var(--border)}
+.ped-cell.up::before{top:50%;bottom:-3px}
+.ped-cell.down::before{top:-3px;bottom:50%}
+.ped-cell.up::after,.ped-cell.down::after{content:"";position:absolute;inset-inline-start:-10px;top:50%;width:10px;border-top:2px solid var(--border)}
+.ped-r{position:absolute;inset-inline-end:-10px;top:50%;width:10px;border-top:2px solid var(--border)}
+/* Descendants: nested lists with a line on the left */
+.desc,.desc ul{list-style:none;margin:0;padding:0}
+.desc ul{margin-inline-start:14px;padding-inline-start:12px;border-inline-start:2px solid var(--border)}
+.desc li{padding-block:4px}
+.desc .drow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.desc .drow>.pbox{width:auto;flex:1 1 200px}
+.desc .dpart{display:flex;align-items:center;gap:6px;flex:1 1 200px;min-width:0;color:var(--muted);font-size:13px}
+.desc .dpart .pbox{flex:1;font-size:13px}
+.more-gens{margin:4px 0 0;color:var(--muted);font-size:13px}
+/* List */
+.list-head{display:grid;gap:8px;margin-block-end:8px}
+.list-sum{margin:0;color:var(--muted);font-size:14px}
+.list-rows .meta{display:block;color:var(--muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list-rows li.current .name{font-weight:700}
+/* Person details */
+#personCard h2{margin:0 0 2px;overflow-wrap:anywhere}
+.p-sub,.p-rel{margin:0 0 4px;color:var(--muted);font-size:14px}
+.p-rel b{color:var(--text)}
+.facts{display:grid;grid-template-columns:minmax(90px,auto) 1fr;gap:6px 12px;margin:12px 0}
+.facts dt{color:var(--muted);font-size:14px}
+.facts dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.facts .extra{display:block;color:var(--muted);font-size:13px}
+.p-sec h3{margin:14px 0 6px;font-size:15px}
+.p-sec ul{margin:0;padding-inline-start:20px}
+.p-note{margin:0 0 8px;white-space:pre-line;overflow-wrap:anywhere}
+.p-parts{display:grid;gap:8px}
+#pBar{margin-block-start:14px}
+/* Overview */
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin-block:8px}
+.file-info{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:8px 0;font-size:14px}
+.file-info dt{color:var(--muted)}
+.file-info dd{margin:0;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Stammbaum</span></h1>
+  <div class="stage-actions">
+    <button type="button" class="head-btn" id="btnHome" hidden aria-label="Zur Startperson" title="Zur Startperson" data-i18n-attr="aria-label:toHome; title:toHome"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#home"/></svg></button>
+    <button type="button" class="head-btn" id="btnSearch" hidden aria-label="Person suchen" title="Person suchen" data-i18n-attr="aria-label:searchPerson; title:searchPerson"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg></button>
+  </div>
+</header>
+
+<main class="cols">
+  <section class="card full" id="start" aria-labelledby="h-start">
+    <h2 id="h-start" data-i18n="startH">Stammbaum öffnen</h2>
+    <label class="dropzone" id="dropzone"><input type="file" id="fileIn" class="sr-only" accept=".ged,.gedcom,text/plain">
+      <svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#file-upload"/></svg>
+      <strong data-i18n="pick">GEDCOM-Datei wählen</strong>
+      <span class="dz-hint" data-i18n="pickHint">oder hierher ziehen</span>
+    </label>
+    <p class="formats" data-i18n="formats">GEDCOM (.ged) ist das Austauschformat der Ahnenforschung. Exportieren lässt es sich aus MyHeritage, Ancestry, FamilySearch, Gramps, Geneanet, Legacy, Ahnenblatt und fast jedem Stammbaum-Programm.</p>
+    <p class="notice info"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#lock"/></svg><span data-i18n="private">Die Datei wird nur auf diesem Gerät gelesen und nirgends hochgeladen.</span></p>
+    <p class="notice err" id="openErr" role="alert" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#alert-circle"/></svg><span id="openErrText"></span></p>
+    <div class="examples">
+      <h3 data-i18n="exampleH">Zum Ausprobieren</h3>
+      <div class="tiles" id="examples">
+        <button type="button" data-example="sample"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#users-group"/></svg><span data-i18n="exSample">Beispielfamilie</span><small data-i18n="exSampleSub">24 Personen, 5 Generationen</small></button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="chartCard" aria-labelledby="h-chart" hidden>
+    <h2 id="h-chart" class="sr-only" data-i18n="chartH">Stammbaum</h2>
+    <div class="view-bar">
+      <div class="chips" id="views" role="group" aria-label="Ansicht" data-i18n-attr="aria-label:viewLabel">
+        <button type="button" data-view="family" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#users"/></svg><span data-i18n="vFamily">Familie</span></button>
+        <button type="button" data-view="ancestors" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrow-big-up"/></svg><span data-i18n="vAncestors">Vorfahren</span></button>
+        <button type="button" data-view="descendants" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrow-big-down"/></svg><span data-i18n="vDescendants">Nachkommen</span></button>
+        <button type="button" data-view="list" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#list"/></svg><span data-i18n="vList">Alle</span></button>
+      </div>
+      <div class="seg gens" id="gens" role="group" aria-label="Generationen" title="Generationen" data-i18n-attr="aria-label:gensLabel; title:gensLabel" hidden>
+        <button type="button" data-gens="3" aria-pressed="false">3</button>
+        <button type="button" data-gens="4" aria-pressed="true">4</button>
+        <button type="button" data-gens="5" aria-pressed="false">5</button>
+        <button type="button" data-gens="6" aria-pressed="false">6</button>
+      </div>
+    </div>
+    <div id="chart"></div>
+    <div id="listView" hidden>
+      <div class="list-head">
+        <div class="form-field"><label for="q" data-i18n="searchLabel">Suchen (Name, Jahr, Ort)</label><input type="search" id="q" autocomplete="off"></div>
+        <p class="list-sum" id="listSum" role="status"></p>
+      </div>
+      <ul class="list-rows" id="list"></ul>
+    </div>
+  </section>
+
+  <section class="card" id="personCard" aria-labelledby="pName" hidden tabindex="-1">
+    <h2 id="pName"></h2>
+    <p class="p-sub" id="pSub"></p>
+    <p class="p-rel" id="pRel"></p>
+    <dl class="facts" id="pFacts"></dl>
+    <div class="p-sec" id="pParts"></div>
+    <div class="p-sec" id="pNotes"></div>
+    <div class="p-sec" id="pSources"></div>
+    <div class="p-sec" id="pMedia"></div>
+    <div class="toolbar" id="pBar" role="group" aria-label="Aktionen zur Person" data-i18n-attr="aria-label:personActions">
+      <button type="button" id="btnSetHome" aria-label="Als Startperson festlegen" title="Als Startperson festlegen" data-i18n-attr="aria-label:setHomeLong; title:setHomeLong"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#home"/></svg><span data-i18n="setHome">Startperson</span></button>
+      <button type="button" id="btnCopy" aria-label="Angaben kopieren" title="Angaben kopieren" data-i18n-attr="aria-label:copyLong; title:copyLong"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#copy"/></svg><span data-i18n="copy">Kopieren</span></button>
+    </div>
+  </section>
+</main>
+
+<div class="menu-list" data-menu>
+  <button type="button" id="mOpen"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#folder-open"/></svg><span data-i18n="openOther">Andere Datei öffnen</span></button>
+  <button type="button" id="mClose" disabled><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg><span data-i18n="close">Stammbaum schließen</span></button>
+</div>
+<details class="card" id="overview" data-menu data-menu-page data-icon="info-circle">
+  <summary data-i18n="overviewH">Überblick</summary>
+  <p class="none" id="ovEmpty" data-i18n="noFile">Noch keine Datei geöffnet.</p>
+  <div id="ovBody" hidden>
+    <div class="stats" id="ovStats"></div>
+    <h3 data-i18n="surnamesH">Häufigste Nachnamen</h3>
+    <div class="chips wrap" id="ovNames"></div>
+    <h3 data-i18n="fileH">Datei</h3>
+    <dl class="file-info" id="ovFile"></dl>
+  </div>
+</details>
+<details class="card" id="setPage" data-menu data-menu-page data-icon="settings">
+  <summary data-i18n="set.h">Einstellungen</summary>
+  <label class="check"><input type="checkbox" id="optKeep"><span data-i18n="set.keep">Zuletzt geöffneten Stammbaum beim nächsten Start wieder öffnen</span></label>
+</details>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Anleitung &amp; Hinweise</summary>
+  <div data-lang="de">
+  <p>Zeigt Stammbäume im Format GEDCOM an – der Datei, die jedes Ahnenforschungs-Programm exportieren kann. Ohne Konto, ohne Upload, auch offline.</p>
+  <h3>Bedienung</h3>
+  <ul>
+    <li><b>Öffnen:</b> GEDCOM-Datei wählen oder hierher ziehen. Bei MyHeritage: <i>Stammbaum → Stammbaum verwalten → Exportieren in GEDCOM</i>; bei Ancestry: <i>Stammbaum-Einstellungen → Stammbaum exportieren</i>.</li>
+    <li><b>Familie:</b> die gewählte Person mit Eltern, Großeltern, Geschwistern, Partnern und Kindern. Ein Tipp auf eine Person stellt sie in die Mitte.</li>
+    <li><b>Vorfahren</b> und <b>Nachkommen</b> zeigen 3 bis 6 Generationen; breite Bäume lassen sich seitlich schieben.</li>
+    <li><b>Alle:</b> alle Personen nach Nachnamen, mit Suche nach Name (auch Geburts- und Ehename), Jahr oder Geburtsort.</li>
+    <li><b>Startperson</b> (oben, das Haus): Zu ihr zeigt jede Person den <b>Verwandtschaftsgrad</b> – Blutsverwandte, Ehepartner, Schwieger- und Stieffamilie. Anfangs ist es die erste Person der Datei; festlegen lässt sie sich unter der Person.</li>
+    <li><b>Kopieren:</b> Name, Lebensdaten und Ereignisse der Person als Text.</li>
+    <li><b>Überblick</b> (Menü): Anzahl der Personen und Familien, die häufigsten Nachnamen und Angaben zur Datei.</li>
+  </ul>
+  <h3>Was gelesen wird</h3>
+  <ul>
+    <li>GEDCOM 5.5, 5.5.1 und 7 in UTF-8, UTF-16, ANSEL und Windows-1252; Namen mit Ehenamen und Spitznamen, Ereignisse (Geburt, Taufe, Heirat, Scheidung, Tod, Beerdigung, Beruf, Wohnort, Auswanderung …) mit Datum, Ort, Alter und Ursache, Notizen und Quellen.</li>
+    <li>Ungefähre Daten werden ausgeschrieben („um 1900“, „zwischen 1872 und 1875“). Datumsangaben in anderen Kalendern erscheinen wie in der Datei.</li>
+    <li>Fotos stehen in GEDCOM-Dateien meist nur als Adresse beim Anbieter. Die App lädt sie nicht; der Link öffnet das Foto auf Wunsch im Browser – dann sieht der Anbieter die Anfrage.</li>
+    <li>Die App zeigt nur an – ändern lässt sich der Stammbaum im Programm, aus dem er stammt.</li>
+  </ul>
+  <h3>Gespeichert</h3>
+  <p>Die zuletzt geöffnete Datei, die gewählte Person und die Startperson bleiben auf dem Gerät, damit der Stammbaum nach einem Neuladen wieder da ist (abschaltbar in den Einstellungen; ☰ → <i>Stammbaum schließen</i> entfernt sie). Die Sicherung unter „Daten sichern“ enthält nur die Einstellungen. Nichts wird an einen Server geschickt.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>Shows family trees in GEDCOM format – the file every genealogy program can export. No account, no upload, works offline.</p>
+  <h3>How to use</h3>
+  <ul>
+    <li><b>Open:</b> choose a GEDCOM file or drop it here. In MyHeritage: <i>Family tree → Manage trees → Export to GEDCOM</i>; in Ancestry: <i>Tree settings → Export tree</i>.</li>
+    <li><b>Family:</b> the chosen person with parents, grandparents, siblings, partners and children. Tap a person to put them in the centre.</li>
+    <li><b>Ancestors</b> and <b>Descendants</b> show 3 to 6 generations; wide trees can be scrolled sideways.</li>
+    <li><b>All:</b> everybody by surname, with a search by name (birth and married name too), year or birth place.</li>
+    <li><b>Home person</b> (the house at the top): every person shows how they are <b>related</b> to them – blood relatives, spouses, in-laws and step family. At first this is the first person of the file; you can change it below a person.</li>
+    <li><b>Copy:</b> the person’s name, life dates and events as text.</li>
+    <li><b>Overview</b> (menu): number of people and families, the most common surnames and details of the file.</li>
+  </ul>
+  <h3>What is read</h3>
+  <ul>
+    <li>GEDCOM 5.5, 5.5.1 and 7 in UTF-8, UTF-16, ANSEL and Windows-1252; names with married names and nicknames, events (birth, baptism, marriage, divorce, death, burial, occupation, residence, emigration …) with date, place, age and cause, notes and sources.</li>
+    <li>Approximate dates are written out (“about 1900”, “between 1872 and 1875”). Dates in other calendars appear as in the file.</li>
+    <li>Photos are usually only an address at the provider in GEDCOM files. The app does not load them; the link opens a photo in the browser if you want – the provider then sees the request.</li>
+    <li>The app only shows the tree – change it in the program it comes from.</li>
+  </ul>
+  <h3>Stored</h3>
+  <p>The last opened file, the chosen person and the home person stay on the device so the tree is back after a reload (can be switched off in the settings; ☰ → <i>Close family tree</i> removes them). The backup under “Back up data” only contains the settings. Nothing is sent to a server.</p>
+  </div>
+  <!-- files:start -->
+  <div data-lang="de">
+  <h3>Dateien an die App geben</h3>
+  <ul>
+    <li><b>Android:</b> App installieren (☰ → <i>Als App installieren</i>). Dann die Datei in Galerie, Dateien-, Mail- oder Messenger-App <i>teilen</i> und „Stammbaum“ wählen – das klappt auch offline.</li>
+    <li><b>Windows/Computer:</b> Als installierte App (Chrome oder Edge) steht sie unter <i>Öffnen mit</i> (Rechtsklick auf die Datei); als Standard-App öffnet sie Dateien per Doppelklick. Mit Edge erscheint sie auch im Teilen-Menü von Windows.</li>
+    <li><b>iPhone/iPad:</b> Teilen an Web-Apps und <i>Öffnen mit</i> gibt es dort nicht – die Datei hier in der App auswählen.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Giving files to the app</h3>
+  <ul>
+    <li><b>Android:</b> install the app (☰ → <i>Install as an app</i>). Then <i>share</i> the file from the gallery, files, mail or messenger app and pick “Family Tree” – this works offline too.</li>
+    <li><b>Windows/computer:</b> as an installed app (Chrome or Edge) it is listed under <i>Open with</i> (right-click the file); set as default app, it opens files with a double-click. With Edge it also appears in the Windows share menu.</li>
+    <li><b>iPhone/iPad:</b> sharing to web apps and <i>Open with</i> do not exist there – choose the file here in the app.</li>
+  </ul>
+  </div>
+  <!-- files:end -->
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann die Beispielfamilie öffnen, im geöffneten Stammbaum Personen suchen, ihre Lebensdaten, Eltern, Partner und Kinder lesen, den Verwandtschaftsgrad zweier Personen bestimmen und eine Person mit Familie, Vorfahren oder Nachkommen anzeigen. Eigene Dateien öffnen, ändern oder teilen kann er nicht. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can open the sample family, search the open family tree for people, read their life dates, parents, partners and children, work out how two people are related and show a person with their family, ancestors or descendants. It cannot open, change or share your own files. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version 26d568f7d949</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script type="module" src="app.mjs"></script>
+</body>
+</html>
