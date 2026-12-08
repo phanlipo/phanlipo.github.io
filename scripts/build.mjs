@@ -357,6 +357,8 @@ const FILE_TYPES = {
   '.mol': 'chemical/x-mdl-molfile', '.sdf': 'chemical/x-mdl-sdfile', '.xyz': 'chemical/x-xyz', '.pdb': 'chemical/x-pdb',
   // CAD drawings (dwg-viewer)
   '.dwg': 'image/vnd.dwg', '.dxf': 'image/vnd.dxf',
+  // Medical images (dicom-viewer)
+  '.dcm': 'application/dicom', '.dicom': 'application/dicom',
   // Office documents (office-viewer)
   '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', '.doc': 'application/msword',
   '.odt': 'application/vnd.oasis.opendocument.text', '.rtf': 'application/rtf',

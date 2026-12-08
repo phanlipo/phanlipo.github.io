@@ -5218,6 +5218,60 @@ test.describe('dwg-viewer tools', () => {
   });
 });
 
+test.describe('dicom-viewer tools', () => {
+  test.beforeEach(async ({ page }) => open(page, '/dicom-viewer/'));
+
+  test('without an open image the tools say so', async ({ page }) => {
+    expect((await call(page, 'dicom_viewer_get_image_info', {})).result).toEqual({ open: false });
+    for (const [name, input] of [['set_window', { preset: 'auto' }], ['show_image', { number: 1 }], ['set_playing', { playing: true }]])
+      expect((await call(page, 'dicom_viewer_' + name, input)).error).toMatch(/^No image is open/);
+  });
+
+  test('a sample: info without patient data, window, image and playback – visible in the app', async ({ page }) => {
+    const tools = await listTools(page);
+    expect(tools.find(t => t.name === 'dicom_viewer_get_image_info').annotations).toEqual({ readOnlyHint: true, untrustedContentHint: true });
+    expect(tools.find(t => t.name === 'dicom_viewer_set_window').annotations).toEqual({ readOnlyHint: false });
+    expect((await call(page, 'dicom_viewer_open_example', { example: 'angio' })).result).toEqual({ opened: 'angio', images: 137 });
+    await expect(page.locator('#board')).toBeVisible();
+    const info = (await call(page, 'dicom_viewer_get_image_info', {})).result;
+    expect(info).toMatchObject({ open: true, files: 1, images: 137, current: 1, modality: 'XA', columns: 512, rows: 512, bitsStored: 8,
+      photometric: 'MONOCHROME2', compression: 'JPEG Baseline', pixelSpacingMm: null, frameTimeMs: 40, window: { center: 128, width: 256 }, playing: false });
+    // no patient identifiers (the sample's name is "Rubo DEMO", its ID D97258/11053)
+    expect(JSON.stringify(info)).not.toMatch(/Rubo|D97258|patient/i);
+
+    expect((await call(page, 'dicom_viewer_set_window', { center: 100, width: 50 })).result).toEqual({ center: 100, width: 50 });
+    await expect(page.locator('#ovBR')).toContainText('F: 100 / 50');
+    expect((await call(page, 'dicom_viewer_set_window', { preset: 'file' })).result).toEqual({ center: 128, width: 256 });
+    expect((await call(page, 'dicom_viewer_set_window', { preset: 'lung' })).error).toBe('The preset lung is only available for CT images.');
+    expect((await call(page, 'dicom_viewer_set_window', { center: 100 })).error).toBe('Give center and width, or a preset.');
+    expect((await call(page, 'dicom_viewer_set_window', { center: 1, width: 0 })).error).toBe('input.width must be >= 0.001');
+
+    expect((await call(page, 'dicom_viewer_show_image', { number: 100 })).result).toEqual({ current: 100, images: 137 });
+    await expect(page.locator('#frameOut')).toHaveText('100 / 137');
+    expect((await call(page, 'dicom_viewer_show_image', { number: 138 })).error).toBe('There are only 137 images.');
+    expect((await call(page, 'dicom_viewer_set_playing', { playing: true })).result).toEqual({ playing: true });
+    await expect(page.locator('#btnPlay')).toHaveAttribute('aria-label', 'Anhalten');
+    expect((await call(page, 'dicom_viewer_set_playing', { playing: false })).result).toEqual({ playing: false });
+    await expect(page.locator('#btnPlay')).toHaveAttribute('aria-label', 'Abspielen');
+
+    // the colour ultrasound has no window
+    expect((await call(page, 'dicom_viewer_open_example', { example: 'echo' })).result).toEqual({ opened: 'echo', images: 11 });
+    expect((await call(page, 'dicom_viewer_set_window', { preset: 'auto' })).error).toBe('Colour images have no window.');
+    expect((await call(page, 'dicom_viewer_get_image_info', {})).result).toMatchObject({ modality: 'US', photometric: 'PALETTECOLOR', window: null,
+      compression: 'RLE Lossless', studyDescription: 'Echocardiogram' });
+  });
+
+  test('a CT the user opened: presets in Hounsfield units', async ({ page }) => {
+    await page.setInputFiles('#fileIn', 'tests/fixtures/dicom/ct.dcm');
+    await expect(page.locator('#board')).toBeVisible();
+    expect((await call(page, 'dicom_viewer_get_image_info', {})).result).toMatchObject({ modality: 'CT', pixelSpacingMm: { x: 0.25, y: 0.5, source: 'pixel' },
+      window: { center: 40, width: 400 }, bodyPart: 'CHEST', studyDescription: 'Thorax' });
+    expect((await call(page, 'dicom_viewer_set_window', { preset: 'bone' })).result).toEqual({ center: 300, width: 1500 });
+    expect((await call(page, 'dicom_viewer_set_window', { preset: 'soft_tissue' })).result).toEqual({ center: 40, width: 400 });
+    expect((await call(page, 'dicom_viewer_set_playing', { playing: true })).error).toBe('There is only one image.');
+  });
+});
+
 test.describe('molecule-viewer tools', () => {
   test.beforeEach(async ({ page }) => {
     await fakeModelContext(page);
