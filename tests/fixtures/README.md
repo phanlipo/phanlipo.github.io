@@ -74,3 +74,14 @@ DWG ansehen (`dwg-viewer.spec.mjs`, `webmcp.spec.mjs`), Ordner `cad/`:
 
 Echte DWG-Dateien liegen nicht im Repository (Grundrisse sind privat, freie Beispiele gibt es kaum); DWG und DXF
 unterscheiden sich in der App nur im Lese-Teil von LibreDWG.
+
+DICOM ansehen (`dicom-viewer.spec.mjs`, `webmcp.spec.mjs`), Ordner `dicom/`:
+
+- Künstliche Bilder mit bekannten Werten (keine echten Patientendaten): ein CT in fünf Kodierungen (explizit/implizit,
+  Big Endian, deflated, ohne Datei-Kopf), eine MR-Serie aus drei Dateien in falscher Reihenfolge, JPEG Lossless
+  (12 Bit mit Restart-Markern, RGB; gegen libjpeg geprüft, `lossless.raw` = erwartete Werte), RLE MONOCHROME1 mit
+  drei Bildern, Farbpalette, RGB planar, YBR, JPEG Baseline, JPEG 2000 (für die Meldung), ein Befund ohne Bild,
+  `not-dicom.dcm` (Text). Erzeugt mit `dicom/make.py` (`pip install pydicom numpy pillow pylibjpeg pylibjpeg-libjpeg`,
+  dann im Ordner `python3 make.py`), dort auch die Werte.
+- Die echten Beispielbilder der App (`dicom-viewer/demo/`, anonymisierte Demo-Dateien von Rubo Medical Imaging) prüfen
+  die Tests ebenfalls.

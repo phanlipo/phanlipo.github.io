@@ -145,7 +145,7 @@ export function tools() {
 
 /** Apps that are translated (call Tools.i18n in the page or a script of the app folder) – they show the language switch */
 export function translatedApps() {
-  return apps().filter(a => ['index.html', ...readdirSync(join(ROOT, a.folder)).filter(f => f.endsWith('.js') && f !== 'sw.js')]
+  return apps().filter(a => ['index.html', ...readdirSync(join(ROOT, a.folder)).filter(f => /\.m?js$/.test(f) && f !== 'sw.js')]
     .some(f => readFileSync(join(ROOT, a.folder, f), 'utf8').includes('Tools.i18n(')));
 }
 

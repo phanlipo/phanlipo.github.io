@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>DICOM ansehen</title>
+<meta name="description" content="Medizinische Bilder im DICOM-Format ansehen (Röntgen, CT, MRT, Ultraschall): Kontrast und Fenster einstellen, durch Serien und Filme blättern, Abstände messen, alle Tags lesen. Mit Beispielbildern, ohne Upload.">
+<meta name="tool:tags" content="Arbeit, Medizin, Dokumente">
+<meta name="tool:features" content="Datei öffnen, Teilen an App, KI-Agent">
+<meta name="tool:webmcp" content="open_example, get_image_info, set_window, show_image, set_playing">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann ein Beispielbild öffnen, technische Angaben zum geöffneten Bild abfragen (ohne Name, Patienten-ID und Geburtsdatum), Kontrast und Fenster einstellen, zu einem Bild der Serie springen und den Film abspielen oder anhalten. Eigene Dateien öffnen, speichern oder teilen kann er nicht.">
+<meta name="tool:webmcp-help-en" content="An AI agent can open a sample image, ask for technical details of the open image (without name, patient ID and date of birth), set contrast and window, jump to an image of the series and play or pause the movie. It cannot open, save or share your own files.">
+<meta name="tool:share-target" content="application/dicom, .dcm, .dicom">
+<meta name="tool:icon" content="body-scan">
+<meta name="tool:color" content="#2f5d8a">
+<meta name="tool:short-name" content="DICOM">
+<meta name="tool:title-en" content="DICOM Viewer">
+<meta name="tool:description-en" content="View medical images in DICOM format (X-ray, CT, MRI, ultrasound): set contrast and window, scroll through series and movies, measure distances, read all tags. With sample images, no upload.">
+<meta name="tool:short-name-en" content="DICOM">
+<meta name="tool:storage" content="dicom-viewer.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="DICOM">
+<meta name="theme-color" content="#2f5d8a">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+/* Accent = tool:color (light); a lighter shade of it for dark mode */
+:root{--accent:#2f5d8a;--accent-text:#ffffff;--page-width:760px;--measure:#facc15}
+@media (prefers-color-scheme: dark){:root{--accent:#8fb6e0;--accent-text:#0b1a2a}}
+main{display:flex;flex-direction:column;min-width:0}
+#start{margin:12px auto;width:min(100% - 24px,var(--page-width))}
+.formats{margin:0;color:var(--muted);font-size:14px}
+#loading{display:flex;flex-direction:column;gap:6px}
+#loading progress{width:100%}
+.examples h3{margin:4px 0 0;font-size:16px}
+.examples .tiles{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.examples .tiles small{color:var(--muted);font-weight:400}
+.examples .tiles>button[aria-busy="true"]{opacity:.6}
+/* Image: black like a light box in both themes, gestures handled in the script */
+.board{position:relative;flex:1;min-height:200px;overflow:hidden;background:#000;color:#fff}
+.board[hidden]{display:none}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;cursor:ns-resize}
+#cv[data-mode="pan"]{cursor:grab}
+#cv[data-mode="measure"]{cursor:crosshair}
+#cv:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+/* Image details in the corners (like on a radiology screen) */
+.ov{position:absolute;margin:0;padding:2px 6px;max-width:48%;font-size:12px;line-height:1.35;color:#fff;background:rgb(0 0 0 / .55);border-radius:6px;
+  pointer-events:none;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;white-space:pre-line}
+.ov:empty,.board.no-ov .ov{display:none}
+.ov.tl{top:6px;left:6px}.ov.tr{top:6px;right:6px;text-align:right}
+.ov.bl{bottom:6px;left:6px}.ov.br{bottom:6px;right:6px;text-align:right}
+.board.measuring .ov.tl,.board.measuring .ov.tr{display:none}
+.overlay{position:absolute;inset-inline:8px;top:8px;display:flex;justify-content:center;pointer-events:none}
+.pill{margin:0;padding:6px 12px;border-radius:999px;background:var(--surface);color:var(--text);border:1px solid var(--border);
+  box-shadow:0 1px 4px rgb(0 0 0 / .3);font-size:14px;max-width:100%;overflow-wrap:anywhere}
+.pill[hidden]{display:none}
+.pill b{font-variant-numeric:tabular-nums}
+.board-msg{position:absolute;inset:auto 12px 50% 12px;transform:translateY(50%);margin:0 auto;max-width:520px}
+.board-msg[hidden]{display:none}
+/* Frames: play, slider, number */
+.frames{flex:none;display:flex;align-items:center;gap:8px;padding:4px 8px;background:var(--surface);border-top:1px solid var(--border)}
+.frames[hidden]{display:none}
+.frames input[type=range]{flex:1;min-width:0;min-height:44px;margin:0;accent-color:var(--accent)}
+.frames output{min-width:4.5em;text-align:end;font-variant-numeric:tabular-nums;font-size:14px}
+.frames .btn.icon{flex:none}
+.bar{flex:none;justify-content:center;padding:4px 6px;border-radius:0;border-inline:0;border-block-end:0;box-shadow:none;margin:0}
+.bar[hidden]{display:none}
+#moreTools{flex:none;margin:0 6px 4px}
+/* Window dialog */
+.win-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.win-fields .form-field{margin:0}
+.win-hint{margin:0;color:var(--muted);font-size:14px}
+/* Tags (menu page) */
+.tag-tools{margin-bottom:8px}
+.tag-sum{margin:0 0 8px;color:var(--muted);font-size:14px}
+dl.info{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0 0 12px}
+dl.info dt{color:var(--muted)}
+dl.info dd{margin:0;overflow-wrap:anywhere}
+.tag-list{display:grid;gap:0;margin:0;padding:0;list-style:none}
+.tag-list li{padding:6px 0;border-bottom:1px solid var(--border);min-width:0}
+.tag-list .tk{display:block;color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.tag-list .tv{display:block;overflow-wrap:anywhere;white-space:pre-wrap}
+.tag-list li.item .tk{font-weight:600;color:var(--text)}
+.file-pick{margin-bottom:8px}
+</style>
+</head>
+<body class="stage">
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">DICOM ansehen</span></h1>
+  <div class="stage-actions">
+    <button type="button" class="head-btn" id="btnFit" hidden aria-label="Einpassen" title="Einpassen" data-i18n-attr="aria-label:fit; title:fit"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#focus-centered"/></svg></button>
+    <button type="button" class="head-btn" id="btnOpen" aria-label="Datei öffnen" title="Datei öffnen" data-i18n-attr="aria-label:open; title:open"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#folder-open"/></svg></button>
+  </div>
+</header>
+
+<main>
+  <section class="card" id="start" aria-labelledby="h-start">
+    <h2 id="h-start" data-i18n="startH">DICOM-Bilder öffnen</h2>
+    <label class="dropzone" id="dropzone"><input type="file" id="fileIn" class="sr-only" multiple>
+      <svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#file-upload"/></svg>
+      <strong data-i18n="pick">Dateien wählen</strong>
+      <span class="dz-hint" data-i18n="pickHint">oder hierher ziehen – eine Datei oder eine ganze Serie</span>
+    </label>
+    <p class="formats" data-i18n="formats">DICOM-Dateien (oft ohne Endung, z. B. von einer Patienten-CD) von Röntgen, CT, MRT, Ultraschall und Herzkatheter – auch Filme mit vielen Bildern.</p>
+    <p class="notice info"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#lock"/></svg><span data-i18n="private">Die Dateien werden nur auf diesem Gerät gelesen und nirgends hochgeladen.</span></p>
+    <p class="notice err" id="openErr" role="alert" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#alert-circle"/></svg><span id="openErrText"></span></p>
+    <div id="loading" role="status" hidden>
+      <span id="loadingText" data-i18n="loading">Wird geöffnet …</span>
+      <progress id="loadingBar" max="1" value="0"></progress>
+    </div>
+    <div class="examples">
+      <h3 data-i18n="examplesH">Beispiele zum Ausprobieren</h3>
+      <div class="tiles" id="examples">
+        <button type="button" data-example="echo"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#heart-rate-monitor"/></svg><span data-i18n="exEcho">Herz-Ultraschall</span><small data-i18n="exEchoSub">11 Bilder, Farbe</small></button>
+        <button type="button" data-example="angio"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#heart"/></svg><span data-i18n="exAngio">Herzkatheter</span><small data-i18n="exAngioSub">137 Bilder, Film</small></button>
+      </div>
+    </div>
+    <p class="notice warn"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#alert-triangle"/></svg><span data-i18n="noDiagnosis">Zum Ansehen, nicht zur Befundung: kein Medizinprodukt.</span></p>
+  </section>
+
+  <div class="board" id="board" hidden>
+    <canvas id="cv" tabindex="0" role="img" aria-label="Bild" data-i18n-attr="aria-label:image" data-mode="window"></canvas>
+    <p class="ov tl" id="ovTL"></p><p class="ov tr" id="ovTR"></p><p class="ov bl" id="ovBL"></p><p class="ov br" id="ovBR"></p>
+    <div class="overlay"><p class="pill" id="measureInfo" role="status" hidden></p></div>
+    <p class="notice err board-msg" id="boardMsg" role="alert" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#alert-circle"/></svg><span id="boardMsgText"></span></p>
+  </div>
+  <div class="frames" id="framesBar" hidden>
+    <button type="button" class="btn icon" id="btnPlay" aria-label="Abspielen" title="Abspielen" data-i18n-attr="aria-label:play; title:play"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-play"/></svg></button>
+    <input type="range" id="frameRange" min="1" max="1" value="1" aria-label="Bild" data-i18n-attr="aria-label:imageNo">
+    <output id="frameOut" for="frameRange">1 / 1</output>
+  </div>
+  <div class="toolbar-more" id="moreTools" role="group" aria-label="Weitere Werkzeuge" data-i18n-attr="aria-label:moreLabel" hidden>
+    <button type="button" data-tool="invert" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#contrast-2"/></svg><span data-i18n="invert">Umkehren</span></button>
+    <button type="button" data-tool="rotate"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#rotate-clockwise"/></svg><span data-i18n="rotate">Drehen</span></button>
+    <button type="button" data-tool="flip" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#flip-vertical"/></svg><span data-i18n="flip">Spiegeln</span></button>
+    <button type="button" data-tool="reset"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#restore"/></svg><span data-i18n="reset">Zurücksetzen</span></button>
+    <button type="button" data-tool="save" aria-label="Als Bild speichern" title="Als Bild speichern" data-i18n-attr="aria-label:saveLong; title:saveLong"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg><span data-i18n="save">Bild</span></button>
+    <button type="button" data-tool="tags"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#list-details"/></svg><span data-i18n="tags">Tags</span></button>
+  </div>
+  <section class="card bar toolbar" id="bar" hidden aria-label="Werkzeuge" data-i18n-attr="aria-label:barLabel">
+    <button type="button" data-tool="window" aria-pressed="true" aria-label="Kontrast (Ziehen ändert Helligkeit und Kontrast)" title="Kontrast (Ziehen ändert Helligkeit und Kontrast)" data-i18n-attr="aria-label:windowLong; title:windowLong"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#contrast"/></svg><span class="tb-label" data-i18n="window">Kontrast</span></button>
+    <button type="button" data-tool="pan" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrows-move"/></svg><span class="tb-label" data-i18n="pan">Verschieben</span></button>
+    <button type="button" data-tool="measure" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#ruler-measure"/></svg><span class="tb-label" data-i18n="measure">Messen</span></button>
+    <button type="button" data-tool="presets" aria-label="Fenster (Vorgaben und Werte)" title="Fenster (Vorgaben und Werte)" data-i18n-attr="aria-label:presetsLong; title:presetsLong"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#adjustments-horizontal"/></svg><span class="tb-label" data-i18n="presets">Fenster</span></button>
+    <button type="button" id="btnMore" aria-expanded="false" aria-controls="moreTools" aria-label="Mehr" title="Mehr" data-i18n-attr="aria-label:more; title:more"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#dots"/></svg><span class="tb-label" data-i18n="more">Mehr</span></button>
+  </section>
+</main>
+
+<dialog class="dialog" id="winDlg" aria-labelledby="winH">
+  <div class="dialog-head"><h2 id="winH" data-i18n="winH">Fenster</h2><button type="button" class="head-btn" data-close aria-label="Schließen" title="Schließen" data-i18n-attr="aria-label:closeDlg; title:closeDlg"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg></button></div>
+  <div class="dialog-body">
+    <p class="win-hint" data-i18n="winHint">Das Fenster legt fest, welcher Wertebereich von Schwarz bis Weiß reicht: Mitte = Helligkeit, Breite = Kontrast (schmal = kräftig).</p>
+    <div class="chips wrap" id="presetList" role="group" aria-label="Vorgaben" data-i18n-attr="aria-label:presetsLabel"></div>
+    <div class="win-fields">
+      <div class="form-field"><label for="winC" data-i18n="center">Mitte</label><input type="text" inputmode="decimal" id="winC" autocomplete="off"></div>
+      <div class="form-field"><label for="winW" data-i18n="width">Breite</label><input type="text" inputmode="decimal" id="winW" autocomplete="off"></div>
+    </div>
+    <p class="form-error" id="winErr" role="alert" hidden></p>
+  </div>
+  <div class="dialog-actions"><button type="button" class="btn primary" id="winApply"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#check"/></svg><span data-i18n="apply">Übernehmen</span></button></div>
+</dialog>
+
+<div class="menu-list" data-menu>
+  <button type="button" id="mOpen"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#folder-open"/></svg><span data-i18n="openOther">Andere Dateien öffnen</span></button>
+  <button type="button" id="mShare" hidden disabled><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#share"/></svg><span data-i18n="shareImg">Ansicht als Bild teilen</span></button>
+  <button type="button" id="mClose" disabled><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg><span data-i18n="close">Bilder schließen</span></button>
+</div>
+
+<details class="card" id="tagsPage" data-menu data-menu-page data-icon="list-details">
+  <summary data-i18n="tagsH">Bildangaben &amp; Tags</summary>
+  <p class="tag-sum" id="tagsEmpty" data-i18n="noImage">Noch keine Datei geöffnet.</p>
+  <div id="tagsBody" hidden>
+    <dl class="info" id="infoList"></dl>
+    <div class="form-field tag-tools"><label for="tagFilter" data-i18n="filter">Tags filtern (Name, Nummer oder Wert)</label><input type="search" id="tagFilter" autocomplete="off"></div>
+    <p class="tag-sum" id="tagSum"></p>
+    <ul class="tag-list" id="tagList"></ul>
+  </div>
+</details>
+
+<details class="card" id="setPage" data-menu data-menu-page data-icon="settings">
+  <summary data-i18n="set.h">Einstellungen</summary>
+  <label class="check"><input type="checkbox" id="optOverlay"> <span data-i18n="set.overlay">Angaben in den Bildecken zeigen (Name, Datum, Fenster)</span></label>
+  <label class="check"><input type="checkbox" id="optSmooth"> <span data-i18n="set.smooth">Beim Vergrößern glätten (aus: einzelne Pixel sichtbar)</span></label>
+  <label class="check"><input type="checkbox" id="optLoop"> <span data-i18n="set.loop">Filme in Schleife abspielen</span></label>
+  <label class="check"><input type="checkbox" id="optKeep"> <span data-i18n="set.keep">Zuletzt geöffnete Bilder beim nächsten Start wieder öffnen</span></label>
+</details>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Anleitung &amp; Hinweise</summary>
+  <div data-lang="de">
+  <p>Zeigt medizinische Bilder im Format DICOM an – etwa von der CD, die man nach einer Röntgen-, CT-, MRT- oder Ultraschall-Untersuchung bekommt. Ohne Installation und ohne die Bilder hochzuladen.</p>
+  <p><b>Kein Medizinprodukt:</b> Die App ist zum Ansehen gedacht, nicht für Diagnosen oder Befunde. Messwerte und Darstellung können vom Programm der Praxis abweichen.</p>
+  <h3>Bedienung</h3>
+  <ul>
+    <li><b>Öffnen:</b> eine oder mehrere Dateien wählen oder hierher ziehen. Auf Patienten-CDs liegen die Bilder meist im Ordner <i>DICOM</i> und haben oft keine Endung; mehrere Bilder einer Serie (z. B. alle Schichten eines CT) zusammen auswählen – sie werden nach ihrer Lage sortiert. Die Datei <i>DICOMDIR</i> ist nur ein Inhaltsverzeichnis ohne Bild.</li>
+    <li><b>Beispiele:</b> ein Herz-Ultraschall (11 Bilder) und eine Herzkatheter-Aufnahme (137 Bilder als Film) – anonymisierte Beispieldateien von Rubo Medical Imaging, die als Demo-Dateien verbreitet werden.</li>
+    <li><b>Kontrast:</b> Mit diesem Werkzeug auf dem Bild ziehen: nach rechts/links mehr oder weniger Kontrast, nach oben/unten heller oder dunkler. <i>Fenster</i> bietet die Werte der Datei, <i>Automatisch</i> und bei CT Vorgaben für Weichteile, Lunge, Knochen und Gehirn; Mitte und Breite lassen sich auch eintippen (bei CT in Hounsfield-Einheiten).</li>
+    <li><b>Zoomen und verschieben:</b> mit zwei Fingern zoomen und verschieben, mit <i>Verschieben</i> auch mit einem Finger. Doppelt tippen oder <i>Einpassen</i> (oben) zeigt das ganze Bild.</li>
+    <li><b>Blättern und Filme:</b> Bei mehreren Bildern mit dem Regler unten blättern oder <i>Abspielen</i> – im Tempo, das in der Datei steht. Am Computer mit dem Mausrad blättern (mit <kbd>Strg</kbd> zoomen).</li>
+    <li><b>Messen:</b> <i>Messen</i> antippen, dann zwei Punkte antippen. Der Abstand steht oben – in Millimetern, wenn die Datei die Pixelgröße angibt, sonst in Pixeln. Bei Röntgenbildern gilt die Größe auf dem Detektor; durch die Vergrößerung im Strahlengang ist das Organ etwas kleiner. Der Wert des angetippten Pixels (bei CT in HU) steht dabei.</li>
+    <li><b>Mehr:</b> Umkehren (Negativ), Drehen, Spiegeln, Zurücksetzen, die Ansicht als PNG-Bild speichern und alle Tags der Datei ansehen.</li>
+    <li><b>Tastatur:</b> Pfeiltasten blättern, <kbd>Leertaste</kbd> spielt ab, <kbd>+</kbd>/<kbd>−</kbd> zoomen, <kbd>0</kbd> passt ein, <kbd>I</kbd> kehrt um.</li>
+  </ul>
+  <h3>Was sich öffnen lässt</h3>
+  <ul>
+    <li>Unkomprimierte Bilder (alle Byte-Reihenfolgen, auch „deflated“), RLE, JPEG Baseline (8 Bit) und JPEG Lossless – Graustufen mit 8 bis 16 Bit, Farbe (RGB, YBR, Farbpaletten), einzelne Bilder, Serien und Filme.</li>
+    <li>Noch nicht: JPEG 2000, JPEG-LS, 12-Bit-JPEG und Videos (MPEG/H.264). Solche Dateien öffnen trotzdem – die Tags lassen sich lesen, nur das Bild fehlt.</li>
+    <li>Nicht angezeigt werden Overlays, Präsentationszustände (gespeicherte Markierungen) und Strukturierte Befunde.</li>
+  </ul>
+  <h3>Gespeichert</h3>
+  <p>Die zuletzt geöffneten Dateien bleiben auf dem Gerät, damit sie nach einem Neuladen wieder da sind (abschaltbar in den Einstellungen; ☰ → <i>Bilder schließen</i> entfernt sie). Sie gehören nicht zur Sicherung unter „Daten sichern“, die nur die Einstellungen enthält. Nichts wird an einen Server geschickt.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>Shows medical images in DICOM format – such as from the CD you get after an X-ray, CT, MRI or ultrasound examination. No installation and the images are not uploaded.</p>
+  <p><b>Not a medical device:</b> the app is for viewing, not for diagnosis or reports. Measurements and display can differ from the practice’s software.</p>
+  <h3>How to use</h3>
+  <ul>
+    <li><b>Open:</b> choose one or more files or drop them here. On patient CDs the images are usually in the folder <i>DICOM</i> and often have no file extension; select several images of a series (e.g. all slices of a CT) together – they are sorted by their position. The file <i>DICOMDIR</i> is only a table of contents without an image.</li>
+    <li><b>Samples:</b> a heart ultrasound (11 images) and a cardiac catheter recording (137 images as a movie) – anonymised sample files by Rubo Medical Imaging that are shared as demo files.</li>
+    <li><b>Contrast:</b> with this tool, drag on the image: right/left for more or less contrast, up/down for brighter or darker. <i>Window</i> offers the file’s values, <i>Automatic</i> and for CT presets for soft tissue, lung, bone and brain; centre and width can also be typed in (for CT in Hounsfield units).</li>
+    <li><b>Zoom and pan:</b> pinch and move with two fingers, with <i>Pan</i> also with one finger. Double-tap or <i>Fit</i> (at the top) shows the whole image.</li>
+    <li><b>Scrolling and movies:</b> with several images, move the slider at the bottom or tap <i>Play</i> – at the speed stored in the file. On a computer scroll with the mouse wheel (zoom with <kbd>Ctrl</kbd>).</li>
+    <li><b>Measure:</b> tap <i>Measure</i>, then tap two points. The distance appears at the top – in millimetres if the file states the pixel size, otherwise in pixels. For X-ray images this is the size on the detector; because of the magnification in the beam the organ is a little smaller. The value of the tapped pixel (in HU for CT) is shown too.</li>
+    <li><b>More:</b> invert (negative), rotate, flip, reset, save the view as a PNG picture and see all tags of the file.</li>
+    <li><b>Keyboard:</b> arrow keys scroll, <kbd>Space</kbd> plays, <kbd>+</kbd>/<kbd>−</kbd> zoom, <kbd>0</kbd> fits, <kbd>I</kbd> inverts.</li>
+  </ul>
+  <h3>What can be opened</h3>
+  <ul>
+    <li>Uncompressed images (all byte orders, also “deflated”), RLE, JPEG baseline (8 bit) and JPEG lossless – greyscale with 8 to 16 bits, colour (RGB, YBR, palettes), single images, series and movies.</li>
+    <li>Not yet: JPEG 2000, JPEG-LS, 12-bit JPEG and videos (MPEG/H.264). Such files still open – the tags can be read, only the image is missing.</li>
+    <li>Not shown: overlays, presentation states (saved markings) and structured reports.</li>
+  </ul>
+  <h3>Stored</h3>
+  <p>The last opened files stay on the device so they are back after a reload (can be switched off in the settings; ☰ → <i>Close images</i> removes them). They are not part of the backup under “Back up data”, which only contains the settings. Nothing is sent to a server.</p>
+  </div>
+  <!-- files:start -->
+  <div data-lang="de">
+  <h3>Dateien an die App geben</h3>
+  <ul>
+    <li><b>Android:</b> App installieren (☰ → <i>Als App installieren</i>). Dann die Datei in Galerie, Dateien-, Mail- oder Messenger-App <i>teilen</i> und „DICOM“ wählen – das klappt auch offline.</li>
+    <li><b>Windows/Computer:</b> Als installierte App (Chrome oder Edge) steht sie unter <i>Öffnen mit</i> (Rechtsklick auf die Datei); als Standard-App öffnet sie Dateien per Doppelklick. Mit Edge erscheint sie auch im Teilen-Menü von Windows.</li>
+    <li><b>iPhone/iPad:</b> Teilen an Web-Apps und <i>Öffnen mit</i> gibt es dort nicht – die Datei hier in der App auswählen.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Giving files to the app</h3>
+  <ul>
+    <li><b>Android:</b> install the app (☰ → <i>Install as an app</i>). Then <i>share</i> the file from the gallery, files, mail or messenger app and pick “DICOM” – this works offline too.</li>
+    <li><b>Windows/computer:</b> as an installed app (Chrome or Edge) it is listed under <i>Open with</i> (right-click the file); set as default app, it opens files with a double-click. With Edge it also appears in the Windows share menu.</li>
+    <li><b>iPhone/iPad:</b> sharing to web apps and <i>Open with</i> do not exist there – choose the file here in the app.</li>
+  </ul>
+  </div>
+  <!-- files:end -->
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann ein Beispielbild öffnen, technische Angaben zum geöffneten Bild abfragen (ohne Name, Patienten-ID und Geburtsdatum), Kontrast und Fenster einstellen, zu einem Bild der Serie springen und den Film abspielen oder anhalten. Eigene Dateien öffnen, speichern oder teilen kann er nicht. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can open a sample image, ask for technical details of the open image (without name, patient ID and date of birth), set contrast and window, jump to an image of the series and play or pause the movie. It cannot open, save or share your own files. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version 629dea7af729</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script src="../assets/shared/toolbar-fit.js"></script>
+<script type="module" src="app.mjs"></script>
+</body>
+</html>
