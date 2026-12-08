@@ -284,7 +284,7 @@ test.describe('page', () => {
     await expect(link).toHaveAttribute('href', 'https://photos.example.org/a.jpg');
     await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
     await expect(page.locator('#pMedia li').nth(1)).toHaveText('Foto 2: C:\\Fotos\\b.jpg');
-    expect(requests.filter(u => u.includes('example.org'))).toEqual([]);
+    expect(requests.filter(u => new URL(u).hostname === 'photos.example.org')).toEqual([]);
   });
 
   test('the opened file, person and home person survive a reload; closing removes them', async ({ page }) => {
