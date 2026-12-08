@@ -5739,3 +5739,31 @@ test.describe('fuel-prices tools', () => {
     expect(seen).toHaveLength(n);
   });
 });
+
+test.describe('trip-log tools', () => {
+  test('add_trip checks its input and shows the trip, list_trips totals the period, get_recording', async ({ page }) => {
+    await open(page, '/trip-log/');
+    const y = new Date().getFullYear();
+    expect(await call(page, 'trip_log_get_recording', {})).toEqual({ ok: true, result: { state: 'none' } });
+    const err = async input => (await call(page, 'trip_log_add_trip', input)).error;
+    expect(await err({ date: `${y}-02-30`, purpose: 'private', km: 3 })).toMatch(/not a valid date/);
+    expect(await err({ date: `${y}-02-03`, purpose: 'private' })).toMatch(/Give km/);
+    expect(await err({ date: `${y}-02-03`, purpose: 'private', odometer_start: 100, odometer_end: 90 })).toMatch(/lower than/);
+    expect(await err({ date: `${y}-02-03`, purpose: 'private', km: 3, vehicle: 'Golf' })).toMatch(/Unknown vehicle "Golf"/);
+    expect(await err({ date: `${y}-02-03`, purpose: 'holiday', km: 3 })).toBeTruthy();
+    expect(await page.evaluate(() => localStorage.getItem('trip-log.trips.v1'))).toBeNull();
+
+    const a = await call(page, 'trip_log_add_trip', { date: `${y}-02-03`, start: '08:00', purpose: 'business', odometer_start: 1000, odometer_end: 1042, from: 'Bonn', to: 'Köln', reason: 'Termin' });
+    expect(a.result.trip).toEqual({ date: `${y}-02-03`, start: '08:00', end: null, vehicle: null, odometer_start: 1000, odometer_end: 1042,
+      km: 42, from: 'Bonn', to: 'Köln', purpose: 'business', reason: 'Termin', note: '', recorded: 'manual', changed: false });
+    await expect(page.locator('#list li .name')).toHaveText(['Bonn → Köln']);
+    await call(page, 'trip_log_add_trip', { date: `${y}-02-05`, purpose: 'private', km: 8.25 });
+
+    const r = (await call(page, 'trip_log_list_trips', { period: 'this_year', limit: 1 })).result;
+    expect(r).toMatchObject({ period: 'this_year', from: `${y}-01-01`, to: `${y}-12-31`,
+      totals: { trips: 2, km: 50.3, business_km: 42, private_km: 8.3, commute_km: 0 } });
+    expect(r.trips.map(x => x.date)).toEqual([`${y}-02-05`]);
+    await expect(page.locator('#period [data-p="year"]')).toHaveAttribute('aria-pressed', 'true');
+    expect((await call(page, 'trip_log_list_trips', { period: 'last_year' })).result.totals.trips).toBe(0);
+  });
+});
