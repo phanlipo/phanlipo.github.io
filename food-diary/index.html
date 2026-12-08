@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Ernährungstagebuch</title>
+<meta name="description" content="Mahlzeiten, Getränke und Beschwerden notieren und für die nächste Sprechstunde beim Hausarzt als Übersicht drucken oder teilen.">
+<meta name="tool:tags" content="Alltag, Medizin">
+<meta name="tool:features" content="Kopieren, Verlauf, KI-Agent">
+<meta name="tool:webmcp" content="add_entry, get_entries, set_day_note, add_question, get_report">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann Mahlzeiten, Getränke und Beschwerden eintragen, Gewicht und Tagesnotiz festhalten, Fragen für die Sprechstunde notieren und die Einträge sowie die Übersicht für die Praxis lesen.">
+<meta name="tool:webmcp-help-en" content="An AI agent can log meals, drinks and symptoms, record weight and a note for the day, add questions for the appointment and read the entries and the summary for the practice.">
+<meta name="tool:icon" content="salad">
+<meta name="tool:color" content="#2f7d4f">
+<meta name="tool:short-name" content="Essen-Log">
+<meta name="tool:title-en" content="Food Diary">
+<meta name="tool:description-en" content="Note meals, drinks and symptoms and print or share them as a summary for your next appointment with your family doctor.">
+<meta name="tool:short-name-en" content="Food Diary">
+<meta name="tool:storage" content="food-diary.">
+<meta name="tool:shortcuts" content="meal: tools-kitchen-2: Mahlzeit | Meal; drink: glass-full: Getränk | Drink; symptom: mood-sick: Beschwerden | Symptoms">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-u5OY9S60DaHD5RP6m/b50EZAGScWepjjw1Tjn3KWSxM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Essen-Log">
+<meta name="theme-color" content="#2f7d4f">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+/* Accent = tool:color (light); a lighter shade of it for dark mode */
+:root{--accent:#2f7d4f;--accent-text:#ffffff;--page-width:760px}
+@media (prefers-color-scheme: dark){:root{--accent:#7fd1a0;--accent-text:#0d2117}}
+main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;gap:12px}
+[role=tabpanel]{display:grid;gap:12px;min-width:0}
+.card>h2{display:flex;align-items:center;gap:8px}
+.card>h2 .ic{color:var(--accent)}
+/* Day navigation: ‹ date › */
+.daynav{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;align-items:center}
+.daynav .btn.icon{width:44px;height:44px;padding:0;justify-content:center}
+.daynav .form-field{margin:0}
+.day-label{margin:6px 0 0;text-align:center;font-weight:600}
+.day-sum{margin:2px 0 0;text-align:center}
+.visit{margin:0}
+/* Quick add: six tiles, three per row on the phone */
+.add-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media (min-width:641px){.add-tiles{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.list-rows .kind-ic{flex:none;width:24px;height:24px;color:var(--accent)}
+.list-rows .kind-ic.sym{color:var(--warn)}
+.list-rows .name{white-space:normal;overflow-wrap:anywhere}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.two>.form-field{margin:0}
+.q-text{flex:1;min-width:0;overflow-wrap:anywhere;padding-block:8px}
+.ml-chips{margin-block-start:6px}
+.add-q{display:flex;gap:8px;align-items:stretch}
+.add-q input{flex:1;min-width:0;min-height:44px;padding-inline:10px;font-size:16px}
+.range-chips{margin-block-end:10px}
+/* Summary for the practice */
+.report-head p{margin:2px 0}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-block:10px}
+.stat-box>b{font-size:22px;overflow-wrap:anywhere}
+.report h3{font-size:15px;margin:16px 0 6px}
+.report ul{margin:0;padding-inline-start:20px}
+.report .hint{font-size:13px;color:var(--muted);margin:4px 0 0}
+.day-block{break-inside:avoid;margin-block-start:12px}
+.day-block h4{margin:0 0 4px;font-size:15px;border-block-end:1px solid var(--border);padding-block-end:2px}
+.day-table{width:100%;border-collapse:collapse;font-size:14px}
+.day-table th{width:52px;text-align:start;vertical-align:top;font-weight:400;color:var(--muted);font-variant-numeric:tabular-nums;padding:3px 6px 3px 0}
+.day-table td{padding:3px 0;overflow-wrap:anywhere;vertical-align:top}
+.day-table tr.sym td{color:var(--warn)}
+.day-note{font-size:14px;margin:4px 0 0}
+@page{size:A4;margin:14mm}
+@media print{
+  /* Only the summary – hidden parts take no room */
+  body>*:not(main),main>*:not(#panel-report),#panel-report>*:not(#report){display:none!important}
+  body,main{background:#fff;color:#000;padding:0;margin:0;display:block;max-width:none}
+  #report{border:0;box-shadow:none;padding:0;background:#fff}
+  #report .toolbar{display:none}
+  .stat-box{background:#fff}
+  .day-table tr.sym td{color:#000;font-weight:600}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Ernährungstagebuch</span></h1>
+  <p class="sub" data-i18n="sub">Für die nächste Sprechstunde in der Hausarztpraxis</p>
+</header>
+
+<main>
+  <div class="seg tabs" role="tablist" aria-label="Bereiche" data-i18n-attr="aria-label:tabs">
+    <button type="button" role="tab" id="tab-diary" aria-controls="panel-diary" data-tab="diary" aria-selected="true"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#notebook"/></svg><span data-i18n="tab.diary">Tagebuch</span></button>
+    <button type="button" role="tab" id="tab-report" aria-controls="panel-report" data-tab="report" aria-selected="false" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#stethoscope"/></svg><span data-i18n="tab.report">Für die Praxis</span></button>
+  </div>
+
+  <!-- Diary: one day at a time -->
+  <div role="tabpanel" id="panel-diary" aria-labelledby="tab-diary">
+    <section class="card" aria-labelledby="dayLabel">
+      <div class="daynav">
+        <button type="button" class="btn icon" id="btnPrev" aria-label="Vorheriger Tag" title="Vorheriger Tag" data-i18n-attr="aria-label:prev; title:prev"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-left"/></svg></button>
+        <div class="form-field"><label class="sr-only" for="day" data-i18n="day">Tag</label><input type="date" id="day" required></div>
+        <button type="button" class="btn icon" id="btnNext" aria-label="Nächster Tag" title="Nächster Tag" data-i18n-attr="aria-label:next; title:next"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-right"/></svg></button>
+      </div>
+      <h2 class="day-label" id="dayLabel"></h2>
+      <p class="day-sum muted" id="daySum" role="status"></p>
+      <div class="row" id="todayRow" hidden><button type="button" class="btn" id="btnToday"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#calendar"/></svg><span data-i18n="today">Zu heute</span></button></div>
+    </section>
+
+    <p class="notice info visit" id="visitNote" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#calendar-event"/></svg><span id="visitText"></span></p>
+
+    <section class="card" aria-labelledby="h-add">
+      <h2 id="h-add"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#plus"/></svg><span data-i18n="addH">Eintragen</span></h2>
+      <div class="tiles add-tiles" id="addTiles">
+        <button type="button" data-add="breakfast"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#coffee"/></svg><span data-i18n="k.breakfast">Frühstück</span></button>
+        <button type="button" data-add="lunch"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#tools-kitchen-2"/></svg><span data-i18n="k.lunch">Mittagessen</span></button>
+        <button type="button" data-add="dinner"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#bowl"/></svg><span data-i18n="k.dinner">Abendessen</span></button>
+        <button type="button" data-add="snack"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#apple"/></svg><span data-i18n="k.snack">Zwischendurch</span></button>
+        <button type="button" data-add="drink"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#glass-full"/></svg><span data-i18n="k.drink">Getränk</span></button>
+        <button type="button" data-add="symptom"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#mood-sick"/></svg><span data-i18n="k.symptom">Beschwerden</span></button>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="h-list">
+      <h2 id="h-list"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#list"/></svg><span data-i18n="listH">Einträge</span></h2>
+      <div class="empty-state" id="empty">
+        <svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#salad"/></svg>
+        <p data-i18n="empty">Für diesen Tag ist noch nichts eingetragen.</p>
+      </div>
+      <ul class="list-rows boxed" id="entries"></ul>
+    </section>
+
+    <section class="card" aria-labelledby="h-note">
+      <h2 id="h-note"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#notes"/></svg><span data-i18n="noteH">Tagesnotiz</span></h2>
+      <div class="form-field">
+        <label for="weight" data-i18n="weight">Gewicht (freiwillig)</label>
+        <span class="input-unit"><input type="text" id="weight" inputmode="decimal" maxlength="6" autocomplete="off"><span class="unit">kg</span></span>
+      </div>
+      <div class="form-field">
+        <label for="dayNote" data-i18n="dayNote">Bewegung, Schlaf, Stress, Medikamente …</label>
+        <textarea id="dayNote" maxlength="1000" rows="3"></textarea>
+      </div>
+      <p class="form-error" id="weightErr" role="alert"></p>
+    </section>
+  </div>
+
+  <!-- For the practice: period, questions and the summary to print or share -->
+  <div role="tabpanel" id="panel-report" aria-labelledby="tab-report" hidden>
+    <section class="card" aria-labelledby="h-period">
+      <h2 id="h-period"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#calendar-event"/></svg><span data-i18n="periodH">Termin &amp; Zeitraum</span></h2>
+      <div class="form-field">
+        <label for="visit" data-i18n="visit">Nächster Termin in der Praxis</label>
+        <input type="date" id="visit">
+      </div>
+      <fieldset class="seg-group">
+        <legend data-i18n="period">Zeitraum der Übersicht</legend>
+        <div class="chips wrap range-chips" id="rangeChips">
+          <button type="button" data-range="7" aria-pressed="false" data-i18n="r.7">7 Tage</button>
+          <button type="button" data-range="14" aria-pressed="true" data-i18n="r.14">14 Tage</button>
+          <button type="button" data-range="28" aria-pressed="false" data-i18n="r.28">4 Wochen</button>
+          <button type="button" data-range="all" aria-pressed="false" data-i18n="r.all">Alles</button>
+        </div>
+      </fieldset>
+      <div class="two">
+        <div class="form-field"><label for="from" data-i18n="from">Von</label><input type="date" id="from"></div>
+        <div class="form-field"><label for="to" data-i18n="to">Bis</label><input type="date" id="to"></div>
+      </div>
+    </section>
+
+    <section class="card" aria-labelledby="h-q">
+      <h2 id="h-q"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#message-question"/></svg><span data-i18n="qH">Fragen an die Praxis</span></h2>
+      <p class="muted" data-i18n="qIntro">Was du beim Termin ansprechen möchtest – steht mit in der Übersicht.</p>
+      <ul class="list-rows" id="questions"></ul>
+      <form class="add-q" id="qForm">
+        <label class="sr-only" for="qIn" data-i18n="qNew">Neue Frage</label>
+        <input type="text" id="qIn" maxlength="200" autocomplete="off" enterkeyhint="done" placeholder="z. B. Darf ich Milch trinken?" data-i18n-attr="placeholder:qPh">
+        <button type="submit" class="btn"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#plus"/></svg><span data-i18n="add">Hinzufügen</span></button>
+      </form>
+    </section>
+
+    <section class="card report" id="report" aria-labelledby="repTitle">
+      <div class="report-head">
+        <h2 id="repTitle" data-i18n="repTitle">Ernährungstagebuch</h2>
+        <p id="repWho"></p>
+        <p id="repPeriod"></p>
+        <p id="repVisit"></p>
+      </div>
+      <div id="repBody"></div>
+      <div class="toolbar" id="repTools">
+        <button type="button" id="btnPrint" aria-label="Drucken / PDF" title="Drucken / PDF" data-i18n-attr="aria-label:print; title:print"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#printer"/></svg><span class="tb-label" data-i18n="tb.print">Drucken</span></button>
+        <button type="button" id="btnShare" hidden aria-label="Als Text teilen …" title="Als Text teilen …" data-i18n-attr="aria-label:share; title:share"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#share"/></svg><span class="tb-label" data-i18n="tb.share">Teilen</span></button>
+        <button type="button" id="btnCopy" aria-label="Als Text kopieren" title="Als Text kopieren" data-i18n-attr="aria-label:copy; title:copy"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#copy"/></svg><span class="tb-label" data-i18n="tb.copy">Kopieren</span></button>
+        <button type="button" id="btnCsv" aria-label="Als Tabelle speichern (CSV)" title="Als Tabelle speichern (CSV)" data-i18n-attr="aria-label:csv; title:csv"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg><span class="tb-label" data-i18n="tb.csv">CSV</span></button>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- Name for the printout: rarely changed, so in the menu -->
+<details class="card" data-menu data-menu-page data-icon="settings">
+  <summary data-i18n="setH">Einstellungen</summary>
+  <p class="muted" data-i18n="setIntro">Freiwillig: erscheint oben in der Übersicht, damit die Praxis sie zuordnen kann.</p>
+  <div class="form-field"><label for="pName" data-i18n="pName">Name</label><input type="text" id="pName" maxlength="80" autocomplete="name"></div>
+  <div class="form-field"><label for="pBirth" data-i18n="pBirth">Geburtsdatum</label><input type="date" id="pBirth"></div>
+</details>
+
+<!-- One entry: meal, drink or symptoms -->
+<dialog class="dialog" id="entryDlg" aria-labelledby="entryH">
+  <form id="entryForm" novalidate>
+    <div class="dialog-head"><h2 id="entryH" data-i18n="entryNew">Neuer Eintrag</h2><button type="button" class="head-btn" data-close aria-label="Schließen" title="Schließen" data-i18n-attr="aria-label:close; title:close"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg></button></div>
+    <div class="dialog-body">
+      <fieldset class="seg-group">
+        <legend data-i18n="kind">Art</legend>
+        <div class="chips wrap" id="kindChips"></div>
+      </fieldset>
+      <div class="two">
+        <div class="form-field"><label for="fDate" data-i18n="date">Datum</label><input type="date" id="fDate" required></div>
+        <div class="form-field"><label for="fTime" data-i18n="time">Uhrzeit</label><input type="time" id="fTime" required></div>
+      </div>
+      <div class="form-field" data-for="meal drink"><label for="fFood" id="fFoodL" data-i18n="food">Was?</label><textarea id="fFood" maxlength="300" rows="2"></textarea></div>
+      <div class="form-field" data-for="meal"><label for="fAmount" data-i18n="amount">Menge</label><input type="text" id="fAmount" maxlength="80" autocomplete="off" placeholder="z. B. 2 Scheiben, 1 Teller" data-i18n-attr="placeholder:amountPh"></div>
+      <div class="form-field" data-for="drink">
+        <label for="fMl" data-i18n="ml">Menge</label>
+        <span class="input-unit"><input type="text" id="fMl" inputmode="numeric" maxlength="5" autocomplete="off"><span class="unit">ml</span></span>
+        <div class="chips ml-chips" id="mlChips" role="group" aria-label="Übliche Mengen" data-i18n-attr="aria-label:mlCommon"></div>
+      </div>
+      <fieldset class="seg-group" data-for="symptom">
+        <legend data-i18n="symptoms">Was für Beschwerden?</legend>
+        <div class="chips wrap" id="symChips"></div>
+      </fieldset>
+      <fieldset class="seg-group" data-for="symptom">
+        <legend data-i18n="severity">Wie stark?</legend>
+        <div class="seg" id="sevSeg">
+          <button type="button" data-sev="1" aria-pressed="false" data-i18n="sev.1">leicht</button>
+          <button type="button" data-sev="2" aria-pressed="true" data-i18n="sev.2">mittel</button>
+          <button type="button" data-sev="3" aria-pressed="false" data-i18n="sev.3">stark</button>
+        </div>
+      </fieldset>
+      <div class="form-field"><label for="fNote" data-i18n="note">Notiz (freiwillig)</label><input type="text" id="fNote" maxlength="200" autocomplete="off"></div>
+      <p class="form-error" id="entryErr" role="alert"></p>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" class="btn danger" id="btnEntryDel"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="delete">Löschen</span></button>
+      <button type="button" class="btn" data-close><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg><span data-i18n="cancel">Abbrechen</span></button>
+      <button type="submit" class="btn primary"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#check"/></svg><span data-i18n="save">Speichern</span></button>
+    </div>
+  </form>
+</dialog>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Anleitung &amp; Hinweise</summary>
+  <div data-lang="de">
+  <p>Ein Ernährungstagebuch hilft der Hausarztpraxis, Gewicht, Blutzucker, Verdauungsbeschwerden oder einen Verdacht auf eine Unverträglichkeit besser einzuschätzen. Hier notierst du über ein bis zwei Wochen, was du isst und trinkst und wann Beschwerden auftreten – zum Termin bringst du die Übersicht mit.</p>
+  <h3>Bedienung</h3>
+  <ul>
+    <li><b>Eintragen:</b> eine Kachel antippen (Frühstück, Getränk, Beschwerden …). Uhrzeit ist schon gesetzt; nur noch ausfüllen, was es war. Am besten direkt nach dem Essen eintragen – im Nachhinein vergisst man viel.</li>
+    <li><b>Möglichst genau:</b> auch Kleinigkeiten (Kekse, Saft, Soße, Zucker im Kaffee) und die Menge („2 Scheiben“, „1 großer Teller“). Bei Fertiggerichten hilft der Name.</li>
+    <li><b>Beschwerden</b> mit Uhrzeit und Stärke eintragen, auch wenn sie nichts mit dem Essen zu tun haben scheinen.</li>
+    <li><b>Ändern oder löschen:</b> Eintrag antippen. Mit ‹ › oder dem Datum wechselst du den Tag.</li>
+    <li><b>Tagesnotiz:</b> Gewicht (wenn die Praxis darum bittet, am besten morgens nüchtern), Bewegung, Schlaf, Stress, neue Medikamente.</li>
+    <li><b>Für die Praxis:</b> Termin und Zeitraum wählen, Fragen notieren. Die Übersicht lässt sich <b>drucken</b> (oder im Druckdialog „Als PDF speichern“), als Text <b>teilen</b> oder <b>kopieren</b> und als <b>CSV</b>-Tabelle speichern.</li>
+    <li>„Vor Beschwerden oft gegessen“ zählt nur, was in den 4 Stunden vor Beschwerden eingetragen war. Das ist ein Hinweis für das Gespräch, kein Befund – ob ein Zusammenhang besteht, klärt die Praxis.</li>
+  </ul>
+  <p>Die App ersetzt keine ärztliche Beratung. Bei starken oder anhaltenden Beschwerden nicht bis zum Termin warten, sondern die Praxis anrufen; im Notfall 112.</p>
+  <h3>Gespeichert</h3>
+  <p>Einträge, Fragen, Termin und Name bleiben nur in diesem Browser auf deinem Gerät (sichern und übertragen unter „Daten sichern“). Nichts wird an einen Server geschickt – auch nicht an die Praxis; die Übersicht gibst du selbst weiter. Die App läuft auch offline.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>A food diary helps your family doctor assess weight, blood sugar, digestive complaints or a suspected food intolerance. Over one or two weeks you note what you eat and drink and when symptoms appear – and bring the summary to your appointment.</p>
+  <h3>How to use</h3>
+  <ul>
+    <li><b>Log:</b> tap a tile (breakfast, drink, symptoms …). The time is already set; just fill in what it was. Best right after eating – afterwards you forget a lot.</li>
+    <li><b>Be precise:</b> include small things too (biscuits, juice, sauce, sugar in coffee) and the amount (“2 slices”, “1 large plate”). For ready meals the name helps.</li>
+    <li><b>Symptoms:</b> log them with time and strength, even if they seem unrelated to food.</li>
+    <li><b>Change or delete:</b> tap an entry. Use ‹ › or the date to switch days.</li>
+    <li><b>Note for the day:</b> weight (if the practice asks for it, ideally in the morning before breakfast), exercise, sleep, stress, new medicines.</li>
+    <li><b>For the practice:</b> choose the appointment and period, add questions. You can <b>print</b> the summary (or “Save as PDF” in the print dialog), <b>share</b> or <b>copy</b> it as text and save it as a <b>CSV</b> table.</li>
+    <li>“Often eaten before symptoms” only counts what was logged in the 4 hours before symptoms. It is a hint for the conversation, not a finding – whether there is a connection is for the practice to judge.</li>
+  </ul>
+  <p>The app does not replace medical advice. With severe or lasting symptoms do not wait for the appointment but call the practice; in an emergency call 112.</p>
+  <h3>Stored</h3>
+  <p>Entries, questions, appointment and name stay only in this browser on your device (back them up or move them under “Back up data”). Nothing is sent to a server – not to the practice either; you pass on the summary yourself. The app also works offline.</p>
+  </div>
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann Mahlzeiten, Getränke und Beschwerden eintragen, Gewicht und Tagesnotiz festhalten, Fragen für die Sprechstunde notieren und die Einträge sowie die Übersicht für die Praxis lesen. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can log meals, drinks and symptoms, record weight and a note for the day, add questions for the appointment and read the entries and the summary for the practice. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version 0b64cb3a62d3</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script>
+(function(){
+'use strict';
+Tools.i18n({
+  de:{
+    'k.breakfast':'Frühstück','k.lunch':'Mittagessen','k.dinner':'Abendessen','k.snack':'Zwischendurch','k.drink':'Getränk','k.symptom':'Beschwerden',
+    's.pain':'Bauchschmerzen','s.bloating':'Blähungen','s.fullness':'Völlegefühl','s.heartburn':'Sodbrennen','s.nausea':'Übelkeit',
+    's.diarrhea':'Durchfall','s.constipation':'Verstopfung','s.headache':'Kopfschmerzen','s.skin':'Haut, Juckreiz','s.tired':'Müdigkeit','s.craving':'Heißhunger',
+    'sev.1':'leicht','sev.2':'mittel','sev.3':'stark',
+    entryNew:'Neuer Eintrag',entryEdit:'Eintrag ändern',foodMeal:'Was hast du gegessen?',foodDrink:'Was hast du getrunken?',
+    notePhMeal:'z. B. unterwegs, gestresst, kaum Hunger',notePhSym:'z. B. eine Stunde nach dem Mittagessen',notePhDrink:'',
+    errFood:'Bitte eintragen, was es war.',errDrink:'Bitte Getränk oder Menge eintragen.',errSym:'Bitte mindestens eine Beschwerde wählen oder eine Notiz schreiben.',
+    errTime:'Bitte Datum und Uhrzeit angeben.',errMl:'Menge in ml: ganze Zahl bis 5000.',errWeight:'Gewicht in kg zwischen 20 und 400 eintragen.',
+    saved:'Eintrag gespeichert',deleted:'Eintrag gelöscht',qDeleted:'Frage gelöscht',delQ:'Löschen: {name}',
+    today:'Zu heute',dayToday:'Heute, {d}',dayYesterday:'Gestern, {d}',
+    sumMeals:'{n} Mahlzeiten',sumMeal1:'1 Mahlzeit',sumDrink:'{v} l getrunken',sumSym:'Beschwerden {n}×',sumNone:'Noch keine Einträge',
+    visitIn:'Nächster Termin: {d} – in {n} Tagen',visitTomorrow:'Nächster Termin: morgen, {d}',visitToday:'Termin heute – die Übersicht steht unter „Für die Praxis“.',
+    noQ:'Noch keine Fragen.',
+    who:'{name}',whoBirth:'{name}, geb. {b}',birthOnly:'geb. {b}',periodLine:'Zeitraum: {a} – {b} ({n} Tage)',visitLine:'Nächster Termin: {d}',
+    stDays:'Tage mit Einträgen',stMeals:'Mahlzeiten je Tag (Ø)',stDrink:'Getrunken je Tag (Ø)',stSym:'Tage mit Beschwerden',stWeight:'Gewicht',
+    ofDays:'{v} von {n}',liters:'{v} l',kg:'{v} kg',
+    hSym:'Beschwerden',hBefore:'Vor Beschwerden oft gegessen (bis 4 Std. vorher)',beforeHint:'Nur eine Zählung der Einträge – ob ein Zusammenhang besteht, klärt die Praxis.',
+    hQ:'Fragen',hDays:'Tag für Tag',noDays:'In diesem Zeitraum ist nichts eingetragen.',
+    symLine:'{name}: {n}× ({s} davon stark)',symLineNoStrong:'{name}: {n}×',times:'{n}×',
+    weightLine:'{a} → {b}',weightOne:'{a}',dayNoteLine:'Tagesnotiz: {t}',weightIn:'Gewicht {v}',
+    other:'Sonstiges',
+    copied:'Übersicht kopiert',copyFail:'Kopieren nicht möglich',csvSaved:'CSV gespeichert',
+    csvHead:'Datum;Uhrzeit;Art;Was;Menge;ml;Beschwerden;Stärke;Notiz',csvFile:'ernaehrungstagebuch-{a}-bis-{b}.csv',
+    textTitle:'Ernährungstagebuch','mcp.add':'Eintrag gespeichert','mcp.note':'Tagesnotiz gespeichert','mcp.q':'Frage notiert'
+  },
+  en:{
+    title:'Food Diary',sub:'For your next appointment with your family doctor',tabs:'Sections','tab.diary':'Diary','tab.report':'For the practice',
+    prev:'Previous day',next:'Next day',day:'Day',today:'Go to today',addH:'Log',listH:'Entries',empty:'Nothing logged for this day yet.',
+    noteH:'Note for the day',weight:'Weight (optional)',dayNote:'Exercise, sleep, stress, medicines …',
+    periodH:'Appointment & period',visit:'Next appointment at the practice',period:'Period of the summary',
+    'r.7':'7 days','r.14':'14 days','r.28':'4 weeks','r.all':'All',from:'From',to:'To',
+    qH:'Questions for the practice',qIntro:'What you want to bring up at the appointment – included in the summary.',qNew:'New question',
+    qPh:'e.g. May I drink milk?',add:'Add',repTitle:'Food diary',
+    print:'Print / PDF','tb.print':'Print',share:'Share as text …','tb.share':'Share',copy:'Copy as text','tb.copy':'Copy',csv:'Save as table (CSV)','tb.csv':'CSV',
+    setH:'Settings',setIntro:'Optional: shown at the top of the summary so the practice can match it to you.',pName:'Name',pBirth:'Date of birth',
+    close:'Close',kind:'Type',date:'Date',time:'Time',food:'What?',amount:'Amount',amountPh:'e.g. 2 slices, 1 plate',ml:'Amount',mlCommon:'Common amounts',
+    symptoms:'What symptoms?',severity:'How strong?',note:'Note (optional)',delete:'Delete',cancel:'Cancel',save:'Save',
+    'k.breakfast':'Breakfast','k.lunch':'Lunch','k.dinner':'Dinner','k.snack':'Snack','k.drink':'Drink','k.symptom':'Symptoms',
+    's.pain':'Stomach ache','s.bloating':'Bloating','s.fullness':'Feeling full','s.heartburn':'Heartburn','s.nausea':'Nausea',
+    's.diarrhea':'Diarrhoea','s.constipation':'Constipation','s.headache':'Headache','s.skin':'Skin, itching','s.tired':'Tiredness','s.craving':'Cravings',
+    'sev.1':'mild','sev.2':'moderate','sev.3':'severe',
+    entryNew:'New entry',entryEdit:'Edit entry',foodMeal:'What did you eat?',foodDrink:'What did you drink?',
+    notePhMeal:'e.g. on the go, stressed, hardly hungry',notePhSym:'e.g. one hour after lunch',notePhDrink:'',
+    errFood:'Please enter what it was.',errDrink:'Please enter the drink or the amount.',errSym:'Please choose at least one symptom or write a note.',
+    errTime:'Please enter date and time.',errMl:'Amount in ml: whole number up to 5000.',errWeight:'Enter a weight in kg between 20 and 400.',
+    saved:'Entry saved',deleted:'Entry deleted',qDeleted:'Question deleted',delQ:'Delete: {name}',
+    dayToday:'Today, {d}',dayYesterday:'Yesterday, {d}',
+    sumMeals:'{n} meals',sumMeal1:'1 meal',sumDrink:'{v} l drunk',sumSym:'Symptoms {n}×',sumNone:'No entries yet',
+    visitIn:'Next appointment: {d} – in {n} days',visitTomorrow:'Next appointment: tomorrow, {d}',visitToday:'Appointment today – the summary is under “For the practice”.',
+    noQ:'No questions yet.',
+    who:'{name}',whoBirth:'{name}, born {b}',birthOnly:'born {b}',periodLine:'Period: {a} – {b} ({n} days)',visitLine:'Next appointment: {d}',
+    stDays:'Days with entries',stMeals:'Meals per day (avg.)',stDrink:'Drunk per day (avg.)',stSym:'Days with symptoms',stWeight:'Weight',
+    ofDays:'{v} of {n}',liters:'{v} l',kg:'{v} kg',
+    hSym:'Symptoms',hBefore:'Often eaten before symptoms (up to 4 h before)',beforeHint:'Only a count of the entries – whether there is a connection is for the practice to judge.',
+    hQ:'Questions',hDays:'Day by day',noDays:'Nothing logged in this period.',
+    symLine:'{name}: {n}× ({s} of them severe)',symLineNoStrong:'{name}: {n}×',times:'{n}×',
+    weightLine:'{a} → {b}',weightOne:'{a}',dayNoteLine:'Note: {t}',weightIn:'Weight {v}',
+    other:'Other',
+    copied:'Summary copied',copyFail:'Copying not possible',csvSaved:'CSV saved',
+    csvHead:'Date,Time,Type,What,Amount,ml,Symptoms,Severity,Note',csvFile:'food-diary-{a}-to-{b}.csv',
+    textTitle:'Food diary','mcp.add':'entry saved','mcp.note':'note for the day saved','mcp.q':'question added'
+  }
+});
+const t=Tools.t,$=Tools.$,esc=Tools.esc;
+
+/* ---------- Data ----------
+   food-diary.entries.v1  [{id, d:'YYYY-MM-DD', t:'HH:MM', k:kind, food, amount, ml, sym:[…], sev:1–3, note}]
+   food-diary.days.v1     {'YYYY-MM-DD': {w: kg, note}}  (weight and note for the day)
+   food-diary.settings.v1 {range:'7'|'14'|'28'|'all'|'custom', from, to, visit, name, birth, questions:[{id,text}], tab} */
+const LS_E='food-diary.entries.v1',LS_D='food-diary.days.v1',LS_S='food-diary.settings.v1';
+const KINDS=['breakfast','lunch','dinner','snack','drink','symptom'];
+const MEALS=['breakfast','lunch','dinner','snack'];
+const KIND_ICON={breakfast:'coffee',lunch:'tools-kitchen-2',dinner:'bowl',snack:'apple',drink:'glass-full',symptom:'mood-sick'};
+const SYMS=['pain','bloating','fullness','heartburn','nausea','diarrhea','constipation','headache','skin','tired','craving'];
+const SEV_EN={1:'mild',2:'moderate',3:'severe'};
+const ML_COMMON=[150,200,250,330,500];
+const DATE_RE=/^\d{4}-\d{2}-\d{2}$/,TIME_RE=/^([01]\d|2[0-3]):[0-5]\d$/;
+const RANGES=['7','14','28','all'];
+
+const asArray=v=>Array.isArray(v)?v:[];
+let entries=asArray(Tools.load(LS_E,[])).filter(e=>e&&DATE_RE.test(e.d)&&KINDS.includes(e.k));
+let days=Tools.load(LS_D,{});if(!days||typeof days!=='object'||Array.isArray(days))days={};
+const st=Object.assign({range:'14',from:'',to:'',visit:'',name:'',birth:'',questions:[],tab:'diary'},Tools.load(LS_S,{}));
+st.questions=asArray(st.questions).filter(q=>q&&typeof q.text==='string');
+const saveEntries=()=>Tools.save(LS_E,entries);
+const saveDays=()=>Tools.save(LS_D,days);
+const saveSt=()=>Tools.save(LS_S,st);
+
+/* ---------- Dates (local calendar days as 'YYYY-MM-DD') ---------- */
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d);};
+const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return iso(d);};
+const todayIso=()=>iso(new Date());
+const nowTime=()=>{const d=new Date();return `${pad(d.getHours())}:${pad(d.getMinutes())}`;};
+const daysBetween=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
+const fmtDate=(s,o)=>parse(s).toLocaleDateString(Tools.locale(),o||{day:'2-digit',month:'2-digit',year:'numeric'});
+const fmtDay=s=>fmtDate(s,{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'});
+const fmtLong=s=>fmtDate(s,{weekday:'long',day:'numeric',month:'long'});
+const minutes=e=>{const [h,m]=e.t.split(':').map(Number);return h*60+m;};
+const stamp=e=>parse(e.d).getTime()/6e4+minutes(e); // minutes since epoch (local), for "4 hours before"
+const byTime=(a,b)=>a.d===b.d?a.t.localeCompare(b.t):a.d.localeCompare(b.d);
+
+/* Kind that fits the time of day – for shortcuts and agents */
+function kindForTime(time){
+  const m=Number(time.slice(0,2))*60+Number(time.slice(3));
+  return m<630?'breakfast':m<870?'lunch':m<1020?'snack':m<1290?'dinner':'snack';
+}
+const DEFAULT_TIME={breakfast:'07:30',lunch:'12:30',dinner:'18:30',snack:'15:30',drink:'10:00',symptom:'14:00'};
+
+/* ---------- Texts for one entry ---------- */
+const symName=k=>SYMS.includes(k)?t('s.'+k):k;
+function entryName(e){
+  if(e.k==='symptom')return [...(e.sym||[]).map(symName)].join(', ')||e.note||t('k.symptom');
+  if(e.k==='drink')return e.food||t('k.drink');
+  return e.food;
+}
+function entryMeta(e){
+  const p=[e.t,t('k.'+e.k)];
+  if(e.k==='symptom'&&e.sev)p.push(t('sev.'+e.sev));
+  if(e.amount)p.push(e.amount);
+  if(e.ml)p.push(`${Tools.fmt(e.ml,0)} ml`);
+  if(e.note&&!(e.k==='symptom'&&!(e.sym||[]).length))p.push(e.note);
+  return p.join(' · ');
+}
+/* One line for the summary (without the time) */
+function entryLine(e){
+  if(e.k==='symptom'){
+    const s=(e.sym||[]).map(symName).join(', ');
+    return `${t('k.symptom')} (${t('sev.'+(e.sev||2))})${s?': '+s:''}${e.note?' – '+e.note:''}`;
+  }
+  const extra=[e.amount,e.ml?`${Tools.fmt(e.ml,0)} ml`:''].filter(Boolean).join(', ');
+  return `${t('k.'+e.k)}: ${e.food||''}${extra?(e.food?' ('+extra+')':extra):''}${e.note?' – '+e.note:''}`;
+}
+
+/* ---------- Tabs ---------- */
+const TABS=['diary','report'];
+if(!TABS.includes(st.tab))st.tab='diary';
+function showTab(tab,focus){
+  st.tab=tab;saveSt();
+  for(const b of document.querySelectorAll('[role=tab]')){
+    const on=b.dataset.tab===tab;
+    b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1;
+    $(b.getAttribute('aria-controls')).hidden=!on;
+    if(on&&focus)b.focus();
+  }
+  if(tab==='report')renderReport();
+}
+const tablist=document.querySelector('[role=tablist]');
+tablist.addEventListener('click',e=>{const b=e.target.closest('[role=tab]');if(b)showTab(b.dataset.tab);});
+tablist.addEventListener('keydown',e=>{
+  const i=TABS.indexOf(st.tab);
+  const j=e.key==='ArrowRight'?i+1:e.key==='ArrowLeft'?i-1:e.key==='Home'?0:e.key==='End'?TABS.length-1:null;
+  if(j==null)return;
+  e.preventDefault();showTab(TABS[(j+TABS.length)%TABS.length],true);
+});
+
+/* ---------- Diary: one day ---------- */
+let day=todayIso();
+const ofDay=d=>entries.filter(e=>e.d===d).sort(byTime);
+function daySummary(list){
+  if(!list.length)return t('sumNone');
+  const meals=list.filter(e=>MEALS.includes(e.k)).length;
+  const ml=list.reduce((s,e)=>s+(e.ml||0),0);
+  const sym=list.filter(e=>e.k==='symptom').length;
+  const p=[];
+  p.push(meals===1?t('sumMeal1'):t('sumMeals',{n:Tools.fmt(meals,0)}));
+  if(ml)p.push(t('sumDrink',{v:Tools.fmt(ml/1000,1)}));
+  if(sym)p.push(t('sumSym',{n:Tools.fmt(sym,0)}));
+  return p.join(' · ');
+}
+function renderDay(){
+  const now=todayIso();
+  $('day').value=day;
+  $('day').max=now;
+  $('btnNext').disabled=day>=now;
+  $('todayRow').hidden=day===now;
+  const label=fmtLong(day);
+  $('dayLabel').textContent=day===now?t('dayToday',{d:label}):day===addDays(now,-1)?t('dayYesterday',{d:label}):label;
+  const list=ofDay(day);
+  $('daySum').textContent=daySummary(list);
+  $('empty').hidden=list.length>0;
+  const ul=$('entries');ul.hidden=!list.length;
+  ul.innerHTML=list.map(e=>{
+    const name=entryName(e);
+    return `<li data-id="${esc(e.id)}"><span class="kind-ic${e.k==='symptom'?' sym':''}">${Tools.icon(KIND_ICON[e.k])}</span>`+
+      `<button type="button" class="open" data-edit="${esc(e.id)}"><span class="name">${esc(name)}</span><span class="meta">${esc(entryMeta(e))}</span></button>`+
+      `<button type="button" class="btn icon" data-del="${esc(e.id)}" aria-label="${esc(t('delQ',{name}))}" title="${esc(t('delQ',{name}))}">${Tools.icon('trash')}</button></li>`;
+  }).join('');
+  const dn=days[day]||{};
+  if(document.activeElement!==$('weight'))$('weight').value=dn.w?Tools.fmt(dn.w,1):'';
+  if(document.activeElement!==$('dayNote'))$('dayNote').value=dn.note||'';
+  $('weightErr').textContent='';
+  renderVisit();
+}
+function renderVisit(){
+  const now=todayIso(),v=st.visit;
+  const show=!!v&&DATE_RE.test(v)&&v>=now;
+  $('visitNote').hidden=!show;
+  if(!show)return;
+  const n=daysBetween(now,v),d=fmtDate(v,{weekday:'short',day:'numeric',month:'numeric'});
+  $('visitText').textContent=n===0?t('visitToday'):n===1?t('visitTomorrow',{d}):t('visitIn',{d,n:Tools.fmt(n,0)});
+}
+function goDay(d){
+  if(!DATE_RE.test(d))return;
+  day=d>todayIso()?todayIso():d;renderDay();
+}
+$('btnPrev').addEventListener('click',()=>goDay(addDays(day,-1)));
+$('btnNext').addEventListener('click',()=>goDay(addDays(day,1)));
+$('btnToday').addEventListener('click',()=>goDay(todayIso()));
+$('day').addEventListener('change',e=>{if(e.target.value)goDay(e.target.value);});
+$('addTiles').addEventListener('click',e=>{const b=e.target.closest('[data-add]');if(b)openEntry(null,b.dataset.add);});
+$('entries').addEventListener('click',e=>{
+  const ed=e.target.closest('[data-edit]');if(ed){openEntry(entries.find(x=>x.id===ed.dataset.edit));return;}
+  const del=e.target.closest('[data-del]');if(del)removeEntry(del.dataset.del);
+});
+function removeEntry(id){
+  const i=entries.findIndex(x=>x.id===id);if(i<0)return;
+  const [gone]=entries.splice(i,1);saveEntries();renderDay();
+  Tools.diag.log('entry deleted',{kind:gone.k});
+  Tools.undo(t('deleted'),()=>{entries.push(gone);saveEntries();renderDay();});
+}
+
+/* Weight and note for the day: saved while typing, empty days are removed */
+function setDayNote(d,patch){
+  const cur=Object.assign({},days[d]||{},patch);
+  if(!cur.w)delete cur.w;
+  if(!cur.note)delete cur.note;
+  if(Object.keys(cur).length)days[d]=cur;else delete days[d];
+  saveDays();
+}
+$('weight').addEventListener('change',e=>{
+  const raw=e.target.value.trim();
+  const v=Tools.parseNum(raw);
+  if(raw&&!(v>=20&&v<=400)){$('weightErr').textContent=t('errWeight');return;}
+  $('weightErr').textContent='';
+  setDayNote(day,{w:raw?Math.round(v*10)/10:0});
+  e.target.value=raw?Tools.fmt(days[day].w,1):'';
+  Tools.diag.log('weight saved');
+});
+$('dayNote').addEventListener('input',e=>setDayNote(day,{note:e.target.value.trim()?e.target.value:''}));
+
+/* ---------- Entry dialog ---------- */
+const dlg=$('entryDlg');
+let edit=null,form={k:'lunch',sym:[],sev:2};
+$('kindChips').innerHTML=KINDS.map(k=>`<button type="button" data-kind="${k}" aria-pressed="false">${Tools.icon(KIND_ICON[k])}<span data-i18n="k.${k}">${esc(t('k.'+k))}</span></button>`).join('');
+$('symChips').innerHTML=SYMS.map(k=>`<button type="button" data-sym="${k}" aria-pressed="false" data-i18n="s.${k}">${esc(t('s.'+k))}</button>`).join('');
+$('mlChips').innerHTML=ML_COMMON.map(v=>`<button type="button" data-ml="${v}" aria-pressed="false">${v}</button>`).join('');
+const group=k=>MEALS.includes(k)?'meal':k;
+function renderForm(){
+  const g=group(form.k);
+  for(const b of $('kindChips').children)b.setAttribute('aria-pressed',String(b.dataset.kind===form.k));
+  for(const el of dlg.querySelectorAll('[data-for]'))el.hidden=!el.dataset.for.split(' ').includes(g);
+  for(const b of $('symChips').children)b.setAttribute('aria-pressed',String(form.sym.includes(b.dataset.sym)));
+  for(const b of $('sevSeg').children)b.setAttribute('aria-pressed',String(Number(b.dataset.sev)===form.sev));
+  const ml=Tools.parseNum($('fMl').value);
+  for(const b of $('mlChips').children)b.setAttribute('aria-pressed',String(Number(b.dataset.ml)===ml));
+  $('fFoodL').textContent=g==='drink'?t('foodDrink'):t('foodMeal');
+  $('fNote').placeholder=t(g==='meal'?'notePhMeal':g==='symptom'?'notePhSym':'notePhDrink');
+  $('entryH').textContent=edit?t('entryEdit'):t('entryNew');
+  $('btnEntryDel').hidden=!edit;
+}
+function openEntry(e,kind){
+  edit=e||null;
+  $('entryErr').textContent='';
+  if(e){
+    form={k:e.k,sym:[...(e.sym||[])],sev:e.sev||2};
+    $('fDate').value=e.d;$('fTime').value=e.t;$('fFood').value=e.food||'';$('fAmount').value=e.amount||'';
+    $('fMl').value=e.ml?String(e.ml):'';$('fNote').value=e.note||'';
+  }else{
+    form={k:kind,sym:[],sev:2};
+    $('fDate').value=day;$('fTime').value=day===todayIso()?nowTime():DEFAULT_TIME[kind];
+    for(const id of ['fFood','fAmount','fMl','fNote'])$(id).value='';
+    if(kind==='drink')$('fMl').value='250';
+  }
+  $('fDate').max=todayIso();
+  renderForm();
+  dlg.showModal();
+  const g=group(form.k);
+  if(!e)(g==='symptom'?$('symChips').firstElementChild:$('fFood')).focus();
+  Tools.diag.log(e?'entry edit':'entry new',{kind:form.k});
+}
+$('kindChips').addEventListener('click',e=>{const b=e.target.closest('[data-kind]');if(!b)return;form.k=b.dataset.kind;renderForm();});
+$('symChips').addEventListener('click',e=>{
+  const b=e.target.closest('[data-sym]');if(!b)return;
+  const k=b.dataset.sym;form.sym=form.sym.includes(k)?form.sym.filter(x=>x!==k):[...form.sym,k];renderForm();
+});
+$('sevSeg').addEventListener('click',e=>{const b=e.target.closest('[data-sev]');if(!b)return;form.sev=Number(b.dataset.sev);renderForm();});
+$('mlChips').addEventListener('click',e=>{const b=e.target.closest('[data-ml]');if(!b)return;$('fMl').value=b.dataset.ml;renderForm();});
+$('fMl').addEventListener('input',renderForm);
+
+/* Checks one entry (from the dialog or an agent); returns an error key or the clean entry */
+function buildEntry(src){
+  const k=src.k,g=group(k);
+  if(!KINDS.includes(k))return {err:'errFood'};
+  if(!DATE_RE.test(src.d||'')||!TIME_RE.test(src.t||''))return {err:'errTime'};
+  const e={id:src.id||Tools.uid('e'),d:src.d,t:src.t,k};
+  const food=String(src.food||'').trim().slice(0,300),amount=String(src.amount||'').trim().slice(0,80),note=String(src.note||'').trim().slice(0,200);
+  if(g==='meal'){if(!food)return {err:'errFood'};e.food=food;if(amount)e.amount=amount;}
+  if(g==='drink'){
+    const ml=src.ml;
+    if(ml!=null&&ml!==''&&!(Number.isInteger(ml)&&ml>0&&ml<=5000))return {err:'errMl'};
+    if(!food&&!ml)return {err:'errDrink'};
+    if(food)e.food=food;if(ml)e.ml=ml;
+  }
+  if(g==='symptom'){
+    const sym=asArray(src.sym).filter(s=>SYMS.includes(s));
+    if(!sym.length&&!note)return {err:'errSym'};
+    e.sym=sym;e.sev=[1,2,3].includes(src.sev)?src.sev:2;
+  }
+  if(note)e.note=note;
+  return {entry:e};
+}
+function putEntry(e){
+  const i=entries.findIndex(x=>x.id===e.id);
+  if(i>=0)entries[i]=e;else entries.push(e);
+  saveEntries();
+}
+$('entryForm').addEventListener('submit',ev=>{
+  ev.preventDefault();
+  const mlRaw=$('fMl').value.trim(),ml=mlRaw?Tools.parseNum(mlRaw):null;
+  const r=buildEntry({id:edit&&edit.id,k:form.k,d:$('fDate').value,t:$('fTime').value,food:$('fFood').value,amount:$('fAmount').value,
+    ml:mlRaw?(Number.isFinite(ml)?ml:-1):null,sym:form.sym,sev:form.sev,note:$('fNote').value});
+  if(r.err){$('entryErr').textContent=t(r.err);return;}
+  if(r.entry.d>todayIso()){$('entryErr').textContent=t('errTime');return;}
+  putEntry(r.entry);
+  dlg.close();
+  day=r.entry.d;renderDay();
+  Tools.toast(t('saved'));
+  Tools.diag.log('entry saved',{kind:r.entry.k,edit:!!edit});
+});
+$('btnEntryDel').addEventListener('click',()=>{if(!edit)return;const id=edit.id;dlg.close();removeEntry(id);});
+dlg.addEventListener('close',()=>{edit=null;});
+
+/* ---------- Period, appointment, questions ---------- */
+function period(){
+  const now=todayIso();
+  if(st.range==='custom'&&DATE_RE.test(st.from)&&DATE_RE.test(st.to)){
+    return st.from<=st.to?{from:st.from,to:st.to}:{from:st.to,to:st.from};
+  }
+  if(st.range==='all'){
+    const first=entries.reduce((m,e)=>e.d<m?e.d:m,now);
+    const firstDay=Object.keys(days).reduce((m,d)=>DATE_RE.test(d)&&d<m?d:m,first);
+    return {from:firstDay,to:now};
+  }
+  const n=RANGES.includes(st.range)?Number(st.range):14;
+  return {from:addDays(now,-(n-1)),to:now};
+}
+function renderPeriod(){
+  const p=period();
+  $('from').value=p.from;$('to').value=p.to;
+  for(const b of $('rangeChips').children)b.setAttribute('aria-pressed',String(b.dataset.range===st.range));
+  $('visit').value=st.visit||'';
+}
+$('rangeChips').addEventListener('click',e=>{
+  const b=e.target.closest('[data-range]');if(!b)return;
+  st.range=b.dataset.range;saveSt();renderReport();
+});
+for(const id of ['from','to'])$(id).addEventListener('change',()=>{
+  const a=$('from').value,b=$('to').value;
+  if(!DATE_RE.test(a)||!DATE_RE.test(b))return;
+  st.range='custom';st.from=a;st.to=b;saveSt();renderReport();
+});
+$('visit').addEventListener('change',e=>{st.visit=DATE_RE.test(e.target.value)?e.target.value:'';saveSt();renderReport();renderVisit();});
+
+function renderQuestions(){
+  $('questions').innerHTML=st.questions.length?st.questions.map(q=>
+    `<li><span class="q-text">${esc(q.text)}</span><button type="button" class="btn icon" data-delq="${esc(q.id)}" aria-label="${esc(t('delQ',{name:q.text}))}" title="${esc(t('delQ',{name:q.text}))}">${Tools.icon('trash')}</button></li>`
+  ).join(''):`<li class="muted">${esc(t('noQ'))}</li>`;
+}
+function addQuestion(text){
+  const q={id:Tools.uid('q'),text:text.trim().slice(0,200)};
+  st.questions.push(q);saveSt();renderQuestions();renderReport();
+  return q;
+}
+$('qForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const v=$('qIn').value.trim();if(!v)return;
+  addQuestion(v);$('qIn').value='';
+  Tools.diag.log('question added',{n:st.questions.length});
+});
+$('questions').addEventListener('click',e=>{
+  const b=e.target.closest('[data-delq]');if(!b)return;
+  const i=st.questions.findIndex(q=>q.id===b.dataset.delq);if(i<0)return;
+  const [gone]=st.questions.splice(i,1);saveSt();renderQuestions();renderReport();
+  Tools.undo(t('qDeleted'),()=>{st.questions.splice(Math.min(i,st.questions.length),0,gone);saveSt();renderQuestions();renderReport();});
+});
+
+/* Name for the printout (menu) */
+$('pName').value=st.name||'';$('pBirth').value=st.birth||'';
+$('pName').addEventListener('input',e=>{st.name=e.target.value.trim()?e.target.value:'';saveSt();renderReport();});
+$('pBirth').addEventListener('change',e=>{st.birth=DATE_RE.test(e.target.value)?e.target.value:'';saveSt();renderReport();});
+
+/* ---------- Summary for the practice ---------- */
+const BEFORE_MIN=4*60;
+// Parts of a meal text: "Brot mit Käse, Apfel" → Brot, Käse, Apfel
+const foodParts=s=>String(s||'').split(/[,;\n+/&]| und | mit | and | with /i).map(x=>x.trim().replace(/\s+/g,' ')).filter(x=>x.length>1);
+function analyse(p){
+  const list=entries.filter(e=>e.d>=p.from&&e.d<=p.to).sort(byTime);
+  const nDays=daysBetween(p.from,p.to)+1;
+  const dates=new Set(list.map(e=>e.d));
+  for(const d of Object.keys(days))if(d>=p.from&&d<=p.to)dates.add(d);
+  const daysWith=[...new Set(list.map(e=>e.d))];
+  const meals=list.filter(e=>MEALS.includes(e.k)).length;
+  const ml=list.reduce((s,e)=>s+(e.ml||0),0);
+  const drinkDays=new Set(list.filter(e=>e.ml).map(e=>e.d)).size;
+  const syms=list.filter(e=>e.k==='symptom');
+  const symDays=new Set(syms.map(e=>e.d)).size;
+  const symCount=new Map();
+  for(const e of syms){
+    const ks=(e.sym||[]).length?e.sym:['other'];
+    for(const k of ks){const c=symCount.get(k)||{n:0,s:0};c.n++;if(e.sev===3)c.s++;symCount.set(k,c);}
+  }
+  // What was logged in the 4 hours before each symptom entry (counted once per symptom entry)
+  const before=new Map();
+  for(const s of syms){
+    const at=stamp(s),seen=new Set();
+    for(const e of entries){
+      if(e.k==='symptom')continue;
+      const dt=at-stamp(e);
+      if(dt<0||dt>BEFORE_MIN)continue;
+      for(const part of foodParts(e.food)){
+        const key=part.toLocaleLowerCase();
+        if(seen.has(key))continue;
+        seen.add(key);
+        const c=before.get(key)||{name:part,n:0};c.n++;before.set(key,c);
+      }
+    }
+  }
+  const beforeTop=[...before.values()].filter(c=>c.n>=2).sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name)).slice(0,8);
+  const weights=Object.keys(days).filter(d=>d>=p.from&&d<=p.to&&days[d].w).sort().map(d=>({d,w:days[d].w}));
+  return {p,list,nDays,dates:[...dates].sort(),daysWith:daysWith.length,meals,ml,drinkDays,syms,symDays,
+    symCount:[...symCount.entries()].sort((a,b)=>b[1].n-a[1].n),beforeTop,weights};
+}
+const kgText=w=>t('kg',{v:Tools.fmt(w,1)});
+function whoLine(){
+  const name=(st.name||'').trim(),b=st.birth?fmtDate(st.birth):'';
+  return name&&b?t('whoBirth',{name,b}):name?t('who',{name}):b?t('birthOnly',{b}):'';
+}
+function stats(a){
+  const of=v=>t('ofDays',{v:Tools.fmt(v,0),n:Tools.fmt(a.nDays,0)});
+  const out=[[t('stDays'),of(a.daysWith)]];
+  if(a.daysWith)out.push([t('stMeals'),Tools.fmt(a.meals/a.daysWith,1)]);
+  if(a.ml)out.push([t('stDrink'),t('liters',{v:Tools.fmt(a.ml/1000/Math.max(1,a.daysWith),1)})]);
+  out.push([t('stSym'),of(a.symDays)]);
+  if(a.weights.length){
+    const f=a.weights[0],l=a.weights[a.weights.length-1];
+    out.push([t('stWeight'),a.weights.length>1?t('weightLine',{a:Tools.fmt(f.w,1),b:kgText(l.w)}):kgText(f.w)]);
+  }
+  return out;
+}
+const symText=([k,c])=>c.s?t('symLine',{name:k==='other'?t('other'):symName(k),n:c.n,s:c.s}):t('symLineNoStrong',{name:k==='other'?t('other'):symName(k),n:c.n});
+function renderReport(){
+  renderPeriod();renderQuestions();
+  const a=analyse(period());
+  $('repWho').textContent=whoLine();$('repWho').hidden=!whoLine();
+  $('repPeriod').textContent=t('periodLine',{a:fmtDate(a.p.from),b:fmtDate(a.p.to),n:Tools.fmt(a.nDays,0)});
+  $('repVisit').textContent=st.visit?t('visitLine',{d:fmtDay(st.visit)}):'';$('repVisit').hidden=!st.visit;
+  let h=`<div class="stats">${stats(a).map(([k,v])=>`<div class="stat-box"><b>${esc(v)}</b><span>${esc(k)}</span></div>`).join('')}</div>`;
+  if(a.symCount.length)h+=`<h3>${esc(t('hSym'))}</h3><ul>${a.symCount.map(x=>`<li>${esc(symText(x))}</li>`).join('')}</ul>`;
+  if(a.beforeTop.length)h+=`<h3>${esc(t('hBefore'))}</h3><ul>${a.beforeTop.map(c=>`<li>${esc(c.name)}: ${esc(t('times',{n:c.n}))}</li>`).join('')}</ul><p class="hint">${esc(t('beforeHint'))}</p>`;
+  if(st.questions.length)h+=`<h3>${esc(t('hQ'))}</h3><ul>${st.questions.map(q=>`<li>${esc(q.text)}</li>`).join('')}</ul>`;
+  h+=`<h3>${esc(t('hDays'))}</h3>`;
+  if(!a.dates.length)h+=`<p class="muted">${esc(t('noDays'))}</p>`;
+  for(const d of a.dates){
+    const list=a.list.filter(e=>e.d===d),dn=days[d]||{};
+    h+=`<div class="day-block"><h4>${esc(fmtDay(d))}</h4>`;
+    if(list.length)h+=`<table class="day-table"><tbody>${list.map(e=>`<tr${e.k==='symptom'?' class="sym"':''}><th scope="row">${esc(e.t)}</th><td>${esc(entryLine(e))}</td></tr>`).join('')}</tbody></table>`;
+    const notes=[dn.w?t('weightIn',{v:kgText(dn.w)}):'',dn.note?t('dayNoteLine',{t:dn.note}):''].filter(Boolean);
+    if(notes.length)h+=`<p class="day-note">${esc(notes.join(' · '))}</p>`;
+    h+='</div>';
+  }
+  $('repBody').innerHTML=h;
+}
+function reportText(){
+  const a=analyse(period());
+  const L=[t('textTitle')];
+  if(whoLine())L.push(whoLine());
+  L.push(t('periodLine',{a:fmtDate(a.p.from),b:fmtDate(a.p.to),n:Tools.fmt(a.nDays,0)}));
+  if(st.visit)L.push(t('visitLine',{d:fmtDay(st.visit)}));
+  L.push('');
+  for(const [k,v] of stats(a))L.push(`- ${k}: ${v}`);
+  if(a.symCount.length){L.push('',t('hSym')+':');for(const x of a.symCount)L.push('- '+symText(x));}
+  if(a.beforeTop.length){L.push('',t('hBefore')+':');for(const c of a.beforeTop)L.push(`- ${c.name}: ${t('times',{n:c.n})}`);L.push(t('beforeHint'));}
+  if(st.questions.length){L.push('',t('hQ')+':');for(const q of st.questions)L.push('- '+q.text);}
+  L.push('',t('hDays')+':');
+  if(!a.dates.length)L.push(t('noDays'));
+  for(const d of a.dates){
+    L.push('',fmtDay(d));
+    for(const e of a.list.filter(x=>x.d===d))L.push(`${e.t} ${entryLine(e)}`);
+    const dn=days[d]||{};
+    if(dn.w)L.push(t('weightIn',{v:kgText(dn.w)}));
+    if(dn.note)L.push(t('dayNoteLine',{t:dn.note.replace(/\s*\n\s*/g,' / ')}));
+  }
+  return L.join('\n');
+}
+function reportCsv(){
+  const de=Tools.lang()==='de',sep=de?';':',';
+  const q=v=>{const s=String(v==null?'':v);return s.includes(sep)||/["\r\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s;};
+  const p=period();
+  const rows=[t('csvHead')];
+  for(const e of entries.filter(x=>x.d>=p.from&&x.d<=p.to).sort(byTime)){
+    rows.push([e.d,e.t,t('k.'+e.k),e.food||'',e.amount||'',e.ml||'',(e.sym||[]).map(symName).join(', '),e.k==='symptom'?t('sev.'+(e.sev||2)):'',e.note||''].map(q).join(sep));
+  }
+  for(const d of Object.keys(days).filter(d=>d>=p.from&&d<=p.to).sort()){
+    const dn=days[d];
+    const w=dn.w?(de?String(dn.w).replace('.',','):String(dn.w))+' kg':'';
+    rows.push([d,'',t('noteH'),'',w,'','','',dn.note||''].map(q).join(sep));
+  }
+  return '﻿'+rows.join('\r\n')+'\r\n';
+}
+if(navigator.share)$('btnShare').hidden=false;
+$('btnShare').addEventListener('click',async()=>{
+  try{await navigator.share({title:t('textTitle'),text:reportText()});Tools.diag.log('report shared');}
+  catch(err){if(err.name!=='AbortError'){Tools.diag.log('share failed',err.name);Tools.toast(t('copyFail'));}}
+});
+$('btnCopy').addEventListener('click',async()=>{
+  const ok=await Tools.copyText(reportText());
+  Tools.toast(ok?t('copied'):t('copyFail'));
+  Tools.diag.log('report copied',{ok});
+});
+$('btnCsv').addEventListener('click',()=>{
+  const p=period();
+  Tools.download(new Blob([reportCsv()],{type:'text/csv;charset=utf-8'}),t('csvFile',{a:p.from,b:p.to}));
+  Tools.toast(t('csvSaved'));Tools.diag.log('csv saved');
+});
+$('btnPrint').addEventListener('click',()=>{Tools.diag.log('print');window.print();});
+
+/* ---------- Start ---------- */
+function renderAll(){renderDay();renderReport();}
+// Shortcut on the app icon: straight to a new entry of today
+const sc=Tools.shortcut();
+showTab(sc?'diary':st.tab);
+renderAll();
+if(sc==='meal'||sc==='drink'||sc==='symptom')openEntry(null,sc==='meal'?kindForTime(nowTime()):sc);
+Tools.onLang(()=>{renderAll();if(dlg.open)renderForm();});
+// A diary left open over midnight: "today" moves on
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')renderDay();});
+Tools.diag.info(()=>({tab:st.tab,entries:entries.length,days:Object.keys(days).length,questions:st.questions.length,range:st.range,visit:!!st.visit}));
+
+/* ---------- WebMCP: tools for AI agents in the browser (see AGENTS.md "WebMCP") ---------- */
+const out=e=>{
+  const o={id:e.id,date:e.d,time:e.t,kind:e.k};
+  if(e.food)o.food=e.food;if(e.amount)o.amount=e.amount;if(e.ml)o.ml=e.ml;
+  if(e.k==='symptom'){o.symptoms=e.sym||[];o.severity=SEV_EN[e.sev||2];}
+  if(e.note)o.note=e.note;
+  return o;
+};
+const ERR_EN={errFood:'food is required for meals',errDrink:'a drink needs food (what was drunk) or ml',errSym:'symptoms need at least one symptom or a note',
+  errTime:'date must be YYYY-MM-DD (not in the future) and time HH:MM',errMl:'ml must be a whole number from 1 to 5000'};
+Tools.mcp.register({
+  name:'add_entry',title:'Log a meal, drink or symptoms',label:'mcp.add',
+  description:'Adds an entry to the food diary, as if the user logged it in the app: a meal (breakfast, lunch, dinner, snack), a drink or symptoms. Date and time default to now (kind "auto" picks the meal by time of day). The entry is saved and shown in the app. Returns the saved entry.',
+  inputSchema:{type:'object',properties:{
+    kind:{type:'string',enum:['auto',...KINDS],description:'Type of entry. "auto" = the meal that fits the time of day.'},
+    date:{type:'string',minLength:10,maxLength:10,description:'Day as YYYY-MM-DD, not in the future. Default today.'},
+    time:{type:'string',minLength:5,maxLength:5,description:'Time as HH:MM (24 h). Default now.'},
+    food:{type:'string',maxLength:300,description:'What was eaten or drunk. Required for meals.'},
+    amount:{type:'string',maxLength:80,description:'Amount of a meal in words, e.g. "2 slices".'},
+    ml:{type:'integer',minimum:1,maximum:5000,description:'Amount of a drink in millilitres.'},
+    symptoms:{type:'array',maxItems:SYMS.length,items:{type:'string',enum:SYMS},description:'For kind "symptom": which symptoms.'},
+    severity:{type:'string',enum:['mild','moderate','severe'],description:'For kind "symptom". Default moderate.'},
+    note:{type:'string',maxLength:200,description:'Optional note, e.g. situation or when symptoms started.'}
+  },required:['kind'],additionalProperties:false},
+  execute:a=>{
+    const time=a.time||nowTime();
+    const k=a.kind==='auto'?kindForTime(time):a.kind;
+    const d=a.date||todayIso();
+    if(d>todayIso())throw new Error(ERR_EN.errTime);
+    const sev={mild:1,moderate:2,severe:3}[a.severity||'moderate'];
+    const r=buildEntry({k,d,t:time,food:a.food,amount:a.amount,ml:a.ml,sym:a.symptoms,sev,note:a.note});
+    if(r.err)throw new Error(ERR_EN[r.err]);
+    putEntry(r.entry);showTab('diary');day=r.entry.d;renderAll();
+    return out(r.entry);
+  }
+});
+Tools.mcp.register({
+  name:'get_entries',title:'Read diary entries',readOnly:true,
+  description:'Reads the food diary entries (meals, drinks, symptoms) and the notes for the day (weight in kg, free text) for a range of days. Default: the period chosen for the summary.',
+  inputSchema:{type:'object',properties:{
+    from:{type:'string',minLength:10,maxLength:10,description:'First day YYYY-MM-DD.'},
+    to:{type:'string',minLength:10,maxLength:10,description:'Last day YYYY-MM-DD.'}
+  },additionalProperties:false},
+  execute:a=>{
+    const p=period(),from=a.from||p.from,to=a.to||p.to;
+    if(!DATE_RE.test(from)||!DATE_RE.test(to))throw new Error('from and to must be YYYY-MM-DD');
+    return {from,to,
+      entries:entries.filter(e=>e.d>=from&&e.d<=to).sort(byTime).map(out),
+      day_notes:Object.keys(days).filter(d=>d>=from&&d<=to).sort().map(d=>Object.assign({date:d},days[d].w?{weight_kg:days[d].w}:{},days[d].note?{note:days[d].note}:{}))};
+  }
+});
+Tools.mcp.register({
+  name:'set_day_note',title:'Set weight and note for a day',label:'mcp.note',
+  description:'Sets the weight (kg) and/or the free note for one day (exercise, sleep, stress, medicines). Only the fields given are changed; an empty note removes it. Shown in the app.',
+  inputSchema:{type:'object',properties:{
+    date:{type:'string',minLength:10,maxLength:10,description:'Day YYYY-MM-DD, not in the future. Default today.'},
+    weight_kg:{type:'number',minimum:20,maximum:400,description:'Body weight in kg.'},
+    note:{type:'string',maxLength:1000,description:'Note for the day.'}
+  },additionalProperties:false},
+  execute:a=>{
+    const d=a.date||todayIso();
+    if(!DATE_RE.test(d)||d>todayIso())throw new Error('date must be YYYY-MM-DD and not in the future');
+    const patch={};
+    if(a.weight_kg!=null)patch.w=Math.round(a.weight_kg*10)/10;
+    if(a.note!=null)patch.note=a.note.trim()?a.note:'';
+    setDayNote(d,patch);showTab('diary');day=d;renderAll();
+    const dn=days[d]||{};
+    return Object.assign({date:d},dn.w?{weight_kg:dn.w}:{},dn.note?{note:dn.note}:{});
+  }
+});
+Tools.mcp.register({
+  name:'add_question',title:'Add a question for the appointment',label:'mcp.q',
+  description:'Adds a question the user wants to ask at the next appointment. It is listed in the app and in the summary for the practice.',
+  inputSchema:{type:'object',properties:{text:{type:'string',minLength:1,maxLength:200,description:'The question.'}},required:['text'],additionalProperties:false},
+  execute:a=>{
+    if(!a.text.trim())throw new Error('text must not be empty');
+    const q=addQuestion(a.text);showTab('report');
+    return {id:q.id,text:q.text,questions:st.questions.length};
+  }
+});
+Tools.mcp.register({
+  name:'get_report',title:'Read the summary for the practice',readOnly:true,
+  description:'Returns the summary for the family doctor as plain text (in the language of the app) for the chosen period: days with entries, meals and drinks per day, symptoms, foods often eaten before symptoms, weight, questions and all entries day by day.',
+  execute:()=>{const p=period();return {from:p.from,to:p.to,next_appointment:st.visit||null,text:reportText()};}
+});
+})();
+</script>
+</body>
+</html>
