@@ -5551,3 +5551,49 @@ test.describe('todo-notes tools', () => {
     expect((await call(page, 'todo_notes_list_notes', { pictures: true })).ok).toBe(false);
   });
 });
+
+test.describe('food-diary tools', () => {
+  test.use({ timezoneId: 'Europe/Berlin' });
+  test.beforeEach(async ({ page }) => {
+    await page.clock.install({ time: new Date('2026-12-08T12:00:00+01:00') });
+    await open(page, '/food-diary/');
+  });
+
+  test('add_entry, set_day_note and add_question show up in the app; get_entries and get_report read them', async ({ page }) => {
+    const a = await call(page, 'food_diary_add_entry', { kind: 'auto', food: 'Linsensuppe', amount: '1 Teller' });
+    expect(a.result).toMatchObject({ date: '2026-12-08', time: '12:00', kind: 'lunch', food: 'Linsensuppe', amount: '1 Teller' });
+    await call(page, 'food_diary_add_entry', { kind: 'drink', food: 'Wasser', ml: 300, time: '12:05' });
+    const s = await call(page, 'food_diary_add_entry', { kind: 'symptom', symptoms: ['bloating'], severity: 'severe', time: '14:00' });
+    expect(s.result).toMatchObject({ kind: 'symptom', symptoms: ['bloating'], severity: 'severe' });
+    await expect(page.locator('#entries .name')).toHaveText(['Linsensuppe', 'Wasser', 'Blähungen']);
+
+    expect((await call(page, 'food_diary_set_day_note', { weight_kg: 74.25, note: 'Sport' })).result).toEqual({ date: '2026-12-08', weight_kg: 74.3, note: 'Sport' });
+    await expect(page.locator('#weight')).toHaveValue('74,3');
+
+    expect((await call(page, 'food_diary_add_question', { text: 'Sind Linsen schuld?' })).result).toMatchObject({ text: 'Sind Linsen schuld?', questions: 1 });
+    await expect(page.locator('#tab-report')).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#questions .q-text')).toHaveText(['Sind Linsen schuld?']);
+
+    const { result } = await call(page, 'food_diary_get_entries', { from: '2026-12-08', to: '2026-12-08' });
+    expect(result.entries.map(e => e.kind)).toEqual(['lunch', 'drink', 'symptom']);
+    expect(result.day_notes).toEqual([{ date: '2026-12-08', weight_kg: 74.3, note: 'Sport' }]);
+    const rep = (await call(page, 'food_diary_get_report', {})).result;
+    expect(rep).toMatchObject({ from: '2026-11-25', to: '2026-12-08', next_appointment: null });
+    expect(rep.text).toContain('14:00 Beschwerden (stark): Blähungen');
+    expect(rep.text).toContain('- Sind Linsen schuld?');
+  });
+
+  test('bad input is rejected', async ({ page }) => {
+    const err = async input => (await call(page, 'food_diary_add_entry', input)).error;
+    expect(await err({ kind: 'lunch' })).toMatch(/food is required/);
+    expect(await err({ kind: 'drink' })).toMatch(/drink needs/);
+    expect(await err({ kind: 'symptom' })).toMatch(/at least one symptom/);
+    expect(await err({ kind: 'snack', food: 'x', date: '2026-12-09' })).toMatch(/future/);
+    expect(await err({ kind: 'snack', food: 'x', time: '25:00' })).toMatch(/HH:MM/);
+    expect(await err({ kind: 'drink', ml: 6000 })).toBeTruthy();
+    expect(await err({ kind: 'symptom', symptoms: ['fever'] })).toBeTruthy();
+    expect((await call(page, 'food_diary_set_day_note', { weight_kg: 5 })).ok).toBe(false);
+    expect((await call(page, 'food_diary_add_question', { text: ' ' })).error).toMatch(/empty/);
+    expect(await page.evaluate(() => localStorage.getItem('food-diary.entries.v1'))).toBeNull();
+  });
+});
