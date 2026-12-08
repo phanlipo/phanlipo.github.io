@@ -5392,6 +5392,14 @@ test.describe('weather tools', () => {
     await expect(page.locator('#toast')).toHaveText('KI-Agent: Radarzeit gewählt');
     expect(await call(page, 'weather_set_radar_time', { minutes: 500 })).toMatchObject({ ok: false });
     expect(await call(page, 'weather_get_weather', { hours: 49 })).toMatchObject({ ok: false });
+    // what to wear (kids mode rules, outfit.js): felt −0.1 °C now (3.4 °C, 14.4 km/h), rain from the radar in 25 min
+    const o = await call(page, 'weather_get_outfit', {});
+    expect(o.result).toMatchObject({ when: 'now', feel: 'freezing', items: ['beanie', 'scarf', 'winterjacket', 'sweater', 'raintrousers', 'trousers', 'gloves', 'winterboots'] });
+    expect(o.result.weather).toMatchObject({ rain: true, snow: false, feelsLike: -0.1 });
+    // tomorrow 7–19 h: rain at 0.5 °C counts as snow → snowsuit, slippery
+    const tm = await call(page, 'weather_get_outfit', { when: 'tomorrow' });
+    expect(tm.result).toMatchObject({ items: ['beanie', 'scarf', 'snowsuit', 'sweater', 'gloves', 'winterboots'], hints: ['ice'] });
+    expect(await call(page, 'weather_get_outfit', { when: 'soon' })).toMatchObject({ ok: false });
     // agents never caused a request
     expect(seen.length).toBe(before);
   });
