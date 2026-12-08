@@ -22,7 +22,7 @@
 <meta name="tool:connect" content="https://api.brightsky.dev https://tile.openstreetmap.org https://nominatim.openstreetmap.org">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-JKt7ltSF8eUc3Pc9PqOwTiD0iv7lURkznkoWEOUbKy4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://api.brightsky.dev https://tile.openstreetmap.org https://nominatim.openstreetmap.org; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-SFe02VYidUXILYJqUX9xPm7Ks0id+rpIRFfYiKLJfeY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://api.brightsky.dev https://tile.openstreetmap.org https://nominatim.openstreetmap.org; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -151,9 +151,6 @@ body:not(.kids) #kidsCard{display:none}
 .kids-temp{font-size:44px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;margin:0}
 .kids-say{margin:0;font-size:22px;font-weight:700;line-height:1.25}
 .kids-say small{display:block;font-size:15px;font-weight:400;color:var(--muted)}
-.kids-items{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
-.kids-items li{display:flex;align-items:center;gap:6px;min-height:44px;padding:6px 14px;border-radius:22px;background:var(--surface-2);border:1px solid var(--border);font-size:17px;font-weight:600}
-.kids-items li .ic{color:var(--accent)}
 .kids-side{display:grid;gap:12px;align-content:start}
 .kids-temp.range{font-size:32px}
 .kids-hints{display:grid;gap:8px}
@@ -167,7 +164,7 @@ body:not(.kids) #kidsCard{display:none}
   <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Wetter &amp; Radar</span></h1>
   <div class="stage-actions">
     <button type="button" class="head-btn" id="btnKids" aria-pressed="false" aria-label="Kindermodus" title="Kindermodus" data-i18n-attr="aria-label:kids; title:kids" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#mood-kid"/></svg></button>
-    <button type="button" class="head-btn" id="btnRefresh" aria-label="Aktualisieren" title="Aktualisieren" data-i18n-attr="aria-label:refresh; title:refresh" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#refresh"/></svg></button>
+    <button type="button" class="head-btn" id="btnRefresh" aria-label="Aktualisieren" title="Aktualisieren" data-i18n-attr="aria-label:refresh; title:refresh" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#cloud-download"/></svg></button>
   </div>
 </header>
 
@@ -190,10 +187,9 @@ body:not(.kids) #kidsCard{display:none}
       <button type="button" data-when="tomorrow" aria-pressed="false" data-i18n="kw.tomorrow">Morgen</button>
     </div>
     <div class="kids-body">
-      <div id="kidsFig"></div>
+      <div id="kidsFig" role="img"></div>
       <div class="kids-side">
         <div class="kids-head"><p class="kids-temp" id="kidsTemp">–</p><p class="kids-say" id="kidsSay"></p></div>
-        <ul class="kids-items" id="kidsItems" aria-label="Das ziehst du an" data-i18n-attr="aria-label:kidsList"></ul>
         <div class="kids-hints" id="kidsHints"></div>
         <div class="row"><button type="button" class="btn" id="btnSpeak"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#volume"/></svg><span data-i18n="speak">Vorlesen</span></button></div>
       </div>
@@ -324,7 +320,7 @@ body:not(.kids) #kidsCard{display:none}
     <li><b>Regenradar:</b> Farben zeigen, wie stark es regnet oder schneit (Skala darunter in Millimetern pro Stunde). <em>Abspielen</em> zeigt die letzte Stunde und die Vorhersage bis 2 Stunden voraus im 5-Minuten-Takt; mit dem Regler wählst du einen Zeitpunkt. Vorhersage-Bilder haben einen gestrichelten Rahmen um die Uhrzeit. Ziehen verschiebt die Karte, zwei Finger oder das Mausrad zoomen. Die gestrichelte Linie ist der Rand des Radargebiets.</li>
     <li><b>Morgen:</b> Ab 17 Uhr steht unter <em>Jetzt</em>, wie das Wetter morgen wird und um wie viel Grad wärmer oder kälter es tagsüber wird als heute (verglichen werden die Höchstwerte).</li>
     <li><b>48 Stunden und 10 Tage:</b> Vorhersage (DWD-Modell MOSMIX) mit Temperatur, Niederschlag und Regenwahrscheinlichkeit, Wind in km/h. Beim 10-Tage-Balken zeigt die Länge die Spanne vom Tiefst- zum Höchstwert.</li>
-    <li><b>Kindermodus</b> (Kinder-Gesicht oben): Statt der Zahlen zeigt eine Figur, was man draußen anzieht – Mütze, Handschuhe, Regenjacke, Matschhose, Schneeanzug, kurze Hose, Sonnenhut und mehr –, darunter dieselben Sachen als Liste und Hinweise (Gewitter, Glätte, viel Wind, Hitze). <em>Jetzt</em> nimmt die Messwerte, die nächsten 2 Stunden und das Radar, <em>Heute</em> den Rest des Tages (7–19 Uhr), <em>Morgen</em> den nächsten Tag (7–19 Uhr) – zum Rauslegen am Abend. Angezogen wird für den kältesten Teil der Zeit, mit gefühlter Temperatur (Wind kühlt). <em>Vorlesen</em> spricht alles mit einer Stimme des Geräts. Die Empfehlung ist eine Faustregel; jedes Kind friert anders. Der Kindermodus bleibt eingeschaltet, bis du ihn oben wieder ausschaltest.</li>
+    <li><b>Kindermodus</b> (Kinder-Gesicht oben): Statt der Zahlen zeigt eine Figur, was man draußen anzieht – Mütze, Handschuhe, Regenjacke, Matschhose, Schneeanzug, kurze Hose, Sonnenhut und mehr –, daneben die Temperatur und Hinweise (Gewitter, Glätte, viel Wind, Hitze). <em>Jetzt</em> nimmt die Messwerte, die nächsten 2 Stunden und das Radar, <em>Heute</em> den Rest des Tages (7–19 Uhr), <em>Morgen</em> den nächsten Tag (7–19 Uhr) – zum Rauslegen am Abend. Angezogen wird für den kältesten Teil der Zeit, mit gefühlter Temperatur (Wind kühlt). <em>Vorlesen</em> nennt alle Sachen mit einer Stimme des Geräts. Die Empfehlung ist eine Faustregel; jedes Kind friert anders. Der Kindermodus bleibt eingeschaltet, bis du ihn oben wieder ausschaltest.</li>
   </ul>
   <h3>Daten und Datenschutz</h3>
   <ul>
@@ -348,7 +344,7 @@ body:not(.kids) #kidsCard{display:none}
     <li><b>Rain radar:</b> colours show how heavily it rains or snows (scale below in millimetres per hour). <em>Play</em> shows the last hour and the forecast up to 2 hours ahead in steps of 5 minutes; the slider picks a moment. Forecast images have a dashed frame around the time. Drag to pan the map, use two fingers or the mouse wheel to zoom. The dashed line is the edge of the radar area.</li>
     <li><b>Tomorrow:</b> from 5 pm, <em>Now</em> shows tomorrow's weather and how many degrees warmer or colder the day gets than today (the highs are compared).</li>
     <li><b>48 hours and 10 days:</b> forecast (DWD model MOSMIX) with temperature, precipitation and chance of rain, wind in km/h. In the 10-day bars the length shows the span from the low to the high.</li>
-    <li><b>Kids mode</b> (child's face at the top): instead of numbers a figure shows what to wear outside – woolly hat, gloves, raincoat, rain trousers, snowsuit, shorts, sun hat and more –, below it the same things as a list, and hints (thunderstorms, ice, strong wind, heat). <em>Now</em> uses the observations, the next 2 hours and the radar, <em>Today</em> the rest of the day (7 am–7 pm), <em>Tomorrow</em> the next day (7 am–7 pm) – for laying clothes out in the evening. It dresses for the coldest part of the time, with the felt temperature (wind cools). <em>Read aloud</em> speaks it all with a voice of the device. The advice is a rule of thumb; every child feels the cold differently. Kids mode stays on until you switch it off at the top again.</li>
+    <li><b>Kids mode</b> (child's face at the top): instead of numbers a figure shows what to wear outside – woolly hat, gloves, raincoat, rain trousers, snowsuit, shorts, sun hat and more –, next to it the temperature and hints (thunderstorms, ice, strong wind, heat). <em>Now</em> uses the observations, the next 2 hours and the radar, <em>Today</em> the rest of the day (7 am–7 pm), <em>Tomorrow</em> the next day (7 am–7 pm) – for laying clothes out in the evening. It dresses for the coldest part of the time, with the felt temperature (wind cools). <em>Read aloud</em> names all the clothes with a voice of the device. The advice is a rule of thumb; every child feels the cold differently. Kids mode stays on until you switch it off at the top again.</li>
   </ul>
   <h3>Data and privacy</h3>
   <ul>
@@ -381,7 +377,7 @@ body:not(.kids) #kidsCard{display:none}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 2736ef662560</p>
+  <p class="footer-version">Version fbe40bdb09f5</p>
   <!-- footer:end -->
 </footer>
 
@@ -427,7 +423,7 @@ Tools.i18n({
     fullOff:'Vollbild beenden',pause:'Pause',
     attrDwd:'Daten: <a href="https://www.dwd.de/" target="_blank" rel="noopener">DWD</a> über Bright Sky',
     kids:'Kindermodus',kidsH:'Was ziehe ich an?',kidsWhen:'Wann?','kw.now':'Jetzt','kw.today':'Heute','kw.tomorrow':'Morgen',
-    kidsList:'Das ziehst du an',felt:'gefühlt {v}',speak:'Vorlesen',stop:'Stopp',kidsNone:'Für diese Zeit gibt es noch keine Vorhersage.',
+    kidsList:'Das ziehst du an',kidsFig:'Die Figur trägt: {items}',felt:'gefühlt {v}',speak:'Vorlesen',stop:'Stopp',kidsNone:'Für diese Zeit gibt es noch keine Vorhersage.',
     'kb.hot':'Heiß!','kb.warm':'Warm','kb.mild':'Angenehm','kb.cool':'Frisch','kb.cold':'Kalt','kb.freezing':'Eiskalt!',
     'kp.rain':'mit Regen','kp.snow':'mit Schnee','kp.sun':'mit Sonne','kp.storm':'mit Gewitter',
     'ki.beanie':'Mütze','ki.cap':'Kappe','ki.sunhat':'Sonnenhut','ki.sunglasses':'Sonnenbrille','ki.scarf':'Schal','ki.snowsuit':'Schneeanzug',
@@ -481,7 +477,7 @@ Tools.i18n({
     fullOff:'Exit full screen',pause:'Pause',
     attrDwd:'Data: <a href="https://www.dwd.de/" target="_blank" rel="noopener">DWD</a> via Bright Sky',
     kids:'Kids mode',kidsH:'What should I wear?',kidsWhen:'When?','kw.now':'Now','kw.today':'Today','kw.tomorrow':'Tomorrow',
-    kidsList:'What to wear',felt:'feels like {v}',speak:'Read aloud',stop:'Stop',kidsNone:'There is no forecast for this time yet.',
+    kidsList:'What to wear',kidsFig:'The figure wears: {items}',felt:'feels like {v}',speak:'Read aloud',stop:'Stop',kidsNone:'There is no forecast for this time yet.',
     'kb.hot':'Hot!','kb.warm':'Warm','kb.mild':'Pleasant','kb.cool':'Chilly','kb.cold':'Cold','kb.freezing':'Freezing!',
     'kp.rain':'with rain','kp.snow':'with snow','kp.sun':'with sunshine','kp.storm':'with thunderstorms',
     'ki.beanie':'Woolly hat','ki.cap':'Cap','ki.sunhat':'Sun hat','ki.sunglasses':'Sunglasses','ki.scarf':'Scarf','ki.snowsuit':'Snowsuit',
@@ -916,11 +912,11 @@ function kidsTexts(o){
 function renderKids(){
   if(!settings.kids||!place())return;
   for(const b of $('kidsWhen').children)b.setAttribute('aria-pressed',String(b.dataset.when===kidsWhen));
-  const o=outfitFor(kidsWhen), ul=$('kidsItems'), hints=$('kidsHints'), temp=$('kidsTemp');
-  ul.textContent=''; hints.textContent='';
+  const o=outfitFor(kidsWhen), hints=$('kidsHints'), temp=$('kidsTemp');
+  hints.textContent='';
   $('btnSpeak').disabled=!o; $('btnSpeak').hidden=!Speech.hasBrowser();
   if(!o){
-    $('kidsFig').innerHTML=KidFigure.svg({items:[],sky:'cloud'});
+    $('kidsFig').innerHTML=KidFigure.svg({items:[],sky:'cloud'}); $('kidsFig').setAttribute('aria-label',t('kidsNone'));
     temp.textContent='–'; temp.classList.remove('range'); $('kidsSay').textContent=t('kidsNone');
     return;
   }
@@ -933,7 +929,8 @@ function renderKids(){
   const shownT=kidsWhen==='now'&&o.shown!=null?o.shown:s.temp, felt=Math.round(s.feels)||0;
   $('kidsSay').firstChild.textContent=x.band;
   $('kidsSay').lastChild.textContent=[x.precip,shownT-felt>=3?t('felt',{v:deg(felt)}):''].filter(Boolean).join(' · ');
-  for(const name of x.items){const li=document.createElement('li');li.innerHTML=Tools.icon('check')+'<span></span>';li.lastChild.textContent=name;ul.append(li);}
+  // the figure says it all; screen readers get the clothes as its name
+  $('kidsFig').setAttribute('aria-label',t('kidsFig',{items:x.items.join(', ')}));
   o.pick.hints.forEach((h,i)=>{
     const warn=h==='storm'||h==='ice';
     const n=document.createElement('p'); n.className='notice '+(warn?'warn':'info');

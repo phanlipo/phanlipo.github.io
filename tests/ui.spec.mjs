@@ -21,6 +21,8 @@ export const LEXICON = [
   [/(öffnen|^open.*)$/i, ['folder-open']],
   [/^(menü|menu)$/i, ['menu-2']],
   [/^(favorit|favourite)/i, ['star']],
+  // ↻ refresh in the header is the app update of common.js; new data of an app is cloud-download
+  [/^(aktualisieren|refresh)$/i, ['cloud-download']],
 ];
 
 // Texts and labels of the page that contain emoji (user input and marked data sets excepted)
