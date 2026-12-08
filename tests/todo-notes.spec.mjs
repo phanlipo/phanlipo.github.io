@@ -110,6 +110,64 @@ test('pasting several lines gives several entries; Backspace removes an empty on
   await expect(page.locator('#edOpen .item-text').first()).toHaveValue('Eier');
 });
 
+const openTexts = page => page.locator('#edOpen .item-text').evaluateAll(els => els.map(e => e.value));
+// Drags the handle of an open entry onto the middle of another one with the mouse, in small steps
+async function dragItem(page, from, to) {
+  const g = await page.locator('#edOpen .grip').nth(from).boundingBox();
+  const target = await page.locator('#edOpen > li').nth(to).boundingBox();
+  await page.mouse.move(g.x + g.width / 2, g.y + g.height / 2);
+  await page.mouse.down();
+  const y0 = g.y + g.height / 2, y1 = target.y + target.height * (to > from ? 0.75 : 0.25);
+  for (let i = 1; i <= 8; i++) await page.mouse.move(g.x + g.width / 2, y0 + (y1 - y0) * i / 8);
+  await page.mouse.up();
+}
+
+test('entries are reordered by dragging the handle and with the keyboard; the order is saved', async ({ page }) => {
+  await newList(page, 'Reihenfolge', ['A', 'B', 'C', 'D']);
+  await page.getByRole('checkbox', { name: 'Erledigt: B' }).click();
+  await expect(page.locator('#edOpen .grip')).toHaveCount(3);
+  await expect(page.locator('#edDone .grip')).toHaveCount(0);
+  await dragItem(page, 0, 2);
+  await expect.poll(() => openTexts(page)).toEqual(['C', 'D', 'A']);
+  await expect(page.getByRole('button', { name: 'Eintrag 3 verschieben' })).toBeFocused();
+  await dragItem(page, 2, 0);
+  await expect.poll(() => openTexts(page)).toEqual(['A', 'C', 'D']);
+  // Keyboard: arrows on the handle, Alt+arrows in the text field
+  await page.getByRole('button', { name: 'Eintrag 1 verschieben' }).focus();
+  await page.keyboard.press('ArrowDown');
+  await expect.poll(() => openTexts(page)).toEqual(['C', 'A', 'D']);
+  await expect(page.getByRole('button', { name: 'Eintrag 2 verschieben' })).toBeFocused();
+  await expect(page.locator('#toast')).toHaveText('Eintrag A: Position 2 von 3');
+  await page.getByRole('textbox', { name: 'Eintrag 3' }).press('Alt+ArrowUp');
+  await expect.poll(() => openTexts(page)).toEqual(['C', 'D', 'A']);
+  await expect(page.getByRole('textbox', { name: 'Eintrag 2' })).toBeFocused();
+  await page.getByRole('button', { name: 'Eintrag 1 verschieben' }).press('ArrowUp');
+  await expect.poll(() => openTexts(page)).toEqual(['C', 'D', 'A']);
+  await done(page);
+  await expect(page.locator('#notes .note-items .check')).toHaveText(['C', 'D', 'A']);
+  await page.reload();
+  expect((await stored(page))[0].items.map(i => i.text)).toEqual(['C', 'D', 'A', 'B']);
+});
+
+test.describe('touch', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 375, height: 740 } });
+  test('dragging with a finger moves the entry, not the page', async ({ page }) => {
+    await newList(page, 'Touch', ['eins', 'zwei', 'drei']);
+    // Touch-style pointer events as a phone sends them (Playwright's touchscreen only taps)
+    await page.evaluate(() => {
+      const list = document.getElementById('edOpen'), grip = list.querySelector('.grip');
+      const rows = [...list.children].map(li => li.getBoundingClientRect());
+      const x = grip.getBoundingClientRect().x + 10, y0 = rows[0].y + rows[0].height / 2, y1 = rows[2].y + rows[2].height * 0.75;
+      const ev = (type, y, target) => target.dispatchEvent(new PointerEvent(type, { pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: x, clientY: y, bubbles: true, cancelable: true, button: 0 }));
+      ev('pointerdown', y0, grip);
+      for (let i = 1; i <= 6; i++) ev('pointermove', y0 + (y1 - y0) * i / 6, list);
+      ev('pointerup', y1, list);
+    });
+    await expect.poll(() => openTexts(page)).toEqual(['zwei', 'drei', 'eins']);
+    expect(await page.locator('#edOpen .grip').first().evaluate(el => getComputedStyle(el).touchAction)).toBe('none');
+  });
+});
+
 test('a text note converts to a list and back; empty notes disappear on close', async ({ page }) => {
   await page.click('#btnNewNote');
   await expect(page.locator('#edText')).toBeFocused();

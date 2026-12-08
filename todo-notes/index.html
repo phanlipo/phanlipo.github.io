@@ -23,7 +23,7 @@
 <meta name="tool:shortcuts" content="list: list-check: Neue Liste | New list; note: notes: Neue Notiz | New note">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-LPWt7nkEw28Qq5H05qU7pYXwksXttjHXBG4UY8eI23E='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-n56CwTtIbiKxx+2+zH/FPds3uAp5s2r5nZCi9omi+0k='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -82,6 +82,12 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
 .ed-items .item-text{flex:1;min-width:0;min-height:44px;padding:6px 4px;border:0;border-radius:6px;background:none;color:var(--text);font:inherit;font-size:16px}
 .ed-items .item-text:focus{outline:2px solid var(--accent);outline-offset:-2px;background:var(--surface-2)}
 #edDone .item-text{text-decoration:line-through;color:var(--muted)}
+/* Drag handle: pointer events (mouse and touch), arrow keys on the focused handle */
+.ed-items .grip{flex:none;width:36px;height:44px;display:grid;place-items:center;margin:0;padding:0;border:0;border-radius:6px;background:none;color:var(--muted);cursor:grab;touch-action:none}
+.ed-items .grip:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.ed-items .grip:active{cursor:grabbing}
+#edOpen.sorting{user-select:none;-webkit-user-select:none}
+#edOpen>li.dragging{position:relative;z-index:1;background:var(--surface-2);border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 .ed-add{display:flex;align-items:center;gap:4px;padding-inline-start:10px;border:1px dashed var(--border);border-radius:8px}
 .ed-add>.ic{flex:none;color:var(--muted)}
 .ed-add input{flex:1;min-width:0;min-height:44px;padding:6px 4px;border:0;background:none;color:var(--text);font:inherit;font-size:16px}
@@ -193,6 +199,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
   <ul>
     <li><strong>Liste</strong> legt eine Liste zum Abhaken an, <strong>Notiz</strong> eine Notiz mit freiem Text, <strong>Foto</strong> eine Notiz mit einem oder mehreren Bildern (auf dem Handy auch direkt mit der Kamera). Jede Notiz kann einen Titel, Text bzw. Einträge und Bilder haben.</li>
     <li>In der Liste: neuen Eintrag schreiben und <em>Enter</em> drücken – das Feld bleibt für den nächsten Eintrag offen. Mehrere Zeilen auf einmal einfügen ergibt mehrere Einträge. Abgehakte Einträge wandern nach unten unter <em>Erledigt</em>.</li>
+    <li><strong>Umsortieren:</strong> offenen Eintrag am Griff links (sechs Punkte) festhalten und nach oben oder unten ziehen. Mit der Tastatur: Griff wählen und <em>↑</em>/<em>↓</em> drücken, im Textfeld <em>Alt + ↑</em>/<em>↓</em>.</li>
     <li>In der Übersicht lassen sich offene Einträge direkt abhaken; ein versehentlicher Haken lässt sich mit <em>Rückgängig</em> zurücknehmen.</li>
     <li>Im Bearbeiten-Fenster unten: <em>Als Text</em> bzw. <em>Als Liste</em> wandelt um (jede Zeile wird ein Eintrag und umgekehrt), <em>Bild</em> fügt Bilder hinzu (auch per Einfügen aus der Zwischenablage), <em>Anheften</em> hält die Notiz oben, <em>Kopieren</em>/<em>Teilen</em> gibt sie als Text weiter (Listen mit <code>- [ ]</code> und <code>- [x]</code>), <em>Löschen</em> entfernt sie (mit Rückgängig).</li>
     <li>Ein Bild antippen zeigt es groß – dort lässt es sich speichern, teilen oder aus der Notiz löschen.</li>
@@ -208,6 +215,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
   <ul>
     <li><strong>List</strong> creates a checklist, <strong>Note</strong> a note with free text, <strong>Photo</strong> a note with one or more pictures (on a phone also straight from the camera). Every note can have a title, text or entries, and pictures.</li>
     <li>In a list: type a new entry and press <em>Enter</em> – the field stays open for the next one. Pasting several lines at once gives several entries. Ticked entries move down under <em>Done</em>.</li>
+    <li><strong>Reorder:</strong> hold an open entry by the handle on the left (six dots) and drag it up or down. With a keyboard: select the handle and press <em>↑</em>/<em>↓</em>, in the text field <em>Alt + ↑</em>/<em>↓</em>.</li>
     <li>In the overview you can tick open entries straight away; a tick by mistake can be taken back with <em>Undo</em>.</li>
     <li>At the bottom of the edit window: <em>As text</em> or <em>As list</em> converts (every line becomes an entry and back), <em>Picture</em> adds pictures (also by pasting from the clipboard), <em>Pin</em> keeps the note at the top, <em>Copy</em>/<em>Share</em> passes it on as text (lists with <code>- [ ]</code> and <code>- [x]</code>), <em>Delete</em> removes it (with undo).</li>
     <li>Tap a picture to see it large – there you can save it, share it or delete it from the note.</li>
@@ -255,7 +263,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version d244bcb14233</p>
+  <p class="footer-version">Version 0f33a62254ee</p>
   <!-- footer:end -->
 </footer>
 
@@ -271,7 +279,7 @@ Tools.i18n({
     'empty.none':'Nichts gefunden.',untitled:'Ohne Titel',pinned:'Angeheftet',
     more:'+ {n} weitere',done:'{n} erledigt',allDone:'Alles erledigt ({n})',
     doneSum:'Erledigt ({n})',itemDone:'Erledigt: {text}',
-    itemLabel:'Eintrag {n}',itemCheck:'Erledigt: {text}',itemUncheck:'Wieder offen: {text}',itemDel:'Eintrag {n} löschen',
+    itemLabel:'Eintrag {n}',itemCheck:'Erledigt: {text}',itemUncheck:'Wieder offen: {text}',itemDel:'Eintrag {n} löschen',itemMove:'Eintrag {n} verschieben',itemMoveHint:'Ziehen oder Pfeiltasten',itemMoved:'Eintrag {text}: Position {n} von {total}',
     itemDeleted:'Eintrag gelöscht.',doneCleared:'{n} erledigte Einträge gelöscht.',
     noteDeleted:'Notiz gelöscht.',imgOpen:'Bild {n} von {total} ansehen',imgN:'Bild {n} von {total}',imgDeleted:'Bild gelöscht.',
     edited:'Geändert {when}',copied:'Kopiert.',
@@ -295,7 +303,7 @@ Tools.i18n({
     'empty.none':'Nothing found.',untitled:'Untitled',pinned:'Pinned',
     more:'+ {n} more',done:'{n} done',allDone:'All done ({n})',
     doneSum:'Done ({n})',itemDone:'Done: {text}',
-    itemLabel:'Entry {n}',itemCheck:'Done: {text}',itemUncheck:'Open again: {text}',itemDel:'Delete entry {n}',
+    itemLabel:'Entry {n}',itemCheck:'Done: {text}',itemUncheck:'Open again: {text}',itemDel:'Delete entry {n}',itemMove:'Move entry {n}',itemMoveHint:'Drag or use the arrow keys',itemMoved:'Entry {text}: position {n} of {total}',
     itemDeleted:'Entry deleted.',doneCleared:'{n} done entries deleted.',
     noteDeleted:'Note deleted.',imgOpen:'View picture {n} of {total}',imgN:'Picture {n} of {total}',imgDeleted:'Picture deleted.',
     edited:'Changed {when}',copied:'Copied.',
@@ -566,6 +574,12 @@ function itemRow(it,idx){
   const del=document.createElement('button');
   del.type='button';del.className='btn icon';del.innerHTML=Tools.icon('trash');
   del.setAttribute('aria-label',t('itemDel',{n:idx+1}));del.title=t('itemDel',{n:idx+1});
+  if(!it.done){
+    const grip=document.createElement('button');
+    grip.type='button';grip.className='grip';grip.innerHTML=Tools.icon('grip-vertical');
+    grip.setAttribute('aria-label',t('itemMove',{n:idx+1}));grip.title=t('itemMoveHint');
+    li.append(grip);
+  }
   li.append(lab,inp,del);
   return li;
 }
@@ -606,9 +620,10 @@ function renderEditor(){
     // Keep the field being typed in (re-rendering would lose the cursor)
     const a=document.activeElement, li=a&&a.closest&&a.closest('#edOpen li,#edDone li');
     const keep=li&&li.dataset.item, pos=keep&&a.classList.contains('item-text')?a.selectionStart:null;
+    const what=pos!=null?'.item-text':keep&&a.classList.contains('grip')?'.grip':'input[type=checkbox]';
     renderItems();
     if(keep){
-      const again=dlg.querySelector(`li[data-item="${CSS.escape(keep)}"] ${pos!=null?'.item-text':'input[type=checkbox]'}`);
+      const again=dlg.querySelector(`li[data-item="${CSS.escape(keep)}"] ${what}`);
       if(again){again.focus();if(pos!=null)try{again.setSelectionRange(pos,pos);}catch(_){}}
     }
   }
@@ -668,6 +683,9 @@ $('edListBox').addEventListener('change',e=>{
 $('edListBox').addEventListener('keydown',e=>{
   if(!e.target.classList.contains('item-text')) return;
   const li=e.target.closest('li');
+  if(e.altKey&&(e.key==='ArrowUp'||e.key==='ArrowDown')&&li.parentElement.id==='edOpen'){
+    e.preventDefault();moveItem(li.dataset.item,e.key==='ArrowUp'?-1:1);return;
+  }
   if(e.key==='Enter'&&!e.isComposing){
     e.preventDefault();
     const next=li.nextElementSibling;
@@ -691,6 +709,70 @@ $('edListBox').addEventListener('click',e=>{
   const f=nextId&&dlg.querySelector(`li[data-item="${CSS.escape(nextId)}"] .btn.icon`);
   (f||$('edNew')).focus();
 });
+/* ---------- Reordering open entries ----------
+   The new order of the open entries is written back; done entries keep their order behind them. */
+function applyOpenOrder(ids){
+  const n=cur, map=new Map(n.items.map(i=>[i.id,i]));
+  const open=ids.map(id=>map.get(id)).filter(i=>i&&!i.done);
+  if(open.length!==openItems(n).length) return false;
+  const before=n.items.map(i=>i.id).join();
+  n.items=[...open,...doneItems(n)];
+  if(n.items.map(i=>i.id).join()===before) return false;
+  touch(n);save();
+  return true;
+}
+function moveItem(id,delta){
+  const ids=openItems(cur).map(i=>i.id), i=ids.indexOf(id), j=i+delta;
+  if(i<0||j<0||j>=ids.length) return;
+  ids.splice(j,0,...ids.splice(i,1));
+  applyOpenOrder(ids);
+  renderEditor();
+  const it=cur.items.find(x=>x.id===id);
+  Tools.toast(t('itemMoved',{text:it.text,n:j+1,total:ids.length}),1500);
+}
+$('edOpen').addEventListener('keydown',e=>{
+  const g=e.target.closest('.grip');
+  if(!g||(e.key!=='ArrowUp'&&e.key!=='ArrowDown')) return;
+  e.preventDefault();
+  moveItem(g.closest('li').dataset.item,e.key==='ArrowUp'?-1:1);
+});
+// Dragging: the row moves in the list as soon as the pointer passes the middle of a neighbour
+let drag=null;
+$('edOpen').addEventListener('pointerdown',e=>{
+  const g=e.target.closest('.grip');
+  if(!g||e.button>0) return;
+  e.preventDefault();
+  const li=g.closest('li');
+  // Captured by the list, not the handle: moving the row in the DOM would end a capture on the handle
+  try{$('edOpen').setPointerCapture(e.pointerId);}catch(_){}
+  drag={li,grip:g,id:li.dataset.item,pointer:e.pointerId,scroller:dlg.querySelector('.dialog-body')};
+  li.classList.add('dragging');$('edOpen').classList.add('sorting');
+  Tools.diag.log('drag start');
+});
+$('edOpen').addEventListener('pointermove',e=>{
+  if(!drag||e.pointerId!==drag.pointer) return;
+  e.preventDefault();
+  const y=e.clientY, list=$('edOpen');
+  // Near the top or bottom of the window: scroll along
+  const box=drag.scroller.getBoundingClientRect();
+  if(y<box.top+40) drag.scroller.scrollTop-=12; else if(y>box.bottom-40) drag.scroller.scrollTop+=12;
+  const prev=drag.li.previousElementSibling, next=drag.li.nextElementSibling;
+  if(prev){const r=prev.getBoundingClientRect();if(y<r.top+r.height/2){list.insertBefore(drag.li,prev);return;}}
+  if(next){const r=next.getBoundingClientRect();if(y>r.top+r.height/2) list.insertBefore(drag.li,next.nextElementSibling);}
+});
+function endDrag(e){
+  if(!drag||(e&&e.pointerId!==drag.pointer)) return;
+  const d=drag; drag=null;
+  d.li.classList.remove('dragging');$('edOpen').classList.remove('sorting');
+  const ids=[...$('edOpen').children].map(li=>li.dataset.item);
+  const moved=e&&e.type==='pointerup'&&applyOpenOrder(ids);
+  renderEditor();
+  dlg.querySelector(`#edOpen li[data-item="${CSS.escape(d.id)}"] .grip`)?.focus();
+  Tools.diag.log('drag end',{moved:!!moved});
+}
+$('edOpen').addEventListener('pointerup',endDrag);
+$('edOpen').addEventListener('pointercancel',endDrag);
+$('edOpen').addEventListener('lostpointercapture',e=>{if(drag&&e.pointerId===drag.pointer)endDrag({type:'pointerup',pointerId:e.pointerId});});
 function removeItem(id,withUndo){
   const n=cur, i=n.items.findIndex(x=>x.id===id);
   if(i<0) return;

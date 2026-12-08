@@ -11,11 +11,11 @@ Listen zum Abhaken, freie Notizen und Bilder mit Text. Eine Seite, alles in `ind
 ## Entscheidungen
 
 - Eine Notiz ist entweder Liste oder Text; Umwandeln macht aus Zeilen Einträge und zurück (erledigte als `[x] …`), damit nichts verloren geht.
+- Umsortieren: Griff mit Pointer-Events (Maus und Touch gleich, `touch-action:none` am Griff, damit das Ziehen nicht scrollt); die Zeile wandert live im DOM, gespeichert wird beim Loslassen. Tastatur: ↑/↓ auf dem Griff, Alt+↑/↓ im Textfeld. Nur offene Einträge – erledigte bleiben in ihrer Reihenfolge dahinter.
 - Abhaken in der Übersicht ändert `updated` nicht, sonst springt die Karte unter dem Finger nach oben.
 - Leere Notizen werden beim Schließen des Editors verworfen – „Neu“ legt sofort an, damit alles beim Tippen gespeichert wird.
 - Teilen an die App nimmt Bilder an (`tool:share-target`). Text/Links teilen (`tool:share-text`) geht zusätzlich noch nicht: `build.mjs` unterstützt beides zusammen nicht.
 
 ## Offen
 
-- Einträge per Ziehen umsortieren.
 - Eigene Sicherung mit Bildern (z. B. ZIP) für den Umzug auf ein anderes Gerät.
