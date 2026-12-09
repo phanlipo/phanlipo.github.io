@@ -405,6 +405,34 @@ test.describe('kids mode', () => {
     await expect(page.locator('#kidsCard')).toBeHidden();
   });
 
+  test('read aloud: no cancel before speaking; a failing device voice is tried once more with the system voice', async ({ page }) => {
+    // Android: a listed voice without its data fails at once with "synthesis-failed"
+    await page.addInitScript(() => {
+      window.__log = [];
+      const voices = [{ name: 'Deutsch Deutschland', lang: 'de-DE', voiceURI: 'de', localService: true, default: true }];
+      const synth = {
+        paused: false, speaking: false, pending: false, getVoices: () => voices, addEventListener: () => {}, resume: () => {},
+        cancel: () => window.__log.push('cancel'),
+        speak: u => {
+          window.__log.push((u.voice ? 'voice ' : 'system ') + u.lang + ': ' + u.text);
+          setTimeout(() => (u.voice ? u.onerror({ error: 'synthesis-failed' }) : u.onend()), 10);
+        },
+      };
+      Object.defineProperty(window, 'speechSynthesis', { value: synth, configurable: true });
+      window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } };
+    });
+    await start(page, { settings: { current: 'bs', map: false, auto: true, kids: true } });
+    await expect(page.locator('#kidsFig')).toHaveAttribute('aria-label', /Winterstiefel$/);
+    await page.getByRole('button', { name: 'Vorlesen' }).click();
+    await expect.poll(() => page.evaluate(() => window.__log.length)).toBe(4);
+    await expect(page.getByRole('button', { name: 'Vorlesen' })).toBeVisible();
+    const log = await page.evaluate(() => window.__log);
+    expect(log[0]).toBe('voice de-DE: Eiskalt! mit Regen');
+    expect(log.slice(1)).toEqual(['cancel', 'system de-DE: Eiskalt! mit Regen',
+      'system de-DE: Das ziehst du an: Mütze, Schal, Winterjacke, Pulli, Matschhose, Lange Hose, Handschuhe, Winterstiefel.']);
+    await expect(page.getByText('Vorlesen klappt gerade nicht')).toHaveCount(0);
+  });
+
   test('first start: no kids button before a place exists', async ({ page }) => {
     await page.goto(URL_);
     await expect(page.locator('#setupCard')).toBeVisible();
