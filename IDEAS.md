@@ -6,19 +6,6 @@ Status: **geplant** (soll kommen), **zurückgestellt** (passt gerade nicht, spä
 
 Neue Einträge oben. Umgesetzte Ideen hier entfernen; Stand, Entscheidungen und offene Erweiterungen einer bestehenden App stehen in `<app>/README.md`.
 
-## WebRTC im Haus: Babyphone, Haus-Telefon, Gruppen-Chat, Walkie-Talkie – geplant als eine App (2026-11)
-
-Vier Ideen, eine Grundlage: **Hausfunk** (`intercom/`, Stand und nächste Schritte in `intercom/README.md`). Umgesetzt sind Chat (alle / eine Person, Fotos und Dateien), Anrufe mit Video, Sprechfunk und Babyphone – alles Modi derselben App.
-
-**Warum eine App statt vier:** Eine WebRTC-Verbindung lebt nur in der geöffneten Seite – beim Wechsel zu einer anderen App bricht sie ab. Wiederverwenden lässt sie sich nur innerhalb einer Seite.
-
-**Geklärt:**
-
-- **Dauerhaft gekoppelt – nicht möglich:** Ohne Server vermittelt niemand die Verbindung neu. Jeder Code enthält einmalige ICE-Zugangsdaten und Adressen der Sitzung; ein gespeichertes DTLS-Zertifikat (bräuchte IndexedDB) änderte daran nichts. Nach jedem Start wird neu gekoppelt. Gelöst ist stattdessen „einmal scannen reicht“: Ein neues Gerät scannt ein verbundenes, die übrigen Verbindungen handeln die Geräte über die bestehenden Kanäle aus.
-- **Web-Push – verworfen:** braucht einen Server, der Nachrichten an den Push-Dienst des Browsers schickt. Nachrichten erreichen nur verbundene Geräte mit offener App; iPhone hält die Verbindung im Hintergrund nicht. Ausweg für später: ein dauerhaft laufendes Gerät (Tablet am Ladekabel) speichert Nachrichten zwischen.
-- **Video:** möglich, bei direkter Verbindung jedes mit jedem bis etwa 4 Geräte.
-- **IndexedDB – nicht nötig:** Texte in `localStorage`, Dateien über `Tools.keep`. IndexedDB fehlte in Sicherung und „Alles löschen“ (`Tools.data`) und in der Präfix-Prüfung der Tests.
-
 ## Link-Kürzer – zurückgestellt (2026-11)
 
 Kurze Links wie `phanlipo.github.io/go/abc`, die auf eine lange Adresse weiterleiten.
