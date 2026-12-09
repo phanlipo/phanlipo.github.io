@@ -34,6 +34,6 @@ E-Book-Leser für EPUB-Dateien mit gemeinfreien Klassikern und Wikisource-Suche.
 
 ## Ideen für später
 
-- Vorlesen über `assets/shared/speech.js` (Satz für Satz mit Markierung).
+- Vorlesen über `assets/shared/speech-ui.js` (gemeinsame Sprachausgabe, Satz für Satz mit Markierung wie `poems`).
 - Optionaler CORS-Proxy (Einstellung, wie `rss-reader`) für Project Gutenberg.
 - Notizen/Markierungen im Text, Export als Text.

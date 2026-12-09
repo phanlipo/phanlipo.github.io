@@ -22,7 +22,7 @@
 <meta name="tool:share-text" content="true">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-lO5/zSTV0pkD+holQZedbipmPL6HSLTvR93Q+EUdrdM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-/W88p7DWUGFKE1Kk4otzQplcjW/01TMt6AqdQ/dTspg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -103,6 +103,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
     </select>
   </div>
   <p class="muted" id="apiInfo"></p>
+  <div id="speechSet"></div>
 </details>
 <section class="card" aria-labelledby="h-models" data-menu data-icon="database">
   <h2 id="h-models" data-i18n="models">Heruntergeladene Modelle</h2>
@@ -165,6 +166,24 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <p>The choice of languages, the setting and the last translated text stay only in this browser (back them up or move them under “Back up data”).</p>
   <p class="note">Machine translation makes mistakes – especially with names, technical terms and idioms. Please have important texts checked.</p>
   </div>
+  <!-- speech:start -->
+  <div data-lang="de">
+  <h3>Sprachausgabe</h3>
+  <ul>
+    <li>Stimme und Tempo stellst du im Menü unter <em>Einstellungen › Sprachausgabe</em> ein. Die Wahl gilt für alle Apps auf dieser Seite, die vorlesen (Gedichte, Schatzsuche, Wetter, Übersetzer, Text zu Sprache, Reflex-Party, Move &amp; Play).</li>
+    <li><b>Stimmen des Geräts</b> brauchen keinen Download. Bessere Stimmen lassen sich im Gerät nachladen: Android unter <em>Einstellungen › Text-in-Sprache</em> (dort auch die Sprachdaten für Deutsch installieren), iPhone unter <em>Einstellungen › Bedienungshilfen › Gesprochene Inhalte › Stimmen</em>. Stimmen mit „online“ schicken den Text an den Anbieter der Stimme. Klappt das Vorlesen nicht, liegt es meist an dieser Einstellung.</li>
+    <li><b>KI-Stimmen</b> (Piper, Kokoro, Supertonic) klingen natürlicher und rechnen direkt im Browser – der Text verlässt das Gerät nicht. Das Modell (20–400 MB) kommt einmalig von huggingface.co, erst nachdem du zugestimmt hast; der Dienst erfährt dabei nur, welche Stimme geladen wird. Danach geht sie offline und in allen Apps. Geladene Stimmen löschst du unter <em>Sprachausgabe</em>.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Speech output</h3>
+  <ul>
+    <li>Choose voice and speed in the menu under <em>Settings › Speech output</em>. The choice applies to every app on this site that reads aloud (Poems, Treasure Hunt, Weather, Translator, Text to Speech, Reflex Party, Move &amp; Play).</li>
+    <li><b>Voices of the device</b> need no download. Better voices can be added on the device: Android under <em>Settings › Text-to-speech</em> (install the language data there too), iPhone under <em>Settings › Accessibility › Spoken Content › Voices</em>. Voices marked “online” send the text to the provider of the voice. If reading aloud does not work, this setting is usually the cause.</li>
+    <li><b>AI voices</b> (Piper, Kokoro, Supertonic) sound more natural and run right in the browser – the text does not leave the device. The model (20–400 MB) comes once from huggingface.co, only after you agreed; the service only learns which voice is downloaded. After that it works offline and in every app. Delete downloaded voices under <em>Speech output</em>.</li>
+  </ul>
+  </div>
+  <!-- speech:end -->
   <!-- agent:start -->
   <div data-lang="de">
   <h3>KI-Agenten (WebMCP)</h3>
@@ -184,12 +203,14 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 7f65b3e6f984</p>
+  <p class="footer-version">Version ae9322c5a533</p>
   <!-- footer:end -->
 </footer>
 
 <script src="logic.js"></script>
 <script src="../assets/common.js"></script>
+<script src="../assets/shared/speech.js"></script>
+<script src="../assets/shared/speech-ui.js"></script>
 <script>
 (function(){
 'use strict';
@@ -251,7 +272,6 @@ const MODEL_CACHE = 'transformers-cache';
 const OPUS_FILES = ['onnx/encoder_model_quantized.onnx', 'onnx/decoder_model_merged_quantized.onnx'];
 const hasApi = 'Translator' in self;
 const hasDetector = 'LanguageDetector' in self;
-const hasSpeech = 'speechSynthesis' in self && 'SpeechSynthesisUtterance' in self;
 
 /* ---------- Settings and draft ---------- */
 const uiDe = Tools.lang() !== 'en';
@@ -578,11 +598,15 @@ if (navigator.share) {
     try { await navigator.share({ text: v }); } catch (e) { if (e.name !== 'AbortError') { Tools.diag.log('share failed', { error: e.name }); toast(t('shareFail')); } }
   });
 }
+// Reading aloud through the shared speech output (assets/shared/speech-ui.js): German and English with the voice
+// chosen for all apps (AI voices in tts-worker.js), every other language with the device voice for it
 let speaking = false;
+const speech = SpeechUI.reader({ worker: 'tts-worker.js' });
+SpeechUI.settings($('speechSet'), { ai: 'tts-worker.js' });
 function stopSpeaking() {
   if (!speaking) return;
   speaking = false;
-  try { speechSynthesis.cancel(); } catch (_) {}
+  speech.stop();
   renderSpeak();
 }
 const renderSpeak = () => {
@@ -590,20 +614,16 @@ const renderSpeak = () => {
   $('btnSpeak').innerHTML = (speaking ? Tools.icon('player-stop') : Tools.icon('volume')) + `<span class="tb-label">${Tools.esc(label)}</span>`;
   $('btnSpeak').setAttribute('aria-label', label); $('btnSpeak').title = label;
 };
-if (hasSpeech) {
-  $('btnSpeak').hidden = false;
-  $('btnSpeak').addEventListener('click', () => {
-    if (speaking) { stopSpeaking(); return; }
-    const v = $('output').value.trim();
-    if (!v) { toast(t('noOutput')); return; }
-    const u = new SpeechSynthesisUtterance(v);
-    u.lang = draft.to || settings.tgt;
-    u.onend = u.onerror = () => { speaking = false; renderSpeak(); };
-    speaking = true; renderSpeak();
-    speechSynthesis.cancel();
-    speechSynthesis.speak(u);
-  });
-}
+$('btnSpeak').hidden = false;
+$('btnSpeak').addEventListener('click', async () => {
+  if (speaking) { stopSpeaking(); return; }
+  const v = $('output').value.trim();
+  if (!v) { toast(t('noOutput')); return; }
+  speaking = true; renderSpeak();
+  const how = await speech.speak(v, { lang: draft.to || settings.tgt });
+  Tools.diag.log('read aloud', { lang: draft.to || settings.tgt, how });
+  if (how !== 'stopped') { speaking = false; renderSpeak(); }
+});
 $('btnClear').addEventListener('click', () => {
   const before = draft;
   if (!before.text && !before.result) return;
@@ -618,7 +638,7 @@ function render() {
   renderSelects();
   $('apiInfo').textContent = hasApi ? t('api.yes') : t('api.no');
   if (!busy) $('btnRunLabel').textContent = t('run');
-  if (hasSpeech) renderSpeak();
+  renderSpeak();
   updateCount(); updateInfo(); renderModels();
 }
 $('input').value = draft.text;

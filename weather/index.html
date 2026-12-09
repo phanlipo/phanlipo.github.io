@@ -22,7 +22,7 @@
 <meta name="tool:connect" content="https://api.brightsky.dev https://tile.openstreetmap.org https://nominatim.openstreetmap.org">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-sIUXwM77/8GmlP7pEfBLCdoulfsLe/JtHCZhxwuTBe0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://api.brightsky.dev https://tile.openstreetmap.org https://nominatim.openstreetmap.org; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-XlrmMS4AM1DbQA4nboeRUYE2dgDzHtW3iu/gHcfSnDk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://api.brightsky.dev https://tile.openstreetmap.org https://nominatim.openstreetmap.org; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -293,6 +293,7 @@ body:not(.kids) #kidsCard{display:none}
   <p class="muted" data-i18n="set.mapNote">Lädt Kartenbilder von openstreetmap.org – der Dienst erfährt, welche Gegend du ansiehst.</p>
   <p class="muted" id="tileInfo" role="status"></p>
   <div class="row"><button type="button" class="btn" id="btnTiles"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="set.tiles">Gespeicherte Kartenbilder löschen</span></button></div>
+  <div id="speechSet"></div>
 </section>
 
 <!-- data:start -->
@@ -358,6 +359,24 @@ body:not(.kids) #kidsCard{display:none}
   <h3>Stored</h3>
   <p>Places, settings (kids mode too), the map view and the last loaded forecast stay only in this browser (back them up or move them under “Back up data”).</p>
   </div>
+  <!-- speech:start -->
+  <div data-lang="de">
+  <h3>Sprachausgabe</h3>
+  <ul>
+    <li>Stimme und Tempo stellst du im Menü unter <em>Einstellungen › Sprachausgabe</em> ein. Die Wahl gilt für alle Apps auf dieser Seite, die vorlesen (Gedichte, Schatzsuche, Wetter, Übersetzer, Text zu Sprache, Reflex-Party, Move &amp; Play).</li>
+    <li><b>Stimmen des Geräts</b> brauchen keinen Download. Bessere Stimmen lassen sich im Gerät nachladen: Android unter <em>Einstellungen › Text-in-Sprache</em> (dort auch die Sprachdaten für Deutsch installieren), iPhone unter <em>Einstellungen › Bedienungshilfen › Gesprochene Inhalte › Stimmen</em>. Stimmen mit „online“ schicken den Text an den Anbieter der Stimme. Klappt das Vorlesen nicht, liegt es meist an dieser Einstellung.</li>
+    <li><b>KI-Stimmen</b> (Piper, Kokoro, Supertonic) klingen natürlicher und rechnen direkt im Browser – der Text verlässt das Gerät nicht. Das Modell (20–400 MB) kommt einmalig von huggingface.co, erst nachdem du zugestimmt hast; der Dienst erfährt dabei nur, welche Stimme geladen wird. Danach geht sie offline und in allen Apps. Geladene Stimmen löschst du unter <em>Sprachausgabe</em>.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Speech output</h3>
+  <ul>
+    <li>Choose voice and speed in the menu under <em>Settings › Speech output</em>. The choice applies to every app on this site that reads aloud (Poems, Treasure Hunt, Weather, Translator, Text to Speech, Reflex Party, Move &amp; Play).</li>
+    <li><b>Voices of the device</b> need no download. Better voices can be added on the device: Android under <em>Settings › Text-to-speech</em> (install the language data there too), iPhone under <em>Settings › Accessibility › Spoken Content › Voices</em>. Voices marked “online” send the text to the provider of the voice. If reading aloud does not work, this setting is usually the cause.</li>
+    <li><b>AI voices</b> (Piper, Kokoro, Supertonic) sound more natural and run right in the browser – the text does not leave the device. The model (20–400 MB) comes once from huggingface.co, only after you agreed; the service only learns which voice is downloaded. After that it works offline and in every app. Delete downloaded voices under <em>Speech output</em>.</li>
+  </ul>
+  </div>
+  <!-- speech:end -->
   <!-- agent:start -->
   <div data-lang="de">
   <h3>KI-Agenten (WebMCP)</h3>
@@ -377,7 +396,7 @@ body:not(.kids) #kidsCard{display:none}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 3540f9b26edb</p>
+  <p class="footer-version">Version a261b94a4b31</p>
   <!-- footer:end -->
 </footer>
 
@@ -388,6 +407,7 @@ body:not(.kids) #kidsCard{display:none}
 <script src="outfit.js"></script>
 <script src="kid-figure.js"></script>
 <script src="../assets/shared/speech.js"></script>
+<script src="../assets/shared/speech-ui.js"></script>
 <script src="../assets/shared/map-tiles.js"></script>
 <script src="radar-map.js"></script>
 <script>
@@ -423,7 +443,7 @@ Tools.i18n({
     fullOff:'Vollbild beenden',pause:'Pause',
     attrDwd:'Daten: <a href="https://www.dwd.de/" target="_blank" rel="noopener">DWD</a> über Bright Sky',
     kids:'Kindermodus',kidsH:'Was ziehe ich an?',kidsWhen:'Wann?','kw.now':'Jetzt','kw.today':'Heute','kw.tomorrow':'Morgen',
-    kidsList:'Das ziehst du an',speakFail:'Vorlesen klappt gerade nicht – prüf die Sprachausgabe des Geräts (Android: Einstellungen › Text-in-Sprache).',kidsFig:'Die Figur trägt: {items}',felt:'gefühlt {v}',speak:'Vorlesen',stop:'Stopp',kidsNone:'Für diese Zeit gibt es noch keine Vorhersage.',
+    kidsList:'Das ziehst du an',kidsFig:'Die Figur trägt: {items}',felt:'gefühlt {v}',speak:'Vorlesen',stop:'Stopp',kidsNone:'Für diese Zeit gibt es noch keine Vorhersage.',
     'kb.hot':'Heiß!','kb.warm':'Warm','kb.mild':'Angenehm','kb.cool':'Frisch','kb.cold':'Kalt','kb.freezing':'Eiskalt!',
     'kp.rain':'mit Regen','kp.snow':'mit Schnee','kp.sun':'mit Sonne','kp.storm':'mit Gewitter',
     'ki.beanie':'Mütze','ki.cap':'Kappe','ki.sunhat':'Sonnenhut','ki.sunglasses':'Sonnenbrille','ki.scarf':'Schal','ki.snowsuit':'Schneeanzug',
@@ -477,7 +497,7 @@ Tools.i18n({
     fullOff:'Exit full screen',pause:'Pause',
     attrDwd:'Data: <a href="https://www.dwd.de/" target="_blank" rel="noopener">DWD</a> via Bright Sky',
     kids:'Kids mode',kidsH:'What should I wear?',kidsWhen:'When?','kw.now':'Now','kw.today':'Today','kw.tomorrow':'Tomorrow',
-    kidsList:'What to wear',speakFail:'Reading aloud does not work right now – check the device\'s speech output (Android: Settings › Text-to-speech).',kidsFig:'The figure wears: {items}',felt:'feels like {v}',speak:'Read aloud',stop:'Stop',kidsNone:'There is no forecast for this time yet.',
+    kidsList:'What to wear',kidsFig:'The figure wears: {items}',felt:'feels like {v}',speak:'Read aloud',stop:'Stop',kidsNone:'There is no forecast for this time yet.',
     'kb.hot':'Hot!','kb.warm':'Warm','kb.mild':'Pleasant','kb.cool':'Chilly','kb.cold':'Cold','kb.freezing':'Freezing!',
     'kp.rain':'with rain','kp.snow':'with snow','kp.sun':'with sunshine','kp.storm':'with thunderstorms',
     'ki.beanie':'Woolly hat','ki.cap':'Cap','ki.sunhat':'Sun hat','ki.sunglasses':'Sunglasses','ki.scarf':'Scarf','ki.snowsuit':'Snowsuit',
@@ -883,7 +903,9 @@ function renderRain(){
 
 /* ---------- kids mode: what to wear (outfit.js decides, kid-figure.js draws) ---------- */
 let kidsWhen='now';
-const speech=Speech.reader({log});
+// Reading aloud through the shared speech output (assets/shared/speech-ui.js): voice and speed as chosen for all apps
+const speech=SpeechUI.reader({worker:'tts-worker.js',log});
+SpeechUI.settings($('speechSet'),{ai:'tts-worker.js'});
 // Forecast rows and radar of a time window: now = observation + next 2 hours (+ radar), today = the rest of the day
 // (7–19 h, at least 3 hours), tomorrow = 7–19 h
 function outfitFor(when){
@@ -914,7 +936,7 @@ function renderKids(){
   for(const b of $('kidsWhen').children)b.setAttribute('aria-pressed',String(b.dataset.when===kidsWhen));
   const o=outfitFor(kidsWhen), hints=$('kidsHints'), temp=$('kidsTemp');
   hints.textContent='';
-  $('btnSpeak').disabled=!o; $('btnSpeak').hidden=!Speech.hasBrowser();
+  $('btnSpeak').disabled=!o;
   if(!o){
     $('kidsFig').innerHTML=KidFigure.svg({items:[],sky:'cloud'}); $('kidsFig').setAttribute('aria-label',t('kidsNone'));
     temp.textContent='–'; temp.classList.remove('range'); $('kidsSay').textContent=t('kidsNone');
@@ -946,8 +968,7 @@ $('btnSpeak').addEventListener('click',async()=>{
   const x=kidsTexts(o);
   log('kids speak',{when:kidsWhen});
   speakBtn(true);
-  try{await speech.speak([[x.band,x.precip].filter(Boolean).join(' '),t('kidsList')+': '+x.items.join(', ')+'.',...x.hints],{engine:'browser',lang:Tools.lang()});}
-  catch(e){log('kids speak failed',{error:e.code||e.message});Tools.toast(t('speakFail'));}
+  try{await speech.speak([[x.band,x.precip].filter(Boolean).join(' '),t('kidsList')+': '+x.items.join(', ')+'.',...x.hints],{lang:Tools.lang()});}
   finally{speakBtn(false);}
 });
 $('kidsWhen').addEventListener('click',e=>{

@@ -21,7 +21,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can write text into the text field, list the voices and choose a voice. You start the reading yourself.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ZYLEDKNKBA3j5CjiApFVE6JuifYim2TnhPZSur95Jss='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-r8VkRftElooXqxyqT2tcefg95tFN2X43vLxoosUStp4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -117,6 +117,7 @@ select{min-height:44px;padding-inline:10px;width:100%;font-size:16px}
     <label class="form-field"><span data-i18n="voice">Stimme</span>
       <select id="voice"></select>
     </label>
+    <div class="row"><button type="button" class="btn" id="btnUseAll"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#circle-check"/></svg><span data-i18n="useAll">Für alle Apps verwenden</span></button></div>
     <label class="form-field"><span><span data-i18n="speed">Tempo</span> · <output class="speed-val" id="speedVal" for="speed">1,0×</output></span>
       <input type="range" id="speed" min="0.5" max="2" step="0.1" value="1">
     </label>
@@ -156,9 +157,13 @@ select{min-height:44px;padding-inline:10px;width:100%;font-size:16px}
         <option value="wasm" data-i18n="dev.cpu">Prozessor</option>
       </select>
     </label>
-    <ul class="models list-rows" id="models"></ul>
+    <div id="models"></div>
     <p class="muted" id="modelUsage"></p>
-    <button type="button" class="btn danger" id="btnDeleteModels"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="deleteModels">Alle Stimmen löschen</span></button>
+  </section>
+
+  <section class="card" aria-labelledby="h-set" data-menu data-icon="settings">
+    <h2 id="h-set" data-i18n="h.set">Einstellungen</h2>
+    <div id="speechSet"></div>
   </section>
 </main>
 
@@ -195,7 +200,7 @@ select{min-height:44px;padding-inline:10px;width:100%;font-size:16px}
   </ul>
   <h3>Downloads &amp; Datenschutz</h3>
   <ul>
-    <li>Die KI-Stimmen werden beim ersten Vorlesen einmalig von <strong>Hugging Face</strong> geladen (vorher fragt die App nach). Die Piper-Stimmen gibt es auch in der Schatzsuche – einmal geladen, sind sie in beiden Apps da. Dabei wird kein Text übertragen. Danach liegen sie im Browser und funktionieren offline.</li>
+    <li>Die KI-Stimmen werden beim ersten Vorlesen einmalig von <strong>Hugging Face</strong> geladen (vorher fragt die App nach). Es sind dieselben Stimmen wie in allen Apps, die vorlesen – einmal geladen, sind sie überall da. Mit <em>Für alle Apps verwenden</em> liest die hier gewählte Stimme auch in Gedichte, Schatzsuche, Wetter und Übersetzer. Dabei wird kein Text übertragen. Danach liegen sie im Browser und funktionieren offline.</li>
     <li>Supertonic steht unter der OpenRAIL-M-Lizenz (keine missbräuchliche Nutzung, z. B. Täuschung mit fremden Stimmen), Piper-Stimmen und Kokoro unter MIT bzw. Apache-2.0. Die Aussprache für Piper und Kokoro berechnet eSpeak NG (GPL).</li>
   </ul>
   <p class="note">Sprachausgabe macht Fehler – vor allem bei Namen, Abkürzungen und Zahlen. Tipp: schwierige Wörter so schreiben, wie man sie spricht.</p>
@@ -218,11 +223,29 @@ select{min-height:44px;padding-inline:10px;width:100%;font-size:16px}
   </ul>
   <h3>Downloads &amp; privacy</h3>
   <ul>
-    <li>The AI voices are downloaded once from <strong>Hugging Face</strong> the first time you use them (the app asks first). The Piper voices are also available in the Treasure Hunt – downloaded once, they are there in both apps. No text is sent. After that they are stored in the browser and work offline.</li>
+    <li>The AI voices are downloaded once from <strong>Hugging Face</strong> the first time you use them (the app asks first). They are the same voices as in every app that reads aloud – downloaded once, they are there everywhere. With <em>Use in all apps</em> the voice chosen here also reads in Poems, Treasure Hunt, Weather and Translator. No text is sent. After that they are stored in the browser and work offline.</li>
     <li>Supertonic is licensed under OpenRAIL-M (no misuse, e.g. deception with other people's voices), Piper voices and Kokoro under MIT and Apache-2.0. Pronunciation for Piper and Kokoro is computed by eSpeak NG (GPL).</li>
   </ul>
   <p class="note">Speech synthesis makes mistakes – especially with names, abbreviations and numbers. Tip: write difficult words the way they are spoken.</p>
   </div>
+  <!-- speech:start -->
+  <div data-lang="de">
+  <h3>Sprachausgabe</h3>
+  <ul>
+    <li>Stimme und Tempo stellst du im Menü unter <em>Einstellungen › Sprachausgabe</em> ein. Die Wahl gilt für alle Apps auf dieser Seite, die vorlesen (Gedichte, Schatzsuche, Wetter, Übersetzer, Text zu Sprache, Reflex-Party, Move &amp; Play).</li>
+    <li><b>Stimmen des Geräts</b> brauchen keinen Download. Bessere Stimmen lassen sich im Gerät nachladen: Android unter <em>Einstellungen › Text-in-Sprache</em> (dort auch die Sprachdaten für Deutsch installieren), iPhone unter <em>Einstellungen › Bedienungshilfen › Gesprochene Inhalte › Stimmen</em>. Stimmen mit „online“ schicken den Text an den Anbieter der Stimme. Klappt das Vorlesen nicht, liegt es meist an dieser Einstellung.</li>
+    <li><b>KI-Stimmen</b> (Piper, Kokoro, Supertonic) klingen natürlicher und rechnen direkt im Browser – der Text verlässt das Gerät nicht. Das Modell (20–400 MB) kommt einmalig von huggingface.co, erst nachdem du zugestimmt hast; der Dienst erfährt dabei nur, welche Stimme geladen wird. Danach geht sie offline und in allen Apps. Geladene Stimmen löschst du unter <em>Sprachausgabe</em>.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Speech output</h3>
+  <ul>
+    <li>Choose voice and speed in the menu under <em>Settings › Speech output</em>. The choice applies to every app on this site that reads aloud (Poems, Treasure Hunt, Weather, Translator, Text to Speech, Reflex Party, Move &amp; Play).</li>
+    <li><b>Voices of the device</b> need no download. Better voices can be added on the device: Android under <em>Settings › Text-to-speech</em> (install the language data there too), iPhone under <em>Settings › Accessibility › Spoken Content › Voices</em>. Voices marked “online” send the text to the provider of the voice. If reading aloud does not work, this setting is usually the cause.</li>
+    <li><b>AI voices</b> (Piper, Kokoro, Supertonic) sound more natural and run right in the browser – the text does not leave the device. The model (20–400 MB) comes once from huggingface.co, only after you agreed; the service only learns which voice is downloaded. After that it works offline and in every app. Delete downloaded voices under <em>Speech output</em>.</li>
+  </ul>
+  </div>
+  <!-- speech:end -->
   <!-- agent:start -->
   <div data-lang="de">
   <h3>KI-Agenten (WebMCP)</h3>
@@ -242,12 +265,13 @@ select{min-height:44px;padding-inline:10px;width:100%;font-size:16px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 66743e03c274</p>
+  <p class="footer-version">Version eaa36f59bd62</p>
   <!-- footer:end -->
 </footer>
 
 <script src="../assets/common.js"></script>
 <script src="../assets/shared/speech.js"></script>
+<script src="../assets/shared/speech-ui.js"></script>
 <script>
 (function(){
 'use strict';
@@ -272,8 +296,7 @@ Tools.i18n({
     speakFail: 'Fehler bei der Sprachausgabe: {m}', noStart: 'Die Sprachausgabe konnte nicht gestartet werden', speechErr: 'Fehler beim Vorlesen: {m}',
     play: 'Abspielen', saveWav: 'WAV', playLabel: '{name} abspielen', saveLabel: '{name} als WAV speichern', removeLabel: '{name} entfernen',
     clipDetail: '{dev} · {audio} s Audio · {synth} s gerechnet ({rtf}×)',
-    'm.none': 'nicht geladen', 'm.size': '{mb} MB', 'm.voices': '{mb} MB · Stimmen: {n}', del: 'Löschen', delLabel: '{name} löschen',
-    usage: 'Speicher der Seite insgesamt: {u}', confirmDel: 'Heruntergeladene Stimmen löschen? Beim nächsten Vorlesen werden sie neu geladen.', deleted: 'Gelöscht',
+    usage: 'Speicher der Seite insgesamt: {u}', 'h.set': 'Einstellungen', useAll: 'Für alle Apps verwenden', useAllLabel: 'Diese Stimme für alle Apps verwenden, die vorlesen', usedAll: '{name} liest jetzt in allen Apps ({lang})', 'lang.de.s': 'Deutsch', 'lang.en.s': 'Englisch',
     'mcp.text': 'Text eingetragen', 'mcp.voices': 'Stimmen gelesen', 'mcp.voice': 'Stimme gewählt',
     'st.detail': '{dev} · Tempo {speed}×{steps}', 'st.steps': ' · {n} Schritte', 'st.last': 'zuletzt {d}', confirmStats: 'Alle Messungen löschen?',
   },
@@ -286,7 +309,6 @@ Tools.i18n({
     voice: 'Voice', speed: 'Speed', speak: 'Read aloud', stop: 'Stop',
     'h.clips': 'Compare', clipsEmpty: 'Every AI output appears here with its computing time – to listen, compare and save as WAV. The list is not saved.',
     'h.models': 'AI voices & storage', device: 'Compute with (Supertonic, Kokoro)', 'dev.auto': 'Automatic (recommended)', 'dev.gpu': 'Graphics card (WebGPU)', 'dev.cpu': 'Processor',
-    deleteModels: 'Delete all voices',
     count: '{n} characters', sampleText: 'Hello! This is a test of the speech output. On Monday, November 3rd, at 2:30 pm it was 12.5 degrees – rather chilly for the season. How does this voice sound to you? Natural, or more like a robot?',
     noVoices: 'No voice for this language on the device', noSpeech: 'This browser cannot read aloud (Web Speech API missing).',
     'note.kokoroDe': 'English voice: German text sounds with English pronunciation – choose Kerstin for German.',
@@ -304,8 +326,7 @@ Tools.i18n({
     speakFail: 'Speech synthesis error: {m}', noStart: 'The speech engine could not be started', speechErr: 'Error while reading aloud: {m}',
     play: 'Play', saveWav: 'WAV', playLabel: 'Play {name}', saveLabel: 'Save {name} as WAV', removeLabel: 'Remove {name}',
     clipDetail: '{dev} · {audio} s audio · {synth} s computing ({rtf}×)',
-    'm.none': 'not downloaded', 'm.size': '{mb} MB', 'm.voices': '{mb} MB · voices: {n}', del: 'Delete', delLabel: 'Delete {name}',
-    usage: 'Storage used by the site: {u}', confirmDel: 'Delete downloaded voices? They are downloaded again the next time you use them.', deleted: 'Deleted',
+    usage: 'Storage used by the site: {u}', 'h.set': 'Settings', useAll: 'Use in all apps', useAllLabel: 'Use this voice in every app that reads aloud', usedAll: '{name} now reads in every app ({lang})', 'lang.de.s': 'German', 'lang.en.s': 'English',
     'mcp.text': 'Text entered', 'mcp.voices': 'Voices read', 'mcp.voice': 'Voice chosen',
     'h.stats': 'Measurements on this device', statsIntro: 'How fast does each voice compute on this device? Above 1× real time means generated faster than spoken – then there are no pauses between sentences. Only the numbers are saved, no text and no audio.',
     statsEmpty: 'No measurement yet – just have a text read by an AI voice.', 'st.voice': 'Voice', 'st.rtf': 'Real time', 'st.first': 'Start', 'st.n': 'Runs', clearStats: 'Delete measurements',
@@ -315,7 +336,7 @@ Tools.i18n({
 const t = Tools.t;
 
 /* ---------- Engines and voices ---------- */
-// Voices, sentence splitting, workers and audio output are shared with Schatzsuche and Gedichte (assets/shared/speech.js)
+// Voices, sentence splitting, workers and audio output are shared with every app that reads aloud (assets/shared/speech.js)
 const CACHE = Speech.CACHE;
 const ENGINES = { ...Speech.ENGINES, browser: { ...Speech.ENGINES.browser, name: () => t('e.browser') } };
 const tts = Speech.client({ onnx: 'onnx-worker.js', kokoro: 'kokoro-worker.js' });
@@ -401,6 +422,7 @@ function renderNote() {
     notes.push(isDownloaded() ? t('note.ready') : t('note.dl', { mb: fmt(downloadMb(), 0) }));
   }
   $('engineNote').textContent = notes.join(' ');
+  renderUseAll();
   $('stepsField').hidden = e !== 'supertonic';
 }
 
@@ -686,8 +708,9 @@ $('btnClearStats').addEventListener('click', async () => {
   stats = []; save(LS_STATS, stats); renderStats();
 });
 
-/* ---------- Downloaded models ---------- */
-const matches = (url, m) => typeof m === 'string' ? url.includes(m) : m.test(url);
+/* ---------- Downloaded models ----------
+   The list with sizes and delete buttons is the one of every app that reads aloud (SpeechUI.models); here also
+   which files are cached (for the notes under the voice) and how much the site stores. */
 async function refreshModels() {
   const files = [], sizes = new Map();
   try {
@@ -703,37 +726,42 @@ async function refreshModels() {
     }
   } catch (_) {}
   cached = { files, sizes };
-  const rows = [];
-  for (const key of ['supertonic', 'piper', 'kokoro']) {
-    const mine = files.filter(u => matches(u, ENGINES[key].cacheMatch));
-    const bytes = mine.reduce((s, u) => s + (sizes.get(u) || 0), 0);
-    const nVoices = key === 'piper' ? mine.filter(u => u.endsWith('.onnx')).length : 0;
-    const info = !mine.length ? t('m.none') : key === 'piper' ? t('m.voices', { n: nVoices, mb: mbStr(bytes) }) : t('m.size', { mb: mbStr(bytes) });
-    const name = ENGINES[key].name();
-    rows.push(`<li><span><strong>${esc(name)}</strong> · ${esc(info)}</span>`
-      + (mine.length ? `<button type="button" class="btn" data-del="${key}" aria-label="${esc(t('delLabel', { name }))}">${esc(t('del'))}</button>` : '') + '</li>');
-  }
-  $('models').innerHTML = rows.join('');
+  SpeechUI.refreshModels();
   let usage = '';
   try { const est = await navigator.storage.estimate(); usage = t('usage', { u: mbStr(est.usage || 0) + ' MB' }); } catch (_) {}
   $('modelUsage').textContent = usage;
-  $('btnDeleteModels').hidden = !files.length;
   renderNote();
 }
-async function deleteModels(engine) {
-  if (!await Tools.confirm(t('confirmDel'), { action: 'delete' })) return;
-  try {
-    const cache = await caches.open(CACHE);
-    for (const req of await cache.keys()) if (!engine || matches(req.url, ENGINES[engine].cacheMatch)) await cache.delete(req);
-  } catch (_) {}
-  // Loaded models live in the workers: start fresh
-  tts.reset();
-  Tools.diag.log('models deleted', { engine: engine || 'all' });
-  toast(t('deleted'));
-  refreshModels();
+// Loaded models live in the workers: start fresh after deleting
+SpeechUI.models($('models'), { onDelete: () => { tts.reset(); refreshModels(); } });
+
+/* ---------- Speech output of all apps (assets/shared/speech-ui.js) ----------
+   This app is the workshop: engines, quality, speed and measurements stay here. The voice tried out here can become
+   the voice of every app that reads aloud; the shared settings block sits in the menu. */
+SpeechUI.settings($('speechSet'), { ai: 'onnx-worker.js', models: false });
+// The value of the shared setting for the voice chosen here (null: other apps cannot play it – English Kokoro
+// needs this app's own worker)
+function sharedValue() {
+  const e = settings.engine, v = currentVoice();
+  if (!v) return null;
+  if (e === 'browser') return v;
+  if (e === 'kokoro' && !isKokoroDe(v)) return null;
+  return e + ':' + v;
 }
-$('models').addEventListener('click', e => { const b = e.target.closest('button[data-del]'); if (b) deleteModels(b.dataset.del); });
-$('btnDeleteModels').addEventListener('click', () => deleteModels(null));
+function renderUseAll() {
+  const b = $('btnUseAll'), v = sharedValue(), lang = textLang();
+  b.hidden = !v;
+  b.setAttribute('aria-pressed', String(!!v && SpeechUI.get()[lang] === v));
+  b.setAttribute('aria-label', t('useAllLabel')); b.title = t('useAllLabel');
+}
+$('btnUseAll').addEventListener('click', () => {
+  const v = sharedValue(); if (!v) return;
+  const lang = textLang();
+  SpeechUI.set({ [lang]: v });
+  Tools.diag.log('shared voice', { lang, engine: settings.engine });
+  toast(t('usedAll', { name: Speech.voiceName(v), lang: t('lang.' + lang + '.s') }));
+});
+SpeechUI.onChange(renderUseAll);
 
 /* ---------- WebMCP tools ---------- */
 const ENGINE_IDS = ['browser', 'supertonic', 'piper', 'kokoro'];

@@ -834,21 +834,24 @@ test.describe('AI reading voice', () => {
     await page.evaluate(() => navigator.serviceWorker.ready);
     await page.reload();                                   // controlled by the service worker → offline cache
     await openMenu(page);
-    await expect(page.locator('#rateBox')).toBeHidden();
+    // the shared speech settings (assets/shared/speech-ui.js) in the menu
+    await page.selectOption('.speech-set select[data-lang="de"]', 'piper:de/de_DE/kerstin/low/de_DE-kerstin-low');
+    await page.locator('.speech-set input[type=range]').fill('1.3');
+    await expect(page.locator('.speech-set output')).toHaveText('130 %');
     let asked = '';
     await onDialog(page, d => { asked = d.message(); d.accept(); }, { once: true });
-    await page.selectOption('#setVoice', 'piper:de/de_DE/kerstin/low/de_DE-kerstin-low');
-    await expect.poll(() => asked).toContain('Kerstin einmalig herunterladen (ca. 63 MB)');
+    await page.click('.speech-set button[data-test="de"]');
+    await expect.poll(() => asked).toContain('Die KI-Stimme Kerstin einmalig laden (etwa 63 MB)');
     // Progress with text instead of toasts, visible above the open menu, gone once the voice is loaded
-    const box = page.locator('#aiDl');
+    const box = page.locator('.speech-dl');
     await expect(box).toBeVisible();
     await expect(box).toContainText('KI-Stimme Kerstin wird geladen');
-    await expect(page.locator('dialog:modal #aiDl')).toHaveCount(1);
+    await expect(page.locator('dialog:modal .speech-dl')).toHaveCount(1);
     await expect(page.locator('#toast')).toHaveCount(0);
     release();
     await expect(box).toBeHidden({ timeout: 60000 });
-    await expect(page.locator('#rateBox')).toBeVisible();
-    await expect(page.locator('#setRate')).toHaveValue('1.3');
+    // the downloaded voice is listed (and could be deleted there)
+    await expect(page.locator('.speech-models')).toContainText('Piper');
     await expect.poll(() => page.evaluate(() => window.__audio.length), { timeout: 60000 }).toBe(1);
     let a = (await page.evaluate(() => window.__audio))[0];
     expect(a.rate).toBe(16000);
@@ -858,7 +861,8 @@ test.describe('AI reading voice', () => {
     // Another speed: no second question, the length scale follows
     await onDialog(page, d => { asked = 'again'; d.dismiss(); });
     asked = '';
-    await page.selectOption('#setRate', '1.5');
+    await page.locator('.speech-set input[type=range]').fill('1.5');
+    await page.click('.speech-set button[data-test="de"]');
     await expect.poll(() => page.evaluate(() => window.__audio.length), { timeout: 30000 }).toBe(2);
     a = (await page.evaluate(() => window.__audio))[1];
     expect(a.start.map(v => Math.round(v * 1000 * 1.5))).toEqual(START);
@@ -871,15 +875,15 @@ test.describe('AI reading voice', () => {
     await context.setOffline(true);
     await page.reload();
     await openMenu(page);
-    await expect(page.locator('#setVoice')).toHaveValue('piper:de/de_DE/kerstin/low/de_DE-kerstin-low');
-    await page.click('#btnVoice');
+    await expect(page.locator('.speech-set select[data-lang="de"]')).toHaveValue('piper:de/de_DE/kerstin/low/de_DE-kerstin-low');
+    await page.click('.speech-set button[data-test="de"]');
     await expect.poll(() => page.evaluate(() => window.__audio.length), { timeout: 60000 }).toBe(1);
     a = (await page.evaluate(() => window.__audio))[0];
     expect(a.start.map(v => Math.round(v * 1000 * 1.5))).toEqual(START);
     expect(await page.evaluate(() => window.__device)).toBe(0);
     await context.setOffline(false);
     const diag = await page.evaluate(() => Tools.diag.text());
-    expect(diag).toContain('aiVoice: Kerstin');
+    expect(diag).toContain('voice: piper');
   });
 
   test('download progress: text with MB and percent, bar, in English too', async ({ page }) => {
@@ -896,8 +900,9 @@ test.describe('AI reading voice', () => {
     await page.goto('/treasure-hunt/');
     await openMenu(page);
     await onDialog(page, d => d.accept());
-    await page.selectOption('#setVoice', 'piper:de/de_DE/kerstin/low/de_DE-kerstin-low');
-    const box = page.locator('#aiDl'), bar = page.locator('#aiDlBar');
+    await page.selectOption('.speech-set select[data-lang="de"]', 'piper:de/de_DE/kerstin/low/de_DE-kerstin-low');
+    await page.click('.speech-set button[data-test="de"]');
+    const box = page.locator('.speech-dl'), bar = box.locator('progress');
     await expect(box).toHaveText('KI-Stimme Kerstin wird geladen …');
     await page.evaluate(() => window.__send({ type: 'progress', loaded: 12000, total: 12000 }));   // config file: no percentage
     await expect(box).toHaveText('KI-Stimme Kerstin wird geladen …');
@@ -919,11 +924,15 @@ test.describe('AI reading voice', () => {
     });
     await page.goto('/treasure-hunt/');
     await openMenu(page);
-    await onDialog(page, d => d.dismiss());
-    await page.selectOption('#setVoice', 'piper:de/de_DE/kerstin/low/de_DE-kerstin-low');
+    let asked = 0;
+    await onDialog(page, d => { asked++; d.dismiss(); });
+    await page.selectOption('.speech-set select[data-lang="de"]', 'piper:de/de_DE/kerstin/low/de_DE-kerstin-low');
+    await page.click('.speech-set button[data-test="de"]');
+    await expect.poll(() => asked).toBe(1);
+    expect(await page.evaluate(() => window.__device)).toBe(0);
     // Declined: nothing is downloaded; switching back to the automatic voice reads with the device
-    await page.selectOption('#setVoice', '');
-    await expect(page.locator('#rateBox')).toBeHidden();
+    await page.selectOption('.speech-set select[data-lang="de"]', '');
+    await page.click('.speech-set button[data-test="de"]');
     await expect.poll(() => page.evaluate(() => window.__device)).toBeGreaterThan(0);
   });
 });

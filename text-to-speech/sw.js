@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "text-to-speech";
-const VERSION = '66743e03c274';
+const VERSION = 'eaa36f59bd62';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",
@@ -19,6 +19,7 @@ const FILES = [
   "../assets/common.js",
   "../assets/icons.svg",
   "../assets/shared/onnx-tts.js",
+  "../assets/shared/speech-ui.js",
   "../assets/shared/speech.js"
 ];
 // Large libraries: folder -> cache name (contains the library version, survives app updates)

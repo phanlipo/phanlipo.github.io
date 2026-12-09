@@ -209,7 +209,7 @@ test('reads title, author and every line with a highlight; stop ends it', async 
   await expect(read).toHaveText('Stopp');
   await expect(page.locator('#pTitle')).toHaveClass(/cur/);
   let s = await page.evaluate(() => window.__spoken[0]);
-  expect(s).toEqual({ text: 'Die Ameisen', lang: 'de-DE', rate: 0.85, voice: 'Anna' });
+  expect(s).toEqual({ text: 'Die Ameisen', lang: 'de-DE', rate: 1, voice: 'Anna' });
   await page.evaluate(() => window.__endLine());
   await expect.poll(() => spoken(page)).toEqual(['Die Ameisen', 'von Joachim Ringelnatz']);
   await expect(page.locator('#pAuthor')).toHaveClass(/cur/);
@@ -233,20 +233,25 @@ test('reads title, author and every line with a highlight; stop ends it', async 
   await expect(page.locator('#poem .cur')).toHaveCount(0);
 });
 
-test('English poems use the English voice; speed and voice come from the settings', async ({ page }) => {
+test('English poems use the English voice; speed and voice come from the shared speech settings', async ({ page }) => {
   await mockSpeech(page);
+  // the choice from before the shared setting is taken over once (voices only: the shared speed starts at 100 %)
+  await page.addInitScript(() => { if (!sessionStorage.seeded) { sessionStorage.seeded = 1; localStorage.setItem('poems.settings.v1', JSON.stringify({ rate: 85, voiceDe: 'anna' })); } });
   await page.goto(URL_);
   await openMenu(page);
-  await page.locator('#rate').fill('70');
-  await expect(page.locator('#rateOut')).toHaveText('70 %');
+  const voiceDe = page.locator('#speechSet select[data-lang="de"]'), voiceEn = page.locator('#speechSet select[data-lang="en"]');
+  await expect(voiceDe).toHaveValue('anna');
+  await expect(page.locator('#speechSet output')).toHaveText('100 %');
+  await page.locator('#speechSet input[type=range]').fill('0.7');
+  await expect(page.locator('#speechSet output')).toHaveText('70 %');
   // automatic, then the device voices, then the AI voices of the language (shared list, assets/shared/speech.js)
-  await expect(page.locator('#voiceEn option').nth(1)).toHaveText('Daniel (en-GB)');
-  await expect(page.locator('#voiceEn option').first()).toHaveText('Automatisch (beste Stimme)');
-  await expect(page.locator('#voiceEn optgroup')).toHaveCount(3);
-  await expect(page.locator('#voiceEn option[value="piper:en/en_GB/alba/medium/en_GB-alba-medium"]')).toHaveText('Alba (GB) · mittel · 63 MB');
-  await expect(page.locator('#voiceDe option[value="kokoro:de:kerstin"]')).toHaveCount(1);
-  await expect(page.locator('#voiceEn option[value^="kokoro:"]')).toHaveCount(0);   // English Kokoro needs its own worker
-  await page.selectOption('#voiceEn', 'daniel');
+  await expect(voiceEn.locator('option').nth(1)).toHaveText('Daniel (en-GB)');
+  await expect(voiceEn.locator('option').first()).toHaveText('Automatisch (beste Stimme)');
+  await expect(voiceEn.locator('optgroup')).toHaveCount(3);
+  await expect(voiceEn.locator('option[value="piper:en/en_GB/alba/medium/en_GB-alba-medium"]')).toHaveText('Alba (GB) · mittel · 63 MB');
+  await expect(voiceDe.locator('option[value="kokoro:de:kerstin"]')).toHaveCount(1);
+  await expect(voiceEn.locator('option[value^="kokoro:"]')).toHaveCount(0);   // English Kokoro needs its own worker
+  await voiceEn.selectOption('daniel');
   await closeMenu(page);
   await page.click('#list .open[data-id="who-has-seen-the-wind"]');
   await page.click('#btnRead');
@@ -255,7 +260,8 @@ test('English poems use the English voice; speed and voice come from the setting
     { text: 'Who Has Seen the Wind?', lang: 'en-GB', rate: 0.7, voice: 'Daniel' },
     { text: 'by Christina Rossetti', lang: 'en-GB', rate: 0.7, voice: 'Daniel' },
   ]);
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('poems.settings.v1')))).toMatchObject({ rate: 70, voiceEn: 'daniel' });
+  // one setting for every app that reads aloud
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tools.speech.v1')))).toEqual({ de: 'anna', en: 'daniel', rate: 0.7 });
 });
 
 test('without speech synthesis the button is off and says why', async ({ page }) => {
@@ -338,7 +344,7 @@ test.describe('AI voice', () => {
     await page.setViewportSize({ width: 375, height: 740 });
     await page.goto(URL_);
     await openMenu(page);
-    await page.selectOption('#voiceDe', KERSTIN);
+    await page.selectOption('#speechSet select[data-lang="de"]', KERSTIN);
     await closeMenu(page);
     await page.click('#list .open[data-id="ameisen"]');
     // Declined: nothing is downloaded
@@ -351,7 +357,7 @@ test.describe('AI voice', () => {
     let asked = '';
     await onDialog(page, d => { asked = d.message(); d.accept(); }, { once: true });
     await page.click('#btnRead');
-    await expect.poll(() => asked).toContain('Die Stimme Kerstin einmalig herunterladen (ca. 63 MB)');
+    await expect.poll(() => asked).toContain('Die KI-Stimme Kerstin einmalig laden (etwa 63 MB)');
     const lines = POEMS.find(p => p.id === 'ameisen').text.split('\n').length;
     await expect.poll(() => page.evaluate(() => window.__audio), { timeout: 60000 }).toBe(lines + 2);   // title, author, lines
     await expect(page.locator('#speechStatus')).toHaveText('Fertig vorgelesen.', { timeout: 30000 });
@@ -360,14 +366,16 @@ test.describe('AI voice', () => {
     expect(await page.evaluate(() => window.__device)).toBe(0);
     expect(await page.evaluate(() => Tools.diag.text())).toContain('voiceDe: piper');
 
-    // Schatzsuche finds the voice in the shared cache: no second question, no second download
+    // Schatzsuche has the same voice (shared setting) and finds it in the shared cache: no second question, no second download
     models.length = 0;
-    await page.evaluate(() => localStorage.clear());   // only the model cache stays – it is shared, not the settings
+    // only the speech setting (tools.speech.v1) and the model cache are shared – not the settings of Gedichte
+    await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k !== 'tools.speech.v1') localStorage.removeItem(k); });
     await page.goto('/treasure-hunt/');
     await openMenu(page);
+    await expect(page.locator('.speech-set select[data-lang="de"]')).toHaveValue(KERSTIN);
     let again = false;
     await onDialog(page, d => { again = true; d.dismiss(); });
-    await page.selectOption('#setVoice', KERSTIN);
+    await page.click('.speech-set button[data-test="de"]');
     await expect.poll(() => page.evaluate(() => window.__audio), { timeout: 60000 }).toBeGreaterThan(0);
     expect(again).toBe(false);
     expect(models).not.toContain('de_DE-kerstin-low.onnx');
