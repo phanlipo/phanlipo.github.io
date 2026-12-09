@@ -83,3 +83,11 @@ DICOM ansehen (`dicom-viewer.spec.mjs`, `webmcp.spec.mjs`), Ordner `dicom/`:
   drei Bildern, Farbpalette, RGB planar, YBR, JPEG Baseline, JPEG 2000 (für die Meldung), ein Befund ohne Bild,
   `not-dicom.dcm` (Text). Erzeugt mit `dicom/make.py` (`pip install pydicom numpy pillow pylibjpeg pylibjpeg-libjpeg`,
   dann im Ordner `python3 make.py`), dort auch die Werte.
+
+Foto-Editor (`photo-editor.spec.mjs`, „Personen & Gegenstände entfernen“):
+
+- `tiny-migan.onnx`, `tiny-lama.onnx` – winzige Stand-ins für MI-GAN (`image`, `mask` uint8, 255 = behalten → `result`) und
+  LaMa (`image` float 0…1, `mask` float 1 = entfernen, 512 × 512 → `output` 0…255). Sie füllen jedes markierte Pixel mit einer
+  festen Farbe (MI-GAN blau, LaMa magenta) statt es zu erfinden. So prüft der Test die echte Pipeline (Ausschnitt, Skalieren,
+  onnxruntime, Einsetzen nur an markierten Stellen) ohne 28- bzw. 93-MB-Download. Erzeugt mit `tiny-inpaint.py`
+  (`pip install onnx`, dann `python tiny-inpaint.py .`).
