@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "audio-studio";
-const VERSION = '7b027a9958f8';
+const VERSION = '0890abb35b2a';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",
@@ -20,7 +20,7 @@ const FILES = [
 ];
 // Large libraries: folder -> cache name (contains the library version, survives app updates)
 const RUNTIME = {
-  "../assets/vendor/mediabunny-mp3/": "vendor:mediabunny-mp3@1.65.1"
+  "../assets/vendor/mediabunny-mp3/": "vendor:mediabunny-mp3@1.66.5"
 };
 const RUNTIME_URLS = Object.entries(RUNTIME).map(([dir, cache]) => [new URL(dir, self.location).href, cache]);
 

@@ -23,7 +23,7 @@ const FILES = [
 ];
 // Large libraries: folder -> cache name (contains the library version, survives app updates)
 const RUNTIME = {
-  "../assets/vendor/pyodide/": "vendor:pyodide@314.0.7"
+  "../assets/vendor/pyodide/": "vendor:pyodide@314.0.8"
 };
 const RUNTIME_URLS = Object.entries(RUNTIME).map(([dir, cache]) => [new URL(dir, self.location).href, cache]);
 

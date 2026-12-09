@@ -1279,6 +1279,25 @@ const decodeOle2FrameCornersFromData = (data) => {
   }
   return { upperLeft, lowerRight };
 };
+function isValidMeshFaceList(faces, vertexCount) {
+  let i = 0;
+  while (i < faces.length) {
+    const size = faces[i];
+    if (size < 3 || i + 1 + size > faces.length) return false;
+    for (let j = i + 1; j <= i + size; j++) {
+      if (faces[j] >= vertexCount) return false;
+    }
+    i += size + 1;
+  }
+  return true;
+}
+function isValidPolyfaceFaceList(faces, pointCount) {
+  if (faces.length % 4 !== 0) return false;
+  for (let i = 0; i < faces.length; i++) {
+    if (Math.abs(faces[i]) > pointCount) return false;
+  }
+  return true;
+}
 class LibreEntityConverter {
   constructor(instance) {
     __publicField(this, "libredwg");
@@ -1286,8 +1305,10 @@ class LibreEntityConverter {
     __publicField(this, "ltypes", /* @__PURE__ */ new Map());
     __publicField(this, "classes", []);
     __publicField(this, "unknownEntityCount");
+    __publicField(this, "invalidMeshCount");
     this.libredwg = instance;
     this.unknownEntityCount = 0;
+    this.invalidMeshCount = 0;
   }
   prepare(db, force = false) {
     if (force || this.layers.size == 0) {
@@ -1304,6 +1325,7 @@ class LibreEntityConverter {
     }
     this.classes = db.classes;
     this.unknownEntityCount = 0;
+    this.invalidMeshCount = 0;
   }
   setClasses(classes) {
     this.classes = classes;
@@ -1313,6 +1335,7 @@ class LibreEntityConverter {
     this.ltypes.clear();
     this.classes = [];
     this.unknownEntityCount = 0;
+    this.invalidMeshCount = 0;
   }
   convert(object_ptr) {
     const libredwg = this.libredwg;
@@ -1361,6 +1384,8 @@ class LibreEntityConverter {
         return this.convertLine(entity_tio, commonAttrs);
       } else if (fixedtype == Dwg_Object_Type.DWG_TYPE_LWPOLYLINE) {
         return this.convertLWPolyline(entity_tio, commonAttrs);
+      } else if (fixedtype == Dwg_Object_Type.DWG_TYPE_MESH) {
+        return this.convertMesh(commonAttrs, object_ptr);
       } else if (fixedtype == Dwg_Object_Type.DWG_TYPE_MLINE) {
         return this.convertMLine(entity_tio, commonAttrs);
       } else if (fixedtype == Dwg_Object_Type.DWG_TYPE_MULTILEADER) {
@@ -1377,6 +1402,8 @@ class LibreEntityConverter {
         return this.convertPolyline2d(entity_tio, commonAttrs, object_ptr);
       } else if (fixedtype == Dwg_Object_Type.DWG_TYPE_POLYLINE_3D) {
         return this.convertPolyline3d(entity_tio, commonAttrs, object_ptr);
+      } else if (fixedtype == Dwg_Object_Type.DWG_TYPE_POLYLINE_PFACE) {
+        return this.convertPolylinePface(commonAttrs, object_ptr);
       } else if (fixedtype == Dwg_Object_Type.DWG_TYPE_PROXY_ENTITY) {
         return this.convertProxyEntity(entity_tio, commonAttrs, object_ptr);
       } else if (fixedtype == Dwg_Object_Type.DWG_TYPE_RAY) {
@@ -2821,6 +2848,23 @@ class LibreEntityConverter {
       angle
     };
   }
+  /**
+   * Converts a subdivision mesh, keeping its level-0 control mesh.
+   */
+  convertMesh(commonAttrs, object) {
+    const { success, subdivisionLevel, vertices, faces } = this.libredwg.dwg_entity_mesh_get_data(object);
+    if (!success || !isValidMeshFaceList(faces, vertices.length / 3)) {
+      this.invalidMeshCount++;
+      console.warn("Malformed MESH entity, handle:", commonAttrs.handle);
+    }
+    return {
+      type: "MESH",
+      ...commonAttrs,
+      subdivisionLevel,
+      vertices,
+      faces
+    };
+  }
   convertPolyline2d(entity, commonAttrs, object) {
     const libredwg = this.libredwg;
     const flag = libredwg.dwg_dynapi_entity_data(entity, "flag");
@@ -2883,6 +2927,54 @@ class LibreEntityConverter {
           flag: vertex.flag
         };
       })
+    };
+  }
+  /**
+   * Converts a polyface mesh to a POLYLINE2D entity with the polyface flag
+   * (64). Point vertices carry flag 64 | 128, and face records carry flag 128
+   * with `polyfaceIndex0..3`, the signed 1-based indices as stored in the file.
+   */
+  convertPolylinePface(commonAttrs, object) {
+    const libredwg = this.libredwg;
+    const { success, points, faces } = libredwg.dwg_entity_polyline_pface_get_mesh(object);
+    if (!success || !isValidPolyfaceFaceList(faces, points.length / 3)) {
+      this.invalidMeshCount++;
+      console.warn("Malformed polyface mesh, handle:", commonAttrs.handle);
+    }
+    const vertices = [];
+    for (let i = 0; i + 2 < points.length; i += 3) {
+      vertices.push({
+        x: points[i],
+        y: points[i + 1],
+        z: points[i + 2],
+        flag: 64 | 128
+      });
+    }
+    for (let i = 0; i + 3 < faces.length; i += 4) {
+      vertices.push({
+        x: 0,
+        y: 0,
+        z: 0,
+        flag: 128,
+        polyfaceIndex0: faces[i],
+        polyfaceIndex1: faces[i + 1],
+        polyfaceIndex2: faces[i + 2],
+        polyfaceIndex3: faces[i + 3]
+      });
+    }
+    return {
+      type: "POLYLINE2D",
+      ...commonAttrs,
+      flag: 64,
+      smoothType: 0,
+      startWidth: 0,
+      endWidth: 0,
+      elevation: 0,
+      vertices,
+      meshMVertexCount: 0,
+      meshNVertexCount: 0,
+      surfaceMDensity: 0,
+      surfaceNDensity: 0
     };
   }
   convertProxyEntity(entity, commonAttrs, objectPtr) {
@@ -3558,6 +3650,12 @@ class LibreDwgConverter {
         }
       },
       objects: {
+        ASSOCNETWORK: [],
+        ASSOCACTION: [],
+        ASSOCDEPENDENCY: [],
+        ASSOCARRAYACTIONBODY: [],
+        ASSOCVERTEXACTIONPARAM: [],
+        ASSOCEDGEACTIONPARAM: [],
         DICTIONARY: [],
         GROUP: [],
         IMAGEDEF: [],
@@ -3667,6 +3765,32 @@ class LibreDwgConverter {
             case Dwg_Object_Type.DWG_TYPE_XRECORD:
               db.objects.XRECORD.push(this.convertXRecord(tio, obj));
               break;
+            case Dwg_Object_Type.DWG_TYPE_ASSOCNETWORK:
+              db.objects.ASSOCNETWORK.push(this.convertAssocNetwork(tio, obj));
+              break;
+            case Dwg_Object_Type.DWG_TYPE_ASSOCACTION:
+              db.objects.ASSOCACTION.push(this.convertAssocAction(tio, obj));
+              break;
+            case Dwg_Object_Type.DWG_TYPE_ASSOCDEPENDENCY:
+              db.objects.ASSOCDEPENDENCY.push(
+                this.convertAssocDependency(tio, obj)
+              );
+              break;
+            case Dwg_Object_Type.DWG_TYPE_ASSOCARRAYACTIONBODY:
+              db.objects.ASSOCARRAYACTIONBODY.push(
+                this.convertAssocArrayActionBody(tio, obj)
+              );
+              break;
+            case Dwg_Object_Type.DWG_TYPE_ASSOCVERTEXACTIONPARAM:
+              db.objects.ASSOCVERTEXACTIONPARAM.push(
+                this.convertAssocVertexActionParam(tio, obj)
+              );
+              break;
+            case Dwg_Object_Type.DWG_TYPE_ASSOCEDGEACTIONPARAM:
+              db.objects.ASSOCEDGEACTIONPARAM.push(
+                this.convertAssocEdgeActionParam(tio, obj)
+              );
+              break;
           }
         }
       }
@@ -3690,7 +3814,8 @@ class LibreDwgConverter {
   }
   getConversionStats() {
     return {
-      unknownEntityCount: this.entityConverter.unknownEntityCount
+      unknownEntityCount: this.entityConverter.unknownEntityCount,
+      invalidMeshCount: this.entityConverter.invalidMeshCount
     };
   }
   safeObjectTio(obj) {
@@ -4585,6 +4710,244 @@ class LibreDwgConverter {
       ...cloning != null ? { cloning } : {},
       ...extensionDictionary ? { extensionDictionary } : {},
       data
+    };
+  }
+  // ---------------------------------------------------------------------------
+  // Associative framework (associative arrays)
+  // ---------------------------------------------------------------------------
+  refId(ref) {
+    if (!ref) return "0";
+    return this.libredwg.dwg_ref_get_id(ref) ?? "0";
+  }
+  /** Reads `count` handle refs of a `BITCODE_H*` array. */
+  refIds(ptr, count) {
+    if (!ptr || count <= 0) return [];
+    return this.libredwg.dwg_ptr_to_object_ref_array(ptr, count).map((ref) => idToString(ref.absolute_ref));
+  }
+  /** Reads a `Dwg_ASSOCACTION_Deps*` array (dependencies or network actions). */
+  assocHandleRefs(ptr, count) {
+    const libredwg = this.libredwg;
+    const size = libredwg.dwg_dynapi_subclass_size("ASSOCACTION_Deps");
+    const refs = [];
+    if (!ptr || size <= 0) return refs;
+    for (let i = 0; i < count; i++) {
+      const p = ptr + i * size;
+      refs.push({
+        handle: this.refId(
+          libredwg.dwg_dynapi_subclass_data(
+            p,
+            "ASSOCACTION_Deps",
+            "dep"
+          )
+        ),
+        isOwned: !!libredwg.dwg_dynapi_subclass_data(
+          p,
+          "ASSOCACTION_Deps",
+          "is_owned"
+        )
+      });
+    }
+    return refs;
+  }
+  /** Decodes an `AcDbEvalVariant` at `ptr`. */
+  assocVariant(ptr) {
+    const libredwg = this.libredwg;
+    const code = libredwg.dwg_dynapi_subclass_data(ptr, "EvalVariant", "code") ?? 0;
+    const read = (field) => libredwg.dwg_dynapi_subclass_data(
+      ptr,
+      "EvalVariant",
+      field
+    );
+    const inRange = (lo, hi) => code >= lo && code <= hi;
+    let value = null;
+    if (inRange(38, 59) || inRange(140, 149) || inRange(460, 469) || inRange(1040, 1042)) {
+      value = read("u.bd");
+    } else if (inRange(90, 99) || inRange(420, 429) || inRange(440, 459) || code === 1071) {
+      value = read("u.bl") | 0;
+    } else if (inRange(60, 79) || inRange(170, 179) || inRange(270, 279) || inRange(370, 389) || inRange(400, 409) || code === 1070) {
+      value = read("u.bs") << 16 >> 16;
+    } else if (inRange(280, 289)) {
+      value = read("u.rc");
+    } else if (inRange(1, 4) || inRange(6, 9) || inRange(100, 102) || inRange(300, 309) || inRange(410, 419) || inRange(430, 439) || inRange(470, 479) || code === 999 || inRange(1e3, 1009)) {
+      value = null;
+    }
+    return { code, value };
+  }
+  assocValueParams(ptr, count) {
+    const libredwg = this.libredwg;
+    const size = libredwg.dwg_dynapi_subclass_size("VALUEPARAM");
+    const varSize = libredwg.dwg_dynapi_subclass_size("VALUEPARAM_vars");
+    const params = [];
+    if (!ptr || size <= 0) return params;
+    for (let i = 0; i < count; i++) {
+      const p = ptr + i * size;
+      const field = (name) => libredwg.dwg_dynapi_subclass_data(p, "VALUEPARAM", name);
+      const numVars = field("num_vars") ?? 0;
+      const varsPtr = field("vars");
+      const values = [];
+      for (let j = 0; varsPtr && varSize > 0 && j < numVars; j++) {
+        const v = varsPtr + j * varSize;
+        values.push({
+          ...this.assocVariant(v),
+          variableHandle: this.refId(
+            libredwg.dwg_dynapi_subclass_data(
+              v,
+              "VALUEPARAM_vars",
+              "handle"
+            )
+          )
+        });
+      }
+      params.push({
+        classVersion: field("class_version") ?? 0,
+        name: field("name") ?? "",
+        unitType: field("unit_type") ?? 0,
+        values,
+        controlledObjectDependencyHandle: this.refId(
+          field("controlled_objdep")
+        )
+      });
+    }
+    return params;
+  }
+  convertAssocAction(item, obj) {
+    const libredwg = this.libredwg;
+    const data = (name) => libredwg.dwg_dynapi_entity_data(item, name);
+    return {
+      ...this.getCommonObjectAttrs(obj),
+      classVersion: data("class_version") ?? 0,
+      status: data("geometry_status") ?? 0,
+      owningNetworkHandle: this.refId(data("owningnetwork")),
+      actionBodyHandle: this.refId(data("actionbody")),
+      actionIndex: data("action_index") ?? 0,
+      maxDependencyIndex: data("max_assoc_dep_index") ?? 0,
+      dependencies: this.assocHandleRefs(
+        data("deps"),
+        data("num_deps") ?? 0
+      ),
+      ownedParamHandles: this.refIds(
+        data("owned_params"),
+        data("num_owned_params") ?? 0
+      ),
+      valueParams: this.assocValueParams(
+        data("values"),
+        data("num_values") ?? 0
+      )
+    };
+  }
+  convertAssocNetwork(item, obj) {
+    const libredwg = this.libredwg;
+    const data = (name) => libredwg.dwg_dynapi_entity_data(item, name);
+    return {
+      ...this.convertAssocAction(item, obj),
+      networkVersion: data("network_version") ?? 0,
+      maxActionIndex: data("network_action_index") ?? 0,
+      actions: this.assocHandleRefs(
+        data("actions"),
+        data("num_actions") ?? 0
+      ),
+      ownedActionHandles: this.refIds(
+        data("owned_actions"),
+        data("num_owned_actions") ?? 0
+      )
+    };
+  }
+  convertAssocDependency(item, obj) {
+    const libredwg = this.libredwg;
+    const data = (name) => libredwg.dwg_dynapi_entity_data(item, name);
+    return {
+      ...this.getCommonObjectAttrs(obj),
+      classVersion: data("class_version") ?? 0,
+      status: data("status") ?? 0,
+      isReadDependency: !!data("is_read_dep"),
+      isWriteDependency: !!data("is_write_dep"),
+      isAttachedToObject: !!data("is_attached_to_object"),
+      isDelegatingToOwningAction: !!data(
+        "is_delegating_to_owning_action"
+      ),
+      order: (data("order") ?? 0) | 0,
+      name: data("has_name") ? data("name") ?? "" : "",
+      dependentOnHandle: this.refId(data("dep_on")),
+      prevDependencyHandle: this.refId(data("readdep")),
+      nextDependencyHandle: this.refId(data("node")),
+      dependencyBodyHandle: this.refId(data("dep_body")),
+      dependencyIndex: (data("depbodyid") ?? 0) | 0
+    };
+  }
+  convertAssocArrayActionBody(item, obj) {
+    const libredwg = this.libredwg;
+    const data = (name) => libredwg.dwg_dynapi_entity_data(item, name);
+    const matrix = (ptr) => ptr ? libredwg.dwg_ptr_to_double_array(ptr, 16) : [];
+    const items = [];
+    const count = data("num_arrayitems") ?? 0;
+    const itemsPtr = data("arrayitems");
+    const size = libredwg.dwg_dynapi_subclass_size("ASSOCARRAYITEM");
+    for (let i = 0; itemsPtr && size > 0 && i < count; i++) {
+      const p = itemsPtr + i * size;
+      const field = (name, base = p) => libredwg.dwg_dynapi_subclass_data(base, "ASSOCARRAYITEM", name);
+      const flags = field("flags") ?? 0;
+      let m;
+      if (flags & 4) {
+        m = matrix(field("transmatrix"));
+      } else {
+        const t = field("x_dir") ?? { x: 0, y: 0, z: 0 };
+        m = [1, 0, 0, t.x, 0, 1, 0, t.y, 0, 0, 1, t.z, 0, 0, 0, 1];
+      }
+      const relativeMatrix = flags & 2 ? matrix(field("rel_transform")) : void 0;
+      items.push({
+        ...relativeMatrix ? { relativeMatrix } : {},
+        ...flags & 16 ? { secondaryEntityHandle: this.refId(field("h2")) } : {},
+        classVersion: field("class_version") ?? 0,
+        itemIndex: field("itemloc") ?? 0,
+        rowIndex: field("itemloc", p + 4) ?? 0,
+        levelIndex: field("itemloc", p + 8) ?? 0,
+        flags,
+        matrix: m,
+        entityHandle: this.refId(field("h1"))
+      });
+    }
+    return {
+      ...this.getCommonObjectAttrs(obj),
+      actionBodyVersion: data("aab_version") ?? 0,
+      classVersion: data("aaab_version") ?? 0,
+      parametersClassName: data("paramblock") ?? "",
+      parametersVersion: data("aap_version") ?? 0,
+      items,
+      arrayTransform: matrix(data("transmatrix"))
+    };
+  }
+  convertAssocActionParamBase(item, obj) {
+    const libredwg = this.libredwg;
+    const data = (name) => libredwg.dwg_dynapi_entity_data(item, name);
+    return {
+      ...this.getCommonObjectAttrs(obj),
+      classVersion: data("is_r2013") ?? 0,
+      paramVersion: data("aap_version") ?? 0,
+      name: data("name") ?? "",
+      singleDependencyVersion: data("asdap_class_version") ?? 0,
+      dependencyHandle: this.refId(data("dep"))
+    };
+  }
+  convertAssocVertexActionParam(item, obj) {
+    const libredwg = this.libredwg;
+    return {
+      ...this.convertAssocActionParamBase(item, obj),
+      vertexVersion: libredwg.dwg_dynapi_entity_data(item, "class_version") ?? 0,
+      point: libredwg.dwg_dynapi_entity_data(item, "pt") ?? {
+        x: 0,
+        y: 0,
+        z: 0
+      }
+    };
+  }
+  convertAssocEdgeActionParam(item, obj) {
+    const libredwg = this.libredwg;
+    const data = (name) => libredwg.dwg_dynapi_entity_data(item, name);
+    return {
+      ...this.convertAssocActionParamBase(item, obj),
+      edgeVersion: data("class_version") ?? 0,
+      hasCachedCurve: !!data("has_action"),
+      curveType: data("action_type") ?? 0
     };
   }
   getCommonObjectAttrs(obj) {
@@ -7221,6 +7584,44 @@ const _LibreDwg = class _LibreDwg {
   dwg_entity_polyline_2d_get_vertices(ptr) {
     const wasmInstance = this.wasmInstance;
     return wasmInstance.dwg_entity_polyline_2d_get_vertices(ptr).data;
+  }
+  /**
+   * Returns the control mesh of one subdivision mesh (Dwg_Entity_MESH).
+   * @group Dwg_Entity_MESH Methods
+   * @param ptr Pointer to one Dwg_Object (not Dwg_Entity_MESH) instance.
+   * @returns `vertices` is a flat array of x, y, z. `faces` lists, for each
+   * face, its vertex count followed by that many vertex indices. `success` is
+   * false when the object is not a readable MESH, in which case the arrays are
+   * empty. The face list is not checked against the vertex array.
+   */
+  dwg_entity_mesh_get_data(ptr) {
+    const wasmInstance = this.wasmInstance;
+    const result = wasmInstance.dwg_entity_mesh_get_data(ptr);
+    return {
+      success: result.success === true,
+      subdivisionLevel: result.subdivisionLevel ?? 0,
+      vertices: result.vertices ?? new Float64Array(0),
+      faces: result.faces ?? new Uint32Array(0)
+    };
+  }
+  /**
+   * Returns the vertices and faces of one polyface mesh (Dwg_Entity_POLYLINE_PFACE).
+   * @group Dwg_Entity_POLYLINE_PFACE Methods
+   * @param ptr Pointer to one Dwg_Object (not Dwg_Entity_POLYLINE_PFACE) instance.
+   * @returns `success` is false when the object is not a readable polyface
+   * mesh, in which case the arrays are empty. `points` is a flat array of
+   * x, y, z. `faces` holds four signed 1-based vertex indices per face: 0 marks
+   * an unused slot and a negative value marks a hidden edge. The indices are
+   * not checked against the point array.
+   */
+  dwg_entity_polyline_pface_get_mesh(ptr) {
+    const wasmInstance = this.wasmInstance;
+    const result = wasmInstance.dwg_entity_polyline_pface_get_mesh(ptr);
+    return {
+      success: result.success === true,
+      points: result.points ?? new Float64Array(0),
+      faces: result.faces ?? new Int32Array(0)
+    };
   }
   /**
    * Returns the number of points in Dwg_Entity_POLYLINE_3D.

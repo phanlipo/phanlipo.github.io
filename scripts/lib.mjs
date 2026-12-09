@@ -99,6 +99,30 @@ export async function npmLatest(pkg) {
   return (await npmVersionInfo(pkg, 'latest')).version;
 }
 
+// Publication time of every version of a package ({ "1.2.3": "2026-…Z", … }) from the full registry
+// document – known as soon as a version is published (deps.dev learns about it only later)
+export async function npmTimes(pkg) {
+  const res = await fetch(`${REGISTRY}/${pkg.replaceAll('/', '%2F')}`);
+  if (!res.ok) throw new Error(`${pkg}: registry ${res.status}`);
+  return (await res.json()).time || {};
+}
+
+// Compares two release versions "1.10.2" > "1.9.9" (no pre-releases)
+export function compareVersions(a, b) {
+  const x = a.split('.').map(Number), y = b.split('.').map(Number);
+  for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0);
+  return 0;
+}
+
+// The version --update may take: the newest release up to `latest` that is at least `days` old.
+// A version without a known publication time never counts as old enough.
+export function settledVersion(times, latest, days, now = Date.now()) {
+  const old = v => times[v] && now - Date.parse(times[v]) >= days * 864e5;
+  if (old(latest)) return latest;
+  return Object.keys(times).filter(v => /^\d+(\.\d+)*$/.test(v) && compareVersions(v, latest) <= 0 && old(v))
+    .sort(compareVersions).at(-1) || null;
+}
+
 // Downloads the package tarball, verifies its integrity and returns Map(path -> Buffer)
 // with paths relative to the package root (without the leading "package/").
 export async function npmFiles(pkg, version) {

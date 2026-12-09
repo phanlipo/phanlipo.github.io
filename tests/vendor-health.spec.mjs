@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test';
 import { readFileSync, readdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { posix } from 'node:path';
-import { assessHealth, vulnSeverity, vulnBlocks } from '../scripts/lib.mjs';
+import { assessHealth, vulnSeverity, vulnBlocks, settledVersion, compareVersions } from '../scripts/lib.mjs';
 import { snapshot } from '../scripts/sbom.mjs';
 
 const vendor = JSON.parse(readFileSync('scripts/vendor.json', 'utf8'));
@@ -130,5 +130,30 @@ test.describe('library maintenance rules', () => {
     expect(vulnSeverity({ affected: [{ ecosystem_specific: { severity: 'CRITICAL' } }] })).toBe('CRITICAL');
     expect(vulnSeverity({})).toBe('UNKNOWN');
     expect(['LOW', 'MODERATE', 'HIGH', 'CRITICAL', 'UNKNOWN'].filter(vulnBlocks)).toEqual(['HIGH', 'CRITICAL', 'UNKNOWN']);
+  });
+});
+
+test.describe('update waiting time (vendor.mjs --update)', () => {
+  const now = Date.parse('2026-12-09T21:00:00Z');
+  const times = {
+    created: '2020-01-01T00:00:00Z', modified: '2026-12-09T00:00:00Z',
+    '18.1.2': '2026-11-01T00:00:00Z', '18.4.0': '2026-11-30T00:00:00Z', '18.4.1': '2026-12-08T00:00:00Z',
+    '18.9.0': '2026-11-15T00:00:00Z', '19.0.0-beta.1': '2026-11-01T00:00:00Z',
+  };
+  test('versions compare by number, not as text', () => {
+    expect(compareVersions('1.10.0', '1.9.9')).toBeGreaterThan(0);
+    expect(compareVersions('2.0', '2.0.0')).toBe(0);
+    expect(compareVersions('0.9.3', '0.9.10')).toBeLessThan(0);
+  });
+  test('takes the newest release that is at least 7 days old, never a pre-release or one newer than latest', () => {
+    expect(settledVersion(times, '18.1.2', 7, now)).toBe('18.1.2');
+    // 18.4.1 is one day old: the newest release before it that has waited long enough (18.9.0 > 18.4.1 is not taken)
+    expect(settledVersion(times, '18.4.1', 7, now)).toBe('18.4.0');
+    expect(settledVersion(times, '18.9.0', 7, now)).toBe('18.9.0');
+  });
+  test('a version without a known publication time never counts as old enough', () => {
+    // a version published minutes ago may be missing from a mirror or deps.dev – it must not skip the wait
+    expect(settledVersion({ '1.0.0': '2026-01-01T00:00:00Z' }, '1.0.1', 7, now)).toBe('1.0.0');
+    expect(settledVersion({}, '1.0.1', 7, now)).toBeNull();
   });
 });

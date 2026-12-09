@@ -21,7 +21,7 @@ const FILES = [
 ];
 // Large libraries: folder -> cache name (contains the library version, survives app updates)
 const RUNTIME = {
-  "../assets/vendor/mediapipe/": "vendor:mediapipe@1.2.0"
+  "../assets/vendor/mediapipe/": "vendor:mediapipe@1.2.3"
 };
 const RUNTIME_URLS = Object.entries(RUNTIME).map(([dir, cache]) => [new URL(dir, self.location).href, cache]);
 
