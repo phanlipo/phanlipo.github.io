@@ -458,7 +458,7 @@ for (const app of apps()) {
       const help = page.locator('details.help');
       await expect(help).toHaveCount(1);
       expect(await help.evaluate(d => d.open)).toBe(false);
-      await expect(help.locator('summary')).toHaveText('Anleitung & Hinweise');
+      await expect(help.locator('summary')).toHaveText('Hilfe & Fehlersuche');
       await expect(page.locator('footer .footer-common')).toContainText('KI-generiert');
       await openMenu(page); // stage apps: the footer is in the menu
       // Licences of the bundled libraries (MIT/Apache-2.0 ask for the licence text to be available)

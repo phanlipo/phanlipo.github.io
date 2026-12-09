@@ -189,6 +189,15 @@ export async function openMenu(page) {
   await expect(page.locator('#appMenu')).toBeVisible();
 }
 
+/** Opens the app menu and the sub page that holds the element (selector or locator) – every app section in the menu
+ *  is a sub page (UI-KONZEPT.md §5); like a user, by tapping the row of the page if it is still closed */
+export async function openMenuAt(page, target) {
+  await openMenu(page);
+  const el = typeof target === 'string' ? page.locator(target).first() : target;
+  const row = page.locator('#appMenu details.menu-page').filter({ has: el }).locator(':scope > summary');
+  if (await row.count() && !(await row.first().evaluate(s => s.parentElement.open))) await row.first().click();
+}
+
 /**
  * Waits until the CSS animations and transitions running on the element (and inside it) have finished –
  * e.g. the opening animation of the menu – instead of a fixed pause that is too short under load.
@@ -218,10 +227,13 @@ export async function menuClosed(page) {
  *  sub page "Settings" – like a user, by tapping the row of a sub page that is still closed */
 export async function openSettings(page) {
   await openMenu(page);
-  // Sub page or section that folds open (e.g. ai-chat): tap its row if it is still closed
+  // Sub page: tap its row if it is still closed
   const box = page.locator('#appMenu details:has(#menuTheme)');
   if (await box.count() && !(await box.evaluate(d => d.open))) await box.locator(':scope > summary').click();
-  await page.locator('#menuTheme').scrollIntoViewIfNeeded();
+  // Wait for the page to be open (its toggle event scrolls it to the top), then bring the switch into the middle
+  await expect(page.locator('#appMenu')).toHaveClass(/\bpage-open\b/);
+  await animationsDone(page.locator('#appMenu'));
+  await page.locator('#menuTheme').evaluate(el => el.scrollIntoView({ block: 'center' }));
 }
 
 /** Switches the language with the switch in the app menu ('de' | 'en') and closes the menu again */

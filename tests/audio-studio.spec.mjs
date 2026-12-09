@@ -459,7 +459,7 @@ test('diagnostics: steps, never the file name', async ({ page }) => {
   await page.click('#btnKeep');
   await exportFile(page);
   await openMenu(page);
-  await openDetails(page, 'Anleitung & Hinweise');
+  await openDetails(page, 'Hilfe & Fehlersuche');
   await page.click('[data-diag="copy"]');
   await expect(page.locator('#toast')).toHaveText(/Diagnose kopiert|Diagnostics copied/);
   const text = await clipboardText(page);

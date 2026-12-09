@@ -80,7 +80,7 @@ test('share on Android: .m4a goes out as audio/x-m4a (audio/mp4 is refused), .og
   }
   await expect(page.getByText('Teilen nicht möglich')).toHaveCount(0);
   await openMenu(page);
-  await openDetails(page, 'Anleitung & Hinweise');
+  await openDetails(page, 'Hilfe & Fehlersuche');
   await page.click('[data-diag="copy"]');
   await expect(page.locator('#toast')).toHaveText(/Diagnose kopiert|Diagnostics copied/);
   expect(await clipboardText(page)).toContain('shared {"type":"audio/x-m4a"}');
@@ -404,7 +404,7 @@ test('diagnostics: steps and codec, never the file name', async ({ page }) => {
   await page.goto(URL_);
   await extract(page, 'aac', 'original');
   await openMenu(page);
-  await openDetails(page, 'Anleitung & Hinweise');
+  await openDetails(page, 'Hilfe & Fehlersuche');
   await page.click('[data-diag="copy"]');
   await expect(page.locator('#toast')).toHaveText(/Diagnose kopiert|Diagnostics copied/);
   const text = await clipboardText(page);

@@ -67,10 +67,10 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
        Knöpfe dahinter in <div class="row">, Fehlermeldung als <p class="form-error" role="alert">.
        Mehrzeilig: <textarea> genauso (Stil kommt aus base.css, höchstens min-height setzen), class="mono" für Codes/JSON;
        Vollbild-Editoren: <div class="editor-area"><textarea …></textarea></div>.
-     Menü (☰, jede App): common.js legt jedes Element mit data-menu hinein, danach „Daten sichern“, Hilfe, Installieren
-     (als Unterseiten) und die Fußzeile. Aktionen als <div class="menu-list" data-menu>, Bereiche als Karte mit
-     data-icon="…" (Icon vor der Überschrift); große Bereiche als Unterseite:
-     <details class="card" data-menu data-menu-page data-icon="…"><summary>Titel</summary>…</details>. -->
+     Menü (☰, jede App): oben nur Zeilen. common.js legt jedes Element mit data-menu hinein, danach Einstellungen,
+     „Daten sichern“, „Hilfe & Fehlersuche“, Weiterempfehlen, Installieren und die Fußzeile. Aktionen als
+     <div class="menu-list" data-menu> (Zeilen ohne Pfeil); jeder Bereich <section class="card" data-menu data-icon="…">
+     mit <h2> wird zur Unterseite (›). -->
 <body>
 <header>
   <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Neues Tool</span></h1>
@@ -114,7 +114,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
 </details>
 <!-- data:end -->
 <details class="help card">
-  <summary data-i18n="help.summary">Anleitung &amp; Hinweise</summary>
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
   <div data-lang="de">
   <p>Wofür ist das Tool, wie benutzt man es?</p>
   <h3>Bedienung</h3>
@@ -169,7 +169,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version cf3be21e475f</p>
+  <p class="footer-version">Version db0481ffdf80</p>
   <!-- footer:end -->
 </footer>
 
