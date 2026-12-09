@@ -1,0 +1,62 @@
+# Basic check of every page in WebKit (Safari, iPhone) and Firefox (tests/browsers.spec.mjs).
+# Weekly and on demand (Actions → Run workflow, any branch) – not on every pull request or push and not
+# part of the required check "test": GitHub's macOS runners were often not available ("not acquired by
+# Runner … capacity constraints"), so the jobs waited 15 minutes, were cancelled and turned PRs and main
+# red without a real error. A red run here is a hint to look at, not a blocker; when a run fails only
+# because no runner came, start it again later.
+# On macOS: there both browsers run without extra system packages – on Ubuntu, WebKit needs GTK 4,
+# GStreamer … via apt (--with-deps), and the Ubuntu mirror sometimes took over 15 minutes for that.
+# WebKit on macOS is also closer to Safari.
+# One runner per engine: macos-latest has only 3 CPUs, and with both engines on one runner the service
+# workers sometimes did not finish installing in time ("installing" after 20 s). Each engine has its
+# runner to itself, with 2 workers.
+name: WebKit & Firefox
+
+on:
+  schedule:
+    - cron: '17 3 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browsers-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  engines:
+    name: ${{ matrix.engine == 'webkit' && 'WebKit' || 'Firefox' }}
+    runs-on: macos-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [webkit, firefox]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx playwright install ${{ matrix.engine }}
+      - name: Build generated files
+        run: node scripts/build.mjs
+      - name: Run tests
+        run: npx playwright test --project=${{ matrix.engine }} --workers=2
+      - name: List flaky tests
+        id: flaky
+        if: always()
+        run: node tests/flaky-summary.mjs
+      - name: Upload report
+        if: failure() || steps.flaky.outputs.flaky == 'true'
+        continue-on-error: true
+        timeout-minutes: 5
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report-${{ matrix.engine }}
+          path: playwright-report/
+          retention-days: 14

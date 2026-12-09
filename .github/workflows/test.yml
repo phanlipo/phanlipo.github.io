@@ -2,6 +2,7 @@
 # Pull requests run only the tests their changes need (tests/select.mjs: one app → its tests, shared
 # basics → everything, documentation → none); pushes to main and manual runs always run everything,
 # so whatever the selection misses turns main red right after the merge.
+# Only Chromium here; the basic check in WebKit and Firefox runs separately (browsers.yml).
 # In CI every test gets one retry (playwright.config.mjs); tests that pass only on the retry are listed
 # as warnings and in the job summary (tests/flaky-summary.mjs) – fix them like red tests.
 name: Tests
@@ -107,53 +108,6 @@ jobs:
           path: playwright-report/
           retention-days: 14
 
-  # Basic check of every page in WebKit (Safari, iPhone) and Firefox (tests/browsers.spec.mjs).
-  # On macOS: there both browsers run without extra system packages – on Ubuntu, WebKit needs GTK 4,
-  # GStreamer … via apt (--with-deps), and the Ubuntu mirror sometimes took over 15 minutes for that.
-  # WebKit on macOS is also closer to Safari.
-  # One runner per engine: macos-latest has only 3 CPUs, and with both engines on one runner the service
-  # workers sometimes did not finish installing in time ("installing" after 20 s). Each engine now has
-  # its runner to itself, with 2 workers.
-  engines:
-    name: ${{ matrix.engine == 'webkit' && 'WebKit' || 'Firefox' }}
-    needs: select
-    if: needs.select.outputs.mode != 'none'
-    runs-on: macos-latest
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        engine: [webkit, firefox]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci --ignore-scripts
-      - run: npx playwright install ${{ matrix.engine }}
-      - name: Build generated files
-        run: node scripts/build.mjs
-      - name: Run tests
-        env:
-          GREP: ${{ needs.select.outputs.grep }}
-        run: npx playwright test --project=${{ matrix.engine }} --workers=2 ${GREP:+--grep "$GREP"}
-      - name: List flaky tests
-        id: flaky
-        if: always()
-        run: node tests/flaky-summary.mjs
-      - name: Upload report
-        if: failure() || steps.flaky.outputs.flaky == 'true'
-        continue-on-error: true
-        timeout-minutes: 5
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: playwright-report-${{ matrix.engine }}
-          path: playwright-report/
-          retention-days: 14
-
   # Static check of our own code (eslint.config.mjs): misspelled names, unused variables, duplicate keys
   lint:
     name: ESLint
@@ -172,12 +126,10 @@ jobs:
 
   # The check "test" that the branch protection of main requires: green only when every part is green
   # (the browser tests may be skipped only when the selection needs none).
-  # Exception for pull requests: when GitHub finds no macOS runner for WebKit/Firefox (result "abandoned",
-  # "not acquired by Runner … capacity constraints"), the PR is not blocked – the job summary and a
-  # warning say so, and the push to main runs both engines again and stays strict. A real failure,
-  # a timeout or a cancel ("failure"/"cancelled") still turns the check red.
+  # WebKit and Firefox are not part of it: they run in browsers.yml (weekly and on demand), because
+  # GitHub's macOS runners were often not available and turned PRs and main red without a real error.
   test:
-    needs: [select, shard, engines, lint]
+    needs: [select, shard, lint]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -187,18 +139,9 @@ jobs:
           SELECT: ${{ needs.select.result }}
           MODE: ${{ needs.select.outputs.mode }}
           SHARDS: ${{ needs.shard.result }}
-          ENGINES: ${{ needs.engines.result }}
           LINT: ${{ needs.lint.result }}
-          EVENT: ${{ github.event_name }}
         run: |
-          echo "Selection: $SELECT ($MODE), Chromium: $SHARDS, WebKit & Firefox: $ENGINES, ESLint: $LINT"
+          echo "Selection: $SELECT ($MODE), Chromium: $SHARDS, ESLint: $LINT"
           test "$SELECT" = success && test "$LINT" = success
           if [ "$MODE" = none ]; then exit 0; fi
           test "$SHARDS" = success
-          if [ "$ENGINES" = abandoned ] && [ "$EVENT" = pull_request ]; then
-            msg="WebKit/Firefox did not run: no macOS runner available. Not blocking this PR; main tests both engines after the merge."
-            echo "::warning title=WebKit/Firefox not run::$msg"
-            echo "$msg" >> "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          test "$ENGINES" = success
