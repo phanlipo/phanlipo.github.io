@@ -320,6 +320,9 @@ window.Speech = (() => {
     let run = 0, active = null;
     const stop = () => {
       run++;
+      // Cancel only what speaks: on Android, cancel() right before speak() can make the next utterance fail
+      let busy = !!active;
+      try { busy = busy || (hasBrowser() && (speechSynthesis.speaking || speechSynthesis.pending)); } catch (_) {}
       if (active) {
         for (const s of active.sources) { try { s.stop(); } catch (_) {} }
         for (const tm of active.timers) clearTimeout(tm);
@@ -327,7 +330,7 @@ window.Speech = (() => {
         active = null;
         done('stopped');
       }
-      try { if (hasBrowser()) speechSynthesis.cancel(); } catch (_) {}
+      try { if (busy && hasBrowser()) speechSynthesis.cancel(); } catch (_) {}
     };
     function speak(input, opts = {}) {
       stop();
@@ -349,19 +352,30 @@ window.Speech = (() => {
       log('device voice', { parts: parts.length, voice: voice ? voice.name : null, local: voice ? voice.localService : null, rate: opts.rate });
       // Chrome sometimes stays paused after cancel()
       try { if (speechSynthesis.paused) speechSynthesis.resume(); } catch (_) {}
-      const step = i => {
+      // Android lists voices whose data is missing, and its engine may still be starting: such an utterance fails at
+      // once with "synthesis-failed". Then the part is tried once more with the system's voice for the language.
+      let useVoice = !!voice;
+      const step = (i, retry = false) => {
         if (!live()) return;
         if (i >= parts.length) { end('done'); return; }
         const u = new SpeechSynthesisUtterance(parts[i].text);
         st.u = u;   // keep a reference: Safari drops events of collected utterances
-        if (voice) u.voice = voice;
-        u.lang = voice ? voice.lang : lang === 'en' ? 'en-GB' : 'de-DE';
+        let settled = false;
+        if (useVoice) u.voice = voice;
+        u.lang = useVoice ? voice.lang : lang === 'en' ? 'en-GB' : 'de-DE';
         u.rate = opts.rate || 1;
         if (opts.pitch) u.pitch = opts.pitch;
-        u.onend = () => { if (live()) st.timers.push(setTimeout(() => step(i + 1), (parts[i].pause || 0) * 1000)); };
+        u.onend = () => { if (settled) return; settled = true; if (live()) st.timers.push(setTimeout(() => step(i + 1), (parts[i].pause || 0) * 1000)); };
         u.onerror = e => {
-          if (!live() || e.error === 'interrupted' || e.error === 'canceled') return;
-          log('device voice error', { error: e.error, part: i });
+          if (settled || !live() || e.error === 'interrupted' || e.error === 'canceled') return;
+          settled = true;
+          log('device voice error', { error: e.error, part: i, retry });
+          if (e.error === 'synthesis-failed' && !retry) {
+            useVoice = false;
+            try { speechSynthesis.cancel(); } catch (_) {}
+            st.timers.push(setTimeout(() => step(i, true), 300));
+            return;
+          }
           const err = new Error(e.error || 'speech'); err.stage = 'speak'; err.code = e.error;
           end(null, err);
         };

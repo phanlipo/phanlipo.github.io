@@ -22,7 +22,7 @@
 <meta name="tool:connect" content="https://api.brightsky.dev https://tile.openstreetmap.org https://nominatim.openstreetmap.org">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-SFe02VYidUXILYJqUX9xPm7Ks0id+rpIRFfYiKLJfeY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://api.brightsky.dev https://tile.openstreetmap.org https://nominatim.openstreetmap.org; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-sIUXwM77/8GmlP7pEfBLCdoulfsLe/JtHCZhxwuTBe0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://api.brightsky.dev https://tile.openstreetmap.org https://nominatim.openstreetmap.org; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -377,7 +377,7 @@ body:not(.kids) #kidsCard{display:none}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version d613b8c8d0ed</p>
+  <p class="footer-version">Version 3540f9b26edb</p>
   <!-- footer:end -->
 </footer>
 
@@ -423,7 +423,7 @@ Tools.i18n({
     fullOff:'Vollbild beenden',pause:'Pause',
     attrDwd:'Daten: <a href="https://www.dwd.de/" target="_blank" rel="noopener">DWD</a> über Bright Sky',
     kids:'Kindermodus',kidsH:'Was ziehe ich an?',kidsWhen:'Wann?','kw.now':'Jetzt','kw.today':'Heute','kw.tomorrow':'Morgen',
-    kidsList:'Das ziehst du an',kidsFig:'Die Figur trägt: {items}',felt:'gefühlt {v}',speak:'Vorlesen',stop:'Stopp',kidsNone:'Für diese Zeit gibt es noch keine Vorhersage.',
+    kidsList:'Das ziehst du an',speakFail:'Vorlesen klappt gerade nicht – prüf die Sprachausgabe des Geräts (Android: Einstellungen › Text-in-Sprache).',kidsFig:'Die Figur trägt: {items}',felt:'gefühlt {v}',speak:'Vorlesen',stop:'Stopp',kidsNone:'Für diese Zeit gibt es noch keine Vorhersage.',
     'kb.hot':'Heiß!','kb.warm':'Warm','kb.mild':'Angenehm','kb.cool':'Frisch','kb.cold':'Kalt','kb.freezing':'Eiskalt!',
     'kp.rain':'mit Regen','kp.snow':'mit Schnee','kp.sun':'mit Sonne','kp.storm':'mit Gewitter',
     'ki.beanie':'Mütze','ki.cap':'Kappe','ki.sunhat':'Sonnenhut','ki.sunglasses':'Sonnenbrille','ki.scarf':'Schal','ki.snowsuit':'Schneeanzug',
@@ -477,7 +477,7 @@ Tools.i18n({
     fullOff:'Exit full screen',pause:'Pause',
     attrDwd:'Data: <a href="https://www.dwd.de/" target="_blank" rel="noopener">DWD</a> via Bright Sky',
     kids:'Kids mode',kidsH:'What should I wear?',kidsWhen:'When?','kw.now':'Now','kw.today':'Today','kw.tomorrow':'Tomorrow',
-    kidsList:'What to wear',kidsFig:'The figure wears: {items}',felt:'feels like {v}',speak:'Read aloud',stop:'Stop',kidsNone:'There is no forecast for this time yet.',
+    kidsList:'What to wear',speakFail:'Reading aloud does not work right now – check the device\'s speech output (Android: Settings › Text-to-speech).',kidsFig:'The figure wears: {items}',felt:'feels like {v}',speak:'Read aloud',stop:'Stop',kidsNone:'There is no forecast for this time yet.',
     'kb.hot':'Hot!','kb.warm':'Warm','kb.mild':'Pleasant','kb.cool':'Chilly','kb.cold':'Cold','kb.freezing':'Freezing!',
     'kp.rain':'with rain','kp.snow':'with snow','kp.sun':'with sunshine','kp.storm':'with thunderstorms',
     'ki.beanie':'Woolly hat','ki.cap':'Cap','ki.sunhat':'Sun hat','ki.sunglasses':'Sunglasses','ki.scarf':'Scarf','ki.snowsuit':'Snowsuit',
@@ -947,7 +947,7 @@ $('btnSpeak').addEventListener('click',async()=>{
   log('kids speak',{when:kidsWhen});
   speakBtn(true);
   try{await speech.speak([[x.band,x.precip].filter(Boolean).join(' '),t('kidsList')+': '+x.items.join(', ')+'.',...x.hints],{engine:'browser',lang:Tools.lang()});}
-  catch(e){log('kids speak failed',{error:e.code||e.message});}
+  catch(e){log('kids speak failed',{error:e.code||e.message});Tools.toast(t('speakFail'));}
   finally{speakBtn(false);}
 });
 $('kidsWhen').addEventListener('click',e=>{
