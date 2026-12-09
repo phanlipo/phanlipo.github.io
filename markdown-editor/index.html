@@ -22,7 +22,7 @@
 <meta name="tool:storage" content="markdown-editor.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-yt2zXxNOtlFphr2Zm7sGgvVQArzZtkpc0ORKs6WCQL8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-QJPj/IR4yX6kv8rUgHq4jHg7vDsIafGD1WGL2QUY6WM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -279,7 +279,7 @@ main{display:flex;flex-direction:column;gap:8px;padding:8px;padding-inline:max(8
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 2b8e53d1a627</p>
+  <p class="footer-version">Version 4ac97bd2bdf1</p>
   <!-- footer:end -->
 </footer>
 
@@ -369,7 +369,14 @@ const WIDE=['undo','redo','bold','italic','strike','heading','ul','ol','task','q
 
 /* ---------- Markdown ⇄ HTML ---------- */
 const purifyCfg={FORBID_TAGS:['style','form','button','select','textarea','iframe','object','embed'],FORBID_ATTR:['style']};
+// Handlers renamed by defang() (below) are dropped as well
+DOMPurify.addHook('uponSanitizeAttribute',(node,data)=>{ if(/^data-x-on/i.test(data.attrName))data.keepAttr=false; });
 DOMPurify.addHook('afterSanitizeAttributes',node=>{
+  if(node.nodeName==='IMG'||node.nodeName==='SOURCE')node.removeAttribute('srcset');
+  if(node.nodeName==='SOURCE'){
+    const src=node.getAttribute('src');
+    if(src!=null&&!/^data:image\//i.test(src)){node.removeAttribute('src');node.setAttribute('data-md-src',src);}
+  }
   if(node.nodeName==='IMG'){
     // No images from servers (privacy, offline, CSP): keep the address for the round trip, show the alt text
     const src=node.getAttribute('src')||'';
@@ -394,21 +401,8 @@ const isMermaid=lang=>(lang||'').trim().split(/\s/)[0].toLowerCase()==='mermaid'
 const mermaidSrc=n=>{try{return decodeURIComponent(n.getAttribute('data-mermaid')||'');}catch(_){return '';}};
 marked.use({renderer:{html:tok=>defang(tok.text),
   code:tok=>isMermaid(tok.lang)?`<div class="mermaid-block" data-mermaid="${esc(encodeURIComponent(tok.text))}"><pre><code>${esc(tok.text)}</code></pre></div>\n`:false}});
-// Then in a <template> (inert): drop those attributes and image addresses; DOMPurify does the full cleaning
-function defuse(html){
-  const tpl=document.createElement('template');
-  tpl.innerHTML=html;
-  for(const el of tpl.content.querySelectorAll('*')){
-    for(const a of [...el.attributes])if(/^(on|data-x-on)/i.test(a.name))el.removeAttribute(a.name);
-    if(el.nodeName==='IMG'||el.nodeName==='SOURCE'){
-      const src=el.getAttribute('src');
-      if(src!=null&&!/^data:image\//i.test(src)){el.removeAttribute('src');el.setAttribute('data-md-src',src);}
-      el.removeAttribute('srcset');
-    }
-  }
-  return tpl.innerHTML;
-}
-const sanitize=html=>DOMPurify.sanitize(defuse(html),purifyCfg);
+// DOMPurify parses in an inert document; its hooks (above) drop the renamed handlers and every image address
+const sanitize=html=>DOMPurify.sanitize(html,purifyCfg);
 const toHtml=md=>sanitize(marked.parse(md,{gfm:true,breaks:false,async:false}));
 
 function mermaidMd(node){
@@ -441,7 +435,9 @@ td.addRule('image',{filter:'img',replacement(c,node){
   const alt=(node.getAttribute('alt')||'').replace(/[\\[\]]/g,'\\$&'),title=node.getAttribute('title');
   return `![${alt}](${src}${title?` "${title.replace(/[\\"]/g,'\\$&')}"`:''})`;
 }});
-const cellMd=cell=>td.turndown(cell.innerHTML).replace(/\n+/g,' ').replace(/\|/g,'\\|').trim();
+// A | splits the table row unless an odd number of backslashes stands before it (text "x\" + "|" is "x\\|" after
+// Turndown, code keeps its backslashes): add one where the number is even, so no cell content can split the row
+const cellMd=cell=>td.turndown(cell.innerHTML).replace(/\n+/g,' ').replace(/(\\*)\|/g,(m,bs)=>bs+(bs.length%2?'':'\\')+'|').trim();
 td.addRule('table',{filter:'table',replacement(c,node){
   const rows=[...node.rows];
   if(!rows.length)return '';

@@ -40,7 +40,7 @@
 
 import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
-import { ROOT, npmFiles, npmLatest, npmVersionInfo, assessHealth, vulnSeverity, vulnBlocks, HEALTH } from './lib.mjs';
+import { ROOT, npmFiles, npmLatest, npmTimes, settledVersion, compareVersions, npmVersionInfo, assessHealth, vulnSeverity, vulnBlocks, HEALTH } from './lib.mjs';
 import { SBOM_FILE } from './sbom.mjs';
 
 const CONFIG = join(ROOT, 'scripts/vendor.json');
@@ -241,9 +241,9 @@ async function check() {
       const [a1, a2] = e.version.split('.').map(Number), [b1, b2] = latest.split('.').map(Number);
       if (latest !== e.version) {
         const published = await publishedAt(e.package, latest);
-        const wait = published && daysSince(published) < COOLDOWN_DAYS;
+        const wait = !published || daysSince(published) < COOLDOWN_DAYS;
         outdated.push({ name, pkg: e.package, current: e.version, latest, major: b1 !== a1 || (a1 === 0 && b2 !== a2),
-          note: wait ? `neu seit ${dateDe(published)} – \`--update\` übernimmt sie nach ${COOLDOWN_DAYS} Tagen` : '' });
+          note: wait ? `${published ? `neu seit ${dateDe(published)}` : 'Datum unbekannt'} – \`--update\` übernimmt sie nach ${COOLDOWN_DAYS} Tagen` : '' });
       }
     }
     let h;
@@ -275,9 +275,9 @@ async function check() {
   return { outdated, blocking, health, vulns };
 }
 
+// From the npm registry: deps.dev does not know a version in its first hours, exactly when the waiting time matters
 async function publishedAt(pkg, version) {
-  const v = await getJson(`${DEPSDEV}/systems/npm/packages/${enc(pkg)}/versions/${enc(version)}`).catch(() => null);
-  return v?.publishedAt || null;
+  return (await npmTimes(pkg).catch(() => ({})))[version] || null;
 }
 
 function report({ entries, health, vulns, vulnError, outdated, base, changed, blocking }) {
@@ -322,12 +322,19 @@ if (flag('--check')) {
       if (config[n].versionFrom) continue;
       const latest = await npmLatest(config[n].package);
       if (latest === config[n].version) continue;
-      const published = await publishedAt(config[n].package, latest);
-      if (!flag('--no-cooldown') && published && daysSince(published) < COOLDOWN_DAYS) {
-        console.log(`… ${n} ${latest} erst seit ${dateDe(published)} veröffentlicht – bleibt bei ${config[n].version} (Wartezeit ${COOLDOWN_DAYS} Tage, sofort: --no-cooldown)`);
-        continue;
+      let take = latest;
+      if (!flag('--no-cooldown')) {
+        // Too new (or publication time unknown): the newest version that has waited long enough, if newer than ours
+        const times = await npmTimes(config[n].package);
+        take = settledVersion(times, latest, COOLDOWN_DAYS);
+        if (take !== latest) {
+          const when = times[latest] ? `erst seit ${dateDe(times[latest])} veröffentlicht` : 'Veröffentlichungsdatum unbekannt';
+          const older = take && compareVersions(take, config[n].version) > 0;
+          console.log(`… ${n} ${latest} ${when} – ${older ? `nehme ${take}` : `bleibt bei ${config[n].version}`} (Wartezeit ${COOLDOWN_DAYS} Tage, sofort: --no-cooldown)`);
+          if (!older) continue;
+        }
       }
-      config[n].version = latest;
+      config[n].version = take;
     }
     // Dependent entries follow their parent (also when only the parent was updated)
     for (const e of Object.values(config)) if (e.versionFrom) e.version = await requiredVersion(e);

@@ -43,6 +43,17 @@ test('a link becomes a readable QR code', async ({ page }) => {
   await expect(page.locator('#info')).toContainText('Module');
 });
 
+test('"Open link" only for web addresses, normalised; never mailto, javascript or data', async ({ page }) => {
+  await page.fill('#txt', 'HTTPS://Example.ORG');
+  await expect(page.locator('#link')).toHaveAttribute('href', 'https://example.org/');
+  await expect(page.locator('#linkLine')).toBeVisible();
+  for (const text of ['mailto:a@example.org', 'javascript:alert(1)', 'data:text/html,<b>x</b>', 'https://', 'http://a b']) {
+    await page.fill('#txt', text);
+    await expect(page.locator('#qr')).toBeVisible();
+    await expect(page.locator('#linkLine'), text).toBeHidden();
+  }
+});
+
 test('umlauts and emoji survive (UTF-8)', async ({ page }) => {
   const text = 'Grüße aus Köln – 👋\nZweite Zeile';
   await page.fill('#txt', text);

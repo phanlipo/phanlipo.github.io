@@ -21,7 +21,7 @@ const FILES = [
 ];
 // Large libraries: folder -> cache name (contains the library version, survives app updates)
 const RUNTIME = {
-  "../assets/vendor/libredwg/": "vendor:libredwg@0.9.3"
+  "../assets/vendor/libredwg/": "vendor:libredwg@0.9.7"
 };
 const RUNTIME_URLS = Object.entries(RUNTIME).map(([dir, cache]) => [new URL(dir, self.location).href, cache]);
 

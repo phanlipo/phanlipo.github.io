@@ -145,7 +145,7 @@ export function select(files, { baseText = () => null } = {}) {
       && !['tests/helpers.mjs', 'tests/server.mjs'].includes(f)) {
       const users = importers(parts.at(-1));
       if (users.length) addUsers(f, users);
-      else if (/^tests\/(app|flaky-summary)\.mjs$/.test(f)) reasons.push(`${f}: not needed by the tests`);
+      else if (/^tests\/(app|flaky-summary|progress-reporter)\.mjs$/.test(f)) reasons.push(`${f}: not needed by the tests`);
       else everything(f, 'used by no spec file');
     } else {
       everything(f, existsSync(join(ROOT, f)) ? 'shared by all' : 'removed or unknown');

@@ -22,7 +22,7 @@
 <meta name="tool:share-target" content="image/*, .jpg, .jpeg, .png, .webp, .heic, .heif, .avif, .gif">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-FdMrCnLSIgL808h6n0l+audLTkKFOQ8MIKPo0fPR2CI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-1xooHr59e6DcLsYxGD/slUUSK8OktqFHu73u4ORmg0A='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -276,7 +276,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 2fdd5ab44e39</p>
+  <p class="footer-version">Version b347469bbaae</p>
   <!-- footer:end -->
 </footer>
 
@@ -443,11 +443,12 @@ function render(){
   for(const b of document.querySelectorAll('#format button')) b.setAttribute('aria-pressed',String(b.dataset.format===settings.format));
   renderPreview(); renderExport();
 }
+let previewWidth=-1;
 function renderPreview(){
   const box=$('collage');
   box.textContent='';
   if(!layout) return;
-  const R=ratio(), wrap=$('previewWrap').clientWidth||300;
+  const R=ratio(); previewWidth=$('previewWrap').clientWidth; const wrap=previewWidth||300;
   const maxH=Math.min(window.innerHeight*0.65,900);
   const pw=Math.max(60,Math.min(wrap,maxH*R)), ph=pw/R;
   box.style.width=pw+'px'; box.style.height=ph+'px'; box.style.background=settings.bg;
@@ -493,7 +494,8 @@ function renderExport(){
   $('gap').disabled=busy;
   $('doneRow').hidden=busy||!lastFile||!Tools.canShareFile(lastFile.name,lastFile.type);
 }
-new ResizeObserver(()=>renderPreview()).observe($('previewWrap'));
+// Only when the width really changed: rebuilding the cells replaces the elements under the finger (a drag in progress)
+new ResizeObserver(()=>{ if($('previewWrap').clientWidth!==previewWidth) renderPreview(); }).observe($('previewWrap'));
 
 /* ---------- Choosing options ---------- */
 function changeLayout(fresh){ selected=null; relayout(fresh); lastFile=null; persist(); render(); }
