@@ -3637,8 +3637,8 @@ test.describe('baby-card tools', () => {
     expect(r).toMatchObject({ name: 'Emma', birth_date: '2026-11-03', birth_time: '07:05', weight_g: 3450, length_cm: 51.5, signature: 'Familie Müller' });
     // The card texts as printed (German app): date written out, grams with a thousands separator
     expect(r.card_text.details).toEqual([
-      { label: 'Geboren', value: '3. November 2026' }, { label: 'Uhrzeit', value: '7:05 Uhr' },
-      { label: 'Gewicht', value: '3.450 g' }, { label: 'Größe', value: '51,5 cm' },
+      { key: 'date', label: 'Geboren', value: '3. November 2026' }, { key: 'time', label: 'Uhrzeit', value: '7:05 Uhr' },
+      { key: 'weight', label: 'Gewicht', value: '3.450 g' }, { key: 'length', label: 'Größe', value: '51,5 cm' },
     ]);
     await expect(page.locator('#fName')).toHaveValue('Emma');
     await expect(page.locator('#fLength')).toHaveValue('51,5');

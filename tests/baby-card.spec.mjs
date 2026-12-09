@@ -238,3 +238,35 @@ test('switching the language translates untouched defaults and the card words', 
   await expect(page.locator('#designs [data-v="full"]')).toHaveText('Full photo');
   expect((await card(page)).headline).toBeNull();
 });
+
+test('every design draws the photo and saves an image in both orientations', async ({ page }) => {
+  await addPhoto(page);
+  await page.fill('#fName', 'Nikolas');
+  await page.fill('#fDate', '2022-08-21');
+  await page.fill('#fWeight', '3680');
+  const designs = await page.locator('#designs button').evaluateAll(bs => bs.map(b => b.dataset.v));
+  expect(designs).toEqual(['classic', 'band', 'icons', 'panel', 'elegant', 'frame', 'round', 'full', 'minimal', 'clouds']);
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  for (const o of ['landscape', 'portrait']) {
+    await page.click(`#orients [data-v="${o}"]`);
+    for (const d of designs) {
+      await page.click(`#designs [data-v="${d}"]`);
+      await expect(page.locator(`#designs [data-v="${d}"]`)).toHaveAttribute('aria-pressed', 'true');
+      const r = await jpg(page, (await download(page, '#btnJpg')).buf);
+      expect([r.w, r.h]).toEqual(o === 'landscape' ? [1748, 1240] : [1240, 1748]);
+      // The photo (pure red and blue halves) shows up somewhere on the card
+      const seen = await page.evaluate(async b64 => {
+        const img = new Image(); img.src = 'data:image/jpeg;base64,' + b64; await img.decode();
+        const c = document.createElement('canvas'); c.width = 100; c.height = 100;
+        const g = c.getContext('2d'); g.drawImage(img, 0, 0, 100, 100);
+        const px = g.getImageData(0, 0, 100, 100).data;
+        let red = 0, blue = 0;
+        for (let i = 0; i < px.length; i += 4) { if (px[i] > 200 && px[i + 1] < 60 && px[i + 2] < 60) red++; if (px[i + 2] > 200 && px[i] < 60 && px[i + 1] < 60) blue++; }
+        return { red, blue };
+      }, (await download(page, '#btnJpg')).buf.toString('base64'));
+      expect(seen.red + seen.blue, `${d} ${o}`).toBeGreaterThan(300);
+    }
+  }
+  expect(errors).toEqual([]);
+});

@@ -7,7 +7,7 @@ Vorderseite einer Dankeskarte zur Geburt im Postkartenformat: Foto, Angaben, Des
 | Datei | Inhalt |
 |---|---|
 | `index.html` | Oberfläche, Angaben (Texte der Karte in der App-Sprache), Foto (Tools.keep), Ziehen/Vergrößern des Ausschnitts, Export (JPG, PDF über pdf-lib, Drucken, Teilen), WebMCP |
-| `designs.js` | Zeichnen ohne DOM (`BabyCard.draw`): sechs Designs, Farbpaletten, Schriften, Textsatz, der bis zum Passen verkleinert |
+| `designs.js` | Zeichnen ohne DOM (`BabyCard.draw`): zehn Designs, Farbpaletten, Schriften, Textsatz, der bis zum Passen verkleinert |
 | `heic-worker.js` | HEIC-Decoder (gemeinsamer Code in `assets/shared/`) |
 
 ## Entscheidungen
@@ -18,4 +18,5 @@ Vorderseite einer Dankeskarte zur Geburt im Postkartenformat: Foto, Angaben, Des
 - **Beschnittzugabe:** Die Leinwand ist 3 mm je Seite größer, der Ursprung liegt auf der Schnittkante. Hintergründe und Fotos, die an den Rand stoßen, laufen weiter (`bleedRect`), der gewählte Ausschnitt bleibt gleich. Im PDF stehen `TrimBox`/`BleedBox`.
 - **A4:** zwei Karten mit Schnittmarken (quer: untereinander auf A4 hoch, hoch: nebeneinander auf A4 quer), ohne Beschnittzugabe.
 - **Gespeicherte Standardtexte:** Überschrift und Dankestext sind `null`, solange sie niemand ändert, und werden beim Anzeigen in der App-Sprache eingesetzt.
+- **Symbole** (Kalender, Wecker, Gewicht, Lineal, Ort) sind eigene Linienzeichnungen in `icon()`, keine Icon-Schrift; gesperrte Großbuchstaben zeichnet `fillSpaced` Buchstabe für Buchstabe (ohne `letterSpacing`, das nicht jeder Browser kann).
 - **Verzierungen** (Sterne, Herzen) kommen aus einem festen Zufallsgenerator und lassen Foto und Textbox frei.
