@@ -16,7 +16,7 @@ Chat und Sprechfunk für alle Geräte im Haus, direkt von Gerät zu Gerät per W
 - Nur die **erste** Verbindung eines neuen Geräts läuft über QR-Codes (Einladung von irgendeinem verbundenen Gerät). Die Verbindungen zu allen anderen handeln die Geräte über die bestehenden Datenkanäle aus: dieselben `O1~…`/`A1~…`-Codes, nur als Nachricht statt als QR-Code, einmal weitergereicht über das Gerät, das beide kennen. Von zwei Geräten bietet immer das mit der kleineren Kennung an.
 - Kennungen gelten nur für eine Sitzung (zufällig bei jedem Start). Gespräche mit einer Person sind deshalb nach ihrem **Namen** gespeichert; der Name wird beim ersten Start abgefragt.
 - Kein Zentralgerät: Verlässt ein Gerät das Netz, bleiben die anderen verbunden.
-- Nach Schließen/Neustart der App wird neu gekoppelt (ohne Server keine dauerhafte Kopplung: ICE-Zugangsdaten und Adressen ändern sich je Sitzung).
+- Nach Schließen/Neustart der App wird neu gekoppelt (ohne Server keine dauerhafte Kopplung: ICE-Zugangsdaten und Adressen ändern sich je Sitzung; ein gespeichertes DTLS-Zertifikat – bräuchte IndexedDB – änderte daran nichts).
 
 ## Nachrichten an Abwesende
 
