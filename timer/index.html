@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Timer</title>
+<meta name="description" content="Kurzzeitwecker und Stoppuhr mit Ton – im Mini-Fenster (Bild in Bild) bleibt die Zeit klein über allen anderen Apps sichtbar.">
+<meta name="tool:tags" content="Alltag, Werkzeug">
+<meta name="tool:features" content="KI-Agent">
+<meta name="tool:webmcp" content="start_timer, get_state">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann einen Timer mit einer Dauer starten und lesen, wie viel Zeit noch bleibt bzw. was die Stoppuhr zeigt. Das Mini-Fenster öffnest nur du selbst.">
+<meta name="tool:webmcp-help-en" content="An AI agent can start a timer with a duration and read how much time is left or what the stopwatch shows. Only you can open the mini window.">
+<meta name="tool:icon" content="alarm">
+<meta name="tool:color" content="#c2410c">
+<meta name="tool:short-name" content="Timer">
+<meta name="tool:title-en" content="Timer">
+<meta name="tool:description-en" content="Kitchen timer and stopwatch with sound – in the mini window (picture in picture) the time stays small on top of all other apps.">
+<meta name="tool:short-name-en" content="Timer">
+<meta name="tool:storage" content="timer.">
+<meta name="tool:shortcuts" content="timer: hourglass: Timer | Timer; watch: stopwatch: Stoppuhr | Stopwatch">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-szvFNuo1hz7eTSDCCBPhXPokH/2scpYk6ymOQNsVVKI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Timer">
+<meta name="theme-color" content="#c2410c">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+/* Accent = tool:color (light); a lighter shade of it for dark mode */
+:root{--accent:#c2410c;--accent-text:#ffffff;--page-width:760px}
+@media (prefers-color-scheme: dark){:root{--accent:#fb923c;--accent-text:#1f0a00}}
+main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;gap:12px}
+.clock{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.face{text-align:center;padding:18px 8px 14px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2)}
+.face[data-state="ringing"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,var(--surface))}
+.face .big{margin:0;font-size:clamp(48px,18vw,96px);font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.face[data-state="paused"] .big{color:var(--muted)}
+.face .status{margin:6px 0 0;min-height:1.4em;font-size:15px;color:var(--muted)}
+.face progress{width:100%;margin-block-start:10px}
+.dur{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.dur .form-field{margin:0}
+.dur input{min-width:0;text-align:center;font-variant-numeric:tabular-nums}
+.ctrl{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.ctrl .btn{justify-content:center}
+#btnPip{grid-column:1/-1}
+.laps .lap{flex:1;display:flex;gap:8px;justify-content:space-between;font-variant-numeric:tabular-nums}
+.laps .lap b{font-weight:600}
+.laps .lap span:last-child{color:var(--muted)}
+/* The video for the mini window: the page shows the time itself, the video only feeds the window */
+#pipVideo{position:fixed;inset-block-end:0;inset-inline-start:0;width:2px;height:2px;opacity:0;pointer-events:none}
+</style>
+</head>
+<body>
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Timer</span></h1>
+  <p class="sub" data-i18n="sub">Kurzzeitwecker und Stoppuhr – auch klein im Vordergrund</p>
+</header>
+
+<main>
+  <section class="card clock" aria-label="Uhr" data-i18n-attr="aria-label:clock">
+    <div class="seg" role="group" aria-label="Art" data-i18n-attr="aria-label:mode" id="mode">
+      <button type="button" aria-pressed="true" data-mode="timer"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#hourglass"/></svg><span data-i18n="modeTimer">Timer</span></button>
+      <button type="button" aria-pressed="false" data-mode="watch"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#stopwatch"/></svg><span data-i18n="modeWatch">Stoppuhr</span></button>
+    </div>
+    <div class="face" id="face" data-state="idle">
+      <p class="big" id="big" role="timer">05:00</p>
+      <p class="status" id="status" role="status"></p>
+      <progress id="prog" max="1000" value="1000" hidden aria-label="Verbleibende Zeit" data-i18n-attr="aria-label:progress"></progress>
+    </div>
+    <div id="setup">
+      <div class="dur">
+        <div class="form-field"><label for="durH" data-i18n="hours">Stunden</label><input type="number" id="durH" min="0" max="23" step="1" inputmode="numeric"></div>
+        <div class="form-field"><label for="durM" data-i18n="minutes">Minuten</label><input type="number" id="durM" min="0" max="59" step="1" inputmode="numeric"></div>
+        <div class="form-field"><label for="durS" data-i18n="seconds">Sekunden</label><input type="number" id="durS" min="0" max="59" step="1" inputmode="numeric"></div>
+      </div>
+      <p class="form-error" id="durErr" role="alert" hidden></p>
+      <div class="chips wrap" id="presets" role="group" aria-label="Schnell starten" data-i18n-attr="aria-label:presets"></div>
+    </div>
+    <button type="button" class="btn primary block" id="btnMain"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-play"/></svg><span id="btnMainLabel">Start</span></button>
+    <div class="ctrl">
+      <button type="button" class="btn" id="btnReset"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#restore"/></svg><span data-i18n="reset">Zurücksetzen</span></button>
+      <button type="button" class="btn" id="btnPlus"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#plus"/></svg><span data-i18n="plus">1 Minute</span></button>
+      <button type="button" class="btn" id="btnLap" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#flag"/></svg><span data-i18n="lap">Runde</span></button>
+      <button type="button" class="btn" id="btnPip" hidden aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#picture-in-picture"/></svg><span data-i18n="pip">Mini-Fenster</span></button>
+    </div>
+  </section>
+
+  <section class="card" id="lapsCard" aria-labelledby="h-laps" hidden>
+    <h2 id="h-laps" data-i18n="laps">Runden</h2>
+    <ol class="list-rows laps" id="laps"></ol>
+  </section>
+</main>
+<video id="pipVideo" muted playsinline aria-hidden="true" tabindex="-1"></video>
+
+<details class="card" data-menu data-menu-page data-icon="settings">
+  <summary data-i18n="settings">Einstellungen</summary>
+  <label class="check"><input type="checkbox" id="optSound"><span data-i18n="optSound">Ton, wenn die Zeit um ist</span></label>
+  <label class="check"><input type="checkbox" id="optVibrate"><span data-i18n="optVibrate">Vibrieren, wenn die Zeit um ist</span></label>
+  <div class="row"><button type="button" class="btn" id="btnTest"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#bell-ringing"/></svg><span data-i18n="test">Signal testen</span></button></div>
+</details>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Anleitung &amp; Hinweise</summary>
+  <div data-lang="de">
+  <p>Ein Kurzzeitwecker (Timer) und eine Stoppuhr. Im <b>Mini-Fenster</b> (Bild in Bild) bleibt die Zeit klein über allen anderen Apps sichtbar – zum Beispiel beim Kochen mit dem Rezept daneben oder bei einer Präsentation.</p>
+  <h3>Bedienung</h3>
+  <ul>
+    <li><b>Timer:</b> Dauer eintragen und <em>Start</em> tippen – oder eine der Schnelltasten (1, 3, 5 … Minuten), die sofort startet. Läuft er, gibt es <em>Pause</em>, <em>Zurücksetzen</em> und <em>1 Minute</em> (verlängert um eine Minute). Ist die Zeit um, klingelt es bis zu einer Minute lang; <em>Alarm aus</em> beendet das.</li>
+    <li><b>Stoppuhr:</b> <em>Start</em>, <em>Pause</em>, <em>Runde</em> merkt sich Zwischenzeiten (neueste oben, dahinter die Gesamtzeit).</li>
+    <li>Timer und Stoppuhr laufen unabhängig voneinander weiter, auch wenn du zwischen ihnen wechselst oder die Seite neu lädst.</li>
+  </ul>
+  <h3>Mini-Fenster (Bild in Bild)</h3>
+  <ul>
+    <li><em>Mini-Fenster</em> öffnet ein kleines Fenster mit der Zeit, das über anderen Apps und Fenstern bleibt. Größe und Platz änderst du durch Ziehen; schließen mit dem Kreuz im Fenster oder nochmal <em>Mini-Fenster</em>.</li>
+    <li>Der Knopf zum Abspielen bzw. Anhalten im Mini-Fenster startet und pausiert die angezeigte Uhr; klingelt der Timer, schaltet er den Alarm aus.</li>
+    <li>Auf Android wechselst du nach dem Öffnen einfach mit der Startseiten-Geste in eine andere App – das Fenster bleibt. Ist Bild in Bild für den Browser in den Android-Einstellungen ausgeschaltet (<em>Apps → Chrome → Bild im Bild</em>), erscheint es nicht.</li>
+    <li>Das Fenster ist technisch ein stummes Video, das die Seite selbst zeichnet. Es geht in Chrome, Edge und Safari (Computer, Android, iPhone/iPad). Firefox bietet Bild in Bild Webseiten nicht an – dort fehlt der Knopf.</li>
+  </ul>
+  <h3>Ton im Hintergrund</h3>
+  <p>Den Ton spielt die geöffnete Seite. Schließt du sie oder sperrst den Bildschirm, kann das Handy sie anhalten – dann klingelt es erst, wenn du zurückkommst. Mit offenem Mini-Fenster läuft die Seite weiter. Auf dem iPhone muss der Stummschalter aus sein.</p>
+  <h3>Gespeichert</h3>
+  <p>Eingestellte Dauer, laufende Uhren, Runden und Einstellungen bleiben nur in diesem Browser (sichern und übertragen unter „Daten sichern“). Nichts wird an einen Server geschickt; die App läuft auch offline.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>A kitchen timer and a stopwatch. In the <b>mini window</b> (picture in picture) the time stays small on top of all other apps – for example while cooking with the recipe next to it, or during a presentation.</p>
+  <h3>How to use</h3>
+  <ul>
+    <li><b>Timer:</b> enter a duration and tap <em>Start</em> – or one of the quick buttons (1, 3, 5 … minutes), which starts right away. While it runs there are <em>Pause</em>, <em>Reset</em> and <em>1 minute</em> (adds a minute). When the time is up it rings for up to a minute; <em>Alarm off</em> ends it.</li>
+    <li><b>Stopwatch:</b> <em>Start</em>, <em>Pause</em>, <em>Lap</em> keeps split times (newest on top, followed by the total time).</li>
+    <li>Timer and stopwatch keep running independently, also when you switch between them or reload the page.</li>
+  </ul>
+  <h3>Mini window (picture in picture)</h3>
+  <ul>
+    <li><em>Mini window</em> opens a small window with the time that stays on top of other apps and windows. Drag it to change size and place; close it with the cross in the window or <em>Mini window</em> again.</li>
+    <li>The play/pause button in the mini window starts and pauses the clock shown; while the timer rings it switches the alarm off.</li>
+    <li>On Android, after opening it just go to another app with the home gesture – the window stays. If picture in picture is turned off for the browser in the Android settings (<em>Apps → Chrome → Picture-in-picture</em>), it does not appear.</li>
+    <li>Technically the window is a silent video the page draws itself. It works in Chrome, Edge and Safari (computer, Android, iPhone/iPad). Firefox does not offer picture in picture to web pages – the button is missing there.</li>
+  </ul>
+  <h3>Sound in the background</h3>
+  <p>The sound comes from the open page. If you close it or lock the screen, the phone may suspend it – then it rings only when you come back. With the mini window open the page keeps running. On iPhone the silent switch must be off.</p>
+  <h3>Stored</h3>
+  <p>The duration you set, running clocks, laps and settings stay only in this browser (back them up or move them under “Back up data”). Nothing is sent to a server; the app also works offline.</p>
+  </div>
+  <!-- vibrate:start -->
+  <div data-lang="de">
+  <h3>Vibration</h3>
+  <ul>
+    <li>Android zählt kurze Vibrationen (bis 1 Sekunde), wie diese App sie nutzt, zum haptischen Feedback. Spürst du nichts, in den Einstellungen unter <em>Ton &amp; Vibration → Vibration &amp; haptisches Feedback</em> den Regler <em>Haptisches Feedback</em> (je nach Handy „Berührungsfeedback“) über null stellen. Auch Lautlos-, Nicht-stören- und Energiesparmodus können Vibration abschalten.</li>
+    <li>Ausprobieren lässt es sich mit <a href="../sensors/?shortcut=vibe">Handy-Sensoren → Vibration testen</a>. iPhone und iPad können im Browser nicht vibrieren.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Vibration</h3>
+  <ul>
+    <li>Android counts short vibrations (up to 1 second), as this app uses them, as haptic feedback. If you feel nothing, open the settings under <em>Sound &amp; vibration → Vibration &amp; haptics</em> and move the <em>Haptic feedback</em> slider (on some phones “Touch feedback”) above zero. Silent, do-not-disturb and battery saver mode can switch vibration off too.</li>
+    <li>You can try it with <a href="../sensors/?shortcut=vibe">Phone Sensors → Vibration test</a>. iPhone and iPad cannot vibrate in the browser.</li>
+  </ul>
+  </div>
+  <!-- vibrate:end -->
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann einen Timer mit einer Dauer starten und lesen, wie viel Zeit noch bleibt bzw. was die Stoppuhr zeigt. Das Mini-Fenster öffnest nur du selbst. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can start a timer with a duration and read how much time is left or what the stopwatch shows. Only you can open the mini window. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version ef8236b8bee7</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script>
+(function(){
+'use strict';
+Tools.i18n({
+  de:{start:'Start',pause:'Pause',resume:'Weiter',alarmOff:'Alarm aus',
+    endsAt:'Ende um {t}',pausedSt:'Angehalten',doneAt:'Zeit abgelaufen um {t}',ringSt:'Die Zeit ist um!',
+    watchRun:'Läuft',lapN:'Runde {n}',minShort:'{n} Min.',durBad:'Bitte eine Dauer zwischen 1 Sekunde und 23:59:59 eintragen.',
+    pipFail:'Das Mini-Fenster ließ sich nicht öffnen.',pipOn:'Mini-Fenster geöffnet',
+    'mcp.start':'Timer gestartet'},
+  en:{title:'Timer',sub:'Kitchen timer and stopwatch – also small on top',clock:'Clock',mode:'Kind',modeTimer:'Timer',modeWatch:'Stopwatch',
+    progress:'Time left',hours:'Hours',minutes:'Minutes',seconds:'Seconds',presets:'Quick start',
+    reset:'Reset',plus:'1 minute',lap:'Lap',pip:'Mini window',laps:'Laps',settings:'Settings',
+    optSound:'Sound when the time is up',optVibrate:'Vibrate when the time is up',test:'Test the signal',
+    start:'Start',pause:'Pause',resume:'Resume',alarmOff:'Alarm off',
+    endsAt:'Ends at {t}',pausedSt:'Paused',doneAt:'Time was up at {t}',ringSt:'Time is up!',
+    watchRun:'Running',lapN:'Lap {n}',minShort:'{n} min',durBad:'Please enter a duration between 1 second and 23:59:59.',
+    pipFail:'The mini window could not be opened.',pipOn:'Mini window opened',
+    'mcp.start':'Timer started'}
+});
+const t=Tools.t,$=Tools.$;
+const LS='timer.state.v1';
+const MAX=86399000,RING_MS=60000,PRESETS=[1,3,5,10,15,30];
+// Timer: dur = set duration; while running end (epoch ms) and total (length of this run incl. added minutes);
+// paused: left; after the end: doneAt. Stopwatch: wStart while running, wAcc = time before, laps = totals.
+const st=Object.assign({mode:'timer',dur:300000,end:null,left:null,total:0,doneAt:null,wStart:null,wAcc:0,laps:[],sound:true,vibrate:true},Tools.load(LS,{}));
+const save=()=>Tools.save(LS,st);
+let ringing=false,ringSince=0,lastBeep=0;
+// A run that ended while the page was closed: shown as ended, without ringing afterwards
+if(st.end&&st.end<=Date.now()){st.doneAt=st.end;st.end=null;save();}
+
+const tRunning=()=>st.end!=null,tPaused=()=>st.left!=null;
+const tLeft=now=>tRunning()?Math.max(0,st.end-now):tPaused()?st.left:st.doneAt?0:st.dur;
+const wRunning=()=>st.wStart!=null;
+const wElapsed=now=>st.wAcc+(wRunning()?Math.max(0,now-st.wStart):0);
+const timerState=()=>ringing?'ringing':tRunning()?'running':tPaused()?'paused':st.doneAt?'done':'idle';
+const watchState=()=>wRunning()?'running':st.wAcc?'paused':'idle';
+const state=()=>st.mode==='timer'?timerState():watchState();
+const running=()=>st.mode==='timer'?tRunning():wRunning();
+
+/* ---------- Formatting ---------- */
+const p2=n=>String(n).padStart(2,'0');
+const decSep=()=>(1.5).toLocaleString(Tools.locale()).charAt(1);
+function fmtTimer(ms){
+  const s=Math.ceil(ms/1000),h=Math.floor(s/3600),m=Math.floor(s%3600/60);
+  return (h?h+':'+p2(m):p2(m))+':'+p2(s%60);
+}
+function fmtWatch(ms){
+  const d=Math.floor(ms/100),s=Math.floor(d/10),h=Math.floor(s/3600),m=Math.floor(s%3600/60);
+  return (h?h+':'+p2(m):p2(m))+':'+p2(s%60)+decSep()+(d%10);
+}
+const clockTime=ms=>new Date(ms).toLocaleTimeString(Tools.locale(),{hour:'2-digit',minute:'2-digit'});
+const display=now=>st.mode==='timer'?fmtTimer(tLeft(now)):fmtWatch(wElapsed(now));
+
+/* ---------- Duration fields ---------- */
+const fields=[$('durH'),$('durM'),$('durS')];
+function fillFields(){
+  const s=Math.round(st.dur/1000);
+  [Math.floor(s/3600),Math.floor(s%3600/60),s%60].forEach((v,i)=>{fields[i].value=String(v);});
+}
+// Duration from the fields in ms, or null if invalid
+function readFields(){
+  const lim=[23,59,59];let total=0;
+  for(let i=0;i<3;i++){
+    const raw=fields[i].value.trim(),v=raw===''?0:Tools.parseNum(raw);
+    if(!Number.isInteger(v)||v<0||v>lim[i])return null;
+    total=total*60+v;
+  }
+  return total>=1&&total*1000<=MAX?total*1000:null;
+}
+for(const f of fields)f.addEventListener('input',()=>{
+  const d=readFields();
+  $('durErr').hidden=d!=null;
+  if(d!=null){st.dur=d;save();render();}else $('durErr').textContent=t('durBad');
+});
+
+/* ---------- Clock: a worker ticks 4× a second while something runs or rings ---------- */
+let worker=null,fallback=0,ticking=false;
+try{worker=new Worker('tick.js');worker.onmessage=tick;worker.onerror=()=>{Tools.diag.log('tick worker failed');worker=null;ticking=false;setTicking();};}
+catch(e){Tools.diag.log('tick worker unavailable',{error:e&&e.name});}
+function setTicking(){
+  const on=tRunning()||wRunning()||ringing;
+  if(on===ticking)return;
+  ticking=on;
+  if(worker)worker.postMessage(on?'start':'stop');
+  else{clearInterval(fallback);fallback=on?setInterval(tick,250):0;}
+}
+function tick(){
+  const now=Date.now();
+  if(tRunning()&&st.end<=now)finish(now);
+  if(ringing){
+    if(now-ringSince>=RING_MS)stopRinging();
+    else if(now-lastBeep>=1000){lastBeep=now;signal();}
+  }
+  renderClock(now);
+}
+
+/* ---------- Sound and vibration ---------- */
+let actx=null;
+function audio(){
+  const C=window.AudioContext||window.webkitAudioContext;
+  if(!C)return null;
+  try{
+    if(!actx)actx=new C();
+    if(actx.state==='suspended')actx.resume().catch(()=>{});
+  }catch(e){Tools.diag.log('audio failed',{error:e&&e.name});return null;}
+  return actx;
+}
+function signal(){
+  if(st.vibrate)Tools.vibrate([150,100,150,100,150]);
+  if(!st.sound)return;
+  const a=audio();if(!a)return;
+  const t0=a.currentTime+.02;
+  for(let i=0;i<3;i++){
+    const o=a.createOscillator(),g=a.createGain(),s=t0+i*.2;
+    o.type='square';o.frequency.value=i===2?1175:880;
+    g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(.18,s+.01);g.gain.setValueAtTime(.18,s+.11);g.gain.linearRampToValueAtTime(0,s+.13);
+    o.connect(g).connect(a.destination);o.start(s);o.stop(s+.15);
+  }
+}
+function finish(now){
+  st.doneAt=st.end;st.end=null;st.left=null;save();
+  ringing=true;ringSince=now;lastBeep=0;
+  Tools.diag.log('time up',{inPip:inPip()});
+  render();
+}
+function stopRinging(){
+  if(!ringing)return;
+  ringing=false;
+  if(st.vibrate)Tools.vibrate(0);
+  Tools.diag.log('ringing stopped');
+  render();
+}
+
+/* ---------- Actions ---------- */
+function startTimer(dur){
+  stopRinging();
+  st.dur=dur;st.end=Date.now()+dur;st.total=dur;st.left=null;st.doneAt=null;save();
+  Tools.diag.log('timer start',{secs:dur/1000});
+}
+function main(){
+  audio(); // unlocked by this tap, so the alarm can ring later
+  const now=Date.now();
+  if(st.mode==='timer'){
+    if(ringing)stopRinging();
+    else if(tRunning()){st.left=Math.max(0,st.end-now);st.end=null;save();Tools.diag.log('timer pause');}
+    else if(tPaused()){st.end=now+st.left;st.left=null;save();Tools.diag.log('timer resume');}
+    else{
+      const d=readFields();
+      if(d==null){$('durErr').textContent=t('durBad');$('durErr').hidden=false;fields[0].focus();return;}
+      startTimer(d);
+    }
+  }else if(wRunning()){st.wAcc+=Math.max(0,now-st.wStart);st.wStart=null;save();Tools.diag.log('watch pause');}
+  else{st.wStart=now;save();Tools.diag.log('watch start');}
+  render();
+}
+function reset(){
+  if(st.mode==='timer'){stopRinging();st.end=null;st.left=null;st.doneAt=null;st.total=0;}
+  else{st.wStart=null;st.wAcc=0;st.laps=[];}
+  save();Tools.diag.log('reset',{mode:st.mode});render();
+}
+function plusMinute(){
+  audio();
+  if(tRunning()){st.end+=60000;st.total+=60000;}
+  else if(tPaused()){st.left+=60000;st.total+=60000;}
+  else{stopRinging();st.end=Date.now()+60000;st.total=60000;st.doneAt=null;}
+  save();render();
+}
+function lap(){
+  if(!wRunning())return;
+  st.laps.push(wElapsed(Date.now()));save();renderLaps();
+}
+function setMode(m){
+  if(m!=='timer'&&m!=='watch'||m===st.mode)return;
+  st.mode=m;save();Tools.diag.log('mode',{mode:m});render();
+}
+$('btnMain').addEventListener('click',main);
+$('btnReset').addEventListener('click',reset);
+$('btnPlus').addEventListener('click',plusMinute);
+$('btnLap').addEventListener('click',lap);
+for(const b of document.querySelectorAll('#mode button'))b.addEventListener('click',()=>setMode(b.dataset.mode));
+$('presets').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-min]');if(!b)return;
+  audio();
+  startTimer(Number(b.dataset.min)*60000);
+  $('durErr').hidden=true;fillFields();render();
+});
+$('optSound').addEventListener('change',e=>{st.sound=e.target.checked;save();});
+$('optVibrate').addEventListener('change',e=>{st.vibrate=e.target.checked;save();});
+$('btnTest').addEventListener('click',()=>{audio();signal();});
+
+/* ---------- Rendering ---------- */
+const ICON_OF={start:'player-play',resume:'player-play',pause:'player-pause',alarmOff:'bell-off'};
+function mainKey(){
+  const s=state();
+  return s==='ringing'?'alarmOff':s==='running'?'pause':s==='paused'?'resume':'start';
+}
+function statusText(now){
+  if(st.mode==='timer'){
+    switch(timerState()){
+      case 'ringing':return t('ringSt');
+      case 'running':return t('endsAt',{t:clockTime(st.end)});
+      case 'paused':return t('pausedSt');
+      case 'done':return t('doneAt',{t:clockTime(st.doneAt)});
+      default:return '';
+    }
+  }
+  return wRunning()?t('watchRun'):st.wAcc?t('pausedSt'):'';
+}
+let lastStatus=null;
+function renderClock(now){
+  $('big').textContent=display(now);
+  const s=statusText(now);
+  if(s!==lastStatus){$('status').textContent=s;lastStatus=s;}
+  const showProg=st.mode==='timer'&&(tRunning()||tPaused());
+  $('prog').hidden=!showProg;
+  if(showProg)$('prog').value=Math.round(1000*tLeft(now)/(st.total||st.dur||1));
+  drawPip(now);
+}
+function render(){
+  const now=Date.now(),timer=st.mode==='timer',ts=timerState();
+  for(const b of document.querySelectorAll('#mode button'))b.setAttribute('aria-pressed',String(b.dataset.mode===st.mode));
+  $('face').dataset.state=state();
+  $('setup').hidden=!timer||ts==='running'||ts==='paused';
+  if(!fields.includes(document.activeElement))fillFields();
+  const k=mainKey();
+  $('btnMainLabel').textContent=t(k);
+  $('btnMain').querySelector('use').setAttribute('href','../assets/icons.svg#'+ICON_OF[k]);
+  $('btnReset').disabled=timer?ts==='idle':watchState()==='idle';
+  $('btnPlus').hidden=!timer||ts==='idle';
+  $('btnLap').hidden=timer;
+  $('btnLap').disabled=!wRunning();
+  $('optSound').checked=st.sound;
+  $('optVibrate').checked=st.vibrate;
+  renderLaps();
+  renderClock(now);
+  setTicking();
+  updateMediaSession();
+}
+function renderPresets(){
+  $('presets').replaceChildren(...PRESETS.map(n=>{
+    const b=document.createElement('button');
+    b.type='button';b.dataset.min=String(n);b.textContent=t('minShort',{n});
+    return b;
+  }));
+}
+function renderLaps(){
+  const show=st.mode==='watch'&&st.laps.length>0;
+  $('lapsCard').hidden=!show;
+  if(!show){$('laps').replaceChildren();return;}
+  const rows=st.laps.map((tot,i)=>{
+    const li=document.createElement('li'),d=document.createElement('div');
+    d.className='lap';
+    const a=document.createElement('b'),b=document.createElement('span'),c=document.createElement('span');
+    a.textContent=t('lapN',{n:i+1});b.textContent=fmtWatch(tot-(i?st.laps[i-1]:0));c.textContent=fmtWatch(tot);
+    d.append(a,b,c);li.append(d);return li;
+  }).reverse();
+  $('laps').replaceChildren(...rows);
+}
+
+/* ---------- Mini window (picture in picture) ----------
+   A canvas draws the time, canvas.captureStream() feeds a silent video, and the video goes into the browser's
+   picture-in-picture window (Chrome, Edge, Safari – also on Android and iPhone; Document Picture-in-Picture
+   is only on desktop). The video keeps playing so every new frame shows; play/pause in the window reaches the
+   page as Media Session actions (Chrome) or as a paused video (Safari). */
+const video=$('pipVideo'),canvas=document.createElement('canvas');
+canvas.width=480;canvas.height=270;
+const ctx=canvas.getContext('2d');
+const pipStd=()=>!!(document.pictureInPictureEnabled&&'requestPictureInPicture' in video);
+const pipWebkit=()=>typeof video.webkitSetPresentationMode==='function'&&typeof video.webkitSupportsPresentationMode==='function'&&video.webkitSupportsPresentationMode('picture-in-picture');
+const canPip=!!ctx&&'captureStream' in canvas&&(pipStd()||pipWebkit());
+const inPip=()=>document.pictureInPictureElement===video||video.webkitPresentationMode==='picture-in-picture';
+function drawPip(now){
+  if(!canPip)return;
+  const W=canvas.width,H=canvas.height,s=state(),flash=s==='ringing'&&Math.floor(now/500)%2===0;
+  ctx.fillStyle=flash?'#c2410c':'#18181b';ctx.fillRect(0,0,W,H);
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  const label=(st.mode==='timer'?t('modeTimer'):t('modeWatch'))+(s==='paused'?' · '+t('pausedSt'):s==='ringing'?' · '+t('ringSt'):'');
+  ctx.fillStyle=flash?'#ffffff':'#d4d4d8';ctx.font='600 30px system-ui, sans-serif';
+  ctx.fillText(label,W/2,42,W-32);
+  const txt=display(now);
+  ctx.font='800 130px system-ui, sans-serif';
+  const w=ctx.measureText(txt).width;
+  if(w>W-32)ctx.font=`800 ${Math.floor(130*(W-32)/w)}px system-ui, sans-serif`;
+  ctx.fillStyle=s==='paused'?'#a1a1aa':'#ffffff';
+  ctx.fillText(txt,W/2,H/2+14);
+  if(st.mode==='timer'&&(tRunning()||tPaused())){
+    const f=tLeft(now)/(st.total||st.dur||1);
+    ctx.fillStyle='#3f3f46';ctx.fillRect(24,H-30,W-48,10);
+    ctx.fillStyle='#fb923c';ctx.fillRect(24,H-30,(W-48)*Math.min(1,Math.max(0,f)),10);
+  }
+}
+function prepPip(){
+  if(video.srcObject)return;
+  try{video.srcObject=canvas.captureStream();}catch(e){Tools.diag.log('capture failed',{error:e&&e.name});return;}
+  drawPip(Date.now());
+  video.play().catch(e=>Tools.diag.log('video play failed',{error:e&&e.name}));
+}
+async function togglePip(){
+  if(inPip()){
+    try{if(document.pictureInPictureElement)await document.exitPictureInPicture();else video.webkitSetPresentationMode('inline');}
+    catch(e){Tools.diag.log('pip exit failed',{error:e&&e.name});}
+    return;
+  }
+  prepPip();
+  drawPip(Date.now());
+  if(video.paused)video.play().catch(()=>{});
+  try{
+    if(pipStd())await video.requestPictureInPicture();
+    else video.webkitSetPresentationMode('picture-in-picture');
+  }catch(e){Tools.diag.log('pip failed',{error:e&&e.name});Tools.toast(t('pipFail'));}
+}
+function pipChanged(){
+  const on=inPip();
+  $('btnPip').setAttribute('aria-pressed',String(on));
+  Tools.diag.log(on?'pip on':'pip off');
+  if(on&&video.paused)video.play().catch(()=>{});
+  updateMediaSession();
+}
+if(canPip){
+  $('btnPip').hidden=false;
+  $('btnPip').addEventListener('click',togglePip);
+  video.addEventListener('enterpictureinpicture',pipChanged);
+  video.addEventListener('leavepictureinpicture',pipChanged);
+  video.addEventListener('webkitpresentationmodechanged',pipChanged);
+  // Safari's window pauses the video itself: take that as the tap on the main button, then keep drawing
+  video.addEventListener('pause',()=>{
+    if(!inPip())return;
+    main();
+    video.play().catch(()=>{});
+  });
+  // Browsers pause silent videos in background tabs; back in front the mini window must be ready again
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&video.paused)video.play().catch(()=>{});});
+  prepPip();
+}
+
+/* ---------- Media Session: play/pause from the mini window ---------- */
+const ms='mediaSession' in navigator?navigator.mediaSession:null;
+function msAction(name,fn){try{ms.setActionHandler(name,fn);}catch(_){/* action not known to this browser */}}
+function updateMediaSession(){
+  if(!ms||!canPip)return;
+  try{ms.playbackState=running()||ringing?'playing':'paused';}catch(_){}
+}
+if(ms&&canPip){
+  msAction('play',()=>{if(!running()||ringing)main();});
+  msAction('pause',()=>{if(running()||ringing)main();});
+  // Chrome: opens the mini window by itself when the page is left (automatic picture in picture)
+  msAction('enterpictureinpicture',()=>{if(!inPip())togglePip();});
+}
+
+/* ---------- Start ---------- */
+renderPresets();
+fillFields();
+render();
+const sc=Tools.shortcut();
+if(sc==='timer'||sc==='watch')setMode(sc);
+Tools.onLang(()=>{lastStatus=null;renderPresets();render();});
+Tools.diag.info(()=>({mode:st.mode,timer:timerState(),watch:watchState(),laps:st.laps.length,sound:st.sound,vibrate:st.vibrate,
+  worker:!!worker,pip:{supported:canPip,standard:pipStd(),webkit:pipWebkit(),open:inPip(),videoReady:video.readyState},
+  mediaSession:!!ms,audio:actx?actx.state:'none'}));
+
+/* ---------- WebMCP ---------- */
+Tools.mcp.register({
+  name:'start_timer',title:'Start timer',label:'mcp.start',
+  description:'Starts the kitchen timer with the given duration (at least 1 second, at most 23:59:59) and shows it in the app; when the time is up the app rings. Switches the app to the timer view. Returns the duration and the time it ends.',
+  inputSchema:{type:'object',properties:{
+    hours:{type:'integer',minimum:0,maximum:23,description:'Hours, default 0.'},
+    minutes:{type:'integer',minimum:0,maximum:59,description:'Minutes, default 0.'},
+    seconds:{type:'integer',minimum:0,maximum:59,description:'Seconds, default 0.'}
+  },additionalProperties:false},
+  execute:({hours=0,minutes=0,seconds=0})=>{
+    const secs=hours*3600+minutes*60+seconds;
+    if(secs<1)throw new Error('The duration must be at least 1 second.');
+    st.mode='timer';
+    startTimer(secs*1000);
+    $('durErr').hidden=true;fillFields();render();
+    return {duration_seconds:secs,ends_at:new Date(st.end).toISOString()};
+  }
+});
+Tools.mcp.register({
+  name:'get_state',title:'Read timer and stopwatch',readOnly:true,
+  description:'Reads the timer (state idle, running, paused, ringing or done; seconds left; set duration; end time) and the stopwatch (running, elapsed seconds, lap totals in seconds), plus which of the two the app shows.',
+  execute:()=>{
+    const now=Date.now();
+    return {
+      view:st.mode==='timer'?'timer':'stopwatch',
+      timer:{state:timerState(),remaining_seconds:Math.ceil(tLeft(now)/1000),duration_seconds:st.dur/1000,
+        ends_at:tRunning()?new Date(st.end).toISOString():null},
+      stopwatch:{running:wRunning(),elapsed_seconds:Math.round(wElapsed(now)/100)/10,laps_seconds:st.laps.map(l=>Math.round(l/100)/10)}
+    };
+  }
+});
+})();
+</script>
+</body>
+</html>
