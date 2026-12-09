@@ -2,7 +2,7 @@
 // phone back gesture, data checks of the poem collection.
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { test, expect, openMenu, closeMenu, switchLang, clipboardText, onDialog } from './helpers.mjs';
+import { test, expect, openMenu, openMenuAt, closeMenu, switchLang, clipboardText, onDialog } from './helpers.mjs';
 
 const URL_ = '/poems/';
 
@@ -238,7 +238,7 @@ test('English poems use the English voice; speed and voice come from the shared 
   // the choice from before the shared setting is taken over once (voices only: the shared speed starts at 100 %)
   await page.addInitScript(() => { if (!sessionStorage.seeded) { sessionStorage.seeded = 1; localStorage.setItem('poems.settings.v1', JSON.stringify({ rate: 85, voiceDe: 'anna' })); } });
   await page.goto(URL_);
-  await openMenu(page);
+  await openMenuAt(page, '#speechSet select[data-lang="de"]');
   const voiceDe = page.locator('#speechSet select[data-lang="de"]'), voiceEn = page.locator('#speechSet select[data-lang="en"]');
   await expect(voiceDe).toHaveValue('anna');
   await expect(page.locator('#speechSet output')).toHaveText('100 %');
@@ -275,7 +275,7 @@ test('without speech synthesis the button is off and says why', async ({ page })
 test('text size from the menu, copy the poem', async ({ page }) => {
   await page.goto(URL_);
   await page.click('#list .open[data-id="lattenzaun"]');
-  await openMenu(page);
+  await openMenuAt(page, '#sizes [data-size="xl"]');
   await page.click('#sizes [data-size="xl"]');
   await closeMenu(page);
   await expect(page.locator('#pText')).toHaveClass(/size-xl/);
@@ -343,7 +343,7 @@ test.describe('AI voice', () => {
     });
     await page.setViewportSize({ width: 375, height: 740 });
     await page.goto(URL_);
-    await openMenu(page);
+    await openMenuAt(page, '#speechSet select[data-lang="de"]');
     await page.selectOption('#speechSet select[data-lang="de"]', KERSTIN);
     await closeMenu(page);
     await page.click('#list .open[data-id="ameisen"]');
@@ -371,7 +371,7 @@ test.describe('AI voice', () => {
     // only the speech setting (tools.speech.v1) and the model cache are shared – not the settings of Gedichte
     await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k !== 'tools.speech.v1') localStorage.removeItem(k); });
     await page.goto('/treasure-hunt/');
-    await openMenu(page);
+    await openMenuAt(page, '.speech-set select[data-lang="de"]');
     await expect(page.locator('.speech-set select[data-lang="de"]')).toHaveValue(KERSTIN);
     let again = false;
     await onDialog(page, d => { again = true; d.dismiss(); });

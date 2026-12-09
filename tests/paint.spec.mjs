@@ -1,6 +1,6 @@
 // Malen: colours, tools, eraser, reset, picture kept after reload and rotation, WebMCP-free basics.
 import { readFileSync } from 'node:fs';
-import { test, expect, mockAndroidShare, onDialog, openMenu } from './helpers.mjs';
+import { test, expect, mockAndroidShare, onDialog, openMenuAt } from './helpers.mjs';
 
 /** Colour of the canvas pixel at CSS position (x, y) */
 const pixel = (page, x, y) => page.evaluate(([x, y]) => {
@@ -448,7 +448,7 @@ test.describe('own colours', () => {
     // Invalid stored values are dropped
     await expect(page.locator('#colors [data-color]')).toHaveCount(9);
     await page.click('[data-color="#abcdef"]');
-    await openMenu(page);
+    await openMenuAt(page, '#colorsPage > summary');
     await page.locator('#colorsPage > summary').click();
     await page.click('[data-del="#abcdef"]');
     await expect(page.locator('[data-color="#abcdef"]')).toHaveCount(0);

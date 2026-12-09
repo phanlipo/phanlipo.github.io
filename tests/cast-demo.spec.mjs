@@ -3,7 +3,7 @@
 // hides and comes back, exit by button and back gesture), settings persist, English. Direct streaming: with a fake
 // Cast SDK (sender and receiver joined by a BroadcastChannel) the real app streams over real WebRTC to the real
 // receiver page in a second tab.
-import { test, expect, openMenu, closeMenu } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu } from './helpers.mjs';
 
 const ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36';
 
@@ -40,13 +40,13 @@ test('the picture is live, music toggles both buttons, scene and settings persis
   await expect(page.locator('#tvBar [data-music]')).toHaveAttribute('aria-pressed', 'true');
   expect(await page.evaluate(() => Tools.diag.text())).toContain('music: true');
   await page.locator('.scenes').getByRole('button', { name: 'Balken' }).click();
-  await openMenu(page);
+  await openMenuAt(page, '#optClock');
   await page.locator('#optClock').uncheck();
   await page.locator('#optAutoMusic').uncheck();
   await closeMenu(page);
   await page.reload();
   await expect(page.locator('.scenes').getByRole('button', { name: 'Balken' })).toHaveAttribute('aria-pressed', 'true');
-  await openMenu(page);
+  await openMenuAt(page, '#optClock');
   await expect(page.locator('#optClock')).not.toBeChecked();
   await expect(page.locator('#optAutoMusic')).not.toBeChecked();
 });
@@ -208,7 +208,7 @@ test('direct streaming: nothing is loaded from Google before the tap', async ({ 
 
 test('own app ID is checked and kept, stream settings persist', async ({ page }) => {
   await page.goto('/cast-demo/');
-  await openMenu(page);
+  await openMenuAt(page, '#appId');
   await expect(page.locator('#appId')).toHaveAttribute('placeholder', 'B72055BC');
   await page.locator('#appId').fill('xyz');
   await page.locator('#appId').blur();
@@ -221,7 +221,7 @@ test('own app ID is checked and kept, stream settings persist', async ({ page })
   await closeMenu(page);
   await page.reload();
   expect(await page.evaluate(() => [document.getElementById('view').width, document.getElementById('view').height])).toEqual([854, 480]);
-  await openMenu(page);
+  await openMenuAt(page, '#appId');
   await expect(page.locator('#appId')).toHaveValue('1A2B3C4D');
   await expect(page.locator('#optTvLog')).toBeChecked();
 });

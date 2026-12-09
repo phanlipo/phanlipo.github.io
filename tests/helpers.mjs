@@ -190,12 +190,16 @@ export async function openMenu(page) {
 }
 
 /** Opens the app menu and the sub page that holds the element (selector or locator) – every app section in the menu
- *  is a sub page (UI-KONZEPT.md §5); like a user, by tapping the row of the page if it is still closed */
+ *  is a sub page (UI-KONZEPT.md §5); like a user, by tapping the row of the page if it is still closed. Leaves the
+ *  page closed for its own row (the summary) and for elements outside sub pages. */
 export async function openMenuAt(page, target) {
   await openMenu(page);
-  const el = typeof target === 'string' ? page.locator(target).first() : target;
-  const row = page.locator('#appMenu details.menu-page').filter({ has: el }).locator(':scope > summary');
-  if (await row.count() && !(await row.first().evaluate(s => s.parentElement.open))) await row.first().click();
+  const el = typeof target === 'string' ? page.locator(target).first() : target.first();
+  if (!(await el.count())) return;
+  const closed = await el.evaluate(n => { const d = n.closest('#appMenu details.menu-page'); return !!d && !d.open && !n.closest('summary'); });
+  if (!closed) return;
+  await page.locator('#appMenu details.menu-page:not([open])').filter({ has: el }).locator(':scope > summary').click();
+  await expect(page.locator('#appMenu')).toHaveClass(/\bpage-open\b/);
 }
 
 /**

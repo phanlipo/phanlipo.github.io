@@ -1,7 +1,7 @@
 // Reihengeschäft: the expected results are worked out by hand from § 3 Abs. 6a/7/8, § 6, § 6a, § 25b UStG and
 // UStAE 25b.1 – independent of chain.js. Cases mirror typical textbook examples (DE-AT-IT triangle, intermediary with
 // VAT ID of the country of departure, import with shift of place, export with a resident customer …).
-import { test, expect, openMenu, switchLang, clipboardText } from './helpers.mjs';
+import { test, expect, openMenuAt, switchLang, clipboardText } from './helpers.mjs';
 
 const P = (...list) => list.map(x => Array.isArray(x) ? { country: x[0], vat: x[1] } : { country: x });
 const evaluate = (page, cs) => page.evaluate(c => window.Chain.evaluate(c), cs);
@@ -148,7 +148,7 @@ test.describe('page', () => {
   });
 
   test('four companies: triangle at the start only with the T-646/24 option', async ({ page }) => {
-    await openMenu(page);
+    await openMenuAt(page, '[data-example="four"]');
     await page.click('[data-example="four"]');
     await expect(page.locator('#count [data-n="4"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#why .checks li.no')).toContainText('25b.1 Abs. 2 UStAE');
@@ -166,7 +166,7 @@ test.describe('page', () => {
     await expect(page.locator('#pv1')).toHaveValue('DE');
     await expect(page.locator('#transport button[aria-pressed="true"]')).toHaveText('U2');
     await expect(page.locator('.alt[aria-current="true"]')).toContainText('aktuelle Eingabe');
-    await openMenu(page);
+    await openMenuAt(page, '#btnReset');
     await page.click('#btnReset');
     await expect(page.locator('#pv1')).toHaveValue('AT');
     await page.getByRole('button', { name: 'Rückgängig' }).click();
@@ -239,7 +239,7 @@ test.describe('private last customer (B2C)', () => {
   });
 
   test('page: checkbox switches to P3, explains the distance sale and the OSS', async ({ page }) => {
-    await openMenu(page);
+    await openMenuAt(page, '[data-example="distance"]');
     await page.click('[data-example="distance"]');
     await expect(page.locator('#optB2c')).toBeChecked();
     await expect(page.locator('#pv2')).toBeDisabled();

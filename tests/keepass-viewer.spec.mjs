@@ -4,7 +4,7 @@
 // and the RFC 6238 table.
 import { readFileSync } from 'node:fs';
 import { createHmac } from 'node:crypto';
-import { test, expect, openMenu, closeMenu, switchLang, clipboardText, mockLaunchQueue, axe, expectNoHorizontalScroll } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, switchLang, clipboardText, mockLaunchQueue, axe, expectNoHorizontalScroll } from './helpers.mjs';
 
 const URL_ = '/keepass-viewer/';
 const fx = name => readFileSync(new URL(`./fixtures/keepass/${name}`, import.meta.url));
@@ -232,7 +232,7 @@ test('locks by the button, after the idle time and optionally in the background;
   await expect(page.locator('#vaultCard')).toBeHidden();
   await expect(page.locator('.toast')).toContainText('Automatisch gesperrt');
   // setting: lock when the app goes to the background
-  await openMenu(page);
+  await openMenuAt(page, '#appMenu summary');
   await page.locator('#appMenu summary', { hasText: 'Einstellungen' }).click();
   await page.locator('#optHidden').check();
   await page.locator('#lockAfter button', { hasText: '1 Min.' }).click();
@@ -269,7 +269,7 @@ test('the encrypted file survives a reload, never the password; it can be forgot
   await page.setInputFiles('#keyIn', F('test.keyx'));
   await page.fill('#pw', PW); await page.click('#btnUnlock');
   await expect(names(page)).toHaveText(['Bank', 'Mail']);
-  await openMenu(page);
+  await openMenuAt(page, '#btnForget');
   await page.locator('#btnForget').click();
   await expect(page.locator('#pickArea')).toBeVisible();
   await page.reload();

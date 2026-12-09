@@ -1,6 +1,6 @@
 // Tombola: tickets (ranges, leaving out unsold ones, leading zeros), every ticket only once, prizes in order
 // (main prize last), undo, redraw, checking a ticket, copying the list, reload, English, WebMCP see webmcp.spec.mjs.
-import { test, expect, openMenu, closeMenu, clipboardText, switchLang, onDialog } from './helpers.mjs';
+import { test, expect, openMenu, openMenuAt, closeMenu, clipboardText, switchLang, onDialog } from './helpers.mjs';
 
 async function setup(page, { tickets, exclude, prizes, mainLast } = {}) {
   await openMenu(page);
@@ -40,14 +40,14 @@ test('default 1-100: every ticket exactly once, then nothing left', async ({ pag
 
 test('ranges, unsold tickets left out, leading zeros, invalid input', async ({ page }) => {
   await setup(page, { tickets: '001 - 010, 20', exclude: '2-9' });
-  await openMenu(page);
+  await openMenuAt(page, '#poolInfo');
   await expect(page.locator('#poolInfo')).toHaveText('3 Lose im Spiel');
   await closeMenu(page);
   const got = [];
   for (let i = 0; i < 3; i++) { await page.click('#btnDraw'); got.push(await num(page)); }
   expect([...got].sort()).toEqual(['001', '010', '020']);
   await setup(page, { tickets: '1-10, abc' });
-  await openMenu(page);
+  await openMenuAt(page, '#poolInfo');
   await expect(page.locator('#poolInfo')).toHaveText('Nicht verstanden: „abc“ – z. B. 1-200, 301-350');
   await page.fill('#tickets', '1-200000');
   await expect(page.locator('#poolInfo')).toHaveText('Höchstens 100.000 Lose');
@@ -129,7 +129,7 @@ test('check a ticket, redraw a forfeited one, undo, copy, kept after reload', as
   expect(await clipboardText(page)).toBe(`Tombola – Gewinnnummern\n\n2. Preis: Tasse – Los ${a}\n1. Preis: Fahrrad – Los ${c}`);
 
   // New draw: list cleared, settings kept
-  await openMenu(page);
+  await openMenuAt(page, '#btnReset');
   await page.click('#btnReset');
   await closeMenu(page);
   await expect(page.locator('#list li')).toHaveText('Noch keine Lose gezogen.');
@@ -137,7 +137,7 @@ test('check a ticket, redraw a forfeited one, undo, copy, kept after reload', as
 });
 
 test('animated draw shows the result only at the end', async ({ page }) => {
-  await openMenu(page);
+  await openMenuAt(page, '#optAnim');
   await page.check('#optAnim');
   await closeMenu(page);
   await page.click('#btnDraw');

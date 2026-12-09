@@ -8,7 +8,7 @@
 // the AI methods run the real pipeline (worker, onnxruntime) with tiny stand-in models (tests/fixtures/tiny-inpaint.py)
 // that paint marked pixels blue (MI-GAN) or magenta (LaMa) – checked: only marked pixels change, download only after
 // the question, undo, original, reload, download errors, deleting the models.
-import { test, expect, switchLang, onDialog, openMenu } from './helpers.mjs';
+import { test, expect, switchLang, onDialog, openMenuAt } from './helpers.mjs';
 import { readFileSync } from 'node:fs';
 
 const URL_ = '/photo-editor/';
@@ -544,7 +544,7 @@ test.describe('AI models', () => {
     expect(await px(page, 300, 200)).toEqual([255, 0, 255]);
     expect(await px(page, 20, 20)).toEqual([58, 154, 58]);
     // Menu: downloaded models, delete them
-    await openMenu(page);
+    await openMenuAt(page, '#modelsInfo');
     await expect(page.locator('#modelsInfo')).toHaveText('Heruntergeladen: KI groß (LaMa) (93 MB).');
     await onDialog(page, d => d.accept(), { once: true });
     await page.click('#btnDelModels');

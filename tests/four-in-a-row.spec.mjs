@@ -1,7 +1,7 @@
 // Four in a row: rules against an independent check, the computer (takes wins, blocks, sees a double
 // threat, beats weaker players), two players on one phone (gravity, win, draw, full column, undo,
 // alternating start, persistence), the computer on the page, settings in the menu, English.
-import { test, expect, openMenu, closeMenu } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu } from './helpers.mjs';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
@@ -190,7 +190,7 @@ test('undo takes back the last move; the round survives a reload', async ({ page
 
 test('names and opponent are set in the menu; the computer answers and undo removes both moves', async ({ page }) => {
   await page.goto('/four-in-a-row/');
-  await openMenu(page);
+  await openMenuAt(page, '#levelBox');
   await expect(page.locator('#levelBox')).toBeHidden();
   await page.fill('#inR', 'Anna');
   await page.fill('#inY', 'Ben');
@@ -198,7 +198,7 @@ test('names and opponent are set in the menu; the computer answers and undo remo
   await expect(page.locator('#status')).toHaveText('Anna ist dran');
   await expect(page.locator('#nameY')).toHaveText('Ben');
   await col(page, 0).click();
-  await openMenu(page);
+  await openMenuAt(page, '#opp [data-o="cpu"]');
   await page.click('#opp [data-o="cpu"]');
   await expect(page.locator('#levelBox')).toBeVisible();
   await expect(page.locator('#fieldY')).toBeHidden();
@@ -215,7 +215,7 @@ test('names and opponent are set in the menu; the computer answers and undo remo
   await page.evaluate(k => { const s = JSON.parse(localStorage.getItem(k)); s.score = { r: 2, y: 1, draw: 0 }; localStorage.setItem(k, JSON.stringify(s)); }, LS);
   await page.reload();
   await expect(page.locator('#ptsR')).toHaveText('2');
-  await openMenu(page);
+  await openMenuAt(page, '#btnReset');
   await page.click('#btnReset');
   await expect(page.locator('#ptsR')).toHaveText('0');
   await page.getByRole('button', { name: 'Rückgängig' }).click();

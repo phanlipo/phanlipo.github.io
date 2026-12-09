@@ -1,6 +1,6 @@
 // Mindmap: add/edit/delete points, undo, fold, keyboard, drag & drop, several maps,
 // text export/import, picture export, kept after reload.
-import { test, expect, openMenu, closeMenu, clipboardText, onDialog } from './helpers.mjs';
+import { test, expect, openMenu, openMenuAt, closeMenu, clipboardText, onDialog } from './helpers.mjs';
 
 /** Opens the menu at its sub page "Aus Text erstellen" */
 async function openImport(page) {
@@ -20,7 +20,7 @@ async function add(page, kind, text) {
 }
 /** The outline the app copies (Als Text kopieren) */
 async function outline(page) {
-  await openMenu(page);
+  await openMenuAt(page, '#btnCopy');
   await page.click('#btnCopy');
   await closeMenu(page);
   return clipboardText(page);
@@ -253,12 +253,12 @@ test('several maps: list, switch, new, delete; an untouched empty map is not kep
   await expect(page.locator('#appMenu')).toBeHidden();
   await expect(item(page, 'x')).toBeVisible();
 
-  await openMenu(page);
+  await openMenuAt(page, '#btnNew');
   await page.click('#btnNew');
   await expect(page.locator('#txt')).toBeFocused();
   await page.fill('#txt', 'Dritte');
   await page.press('#txt', 'Enter');
-  await openMenu(page);
+  await openMenuAt(page, '#mapList .map-item');
   await expect(page.locator('#mapList .map-item')).toHaveCount(3);
 
   await onDialog(page, d => { expect(d.message()).toBe('Die Mindmap „Dritte“ löschen?'); d.accept(); }, { once: true });
@@ -266,7 +266,7 @@ test('several maps: list, switch, new, delete; an untouched empty map is not kep
   await expect(page.locator('#mapList .map-item')).toHaveCount(2);
   await closeMenu(page);
   await page.reload();
-  await openMenu(page);
+  await openMenuAt(page, '#mapList .map-item');
   await expect(page.locator('#mapList .map-item')).toHaveCount(2);
 });
 

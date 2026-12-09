@@ -1,6 +1,6 @@
 // Atomuhr: time synchronised from the Date header of the own server (HEAD requests, faked here with a
 // known offset), time zones, next clock change (checked against the known EU/US rules), world clocks.
-import { test, expect, openMenu, closeMenu, switchLang } from './helpers.mjs';
+import { test, expect, openMenu, openMenuAt, closeMenu, switchLang } from './helpers.mjs';
 
 const SYNC = '**/atomic-clock/manifest.webmanifest?sync=*';
 const LS = 'atomic-clock.settings.v1';
@@ -167,7 +167,7 @@ test.describe('without server', () => {
     expect(await angle('#handM')).toBeLessThan(0.2);
     expect(await angle('#handH')).toBeLessThan(0.1);
     // Analogue only: the digital time is hidden, the dial carries the time as its name
-    await openMenu(page);
+    await openMenuAt(page, '#faceSeg label');
     await page.locator('#faceSeg label', { hasText: /^Analog$/ }).click();
     await closeMenu(page);
     await expect(page.locator('#time')).toBeHidden();

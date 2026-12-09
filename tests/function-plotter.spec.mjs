@@ -1,6 +1,6 @@
 // Funktionsplotter: expression engine (values recomputed here independently), function list and parameter sliders,
 // trace/snap, pan and zoom, examples, animation, saving, English.
-import { test, expect, openMenu, closeMenu, switchLang } from './helpers.mjs';
+import { test, expect, openMenu, openMenuAt, closeMenu, switchLang } from './helpers.mjs';
 
 const stored = page => page.evaluate(() => JSON.parse(localStorage.getItem('function-plotter.state.v1')));
 const fnInput = (page, i) => page.locator(`#fns input[data-i="${i}"]`);
@@ -169,7 +169,7 @@ test.describe('German', () => {
     await settled(page);
     expect((await stored(page)).view.x1 - (await stored(page)).view.x0).toBeGreaterThan(s.x1 - s.x0);
     // Exact limits in the menu
-    await openMenu(page);
+    await openMenuAt(page, '#vx0');
     await page.locator('#vx0').fill('-1');
     await page.locator('#vx1').fill('3,5');
     await page.locator('#vy0').fill('-2');

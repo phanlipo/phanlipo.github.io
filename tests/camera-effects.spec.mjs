@@ -2,7 +2,7 @@
 // people detection with a fake worker (boxes, count, effect only on people / background), download prompt,
 // photo, camera off in the background – and the real MediaPipe pipeline with the small selfie segmenter
 // (tests/fixtures/selfie_segmenter.tflite): network guard against the library's usage statistics, offline.
-import { test, expect, openMenu, closeMenu, switchLang, axe, onDialog } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, switchLang, axe, onDialog } from './helpers.mjs';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { fakeCamera, fakeWorker, pixel, URL_, LS } from './camera-fakes.mjs';
@@ -58,7 +58,7 @@ test.describe('effects', () => {
 
   test('strength mixes original and effect', async ({ page }) => {
     await effect(page, 'invert');
-    await openMenu(page);
+    await openMenuAt(page, '#optStrength');
     await page.locator('#optStrength').fill('50');
     await expect(page.locator('#strengthOut')).toHaveText('50 %');
     await closeMenu(page);
@@ -97,7 +97,7 @@ test('selfie camera is mirrored, rear camera is not', async ({ page }) => {
   expect(await page.evaluate(() => window.__gum[0].video.facingMode)).toEqual({ ideal: 'user' });
   // Mirrored: the red top-left quadrant of the camera shows up at the top right
   await expectColor(page, 0.75, 0.25, [255, 0, 0]);
-  await openMenu(page);
+  await openMenuAt(page, '#optMirror');
   await page.locator('#optMirror').uncheck();
   await closeMenu(page);
   await expectColor(page, 0.25, 0.25, [255, 0, 0]);
@@ -351,7 +351,7 @@ test.describe('real detection engine (MediaPipe, small segmenter model)', () => 
     await context.setOffline(false);
 
     // Menu: shows what was downloaded and deletes it
-    await openMenu(page);
+    await openMenuAt(page, '#modelsInfo');
     await expect(page.locator('#modelsInfo')).toHaveText(/Person und Hintergrund trennen, Rechenprogramm/);
     await page.click('#btnDelModels');
     expect(dialogs[2]).toContain('löschen');

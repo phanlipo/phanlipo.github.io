@@ -3,7 +3,7 @@
 // game descriptions (JSON) and their validation, the page with a fake camera and a fake pose worker
 // (download prompt, calibration, countdown, counting, pause when nobody is seen, result and best score, errors)
 // and the real MediaPipe worker: network guard, works offline.
-import { test, expect, openMenu, closeMenu, switchLang, onDialog } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, switchLang, onDialog } from './helpers.mjs';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { fakeCamera } from './camera-fakes.mjs';
@@ -815,7 +815,7 @@ test.describe('page', () => {
     await expect(page.locator('#btnSound')).toHaveAttribute('aria-pressed', 'true');
     await page.click('#btnSound');
     await expect(page.locator('#btnSound')).toHaveAttribute('aria-pressed', 'false');
-    await openMenu(page);
+    await openMenuAt(page, '#optMirror');
     await expect(page.locator('#optMirror')).toBeChecked();
     await page.locator('#optMirror').uncheck();
     await page.locator('#optCam').uncheck();
@@ -925,7 +925,7 @@ test.describe('page', () => {
   test('settings: easier detection and graphics chip are passed on', async ({ page }) => {
     await onDialog(page, d => d.accept());
     await page.goto(URL_);
-    await openMenu(page);
+    await openMenuAt(page, '#optEasy');
     await page.locator('#optEasy').check();
     await page.locator('#optGpu').uncheck();
     await closeMenu(page);
@@ -1005,7 +1005,7 @@ test.describe('real pose worker (MediaPipe)', () => {
     expect(external.filter(u => !u.endsWith('pose_landmarker_lite.task'))).toEqual([]);
     expect(await page.evaluate(() => Tools.diag.text())).toContain('worker: blocked request {"host":"odml.pa.googleapis.com"}');
     // Engine and model are kept for offline use
-    await openMenu(page);
+    await openMenuAt(page, '#modelsInfo');
     await expect(page.locator('#modelsInfo')).toHaveText(/^Heruntergeladen: Rechenprogramm, Modell \(/);
     await closeMenu(page);
 
@@ -1021,7 +1021,7 @@ test.describe('real pose worker (MediaPipe)', () => {
     page.removeAllListeners('dialog');
     await onDialog(page, d => d.accept());
     await page.click('#btnBack');
-    await openMenu(page);
+    await openMenuAt(page, '#btnDelModels');
     await page.click('#btnDelModels');
     await expect(page.locator('#modelsInfo')).toHaveText('Noch nicht heruntergeladen.');
   });

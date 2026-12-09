@@ -1,5 +1,5 @@
 // Generic checks that run automatically for every page – a new tool is covered without extra work.
-import { test, expect, axe, tools, apps, VIEWPORTS, expectNoHorizontalScroll, openMenu, onDialog, switchLang } from './helpers.mjs';
+import { test, expect, axe, tools, apps, VIEWPORTS, expectNoHorizontalScroll, openMenu, openMenuAt, onDialog, switchLang } from './helpers.mjs';
 import { allPages } from '../scripts/lib.mjs';
 
 test('robots.txt allows crawling so search engines can see the noindex tag', async ({ request }) => {
@@ -520,7 +520,7 @@ for (const app of apps()) {
       await page.evaluate(([own]) => {
         localStorage.setItem(own, JSON.stringify({ hello: 'Grüße', n: 1 }));
       }, [own]);
-      await openMenu(page);
+      await openMenuAt(page, 'details.data summary');
       await page.locator('details.data summary').click();
       return { own };
     }

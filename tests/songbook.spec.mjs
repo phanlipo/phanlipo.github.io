@@ -2,7 +2,7 @@
 // the highlighted note, tempo, tapping a note, MIDI file, the link to the Klavier app and back, persistence.
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { test, expect, openMenu, closeMenu, switchLang, VIEWPORTS, onDialog } from './helpers.mjs';
+import { test, expect, openMenu, openMenuAt, closeMenu, switchLang, VIEWPORTS, onDialog } from './helpers.mjs';
 
 const URL_ = '/songbook/';
 test.use({ viewport: VIEWPORTS.mobile });
@@ -136,7 +136,7 @@ test('scale numbers: coloured, dots for other octaves, sharps; note names in Ger
   // A rest has no label
   await expect(page.locator('#score [data-i="9"]')).toHaveClass(/abcjs-rest/);
 
-  await openMenu(page);
+  await openMenuAt(page, '#labels [data-l="names"]');
   await page.click('#labels [data-l="names"]');
   await closeMenu(page);
   await expect(labelsOf(page, 1)).toHaveText('Dis');
@@ -147,7 +147,7 @@ test('scale numbers: coloured, dots for other octaves, sharps; note names in Ger
   await expect(labelsOf(page, 1)).toHaveText('D♯');
   await expect(labelsOf(page, 5)).toHaveText('B');
   await expect(page.locator('#songTitle')).toHaveText('Für Elise (opening)');
-  await openMenu(page);
+  await openMenuAt(page, '#labels [data-l="none"]');
   await page.click('#labels [data-l="none"]');
   await closeMenu(page);
   await expect(page.locator('#score .abcjs-annotation')).toHaveCount(0);
@@ -235,14 +235,14 @@ test('Im Klavier üben: opens the song in the Klavier app, which links back to i
   await page.click('#toPiano');
   await expect(page.locator('#songName')).toHaveText('Bruder Jakob');
   await expect(page).toHaveURL(/\/piano\/$/);            // the parameter is removed again
-  await openMenu(page);
+  await openMenuAt(page, '#parts li');
   await expect(page.locator('#parts li')).toHaveText(['Stimme 1 (32 Noten)', 'Stimme 2 (Kanon) (32 Noten)']);
   // All songbook songs are in the menu, the open one is marked
   await expect(page.locator('#songList [data-demo]')).toHaveCount(await page.evaluate(() => Songs.list.length));
   await expect(page.locator('#songList [aria-pressed="true"]')).toHaveText('Bruder Jakob');
   await page.click('#songList [data-demo="stille-nacht"]');
   await expect(page.locator('#songName')).toHaveText('Stille Nacht');
-  await openMenu(page);
+  await openMenuAt(page, '#toSongbook');
   await expect(page.locator('#toSongbook')).toHaveAttribute('href', '../songbook/?song=stille-nacht');
   await page.click('#toSongbook');
   await expect(page.locator('#songTitle')).toHaveText('Stille Nacht');
@@ -296,7 +296,7 @@ CDEF|
 `;
 
   async function newSong(page) {
-    await openMenu(page);
+    await openMenuAt(page, '#btnNew');
     await page.click('#btnNew');
     await expect(page.locator('#editor')).toBeVisible();
   }
@@ -378,7 +378,7 @@ CDEF|
 
   test('ABC file: key signature, ties, upbeat, lyrics and the first tune only', async ({ page }) => {
     await page.goto(URL_);
-    await openMenu(page);
+    await openMenuAt(page, '#abcFile');
     await page.setInputFiles('#abcFile', { name: 'kuckuck.abc', mimeType: 'text/plain', buffer: Buffer.from(KUCKUCK) });
     await expect(page.locator('#editor')).toBeVisible();
     await expect(page.locator('#toast')).toContainText('ABC übernommen');
@@ -421,7 +421,7 @@ CDEF|
     await page.click('#toPiano');
     await expect(page.locator('#songName')).toHaveText('Für das Klavier');
     await expect(page).toHaveURL(/\/piano\/$/);
-    await openMenu(page);
+    await openMenuAt(page, '#parts li');
     await expect(page.locator('#parts li')).toHaveText(['Melodie (5 Noten)']);   // the tied G sounds once
     await closeMenu(page);
     await page.reload();

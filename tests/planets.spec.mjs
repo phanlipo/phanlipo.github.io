@@ -2,7 +2,7 @@
 // the explanation for a known evening, events, playing, place of observation, settings and language.
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { test, expect, openMenu, openSettings, closeMenu, switchLang } from './helpers.mjs';
+import { test, expect, openMenuAt, openSettings, closeMenu, switchLang } from './helpers.mjs';
 
 const E = (() => { const c = {}; vm.runInNewContext(readFileSync('planets/ephemeris.js', 'utf8'), { self: c, Math }); return c.PlanetEphemeris; })();
 const DAY = 86400000;
@@ -345,7 +345,7 @@ test.describe('app', () => {
 
   test('moon calendar: a month with shapes and main phases, tap a day', async ({ page }) => {
     await setWhen(page, '2026-11-24T05:00');
-    await openMenu(page);
+    await openMenuAt(page, '#menuCal');
     await page.click('#menuCal');
     const dlg = page.locator('#calDlg');
     await expect(dlg).toBeVisible();

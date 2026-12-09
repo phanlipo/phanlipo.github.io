@@ -1,6 +1,6 @@
 // Molekül-Viewer: collection, display modes, measuring, own SMILES (OpenChemLib worker), files (XYZ, PDB, MOL),
 // shared files, kept file, picture, languages, offline. Expected geometry is recomputed here from the coordinates.
-import { test, expect, switchLang, openMenu, onDialog, mockLaunchQueue } from './helpers.mjs';
+import { test, expect, switchLang, openMenuAt, onDialog, mockLaunchQueue } from './helpers.mjs';
 import { MOLECULES } from '../molecule-viewer/molecules.mjs';
 
 const ready = page => page.waitForFunction(() => window.__molecule && window.__molecule.cur() && document.querySelector('#status').hidden);
@@ -163,7 +163,7 @@ test.describe('collection and display', () => {
     await choose(page, 'Methan', 'Methan');
     await page.click('#btnLabels');
     await expect(page.locator('#labels span')).toHaveText(['C']);
-    await openMenu(page);
+    await openMenuAt(page, '#optNumbers');
     await page.check('#optNumbers');
     await expect(page.locator('#labels span')).toHaveText(['C1', 'H2', 'H3', 'H4', 'H5']);
   });

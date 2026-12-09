@@ -1,6 +1,6 @@
 // PDF ansehen: full-screen PDF viewer. Test PDFs are built by pdf-tools.mjs, so every page is recognised
 // by its own text; rendering is checked by reading pixels back from the canvas.
-import { test, expect, openMenu, closeMenu, switchLang, mockAndroidShare, mockLaunchQueue, onDialog } from './helpers.mjs';
+import { test, expect, openMenu, openMenuAt, closeMenu, switchLang, mockAndroidShare, mockLaunchQueue, onDialog } from './helpers.mjs';
 
 /** Opens the menu at its settings page ("Anzeige", a sub page of the menu) */
 async function openSettings(page) {
@@ -55,7 +55,7 @@ test('opens a PDF full width, renders pages, shows page and title', async ({ pag
   expect(ink.white / ink.total, 'mostly white paper').toBeGreaterThan(0.9);
   // Only pages near the screen are drawn
   expect(await page.locator('#pages canvas').count()).toBeLessThan(5);
-  await openMenu(page);
+  await openMenuAt(page, '#docInfo');
   await expect(page.locator('#docInfo')).toHaveText(/^bericht\.pdf · 5 Seite\(n\) · \d+ KB$/);
 });
 
@@ -190,7 +190,7 @@ test('share this page or a page range as a new PDF with just those pages', async
   await expect(page.locator('#pageLabel')).toHaveText('3 / 5');
   // from the menu: "this page" is chosen
   if (await hidden(page)) await tap(page);
-  await openMenu(page);
+  await openMenuAt(page, '#btnSharePart');
   await page.click('#btnSharePart');
   await expect(page.locator('#shareDlg')).toBeVisible();
   await expect(page.locator('#shareDlg input[value="page"]')).toBeChecked();
@@ -506,7 +506,7 @@ test('page slider, go to page in the menu, remembered page when opened again', a
   await expect(pages(page).nth(3)).toBeInViewport();
   await expect(pages(page).nth(3).locator('canvas')).toHaveCount(1);
   expect((await inked(page, 4)).dark).toBeGreaterThan(50);
-  await openMenu(page);
+  await openMenuAt(page, '#gotoInput');
   await page.fill('#gotoInput', '9');
   await page.click('#btnGoto');
   await expect(page.locator('.toast')).toContainText('Seite 1 bis 5 eingeben.');
@@ -597,7 +597,7 @@ test('closing the PDF, turning keeping off and deleting all data remove the kept
   await openPdf(page);
   await expect.poll(() => kept(page)).not.toBeNull();
   // close: back to the start screen, nothing reopens
-  await openMenu(page);
+  await openMenuAt(page, '#btnClose');
   await page.click('#btnClose');
   await expect(page.locator('#appMenu')).toBeHidden();
   await expect(page.locator('#btnPick')).toBeVisible();
@@ -847,7 +847,7 @@ test('table of contents: bookmarks of the PDF in the menu, a tap goes to the pag
   await page.setViewportSize({ width: 375, height: 667 });
   await page.goto(URL_);
   await openPdf(page);
-  await openMenu(page);
+  await openMenuAt(page, '#tocPage');
   await expect(page.locator('#tocPage')).toBeHidden();       // no bookmarks
   await closeMenu(page);
   const pdf = textPdf([['Titel'], ['Kapitel 1'], ['Teil 1.1'], ['Kapitel 2'], ['Anhang']], {
@@ -858,7 +858,7 @@ test('table of contents: bookmarks of the PDF in the menu, a tap goes to the pag
     ],
   });
   await openPdf(page, { name: 'buch.pdf', mimeType: 'application/pdf', buffer: pdf }, 5);
-  await openMenu(page);
+  await openMenuAt(page, '#tocPage');
   await expect(page.locator('#tocPage')).toBeVisible();
   await page.locator('#tocPage > summary').click();
   const rows = page.locator('#tocList button');
@@ -1095,11 +1095,11 @@ test.describe('English', () => {
     await expect(page.locator('h1')).toHaveText('PDF Viewer');
     await expect(page.locator('#btnPick')).toHaveText('Open PDF');
     await openPdf(page);
-    await openMenu(page);
+    await openMenuAt(page, '#docInfo');
     await expect(page.locator('#docInfo')).toHaveText(/^bericht\.pdf · 5 page\(s\) · \d+ KB$/);
     await closeMenu(page);
     await switchLang(page, 'de');
-    await openMenu(page);
+    await openMenuAt(page, '#docInfo');
     await expect(page.locator('#docInfo')).toHaveText(/5 Seite\(n\)/);
   });
 });

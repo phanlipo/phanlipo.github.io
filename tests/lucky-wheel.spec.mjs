@@ -1,5 +1,5 @@
 // Glücksrad: the pointer lands on the drawn entry, entries, removing winners, fairness, history, English.
-import { test, expect, openMenu, closeMenu, switchLang, onDialog } from './helpers.mjs';
+import { test, expect, openMenu, openMenuAt, closeMenu, switchLang, onDialog } from './helpers.mjs';
 
 const TAU = Math.PI * 2;
 /** Entry under the pointer, worked out from the wheel's rotation (segment i starts at i·360°/n clockwise from the top) */
@@ -12,7 +12,7 @@ async function underPointer(page, onWheel) {
 const winner = async page => (await page.locator('#result').textContent()).trim();
 
 async function setEntries(page, list) {
-  await openMenu(page);
+  await openMenuAt(page, '#entries');
   await page.fill('#entries', list.join('\n'));
   await closeMenu(page);
 }
@@ -33,7 +33,7 @@ test('example entries, the pointer shows the winner, history', async ({ page }) 
     expect(list).toContain(w);
     expect(await underPointer(page, list)).toBe(w);
   }
-  await openMenu(page);
+  await openMenuAt(page, '#histCount');
   await expect(page.locator('#histCount')).toHaveText('15');
   await expect(page.locator('#hist li')).toHaveCount(15);
 });
@@ -43,7 +43,7 @@ test('own entries: empty lines ignored, kept after reload, tap on the wheel spin
   await expect(page.locator('#count')).toHaveText('3 Einträge auf dem Rad');
   await page.reload();
   await expect(page.locator('#count')).toHaveText('3 Einträge auf dem Rad');
-  await openMenu(page);
+  await openMenuAt(page, '#entries');
   await expect(page.locator('#entries')).toHaveValue('Anna\nBen\nCem');
   await closeMenu(page);
   await page.click('#wheel');
@@ -59,7 +59,7 @@ test('fewer than two entries: spinning is not possible', async ({ page }) => {
 test('take winners off the wheel: everyone once, then put all back', async ({ page }) => {
   const list = ['A', 'B', 'C', 'D'];
   await setEntries(page, list);
-  await openMenu(page);
+  await openMenuAt(page, '#optRemove');
   await page.check('#optRemove');
   await closeMenu(page);
   const drawn = [];
@@ -85,7 +85,7 @@ test('take winners off the wheel: everyone once, then put all back', async ({ pa
 
 test('in the remove mode, the count goes down', async ({ page }) => {
   await setEntries(page, ['A', 'B', 'C']);
-  await openMenu(page);
+  await openMenuAt(page, '#optRemove');
   await page.check('#optRemove');
   await closeMenu(page);
   await page.click('#btnSpin');
@@ -110,7 +110,7 @@ test('fair: three entries come up about equally often', async ({ page }) => {
 
 test('animated spin: button disabled while spinning, lands on the winner', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await openMenu(page);
+  await openMenuAt(page, '#optAnim');
   await page.check('#optAnim');
   await closeMenu(page);
   const list = ['Pizza', 'Nudeln', 'Sushi', 'Burger', 'Salat', 'Curry'];
@@ -131,7 +131,7 @@ test('pencil opens the entries in the menu', async ({ page }) => {
 
 test('clear history', async ({ page }) => {
   await page.click('#btnSpin');
-  await openMenu(page);
+  await openMenuAt(page, '#histCount');
   await expect(page.locator('#histCount')).toHaveText('1');
   await onDialog(page, d => d.accept(), { once: true });
   await page.click('#btnClearHist');
@@ -142,13 +142,13 @@ test.describe('English', () => {
   test.use({ locale: 'en-US' });
   test('example entries follow the language until edited', async ({ page }) => {
     await page.goto('/lucky-wheel/');
-    await openMenu(page);
+    await openMenuAt(page, '#entries');
     await expect(page.locator('#entries')).toHaveValue('Pizza\nPasta\nSushi\nBurger\nSalad\nCurry');
     await closeMenu(page);
     await expect(page.locator('#btnSpin')).toHaveText('Spin');
     await expect(page.locator('#count')).toHaveText('6 entries on the wheel');
     await switchLang(page, 'de');
-    await openMenu(page);
+    await openMenuAt(page, '#entries');
     await expect(page.locator('#entries')).toHaveValue('Pizza\nNudeln\nSushi\nBurger\nSalat\nCurry');
   });
 });

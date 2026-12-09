@@ -2,7 +2,7 @@
 // Browsers do not ship it yet, so a stand-in modelContext records what the page registers;
 // the tests then call the tools like an agent would.
 import { readFileSync } from 'node:fs';
-import { test, expect, apps, openMenu, closeMenu, onDialog } from './helpers.mjs';
+import { test, expect, apps, openMenuAt, closeMenu, onDialog } from './helpers.mjs';
 import { makePdf, scanPdf, SCAN_TITLE } from './pdf-tools.mjs';
 import { fakeLlm, markDownloaded } from './fake-llm.mjs';
 import { CLIPS, clip, wavInfo, mp3Info, toneHz, id3Tags, oggTags } from './audio-files.mjs';
@@ -2552,7 +2552,7 @@ test.describe('scoreboard tools', () => {
   });
 
   test('tennis: points as shown, set point; football: goals with minute and clock', async ({ page }) => {
-    await openMenu(page);
+    await openMenuAt(page, '#sports [data-sport="tennis"]');
     await page.click('#sports [data-sport="tennis"]');
     await page.fill('#name1', 'Anna');
     await closeMenu(page);
@@ -2560,7 +2560,7 @@ test.describe('scoreboard tools', () => {
     const r = (await call(page, 'scoreboard_add_point', { player: 1 })).result;
     expect(r).toMatchObject({ sport: 'tennis', points: ['15', '40'], games: [0, 0], serving: 1, set_point: null, match_point: null, tiebreak: false });
     expect(r.players[1].name).toBe('Anna');
-    await openMenu(page);
+    await openMenuAt(page, '#sports [data-sport="football"]');
     await page.click('#sports [data-sport="football"]');
     await closeMenu(page);
     const f = (await call(page, 'scoreboard_add_point', { player: 2 })).result;
@@ -2570,7 +2570,7 @@ test.describe('scoreboard tools', () => {
   });
 
   test('darts: visit of the player whose turn it is, bust, checkout', async ({ page }) => {
-    await openMenu(page);
+    await openMenuAt(page, '#sports [data-sport="darts"]');
     await page.click('#sports [data-sport="darts"]');
     await closeMenu(page);
     let r = await call(page, 'scoreboard_add_point', { player: 2, score: 60 });
@@ -2585,7 +2585,7 @@ test.describe('scoreboard tools', () => {
     expect(r.result).toMatchObject({ remaining: [321, 501], last_visit: [180, 'bust'], to_throw: 1 });
     await expect(page.locator('.side[data-p="0"] .pts')).toHaveText('321');
     // Other sports reject the darts fields
-    await openMenu(page);
+    await openMenuAt(page, '#sports [data-sport="tennis"]');
     await page.click('#sports [data-sport="tennis"]');
     await closeMenu(page);
     expect((await call(page, 'scoreboard_add_point', { player: 1, score: 3 })).error).toContain('only for darts');
@@ -2734,7 +2734,7 @@ test.describe('pdf-viewer tools', () => {
     await page.setInputFiles('#inPick', { name: 's.pdf', mimeType: 'application/pdf', buffer: await scanPdf(page) });
     await expect(page.locator('#pages .page')).toHaveCount(1);
     expect((await call(page, 'pdf_viewer_get_page_text', {})).result).toEqual({ page: 1, pages: 1, truncated: false, text: '' });
-    await openMenu(page);
+    await openMenuAt(page, '#btnOcr');
     await page.click('#btnOcr');
     await expect(page.locator('.toast')).toContainText('Text auf 1 Seite(n) erkannt', { timeout: 150000 });
     const r = (await call(page, 'pdf_viewer_get_page_text', {})).result;
@@ -4003,7 +4003,7 @@ test.describe('rss-reader tools', () => {
     await page.fill('#feedUrl', `${FEED_ORIGIN}/rss.xml`);
     await page.click('#btnAdd');
     await expect(page.locator('#status')).toContainText('3 Einträge');
-    await openMenu(page);
+    await openMenuAt(page, '#btnNew');
     await page.click('#btnNew');
     await page.fill('#feedUrl', `${FEED_ORIGIN}/atom.xml`);
     await page.click('#btnAdd');
@@ -5067,7 +5067,7 @@ test.describe('podcast-player tools', () => {
     await page.fill('#podUrl', SHOW_LINK);
     await page.click('#btnAdd');
     await expect(page.locator('#podTitle')).toHaveText('Test-Podcast');
-    await openMenu(page);
+    await openMenuAt(page, '#btnNew');
     await page.click('#btnNew');
     await page.fill('#podUrl', `${FEED_ORIGIN}/cast.xml`);
     await page.click('#btnAdd');

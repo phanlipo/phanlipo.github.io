@@ -2,7 +2,7 @@
 // safe rendering of answers, deleting only our model files, offline, English.
 // The model itself is replaced by a stand-in worker (tests/fake-llm.mjs) – the real Gemma download is
 // far too big for `npm test`; see tests/manual/chat-e2e.mjs.
-import { test, expect, clipboardText, openMenu, closeMenu, onDialog } from './helpers.mjs';
+import { test, expect, clipboardText, openMenu, openMenuAt, closeMenu, onDialog } from './helpers.mjs';
 import { fakeLlm, markDownloaded } from './fake-llm.mjs';
 import { samplingFilter } from '../ai-chat/sampling.mjs';
 
@@ -109,7 +109,7 @@ test('chat: streams the answer, renders Markdown, saves and continues from the h
   // After a reload: open from the history and continue – the model sees the earlier turns
   await page.reload();
   await expect(page.locator('.msg')).toHaveCount(0);
-  await openMenu(page);
+  await openMenuAt(page, '#hist .open');
   await page.locator('#hist .open').click();
   await expect(page.locator('#appMenu'), 'opening a chat closes the menu').toBeHidden();
   await expect(page.locator('.msg')).toHaveCount(2);
@@ -175,7 +175,7 @@ test('answers are shown as text, never as HTML', async ({ page }) => {
 test('settings: own system text and answer length go to the model and are remembered', async ({ page }) => {
   await fakeLlm(page, { gpu: 'f16' });
   await page.goto(URL_);
-  await openMenu(page);
+  await openMenuAt(page, '#settingsBox summary');
   await page.locator('#settingsBox summary').click();
   await expect(page.locator('#system')).toHaveAttribute('placeholder', /^Leer = Standard: „Du bist ein hilfreicher Assistent/);
   await page.fill('#system', 'Antworte in Reimen.');
@@ -199,7 +199,7 @@ test('history: delete one chat, clear all', async ({ page }) => {
   await page.reload();
   await expect(page.locator('#histCount')).toHaveText('2');
   await expect(page.locator('#hist .snip')).toHaveText(['Erste Frage', 'Zweite Frage']);
-  await openMenu(page);
+  await openMenuAt(page, '#hist li');
   await page.locator('#hist li').first().getByRole('button', { name: 'Chat löschen' }).click();
   await expect(page.locator('#hist .snip')).toHaveText(['Zweite Frage']);
   await onDialog(page, d => d.accept(), { once: true });
@@ -216,7 +216,7 @@ test('downloaded models: shown as downloaded, deleting keeps other apps\' models
   await page.evaluate(u => caches.open('transformers-cache').then(c => c.put(u, new Response('w'))), whisper);
   await page.reload();
   await expect(page.locator('#modelInfo')).toHaveText('✓ Heruntergeladen – startet ohne Internet.');
-  await openMenu(page);
+  await openMenuAt(page, '#settingsBox summary');
   await page.locator('#settingsBox summary').click();
   await expect(page.locator('#modelList')).toContainText('Gemma 4 E2B');
   await onDialog(page, d => d.accept(), { once: true });

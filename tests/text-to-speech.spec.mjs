@@ -2,7 +2,7 @@
 // stand-in model worker, the real Piper pipeline (onnxruntime + eSpeak NG phonemizer) with a tiny test model,
 // download errors, offline use, deleting models, English.
 // The real voice models are not downloaded here (large, external) – see tests/manual/tts-e2e.mjs.
-import { test, expect, openMenu, closeMenu, onDialog } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, onDialog } from './helpers.mjs';
 import { readFileSync } from 'node:fs';
 
 const URL_ = '/text-to-speech/';
@@ -344,7 +344,7 @@ test.describe('Piper pipeline', () => {
     await context.setOffline(false);
 
     // Menu: Piper is listed with one voice and can be deleted
-    await openMenu(page);
+    await openMenuAt(page, '#models li');
     const row = page.locator('#models li', { hasText: 'Piper' });
     await expect(row).toContainText('Stimmen: 2');
     await expect(page.locator('#models li', { hasText: 'Supertonic' })).toContainText('nicht geladen');
@@ -400,7 +400,7 @@ test('Kokoro: German voice for German text, a hint for the other combinations', 
   await page.selectOption('#voice', 'af_heart');
   await expect(page.locator('#engineNote')).toContainText('Deutscher Text klingt mit englischer Aussprache');
   await expect(page.locator('#engineNote')).toContainText('ca. 90 MB');
-  await openMenu(page);
+  await openMenuAt(page, '#device');
   await page.selectOption('#device', 'webgpu');
   await closeMenu(page);
   await expect(page.locator('#engineNote')).toContainText('ca. 330 MB');

@@ -2,7 +2,7 @@
 // moving, inserting and removing points, undo, keeping measurements, GPS points, search (coordinates and
 // a routed Nominatim), GeoJSON, map tiles only after switching on (then offline from the cache), the measure and
 // map-type choices next to zoom, earlier satellite images (routed Esri Wayback) with compare, English.
-import { test, expect, openMenu, closeMenu, onDialog, switchLang, clipboardText, mockLaunchQueue } from './helpers.mjs';
+import { test, expect, openMenu, openMenuAt, closeMenu, onDialog, switchLang, clipboardText, mockLaunchQueue } from './helpers.mjs';
 
 const URL_ = '/map-measure/';
 const A = 6378137, F = 1 / 298.257223563, E2 = F * (2 - F);
@@ -319,12 +319,12 @@ test.describe('measuring', () => {
     await page.getByRole('button', { name: 'Messung merken' }).click();
     await expect(page.locator('#toast')).toHaveText('Gemerkt: Garten');
     await page.getByRole('button', { name: 'Leeren: alle Punkte entfernen' }).click();
-    await openMenu(page);
+    await openMenuAt(page, '#savedPage > summary');
     await page.locator('#savedPage > summary').click();
     await page.getByRole('button', { name: /^Öffnen: Garten, .* m²/ }).click();
     expect((await current(page)).points).toHaveLength(3);
     expect((await current(page)).mode).toBe('area');
-    await openMenu(page);
+    await openMenuAt(page, '#savedPage > summary');
     await page.locator('#savedPage > summary').click();
     await page.getByRole('button', { name: 'Entfernen: Garten' }).click();
     await expect(page.locator('#savedEmpty')).toBeVisible();
@@ -336,7 +336,7 @@ test.describe('measuring', () => {
 
   test('points list in the menu: coordinates, remove one', async ({ page }) => {
     await start(page, { current: { mode: 'distance', points: [{ lat: 50.1, lon: 7.2 }, { lat: 50.2, lon: 7.3 }] } });
-    await openMenu(page);
+    await openMenuAt(page, '#pointsPage > summary');
     await page.locator('#pointsPage > summary').click();
     await expect(page.locator('#ptList li')).toHaveCount(2);
     await expect(page.locator('#ptList li').first()).toContainText('50.100000, 7.200000');
@@ -745,7 +745,7 @@ test.describe('places and tracks', () => {
     // after a reload: in the menu under places & tracks, opening it selects it
     await page.reload();
     await expect(card).toBeHidden();
-    await openMenu(page);
+    await openMenuAt(page, '#itemsPage > summary');
     await page.locator('#itemsPage > summary').click();
     await page.locator('#itemsList').getByRole('button', { name: /^Brunnen/ }).click();
     await expect(card.getByRole('heading')).toHaveText('Brunnen');
@@ -767,7 +767,7 @@ test.describe('places and tracks', () => {
     // the map shows all of it: centred between 50.70 (route) and 50.7385 (track end)
     await expect.poll(async () => Math.abs((await page.evaluate(() => JSON.parse(localStorage.getItem('map-measure.view.v1')))).lat - 50.719)).toBeLessThan(0.002);
     // list in the menu: track with length, duration and ascent (60 → 70: 10 m; the 2 m steps are noise)
-    await openMenu(page);
+    await openMenuAt(page, '#itemsPage > summary');
     await page.locator('#itemsPage > summary').click();
     const len = [0, 1, 2].reduce((s, i) => s + hav(tracks[0].pts[i], tracks[0].pts[i + 1]), 0);
     const row = page.locator('#itemsList').getByRole('button', { name: /^Rheinrunde/ });

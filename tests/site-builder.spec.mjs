@@ -1,7 +1,7 @@
 // Website-Baukasten: YAML → Vorschau (Shadow Root) → HTML-Export. Allgemeine Prüfungen laufen ohnehin.
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { test, expect, openMenu, onDialog, switchLang, axe } from './helpers.mjs';
+import { test, expect, openMenuAt, onDialog, switchLang, axe } from './helpers.mjs';
 
 const URL_ = '/site-builder/';
 // The built-in example (example.js) for the fixed test date 2 Dec 2026: holiday 22 Dec – 1 Jan
@@ -234,7 +234,7 @@ test('start over in the menu asks first and returns to the setup', async ({ page
   await page.goto(URL_);
   await loadExample(page);
   await onDialog(page, d => d.dismiss(), { once: true });
-  await openMenu(page);
+  await openMenuAt(page, '#mReset');
   await page.click('#mReset');
   await expect(page.locator('#mReset')).toBeVisible();
   await onDialog(page, d => d.accept(), { once: true });

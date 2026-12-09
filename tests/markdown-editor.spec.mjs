@@ -1,7 +1,7 @@
 // Markdown-Editor: formatting buttons (text and view), editing in both displays, files (history), download, share, open,
 // saving straight into the file (File System Access API, with a fake picker and file handles).
 import { readFileSync } from 'node:fs';
-import { test, expect, openMenu, closeMenu, switchLang, mockAndroidShare, axe } from './helpers.mjs';
+import { test, expect, openMenu, openMenuAt, closeMenu, switchLang, mockAndroidShare, axe } from './helpers.mjs';
 
 const raw = page => page.locator('#raw');
 const view = page => page.locator('#view');
@@ -299,7 +299,7 @@ test('files: new, list in the menu, open, delete – kept after reload', async (
   await page.reload();
   await expect(raw(page)).toHaveValue('Zweite Notiz');
   await expect(page.locator('#name')).toHaveValue('Notiz');
-  await openMenu(page);
+  await openMenuAt(page, '#files li');
   const items = page.locator('#files li');
   await expect(items.locator('.name')).toHaveText(['Notiz', 'Erste']);
   await expect(items.first()).toHaveClass(/current/);
@@ -308,7 +308,7 @@ test('files: new, list in the menu, open, delete – kept after reload', async (
   await expect(page.locator('dialog.menu')).toBeHidden();
   await expect(raw(page)).toHaveValue('# Erste\n\nHallo');
   // Delete the open file: the other one opens
-  await openMenu(page);
+  await openMenuAt(page, '#files li');
   await page.locator('#files li', { hasText: 'Erste' }).locator('[data-act="delete"]').click();
   await expect(page.locator('#files li .name')).toHaveText(['Notiz']);
   await closeMenu(page);
@@ -316,10 +316,10 @@ test('files: new, list in the menu, open, delete – kept after reload', async (
   // An empty new file is not kept in the list once you leave it
   await page.click('#btnNew');
   await page.click('#btnNew');
-  await openMenu(page);
+  await openMenuAt(page, '#files li .name');
   await expect(page.locator('#files li .name')).toHaveText(['Unbenannt', 'Notiz']);
   await page.locator('#files li', { hasText: 'Notiz' }).locator('.open').click();
-  await openMenu(page);
+  await openMenuAt(page, '#files li .name');
   await expect(page.locator('#files li .name')).toHaveText(['Notiz']);
 });
 
@@ -342,7 +342,7 @@ test('print / PDF: only the formatted document, named like the file; Ctrl+P fill
   await page.evaluate(() => { window.__printed = []; window.print = () => { window.__printed.push(document.title); }; });
   const title = await page.title();
   await raw(page).fill('# Bericht: Q3/2026\n\nText mit **fett**\n\n- [x] erledigt\n- [ ] offen\n\n| A | B |\n| --- | --- |\n| 1 | 2 |\n\n<img src=x onerror="window.__bad=1">');
-  await openMenu(page);
+  await openMenuAt(page, '#btnPrint');
   await page.click('#btnPrint');
   // The menu is closed, the browser's print dialog was asked for with the document's name as title (PDF file name)
   expect(await page.evaluate(() => window.__printed)).toEqual(['Bericht- Q3-2026']);
@@ -385,7 +385,7 @@ test.describe('share', () => {
     await expect(page.locator('#btnShare')).toBeVisible();
     await page.click('#btnShare');
     await expect.poll(() => page.evaluate(() => window.__shared)).toEqual([[{ name: 'Liste.md', type: 'text/plain', size: 12 }]]);
-    await openMenu(page);
+    await openMenuAt(page, '#files li');
     await page.locator('#files li').first().locator('[data-act="share"]').click();
     await expect.poll(() => page.evaluate(() => window.__shared.length)).toBe(2);
   });
@@ -420,7 +420,7 @@ test('open a file from the device (without File System Access: file input)', asy
   await (await chooser).setFiles({ name: 'Plan.md', mimeType: 'text/markdown', buffer: Buffer.from('﻿# Plan\r\n\r\n- eins\r\n') });
   await expect(raw(page)).toHaveValue('# Plan\n\n- eins\n');
   await expect(page.locator('#name')).toHaveValue('Plan');
-  await openMenu(page);
+  await openMenuAt(page, '#files li .name');
   await expect(page.locator('#files li .name')).toHaveText(['Plan', 'vorher']);
 });
 
@@ -467,7 +467,7 @@ test.describe('save into the file (File System Access)', () => {
     await page.goto('/markdown-editor/');
     await expect(saveBtn(page)).toHaveAttribute('aria-label', 'Herunterladen');
     await page.evaluate(() => { window.__pick = 'Plan.md'; });
-    await openMenu(page);
+    await openMenuAt(page, '#btnOpen');
     await page.click('#btnOpen');
     await expect(raw(page)).toHaveValue('# Plan\n\n- eins\n');
     await expect(page.locator('#name')).toHaveValue('Plan');
@@ -504,17 +504,17 @@ test.describe('save into the file (File System Access)', () => {
     await mockFileAccess(page, { files: { 'Plan.md': 'eins' } });
     await page.goto('/markdown-editor/');
     await page.evaluate(() => { window.__pick = 'Plan.md'; });
-    await openMenu(page);
+    await openMenuAt(page, '#btnOpen');
     await page.click('#btnOpen');
     await expect(raw(page)).toHaveValue('eins');
     await page.click('#btnNew');
     await raw(page).fill('andere');
     // Changed on the disk in the meantime: the document takes the new text (nothing unsaved)
     await page.evaluate(() => { window.__handles['Plan.md'].text = 'eins, geändert'; });
-    await openMenu(page);
+    await openMenuAt(page, '#btnOpen');
     await page.click('#btnOpen');
     await expect(raw(page)).toHaveValue('eins, geändert');
-    await openMenu(page);
+    await openMenuAt(page, '#files li .name');
     await expect(page.locator('#files li .name')).toHaveText(['Plan', 'andere']);
   });
 
@@ -522,7 +522,7 @@ test.describe('save into the file (File System Access)', () => {
     await mockFileAccess(page, { saveName: 'Bericht final.md' });
     await page.goto('/markdown-editor/');
     await raw(page).fill('# Bericht\n\nText');
-    await openMenu(page);
+    await openMenuAt(page, '#btnSaveAs');
     await expect(page.locator('#btnSaveAs')).toBeVisible();
     await page.click('#btnSaveAs');
     await expect.poll(() => written(page)).toEqual([{ name: 'Bericht final.md', text: '# Bericht\n\nText' }]);
@@ -533,7 +533,7 @@ test.describe('save into the file (File System Access)', () => {
     await raw(page).fill('# Bericht\n\nText 2');
     await page.keyboard.press('Control+s');
     await expect.poll(async () => (await written(page)).at(-1)).toEqual({ name: 'Bericht final.md', text: '# Bericht\n\nText 2' });
-    await openMenu(page);
+    await openMenuAt(page, '#files li .name');
     await expect(page.locator('#files li .name')).toHaveText(['Bericht final']);
   });
 
@@ -552,7 +552,7 @@ test.describe('save into the file (File System Access)', () => {
     await mockFileAccess(page, { files: { 'a.md': 'x' }, permission: 'denied' });
     await page.goto('/markdown-editor/');
     await page.evaluate(() => { window.__pick = 'a.md'; });
-    await openMenu(page);
+    await openMenuAt(page, '#btnOpen');
     await page.click('#btnOpen');
     await expect(raw(page)).toHaveValue('x');
     await expect(saveBtn(page)).toHaveAttribute('aria-label', 'Speichern in a.md');
@@ -586,7 +586,7 @@ test.describe('save into the file (File System Access)', () => {
       await page.goto('/markdown-editor/');
       await expect(saveBtn(page)).toHaveAttribute('aria-label', 'Download');
       await raw(page).fill('x');
-      await openMenu(page);
+      await openMenuAt(page, '#btnSaveAs');
       await expect(page.locator('#btnSaveAs')).toHaveText('Save as …');
       await page.click('#btnSaveAs');
       await expect(page.locator('.toast').last()).toContainText('Saved: notes.md');
@@ -646,7 +646,7 @@ test.describe('Mermaid diagrams', () => {
     await page.emulateMedia({ colorScheme: 'light' });
     await expect(view(page).locator('.mermaid-block[data-theme="default"] svg')).toHaveCount(2);
     await page.emulateMedia({ colorScheme: 'dark' });
-    await openMenu(page);
+    await openMenuAt(page, '#btnPrint');
     await page.click('#btnPrint');
     await expect.poll(() => page.evaluate(() => window.__printed)).toBe(1);
     await expect(page.locator('#printDoc .mermaid-block[data-theme="default"] svg')).toHaveCount(2);
@@ -715,13 +715,13 @@ test.describe('Mermaid diagrams', () => {
     await page.evaluate(() => navigator.serviceWorker.ready);
     await page.reload();
     await raw(page).fill('```mermaid\n' + SEQ + '\n```');
-    await openMenu(page);
+    await openMenuAt(page, '#btnDiagrams');
     await page.click('#btnDiagrams');
     await expect(page.locator('#diagPrev svg')).toContainText('Hallo');
     await Promise.all([page.waitForEvent('download'), page.click('#diagTools [data-x="pdf"]')]);
     await context.setOffline(true);
     await page.reload();
-    await openMenu(page);
+    await openMenuAt(page, '#btnDiagrams');
     await page.click('#btnDiagrams');
     await expect(page.locator('#diagPrev svg')).toContainText('Hallo');
     const [d] = await Promise.all([page.waitForEvent('download'), page.click('#diagTools [data-x="pdf"]')]);
@@ -777,7 +777,7 @@ test.describe('English', () => {
     await expect(tool(page, 'bold')).toHaveAttribute('aria-label', 'Bold');
     await expect(page.locator('#name')).toHaveAttribute('placeholder', 'Untitled');
     await raw(page).fill('x');
-    await openMenu(page);
+    await openMenuAt(page, '#files li .meta');
     await expect(page.locator('#files li .meta').first()).toContainText('1 character');
   });
 });

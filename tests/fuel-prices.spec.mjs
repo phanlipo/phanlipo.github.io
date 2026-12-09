@@ -3,7 +3,7 @@
 // highlighted, fuel and sorting without a new request, "open only", the Tankerkönig rules (cache 5 minutes, Refresh
 // at most once a minute), errors of the server, station details (opening hours, directions), my location, place
 // search, offline copy, English. Tankerkönig and Nominatim are stand-ins (fuel-mock.mjs).
-import { test, expect, openMenu, closeMenu, switchLang, axe } from './helpers.mjs';
+import { test, expect, openMenu, openMenuAt, closeMenu, switchLang, axe } from './helpers.mjs';
 import { mockFuel, FUEL_PROBLEMS, KEY, PLACE, STATIONS } from './fuel-mock.mjs';
 
 const URL_ = '/fuel-prices/';
@@ -149,7 +149,7 @@ test.describe('prices', () => {
     await expect(page.locator('#errBox')).toContainText('Key existiert nicht oder ist deaktiviert');
     await expect(page.locator('#list > li')).toHaveCount(0);
     bad = false;
-    await openMenu(page);
+    await openMenuAt(page, '#apiKey');
     await page.locator('#apiKey').fill('abcdefab-abcd-abcd-abcd-abcdefabcdef');
     await page.locator('#btnKeySave').click();
     await expect(page.locator('#list > li')).toHaveCount(5);
@@ -291,7 +291,7 @@ test.describe('places', () => {
     await page.locator('#placeBar button', { hasText: 'Kassel' }).click();
     await expect(page.locator('#list > li')).toHaveCount(5);
     expect(lists(seen)).toHaveLength(2);
-    await openMenu(page);
+    await openMenuAt(page, '#placesPage summary');
     await page.locator('#placesPage summary').click();
     await page.getByRole('button', { name: 'Entfernen: Kassel' }).click();
     await expect(page.locator('#placeBar button', { hasText: 'Kassel' })).toHaveCount(0);

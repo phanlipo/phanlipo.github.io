@@ -5,7 +5,7 @@
 // down), against the computer one finger anywhere steers blue, pause and resume, result and record, settings, English.
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { test, expect, openMenu, closeMenu, switchLang } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, switchLang } from './helpers.mjs';
 
 const E = (() => { const c = {}; vm.runInNewContext(readFileSync('air-hockey/engine.js', 'utf8'), { self: c, Math }); return c.HockeyEngine; })();
 const { W, H, GOAL, PUCK_R, MALLET_R, DT } = E;
@@ -234,7 +234,7 @@ test.describe('page', () => {
     // Fixed random numbers: the computer plays the same game every time
     await page.addInitScript(() => { let s = 42; Math.random = () => (s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296; });
     await page.goto('/air-hockey/');
-    await openMenu(page);
+    await openMenuAt(page, '#optGoals [data-v="3"]');
     await page.click('#optGoals [data-v="3"]');
     await page.locator('#optSound').uncheck();
     await page.locator('#optVibrate').uncheck();
@@ -310,7 +310,7 @@ test.describe('page', () => {
     await page.click('#btnStart');   // resume: full screen again
     await expect.poll(() => page.evaluate(() => window.__fsCalls)).toBe(2);
     await page.click('#btnPause');
-    await openMenu(page);
+    await openMenuAt(page, '#optFullscreen');
     await expect(page.locator('#optFullscreen')).toBeChecked();
     await page.locator('#optFullscreen').uncheck();
     await closeMenu(page);

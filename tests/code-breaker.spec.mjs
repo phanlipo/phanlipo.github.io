@@ -1,6 +1,6 @@
 // Farbcode: rules (pins counted independently, levels, possible codes), entering guesses by tapping and
 // keyboard, winning and losing, statistics, give up, settings, two players with a hidden code, reload, English.
-import { test, expect, openMenu, closeMenu, onDialog, switchLang } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, onDialog, switchLang } from './helpers.mjs';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
@@ -97,7 +97,7 @@ test('tapping colours, fixing a place, pins and a win with statistics; survives 
   await expect(page.locator('#btnNext')).toBeVisible();
   await expect(page.locator('#palette')).toBeHidden();
   expect((await stored(page)).stats).toEqual({ won: 1, lost: 0, tries: 3, best: 3 });
-  await openMenu(page);
+  await openMenuAt(page, '#stAvg');
   await expect(page.locator('#stAvg')).toHaveText('3,0');
   await expect(page.locator('#stBest')).toHaveText('3');
   await closeMenu(page);
@@ -133,14 +133,14 @@ test('easy level forbids repeated colours; changing the level waits for the next
   await page.click('#btnBack');
   await expect(color(page, 2)).toBeEnabled();
   await play(page, [0, 1, 2, 4]);
-  await openMenu(page);
+  await openMenuAt(page, '#levelInfo');
   await expect(page.locator('#levelInfo')).toContainText('4 Plätze, 6 Farben, jede Farbe höchstens einmal');
   await page.locator('#levels [data-v="hard"]').click();
   await expect(page.locator('.toast').last()).toContainText('Gilt ab dem nächsten Spiel');
   await closeMenu(page);
   await expect(page.locator('#palette .color')).toHaveCount(6);
   // Give up: counts as lost, the next game has the new level
-  await openMenu(page);
+  await openMenuAt(page, '#btnGiveUp');
   await page.click('#btnGiveUp');
   await expect(page.locator('#status')).toHaveText('Nicht geknackt – das war der Code.');
   expect((await stored(page)).stats.lost).toBe(1);
@@ -151,7 +151,7 @@ test('easy level forbids repeated colours; changing the level waits for the next
 
 test('helper shows how many codes are still possible', async ({ page }) => {
   await withSecret(page, [0, 1, 2, 3], { level: 'easy', game: { level: 'easy' } });
-  await openMenu(page);
+  await openMenuAt(page, '#optPossible');
   await page.check('#optPossible');
   await closeMenu(page);
   await expect(page.locator('#possible')).toBeHidden();
@@ -161,7 +161,7 @@ test('helper shows how many codes are still possible', async ({ page }) => {
 
 test('two players: the code is picked hidden, can be shown, then guessed', async ({ page }) => {
   await page.goto('/code-breaker/');
-  await openMenu(page);
+  await openMenuAt(page, '#mode [data-v="duo"]');
   await page.locator('#mode [data-v="duo"]').click();
   await closeMenu(page);
   await expect(page.locator('#setupTitle')).toBeVisible();
@@ -198,7 +198,7 @@ test.describe('English', () => {
 
 test('reset statistics asks first', async ({ page }) => {
   await withSecret(page, [0, 1, 2, 3], { stats: { won: 2, lost: 1, tries: 9, best: 3 } });
-  await openMenu(page);
+  await openMenuAt(page, '#stAvg');
   await expect(page.locator('#stAvg')).toHaveText('4,5');
   await onDialog(page, d => d.accept(), { once: true });
   await page.click('#btnResetStats');

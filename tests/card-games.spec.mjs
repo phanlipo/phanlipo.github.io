@@ -1,7 +1,7 @@
 // Card games (Mau Mau, Durak): rules checked on hand-made states, whole computer games simulated with
 // invariants, a game against the computer through the UI, and several devices over real WebRTC
 // (separate browser contexts – like separate phones).
-import { test, expect, clipboardText, privateClipboard, openDetails, onDialog, axe } from './helpers.mjs';
+import { test, expect, clipboardText, privateClipboard, openDetails, onDialog, axe, openMenuAt } from './helpers.mjs';
 
 const URL_ = '/card-games/';
 const FAST = { 'card-games.settings.v1': JSON.stringify({ speed: 'fast' }) };
@@ -887,8 +887,7 @@ test.describe('against the computer', () => {
 
   test('settings: name and speed are kept', async ({ page }) => {
     await page.goto(URL_);
-    const { openMenu } = await import('./helpers.mjs');
-    await openMenu(page);
+    await openMenuAt(page, '#optName');
     await page.fill('#optName', 'Kim');
     await page.locator('#optName').blur();
     await page.selectOption('#optSpeed', 'slow');

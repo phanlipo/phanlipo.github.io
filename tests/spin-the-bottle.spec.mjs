@@ -1,6 +1,6 @@
 // Flaschen drehen: the bottle stops on a random seat, the shown name matches the angle, fair mode,
 // players in the menu, tap and swipe on the table, settings persist, English.
-import { test, expect, openMenu, closeMenu } from './helpers.mjs';
+import { test, expect, openMenu, openMenuAt, closeMenu } from './helpers.mjs';
 
 const LS = 'spin-the-bottle.state.v1';
 const withState = (page, state) => page.addInitScript(([k, v]) => {
@@ -82,7 +82,7 @@ test('players entered in the menu sit around the table; the named player matches
   await page.reload();
   await expect(page.locator('.name')).toHaveCount(4);
   await expect(page.locator('.name.hit')).toHaveText(prev);
-  await openMenu(page);
+  await openMenuAt(page, '#players');
   await expect(page.locator('#players')).toHaveValue('Anna\nBen\nCem\nDora');
 });
 
@@ -105,7 +105,7 @@ test('without fair mode the same player can come twice in a row', async ({ page 
 
 test('one name spins freely; more than 12 names are cut to 12', async ({ page }) => {
   await page.goto('/spin-the-bottle/');
-  await openMenu(page);
+  await openMenuAt(page, '#players');
   await page.fill('#players', 'Solo');
   await expect(page.locator('#playersInfo')).toHaveText('Mindestens 2 Namen eintragen – sonst dreht die Flasche frei.');
   await expect(page.locator('.name')).toHaveCount(0);
@@ -182,7 +182,7 @@ test.describe('English', () => {
     await spinAndWait(page);
     const who = ['Anna', 'Ben'][seatOf(await angle(page), 2)];
     await expect(page.locator('#status')).toHaveText(`${who}’s turn!`);
-    await openMenu(page);
+    await openMenuAt(page, '#playersInfo');
     await expect(page.locator('#playersInfo')).toHaveText('2 players at the table.');
   });
 });

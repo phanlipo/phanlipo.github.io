@@ -4,7 +4,7 @@
 // that arrives is measured in the receivers' WebRTC statistics), leaving, name setup, reload, English.
 import { createHash, randomBytes } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { test, expect, axe, switchLang, openMenu, closeMenu, openDetails, onDialog, openSettings } from './helpers.mjs';
+import { test, expect, axe, switchLang, openMenu, openMenuAt, closeMenu, openDetails, onDialog, openSettings } from './helpers.mjs';
 
 const URL_ = '/intercom/';
 
@@ -113,7 +113,7 @@ test('first start asks only for the name; saved, changeable, kept after reload',
   await expect(page.locator('#btnSend')).toBeHidden();
   await expect(page.locator('#btnTalk')).toBeHidden();
   await expect(page.locator('#btnLeave')).toBeHidden();
-  await openMenu(page);
+  await openMenuAt(page, '#members li');
   await expect(page.locator('#members li').first()).toHaveText('Küche oben (dieses Gerät)');
   await closeMenu(page);
   await page.reload();

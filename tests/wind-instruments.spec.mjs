@@ -1,6 +1,6 @@
 // Wind instruments: fingerings of every instrument (checked against the real fingering tables),
 // breath from a fake microphone, blow pad, overblowing, trumpet natural tones, fingering chart, settings, English.
-import { test, expect, openMenu, closeMenu, switchLang } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, switchLang } from './helpers.mjs';
 
 // Fake microphone: low hum (100 Hz, where the app listens for breath); window.__mic.gain switches it on/off
 async function fakeMic(page) {
@@ -62,7 +62,7 @@ test('flute (tin whistle in D): scale from the bottom up, cross-fingered C, over
   await page.keyboard.up('Shift');
   await expectNote(page, 'G5');
   // … unless switched off
-  await openMenu(page);
+  await openMenuAt(page, '#optOverblow');
   await page.uncheck('#optOverblow');
   await closeMenu(page);
   await finger(page, '111000');
@@ -184,7 +184,7 @@ test('microphone: breath from the low hum switches the sound on and off', async 
   await expect(page.locator('#status')).toHaveText('Puste ins Mikrofon');
   await expect(play(page)).toHaveAttribute('data-blowing', '0');
   // Blow (overblowing off: the fake breath is as strong as it gets)
-  await openMenu(page);
+  await openMenuAt(page, '#optOverblow');
   await page.uncheck('#optOverblow');
   await closeMenu(page);
   await page.evaluate(() => { window.__mic.gain.gain.value = 0.3; });
@@ -204,7 +204,7 @@ test('microphone: breath from the low hum switches the sound on and off', async 
   // Echo cancellation can be switched off (new stream with the new setting)
   await page.click('#btnMic');
   await expect(play(page)).toHaveAttribute('data-mode', 'mic');
-  await openMenu(page);
+  await openMenuAt(page, '#optEcho');
   await page.uncheck('#optEcho');
   await expect.poll(() => page.evaluate(() => window.__constraints.audio.echoCancellation)).toBe(false);
   await closeMenu(page);
@@ -230,7 +230,7 @@ test('microphone denied: message, playing without microphone still works', async
 
 test('fingering chart: every note with its fingering, tapping plays it', async ({ page }) => {
   await touchMode(page, 'whistle');
-  await openMenu(page);
+  await openMenuAt(page, '#chart button');
   const items = page.locator('#chart button');
   // D5 … C#6 plus the overblown octave D6 … B6
   await expect(items).toHaveCount(14);
@@ -244,7 +244,7 @@ test('fingering chart: every note with its fingering, tapping plays it', async (
   await expect(play(page)).toHaveAttribute('data-blowing', '0', { timeout: 3000 });
   // Every instrument has a chart; the recorder starts with the thumb
   await page.click('[data-inst="recorder"]');
-  await openMenu(page);
+  await openMenuAt(page, '#chartInfo');
   await expect(page.locator('#chartInfo')).toContainText('Daumen');
   await expect(items.first()).toHaveAccessibleName('C5 ●●●●●●●●');
   await expect(items.last()).toHaveAccessibleName('G6 ○●●●○○○○');
@@ -252,7 +252,7 @@ test('fingering chart: every note with its fingering, tapping plays it', async (
 
 test('settings and instrument stay after reload', async ({ page }) => {
   await touchMode(page, 'ocarina');
-  await openMenu(page);
+  await openMenuAt(page, '#sens');
   await page.locator('#sens').fill('8');
   await page.locator('#volume').fill('40');
   await page.uncheck('#optOverblow');
@@ -260,7 +260,7 @@ test('settings and instrument stay after reload', async ({ page }) => {
   await page.reload();
   await expect(page.locator('[data-inst="ocarina"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#inst .hole')).toHaveCount(4);
-  await openMenu(page);
+  await openMenuAt(page, '#sens');
   await expect(page.locator('#sens')).toHaveValue('8');
   await expect(page.locator('#volume')).toHaveValue('40');
   await expect(page.locator('#optOverblow')).not.toBeChecked();

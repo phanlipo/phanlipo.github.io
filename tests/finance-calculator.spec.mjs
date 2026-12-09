@@ -1,5 +1,5 @@
 // Finanzrechner: results are checked against closed formulas computed here, independent of finance.js.
-import { test, expect, switchLang, openMenu, clipboardText } from './helpers.mjs';
+import { test, expect, switchLang, openMenuAt, clipboardText } from './helpers.mjs';
 
 const de = (x, d = 2) => x.toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
 const en = (x, d = 2) => x.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -292,7 +292,7 @@ test('inputs survive a reload; reset restores the open calculator and can be und
   await expect(page.locator('#tab-loan')).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('#loan')).toBeVisible();
   await expect(page.locator('[data-key="l.amount"]')).toHaveValue('123456');
-  await openMenu(page);
+  await openMenuAt(page, '#btnReset');
   await page.click('#btnReset');
   await expect(page.locator('[data-key="l.amount"]')).toHaveValue('300000');
   await page.getByRole('button', { name: 'Rückgängig' }).click();

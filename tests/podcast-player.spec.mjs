@@ -1,5 +1,5 @@
 // Podcast player: ARD Audiothek API, RSS feeds, audio and transcripts from stand-in servers (tests/podcast-mock.mjs).
-import { test, expect, openMenu, closeMenu, switchLang, switchTheme, clipboardText, axe } from './helpers.mjs';
+import { test, expect, openMenu, openMenuAt, closeMenu, switchLang, switchTheme, clipboardText, axe } from './helpers.mjs';
 import { ARD_API, AUDIO_ORIGIN, FEED_ORIGIN, NOCORS_ORIGIN, PROXY_ORIGIN, PODCAST_PROBLEMS, SHOW_LINK, SHOW_URN, EPISODE_LINK,
   mockPodcasts } from './podcast-mock.mjs';
 
@@ -10,7 +10,7 @@ const audioState = page => page.evaluate(() => { const a = document.getElementBy
 
 async function add(page, url) {
   if (!(await page.locator('#setupCard').isVisible())) {
-    await openMenu(page);
+    await openMenuAt(page, '#btnNew');
     await page.click('#btnNew');
   }
   await page.fill('#podUrl', url);
@@ -126,7 +126,7 @@ test.describe('podcast-player', () => {
     const seen = await mockPodcasts(page);
     await page.goto(URL_);
     await add(page, SHOW_LINK);
-    await openMenu(page);
+    await openMenuAt(page, '#autoSeg [aria-pressed="true"]');
     await expect(page.locator('#autoSeg [aria-pressed="true"]')).toHaveText('Ältere');
     await closeMenu(page);
     // "Folge drei" ends → "Folge zwei" (below) plays on its own
@@ -140,7 +140,7 @@ test.describe('podcast-player', () => {
     expect(seen.audio).toEqual([`${AUDIO_ORIGIN}/drei.mp3`, `${AUDIO_ORIGIN}/zwei.mp3`]);
 
     // "Neuere": from "Folge eins" upwards – "Folge zwei" is not played yet, so it comes next
-    await openMenu(page);
+    await openMenuAt(page, '#autoSeg [data-auto="newer"]');
     await page.click('#autoSeg [data-auto="newer"]');
     await closeMenu(page);
     await rows(page).nth(2).locator('.open').click();
@@ -156,11 +156,11 @@ test.describe('podcast-player', () => {
     expect((await audioState(page)).paused).toBe(true);
 
     // "Anhalten": nothing follows; the choice survives a reload
-    await openMenu(page);
+    await openMenuAt(page, '#autoSeg [data-auto="off"]');
     await page.click('#autoSeg [data-auto="off"]');
     await closeMenu(page);
     await page.reload();
-    await openMenu(page);
+    await openMenuAt(page, '#autoSeg [aria-pressed="true"]');
     await expect(page.locator('#autoSeg [aria-pressed="true"]')).toHaveText('Anhalten');
     await closeMenu(page);
     await page.click('#btnDone'); // "Folge zwei" not played any more
@@ -291,7 +291,7 @@ test.describe('podcast-player', () => {
     await expect(page.locator('#addError')).toContainText('CORS');
     await add(page, `${FEED_ORIGIN}/page.html`);
     await expect(page.locator('#addError')).toHaveText('Die Adresse liefert keinen Feed (kein XML).');
-    await openMenu(page);
+    await openMenuAt(page, '#proxy');
     await page.fill('#proxy', `${PROXY_ORIGIN}/?url={url}`);
     await page.click('#btnProxy');
     await closeMenu(page);
@@ -321,7 +321,7 @@ test.describe('podcast-player', () => {
     await expect(page.locator('#epsEmpty')).toHaveText('Keine Folge passt zur Suche.');
     await page.fill('#q', '');
 
-    await openMenu(page);
+    await openMenuAt(page, '#podRows .name');
     await expect(page.locator('#podRows .name')).toHaveText(['Test-Podcast', 'RSS-Testcast']);
     await expect(page.locator('#podRows .meta')).toHaveText(['3 Folgen · ARD', '2 Folgen · RSS']);
     const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'RSS-Feed von „Test-Podcast“ herunterladen' }).click()]);

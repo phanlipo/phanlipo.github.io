@@ -2,7 +2,7 @@
 // radar drawn at the right place on the map, first start with only the form (no requests), places (coordinates,
 // search, location, rename, remove with undo), forecast, warnings, offline copy, map only after consent, English.
 // Bright Sky and Nominatim are stand-ins (weather-mock.mjs).
-import { test, expect, openMenu, onDialog, switchLang, axe } from './helpers.mjs';
+import { test, expect, openMenuAt, onDialog, switchLang, axe } from './helpers.mjs';
 import { mockWeather, band, grid, WEATHER_PROBLEMS, NOW, PLACE } from './weather-mock.mjs';
 
 const URL_ = '/weather/';
@@ -289,7 +289,7 @@ test.describe('places', () => {
     await expect(page.locator('#nowTemp')).toHaveText('3°');
     await page.getByRole('button', { name: 'Berlin' }).click();
     await expect.poll(() => seen.filter(u => u.startsWith('/current_weather?lat=52.52&lon=13.4')).length).toBe(1);
-    await openMenu(page);
+    await openMenuAt(page, '#placesPage summary');
     await page.locator('#placesPage summary').click();
     onDialog(page, d => d.accept('Hauptstadt'), { once: true });
     await page.getByRole('button', { name: 'Umbenennen: Berlin' }).click();

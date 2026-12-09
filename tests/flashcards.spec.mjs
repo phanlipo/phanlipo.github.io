@@ -1,5 +1,5 @@
 // Karteikarten: Stapel anlegen, Karten verwalten, Lernkasten (Leitner) mit gesteuerter Uhr, JSON laden/speichern.
-import { test, expect, openMenu, closeMenu, onDialog, switchLang, axe, expectNoHorizontalScroll } from './helpers.mjs';
+import { test, expect, openMenu, openMenuAt, closeMenu, onDialog, switchLang, axe, expectNoHorizontalScroll } from './helpers.mjs';
 import { readFile } from 'node:fs/promises';
 
 test.use({ timezoneId: 'Europe/Berlin' });
@@ -58,7 +58,7 @@ test('learning moves cards through the boxes with the right due dates', async ({
   await createDeck(page);
   await addCard(page, 'Hund', 'dog');
   await addCard(page, 'Katze', 'cat');
-  await openMenu(page);
+  await openMenuAt(page, '#appMenu summary');
   await page.locator('#appMenu summary', { hasText: 'Einstellungen' }).click();
   await page.uncheck('#optShuffle');
   await closeMenu(page);
@@ -121,14 +121,14 @@ test('editing and deleting a card, with undo', async ({ page }) => {
 test('decks are managed in the menu and switched with chips', async ({ page }) => {
   await createDeck(page, 'Englisch');
   await onDialog(page, d => d.accept('Latein'), { once: true });
-  await openMenu(page);
+  await openMenuAt(page, '#appMenu summary');
   await page.locator('#appMenu summary', { hasText: 'Stapel verwalten' }).click();
   await page.click('#btnNewDeck');
   await expect(page.locator('#deckName')).toHaveText('Latein');
   await expect(page.locator('#deckChips button')).toHaveText(['Englisch', 'Latein']);
   await page.locator('#deckChips button', { hasText: 'Englisch' }).click();
   await expect(page.locator('#deckName')).toHaveText('Englisch');
-  await openMenu(page);
+  await openMenuAt(page, '#appMenu summary');
   await page.locator('#appMenu summary', { hasText: 'Stapel verwalten' }).click();
   await page.getByRole('button', { name: 'Löschen: Latein' }).click();
   await expect(page.locator('#deckList li')).toHaveCount(1);
@@ -198,7 +198,7 @@ test('resetting the progress asks first', async ({ page }) => {
   await page.click('#btnStop');
   await expect(page.locator('#stNew')).toHaveText('7');
   await onDialog(page, d => d.accept(), { once: true });
-  await openMenu(page);
+  await openMenuAt(page, '#btnResetProgress');
   await page.click('#btnResetProgress');
   await expect(page.locator('#stNew')).toHaveText('8');
 });
@@ -208,7 +208,7 @@ test('deck and learning views: accessible, no sideways scrolling at 375 px', asy
   await page.setViewportSize({ width: 375, height: 740 });
   await page.click('#btnExample');
   await onDialog(page, d => d.accept('Zweiter Stapel mit langem Namen'), { once: true });
-  await openMenu(page);
+  await openMenuAt(page, '#appMenu summary');
   await page.locator('#appMenu summary', { hasText: 'Stapel verwalten' }).click();
   await page.click('#btnNewDeck');
   await page.locator('#deckChips button').first().click();

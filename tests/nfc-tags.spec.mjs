@@ -1,5 +1,5 @@
 // NFC-Tags: reading and writing with a stand-in for Web NFC (tests/nfc-fake.mjs)
-import { test, expect, openMenu, closeMenu, onDialog, switchLang } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, onDialog, switchLang } from './helpers.mjs';
 import { fakeNfc, wscCredential } from './nfc-fake.mjs';
 
 const nfc = (page, fn, arg) => page.evaluate(fn, arg);
@@ -54,7 +54,7 @@ test.describe('with Web NFC', () => {
 
     await page.reload();
     await expect(page.locator('#resultCard')).toBeHidden();
-    await openMenu(page);
+    await openMenuAt(page, '#histPage summary');
     await page.locator('#histPage summary').click();
     const row = page.locator('#histList li').first();
     await expect(row.locator('.name')).toHaveText('Text: Hallo Welt');
@@ -210,20 +210,20 @@ test.describe('with Web NFC', () => {
 
   test('erase and lock ask first and wait for a tag', async ({ page }) => {
     await onDialog(page, d => d.dismiss(), { once: true });
-    await openMenu(page);
+    await openMenuAt(page, '#btnLock');
     await page.click('#btnLock');
     await expect(page.locator('#waitBox')).toBeHidden();
     expect(await pendingOps(page)).toBe(0);
 
     await onDialog(page, d => d.accept(), { once: true });
-    await openMenu(page);
+    await openMenuAt(page, '#btnLock');
     await page.click('#btnLock');
     await expect(page.locator('#waitText')).toHaveText('Halte jetzt den Tag an das Handy, um ihn zu sperren.');
     await nfc(page, () => window.__nfc.tap());
     await expect(page.locator('.toast')).toContainText('Tag schreibgeschützt');
 
     await onDialog(page, d => d.accept(), { once: true });
-    await openMenu(page);
+    await openMenuAt(page, '#btnErase');
     await page.click('#btnErase');
     await expect(page.locator('#waitText')).toHaveText('Halte jetzt den Tag an das Handy, um ihn zu leeren.');
     await nfc(page, () => window.__nfc.tap());
@@ -241,7 +241,7 @@ test.describe('with Web NFC', () => {
     await expect(page.locator('#btnScan')).toHaveText('Scannen stoppen');
     await hold(page, 'a', [{ recordType: 'text', data: 'eins' }]);
     await hold(page, 'b', [{ recordType: 'text', data: 'zwei' }]);
-    await openMenu(page);
+    await openMenuAt(page, '#histPage summary');
     await page.locator('#histPage summary').click();
     await expect(page.locator('#histList .name')).toHaveText(['Text: zwei', 'Text: eins']);
     await page.locator('#histList li').first().getByRole('button', { name: 'Eintrag löschen' }).click();
@@ -252,7 +252,7 @@ test.describe('with Web NFC', () => {
     await page.click('#btnClearHist');
     await expect(page.locator('#histList')).toHaveText('Noch keine Tags gelesen.');
     await closeMenu(page);
-    await openMenu(page);
+    await openMenuAt(page, '#optHistory');
     await page.uncheck('#optHistory');
     await closeMenu(page);
     await hold(page, 'c', [{ recordType: 'text', data: 'drei' }]);

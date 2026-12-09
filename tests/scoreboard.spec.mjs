@@ -1,6 +1,6 @@
 // Anzeigetafel: scoring rules (table tennis, tennis, padel, darts) worked out by hand, serve, football clock,
 // names, swapping sides, keyboard, one score per sport, new match, English.
-import { test, expect, openMenu, closeMenu, switchLang, onDialog } from './helpers.mjs';
+import { test, expect, openMenu, openMenuAt, closeMenu, switchLang, onDialog } from './helpers.mjs';
 
 const LS = 'scoreboard.state.v1';
 // Side on the board (left/top = first .side), by player number 0/1
@@ -26,7 +26,7 @@ async function pickSport(page, sport) {
   await closeMenu(page);
 }
 async function setNames(page, a, b) {
-  await openMenu(page);
+  await openMenuAt(page, '#name0');
   await page.fill('#name0', a);
   await page.fill('#name1', b);
   await closeMenu(page);
@@ -231,7 +231,7 @@ test.describe('tennis', () => {
   });
 
   test('settings: best of 5, golden point and match tiebreak switches', async ({ page }) => {
-    await openMenu(page);
+    await openMenuAt(page, '#optTennis');
     await expect(page.locator('#optTennis')).toBeVisible();
     await expect(page.locator('#golden')).not.toBeChecked();
     await page.locator('#bestOf button', { hasText: '5 Sätze' }).click();
@@ -250,7 +250,7 @@ test.describe('tennis', () => {
 test.describe('padel', () => {
   test('golden point by default: at 40:40 one point decides the game', async ({ page }) => {
     await pickSport(page, 'padel');
-    await openMenu(page);
+    await openMenuAt(page, '#golden');
     await expect(page.locator('#golden')).toBeChecked();
     await closeMenu(page);
     await tap(page, 0, 3);
@@ -330,7 +330,7 @@ test.describe('football', () => {
 
   test('half length from the menu', async ({ page }) => {
     await pickSport(page, 'football');
-    await openMenu(page);
+    await openMenuAt(page, '#optFirst');
     await expect(page.locator('#optFirst')).toBeHidden();
     await page.selectOption('#halfMin', '20');
     await closeMenu(page);
@@ -457,7 +457,7 @@ test.describe('darts', () => {
     await expect(pts(page, 0)).toHaveText('121');
     await expect(mini(page, 0, 'Legs')).toHaveText('0');
     // Settings
-    await openMenu(page);
+    await openMenuAt(page, '#optDarts');
     await expect(page.locator('#optDarts')).toBeVisible();
     await expect(page.locator('#optBest')).toBeHidden();
     await expect(page.locator('#h-first')).toHaveText('Wer beginnt');
@@ -503,7 +503,7 @@ test.describe('darts', () => {
   test('more players: count in the menu, names, who starts, board, new match after asking', async ({ page }) => {
     await pickSport(page, 'darts');
     await visit(page, 60);
-    await openMenu(page);
+    await openMenuAt(page, '#name2');
     await expect(page.locator('#name2')).toBeHidden();
     await expect(page.locator('#dartPlayers [data-players="2"]')).toHaveAttribute('aria-pressed', 'true');
     // Changing the count while a match runs asks first – cancelled, nothing changes
@@ -592,7 +592,7 @@ test('names, swap sides, minus takes back that side only', async ({ page }) => {
   await page.reload();
   expect(await names()).toEqual(['Eichelkraut', 'Stützer']);
   // Names also on the first-serve choice
-  await openMenu(page);
+  await openMenuAt(page, '#first0');
   await expect(page.locator('#first0')).toHaveText('Stützer');
   await page.click('#first1');
   await closeMenu(page);

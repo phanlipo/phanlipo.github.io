@@ -1,5 +1,5 @@
 // Plappertier: records from the microphone, plays it back with effects, moves the mouth, listens automatically.
-import { test, expect, openMenu, closeMenu } from './helpers.mjs';
+import { test, expect, openMenu, openMenuAt, closeMenu } from './helpers.mjs';
 
 const F = 440; // frequency of the fake microphone
 // Fake microphone: sine with known frequency; window.__mic.gain switches it on/off (speaking/silence)
@@ -145,7 +145,7 @@ test('pet, voice and automatic mode persist; the recording is not stored', async
   await page.click('#effects [data-e="echo"]');
   await record(page, 600);
   await done(page);
-  await openMenu(page);
+  await openMenuAt(page, '#optAuto');
   await page.check('#optAuto');
   const stored = await page.evaluate(() => Object.keys(localStorage).filter(k => !k.startsWith('tools.')));
   expect(stored).toEqual(['talking-animal.settings.v1']);
@@ -168,7 +168,7 @@ test.describe('English', () => {
     await page.waitForTimeout(600);
     await page.click('#btnMain');
     await expect(page.locator('#status')).toHaveText('Squeaky!');
-    await openMenu(page);
+    await openMenuAt(page, '#animals [data-a="dog"]');
     await page.click('#animals [data-a="dog"]');
     await expect(animal(page)).toHaveAttribute('aria-label', 'Dog');
   });

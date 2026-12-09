@@ -1,7 +1,7 @@
 // Vorlage (template/): Startpunkt für die fachlichen Tests einer neuen App – beim Kopieren nach
 // tests/<tool-name>.spec.mjs mitnehmen und anpassen. Allgemeine Prüfungen (CSP, offline, Menü, a11y,
 // Sicherung, WebMCP-Liste …) laufen ohnehin für jede App.
-import { test, expect, openMenu, onDialog, switchLang } from './helpers.mjs';
+import { test, expect, openMenuAt, onDialog, switchLang } from './helpers.mjs';
 
 test.beforeEach(async ({ page }) => { await page.goto('/template/'); });
 
@@ -25,7 +25,7 @@ test('counter, choice and option are saved and survive a reload', async ({ page 
 test('reset in the menu asks first; cancel keeps the counter', async ({ page }) => {
   await page.click('#btnDemo');
   await onDialog(page, d => d.dismiss(), { once: true });
-  await openMenu(page);
+  await openMenuAt(page, '#btnReset');
   await page.click('#btnReset');
   await expect(page.locator('#count')).toHaveText('Geklickt: 1×');
   await onDialog(page, d => d.accept(), { once: true });

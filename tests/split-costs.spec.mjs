@@ -1,6 +1,6 @@
 // Kosten teilen: people, expenses (even split with cent rest, exact amounts), money given, balances,
 // settlement suggestion (checked independently), copy, CSV, undo, reload, English
-import { test, expect, axe, openMenu, closeMenu, onDialog, switchLang, clipboardText } from './helpers.mjs';
+import { test, expect, axe, openMenu, openMenuAt, closeMenu, onDialog, switchLang, clipboardText } from './helpers.mjs';
 
 const KEY = 'split-costs.group.v1';
 const pad = n => String(n).padStart(2, '0');
@@ -174,12 +174,12 @@ test('edit and delete an expense with undo', async ({ page }) => {
 test('people: add, rename; someone in an expense cannot be removed', async ({ page }) => {
   await preset(page);
   await addExpense(page, { title: 'Brot', amount: '4', payer: 'Anna', without: ['Carla'] });
-  await openMenu(page);
+  await openMenuAt(page, '#peoplePage summary');
   await page.locator('#peoplePage summary').click();
   await page.fill('#peopleName', 'Dora');
   await page.press('#peopleName', 'Enter');
   await expect(page.locator('#balances .name')).toHaveText(['Anna', 'Ben', 'Carla', 'Dora']);
-  await openMenu(page);
+  await openMenuAt(page, '#peoplePage summary');
   await page.locator('#peoplePage summary').click();
   await page.locator('#peopleList [data-del="b"]').click();
   await expect(page.locator('#toast')).toContainText('Ben kommt noch in Ausgaben vor');
@@ -210,7 +210,7 @@ test('copy settlement, CSV in German, new settlement keeps the names; currency',
     ';Saldo;;;66,66;-33,33;-33,33',
     '',
   ]);
-  await openMenu(page);
+  await openMenuAt(page, '#currency');
   await page.fill('#currency', 'CHF');
   await page.press('#currency', 'Tab');
   await closeMenu(page);

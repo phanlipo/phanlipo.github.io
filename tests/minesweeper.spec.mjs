@@ -1,7 +1,7 @@
 // Minensuche: rules engine (safe first tap, counts, flood fill, chord, win, restore) checked against an
 // independent implementation; on the page tapping, flag mode, long press, right-click, keyboard, win/loss
 // with statistics, persistence, new game with undo, size in the menu and English.
-import { test, expect, openMenu, onDialog, switchLang } from './helpers.mjs';
+import { test, expect, openMenuAt, onDialog, switchLang } from './helpers.mjs';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
@@ -149,7 +149,7 @@ test('opening every safe square wins: statistics, best time, new game button; it
   expect(stats.easy.best).toBeLessThan(70000);
   await page.reload();
   await expect(page.locator('#board')).toHaveAttribute('data-status', 'won');
-  await openMenu(page);
+  await openMenuAt(page, '#stPlayed');
   await expect(page.locator('#stPlayed')).toHaveText('1');
   await expect(page.locator('#stRate')).toHaveText('100 %');
   await expect(page.locator('#stBest')).toHaveText(/^1:0\d$/);
@@ -244,7 +244,7 @@ test('a game in progress survives a reload with its time; a new game can be undo
 
 test('the size is chosen in the menu, starts a new board and is kept', async ({ page }) => {
   await page.goto('/minesweeper/');
-  await openMenu(page);
+  await openMenuAt(page, '#levelInfo');
   await expect(page.locator('#levelInfo')).toHaveText('8 × 9 Felder, 10 Minen');
   await page.locator('#levels [data-l="hard"]').click();
   await expect(page.locator('#board .cell')).toHaveCount(192);
@@ -258,7 +258,7 @@ test('the size is chosen in the menu, starts a new board and is kept', async ({ 
 test('statistics reset asks first', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('minesweeper.stats.v1', JSON.stringify({ easy: { played: 4, won: 1, best: 42000 } })));
   await page.goto('/minesweeper/');
-  await openMenu(page);
+  await openMenuAt(page, '#stRate');
   await expect(page.locator('#stRate')).toHaveText('25 %');
   await expect(page.locator('#stBest')).toHaveText('0:42');
   await onDialog(page, d => d.dismiss(), { once: true });

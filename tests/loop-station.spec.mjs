@@ -1,6 +1,6 @@
 // Loop-Station: records from a fake microphone, loops, layers tracks, metronome/bar grid, WAV export.
 import { readFileSync } from 'node:fs';
-import { test, expect, openMenu, closeMenu, switchLang, onDialog } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, switchLang, onDialog } from './helpers.mjs';
 import { wavInfo, toneHz, peak } from './audio-files.mjs';
 
 const F = 440, AMP = 0.5; // fake microphone: sine with known frequency and amplitude
@@ -27,7 +27,7 @@ const num = async (page, attr) => Number(await looper(page).getAttribute(attr));
 
 // Tempo mode: 240 BPM, 4/4, 1 bar = exactly 1 s
 async function tempoMode(page, { countIn = true, click = true } = {}) {
-  await openMenu(page);
+  await openMenuAt(page, '#optTempo');
   await page.check('#optTempo');
   await page.fill('#bpm', '240');
   await page.locator('#bpm').dispatchEvent('change');
@@ -174,7 +174,7 @@ test('in time: counts in one bar, records exactly one bar, metronome clicks; tem
   const accents = clicks.map(c => c[1] > 1500);
   expect(accents.slice(0, 8)).toEqual([true, false, false, false, true, false, false, false]);
   // Tempo is fixed now
-  await openMenu(page);
+  await openMenuAt(page, '#optTempo');
   await expect(page.locator('#optTempo')).toBeDisabled();
   await expect(page.locator('#bpm')).toBeDisabled();
   await expect(page.locator('#tempoLock')).toBeVisible();
@@ -187,7 +187,7 @@ test('in time: counts in one bar, records exactly one bar, metronome clicks; tem
   await closeMenu(page);
   // Settings are kept
   await page.reload();
-  await openMenu(page);
+  await openMenuAt(page, '#optTempo');
   await expect(page.locator('#optTempo')).toBeChecked();
   await expect(page.locator('#bpm')).toHaveValue('240');
   await expect(page.locator('#bars')).toHaveValue('1');
@@ -225,7 +225,7 @@ test('WAV export: exact length, the recorded tone, volume, mute, rounds', async 
   // Muted → silence; two rounds → twice as long
   await page.click('#tracks [aria-label="Spur 1 stumm"]');
   await expect(page.locator('#tracks [aria-label="Spur 1 stumm"]')).toHaveAttribute('aria-pressed', 'true');
-  await openMenu(page);
+  await openMenuAt(page, '#repeats');
   await page.selectOption('#repeats', '2');
   const muted = (await download(page, '#btnSave')).wav;
   expect(muted.frames).toBe(2 * muted.rate);
@@ -236,14 +236,14 @@ test('a new track stopped early only fills part of the loop; the delay setting i
   await fakeMic(page);
   await page.goto('/loop-station/');
   // Fixed delay of 0 ms
-  await openMenu(page);
+  await openMenuAt(page, '#optLatAuto');
   await page.uncheck('#optLatAuto');
   await expect(page.locator('#lat')).toBeEnabled();
   await page.fill('#lat', '0');
   await page.locator('#lat').dispatchEvent('change');
   await closeMenu(page);
   await tempoMode(page, { countIn: false, click: false });
-  await openMenu(page);
+  await openMenuAt(page, '#bars');
   await page.selectOption('#bars', '2'); // 2 s loop
   await closeMenu(page);
   await page.click('#btnRec');

@@ -1,6 +1,6 @@
 // Rechenzettel: line results (engine rules), keypad, continue from the last result, copy/paste, pads in the menu,
 // mirror and textarea wrap the same way, English number format.
-import { test, expect, openMenu, closeMenu, clipboardText, switchLang } from './helpers.mjs';
+import { test, expect, openMenu, openMenuAt, closeMenu, clipboardText, switchLang } from './helpers.mjs';
 
 const pad = page => page.locator('#pad');
 const results = page => page.locator('#mirror .ml').evaluateAll(rows => rows.map(r => r.querySelector('.mr').textContent));
@@ -214,7 +214,7 @@ test.describe('German', () => {
     await expect(pad(page)).toHaveValue('100 − 49,90 €');
     await page.evaluate(() => { navigator.clipboard.readText = window.__readText; });
     // The diagnostics name the failure, never the pad's content
-    await openMenu(page);
+    await openMenuAt(page, 'details.help summary');
     await page.locator('details.help summary').click();
     await page.click('[data-diag="copy"]');
     await expect(page.locator('#toast')).toHaveText('Diagnose kopiert');
@@ -226,21 +226,21 @@ test.describe('German', () => {
 
   test('pads in the menu: new, switch, delete', async ({ page }) => {
     await pad(page).fill('Urlaub\n300 + 450');
-    await openMenu(page);
+    await openMenuAt(page, '#btnNew');
     await page.click('#btnNew');
     await expect(page.locator('#appMenu')).toBeHidden();
     await expect(pad(page)).toHaveValue('');
     await pad(page).fill('Auto 20 × 3');
     expect(await results(page)).toEqual(['60']);
-    await openMenu(page);
+    await openMenuAt(page, '#pads .name');
     await expect(page.locator('#pads .name')).toHaveText(['Auto 20 × 3', 'Urlaub']);
     await page.locator('#pads .open', { hasText: 'Urlaub' }).click();
     await expect(pad(page)).toHaveValue('Urlaub\n300 + 450');
     expect(await results(page)).toEqual(['', '750']);
     // A second "new" on an empty pad does not pile up empty pads
-    await openMenu(page);
+    await openMenuAt(page, '#btnNew');
     await page.click('#btnNew');
-    await openMenu(page);
+    await openMenuAt(page, '#btnNew');
     await page.click('#btnNew');
     expect((await stored(page)).pads).toHaveLength(3);
     await openMenu(page);
@@ -253,7 +253,7 @@ test.describe('German', () => {
     await expect(page.locator('#pads .name')).toHaveText(['Leerer Zettel', 'Urlaub']);
     await closeMenu(page);
     await page.reload();
-    await openMenu(page);
+    await openMenuAt(page, '#pads .name');
     await expect(page.locator('#pads .name')).toHaveText(['Leerer Zettel', 'Urlaub']);
   });
 

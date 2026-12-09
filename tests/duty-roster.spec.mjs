@@ -3,7 +3,7 @@
 // during the day, one room shared morning/afternoon) and its check, day changes, auto-fill, text/CSV export,
 // English, WebMCP, migration of older formats.
 import { readFileSync } from 'node:fs';
-import { test, expect, clipboardText, switchLang, openMenu, closeMenu, mockAndroidShare, onDialog } from './helpers.mjs';
+import { test, expect, clipboardText, switchLang, openMenuAt, closeMenu, mockAndroidShare, onDialog } from './helpers.mjs';
 
 // Wednesday of calendar week 47/2026 (Mon 16.11. – Sun 22.11.)
 const NOW = new Date('2026-11-18T10:00:00');
@@ -330,7 +330,7 @@ test('rooms: places, order, rename, delete removes assignments', async ({ page }
   expect(await names()).toEqual(['Anmeldung']);
   await tab(page, 'Woche');
   await expect(sel(page, MON, 'Carla', '15:00–18:00')).toHaveValue('');
-  await openMenu(page);
+  await openMenuAt(page, '#daysSet label');
   await page.locator('#daysSet label', { hasText: 'Sa' }).locator('input').check();
   await closeMenu(page);
   await expect(page.locator('#days .day')).toHaveCount(6);

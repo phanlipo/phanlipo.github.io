@@ -1,5 +1,5 @@
 // Einheitenrechner: results against values computed here from the definitions (independent of units.js).
-import { test, expect, switchLang, clipboardText, openMenu } from './helpers.mjs';
+import { test, expect, switchLang, clipboardText, openMenuAt } from './helpers.mjs';
 
 const de = (x, sig = 10) => Number(x.toPrecision(sig)).toLocaleString('de-DE', { maximumFractionDigits: 12 });
 // Opens a quantity: its tab when it is in the bar (same group), otherwise via the overview
@@ -232,7 +232,7 @@ test('swap, sign key and copy; values survive a reload; reset can be undone', as
   await expect(p(page, 'speed')).toBeVisible();
   await expect(p(page, 'speed').locator('[data-in="v"]')).toHaveValue('-100');
   await expect(main(page, 'speed')).toHaveText('-160,9344 km/h');
-  await openMenu(page);
+  await openMenuAt(page, '#btnReset');
   await page.click('#btnReset');
   await expect(p(page, 'speed').locator('[data-in="v"]')).toHaveValue('1');
   await page.getByRole('button', { name: 'Rückgängig' }).click();

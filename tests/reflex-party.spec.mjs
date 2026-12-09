@@ -4,7 +4,7 @@
 // two missed chances end the round, match to the target with ranking; blind countdown with exact reaction
 // times and solo best; pads for 1–4 players (top row turned), keyboard 1–4, pause (button, leaving the app, leaving full screen) and stop,
 // settings persist, at least one mini-game stays on, English.
-import { test, expect, openMenu, closeMenu, switchLang, axe } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, switchLang, axe } from './helpers.mjs';
 
 const LS = 'reflex-party.state.v1';
 const INTRO = 1400, BANNER = 1300, STEP = { easy: 1600, normal: 1200, hard: 850 };
@@ -192,7 +192,7 @@ test('solo blind countdown: too early, exact reaction time, best result per diff
   await expect(page.locator('#resList li').nth(2)).toHaveText('Zu früh/falsch: 1');
   await expect(page.locator('#resList li').nth(3)).toHaveText('Verpasst: 0');
   expect((await saved(page)).best['normal-5'].avg).toBe(300);
-  await openMenu(page);
+  await openMenuAt(page, '#bestList td');
   await expect(page.locator('#bestList td')).toHaveText(['Mittel · 5', '300 ms']);
   await closeMenu(page);
 
@@ -273,7 +273,7 @@ test('choosing before the start: mini-games on/off, at least one stays on, setti
   await page.click('#games [data-game="dice"]');
   await expect(page.locator('#gamesInfo')).toHaveText('2 von 10 Minispielen an. Tippen schaltet ein oder aus.');
   await page.uncheck('#optSpeak');
-  await openMenu(page);
+  await openMenuAt(page, '#optVibrate');
   await page.uncheck('#optVibrate');
   await closeMenu(page);
   await page.reload();
@@ -484,7 +484,7 @@ test('full screen on start; pause (button, space, leaving full screen) keeps the
   await page.keyboard.press(' ');
   await expect(page.locator('#arena')).toHaveAttribute('data-phase', 'paused');
   // The setting in the menu turns full screen off
-  await openMenu(page);
+  await openMenuAt(page, '#optFullscreen');
   await expect(page.locator('#optFullscreen')).toBeChecked();
   await page.locator('#optFullscreen').uncheck();
   await closeMenu(page);

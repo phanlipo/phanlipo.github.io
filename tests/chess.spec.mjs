@@ -1,7 +1,7 @@
 // Chess: rules engine (perft against published counts, notation, draws), the computer (mates, wins material,
 // thinks in a worker), two players on one phone (moves, checkmate, undo, promotion, resign, draw, PGN),
 // against the computer (answers, undo of both moves, playing black), persistence and English.
-import { test, expect, openMenu, closeMenu, clipboardText } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, clipboardText } from './helpers.mjs';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
@@ -195,7 +195,7 @@ test('two players: captures and material, promotion with a choice, flip and name
   await expect(page.locator('#files')).toHaveText('hgfedcba');
   // Turning after every move (two players sitting opposite)
   await page.click('#btnFlip');
-  await openMenu(page);
+  await openMenuAt(page, '#optAutoFlip');
   await page.locator('#optAutoFlip').check();
   await closeMenu(page);
   await expect(page.locator('#board .sq').first()).toHaveAttribute('data-sq', 'h1'); // black to move at the bottom
@@ -206,22 +206,22 @@ test('two players: captures and material, promotion with a choice, flip and name
 test('two players: resign and agreed draw from the menu, both can be taken back; PGN is copied', async ({ page }) => {
   await seed(page, { opp: 'human', names: { w: 'Anna', b: '' } });
   await page.goto('/chess/');
-  await openMenu(page);
+  await openMenuAt(page, '#btnCopy');
   await expect(page.locator('#btnCopy')).toBeDisabled();
   await closeMenu(page);
   await move(page, 'e2', 'e4');
   await move(page, 'e7', 'e5');
   await move(page, 'g1', 'f3');
-  await openMenu(page);
+  await openMenuAt(page, '#btnResign');
   await page.click('#btnResign');
   await expect(page.locator('#status')).toHaveText('Schwarz gibt auf – Anna gewinnt');
   await page.locator('.toast button').click();
   await expect(page.locator('#status')).toHaveText('Schwarz ist am Zug');
   await expect(page.locator('#moves li')).toHaveCount(3);
-  await openMenu(page);
+  await openMenuAt(page, '#btnDraw');
   await page.click('#btnDraw');
   await expect(page.locator('#status')).toHaveText('Remis vereinbart');
-  await openMenu(page);
+  await openMenuAt(page, '#btnResign');
   await expect(page.locator('#btnResign')).toBeDisabled();
   await page.click('#btnCopy');
   const pgn = await clipboardText(page);
@@ -256,7 +256,7 @@ test('against the computer: it answers from the worker, undo takes back both mov
   await page.click('#btnHint');
   await expect(page.locator('#board .sq.hint')).toHaveCount(2);
   // Playing black: a new game, the computer opens and the board is turned; undo restores the old game
-  await openMenu(page);
+  await openMenuAt(page, '#colors [data-c="b"]');
   await page.click('#colors [data-c="b"]');
   await expect(page.locator('#moves li')).toHaveCount(1);
   await expect(page.locator('#board .sq').first()).toHaveAttribute('data-sq', 'h1');

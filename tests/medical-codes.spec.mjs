@@ -1,6 +1,6 @@
 // Kodiersysteme: BfArM downloads (ClaML ZIP, EDV-TXT) read in the browser – with hand-written test files in the
 // layout of the real ones (tests/medical-codes-data.mjs), no BfArM content.
-import { test, expect, openMenu, switchLang, clipboardText, mockLaunchQueue, axe } from './helpers.mjs';
+import { test, expect, openMenuAt, switchLang, clipboardText, mockLaunchQueue, axe } from './helpers.mjs';
 import { icdZip, opsZip, alphaZip, metaZip, nestedZip, icdAlphaZip, opsAlphaZip, icfZip, zip, ICD_XML } from './medical-codes-data.mjs';
 
 const ZIP = 'application/zip';
@@ -231,7 +231,7 @@ test('Alpha-ID-SE next to ICD-10-GM: links both ways, invalid entries last', asy
 test('nested ZIP of older years; wrong files get a clear message', async ({ page }) => {
   await load(page, [['icd10gm2024.zip', nestedZip()]]);
   await expect(page.locator('#count')).toHaveText('22 Einträge');
-  await openMenu(page);
+  await openMenuAt(page, '#filesPage summary');
   await page.locator('#filesPage summary').click();
   await page.click('#btnAdd');
   await load(page, [['icd10gm2026syst-meta.zip', metaZip()]]);
@@ -260,7 +260,7 @@ test('files survive a reload; removing one offers undo', async ({ page }) => {
   await expect(page.locator('#dTitle')).toHaveText('A00.9Cholera, nicht näher bezeichnet');
   await expect(page.locator('#dsChips button')).toHaveCount(2);
   expect(JSON.parse(await page.evaluate(() => localStorage.getItem('medical-codes.settings.v1'))).recent).toBeTruthy();
-  await openMenu(page);
+  await openMenuAt(page, '#filesPage summary');
   await page.locator('#filesPage summary').click();
   await expect(page.locator('#files .name')).toHaveText(['Alpha-ID-SE 2026', 'ICD-10-GM 2026']);
   await page.locator('#files .btn.icon').nth(1).click();
@@ -276,7 +276,7 @@ test('files survive a reload; removing one offers undo', async ({ page }) => {
   await expect(page.locator('#dsChips')).toBeHidden();
   await expect(page.locator('#count')).toHaveText('22 Einträge');
   // All files removed: the setup again
-  await openMenu(page);
+  await openMenuAt(page, '#filesPage summary');
   await page.locator('#filesPage summary').click();
   await page.locator('#files .btn.icon').first().click();
   await page.reload();

@@ -2,7 +2,7 @@
 // resume code on a second "device" (browser context), editor, import/export, microphone task, map tiles.
 // Expected values (distances, battle damage) are recomputed independently here.
 import { readFileSync } from 'node:fs';
-import { test, expect, axe, openMenu, closeMenu, switchLang, onDialog } from './helpers.mjs';
+import { test, expect, axe, openMenu, openMenuAt, closeMenu, switchLang, onDialog } from './helpers.mjs';
 
 const URL_ = '/treasure-hunt/';
 const R = 6371008.8, rad = d => d * Math.PI / 180;
@@ -874,7 +874,7 @@ test.describe('AI reading voice', () => {
     await context.unroute(/huggingface\.co/);
     await context.setOffline(true);
     await page.reload();
-    await openMenu(page);
+    await openMenuAt(page, '.speech-set select[data-lang="de"]');
     await expect(page.locator('.speech-set select[data-lang="de"]')).toHaveValue('piper:de/de_DE/kerstin/low/de_DE-kerstin-low');
     await page.click('.speech-set button[data-test="de"]');
     await expect.poll(() => page.evaluate(() => window.__audio.length), { timeout: 60000 }).toBe(1);
