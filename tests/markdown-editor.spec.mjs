@@ -239,9 +239,14 @@ test('formatting buttons work in the view', async ({ page }) => {
 test('scripts and images from servers are not run or loaded, image addresses are kept', async ({ page }) => {
   const requests = [];
   page.on('request', r => { const u = r.url(); if ((!u.startsWith('http://localhost') && !u.startsWith('data:')) || /\/(x|bild\.png)$/.test(u)) requests.push(u); });
-  await raw(page).fill('Bild: ![Katze](https://example.org/katze.png) ![x](bild.png)\n\n<img src=x onerror="window.__pwned=1"><script>window.__pwned=2</script>\n\n[böse](javascript:window.__pwned=3)');
+  await raw(page).fill('Bild: ![Katze](https://example.org/katze.png) ![x](bild.png)\n\n<img src=x onerror="window.__pwned=1"><script>window.__pwned=2</script>\n\n[böse](javascript:window.__pwned=3)'
+    + '\n\n<picture><source srcset="https://example.org/s.webp" src="https://example.org/s2.webp"><img src="https://example.org/p.png" srcset="https://example.org/p2.png 2x" alt="P"></picture>');
   await page.locator('#views [data-v="render"]').click();
-  await expect(view(page).locator('img')).toHaveCount(3);
+  await expect(view(page).locator('img')).toHaveCount(4);
+  // no address left that a browser would load; the renamed handlers (data-x-on…) are gone too
+  expect(await view(page).evaluate(el => [...el.querySelectorAll('img, source')].flatMap(n => [...n.attributes].map(a => a.name))
+    .filter(a => /^(src|srcset)$|^data-x-on/i.test(a)))).toEqual([]);
+  await expect(view(page).locator('source')).toHaveAttribute('data-md-src', 'https://example.org/s2.webp');
   await expect(view(page).locator('img').first()).not.toHaveAttribute('src', /.*/);
   await expect(view(page).locator('script')).toHaveCount(0);
   await view(page).locator('a').click({ modifiers: [] });
@@ -286,6 +291,24 @@ test('pasted image: backslash, brackets and quotes in alt/title are escaped', as
   });
   // Each \ [ ] " gets its own backslash, so alt and title survive a round trip through Markdown
   await expect.poll(() => rawText(page)).toBe(String.raw`![C:\\x \[1\]](https://example.org/a.png "a\\\"b")`);
+});
+
+test('pasted table: a | after backslashes in text or code never splits a cell', async ({ page }) => {
+  await page.locator('#views [data-v="render"]').click();
+  await view(page).click();
+  await view(page).evaluate(el => {
+    const dt = new DataTransfer();
+    dt.setData('text/html', String.raw`<table><thead><tr><th>A</th><th>B</th><th>C</th></tr></thead><tbody><tr><td>x\</td><td>p|q \| r</td><td><code>a\|b</code> c</td></tr></tbody></table>`);
+    dt.setData('text/plain', 'Tabelle');
+    el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }));
+  });
+  // every | has an odd number of backslashes in front: an even number (\\|) would end the cell
+  await expect.poll(() => rawText(page)).toBe(String.raw`| A | B | C |
+| --- | --- | --- |
+| x\\ | p\|q \\\| r | ${'`'}a\|b${'`'} c |`);
+  // back in the view: still three cells per row, the text unchanged (GFM drops the \ before | in code)
+  await page.locator('#views [data-v="render"]').click();
+  await expect(view(page).locator('td')).toHaveText(['x\\', 'p|q \\| r', 'a|b c']);
 });
 
 test('files: new, list in the menu, open, delete – kept after reload', async ({ page }) => {

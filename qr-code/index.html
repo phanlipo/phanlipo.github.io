@@ -22,7 +22,7 @@
 <meta name="tool:share-text" content="true">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qJ0TL6nCfphltAVErawOFi85L7PiUhYoOVTaZta4caE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6UTuP0WiCry8/fLOTPDhDp5pcnfJ6yLgLUOoHiC7IBU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -250,7 +250,7 @@ select{min-height:44px;padding-inline:10px;width:100%}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 0018510a7732</p>
+  <p class="footer-version">Version 7ee36e9dbdea</p>
   <!-- footer:end -->
 </footer>
 
@@ -359,6 +359,12 @@ function parseWifi(str) {
   return seen ? w : null;
 }
 const isLink = t => /^(https?:\/\/|mailto:|tel:)\S+$/i.test(t.trim());
+// The text as a web address for "Open link": parsed and normalised, only http(s) – never javascript: or data:
+function webLink(t) {
+  let u;
+  try { u = new URL(t.trim()); } catch { return null; }
+  return u.protocol === 'https:' || u.protocol === 'http:' ? u.href : null;
+}
 
 /* ---------- QR ---------- */
 function makeQr(data, ec) {
@@ -393,9 +399,8 @@ function render() {
       info.textContent = tr('info', { n, b: bytes, s: bytes === 1 ? '' : 's' });
       canvas.setAttribute('aria-label', entry.type === 'wifi' ? tr('ariaWifi', { c: entry.label }) : entry.type === 'contact' ? tr('ariaContact', { c: entry.label })
         : tr('aria', { c: entry.data.slice(0, 200) }));
-      if (entry.type === 'text' && /^https?:\/\//i.test(entry.data.trim()) && isLink(entry.data)) {
-        $('link').href = entry.data.trim(); $('linkLine').hidden = false;
-      }
+      const web = entry.type === 'text' && isLink(entry.data) ? webLink(entry.data) : null;
+      if (web) { $('link').href = web; $('linkLine').hidden = false; }
     } catch (e) {
       Tools.diag.log('qr failed', { type: entry.type, bytes: new TextEncoder().encode(entry.data).length, ec: s.ec, error: String(e && e.message || e).slice(0, 80) });
       info.className = 'info err';

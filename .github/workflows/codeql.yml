@@ -38,6 +38,9 @@ jobs:
             paths-ignore:
               - assets/vendor
               - node_modules
+              # Runs the user's own JavaScript on purpose (js/code-injection is its job), in a worker without
+              # network, storage or DOM – see code-runner/README.md and AGENTS.md (CSP). Only this one file.
+              - code-runner/js-worker.mjs
       - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
           category: /language:${{ matrix.language }}
