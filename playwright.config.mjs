@@ -20,8 +20,9 @@ export default defineConfig({
   // with the trace of the retry in the report – it must be fixed like a red test (AGENTS.md, "Tests").
   // A test that fails twice stays red. Locally no retry: every failure shows up at once.
   retries: process.env.CI ? 1 : 0,
+  // CI: tests/progress-reporter.mjs shows [done/total] in front of every test (list shows no total)
   reporter: process.env.CI
-    ? [['list'], ['html', { open: 'never' }], ['json', { outputFile: 'test-results/report.json' }]]
+    ? [['./tests/progress-reporter.mjs'], ['html', { open: 'never' }], ['json', { outputFile: 'test-results/report.json' }]]
     : 'list',
   use: {
     // Trace (DOM snapshots, network, console) of the retry: shows what happened in the flaky attempt
