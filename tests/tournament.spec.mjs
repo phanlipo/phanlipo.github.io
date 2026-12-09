@@ -163,6 +163,7 @@ test('menu: teams page, copy as text, new tournament asks and keeps the players'
   await enter(page, 1, 10, 3);
   await openMenuAt(page, '#teamList .name');
   await expect(page.locator('#teamList .name')).toHaveText(['Anna', 'Ben', 'Cem']);
+  await openMenuAt(page, '#btnCopy');
   await page.click('#btnCopy');
   const text = await clipboardText(page);
   expect(text).toContain('Tabelle\n1. ');

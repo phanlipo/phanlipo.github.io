@@ -189,13 +189,26 @@ export async function openMenu(page) {
   await expect(page.locator('#appMenu')).toBeVisible();
 }
 
+/** Back to the list of the menu when a sub page is open that does not hold the element – like a user, with the
+ *  back row (the summary of the open page) */
+async function backToList(page, el) {
+  const back = await el.evaluateHandle(n => {
+    const open = document.querySelector('#appMenu details.menu-page[open]');
+    return open && !open.contains(n) ? open.querySelector(':scope > summary') : null;
+  });
+  if (!back.asElement()) return;
+  await back.asElement().click();
+  await expect(page.locator('#appMenu')).not.toHaveClass(/\bpage-open\b/);
+}
+
 /** Opens the app menu and the sub page that holds the element (selector or locator) – every app section in the menu
- *  is a sub page (UI-KONZEPT.md §5); like a user, by tapping the row of the page if it is still closed. Leaves the
- *  page closed for its own row (the summary) and for elements outside sub pages. */
+ *  is a sub page (UI-KONZEPT.md §5); like a user, by tapping the row of the page if it is still closed (and going
+ *  back to the list first if another page is open). Leaves the page closed for its own row (the summary). */
 export async function openMenuAt(page, target) {
   await openMenu(page);
   const el = typeof target === 'string' ? page.locator(target).first() : target.first();
   if (!(await el.count())) return;
+  await backToList(page, el);
   // The page that holds the element (or the element itself, if it is a page)
   const row = await el.evaluateHandle(n => {
     const d = n.closest('#appMenu details.menu-page');
@@ -238,6 +251,7 @@ export async function openSettings(page) {
   await openMenu(page);
   // Sub page: tap its row if it is still closed
   const box = page.locator('#appMenu details:has(#menuTheme)');
+  await backToList(page, page.locator('#menuTheme'));
   if (await box.count() && !(await box.evaluate(d => d.open))) await box.locator(':scope > summary').click();
   // Wait for the page to be open (its toggle event scrolls it to the top), then bring the switch into the middle
   await expect(page.locator('#appMenu')).toHaveClass(/\bpage-open\b/);

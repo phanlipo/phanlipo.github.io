@@ -69,7 +69,7 @@ test.describe('podcast-player', () => {
     await expect(page.locator('#nowTitle')).toHaveText('Folge drei');
     await expect(page.locator('#nowPod')).toHaveText('Test-Podcast');
     // MP3 preferred over AAC
-    expect(seen.audio).toEqual([`${AUDIO_ORIGIN}/drei.mp3`]);
+    await expect.poll(() => seen.audio).toEqual([`${AUDIO_ORIGIN}/drei.mp3`]);
     await expect.poll(async () => (await audioState(page)).paused).toBe(false);
     await expect(page.locator('#btnPlay')).toHaveAttribute('aria-label', 'Pause');
     await expect(rows(page).nth(0)).toHaveAttribute('aria-current', 'true');

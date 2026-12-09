@@ -1,6 +1,6 @@
 // Schrift-Baukasten: draw characters, live font in the sample text, valid TTF download, eraser/undo, extra characters.
 import { readFileSync } from 'node:fs';
-import { test, expect, openMenuAt, onDialog, switchLang } from './helpers.mjs';
+import { test, expect, openMenuAt, onDialog, switchLang, menuClosed } from './helpers.mjs';
 
 const LS = 'font-creator.font.v1';
 
@@ -171,6 +171,7 @@ test('an extra character can be added from the menu', async ({ page }) => {
   await onDialog(page, d => d.accept('Ω'), { once: true });
   await openMenuAt(page, '#btnAddChar');
   await page.click('#btnAddChar');
+  await menuClosed(page);
   await expect(page.locator('#grid [data-char="Ω"]')).toHaveAttribute('aria-pressed', 'true');
   await stroke(page, 0.2, 0.5, 0.8, 0.5);
   await page.reload();

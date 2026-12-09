@@ -75,7 +75,7 @@ async function setup(page, name) {
 /** host invites guest: offer and answer by hand (the QR codes carry the same text) */
 async function invite(host, guest) {
   if (await host.locator('#btnInvite').isVisible()) await host.click('#btnInvite');
-  else { await openMenu(host); await host.click('#btnInviteMenu'); }
+  else { await openMenuAt(host, '#btnInviteMenu'); await host.click('#btnInviteMenu'); }
   await expect(host.locator('#qrOffer')).toHaveAttribute('data-text', /#join=O1~/);
   const link = await host.locator('#qrOffer').getAttribute('data-text');
   await openDetails(guest, 'Einladungs-Code von Hand eingeben');

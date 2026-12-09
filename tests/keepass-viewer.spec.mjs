@@ -4,7 +4,7 @@
 // and the RFC 6238 table.
 import { readFileSync } from 'node:fs';
 import { createHmac } from 'node:crypto';
-import { test, expect, openMenuAt, closeMenu, switchLang, clipboardText, mockLaunchQueue, axe, expectNoHorizontalScroll } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, switchLang, clipboardText, mockLaunchQueue, axe, expectNoHorizontalScroll, menuClosed } from './helpers.mjs';
 
 const URL_ = '/keepass-viewer/';
 const fx = name => readFileSync(new URL(`./fixtures/keepass/${name}`, import.meta.url));
@@ -271,6 +271,7 @@ test('the encrypted file survives a reload, never the password; it can be forgot
   await expect(names(page)).toHaveText(['Bank', 'Mail']);
   await openMenuAt(page, '#btnForget');
   await page.locator('#btnForget').click();
+  await menuClosed(page); // the menu goes back over its history entry – reload only afterwards
   await expect(page.locator('#pickArea')).toBeVisible();
   await page.reload();
   await expect(page.locator('#pickArea')).toBeVisible();
