@@ -2,7 +2,7 @@
 // safe rendering of answers, deleting only our model files, offline, English.
 // The model itself is replaced by a stand-in worker (tests/fake-llm.mjs) – the real Gemma download is
 // far too big for `npm test`; see tests/manual/chat-e2e.mjs.
-import { test, expect, clipboardText, openMenu, openMenuAt, closeMenu, onDialog } from './helpers.mjs';
+import { test, expect, clipboardText, openMenuAt, closeMenu, onDialog } from './helpers.mjs';
 import { fakeLlm, markDownloaded } from './fake-llm.mjs';
 import { samplingFilter } from '../ai-chat/sampling.mjs';
 
@@ -15,7 +15,7 @@ const setReply = (page, reply) => page.evaluate(r => { window.__llm.reply = r; }
 
 // The model choice is inside the (collapsed) settings in the menu; afterwards the chat is usable again
 async function pickModel(page, key) {
-  await openMenu(page);
+  await openMenuAt(page, '#settingsBox');
   if (!(await page.locator('#settingsBox').evaluate(d => d.open))) await page.locator('#settingsBox summary').click();
   await page.selectOption('#model', key);
   await closeMenu(page);

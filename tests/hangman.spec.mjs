@@ -1,7 +1,7 @@
 // Galgenmännchen: rules and word lists (checked independently), winning and losing with a known word,
 // drawing grows with the mistakes, statistics, tip, give up/other word, two players (secret word,
 // validation, hint), physical keyboard, settings, reload, English.
-import { test, expect, openMenu, openMenuAt, closeMenu, onDialog, switchLang } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, onDialog, switchLang } from './helpers.mjs';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
@@ -293,7 +293,7 @@ test('two players: secret word hidden, checked, with hint; statistics stay untou
 
 test('statistics reset asks first', async ({ page }) => {
   await withWord(page, 'HUND', { stats: { won: 2, lost: 1, streak: 0, best: 2 } });
-  await openMenu(page);
+  await openMenuAt(page, '#btnResetStats');
   await onDialog(page, d => d.dismiss(), { once: true });
   await page.click('#btnResetStats');
   await expect(page.locator('#stWon')).toHaveText('2');

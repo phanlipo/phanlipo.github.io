@@ -2,7 +2,7 @@
 // resume code on a second "device" (browser context), editor, import/export, microphone task, map tiles.
 // Expected values (distances, battle damage) are recomputed independently here.
 import { readFileSync } from 'node:fs';
-import { test, expect, axe, openMenu, openMenuAt, closeMenu, switchLang, onDialog } from './helpers.mjs';
+import { test, expect, axe, openMenuAt, closeMenu, switchLang, onDialog } from './helpers.mjs';
 
 const URL_ = '/treasure-hunt/';
 const R = 6371008.8, rad = d => d * Math.PI / 180;
@@ -628,7 +628,7 @@ test.describe('map', () => {
     expect(asked.length).toBe(before);
     await context.setOffline(false);
     // Settings (menu): switch off again, delete saved tiles
-    await openMenu(page);
+    await openMenuAt(page, page.getByLabel('OpenStreetMap-Karte verwenden'));
     await expect(page.getByLabel('OpenStreetMap-Karte verwenden')).toBeChecked();
     await page.getByRole('button', { name: 'Gespeicherte Kartenbilder löschen' }).click();
     await expect.poll(() => page.evaluate(() => HuntMap.cachedCount())).toBe(0);
@@ -676,7 +676,7 @@ test.describe('map', () => {
     const cachedEsri = await page.evaluate(async () => (await (await caches.open(HuntMap.CACHE)).keys()).filter(r => r.url.includes('arcgisonline')).length);
     expect(cachedEsri).toBe(0);
     // overlay off in the settings: only the imagery is requested
-    await openMenu(page);
+    await openMenuAt(page, page.getByLabel('Satellitenbilder von Esri verwenden'));
     await expect(page.getByLabel('Satellitenbilder von Esri verwenden')).toBeChecked();
     await page.getByLabel('Straßen und Namen über dem Satellitenbild').click();
     await closeMenu(page);
@@ -833,7 +833,7 @@ test.describe('AI reading voice', () => {
     await page.goto('/treasure-hunt/');
     await page.evaluate(() => navigator.serviceWorker.ready);
     await page.reload();                                   // controlled by the service worker → offline cache
-    await openMenu(page);
+    await openMenuAt(page, '.speech-set select[data-lang="de"]');
     // the shared speech settings (assets/shared/speech-ui.js) in the menu
     await page.selectOption('.speech-set select[data-lang="de"]', 'piper:de/de_DE/kerstin/low/de_DE-kerstin-low');
     await page.locator('.speech-set input[type=range]').fill('1.3');
@@ -898,7 +898,7 @@ test.describe('AI reading voice', () => {
       };
     });
     await page.goto('/treasure-hunt/');
-    await openMenu(page);
+    await openMenuAt(page, '.speech-set select[data-lang="de"]');
     await onDialog(page, d => d.accept());
     await page.selectOption('.speech-set select[data-lang="de"]', 'piper:de/de_DE/kerstin/low/de_DE-kerstin-low');
     await page.click('.speech-set button[data-test="de"]');
@@ -923,7 +923,7 @@ test.describe('AI reading voice', () => {
       if (window.speechSynthesis) { const speak = speechSynthesis.speak.bind(speechSynthesis); speechSynthesis.speak = u => { window.__device++; return speak(u); }; }
     });
     await page.goto('/treasure-hunt/');
-    await openMenu(page);
+    await openMenuAt(page, '.speech-set select[data-lang="de"]');
     let asked = 0;
     await onDialog(page, d => { asked++; d.dismiss(); });
     await page.selectOption('.speech-set select[data-lang="de"]', 'piper:de/de_DE/kerstin/low/de_DE-kerstin-low');

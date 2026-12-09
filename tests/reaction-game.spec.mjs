@@ -2,7 +2,7 @@
 // at a time, lamps one at a time and never the same twice, points = hits − misses (not below 0),
 // reaction times measured exactly, best scores per mode/length/size, stop and leaving the app
 // abort without counting, keyboard and mouse count once, settings persist, English.
-import { test, expect, openMenu, openMenuAt, closeMenu } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu } from './helpers.mjs';
 
 const LS = 'reaction-game.state.v1';
 const COUNTDOWN = 2100; // 3 × 700 ms, then the game starts
@@ -17,7 +17,7 @@ const on = page => page.locator('#grid .cell.on');
 const state = page => page.evaluate(k => JSON.parse(localStorage.getItem(k)), LS);
 
 async function choose(page, { dur, size }) {
-  await openMenu(page);
+  await openMenuAt(page, '#durations');
   if (dur) await page.click(`#durations [data-dur="${dur}"]`);
   if (size) await page.click(`#sizes [data-size="${size}"]`);
   await closeMenu(page);

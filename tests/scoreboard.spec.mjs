@@ -1,6 +1,6 @@
 // Anzeigetafel: scoring rules (table tennis, tennis, padel, darts) worked out by hand, serve, football clock,
 // names, swapping sides, keyboard, one score per sport, new match, English.
-import { test, expect, openMenu, openMenuAt, closeMenu, switchLang, onDialog } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, switchLang, onDialog } from './helpers.mjs';
 
 const LS = 'scoreboard.state.v1';
 // Side on the board (left/top = first .side), by player number 0/1
@@ -21,7 +21,7 @@ const rep = (p, n) => Array(n).fill(p);
 const game = p => rep(p, 4);
 
 async function pickSport(page, sport) {
-  await openMenu(page);
+  await openMenuAt(page, '#sports');
   await page.locator(`#sports [data-sport="${sport}"]`).click();
   await closeMenu(page);
 }
@@ -537,7 +537,7 @@ test.describe('darts', () => {
     // Kept after reload; back to 2 players removes the extra sides
     await page.reload();
     await expect(page.locator('.side')).toHaveCount(4);
-    await openMenu(page);
+    await openMenuAt(page, '#dartPlayers [data-players="2"]');
     await onDialog(page, d => d.accept(), { once: true });
     await page.click('#dartPlayers [data-players="2"]');
     await closeMenu(page);
@@ -621,13 +621,13 @@ test('each sport keeps its own score; new match only after asking', async ({ pag
   await tap(page, 1);
   await pickSport(page, 'tabletennis');
   await expect(pts(page, 0)).toHaveText('3');
-  await openMenu(page);
+  await openMenuAt(page, '#btnNew');
   await onDialog(page, d => d.dismiss(), { once: true });
   await page.click('#btnNew');
   await closeMenu(page);
   await expect(pts(page, 0)).toHaveText('3');
   await setNames(page, 'Anna', '');
-  await openMenu(page);
+  await openMenuAt(page, '#btnNew');
   await onDialog(page, d => { expect(d.message()).toBe('Spielstand für Tischtennis auf null setzen?'); d.accept(); }, { once: true });
   await page.click('#btnNew');
   await closeMenu(page);

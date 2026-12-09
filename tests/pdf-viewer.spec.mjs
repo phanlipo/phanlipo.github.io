@@ -1,10 +1,10 @@
 // PDF ansehen: full-screen PDF viewer. Test PDFs are built by pdf-tools.mjs, so every page is recognised
 // by its own text; rendering is checked by reading pixels back from the canvas.
-import { test, expect, openMenu, openMenuAt, closeMenu, switchLang, mockAndroidShare, mockLaunchQueue, onDialog } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, switchLang, mockAndroidShare, mockLaunchQueue, onDialog } from './helpers.mjs';
 
 /** Opens the menu at its settings page ("Anzeige", a sub page of the menu) */
 async function openSettings(page) {
-  await openMenu(page);
+  await openMenuAt(page, '#setPage');
   if (!(await page.locator('#setPage').evaluate(d => d.open))) await page.locator('#setPage > summary').click();
 }
 import { makePdf, scanPdf, readPdfPages, SCAN_TITLE, SCAN_LINES } from './pdf-tools.mjs';
@@ -177,7 +177,7 @@ test('share button: the whole PDF goes out unchanged; download from the menu', a
   await page.click('#shareGo');
   await expect.poll(() => page.evaluate(() => window.__shared)).toEqual([[{ name: 'bericht.pdf', type: 'application/pdf', size: f.buffer.length }]]);
   await expect(page.locator('#shareDlg')).toBeHidden();
-  await openMenu(page);
+  await openMenuAt(page, '#btnDownload');
   const [download] = await Promise.all([page.waitForEvent('download'), page.click('#btnDownload')]);
   expect(download.suggestedFilename()).toBe('bericht.pdf');
 });
@@ -894,7 +894,7 @@ test('text layer of a rotated page lies on the turned text', async ({ page }) =>
 async function menuWithBars(page) {
   if (await hidden(page)) await tap(page);
   await expect.poll(() => hidden(page)).toBe(false);
-  await openMenu(page);
+  await openMenuAt(page, '#inPick');
 }
 async function openScan(page) {
   const pdf = await scanPdf(page);

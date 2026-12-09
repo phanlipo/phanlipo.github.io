@@ -1,7 +1,7 @@
 // Markdown-Editor: formatting buttons (text and view), editing in both displays, files (history), download, share, open,
 // saving straight into the file (File System Access API, with a fake picker and file handles).
 import { readFileSync } from 'node:fs';
-import { test, expect, openMenu, openMenuAt, closeMenu, switchLang, mockAndroidShare, axe } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, switchLang, mockAndroidShare, axe } from './helpers.mjs';
 
 const raw = page => page.locator('#raw');
 const view = page => page.locator('#view');
@@ -332,7 +332,7 @@ test('download saves the file as .md with its text', async ({ page }) => {
   expect(readFileSync(await d.path(), 'utf8')).toBe('# Bericht: Q3/2026\n\nInhalt äöü');
   // From the file list, with the given name
   await page.locator('#name').fill('notizen.txt');
-  await openMenu(page);
+  await openMenuAt(page, '#files li');
   const dl2 = page.waitForEvent('download');
   await page.locator('#files li').first().locator('[data-act="download"]').click();
   expect((await dl2).suggestedFilename()).toBe('notizen.txt');
@@ -414,7 +414,7 @@ test('open a file from the device (without File System Access: file input)', asy
   await page.goto('/markdown-editor/');
   await expect(page.locator('#btnSaveAs')).toBeHidden();
   await raw(page).fill('vorher');
-  await openMenu(page);
+  await openMenuAt(page, '#btnOpen');
   const chooser = page.waitForEvent('filechooser');
   await page.click('#btnOpen');
   await (await chooser).setFiles({ name: 'Plan.md', mimeType: 'text/markdown', buffer: Buffer.from('﻿# Plan\r\n\r\n- eins\r\n') });

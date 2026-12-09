@@ -1,6 +1,6 @@
 // Schrottwichteln: three rounds (hand out with a 6, swap, unwrap), the rule for each number, own rules,
 // playing time from the first roll, a swap round with a length that ends by itself.
-import { test, expect, openMenu, openMenuAt, closeMenu, menuClosed, onDialog, switchLang } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, menuClosed, onDialog, switchLang } from './helpers.mjs';
 
 const NOTHING = 'Leider nichts – der Nächste ist dran.';
 const RULES_DE = {
@@ -172,7 +172,7 @@ test('playing time starts with the first roll, keeps running across a reload and
   await page.clock.runFor(3_600_000);
   await expect(page.locator('#timeText')).toHaveText('1:01:06');
   await onDialog(page, d => d.accept(), { once: true });
-  await openMenu(page);
+  await openMenuAt(page, '#btnNew');
   // "New game" is the first entry of the menu
   await expect(page.locator('#btnNew')).toBeInViewport();
   await page.click('#btnNew');

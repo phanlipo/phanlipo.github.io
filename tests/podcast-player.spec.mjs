@@ -1,5 +1,5 @@
 // Podcast player: ARD Audiothek API, RSS feeds, audio and transcripts from stand-in servers (tests/podcast-mock.mjs).
-import { test, expect, openMenu, openMenuAt, closeMenu, switchLang, switchTheme, clipboardText, axe } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, switchLang, switchTheme, clipboardText, axe } from './helpers.mjs';
 import { ARD_API, AUDIO_ORIGIN, FEED_ORIGIN, NOCORS_ORIGIN, PROXY_ORIGIN, PODCAST_PROBLEMS, SHOW_LINK, SHOW_URN, EPISODE_LINK,
   mockPodcasts } from './podcast-mock.mjs';
 
@@ -174,7 +174,7 @@ test.describe('podcast-player', () => {
   test('settings: own switches and the general block keep the shared look (one row each)', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 800 });
     await page.goto(URL_);
-    await openMenu(page);
+    await openMenuAt(page, '.seg');
     for (const seg of await page.locator('.seg').all()) {
       if (!(await seg.isVisible())) continue;
       const tops = await seg.locator(':scope > button').evaluateAll(bs => bs.map(b => Math.round(b.getBoundingClientRect().top)));

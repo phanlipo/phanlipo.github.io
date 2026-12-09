@@ -1,5 +1,5 @@
 // Karteikarten: Stapel anlegen, Karten verwalten, Lernkasten (Leitner) mit gesteuerter Uhr, JSON laden/speichern.
-import { test, expect, openMenu, openMenuAt, closeMenu, onDialog, switchLang, axe, expectNoHorizontalScroll } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, onDialog, switchLang, axe, expectNoHorizontalScroll } from './helpers.mjs';
 import { readFile } from 'node:fs/promises';
 
 test.use({ timezoneId: 'Europe/Berlin' });
@@ -144,7 +144,7 @@ test('JSON export holds cards and progress; importing it again adds nothing twic
   await page.click('#btnFlip');
   await page.click('#btnWrong');
   await page.click('#btnStop');
-  await openMenu(page);
+  await openMenuAt(page, '#btnExport');
   const { name, json } = await download(page, () => page.click('#btnExport'));
   expect(name).toBe('Englisch-Vokabeln.json');
   expect(json).toMatchObject({ format: 'flashcards', formatVersion: 1 });

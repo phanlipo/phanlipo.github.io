@@ -1,5 +1,5 @@
 // Glücksrad: the pointer lands on the drawn entry, entries, removing winners, fairness, history, English.
-import { test, expect, openMenu, openMenuAt, closeMenu, switchLang, onDialog } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, switchLang, onDialog } from './helpers.mjs';
 
 const TAU = Math.PI * 2;
 /** Entry under the pointer, worked out from the wheel's rotation (segment i starts at i·360°/n clockwise from the top) */
@@ -19,7 +19,7 @@ async function setEntries(page, list) {
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/lucky-wheel/');
-  await openMenu(page);
+  await openMenuAt(page, '#optAnim');
   for (const id of ['#optAnim', '#optSound', '#optVibrate']) await page.uncheck(id);
   await closeMenu(page);
 });

@@ -1,6 +1,6 @@
 // Code ausführen: Python (Pyodide) and JavaScript in workers – output, errors, input, stop, lockdown,
 // editor helpers, saved scripts, files, offline. The WebMCP tools are tested in webmcp.spec.mjs.
-import { test, expect, openMenu, openMenuAt, closeMenu, clipboardText, onDialog } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, clipboardText, onDialog } from './helpers.mjs';
 
 const code = page => page.locator('#code');
 const out = page => page.locator('#out');
@@ -12,7 +12,7 @@ const stored = (page, key = 'code-runner.state.v1') => page.evaluate(k => JSON.p
 async function run(page, language, source, { stdin } = {}) {
   await lang(page, language).click();
   await code(page).fill(source);
-  if (stdin != null) { await openMenu(page); await page.locator('#stdin').fill(stdin); await closeMenu(page); }
+  if (stdin != null) { await openMenuAt(page, '#stdin'); await page.locator('#stdin').fill(stdin); await closeMenu(page); }
   await page.locator('#btnRun').click();
   await expect(page.locator('#btnRun')).not.toHaveClass(/stop/, { timeout: 60000 });
   return (await out(page).textContent());
@@ -320,7 +320,7 @@ test.describe('menu', () => {
     await expect(page.locator('#appMenu')).toBeHidden();
     await expect(lang(page, 'javascript')).toHaveAttribute('aria-pressed', 'true');
     await expect(code(page)).toHaveValue('console.log("two")');
-    await openMenu(page);
+    await openMenuAt(page, page.getByRole('button', { name: 'Löschen: Erstes' }));
     // Deleting asks nothing but offers to take it back
     await page.getByRole('button', { name: 'Löschen: Erstes' }).click();
     await expect(page.locator('#scripts')).toContainText('Noch keine Skripte gespeichert.');
@@ -338,7 +338,7 @@ test.describe('menu', () => {
     await expect(page.locator('#appMenu')).toBeHidden();
     await expect(lang(page, 'javascript')).toHaveAttribute('aria-pressed', 'true');
     await expect(code(page)).toHaveValue('console.log(3 * 4)\n');
-    await openMenu(page);
+    await openMenuAt(page, '#btnDownload');
     const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#btnDownload').click()]);
     expect(download.suggestedFilename()).toBe('rechnen.js');
     const chunks = [];

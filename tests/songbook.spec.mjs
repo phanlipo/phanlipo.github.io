@@ -221,7 +221,7 @@ test('MIDI file: the song with its extra parts, which the Klavier app opens', as
   expect(bytes.readUInt16BE(10)).toBe(3);                // tempo track + melody + canon voice
   await page.goto('/piano/');
   await page.setInputFiles('#file', { name: 'jakob.mid', mimeType: 'audio/midi', buffer: bytes });
-  await openMenu(page);
+  await openMenuAt(page, '#songInfo');
   // 32 notes per voice; 16 bars (8 + 2 later for the canon … ) at 108 bpm
   await expect(page.locator('#songInfo')).toHaveText('0:22 · 64 Noten · 2 Spuren');
   await expect(page.locator('#parts li')).toHaveText(['Spur 1 · Stimme 1 (32 Noten)', 'Spur 2 · Stimme 2 (Kanon) (32 Noten)']);

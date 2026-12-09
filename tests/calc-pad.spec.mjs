@@ -1,6 +1,6 @@
 // Rechenzettel: line results (engine rules), keypad, continue from the last result, copy/paste, pads in the menu,
 // mirror and textarea wrap the same way, English number format.
-import { test, expect, openMenu, openMenuAt, closeMenu, clipboardText, switchLang } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, clipboardText, switchLang } from './helpers.mjs';
 
 const pad = page => page.locator('#pad');
 const results = page => page.locator('#mirror .ml').evaluateAll(rows => rows.map(r => r.querySelector('.mr').textContent));
@@ -103,7 +103,7 @@ test.describe('German', () => {
     // Radians in the menu: sin(pi/2) = 1, d/dx sin x at 0 = cos 0 = 1, ∫ sin from 0 to π = 2
     await pad(page).fill('sin(pi/2)\nableitung(sin(x); 0)\nintegral(sin(x); 0; pi)\nsin 30');
     expect((await results(page))[0]).not.toBe('1');
-    await openMenu(page);
+    await openMenuAt(page, page.getByLabel('Bogenmaß (sin(pi/6) = 0,5)'));
     await page.getByLabel('Bogenmaß (sin(pi/6) = 0,5)').check();
     await closeMenu(page);
     expect((await results(page)).slice(0, 3)).toEqual(['1', '1', '2']);
@@ -243,7 +243,7 @@ test.describe('German', () => {
     await openMenuAt(page, '#btnNew');
     await page.click('#btnNew');
     expect((await stored(page)).pads).toHaveLength(3);
-    await openMenu(page);
+    await openMenuAt(page, '#pads li');
     // Deleting asks nothing but offers to take it back
     await page.locator('#pads li', { hasText: 'Auto' }).locator('.del').click();
     await expect(page.locator('#pads .name')).toHaveText(['Leerer Zettel', 'Urlaub']);

@@ -3,7 +3,7 @@
 // textarea, view/edit, find & replace, go to line, indenting, JSON format, files (history), download in the
 // file's own encoding, settings, English. Logic without DOM (text-files.js) is checked in the page.
 import { readFileSync } from 'node:fs';
-import { test, expect, openMenu, openMenuAt, closeMenu, openSettings, onDialog, clipboardText, axe } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, openSettings, onDialog, clipboardText, axe } from './helpers.mjs';
 
 const code = page => page.locator('#code');
 const hl = page => page.locator('#hlCode');
@@ -389,7 +389,7 @@ test('files in the menu: open, delete with undo, new file; settings stay', async
   await expect(page.locator('body')).toHaveClass(/font-xl/);
   expect(await code(page).evaluate(el => [getComputedStyle(el).fontSize, getComputedStyle(el).tabSize, getComputedStyle(el).paddingLeft])).toEqual(['21px', '2', '12px']);
   // Deleting every file brings back the start screen
-  await openMenu(page);
+  await openMenuAt(page, '#files [data-act="delete"]');
   for (let i = 0; i < 3 && await page.locator('#files [data-act="delete"]').count(); i++) await page.locator('#files [data-act="delete"]').first().click();
   await closeMenu(page);
   await expect(page.locator('#start')).toBeVisible();

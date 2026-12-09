@@ -1,5 +1,5 @@
 // Bierstrichliste: names, strokes per person and day, balance from price and payments
-import { test, expect, axe, openMenu, openMenuAt, closeMenu, onDialog, switchLang } from './helpers.mjs';
+import { test, expect, axe, openMenuAt, closeMenu, onDialog, switchLang } from './helpers.mjs';
 
 const KEY = 'beer-tally.list.v1';
 const pad = n => String(n).padStart(2, '0');
@@ -159,7 +159,7 @@ test('people in the menu: add, rename, remove with undo', async ({ page }) => {
 test('CSV follows the language; clearing keeps the names', async ({ page }) => {
   await setup(page, ['Anna']);
   for (let i = 0; i < 2; i++) await cell(page, 'Anna').click();
-  await openMenu(page);
+  await openMenuAt(page, '#btnCsv');
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#btnCsv')]);
   expect(dl.suggestedFilename()).toBe(`bierstrichliste-${TODAY}.csv`);
   const text = (await (await import('node:fs')).promises.readFile(await dl.path(), 'utf8')).replace(/^﻿/, '');
@@ -169,7 +169,7 @@ test('CSV follows the language; clearing keeps the names', async ({ page }) => {
     'Preis pro Bier €;1,00',
     '',
   ]);
-  await openMenu(page);
+  await openMenuAt(page, '#btnClear');
   await onDialog(page, d => d.accept(), { once: true });
   await page.click('#btnClear');
   await expect(cell(page, 'Anna')).toHaveAttribute('aria-label', /: 0$/);

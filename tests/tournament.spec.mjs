@@ -1,5 +1,5 @@
 // Turnier: Mitspieler → Teams → Spielplan → Ergebnisse → Tabelle / K.-o.-Baum
-import { test, expect, openMenu, openMenuAt, onDialog, switchLang, clipboardText } from './helpers.mjs';
+import { test, expect, openMenuAt, onDialog, switchLang, clipboardText } from './helpers.mjs';
 
 test.beforeEach(async ({ page }) => { await page.goto('/tournament/'); });
 
@@ -169,7 +169,7 @@ test('menu: teams page, copy as text, new tournament asks and keeps the players'
   expect(text).toContain('Spielplan\n\nRunde 1\n1. ');
   expect(text).toContain('10:3');
 
-  await openMenu(page);
+  await openMenuAt(page, '#btnNew');
   await onDialog(page, d => d.dismiss(), { once: true });
   await page.click('#btnNew');
   await expect(page.locator('#play')).toBeVisible();

@@ -1,6 +1,6 @@
 // Klavier: playing by touch and keyboard, MIDI parsing (tempo map, running status, pedal, drums), playback
 // with lit keys over time, muting parts, persistence, examples, share target and English note names.
-import { test, expect, openMenu, openMenuAt, closeMenu, switchLang, VIEWPORTS } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, switchLang, VIEWPORTS } from './helpers.mjs';
 import { testSong } from './midi-files.mjs';
 
 const URL_ = '/piano/';
@@ -137,7 +137,7 @@ test('example song: Ode to Joy starts with E4 over C3', async ({ page }) => {
   await page.goto(URL_);
   await page.click('#empty [data-demo="ode"]');
   await expect(page.locator('#songName')).toHaveText('Ode an die Freude');
-  await openMenu(page);
+  await openMenuAt(page, '#parts li');
   // 62 melody notes, 22 bass notes (4+5+8+5 per phrase); 16 bars of 4 beats at 100 bpm = 38.4 s
   await expect(page.locator('#parts li')).toHaveText(['Rechte Hand (62 Noten)', 'Linke Hand (22 Noten)']);
   await expect(page.locator('#songInfo')).toHaveText('0:38 · 84 Noten · 2 Spuren');

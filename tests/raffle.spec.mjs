@@ -1,9 +1,9 @@
 // Tombola: tickets (ranges, leaving out unsold ones, leading zeros), every ticket only once, prizes in order
 // (main prize last), undo, redraw, checking a ticket, copying the list, reload, English, WebMCP see webmcp.spec.mjs.
-import { test, expect, openMenu, openMenuAt, closeMenu, clipboardText, switchLang, onDialog } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, clipboardText, switchLang, onDialog } from './helpers.mjs';
 
 async function setup(page, { tickets, exclude, prizes, mainLast } = {}) {
-  await openMenu(page);
+  await openMenuAt(page, '#tickets');
   if (tickets != null) await page.fill('#tickets', tickets);
   if (exclude != null) await page.fill('#exclude', exclude);
   if (prizes != null) await page.fill('#prizes', prizes.join('\n'));
@@ -17,7 +17,7 @@ const listed = async page => (await page.locator('#list .no').allTextContents())
 test.beforeEach(async ({ page }) => {
   await onDialog(page, d => d.accept());
   await page.goto('/raffle/');
-  await openMenu(page);
+  await openMenuAt(page, '#optAnim');
   for (const id of ['#optAnim', '#optSound', '#optVibrate']) await page.uncheck(id);
   await closeMenu(page);
 });

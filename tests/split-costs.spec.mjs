@@ -1,6 +1,6 @@
 // Kosten teilen: people, expenses (even split with cent rest, exact amounts), money given, balances,
 // settlement suggestion (checked independently), copy, CSV, undo, reload, English
-import { test, expect, axe, openMenu, openMenuAt, closeMenu, onDialog, switchLang, clipboardText } from './helpers.mjs';
+import { test, expect, axe, openMenuAt, closeMenu, onDialog, switchLang, clipboardText } from './helpers.mjs';
 
 const KEY = 'split-costs.group.v1';
 const pad = n => String(n).padStart(2, '0');
@@ -200,7 +200,7 @@ test('copy settlement, CSV in German, new settlement keeps the names; currency',
   await page.click('#btnCopy');
   await expect(page.locator('#toast')).toHaveText('Ausgleich kopiert');
   expect(await clipboardText(page)).toBe('Kosten teilen – wer zahlt wem?\nBen zahlt Anna: 33,33 €\nCarla zahlt Anna: 33,33 €');
-  await openMenu(page);
+  await openMenuAt(page, '#btnCsv');
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#btnCsv')]);
   expect(dl.suggestedFilename()).toBe(`kosten-teilen-${TODAY}.csv`);
   const text = (await (await import('node:fs')).promises.readFile(await dl.path(), 'utf8')).replace(/^﻿/, '');
@@ -215,7 +215,7 @@ test('copy settlement, CSV in German, new settlement keeps the names; currency',
   await page.press('#currency', 'Tab');
   await closeMenu(page);
   await expect(balances(page)).toHaveText(['66,66 CHF', '-33,33 CHF', '-33,33 CHF']);
-  await openMenu(page);
+  await openMenuAt(page, '#btnClear');
   await onDialog(page, d => d.dismiss(), { once: true });
   await page.click('#btnClear');
   expect((await stored(page)).entries).toHaveLength(1);

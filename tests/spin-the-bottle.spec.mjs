@@ -1,6 +1,6 @@
 // Flaschen drehen: the bottle stops on a random seat, the shown name matches the angle, fair mode,
 // players in the menu, tap and swipe on the table, settings persist, English.
-import { test, expect, openMenu, openMenuAt, closeMenu } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu } from './helpers.mjs';
 
 const LS = 'spin-the-bottle.state.v1';
 const withState = (page, state) => page.addInitScript(([k, v]) => {
@@ -161,13 +161,13 @@ test('tapping the table spins; a fast swipe spins in its direction; a slow drag 
 
 test('settings persist', async ({ page }) => {
   await page.goto('/spin-the-bottle/');
-  await openMenu(page);
+  await openMenuAt(page, '#optFair');
   for (const id of ['#optFair', '#optSound', '#optVibrate']) {
     await expect(page.locator(id)).toBeChecked();
     await page.locator(id).uncheck();
   }
   await page.reload();
-  await openMenu(page);
+  await openMenuAt(page, '#optFair');
   for (const id of ['#optFair', '#optSound', '#optVibrate']) await expect(page.locator(id)).not.toBeChecked();
 });
 

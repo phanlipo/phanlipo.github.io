@@ -1,6 +1,6 @@
 // Atomuhr: time synchronised from the Date header of the own server (HEAD requests, faked here with a
 // known offset), time zones, next clock change (checked against the known EU/US rules), world clocks.
-import { test, expect, openMenu, openMenuAt, closeMenu, switchLang } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, switchLang } from './helpers.mjs';
 
 const SYNC = '**/atomic-clock/manifest.webmanifest?sync=*';
 const LS = 'atomic-clock.settings.v1';
@@ -151,7 +151,7 @@ test.describe('without server', () => {
     await stopClock(page, '2027-08-01T10:00:00Z');
     await page.goto('/atomic-clock/');
     await expect(page.locator('#analog')).toBeHidden();
-    await openMenu(page);
+    await openMenuAt(page, page.getByLabel('Millisekunden anzeigen'));
     await page.getByLabel('Millisekunden anzeigen').click();
     await page.locator('#faceSeg label', { hasText: /^Beides$/ }).click();
     await closeMenu(page);
@@ -192,7 +192,7 @@ test.describe('without server', () => {
 
   test('keep screen on is a setting in the menu', async ({ page }) => {
     await page.goto('/atomic-clock/');
-    await openMenu(page);
+    await openMenuAt(page, page.getByText('Bildschirm anlassen'));
     await page.getByText('Bildschirm anlassen').click();
     expect(await page.evaluate(k => JSON.parse(localStorage.getItem(k)).awake, LS)).toBe(true);
   });

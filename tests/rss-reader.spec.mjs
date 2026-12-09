@@ -1,5 +1,5 @@
 // RSS reader: feeds from stand-in servers (tests/feed-mock.mjs) – with and without CORS, through a proxy, from a file.
-import { test, expect, openMenu, openMenuAt, closeMenu, switchLang, onDialog, mockBadge, lastBadge } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, switchLang, onDialog, mockBadge, lastBadge } from './helpers.mjs';
 import { FEED_ORIGIN, NOCORS_ORIGIN, PROXY_ORIGIN, FEED_PROBLEMS, RSS, mockFeeds } from './feed-mock.mjs';
 
 const URL_ = '/rss-reader/';
@@ -9,7 +9,7 @@ const titles = page => page.locator('#items .item .i-title');
 /** Adds a feed like a user: on first start with the form on the page, later via menu → "Feed hinzufügen" */
 async function addFeed(page, url, name = '') {
   if (!(await page.locator('#setupCard').isVisible())) {
-    await openMenu(page);
+    await openMenuAt(page, '#btnNew');
     if (await page.locator('#btnNew').isVisible()) await page.click('#btnNew');
   }
   await page.fill('#feedUrl', url);
@@ -125,7 +125,7 @@ test.describe('RSS reader', () => {
     await expect(page.locator('#feedSel')).toBeVisible();
     await expect(page.locator('#feedSel option:checked')).toHaveText('Atom Blog (2 ungelesen)');
     // Deleting every feed leads back to the first start
-    await openMenu(page);
+    await openMenuAt(page, page.getByRole('button', { name: 'Löschen: Atom Blog' }));
     await onDialog(page, d => d.accept());
     await page.getByRole('button', { name: 'Löschen: Atom Blog' }).click();
     await page.getByRole('button', { name: 'Löschen: Roadmap Test' }).click();
@@ -221,7 +221,7 @@ test.describe('RSS reader', () => {
   test('proxy errors show the proxy’s own explanation (like Corsfix at its limit); diagnostics only get the code', async ({ page }) => {
     const seen = await mockFeeds(page);
     await page.goto(URL_);
-    await openMenu(page);
+    await openMenuAt(page, '#proxy');
     // Same form as Corsfix (see AGENTS.md): sdk=1 and the feed address encoded in url=
     await page.fill('#proxy', `${PROXY_ORIGIN}/?sdk=1&url={url}`);
     await page.click('#btnProxy');
@@ -287,7 +287,7 @@ test.describe('RSS reader', () => {
     await expect(page.locator('#feedError')).toHaveText('Fehlt: Der Server meldet Fehler 404.');
 
     // Edit (in the menu): rename "Fehlt" and point it to the Atom feed
-    await openMenu(page);
+    await openMenuAt(page, page.getByRole('button', { name: 'Bearbeiten: Fehlt' }));
     await page.getByRole('button', { name: 'Bearbeiten: Fehlt' }).click();
     await expect(page.locator('#h-add')).toHaveText('Feed bearbeiten');
     await expect(page.locator('#feedUrl')).toHaveValue(`${FEED_ORIGIN}/fehlt.xml`);

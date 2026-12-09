@@ -1,6 +1,6 @@
 // Code-Scanner: content analysis (parse.js), reading pictures of all kinds of codes (made with bwip-js),
 // the three views (broken down, original, QR code), camera, history and language.
-import { test, expect, axe, openMenuAt, onDialog, switchLang, clipboardText, mockLaunchQueue, expectNoHorizontalScroll } from './helpers.mjs';
+import { test, expect, axe, openMenuAt, onDialog, switchLang, clipboardText, mockLaunchQueue, expectNoHorizontalScroll, closeMenu } from './helpers.mjs';
 import bwipjs from 'bwip-js';
 
 const GS = '\x1d';
@@ -424,7 +424,7 @@ test.describe('history', () => {
   test('can be switched off', async ({ page }) => {
     await openMenuAt(page, '#optHistory');
     await page.uncheck('#optHistory');
-    await page.keyboard.press('Escape');
+    await closeMenu(page);
     await parseText(page, 'nicht speichern');
     expect(await page.evaluate(k => localStorage.getItem(k), LS_HIST)).toBeNull();
     await page.reload();

@@ -2,7 +2,7 @@
 // app's EPUB writer), the bundled classics, Wikisource with a stand-in API, reading in both modes, contents,
 // bookmarks, search, saving and deleting, errors, reload and offline.
 import { readFileSync } from 'node:fs';
-import { test, expect, openMenu, openMenuAt, closeMenu, axe, expectNoHorizontalScroll, mockLaunchQueue } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, axe, expectNoHorizontalScroll, mockLaunchQueue } from './helpers.mjs';
 
 const FIX = 'tests/fixtures/book-reader/';
 const epub = name => ({ name, mimeType: 'application/epub+zip', buffer: readFileSync(FIX + name) });
@@ -432,7 +432,7 @@ test('font size and font change the text and keep the place', async ({ page }) =
 
 test('save the EPUB, delete the book with undo; the file goes with it', async ({ page }) => {
   await addFile(page, 'sample.epub');
-  await openMenu(page);
+  await openMenuAt(page, '#mSave');
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#mSave')]);
   expect(dl.suggestedFilename()).toBe('Das Testbuch.epub');
   const saved = readFileSync(await dl.path());
