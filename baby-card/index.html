@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Baby-Dankeskarte</title>
+<meta name="description" content="Dankeskarten zur Geburt als Postkarte gestalten: Foto wählen, Name, Geburtsdatum, Gewicht, Größe und Dankestext eintragen, Design aussuchen – als Bild oder PDF zum Drucken speichern.">
+<meta name="tool:tags" content="Alltag, Kinder">
+<meta name="tool:features" content="Datei öffnen, Teilen an App, KI-Agent">
+<meta name="tool:share-target" content="image/*, .png, .jpg, .jpeg, .webp, .heic, .heif">
+<meta name="tool:webmcp" content="get_card, set_details, set_design">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann die Karte lesen, Name, Geburtsdaten und Texte eintragen sowie Design, Farbe, Schrift und Format wählen. Ein Foto wählen und die Karte speichern oder drucken kannst nur du.">
+<meta name="tool:webmcp-help-en" content="An AI agent can read the card, fill in the name, birth details and texts, and choose the design, colour, font and format. Only you can pick a photo and save or print the card.">
+<meta name="tool:icon" content="baby-carriage">
+<meta name="tool:color" content="#b03f68">
+<meta name="tool:short-name" content="Babykarte">
+<meta name="tool:title-en" content="Baby Thank-You Card">
+<meta name="tool:description-en" content="Design thank-you postcards for a birth: pick a photo, enter name, date of birth, weight, length and a thank-you note, choose a design – save as an image or PDF for printing.">
+<meta name="tool:short-name-en" content="Baby Card">
+<meta name="tool:storage" content="baby-card.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-Xigd8SVbFbywXMjvprZIQqUd0/7vzaxs8oPJgNB3Jww='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Babykarte">
+<meta name="theme-color" content="#b03f68">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+:root{--accent:#b03f68;--accent-text:#ffffff}
+@media (prefers-color-scheme: dark){:root{--accent:#f09bbb;--accent-text:#2a0f1a}}
+main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
+/* Wide screens (UI-KONZEPT.md 4c): input on the left, preview and design on the right; on a phone one below the other */
+@media (min-width:861px){
+  main.cols{grid-template-rows:auto auto 1fr;grid-template-areas:"photo preview" "details preview" "details design"}
+  #photoCard{grid-area:photo}
+  #detailsCard{grid-area:details}
+  #previewCard{grid-area:preview}
+  #designCard{grid-area:design}
+}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px}
+.fields>.wide{grid-column:1/-1}
+.form-field .hint-err{color:var(--err);font-size:13px;margin:0}
+.photo-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.photo-thumb{width:72px;height:72px;border-radius:8px;object-fit:cover;border:1px solid var(--border);background:var(--surface-2)}
+.photo-row .row{flex:1 1 180px;margin:0}
+#suggest{margin:-4px 0 12px}
+.preview-wrap{display:flex;justify-content:center;min-width:0}
+#preview{display:block;max-width:100%;border-radius:4px;box-shadow:0 1px 6px rgba(0,0,0,.25);touch-action:none;background:#fff}
+#preview.grab{cursor:grab}
+#preview.grabbing{cursor:grabbing}
+#designs canvas{display:block;width:100%;height:auto;border-radius:3px;box-shadow:0 0 0 1px rgba(0,0,0,.12)}
+#designs>button{min-height:96px;padding:8px}
+.swatch{width:20px;height:20px;border-radius:50%;border:1px solid rgba(0,0,0,.2);display:inline-block;flex:none}
+fieldset.group{border:0;margin:0 0 12px;padding:0;min-width:0}
+fieldset.group>legend{font-size:13px;font-weight:600;color:var(--muted);margin-bottom:4px;padding:0}
+#status{margin:8px 0 0;min-height:1.3em}
+#status.err{color:var(--err)}
+.out-opts{margin-top:4px}
+#printArea{display:none}
+@media print{
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block!important;margin:0}
+  #printImg{display:block;margin:0 auto}
+  @page{margin:10mm}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Baby-Dankeskarte</span></h1>
+  <p class="sub" data-i18n="sub">Foto, Angaben, Design – Postkarte zum Drucken.</p>
+</header>
+
+<main class="cols">
+  <section class="card" id="photoCard" aria-labelledby="h-photo">
+    <h2 id="h-photo"><span class="step">1</span><span data-i18n="photo.h">Foto</span></h2>
+    <button type="button" class="dropzone" id="btnPick"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#photo"/></svg><strong data-i18n="photo.pick">Foto wählen</strong>
+      <span class="dz-hint" data-i18n="photo.hint">oder hierher ziehen – JPG, PNG, HEIC (iPhone), WebP</span></button>
+    <div id="photoSet" hidden>
+      <div class="photo-row">
+        <img class="photo-thumb" id="photoThumb" alt="Gewähltes Foto" data-i18n-attr="alt:photo.alt">
+        <div class="row">
+          <button type="button" class="btn" id="btnChange"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#photo"/></svg><span data-i18n="photo.change">Anderes Foto</span></button>
+          <button type="button" class="btn" id="btnCenter"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#focus-centered"/></svg><span data-i18n="photo.center">Ausschnitt zurücksetzen</span></button>
+        </div>
+      </div>
+      <div class="form-field range" style="margin-top:12px">
+        <label for="zoom"><span data-i18n="photo.zoom">Vergrößern</span> <output id="zoomOut" for="zoom"></output></label>
+        <input type="range" id="zoom" min="100" max="300" step="5" value="100">
+      </div>
+      <p class="muted" data-i18n="photo.drag" style="margin:0">Den Ausschnitt verschiebst du, indem du das Foto in der Vorschau ziehst.</p>
+    </div>
+    <p id="photoStatus" class="muted" role="status"></p>
+    <input type="file" id="inPick" accept="image/*,.heic,.heif" hidden>
+  </section>
+
+  <section class="card" id="detailsCard" aria-labelledby="h-details">
+    <h2 id="h-details"><span class="step">2</span><span data-i18n="det.h">Angaben</span></h2>
+    <div class="fields">
+      <div class="form-field wide"><label for="fName" data-i18n="det.name">Name des Babys</label><input type="text" id="fName" maxlength="60" autocomplete="off" data-key="name" placeholder="z. B. Emma" data-i18n-attr="placeholder:ph.name"></div>
+      <div class="form-field"><label for="fDate" data-i18n="det.date">Geburtsdatum</label><input type="date" id="fDate" data-key="date"></div>
+      <div class="form-field"><label for="fTime" data-i18n="det.time">Uhrzeit</label><input type="time" id="fTime" data-key="time"></div>
+      <div class="form-field"><label for="fWeight" data-i18n="det.weight">Gewicht</label><span class="input-unit"><input type="text" id="fWeight" inputmode="decimal" maxlength="8" autocomplete="off" data-key="weight" aria-describedby="eWeight"><span class="unit">g</span></span>
+        <p class="hint-err" id="eWeight" hidden></p></div>
+      <div class="form-field"><label for="fLength" data-i18n="det.length">Größe</label><span class="input-unit"><input type="text" id="fLength" inputmode="decimal" maxlength="6" autocomplete="off" data-key="length" aria-describedby="eLength"><span class="unit">cm</span></span>
+        <p class="hint-err" id="eLength" hidden></p></div>
+      <div class="form-field wide"><label for="fPlace" data-i18n="det.place">Geburtsort (optional)</label><input type="text" id="fPlace" maxlength="60" autocomplete="off" data-key="place" placeholder="z. B. Hamburg" data-i18n-attr="placeholder:ph.place"></div>
+      <div class="form-field wide"><label for="fHeadline" data-i18n="det.headline">Überschrift</label><input type="text" id="fHeadline" maxlength="40" autocomplete="off" data-key="headline"></div>
+      <div class="form-field wide"><label for="fMessage" data-i18n="det.message">Dankestext</label><textarea id="fMessage" maxlength="400" rows="3" data-key="message"></textarea></div>
+      <div class="wide" id="suggestWrap">
+        <div class="chips" id="suggest" role="group" aria-label="Textvorschläge" data-i18n-attr="aria-label:det.suggest"></div>
+      </div>
+      <div class="form-field wide"><label for="fSign" data-i18n="det.sign">Gruß / Absender</label><input type="text" id="fSign" maxlength="80" autocomplete="off" data-key="sign" placeholder="z. B. Eure Familie Müller" data-i18n-attr="placeholder:ph.sign"></div>
+    </div>
+    <p class="muted" data-i18n="det.note" style="margin:0">Leere Felder erscheinen nicht auf der Karte.</p>
+  </section>
+
+  <section class="card" id="designCard" aria-labelledby="h-design">
+    <h2 id="h-design"><span class="step">3</span><span data-i18n="des.h">Design</span></h2>
+    <div class="tiles" id="designs" role="group" aria-label="Design" data-i18n-attr="aria-label:des.h"></div>
+    <fieldset class="group" style="margin-top:12px">
+      <legend data-i18n="des.palette">Farbe</legend>
+      <div class="chips wrap" id="palettes"></div>
+    </fieldset>
+    <fieldset class="group">
+      <legend data-i18n="des.font">Schrift</legend>
+      <div class="seg" id="fonts">
+        <button type="button" data-v="serif" aria-pressed="true"><span data-i18n="font.serif">Klassisch</span></button>
+        <button type="button" data-v="sans" aria-pressed="false"><span data-i18n="font.sans">Modern</span></button>
+        <button type="button" data-v="script" aria-pressed="false"><span data-i18n="font.script">Schreibschrift</span></button>
+      </div>
+    </fieldset>
+    <fieldset class="group">
+      <legend data-i18n="des.format">Format</legend>
+      <div class="seg" id="formats">
+        <button type="button" data-v="a6" aria-pressed="true"><span>A6</span></button>
+        <button type="button" data-v="10x15" aria-pressed="false"><span>10 × 15</span></button>
+        <button type="button" data-v="13x18" aria-pressed="false"><span>13 × 18</span></button>
+      </div>
+    </fieldset>
+    <fieldset class="group">
+      <legend data-i18n="des.orient">Ausrichtung</legend>
+      <div class="seg" id="orients">
+        <button type="button" data-v="landscape" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#rectangle"/></svg><span data-i18n="orient.landscape">Quer</span></button>
+        <button type="button" data-v="portrait" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#rectangle-vertical"/></svg><span data-i18n="orient.portrait">Hoch</span></button>
+      </div>
+    </fieldset>
+    <p class="muted" id="formatInfo" style="margin:0"></p>
+  </section>
+  <section class="card" id="previewCard" aria-labelledby="h-preview">
+    <h2 id="h-preview"><span class="step">4</span><span data-i18n="out.h">Vorschau &amp; Drucken</span></h2>
+    <div class="preview-wrap"><canvas id="preview" role="img" aria-label="Vorschau der Karte" data-i18n-attr="aria-label:out.preview"></canvas></div>
+    <p class="notice info" id="needPhoto"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#info-circle"/></svg><span data-i18n="out.needPhoto">Wähle zuerst ein Foto – dann lässt sich die Karte speichern und drucken.</span></p>
+    <div class="toolbar out" style="margin-top:12px">
+      <button type="button" id="btnJpg" title="Als Bild speichern (JPG, 300 dpi)" data-i18n-attr="title:out.jpgL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg><span class="tb-label" data-i18n="out.jpg">Bild</span></button>
+      <button type="button" id="btnPdf" title="Als PDF speichern" data-i18n-attr="title:out.pdfL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#file-type-pdf"/></svg><span class="tb-label">PDF</span></button>
+      <button type="button" id="btnPrint" title="Eine Karte in Originalgröße drucken" data-i18n-attr="title:out.printL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#printer"/></svg><span class="tb-label" data-i18n="out.print">Drucken</span></button>
+      <button type="button" id="btnShare" title="Bild teilen" data-i18n-attr="title:out.shareL" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#share"/></svg><span class="tb-label" data-i18n="out.share">Teilen</span></button>
+    </div>
+    <p id="status" role="status"></p>
+    <div class="out-opts">
+      <fieldset class="group">
+        <legend data-i18n="out.pdfLayout">PDF</legend>
+        <div class="seg" id="pdfLayout">
+          <button type="button" data-v="card" aria-pressed="true"><span data-i18n="out.pdfCard">Kartengröße</span></button>
+          <button type="button" data-v="a4" aria-pressed="false"><span data-i18n="out.pdfA4">2 Karten auf A4</span></button>
+        </div>
+      </fieldset>
+      <label class="check"><input type="checkbox" id="optBleed"><span data-i18n="out.bleed">3 mm Beschnittzugabe (für Druckereien)</span></label>
+    </div>
+  </section>
+
+</main>
+
+<div class="menu-list" data-menu>
+  <button type="button" id="btnClear" class="danger"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="clear">Neue Karte (alles leeren)</span></button>
+</div>
+
+<div id="printArea"><img id="printImg" alt=""></div>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Anleitung &amp; Hinweise</summary>
+  <div data-lang="de">
+  <p>Gestalte die Vorderseite einer Dankeskarte zur Geburt im Postkartenformat – mit Foto, Name, Geburtsdaten und einem Dankestext – und speichere sie als Bild oder PDF zum Drucken. Das Foto wird <strong>nicht hochgeladen</strong>: alles passiert auf deinem Gerät, auch offline.</p>
+  <h3>Bedienung</h3>
+  <ol>
+    <li><strong>Foto wählen</strong> (oder aus der Galerie an die App teilen). Mit <em>Vergrößern</em> und Ziehen in der Vorschau wählst du den Ausschnitt.</li>
+    <li><strong>Angaben</strong> eintragen. Das Gewicht in Gramm (3450) oder Kilogramm (3,45). Leere Felder erscheinen nicht auf der Karte. Überschrift und Dankestext sind vorausgefüllt – einfach ändern oder einen Vorschlag antippen.</li>
+    <li><strong>Design</strong>, Farbe, Schrift, Format und Ausrichtung wählen. Die kleinen Bilder zeigen jedes Design schon mit deinen Angaben.</li>
+    <li><strong>Speichern:</strong> <em>Bild</em> (JPG, 300 dpi), <em>PDF</em> oder direkt <em>Drucken</em>. Auf dem Handy lässt sich das Bild auch teilen.</li>
+  </ol>
+  <h3>Drucken</h3>
+  <ul>
+    <li><strong>Formate:</strong> A6 (14,8 × 10,5 cm, übliche Postkarte), 10 × 15 cm (Fotoabzug) und 13 × 18 cm.</li>
+    <li><strong>Fotodienst oder Drogerie-Automat:</strong> das Bild (JPG) im passenden Format bestellen – 10 × 15 passt genau auf einen normalen Fotoabzug.</li>
+    <li><strong>Druckerei:</strong> PDF in <em>Kartengröße</em> mit <em>3 mm Beschnittzugabe</em> – Hintergrund und Foto laufen dann über den Rand hinaus und werden beim Zuschneiden sauber abgeschnitten. Wichtiges bleibt mit Abstand zum Rand.</li>
+    <li><strong>Selbst drucken:</strong> PDF <em>2 Karten auf A4</em> mit Schnittmarken, am besten auf Fotopapier oder festem Karton (250–300 g/m²). Beim Drucken <em>Tatsächliche Größe</em> bzw. 100 % wählen, nicht „An Seite anpassen“. <em>Drucken</em> in der App druckt eine Karte in Originalgröße.</li>
+    <li>Die Rückseite (Adresse, Briefmarke) bleibt frei bzw. kommt von der Postkarte selbst – die App gestaltet nur die Vorderseite.</li>
+  </ul>
+  <h3>Gut zu wissen</h3>
+  <ul>
+    <li>Die Texte auf der Karte (z. B. „Gewicht“) folgen der Sprache der App.</li>
+    <li>Schriften: Es werden die Schriften deines Geräts verwendet; vor allem <em>Schreibschrift</em> sieht je nach Gerät etwas anders aus. Das gespeicherte Bild bzw. PDF bleibt genau so, wie du es in der Vorschau siehst.</li>
+    <li>HEIC-Fotos (iPhone): Außer in Safari lädt dafür beim ersten Mal ein Decoder (ca. 1,5 MB), danach geht es auch offline.</li>
+  </ul>
+  <h3>Gespeichert</h3>
+  <p>Angaben und Design bleiben in diesem Browser gespeichert (sichern und übertragen unter „Daten sichern“). Das Foto wird verkleinert (höchstens 3000 Pixel) separat auf dem Gerät abgelegt und ist nach dem Neuladen wieder da – es ist <strong>nicht</strong> in der Sicherungsdatei. Nichts wird an einen Server geschickt.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>Design the front of a thank-you card for a birth as a postcard – with a photo, name, birth details and a thank-you note – and save it as an image or PDF for printing. The photo is <strong>not uploaded</strong>: everything happens on your device, offline too.</p>
+  <h3>How to use</h3>
+  <ol>
+    <li><strong>Choose a photo</strong> (or share it from the gallery to the app). Use <em>Zoom</em> and drag in the preview to pick the detail.</li>
+    <li>Enter the <strong>details</strong>. Weight in grams (3450) or kilograms (3.45). Empty fields do not appear on the card. Headline and thank-you note are filled in – just change them or tap a suggestion.</li>
+    <li>Choose the <strong>design</strong>, colour, font, format and orientation. The small pictures already show each design with your details.</li>
+    <li><strong>Save:</strong> <em>Image</em> (JPG, 300 dpi), <em>PDF</em> or <em>Print</em> directly. On a phone you can also share the image.</li>
+  </ol>
+  <h3>Printing</h3>
+  <ul>
+    <li><strong>Formats:</strong> A6 (14.8 × 10.5 cm, the usual postcard), 10 × 15 cm (4 × 6 in photo print) and 13 × 18 cm (5 × 7 in).</li>
+    <li><strong>Photo service or kiosk:</strong> order the image (JPG) in the matching size – 10 × 15 fits a standard photo print exactly.</li>
+    <li><strong>Print shop:</strong> PDF in <em>card size</em> with <em>3 mm bleed</em> – background and photo then run past the edge and are trimmed cleanly. Keep important content away from the edge.</li>
+    <li><strong>Print it yourself:</strong> PDF <em>2 cards on A4</em> with crop marks, ideally on photo paper or card stock (250–300 g/m²). When printing choose <em>Actual size</em> or 100 %, not “Fit to page”. <em>Print</em> in the app prints one card at its real size.</li>
+    <li>The back (address, stamp) stays blank or comes with the postcard itself – the app designs the front only.</li>
+  </ul>
+  <h3>Good to know</h3>
+  <ul>
+    <li>The words on the card (e.g. “Weight”) follow the language of the app.</li>
+    <li>Fonts: the fonts of your device are used; <em>Script</em> in particular looks a little different on each device. The saved image or PDF stays exactly as you see it in the preview.</li>
+    <li>HEIC photos (iPhone): except in Safari, a decoder (about 1.5 MB) loads the first time; after that it works offline too.</li>
+  </ul>
+  <h3>Stored</h3>
+  <p>Details and design stay in this browser (back them up or move them under “Back up data”). The photo is scaled down (at most 3000 pixels) and kept separately on the device, so it is back after a reload – it is <strong>not</strong> in the backup file. Nothing is sent to a server.</p>
+  </div>
+  <!-- files:start -->
+  <div data-lang="de">
+  <h3>Dateien an die App geben</h3>
+  <ul>
+    <li><b>Android:</b> App installieren (☰ → <i>Als App installieren</i>). Dann die Datei in Galerie, Dateien-, Mail- oder Messenger-App <i>teilen</i> und „Babykarte“ wählen – das klappt auch offline.</li>
+    <li><b>Windows/Computer:</b> Als installierte App (Chrome oder Edge) steht sie unter <i>Öffnen mit</i> (Rechtsklick auf die Datei); als Standard-App öffnet sie Dateien per Doppelklick. Mit Edge erscheint sie auch im Teilen-Menü von Windows.</li>
+    <li><b>iPhone/iPad:</b> Teilen an Web-Apps und <i>Öffnen mit</i> gibt es dort nicht – die Datei hier in der App auswählen.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Giving files to the app</h3>
+  <ul>
+    <li><b>Android:</b> install the app (☰ → <i>Install as an app</i>). Then <i>share</i> the file from the gallery, files, mail or messenger app and pick “Baby Card” – this works offline too.</li>
+    <li><b>Windows/computer:</b> as an installed app (Chrome or Edge) it is listed under <i>Open with</i> (right-click the file); set as default app, it opens files with a double-click. With Edge it also appears in the Windows share menu.</li>
+    <li><b>iPhone/iPad:</b> sharing to web apps and <i>Open with</i> do not exist there – choose the file here in the app.</li>
+  </ul>
+  </div>
+  <!-- files:end -->
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann die Karte lesen, Name, Geburtsdaten und Texte eintragen sowie Design, Farbe, Schrift und Format wählen. Ein Foto wählen und die Karte speichern oder drucken kannst nur du. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can read the card, fill in the name, birth details and texts, and choose the design, colour, font and format. Only you can pick a photo and save or print the card. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version 136ee56dca1b</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script src="../assets/shared/heic.js"></script>
+<script src="designs.js"></script>
+<script>
+(function(){
+'use strict';
+Tools.i18n({
+  de:{
+    'pal.rose':'Rosa','pal.blue':'Blau','pal.mint':'Mint','pal.sand':'Sand','pal.yellow':'Gelb','pal.lilac':'Flieder','pal.grey':'Grau',
+    'des.classic':'Klassisch','des.frame':'Fotorahmen','des.round':'Rund','des.full':'Vollbild','des.minimal':'Schlicht','des.clouds':'Wolken',
+    'def.headline':'Danke!',
+    'def.message':'Von Herzen danke für die lieben Glückwünsche und Geschenke zur Geburt unseres kleinen Wunders.',
+    'sug.1':'Kurz & herzlich','sug.2':'Erste Wochen','sug.3':'Vom Baby',
+    'sugText.1':'Von Herzen danke für die lieben Glückwünsche und Geschenke zur Geburt unseres kleinen Wunders.',
+    'sugText.2':'Danke für eure Glückwünsche, Geschenke und all die Liebe, mit der ihr uns in den ersten Wochen begleitet habt.',
+    'sugText.3':'Hallo Welt! Ich bin da – und sage danke für die schönen Geschenke und lieben Worte.',
+    'card.date':'Geboren','card.time':'Uhrzeit','card.weight':'Gewicht','card.length':'Größe','card.place':'In','card.timeFmt':'{t} Uhr',
+    'err.weight':'Gewicht in Gramm (z. B. 3450) oder Kilogramm (3,45)','err.length':'Größe in Zentimetern, z. B. 52',
+    'photo.loading':'Foto wird gelesen …','photo.heic':'HEIC-Foto: Decoder wird geladen …',
+    'photo.fail':'„{name}“ konnte nicht als Bild gelesen werden.','photo.heicFail':'HEIC-Foto „{name}“ konnte nicht gelesen werden. Der HEIC-Decoder braucht beim ersten Mal Internet.',
+    'photo.notKept':'Dieser Browser kann das Foto nicht behalten – nach dem Neuladen fehlt es.','photo.missing':'Das gespeicherte Foto war nicht mehr lesbar – bitte neu wählen.',
+    'photo.zoomVal':'{n} %',
+    'format.info':'{w} × {h} mm · Bild {pw} × {ph} Pixel (300 dpi)',
+    'out.working':'Wird erstellt …','out.jpgDone':'Bild gespeichert ({w} × {h} Pixel).','out.pdfDone':'PDF gespeichert.',
+    'out.fail':'Das hat nicht geklappt.','out.shareFail':'Teilen hat nicht geklappt.','out.shareAgain':'Fertig – zum Teilen bitte noch einmal tippen.',
+    'out.libFail':'Die PDF-Bibliothek konnte nicht geladen werden. Beim ersten Mal braucht sie Internet.',
+    'file':'dankeskarte','file.a4':'dankeskarten-a4',
+    'clearQ':'Foto und alle Angaben entfernen und neu anfangen?','cleared':'Neue Karte begonnen.',
+    'mcp.details':'Angaben eingetragen','mcp.design':'Design gewählt'
+  },
+  en:{
+    title:'Baby Thank-You Card',sub:'Photo, details, design – a postcard to print.',
+    'photo.h':'Photo','photo.pick':'Choose a photo','photo.hint':'or drop it here – JPG, PNG, HEIC (iPhone), WebP','photo.alt':'Chosen photo',
+    'photo.change':'Other photo','photo.center':'Reset detail','photo.zoom':'Zoom','photo.drag':'Drag the photo in the preview to move the detail.',
+    'det.h':'Details','det.name':'Baby’s name','det.date':'Date of birth','det.time':'Time','det.weight':'Weight','det.length':'Length',
+    'det.place':'Place of birth (optional)','det.headline':'Headline','det.message':'Thank-you note','det.suggest':'Text suggestions',
+    'det.sign':'Greeting / from','ph.name':'e.g. Emma','ph.place':'e.g. London','ph.sign':'e.g. Love, the Miller family','det.note':'Empty fields do not appear on the card.',
+    'out.h':'Preview & print','out.preview':'Preview of the card','out.needPhoto':'Choose a photo first – then you can save and print the card.',
+    'out.jpg':'Image','out.jpgL':'Save as an image (JPG, 300 dpi)','out.printL':'Print one card at its real size','out.pdfL':'Save as PDF','out.print':'Print','out.share':'Share','out.shareL':'Share the image',
+    'out.pdfLayout':'PDF','out.pdfCard':'Card size','out.pdfA4':'2 cards on A4','out.bleed':'3 mm bleed (for print shops)',
+    'des.h':'Design','des.palette':'Colour','des.font':'Font','font.serif':'Classic','font.sans':'Modern','font.script':'Script',
+    'des.format':'Format','des.orient':'Orientation','orient.landscape':'Landscape','orient.portrait':'Portrait',
+    clear:'New card (clear all)',
+    'pal.rose':'Pink','pal.blue':'Blue','pal.mint':'Mint','pal.sand':'Sand','pal.yellow':'Yellow','pal.lilac':'Lilac','pal.grey':'Grey',
+    'des.classic':'Classic','des.frame':'Photo frame','des.round':'Round','des.full':'Full photo','des.minimal':'Simple','des.clouds':'Clouds',
+    'def.headline':'Thank you!',
+    'def.message':'Thank you so much for all the lovely wishes and gifts for the birth of our little miracle.',
+    'sug.1':'Short & warm','sug.2':'First weeks','sug.3':'From the baby',
+    'sugText.1':'Thank you so much for all the lovely wishes and gifts for the birth of our little miracle.',
+    'sugText.2':'Thank you for your wishes, your gifts and all the love you have surrounded us with in our first weeks.',
+    'sugText.3':'Hello world! I have arrived – and I say thank you for the lovely gifts and kind words.',
+    'card.date':'Born','card.time':'Time','card.weight':'Weight','card.length':'Length','card.place':'In','card.timeFmt':'{t}',
+    'err.weight':'Weight in grams (e.g. 3450) or kilograms (3.45)','err.length':'Length in centimetres, e.g. 52',
+    'photo.loading':'Reading the photo …','photo.heic':'HEIC photo: loading the decoder …',
+    'photo.fail':'Could not read “{name}” as a picture.','photo.heicFail':'Could not read the HEIC photo “{name}”. The HEIC decoder needs the internet the first time.',
+    'photo.notKept':'This browser cannot keep the photo – it will be missing after a reload.','photo.missing':'The saved photo could not be read any more – please choose it again.',
+    'photo.zoomVal':'{n} %',
+    'format.info':'{w} × {h} mm · image {pw} × {ph} pixels (300 dpi)',
+    'out.working':'Creating …','out.jpgDone':'Image saved ({w} × {h} pixels).','out.pdfDone':'PDF saved.',
+    'out.fail':'That did not work.','out.shareFail':'Sharing did not work.','out.shareAgain':'Ready – please tap again to share.',
+    'out.libFail':'Could not load the PDF library. It needs the internet the first time.',
+    'file':'thank-you-card','file.a4':'thank-you-cards-a4',
+    'clearQ':'Remove the photo and all details and start over?','cleared':'Started a new card.',
+    'mcp.details':'details filled in','mcp.design':'design chosen'
+  }
+});
+const t=Tools.t, $=Tools.$;
+const LS='baby-card.card.v1', LS_OUT='baby-card.export.v1';
+const MAX_PX=3000, DPI=300, BLEED_MM=3;
+const FORMATS={a6:[148,105],'10x15':[152,102],'13x18':[178,127]};
+const TEXT_KEYS=['name','date','time','weight','length','place','headline','message','sign'];
+const LIMITS={name:60,place:60,headline:40,message:400,sign:80};
+const WEIGHT=[300,9999], LENGTH=[20,70];
+const DEFAULTS={name:'',date:'',time:'',weight:'',length:'',place:'',headline:null,message:null,sign:'',
+  design:'classic',palette:'rose',font:'serif',format:'a6',orient:'landscape',photo:{x:0.5,y:0.5,zoom:1}};
+
+// Stored values are checked: unknown or broken values fall back to the defaults
+function clean(v){
+  const c=Object.assign({},DEFAULTS,v&&typeof v==='object'?v:{});
+  for(const k of TEXT_KEYS) if(c[k]!==null&&typeof c[k]!=='string') c[k]=DEFAULTS[k];
+  if(!BabyCard.DESIGNS.includes(c.design)) c.design=DEFAULTS.design;
+  if(!BabyCard.PALETTES[c.palette]) c.palette=DEFAULTS.palette;
+  if(!BabyCard.FONTS[c.font]) c.font=DEFAULTS.font;
+  if(!FORMATS[c.format]) c.format=DEFAULTS.format;
+  if(c.orient!=='portrait') c.orient='landscape';
+  const p=c.photo&&typeof c.photo==='object'?c.photo:{};
+  const n=(x,lo,hi,f)=>Number.isFinite(x)?Math.min(hi,Math.max(lo,x)):f;
+  c.photo={x:n(p.x,0,1,0.5),y:n(p.y,0,1,0.5),zoom:n(p.zoom,1,3,1)};
+  return c;
+}
+let card=clean(Tools.load(LS,{}));
+const out=Object.assign({pdf:'card',bleed:false},Tools.load(LS_OUT,{}));
+if(out.pdf!=='a4') out.pdf='card';
+out.bleed=out.bleed===true;
+let saveT=0;
+const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>Tools.save(LS,card),250);};
+const saveNow=()=>{clearTimeout(saveT);Tools.save(LS,card);};
+window.addEventListener('pagehide',saveNow);
+const saveOut=()=>Tools.save(LS_OUT,out);
+
+/* ================= Values → card texts (in the language of the app) ================= */
+function weightG(s){
+  let v=Tools.parseNum(s);
+  if(!Number.isFinite(v)) return NaN;
+  if(v>0&&v<=20) v*=1000;   // kilograms
+  v=Math.round(v);
+  return v>=WEIGHT[0]&&v<=WEIGHT[1]?v:NaN;
+}
+function lengthCm(s){
+  const v=Tools.parseNum(s);
+  if(!Number.isFinite(v)) return NaN;
+  const r=Math.round(v*10)/10;
+  return r>=LENGTH[0]&&r<=LENGTH[1]?r:NaN;
+}
+function dateText(s){
+  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');
+  if(!m) return '';
+  const d=new Date(Number(m[1]),Number(m[2])-1,Number(m[3]));
+  if(d.getMonth()!==Number(m[2])-1||d.getDate()!==Number(m[3])) return '';   // e.g. 31 February
+  return d.toLocaleDateString(Tools.locale(),{day:'numeric',month:'long',year:'numeric'});
+}
+function timeText(s){
+  const m=/^(\d{2}):(\d{2})/.exec(s||'');
+  if(!m) return '';
+  const d=new Date(2000,0,1,Number(m[1]),Number(m[2]));
+  return t('card.timeFmt',{t:d.toLocaleTimeString(Tools.locale(),{hour:'numeric',minute:'2-digit'})});
+}
+const headline=()=>card.headline===null?t('def.headline'):card.headline;
+const message=()=>card.message===null?t('def.message'):card.message;
+function cardTexts(c=card){
+  const details=[];
+  const d=dateText(c.date), tm=timeText(c.time), w=weightG(c.weight), l=lengthCm(c.length);
+  if(d) details.push({label:t('card.date'),value:d});
+  if(tm) details.push({label:t('card.time'),value:tm});
+  if(Number.isFinite(w)) details.push({label:t('card.weight'),value:Tools.fmt(w,0)+' g'});
+  if(Number.isFinite(l)) details.push({label:t('card.length'),value:Tools.fmt(l,l%1?1:0)+' cm'});
+  if(c.place.trim()) details.push({label:t('card.place'),value:c.place.trim()});
+  return {headline:headline().trim(),name:c.name.trim(),message:message().trim(),sign:c.sign.trim(),details};
+}
+const dims=(c=card)=>{const [a,b]=FORMATS[c.format];return c.orient==='portrait'?[b,a]:[a,b];};
+
+/* ================= Photo (kept on the device with Tools.keep) ================= */
+let photo=null, photoUrl=null;
+function loadImgEl(blob){
+  return new Promise((res,rej)=>{
+    const url=URL.createObjectURL(blob), img=new Image();
+    img.onload=()=>{URL.revokeObjectURL(url);res(img);};
+    img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('decode failed'));};
+    img.src=url;
+  });
+}
+async function decode(blob){
+  if('createImageBitmap' in window){try{return await createImageBitmap(blob);}catch(_){/* fall back to <img> */}}
+  return loadImgEl(blob);
+}
+function photoStatus(msg,err){const s=$('photoStatus');s.textContent=msg||'';s.className=err?'form-error':'muted';}
+function showPhoto(blob){
+  if(photoUrl) URL.revokeObjectURL(photoUrl);
+  photoUrl=blob?URL.createObjectURL(blob):null;
+  if(photoUrl) $('photoThumb').src=photoUrl; else $('photoThumb').removeAttribute('src');
+}
+async function setPhotoFile(file){
+  photoStatus(t('photo.loading'));
+  let src=null;
+  try{
+    if(await Heic.isHeicFile(file)&&Heic.info().native!==true) photoStatus(t('photo.heic'));
+    src=await Heic.load(file);
+  }catch(e){Tools.diag.log('heic failed',String(e&&e.message||e));photoStatus(t('photo.heicFail',{name:file.name}),true);return false;}
+  if(!src){try{src=await loadImgEl(file);}catch(_){photoStatus(t('photo.fail',{name:file.name}),true);return false;}}
+  const w0=src.naturalWidth||src.width, h0=src.naturalHeight||src.height;
+  if(!w0||!h0){photoStatus(t('photo.fail',{name:file.name}),true);return false;}
+  const k=Math.min(1,MAX_PX/Math.max(w0,h0)), w=Math.max(1,Math.round(w0*k)), h=Math.max(1,Math.round(h0*k));
+  const c=document.createElement('canvas');c.width=w;c.height=h;
+  const g=c.getContext('2d');g.fillStyle='#ffffff';g.fillRect(0,0,w,h);g.drawImage(src,0,0,w,h);
+  if(src.close) src.close();
+  const blob=await Tools.canvasBlob(c,'image/jpeg',0.92);
+  photo=c;
+  card.photo={x:0.5,y:0.5,zoom:1};
+  saveNow();
+  const kept=blob&&await Tools.keep.put('photo',blob);
+  if(!kept) Tools.toast(t('photo.notKept'));
+  showPhoto(blob);
+  Tools.diag.log('photo set',{w0,h0,w,h,type:file.type||'?',bytes:file.size,stored:blob?blob.size:0,kept:!!kept});
+  photoStatus('');
+  render();
+  return true;
+}
+async function restorePhoto(){
+  const f=await Tools.keep.get('photo');
+  if(!f) return;
+  try{photo=await decode(f);showPhoto(f);Tools.diag.log('photo restored',{bytes:f.size});}
+  catch(e){Tools.diag.log('photo restore failed',String(e&&e.message||e));await Tools.keep.remove('photo');photoStatus(t('photo.missing'),true);}
+}
+$('btnPick').addEventListener('click',()=>$('inPick').click());
+$('btnChange').addEventListener('click',()=>$('inPick').click());
+$('inPick').addEventListener('change',async e=>{
+  const f=e.target.files&&e.target.files[0];
+  e.target.value='';
+  if(f) await setPhotoFile(f);
+});
+// Drop a photo anywhere on the page, or paste it
+document.addEventListener('dragover',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files')){e.preventDefault();$('btnPick').classList.add('over');}});
+document.addEventListener('dragleave',e=>{if(!e.relatedTarget)$('btnPick').classList.remove('over');});
+document.addEventListener('drop',e=>{
+  const f=e.dataTransfer&&[...e.dataTransfer.files].find(x=>/^image\//.test(x.type)||/\.(heic|heif)$/i.test(x.name));
+  $('btnPick').classList.remove('over');
+  if(!f) return;
+  e.preventDefault();setPhotoFile(f);
+});
+document.addEventListener('paste',e=>{
+  if(e.target.closest&&e.target.closest('input,textarea')) return;
+  const f=e.clipboardData&&[...e.clipboardData.files].find(x=>/^image\//.test(x.type));
+  if(f){e.preventDefault();setPhotoFile(f);}
+});
+$('zoom').addEventListener('input',()=>{card.photo.zoom=Number($('zoom').value)/100;save();renderPreview();renderZoom();});
+$('btnCenter').addEventListener('click',()=>{card.photo={x:0.5,y:0.5,zoom:1};save();render();});
+function renderZoom(){
+  $('zoom').value=String(Math.round(card.photo.zoom*100));
+  $('zoomOut').textContent=t('photo.zoomVal',{n:Tools.fmt(Math.round(card.photo.zoom*100),0)});
+}
+
+/* ================= Details ================= */
+const fieldEls=[...document.querySelectorAll('[data-key]')];
+function fillFields(){
+  for(const el of fieldEls){
+    const k=el.dataset.key;
+    const v=k==='headline'?headline():k==='message'?message():card[k];
+    if(el.value!==v) el.value=v;
+  }
+}
+function checkFields(){
+  const bad=(s,ok)=>!!String(s).trim()&&!ok;
+  const ew=bad(card.weight,Number.isFinite(weightG(card.weight))), el=bad(card.length,Number.isFinite(lengthCm(card.length)));
+  $('eWeight').hidden=!ew;$('eWeight').textContent=ew?t('err.weight'):'';
+  $('eLength').hidden=!el;$('eLength').textContent=el?t('err.length'):'';
+  $('fWeight').setAttribute('aria-invalid',String(ew));$('fLength').setAttribute('aria-invalid',String(el));
+}
+for(const el of fieldEls) el.addEventListener('input',()=>{
+  card[el.dataset.key]=el.value;
+  save();checkFields();scheduleRender();
+});
+function renderSuggest(){
+  const box=$('suggest');box.textContent='';
+  for(const i of [1,2,3]){
+    const b=document.createElement('button');b.type='button';
+    b.textContent=t('sug.'+i);b.title=t('sugText.'+i);
+    b.setAttribute('aria-pressed',String(message()===t('sugText.'+i)));
+    b.addEventListener('click',()=>{card.message=t('sugText.'+i);save();fillFields();render();});
+    box.append(b);
+  }
+}
+
+/* ================= Design choices ================= */
+function seg(id,key,after){
+  for(const b of $(id).querySelectorAll('button')) b.addEventListener('click',()=>{card[key]=b.dataset.v;saveNow();(after||render)();});
+}
+seg('fonts','font');seg('formats','format',()=>{fitPreview();render();});seg('orients','orient',()=>{fitPreview();render();});
+function pressed(id,v){for(const b of $(id).querySelectorAll('button')) b.setAttribute('aria-pressed',String(b.dataset.v===v));}
+function buildDesigns(){
+  const box=$('designs');box.textContent='';
+  for(const d of BabyCard.DESIGNS){
+    const b=document.createElement('button');b.type='button';b.dataset.v=d;
+    const c=document.createElement('canvas');c.setAttribute('aria-hidden','true');
+    const s=document.createElement('span');s.dataset.label=d;
+    b.append(c,s);
+    b.addEventListener('click',()=>{card.design=d;saveNow();render();});
+    box.append(b);
+  }
+  const pb=$('palettes');pb.textContent='';
+  for(const [k,p] of Object.entries(BabyCard.PALETTES)){
+    const b=document.createElement('button');b.type='button';b.dataset.v=k;
+    const sw=document.createElement('span');sw.className='swatch';sw.style.background=`linear-gradient(135deg,${p.soft} 50%,${p.accent} 50%)`;sw.setAttribute('aria-hidden','true');
+    const s=document.createElement('span');s.dataset.label=k;
+    b.append(sw,s);
+    b.addEventListener('click',()=>{card.palette=k;saveNow();render();});
+    pb.append(b);
+  }
+}
+
+/* ================= Drawing: preview, design thumbnails, export ================= */
+const dpr=()=>Math.min(3,window.devicePixelRatio||1);
+let lastPhotoRect=null;
+function fitPreview(){
+  const [W,H]=dims();
+  $('preview').style.aspectRatio=`${W} / ${H}`;
+}
+function renderPreview(){
+  const cv=$('preview'), [W,H]=dims();
+  // As wide as the card allows, but at most 62 % of the window height (room to scroll past it on a phone)
+  const wrapW=cv.parentElement.clientWidth||300, maxH=Math.max(160,window.innerHeight*0.62);
+  const wCss=Math.min(wrapW,maxH*W/H);
+  cv.style.width=wCss.toFixed(1)+'px';
+  const px=Math.max(1,Math.round(wCss*dpr()));
+  cv.width=px;cv.height=Math.round(px*H/W);
+  const res=BabyCard.draw(cv.getContext('2d'),{W:cv.width,H:cv.height,bleed:0},card,photo,cardTexts(),{placeholder:true});
+  lastPhotoRect=res.photo;
+  cv.classList.toggle('grab',!!photo);
+}
+function renderThumbs(){
+  const [W,H]=dims(), tw=Math.round(150*dpr()), th=Math.round(tw*H/W), txt=cardTexts();
+  for(const b of $('designs').querySelectorAll('button')){
+    const c=b.querySelector('canvas');c.width=tw;c.height=th;
+    BabyCard.draw(c.getContext('2d'),{W:tw,H:th,bleed:0},Object.assign({},card,{design:b.dataset.v}),photo,txt,{placeholder:true});
+  }
+}
+function renderLabels(){
+  for(const s of document.querySelectorAll('#designs [data-label]')) s.textContent=t('des.'+s.dataset.label);
+  for(const s of document.querySelectorAll('#palettes [data-label]')) s.textContent=t('pal.'+s.dataset.label);
+}
+function renderState(){
+  pressed('designs',card.design);pressed('palettes',card.palette);pressed('fonts',card.font);pressed('formats',card.format);pressed('orients',card.orient);
+  pressed('pdfLayout',out.pdf);$('optBleed').checked=out.bleed;
+  $('btnPick').hidden=!!photo;$('photoSet').hidden=!photo;
+  $('needPhoto').hidden=!!photo;
+  for(const b of document.querySelectorAll('.out button')) b.disabled=!photo||busy;
+  const [W,H]=dims(), s=DPI/25.4;
+  $('formatInfo').textContent=t('format.info',{w:Tools.fmt(W,0),h:Tools.fmt(H,0),pw:Tools.fmt(Math.round(W*s),0),ph:Tools.fmt(Math.round(H*s),0)});
+  renderZoom();
+}
+let rT=0, thumbT=0;
+function render(){
+  cancelAnimationFrame(rT);
+  renderState();renderLabels();renderSuggest();fitPreview();renderPreview();
+  clearTimeout(thumbT);thumbT=setTimeout(renderThumbs,60);
+}
+function scheduleRender(){
+  cancelAnimationFrame(rT);
+  rT=requestAnimationFrame(()=>{renderPreview();renderSuggestState();clearTimeout(thumbT);thumbT=setTimeout(renderThumbs,250);});
+}
+function renderSuggestState(){
+  for(const [i,b] of [...$('suggest').children].entries()) b.setAttribute('aria-pressed',String(message()===t('sugText.'+(i+1))));
+}
+if('ResizeObserver' in window) new ResizeObserver(()=>scheduleRender()).observe($('previewCard'));
+else window.addEventListener('resize',scheduleRender);
+
+/* Dragging the photo in the preview moves the visible detail */
+let drag=null;
+$('preview').addEventListener('pointerdown',e=>{
+  if(!photo||!lastPhotoRect) return;
+  const r=$('preview').getBoundingClientRect(), k=$('preview').width/r.width;
+  const x=(e.clientX-r.left)*k, y=(e.clientY-r.top)*k, p=lastPhotoRect;
+  if(x<p.x||y<p.y||x>p.x+p.w||y>p.y+p.h) return;
+  e.preventDefault();
+  $('preview').setPointerCapture(e.pointerId);
+  $('preview').classList.add('grabbing');
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,k};
+});
+$('preview').addEventListener('pointermove',e=>{
+  if(!drag||e.pointerId!==drag.id) return;
+  const p=lastPhotoRect, iw=photo.width, ih=photo.height;
+  const c=BabyCard.coverRect(iw,ih,p,card.photo);
+  const dx=(e.clientX-drag.x)*drag.k, dy=(e.clientY-drag.y)*drag.k;
+  drag.x=e.clientX;drag.y=e.clientY;
+  // Moving the finger right shows more of the left side: the centre moves the other way
+  const nc=BabyCard.coverRect(iw,ih,p,{x:c.cx-dx/c.s/iw,y:c.cy-dy/c.s/ih,zoom:card.photo.zoom});
+  card.photo.x=nc.cx;card.photo.y=nc.cy;
+  scheduleRender();
+});
+const endDrag=e=>{
+  if(!drag||e.pointerId!==drag.id) return;
+  drag=null;$('preview').classList.remove('grabbing');
+  save();Tools.diag.log('photo moved');
+};
+$('preview').addEventListener('pointerup',endDrag);
+$('preview').addEventListener('pointercancel',endDrag);
+
+/* ================= Export: JPG, PDF, print, share ================= */
+function renderCard(bleed){
+  const [W,H]=dims(), s=DPI/25.4, b=bleed?Math.round(BLEED_MM*s):0;
+  const c=document.createElement('canvas');
+  const w=Math.round(W*s), h=Math.round(H*s);
+  c.width=w+2*b;c.height=h+2*b;
+  BabyCard.draw(c.getContext('2d'),{W:w,H:h,bleed:b},card,photo,cardTexts());
+  return c;
+}
+async function jpgBlob(c){
+  const b=await Tools.canvasBlob(c,'image/jpeg',0.92);
+  if(!b) throw new Error('canvasBlob failed');
+  return b;
+}
+const fileName=ext=>{
+  const n=card.name.trim().toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g,'').replace(/ß/g,'ss').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,30);
+  return t('file')+(n?'-'+n:'')+'.'+ext;
+};
+async function jpgFile(bleed){
+  const c=renderCard(bleed);
+  return {file:new File([await jpgBlob(c)],fileName('jpg'),{type:'image/jpeg'}),w:c.width,h:c.height};
+}
+function setStatus(msg,err){const s=$('status');s.textContent=msg||'';s.className=err?'err':'muted';}
+let busy=false;
+async function run(fn){
+  if(busy) return;
+  busy=true;saveNow();setStatus(t('out.working'));renderState();
+  try{await fn();}
+  catch(e){Tools.diag.log('export failed',String(e&&e.message||e));setStatus(e.msg||t('out.fail'),true);}
+  finally{busy=false;renderState();}
+}
+$('btnJpg').addEventListener('click',()=>run(async()=>{
+  const t0=performance.now(), {file,w,h}=await jpgFile(out.bleed);
+  Tools.download(file);
+  setStatus(t('out.jpgDone',{w:Tools.fmt(w,0),h:Tools.fmt(h,0)}));
+  Tools.diag.log('jpg',{format:card.format,orient:card.orient,bleed:out.bleed,w,h,bytes:file.size,ms:Math.round(performance.now()-t0)});
+}));
+let shareReady=null;
+$('btnShare').hidden=!Tools.canShareFile('x.jpg','image/jpeg');
+$('btnShare').addEventListener('click',()=>run(async()=>{
+  const key=JSON.stringify([card,out.bleed]);
+  const ready=shareReady&&shareReady.key===key;
+  const file=ready?shareReady.file:(await jpgFile(out.bleed)).file;
+  shareReady={key,file};
+  try{await navigator.share({files:[file],title:document.title});setStatus('');}
+  catch(e){
+    Tools.diag.log('share failed',e.name);
+    if(e.name==='AbortError') setStatus('');
+    // Creating the image took too long for the browser's "user tapped" window – the second tap shares it
+    else if(e.name==='NotAllowedError'&&!ready) setStatus(t('out.shareAgain'));
+    else setStatus(t('out.shareFail'),true);
+  }
+}));
+let printUrl=null;
+$('btnPrint').addEventListener('click',()=>run(async()=>{
+  const [W,H]=dims(), {file}=await jpgFile(false);
+  if(printUrl) URL.revokeObjectURL(printUrl);
+  printUrl=URL.createObjectURL(file);
+  const img=$('printImg');
+  img.style.width=W+'mm';img.style.height=H+'mm';
+  await new Promise(res=>{img.onload=img.onerror=res;img.src=printUrl;});
+  setStatus('');
+  Tools.diag.log('print',{format:card.format,orient:card.orient});
+  window.print();
+}));
+
+let libP=null;
+function pdfLib(){
+  if(window.PDFLib) return Promise.resolve(window.PDFLib);
+  return libP||(libP=new Promise((resolve,reject)=>{
+    const s=document.createElement('script');
+    s.src='../assets/vendor/pdf-lib/pdf-lib.min.js';
+    s.onload=()=>window.PDFLib?resolve(window.PDFLib):reject(new Error('PDFLib missing'));
+    s.onerror=()=>{libP=null;s.remove();reject(Object.assign(new Error('pdf-lib could not be loaded'),{msg:t('out.libFail')}));};
+    document.head.append(s);
+  }));
+}
+const pt=mm=>mm*72/25.4;
+/* PDF in card size (optionally with bleed: TrimBox = card, MediaBox/BleedBox = card + 3 mm) or as two cards on
+   A4 with crop marks (landscape cards one below the other on portrait A4, portrait cards side by side on landscape A4) */
+async function makePdf(){
+  const lib=await pdfLib();
+  const [W,H]=dims(), a4=out.pdf==='a4', bleed=!a4&&out.bleed;
+  const doc=await lib.PDFDocument.create();
+  doc.setTitle(document.title);doc.setCreator('phanlipo.github.io');doc.setProducer('pdf-lib');
+  const img=await doc.embedJpg(new Uint8Array(await (await jpgBlob(renderCard(bleed))).arrayBuffer()));
+  if(!a4){
+    const b=bleed?BLEED_MM:0, page=doc.addPage([pt(W+2*b),pt(H+2*b)]);
+    page.drawImage(img,{x:0,y:0,width:pt(W+2*b),height:pt(H+2*b)});
+    if(bleed){page.setBleedBox(0,0,pt(W+2*b),pt(H+2*b));page.setTrimBox(pt(b),pt(b),pt(W),pt(H));}
+    return {bytes:await doc.save({useObjectStreams:false}),name:fileName('pdf'),cards:1};
+  }
+  const land=W>=H, PW=land?210:297, PH=land?297:210, gap=8;
+  const cols=land?1:2, rows=land?2:1;
+  const gw=cols*W+(cols-1)*gap, gh=rows*H+(rows-1)*gap, x0=(PW-gw)/2, y0=(PH-gh)/2;
+  const page=doc.addPage([pt(PW),pt(PH)]);
+  const line=(x1,y1,x2,y2)=>page.drawLine({start:{x:pt(x1),y:pt(PH-y1)},end:{x:pt(x2),y:pt(PH-y2)},thickness:0.3,color:lib.rgb(0,0,0)});
+  for(let r=0;r<rows;r++) for(let c=0;c<cols;c++){
+    const x=x0+c*(W+gap), y=y0+r*(H+gap);
+    page.drawImage(img,{x:pt(x),y:pt(PH-y-H),width:pt(W),height:pt(H)});
+    // Crop marks at every corner, 1.5 mm away from the card, 3.5 mm long
+    for(const cx of [x,x+W]) for(const cy of [y,y+H]){
+      const sx=cx===x?-1:1, sy=cy===y?-1:1;
+      line(cx+sx*1.5,cy,cx+sx*5,cy);
+      line(cx,cy+sy*1.5,cx,cy+sy*5);
+    }
+  }
+  return {bytes:await doc.save({useObjectStreams:false}),name:t('file.a4')+'.pdf',cards:cols*rows};
+}
+$('btnPdf').addEventListener('click',()=>run(async()=>{
+  const t0=performance.now(), r=await makePdf();
+  const file=new File([r.bytes],r.name,{type:'application/pdf'});
+  Tools.download(file);
+  setStatus(t('out.pdfDone'));
+  Tools.diag.log('pdf',{layout:out.pdf,bleed:out.bleed,format:card.format,orient:card.orient,bytes:file.size,ms:Math.round(performance.now()-t0)});
+}));
+for(const b of $('pdfLayout').querySelectorAll('button')) b.addEventListener('click',()=>{out.pdf=b.dataset.v;saveOut();renderState();});
+$('optBleed').addEventListener('change',()=>{out.bleed=$('optBleed').checked;saveOut();});
+
+/* ================= New card ================= */
+$('btnClear').addEventListener('click',async()=>{
+  if(!await Tools.confirm(t('clearQ'),{action:'delete'})) return;
+  card=clean({design:card.design,palette:card.palette,font:card.font,format:card.format,orient:card.orient});
+  saveNow();
+  photo=null;showPhoto(null);await Tools.keep.remove('photo');
+  fillFields();checkFields();render();
+  Tools.menu.close();Tools.toast(t('cleared'));
+  Tools.diag.log('cleared');
+});
+
+/* ================= Start ================= */
+buildDesigns();
+fillFields();checkFields();render();
+(async()=>{
+  await restorePhoto();          // kept work first, then a photo shared to the app
+  const shared=await Tools.takeSharedFile();
+  if(shared) await setPhotoFile(shared);
+  render();
+})();
+Tools.onLang(()=>{fillFields();checkFields();render();});
+// A backup loaded in another tab or "Alle Daten löschen" changes localStorage
+window.addEventListener('storage',e=>{if(e.key===LS){card=clean(Tools.load(LS,{}));fillFields();checkFields();render();}});
+Tools.diag.info(()=>({design:card.design,palette:card.palette,font:card.font,format:card.format,orient:card.orient,
+  photo:!!photo,photoPx:photo?[photo.width,photo.height]:null,zoom:card.photo.zoom,pdf:out.pdf,bleed:out.bleed,
+  filled:TEXT_KEYS.filter(k=>card[k]!==null&&String(card[k]).trim()).length,keep:Tools.keep.supported(),heic:Heic.info()}));
+
+/* ================= WebMCP ================= */
+function cardInfo(){
+  const w=weightG(card.weight), l=lengthCm(card.length);
+  return {has_photo:!!photo,name:card.name,birth_date:card.date,birth_time:card.time,
+    weight_g:Number.isFinite(w)?w:null,length_cm:Number.isFinite(l)?l:null,place:card.place,
+    headline:headline(),message:message(),signature:card.sign,
+    design:card.design,palette:card.palette,font:card.font,format:card.format,orientation:card.orient,
+    card_text:cardTexts()};
+}
+Tools.mcp.register({
+  name:'get_card',title:'Read the card',readOnly:true,
+  description:'Reads the thank-you card for a birth: whether a photo is chosen, the entered details (name, birth date and time, weight in grams, length in cm, place, headline, thank-you message, signature), the design choices and the texts exactly as they appear on the card (in the app language).',
+  execute:()=>cardInfo()
+});
+Tools.mcp.register({
+  name:'set_details',title:'Fill in the details',label:'mcp.details',
+  description:'Fills in details of the thank-you card, as if the user typed them. Only the given fields change; an empty string clears a field (it then does not appear on the card). The card preview updates right away. Returns the card.',
+  inputSchema:{type:'object',properties:{
+    name:{type:'string',maxLength:LIMITS.name,description:'Name of the baby.'},
+    birth_date:{type:'string',pattern:'^(\\d{4}-\\d{2}-\\d{2})?$',description:'Date of birth as YYYY-MM-DD.'},
+    birth_time:{type:'string',pattern:'^(\\d{2}:\\d{2})?$',description:'Time of birth as HH:MM (24 hours).'},
+    weight_g:{type:'integer',minimum:WEIGHT[0],maximum:WEIGHT[1],description:'Birth weight in grams.'},
+    length_cm:{type:'number',minimum:LENGTH[0],maximum:LENGTH[1],description:'Length at birth in centimetres.'},
+    place:{type:'string',maxLength:LIMITS.place,description:'Place of birth (optional).'},
+    headline:{type:'string',maxLength:LIMITS.headline,description:'Headline, e.g. "Thank you!".'},
+    message:{type:'string',maxLength:LIMITS.message,description:'Thank-you message.'},
+    signature:{type:'string',maxLength:LIMITS.sign,description:'Greeting or sender, e.g. "Love, the Miller family".'}
+  },additionalProperties:false},
+  execute:(a)=>{
+    const map={name:'name',birth_date:'date',birth_time:'time',place:'place',headline:'headline',message:'message',signature:'sign'};
+    if(a.birth_date&&!dateText(a.birth_date)) throw new Error('birth_date is not a valid date');
+    if(a.birth_time&&!/^([01]\d|2[0-3]):[0-5]\d$/.test(a.birth_time)) throw new Error('birth_time is not a valid time');
+    for(const [k,f] of Object.entries(map)) if(typeof a[k]==='string') card[f]=a[k].slice(0,LIMITS[f]||100);
+    if(Number.isFinite(a.weight_g)) card.weight=String(Math.round(a.weight_g));
+    if(Number.isFinite(a.length_cm)) card.length=String(Math.round(a.length_cm*10)/10).replace('.',Tools.lang()==='de'?',':'.');
+    saveNow();fillFields();checkFields();render();
+    return cardInfo();
+  }
+});
+Tools.mcp.register({
+  name:'set_design',title:'Choose the design',label:'mcp.design',
+  description:'Chooses how the card looks: layout design, colour palette, font, postcard format (a6 = 148 × 105 mm, 10x15 = 152 × 102 mm, 13x18 = 178 × 127 mm) and orientation. Only the given fields change. Returns the card.',
+  inputSchema:{type:'object',properties:{
+    design:{type:'string',enum:BabyCard.DESIGNS.slice(),description:'classic: photo on one half; frame: tilted photo frame; round: round photo with stars; full: photo over the whole card; minimal: white with a thin line; clouds: sky with clouds and hearts.'},
+    palette:{type:'string',enum:Object.keys(BabyCard.PALETTES),description:'Colour palette.'},
+    font:{type:'string',enum:['serif','sans','script'],description:'Font of headline and name.'},
+    format:{type:'string',enum:Object.keys(FORMATS),description:'Postcard size.'},
+    orientation:{type:'string',enum:['landscape','portrait']}
+  },additionalProperties:false},
+  execute:(a)=>{
+    for(const k of ['design','palette','font','format']) if(a[k]) card[k]=a[k];
+    if(a.orientation) card.orient=a.orientation;
+    card=clean(card);saveNow();render();
+    return cardInfo();
+  }
+});
+})();
+</script>
+</body>
+</html>

@@ -3627,6 +3627,42 @@ test.describe('video-analysis tools', () => {
   });
 });
 
+test.describe('baby-card tools', () => {
+  test.beforeEach(async ({ page }) => { await open(page, '/baby-card/'); });
+
+  test('get_card, set_details and set_design; changes appear in the app', async ({ page }) => {
+    let r = (await call(page, 'baby_card_get_card', {})).result;
+    expect(r).toMatchObject({ has_photo: false, name: '', weight_g: null, headline: 'Danke!', design: 'classic', palette: 'rose', format: 'a6', orientation: 'landscape' });
+    r = (await call(page, 'baby_card_set_details', { name: 'Emma', birth_date: '2026-11-03', birth_time: '07:05', weight_g: 3450, length_cm: 51.5, signature: 'Familie Müller' })).result;
+    expect(r).toMatchObject({ name: 'Emma', birth_date: '2026-11-03', birth_time: '07:05', weight_g: 3450, length_cm: 51.5, signature: 'Familie Müller' });
+    // The card texts as printed (German app): date written out, grams with a thousands separator
+    expect(r.card_text.details).toEqual([
+      { label: 'Geboren', value: '3. November 2026' }, { label: 'Uhrzeit', value: '7:05 Uhr' },
+      { label: 'Gewicht', value: '3.450 g' }, { label: 'Größe', value: '51,5 cm' },
+    ]);
+    await expect(page.locator('#fName')).toHaveValue('Emma');
+    await expect(page.locator('#fLength')).toHaveValue('51,5');
+    await expect(page.locator('#toast')).toHaveText('KI-Agent: Angaben eingetragen');
+    // Only given fields change; an empty string clears one
+    r = (await call(page, 'baby_card_set_details', { birth_time: '' })).result;
+    expect(r).toMatchObject({ name: 'Emma', birth_time: '' });
+    expect(r.card_text.details.map(d => d.label)).toEqual(['Geboren', 'Gewicht', 'Größe']);
+
+    r = (await call(page, 'baby_card_set_design', { design: 'round', palette: 'blue', font: 'script', format: '13x18', orientation: 'portrait' })).result;
+    expect(r).toMatchObject({ design: 'round', palette: 'blue', font: 'script', format: '13x18', orientation: 'portrait' });
+    for (const [g, v] of [['designs', 'round'], ['palettes', 'blue'], ['fonts', 'script'], ['formats', '13x18'], ['orients', 'portrait']])
+      await expect(page.locator(`#${g} [data-v="${v}"]`)).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('wrong input is refused', async ({ page }) => {
+    expect((await call(page, 'baby_card_set_details', { birth_date: '2026-02-31' })).ok).toBe(false);
+    expect((await call(page, 'baby_card_set_details', { birth_time: '25:00' })).ok).toBe(false);
+    expect((await call(page, 'baby_card_set_details', { weight_g: 50 })).ok).toBe(false);
+    expect((await call(page, 'baby_card_set_design', { design: 'neon' })).ok).toBe(false);
+    expect((await call(page, 'baby_card_get_card', {})).result).toMatchObject({ birth_date: '', design: 'classic', weight_g: null });
+  });
+});
+
 test.describe('business-card tools', () => {
   test.beforeEach(async ({ page }) => {
     await fakeModelContext(page);
