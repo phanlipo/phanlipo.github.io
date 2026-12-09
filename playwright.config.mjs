@@ -47,7 +47,7 @@ export default defineConfig({
     },
   },
   // Basic check of every page in WebKit (Safari, iPhone) and Firefox: tests/browsers.spec.mjs.
-  // Always in CI; locally only when the browser is installed (npx playwright install --with-deps webkit firefox).
+  // In CI weekly and on demand (.github/workflows/browsers.yml); locally only when the browser is installed (npx playwright install --with-deps webkit firefox).
   ...otherEngines()],
 });
 
