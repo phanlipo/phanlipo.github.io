@@ -2,7 +2,7 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:1a3bf56f-e853-8975-8f53-9554f2066a40",
+  "serialNumber": "urn:uuid:bf6e8194-30e8-8c7f-82fd-edefd359eee9",
   "version": 1,
   "metadata": {
     "lifecycles": [
@@ -5205,7 +5205,7 @@
         },
         {
           "name": "phanlipo:used-by",
-          "value": "ai-chat, photo-editor, poems, text-to-speech, translator, treasure-hunt, voice-clone, voice-memo, voice-transcriber"
+          "value": "ai-chat, photo-editor, poems, text-to-speech, translator, treasure-hunt, voice-clone, voice-memo, voice-transcriber, weather"
         },
         {
           "name": "phanlipo:offline-cache",
@@ -6617,7 +6617,7 @@
         },
         {
           "name": "phanlipo:used-by",
-          "value": "poems, text-to-speech, treasure-hunt"
+          "value": "poems, text-to-speech, translator, treasure-hunt, weather"
         },
         {
           "name": "phanlipo:offline-cache",
@@ -8792,6 +8792,7 @@
       "ref": "app:translator",
       "dependsOn": [
         "vendor:onnxruntime-web",
+        "vendor:piper-wasm",
         "vendor:transformers"
       ]
     },
@@ -8845,7 +8846,10 @@
     },
     {
       "ref": "app:weather",
-      "dependsOn": []
+      "dependsOn": [
+        "vendor:onnxruntime-web",
+        "vendor:piper-wasm"
+      ]
     },
     {
       "ref": "app:whip",

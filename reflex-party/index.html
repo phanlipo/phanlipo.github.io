@@ -20,7 +20,7 @@
 <meta name="tool:storage" content="reflex-party.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6/43S6Qg36y7qiOsHcATlTd0pMgYgwgro9Htdz5sij4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Tf0AGzoFpwy+eONhKHXkV12IxstfgBuiN3ORp9Y6bfo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -190,6 +190,7 @@ body.stage.playing>header{display:none}
     <label class="check"><input type="checkbox" id="optSound"> <span data-i18n="sound">Töne</span></label>
     <label class="check"><input type="checkbox" id="optVibrate"> <span data-i18n="vibrate">Vibration (Android)</span></label>
     <label class="check" id="fsRow"><input type="checkbox" id="optFullscreen"> <span data-i18n="fsOpt">Beim Spielen Vollbild (ohne Status- und Navigationsleiste)</span></label>
+    <div id="speechSet"></div>
   </section>
 
   <section class="card" data-menu data-icon="trophy" aria-labelledby="h-best">
@@ -311,6 +312,24 @@ body.stage.playing>header{display:none}
   </ul>
   </div>
   <!-- vibrate:end -->
+  <!-- speech:start -->
+  <div data-lang="de">
+  <h3>Sprachausgabe</h3>
+  <ul>
+    <li>Stimme und Tempo stellst du im Menü unter <em>Einstellungen › Sprachausgabe</em> ein. Die Wahl gilt für alle Apps auf dieser Seite, die vorlesen (Gedichte, Schatzsuche, Wetter, Übersetzer, Text zu Sprache, Reflex-Party, Move &amp; Play).</li>
+    <li><b>Stimmen des Geräts</b> brauchen keinen Download. Bessere Stimmen lassen sich im Gerät nachladen: Android unter <em>Einstellungen › Text-in-Sprache</em> (dort auch die Sprachdaten für Deutsch installieren), iPhone unter <em>Einstellungen › Bedienungshilfen › Gesprochene Inhalte › Stimmen</em>. Stimmen mit „online“ schicken den Text an den Anbieter der Stimme. Klappt das Vorlesen nicht, liegt es meist an dieser Einstellung.</li>
+    <li>Diese App liest immer mit einer Stimme des Geräts, damit es ohne Wartezeit geht.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Speech output</h3>
+  <ul>
+    <li>Choose voice and speed in the menu under <em>Settings › Speech output</em>. The choice applies to every app on this site that reads aloud (Poems, Treasure Hunt, Weather, Translator, Text to Speech, Reflex Party, Move &amp; Play).</li>
+    <li><b>Voices of the device</b> need no download. Better voices can be added on the device: Android under <em>Settings › Text-to-speech</em> (install the language data there too), iPhone under <em>Settings › Accessibility › Spoken Content › Voices</em>. Voices marked “online” send the text to the provider of the voice. If reading aloud does not work, this setting is usually the cause.</li>
+    <li>This app always reads with a voice of the device, so there is no waiting.</li>
+  </ul>
+  </div>
+  <!-- speech:end -->
   <!-- agent:start -->
   <div data-lang="de">
   <h3>KI-Agenten (WebMCP)</h3>
@@ -330,11 +349,13 @@ body.stage.playing>header{display:none}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 7a812a6f53bf</p>
+  <p class="footer-version">Version 076dd3c43a63</p>
   <!-- footer:end -->
 </footer>
 
 <script src="../assets/common.js"></script>
+<script src="../assets/shared/speech.js"></script>
+<script src="../assets/shared/speech-ui.js"></script>
 <script src="games.js"></script>
 <script>
 (function(){
@@ -427,20 +448,18 @@ const sfx={
 };
 const buzz=ms=>{if(state.vibrate&&navigator.vibrate)try{navigator.vibrate(ms);}catch(_){}};
 
-/* ---------- Reading aloud (Web Speech API of the browser; voices from the device, works offline with most) ---------- */
-const canSpeak='speechSynthesis' in window&&'SpeechSynthesisUtterance' in window;
+/* ---------- Reading aloud (assets/shared/speech-ui.js: voice and speed shared by all apps) ----------
+   Always a device voice: a round must not wait for an AI model. A failing voice is reported once, then the game goes on. */
+const canSpeak=Speech.hasBrowser();
 const speakOn=()=>state.speak&&canSpeak;
-function hush(){if(canSpeak)try{speechSynthesis.cancel();}catch(_){}}
-// Calls done() when the text has been read (or failed); never more than once
+let speakWarned=false;
+const voice=SpeechUI.reader({device:true,notify:(msg,err)=>{if(err&&!speakWarned){speakWarned=true;Tools.toast(msg);}}});
+SpeechUI.settings($('speechSet'),{ai:false});
+function hush(){voice.stop();}
+// Calls done() when the text has been read (or failed, or stopped); never more than once
 function speak(text,done){
   let called=false;const fin=()=>{if(!called){called=true;if(done)done();}};
-  try{
-    speechSynthesis.cancel();
-    const u=new SpeechSynthesisUtterance(text);
-    u.lang=Tools.lang()==='en'?'en-GB':'de-DE';u.rate=Tools.lang()==='en'?1:.95;
-    u.onend=fin;u.onerror=e=>{Tools.diag.log('speech error',{error:e&&e.error});fin();};
-    speechSynthesis.speak(u);
-  }catch(e){Tools.diag.log('speech error',{name:e&&e.name});fin();}
+  voice.speak(text,{lang:Tools.lang(),rateScale:Tools.lang()==='en'?1:.95}).then(fin,fin);
 }
 
 /* ---------- Drawing the mini-games (SVG and text; every picture is plain data in data-state for tests) ---------- */

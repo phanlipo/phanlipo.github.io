@@ -24,7 +24,7 @@
 <meta name="tool:connect" content="https://tile.openstreetmap.org https://server.arcgisonline.com">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-SYokt+AdHg30gFPhx9dNVKbPYcUQQLvEE/WvQYqgdPA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tile.openstreetmap.org https://server.arcgisonline.com; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-cf43qCrgJnPDsGQqn/tJmKAbq/csitwiHMSmOOTwnr8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tile.openstreetmap.org https://server.arcgisonline.com; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -138,7 +138,6 @@ main{display:flex;flex-direction:column;padding:12px;padding-inline:max(12px,env
 .ans.c-green{background:#15803d}.ans.c-blue{background:#1d4ed8}.ans.c-ice{background:#0e7490}.ans.c-purple{background:#7c3aed}
 .ans.c-pink{background:#be185d}.ans.c-brown{background:#92400e}.ans.c-black{background:#1f2937}.ans.c-white{background:#e5e7eb;color:#1c1917}
 .ans .shape.icon{font-size:30px;opacity:1}
-.voice-label{display:block;margin-top:12px;font-weight:600}.voice-row{flex-wrap:nowrap;margin-top:6px}.voice-row select{flex:1;min-width:0;min-height:44px;padding:0 8px}
 .ans.right{outline:6px solid var(--ok);outline-offset:2px}
 .ans.wrong{opacity:.45}
 .pz-riddle{display:grid;gap:10px}
@@ -154,9 +153,6 @@ main{display:flex;flex-direction:column;padding:12px;padding-inline:max(12px,env
 .meter>i{background:var(--muted)}
 .meter.hot>i,.progress .meter>i{background:var(--accent)}
 /* Download of an AI voice: text and bar at the bottom, stays until the voice is loaded */
-.ai-dl{position:fixed;inset-block-end:calc(16px + env(safe-area-inset-bottom));inset-inline:16px;max-width:420px;margin-inline:auto;z-index:21;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:14px;padding:10px 14px;box-shadow:0 4px 16px rgba(0,0,0,.25)}
-.ai-dl[hidden]{display:none}
-.ai-dl p{margin:0 0 8px;font-size:14px;font-weight:600}
 .fallback{justify-self:center;align-self:center;margin-top:4px}
 .shake{animation:shake .4s}
 @keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
@@ -232,7 +228,7 @@ main{display:flex;flex-direction:column;padding:12px;padding-inline:max(12px,env
   </section>
 </main>
 
-<section class="card set-card" data-menu aria-labelledby="h-set">
+<section class="card set-card" data-menu data-icon="settings" aria-labelledby="h-set">
   <h2 id="h-set" data-i18n="set.h">Einstellungen</h2>
   <label class="check"><input type="checkbox" id="setMap"><span data-i18n="set.map">OpenStreetMap-Karte verwenden</span></label>
   <p class="muted" data-i18n="set.mapNote">Lädt Kartenbilder von openstreetmap.org – dabei erfährt der Kartendienst, welche Gegend ihr anseht. Ohne Karte gibt es Kompass und Radar.</p>
@@ -240,18 +236,10 @@ main{display:flex;flex-direction:column;padding:12px;padding-inline:max(12px,env
   <p class="muted" data-i18n="set.satNote">Lädt Satellitenbilder von arcgisonline.com (Esri) – der Dienst erfährt, welche Gegend ihr anseht. Sie bleiben nicht für offline gespeichert. Umschalten mit dem Knopf auf der Karte.</p>
   <label class="check"><input type="checkbox" id="setRoads"><span data-i18n="set.roads">Straßen und Namen über dem Satellitenbild</span></label>
   <label class="check"><input type="checkbox" id="setRead"><span data-i18n="set.read">Texte automatisch vorlesen</span></label>
-  <label for="setVoice" class="voice-label" data-i18n="set.voice">Vorlese-Stimme</label>
-  <div class="row voice-row"><select id="setVoice"><option value="" data-i18n="set.voiceAuto">Automatisch (beste Stimme)</option></select>
-    <button type="button" class="btn small" id="btnVoice" data-i18n="set.voiceTest">Probe</button></div>
-  <div id="rateBox" hidden><label for="setRate" class="voice-label" data-i18n="set.rate">Tempo der KI-Stimme</label>
-  <div class="row voice-row"><select id="setRate"></select></div></div>
-  <p class="muted" data-i18n="set.aiNote">KI-Stimmen (z. B. Kerstin) klingen natürlicher: einmalig 20–400 MB laden, danach funktionieren sie offline. Es sind dieselben Stimmen wie in „Text zu Sprache“ und „Gedichte“ – dort heruntergeladen, sind sie auch hier sofort da.</p>
-  <p class="muted" data-i18n="set.voiceNote">Klingt die Stimme blechern? Wählt eine mit „Natural“, „Online“, „Premium“ oder „Erweitert“ im Namen. Bessere Stimmen lassen sich im Gerät nachladen: iPhone unter Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen, Android unter Einstellungen → Sprachausgabe (Text-in-Sprache).</p>
   <label class="check"><input type="checkbox" id="setSound"><span data-i18n="set.sound">Töne und Vibration</span></label>
   <div class="row"><button type="button" class="btn small" id="btnTiles"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="set.tiles">Gespeicherte Kartenbilder löschen</span></button></div>
+  <div id="speechSet"></div>
 </section>
-
-<div class="ai-dl" id="aiDl" role="status" hidden><p id="aiDlText"></p><progress id="aiDlBar" max="100" value="0" aria-labelledby="aiDlText"></progress></div>
 
 <dialog class="dialog th-dlg" data-keep id="dlg" aria-labelledby="dlgTitle">
   <div class="dialog-head"><h2 id="dlgTitle"></h2>
@@ -298,7 +286,7 @@ main{display:flex;flex-direction:column;padding:12px;padding-inline:max(12px,env
   <h3>Rätsel</h3>
   <ul>
     <li>Quiz mit vier Antworten, Denkrätsel zum Eintippen, Aufgaben (Team, Suchen, Bilder, Bewegung, Denken – die Eltern bestätigen), Brüllen und Klatschen (Mikrofon), Rennen (GPS). Beginnt eine Quiz-Antwort mit einem Emoji (z. B. dem Feuer-Emoji vor „Feuer“), ersetzt es die Form und färbt die Kachel passend.</li>
-    <li>Der Lautsprecher-Knopf liest Texte vor (Sprachausgabe des Geräts, geht auch offline, wenn eine Stimme installiert ist). Mit „automatisch vorlesen“ werden alle Texte einer Szene nacheinander gelesen, auch die Aufgabe. Die Stimme lässt sich im Menü unter Einstellungen wählen – neben den Gerätestimmen auch natürlicher klingende KI-Stimmen (Piper, Kokoro, Supertonic, z. B. Kerstin) mit eigenem Tempo. Sie werden einmalig von Hugging Face geladen (20–400 MB, dabei wird kein Text übertragen), rechnen dann direkt im Browser und funktionieren offline.</li>
+    <li>Der Lautsprecher-Knopf liest Texte vor (Sprachausgabe des Geräts, geht auch offline, wenn eine Stimme installiert ist). Mit „automatisch vorlesen“ werden alle Texte einer Szene nacheinander gelesen, auch die Aufgabe. Stimme und Tempo stellst du im Menü unter <em>Einstellungen › Sprachausgabe</em> ein (siehe unten).</li>
     <li>Mikrofon und GPS sind nicht überall zuverlässig: Bei jeder Sensor-Aufgabe gibt es „Eltern: als geschafft werten“, und im Eltern-Bereich lässt sich jede Aufgabe werten und jede Station öffnen.</li>
   </ul>
   <h3>GPS, Kompass und Karte</h3>
@@ -340,7 +328,7 @@ main{display:flex;flex-direction:column;padding:12px;padding-inline:max(12px,env
   <h3>Puzzles</h3>
   <ul>
     <li>Quiz with four answers, riddle to type, tasks (team, search, picture, movement, thinking – the parents confirm), roaring and clapping (microphone), running (GPS). If a quiz answer starts with an emoji (e.g. the fire emoji before “Fire”), it replaces the shape and colours the tile to match.</li>
-    <li>The speaker button reads texts aloud (the device’s speech output, also offline if a voice is installed). With “read aloud automatically” all texts of a scene are read one after another, including the task. Choose the voice in the menu under Settings – besides the device voices there are more natural sounding AI voices (Piper, Kokoro, Supertonic, e.g. Kerstin) with their own speed. They are downloaded once from Hugging Face (20–400 MB, no text is sent), then run right in the browser and work offline.</li>
+    <li>The speaker button reads texts aloud (the device’s speech output, also offline if a voice is installed). With “read aloud automatically” all texts of a scene are read one after another, including the task. Set voice and speed in the menu under <em>Settings › Speech output</em> (see below).</li>
     <li>Microphone and GPS are not reliable everywhere: every sensor task offers “Parents: count as done”, and the parents’ area can count any task and open any station.</li>
   </ul>
   <h3>GPS, compass and map</h3>
@@ -375,6 +363,24 @@ main{display:flex;flex-direction:column;padding:12px;padding-inline:max(12px,env
   </ul>
   </div>
   <!-- vibrate:end -->
+  <!-- speech:start -->
+  <div data-lang="de">
+  <h3>Sprachausgabe</h3>
+  <ul>
+    <li>Stimme und Tempo stellst du im Menü unter <em>Einstellungen › Sprachausgabe</em> ein. Die Wahl gilt für alle Apps auf dieser Seite, die vorlesen (Gedichte, Schatzsuche, Wetter, Übersetzer, Text zu Sprache, Reflex-Party, Move &amp; Play).</li>
+    <li><b>Stimmen des Geräts</b> brauchen keinen Download. Bessere Stimmen lassen sich im Gerät nachladen: Android unter <em>Einstellungen › Text-in-Sprache</em> (dort auch die Sprachdaten für Deutsch installieren), iPhone unter <em>Einstellungen › Bedienungshilfen › Gesprochene Inhalte › Stimmen</em>. Stimmen mit „online“ schicken den Text an den Anbieter der Stimme. Klappt das Vorlesen nicht, liegt es meist an dieser Einstellung.</li>
+    <li><b>KI-Stimmen</b> (Piper, Kokoro, Supertonic) klingen natürlicher und rechnen direkt im Browser – der Text verlässt das Gerät nicht. Das Modell (20–400 MB) kommt einmalig von huggingface.co, erst nachdem du zugestimmt hast; der Dienst erfährt dabei nur, welche Stimme geladen wird. Danach geht sie offline und in allen Apps. Geladene Stimmen löschst du unter <em>Sprachausgabe</em>.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Speech output</h3>
+  <ul>
+    <li>Choose voice and speed in the menu under <em>Settings › Speech output</em>. The choice applies to every app on this site that reads aloud (Poems, Treasure Hunt, Weather, Translator, Text to Speech, Reflex Party, Move &amp; Play).</li>
+    <li><b>Voices of the device</b> need no download. Better voices can be added on the device: Android under <em>Settings › Text-to-speech</em> (install the language data there too), iPhone under <em>Settings › Accessibility › Spoken Content › Voices</em>. Voices marked “online” send the text to the provider of the voice. If reading aloud does not work, this setting is usually the cause.</li>
+    <li><b>AI voices</b> (Piper, Kokoro, Supertonic) sound more natural and run right in the browser – the text does not leave the device. The model (20–400 MB) comes once from huggingface.co, only after you agreed; the service only learns which voice is downloaded. After that it works offline and in every app. Delete downloaded voices under <em>Speech output</em>.</li>
+  </ul>
+  </div>
+  <!-- speech:end -->
   <!-- agent:start -->
   <div data-lang="de">
   <h3>KI-Agenten (WebMCP)</h3>
@@ -394,13 +400,14 @@ main{display:flex;flex-direction:column;padding:12px;padding-inline:max(12px,env
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 6f99fb09e948</p>
+  <p class="footer-version">Version 3585a860d6fc</p>
   <!-- footer:end -->
 </footer>
 
 <script src="../assets/common.js"></script>
 <script src="../assets/shared/heic.js"></script>
 <script src="../assets/shared/speech.js"></script>
+<script src="../assets/shared/speech-ui.js"></script>
 <script src="engine.js"></script>
 <script src="puzzles.js"></script>
 <script src="../assets/shared/map-tiles.js"></script>
@@ -478,9 +485,7 @@ Tools.i18n({
     'code.bad': 'Der Code stimmt nicht – bitte genau prüfen.', 'code.hunt': 'Der Code gehört zu einer anderen oder geänderten Schatzsuche.',
     'code.confirm': 'Der bisherige Spielstand dieser Schatzsuche wird ersetzt. Weiter?', 'code.ok': 'Spielstand übernommen',
     'set.tilesDone': 'Kartenbilder gelöscht', 'set.mapAsk': 'OpenStreetMap-Karte einschalten?\nDie App lädt dann Kartenbilder von openstreetmap.org – der Dienst erfährt, welche Gegend ihr anseht.',
-    'speak': 'Vorlesen', 'noSpeech': 'Vorlesen geht in diesem Browser nicht.', 'set.voiceSample': 'Hallo! So klinge ich beim Vorlesen eurer Schatzsuche.',
-    'set.aiConfirm': 'Die KI-Stimme {name} einmalig herunterladen (ca. {mb} MB)? Danach funktioniert sie offline. Am besten im WLAN.',
-    'set.aiLoading': 'KI-Stimme {name} wird geladen … {a} von {b} MB ({p} %)', 'set.aiStart': 'KI-Stimme {name} wird geladen …', 'set.aiFail': 'Die KI-Stimme konnte nicht geladen werden – es liest die Gerätestimme.',
+    'speak': 'Vorlesen', 'noSpeech': 'Vorlesen geht in diesem Browser nicht.',
     'mcp.status': 'Spielstand gelesen', 'mcp.created': 'Schatzsuche angelegt',
   }, P.I18N.de),
   en: Object.assign({
@@ -489,12 +494,6 @@ Tools.i18n({
     'home.new': 'New treasure hunt', 'home.example': 'Create the example (The Shadow Dragon)', 'home.import': 'Open treasure hunt from file',
     back: 'Back', 'set.h': 'Settings', 'set.map': 'Use the OpenStreetMap map',
     'set.mapNote': 'Loads map images from openstreetmap.org – the map service learns which area you are looking at. Without the map there are compass and radar.',
-    'set.voice': 'Reading voice', 'set.voiceAuto': 'Automatic (best voice)', 'set.voiceTest': 'Test',
-    'set.voiceNote': 'Does the voice sound robotic? Pick one with “Natural”, “Online”, “Premium” or “Enhanced” in its name. Better voices can be downloaded on the device: iPhone under Settings → Accessibility → Spoken Content → Voices, Android under Settings → Text-to-speech output.',
-    'set.voiceSample': 'Hello! This is how I sound when I read your treasure hunt aloud.',
-    'set.rate': 'Speed of the AI voice', 'set.aiNote': 'AI voices (e.g. Kerstin) sound more natural: download once (20–400 MB), after that they work offline. They are the same voices as in “Text to Speech” and “Poems” – downloaded there, they are ready here too.',
-    'set.aiConfirm': 'Download the AI voice {name} once (about {mb} MB)? After that it works offline. Wi-Fi recommended.',
-    'set.aiLoading': 'Loading the AI voice {name} … {a} of {b} MB ({p} %)', 'set.aiStart': 'Loading the AI voice {name} …', 'set.aiFail': 'The AI voice could not be loaded – reading with the device voice.',
     'set.read': 'Read texts aloud automatically', 'set.sound': 'Sounds and vibration', 'set.tiles': 'Delete saved map images',
     untitled: 'Untitled', next: 'Next', close: 'Close', yes: 'Yes', cancel: 'Cancel', ok: 'OK',
     'home.play': 'Play', 'home.continue': 'Continue', 'home.edit': 'Edit', 'home.export': 'Export', 'home.share': 'Share …',
@@ -621,20 +620,11 @@ function slug(s) { return (s || 'schatzsuche').toLowerCase().normalize('NFD').re
 
 /* ---------- Speech and sounds ---------- */
 let speakingBtn = null;
-// Speech output shared with "Text zu Sprache" and "Gedichte" (assets/shared/speech.js): device voices, best
-// sounding first, and the AI voices (Piper, Kokoro German, Supertonic) in tts-worker.js – a voice downloaded in
-// one of these apps works in the others without a second download.
-const speech = Speech.reader({ client: Speech.client({ onnx: 'tts-worker.js', log }), log });
-const pickVoice = () => { const list = Speech.rankedVoices(Tools.lang()); return list.find(v => v.voiceURI === settings.voice) || list[0] || null; };
-// Long texts are split into sentences: some engines stop after ~15 s or skip very long utterances
-const chunks = text => Speech.splitText(text, 180).map(p => p.text);
-// The chosen AI voice, if it fits the language of the app (otherwise the device voice reads): { engine, voice, name, mb }
-function aiVoice() {
-  const v = Speech.parse(settings.voice);
-  if (v.engine === 'browser') return null;
-  if (!Speech.choices(Tools.lang()).some(g => g.options.some(o => o.value === settings.voice))) return null;
-  return { ...v, name: Speech.voiceName(settings.voice), mb: Speech.downloadMb(v.engine, v.voice) };
-}
+// Speech output shared by every app that reads aloud (assets/shared/speech-ui.js): one choice of voice and speed,
+// device voices or the AI voices (Piper, Kokoro German, Supertonic) in tts-worker.js – a voice downloaded in one
+// app works in the others without a second download. settings.voice/rate are the choice from before: taken over once.
+SpeechUI.adopt({ [Tools.lang() === 'en' ? 'en' : 'de']: settings.voice });
+const speech = SpeechUI.reader({ worker: 'tts-worker.js', log });
 function audioCtx() {
   const AC = window.AudioContext || window.webkitAudioContext;
   // Play through the media channel on iPhone (not muted by the silent switch)
@@ -644,66 +634,20 @@ function audioCtx() {
   if (actx.state === 'suspended') actx.resume().catch(() => {});
   return actx;
 }
-// Progress of a voice download (instead of toasts): text and bar stay until the voice is loaded.
-// dlProgress(name) starts (bar without value until bytes arrive), dlProgress(name, { loaded, total }) updates,
-// dlProgress(null) hides. Inside an open modal dialog (menu) so it stays visible above it.
-function dlProgress(name, d) {
-  const box = $('aiDl'), bar = $('aiDlBar');
-  if (!name) { box.hidden = true; return; }
-  if (!d) {
-    let host = document.body;
-    try { host = document.querySelector('dialog:modal') || document.body; } catch (_) {}
-    if (box.parentNode !== host) host.append(box);
-    $('aiDlText').textContent = t('set.aiStart', { name });
-    bar.removeAttribute('value');
-    box.hidden = false;
-    log('ai voice download', { voice: name });
-    return;
-  }
-  // The small config file comes first – only the model itself (tens of MB) gets a percentage
-  if (box.hidden || d.total < 1e6) return;
-  const mb = n => Tools.fmt(n / 1e6, 1);
-  const p = Math.min(100, Math.floor(d.loaded / d.total * 100));
-  $('aiDlText').textContent = t('set.aiLoading', { name, a: mb(d.loaded), b: mb(d.total), p });
-  bar.value = p;
-}
 const off = btn => () => { if (btn) btn.classList.remove('on'); if (speakingBtn === btn) speakingBtn = null; };
-// text: a string or a list of texts that are read one after another
+// text: a string or a list of texts that are read one after another (long ones sentence by sentence)
 async function speak(text, btn) {
   if (speakingBtn && speakingBtn === btn && speech.busy()) { speech.stop(); return; }
-  speech.stop();
-  const parts = (Array.isArray(text) ? text : [text]).flatMap(chunks);
+  const parts = (Array.isArray(text) ? text : [text]).filter(Boolean);
   if (!parts.length) return;
   if (speakingBtn) speakingBtn.classList.remove('on');
   speakingBtn = btn || null;
   if (btn) btn.classList.add('on');
   const done = off(btn);
-  const ai = aiVoice();
-  if (ai) {
-    audioCtx();   // inside the tap (autoplay rules)
-    const have = await Speech.downloaded(ai.engine, ai.voice);
-    if (!have && !await Tools.confirm(t('set.aiConfirm', { name: ai.name, mb: ai.mb }), { action: 'download' })) { done(); return; }
-    if (!have) dlProgress(ai.name);
-    try {
-      const how = await speech.speak(parts, { engine: ai.engine, voice: ai.voice, lang: Tools.lang(), rate: settings.rate || 1.3,
-        onProgress: d => { if (!have) dlProgress(ai.name, d); }, onLoaded: () => dlProgress(null) });
-      dlProgress(null);
-      log('ai voice read', { voice: ai.name, parts: parts.length, rate: settings.rate, how });
-      done();
-      return;
-    } catch (e) {
-      dlProgress(null);
-      log('ai voice failed', { voice: ai.name, error: e.message });
-      Tools.toast(t('set.aiFail'));
-    }
-  }
-  speakDevice(parts, done);
-}
-function speakDevice(parts, done) {
-  if (!Speech.hasBrowser()) { Tools.toast(t('noSpeech')); done(); return; }
-  const voice = pickVoice();
-  speech.speak(parts, { engine: 'browser', voice: voice ? voice.voiceURI : '', lang: Tools.lang(), rate: 0.95, pitch: 1.05 })
-    .then(done, done);
+  audioCtx();   // inside the tap (autoplay rules; iPhone plays through the media channel)
+  const how = await speech.speak(parts, { lang: Tools.lang(), pitch: 1.05 });
+  log('read', { parts: parts.length, how });
+  done();
 }
 function stopSpeaking() { clearTimeout(autoTimer); speech.stop(); }
 // Reads every text on the play screen in order (story, then the task or question that a puzzle adds right after)
@@ -1681,26 +1625,11 @@ $('setSat').addEventListener('change', async e => {
 });
 $('setRoads').addEventListener('change', e => { settings.roads = e.target.checked; saveSettings(); refreshMap(); log('roads setting', { on: settings.roads }); });
 $('setRead').addEventListener('change', e => { settings.autoRead = e.target.checked; saveSettings(); });
-function fillVoices() {
-  Speech.fillSelect($('setVoice'), Tools.lang(), settings.voice);
-  $('rateBox').hidden = !aiVoice();
-}
-function fillRates() {
-  const sel = $('setRate');
-  sel.length = 0;
-  for (const r of [1, 1.15, 1.3, 1.5, 1.7]) sel.add(new Option(Tools.fmt(r, Math.max(1, (String(r).split('.')[1] || '').length)) + '×', String(r)));
-  sel.value = String(settings.rate || 1.3);
-}
-fillVoices(); fillRates();
-if ('speechSynthesis' in window) speechSynthesis.addEventListener('voiceschanged', fillVoices);
-$('setVoice').addEventListener('change', e => { settings.voice = e.target.value; saveSettings(); $('rateBox').hidden = !aiVoice(); log('voice', { v: aiVoice() ? aiVoice().name : settings.voice ? 'device' : 'auto' }); speak(t('set.voiceSample')); });
-$('setRate').addEventListener('change', e => { settings.rate = Number(e.target.value); saveSettings(); speak(t('set.voiceSample')); });
-$('btnVoice').addEventListener('click', () => speak(t('set.voiceSample')));
+SpeechUI.settings($('speechSet'), { ai: 'tts-worker.js' });
 $('setSound').addEventListener('change', e => { settings.sound = e.target.checked; saveSettings(); });
 $('btnTiles').addEventListener('click', async () => { await HuntMap.clearCache(); Tools.toast(t('set.tilesDone')); log('tile cache cleared'); });
 
 Tools.onLang(() => {
-  fillVoices(); fillRates();
   if (screen_ === 'home') renderHome();
   else if (screen_ === 'edit') renderEditor();
   else if (screen_ === 'play' && H) { if (cur && $('battleAct')) renderBattle(); else if (!curPuzzle) resume(); }
@@ -1745,7 +1674,7 @@ Tools.diag.info(() => ({
   game: H ? { stations: H.stations.length, scenes: E.allScenes(H).length, started: G.started, finished: G.finished, done: G.done.length, team: G.team.length, energy: G.energy, target: !!G.target, active: !!G.active } : null,
   gps: { supported: Geo.supported(), watching: Geo.id != null, error: Geo.err, accuracy: Geo.pos ? Math.round(Geo.pos.acc) : null },
   compass: { heading: Heading.value != null, needsPermission: Heading.needsPermission(), mapTurned: !!(navCtx && navCtx.map && Number.isFinite(navCtx.map.rotation)) },
-  heic: Heic.info(), map: settings.map, layer: mapLayer(), roads: settings.roads, nav: settings.nav, speech: 'speechSynthesis' in window, aiVoice: aiVoice() ? aiVoice().name : null, rate: settings.rate, autoRead: settings.autoRead, puzzleRunning: !!curPuzzle,
+  heic: Heic.info(), map: settings.map, layer: mapLayer(), roads: settings.roads, nav: settings.nav, speech: 'speechSynthesis' in window, voice: Speech.parse(SpeechUI.get()[Tools.lang() === 'en' ? 'en' : 'de']).engine, rate: SpeechUI.get().rate, autoRead: settings.autoRead, puzzleRunning: !!curPuzzle,
 }));
 
 /* ---------- Start ---------- */

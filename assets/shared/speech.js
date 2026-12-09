@@ -1,5 +1,6 @@
-/* Speech output shared by the apps that read aloud (Text zu Sprache, Schatzsuche, Gedichte): one list of voices,
-   one way to split text, one client for the voice workers and one reader that plays sentence by sentence.
+/* Speech engines shared by the apps that read aloud: one list of voices, one way to split text, one client for the
+   voice workers and one reader that plays sentence by sentence. Apps use it through assets/shared/speech-ui.js
+   (SpeechUI: the one setting of voice and speed for all apps, settings block, downloads, fallbacks).
    Load after ../assets/common.js:  <script src="../assets/shared/speech.js"></script>
 
    Engines
@@ -12,7 +13,7 @@
    AI models are downloaded from Hugging Face on first use (each app asks first) and kept in the Cache Storage
    "text-to-speech-models", which every app of the site shares: a voice downloaded in one app works in all others.
 
-   One value for one voice (settings of Schatzsuche and Gedichte):
+   One value for one voice (SpeechUI keeps one per language):
      ''                     automatic (best device voice)
      '<voiceURI>'           a device voice
      'piper:<path>' · 'supertonic:<F1…M5>' · 'kokoro:<id>'   an AI voice
@@ -20,7 +21,7 @@
 
    API (all functions catch their own errors)
      Speech.hasBrowser()                            Web Speech API available
-     Speech.browserVoices(lang)                     device voices of a language ('de' | 'en'), as the browser lists them
+     Speech.browserVoices(lang)                     device voices of a language ('de', 'en', 'fr', 'fr-FR' …), as the browser lists them
      Speech.rankedVoices(lang)                      the same, best sounding first (neural/online voices before eSpeak …)
      Speech.defaultVoice(lang)                      the device voice used for "automatic" (works offline if possible)
      Speech.voiceOptions(engine, lang, { kokoroEn }) → [{ value, label, group? }] voices of one engine
@@ -108,10 +109,12 @@ window.Speech = (() => {
   };
   const isKokoroDe = v => /^de:/.test(v || '');
   const langOf = l => (l === 'en' ? 'en' : 'de');
+  // Device voices exist for many languages: 'fr', 'fr-FR' … → 'fr' (AI voices only know 'de' and 'en', langOf)
+  const baseOf = l => (String(l || 'de').slice(0, 2).toLowerCase() || 'de');
 
   const hasBrowser = () => { try { return 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window; } catch (_) { return false; } };
   const allBrowserVoices = () => { try { return hasBrowser() ? speechSynthesis.getVoices() : []; } catch (_) { return []; } };
-  const browserVoices = lang => allBrowserVoices().filter(v => (v.lang || '').toLowerCase().replace('_', '-').startsWith(langOf(lang)));
+  const browserVoices = lang => allBrowserVoices().filter(v => (v.lang || '').toLowerCase().replace('_', '-').startsWith(baseOf(lang)));
   // Best sounding first: neural/online/premium voices sound far less robotic than the default (often eSpeak or "compact")
   function rankedVoices(lang) {
     const loc = Tools.locale().toLowerCase();
@@ -347,8 +350,10 @@ window.Speech = (() => {
     }
     function speakBrowser(parts, opts, st, live, end) {
       if (!hasBrowser()) { const e = new Error('no speech synthesis'); e.stage = 'speak'; e.code = 'unsupported'; end(null, e); return; }
-      const lang = langOf(opts.lang);
+      const lang = baseOf(opts.lang);
       const voice = allBrowserVoices().find(v => v.voiceURI === opts.voice) || defaultVoice(lang);
+      // the language tag of the system voice: the app's tag for other languages ('fr-FR'), else German / British English
+      const tag = lang === 'de' ? 'de-DE' : lang === 'en' ? 'en-GB' : String(opts.lang);
       log('device voice', { parts: parts.length, voice: voice ? voice.name : null, local: voice ? voice.localService : null, rate: opts.rate });
       // Chrome sometimes stays paused after cancel()
       try { if (speechSynthesis.paused) speechSynthesis.resume(); } catch (_) {}
@@ -362,10 +367,16 @@ window.Speech = (() => {
         st.u = u;   // keep a reference: Safari drops events of collected utterances
         let settled = false;
         if (useVoice) u.voice = voice;
-        u.lang = useVoice ? voice.lang : lang === 'en' ? 'en-GB' : 'de-DE';
+        u.lang = useVoice ? voice.lang : tag;
         u.rate = opts.rate || 1;
         if (opts.pitch) u.pitch = opts.pitch;
-        u.onend = () => { if (settled) return; settled = true; if (live()) st.timers.push(setTimeout(() => step(i + 1), (parts[i].pause || 0) * 1000)); };
+        u.onend = () => {
+          if (settled) return;
+          settled = true;
+          if (!live()) return;
+          if (i === parts.length - 1) { end('done'); return; }   // no pause after the last part
+          st.timers.push(setTimeout(() => step(i + 1), (parts[i].pause || 0) * 1000));
+        };
         u.onerror = e => {
           if (settled || !live() || e.error === 'interrupted' || e.error === 'canceled') return;
           settled = true;

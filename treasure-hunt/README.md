@@ -27,7 +27,7 @@ Alle Dateien liegen im App-Ordner und werden vom Service Worker offline gecacht.
 - **Von vorne:** In der Übersicht setzt „Von vorne“ nur den Spielstand zurück (Eltern-PIN, falls gesetzt), mit „Rückgängig“ statt Rückfrage.
 - **Wiederaufnahme-Code statt Server:** Der Spielstand wird kompakt als Bits in einen Crockford-Base32-Code gepackt (Merker, Team, gewonnene Szenen, Besuche, Energie, Ziel) – mit Prüfsumme und Hash der Struktur der Schatzsuche. Auf dem anderen Gerät muss dieselbe Schatzsuche (Datei) vorhanden sein.
 - **Bilder** werden beim Auswählen auf höchstens 640 px (JPEG) verkleinert und als `data:`-URL eingebettet; beim Import werden nur `data:image/…`-URLs angenommen (keine Links zu fremden Servern).
-- **Vorlesen** über `assets/shared/speech.js`: Gerätestimmen (`speechSynthesis`) oder KI-Stimmen (Piper, Kokoro, Supertonic in `tts-worker.js`, Download nach Rückfrage, gemeinsamer Modell-Cache mit „Text zu Sprache“ und „Gedichte“).
+- **Vorlesen** über `assets/shared/speech-ui.js` (gemeinsame Sprachausgabe aller Apps: Stimme und Tempo in `tools.speech.v1`, Einstellungsblock im Menü): Gerätestimmen oder KI-Stimmen (Piper, Kokoro, Supertonic in `tts-worker.js`, Download nach Rückfrage, gemeinsamer Modell-Cache). `settings.voice`/`rate` sind die frühere eigene Wahl und werden einmal übernommen.
 
 ## Einschränkungen
 

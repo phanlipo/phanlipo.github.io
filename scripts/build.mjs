@@ -10,7 +10,9 @@
 //      and help sections on AI agents (scripts/partials/help-agent.html) <!-- agent:start/end -->
 //      and on sharing/opening files (scripts/partials/help-files.html)   <!-- files:start/end -->
 //      and on vibration (scripts/partials/help-vibrate.html)             <!-- vibrate:start/end -->,
-//      for every app whose own scripts vibrate (Tools.vibrate / navigator.vibrate); the markers are
+//      for every app whose own scripts vibrate (Tools.vibrate / navigator.vibrate),
+//      and on speech output (scripts/partials/help-speech.html)          <!-- speech:start/end -->,
+//      for every app that loads assets/shared/speech-ui.js (the AI part not where SpeechUI.settings gets ai: false); the markers are
 //      added by this script before the agent section or "Fehlersuche"
 //   5. Per app (every listed tool + template): manifest.webmanifest and sw.js (offline cache).
 //      The cache version is a hash of all cached files, so every change ships automatically
@@ -661,13 +663,24 @@ const renderVibrate = () => `\n  ${vibrateBlock.replaceAll('\n', '\n  ')}\n  `;
 // Apps that vibrate get the help section on vibration (Android drops short vibrations when "Haptic feedback"
 // is off – see AGENTS.md). Their own scripts count, not shared ones.
 const vibrates = p => ownScripts(p).some(f => /\b(Tools|navigator)\.vibrate\(/.test(read(f)));
-function vibrateMarkers(p) {
+function addMarkers(p, name, why) {
   const html = read(p.file);
-  if (html.includes('<!-- vibrate:start -->')) return;
+  if (html.includes(`<!-- ${name}:start -->`)) return;
   const at = html.includes('  <!-- agent:start -->') ? html.indexOf('  <!-- agent:start -->') : html.indexOf('  <h3 data-i18n="diag.h">');
-  if (at < 0) throw new Error(`${p.file}: vibrates – needs <!-- vibrate:start --><!-- vibrate:end --> in the help (before "Fehlersuche")`);
-  put(p.file, html.slice(0, at) + '  <!-- vibrate:start --><!-- vibrate:end -->\n' + html.slice(at));
+  if (at < 0) throw new Error(`${p.file}: ${why} – needs <!-- ${name}:start --><!-- ${name}:end --> in the help (before "Fehlersuche")`);
+  put(p.file, html.slice(0, at) + `  <!-- ${name}:start --><!-- ${name}:end -->\n` + html.slice(at));
 }
+const vibrateMarkers = p => addMarkers(p, 'vibrate', 'vibrates');
+// Apps that read aloud through the shared speech output get one help section on voices and downloads; the AI
+// part only where the app offers AI voices (not with SpeechUI.settings(…, { ai: false }), as the games do)
+const speechBlock = readFileSync(join(ROOT, 'scripts/partials/help-speech.html'), 'utf8').trim();
+const speaks = p => read(p.file).includes('../assets/shared/speech-ui.js');
+const renderSpeech = p => {
+  const ai = !/SpeechUI\.settings\(.*?\bai\s*:\s*false/.test(read(p.file));
+  const block = speechBlock.split('\n').filter(l => !l.includes(ai ? 'data-speech-device' : 'data-speech-ai'))
+    .map(l => l.replace(/ data-speech-(ai|device)/, '')).join('\n');
+  return `\n  ${block.replaceAll('\n', '\n  ')}\n  `;
+};
 const renderAgent = p => `\n  ${agentBlock.replace('{de}', () => escHtml(p.agentHelp)).replace('{en}', () => escHtml(p.agentHelpEn)).replaceAll('\n', '\n  ')}\n  `;
 setBlock('index.html', 'tools', renderCards(), true);
 setBlock('README.md', 'tools', renderTable(), true);
@@ -680,6 +693,9 @@ for (const p of pages) {
   const vib = isApp(p) && vibrates(p);
   if (vib) vibrateMarkers(p);
   setBlock(p.file, 'vibrate', vib ? renderVibrate() : '', false);
+  const spk = isApp(p) && speaks(p);
+  if (spk) addMarkers(p, 'speech', 'reads aloud (speech-ui.js)');
+  setBlock(p.file, 'speech', spk ? renderSpeech(p) : '', false);
 }
 for (const p of apps) {
   if (!p.storage) console.warn(`! ${p.file}: <meta name="tool:storage"> missing – no data backup section`);
