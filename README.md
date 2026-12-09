@@ -115,6 +115,7 @@ Alles läuft im Browser, ohne Server und ohne Build-Schritt. Daten bleiben im `l
 | [Sudoku](https://phanlipo.github.io/sudoku/) | `sudoku/` | Zahlenrätsel in drei Stufen – immer neue Rätsel mit genau einer Lösung, mit Notizen, Tipps und Bestzeiten. |
 | [Text zu Sprache](https://phanlipo.github.io/text-to-speech/) | `text-to-speech/` | Text vorlesen lassen – mit den Stimmen des Geräts oder KI-Stimmen (Supertonic, Piper, Kokoro), die direkt im Browser laufen. Stimmen vergleichen und als WAV speichern. |
 | [Tic Tac Toe](https://phanlipo.github.io/tic-tac-toe/) | `tic-tac-toe/` | Drei in einer Reihe – zu zweit an einem Handy oder gegen den Computer, mit Punktestand. |
+| [Timer](https://phanlipo.github.io/timer/) | `timer/` | Kurzzeitwecker und Stoppuhr mit Ton – im Mini-Fenster (Bild in Bild) bleibt die Zeit klein über allen anderen Apps sichtbar. |
 | [Tischtennis](https://phanlipo.github.io/table-tennis/) | `table-tennis/` | Tischtennis von oben auf dem Handy oder Tablet: allein gegen den Computer in drei Stärken oder zu zweit an einem Gerät – je schneller du den Schläger ziehst, desto härter der Schlag. |
 | [To-dos & Notizen](https://phanlipo.github.io/todo-notes/) | `todo-notes/` | Listen zum Abhaken, freie Notizen und Fotos mit Text – mit Suche, Anheften und Teilen. Bleibt nur auf dem Gerät. |
 | [Tombola](https://phanlipo.github.io/raffle/) | `raffle/` | Tombola-Lose ziehen: Losnummern und Preise eintragen, unverkaufte Lose ausnehmen, Gewinnnummern fair per Zufall ziehen, jede Nummer nur einmal. Lose prüfen, nachziehen, Liste kopieren. |

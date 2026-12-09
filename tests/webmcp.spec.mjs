@@ -5775,3 +5775,30 @@ test.describe('trip-log tools', () => {
     expect((await call(page, 'trip_log_list_trips', { period: 'last_year' })).result.totals.trips).toBe(0);
   });
 });
+
+test.describe('timer tools', () => {
+  test.use({ timezoneId: 'Europe/Berlin' });
+  const NOW = new Date('2026-11-02T10:00:00+01:00').getTime();
+  test.beforeEach(async ({ page }) => {
+    await page.clock.install({ time: NOW - 1000 });
+    await page.clock.pauseAt(NOW);
+    await open(page, '/timer/?shortcut=watch');
+  });
+
+  test('start_timer switches to the timer and starts it; get_state reads both clocks', async ({ page }) => {
+    await expect(page.locator('[data-mode="watch"]')).toHaveAttribute('aria-pressed', 'true');
+    const r = await call(page, 'timer_start_timer', { minutes: 2, seconds: 30 });
+    expect(r).toEqual({ ok: true, result: { duration_seconds: 150, ends_at: new Date(NOW + 150000).toISOString() } });
+    await expect(page.locator('[data-mode="timer"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#big')).toHaveText('02:30');
+    await page.clock.runFor(20000);
+    const s = await call(page, 'timer_get_state', {});
+    expect(s.result).toEqual({
+      view: 'timer',
+      timer: { state: 'running', remaining_seconds: 130, duration_seconds: 150, ends_at: new Date(NOW + 150000).toISOString() },
+      stopwatch: { running: false, elapsed_seconds: 0, laps_seconds: [] },
+    });
+    expect((await call(page, 'timer_start_timer', { seconds: 0 })).error).toMatch(/at least 1 second/);
+    expect((await call(page, 'timer_start_timer', { minutes: 90 })).ok).toBe(false);
+  });
+});
