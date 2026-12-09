@@ -6,23 +6,23 @@
 <meta name="color-scheme" content="light dark">
 <!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
 <title>Foto-Editor</title>
-<meta name="description" content="Aus einem Foto ein Ausmalbild, Comic, Skizze, Aquarell, Ölgemälde, Pop-Art, Pixel-Bild und mehr machen – Filter wählen, anpassen, speichern, teilen oder drucken, ganz ohne Upload.">
+<meta name="description" content="Personen und Gegenstände aus Fotos entfernen (auch mit KI auf dem Gerät) und aus einem Foto ein Ausmalbild, Comic, Skizze, Aquarell, Ölgemälde, Pop-Art, Pixel-Bild und mehr machen – speichern, teilen oder drucken, ganz ohne Upload.">
 <meta name="tool:tags" content="Freizeit, Kinder">
-<meta name="tool:features" content="Datei öffnen, Teilen an App, KI-Agent">
+<meta name="tool:features" content="Datei öffnen, Teilen an App, KI-Agent, Download nötig">
 <meta name="tool:webmcp" content="get_state, set_filter">
-<meta name="tool:webmcp-help" content="Ein KI-Agent kann den Filter (Ausmalbild, Comic, Skizze, Aquarell …) und seine Regler einstellen und lesen, was gerade eingestellt ist. Fotos auswählen, speichern und drucken kannst nur du.">
-<meta name="tool:webmcp-help-en" content="An AI agent can set the filter (colouring page, comic, sketch, watercolour …) and its sliders and read what is set. Only you can choose, save and print photos.">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann den Filter (Ausmalbild, Comic, Skizze, Aquarell …) und seine Regler einstellen und lesen, was gerade eingestellt ist. Fotos auswählen, Personen oder Gegenstände entfernen, speichern und drucken kannst nur du.">
+<meta name="tool:webmcp-help-en" content="An AI agent can set the filter (colouring page, comic, sketch, watercolour …) and its sliders and read what is set. Only you can choose photos, remove people or things, save and print.">
 <meta name="tool:icon" content="photo-edit">
 <meta name="tool:color" content="#be185d">
 <meta name="tool:short-name" content="Foto-Editor">
 <meta name="tool:title-en" content="Photo Editor">
-<meta name="tool:description-en" content="Turn a photo into a colouring page, comic, sketch, watercolour, oil painting, pop art, pixel art and more – pick a filter, adjust it, save, share or print, without any upload.">
+<meta name="tool:description-en" content="Remove people and things from photos (also with AI on your device) and turn a photo into a colouring page, comic, sketch, watercolour, oil painting, pop art, pixel art and more – save, share or print, without any upload.">
 <meta name="tool:short-name-en" content="Photo Editor">
 <meta name="tool:storage" content="photo-editor.">
 <meta name="tool:share-target" content="image/*, .heic, .heif">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-C5u27CNl+ZqYRYEdBWPmtldueEHnCvWo0vOZN38Zn4o='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-zrwmgyvixU9h9lHUKY1XRhzYRFSv/IA+vld6Tzpwawo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -44,6 +44,17 @@ main{max-width:900px;margin-inline:auto;padding:12px;display:grid;gap:12px}
 #status{margin:8px 0 0;min-height:1.3em}
 #status.err{color:var(--err)}
 #printImg{display:none}
+.erase-area{position:relative;display:flex;justify-content:center;border:1px solid var(--border);border-radius:8px;background:#fff;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair}
+.erase-area .layer{position:relative;display:block;max-width:100%;max-height:60vh}
+.erase-area canvas{display:block;max-width:100%;height:auto;max-height:60vh}
+.erase-area #eraseMask{position:absolute;inset:0;width:100%;height:100%;max-height:none;opacity:.55;pointer-events:none}
+.erase-area .busy{position:absolute;inset:auto 8px 8px auto;padding:4px 10px;border-radius:999px;background:var(--surface);color:var(--text);font-size:14px;box-shadow:0 1px 4px rgb(0 0 0 / .25)}
+.erase-area .busy[hidden]{display:none}
+#eraseCard .seg-group{margin-top:12px}
+.method-hint{margin:6px 0 0;color:var(--muted);font-size:14px}
+#eraseStatus{margin:8px 0;min-height:1.3em}
+#eraseStatus.err{color:var(--err)}
+#eraseCard .btn.block{margin-top:8px}
 @media print{
   body>*:not(#printArea){display:none!important}
   #printArea{display:block!important;margin:0}
@@ -68,10 +79,45 @@ main{max-width:900px;margin-inline:auto;padding:12px;display:grid;gap:12px}
       <p id="photoInfo"></p>
       <div class="row">
         <button type="button" class="btn" id="btnOther"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#folder-open"/></svg><span data-i18n="photo.other">Anderes Foto</span></button>
+        <button type="button" class="btn" id="btnEraseOpen" aria-expanded="false" aria-controls="eraseCard"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#wand"/></svg><span data-i18n="erase.open">Entfernen …</span></button>
         <button type="button" class="btn" id="btnDiscard"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="photo.discard">Foto verwerfen</span></button>
       </div>
     </div>
     <p id="status" role="status"></p>
+  </section>
+
+  <section class="card" id="eraseCard" aria-labelledby="h-erase" hidden>
+    <h2 id="h-erase"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#wand"/></svg><span data-i18n="erase.h">Personen &amp; Gegenstände entfernen</span></h2>
+    <p class="result-hint" data-i18n="erase.hint">Mit dem Finger über alles malen, was weg soll – lieber etwas großzügiger. Dann auf „Entfernen“ tippen.</p>
+    <div class="erase-area" id="eraseArea">
+      <div class="layer">
+        <canvas id="eraseView" role="img" aria-label="Foto zum Markieren" data-i18n-attr="aria-label:erase.alt"></canvas>
+        <canvas id="eraseMask" aria-hidden="true"></canvas>
+      </div>
+      <span class="busy" id="eraseBusy" hidden></span>
+    </div>
+    <div class="toolbar">
+      <button type="button" id="btnClearMark" disabled aria-label="Markierung löschen" title="Markierung löschen" data-i18n-attr="aria-label:erase.clear; title:erase.clear"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#eraser"/></svg><span class="tb-label" data-i18n="tb.clear">Leeren</span></button>
+      <button type="button" id="btnUndo" disabled aria-label="Letzte Entfernung rückgängig" title="Letzte Entfernung rückgängig" data-i18n-attr="aria-label:erase.undo; title:erase.undo"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrow-back-up"/></svg><span class="tb-label" data-i18n="tb.undo">Rückgängig</span></button>
+      <button type="button" id="btnOriginal" disabled aria-label="Original wiederherstellen" title="Original wiederherstellen" data-i18n-attr="aria-label:erase.original; title:erase.original"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#restore"/></svg><span class="tb-label" data-i18n="tb.original">Original</span></button>
+    </div>
+    <div class="form-field range">
+      <label for="eraseSize"><span data-i18n="erase.size">Pinselgröße</span> <output id="eraseSizeOut" for="eraseSize"></output></label>
+      <input type="range" id="eraseSize" min="10" max="100" step="5">
+    </div>
+    <fieldset class="seg-group">
+      <legend data-i18n="erase.method">Verfahren</legend>
+      <div class="seg" id="methods">
+        <button type="button" data-method="fast" aria-pressed="false" data-i18n="m.fast">Schnell</button>
+        <button type="button" data-method="small" aria-pressed="false" data-i18n="m.small">KI klein</button>
+        <button type="button" data-method="large" aria-pressed="false" data-i18n="m.large">KI groß</button>
+      </div>
+    </fieldset>
+    <p class="method-hint" id="methodHint"></p>
+    <progress id="eraseProgress" max="1" value="0" hidden></progress>
+    <p id="eraseStatus" role="status"></p>
+    <button type="button" class="btn primary block" id="btnErase" disabled><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#wand"/></svg><span data-i18n="erase.go">Entfernen</span></button>
+    <p class="method-hint" id="eraseNeed" data-i18n="erase.need">Erst markieren, was entfernt werden soll.</p>
   </section>
 
   <section class="card" id="filterCard" aria-labelledby="h-filter" hidden>
@@ -107,6 +153,12 @@ main{max-width:900px;margin-inline:auto;padding:12px;display:grid;gap:12px}
       <button type="button" id="btnShare" hidden aria-label="Bild teilen …" title="Bild teilen …" data-i18n-attr="aria-label:res.share; title:res.share"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#share"/></svg><span class="tb-label" data-i18n="tb.share">Teilen</span></button>
       <button type="button" id="btnPrint" aria-label="Drucken / PDF" title="Drucken / PDF" data-i18n-attr="aria-label:res.print; title:res.print"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#printer"/></svg><span class="tb-label" data-i18n="tb.print">Drucken</span></button>
     </div>
+  </section>
+  <section class="card" aria-labelledby="h-settings" data-menu data-icon="settings">
+    <h2 id="h-settings" data-i18n="settings">Einstellungen</h2>
+    <h3 data-i18n="models.h">KI-Modelle zum Entfernen</h3>
+    <p class="muted" id="modelsInfo" data-i18n="models.none">Noch nichts heruntergeladen.</p>
+    <div class="row"><button type="button" class="btn" id="btnDelModels" disabled><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="models.delete">Heruntergeladene Modelle löschen</span></button></div>
   </section>
 </main>
 
@@ -148,13 +200,26 @@ main{max-width:900px;margin-inline:auto;padding:12px;display:grid;gap:12px}
     <li>Am besten klappt es mit Fotos, auf denen sich das Motiv klar vom Hintergrund abhebt: gutes Licht, wenig Gewusel im Hintergrund.</li>
     <li>Zum Vergleichen mit dem Original auf das Ergebnis drücken und halten.</li>
   </ul>
+  <h3>Personen &amp; Gegenstände entfernen</h3>
+  <ol>
+    <li>Auf <strong>Entfernen …</strong> tippen und mit dem Finger über die Person oder den Gegenstand malen – lieber etwas über den Rand hinaus, auch über den Schatten. <em>Pinselgröße</em> ändert die Breite, <em>Leeren</em> löscht die Markierung.</li>
+    <li><strong>Verfahren</strong> wählen und auf <strong>Entfernen</strong> tippen. Die App füllt die Stelle mit dem, was drumherum zu sehen ist. Das geht mehrmals hintereinander; <em>Rückgängig</em> nimmt den letzten Schritt zurück, <em>Original</em> holt das Foto wie geöffnet zurück.</li>
+    <li>Danach wirken die Filter auf das bearbeitete Foto; mit <em>Original</em> als Filter lässt es sich unverändert speichern.</li>
+  </ol>
+  <ul>
+    <li><strong>Schnell:</strong> ohne Download, füllt die Stelle weich aus ihren Rändern. Gut für Kleines vor ruhigem Hintergrund (Fleck, Schild, Kabel am Himmel), bei großen Stellen verschwommen.</li>
+    <li><strong>KI klein</strong> (MI-GAN, ca. 28 MB): ein KI-Modell, das passende Muster und Kanten ergänzt; schnell, auch auf dem Handy.</li>
+    <li><strong>KI groß</strong> (LaMa, ca. 93 MB): das bessere Ergebnis bei großen Stellen, ganzen Personen und regelmäßigen Mustern (Wände, Zäune, Wiese); braucht länger, auf dem Handy auch eine Minute.</li>
+    <li>Die KI-Modelle lädt die App erst nach Rückfrage <strong>einmalig von Hugging Face</strong> (huggingface.co) herunter, dazu beim ersten Mal das Rechenprogramm (ONNX Runtime, ca. 26 MB) von dieser Seite. Dabei wird nichts vom Foto mitgeschickt. Danach funktioniert alles offline; gerechnet wird auf dem Gerät (mit Grafikchip, wenn der Browser WebGPU kann). Löschen lassen sich die Modelle im Menü unter <em>Einstellungen</em>.</li>
+    <li>Am besten klappt es, wenn der Hintergrund hinter der Stelle woanders im Bild zu sehen ist. Große Stellen lieber in mehreren Schritten entfernen. Das Ergebnis ist erfunden, nicht der echte Hintergrund.</li>
+  </ul>
   <h3>Gut zu wissen</h3>
   <ul>
     <li>Gespeichert wird das Bild mit höchstens 2400 Pixel an der längeren Seite. Metadaten wie Aufnahmeort (GPS) sind darin nicht enthalten.</li>
     <li>HEIC-Fotos vom iPhone öffnet Safari selbst; andere Browser laden beim ersten HEIC-Foto einen Decoder (libheif, ca. 1,5 MB) aus den Dateien dieser App – danach geht es auch offline.</li>
   </ul>
   <h3>Gespeichert</h3>
-  <p>Der gewählte Filter und die Regler bleiben in diesem Browser gespeichert (sichern und übertragen unter „Daten sichern“). Das Foto behält die App auf dem Gerät, damit es nach einem Neuladen noch da ist – „Foto verwerfen“ oder „Alle Daten löschen“ entfernt es. Nichts wird an einen Server geschickt.</p>
+  <p>Der gewählte Filter und die Regler bleiben in diesem Browser gespeichert (sichern und übertragen unter „Daten sichern“). Das Foto behält die App auf dem Gerät, damit es nach einem Neuladen noch da ist – „Foto verwerfen“ oder „Alle Daten löschen“ entfernt es. Nach dem Entfernen von Personen oder Gegenständen behält sie das bearbeitete Foto und das Original. Die KI-Modelle liegen im Speicher des Browsers, bis du sie im Menü löschst. Nichts wird an einen Server geschickt.</p>
   </div>
   <div data-lang="en" lang="en" hidden>
   <p>Turns a photo into a <strong>black-and-white drawing to colour in</strong>, a <strong>comic picture</strong> or a picture that looks painted or printed. The photo is <strong>not uploaded</strong>: everything happens in the browser, offline too.</p>
@@ -179,13 +244,26 @@ main{max-width:900px;margin-inline:auto;padding:12px;display:grid;gap:12px}
     <li>It works best with photos where the subject stands out clearly from the background: good light, a calm background.</li>
     <li>To compare with the original, press and hold the result.</li>
   </ul>
+  <h3>Removing people &amp; things</h3>
+  <ol>
+    <li>Tap <strong>Remove …</strong> and paint over the person or thing with your finger – rather a little past the edge, shadows included. <em>Brush size</em> changes the width, <em>Clear</em> deletes the marking.</li>
+    <li>Choose a <strong>method</strong> and tap <strong>Remove</strong>. The app fills the spot with what is around it. You can do this several times; <em>Undo</em> takes back the last step, <em>Original</em> brings back the photo as opened.</li>
+    <li>The filters then work on the edited photo; with <em>Original</em> as the filter it can be saved unchanged.</li>
+  </ol>
+  <ul>
+    <li><strong>Fast:</strong> no download, fills the spot smoothly from its edges. Good for small things in front of a calm background (a stain, a sign, a cable in the sky); large spots turn out blurry.</li>
+    <li><strong>AI small</strong> (MI-GAN, about 28 MB): an AI model that adds fitting patterns and edges; quick, also on a phone.</li>
+    <li><strong>AI large</strong> (LaMa, about 93 MB): the better result for large spots, whole people and regular patterns (walls, fences, lawn); takes longer, on a phone up to a minute.</li>
+    <li>The app downloads the AI models only after asking, <strong>once from Hugging Face</strong> (huggingface.co), and the first time also the engine (ONNX Runtime, about 26 MB) from this site. Nothing of the photo is sent along. After that everything works offline; the work is done on the device (on the graphics chip if the browser supports WebGPU). The models can be deleted in the menu under <em>Settings</em>.</li>
+    <li>It works best if the background behind the spot can be seen elsewhere in the picture. Remove large spots in several steps. The result is made up, not the real background.</li>
+  </ul>
   <h3>Good to know</h3>
   <ul>
     <li>The picture is saved with at most 2400 pixels on its longer side. It contains no metadata such as the location (GPS).</li>
     <li>Safari opens iPhone HEIC photos itself; other browsers load a decoder (libheif, about 1.5 MB) from this app's files for the first HEIC photo – after that it works offline too.</li>
   </ul>
   <h3>Stored</h3>
-  <p>The chosen filter and sliders stay in this browser (back them up or move them under “Back up data”). The app keeps the photo on the device so it is still there after a reload – “Discard photo” or “Delete all data” removes it. Nothing is sent to a server.</p>
+  <p>The chosen filter and sliders stay in this browser (back them up or move them under “Back up data”). The app keeps the photo on the device so it is still there after a reload – “Discard photo” or “Delete all data” removes it. After removing people or things it keeps the edited photo and the original. The AI models stay in the browser's storage until you delete them in the menu. Nothing is sent to a server.</p>
   </div>
   <!-- files:start -->
   <div data-lang="de">
@@ -208,11 +286,11 @@ main{max-width:900px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- agent:start -->
   <div data-lang="de">
   <h3>KI-Agenten (WebMCP)</h3>
-  <p>Ein KI-Agent kann den Filter (Ausmalbild, Comic, Skizze, Aquarell …) und seine Regler einstellen und lesen, was gerade eingestellt ist. Fotos auswählen, speichern und drucken kannst nur du. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  <p>Ein KI-Agent kann den Filter (Ausmalbild, Comic, Skizze, Aquarell …) und seine Regler einstellen und lesen, was gerade eingestellt ist. Fotos auswählen, Personen oder Gegenstände entfernen, speichern und drucken kannst nur du. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
   </div>
   <div data-lang="en" lang="en" hidden>
   <h3>AI agents (WebMCP)</h3>
-  <p>An AI agent can set the filter (colouring page, comic, sketch, watercolour …) and its sliders and read what is set. Only you can choose, save and print photos. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  <p>An AI agent can set the filter (colouring page, comic, sketch, watercolour …) and its sliders and read what is set. Only you can choose photos, remove people or things, save and print. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
   </div>
   <!-- agent:end -->
   <!-- Troubleshooting: keep in every app. The button copies Tools.diag.text() (see assets/common.js). -->
@@ -225,7 +303,7 @@ main{max-width:900px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 18f68668ac28</p>
+  <p class="footer-version">Version 8eec111eb598</p>
   <!-- footer:end -->
 </footer>
 
@@ -234,6 +312,7 @@ main{max-width:900px;margin-inline:auto;padding:12px;display:grid;gap:12px}
 <script src="../assets/common.js"></script>
 <script src="../assets/shared/heic.js"></script>
 <script src="filters.js"></script>
+<script src="inpaint.js"></script>
 <script>
 (function(){
 'use strict';
@@ -249,7 +328,18 @@ Tools.i18n({
     'o.softness':'Weichheit','o.brush':'Pinselgröße','o.palette':'Farben','o.dotSize':'Punktgröße','o.pixelSize':'Pixelgröße',
     'o.contrast':'Kontrast','o.tone':'Stärke','pal.1':'Knallig','pal.2':'Klassisch','pal.3':'Sommer','pal.4':'Tropen',
     'name.sketch':'skizze','name.watercolor':'aquarell','name.oil':'oelgemaelde','name.popart':'pop-art','name.halftone':'rasterpunkte',
-    'name.pixel':'pixel','name.bw':'schwarzweiss','name.vintage':'vintage'
+    'name.pixel':'pixel','name.bw':'schwarzweiss','name.vintage':'vintage',
+    'photo.edited':'{w} × {h} Pixel · bearbeitet',
+    'mh.fast':'Ohne Download. Füllt kleine Stellen weich aus ihrer Umgebung.',
+    'mh.small':'KI-Modell MI-GAN (ca. 28 MB, einmaliger Download). Schnell, auch für größere Stellen.',
+    'mh.large':'KI-Modell LaMa (ca. 93 MB, einmaliger Download). Bestes Ergebnis, braucht länger.',
+    'mh.ready':'Heruntergeladen – funktioniert offline.',
+    'erase.working':'Wird entfernt …','erase.loading':'Lade KI-Modell …','erase.dl':'Lade KI-Modell: {done} von {total} MB',
+    'erase.done':'Entfernt ({s} s).','erase.fail':'Das Entfernen hat nicht geklappt.','erase.dlFail':'Der Download hat nicht geklappt. Bitte die Verbindung prüfen und noch einmal tippen.',
+    'erase.engineFail':'Das KI-Modell läuft in diesem Browser nicht. Bitte „Schnell“ wählen.',
+    'erase.confirm':'Für „{name}“ lädt die App einmalig ca. {mb} MB herunter (Modell von Hugging Face, Rechenprogramm von dieser Seite). Das Foto bleibt auf dem Gerät. Jetzt laden? Am besten im WLAN.',
+    'erase.undone':'Letzte Entfernung zurückgenommen.','erase.restored':'Original wiederhergestellt',
+    'models.have':'Heruntergeladen: {list} ({mb} MB).','models.confirmDel':'Heruntergeladene KI-Modelle löschen? Beim nächsten Gebrauch werden sie neu geladen.','models.deleted':'Gelöscht'
   },
   en:{
     title:'Photo Editor',sub:'Colouring page, comic, sketch and more from your photo – everything stays on your device.',
@@ -270,7 +360,23 @@ Tools.i18n({
     'photo.discarded':'Photo discarded','filter.fail':'The filter did not work.',
     'res.saved':'Picture saved ({size}).','res.shareFail':'Sharing did not work.','res.shareAgain':'Please tap “Share” once more.',
     'res.making':'Creating picture …','name.comic':'comic','name.coloring':'colouring-page','name.original':'photo',
-    'mcp.filter':'Filter set'
+    'mcp.filter':'Filter set',
+    'photo.edited':'{w} × {h} pixels · edited',
+    'erase.open':'Remove …','erase.h':'Remove people & things','erase.hint':'Paint over everything that should go – rather a little generously. Then tap “Remove”.',
+    'erase.alt':'Photo for marking','erase.clear':'Clear marking','erase.undo':'Undo last removal','erase.original':'Restore original',
+    'tb.clear':'Clear','tb.undo':'Undo','tb.original':'Original','erase.size':'Brush size','erase.method':'Method',
+    'm.fast':'Fast','m.small':'AI small','m.large':'AI large','erase.go':'Remove','erase.need':'First mark what should be removed.',
+    'mh.fast':'No download. Fills small spots smoothly from their surroundings.',
+    'mh.small':'AI model MI-GAN (about 28 MB, downloaded once). Quick, also for larger spots.',
+    'mh.large':'AI model LaMa (about 93 MB, downloaded once). Best result, takes longer.',
+    'mh.ready':'Downloaded – works offline.',
+    'erase.working':'Removing …','erase.loading':'Loading AI model …','erase.dl':'Loading AI model: {done} of {total} MB',
+    'erase.done':'Removed ({s} s).','erase.fail':'Removing did not work.','erase.dlFail':'The download did not work. Please check the connection and tap again.',
+    'erase.engineFail':'The AI model does not run in this browser. Please choose “Fast”.',
+    'erase.confirm':'For “{name}” the app downloads about {mb} MB once (model from Hugging Face, engine from this site). The photo stays on the device. Download now? Wi-Fi recommended.',
+    'erase.undone':'Last removal undone.','erase.restored':'Original restored',
+    settings:'Settings','models.h':'AI models for removing','models.none':'Nothing downloaded yet.','models.delete':'Delete downloaded models',
+    'models.have':'Downloaded: {list} ({mb} MB).','models.confirmDel':'Delete the downloaded AI models? They are downloaded again the next time you use them.','models.deleted':'Deleted'
   }
 });
 const t=Tools.t, $=Tools.$;
@@ -332,7 +438,7 @@ function runFilter(c,filter){
 }
 
 /* ---------- Photo ---------- */
-let photo=null;          // {file, full (canvas), preview (canvas)}
+let photo=null;          // {file, full (canvas), preview (canvas), w, h, original (File, after a removal), edited}
 let renderSeq=0, rendered=null;   // rendered = {filter, opts} of what the view shows
 const view=$('view');
 
@@ -355,7 +461,7 @@ async function decode(file){
     }finally{URL.revokeObjectURL(url);}
   }
 }
-async function openPhoto(file,{restored=false}={}){
+async function openPhoto(file,{restored=false,original=null}={}){
   if(!file) return false;
   status(t('photo.loading'));
   const t0=performance.now();
@@ -364,10 +470,14 @@ async function openPhoto(file,{restored=false}={}){
     if(!d.w||!d.h) throw new Error('image has no size');
     const full=scaled(d.src,d.w,d.h,FULL); d.close();
     const preview=scaled(full,full.width,full.height,PREVIEW);
-    photo={file,full,preview,w:d.w,h:d.h};
+    photo={file,full,preview,w:d.w,h:d.h,original,edited:!!original};
+    editHistory.length=0; clearMark();
     Tools.diag.log('photo opened',{fmt:d.fmt,w:d.w,h:d.h,bytes:file.size,restored,ms:Math.round(performance.now()-t0)});
     status(restored?t('photo.restored'):'');
-    if(!restored) Tools.keep.put('photo',file).then(ok=>Tools.diag.log('photo kept',ok));
+    if(!restored){
+      Tools.keep.put('photo',file).then(ok=>Tools.diag.log('photo kept',ok));
+      if(original) Tools.keep.put('original',original); else Tools.keep.remove('original');
+    }
     renderAll(); await update();
     return true;
   }catch(e){
@@ -378,8 +488,8 @@ async function openPhoto(file,{restored=false}={}){
   }
 }
 function discard(){
-  photo=null; rendered=null; renderSeq++;
-  Tools.keep.remove('photo');
+  photo=null; rendered=null; renderSeq++; editHistory.length=0; eraseOpen=false;
+  Tools.keep.remove('photo'); Tools.keep.remove('original');
   renderAll(); status('');
   Tools.diag.log('photo discarded');
 }
@@ -476,6 +586,230 @@ $('btnPrint').addEventListener('click',()=>exporting(async()=>{
   window.print();
 }));
 
+/* ---------- Removing people and things (inpaint.js, inpaint-worker.js) ----------
+   The user paints a mask over the preview; the removal runs on the full photo in the worker. The result
+   replaces the photo (filters then work on it); editHistory keeps earlier versions for "Undo", photo.original the
+   photo as opened (both kept over a reload: 'photo' = edited PNG, 'original' = the opened file). */
+const LS_ERASE='photo-editor.erase.v1';
+const eraseSettings=Object.assign({method:'small',size:40},Tools.load(LS_ERASE,{}));
+if(!Inpaint.METHODS.includes(eraseSettings.method)) eraseSettings.method='small';
+eraseSettings.size=Number.isFinite(eraseSettings.size)?Math.min(100,Math.max(10,Math.round(eraseSettings.size/5)*5)):40;
+const editHistory=[];            // earlier full canvases (newest last), at most HISTORY
+const HISTORY=5;
+let eraseOpen=false, eraseBusy=false, marked=false;
+const haveModel={small:false,large:false};
+const maskCanvas=$('eraseMask'), eraseView=$('eraseView');
+
+function clearMark(){
+  const g=maskCanvas.getContext('2d'); g.clearRect(0,0,maskCanvas.width,maskCanvas.height);
+  marked=false; renderErase();
+}
+function drawEraseView(){
+  if(!photo) return;
+  const p=photo.preview;
+  if(eraseView.width!==p.width||eraseView.height!==p.height){eraseView.width=p.width;eraseView.height=p.height;}
+  eraseView.getContext('2d').drawImage(p,0,0);
+  if(maskCanvas.width!==p.width||maskCanvas.height!==p.height){maskCanvas.width=p.width;maskCanvas.height=p.height;marked=false;}
+}
+function renderErase(){
+  const has=!!photo;
+  $('eraseCard').hidden=!has||!eraseOpen;
+  $('btnEraseOpen').setAttribute('aria-expanded',String(has&&eraseOpen));
+  if(!has) return;
+  if(eraseOpen) drawEraseView();
+  $('eraseSize').value=String(eraseSettings.size); $('eraseSizeOut').textContent=Tools.fmt(eraseSettings.size,0);
+  for(const b of document.querySelectorAll('#methods button')){b.setAttribute('aria-pressed',String(b.dataset.method===eraseSettings.method));b.disabled=eraseBusy;}
+  const m=eraseSettings.method;
+  $('methodHint').textContent=t('mh.'+m)+(m!=='fast'&&haveModel[m]?' '+t('mh.ready'):'');
+  $('btnErase').disabled=!marked||eraseBusy;
+  $('eraseNeed').hidden=marked||eraseBusy;
+  $('btnClearMark').disabled=!marked||eraseBusy;
+  $('btnUndo').disabled=!editHistory.length||eraseBusy;
+  $('btnOriginal').disabled=!photo.original||eraseBusy;
+  $('btnEraseOpen').disabled=eraseBusy;
+}
+$('btnEraseOpen').addEventListener('click',()=>{
+  eraseOpen=!eraseOpen;
+  renderErase();
+  if(eraseOpen) $('eraseCard').scrollIntoView({block:'nearest',behavior:Tools.reducedMotion()?'auto':'smooth'});
+  Tools.diag.log('erase card',eraseOpen);
+});
+for(const b of document.querySelectorAll('#methods button')) b.addEventListener('click',()=>{
+  eraseSettings.method=b.dataset.method; Tools.save(LS_ERASE,eraseSettings); renderErase();
+  Tools.diag.log('erase method',eraseSettings.method);
+});
+$('eraseSize').addEventListener('input',()=>{
+  eraseSettings.size=Number($('eraseSize').value); Tools.save(LS_ERASE,eraseSettings);
+  $('eraseSizeOut').textContent=Tools.fmt(eraseSettings.size,0);
+});
+$('btnClearMark').addEventListener('click',clearMark);
+
+// Painting the mask: the brush is as wide on screen whatever the photo's size (size = CSS pixels)
+let stroke=null;
+function maskPoint(e){
+  const r=maskCanvas.getBoundingClientRect();
+  return {x:(e.clientX-r.left)*maskCanvas.width/r.width,y:(e.clientY-r.top)*maskCanvas.height/r.height,k:maskCanvas.width/r.width};
+}
+function paint(a,b){
+  const g=maskCanvas.getContext('2d');
+  g.strokeStyle=g.fillStyle='#e0004a'; g.lineCap=g.lineJoin='round'; g.lineWidth=eraseSettings.size*a.k;
+  g.beginPath(); g.moveTo(a.x,a.y); g.lineTo(b.x,b.y); g.stroke();
+  g.beginPath(); g.arc(b.x,b.y,g.lineWidth/2,0,2*Math.PI); g.fill();
+}
+$('eraseArea').addEventListener('pointerdown',e=>{
+  if(!photo||eraseBusy||(e.pointerType==='mouse'&&e.button!==0)) return;
+  e.preventDefault();
+  $('eraseArea').setPointerCapture?.(e.pointerId);
+  stroke={id:e.pointerId,last:maskPoint(e)};
+  paint(stroke.last,stroke.last);
+  if(!marked){marked=true;renderErase();}
+});
+$('eraseArea').addEventListener('pointermove',e=>{
+  if(!stroke||e.pointerId!==stroke.id) return;
+  const events=e.getCoalescedEvents?e.getCoalescedEvents():[e];
+  for(const ev of events.length?events:[e]){const p=maskPoint(ev);paint(stroke.last,p);stroke.last=p;}
+});
+for(const ev of ['pointerup','pointercancel']) $('eraseArea').addEventListener(ev,e=>{if(stroke&&e.pointerId===stroke.id)stroke=null;});
+
+// The mask at the full photo's size (one byte per pixel)
+function fullMask(){
+  const w=photo.full.width,h=photo.full.height, c=canvas(w,h), g=c.getContext('2d',{willReadFrequently:true});
+  g.drawImage(maskCanvas,0,0,w,h);
+  const d=g.getImageData(0,0,w,h).data, m=new Uint8Array(w*h);
+  for(let i=0;i<m.length;i++) if(d[i*4+3]>=64) m[i]=255;
+  return m;
+}
+
+let inpaintWorker=null, inpaintSeq=0;
+const inpaintWaiting=new Map();
+function getInpaintWorker(){
+  if(inpaintWorker) return inpaintWorker;
+  inpaintWorker=new Worker('inpaint-worker.js');
+  inpaintWorker.onmessage=({data})=>{
+    if(data.type==='log'){Tools.diag.log('inpaint: '+data.msg,data.data);return;}
+    const p=inpaintWaiting.get(data.id); if(!p) return;
+    if(data.type==='progress') p.progress(data.loaded,data.total);
+    else if(data.type==='status') p.status(data.status);
+    else if(data.type==='done'){inpaintWaiting.delete(data.id);p.resolve(data);}
+    else if(data.type==='error'){inpaintWaiting.delete(data.id);p.reject(Object.assign(new Error(data.detail),{code:data.code}));}
+  };
+  inpaintWorker.onerror=e=>{
+    Tools.diag.log('inpaint worker error',String(e.message||'').slice(0,200)); e.preventDefault?.();
+    for(const p of inpaintWaiting.values()) p.reject(Object.assign(new Error('worker'),{code:'engine'}));
+    inpaintWaiting.clear(); inpaintWorker=null;
+  };
+  Tools.diag.log('inpaint worker started');
+  return inpaintWorker;
+}
+function eraseStatus(msg,err){const s=$('eraseStatus');s.textContent=msg||'';s.classList.toggle('err',!!err);}
+function eraseBusyText(x){$('eraseBusy').hidden=!x;$('eraseBusy').textContent=x||'';}
+const MB=1048576;
+const ENGINE_URL=new URL('../assets/vendor/onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm',location.href).href;
+async function cached(url){try{return !!await caches.match(url);}catch(_){return false;}}
+// Asks before the first download of a model (and the engine). Resolves false if declined.
+async function askDownload(method){
+  if(method==='fast'||await cached(Inpaint.MODELS[method].url)) return true;
+  const M=Inpaint.MODELS[method];
+  const mb=M.mb+(await cached(ENGINE_URL)?0:26.9);
+  if(!await Tools.confirm(t('erase.confirm',{name:t('m.'+method),mb:Tools.fmt(mb,0)}),{action:'download'})){
+    Tools.diag.log('download declined',{method}); return false;
+  }
+  Tools.diag.log('downloading model',{method,mb:Math.round(mb)});
+  return true;
+}
+async function erase(){
+  if(!photo||!marked||eraseBusy) return;
+  const method=eraseSettings.method;
+  if(!await askDownload(method)) return;
+  if(!photo) return;
+  eraseBusy=true; renderErase(); eraseStatus('');
+  const prog=$('eraseProgress'), t0=performance.now(), before=photo, w=photo.full.width, h=photo.full.height;
+  eraseBusyText(t('erase.working'));
+  try{
+    const mask=fullMask();
+    const px=photo.full.getContext('2d',{willReadFrequently:true}).getImageData(0,0,w,h).data;
+    // Transparent parts become white paper (as in the filters) – the result is opaque
+    for(let i=3;i<px.length;i+=4) if(px[i]<255){const a=px[i]/255;px[i-3]=px[i-3]*a+255*(1-a);px[i-2]=px[i-2]*a+255*(1-a);px[i-1]=px[i-1]*a+255*(1-a);px[i]=255;}
+    let out;
+    if(typeof Worker==='undefined'){
+      if(method!=='fast') throw Object.assign(new Error('no worker'),{code:'engine'});
+      out=Inpaint.fast(px,mask,w,h);
+    }else{
+      const id=++inpaintSeq;
+      const res=await new Promise((resolve,reject)=>{
+        inpaintWaiting.set(id,{resolve,reject,
+          progress:(loaded,total)=>{
+            prog.hidden=false; prog.max=Math.max(1,total); prog.value=loaded;
+            eraseBusyText(t('erase.dl',{done:Tools.fmt(loaded/MB,0),total:Tools.fmt(total/MB,0)}));
+          },
+          status:st=>{if(st==='working'){prog.hidden=true;eraseBusyText(t('erase.working'));}else if(prog.hidden)eraseBusyText(t('erase.loading'));}});
+        getInpaintWorker().postMessage({type:'erase',id,method,w,h,pixels:px.buffer,mask:mask.buffer},[px.buffer,mask.buffer]);
+      });
+      out=new Uint8ClampedArray(res.pixels);
+      Tools.diag.log('erase',{method,device:res.device,w,h,ms:res.ms});
+    }
+    if(photo!==before) return;   // another photo was opened meanwhile
+    const c=canvas(w,h); c.getContext('2d').putImageData(new ImageData(out,w,h),0,0);
+    editHistory.push(photo.full); if(editHistory.length>HISTORY) editHistory.shift();
+    await setEdited(c);
+    eraseStatus(t('erase.done',{s:Tools.fmt((performance.now()-t0)/1000,1)}));
+    if(method!=='fast') haveModel[method]=true;
+  }catch(e){
+    Tools.diag.log('erase failed',{method,code:e.code||'?'},e);
+    eraseStatus(t(e.code==='download'?'erase.dlFail':e.code==='engine'?'erase.engineFail':'erase.fail'),true);
+  }finally{
+    eraseBusy=false; prog.hidden=true; eraseBusyText(''); renderErase(); refreshModels();
+  }
+}
+// Shows a new version of the photo and keeps it (PNG) – the opened file stays as photo.original
+async function setEdited(full,{keepFile=true}={}){
+  if(!photo.original) photo.original=photo.file;
+  photo.full=full; photo.preview=scaled(full,full.width,full.height,PREVIEW);
+  photo.w=full.width; photo.h=full.height; photo.edited=true;
+  fullCache=null; clearMark(); renderAll(); update();
+  if(keepFile){
+    const blob=await toBlob(full,'image/png');
+    if(!photo) return;
+    photo.file=new File([blob],'foto.png',{type:'image/png'});
+    Tools.keep.put('original',photo.original); Tools.keep.put('photo',photo.file);
+  }
+}
+$('btnErase').addEventListener('click',erase);
+$('btnUndo').addEventListener('click',()=>{
+  if(!photo||!editHistory.length||eraseBusy) return;
+  setEdited(editHistory.pop()); eraseStatus(t('erase.undone'));
+  Tools.diag.log('erase undone');
+});
+Tools.undoKeys({undo:$('btnUndo')});
+$('btnOriginal').addEventListener('click',async()=>{
+  if(!photo||!photo.original||eraseBusy) return;
+  const edited=photo.file, original=photo.original, steps=editHistory.slice();
+  const keepOpen=eraseOpen;
+  if(!await openPhoto(original)) return;
+  eraseOpen=keepOpen; renderErase();
+  Tools.diag.log('original restored');
+  // Undo: the edited photo with its steps again
+  Tools.undo(t('erase.restored'),async()=>{
+    if(await openPhoto(edited,{original})){editHistory.push(...steps);eraseOpen=keepOpen;renderErase();}
+  });
+});
+
+/* ---------- Downloaded models (menu) ---------- */
+async function refreshModels(){
+  const have=[]; let mb=0;
+  for(const m of ['small','large']){haveModel[m]=await cached(Inpaint.MODELS[m].url);if(haveModel[m]){have.push(t('m.'+m)+' ('+Inpaint.MODELS[m].name+')');mb+=Inpaint.MODELS[m].mb;}}
+  $('modelsInfo').textContent=have.length?t('models.have',{list:have.join(', '),mb:Tools.fmt(mb,0)}):t('models.none');
+  $('btnDelModels').disabled=!have.length;
+  renderErase();
+}
+$('btnDelModels').addEventListener('click',async()=>{
+  if(!await Tools.confirm(t('models.confirmDel'),{action:'delete'})) return;
+  try{await caches.delete(Inpaint.CACHE);}catch(_){}
+  if(inpaintWorker&&!eraseBusy){inpaintWorker.terminate();inpaintWorker=null;}
+  Tools.diag.log('models deleted'); Tools.toast(t('models.deleted')); refreshModels();
+});
+refreshModels();
+
 /* ---------- Input: pick, drop, paste, shared ---------- */
 $('btnPick').addEventListener('click',()=>{$('inPick').value='';$('inPick').click();});
 $('btnOther').addEventListener('click',()=>{$('inPick').value='';$('inPick').click();});
@@ -490,9 +824,9 @@ document.addEventListener('paste',e=>{
 });
 $('btnDiscard').addEventListener('click',()=>{
   if(!photo) return;
-  const file=photo.file;
+  const file=photo.file, original=photo.original;
   discard();
-  Tools.undo(t('photo.discarded'),()=>openPhoto(file));
+  Tools.undo(t('photo.discarded'),()=>openPhoto(file,{original}));
 });
 
 /* ---------- Filter and sliders ---------- */
@@ -512,7 +846,8 @@ function renderAll(){
   const has=!!photo;
   $('btnPick').hidden=has; $('photoLoaded').hidden=!has;
   $('filterCard').hidden=!has; $('resultCard').hidden=!has;
-  if(has) $('photoInfo').textContent=t('photo.size',{w:Tools.fmt(photo.w,0),h:Tools.fmt(photo.h,0)});
+  if(has) $('photoInfo').textContent=t(photo.edited?'photo.edited':'photo.size',{w:Tools.fmt(photo.w,0),h:Tools.fmt(photo.h,0)});
+  renderErase();
   for(const b of document.querySelectorAll('#filters button')) b.setAttribute('aria-pressed',String(b.dataset.filter===settings.filter));
   for(const f of $('sliders').children) f.hidden=f.dataset.for!==settings.filter;
   $('resetRow').hidden=!PhotoFilters.SLIDERS[settings.filter].length;
@@ -539,9 +874,9 @@ renderAll();
   const shared=await Tools.takeSharedFile();
   if(shared&&await openPhoto(shared)) return;
   const kept=await Tools.keep.get('photo');
-  if(kept&&!photo) await openPhoto(kept,{restored:true});
+  if(kept&&!photo) await openPhoto(kept,{restored:true,original:await Tools.keep.get('original')});
 })();
-Tools.onLang(()=>{renderAll();fullCache=null;});
+Tools.onLang(()=>{renderAll();fullCache=null;refreshModels();});
 
 Tools.diag.info(()=>({
   photo:photo?{w:photo.w,h:photo.h,full:photo.full.width+'x'+photo.full.height,preview:photo.preview.width+'x'+photo.preview.height}:null,
@@ -549,6 +884,8 @@ Tools.diag.info(()=>({
   rendered:rendered&&rendered.filter,
   worker:workerOk?(worker?'running':'not started'):'off',
   heic:Heic.info(),
+  erase:{open:eraseOpen,method:eraseSettings.method,size:eraseSettings.size,marked:marked,history:editHistory.length,edited:!!(photo&&photo.edited),busy:eraseBusy,
+    worker:inpaintWorker?'running':'not started',models:Object.keys(haveModel).filter(k=>haveModel[k]).join(',')||'–'},
   canShare,
   kept:Tools.keep.supported()
 }));

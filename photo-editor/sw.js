@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "photo-editor";
-const VERSION = '18f68668ac28';
+const VERSION = '8eec111eb598';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",
@@ -15,6 +15,8 @@ const FILES = [
   "icon-512.png",
   "icon-maskable-512.png",
   "icon.svg",
+  "inpaint-worker.js",
+  "inpaint.js",
   "manifest.webmanifest",
   "../assets/base.css",
   "../assets/common.js",
@@ -24,7 +26,8 @@ const FILES = [
 ];
 // Large libraries: folder -> cache name (contains the library version, survives app updates)
 const RUNTIME = {
-  "../assets/vendor/libheif/": "vendor:libheif@1.23.5"
+  "../assets/vendor/libheif/": "vendor:libheif@1.23.5",
+  "../assets/vendor/onnxruntime-web/": "vendor:onnxruntime-web@1.31.0-dev.20260914-8d85527a0"
 };
 const RUNTIME_URLS = Object.entries(RUNTIME).map(([dir, cache]) => [new URL(dir, self.location).href, cache]);
 
