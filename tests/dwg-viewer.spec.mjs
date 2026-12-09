@@ -84,24 +84,25 @@ test('layers can be hidden, filtered, all switched off and on again', async ({ p
   await page.click('#tbLayers');
   await layerBox(page, 'Wände').uncheck();
   await expect(page.locator('#layerSum')).toHaveText('4 von 6 Ebenen sichtbar');
-  expect((await pixels(page, 'red')).n).toBe(0);
+  // drawn in the next animation frame: every pixel check waits for it
+  await expect.poll(async () => (await pixels(page, 'red')).n).toBe(0);
   await layerBox(page, 'Wände').check();
-  expect((await pixels(page, 'red')).n).toBeGreaterThan(200);
+  await expect.poll(async () => (await pixels(page, 'red')).n).toBeGreaterThan(200);
 
   await page.fill('#layerFilter', 'möb');
   await expect(page.locator('#layerList .lname')).toHaveText(['Möbel']);
   await page.click('#layersNone'); // only the filtered layers
-  expect((await pixels(page, 'green')).n).toBe(0);
-  expect((await pixels(page, 'red')).n).toBeGreaterThan(200);
+  await expect.poll(async () => (await pixels(page, 'green')).n).toBe(0);
+  await expect.poll(async () => (await pixels(page, 'red')).n).toBeGreaterThan(200);
   await page.fill('#layerFilter', 'nichts davon');
   await expect(page.locator('#layerList')).toHaveText('Keine Ebene passt.');
   await page.fill('#layerFilter', '');
   await page.click('#layersNone');
   await expect(page.locator('#layerSum')).toHaveText('0 von 6 Ebenen sichtbar');
-  expect((await pixels(page, 'ink')).n).toBe(0);
+  await expect.poll(async () => (await pixels(page, 'ink')).n).toBe(0);
   await page.click('#layersAll');
   await expect(page.locator('#layerSum')).toHaveText('6 von 6 Ebenen sichtbar');
-  expect((await pixels(page, 'green')).n).toBeGreaterThan(50);
+  await expect.poll(async () => (await pixels(page, 'green')).n).toBeGreaterThan(50);
 });
 
 test('measuring snaps to corners and shows metres; zoom, fit and black-and-white', async ({ page }) => {
@@ -143,8 +144,9 @@ test('measuring snaps to corners and shows metres; zoom, fit and black-and-white
   // Black and white: no colours left, the choice is kept
   await page.click('#tbMono');
   await expect(page.locator('#tbMono')).toHaveAttribute('aria-pressed', 'true');
-  expect((await pixels(page, 'red')).n).toBe(0);
-  expect((await pixels(page, 'ink')).n).toBeGreaterThan(500);
+  // the drawing is redrawn in the next frame: wait for it
+  await expect.poll(async () => (await pixels(page, 'red')).n).toBe(0);
+  await expect.poll(async () => (await pixels(page, 'ink')).n).toBeGreaterThan(500);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('dwg-viewer.settings.v1')).mono)).toBe(true);
 });
 

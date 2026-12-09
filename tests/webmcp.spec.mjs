@@ -2296,6 +2296,8 @@ test.describe('piano tools', () => {
     expect(none.error).toMatch(/No song/);
 
     await page.setInputFiles('#file', { name: 'test.mid', mimeType: 'audio/midi', buffer: testSong() });
+    // the file is read and parsed asynchronously: wait until the app has it
+    await expect.poll(async () => (await call(page, 'piano_get_song', {})).result.loaded).toBe(true);
     const { result } = await call(page, 'piano_get_song', {});
     expect(result).toEqual({
       loaded: true, title: 'test', example: false, duration_seconds: 2, position_seconds: 0, playing: false,
