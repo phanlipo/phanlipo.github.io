@@ -1257,7 +1257,7 @@ window.Tools = (function () {
       + '<div class="menu-body"></div>';
     const body = menuEl.querySelector('.menu-body');
     const group = document.createElement('div');
-    group.className = 'menu-group';
+    group.className = 'menu-group menu-std'; // the standard list (settings, data, help, share, install)
     for (const std of [{ el: settingsEl, icon: 'settings' }, { el: data, icon: 'database' }, { el: help, icon: 'help-circle' }, { el: shareEl, icon: 'share' }, { el: installEl, icon: 'device-mobile-down' }]) {
       if (!std.el) continue;
       std.el.classList.add('menu-page');

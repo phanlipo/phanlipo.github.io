@@ -21,7 +21,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can draw a ticket, read the drawn tickets and check a ticket number. It cannot change tickets or prizes.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-u6Ad6nndxbWhFXIT+PLRMegQ599nersU1bVJD/TLzqQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-QT1uikVaRX+yUKjgCcbWk+0QNpOnHG3XxFi/ZjipI4M='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -216,7 +216,7 @@ main{display:flex;flex-direction:column;gap:8px;padding:8px max(12px,calc((100% 
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 21be757d9733</p>
+  <p class="footer-version">Version 52858c46264c</p>
   <!-- footer:end -->
 </footer>
 
@@ -492,7 +492,7 @@ $('btnDraw').addEventListener('click',()=>{audio();draw(cfg.anim);});
 $('btnUndo').addEventListener('click',undo);
 $('list').addEventListener('click',e=>{const b=e.target.closest('[data-redraw]');if(b)redraw(Number(b.dataset.redraw));});
 $('checkIn').addEventListener('input',renderCheck);
-$('btnEdit').addEventListener('click',()=>{Tools.menu.open();fTickets.focus();});
+$('btnEdit').addEventListener('click',()=>{Tools.menu.open('tickets');fTickets.focus();});
 $('btnReset').addEventListener('click',async ()=>{
   if(busy||!draws.length||!await Tools.confirm(t('confirmReset'), { action: 'reset' }))return;
   draws=[];last=null;saveDraws();Tools.diag.log('reset');

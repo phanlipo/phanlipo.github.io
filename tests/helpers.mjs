@@ -196,9 +196,14 @@ export async function openMenuAt(page, target) {
   await openMenu(page);
   const el = typeof target === 'string' ? page.locator(target).first() : target.first();
   if (!(await el.count())) return;
-  const closed = await el.evaluate(n => { const d = n.closest('#appMenu details.menu-page'); return !!d && !d.open && !n.closest('summary'); });
-  if (!closed) return;
-  await page.locator('#appMenu details.menu-page:not([open])').filter({ has: el }).locator(':scope > summary').click();
+  // The page that holds the element (or the element itself, if it is a page)
+  const row = await el.evaluateHandle(n => {
+    const d = n.closest('#appMenu details.menu-page');
+    return d && !d.open && !n.closest('summary') && d.getClientRects().length ? d.querySelector(':scope > summary') : null;
+  });
+  const summary = row.asElement();
+  if (!summary) return;
+  await summary.click();
   await expect(page.locator('#appMenu')).toHaveClass(/\bpage-open\b/);
 }
 

@@ -289,7 +289,7 @@ test.describe('menu sub pages', () => {
     // Opened again: the list, not the last page
     await page.locator('.menu-btn').click();
     expect(await isOpen(page, '#appMenu details.help')).toBe(false);
-    await expect(page.locator('#appMenu .menu-group')).toBeVisible();
+    await expect(page.locator('#appMenu .menu-std')).toBeVisible();
   });
 
   test('rows of the standard list: icons and texts line up', async ({ page }) => {

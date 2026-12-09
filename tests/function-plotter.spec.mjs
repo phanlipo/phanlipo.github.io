@@ -228,7 +228,7 @@ test.describe('German', () => {
 
   test('graph saved as PNG', async ({ page }) => {
     // In the menu (the header keeps only the quick action the title leaves room for)
-    await openMenuAt(page, page.getByRole('button', { name: 'Als Bild speichern' }));
+    await openMenuAt(page, page.getByRole('button', { name: 'Als Bild speichern', includeHidden: true }));
     const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Als Bild speichern' }).click()]);
     expect(dl.suggestedFilename()).toMatch(/^funktionsplot-\d{4}-\d\d-\d\d\.png$/);
     const { readFileSync } = await import('node:fs');

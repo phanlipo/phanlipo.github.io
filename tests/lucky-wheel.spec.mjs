@@ -33,7 +33,7 @@ test('example entries, the pointer shows the winner, history', async ({ page }) 
     expect(list).toContain(w);
     expect(await underPointer(page, list)).toBe(w);
   }
-  await openMenuAt(page, '#histCount');
+  await openMenuAt(page, '#btnClearHist');
   await expect(page.locator('#histCount')).toHaveText('15');
   await expect(page.locator('#hist li')).toHaveCount(15);
 });
@@ -131,7 +131,7 @@ test('pencil opens the entries in the menu', async ({ page }) => {
 
 test('clear history', async ({ page }) => {
   await page.click('#btnSpin');
-  await openMenuAt(page, '#histCount');
+  await openMenuAt(page, '#btnClearHist');
   await expect(page.locator('#histCount')).toHaveText('1');
   await onDialog(page, d => d.accept(), { once: true });
   await page.click('#btnClearHist');

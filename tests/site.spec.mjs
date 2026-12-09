@@ -297,7 +297,7 @@ test.describe('start page', () => {
     await row(page, a.title).getByRole('button', { name: `Favorit: ${a.title}` }).click();
     await expect(favs).toHaveCount(1);
     // "Zuletzt benutzt" can be cleared from the menu (after a question); favourites stay
-    await openMenuAt(page, page.getByRole('button', { name: '„Zuletzt benutzt“ leeren' }));
+    await openMenuAt(page, page.getByRole('button', { name: '„Zuletzt benutzt“ leeren', includeHidden: true }));
     await onDialog(page, d => d.accept(), { once: true });
     await page.getByRole('button', { name: '„Zuletzt benutzt“ leeren' }).click();
     await expect(page.locator('#shelf-recent')).toBeHidden();

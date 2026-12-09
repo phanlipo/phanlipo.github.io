@@ -314,7 +314,7 @@ test.describe('API Check', () => {
     await expect(page.locator('#cfgSel option')).toHaveText(['Eins', 'Zwei', '+ Neue Konfiguration']);
     await expect(page.locator('#reqCard')).toBeHidden();
 
-    await openMenuAt(page, '#histCount');
+    await openMenuAt(page, '#hist');
     await expect(page.locator('#histCount')).toHaveText('1');
     await expect(page.locator('#hist .path')).toHaveText(['/pets/{petId}']);
     await expect(page.locator('#hist .meta')).toContainText(/200 · \d+ ms · .* · Eins/);

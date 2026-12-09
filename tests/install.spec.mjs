@@ -1,6 +1,6 @@
 // "Install as app": the last row of the menu's standard list, a sub page (every app), see Tools.menu in common.js.
 // Chrome's own banner depends on its engagement rules – the menu offers installing at any time.
-import { test, expect, apps, openMenuAt, openSettings } from './helpers.mjs';
+import { test, expect, apps, openMenuAt, openSettings, openMenu } from './helpers.mjs';
 
 const fakePrompt = page => page.evaluate(() => {
   const e = new Event('beforeinstallprompt', { cancelable: true });
@@ -13,11 +13,11 @@ const fakePrompt = page => page.evaluate(() => {
 for (const app of apps()) {
   test(`${app.folder} · menu offers installing, with Chrome’s prompt when offered`, async ({ page }) => {
     await page.goto(`/${app.folder}/`);
-    await openMenuAt(page, '#appMenu .menu-body > .menu-group > #menuInstall');
-    const box = page.locator('#appMenu .menu-body > .menu-group > #menuInstall');
+    await openMenu(page);
+    const box = page.locator('#appMenu .menu-body > .menu-std > #menuInstall');
     await expect(box).toBeVisible();
     // Last row of the standard list (after data backup and help), opens as a sub page
-    expect(await page.evaluate(() => document.querySelector('#appMenu .menu-group').lastElementChild.id)).toBe('menuInstall');
+    expect(await page.evaluate(() => document.querySelector('#appMenu .menu-std').lastElementChild.id)).toBe('menuInstall');
     await box.locator('summary').click();
     await expect(box.locator('summary')).toHaveText('Als App installieren');
     await expect(box).toHaveAttribute('open', '');

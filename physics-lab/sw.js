@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "physics-lab";
-const VERSION = '9e32e5c32a32';
+const VERSION = '9932ac1d6e74';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",

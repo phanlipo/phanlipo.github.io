@@ -200,7 +200,7 @@ test('playlist links: watch links, youtu.be, music, bare ID; no playlist → mes
   await expect(page.locator('#listName')).toHaveText('Gute-Nacht-Geschichten');
   // Remove (with confirmation) → the other one is left
   await onDialog(page, d => d.accept(), { once: true });
-  await openMenuAt(page, page.getByRole('button', { name: 'Playlist entfernen' }));
+  await openMenuAt(page, page.getByRole('button', { name: 'Playlist entfernen', includeHidden: true }));
   await page.getByRole('button', { name: 'Playlist entfernen' }).click();
   await expect(page.locator('#listName')).toHaveText('Playlist PLsecondse…');
   await expect(page.locator('#pickRow')).toBeHidden();
@@ -421,7 +421,7 @@ test('"play with YouTube account": player from youtube.com (Premium), reloads at
   expect(new URL(seen.embed[0]).origin).toBe(YT);
   await expect(parts(page)).toHaveCount(3);
   await advance(frame, 25);
-  await openMenuAt(page, page.getByRole('checkbox', { name: 'Mit YouTube-Konto abspielen' }));
+  await openMenuAt(page, page.getByRole('checkbox', { name: 'Mit YouTube-Konto abspielen', includeHidden: true }));
   const opt = page.getByRole('checkbox', { name: 'Mit YouTube-Konto abspielen' });
   await expect(opt).not.toBeChecked();
   await expect(opt).toHaveAccessibleDescription(/YouTube Premium \(ohne Werbung\)/);
@@ -448,7 +448,7 @@ test('"play with YouTube account": player from youtube.com (Premium), reloads at
   expect(new URL(seen.embed[2]).origin).toBe(YT_ACCOUNT);
   expect(await page.evaluate(() => Tools.diag.text())).toContain('account: true');
   // Off again → privacy-enhanced mode
-  await openMenuAt(page, opt);
+  await openMenuAt(page, page.getByRole('checkbox', { name: 'Mit YouTube-Konto abspielen', includeHidden: true }));
   await opt.uncheck();
   await closeMenu(page);
   await expect.poll(() => seen.embed.length).toBe(4);

@@ -125,7 +125,7 @@ test.describe('RSS reader', () => {
     await expect(page.locator('#feedSel')).toBeVisible();
     await expect(page.locator('#feedSel option:checked')).toHaveText('Atom Blog (2 ungelesen)');
     // Deleting every feed leads back to the first start
-    await openMenuAt(page, page.getByRole('button', { name: 'Löschen: Atom Blog' }));
+    await openMenuAt(page, page.getByRole('button', { name: 'Löschen: Atom Blog', includeHidden: true }));
     await onDialog(page, d => d.accept());
     await page.getByRole('button', { name: 'Löschen: Atom Blog' }).click();
     await page.getByRole('button', { name: 'Löschen: Roadmap Test' }).click();
@@ -287,7 +287,7 @@ test.describe('RSS reader', () => {
     await expect(page.locator('#feedError')).toHaveText('Fehlt: Der Server meldet Fehler 404.');
 
     // Edit (in the menu): rename "Fehlt" and point it to the Atom feed
-    await openMenuAt(page, page.getByRole('button', { name: 'Bearbeiten: Fehlt' }));
+    await openMenuAt(page, page.getByRole('button', { name: 'Bearbeiten: Fehlt', includeHidden: true }));
     await page.getByRole('button', { name: 'Bearbeiten: Fehlt' }).click();
     await expect(page.locator('#h-add')).toHaveText('Feed bearbeiten');
     await expect(page.locator('#feedUrl')).toHaveValue(`${FEED_ORIGIN}/fehlt.xml`);

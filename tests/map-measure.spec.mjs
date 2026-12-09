@@ -315,7 +315,7 @@ test.describe('measuring', () => {
   test('keep a measurement, open it again, remove it with undo', async ({ page }) => {
     await start(page, { current: { mode: 'area', points: [{ lat: 50, lon: 7 }, { lat: 50, lon: 7.001 }, { lat: 50.001, lon: 7.001 }] } });
     await onDialog(page, d => d.accept('Garten'), { once: true });
-    await openMenuAt(page, page.getByRole('button', { name: 'Messung merken' }));
+    await openMenuAt(page, page.getByRole('button', { name: 'Messung merken', includeHidden: true }));
     await page.getByRole('button', { name: 'Messung merken' }).click();
     await expect(page.locator('#toast')).toHaveText('Gemerkt: Garten');
     await page.getByRole('button', { name: 'Leeren: alle Punkte entfernen' }).click();
@@ -349,7 +349,7 @@ test.describe('measuring', () => {
   test('GeoJSON of an area: closed polygon, lon/lat, area as computed', async ({ page }) => {
     const pts = [{ lat: 50, lon: 7 }, { lat: 50, lon: 7.001 }, { lat: 50.001, lon: 7.001 }];
     await start(page, { current: { mode: 'area', points: pts } });
-    await openMenuAt(page, page.getByRole('button', { name: 'Als GeoJSON speichern' }));
+    await openMenuAt(page, page.getByRole('button', { name: 'Als GeoJSON speichern', includeHidden: true }));
     const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Als GeoJSON speichern' }).click()]);
     expect(dl.suggestedFilename()).toBe('area.geojson');
     const fs = await import('node:fs');
@@ -864,7 +864,7 @@ test.describe('places and tracks', () => {
 
   test('measurement as GPX: a closed area as a track back to the start', async ({ page }) => {
     await start(page, { current: { mode: 'area', points: [{ lat: 50, lon: 7 }, { lat: 50, lon: 7.001 }, { lat: 50.001, lon: 7.001 }] } });
-    await openMenuAt(page, page.getByRole('button', { name: 'Messung als GPX speichern' }));
+    await openMenuAt(page, page.getByRole('button', { name: 'Messung als GPX speichern', includeHidden: true }));
     const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Messung als GPX speichern' }).click()]);
     expect(dl.suggestedFilename()).toBe('area.gpx');
     const fs = await import('node:fs');

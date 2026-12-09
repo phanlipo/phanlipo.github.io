@@ -320,7 +320,7 @@ test.describe('menu', () => {
     await expect(page.locator('#appMenu')).toBeHidden();
     await expect(lang(page, 'javascript')).toHaveAttribute('aria-pressed', 'true');
     await expect(code(page)).toHaveValue('console.log("two")');
-    await openMenuAt(page, page.getByRole('button', { name: 'Löschen: Erstes' }));
+    await openMenuAt(page, page.getByRole('button', { name: 'Löschen: Erstes', includeHidden: true }));
     // Deleting asks nothing but offers to take it back
     await page.getByRole('button', { name: 'Löschen: Erstes' }).click();
     await expect(page.locator('#scripts')).toContainText('Noch keine Skripte gespeichert.');
