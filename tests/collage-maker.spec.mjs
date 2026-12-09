@@ -2,7 +2,7 @@
 // CRC, zlib, Filter) und die Seite mit erzeugten einfarbigen Test-Fotos.
 import { readFileSync } from 'node:fs';
 import zlib from 'node:zlib';
-import { test, expect, openMenu, menuClosed, onDialog, switchLang, axe, expectNoHorizontalScroll } from './helpers.mjs';
+import { test, expect, openMenuAt, menuClosed, onDialog, switchLang, axe, expectNoHorizontalScroll } from './helpers.mjs';
 
 /* ---------- Test images and an independent PNG reader (Node zlib) ---------- */
 function crc32(buf) {
@@ -361,7 +361,7 @@ test('photos and arrangement survive a reload; remove all asks first', async ({ 
   expect(await snap()).toEqual(before);
 
   await onDialog(page, d => d.dismiss(), { once: true });
-  await openMenu(page);
+  await openMenuAt(page, '#btnClear');
   await page.click('#btnClear');
   await expect(page.locator('#collage > button')).toHaveCount(5);
   await onDialog(page, d => d.accept(), { once: true });

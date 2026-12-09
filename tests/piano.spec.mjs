@@ -1,6 +1,6 @@
 // Klavier: playing by touch and keyboard, MIDI parsing (tempo map, running status, pedal, drums), playback
 // with lit keys over time, muting parts, persistence, examples, share target and English note names.
-import { test, expect, openMenu, closeMenu, switchLang, VIEWPORTS } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, switchLang, VIEWPORTS } from './helpers.mjs';
 import { testSong } from './midi-files.mjs';
 
 const URL_ = '/piano/';
@@ -65,7 +65,7 @@ test('MIDI file: parts, length and range; playback lights the right keys over ti
   // Keyboard covers whole octaves around C3…G4
   await expect(page.locator('#keys')).toHaveAttribute('data-lo', '48');
   await expect(page.locator('#keys')).toHaveAttribute('data-hi', '71');
-  await openMenu(page);
+  await openMenuAt(page, '#songInfo');
   await expect(page.locator('#songInfo')).toHaveText('0:02 · 4 Noten · 2 Spuren');
   await expect(page.locator('#parts li')).toHaveText(['Spur 1 · Rechts (3 Noten)', 'Spur 2 · Links (1 Noten)']);
   await closeMenu(page);
@@ -89,7 +89,7 @@ test('tempo, seeking and a muted part', async ({ page }) => {
   await page.clock.install();
   await page.goto(URL_);
   await loadTestSong(page);
-  await openMenu(page);
+  await openMenuAt(page, '#speed');
   await page.locator('#speed').fill('50');
   await page.locator('#speed').dispatchEvent('change');
   await expect(page.locator('#speedOut')).toHaveText('50 %');
@@ -137,7 +137,7 @@ test('example song: Ode to Joy starts with E4 over C3', async ({ page }) => {
   await page.goto(URL_);
   await page.click('#empty [data-demo="ode"]');
   await expect(page.locator('#songName')).toHaveText('Ode an die Freude');
-  await openMenu(page);
+  await openMenuAt(page, '#parts li');
   // 62 melody notes, 22 bass notes (4+5+8+5 per phrase); 16 bars of 4 beats at 100 bpm = 38.4 s
   await expect(page.locator('#parts li')).toHaveText(['Rechte Hand (62 Noten)', 'Linke Hand (22 Noten)']);
   await expect(page.locator('#songInfo')).toHaveText('0:38 · 84 Noten · 2 Spuren');
@@ -150,7 +150,7 @@ test('example song: Ode to Joy starts with E4 over C3', async ({ page }) => {
 test('playing: the pause icon is set once and not again every second (it would blink)', async ({ page }) => {
   await page.clock.install();
   await page.goto(URL_);
-  await openMenu(page);
+  await openMenuAt(page, '#songList [data-demo="flohwalzer"]');
   await page.click('#songList [data-demo="flohwalzer"]');
   await expect(page.locator('#songName')).toHaveText('Flohwalzer');
   await closeMenu(page);
@@ -212,7 +212,7 @@ test.describe('English', () => {
     await expect(key(page, 60).locator('.lbl')).toHaveText('C4');
     await page.click('#empty [data-demo="entchen"]');
     await expect(page.locator('#songName')).toHaveText('All My Little Ducklings');
-    await openMenu(page);
+    await openMenuAt(page, '#parts li');
     await expect(page.locator('#parts li').first()).toHaveText('Melody (27 notes)');
     await switchLang(page, 'de');
     await expect(page.locator('#parts li').first()).toHaveText('Melodie (27 Noten)');

@@ -1,6 +1,6 @@
 // Mailto-Generator: links are checked against hand-written strings (RFC 6068) and parsed back with an
 // independent reader (new URL + decodeURIComponent); the QR code is read with ZXing-JS from assets/vendor.
-import { test, expect, openMenu, onDialog, switchLang, clipboardText } from './helpers.mjs';
+import { test, expect, openMenuAt, onDialog, switchLang, clipboardText } from './helpers.mjs';
 
 const URL_ = '/mailto-generator/';
 
@@ -94,7 +94,7 @@ test('the QR code reads back as the link and can be saved', async ({ page }) => 
 
 test('reading a mailto link fills the fields (plus stays a plus)', async ({ page }) => {
   await onDialog(page, d => d.accept('mailto:x+y@example.org?CC=c@example.org&bcc=b1@example.org,b2@example.org&subject=A+B%20C&body=Z1%0D%0AZ2'), { once: true });
-  await openMenu(page);
+  await openMenuAt(page, '#btnParse');
   await page.click('#btnParse');
   await expect(page.locator('#to')).toHaveValue('x+y@example.org');
   await expect(page.locator('#cc')).toHaveValue('c@example.org');
@@ -105,7 +105,7 @@ test('reading a mailto link fills the fields (plus stays a plus)', async ({ page
 
 test('clearing offers undo', async ({ page }) => {
   await page.fill('#to', 'a@example.org');
-  await openMenu(page);
+  await openMenuAt(page, '#btnClear');
   await page.click('#btnClear');
   await expect(page.locator('#to')).toHaveValue('');
   await page.locator('#toast button', { hasText: 'Rückgängig' }).click();
@@ -116,7 +116,7 @@ test('templates: save, load, delete with undo', async ({ page }) => {
   await page.fill('#to', 'team@example.org');
   await page.fill('#subject', 'Wochenbericht');
   await onDialog(page, d => d.accept('Bericht'), { once: true });
-  await openMenu(page);
+  await openMenuAt(page, '#tplPage > summary');
   await page.locator('#tplPage > summary').click();
   await page.click('#btnTplSave');
   await expect(page.locator('#tplList .name')).toHaveText(['Bericht']);
@@ -126,7 +126,7 @@ test('templates: save, load, delete with undo', async ({ page }) => {
   await page.evaluate(() => { const i = document.querySelector('#subject'); i.value = 'Anders'; i.dispatchEvent(new Event('input')); });
   await page.locator('#tplList .open').click();
   await expect(page.locator('#subject')).toHaveValue('Wochenbericht');
-  await openMenu(page);
+  await openMenuAt(page, '#tplPage > summary');
   await page.locator('#tplPage > summary').click();
   await page.getByRole('button', { name: 'Löschen: Bericht' }).click();
   await expect(page.locator('#tplList li.muted')).toHaveText('Noch keine Vorlagen.');

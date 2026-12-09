@@ -1,6 +1,6 @@
 // Code-Scanner: content analysis (parse.js), reading pictures of all kinds of codes (made with bwip-js),
 // the three views (broken down, original, QR code), camera, history and language.
-import { test, expect, axe, openMenu, onDialog, switchLang, clipboardText, mockLaunchQueue, expectNoHorizontalScroll } from './helpers.mjs';
+import { test, expect, axe, openMenuAt, onDialog, switchLang, clipboardText, mockLaunchQueue, expectNoHorizontalScroll, closeMenu } from './helpers.mjs';
 import bwipjs from 'bwip-js';
 
 const GS = '\x1d';
@@ -395,7 +395,7 @@ test.describe('history', () => {
     await parseText(page, 'https://example.com/zwei');
     await parseText(page, 'Erster Text');   // read again: moves to the top instead of a duplicate
     await page.reload();
-    await openMenu(page);
+    await openMenuAt(page, '#histPage summary');
     await page.locator('#histPage summary').click();
     const rows = page.locator('#histList li');
     await expect(rows).toHaveCount(2);
@@ -409,7 +409,7 @@ test.describe('history', () => {
     // open an entry: shows it without adding it again
     await rows.nth(1).locator('.open').click();
     await expect(page.locator('#typeHead')).toHaveText('Link');
-    await openMenu(page);
+    await openMenuAt(page, '#histPage summary');
     await page.locator('#histPage summary').click();
     await onDialog(page, d => d.dismiss(), { once: true });
     await page.click('#btnClearHist');
@@ -422,9 +422,9 @@ test.describe('history', () => {
   });
 
   test('can be switched off', async ({ page }) => {
-    await openMenu(page);
+    await openMenuAt(page, '#optHistory');
     await page.uncheck('#optHistory');
-    await page.keyboard.press('Escape');
+    await closeMenu(page);
     await parseText(page, 'nicht speichern');
     expect(await page.evaluate(k => localStorage.getItem(k), LS_HIST)).toBeNull();
     await page.reload();

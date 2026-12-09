@@ -1,6 +1,6 @@
 // Ernährungstagebuch: entries per day, note for the day, summary for the practice (text, CSV), shortcuts, English.
 import { readFileSync } from 'node:fs';
-import { test, expect, clipboardText, switchLang, openMenu, closeMenu } from './helpers.mjs';
+import { test, expect, clipboardText, switchLang, openMenuAt, closeMenu } from './helpers.mjs';
 
 const NOW = new Date('2026-12-08T12:00:00+01:00');
 test.use({ timezoneId: 'Europe/Berlin' });
@@ -210,7 +210,7 @@ test('summary for the practice: counts, symptoms, foods before symptoms, questio
 
 test('name for the printout is set in the menu', async ({ page }) => {
   await page.goto('/food-diary/');
-  await openMenu(page);
+  await openMenuAt(page, 'summary');
   await page.locator('summary', { hasText: 'Einstellungen' }).first().click();
   await page.fill('#pName', 'Erika Beispiel');
   await closeMenu(page);

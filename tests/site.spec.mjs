@@ -1,5 +1,5 @@
 // Generic checks that run automatically for every page – a new tool is covered without extra work.
-import { test, expect, axe, tools, apps, VIEWPORTS, expectNoHorizontalScroll, openMenu, onDialog, switchLang } from './helpers.mjs';
+import { test, expect, axe, tools, apps, VIEWPORTS, expectNoHorizontalScroll, openMenu, openMenuAt, onDialog, switchLang } from './helpers.mjs';
 import { allPages } from '../scripts/lib.mjs';
 
 test('robots.txt allows crawling so search engines can see the noindex tag', async ({ request }) => {
@@ -297,7 +297,7 @@ test.describe('start page', () => {
     await row(page, a.title).getByRole('button', { name: `Favorit: ${a.title}` }).click();
     await expect(favs).toHaveCount(1);
     // "Zuletzt benutzt" can be cleared from the menu (after a question); favourites stay
-    await openMenu(page);
+    await openMenuAt(page, page.getByRole('button', { name: '„Zuletzt benutzt“ leeren', includeHidden: true }));
     await onDialog(page, d => d.accept(), { once: true });
     await page.getByRole('button', { name: '„Zuletzt benutzt“ leeren' }).click();
     await expect(page.locator('#shelf-recent')).toBeHidden();
@@ -458,7 +458,7 @@ for (const app of apps()) {
       const help = page.locator('details.help');
       await expect(help).toHaveCount(1);
       expect(await help.evaluate(d => d.open)).toBe(false);
-      await expect(help.locator('summary')).toHaveText('Anleitung & Hinweise');
+      await expect(help.locator('summary')).toHaveText('Hilfe & Fehlersuche');
       await expect(page.locator('footer .footer-common')).toContainText('KI-generiert');
       await openMenu(page); // stage apps: the footer is in the menu
       // Licences of the bundled libraries (MIT/Apache-2.0 ask for the licence text to be available)
@@ -520,7 +520,7 @@ for (const app of apps()) {
       await page.evaluate(([own]) => {
         localStorage.setItem(own, JSON.stringify({ hello: 'Grüße', n: 1 }));
       }, [own]);
-      await openMenu(page);
+      await openMenuAt(page, 'details.data summary');
       await page.locator('details.data summary').click();
       return { own };
     }

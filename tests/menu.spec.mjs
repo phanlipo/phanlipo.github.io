@@ -94,6 +94,16 @@ for (const app of apps()) {
       const rows = page.locator('#appMenu .menu-group > details > summary');
       expect(await rows.count()).toBeGreaterThanOrEqual(2);
       for (const r of await rows.all()) await expect(r.locator('.menu-ico svg.ic use')).toHaveCount(1);
+      // Top level of the menu: rows only, never section content (UI-KONZEPT.md §5) – action lists, lists of sub
+      // pages (› rows, each with an icon) and the footer; no card that shows its content or folds open in place
+      const top = await page.locator('#appMenu .menu-body > *').evaluateAll(els => els.map(el => el.matches('.menu-list, .menu-group, footer') ? '' : el.outerHTML.slice(0, 80)));
+      expect(top.filter(Boolean), 'only .menu-list, .menu-group and footer on the top level').toEqual([]);
+      const pages = page.locator('#appMenu .menu-group > *');
+      for (const p of await pages.all()) {
+        expect(await p.evaluate(el => el.matches('details.menu-page')), await p.evaluate(el => el.outerHTML.slice(0, 80))).toBe(true);
+        await expect(p.locator(':scope > summary .menu-ico svg.ic use')).toHaveCount(1);
+        await expect(p.locator(':scope > summary .menu-chev')).toHaveCount(1);
+      }
 
       // Close button
       await btn.click();
@@ -279,7 +289,7 @@ test.describe('menu sub pages', () => {
     // Opened again: the list, not the last page
     await page.locator('.menu-btn').click();
     expect(await isOpen(page, '#appMenu details.help')).toBe(false);
-    await expect(page.locator('#appMenu .menu-group')).toBeVisible();
+    await expect(page.locator('#appMenu .menu-std')).toBeVisible();
   });
 
   test('rows of the standard list: icons and texts line up', async ({ page }) => {
@@ -290,7 +300,7 @@ test.describe('menu sub pages', () => {
     const rows = await page.locator('#appMenu .menu-group>details:not([hidden])>summary').evaluateAll(els => els.map(s => ({
       text: s.textContent.trim(), ico: s.querySelector('.menu-ico').getBoundingClientRect().left, label: s.querySelector('.menu-label').getBoundingClientRect().left,
     })));
-    expect(rows.map(r => r.text)).toEqual(['Einstellungen', 'Daten sichern & übertragen', 'Anleitung & Hinweise', 'App weiterempfehlen', 'Als App installieren']);
+    expect(rows.map(r => r.text)).toEqual(['Einstellungen', 'Daten sichern & übertragen', 'Hilfe & Fehlersuche', 'App weiterempfehlen', 'Als App installieren']);
     for (const r of rows) {
       expect(r.ico, r.text).toBeCloseTo(rows[0].ico, 0);
       expect(r.label, r.text).toBeCloseTo(rows[0].label, 0);

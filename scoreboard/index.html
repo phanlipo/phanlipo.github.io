@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="scoreboard.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-29d/yYahTV/aud+Pq38Mtjr05ZkeSTbhQSsotTajBzc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-oEe6LQfcdZU2o/a9PcwJSQ3G0e339NcbCv+SPosEoPU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -210,7 +210,7 @@ body.stage>main{display:flex;flex-direction:column;padding:8px;padding-inline:ma
     </div>
   </div>
 
-  <section class="card" data-menu aria-labelledby="h-game">
+  <section class="card" data-menu data-icon="adjustments-horizontal" aria-labelledby="h-game">
     <h2 id="h-game" data-i18n="game">Spiel</h2>
     <div class="seg sports" role="group" aria-labelledby="h-game" id="sports">
       <button type="button" data-sport="football" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#ball-football"/></svg><span data-i18n="sp.football">Fußball</span></button>
@@ -282,7 +282,7 @@ body.stage>main{display:flex;flex-direction:column;padding:8px;padding-inline:ma
 </details>
 <!-- data:end -->
 <details class="help card">
-  <summary data-i18n="help.summary">Anleitung &amp; Hinweise</summary>
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
   <div data-lang="de">
   <p>Zeigt den Spielstand groß an – zum Hinstellen neben das Spielfeld, am besten im Querformat.</p>
   <h3>Bedienung</h3>
@@ -363,7 +363,7 @@ body.stage>main{display:flex;flex-direction:column;padding:8px;padding-inline:ma
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version a00aa299b226</p>
+  <p class="footer-version">Version cfa86cccfbb4</p>
   <!-- footer:end -->
 </footer>
 
@@ -641,7 +641,7 @@ $('sides').addEventListener('click',e=>{
 });
 $('btnUndo').addEventListener('click',()=>removeLast(null));
 $('btnSwap').addEventListener('click',()=>{M().swapped=!M().swapped;save();render();Tools.diag.log('swap sides');});
-$('btnSport').addEventListener('click',()=>Tools.menu.open());
+$('btnSport').addEventListener('click',()=>Tools.menu.open('sports'));
 // Remote controls and keyboards: left/up side, right/down side, undo
 document.addEventListener('keydown',e=>{
   if(e.altKey||e.ctrlKey||e.metaKey||e.target.closest('input,select,textarea,dialog[open]'))return;

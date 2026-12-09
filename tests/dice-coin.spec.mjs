@@ -1,5 +1,5 @@
 // Würfel & Münze: value ranges, modes, holding, persistence and a rough fairness check.
-import { test, expect, openDetails, switchLang, openMenu, onDialog } from './helpers.mjs';
+import { test, expect, openDetails, switchLang, openMenuAt, onDialog } from './helpers.mjs';
 
 /** Values of all dice in board order (null = not rolled yet) */
 async function dice(page) {
@@ -132,7 +132,7 @@ test('backup round trip: roll, export, clear, import', async ({ page }) => {
   await page.click('#btnRoll');
   await page.click('#btnRoll');
   const rolled = await dice(page);
-  await openMenu(page);
+  await openMenuAt(page, 'details.data summary');
   await page.locator('details.data summary').click();
   const [download] = await Promise.all([page.waitForEvent('download'), page.click('[data-data="export"]')]);
   const path = await download.path();
@@ -143,7 +143,7 @@ test('backup round trip: roll, export, clear, import', async ({ page }) => {
   await expect(page.locator('#board .die')).toHaveCount(2);          // back to defaults
   await expect(page.locator('#histCount')).toHaveText('0');
 
-  await openMenu(page);
+  await openMenuAt(page, 'details.data summary');
 
   await page.locator('details.data summary').click();
   await onDialog(page, d => d.accept(), { once: true });

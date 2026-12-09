@@ -1,5 +1,5 @@
 // Lauftext: settings, preview, full-screen display (still / scrolling / rotated), history.
-import { test, expect, openMenu, onDialog } from './helpers.mjs';
+import { test, expect, openMenuAt, onDialog } from './helpers.mjs';
 
 const show = page => page.locator('#show');
 const showText = page => page.locator('#showText');
@@ -189,7 +189,7 @@ test('history in the menu: newest first, no duplicates, reuse and clear', async 
     await page.keyboard.press('Escape');
     await settled(page);
   }
-  await openMenu(page);
+  await openMenuAt(page, '#hist button');
   await expect(page.locator('#hist button')).toHaveText(['Eins', 'Zwei']);
   await page.locator('#hist button', { hasText: 'Zwei' }).click();
   await expect(page.locator('#appMenu')).toBeHidden();
@@ -197,7 +197,7 @@ test('history in the menu: newest first, no duplicates, reuse and clear', async 
   // Closing the menu goes back one history entry – a reload during that navigation is aborted
   await expect.poll(() => page.evaluate(() => !(history.state && history.state.toolsMenu))).toBe(true);
   await page.reload();
-  await openMenu(page);
+  await openMenuAt(page, '#hist button');
   await expect(page.locator('#hist button')).toHaveText(['Eins', 'Zwei']);
   await onDialog(page, d => d.accept(), { once: true });
   await page.click('#btnHistClear');

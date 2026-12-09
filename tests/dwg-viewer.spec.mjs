@@ -4,7 +4,7 @@
 // DWG files themselves: no freely licensed sample is in the repository; the DWG path differs from DXF only in
 // LibreDWG's decoder (tested upstream) – the damaged-DWG test covers the app's side of it.
 import { readFileSync } from 'node:fs';
-import { test, expect, openMenu, closeMenu, switchLang, switchTheme, axe, animationsDone } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, switchLang, switchTheme, axe, animationsDone } from './helpers.mjs';
 import { mtextPlain, special, canvasDash, extents, fixUtf8, dxfLayers, aciColor, FG } from '../dwg-viewer/geometry.mjs';
 
 const FIX = 'tests/fixtures/cad/';
@@ -35,7 +35,7 @@ function pixels(page, kind) {
 }
 // Closing the drawing from the menu goes back over the menu's history entry – wait for it before reloading
 async function closeDrawing(page) {
-  await openMenu(page);
+  await openMenuAt(page, '#mClose');
   await page.click('#mClose');
   await expect(page.locator('#start')).toBeVisible();
   await expect.poll(() => page.evaluate(() => !(history.state && history.state.toolsMenu))).toBe(true);

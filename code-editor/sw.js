@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "code-editor";
-const VERSION = '1e15c189db24';
+const VERSION = '5d732026e726';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",

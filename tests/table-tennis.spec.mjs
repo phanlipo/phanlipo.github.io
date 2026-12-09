@@ -6,7 +6,7 @@
 // record, full screen, sideways on a wide screen, English.
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { test, expect, openMenu, closeMenu, switchLang } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, switchLang } from './helpers.mjs';
 
 const E = (() => { const c = {}; vm.runInNewContext(readFileSync('table-tennis/engine.js', 'utf8'), { self: c, Math }); return c.PingEngine; })();
 const { W, H, TX0, TY0, TY1, NET_Y, NET_H, BALL_R, PADDLE_R, DT, G } = E;
@@ -287,7 +287,7 @@ test.describe('page', () => {
     // Fixed random numbers: the computer plays the same game every time
     await page.addInitScript(() => { let s = 42; Math.random = () => (s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296; });
     await page.goto('/table-tennis/');
-    await openMenu(page);
+    await openMenuAt(page, '#optPoints [data-v="5"]');
     await page.click('#optPoints [data-v="5"]');
     await page.locator('#optSound').uncheck();
     await page.locator('#optVibrate').uncheck();
@@ -349,7 +349,7 @@ test.describe('page', () => {
     await expect.poll(() => page.evaluate(() => window.__fsCalls)).toBe(1);
     await page.evaluate(() => document.exitFullscreen());
     await expect(page.locator('#court')).toHaveAttribute('data-phase', 'paused');
-    await openMenu(page);
+    await openMenuAt(page, '#optFullscreen');
     await page.locator('#optFullscreen').uncheck();
     await closeMenu(page);
     await page.click('#btnStart');

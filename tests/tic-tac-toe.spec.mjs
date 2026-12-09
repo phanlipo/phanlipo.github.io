@@ -1,6 +1,6 @@
 // Tic Tac Toe: two players on one phone (win, draw, undo, alternating start, persistence),
 // the computer (never loses on "hard", blocks on "medium"), settings in the menu, English.
-import { test, expect, openMenu, closeMenu } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu } from './helpers.mjs';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
@@ -122,7 +122,7 @@ test('undo takes back the last move; the round survives a reload', async ({ page
 
 test('names and opponent are set in the menu; the computer answers and undo removes both moves', async ({ page }) => {
   await page.goto('/tic-tac-toe/');
-  await openMenu(page);
+  await openMenuAt(page, '#levelBox');
   await expect(page.locator('#levelBox')).toBeHidden();
   await page.fill('#inX', 'Anna');
   await page.fill('#inO', 'Ben');
@@ -130,7 +130,7 @@ test('names and opponent are set in the menu; the computer answers and undo remo
   await expect(page.locator('#status')).toHaveText('Anna ist dran (✕)');
   await expect(page.locator('#nameO')).toHaveText('Ben');
   await cell(page, 0).click();
-  await openMenu(page);
+  await openMenuAt(page, '#opp [data-o="cpu"]');
   await page.click('#opp [data-o="cpu"]');
   await expect(page.locator('#levelBox')).toBeVisible();
   await expect(page.locator('#labO')).toBeHidden();

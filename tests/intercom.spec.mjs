@@ -4,7 +4,7 @@
 // that arrives is measured in the receivers' WebRTC statistics), leaving, name setup, reload, English.
 import { createHash, randomBytes } from 'node:crypto';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { test, expect, axe, switchLang, openMenu, closeMenu, openDetails, onDialog, openSettings } from './helpers.mjs';
+import { test, expect, axe, switchLang, openMenu, openMenuAt, closeMenu, openDetails, onDialog, openSettings } from './helpers.mjs';
 
 const URL_ = '/intercom/';
 
@@ -75,7 +75,7 @@ async function setup(page, name) {
 /** host invites guest: offer and answer by hand (the QR codes carry the same text) */
 async function invite(host, guest) {
   if (await host.locator('#btnInvite').isVisible()) await host.click('#btnInvite');
-  else { await openMenu(host); await host.click('#btnInviteMenu'); }
+  else { await openMenuAt(host, '#btnInviteMenu'); await host.click('#btnInviteMenu'); }
   await expect(host.locator('#qrOffer')).toHaveAttribute('data-text', /#join=O1~/);
   const link = await host.locator('#qrOffer').getAttribute('data-text');
   await openDetails(guest, 'Einladungs-Code von Hand eingeben');
@@ -113,7 +113,7 @@ test('first start asks only for the name; saved, changeable, kept after reload',
   await expect(page.locator('#btnSend')).toBeHidden();
   await expect(page.locator('#btnTalk')).toBeHidden();
   await expect(page.locator('#btnLeave')).toBeHidden();
-  await openMenu(page);
+  await openMenuAt(page, '#members li');
   await expect(page.locator('#members li').first()).toHaveText('Küche oben (dieses Gerät)');
   await closeMenu(page);
   await page.reload();

@@ -2,7 +2,7 @@
 // hide, labels), layers, search, quiz, settings, offline and English. WebGL runs in the test browser
 // (software rendering); visibleParts() is the app's own list of parts drawn on screen (rendered part ids).
 import { readFileSync } from 'node:fs';
-import { test, expect, openMenu, switchLang } from './helpers.mjs';
+import { test, expect, openMenuAt, switchLang, closeMenu } from './helpers.mjs';
 
 const INDEX = JSON.parse(readFileSync(new URL('../anatomy/models/index.json', import.meta.url), 'utf8'));
 const LAYERS = ['skin', 'muscles', 'skeleton', 'organs', 'vessels', 'nerves', 'lymph'];
@@ -213,7 +213,7 @@ test.describe('3D view', () => {
     expect(pt).not.toBeNull();
     await page.mouse.click(pt.x, pt.y);
     await expect(page.locator('#infoName')).toHaveText('Gerader Schenkelmuskel');
-    await openMenu(page);
+    await openMenuAt(page, '#optSkin');
     await page.locator('#optSkin').fill('70');
     await expect(page.locator('#optSkinOut')).toHaveText('70 %');
     expect(await page.evaluate(() => window.__anatomy.viewer.layers.get('skin').mesh.material.opacity)).toBeCloseTo(0.7, 5);
@@ -296,9 +296,9 @@ test.describe('3D view', () => {
   });
 
   test('Latin as main name (setting)', async ({ page }) => {
-    await openMenu(page);
+    await openMenuAt(page, '#optLatin');
     await page.check('#optLatin');
-    await page.keyboard.press('Escape');
+    await closeMenu(page);
     const pt = await pointOf(page, find('Femur', 'r'));
     await page.mouse.click(pt.x, pt.y);
     await expect(page.locator('#infoName')).toHaveText('Os femoris');

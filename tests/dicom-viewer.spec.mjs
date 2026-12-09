@@ -3,7 +3,7 @@
 // measuring in mm, series order, movies, MONOCHROME1, colour, tags, errors, kept files (and that the app ships no sample files),
 // offline, English. WebMCP in webmcp.spec.mjs.
 import { readFileSync } from 'node:fs';
-import { test, expect, openMenu, closeMenu, menuClosed, openSettings, switchLang, switchTheme, axe, mockLaunchQueue } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, menuClosed, openSettings, switchLang, switchTheme, axe, mockLaunchQueue } from './helpers.mjs';
 import * as D from '../dicom-viewer/dicom.mjs';
 
 const FIX = 'tests/fixtures/dicom/';
@@ -312,7 +312,7 @@ test('tags and details; files the app cannot show still show their tags', async 
   await open(page, 'report.dcm');
   await expect(page.locator('#boardMsg')).toContainText('enthält kein Bild');
   // not DICOM: error on the start card, after closing
-  await openMenu(page);
+  await openMenuAt(page, '#mClose');
   await page.click('#mClose');
   await menuClosed(page);
   await expect(page.locator('#start')).toBeVisible();
@@ -331,7 +331,7 @@ test('opened files survive a reload; closing removes them; no sample files', asy
   await page.reload();
   await opened(page);
   await expect(page.locator('#frameOut')).toHaveText('1 / 3');
-  await openMenu(page);
+  await openMenuAt(page, '#mClose');
   await page.click('#mClose');
   await menuClosed(page);
   await expect(page.locator('#start')).toBeVisible();

@@ -2,7 +2,7 @@
 // invariants, a game against the computer through the UI, and two devices over real WebRTC
 // (separate browser contexts – like separate phones).
 import { deflateRawSync, crc32 } from 'node:zlib';
-import { test, expect, clipboardText, privateClipboard, openDetails, openMenu, closeMenu, onDialog } from './helpers.mjs';
+import { test, expect, clipboardText, privateClipboard, openDetails, openMenuAt, closeMenu, onDialog } from './helpers.mjs';
 
 const URL_ = '/quartet/';
 const SET = 'quartet.settings.v1';
@@ -309,7 +309,7 @@ test.describe('against the computer', () => {
 
   test('settings are kept', async ({ page }) => {
     await page.goto(URL_);
-    await openMenu(page);
+    await openMenuAt(page, '#optName');
     await page.fill('#optName', 'Kim');
     await page.locator('#optName').blur();
     await page.selectOption('#optLevel', 'hard');
@@ -563,7 +563,7 @@ test.describe('own pictures', () => {
     // A zipped images folder per deck, one entry stored, the rest deflated, plus noise
     const zip = makeZip([...names.map((n, i) => ({ name: `dinosaurs/images/${n}.png`, data: png, store: i === 0 })),
       { name: 'dinosaurs/images/notes.txt', data: 'x' }, { name: 'dinosaurs/images/godzilla.png', data: png }]);
-    await openMenu(page);
+    await openMenuAt(page, '#imgDecks');
     await expect(page.locator('#imgDecks')).toHaveText('Noch keine eigenen Bilder.');
     await page.setInputFiles('#imgZipIn', { name: 'dinos.zip', mimeType: 'application/zip', buffer: zip });
     await expect(page.locator('#imgStatus')).toHaveText('12 Bilder gespeichert. 1 passen zu keiner Karte.');
@@ -584,7 +584,7 @@ test.describe('own pictures', () => {
     await context.setOffline(false);
     // Removing the deck's pictures: emoji again
     await onDialog(page, d => d.accept());
-    await openMenu(page);
+    await openMenuAt(page, '#imgDecks [data-deck="dinosaurs"]');
     await page.click('#imgDecks [data-deck="dinosaurs"]');
     await expect(page.locator('#imgDecks')).toHaveText('Noch keine eigenen Bilder.');
     await closeMenu(page);
@@ -593,7 +593,7 @@ test.describe('own pictures', () => {
 
   test('broken or foreign files are refused with a clear message', async ({ page }) => {
     await page.goto(URL_);
-    await openMenu(page);
+    await openMenuAt(page, '#imgZipIn');
     await page.setInputFiles('#imgZipIn', { name: 'x.zip', mimeType: 'application/zip', buffer: Buffer.from('kein zip') });
     await expect(page.locator('#imgStatus')).toHaveText('Das ist keine ZIP-Datei.');
     await page.fill('#imgJson', '{ kaputt');
@@ -625,7 +625,7 @@ test.describe('own pictures', () => {
       // Every card: 1 link without CORS, 1 missing, the rest fine with a credit
       const list = { dinosaurs: Object.fromEntries(ids.map((id, i) => [id, i === 0 ? 'https://nocors.example.test/x.png'
         : i === 1 ? 'https://img.example.test/missing.png' : { url: 'https://img.example.test/ok.png', credit: `Foto ${id}, CC BY 4.0` }])) };
-      await openMenu(page);
+      await openMenuAt(page, '#imgJson');
       await page.fill('#imgJson', JSON.stringify(list));
       await page.click('#btnImgLinks');
       await expect(page.locator('#imgStatus')).toHaveText(`10 Bilder gespeichert. 2 nicht geladen. Server erlaubt keine Zugriffe aus Webseiten (CORS) oder ist nicht erreichbar: nocors.example.test, img.example.test`);

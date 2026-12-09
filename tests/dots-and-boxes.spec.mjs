@@ -1,7 +1,7 @@
 // Käsekästchen (dots and boxes): rules (closing boxes, moving again, end of the round), the
 // computer levels against each other and in typical endgames, two players on one phone (score,
 // undo, alternating start, persistence), the computer as opponent, board size, English.
-import { test, expect, openMenu, closeMenu } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu } from './helpers.mjs';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
@@ -202,7 +202,7 @@ test('undo takes back the last line; the round survives a reload', async ({ page
 
 test('settings: names, board size (from the next round once lines are drawn), the computer answers, undo removes its turn', async ({ page }) => {
   await page.goto('/dots-and-boxes/');
-  await openMenu(page);
+  await openMenuAt(page, '#levelBox');
   await expect(page.locator('#levelBox')).toBeHidden();
   await page.fill('#inA', 'Anna');
   await page.fill('#inB', 'Ben');
@@ -212,7 +212,7 @@ test('settings: names, board size (from the next round once lines are drawn), th
   await expect(page.locator('#status')).toHaveText('Anna ist dran');
   await expect(page.locator('#nameB')).toHaveText('Ben');
   await edge(page, 'A1-B1').click();
-  await openMenu(page);
+  await openMenuAt(page, '#sizes [data-s="5"]');
   await page.click('#sizes [data-s="5"]');
   await expect(page.locator('#sizeInfo')).toBeVisible();
   await page.click('#opp [data-o="cpu"]');

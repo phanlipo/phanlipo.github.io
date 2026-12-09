@@ -2,7 +2,7 @@
 // app's EPUB writer), the bundled classics, Wikisource with a stand-in API, reading in both modes, contents,
 // bookmarks, search, saving and deleting, errors, reload and offline.
 import { readFileSync } from 'node:fs';
-import { test, expect, openMenu, closeMenu, axe, expectNoHorizontalScroll, mockLaunchQueue } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, axe, expectNoHorizontalScroll, mockLaunchQueue } from './helpers.mjs';
 
 const FIX = 'tests/fixtures/book-reader/';
 const epub = name => ({ name, mimeType: 'application/epub+zip', buffer: readFileSync(FIX + name) });
@@ -195,7 +195,7 @@ test('an EPUB 3 file: metadata, cover, safe text with picture and links, nested 
   expect(await cover.evaluate(i => [i.naturalWidth, i.naturalHeight])).toEqual([60, 90]);
   // Info about the book
   await page.locator('#books .open').click();
-  await openMenu(page);
+  await openMenuAt(page, '#mInfo');
   await page.click('#mInfo');
   // The description holds escaped HTML: only its text is shown
   await expect(page.locator('#infoList dd', { hasText: 'Ein Buch' })).toHaveText('Ein Buch für Tests.');
@@ -330,7 +330,7 @@ test('back gesture leaves the book for the library', async ({ page }) => {
 test('turning pages: page number, keys, taps, swipes and chapter changes; nothing scrolls sideways', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 700 });
   await addFile(page, 'sample.epub');
-  await openMenu(page);
+  await openMenuAt(page, '#setPage summary');
   await page.locator('#setPage summary').click();
   await page.locator('#optMode button', { hasText: 'Blättern' }).click();
   await closeMenu(page);
@@ -414,7 +414,7 @@ test('font size and font change the text and keep the place', async ({ page }) =
   await page.locator('#view').evaluate(v => { v.scrollTop = 2500; });
   const before = await page.evaluate(() => [...document.querySelectorAll('#text p')].find(p => p.getBoundingClientRect().bottom > 64).textContent.slice(0, 12));
   await showBars(page);
-  await openMenu(page);
+  await openMenuAt(page, '#setPage summary');
   await page.locator('#setPage summary').click();
   await page.locator('#optSize').fill('26');
   await expect(page.locator('#optSizeOut')).toHaveText('26 px');
@@ -432,7 +432,7 @@ test('font size and font change the text and keep the place', async ({ page }) =
 
 test('save the EPUB, delete the book with undo; the file goes with it', async ({ page }) => {
   await addFile(page, 'sample.epub');
-  await openMenu(page);
+  await openMenuAt(page, '#mSave');
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#mSave')]);
   expect(dl.suggestedFilename()).toBe('Das Testbuch.epub');
   const saved = readFileSync(await dl.path());

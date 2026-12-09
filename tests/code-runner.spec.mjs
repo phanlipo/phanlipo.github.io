@@ -1,6 +1,6 @@
 // Code ausführen: Python (Pyodide) and JavaScript in workers – output, errors, input, stop, lockdown,
 // editor helpers, saved scripts, files, offline. The WebMCP tools are tested in webmcp.spec.mjs.
-import { test, expect, openMenu, closeMenu, clipboardText, onDialog } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, clipboardText, onDialog } from './helpers.mjs';
 
 const code = page => page.locator('#code');
 const out = page => page.locator('#out');
@@ -12,7 +12,7 @@ const stored = (page, key = 'code-runner.state.v1') => page.evaluate(k => JSON.p
 async function run(page, language, source, { stdin } = {}) {
   await lang(page, language).click();
   await code(page).fill(source);
-  if (stdin != null) { await openMenu(page); await page.locator('#stdin').fill(stdin); await closeMenu(page); }
+  if (stdin != null) { await openMenuAt(page, '#stdin'); await page.locator('#stdin').fill(stdin); await closeMenu(page); }
   await page.locator('#btnRun').click();
   await expect(page.locator('#btnRun')).not.toHaveClass(/stop/, { timeout: 60000 });
   return (await out(page).textContent());
@@ -253,7 +253,7 @@ test.describe('editor', () => {
 test.describe('menu', () => {
   test('examples: load, run, ask before unsaved code is replaced', async ({ page }) => {
     await lang(page, 'python').click();
-    await openMenu(page);
+    await openMenuAt(page, '#examples option');
     await expect(page.locator('#examples option')).toHaveCount(6);
     await page.locator('#examples').selectOption({ label: 'Python: Eingabe lesen' });
     await expect(page.locator('#appMenu')).toBeHidden();
@@ -266,7 +266,7 @@ test.describe('menu', () => {
     await code(page).fill('my_own = 1');
     let asked = 0;
     await onDialog(page, d => { asked++; d.dismiss(); }, { once: true });
-    await openMenu(page);
+    await openMenuAt(page, '#examples');
     await page.locator('#examples').selectOption({ index: 1 });
     expect(asked).toBe(1);
     await expect(code(page)).toHaveValue('my_own = 1');
@@ -281,7 +281,7 @@ test.describe('menu', () => {
     for (const [l, n] of [['javascript', 5], ['python', 5]]) {
       await lang(page, l).click();
       for (let i = 1; i <= n; i++) {
-        await openMenu(page);
+        await openMenuAt(page, '#examples');
         await page.locator('#examples').selectOption({ index: i });
         await page.locator('#btnRun').click();
         await expect(status(page), `${l} example ${i}`).toHaveText(/^Fertig/, { timeout: 60000 });
@@ -294,7 +294,7 @@ test.describe('menu', () => {
   test('scripts: save, update, open, delete', async ({ page }) => {
     await lang(page, 'javascript').click();
     await code(page).fill('console.log("one")');
-    await openMenu(page);
+    await openMenuAt(page, '#scripts');
     await expect(page.locator('#scripts')).toContainText('Noch keine Skripte gespeichert.');
     await page.locator('#btnSave').click();
     await expect(page.locator('.toast')).toContainText('Bitte einen Namen eingeben.');
@@ -307,7 +307,7 @@ test.describe('menu', () => {
     await closeMenu(page);
     // Same name: updated, not added
     await code(page).fill('console.log("two")');
-    await openMenu(page);
+    await openMenuAt(page, '#scriptName');
     await expect(page.locator('#scriptName')).toHaveValue('Erstes');
     await page.locator('#btnSave').click();
     await expect(page.locator('#scripts li')).toHaveCount(1);
@@ -315,12 +315,12 @@ test.describe('menu', () => {
     await closeMenu(page);
     // Saved code is replaced without a question; opening switches the language
     await lang(page, 'python').click();
-    await openMenu(page);
+    await openMenuAt(page, '#scripts .open');
     await page.locator('#scripts .open').click();
     await expect(page.locator('#appMenu')).toBeHidden();
     await expect(lang(page, 'javascript')).toHaveAttribute('aria-pressed', 'true');
     await expect(code(page)).toHaveValue('console.log("two")');
-    await openMenu(page);
+    await openMenuAt(page, page.getByRole('button', { name: 'Löschen: Erstes', includeHidden: true }));
     // Deleting asks nothing but offers to take it back
     await page.getByRole('button', { name: 'Löschen: Erstes' }).click();
     await expect(page.locator('#scripts')).toContainText('Noch keine Skripte gespeichert.');
@@ -333,12 +333,12 @@ test.describe('menu', () => {
   });
 
   test('open a file (language by its ending) and download the code', async ({ page }) => {
-    await openMenu(page);
+    await openMenuAt(page, '#fileInput');
     await page.locator('#fileInput').setInputFiles({ name: 'rechnen.js', mimeType: 'text/javascript', buffer: Buffer.from('console.log(3 * 4)\r\n') });
     await expect(page.locator('#appMenu')).toBeHidden();
     await expect(lang(page, 'javascript')).toHaveAttribute('aria-pressed', 'true');
     await expect(code(page)).toHaveValue('console.log(3 * 4)\n');
-    await openMenu(page);
+    await openMenuAt(page, '#btnDownload');
     const [download] = await Promise.all([page.waitForEvent('download'), page.locator('#btnDownload').click()]);
     expect(download.suggestedFilename()).toBe('rechnen.js');
     const chunks = [];
@@ -348,7 +348,7 @@ test.describe('menu', () => {
     await page.locator('#fileInput').setInputFiles({ name: 'a.py', mimeType: 'text/x-python', buffer: Buffer.from('print(1)') });
     await expect(lang(page, 'python')).toHaveAttribute('aria-pressed', 'true');
     await expect(code(page)).toHaveValue('print(1)');
-    await openMenu(page);
+    await openMenuAt(page, '#fileInput');
     await page.locator('#fileInput').setInputFiles({ name: 'bild.txt', mimeType: 'text/plain', buffer: Buffer.from([80, 75, 0, 0, 1, 2]) });
     await expect(page.locator('.toast')).toContainText('keine Textdatei');
     await expect(code(page)).toHaveValue('print(1)');
@@ -357,7 +357,7 @@ test.describe('menu', () => {
   test('settings: font size and wrapping are applied and remembered', async ({ page }) => {
     const size = () => code(page).evaluate(el => getComputedStyle(el).fontSize);
     expect(await size()).toBe('16px');
-    await openMenu(page);
+    await openMenuAt(page, '#font');
     await page.locator('#font').selectOption('xl');
     await page.locator('#wrap').uncheck();
     await closeMenu(page);
@@ -376,7 +376,7 @@ test.describe('English', () => {
     await expect(code(page)).toHaveValue(/print\(f"Hello, \{name\}!"\)/);
     expect(await run(page, 'javascript', 'null.x')).toMatch(/^TypeError: .*\(line 1\)\n$/);
     await expect(status(page)).toHaveText(/^Error · \d+ ms$/);
-    await openMenu(page);
+    await openMenuAt(page, '#examples option');
     await expect(page.locator('#examples option').nth(3)).toHaveText('JavaScript: Reading input');
   });
 });

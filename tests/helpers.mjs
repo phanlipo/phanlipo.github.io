@@ -189,6 +189,37 @@ export async function openMenu(page) {
   await expect(page.locator('#appMenu')).toBeVisible();
 }
 
+/** Back to the list of the menu when a sub page is open that does not hold the element – like a user, with the
+ *  back row (the summary of the open page) */
+async function backToList(page, el) {
+  const back = await el.evaluateHandle(n => {
+    const open = document.querySelector('#appMenu details.menu-page[open]');
+    return open && !open.contains(n) ? open.querySelector(':scope > summary') : null;
+  });
+  if (!back.asElement()) return;
+  await back.asElement().click();
+  await expect(page.locator('#appMenu')).not.toHaveClass(/\bpage-open\b/);
+}
+
+/** Opens the app menu and the sub page that holds the element (selector or locator) – every app section in the menu
+ *  is a sub page (UI-KONZEPT.md §5); like a user, by tapping the row of the page if it is still closed (and going
+ *  back to the list first if another page is open). Leaves the page closed for its own row (the summary). */
+export async function openMenuAt(page, target) {
+  await openMenu(page);
+  const el = typeof target === 'string' ? page.locator(target).first() : target.first();
+  if (!(await el.count())) return;
+  await backToList(page, el);
+  // The page that holds the element (or the element itself, if it is a page)
+  const row = await el.evaluateHandle(n => {
+    const d = n.closest('#appMenu details.menu-page');
+    return d && !d.open && !n.closest('summary') && d.getClientRects().length ? d.querySelector(':scope > summary') : null;
+  });
+  const summary = row.asElement();
+  if (!summary) return;
+  await summary.click();
+  await expect(page.locator('#appMenu')).toHaveClass(/\bpage-open\b/);
+}
+
 /**
  * Waits until the CSS animations and transitions running on the element (and inside it) have finished –
  * e.g. the opening animation of the menu – instead of a fixed pause that is too short under load.
@@ -218,10 +249,14 @@ export async function menuClosed(page) {
  *  sub page "Settings" – like a user, by tapping the row of a sub page that is still closed */
 export async function openSettings(page) {
   await openMenu(page);
-  // Sub page or section that folds open (e.g. ai-chat): tap its row if it is still closed
+  // Sub page: tap its row if it is still closed
   const box = page.locator('#appMenu details:has(#menuTheme)');
+  await backToList(page, page.locator('#menuTheme'));
   if (await box.count() && !(await box.evaluate(d => d.open))) await box.locator(':scope > summary').click();
-  await page.locator('#menuTheme').scrollIntoViewIfNeeded();
+  // Wait for the page to be open (its toggle event scrolls it to the top), then bring the switch into the middle
+  await expect(page.locator('#appMenu')).toHaveClass(/\bpage-open\b/);
+  await animationsDone(page.locator('#appMenu'));
+  await page.locator('#menuTheme').evaluate(el => el.scrollIntoView({ block: 'center' }));
 }
 
 /** Switches the language with the switch in the app menu ('de' | 'en') and closes the menu again */

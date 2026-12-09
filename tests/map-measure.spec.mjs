@@ -2,7 +2,7 @@
 // moving, inserting and removing points, undo, keeping measurements, GPS points, search (coordinates and
 // a routed Nominatim), GeoJSON, map tiles only after switching on (then offline from the cache), the measure and
 // map-type choices next to zoom, earlier satellite images (routed Esri Wayback) with compare, English.
-import { test, expect, openMenu, closeMenu, onDialog, switchLang, clipboardText, mockLaunchQueue } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, onDialog, switchLang, clipboardText, mockLaunchQueue } from './helpers.mjs';
 
 const URL_ = '/map-measure/';
 const A = 6378137, F = 1 / 298.257223563, E2 = F * (2 - F);
@@ -315,16 +315,16 @@ test.describe('measuring', () => {
   test('keep a measurement, open it again, remove it with undo', async ({ page }) => {
     await start(page, { current: { mode: 'area', points: [{ lat: 50, lon: 7 }, { lat: 50, lon: 7.001 }, { lat: 50.001, lon: 7.001 }] } });
     await onDialog(page, d => d.accept('Garten'), { once: true });
-    await openMenu(page);
+    await openMenuAt(page, page.getByRole('button', { name: 'Messung merken', includeHidden: true }));
     await page.getByRole('button', { name: 'Messung merken' }).click();
     await expect(page.locator('#toast')).toHaveText('Gemerkt: Garten');
     await page.getByRole('button', { name: 'Leeren: alle Punkte entfernen' }).click();
-    await openMenu(page);
+    await openMenuAt(page, '#savedPage > summary');
     await page.locator('#savedPage > summary').click();
     await page.getByRole('button', { name: /^Öffnen: Garten, .* m²/ }).click();
     expect((await current(page)).points).toHaveLength(3);
     expect((await current(page)).mode).toBe('area');
-    await openMenu(page);
+    await openMenuAt(page, '#savedPage > summary');
     await page.locator('#savedPage > summary').click();
     await page.getByRole('button', { name: 'Entfernen: Garten' }).click();
     await expect(page.locator('#savedEmpty')).toBeVisible();
@@ -336,7 +336,7 @@ test.describe('measuring', () => {
 
   test('points list in the menu: coordinates, remove one', async ({ page }) => {
     await start(page, { current: { mode: 'distance', points: [{ lat: 50.1, lon: 7.2 }, { lat: 50.2, lon: 7.3 }] } });
-    await openMenu(page);
+    await openMenuAt(page, '#pointsPage > summary');
     await page.locator('#pointsPage > summary').click();
     await expect(page.locator('#ptList li')).toHaveCount(2);
     await expect(page.locator('#ptList li').first()).toContainText('50.100000, 7.200000');
@@ -349,7 +349,7 @@ test.describe('measuring', () => {
   test('GeoJSON of an area: closed polygon, lon/lat, area as computed', async ({ page }) => {
     const pts = [{ lat: 50, lon: 7 }, { lat: 50, lon: 7.001 }, { lat: 50.001, lon: 7.001 }];
     await start(page, { current: { mode: 'area', points: pts } });
-    await openMenu(page);
+    await openMenuAt(page, page.getByRole('button', { name: 'Als GeoJSON speichern', includeHidden: true }));
     const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Als GeoJSON speichern' }).click()]);
     expect(dl.suggestedFilename()).toBe('area.geojson');
     const fs = await import('node:fs');
@@ -452,7 +452,7 @@ test.describe('map tiles', () => {
     await page.waitForTimeout(800);
     expect(asked.length).toBe(before);
     await context.setOffline(false);
-    await openMenu(page);
+    await openMenuAt(page, page.getByLabel('OpenStreetMap-Karte verwenden'));
     await expect(page.getByLabel('OpenStreetMap-Karte verwenden')).toBeChecked();
     await expect(page.locator('#tileInfo')).toContainText('Kartenbilder für offline gespeichert');
     await page.getByRole('button', { name: 'Gespeicherte Kartenbilder löschen' }).click();
@@ -470,7 +470,7 @@ test.describe('map tiles', () => {
 
   test('switching on in the settings asks first', async ({ page }) => {
     await start(page);
-    await openMenu(page);
+    await openMenuAt(page, page.getByLabel('OpenStreetMap-Karte verwenden'));
     await onDialog(page, d => d.dismiss(), { once: true });
     await page.getByLabel('OpenStreetMap-Karte verwenden').click();
     await expect(page.getByLabel('OpenStreetMap-Karte verwenden')).not.toBeChecked();
@@ -518,7 +518,7 @@ test.describe('satellite image', () => {
     await expect(page.locator('#attr')).toContainText('Straßen: Esri, HERE, Garmin, OpenStreetMap');
     await expect(page.getByRole('link', { name: 'OpenStreetMap-Mitwirkende' })).toBeHidden();
     // roads and names off: only the image is asked for, the attribution says so
-    await openMenu(page);
+    await openMenuAt(page, page.getByLabel('Straßen und Namen über dem Satellitenbild'));
     await expect(page.getByLabel('Straßen und Namen über dem Satellitenbild')).toBeChecked();
     await page.getByLabel('Straßen und Namen über dem Satellitenbild').uncheck();
     await closeMenu(page);
@@ -528,7 +528,7 @@ test.describe('satellite image', () => {
     await expect.poll(() => sat.length).toBeGreaterThan(m);
     await page.waitForTimeout(300);
     expect(sat.slice(m).every(u => u.includes('/World_Imagery/')), sat.slice(m).join('\n')).toBe(true);
-    await openMenu(page);
+    await openMenuAt(page, page.getByLabel('Straßen und Namen über dem Satellitenbild'));
     await page.getByLabel('Straßen und Namen über dem Satellitenbild').check();
     await closeMenu(page);
     const cached = await page.evaluate(async () => (await (await caches.open(MeasureMap.CACHE)).keys()).map(r => r.url));
@@ -547,7 +547,7 @@ test.describe('satellite image', () => {
     // switching on again needs no question; withdrawing in the settings turns it off
     await chooseLayer(page, 'Satellitenbild heute');
     await expect(btn).toHaveAttribute('aria-label', 'Kartenart: Satellitenbild heute');
-    await openMenu(page);
+    await openMenuAt(page, page.getByLabel('Satellitenbilder von Esri verwenden', { exact: true }));
     await expect(page.getByLabel('Satellitenbilder von Esri verwenden', { exact: true })).toBeChecked();
     await page.getByLabel('Satellitenbilder von Esri verwenden', { exact: true }).uncheck();
     await closeMenu(page);
@@ -672,7 +672,7 @@ test.describe('earlier satellite images (Wayback)', () => {
     await expect(page.getByRole('button', { name: 'Mit heute vergleichen' })).toHaveAttribute('aria-pressed', 'true');
     expect(await page.evaluate(() => Tools.diag.text())).toContain('wayback versions here');
     // withdraw in the settings: back to today's image
-    await openMenu(page);
+    await openMenuAt(page, page.getByLabel('Frühere Satellitenbilder von Esri verwenden'));
     await expect(page.getByLabel('Frühere Satellitenbilder von Esri verwenden')).toBeChecked();
     await page.getByLabel('Frühere Satellitenbilder von Esri verwenden').uncheck();
     await closeMenu(page);
@@ -745,7 +745,7 @@ test.describe('places and tracks', () => {
     // after a reload: in the menu under places & tracks, opening it selects it
     await page.reload();
     await expect(card).toBeHidden();
-    await openMenu(page);
+    await openMenuAt(page, '#itemsPage > summary');
     await page.locator('#itemsPage > summary').click();
     await page.locator('#itemsList').getByRole('button', { name: /^Brunnen/ }).click();
     await expect(card.getByRole('heading')).toHaveText('Brunnen');
@@ -767,7 +767,7 @@ test.describe('places and tracks', () => {
     // the map shows all of it: centred between 50.70 (route) and 50.7385 (track end)
     await expect.poll(async () => Math.abs((await page.evaluate(() => JSON.parse(localStorage.getItem('map-measure.view.v1')))).lat - 50.719)).toBeLessThan(0.002);
     // list in the menu: track with length, duration and ascent (60 → 70: 10 m; the 2 m steps are noise)
-    await openMenu(page);
+    await openMenuAt(page, '#itemsPage > summary');
     await page.locator('#itemsPage > summary').click();
     const len = [0, 1, 2].reduce((s, i) => s + hav(tracks[0].pts[i], tracks[0].pts[i + 1]), 0);
     const row = page.locator('#itemsList').getByRole('button', { name: /^Rheinrunde/ });
@@ -864,7 +864,7 @@ test.describe('places and tracks', () => {
 
   test('measurement as GPX: a closed area as a track back to the start', async ({ page }) => {
     await start(page, { current: { mode: 'area', points: [{ lat: 50, lon: 7 }, { lat: 50, lon: 7.001 }, { lat: 50.001, lon: 7.001 }] } });
-    await openMenu(page);
+    await openMenuAt(page, page.getByRole('button', { name: 'Messung als GPX speichern', includeHidden: true }));
     const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Messung als GPX speichern' }).click()]);
     expect(dl.suggestedFilename()).toBe('area.gpx');
     const fs = await import('node:fs');

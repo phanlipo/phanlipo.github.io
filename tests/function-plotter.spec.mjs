@@ -1,6 +1,6 @@
 // Funktionsplotter: expression engine (values recomputed here independently), function list and parameter sliders,
 // trace/snap, pan and zoom, examples, animation, saving, English.
-import { test, expect, openMenu, closeMenu, switchLang } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, switchLang } from './helpers.mjs';
 
 const stored = page => page.evaluate(() => JSON.parse(localStorage.getItem('function-plotter.state.v1')));
 const fnInput = (page, i) => page.locator(`#fns input[data-i="${i}"]`);
@@ -169,7 +169,7 @@ test.describe('German', () => {
     await settled(page);
     expect((await stored(page)).view.x1 - (await stored(page)).view.x0).toBeGreaterThan(s.x1 - s.x0);
     // Exact limits in the menu
-    await openMenu(page);
+    await openMenuAt(page, '#vx0');
     await page.locator('#vx0').fill('-1');
     await page.locator('#vx1').fill('3,5');
     await page.locator('#vy0').fill('-2');
@@ -185,7 +185,7 @@ test.describe('German', () => {
     expect(s.y0).toBeCloseTo(-1 - 4.5 * 0.08, 6);
     expect(s.y1).toBeCloseTo(3.5 + 4.5 * 0.08, 6);
     // Equal scaling: units per pixel the same on both axes
-    await openMenu(page);
+    await openMenuAt(page, page.getByLabel('x und y gleich skalieren (Kreise bleiben rund)'));
     await page.getByLabel('x und y gleich skalieren (Kreise bleiben rund)').check();
     await closeMenu(page);
     await settled(page);
@@ -228,7 +228,7 @@ test.describe('German', () => {
 
   test('graph saved as PNG', async ({ page }) => {
     // In the menu (the header keeps only the quick action the title leaves room for)
-    await openMenu(page);
+    await openMenuAt(page, page.getByRole('button', { name: 'Als Bild speichern', includeHidden: true }));
     const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Als Bild speichern' }).click()]);
     expect(dl.suggestedFilename()).toMatch(/^funktionsplot-\d{4}-\d\d-\d\d\.png$/);
     const { readFileSync } = await import('node:fs');

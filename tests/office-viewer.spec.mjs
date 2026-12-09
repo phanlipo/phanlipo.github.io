@@ -1,6 +1,6 @@
 // Office ansehen: every format from tests/fixtures/office (made by make.py with python-docx/openpyxl/python-pptx
 // and converted by LibreOffice), sheets, slides, PDF via the print dialog, keeping the file, errors.
-import { test, expect, openMenu, switchLang, switchTheme, expectNoHorizontalScroll, axe } from './helpers.mjs';
+import { test, expect, openMenuAt, switchLang, switchTheme, expectNoHorizontalScroll, axe } from './helpers.mjs';
 
 const FIX = 'tests/fixtures/office/';
 const open = (page, name) => page.setInputFiles('#fileIn', FIX + name);
@@ -125,7 +125,7 @@ for (const file of ['sample.pptx', 'sample.odp']) {
 test('notes can be switched off in the settings', async ({ page }) => {
   await open(page, 'sample.pptx');
   await expect(page.locator('.slide-notes')).toHaveCount(1);
-  await openMenu(page);
+  await openMenuAt(page, '#setPage summary');
   await page.locator('#setPage summary').click();
   await page.locator('#optNotes').uncheck();
   await expect(page.locator('.slide-notes')).toHaveCount(0);
@@ -151,7 +151,7 @@ test('the open file survives a reload (app update); closing removes it', async (
   await page.reload();
   await expect(page.locator('#docName')).toHaveText('sample.xlsx');
   await expect(view(page).locator('table.grid').first()).toContainText('Januar');
-  await openMenu(page);
+  await openMenuAt(page, '#mClose');
   await page.click('#mClose');
   await expect(page.locator('#start')).toBeVisible();
   await expect(page.locator('#docCard')).toBeHidden();

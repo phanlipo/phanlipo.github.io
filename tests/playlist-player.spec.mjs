@@ -2,7 +2,7 @@
 // that speaks the real postMessage protocol. Nothing is loaded from YouTube before the user taps;
 // progress, ticks with dates, resume point (also after a reload), parts jumping, manual ticks, speed,
 // sleep timer, history, playlist link parsing, sharing from YouTube (Android), errors, English.
-import { test, expect, openMenu, closeMenu, switchLang, axe, expectNoHorizontalScroll, onDialog } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, switchLang, axe, expectNoHorizontalScroll, onDialog } from './helpers.mjs';
 import { fakeYoutube, playerFrame, YT, YT_ACCOUNT, LIST, LIST_TITLE, VIDEOS, LIST_BLOCKED } from './fake-youtube.mjs';
 
 // Requests to the (routed) fake YouTube are expected; everything else still fails the test.
@@ -101,7 +101,7 @@ test('nothing from YouTube before a tap; open, play, ticks with date, next part,
   await expect(page.locator('#tPos')).toHaveText('0:30');
 
   // History: what was heard when (part 1 0:00–0:50, 0:50–2:00 merged, part 2 0:00–0:30)
-  await openMenu(page);
+  await openMenuAt(page, '#hist li');
   const hist = page.locator('#hist li');
   await expect(hist).toHaveCount(2);
   await expect(hist.nth(0)).toContainText('Teil 2 – Kapitel 2: Die Mitte: 0:00–0:30');
@@ -194,13 +194,13 @@ test('playlist links: watch links, youtu.be, music, bare ID; no playlist → mes
   await page.locator('#selList').selectOption(LIST);
   await expect(page.locator('#listName')).toHaveText(LIST_TITLE);
   // Own name in the menu
-  await openMenu(page);
+  await openMenuAt(page, '#inName');
   await page.locator('#inName').fill('Gute-Nacht-Geschichten');
   await closeMenu(page);
   await expect(page.locator('#listName')).toHaveText('Gute-Nacht-Geschichten');
   // Remove (with confirmation) → the other one is left
   await onDialog(page, d => d.accept(), { once: true });
-  await openMenu(page);
+  await openMenuAt(page, page.getByRole('button', { name: 'Playlist entfernen', includeHidden: true }));
   await page.getByRole('button', { name: 'Playlist entfernen' }).click();
   await expect(page.locator('#listName')).toHaveText('Playlist PLsecondse…');
   await expect(page.locator('#pickRow')).toBeHidden();
@@ -421,7 +421,7 @@ test('"play with YouTube account": player from youtube.com (Premium), reloads at
   expect(new URL(seen.embed[0]).origin).toBe(YT);
   await expect(parts(page)).toHaveCount(3);
   await advance(frame, 25);
-  await openMenu(page);
+  await openMenuAt(page, page.getByRole('checkbox', { name: 'Mit YouTube-Konto abspielen', includeHidden: true }));
   const opt = page.getByRole('checkbox', { name: 'Mit YouTube-Konto abspielen' });
   await expect(opt).not.toBeChecked();
   await expect(opt).toHaveAccessibleDescription(/YouTube Premium \(ohne Werbung\)/);
@@ -448,7 +448,7 @@ test('"play with YouTube account": player from youtube.com (Premium), reloads at
   expect(new URL(seen.embed[2]).origin).toBe(YT_ACCOUNT);
   expect(await page.evaluate(() => Tools.diag.text())).toContain('account: true');
   // Off again → privacy-enhanced mode
-  await openMenu(page);
+  await openMenuAt(page, page.getByRole('checkbox', { name: 'Mit YouTube-Konto abspielen', includeHidden: true }));
   await opt.uncheck();
   await closeMenu(page);
   await expect.poll(() => seen.embed.length).toBe(4);
@@ -563,7 +563,7 @@ test.describe('picture-in-picture tip', () => {
     await openPlaylist(page);
     await expect(page.locator('#pipTip')).toHaveText('Tipp – Bild im Bild: im Player auf Vollbild ⤢ tippen, dann zum Startbildschirm wischen.');
     await expect(page.locator('#pipTip')).toBeVisible();
-    await openMenu(page);
+    await openMenuAt(page, 'details.help > summary');
     await page.locator('details.help > summary').click();
     await expect(page.locator('details.help')).toContainText('Android-Einstellungen → Apps → Chrome → Bild im Bild');
   });

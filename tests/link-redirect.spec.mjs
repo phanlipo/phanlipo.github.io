@@ -1,6 +1,6 @@
 // Link-Weiterleitung: Weiterleitungen einrichten (Präfix/Suffix, Kodieren, https:// entfernen), geteilte Links sofort
 // weiterleiten, Schutz gegen offene Weiterleitung, Verwalten im Menü.
-import { test, expect, openMenu, closeMenu, switchLang, clipboardText } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, switchLang, clipboardText } from './helpers.mjs';
 
 const TARGET = 'https://target.example';
 const RULES = 'link-redirect.rules.v1';
@@ -113,7 +113,7 @@ test('manage: add a second redirect, pick it, edit it, delete it with undo', asy
   await seed(page, [rule({ name: 'Archiv' })]);
   await page.goto('/link-redirect/');
   await expect(page.locator('#ruleChips')).toBeHidden();
-  await openMenu(page);
+  await openMenuAt(page, '#manageCard > summary');
   await page.locator('#manageCard > summary').click();
   await page.click('#btnNew');
   await page.fill('#prefix', 'https://lesen.example/p/');
@@ -126,7 +126,7 @@ test('manage: add a second redirect, pick it, edit it, delete it with undo', asy
   await page.locator('#ruleChips button').first().click();
   await expect(page.locator('#target')).toHaveText(`${TARGET}/?url=www.example.com`);
 
-  await openMenu(page);
+  await openMenuAt(page, '#manageCard > summary');
   await page.locator('#manageCard > summary').click();
   await page.getByRole('button', { name: 'Bearbeiten: lesen.example' }).click();
   await expect(page.locator('#prefix')).toHaveValue('https://lesen.example/p/');
@@ -171,7 +171,7 @@ test('paste several: lines with {url} placeholders become redirects; duplicates 
   await page.locator('#ruleChips button').nth(2).click();
   await expect(page.locator('#target')).toHaveText('https://test.de/?url=https%3A%2F%2Fwww.example.com%2Fa%3Fb%3D1');
 
-  await openMenu(page);
+  await openMenuAt(page, '#manageCard > summary');
   await page.locator('#manageCard > summary').click();
   await page.click('#btnCopyAll');
   const text = await clipboardText(page);

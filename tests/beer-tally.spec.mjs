@@ -1,5 +1,5 @@
 // Bierstrichliste: names, strokes per person and day, balance from price and payments
-import { test, expect, axe, openMenu, closeMenu, onDialog, switchLang } from './helpers.mjs';
+import { test, expect, axe, openMenuAt, closeMenu, onDialog, switchLang } from './helpers.mjs';
 
 const KEY = 'beer-tally.list.v1';
 const pad = n => String(n).padStart(2, '0');
@@ -89,7 +89,7 @@ test('payments change the balance; a payment can be deleted and restored', async
   await page.fill('#payAmount', '-2');
   await page.click('#payForm button[type=submit]');
   await expect(page.locator('#tally tbody tr').nth(1).locator('.bal')).toHaveText('-2,00 €');
-  await openMenu(page);
+  await openMenuAt(page, '#payPage summary');
   await page.locator('#payPage summary').click();
   await expect(page.locator('#payList li')).toHaveCount(2);
   await page.locator('#payList [data-paydel]').first().click();
@@ -104,7 +104,7 @@ test('each day keeps its price; days can be added, changed and deleted', async (
   await setup(page, ['Anna']);
   await cell(page, 'Anna').click(); // today at 1,00 €
   // new price only for new days
-  await openMenu(page);
+  await openMenuAt(page, '#price');
   await page.fill('#price', '1,50');
   await page.press('#price', 'Tab');
   await closeMenu(page);
@@ -138,12 +138,12 @@ test('each day keeps its price; days can be added, changed and deleted', async (
 test('people in the menu: add, rename, remove with undo', async ({ page }) => {
   await setup(page, ['Anna']);
   await cell(page, 'Anna').click();
-  await openMenu(page);
+  await openMenuAt(page, '#peoplePage summary');
   await page.locator('#peoplePage summary').click();
   await page.fill('#peopleName', 'Carla');
   await page.press('#peopleName', 'Enter');
   await expect(page.locator('#tally tbody th b')).toHaveText(['Anna', 'Carla']);
-  await openMenu(page);
+  await openMenuAt(page, '#peoplePage summary');
   await page.locator('#peoplePage summary').click();
   await onDialog(page, d => d.accept('Anja'), { once: true });
   await page.locator('#peopleList [data-rename]').first().click();
@@ -159,7 +159,7 @@ test('people in the menu: add, rename, remove with undo', async ({ page }) => {
 test('CSV follows the language; clearing keeps the names', async ({ page }) => {
   await setup(page, ['Anna']);
   for (let i = 0; i < 2; i++) await cell(page, 'Anna').click();
-  await openMenu(page);
+  await openMenuAt(page, '#btnCsv');
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#btnCsv')]);
   expect(dl.suggestedFilename()).toBe(`bierstrichliste-${TODAY}.csv`);
   const text = (await (await import('node:fs')).promises.readFile(await dl.path(), 'utf8')).replace(/^﻿/, '');
@@ -169,7 +169,7 @@ test('CSV follows the language; clearing keeps the names', async ({ page }) => {
     'Preis pro Bier €;1,00',
     '',
   ]);
-  await openMenu(page);
+  await openMenuAt(page, '#btnClear');
   await onDialog(page, d => d.accept(), { once: true });
   await page.click('#btnClear');
   await expect(cell(page, 'Anna')).toHaveAttribute('aria-label', /: 0$/);

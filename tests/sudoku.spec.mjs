@@ -1,6 +1,6 @@
 // Sudoku: the generator (unique solution, levels), entering digits, notes, mistakes, undo, hints,
 // solving with best times, the clock, menu actions, keyboard, persistence and English.
-import { test, expect, openMenu, closeMenu, onDialog, switchLang } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, onDialog, switchLang } from './helpers.mjs';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
@@ -117,7 +117,7 @@ test('entering digits: right, wrong (red), same digit again clears, givens stay'
   await expect(cell(page, b)).toHaveClass(/wrong/);
   await expect(cell(page, b)).toHaveAttribute('aria-label', new RegExp(`: ${wrong(b)}, falsch$`));
   // Without "show mistakes" nothing is marked
-  await openMenu(page);
+  await openMenuAt(page, '#optErrors');
   await page.locator('#optErrors').uncheck();
   await closeMenu(page);
   await expect(cell(page, b)).not.toHaveClass(/wrong/);
@@ -220,7 +220,7 @@ test('solving: status, best time, stats in the menu, next puzzle', async ({ page
   await page.clock.runFor(5000);
   await expect(page.locator('#time')).toHaveText('2:05');
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('sudoku.stats.v1')).easy)).toEqual({ solved: 1, best: 125 });
-  await openMenu(page);
+  await openMenuAt(page, '#best .stat-box');
   await expect(page.locator('#best .stat-box').first()).toContainText('2:05');
   await expect(page.locator('#best .stat-box').first()).toContainText('1× gelöst');
   await closeMenu(page);
@@ -251,7 +251,7 @@ test('menu: a new game asks when there are entries; start over clears them', asy
   await pad(page, right(a)).click();
   // Start over, cancelled, then confirmed
   await onDialog(page, d => d.dismiss(), { once: true });
-  await openMenu(page);
+  await openMenuAt(page, '#btnRestart');
   await page.click('#btnRestart');
   await expect(cell(page, a)).toHaveAttribute('data-v', String(right(a)));
   await onDialog(page, d => d.accept(), { once: true });
@@ -259,7 +259,7 @@ test('menu: a new game asks when there are entries; start over clears them', asy
   await expect(cell(page, a)).toHaveAttribute('data-v', '0');
   expect((await stored(page)).puzzle).toBe(P.puzzle);
   // Without entries a new game starts right away
-  await openMenu(page);
+  await openMenuAt(page, '[data-new="hard"]');
   await page.click('[data-new="hard"]');
   await expect(page.locator('#lvl')).toHaveText('Schwer');
   const g = await stored(page);
@@ -271,7 +271,7 @@ test('menu: a new game asks when there are entries; start over clears them', asy
   await cell(page, e).click();
   await pad(page, Number(g.solution[e])).click();
   await onDialog(page, d => d.dismiss(), { once: true });
-  await openMenu(page);
+  await openMenuAt(page, '[data-new="medium"]');
   await page.click('[data-new="medium"]');
   expect((await stored(page)).puzzle).toBe(g.puzzle);
   await onDialog(page, d => d.accept(), { once: true });

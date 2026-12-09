@@ -1,6 +1,6 @@
 // Image Swipe: sources as JSON (fixed items or an API), swipe/like/pass, profiles, results, offline.
 // The API and its pictures are answered by Playwright routes on *.example.test – nothing leaves the machine.
-import { test, expect, clipboardText, openMenu, closeMenu, onDialog } from './helpers.mjs';
+import { test, expect, clipboardText, openMenuAt, closeMenu, onDialog } from './helpers.mjs';
 
 const URL_ = '/image-swipe/';
 const K = { sources: 'image-swipe.sources.v1', profiles: 'image-swipe.profiles.v1', swipes: 'image-swipe.swipes.v1' };
@@ -53,7 +53,7 @@ async function swipe(page, dx) {
 
 /** Adds a source in the menu; a valid one closes the menu so the first card shows */
 async function addJson(page, def) {
-  await openMenu(page);
+  await openMenuAt(page, '#srcJson');
   await page.fill('#srcJson', typeof def === 'string' ? def : JSON.stringify(def));
   await page.click('#btnAdd');
   await expect(page.locator('#appMenu')).toBeHidden();
@@ -103,7 +103,7 @@ test.describe('Image Swipe', () => {
     await page.locator('#emptyBtns button', { hasText: 'Beispiel: Emojis' }).click();
     await page.click('#btnLike');
     await expect(page.locator('#progress')).toHaveText('1 von 36 bewertet · ♥ 1 · ✕ 0');
-    await openMenu(page);
+    await openMenuAt(page, '#profNew');
     await page.fill('#profNew', 'Anna');
     await page.click('#btnProfAdd');
     await closeMenu(page);
@@ -121,7 +121,7 @@ test.describe('Image Swipe', () => {
     expect(swipes.p1).toEqual({ 'emoji-tiere-essen': { '1F436': 'like' } });
     expect(swipes[anna]).toEqual({ 'emoji-tiere-essen': { '1F436': 'nope', '1F431': 'nope' } });
     // Rename the first profile, delete Anna (with her ratings)
-    await openMenu(page);
+    await openMenuAt(page, '#profList input');
     await page.locator('#profList input').first().fill('Max');
     await page.locator('#profList input').first().press('Tab');
     await expect(page.locator('#profileSel option')).toHaveText(['Max', 'Anna']);
@@ -184,7 +184,7 @@ test.describe('Image Swipe', () => {
     await page.goto(URL_);
     await page.evaluate(() => navigator.serviceWorker.ready);
     await addJson(page, API_SOURCE);
-    await openMenu(page);
+    await openMenuAt(page, '#srcList button');
     await page.locator('#srcList button', { hasText: 'Daten laden' }).click();
     await expect(page.locator('#srcList .smeta').first()).toContainText('3 Einträge · geladen');
     await closeMenu(page);
@@ -255,7 +255,7 @@ test.describe('Image Swipe', () => {
 
   test('invalid descriptions are rejected with a clear message', async ({ page }) => {
     await page.goto(URL_);
-    await openMenu(page);
+    await openMenuAt(page, '#btnAdd');
     await page.click('#btnAdd');
     await expect(page.locator('#srcInfo')).toHaveText('Bitte zuerst JSON eintragen.');
     const cases = [
@@ -291,7 +291,7 @@ test.describe('Image Swipe', () => {
     await expect(page.locator('#progress')).toHaveText('1 von 3 bewertet · ♥ 1 · ✕ 0');
     await expect(page.locator('#card')).toHaveAttribute('data-id', 'b');
     // Delete: the ratings stay and come back with the same id
-    await openMenu(page);
+    await openMenuAt(page, '#srcList button');
     await onDialog(page, d => d.accept(), { once: true });
     await page.locator('#srcList button', { hasText: 'Löschen' }).click();
     await expect(page.locator('#srcList li')).toHaveCount(0);
@@ -373,7 +373,7 @@ test.describe('Image Swipe', () => {
 
   test('a JSON file can be opened', async ({ page }) => {
     await page.goto(URL_);
-    await openMenu(page);
+    await openMenuAt(page, '#btnFile');
     const chooser = page.waitForEvent('filechooser');
     await page.click('#btnFile');
     await (await chooser).setFiles({ name: 'quelle.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ id: 'datei', title: 'Aus Datei', items: [{ id: 1, text: '📄' }] })) });

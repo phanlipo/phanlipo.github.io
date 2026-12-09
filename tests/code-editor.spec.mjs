@@ -3,7 +3,7 @@
 // textarea, view/edit, find & replace, go to line, indenting, JSON format, files (history), download in the
 // file's own encoding, settings, English. Logic without DOM (text-files.js) is checked in the page.
 import { readFileSync } from 'node:fs';
-import { test, expect, openMenu, closeMenu, openSettings, onDialog, clipboardText, axe } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, openSettings, onDialog, clipboardText, axe } from './helpers.mjs';
 
 const code = page => page.locator('#code');
 const hl = page => page.locator('#hlCode');
@@ -229,7 +229,7 @@ test('binary and too big files are refused; several files at once', async ({ pag
   ]);
   await expect(page.locator('#toast')).toHaveText('2 Dateien geöffnet');
   await expect(page.locator('#name')).toHaveValue('b.yaml');
-  await openMenu(page);
+  await openMenuAt(page, '#files li .name');
   await expect(page.locator('#files li .name')).toHaveText(['b.yaml', 'a.json']);
   await expect(page.locator('#files li .meta').first()).toContainText('1 Zeile · YAML · geöffnet');
 });
@@ -363,11 +363,11 @@ test('toolbar uses the room: on a phone four tools and "Mehr", on a computer all
 test('files in the menu: open, delete with undo, new file; settings stay', async ({ page }) => {
   await openFile(page, 'eins.md', '# Eins');
   await openFile(page, 'zwei.go', 'package main');
-  await openMenu(page);
+  await openMenuAt(page, '#files li .name');
   await expect(page.locator('#files li .name')).toHaveText(['zwei.go', 'eins.md']);
   await page.locator('#files li', { hasText: 'eins.md' }).locator('.open').click();
   await expect(code(page)).toHaveValue('# Eins');
-  await openMenu(page);
+  await openMenuAt(page, '#files li');
   await page.locator('#files li', { hasText: 'eins.md' }).locator('[data-act="delete"]').click();
   await expect(page.locator('#files li .name')).toHaveText(['zwei.go']);
   await expect(code(page)).toHaveValue('package main');
@@ -389,7 +389,7 @@ test('files in the menu: open, delete with undo, new file; settings stay', async
   await expect(page.locator('body')).toHaveClass(/font-xl/);
   expect(await code(page).evaluate(el => [getComputedStyle(el).fontSize, getComputedStyle(el).tabSize, getComputedStyle(el).paddingLeft])).toEqual(['21px', '2', '12px']);
   // Deleting every file brings back the start screen
-  await openMenu(page);
+  await openMenuAt(page, '#files [data-act="delete"]');
   for (let i = 0; i < 3 && await page.locator('#files [data-act="delete"]').count(); i++) await page.locator('#files [data-act="delete"]').first().click();
   await closeMenu(page);
   await expect(page.locator('#start')).toBeVisible();
@@ -445,7 +445,7 @@ test.describe('English', () => {
     await expect(page.locator('#modes [data-m="view"]')).toHaveText('View');
     await expect(tool(page, 'lang')).toHaveAttribute('aria-label', 'Language & format: Rust');
     await expect(tool(page, 'goto')).toHaveText('Line');
-    await openMenu(page);
+    await openMenuAt(page, '#files li .meta');
     await expect(page.locator('#files li .meta').first()).toContainText('1 line · Rust · open');
   });
 });

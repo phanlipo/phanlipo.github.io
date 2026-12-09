@@ -1,6 +1,6 @@
 // API Check: OpenAPI 3 (YAML) and Swagger 2 (JSON) become request forms; requests go to a stand-in API
 // (tests/api-mock.mjs, Playwright routes) and are checked as the server receives them.
-import { test, expect, clipboardText, openMenu, switchLang, onDialog } from './helpers.mjs';
+import { test, expect, clipboardText, openMenuAt, switchLang, onDialog } from './helpers.mjs';
 import { ORIGIN, API_PROBLEMS, OPENAPI_YAML, PET_EXAMPLE, SWAGGER_JSON, mockApi, addYamlConfig } from './api-mock.mjs';
 
 const URL_ = '/api-check/';
@@ -271,7 +271,7 @@ test.describe('API Check', () => {
     await op(page, 'GET /health').click();
     await page.click('#btnSend');
     await expect(page.locator('#resHead .badge')).toHaveText(/^200\b/);
-    await openMenu(page);
+    await openMenuAt(page, 'details.help summary');
     await page.locator('details.help summary').click();
     await page.click('[data-diag=copy]');
     // Copying finishes asynchronously (the report is built first) – wait for the confirmation
@@ -314,7 +314,7 @@ test.describe('API Check', () => {
     await expect(page.locator('#cfgSel option')).toHaveText(['Eins', 'Zwei', '+ Neue Konfiguration']);
     await expect(page.locator('#reqCard')).toBeHidden();
 
-    await openMenu(page);
+    await openMenuAt(page, '#hist');
     await expect(page.locator('#histCount')).toHaveText('1');
     await expect(page.locator('#hist .path')).toHaveText(['/pets/{petId}']);
     await expect(page.locator('#hist .meta')).toContainText(/200 · \d+ ms · .* · Eins/);
@@ -327,7 +327,7 @@ test.describe('API Check', () => {
     expect(seen[1].path).toBe('/v1/pets/42');
 
     // Clear (asks first)
-    await openMenu(page);
+    await openMenuAt(page, '#btnClearHist');
     await onDialog(page, d => d.accept(), { once: true });
     await page.click('#btnClearHist');
     await expect(page.locator('#histCount')).toHaveText('0');

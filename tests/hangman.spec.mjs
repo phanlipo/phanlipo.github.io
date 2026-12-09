@@ -1,7 +1,7 @@
 // Galgenmännchen: rules and word lists (checked independently), winning and losing with a known word,
 // drawing grows with the mistakes, statistics, tip, give up/other word, two players (secret word,
 // validation, hint), physical keyboard, settings, reload, English.
-import { test, expect, openMenu, closeMenu, onDialog, switchLang } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, onDialog, switchLang } from './helpers.mjs';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
@@ -132,7 +132,7 @@ test('win a word: letters appear, wrong ones draw the figure, statistics count',
   await expect(page.locator('#btnNext')).toBeVisible();
   await expect(page.locator('#btnTip')).toBeHidden();
   expect((await stored(page)).stats).toEqual({ won: 1, lost: 0, streak: 1, best: 1 });
-  await openMenu(page);
+  await openMenuAt(page, '#stWon');
   await expect(page.locator('#stWon')).toHaveText('1');
   await expect(page.locator('#stStreak')).toHaveText('1');
   await closeMenu(page);
@@ -174,7 +174,7 @@ test('a running game survives a reload; difficulty sets the drawing', async ({ p
   await expect(key(page, 'Q')).toHaveAttribute('data-state', 'miss');
   await expect(page.locator('#lives')).toHaveText('Fehler 1 von 11');
   // Changing the difficulty while guessing applies to the next word
-  await openMenu(page);
+  await openMenuAt(page, '#levels [data-v="hard"]');
   await page.locator('#levels [data-v="hard"]').click();
   await expect(page.locator('.toast').last()).toContainText('Gilt ab dem nächsten Wort');
   await closeMenu(page);
@@ -183,14 +183,14 @@ test('a running game survives a reload; difficulty sets the drawing', async ({ p
 
 test('an untouched word takes a new difficulty and topic right away', async ({ page }) => {
   await withWord(page, 'KATZE');
-  await openMenu(page);
+  await openMenuAt(page, '#levels [data-v="hard"]');
   await page.locator('#levels [data-v="hard"]').click();
   await expect(page.locator('#levels [data-v="hard"]')).toHaveAttribute('aria-pressed', 'true');
   await closeMenu(page);
   await expect(page.locator('#lives')).toHaveText('Fehler 0 von 6');
   expect(await visibleParts(page)).toBe(5);
   expect((await stored(page)).game.word).toBe('KATZE');
-  await openMenu(page);
+  await openMenuAt(page, '#cats [data-v="vehicles"]');
   await page.locator('#cats [data-v="vehicles"]').click();
   await closeMenu(page);
   await expect(page.locator('#topic')).toHaveText('Thema: Fahrzeuge');
@@ -218,7 +218,7 @@ test('tip uncovers a letter and costs a mistake', async ({ page }) => {
 
 test('menu: other word before guessing, give up afterwards (counts as lost)', async ({ page }) => {
   await withWord(page, 'KATZE');
-  await openMenu(page);
+  await openMenuAt(page, '#btnGiveUp');
   await expect(page.locator('#btnGiveUp')).toBeHidden();
   await page.click('#btnSkip');
   await expect(page.locator('#status')).toHaveText('Noch 8 Fehler erlaubt');
@@ -226,7 +226,7 @@ test('menu: other word before guessing, give up afterwards (counts as lost)', as
   expect(s.game.word).not.toBe('KATZE');
   expect(s.stats.lost).toBe(0);
   await page.locator('#keys .key').first().click();
-  await openMenu(page);
+  await openMenuAt(page, '#btnSkip');
   await expect(page.locator('#btnSkip')).toBeHidden();
   await page.click('#btnGiveUp');
   await expect(page.locator('#status')).toHaveText('Leider verloren – das war das Wort.');
@@ -253,7 +253,7 @@ test('physical keyboard guesses letters (also umlauts) and Enter starts the next
 
 test('two players: secret word hidden, checked, with hint; statistics stay untouched', async ({ page }) => {
   await page.goto('/hangman/');
-  await openMenu(page);
+  await openMenuAt(page, '#mode [data-v="duo"]');
   await page.locator('#mode [data-v="duo"]').click();
   await expect(page.locator('#catBox')).toBeHidden();
   await closeMenu(page);
@@ -284,7 +284,7 @@ test('two players: secret word hidden, checked, with hint; statistics stay untou
   await expect(page.locator('#setup')).toBeVisible();
   await expect(page.locator('#secret')).toBeFocused();
   // Back to alone: a word from the list right away
-  await openMenu(page);
+  await openMenuAt(page, '#mode [data-v="solo"]');
   await page.locator('#mode [data-v="solo"]').click();
   await closeMenu(page);
   await expect(page.locator('#play')).toBeVisible();
@@ -293,7 +293,7 @@ test('two players: secret word hidden, checked, with hint; statistics stay untou
 
 test('statistics reset asks first', async ({ page }) => {
   await withWord(page, 'HUND', { stats: { won: 2, lost: 1, streak: 0, best: 2 } });
-  await openMenu(page);
+  await openMenuAt(page, '#btnResetStats');
   await onDialog(page, d => d.dismiss(), { once: true });
   await page.click('#btnResetStats');
   await expect(page.locator('#stWon')).toHaveText('2');

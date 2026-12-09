@@ -143,7 +143,7 @@ Verbindliche Zuordnung von Bedeutung zu Tabler-Name. Alle Namen sind gegen `@tab
 | Einstellungen | `settings` |
 | Verlauf | `history` |
 | Daten sichern & übertragen | `database` |
-| Anleitung & Hinweise | `help-circle` |
+| Hilfe & Fehlersuche | `help-circle` |
 | Fehlersuche | `bug` |
 | App weiterempfehlen | `share` |
 | Als App installieren | `device-mobile-down` |
@@ -239,41 +239,42 @@ Das Menü ist der Ort für alles, was selten gebraucht wird. Es soll in jeder Ap
 ```
 ┌ Menü                                   ✕ ┐
 │ ┌──────────────────────────────────────┐ │  1. Aktionen der App (data-menu, Menüliste)
-│ │ 📂  Andere PDF öffnen                │ │     Zeile 52 px: Icon 20 px · Text
+│ │ 📂  Andere PDF öffnen                │ │     Zeile 52 px: Icon 20 px · Text, kein Pfeil
 │ │ ⬇  Herunterladen                     │ │
 │ │ ✕  PDF schließen                (rot)│ │     Gefährliches am Ende, rot
 │ └──────────────────────────────────────┘ │
-│ ┌──────────────────────────────────────┐ │  2. Bereiche der App (Meine Mindmaps, Feeds …)
-│ │ ⚙  Einstellungen                   › │ │  3. Standardbereiche, immer in dieser Reihenfolge,
-│ │ ⟲  Verlauf                       3 › │ │     Icon aus Abschnitt 3; › = Unterseite,
-│ │ ⛁  Daten sichern & übertragen      › │ │     ⌄ = klappt an Ort und Stelle auf
-│ │ ?  Anleitung & Hinweise            ⌄ │ │
-│ │ ⇪  App weiterempfehlen             › │ │
-│ │ 📱 Als App installieren            ⌄ │ │  4. Installieren: eine Zeile statt großer Karte
+│ ┌──────────────────────────────────────┐ │  2. Bereiche der App (Orte, Meine Mindmaps, Verlauf …),
+│ │ ⟲  Verlauf                       3 › │ │     jeder eine Unterseite, zusammen eine Liste
+│ │ ⛁  Meine Mindmaps                  › │ │
 │ └──────────────────────────────────────┘ │
-│        Alle Tools · Lizenzen             │  5. Fußzeile
+│ ┌──────────────────────────────────────┐ │  3. Standardbereiche, immer in dieser Reihenfolge,
+│ │ ⚙  Einstellungen                   › │ │     jeder eine Unterseite; die Einstellungen der App
+│ │ ⛁  Daten sichern & übertragen      › │ │     stehen hier als erste Zeile
+│ │ ?  Hilfe & Fehlersuche             › │ │
+│ │ ⇪  App weiterempfehlen             › │ │
+│ │ 📱 Als App installieren            › │ │
+│ └──────────────────────────────────────┘ │
+│        Alle Tools · Lizenzen             │  4. Fußzeile
 └──────────────────────────────────────────┘
 ```
 (Die Zeichen stehen hier nur für die Tabler-Icons.)
 
 **Regeln:**
 
-- **Reihenfolge:** Aktionen → App-Bereiche → Einstellungen → Verlauf → Daten sichern → Anleitung → Installieren → Fußzeile. Die Installations-Karte rückt also vom Anfang ans Ende und wird zu einer aufklappbaren Zeile (in der installierten App ist sie wie bisher ausgeblendet).
+- **Eine Regel für die oberste Ebene: nur Zeilen, nie aufgeklappter Inhalt.** Eine Zeile ohne Pfeil ist eine Aktion, die sofort etwas tut (`.menu-list`). Eine Zeile mit › ist eine Unterseite: alles, was Inhalt hat (Einstellungen, Verlauf, Listen, Daten sichern, Hilfe, Weiterempfehlen, Installieren). Im Menü gibt es kein ⌄ zum Aufklappen mehr und keine offenen Karten; innerhalb einer Unterseite darf weiter aufgeklappt werden (`details.sub`, z. B. „Formeln & Erklärung“). Grund: Vorher war dasselbe Menü mal offene Karte, mal ⌄, mal ›. Ein langer Einstellungsbereich (z. B. `weather` mit Sprachausgabe) schob die übrigen Zeilen dabei mehrere Bildschirme nach unten. Geprüft in `tests/menu.spec.mjs` für jede App.
+- **Reihenfolge:** Aktionen → App-Bereiche → Einstellungen → Daten sichern → Hilfe & Fehlersuche → Weiterempfehlen → Installieren → Fußzeile. Installieren ist in der installierten App ausgeblendet.
 - **Einstellungen – ein Ort je App:** Sprache (`Deutsch | English`) und Darstellung (`Hell | Dunkel | System`) gelten für alle Apps gemeinsam (`tools.lang.v1`, `tools.theme.v1`) und sehen überall gleich aus: zwei `.seg` unter der Überschrift „Allgemein“. Hat die App einen eigenen Bereich mit `data-icon="settings"`, hängt `common.js` den Block an dessen Ende; sonst gibt es die Unterseite „Einstellungen“ als erste Zeile der Standardliste. Apps bauen keine eigenen Sprach- oder Farbumschalter. Die Startseite hat dasselbe Menü (`<body data-app-menu>`: Einstellungen, Weiterempfehlen, Installieren, Fußzeile).
 - **Sprachausgabe – ein Block für alle Apps, die vorlesen:** Stimme für Deutsch und Englisch (je mit „Probe“), Tempo als Regler, darunter die KI-Stimmen auf dem Gerät (Größe, Löschen). Gilt für alle Apps gemeinsam (`tools.speech.v1`); `SpeechUI.settings` aus `assets/shared/speech-ui.js` setzt ihn in den Einstellungsbereich der App. Ein Download zeigt seinen Fortschritt immer gleich unten (`.speech-dl`, auch über dem offenen Menü). Keine eigenen Stimmen- oder Tempo-Felder in Apps.
-- **Abschnitte** sind `<details class="card" data-menu data-icon="settings">` mit `<summary>`. `common.js` setzt das Icon und den Pfeil (`chevron-down`) ein. Die Standardbereiche (Einstellungen, Daten sichern, Anleitung, Installieren) bekommen ihr Icon zentral – **das ändert alle Apps auf einmal**, ohne dass eine App angepasst werden muss.
+- **Abschnitte** schreibt die App als `<section class="card" data-menu data-icon="…">` mit `<h2>` (oder als `<details>` mit `<summary>`). `common.js` macht daraus eine Unterseite (Überschrift → Zeile, gleiche `id`) und setzt Icon und Pfeil (`chevron-right`). Jeder Abschnitt braucht `data-icon`; der Einstellungsbereich hat `data-icon="settings"` (höchstens einer je App). Die Standardbereiche (Einstellungen, Daten sichern, Anleitung, Installieren) bekommen ihr Icon zentral – **das ändert alle Apps auf einmal**, ohne dass eine App angepasst werden muss.
 - **Aktionen** im Menü stehen als `.menu-list` mit `<button data-icon="…">` untereinander, nicht als verstreute Text-Knöpfe. „Löschen/Schließen/Verwerfen“ stehen am Ende, in `--err`, mit `trash` bzw. `x`.
 - **Überschriften** innerhalb eines Abschnitts sind einheitlich `h3` (16 px). Unterbereiche wie „Personenerkennung“ werden zu eigenen Abschnitten oder zu `h4`.
 - **Nach einer Aktion, die zur App zurückführt:** `Tools.menu.close()` (wie bisher).
 
 ### Unterseiten
 
-Kleine Abschnitte klappen an Ort und Stelle auf. Ein Abschnitt wird zur **Unterseite**, wenn er
-- aufgeklappt höher als etwa eine halbe Bildschirmhöhe wird (z. B. viele Einstellungen wie in `move-play`, `camera-effects`, `pdf-viewer`), oder
-- eine eigene Liste zum Verwalten enthält (Meine Mindmaps, Feeds, Playlists, Profile, Lose & Preise, Datenquellen), oder
-- selbst wieder Unterteilungen hat (Daten sichern & übertragen: Sichern / Laden / Alles löschen).
+Jeder Abschnitt im Menü ist eine **Unterseite** – auch ein kleiner (früher klappten kleine Abschnitte an Ort und Stelle auf, große wurden Unterseite; die Grenze war im Einzelfall unklar und wuchs mit jeder neuen Einstellung).
 
-Markup: `<section data-menu data-menu-page data-icon="settings" aria-labelledby="…">`. Im Menü erscheint dann eine Zeile mit Icon, Titel, optional einem Wert oder einer Zahl und `chevron-right`. Ein Tippen schiebt die Unterseite im selben Sheet herein. Ihre Kopfzeile hat `chevron-left` (zurück) und den Titel, ✕ schließt das ganze Menü. Die Zurück-Geste des Handys führt erst zur Menü-Übersicht zurück (eigener History-Eintrag wie heute beim Menü). Eine Ebene reicht, Unterseiten von Unterseiten gibt es nicht. `Tools.menu.open('<id>')` öffnet direkt eine Unterseite (z. B. aus einem Leerzustand: „Datenquelle eintragen“).
+Markup: `<section class="card" data-menu data-icon="settings">` mit `<h2>` – `common.js` macht daraus eine `<details class="menu-page">`, bevor das Seiten-Script läuft (Elemente per `id` bleiben erreichbar). `data-menu-page` ist dafür nicht mehr nötig. Im Menü erscheint dann eine Zeile mit Icon, Titel, optional einem Wert oder einer Zahl und `chevron-right`. Ein Tippen schiebt die Unterseite im selben Sheet herein. Ihre Kopfzeile hat `chevron-left` (zurück) und den Titel, ✕ schließt das ganze Menü. Die Zurück-Geste des Handys führt erst zur Menü-Übersicht zurück (eigener History-Eintrag wie heute beim Menü). Eine Ebene reicht, Unterseiten von Unterseiten gibt es nicht. `Tools.menu.open('<id>')` öffnet direkt eine Unterseite (z. B. aus einem Leerzustand: „Datenquelle eintragen“).
 
 ---
 
@@ -293,9 +294,9 @@ Markup: `<section data-menu data-menu-page data-icon="settings" aria-labelledby=
 
 ### Menü (`common.js`)
 
-- App-Bereiche mit `data-menu` zuerst, dann eine Liste der Standardbereiche (Einstellungen – falls die App keinen eigenen Einstellungsbereich hat –, Daten sichern, Anleitung, App weiterempfehlen, Als App installieren) als Unterseiten, dann die Fußzeile. Sprache und Darstellung stehen in den Einstellungen.
+- Aktionen (`.menu-list`) und App-Bereiche mit `data-menu` zuerst (aufeinanderfolgende Bereiche als eine Liste), dann die Liste der Standardbereiche (Einstellungen – der eigene Bereich der App oder die gemeinsame Unterseite –, Daten sichern, Hilfe & Fehlersuche, App weiterempfehlen, Als App installieren), dann die Fußzeile. Alle Bereiche sind Unterseiten. Sprache, Darstellung und Ansicht stehen in den Einstellungen.
 - `data-icon` setzt ein Icon vor Überschrift bzw. Zeile; der Text kommt dabei in ein eigenes `<span class="menu-label">`, damit Übersetzungen die Icons nicht überschreiben.
-- Unterseiten sind `<details>` mit `data-menu-page`: geöffnet füllen sie das Sheet, die `summary` wird zur Zurück-Zeile; je Unterseite ein eigener History-Eintrag (Zurück-Taste, Escape und CloseWatcher führen erst zur Liste). `Tools.menu.open('id')` öffnet direkt eine Unterseite.
+- Unterseiten sind `<details class="menu-page">` (`common.js` wandelt `<section data-menu>` um): geöffnet füllen sie das Sheet, die `summary` wird zur Zurück-Zeile; je Unterseite ein eigener History-Eintrag (Zurück-Taste, Escape und CloseWatcher führen erst zur Liste). `Tools.menu.open('id')` öffnet direkt eine Unterseite.
 
 ### Allgemeine Tests (`tests/ui.spec.mjs`, `tests/menu.spec.mjs`)
 
@@ -355,7 +356,7 @@ Gespeicherte Daten und Schlüssel bleiben dabei unverändert; es ändert sich nu
 |---|---|---|
 | Emoji in Kinder- und Spaß-Apps? | **Emoji werden nicht gebraucht** und fallen überall weg, auch in Kacheln und als Spielinhalt. | Leitlinie 5: Tabler-Icon → eigene Illustration → Text; Test „kein Emoji im sichtbaren Text“ |
 | Werkzeugleiste immer beschriftet? | **Beschriftung nur, wenn Platz ist.** | `.toolbar` mit Wort ab 64 px je Eintrag, sonst nur Icon mit `aria-label` und `title` (Abschnitt 4); Knöpfe, Kacheln und Menüzeilen haben immer Text |
-| Menü flach oder mit Unterseiten? | **Unterseiten, wo nötig.** | Kriterien und Verhalten in Abschnitt 5 „Unterseiten“; eine Ebene |
+| Menü flach oder mit Unterseiten? | **Jeder Bereich ist eine Unterseite**, oben stehen nur Zeilen. | Abschnitt 5; eine Ebene; geprüft in `tests/menu.spec.mjs` |
 | Anzahl der Schnellaktionen? | **Je nach Bedarf**, begrenzt durch den Platz. | Abschnitt 4a: Bedarfs- und Platzregel (Titel ≥ 96 px bei 375 px mit ↻), getestet |
 
 ---

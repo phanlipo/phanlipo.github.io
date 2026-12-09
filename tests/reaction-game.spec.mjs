@@ -2,7 +2,7 @@
 // at a time, lamps one at a time and never the same twice, points = hits − misses (not below 0),
 // reaction times measured exactly, best scores per mode/length/size, stop and leaving the app
 // abort without counting, keyboard and mouse count once, settings persist, English.
-import { test, expect, openMenu, closeMenu } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu } from './helpers.mjs';
 
 const LS = 'reaction-game.state.v1';
 const COUNTDOWN = 2100; // 3 × 700 ms, then the game starts
@@ -17,7 +17,7 @@ const on = page => page.locator('#grid .cell.on');
 const state = page => page.evaluate(k => JSON.parse(localStorage.getItem(k)), LS);
 
 async function choose(page, { dur, size }) {
-  await openMenu(page);
+  await openMenuAt(page, '#durations');
   if (dur) await page.click(`#durations [data-dur="${dur}"]`);
   if (size) await page.click(`#sizes [data-size="${size}"]`);
   await closeMenu(page);
@@ -79,7 +79,7 @@ test('countdown, then moles: hits and misses give the points, best score is kept
 
   await page.reload();
   await expect(page.locator('#bestNow')).toHaveText(String(points));
-  await openMenu(page);
+  await openMenuAt(page, '#bestList tbody tr');
   await expect(page.locator('#bestList tbody tr')).toHaveCount(1);
   await expect(page.locator('#bestList tbody td')).toHaveText(['Maulwurf', '15 s · 3 × 3', String(points), /^\d+$/]);
   await expect(page.locator('#bestList')).toContainText('Gespielte Runden: 1');
@@ -149,7 +149,7 @@ test('mosquitoes: random spots without a grid, they drift and fly off; taps besi
   await expect(page.locator('#board')).toHaveAttribute('data-mode', 'fly');
   await expect(page.locator('#grid')).toBeHidden();
   await expect(page.locator('#overlay')).toHaveText('Tippe auf Start und erwisch die Mücken, bevor sie davonfliegen!');
-  await openMenu(page);
+  await openMenuAt(page, '#sizes [data-size="4"]');
   await expect(page.locator('#sizes [data-size="4"]')).toBeDisabled();
   await expect(page.locator('#sizeInfo')).toBeVisible();
   await page.click('#durations [data-dur="15"]');
@@ -206,7 +206,7 @@ test('mosquitoes: random spots without a grid, they drift and fly off; taps besi
   await expect(page.locator('#resList li').nth(2)).toHaveText(/^Entwischt: \d+$/);
   const s = await state(page);
   expect(s.best['fly-15-0'].points).toBe(Math.max(0, hits - wrong));
-  await openMenu(page);
+  await openMenuAt(page, '#bestList tbody td');
   await expect(page.locator('#bestList tbody td').nth(0)).toHaveText('Mücken');
   await expect(page.locator('#bestList tbody td').nth(1)).toHaveText('15 s · freies Feld');
 });
@@ -293,7 +293,7 @@ test('settings in the menu: length and 4 × 4 field persist; up to three moles o
   await choose(page, { dur: 60, size: 4 });
   await expect(page.locator('#grid .cell')).toHaveCount(16);
   await expect(page.locator('#time')).toHaveText('60');
-  await openMenu(page);
+  await openMenuAt(page, '#optSound');
   await page.uncheck('#optSound');
   await closeMenu(page);
   await page.reload();
@@ -340,7 +340,7 @@ test.describe('English', () => {
     await expect(page.locator('#status')).toHaveText('Time’s up!');
     await expect(page.locator('#resList li')).toHaveText(['Hits: 1', 'Misses: 0', 'Avg. reaction: 1,234 ms', 'Fastest: 1,234 ms']);
     await expect(page.locator('#btnStart')).toHaveText('Play again');
-    await openMenu(page);
+    await openMenuAt(page, '#bestList tbody td');
     await expect(page.locator('#bestList tbody td')).toHaveText(['Lamps', '15 s · 3 × 3', '1', '1,234']);
   });
 });

@@ -188,7 +188,7 @@ window.Tools = (function () {
     'sw.updated': 'New version loaded – tap ↻ at the top to update',
     'sw.reload': 'Reload – new version',
     'lang.label': 'Language',
-    'help.summary': 'Instructions & notes',
+    'help.summary': 'Help & troubleshooting',
     'footer.home': 'All tools on phanlipo.github.io', 'footer.ai': 'AI-generated · no warranty', 'footer.licenses': 'Open source licences',
     'data.summary': 'Back up & transfer data',
     'data.intro': 'Settings and history of this app are stored in this browser only. A backup file keeps them safe or moves them to another device or into the installed app.',
@@ -973,12 +973,13 @@ window.Tools = (function () {
   /* ---------- App menu (every app) and stage layout ----------
      Every app (page with <details class="help">) and the start page (<body data-app-menu>) get a menu button (☰) at the right of its header. It opens a
      modal <dialog> – a bottom sheet on phones, a side panel on wide screens – laid out as a tool list (UI-KONZEPT.md):
-       1. every element with data-menu, in page order: actions (<div class="menu-list">), app sections (cards)
-       2. one list of standard sections: data backup, help, "recommend this app", "install as app" – each a sub page
+       1. every element with data-menu, in page order: actions (<div class="menu-list">), app sections
+       2. one list of standard sections: settings, data backup, help, "recommend this app", "install as app"
        3. the footer (links)
-     Sections: data-icon="settings" (Tabler name) puts a Tabler icon in front of the section's summary or first heading.
-     Sub pages: <details class="card" data-menu data-menu-page data-icon="history"><summary>Title</summary>…</details>
-     shows as a row with › and, tapped, fills the sheet (summary = back row with ‹). One level only; the back
+     The top level shows rows only: every section is a sub page (see toMenuPage). data-icon="settings" (Tabler name)
+     puts a Tabler icon in front of the row. <section class="card" data-menu data-icon="history"><h2>Title</h2>…</section>
+     and <details class="card" data-menu data-icon="history"><summary>Title</summary>…</details> both show as a row
+     with › and, tapped, fill the sheet (summary = back row with ‹). One level only; the back
      button/gesture returns to the list first. Tools.menu.open('id') opens the menu at that sub page (or scrolls
      to that element). Without JavaScript all sections simply stay at the end of the page.
      The back button/gesture closes the menu instead of leaving the app. Tools.menu.open() / .close().
@@ -1207,7 +1208,7 @@ window.Tools = (function () {
       const h = document.createElement('h3');
       h.className = 'menu-settings-h'; h.dataset.i18n = 'settings.general'; h.textContent = t('settings.general');
       own.append(h, settingsFields());
-      return null;
+      return own;
     }
     const el = document.createElement('details');
     el.className = 'card menu-settings-page'; el.id = 'menuSettings';
@@ -1216,12 +1217,34 @@ window.Tools = (function () {
     return el;
   }
 
+  /* The top level of the menu holds rows only, never section content (UI-KONZEPT.md §5): every app section with
+     data-menu – a <section> with a heading or a <details> – becomes a sub page (› row). Only action lists
+     (.menu-list) stay on the top level as they are. A <section> turns into a <details class="menu-page"> with the
+     same attributes; its first h2/h3 becomes the <summary> (same id and data-i18n). This runs before the page
+     script (common.js comes first), so the page finds its elements by id as before. */
+  function toMenuPage(el) {
+    if (el.classList.contains('menu-list')) return el;
+    if (el instanceof HTMLDetailsElement) { el.classList.add('menu-page'); return el; }
+    const head = el.querySelector('h2,h3');
+    if (!head) return el;
+    const page = document.createElement('details');
+    for (const a of el.attributes) if (a.name !== 'aria-labelledby') page.setAttribute(a.name, a.value);
+    const sum = document.createElement('summary');
+    for (const a of head.attributes) sum.setAttribute(a.name, a.value);
+    sum.append(...head.childNodes);
+    head.remove();
+    page.append(sum, ...el.childNodes);
+    page.classList.add('menu-page');
+    el.replaceWith(page);
+    return page;
+  }
+
   function setupMenu() {
     // Apps (with help) and the start page (<body data-app-menu>: settings, install, footer)
     if (menuEl || !document.querySelector('details.help, body[data-app-menu]')) return;
     const header = document.querySelector('body > header');
     if (!header) return;
-    const appParts = [...document.querySelectorAll('[data-menu]')];
+    const appParts = [...document.querySelectorAll('[data-menu]')].map(toMenuPage);
     const data = document.querySelector('details.data'), help = document.querySelector('details.help');
     const installEl = setupInstall();
     const shareEl = setupShare();
@@ -1233,17 +1256,26 @@ window.Tools = (function () {
       + `<button type="button" class="head-btn menu-close" aria-label="${esc(t('menu.close'))}" title="${esc(t('menu.close'))}" data-i18n-attr="aria-label:menu.close; title:menu.close">${ICON_CLOSE}</button></div>`
       + '<div class="menu-body"></div>';
     const body = menuEl.querySelector('.menu-body');
-    for (const el of appParts) if (el.matches('details[data-menu-page]')) el.classList.add('menu-page');
     const group = document.createElement('div');
-    group.className = 'menu-group';
+    group.className = 'menu-group menu-std'; // the standard list (settings, data, help, share, install)
     for (const std of [{ el: settingsEl, icon: 'settings' }, { el: data, icon: 'database' }, { el: help, icon: 'help-circle' }, { el: shareEl, icon: 'share' }, { el: installEl, icon: 'device-mobile-down' }]) {
       if (!std.el) continue;
       std.el.classList.add('menu-page');
       group.append(std.el);
       decorateSection(std.el, std.icon);
     }
-    for (const el of appParts) decorateSection(el, el.dataset.icon);
-    body.append(...appParts, group, ...[document.querySelector('body > footer')].filter(Boolean));
+    // The app's own settings sit in the standard list (first row); the other app sections, in page order: action
+    // lists as they are, consecutive sub pages together in one list of rows like the standard sections
+    const parts = [];
+    for (const el of appParts) {
+      if (el === settingsEl) continue;
+      decorateSection(el, el.dataset.icon);
+      if (!el.classList.contains('menu-page')) { parts.push(el); continue; }
+      let g = parts[parts.length - 1];
+      if (!g || !g.classList.contains('menu-group')) { g = document.createElement('div'); g.className = 'menu-group'; parts.push(g); }
+      g.append(el);
+    }
+    body.append(...parts, group, ...[document.querySelector('body > footer')].filter(Boolean));
     document.body.append(menuEl);
 
     let actions = header.querySelector('.stage-actions');

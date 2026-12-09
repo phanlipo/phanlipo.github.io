@@ -7,7 +7,7 @@
 // events (best time, next level unlocked, survives a reload), falling into a hole, pause, deleting progress, English.
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { test, expect, openMenu, onDialog, switchLang } from './helpers.mjs';
+import { test, expect, openMenuAt, onDialog, switchLang } from './helpers.mjs';
 
 const E = (() => { const c = {}; vm.runInNewContext(readFileSync('marble-maze/engine.js', 'utf8'), { self: c, Math }); return c.MarbleEngine; })();
 const { CELL, BALL_R, WALL_R, DT, GRAVITY, DAMP, BOUNCE, FALL_TIME } = E;
@@ -384,7 +384,7 @@ test.describe('page', () => {
     await page.click('#btnPrev');
     await expect(page.locator('#best')).toHaveText('Bestzeit: 30,0 s');
     await onDialog(page, d => d.accept(), { once: true });
-    await openMenu(page);
+    await openMenuAt(page, '#btnClearBest');
     await page.click('#btnClearBest');
     await expect(page.locator('#lvLabel')).toHaveText('Level 1 von 30');
     await expect(page.locator('#best')).toHaveText('Noch keine Bestzeit.');

@@ -4,7 +4,7 @@
 // files after a reload, English. The protocol itself is described in file-transfer/index.html.
 import { createHash, randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { test, expect, axe, switchLang, clipboardText, privateClipboard, openDetails, openMenu, onDialog } from './helpers.mjs';
+import { test, expect, axe, switchLang, clipboardText, privateClipboard, openDetails, openMenuAt, onDialog, menuClosed } from './helpers.mjs';
 
 const URL_ = '/file-transfer/';
 const sha = buf => createHash('sha256').update(buf).digest('hex');
@@ -173,8 +173,9 @@ test('waiting files and texts are kept over a reload; remove with undo; clear li
   await expect(row(page, 'foto.png')).toHaveCount(1);
   // Clear the list (asks first)
   await onDialog(page, d => d.accept());
-  await openMenu(page);
+  await openMenuAt(page, '#btnClear');
   await page.click('#btnClear');
+  await menuClosed(page);
   await expect(page.locator('#empty')).toBeVisible();
   await expect.poll(() => keptRows(page)).toBe(0);
   await page.reload();

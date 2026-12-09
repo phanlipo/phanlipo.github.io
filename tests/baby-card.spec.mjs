@@ -3,7 +3,7 @@
 // on A4 with crop marks (read with an own minimal parser), design choices, new card, English texts.
 import { readFileSync } from 'node:fs';
 import { inflateSync } from 'node:zlib';
-import { test, expect, onDialog, openMenu, switchLang } from './helpers.mjs';
+import { test, expect, onDialog, openMenuAt, switchLang } from './helpers.mjs';
 
 const URL_ = '/baby-card/';
 const card = page => page.evaluate(() => JSON.parse(localStorage.getItem('baby-card.card.v1') || 'null'));
@@ -217,7 +217,7 @@ test('new card in the menu asks first and clears photo and details, keeps the de
   await page.fill('#fName', 'Emma');
   await page.click('#designs [data-v="clouds"]');
   await onDialog(page, d => d.dismiss(), { once: true });
-  await openMenu(page);
+  await openMenuAt(page, '#btnClear');
   await page.click('#btnClear');
   await expect(page.locator('#fName')).toHaveValue('Emma');
   await onDialog(page, d => d.accept(), { once: true });

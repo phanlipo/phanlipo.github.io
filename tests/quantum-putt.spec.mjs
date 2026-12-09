@@ -5,7 +5,7 @@
 // settings, reload keeps the game, English.
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { test, expect, openMenu, onDialog, switchLang } from './helpers.mjs';
+import { test, expect, openMenuAt, onDialog, switchLang } from './helpers.mjs';
 
 const E = (() => { const c = {}; vm.runInNewContext(readFileSync('quantum-putt/engine.js', 'utf8'), { self: c, Math, Float64Array, Float32Array, Uint8Array, Uint32Array }); return c.PuttEngine; })();
 const course = id => E.COURSES.find(c => c.id === id);
@@ -199,7 +199,7 @@ test.describe('page', () => {
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('quantum-putt.scores.v1')))).toEqual({ open: 3 });
     // Deleting the best results asks first
     await onDialog(page, d => d.accept(), { once: true });
-    await openMenu(page);
+    await openMenuAt(page, '#btnClearScores');
     await page.click('#btnClearScores');
     await expect(page.locator('#toast')).toHaveText('Bestwerte gelöscht');
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('quantum-putt.scores.v1')))).toEqual({});
@@ -221,7 +221,7 @@ test.describe('page', () => {
   });
 
   test('settings are saved', async ({ page }) => {
-    await openMenu(page);
+    await openMenuAt(page, '#optSize [data-v="large"]');
     await page.locator('#optSize [data-v="large"]').click();
     await page.locator('#optSpeed [data-v="fast"]').click();
     await page.uncheck('#optGhost');
@@ -229,7 +229,7 @@ test.describe('page', () => {
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('quantum-putt.settings.v1'))))
       .toEqual({ size: 'large', speed: 'fast', ghost: false, phase: true });
     await page.reload();
-    await openMenu(page);
+    await openMenuAt(page, '#optSize [data-v="large"]');
     await expect(page.locator('#optSize [data-v="large"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#optPhase')).toBeChecked();
     await expect(page.locator('#optGhost')).not.toBeChecked();

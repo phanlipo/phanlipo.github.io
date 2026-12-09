@@ -1,6 +1,6 @@
 // Kosten teilen: people, expenses (even split with cent rest, exact amounts), money given, balances,
 // settlement suggestion (checked independently), copy, CSV, undo, reload, English
-import { test, expect, axe, openMenu, closeMenu, onDialog, switchLang, clipboardText } from './helpers.mjs';
+import { test, expect, axe, openMenuAt, closeMenu, onDialog, switchLang, clipboardText } from './helpers.mjs';
 
 const KEY = 'split-costs.group.v1';
 const pad = n => String(n).padStart(2, '0');
@@ -174,12 +174,12 @@ test('edit and delete an expense with undo', async ({ page }) => {
 test('people: add, rename; someone in an expense cannot be removed', async ({ page }) => {
   await preset(page);
   await addExpense(page, { title: 'Brot', amount: '4', payer: 'Anna', without: ['Carla'] });
-  await openMenu(page);
+  await openMenuAt(page, '#peoplePage summary');
   await page.locator('#peoplePage summary').click();
   await page.fill('#peopleName', 'Dora');
   await page.press('#peopleName', 'Enter');
   await expect(page.locator('#balances .name')).toHaveText(['Anna', 'Ben', 'Carla', 'Dora']);
-  await openMenu(page);
+  await openMenuAt(page, '#peoplePage summary');
   await page.locator('#peoplePage summary').click();
   await page.locator('#peopleList [data-del="b"]').click();
   await expect(page.locator('#toast')).toContainText('Ben kommt noch in Ausgaben vor');
@@ -200,7 +200,7 @@ test('copy settlement, CSV in German, new settlement keeps the names; currency',
   await page.click('#btnCopy');
   await expect(page.locator('#toast')).toHaveText('Ausgleich kopiert');
   expect(await clipboardText(page)).toBe('Kosten teilen – wer zahlt wem?\nBen zahlt Anna: 33,33 €\nCarla zahlt Anna: 33,33 €');
-  await openMenu(page);
+  await openMenuAt(page, '#btnCsv');
   const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#btnCsv')]);
   expect(dl.suggestedFilename()).toBe(`kosten-teilen-${TODAY}.csv`);
   const text = (await (await import('node:fs')).promises.readFile(await dl.path(), 'utf8')).replace(/^﻿/, '');
@@ -210,12 +210,12 @@ test('copy settlement, CSV in German, new settlement keeps the names; currency',
     ';Saldo;;;66,66;-33,33;-33,33',
     '',
   ]);
-  await openMenu(page);
+  await openMenuAt(page, '#currency');
   await page.fill('#currency', 'CHF');
   await page.press('#currency', 'Tab');
   await closeMenu(page);
   await expect(balances(page)).toHaveText(['66,66 CHF', '-33,33 CHF', '-33,33 CHF']);
-  await openMenu(page);
+  await openMenuAt(page, '#btnClear');
   await onDialog(page, d => d.dismiss(), { once: true });
   await page.click('#btnClear');
   expect((await stored(page)).entries).toHaveLength(1);

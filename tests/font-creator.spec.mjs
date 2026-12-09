@@ -1,6 +1,6 @@
 // Schrift-Baukasten: draw characters, live font in the sample text, valid TTF download, eraser/undo, extra characters.
 import { readFileSync } from 'node:fs';
-import { test, expect, openMenu, onDialog, switchLang } from './helpers.mjs';
+import { test, expect, openMenuAt, onDialog, switchLang, menuClosed } from './helpers.mjs';
 
 const LS = 'font-creator.font.v1';
 
@@ -169,8 +169,9 @@ test('characters are picked by group, arrows and keyboard; the sample lists what
 
 test('an extra character can be added from the menu', async ({ page }) => {
   await onDialog(page, d => d.accept('Ω'), { once: true });
-  await openMenu(page);
+  await openMenuAt(page, '#btnAddChar');
   await page.click('#btnAddChar');
+  await menuClosed(page);
   await expect(page.locator('#grid [data-char="Ω"]')).toHaveAttribute('aria-pressed', 'true');
   await stroke(page, 0.2, 0.5, 0.8, 0.5);
   await page.reload();
@@ -181,7 +182,7 @@ test('an extra character can be added from the menu', async ({ page }) => {
 test('delete all asks first', async ({ page }) => {
   await stroke(page, 0.2, 0.5, 0.8, 0.5);
   await onDialog(page, d => d.dismiss(), { once: true });
-  await openMenu(page);
+  await openMenuAt(page, '#btnClearAll');
   await page.click('#btnClearAll');
   await expect(page.locator('#progress')).toHaveText('1 von 97 Zeichen gezeichnet');
   await onDialog(page, d => d.accept(), { once: true });

@@ -21,7 +21,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can spin the bottle and read the players.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-2fvT0sc/njYqWXlE8iKISg8mDASlfbX1euhfVe5iCnE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Vv9pZdwmy/ZSfB0EtkG7Ob13gtBPTcN8u5OoPJDePAA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -93,7 +93,7 @@ textarea#players{min-height:9em}
     </div>
   </section>
 
-  <section class="card" aria-labelledby="h-settings" data-menu>
+  <section class="card" aria-labelledby="h-settings" data-menu data-icon="settings">
     <h2 id="h-settings" data-i18n="settings">Spieler &amp; Einstellungen</h2>
     <h3><label for="players" data-i18n="playersLabel">Namen (einer pro Zeile)</label></h3>
     <textarea id="players" rows="6" maxlength="400" autocomplete="off" spellcheck="false" aria-describedby="playersInfo" placeholder="Anna&#10;Ben&#10;Cem" data-i18n-attr="placeholder:playersPh"></textarea>
@@ -118,7 +118,7 @@ textarea#players{min-height:9em}
 </details>
 <!-- data:end -->
 <details class="help card">
-  <summary data-i18n="help.summary">Anleitung &amp; Hinweise</summary>
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
   <div data-lang="de">
   <p>Flaschendrehen ohne Flasche: Das Handy kommt in die Mitte, die Flasche dreht sich und zeigt auf, wer dran ist – für Wahrheit oder Pflicht, Spielreihenfolge oder wer abwaschen muss.</p>
   <h3>Bedienung</h3>
@@ -189,7 +189,7 @@ textarea#players{min-height:9em}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 17553956d26e</p>
+  <p class="footer-version">Version 9b02ea81a950</p>
   <!-- footer:end -->
 </footer>
 
@@ -394,7 +394,7 @@ for(const [id,key] of [['optFair','fair'],['optSound','sound'],['optVibrate','vi
   $(id).addEventListener('change',e=>{state[key]=e.target.checked;save();if(key==='sound'&&state[key])unlock();});
 }
 $('btnPlayers').addEventListener('click',()=>{
-  Tools.menu.open();
+  Tools.menu.open('players');
   setTimeout(()=>{playersEl.focus();playersEl.scrollIntoView({block:'center'});},50);
 });
 

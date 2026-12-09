@@ -21,7 +21,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can read the best scores and the last result and set mode, duration and field size. Playing is up to you.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ubhN2oB9+Mka3S6wwTRfnwqKELFJPc3aIJ5dPYFJCUg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-8wKK4PbVeGY9vebuw8pf45scQQgGzO51WuvZTSJ8xMQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -142,7 +142,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:8px;display:flex;fle
     </div>
   </section>
 
-  <section class="card" aria-labelledby="h-settings" data-menu>
+  <section class="card" aria-labelledby="h-settings" data-menu data-icon="settings">
     <h2 id="h-settings" data-i18n="settings">Einstellungen</h2>
     <h3 id="h-dur" data-i18n="duration">Spieldauer</h3>
     <div class="seg" role="group" aria-labelledby="h-dur" id="durations">
@@ -160,7 +160,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:8px;display:flex;fle
     <label class="check"><input type="checkbox" id="optVibrate"> <span data-i18n="vibrate">Vibration bei Treffern (Handy)</span></label>
   </section>
 
-  <section class="card" aria-labelledby="h-best" data-menu id="bestCard">
+  <section class="card" aria-labelledby="h-best" data-menu data-icon="trophy" id="bestCard">
     <h2 id="h-best" data-i18n="bestH">Bestwerte</h2>
     <div id="bestList"></div>
   </section>
@@ -180,7 +180,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:8px;display:flex;fle
 </details>
 <!-- data:end -->
 <details class="help card">
-  <summary data-i18n="help.summary">Anleitung &amp; Hinweise</summary>
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
   <div data-lang="de">
   <p>Ein Reaktionsspiel für zwischendurch, allein oder abwechselnd mit anderen: Wer schafft in der Zeit die meisten Punkte?</p>
   <h3>Spielarten</h3>
@@ -267,7 +267,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:8px;display:flex;fle
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 5378dd0e1e40</p>
+  <p class="footer-version">Version 81d0c450682f</p>
   <!-- footer:end -->
 </footer>
 
@@ -638,7 +638,7 @@ for(const [id,k] of [['optSound','sound'],['optVibrate','vibrate']]){
   $(id).addEventListener('change',e=>{state[k]=e.target.checked;save();if(k==='sound'&&state[k])unlock();});
 }
 $('btnBest').addEventListener('click',()=>{
-  Tools.menu.open();
+  Tools.menu.open('bestCard');
   setTimeout(()=>$('bestCard').scrollIntoView({block:'start'}),50);
 });
 

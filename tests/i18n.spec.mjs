@@ -63,7 +63,7 @@ test.describe('browser language English', () => {
       expect(await page.evaluate(() => Tools.i18nMissing()), 'texts without English translation').toEqual([]);
       // Help: only the English block, German summary translated
       const help = page.locator('details.help');
-      await expect(help.locator('summary')).toHaveText('Instructions & notes');
+      await expect(help.locator('summary')).toHaveText('Help & troubleshooting');
       await openMenu(page);
       await help.locator('summary').click();
       // Every language block (the app's own and generated ones such as "AI agents")
@@ -103,7 +103,7 @@ test.describe('language switch', () => {
     await openSettings(page); // the language switch is in the menu (Settings)
     await page.getByRole('button', { name: 'Deutsch' }).click();
     await expect(page.locator('html')).toHaveAttribute('lang', 'de');
-    await expect(page.locator('details.help summary')).toHaveText('Anleitung & Hinweise');
+    await expect(page.locator('details.help summary')).toHaveText('Hilfe & Fehlersuche');
     await page.goto('/');
     await expect(page.locator('h1')).toHaveText('App-Regal');
   });

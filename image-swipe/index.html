@@ -23,7 +23,7 @@
 <meta name="tool:connect" content="https: http://localhost:* http://127.0.0.1:*">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-DidcNzj4d0pCfWv2f+vml0e5L1XvmE58Y+RQ9tM930M='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-g4TXrkxfOhWGgi5jnxnWcXdUYQ0mSCepFn7LpjNWm30='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -172,7 +172,7 @@ textarea#srcJson{min-height:10em}
     </div>
   </section>
 
-  <section class="card" id="srcCard" aria-labelledby="h-src" data-menu>
+  <section class="card" id="srcCard" aria-labelledby="h-src" data-menu data-icon="photo">
     <h2 id="h-src" data-i18n="src.h">Datenquellen</h2>
     <p class="muted" data-i18n="src.intro">Eine Datenquelle ist eine kleine JSON-Beschreibung: feste Einträge oder eine API, die du selbst einträgst. Die eindeutige id der Quelle und jedes Eintrags hält die Bewertungen fest.</p>
     <ul class="slist" id="srcList"></ul>
@@ -188,7 +188,7 @@ textarea#srcJson{min-height:10em}
     <label class="check"><input type="checkbox" id="optShuffle"> <span data-i18n="shuffle">Zufällige Reihenfolge (je Profil fest)</span></label>
   </section>
 
-  <section class="card" id="profCard" aria-labelledby="h-prof" data-menu>
+  <section class="card" id="profCard" aria-labelledby="h-prof" data-menu data-icon="users">
     <h2 id="h-prof" data-i18n="prof.h">Profile</h2>
     <p class="muted" data-i18n="prof.intro">Jedes Profil hat eigene Bewertungen – z. B. für mehrere Personen am selben Handy.</p>
     <ul class="plist" id="profList"></ul>
@@ -222,7 +222,7 @@ textarea#srcJson{min-height:10em}
 </details>
 <!-- data:end -->
 <details class="help card">
-  <summary data-i18n="help.summary">Anleitung &amp; Hinweise</summary>
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
   <div data-lang="de">
   <p>Bild für Bild entscheiden: nach <b>rechts wischen = gefällt mir</b>, nach <b>links wischen = weg</b>. Die Bilder kommen aus Datenquellen, die du selbst als JSON einträgst – die App bringt keine fremden Inhalte mit.</p>
   <h3>Bedienung</h3>
@@ -311,7 +311,7 @@ textarea#srcJson{min-height:10em}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version c8bd9b56dea5</p>
+  <p class="footer-version">Version a4b3c7249fa3</p>
   <!-- footer:end -->
 </footer>
 
@@ -778,7 +778,7 @@ emptyBtns.addEventListener('click',e=>{
   else if(act==='results')showResults(true);
 });
 function openSources(){
-  Tools.menu.open();
+  Tools.menu.open('srcCard');
   requestAnimationFrame(()=>{
     const card=$('srcCard'),body=card.closest('.menu-body');
     if(body)body.scrollTop+=card.getBoundingClientRect().top-body.getBoundingClientRect().top;

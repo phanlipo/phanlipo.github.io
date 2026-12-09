@@ -1,6 +1,6 @@
 // Schrottwichteln: three rounds (hand out with a 6, swap, unwrap), the rule for each number, own rules,
 // playing time from the first roll, a swap round with a length that ends by itself.
-import { test, expect, openMenu, closeMenu, menuClosed, onDialog, switchLang } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, menuClosed, onDialog, switchLang } from './helpers.mjs';
 
 const NOTHING = 'Leider nichts – der Nächste ist dran.';
 const RULES_DE = {
@@ -26,7 +26,7 @@ async function expectRound(page, r) {
 }
 /** "Nächste Runde" sits in the menu, so it is not tapped by mistake while rolling */
 async function nextRound(page) {
-  await openMenu(page);
+  await openMenuAt(page, '#btnNext');
   await page.click('#btnNext');
   await menuClosed(page); // the menu closes itself (a reload right after must not meet its history step)
 }
@@ -66,7 +66,7 @@ test('each round shows every number 1…6 with its pips and the rule of that rou
     }
   }
   // Last round: no further round in the menu
-  await openMenu(page);
+  await openMenuAt(page, '#btnNew');
   await expect(page.locator('#btnNew')).toBeVisible();
   await expect(page.locator('#btnNext')).toBeHidden();
 });
@@ -83,7 +83,7 @@ test('real random numbers stay within 1…6', async ({ page }) => {
 test('next round is the first entry of the menu, names the next round and can be undone', async ({ page }) => {
   // Not on the playing screen, where it was tapped by mistake
   await expect(page.locator('.play #btnNext')).toHaveCount(0);
-  await openMenu(page);
+  await openMenuAt(page, '#btnNext');
   await expect(page.locator('#btnNext')).toHaveText('Nächste Runde: Das große Tauschen');
   await expect(page.locator('#btnNext')).toBeInViewport();
   await closeMenu(page);
@@ -172,7 +172,7 @@ test('playing time starts with the first roll, keeps running across a reload and
   await page.clock.runFor(3_600_000);
   await expect(page.locator('#timeText')).toHaveText('1:01:06');
   await onDialog(page, d => d.accept(), { once: true });
-  await openMenu(page);
+  await openMenuAt(page, '#btnNew');
   // "New game" is the first entry of the menu
   await expect(page.locator('#btnNew')).toBeInViewport();
   await page.click('#btnNew');
@@ -186,7 +186,7 @@ test('a swap round with a length ends by itself and the unwrapping begins', asyn
   await page.reload();
   // Time stands still between the steps, so the round starts on a whole second
   await page.clock.pauseAt(Date.now() + 10_000);
-  await openMenu(page);
+  await openMenuAt(page, '#limit');
   await page.fill('#limit', '2');
   await page.locator('#limit').press('Tab');
   await closeMenu(page);
@@ -227,7 +227,7 @@ test('shaking rolls when the option is on, not when it is off', async ({ page })
   expect(await page.evaluate(() => window.__asked)).toEqual([false, true]);
   await shake(page);
   await expect(page.locator('#rolls')).toHaveText('2 Würfe');
-  await openMenu(page);
+  await openMenuAt(page, '#optShake');
   await page.uncheck('#optShake');
   await closeMenu(page);
   // Past the pause between two shakes, so only the switched-off option can stop this one

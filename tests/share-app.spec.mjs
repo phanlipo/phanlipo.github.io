@@ -1,9 +1,9 @@
 // "App weiterempfehlen" (common.js, menu of every app and the start page): a ready-made text with name,
 // description and address of the app – shared with the device's share sheet or copied.
-import { test, expect, openMenu, privateClipboard, clipboardText, switchLang, expectNoHorizontalScroll } from './helpers.mjs';
+import { test, expect, openMenuAt, privateClipboard, clipboardText, switchLang, expectNoHorizontalScroll } from './helpers.mjs';
 
 async function openShare(page) {
-  await openMenu(page);
+  await openMenuAt(page, '#menuShare > summary');
   await page.locator('#menuShare > summary').click();
   await expect(page.locator('#menuSharePreview')).toBeVisible();
 }

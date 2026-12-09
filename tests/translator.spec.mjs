@@ -3,7 +3,7 @@
 // (direct, through English, impossible), download size, asking only before the first download, sentence
 // splitting, load errors, deleting only our models; the real worker starts offline; shared text, clearing
 // with undo, reload, English. Real Opus-MT models are not downloaded here (large, external).
-import { test, expect, openSettings, closeMenu, onDialog, switchLang, clipboardText } from './helpers.mjs';
+import { test, expect, openSettings, closeMenu, onDialog, switchLang, clipboardText, openMenuAt } from './helpers.mjs';
 import { fakeTranslatorApi, noTranslatorApi, fakeOpusWorker, markOpusDownloaded } from './translator-fakes.mjs';
 
 const URL_ = '/translator/';
@@ -272,6 +272,7 @@ test.describe('Opus-MT fallback', () => {
     await openSettings(page);
     await expect(page.locator('#apiInfo')).toHaveText('Dieser Browser hat keine eingebaute Übersetzung – es wird das Opus-MT-Modell genutzt.');
     await expect(page.locator('#modelInfo')).toHaveText('Deutsch → Englisch, Englisch → Französisch · zusammen ca. 220 MB');
+    await openMenuAt(page, '#btnDeleteModels'); // own sub page "Heruntergeladene Modelle"
     await onDialog(page, d => d.accept(), { once: true });
     await page.click('#btnDeleteModels');
     await expect(page.locator('#modelInfo')).toHaveText('Noch kein Modell heruntergeladen.');

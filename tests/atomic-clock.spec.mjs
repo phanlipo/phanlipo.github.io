@@ -1,6 +1,6 @@
 // Atomuhr: time synchronised from the Date header of the own server (HEAD requests, faked here with a
 // known offset), time zones, next clock change (checked against the known EU/US rules), world clocks.
-import { test, expect, openMenu, closeMenu, switchLang } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, switchLang } from './helpers.mjs';
 
 const SYNC = '**/atomic-clock/manifest.webmanifest?sync=*';
 const LS = 'atomic-clock.settings.v1';
@@ -151,7 +151,7 @@ test.describe('without server', () => {
     await stopClock(page, '2027-08-01T10:00:00Z');
     await page.goto('/atomic-clock/');
     await expect(page.locator('#analog')).toBeHidden();
-    await openMenu(page);
+    await openMenuAt(page, page.getByLabel('Millisekunden anzeigen'));
     await page.getByLabel('Millisekunden anzeigen').click();
     await page.locator('#faceSeg label', { hasText: /^Beides$/ }).click();
     await closeMenu(page);
@@ -167,7 +167,7 @@ test.describe('without server', () => {
     expect(await angle('#handM')).toBeLessThan(0.2);
     expect(await angle('#handH')).toBeLessThan(0.1);
     // Analogue only: the digital time is hidden, the dial carries the time as its name
-    await openMenu(page);
+    await openMenuAt(page, '#faceSeg label');
     await page.locator('#faceSeg label', { hasText: /^Analog$/ }).click();
     await closeMenu(page);
     await expect(page.locator('#time')).toBeHidden();
@@ -192,7 +192,7 @@ test.describe('without server', () => {
 
   test('keep screen on is a setting in the menu', async ({ page }) => {
     await page.goto('/atomic-clock/');
-    await openMenu(page);
+    await openMenuAt(page, page.getByText('Bildschirm anlassen'));
     await page.getByText('Bildschirm anlassen').click();
     expect(await page.evaluate(k => JSON.parse(localStorage.getItem(k)).awake, LS)).toBe(true);
   });

@@ -1,7 +1,7 @@
 // Kuscheltier-Puzzle: choose an animal, solution first, parts spread around the shadow, dragging snaps a
 // part into its spot (blinks, then fixed), identical parts fit either spot, keyboard, confetti at the end,
 // progress survives a reload, English.
-import { test, expect, openMenu, closeMenu } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu } from './helpers.mjs';
 
 const LS = 'plush-puzzle.state.v1';
 // Animations off: the parts jump to their places, so their boxes can be measured at once
@@ -83,7 +83,7 @@ test('choose an animal: the solution comes first, then the parts lie around the 
 
 test('a part dropped on its shadow snaps in, blinks and stays fixed; far away it stays loose', async ({ page }) => {
   await page.goto('/plush-puzzle/');
-  await openMenu(page);
+  await openMenuAt(page, '#optEasy');
   await page.uncheck('#optEasy');
   await closeMenu(page);
   await startAnimal(page, 'teddy');
@@ -144,7 +144,7 @@ test('the last part brings confetti; the animal counts as finished', async ({ pa
   // Only a star is visible; the count is for screen readers
   await expect(page.locator('[data-animal="dolphin"] .done')).toHaveText('1× fertig');
   await expect(page.locator('[data-animal="dolphin"] .done .sr-only')).toHaveText('1× fertig');
-  await openMenu(page);
+  await openMenuAt(page, '#solvedInfo');
   await expect(page.locator('#solvedInfo')).toHaveText('Schon 1× ein Tier fertig gebaut.');
   await closeMenu(page);
   // Again: same animal, solution first

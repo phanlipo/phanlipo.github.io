@@ -1,6 +1,6 @@
 // "Install as app": the last row of the menu's standard list, a sub page (every app), see Tools.menu in common.js.
 // Chrome's own banner depends on its engagement rules – the menu offers installing at any time.
-import { test, expect, apps, openMenu, openSettings } from './helpers.mjs';
+import { test, expect, apps, openMenuAt, openSettings, openMenu } from './helpers.mjs';
 
 const fakePrompt = page => page.evaluate(() => {
   const e = new Event('beforeinstallprompt', { cancelable: true });
@@ -14,10 +14,10 @@ for (const app of apps()) {
   test(`${app.folder} · menu offers installing, with Chrome’s prompt when offered`, async ({ page }) => {
     await page.goto(`/${app.folder}/`);
     await openMenu(page);
-    const box = page.locator('#appMenu .menu-body > .menu-group > #menuInstall');
+    const box = page.locator('#appMenu .menu-body > .menu-std > #menuInstall');
     await expect(box).toBeVisible();
     // Last row of the standard list (after data backup and help), opens as a sub page
-    expect(await page.evaluate(() => document.querySelector('#appMenu .menu-group').lastElementChild.id)).toBe('menuInstall');
+    expect(await page.evaluate(() => document.querySelector('#appMenu .menu-std').lastElementChild.id)).toBe('menuInstall');
     await box.locator('summary').click();
     await expect(box.locator('summary')).toHaveText('Als App installieren');
     await expect(box).toHaveAttribute('open', '');
@@ -46,7 +46,7 @@ test.describe('platforms', () => {
     // Like an app added to the home screen on the iPhone
     await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { get: () => true }));
     await page.goto(url);
-    await openMenu(page);
+    await openMenuAt(page, '#menuInstall');
     await expect(page.locator('#menuInstall')).toBeHidden();
   });
 
@@ -54,7 +54,7 @@ test.describe('platforms', () => {
     test.use({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' });
     test('explains Share → Add to Home Screen', async ({ page }) => {
       await page.goto(url);
-      await openMenu(page);
+      await openMenuAt(page, '#menuInstallInfo');
       await expect(page.locator('#menuInstallInfo')).toContainText('auf Teilen tippen → „Zum Home-Bildschirm“');
     });
   });
@@ -63,7 +63,7 @@ test.describe('platforms', () => {
     test.use({ locale: 'en-US' });
     test('install box in English, also after switching the language', async ({ page }) => {
       await page.goto(url);
-      await openMenu(page);
+      await openMenuAt(page, '#menuInstall summary');
       await page.locator('#menuInstall summary').click();
       await expect(page.locator('#menuInstall summary')).toHaveText('Install as an app');
       await expect(page.locator('#menuInstallInfo')).toContainText('“Install app”');
@@ -79,7 +79,7 @@ test.describe('platforms', () => {
   test('diagnosis logs the install steps', async ({ page }) => {
     await page.goto(url);
     await fakePrompt(page);
-    await openMenu(page);
+    await openMenuAt(page, '#menuInstall summary');
     await page.locator('#menuInstall summary').click();
     await page.locator('#btnAppInstall').click();
     await expect(page.locator('#btnAppInstall')).toBeHidden();

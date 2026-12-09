@@ -1,6 +1,6 @@
 // Fahrtenbuch (trip-log): GPS trips, trips by hand, odometer, periods, vehicles, CSV
 import { readFileSync } from 'node:fs';
-import { test, expect, openMenu, closeMenu, onDialog, switchLang } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, onDialog, switchLang } from './helpers.mjs';
 
 const pad = n => String(n).padStart(2, '0');
 const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -183,7 +183,7 @@ test('periods, a trip in another year, rate and CSV', async ({ page }) => {
   await page.locator('#period [data-p="all"]').click();
   await expect(page.locator('#list li')).toHaveCount(1);
 
-  await openMenu(page);
+  await openMenuAt(page, '#appMenu summary');
   await page.locator('#appMenu summary', { hasText: 'Fahrzeuge & Einstellungen' }).click();
   await page.fill('#rate', '0,30');
   await page.locator('#rate').blur();
@@ -211,7 +211,7 @@ test('vehicles: own odometer, filter and per-vehicle suggestion', async ({ page 
   await page.click('#btnSave');
   const answers = ['Golf', '80000', 'Transporter', '15000'];
   await onDialog(page, d => d.accept(answers.shift()));
-  await openMenu(page);
+  await openMenuAt(page, '#appMenu summary');
   await page.locator('#appMenu summary', { hasText: 'Fahrzeuge & Einstellungen' }).click();
   await page.click('#btnAddVeh');
   await expect(page.locator('#vehList li .name')).toHaveText(['Golf']);

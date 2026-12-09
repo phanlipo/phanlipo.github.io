@@ -7,7 +7,7 @@
 // English.
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { test, expect, openMenu, closeMenu, switchLang } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, switchLang } from './helpers.mjs';
 
 const { E, T } = (() => {
   const c = {};
@@ -523,7 +523,7 @@ test.describe('page', () => {
 
   test('a whole game without flipping ends; the best score is stored; settings are kept', async ({ page }) => {
     await page.goto('/pinball/');
-    await openMenu(page);
+    await openMenuAt(page, '#optSound');
     await page.locator('#optSound').uncheck();
     await page.locator('#optVibrate').uncheck();
     await page.click('#optBalls [data-v="5"]');

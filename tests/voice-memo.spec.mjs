@@ -1,7 +1,7 @@
 // Sprach-Memo: record → transcribe → clipboard, settings, delete/undo, mini window.
 // The Whisper model is not downloaded here: worker.js is replaced by a stand-in that answers with a fixed
 // text (the real model runs in tests/manual/whisper-e2e.mjs for voice-transcriber, same worker code).
-import { test, expect, clipboardText, onDialog, openMenu, closeMenu } from './helpers.mjs';
+import { test, expect, clipboardText, onDialog, openMenuAt, closeMenu } from './helpers.mjs';
 
 const URL_ = '/voice-memo/';
 const BASE = 'onnx-community/whisper-base';
@@ -232,7 +232,7 @@ test('converts while recording: pieces at pauses, the text grows during the reco
   expect(await clipboardText(page)).toBe(await page.locator('#text').inputValue());
   await expect(page.locator('#text')).toHaveJSProperty('readOnly', false);
   // One history entry for the whole recording
-  await openMenu(page);
+  await openMenuAt(page, '#histPage summary');
   await page.locator('#histPage summary').click();
   await expect(page.locator('#histList .name')).toHaveText([/^Memo 1 .* Memo 2 /]);
 });
@@ -242,7 +242,7 @@ test('converting while recording can be switched off: one piece after "Fertig"',
   await fakeWorker(page);
   await page.goto(URL_);
   await markDownloaded(page);
-  await openMenu(page);
+  await openMenuAt(page, '#settingsBox summary');
   await page.locator('#settingsBox summary').click();
   await expect(page.locator('#optLive')).toBeChecked();
   await page.locator('#optLive').uncheck();
@@ -264,7 +264,7 @@ test.describe('browser speech recognition', () => {
     await fakeWorker(page);
     await fakeSpeechRecognition(page);
     await page.goto(URL_);
-    await openMenu(page);
+    await openMenuAt(page, '#settingsBox summary');
     await page.locator('#settingsBox summary').click();
     await expect(page.locator('#engine')).toHaveValue('whisper');
     await expect(page.locator('#engineInfo')).toHaveText(/verlässt das Gerät nicht/);
@@ -303,7 +303,7 @@ test.describe('browser speech recognition', () => {
     await expect(status(page)).toHaveText('Text in der Zwischenablage');
     await expect(page.locator('#text')).toHaveValue('Hallo Welt wie geht es');
     expect(await clipboardText(page)).toBe('Hallo Welt wie geht es');
-    await openMenu(page);
+    await openMenuAt(page, '#histPage summary');
     await page.locator('#histPage summary').click();
     await expect(page.locator('#histList .name')).toHaveText(['Hallo Welt wie geht es']);
   });
@@ -331,7 +331,7 @@ test.describe('browser speech recognition', () => {
     await page.goto(URL_);
     await page.evaluate(() => localStorage.setItem('voice-memo.settings.v1', JSON.stringify({ engine: 'browser' })));
     await page.reload();
-    await openMenu(page);
+    await openMenuAt(page, '#settingsBox summary');
     await page.locator('#settingsBox summary').click();
     await expect(page.locator('#engine')).toHaveValue('whisper');
     expect(await page.locator('#engine option[value="browser"]').evaluate(o => o.hidden && o.disabled)).toBe(true);
@@ -372,7 +372,7 @@ test('history: every text is kept, a tap brings it back and copies it, entries c
   await fakeWorker(page);
   await page.goto(URL_);
   await markDownloaded(page);
-  await openMenu(page);
+  await openMenuAt(page, '#histPage summary');
   await page.locator('#histPage summary').click();
   await expect(page.locator('#histList li')).toHaveText(['Noch keine Texte.']);
   await expect(page.locator('#btnClearHist')).toBeHidden();
@@ -384,7 +384,7 @@ test('history: every text is kept, a tap brings it back and copies it, entries c
   // "Löschen" below the field leaves the history alone
   await page.locator('#btnClear').click();
   await page.reload();
-  await openMenu(page);
+  await openMenuAt(page, '#histPage summary');
   await page.locator('#histPage summary').click();
   const names = page.locator('#histList .name');
   await expect(names).toHaveText([/^Memo 2 /, /^Memo 1 /]);
@@ -397,7 +397,7 @@ test('history: every text is kept, a tap brings it back and copies it, entries c
   expect(await clipboardText(page)).toBe(first);
   await expect(page.locator('#histPage')).toBeHidden();
   // Delete one entry at once, undo brings it back
-  await openMenu(page);
+  await openMenuAt(page, '#histPage summary');
   await page.locator('#histPage summary').click();
   await page.locator('#histList li').first().getByRole('button', { name: 'Eintrag löschen' }).click();
   await expect(names).toHaveText([/^Memo 1 /]);
@@ -415,7 +415,7 @@ test('settings: no automatic copy, append, language and model persist', async ({
   await fakeWorker(page);
   await page.goto(URL_);
   await markDownloaded(page);
-  await openMenu(page);
+  await openMenuAt(page, 'summary');
   await page.locator('summary', { hasText: 'Einstellungen' }).click();
   await expect(page.locator('#language')).toHaveValue('german');
   await page.locator('#optCopy').uncheck();
@@ -434,7 +434,7 @@ test('settings: no automatic copy, append, language and model persist', async ({
   expect(await clipboardText(page)).toBe('vorher');
   await record(page);
   await expect(page.locator('#text')).toHaveValue(/^Memo 1 \([\d.]+ s, english\) Memo 2 \([\d.]+ s, english\)$/);
-  await openMenu(page);
+  await openMenuAt(page, 'summary');
   await page.locator('summary', { hasText: 'Einstellungen' }).click();
   await expect(page.locator('#optCopy')).not.toBeChecked();
   await expect(page.locator('#optAppend')).toBeChecked();

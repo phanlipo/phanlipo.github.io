@@ -2,7 +2,7 @@
 // and the page: sample, family / ancestors / descendants / list, details, home person, copy, errors, kept file,
 // open-with launch, offline, English, axe. WebMCP in webmcp.spec.mjs. All people here are invented.
 import { readFileSync } from 'node:fs';
-import { test, expect, openMenu, menuClosed, switchLang, switchTheme, axe, mockLaunchQueue, clipboardText } from './helpers.mjs';
+import { test, expect, openMenuAt, menuClosed, switchLang, switchTheme, axe, mockLaunchQueue, clipboardText } from './helpers.mjs';
 import * as G from '../family-tree/gedcom.mjs';
 
 const SAMPLE = readFileSync('family-tree/demo/beispiel.ged');
@@ -249,7 +249,7 @@ test.describe('page', () => {
     await page.click('#btnCopy');
     expect(await clipboardText(page)).toBe('Lena Sommer\nEhename: Klein\nGeburt: 14. März 1995 · Kassel, Hessen, Deutschland\nBeruf: Tierärztin · Göttingen\nVater: Thomas Sommer\nMutter: Sabine Winter');
 
-    await openMenu(page);
+    await openMenuAt(page, '#overview summary');
     await page.locator('#overview summary').click();
     await expect(page.locator('#ovStats .stat-box')).toHaveText(['24Personen', '11Familien', '10Nachnamen', '5Generationen über der Startperson', '1870früheste Geburt']);
     await expect(page.locator('#ovFile')).toContainText('beispiel.ged');
@@ -299,7 +299,7 @@ test.describe('page', () => {
     await opened(page);
     await expect(page.locator('#pName')).toHaveText('Paul Sommer');
     await expect(page.locator('#pRel')).toHaveText('Verwandtschaft zu Jonas Sommer: Sohn');
-    await openMenu(page);
+    await openMenuAt(page, '#mClose');
     await page.click('#mClose');
     await menuClosed(page);
     await expect(page.locator('#start')).toBeVisible();
@@ -325,7 +325,7 @@ test.describe('page', () => {
     await expect(page.locator('#start')).toBeVisible();
     await expect(page.locator('#openErr')).toBeHidden();
     await expect.poll(() => page.evaluate(async () => (await caches.open('file:family-tree')).keys().then(k => k.length))).toBe(0);
-    await openMenu(page);
+    await openMenuAt(page, '#setPage summary');
     await page.locator('#setPage summary').click();
     await page.locator('#optKeep').uncheck();
     await page.goto('/family-tree/');

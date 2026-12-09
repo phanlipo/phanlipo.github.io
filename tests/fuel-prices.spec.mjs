@@ -3,7 +3,7 @@
 // highlighted, fuel and sorting without a new request, "open only", the Tankerkönig rules (cache 5 minutes, Refresh
 // at most once a minute), errors of the server, station details (opening hours, directions), my location, place
 // search, offline copy, English. Tankerkönig and Nominatim are stand-ins (fuel-mock.mjs).
-import { test, expect, openMenu, closeMenu, switchLang, axe } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, switchLang, axe } from './helpers.mjs';
 import { mockFuel, FUEL_PROBLEMS, KEY, PLACE, STATIONS } from './fuel-mock.mjs';
 
 const URL_ = '/fuel-prices/';
@@ -102,7 +102,7 @@ test.describe('prices', () => {
     await expect(page.locator('#sMin')).toHaveText('1,589 €');
     await page.locator('#sort button', { hasText: 'Entfernung' }).click();
     expect(await names(page)).toEqual(['Aral Tankstelle', 'Freie Tankstelle Nord', 'Shell Kassel Süd', 'Autohof Diesel', 'Jet Kassel']);
-    await openMenu(page);
+    await openMenuAt(page, page.getByLabel('Nur geöffnete Tankstellen zeigen'));
     await page.getByLabel('Nur geöffnete Tankstellen zeigen').check();
     await closeMenu(page);
     expect(await names(page)).toEqual(['Aral Tankstelle', 'Freie Tankstelle Nord', 'Autohof Diesel', 'Jet Kassel']);
@@ -132,7 +132,7 @@ test.describe('prices', () => {
     await expect.poll(() => lists(seen).length).toBe(3);
     expect(new URL(lists(seen)[2]).searchParams.get('rad')).toBe('10');
     // loading on opening can be switched off
-    await openMenu(page);
+    await openMenuAt(page, page.getByLabel('Beim Öffnen der App laden'));
     await page.getByLabel('Beim Öffnen der App laden').uncheck();
     await page.clock.fastForward(6 * 60000);
     await page.reload();
@@ -149,7 +149,7 @@ test.describe('prices', () => {
     await expect(page.locator('#errBox')).toContainText('Key existiert nicht oder ist deaktiviert');
     await expect(page.locator('#list > li')).toHaveCount(0);
     bad = false;
-    await openMenu(page);
+    await openMenuAt(page, '#apiKey');
     await page.locator('#apiKey').fill('abcdefab-abcd-abcd-abcd-abcdefabcdef');
     await page.locator('#btnKeySave').click();
     await expect(page.locator('#list > li')).toHaveCount(5);
@@ -243,7 +243,7 @@ test.describe('key and map', () => {
     await page.locator('#stDlg [data-close]').click();
     expect(lists(seen)).toHaveLength(1);
     // switching the background on in the settings loads tiles and shows the attribution
-    await openMenu(page);
+    await openMenuAt(page, page.getByLabel('Kartenbild von OpenStreetMap in der Karte'));
     await page.getByLabel('Kartenbild von OpenStreetMap in der Karte').check();
     await closeMenu(page);
     await expect.poll(() => tiles(seen).length).toBeGreaterThan(0);
@@ -291,7 +291,7 @@ test.describe('places', () => {
     await page.locator('#placeBar button', { hasText: 'Kassel' }).click();
     await expect(page.locator('#list > li')).toHaveCount(5);
     expect(lists(seen)).toHaveLength(2);
-    await openMenu(page);
+    await openMenuAt(page, '#placesPage summary');
     await page.locator('#placesPage summary').click();
     await page.getByRole('button', { name: 'Entfernen: Kassel' }).click();
     await expect(page.locator('#placeBar button', { hasText: 'Kassel' })).toHaveCount(0);

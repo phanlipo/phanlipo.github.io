@@ -1,7 +1,7 @@
 // Shared speech output (assets/shared/speech-ui.js): one choice of voice and speed for every app that reads aloud,
 // the same settings block and help section everywhere, AI voices only where a worker can run them.
 // Reading in the single apps (lines, highlights, downloads) is tested in their own spec files.
-import { test, expect, openMenu, onDialog } from './helpers.mjs';
+import { test, expect, openMenuAt, onDialog } from './helpers.mjs';
 
 const APPS = ['poems', 'treasure-hunt', 'weather', 'translator', 'text-to-speech', 'reflex-party', 'move-play'];
 const DEVICE_ONLY = ['reflex-party', 'move-play'];   // games: a round must not wait for an AI model
@@ -71,7 +71,7 @@ test('a voice chosen in Text zu Sprache reads in the other apps, with the shared
   // the speed set in Gedichte …
   await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k !== 'tools.speech.v1') localStorage.removeItem(k); });
   await page.goto('/poems/');
-  await openMenu(page);
+  await openMenuAt(page, '#speechSet select[data-lang="de"]');
   await expect(page.locator('#speechSet select[data-lang="de"]')).toHaveValue('petra');
   await page.locator('#speechSet input[type=range]').fill('0.8');
   // … and both read in the Übersetzer; other languages with the device voice for the language
@@ -110,7 +110,7 @@ test('games read with a device voice even when an AI voice is chosen: no questio
   let asked = false;
   await onDialog(page, d => { asked = true; d.dismiss(); });
   await page.goto('/reflex-party/');
-  await openMenu(page);
+  await openMenuAt(page, '.speech-set button[data-test="de"]');
   await page.click('.speech-set button[data-test="de"]');
   await expect.poll(() => page.evaluate(() => window.__spoken.length)).toBeGreaterThan(0);
   expect((await page.evaluate(() => window.__spoken))[0]).toMatchObject({ lang: 'de-DE', voice: 'Anna' });

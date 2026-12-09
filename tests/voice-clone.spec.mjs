@@ -3,7 +3,7 @@
 // the real worker pipeline (onnxruntime) with tiny stand-in models, download question and errors, offline use,
 // deleting models, backup without recordings, English.
 // The real Pocket TTS models are not downloaded here (146 MB, external) – see tests/manual/voice-clone-e2e.mjs.
-import { test, expect, openMenu, closeMenu, openDetails, onDialog } from './helpers.mjs';
+import { test, expect, openMenu, openMenuAt, closeMenu, openDetails, onDialog } from './helpers.mjs';
 import { readFileSync, readdirSync } from 'node:fs';
 import vm from 'node:vm';
 
@@ -356,7 +356,7 @@ test.describe('worker pipeline', () => {
     await context.setOffline(false);
 
     // Delete the models: asked first, then they are gone and the next time asks again
-    await openMenu(page);
+    await openMenuAt(page, '#btnDeleteModels');
     await onDialog(page, d => d.accept(), { once: true });
     await page.click('#btnDeleteModels');
     await expect(page.locator('.toast')).toContainText('Modelle gelöscht');

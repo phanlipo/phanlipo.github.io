@@ -6,7 +6,7 @@
 // stand-in model (network guard, offline, delete).
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { test, expect, openMenu, closeMenu, switchLang, onDialog, axe } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, switchLang, onDialog, axe } from './helpers.mjs';
 import { URL_, LS, fakeWorker, photo, withExifDate, pixel, near } from './face-timelapse-fakes.mjs';
 
 const RED = [255, 0, 0];
@@ -234,7 +234,7 @@ test.describe('with the fake worker', () => {
     expect(await page.evaluate(() => Tools.diag.text())).not.toContain('loading model');
     expect(await page.evaluate(async () => (await Tools.keep.names()).sort())).toEqual(['photo-1', 'photo-3', 'photo-4', 'state']);
     // Remove all (menu) asks first
-    await openMenu(page);
+    await openMenuAt(page, '#btnClear');
     await page.click('#btnClear');
     await expect(page.locator('#photos li')).toHaveCount(0);
     await expect.poll(() => page.evaluate(() => Tools.keep.names())).toEqual([]);
@@ -503,7 +503,7 @@ test.describe('real face worker (MediaPipe)', () => {
     expect(tries).toEqual({ fetch: expect.stringMatching(/blocked/), xhr: expect.stringMatching(/blocked/), own: true });
     expect(await page.evaluate(() => Tools.diag.text())).toContain('worker: blocked request {"host":"odml.pa.googleapis.com"}');
     expect(external.filter(u => !u.endsWith('face_landmarker.task'))).toEqual([]);
-    await openMenu(page);
+    await openMenuAt(page, '#modelsInfo');
     await expect(page.locator('#modelsInfo')).toHaveText(/^Heruntergeladen: Rechenprogramm, Gesichtsmodell \(18,3 MB\)\.$/);
     await closeMenu(page);
 
@@ -516,7 +516,7 @@ test.describe('real face worker (MediaPipe)', () => {
     await context.setOffline(false);
     await page.click('#edCancel');
 
-    await openMenu(page);
+    await openMenuAt(page, '#btnDelModels');
     await page.click('#btnDelModels');
     await expect(page.locator('#modelsInfo')).toHaveText('Noch nicht heruntergeladen.');
   });

@@ -2,7 +2,7 @@
 // Expected values worked out by hand: Europe/Berlin is UTC+1 in winter, UTC+2 in summer;
 // summer time 2026 runs from 29 March 01:00 UTC to 25 October 01:00 UTC. New York is UTC−5 in December.
 import { readFileSync } from 'node:fs';
-import { test, expect, clipboardText, mockLaunchQueue, openMenu, closeMenu } from './helpers.mjs';
+import { test, expect, clipboardText, mockLaunchQueue, openMenuAt, closeMenu } from './helpers.mjs';
 
 test.use({ timezoneId: 'Europe/Berlin' });
 // Thursday 29 Oct 2026, 10:00 CET
@@ -319,7 +319,7 @@ test('the form survives a reload; settings set duration and reminder of new even
   await page.reload();
   await expect(page.locator('#title')).toHaveValue('Entwurf');
   await expect(page.locator('#loc')).toHaveValue('Zuhause');
-  await openMenu(page);
+  await openMenuAt(page, '#setDur');
   await page.selectOption('#setDur', '90');
   await page.selectOption('#setAlarm', '60');
   await closeMenu(page);

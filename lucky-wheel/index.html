@@ -21,7 +21,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can spin the wheel – also with its own entries, which then appear on the wheel – and read the entries and history.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3YyuXc5VtFuOEvsiAiQXil62bUT7cgky8seLCED6SCw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-EylbDc7JDsrZV7vPjvLd/1LBDAmU6W5ktIRguqZwGKQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -75,7 +75,7 @@ main{display:flex;flex-direction:column;gap:8px;padding:8px 12px 12px}
   </div>
   <p class="count" id="count"></p>
 
-  <section class="card" aria-labelledby="h-entries" data-menu>
+  <section class="card" aria-labelledby="h-entries" data-menu data-icon="list">
     <h2 id="h-entries" data-i18n="entries">Einträge</h2>
     <label for="entries" class="muted" data-i18n="entriesHint">Ein Eintrag pro Zeile (2 bis 100). Doppelte Einträge zählen doppelt.</label>
     <textarea id="entries" spellcheck="false" autocomplete="off"></textarea>
@@ -85,7 +85,7 @@ main{display:flex;flex-direction:column;gap:8px;padding:8px 12px 12px}
     </div>
   </section>
 
-  <section class="card" aria-labelledby="h-settings" data-menu>
+  <section class="card" aria-labelledby="h-settings" data-menu data-icon="settings">
     <h2 id="h-settings" data-i18n="settings">Einstellungen</h2>
     <label class="check"><input type="checkbox" id="optRemove"> <span data-i18n="optRemove">Gewinner vom Rad nehmen (jeder kommt nur einmal dran)</span></label>
     <label class="check"><input type="checkbox" id="optAnim"> <span data-i18n="optAnim">Drehen animieren</span></label>
@@ -93,7 +93,7 @@ main{display:flex;flex-direction:column;gap:8px;padding:8px 12px 12px}
     <label class="check"><input type="checkbox" id="optVibrate"> <span data-i18n="optVibrate">Vibration</span></label>
   </section>
 
-  <section class="card" aria-labelledby="h-hist" data-menu>
+  <section class="card" aria-labelledby="h-hist" data-menu data-icon="history">
     <h2 id="h-hist"><span data-i18n="history">Verlauf</span> (<span id="histCount">0</span>)</h2>
     <ol class="hist list-rows" id="hist"></ol>
     <div class="row"><button type="button" class="btn" id="btnClearHist"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="clearHist">Verlauf löschen</span></button></div>
@@ -114,7 +114,7 @@ main{display:flex;flex-direction:column;gap:8px;padding:8px 12px 12px}
 </details>
 <!-- data:end -->
 <details class="help card">
-  <summary data-i18n="help.summary">Anleitung &amp; Hinweise</summary>
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
   <div data-lang="de">
   <p>Ein Glücksrad zum Auslosen – wer fängt an, wer spült ab, was gibt es zu essen.</p>
   <h3>Bedienung</h3>
@@ -181,7 +181,7 @@ main{display:flex;flex-direction:column;gap:8px;padding:8px 12px 12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 3615cada469f</p>
+  <p class="footer-version">Version c18538349861</p>
   <!-- footer:end -->
 </footer>
 
@@ -405,7 +405,7 @@ $('btnDefaults').addEventListener('click',()=>{
 $('btnSpin').addEventListener('click',()=>{audio();spin(cfg.anim);});
 canvas.addEventListener('click',()=>{if(!$('btnSpin').disabled){audio();spin(cfg.anim);}});
 $('btnRestore').addEventListener('click',()=>{if(busy)return;out=[];keep=null;lastWin=null;Tools.save(LS_ROUND,out);draw();render();});
-$('btnEdit').addEventListener('click',()=>{Tools.menu.open();ta.focus();});
+$('btnEdit').addEventListener('click',()=>{Tools.menu.open('entries');ta.focus();});
 for(const [id,key] of [['optRemove','remove'],['optAnim','anim'],['optSound','sound'],['optVibrate','vibrate']]){
   const el=$(id);el.checked=!!cfg[key];
   el.addEventListener('change',()=>{
