@@ -2,7 +2,7 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:df846b4f-1a6c-8777-a251-ddb9ad084edf",
+  "serialNumber": "urn:uuid:6c853cfe-ee7b-8b16-9131-6d3950ccaa62",
   "version": 1,
   "metadata": {
     "lifecycles": [
@@ -603,6 +603,18 @@
         {
           "type": "website",
           "url": "https://phanlipo.github.io/intercom/"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "app:iptv-player",
+      "name": "iptv-player",
+      "description": "IPTV-Player",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://phanlipo.github.io/iptv-player/"
         }
       ]
     },
@@ -8137,6 +8149,75 @@
           ]
         }
       ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "vendor:hls.js",
+      "name": "hls.js",
+      "version": "1.7.4",
+      "description": "HLS-Streams (.m3u8) im IPTV-Player abspielen, wo der Browser es nicht selbst kann",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:npm/hls.js@1.7.4",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://github.com/video-dev/hls.js"
+        },
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/hls.js/-/hls.js-1.7.4.tgz",
+          "hashes": [
+            {
+              "alg": "SHA-512",
+              "content": "dc697119d3ef4f6607bd060eb7ec8ecd3fc3122a2bfea255348ca51c0efb9207a805375042a8bbd06c1e7cd11498741e346ca30bc53adbe6ebbaa5bf4e99beb6"
+            }
+          ]
+        }
+      ],
+      "properties": [
+        {
+          "name": "phanlipo:folder",
+          "value": "assets/vendor/hls.js"
+        },
+        {
+          "name": "phanlipo:used-by",
+          "value": "iptv-player"
+        },
+        {
+          "name": "phanlipo:offline-cache",
+          "value": "on install"
+        }
+      ],
+      "components": [
+        {
+          "type": "file",
+          "bom-ref": "file:assets/vendor/hls.js/LICENSE",
+          "name": "assets/vendor/hls.js/LICENSE",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "ca8773cf798c7ed997d4dd7c8e23c348699f8d5b7462636694cc14de6cda12db"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:assets/vendor/hls.js/hls.min.js",
+          "name": "assets/vendor/hls.js/hls.min.js",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "cfc70cc9e9fc63d071919e087670abc760c8fd1bc889b88588026e4d22193bbe"
+            }
+          ]
+        }
+      ]
     }
   ],
   "dependencies": [
@@ -8190,6 +8271,7 @@
         "app:image-converter",
         "app:image-swipe",
         "app:intercom",
+        "app:iptv-player",
         "app:keepass-viewer",
         "app:laser-mirrors",
         "app:link-redirect",
@@ -8505,6 +8587,12 @@
       "dependsOn": [
         "vendor:qrcode-generator",
         "vendor:zxing-wasm"
+      ]
+    },
+    {
+      "ref": "app:iptv-player",
+      "dependsOn": [
+        "vendor:hls.js"
       ]
     },
     {
@@ -9043,6 +9131,10 @@
     },
     {
       "ref": "vendor:openchemlib",
+      "dependsOn": []
+    },
+    {
+      "ref": "vendor:hls.js",
       "dependsOn": []
     }
   ]

@@ -13,6 +13,7 @@ import { fakeWorker as fakeFaceWorker, photo as facePhoto, withExifDate } from '
 import { fakeYoutube, playerFrame, LIST, LIST_TITLE, VIDEOS } from './fake-youtube.mjs';
 import { FEED_ORIGIN, FEED_PROBLEMS, mockFeeds } from './feed-mock.mjs';
 import { PODCAST_PROBLEMS, SHOW_LINK, mockPodcasts } from './podcast-mock.mjs';
+import { IPTV_PROBLEMS, LIST_ORIGIN, TV_ORIGIN, mockIptv } from './iptv-mock.mjs';
 import { fakeNfc, wscCredential } from './nfc-fake.mjs';
 import { fakeTranslatorApi } from './translator-fakes.mjs';
 import { icdZip, alphaZip } from './medical-codes-data.mjs';
@@ -5886,5 +5887,57 @@ test.describe('yes-or-no tools', () => {
     await expect(page.locator('#play')).toBeVisible();
     expect((await call(page, 'yes_or_no_set_question', { question: 'x'.repeat(121) })).ok).toBe(false);
     expect((await call(page, 'yes_or_no_set_question', { answer: 'no' })).ok).toBe(false);
+  });
+});
+
+test.describe('iptv-player tools', () => {
+  test.use({ allowedProblems: IPTV_PROBLEMS });
+
+  test('list_channels, show_channels, set_favorite and get_player – never fetch or play', async ({ page }) => {
+    const seen = await mockIptv(page);
+    await fakeModelContext(page);
+    await page.goto('/iptv-player/');
+    let r = await call(page, 'iptv_player_list_channels', {});
+    expect(r.ok).toBe(false);
+    expect((await call(page, 'iptv_player_get_player', {})).result).toEqual({ channel: null, state: 'idle' });
+    await page.fill('#plUrl', `${LIST_ORIGIN}/tv.m3u`);
+    await page.click('#btnAdd');
+    await expect(page.locator('#chs > li')).toHaveCount(4);
+    const lists = seen.lists.length;
+
+    r = await call(page, 'iptv_player_list_channels', { query: 'erstes' });
+    const id = r.result.playlist_id;
+    expect(r.result).toMatchObject({ shown: id, total: 1, offset: 0, groups: ['Nachrichten', 'Sport'],
+      playlists: [{ id, name: 'lists.example.test – tv', source: 'url', channels: 4 }] });
+    expect(r.result.channels).toEqual([{ name: 'Erstes Testprogramm (1080p)', group: 'Nachrichten', url: `${TV_ORIGIN}/eins/index.m3u8`, favorite: false, playing: false }]);
+    r = await call(page, 'iptv_player_list_channels', { group: 'Nachrichten', limit: 1, offset: 1 });
+    expect(r.result.channels.map(c => c.name)).toEqual(['Kaputter Sender [Geo-blocked]']);
+    expect((await call(page, 'iptv_player_list_channels', { playlist_id: 'nope' })).ok).toBe(false);
+
+    r = await call(page, 'iptv_player_show_channels', { group: 'Sport' });
+    expect(r.result).toEqual({ shown: id, group: 'Sport', query: null, channels: 1 });
+    await expect(page.locator('#chs .name')).toHaveText(['Sport, live']);
+    expect((await call(page, 'iptv_player_show_channels', { group: 'Gibt es nicht' })).ok).toBe(false);
+    r = await call(page, 'iptv_player_show_channels', { group: '', query: 'sender' });
+    await expect(page.locator('#chs .name')).toHaveText(['Kaputter Sender [Geo-blocked]']);
+    await expect(page.locator('#q')).toHaveValue('sender');
+
+    r = await call(page, 'iptv_player_set_favorite', { url: `${TV_ORIGIN}/sport/index.m3u8` });
+    expect(r.result).toEqual({ name: 'Sport, live', favorite: true, favorites: 1 });
+    expect((await call(page, 'iptv_player_set_favorite', { url: 'https://x.test/unknown.m3u8' })).ok).toBe(false);
+    r = await call(page, 'iptv_player_show_channels', { playlist_id: 'favorites', query: '' });
+    expect(r.result).toEqual({ shown: 'favorites', group: null, query: null, channels: 1 });
+    await expect(page.locator('#listTitle')).toHaveText('Favoriten');
+    await expect(page.locator('#chs .name')).toHaveText(['Sport, live']);
+
+    // Nothing was fetched or played by the agent
+    expect(seen.lists.length).toBe(lists);
+    expect(seen.streams).toEqual([]);
+    // The user plays: the agent can read it
+    await page.locator('#chs .open').first().click();
+    await expect.poll(async () => (await call(page, 'iptv_player_get_player', {})).result.state, { timeout: 15000 }).toBe('playing');
+    r = await call(page, 'iptv_player_get_player', {});
+    expect(r.result).toEqual({ channel: { name: 'Sport, live', group: 'Sport', url: `${TV_ORIGIN}/sport/index.m3u8`, favorite: true, playing: true },
+      state: 'playing', error: null, picture_in_picture: false });
   });
 });

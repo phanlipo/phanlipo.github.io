@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>IPTV-Player</title>
+<meta name="description" content="Fernsehen über das Internet: frei verfügbare Sender aus offenen M3U-Playlists oder eigene Playlists und Streams abspielen, Favoriten merken, im Bild-in-Bild-Fenster weiterschauen.">
+<meta name="tool:tags" content="Freizeit, Fernsehen">
+<meta name="tool:features" content="Datei öffnen, Teilen an App, KI-Agent">
+<meta name="tool:webmcp" content="list_channels, show_channels, set_favorite, get_player">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann die Playlists und Sender auflisten und durchsuchen, eine Playlist, Kategorie oder Suche anzeigen lassen, Sender als Favorit markieren und lesen, was gerade läuft. Abspielen, Playlists abrufen oder hinzufügen kann er nicht.">
+<meta name="tool:webmcp-help-en" content="An AI agent can list and search the playlists and channels, show a playlist, category or search, mark channels as favourites and read what is playing. It cannot play, fetch or add playlists.">
+<meta name="tool:icon" content="device-tv">
+<meta name="tool:color" content="#c2410c">
+<meta name="tool:short-name" content="IPTV">
+<meta name="tool:title-en" content="IPTV Player">
+<meta name="tool:description-en" content="Watch TV over the internet: play freely available channels from open M3U playlists or your own playlists and streams, keep favourites, keep watching in a picture-in-picture window.">
+<meta name="tool:short-name-en" content="IPTV">
+<meta name="tool:storage" content="iptv-player.">
+<meta name="tool:share-text" content="true">
+<!-- Playlists come from servers the user enters or picks from the suggestions; streams from the broadcasters' servers –
+     both only after a tap, never by an agent. Channel logos are not loaded (they would be requests to further servers). -->
+<meta name="tool:connect" content="https: http://localhost:* http://127.0.0.1:*">
+<meta name="tool:media" content="https:">
+<meta name="referrer" content="no-referrer">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-fsANW3ZUXwV0kxHbrYeDI1KEd49xCtQmcC5JugJ/y14='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream: https:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="IPTV">
+<meta name="theme-color" content="#c2410c">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+:root{--accent:#c2410c;--accent-text:#ffffff;--page-width:1100px}
+@media (prefers-color-scheme: dark){:root{--accent:#fdba74;--accent-text:#431407}}
+main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;gap:12px;align-items:start}
+main>*{min-width:0}
+@media (min-width:861px){
+  main.watch{grid-template-columns:minmax(0,1fr) minmax(320px,400px)}
+  main.watch>#playerCard{position:sticky;top:12px}
+  main.watch>#listCard{grid-column:2;grid-row:1 / span 2}
+}
+/* Player */
+#playerCard{padding:0;overflow:hidden}
+.screen{position:relative;aspect-ratio:16/9;background:#000;display:grid}
+/* Video and message share one cell: a long message makes the area taller instead of being cut off */
+.screen>*{grid-area:1/1}
+.screen video{width:100%;height:100%;min-height:0;display:block;object-fit:contain;background:#000}
+.screen:fullscreen{aspect-ratio:auto}
+.screen-msg{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:12px;text-align:center;background:var(--surface-2);color:var(--text)}
+.screen-msg p{margin:0;max-width:30em;overflow-wrap:anywhere;font-size:15px}
+.screen-msg[hidden]{display:none}
+.screen-msg .ic.big{width:40px;height:40px;stroke-width:1.5;color:var(--muted)}
+.screen-msg.err .ic.big{color:var(--err)}
+.ctl{width:64px;height:64px;border-radius:50%;border:1px solid var(--accent);background:var(--accent);color:var(--accent-text);display:grid;place-items:center;cursor:pointer;padding:0}
+.ctl svg{width:30px;height:30px}
+.ctl:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.now{display:flex;align-items:center;gap:10px;padding:10px 12px 0;min-width:0}
+.now-text{display:flex;flex-direction:column;min-width:0}
+.now-title{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.now-sub{font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#playerCard .toolbar{margin:4px 6px 6px}
+.toolbar button[aria-pressed="true"]{color:var(--accent)}
+.toolbar button[aria-pressed="true"] .ic{fill:currentColor}
+/* Channel list */
+.list-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.list-head h2{margin:0;flex:1 1 160px;min-width:0;overflow-wrap:anywhere}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:0 10px}
+.filters .form-field{margin-block-end:8px}
+.status{margin:4px 0;font-size:14px;color:var(--muted)}
+.badge{flex:none;display:inline-grid;place-items:center;width:40px;height:40px;border-radius:10px;border:1px solid var(--border);background:var(--surface-2);color:var(--accent);font-weight:700;font-size:14px;letter-spacing:.02em}
+#chs .open{display:flex;align-items:center;gap:10px;padding-block:4px}
+#chs .txt{min-width:0;flex:1}
+#chs li[aria-current="true"] .badge{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+#chs .btn.icon[aria-pressed="true"]{color:var(--accent)}
+#chs .btn.icon[aria-pressed="true"] .ic{fill:currentColor}
+#plRows .btn.icon{flex:none}
+.suggest{margin-block:6px 4px}
+#addArea h3{margin-block:20px 6px;font-size:16px}
+#addArea>form:first-child>h3:first-child{margin-block-start:0}
+</style>
+</head>
+<body>
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">IPTV-Player</span></h1>
+  <p class="sub" data-i18n="sub">Frei verfügbare Sender und eigene Playlists.</p>
+</header>
+
+<main id="main">
+  <!-- First start (no playlist yet): only the forms. Afterwards player and channels; managing is in the menu. -->
+  <section class="card" id="setupCard" aria-labelledby="h-setup" hidden>
+    <h2 id="h-setup" data-i18n="setupH">Sender hinzufügen</h2>
+    <div id="setupSlot"></div>
+  </section>
+
+  <section class="card" id="playerCard" aria-label="Player" data-i18n-attr="aria-label:player" hidden>
+    <div class="screen" id="screen">
+      <video id="video" playsinline controls autopictureinpicture preload="none"></video>
+      <div class="screen-msg" id="screenMsg">
+        <button type="button" class="ctl" id="btnPlay" aria-label="Abspielen" title="Abspielen" data-i18n-attr="aria-label:play;title:play"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-play"/></svg></button>
+        <svg class="ic big" id="msgIcon" aria-hidden="true" hidden><use href="../assets/icons.svg#alert-circle"/></svg>
+        <p id="msgText" role="status"></p>
+        <button type="button" class="btn" id="btnRetry" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#reload"/></svg><span data-i18n="retry">Erneut versuchen</span></button>
+      </div>
+    </div>
+    <div class="now">
+      <span class="badge" id="nowBadge" aria-hidden="true"></span>
+      <div class="now-text">
+        <span class="now-title" id="nowTitle"></span>
+        <span class="now-sub" id="nowSub"></span>
+      </div>
+    </div>
+    <div class="toolbar">
+      <button type="button" id="btnPrev" aria-label="Vorheriger Sender" title="Vorheriger Sender" data-i18n-attr="aria-label:prevL;title:prevL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-skip-back"/></svg><span class="tb-label" data-i18n="prev">Zurück</span></button>
+      <button type="button" id="btnNext" aria-label="Nächster Sender" title="Nächster Sender" data-i18n-attr="aria-label:nextL;title:nextL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-skip-forward"/></svg><span class="tb-label" data-i18n="next">Weiter</span></button>
+      <button type="button" id="btnFav" aria-pressed="false" aria-label="Favorit" title="Favorit" data-i18n-attr="aria-label:fav;title:fav"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#star"/></svg><span class="tb-label" data-i18n="fav">Favorit</span></button>
+      <button type="button" id="btnPip" aria-pressed="false" aria-label="Bild in Bild" title="Bild in Bild" data-i18n-attr="aria-label:pip;title:pip"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#picture-in-picture"/></svg><span class="tb-label" data-i18n="pipShort">BiB</span></button>
+      <button type="button" id="btnFull" aria-label="Vollbild" title="Vollbild" data-i18n-attr="aria-label:full;title:full"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#maximize"/></svg><span class="tb-label" data-i18n="full">Vollbild</span></button>
+      <button type="button" id="btnStop" aria-label="Stopp" title="Stopp" data-i18n-attr="aria-label:stop;title:stop"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-stop"/></svg><span class="tb-label" data-i18n="stop">Stopp</span></button>
+    </div>
+  </section>
+
+  <section class="card" id="listCard" aria-labelledby="h-list" hidden>
+    <div class="list-head">
+      <h2 id="h-list"><span id="listTitle"></span></h2>
+      <button type="button" class="btn" id="btnRefresh"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#cloud-download"/></svg><span data-i18n="refresh">Aktualisieren</span></button>
+    </div>
+    <div class="filters">
+      <div class="form-field" id="listSelField">
+        <label for="listSel" data-i18n="listSel">Playlist</label>
+        <select id="listSel"></select>
+      </div>
+      <div class="form-field" id="groupSelField">
+        <label for="groupSel" data-i18n="groupSel">Kategorie</label>
+        <select id="groupSel"></select>
+      </div>
+    </div>
+    <div class="form-field">
+      <label for="q" class="sr-only" data-i18n="search">Sender suchen</label>
+      <input type="search" id="q" autocomplete="off" placeholder="Sender suchen …" data-i18n-attr="placeholder:searchPh">
+    </div>
+    <p class="status" id="status" role="status"></p>
+    <div class="notice err" id="listError" role="alert" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#alert-circle"/></svg><div id="listErrorText"></div></div>
+    <ul class="list-rows" id="chs" aria-labelledby="h-list"></ul>
+    <div class="empty-state" id="chsEmpty" hidden>
+      <svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#device-tv"/></svg>
+      <p id="chsEmptyText"></p>
+    </div>
+    <button type="button" class="btn" id="btnMore" hidden></button>
+  </section>
+
+  <section class="card" data-menu id="manageCard" aria-labelledby="h-manage" data-icon="list">
+    <h2 id="h-manage" data-i18n="manage">Playlists verwalten</h2>
+    <ul class="list-rows" id="plRows"></ul>
+    <div class="row" id="manageActions">
+      <button type="button" class="btn" id="btnNew" aria-expanded="false" aria-controls="addArea"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#plus"/></svg><span data-i18n="addMore">Playlist oder Sender hinzufügen</span></button>
+    </div>
+    <div id="menuSlot">
+      <div id="addArea">
+        <form id="addForm" novalidate>
+          <h3 data-i18n="sugH">Frei verfügbare Sender</h3>
+          <p class="form-hint" data-i18n="sugHint">Offene Playlists mit öffentlich zugänglichen Streams, gesammelt von Freiwilligen (iptv-org, Free-TV). Antippen lädt die Liste.</p>
+          <div class="chips wrap suggest" id="suggest"></div>
+          <h3 data-i18n="addH">Eigene Playlist</h3>
+          <div class="form-field">
+            <label for="plUrl" data-i18n="plUrl">Adresse einer M3U-Playlist</label>
+            <input type="url" id="plUrl" inputmode="url" autocomplete="url" spellcheck="false" enterkeyhint="go" placeholder="https://…/playlist.m3u">
+          </div>
+          <p class="form-error" id="addError" role="alert"></p>
+          <div class="row">
+            <button type="submit" class="btn primary" id="btnAdd"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#plus"/></svg><span data-i18n="add">Hinzufügen</span></button>
+            <button type="button" class="btn" id="btnFile"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#folder-open"/></svg><span data-i18n="file">Datei öffnen</span></button>
+            <input type="file" id="fileIn" accept=".m3u,.m3u8,audio/x-mpegurl,audio/mpegurl,application/vnd.apple.mpegurl,application/x-mpegurl" hidden>
+          </div>
+        </form>
+        <form id="chForm" novalidate>
+          <h3 data-i18n="chH">Einzelnen Sender hinzufügen</h3>
+          <div class="form-field">
+            <label for="chName" data-i18n="chName">Name (optional)</label>
+            <input type="text" id="chName" autocomplete="off" maxlength="120">
+          </div>
+          <div class="form-field">
+            <label for="chUrl" data-i18n="chUrl">Adresse des Streams (.m3u8, .mp4 …)</label>
+            <input type="url" id="chUrl" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://…/stream.m3u8">
+          </div>
+          <p class="form-error" id="chError" role="alert"></p>
+          <div class="row">
+            <button type="submit" class="btn" id="btnChAdd"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#plus"/></svg><span data-i18n="chAdd">Sender hinzufügen</span></button>
+            <button type="button" class="btn" id="btnCancel" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg><span data-i18n="cancel">Abbrechen</span></button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" data-menu aria-labelledby="h-settings" data-icon="settings">
+    <h2 id="h-settings" data-i18n="settings">Einstellungen</h2>
+    <label class="check"><input type="checkbox" id="optAutoPip"><span data-i18n="autoPip">Beim Verlassen der App automatisch Bild in Bild</span></label>
+    <p class="form-hint" data-i18n="autoPipHint">Nur in Browsern, die das können (z. B. Chrome); sonst über den Knopf „Bild in Bild“.</p>
+  </section>
+</main>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+  <div data-lang="de">
+  <p>Fernsehen im Browser, ohne Konto: Sender aus <strong>M3U-Playlists</strong> (Internet-TV, „IPTV“) abspielen – aus offenen Sammlungen frei verfügbarer Sender oder aus eigenen Playlists und Stream-Adressen.</p>
+  <h3>Bedienung</h3>
+  <ul>
+    <li><strong>Sender hinzufügen:</strong> beim ersten Start eine der vorgeschlagenen Listen antippen (z. B. „Deutschland“), die Adresse einer eigenen M3U-Playlist eintragen, eine <code>.m3u</code>-Datei öffnen oder einen einzelnen Stream (z. B. <code>https://…/index.m3u8</code>) als Sender hinzufügen. Später geht das im Menü unter „Playlists verwalten“. Auf Android kann man einen Link auch an die installierte App <em>teilen</em>.</li>
+    <li><strong>Schauen:</strong> Sender antippen. Mit „Zurück“ und „Weiter“ (oder den Medientasten von Kopfhörer und Sperrbildschirm) wechselt man durch die gerade gezeigte Liste. Lautstärke und Pause stecken im Video selbst.</li>
+    <li><strong>Finden:</strong> Playlist und Kategorie wählen oder nach dem Namen suchen. Der Stern merkt einen Sender als Favorit; alle Favoriten stehen in der Auswahl „Favoriten“.</li>
+    <li><strong>Bild in Bild:</strong> „BiB“ öffnet das Video in einem kleinen Fenster, das über anderen Apps liegen bleibt – so kann man weiterschauen, während man etwas anderes macht. Klappt in Chrome und Edge (Android und Computer) und Safari (iPhone, iPad, Mac). Firefox zeigt dafür ein eigenes Symbol direkt am Video. In Chrome kann die App das Fenster beim Verlassen auch von selbst öffnen (Menü → Einstellungen).</li>
+    <li><strong>Vollbild:</strong> „Vollbild“ oder doppelt aufs Video tippen; auf dem Handy dreht sich das Bild ins Querformat, wo der Browser das erlaubt.</li>
+  </ul>
+  <h3>Frei verfügbare Sender</h3>
+  <ul>
+    <li>Die Vorschläge stammen von <a href="https://github.com/iptv-org/iptv">iptv-org</a> und <a href="https://github.com/Free-TV/IPTV">Free-TV</a>: Sammlungen öffentlich zugänglicher Streams, die Freiwillige pflegen – meist Mediatheken- und Livestreams, die die Sender selbst frei anbieten. Die App enthält keine Sender, sie spielt nur ab, was in der Liste steht.</li>
+    <li>Nicht jeder Sender läuft immer: Streams ändern ihre Adresse, sind zeitweise offline oder nur in einem Land zu sehen („Geo-blocked“). Dann einen anderen Sender wählen oder die Liste aktualisieren.</li>
+    <li>Manche Server erlauben das Abspielen nur in ihren eigenen Playern (CORS) – das kann der Browser nicht umgehen.</li>
+    <li>Listen für Bezahl-Fernsehen aus unklaren Quellen sind meist nicht legal. Nutze nur Playlists von Anbietern, bei denen du sicher bist.</li>
+  </ul>
+  <h3>Was nicht geht</h3>
+  <ul>
+    <li><strong>Nur https:</strong> Streams mit <code>http://</code>-Adresse darf der Browser auf einer sicheren Seite nicht laden. Solche Einträge blendet die App aus und nennt ihre Anzahl.</li>
+    <li>Playlist-Server, die den Abruf aus dem Browser nicht erlauben (CORS): die Playlist herunterladen und mit „Datei öffnen“ laden.</li>
+    <li>Sender-Logos und Programmzeitschrift (EPG) lädt die App nicht – sie kämen von weiteren fremden Servern.</li>
+  </ul>
+  <h3>Woher die Daten kommen</h3>
+  <ul>
+    <li>Playlists lädt die App direkt vom angegebenen Server (bei den Vorschlägen <code>iptv-org.github.io</code> bzw. <code>raw.githubusercontent.com</code>) – erst nach Tippen auf Hinzufügen, einen Vorschlag oder Aktualisieren, ohne Cookies und ohne Absenderseite.</li>
+    <li>Das Video kommt vom Server des Senders, erst nach Tippen auf einen Sender oder „Abspielen“. Er sieht wie bei jedem Player deine IP-Adresse.</li>
+  </ul>
+  <h3>Gespeichert</h3>
+  <p>Nur in diesem Browser: die Playlists mit ihren Sendern (damit die Liste auch offline da ist), Favoriten, der zuletzt gesehene Sender und die Einstellungen (sichern und übertragen unter „Daten sichern“). Zum Schauen braucht es Internet.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>TV in the browser without an account: play channels from <strong>M3U playlists</strong> (internet TV, “IPTV”) – from open collections of freely available channels or from your own playlists and stream addresses.</p>
+  <h3>How to use</h3>
+  <ul>
+    <li><strong>Add channels:</strong> on first start tap one of the suggested lists (e.g. “Germany”), enter the address of your own M3U playlist, open an <code>.m3u</code> file or add a single stream (e.g. <code>https://…/index.m3u8</code>) as a channel. Later this is in the menu under “Manage playlists”. On Android you can also <em>share</em> a link to the installed app.</li>
+    <li><strong>Watch:</strong> tap a channel. “Back” and “Next” (or the media buttons of a headset and the lock screen) step through the list shown. Volume and pause are in the video itself.</li>
+    <li><strong>Find:</strong> choose playlist and category or search by name. The star keeps a channel as a favourite; all favourites are in the choice “Favourites”.</li>
+    <li><strong>Picture in picture:</strong> “PiP” opens the video in a small window that stays on top of other apps – keep watching while you do something else. Works in Chrome and Edge (Android and computer) and Safari (iPhone, iPad, Mac). Firefox shows its own button right on the video. In Chrome the app can also open the window by itself when you leave it (menu → Settings).</li>
+    <li><strong>Full screen:</strong> “Full screen” or double-tap the video; on a phone the picture turns to landscape where the browser allows it.</li>
+  </ul>
+  <h3>Freely available channels</h3>
+  <ul>
+    <li>The suggestions come from <a href="https://github.com/iptv-org/iptv">iptv-org</a> and <a href="https://github.com/Free-TV/IPTV">Free-TV</a>: collections of publicly accessible streams kept by volunteers – mostly live streams the broadcasters offer for free themselves. The app contains no channels, it only plays what is in the list.</li>
+    <li>Not every channel always works: streams change their address, are offline at times or only visible in one country (“Geo-blocked”). Then choose another channel or refresh the list.</li>
+    <li>Some servers allow playing only in their own players (CORS) – the browser cannot get around that.</li>
+    <li>Lists of pay TV from unclear sources are mostly not legal. Only use playlists from providers you are sure about.</li>
+  </ul>
+  <h3>What does not work</h3>
+  <ul>
+    <li><strong>Only https:</strong> the browser may not load streams with an <code>http://</code> address on a secure page. The app hides such entries and shows how many.</li>
+    <li>Playlist servers that do not allow requests from a browser (CORS): download the playlist and load it with “Open file”.</li>
+    <li>The app loads no channel logos and no programme guide (EPG) – they would come from further foreign servers.</li>
+  </ul>
+  <h3>Where the data comes from</h3>
+  <ul>
+    <li>Playlists are loaded straight from the server given (for the suggestions <code>iptv-org.github.io</code> or <code>raw.githubusercontent.com</code>) – only after a tap on Add, a suggestion or Refresh, without cookies and without the sending page.</li>
+    <li>The video comes from the broadcaster's server, only after a tap on a channel or “Play”. Like with any player, it sees your IP address.</li>
+  </ul>
+  <h3>Stored</h3>
+  <p>Only in this browser: the playlists with their channels (so the list is there offline too), favourites, the channel watched last and the settings (back them up or move them under “Back up data”). Watching needs the internet.</p>
+  </div>
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann die Playlists und Sender auflisten und durchsuchen, eine Playlist, Kategorie oder Suche anzeigen lassen, Sender als Favorit markieren und lesen, was gerade läuft. Abspielen, Playlists abrufen oder hinzufügen kann er nicht. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can list and search the playlists and channels, show a playlist, category or search, mark channels as favourites and read what is playing. It cannot play, fetch or add playlists. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version 4e1cc846025b</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script src="iptv.js"></script>
+<script>
+(function(){
+'use strict';
+Tools.i18n({
+  de:{loading:'Lädt …',loaded:'{n} Sender · aktualisiert {when}',loadedFile:'{n} Sender · geladen {when}',ownCount:'{n} Sender',
+    skipped:'{n} Sender mit http:// ausgeblendet (lassen sich hier nicht abspielen).',
+    favList:'Favoriten',ownList:'Eigene Sender',allGroups:'Alle Kategorien ({n})',noGroup:'Ohne Kategorie',
+    noMatch:'Kein Sender passt zur Suche.',noChannels:'Diese Liste hat keine Sender.',noFavs:'Noch keine Favoriten – den Stern neben einem Sender antippen.',
+    more:'Weitere {n} zeigen',playSr:'Abspielen:',favL:'Favorit: {name}',delL:'„{name}“ löschen',refreshL:'„{name}“ aktualisieren',renameL:'„{name}“ umbenennen',
+    removed:'„{name}“ entfernt',renameQ:'Neuer Name',added:'{n} Sender hinzugefügt',chAdded:'Sender hinzugefügt',isStream:'Die Adresse ist ein einzelner Stream – als eigener Sender hinzugefügt.',
+    plMetaUrl:'{n} Sender · {host}',plMetaFile:'{n} Sender · Datei',plMetaOwn:'{n} Sender · von Hand',noLists:'Noch keine Playlist.',
+    favOn:'Als Favorit gemerkt',favOff:'Aus den Favoriten entfernt',
+    stConnect:'Verbinde mit „{name}“ …',stLive:'Läuft',stPaused:'Pausiert',stBuffer:'Lädt …',stStopped:'Angehalten',stTap:'Antippen zum Abspielen',
+    errUrl:'Bitte eine Adresse mit https:// eintragen.',errHttp:'http://-Adressen darf der Browser auf dieser Seite nicht laden – nur https://.',
+    errDup:'Diese Playlist ist schon in der Liste.',errChDup:'Dieser Sender ist schon unter „Eigene Sender“.',errFull:'Der Speicher des Browsers ist voll – eine andere Playlist löschen.',
+    'e.noChannels':'In der Datei stehen keine Sender (ist es eine M3U-Playlist?).','e.onlyHttp':'Alle {n} Sender haben http://-Adressen – die lassen sich hier nicht abspielen.',
+    'e.http':'Der Server meldet Fehler {n}.','e.timeout':'Keine Antwort (Zeitüberschreitung).','e.offline':'Keine Internetverbindung.',
+    'e.cors':'Der Server erlaubt den Abruf aus dem Browser nicht (CORS). Playlist herunterladen und mit „Datei öffnen“ laden.',
+    'e.big':'Die Playlist ist zu groß (über 15 MB).','e.blocked':'Laden nicht möglich.','e.offlineCache':'Offline – zuletzt geladener Stand.',
+    'p.offline':'Keine Internetverbindung.','p.failed':'Der Sender lässt sich nicht abspielen. Vielleicht ist er gerade offline, nur in einem anderen Land zu sehen oder erlaubt keine fremden Player.',
+    'p.timeout':'Der Sender antwortet nicht.','p.format':'Dieses Format kann der Browser nicht abspielen.',
+    'mcp.show':'Ansicht gewechselt','mcp.fav':'Favorit geändert',
+    's.de':'Deutschland','s.at':'Österreich','s.ch':'Schweiz','s.deu':'Deutschsprachig','s.news':'Nachrichten','s.uk':'Großbritannien','s.us':'USA','s.free':'Free-TV (weltweit)'},
+  en:{title:'IPTV Player',sub:'Freely available channels and your own playlists.',setupH:'Add channels',player:'Player',play:'Play',retry:'Try again',
+    prev:'Back',prevL:'Previous channel',next:'Next',nextL:'Next channel',fav:'Favourite',pip:'Picture in picture',pipShort:'PiP',full:'Full screen',stop:'Stop',
+    refresh:'Refresh',listSel:'Playlist',groupSel:'Category',search:'Search channels',searchPh:'Search channels …',
+    manage:'Manage playlists',addMore:'Add playlist or channel',sugH:'Freely available channels',
+    sugHint:'Open playlists of publicly accessible streams, collected by volunteers (iptv-org, Free-TV). Tap to load the list.',
+    addH:'Own playlist',plUrl:'Address of an M3U playlist',add:'Add',file:'Open file',chH:'Add a single channel',chName:'Name (optional)',
+    chUrl:'Address of the stream (.m3u8, .mp4 …)',chAdd:'Add channel',cancel:'Cancel',settings:'Settings',
+    autoPip:'Picture in picture automatically when leaving the app',autoPipHint:'Only in browsers that can do it (e.g. Chrome); otherwise with the “Picture in picture” button.',
+    loading:'Loading …',loaded:'{n} channels · updated {when}',loadedFile:'{n} channels · loaded {when}',ownCount:'{n} channels',
+    skipped:'{n} channels with http:// hidden (they cannot play here).',
+    favList:'Favourites',ownList:'Own channels',allGroups:'All categories ({n})',noGroup:'No category',
+    noMatch:'No channel matches the search.',noChannels:'This list has no channels.',noFavs:'No favourites yet – tap the star next to a channel.',
+    more:'Show {n} more',playSr:'Play:',favL:'Favourite: {name}',delL:'Delete “{name}”',refreshL:'Refresh “{name}”',renameL:'Rename “{name}”',
+    removed:'“{name}” removed',renameQ:'New name',added:'{n} channels added',chAdded:'Channel added',isStream:'The address is a single stream – added as your own channel.',
+    plMetaUrl:'{n} channels · {host}',plMetaFile:'{n} channels · file',plMetaOwn:'{n} channels · by hand',noLists:'No playlist yet.',
+    favOn:'Kept as a favourite',favOff:'Removed from favourites',
+    stConnect:'Connecting to “{name}” …',stLive:'Playing',stPaused:'Paused',stBuffer:'Loading …',stStopped:'Stopped',stTap:'Tap to play',
+    errUrl:'Please enter an address with https://.',errHttp:'The browser may not load http:// addresses on this page – only https://.',
+    errDup:'This playlist is in the list already.',errChDup:'This channel is in “Own channels” already.',errFull:'The browser storage is full – delete another playlist.',
+    'e.noChannels':'The file contains no channels (is it an M3U playlist?).','e.onlyHttp':'All {n} channels have http:// addresses – they cannot play here.',
+    'e.http':'The server reports error {n}.','e.timeout':'No answer (timeout).','e.offline':'No internet connection.',
+    'e.cors':'The server does not allow requests from a browser (CORS). Download the playlist and load it with “Open file”.',
+    'e.big':'The playlist is too large (over 15 MB).','e.blocked':'Loading is not possible.','e.offlineCache':'Offline – showing what was loaded last.',
+    'p.offline':'No internet connection.','p.failed':'The channel cannot be played. It may be offline right now, only visible in another country or not allow other players.',
+    'p.timeout':'The channel does not answer.','p.format':'The browser cannot play this format.',
+    'mcp.show':'view changed','mcp.fav':'favourite changed',
+    's.de':'Germany','s.at':'Austria','s.ch':'Switzerland','s.deu':'German language','s.news':'News','s.uk':'United Kingdom','s.us':'USA','s.free':'Free-TV (worldwide)'}
+});
+const t=Tools.t, $=Tools.$;
+const I=window.IPTV;
+
+/* ---------- Storage (never rename these keys; a new format gets …v2 and still reads …v1)
+   playlists.v1  [{ id, kind: 'url'|'file'|'manual', name, src (URL for 'url'), at (ms), total, skipped,
+                    channels: [{ name, url, group }] }] – at most one 'manual' list ("Own channels", name '')
+   favorites.v1  [{ name, url, group }]
+   settings.v1   { current: playlist id | 'fav', group: '' | group name | '\u0000' (none), now: { url, name, group } | null, autoPip } */
+const LS_PL='iptv-player.playlists.v1',LS_FAV='iptv-player.favorites.v1',LS_SET='iptv-player.settings.v1';
+const PAGE=100,TIMEOUT=20000,MAX_BYTES=15e6,PLAY_TIMEOUT=25000,NO_GROUP='\u0000';
+// Suggestions: open playlists of freely available channels (only fetched after a tap)
+const SUGGEST=[
+  ['de','https://iptv-org.github.io/iptv/countries/de.m3u'],
+  ['at','https://iptv-org.github.io/iptv/countries/at.m3u'],
+  ['ch','https://iptv-org.github.io/iptv/countries/ch.m3u'],
+  ['deu','https://iptv-org.github.io/iptv/languages/deu.m3u'],
+  ['news','https://iptv-org.github.io/iptv/categories/news.m3u'],
+  ['uk','https://iptv-org.github.io/iptv/countries/uk.m3u'],
+  ['us','https://iptv-org.github.io/iptv/countries/us.m3u'],
+  ['free','https://raw.githubusercontent.com/Free-TV/IPTV/master/playlist.m3u8'],
+];
+const arr=v=>Array.isArray(v)?v:[];
+const obj=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};
+const okCh=c=>c&&typeof c.url==='string'&&I.playable(c.url)&&typeof c.name==='string';
+const chOf=c=>({name:String(c.name).slice(0,120),url:c.url,group:typeof c.group==='string'?c.group.slice(0,120):''});
+let lists=arr(Tools.load(LS_PL,[])).filter(p=>p&&p.id&&['url','file','manual'].includes(p.kind))
+  .map(p=>Object.assign(p,{name:typeof p.name==='string'?p.name:'',channels:arr(p.channels).filter(okCh).map(chOf)}));
+let favs=arr(Tools.load(LS_FAV,[])).filter(okCh).map(chOf);
+const set=Object.assign({current:null,group:'',now:null,autoPip:true},obj(Tools.load(LS_SET,{})));
+if(set.now&&!okCh(set.now))set.now=null;
+const saveLists=()=>{
+  const ok=Tools.save(LS_PL,lists);
+  if(!ok)Tools.diag.log('playlists not saved');
+  return ok;
+};
+const saveFavs=()=>Tools.save(LS_FAV,favs);
+const saveSet=()=>Tools.save(LS_SET,set);
+const listById=id=>lists.find(p=>p.id===id)||null;
+const manualList=()=>lists.find(p=>p.kind==='manual')||null;
+const listName=p=>p.kind==='manual'?t('ownList'):(p.name||p.src||'');
+const isFav=url=>favs.some(f=>f.url===url);
+function fixCurrent(){
+  if(set.current==='fav'&&favs.length)return;
+  if(!listById(set.current))set.current=lists[0]?lists[0].id:(favs.length?'fav':null);
+}
+fixCurrent();
+
+/* ---------- Network: only after a tap, never by an agent; no cookies, no referrer ---------- */
+async function get(url){
+  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),TIMEOUT);
+  try{
+    const res=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:ctl.signal});
+    if(!res.ok){ const e=new Error('http'); e.code='http'; e.status=res.status; throw e; }
+    if((+res.headers.get('content-length')||0)>MAX_BYTES){ const e=new Error('big'); e.code='big'; throw e; }
+    const text=await res.text();
+    if(text.length>MAX_BYTES){ const e=new Error('big'); e.code='big'; throw e; }
+    return text;
+  }catch(e){
+    if(e.code)throw e;
+    const x=new Error(e.name); x.code=e.name==='AbortError'?'timeout':(navigator.onLine===false?'offline':'cors'); throw x;
+  }finally{ clearTimeout(timer); }
+}
+const ERR_CODES=['noChannels','timeout','offline','cors','big','blocked'];
+function errText(e){
+  if(e.code==='http')return t('e.http',{n:e.status});
+  if(e.code==='onlyHttp')return t('e.onlyHttp',{n:Tools.fmt(e.total,0)});
+  return t(ERR_CODES.includes(e.code)?'e.'+e.code:'e.blocked');
+}
+const hostOf=u=>{ try{ return new URL(u).hostname; }catch(_){ return ''; } };
+// Parsed playlist → channels, or an error (no channels at all, or only http ones)
+function channelsOf(r){
+  if(!r.channels.length){ const e=new Error('empty'); e.code=r.total?'onlyHttp':'noChannels'; e.total=r.total; throw e; }
+  return r;
+}
+
+/* ---------- Adding (forms on the page at first start, later in the menu) ---------- */
+let formOpen=false,busy=false;
+function placeForm(){
+  const none=!lists.length;
+  const slot=none?$('setupSlot'):$('menuSlot');
+  if($('addArea').parentNode!==slot)slot.append($('addArea'));
+  $('setupCard').hidden=!none;
+  $('menuSlot').hidden=!none&&!formOpen;
+  $('manageActions').hidden=none||formOpen;
+  $('btnNew').setAttribute('aria-expanded',String(formOpen&&!none));
+  $('btnCancel').hidden=none;
+}
+function openForm(url){
+  formOpen=true; $('addError').textContent=''; $('chError').textContent='';
+  if(url!=null)$('plUrl').value=url;
+  placeForm();
+  if(lists.length)Tools.menu.open('plUrl');
+  $('plUrl').focus();
+}
+function closeForm(){
+  formOpen=false;
+  for(const id of ['plUrl','chName','chUrl'])$(id).value='';
+  $('addError').textContent=''; $('chError').textContent='';
+  placeForm();
+}
+$('btnNew').addEventListener('click',()=>openForm(''));
+$('btnCancel').addEventListener('click',()=>{ closeForm(); $('btnNew').focus(); });
+const sameUrl=(a,b)=>String(a).replace(/\/+$/,'')===String(b).replace(/\/+$/,'');
+// After adding: close the forms and the menu, show the new list
+function shown_(id){
+  set.current=id; set.group=''; $('q').value=''; shown=PAGE;
+  saveSet(); closeForm(); Tools.menu.close(); render();
+}
+function setBusy(on){ busy=on; for(const id of ['btnAdd','btnFile','btnChAdd'])$(id).disabled=on; for(const b of $('suggest').children)b.disabled=on; }
+
+async function addUrl(url,name,errEl){
+  if(busy)return;
+  const fail=msg=>{ errEl.textContent=msg; };
+  const r=I.parseInput(url);
+  if(r.error)return fail(t(r.error));
+  if(r.http&&!/^http:\/\/(localhost|127\.0\.0\.1)[:/]/.test(r.url))return fail(t('errHttp'));
+  if(lists.some(p=>p.kind==='url'&&sameUrl(p.src,r.url)))return fail(t('errDup'));
+  setBusy(true); fail(t('loading'));
+  try{
+    const parsed=I.parsePlaylist(await get(r.url),r.url);
+    if(parsed.stream){
+      Tools.diag.log('url is a stream');
+      fail('');
+      if(addManual('',r.url,$('chError')))Tools.toast(t('isStream'));
+      return;
+    }
+    const res=channelsOf(parsed);
+    const pl={id:Tools.uid(),kind:'url',name:name||I.nameFromUrl(r.url),src:r.url,at:Date.now(),total:res.total,skipped:res.skipped,channels:res.channels};
+    lists.push(pl);
+    if(!saveLists()){ lists.pop(); return fail(t('errFull')); }
+    Tools.diag.log('playlist added',{kind:'url',channels:res.channels.length,skipped:res.skipped,lists:lists.length});
+    fail('');
+    shown_(pl.id);
+    Tools.toast(t('added',{n:Tools.fmt(res.channels.length,0)}));
+  }catch(x){
+    Tools.diag.log('add failed',{code:x.code||x.name,status:x.status||null});
+    fail(errText(x));
+  }finally{ setBusy(false); }
+}
+$('addForm').addEventListener('submit',e=>{ e.preventDefault(); addUrl($('plUrl').value,'',$('addError')); });
+function renderSuggest(){
+  $('suggest').replaceChildren(...SUGGEST.map(([k,url])=>{
+    const b=document.createElement('button'); b.type='button'; b.textContent=t('s.'+k); b.disabled=busy;
+    b.addEventListener('click',()=>{ $('plUrl').value=''; addUrl(url,t('s.'+k),$('addError')); });
+    return b;
+  }));
+}
+// Playlist file from the device
+$('btnFile').addEventListener('click',()=>$('fileIn').click());
+$('fileIn').addEventListener('change',async()=>{
+  const f=$('fileIn').files[0]; $('fileIn').value='';
+  if(!f||busy)return;
+  const err=$('addError');
+  try{
+    if(f.size>MAX_BYTES){ const e=new Error('big'); e.code='big'; throw e; }
+    const parsed=I.parsePlaylist(await f.text(),'');
+    if(parsed.stream){ const e=new Error('stream'); e.code='noChannels'; throw e; }
+    const res=channelsOf(parsed);
+    const pl={id:Tools.uid(),kind:'file',name:(f.name||'Playlist').replace(/\.(m3u8?|txt)$/i,'').slice(0,120),src:'',at:Date.now(),total:res.total,skipped:res.skipped,channels:res.channels};
+    lists.push(pl);
+    if(!saveLists()){ lists.pop(); err.textContent=t('errFull'); return; }
+    Tools.diag.log('playlist added',{kind:'file',channels:res.channels.length,skipped:res.skipped,lists:lists.length});
+    err.textContent='';
+    shown_(pl.id);
+    Tools.toast(t('added',{n:Tools.fmt(res.channels.length,0)}));
+  }catch(x){
+    Tools.diag.log('file failed',{code:x.code||x.name});
+    err.textContent=errText(x);
+  }
+});
+// Single channel by hand → the list "Own channels"
+function addManual(name,url,errEl){
+  const r=I.parseInput(url);
+  if(r.error){ errEl.textContent=t(r.error); return false; }
+  if(!I.playable(r.url)){ errEl.textContent=t('errHttp'); return false; }
+  let pl=manualList();
+  if(pl&&pl.channels.some(c=>c.url===r.url)){ errEl.textContent=t('errChDup'); return false; }
+  const created=!pl;
+  if(!pl){ pl={id:Tools.uid(),kind:'manual',name:'',src:'',at:Date.now(),total:0,skipped:0,channels:[]}; lists.push(pl); }
+  pl.channels.push({name:String(name||'').trim().slice(0,120)||I.nameFromUrl(r.url),url:r.url,group:''});
+  if(!saveLists()){ pl.channels.pop(); if(created)lists.pop(); errEl.textContent=t('errFull'); return false; }
+  Tools.diag.log('channel added',{channels:pl.channels.length});
+  errEl.textContent='';
+  shown_(pl.id);
+  return true;
+}
+$('chForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  if(addManual($('chName').value,$('chUrl').value,$('chError')))Tools.toast(t('chAdded'));
+});
+
+/* ---------- Refresh a playlist from its address ---------- */
+let loadError=null,refreshing=false;
+async function refresh(pl){
+  if(!pl||pl.kind!=='url'||busy)return;
+  setBusy(true); refreshing=true; loadError=null; $('btnRefresh').disabled=true; $('status').textContent=t('loading'); $('listError').hidden=true;
+  try{
+    const res=channelsOf(I.parsePlaylist(await get(pl.src),pl.src));
+    const old={at:pl.at,total:pl.total,skipped:pl.skipped,channels:pl.channels};
+    Object.assign(pl,{at:Date.now(),total:res.total,skipped:res.skipped,channels:res.channels});
+    if(!saveLists()){ Object.assign(pl,old); const e=new Error('full'); e.code='full'; throw e; }
+    Tools.diag.log('playlist refreshed',{channels:res.channels.length,skipped:res.skipped});
+  }catch(e){
+    loadError=e;
+    Tools.diag.log('refresh failed',{code:e.code||e.name,status:e.status||null});
+  }finally{ setBusy(false); refreshing=false; $('btnRefresh').disabled=false; render(); }
+}
+$('btnRefresh').addEventListener('click',()=>{ const pl=listById(set.current); if(pl&&set.current!=='fav'){ Tools.menu.close(); refresh(pl); } });
+
+/* ---------- Channel list ---------- */
+let shown=PAGE;
+const words=q=>String(q||'').toLowerCase().split(/\s+/).filter(Boolean);
+function viewChannels(){ return set.current==='fav'?favs:((listById(set.current)||{}).channels||[]); }
+function filtered(){
+  const w=words($('q').value);
+  return viewChannels().filter(c=>(!set.group||(set.group===NO_GROUP?!c.group:c.group===set.group))
+    &&(!w.length||w.every(x=>(c.name+' '+c.group).toLowerCase().includes(x))));
+}
+const fmtWhen=ms=>new Date(ms).toLocaleString(Tools.locale(),{dateStyle:'short',timeStyle:'short'});
+// Choice of list (favourites first) only when there is more than one
+function renderListChoice(){
+  const opts=[...(favs.length?[['fav',t('favList')+` (${Tools.fmt(favs.length,0)})`]]:[]),...lists.map(p=>[p.id,listName(p)])];
+  $('listSelField').hidden=opts.length<2;
+  $('listSel').replaceChildren(...opts.map(([v,l])=>{ const o=document.createElement('option'); o.value=v; o.textContent=l; return o; }));
+  $('listSel').value=set.current;
+}
+function renderList(){
+  const pl=set.current==='fav'?null:listById(set.current);
+  const show=!!(pl||set.current==='fav');
+  $('listCard').hidden=!show;
+  if(!show)return;
+  const all=viewChannels();
+  $('listTitle').textContent=pl?listName(pl):t('favList');
+  $('btnRefresh').hidden=!(pl&&pl.kind==='url');
+  renderListChoice();
+  // Categories with counts
+  const counts=new Map(); let none=0;
+  for(const c of all){ if(c.group)counts.set(c.group,(counts.get(c.group)||0)+1); else none++; }
+  const groups=[...counts.keys()].sort((a,b)=>a.localeCompare(b,Tools.locale()));
+  if(set.group&&!(set.group===NO_GROUP?none&&groups.length:counts.has(set.group)))set.group='';
+  $('groupSelField').hidden=!groups.length;
+  const gopts=[['',t('allGroups',{n:Tools.fmt(all.length,0)})],...groups.map(g=>[g,`${g} (${Tools.fmt(counts.get(g),0)})`]),...(none&&groups.length?[[NO_GROUP,`${t('noGroup')} (${Tools.fmt(none,0)})`]]:[])];
+  $('groupSel').replaceChildren(...gopts.map(([v,l])=>{ const o=document.createElement('option'); o.value=v; o.textContent=l; return o; }));
+  $('groupSel').value=set.group;
+  if(!refreshing){
+    const parts=[];
+    if(pl)parts.push(pl.kind==='url'?t('loaded',{n:Tools.fmt(all.length,0),when:fmtWhen(pl.at)}):pl.kind==='file'?t('loadedFile',{n:Tools.fmt(all.length,0),when:fmtWhen(pl.at)}):t('ownCount',{n:Tools.fmt(all.length,0)}));
+    else parts.push(t('ownCount',{n:Tools.fmt(all.length,0)}));
+    if(pl&&pl.skipped)parts.push(t('skipped',{n:Tools.fmt(pl.skipped,0)}));
+    $('status').textContent=parts.join(' · ');
+  }
+  $('listError').hidden=!loadError;
+  if(loadError)$('listErrorText').textContent=(loadError.code==='full'?t('errFull'):errText(loadError))+(loadError.code==='offline'?' '+t('e.offlineCache'):'');
+  const list=filtered();
+  const ul=$('chs');
+  ul.replaceChildren();
+  for(const c of list.slice(0,shown))ul.append(row(c,pl));
+  $('chsEmpty').hidden=!!list.length;
+  $('chsEmptyText').textContent=all.length?t('noMatch'):(pl?t('noChannels'):t('noFavs'));
+  const rest=list.length-shown;
+  $('btnMore').hidden=rest<=0;
+  if(rest>0)$('btnMore').textContent=t('more',{n:Tools.fmt(Math.min(PAGE,rest),0)});
+}
+function row(c,pl){
+  const li=document.createElement('li');
+  li.dataset.url=c.url;
+  if(set.now&&set.now.url===c.url)li.setAttribute('aria-current','true');
+  const b=document.createElement('button'); b.type='button'; b.className='open';
+  const badge=document.createElement('span'); badge.className='badge'; badge.setAttribute('aria-hidden','true'); badge.textContent=I.initials(c.name);
+  const txt=document.createElement('span'); txt.className='txt';
+  // Name = visible text; "Abspielen:" only for screen readers
+  const sr=document.createElement('span'); sr.className='sr-only'; sr.textContent=t('playSr')+' ';
+  const n=document.createElement('span'); n.className='name'; n.textContent=c.name;
+  txt.append(sr,n);
+  if(c.group){ const m=document.createElement('span'); m.className='meta'; m.textContent=c.group; txt.append(m); }
+  b.append(badge,txt);
+  b.addEventListener('click',()=>play(c));
+  li.append(b);
+  const fb=document.createElement('button'); fb.type='button'; fb.className='btn icon fav';
+  const fl=t('favL',{name:c.name}); fb.setAttribute('aria-label',fl); fb.title=fl;
+  fb.setAttribute('aria-pressed',String(isFav(c.url)));
+  fb.innerHTML=Tools.icon('star');
+  fb.addEventListener('click',()=>toggleFav(c));
+  li.append(fb);
+  // Own channels can be deleted right here (with undo)
+  if(pl&&pl.kind==='manual'){
+    const db=document.createElement('button'); db.type='button'; db.className='btn icon';
+    const dl=t('delL',{name:c.name}); db.setAttribute('aria-label',dl); db.title=dl;
+    db.innerHTML=Tools.icon('trash');
+    db.addEventListener('click',()=>{
+      const i=pl.channels.indexOf(c); if(i<0)return;
+      pl.channels.splice(i,1); saveLists(); render();
+      Tools.undo(t('removed',{name:c.name}),()=>{ pl.channels.splice(i,0,c); if(!lists.includes(pl))lists.push(pl); saveLists(); render(); });
+    });
+    li.append(db);
+  }
+  return li;
+}
+$('listSel').addEventListener('change',()=>{ set.current=$('listSel').value; set.group=''; shown=PAGE; loadError=null; saveSet(); render(); });
+$('groupSel').addEventListener('change',()=>{ set.group=$('groupSel').value; shown=PAGE; saveSet(); renderList(); });
+$('q').addEventListener('input',()=>{ shown=PAGE; renderList(); });
+$('btnMore').addEventListener('click',()=>{ shown+=PAGE; renderList(); });
+
+/* ---------- Favourites ---------- */
+function toggleFav(c,on){
+  const has=isFav(c.url);
+  const want=on==null?!has:!!on;
+  if(want===has)return want;
+  if(want)favs.push(chOf(c)); else favs=favs.filter(f=>f.url!==c.url);
+  saveFavs();
+  Tools.diag.log('favourite',{on:want,favourites:favs.length});
+  if(set.current==='fav'){ fixCurrent(); saveSet(); renderList(); }
+  else{
+    // Keep the list (and the focus on the star): update the stars and the choice of lists only
+    for(const li of $('chs').children){ const b=li.querySelector('.fav'); if(b)b.setAttribute('aria-pressed',String(isFav(li.dataset.url))); }
+    renderListChoice();
+  }
+  renderPlayer();
+  Tools.toast(t(want?'favOn':'favOff'));
+  return want;
+}
+$('btnFav').addEventListener('click',()=>{ if(set.now)toggleFav(set.now); });
+
+/* ---------- Manage playlists (menu) ---------- */
+function renderLists(){
+  const ul=$('plRows');
+  ul.replaceChildren();
+  if(!lists.length){ const li=document.createElement('li'); li.className='muted'; li.textContent=t('noLists'); ul.append(li); return; }
+  for(const p of lists){
+    const li=document.createElement('li');
+    const b=document.createElement('button'); b.type='button'; b.className='open';
+    if(p.id===set.current)b.setAttribute('aria-current','true');
+    const n=document.createElement('span'); n.className='name'; n.textContent=listName(p);
+    const m=document.createElement('span'); m.className='meta';
+    const k={n:Tools.fmt(p.channels.length,0),host:hostOf(p.src)};
+    m.textContent=p.kind==='url'?t('plMetaUrl',k):p.kind==='file'?t('plMetaFile',k):t('plMetaOwn',k);
+    b.append(n,m);
+    b.addEventListener('click',()=>{ set.current=p.id; set.group=''; shown=PAGE; loadError=null; saveSet(); Tools.menu.close(); render(); });
+    li.append(b);
+    const btn=(icon,label,fn)=>{ const x=document.createElement('button'); x.type='button'; x.className='btn icon'; x.setAttribute('aria-label',label); x.title=label; x.innerHTML=Tools.icon(icon); x.addEventListener('click',fn); li.append(x); };
+    if(p.kind==='url')btn('cloud-download',t('refreshL',{name:listName(p)}),()=>{ set.current=p.id; saveSet(); Tools.menu.close(); refresh(p); });
+    if(p.kind!=='manual')btn('pencil',t('renameL',{name:listName(p)}),async()=>{
+      const v=await Tools.prompt(t('renameQ'),{value:listName(p)});
+      if(v==null||!v.trim())return;
+      p.name=v.trim().slice(0,120); saveLists(); render();
+    });
+    btn('trash',t('delL',{name:listName(p)}),()=>{
+      const i=lists.indexOf(p); if(i<0)return;
+      lists.splice(i,1); saveLists(); fixCurrent(); saveSet(); render();
+      Tools.undo(t('removed',{name:listName(p)}),()=>{ lists.splice(Math.min(i,lists.length),0,p); saveLists(); if(!set.current||set.current==='fav')set.current=p.id; saveSet(); render(); });
+    });
+    ul.append(li);
+  }
+}
+
+/* ---------- Player: native playback first where the browser plays HLS itself, else hls.js ----------
+   Streams load only after a tap (channel, Play, Retry, Back/Next) or a media key – never by an agent. */
+const video=$('video');
+let hls=null,token=0,state='idle',playErr=null; // state: idle | connecting | playing | paused | buffering | error
+let hlsLoading=null;
+function loadHls(){
+  if(window.Hls)return Promise.resolve(window.Hls);
+  return hlsLoading||(hlsLoading=new Promise((res,rej)=>{
+    const s=document.createElement('script');
+    s.src='../assets/vendor/hls.js/hls.min.js';
+    s.onload=()=>res(window.Hls);
+    s.onerror=()=>{ hlsLoading=null; rej(Object.assign(new Error('hls'),{code:'offline'})); };
+    document.head.append(s);
+  }));
+}
+function stopEngine(){
+  if(hls){ try{ hls.destroy(); }catch(_){} hls=null; }
+  if(video.getAttribute('src')!=null){ video.removeAttribute('src'); try{ video.load(); }catch(_){} }
+}
+const fail=code=>Object.assign(new Error(code),{code});
+// Resolves once the video plays; rejects with a code (NotAllowedError stays as it is: needs a tap)
+function startVideo(my){
+  return new Promise((res,rej)=>{
+    let done=false;
+    const end=(fn,v)=>{ if(done)return; done=true; clearTimeout(timer); video.removeEventListener('error',onErr); fn(v); };
+    const onErr=()=>end(rej,fail(video.error&&video.error.code===4?'format':'failed'));
+    const timer=setTimeout(()=>end(rej,fail('timeout')),PLAY_TIMEOUT);
+    video.addEventListener('error',onErr);
+    const p=video.play();
+    if(p&&p.then)p.then(()=>end(res),e=>{ if(my!==token)return end(res); end(rej,e&&e.name==='NotAllowedError'?e:fail(video.error&&video.error.code===4?'format':'failed')); });
+  });
+}
+async function playNative(url,my){
+  video.src=url;
+  await startVideo(my);
+}
+async function playHls(url,my){
+  const Hls=await loadHls();
+  if(my!==token)return;
+  if(!Hls||!Hls.isSupported())throw fail('format');
+  // No worker: hls.js would start it from a blob: address, which the page's CSP does not allow
+  const h=hls=new Hls({enableWorker:false,xhrSetup:x=>{ x.withCredentials=false; }});
+  await new Promise((res,rej)=>{
+    let recovered=false,started=false;
+    const timer=setTimeout(()=>{ if(!started)rej(fail('timeout')); },PLAY_TIMEOUT);
+    h.on(Hls.Events.ERROR,(_,d)=>{
+      if(!d||!d.fatal)return;
+      Tools.diag.log('hls error',{type:d.type,details:d.details,status:(d.response&&d.response.code)||null});
+      if(d.type===Hls.ErrorTypes.MEDIA_ERROR&&!recovered){ recovered=true; try{ h.recoverMediaError(); return; }catch(_){} }
+      clearTimeout(timer);
+      if(!started)rej(fail(d.type===Hls.ErrorTypes.NETWORK_ERROR?(navigator.onLine===false?'offline':'failed'):'format'));
+      else if(h===hls)showError(fail('failed'));
+    });
+    h.on(Hls.Events.MANIFEST_PARSED,()=>{
+      startVideo(my).then(()=>{ started=true; clearTimeout(timer); res(); },e=>{ clearTimeout(timer); rej(e); });
+    });
+    h.loadSource(url);
+    h.attachMedia(video);
+  });
+}
+function showError(e){
+  stopEngine();
+  playErr=e; state='error';
+  renderPlayer();
+}
+async function play(c){
+  if(!c||!okCh(c))return;
+  const my=++token;
+  stopEngine();
+  playErr=null; state='connecting';
+  set.now=chOf(c); saveSet();
+  markCurrent(); renderPlayer(); renderMedia(true);
+  if(navigator.onLine===false){ showError(fail('offline')); return; }
+  const nativeHls=!!video.canPlayType('application/vnd.apple.mpegurl');
+  const hlsUrl=I.isHls(c.url);
+  const direct=/\.(mp4|m4v|webm|ogv|mov|mp3|aac|m4a|ogg|opus)$/i.test((()=>{ try{ return new URL(c.url).pathname; }catch(_){ return ''; } })());
+  // Native first where it can play the stream (Safari, newer Chrome): needs no CORS. hls.js needs CORS on the stream.
+  const tries=[];
+  if(!hlsUrl||nativeHls)tries.push('native');
+  if(!direct)tries.push('hls');
+  let last=fail('failed');
+  for(const how of tries){
+    if(my!==token)return;
+    try{
+      if(how==='native')await playNative(c.url,my); else await playHls(c.url,my);
+      if(my!==token)return;
+      Tools.diag.log('playing',{engine:how,hls:hlsUrl});
+      state=video.paused?'paused':'playing'; renderPlayer(); renderMedia(true);
+      return;
+    }catch(e){
+      if(my!==token)return;
+      Tools.diag.log('play failed',{engine:how,code:e.code||e.name});
+      if(e&&e.name==='NotAllowedError'){ state='idle'; renderPlayer(); return; }
+      last=e;
+      if(how==='native'&&tries.length>1){ video.removeAttribute('src'); try{ video.load(); }catch(_){} }
+      if(hls&&how==='hls'){ try{ hls.destroy(); }catch(_){} hls=null; }
+    }
+  }
+  showError(last);
+}
+function stop(){
+  token++;
+  stopEngine();
+  state='idle'; playErr=null;
+  renderPlayer(); renderMedia(true);
+}
+// Video events keep the status line true (pause from the video's own controls, buffering)
+video.addEventListener('playing',()=>{ if(state!=='connecting'&&state!=='error'){ state='playing'; renderPlayer(); renderMedia(); } });
+video.addEventListener('pause',()=>{ if(state==='playing'||state==='buffering'){ state='paused'; renderPlayer(); renderMedia(); } });
+video.addEventListener('waiting',()=>{ if(state==='playing'){ state='buffering'; renderPlayer(); } });
+video.addEventListener('error',()=>{ if(state==='playing'||state==='paused'||state==='buffering'){ Tools.diag.log('video error',{code:video.error&&video.error.code}); showError(fail('failed')); } });
+video.addEventListener('dblclick',()=>toggleFull());
+const hasMedia=()=>state==='playing'||state==='paused'||state==='buffering';
+
+function step(dir){
+  const list=filtered();
+  if(!list.length)return;
+  let i=set.now?list.findIndex(c=>c.url===set.now.url):-1;
+  i=i<0?(dir>0?0:list.length-1):(i+dir+list.length)%list.length;
+  play(list[i]);
+}
+$('btnPrev').addEventListener('click',()=>step(-1));
+$('btnNext').addEventListener('click',()=>step(1));
+$('btnPlay').addEventListener('click',()=>{ if(set.now)play(set.now); });
+$('btnRetry').addEventListener('click',()=>{ if(set.now)play(set.now); });
+$('btnStop').addEventListener('click',stop);
+
+/* Picture in picture: standard API (Chrome, Edge, Safari 13.1+), else Safari's presentation mode; Firefox has its own button */
+const pipStd=()=>!!document.pictureInPictureEnabled&&typeof video.requestPictureInPicture==='function';
+const pipWebkit=()=>typeof video.webkitSetPresentationMode==='function'&&(!video.webkitSupportsPresentationMode||video.webkitSupportsPresentationMode('picture-in-picture'));
+const pipOn=()=>!!document.pictureInPictureElement||video.webkitPresentationMode==='picture-in-picture';
+async function togglePip(){
+  try{
+    if(pipOn()){
+      if(document.pictureInPictureElement)await document.exitPictureInPicture(); else video.webkitSetPresentationMode('inline');
+    }else if(pipStd())await video.requestPictureInPicture();
+    else if(pipWebkit())video.webkitSetPresentationMode('picture-in-picture');
+    Tools.diag.log('pip',{on:pipOn()});
+  }catch(e){ Tools.diag.log('pip failed',e); }
+}
+$('btnPip').addEventListener('click',togglePip);
+for(const ev of ['enterpictureinpicture','leavepictureinpicture','webkitpresentationmodechanged'])video.addEventListener(ev,()=>renderPlayer());
+// Automatic picture in picture when the page is hidden while playing (Chrome: media session action, PWAs: attribute)
+function applyAutoPip(){
+  if(set.autoPip)video.setAttribute('autopictureinpicture','');
+  else video.removeAttribute('autopictureinpicture');
+  if(ms){ try{ ms.setActionHandler('enterpictureinpicture',set.autoPip&&pipStd()?()=>{ video.requestPictureInPicture().catch(()=>{}); }:null); }catch(_){} }
+}
+$('optAutoPip').addEventListener('change',e=>{ set.autoPip=e.target.checked; saveSet(); applyAutoPip(); Tools.diag.log('auto pip',{on:set.autoPip}); });
+
+/* Full screen: the video area (iPhone: the video's own full screen) */
+const fsWebkitVideo=()=>typeof video.webkitEnterFullscreen==='function';
+async function toggleFull(){
+  if(Tools.fullscreen.supported()){
+    const on=await Tools.fullscreen.toggle($('screen'));
+    // Phones: landscape while in full screen, where the browser allows it
+    try{ if(on&&screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape'); }catch(_){}
+  }else if(fsWebkitVideo()&&video.readyState>0){ try{ video.webkitEnterFullscreen(); }catch(e){ Tools.diag.log('fullscreen failed',e); } }
+}
+Tools.fullscreen.onChange(on=>{ if(!on){ try{ screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock(); }catch(_){} } renderPlayer(); });
+$('btnFull').addEventListener('click',toggleFull);
+
+function markCurrent(){
+  for(const li of $('chs').children){
+    if(set.now&&li.dataset.url===set.now.url)li.setAttribute('aria-current','true'); else li.removeAttribute('aria-current');
+  }
+}
+function renderPlayer(){
+  const c=set.now;
+  $('playerCard').hidden=!c;
+  $('main').classList.toggle('watch',!!c);
+  if(!c)return;
+  $('nowTitle').textContent=c.name;
+  $('nowBadge').textContent=I.initials(c.name);
+  const st={connecting:t('stBuffer'),playing:t('stLive'),paused:t('stPaused'),buffering:t('stBuffer'),idle:'',error:''}[state];
+  $('nowSub').textContent=[st,c.group].filter(Boolean).join(' · ');
+  // Message over the video while nothing plays
+  const msg=!hasMedia();
+  $('screenMsg').hidden=!msg;
+  // The video's own controls only while there is something to control (they would cover the message)
+  video.controls=!msg;
+  $('screenMsg').classList.toggle('err',state==='error');
+  $('btnPlay').hidden=state!=='idle';
+  $('msgIcon').toggleAttribute('hidden',state!=='error'); // SVG elements have no .hidden property
+  $('btnRetry').hidden=state!=='error';
+  $('msgText').textContent=state==='connecting'?t('stConnect',{name:c.name}):state==='error'?t('p.'+((playErr&&['offline','timeout','format'].includes(playErr.code))?playErr.code:'failed')):t('stTap');
+  $('btnFav').setAttribute('aria-pressed',String(isFav(c.url)));
+  $('btnPip').hidden=!(pipStd()||pipWebkit());
+  $('btnPip').disabled=!hasMedia()||video.readyState<1;
+  $('btnPip').setAttribute('aria-pressed',String(pipOn()));
+  $('btnFull').hidden=!(Tools.fullscreen.supported()||fsWebkitVideo());
+  $('btnStop').disabled=state==='idle';
+  const many=filtered().length>1;
+  $('btnPrev').disabled=!many; $('btnNext').disabled=!many;
+}
+video.addEventListener('loadedmetadata',()=>renderPlayer());
+
+// Lock screen and headset buttons
+const ms='mediaSession' in navigator?navigator.mediaSession:null;
+if(ms){
+  const h={play:()=>{ if(hasMedia())video.play().catch(()=>{}); else if(set.now)play(set.now); },pause:()=>video.pause(),stop,
+    nexttrack:()=>step(1),previoustrack:()=>step(-1)};
+  for(const [a,fn] of Object.entries(h)){ try{ ms.setActionHandler(a,fn); }catch(_){} }
+}
+let mediaFor='';
+function renderMedia(force){
+  if(!ms)return;
+  try{
+    ms.playbackState=state==='playing'||state==='buffering'?'playing':state==='paused'?'paused':'none';
+    if(set.now&&window.MediaMetadata&&(force||mediaFor!==set.now.url)){
+      mediaFor=set.now.url;
+      ms.metadata=new MediaMetadata({title:set.now.name,artist:set.now.group||'',album:t('title'),artwork:[{src:'icon-512.png',sizes:'512x512',type:'image/png'}]});
+    }
+  }catch(_){}
+}
+
+function render(){
+  fixCurrent();
+  placeForm(); renderLists(); renderSuggest(); renderList(); renderPlayer();
+  $('optAutoPip').checked=!!set.autoPip;
+}
+
+/* ---------- Link shared to the installed app (Android): prefill the form ---------- */
+const shared=Tools.takeSharedText();
+render();
+applyAutoPip();
+if(shared){
+  const m=(shared.url+' '+shared.text).match(/https?:\/\/\S+/i);
+  if(m){ openForm(m[0]); Tools.diag.log('link shared'); }
+}
+
+Tools.diag.info(()=>({lists:lists.length,kinds:lists.map(p=>p.kind).join(','),channels:lists.reduce((s,p)=>s+p.channels.length,0),
+  favourites:favs.length,state,error:playErr?playErr.code||playErr.name:null,engine:hls?'hls.js':(video.getAttribute('src')?'native':null),
+  nativeHls:!!video.canPlayType('application/vnd.apple.mpegurl'),mse:'MediaSource' in window||'ManagedMediaSource' in window,
+  pip:pipStd()?'standard':pipWebkit()?'webkit':'none',pipOn:pipOn(),autoPip:!!set.autoPip,ready:video.readyState}));
+Tools.onLang(render);
+
+/* ---------- WebMCP: read and filter what is loaded, favourites – never fetch, play, add or delete ---------- */
+const chInfo=c=>({name:c.name,group:c.group||null,url:c.url,favorite:isFav(c.url),playing:!!(set.now&&set.now.url===c.url&&hasMedia())});
+const viewId=v=>v==='favorites'?'fav':v;
+Tools.mcp.register({
+  name:'list_channels',title:'List channels',readOnly:true,untrusted:true,
+  description:'Lists the playlists the user added and the channels of one of them (or of the favourites): name, category, stream address, favourite and playing. Names and categories come from the playlist publishers.',
+  inputSchema:{type:'object',properties:{
+    playlist_id:{type:'string',maxLength:64,description:'Playlist id from the result, or "favorites". Default: the list shown.'},
+    query:{type:'string',maxLength:200,description:'Words that must all appear in name or category.'},
+    group:{type:'string',maxLength:120,description:'Only channels of this category.'},
+    limit:{type:'integer',minimum:1,maximum:100,description:'Maximum number of channels. Default 30.'},
+    offset:{type:'integer',minimum:0,maximum:10000,description:'Channels to skip (paging). Default 0.'}
+  },additionalProperties:false},
+  execute:i=>{
+    const id=viewId(i.playlist_id||set.current);
+    const src=id==='fav'?favs:(listById(id)||{}).channels;
+    if(!src)throw new Error('Unknown playlist_id – use the ids listed under playlists.');
+    const w=words(i.query);
+    const list=src.filter(c=>(!i.group||c.group===i.group)&&(!w.length||w.every(x=>(c.name+' '+c.group).toLowerCase().includes(x))));
+    const off=i.offset||0,lim=i.limit||30;
+    return {playlists:[...(favs.length?[{id:'favorites',name:'Favourites',channels:favs.length}]:[]),...lists.map(p=>({id:p.id,name:listName(p),source:p.kind,channels:p.channels.length}))],
+      shown:set.current==='fav'?'favorites':set.current,playlist_id:id==='fav'?'favorites':id,
+      groups:[...new Set(src.map(c=>c.group).filter(Boolean))].sort(),total:list.length,offset:off,channels:list.slice(off,off+lim).map(chInfo)};
+  }
+});
+Tools.mcp.register({
+  name:'show_channels',title:'Show channels',label:'mcp.show',
+  description:'Shows a playlist (or the favourites) in the app, optionally only one category and/or a search. Only changes the view – nothing is fetched or played.',
+  inputSchema:{type:'object',properties:{
+    playlist_id:{type:'string',maxLength:64,description:'Playlist id from list_channels, or "favorites". Default: the list shown.'},
+    group:{type:'string',maxLength:120,description:'Category to show; empty string for all.'},
+    query:{type:'string',maxLength:200,description:'Search text; empty string clears it.'}
+  },additionalProperties:false},
+  execute:i=>{
+    if(i.playlist_id!=null){
+      const id=viewId(i.playlist_id);
+      if(id==='fav'?!favs.length:!listById(id))throw new Error('Unknown playlist_id (or no favourites yet) – use list_channels.');
+      set.current=id; set.group=''; loadError=null;
+    }
+    if(i.group!=null){
+      if(i.group&&!viewChannels().some(c=>c.group===i.group))throw new Error('Unknown group for this playlist – see groups in list_channels.');
+      set.group=i.group;
+    }
+    if(i.query!=null)$('q').value=i.query;
+    shown=PAGE; saveSet(); render();
+    return {shown:set.current==='fav'?'favorites':set.current,group:set.group||null,query:$('q').value||null,channels:filtered().length};
+  }
+});
+Tools.mcp.register({
+  name:'set_favorite',title:'Mark a favourite',label:'mcp.fav',
+  description:'Marks a channel of the loaded playlists as favourite or removes the mark. The channel is given by its stream address from list_channels.',
+  inputSchema:{type:'object',properties:{
+    url:{type:'string',maxLength:2000,description:'Stream address (url) from list_channels.'},
+    favorite:{type:'boolean',description:'true = keep as favourite, false = remove. Default true.'}
+  },required:['url'],additionalProperties:false},
+  execute:({url,favorite=true})=>{
+    const c=lists.flatMap(p=>p.channels).find(x=>x.url===url)||favs.find(x=>x.url===url);
+    if(!c)throw new Error('Unknown channel url – use list_channels.');
+    return {name:c.name,favorite:toggleFav(c,favorite),favorites:favs.length};
+  }
+});
+Tools.mcp.register({
+  name:'get_player',title:'Read the player',readOnly:true,untrusted:true,
+  description:'Reads what the player holds: channel name, category and stream address, the state (idle, connecting, playing, paused, buffering, error) and whether picture in picture is on.',
+  execute:()=>set.now?{channel:chInfo(set.now),state,error:state==='error'&&playErr?playErr.code||playErr.name:null,picture_in_picture:pipOn()}:{channel:null,state:'idle'}
+});
+})();
+</script>
+</body>
+</html>

@@ -91,3 +91,8 @@ Foto-Editor (`photo-editor.spec.mjs`, „Personen & Gegenstände entfernen“):
   festen Farbe (MI-GAN blau, LaMa magenta) statt es zu erfinden. So prüft der Test die echte Pipeline (Ausschnitt, Skalieren,
   onnxruntime, Einsetzen nur an markierten Stellen) ohne 28- bzw. 93-MB-Download. Erzeugt mit `tiny-inpaint.py`
   (`pip install onnx`, dann `python tiny-inpaint.py .`).
+
+IPTV-Player (`iptv-player.spec.mjs`, `webmcp.spec.mjs`, read by `iptv-mock.mjs`), Ordner `hls/`:
+
+- `index.m3u8`, `seg0.ts`, `seg1.ts` – HLS-Stream, 4 s in zwei Segmenten, 64×48 Testbild (H.264) + 440 Hz Sinus (AAC mono).
+  `ffmpeg -f lavfi -i "testsrc=size=64x48:rate=10:duration=4" -f lavfi -i "sine=frequency=440:sample_rate=44100:duration=4" -c:v libx264 -pix_fmt yuv420p -g 10 -c:a aac -b:a 32k -ac 1 -shortest -f hls -hls_time 2 -hls_list_size 0 -hls_segment_filename 'seg%d.ts' index.m3u8`
