@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Container beladen</title>
+<meta name="description" content="Wie viele Paletten passen in einen Seecontainer? Berechnet Paletten je Lage, Stapel, Gewicht und Auslastung und zeigt den Ladeplan.">
+<meta name="tool:tags" content="Arbeit, Rechner">
+<meta name="tool:features" content="Kopieren, KI-Agent">
+<meta name="tool:webmcp" content="calculate_load, get_load">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann Container und Paletten einstellen, die maximale Beladung berechnen lassen und das Ergebnis lesen.">
+<meta name="tool:webmcp-help-en" content="An AI agent can set the container and pallets, calculate the maximum load and read the result.">
+<meta name="tool:icon" content="container">
+<meta name="tool:color" content="#b0502a">
+<meta name="tool:short-name" content="Container">
+<meta name="tool:title-en" content="Container Load">
+<meta name="tool:description-en" content="How many pallets fit into a shipping container? Works out pallets per layer, stacks, weight and use of space and shows the loading plan.">
+<meta name="tool:short-name-en" content="Container">
+<meta name="tool:storage" content="container-loading.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-yYKFBh8RNVg+CCqy3swFL9ve/0SrooqB/+ZzSRgd51U='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Container">
+<meta name="theme-color" content="#b0502a">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+:root{--accent:#b0502a;--accent-text:#ffffff}
+@media (prefers-color-scheme: dark){:root{--accent:#f0a27e;--accent-text:#2a1207}}
+main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px}
+.fields>.wide{grid-column:1/-1}
+.card>h2{display:flex;align-items:center;gap:8px}
+.preset-info{margin:0;font-size:13px;color:var(--muted)}
+/* Loading plan: top view, front wall left, door right */
+.plan{display:grid;gap:6px;min-width:0}
+.plan-scroll{overflow-x:auto;min-width:0;border-radius:4px}
+.plan-scroll:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* At least 130 px high: on a phone a long container scrolls sideways instead of shrinking to a strip */
+.plan svg{display:block;width:100%;min-width:calc(130px * var(--ratio,5));height:auto;max-height:340px}
+.plan .box{fill:none;stroke:var(--text);stroke-width:2}
+.plan .pal{fill:color-mix(in srgb,var(--accent) 38%,var(--surface));stroke:var(--accent);stroke-width:1.5}
+.plan .pal.turn{fill:color-mix(in srgb,var(--accent) 16%,var(--surface))}
+.plan .num{fill:var(--text);font-family:system-ui,sans-serif;text-anchor:middle;dominant-baseline:central}
+.plan .door{stroke:var(--accent);stroke-width:5}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:14px;height:14px;border:1.5px solid var(--accent);border-radius:2px;background:color-mix(in srgb,var(--accent) 38%,var(--surface))}
+.legend i.turn{background:color-mix(in srgb,var(--accent) 16%,var(--surface))}
+.legend i.door{width:5px;border:0;background:var(--accent)}
+.limit{margin:0;font-size:15px}
+.calc-result>.sub{display:block;font-size:13px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Container beladen</span></h1>
+  <p class="sub" data-i18n="sub">Wie viele Paletten passen hinein?</p>
+</header>
+
+<main class="cols">
+  <section class="card" aria-labelledby="h-cont">
+    <h2 id="h-cont"><span class="step">1</span><span data-i18n="h.cont">Container</span></h2>
+    <div class="chips wrap" role="group" aria-label="Containertyp" data-i18n-attr="aria-label:contType" id="contPresets"></div>
+    <div class="fields">
+      <label class="form-field"><span data-i18n="f.length">Länge innen</span><span class="input-unit"><input type="text" inputmode="numeric" id="cLength" data-group="c" data-key="length"><span class="unit">mm</span></span></label>
+      <label class="form-field"><span data-i18n="f.width">Breite innen</span><span class="input-unit"><input type="text" inputmode="numeric" id="cWidth" data-group="c" data-key="width"><span class="unit">mm</span></span></label>
+      <label class="form-field"><span data-i18n="f.height">Höhe innen</span><span class="input-unit"><input type="text" inputmode="numeric" id="cHeight" data-group="c" data-key="height"><span class="unit">mm</span></span></label>
+      <label class="form-field"><span data-i18n="f.payload">Max. Zuladung</span><span class="input-unit"><input type="text" inputmode="numeric" id="cPayload" data-group="c" data-key="payload"><span class="unit">kg</span></span></label>
+      <label class="form-field"><span data-i18n="f.doorW">Türbreite</span><span class="input-unit"><input type="text" inputmode="numeric" id="cDoorWidth" data-group="c" data-key="doorWidth"><span class="unit">mm</span></span></label>
+      <label class="form-field"><span data-i18n="f.doorH">Türhöhe</span><span class="input-unit"><input type="text" inputmode="numeric" id="cDoorHeight" data-group="c" data-key="doorHeight"><span class="unit">mm</span></span></label>
+    </div>
+    <p class="preset-info" data-i18n="contInfo">Typische Innenmaße; je nach Hersteller und Baujahr leicht verschieden. Genaue Werte stehen an der Tür.</p>
+  </section>
+
+  <section class="card" aria-labelledby="h-pal">
+    <h2 id="h-pal"><span class="step">2</span><span data-i18n="h.pal">Paletten</span></h2>
+    <div class="chips wrap" role="group" aria-label="Palettentyp" data-i18n-attr="aria-label:palType" id="palPresets"></div>
+    <div class="fields">
+      <label class="form-field"><span data-i18n="f.pLength">Länge</span><span class="input-unit"><input type="text" inputmode="numeric" id="pLength" data-group="p" data-key="length"><span class="unit">mm</span></span></label>
+      <label class="form-field"><span data-i18n="f.pWidth">Breite</span><span class="input-unit"><input type="text" inputmode="numeric" id="pWidth" data-group="p" data-key="width"><span class="unit">mm</span></span></label>
+      <label class="form-field"><span data-i18n="f.pHeight">Höhe mit Ware</span><span class="input-unit"><input type="text" inputmode="numeric" id="pHeight" data-group="p" data-key="height"><span class="unit">mm</span></span></label>
+      <label class="form-field"><span data-i18n="f.pWeight">Gewicht je Palette</span><span class="input-unit"><input type="text" inputmode="decimal" id="pWeight" data-group="p" data-key="weight"><span class="unit">kg</span></span></label>
+      <label class="check wide"><input type="checkbox" id="pStackable"><span data-i18n="f.stack">Stapelbar</span></label>
+      <label class="form-field" id="layersField"><span data-i18n="f.layers">Max. Lagen</span><input type="text" inputmode="numeric" id="pLayers" data-group="p" data-key="maxLayers"></label>
+      <label class="form-field"><span data-i18n="f.gap">Luft zwischen Paletten</span><span class="input-unit"><input type="text" inputmode="numeric" id="pGap" data-group="p" data-key="gap"><span class="unit">mm</span></span></label>
+      <label class="form-field wide"><span data-i18n="f.qty">Anzahl zu verladen (optional)</span><input type="text" inputmode="numeric" id="pQty" data-group="p" data-key="quantity" placeholder="z. B. 120" data-i18n-attr="placeholder:qtyPh"></label>
+    </div>
+  </section>
+
+  <section class="card full" aria-labelledby="h-res">
+    <h2 id="h-res"><span class="step">3</span><span data-i18n="h.res">Maximale Beladung</span></h2>
+    <p class="form-error" id="err" role="alert" hidden></p>
+    <div class="calc-results" id="res" role="status"></div>
+    <p class="limit" id="limit"></p>
+    <div class="plan" id="plan">
+      <div class="plan-scroll" id="planScroll"><svg id="planSvg" role="img" aria-labelledby="planTitle"><title id="planTitle"></title></svg></div>
+      <p class="legend"><span><i aria-hidden="true"></i><span data-i18n="lg.long">längs</span></span><span><i class="turn" aria-hidden="true"></i><span data-i18n="lg.cross">quer</span></span><span><i class="door" aria-hidden="true"></i><span data-i18n="lg.door">Tür (Draufsicht, Stirnwand links)</span></span></p>
+    </div>
+    <div class="toolbar" id="resActions">
+      <button type="button" id="btnCopy" aria-label="Ergebnis kopieren" title="Ergebnis kopieren" data-i18n-attr="aria-label:copyL; title:copyL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#copy"/></svg><span class="tb-label" data-i18n="copy">Kopieren</span></button>
+      <button type="button" id="btnShare" hidden aria-label="Ergebnis teilen" title="Ergebnis teilen" data-i18n-attr="aria-label:shareL; title:shareL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#share"/></svg><span class="tb-label" data-i18n="share">Teilen</span></button>
+    </div>
+    <p class="notice info"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#info-circle"/></svg><span data-i18n="note">Rechnerischer Höchstwert. Ladungssicherung, Gewichtsverteilung, Achslasten und Vorgaben von Reederei und Spedition gehen vor.</span></p>
+  </section>
+</main>
+
+<div class="menu-list" data-menu>
+  <button type="button" id="btnDefaults"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#restore"/></svg><span data-i18n="defaults">Beispielwerte laden</span></button>
+</div>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+  <div data-lang="de">
+  <p>Berechnet, wie viele Paletten höchstens in einen Seecontainer passen – nach Bodenfläche, Höhe (Stapeln) und Gewicht – und zeigt einen Ladeplan von oben.</p>
+  <h3>Bedienung</h3>
+  <ul>
+    <li><strong>Container</strong> wählen (20' bzw. 40' Standard, 40' bzw. 45' HC = High Cube, 30 cm höher) oder eigene Innenmaße eintragen. Änderst du ein Maß, gilt der Container als „Eigener“.</li>
+    <li><strong>Paletten</strong> wählen (Euro 1200 × 800, Industrie 1200 × 1000, US 48″ × 40″, Halbpalette 800 × 600) oder eigene Maße eintragen. Dazu die Höhe <em>mit Ware</em> und das Gewicht einer beladenen Palette.</li>
+    <li><strong>Stapelbar:</strong> Paletten werden aufeinandergestellt, höchstens so viele Lagen wie angegeben und wie in die Innenhöhe passen. Jede Palette muss durch die Tür passen.</li>
+    <li><strong>Luft zwischen Paletten:</strong> Abstand, den ihr zum Rangieren mit Stapler oder Hubwagen einplant (0 = Kante an Kante).</li>
+    <li><strong>Anzahl zu verladen:</strong> Optional – dann steht im Ergebnis, wie viele Container ihr braucht.</li>
+    <li>Das Ergebnis rechnet sofort mit; „Kopieren“ bzw. „Teilen“ gibt eine Zusammenfassung als Text weiter.</li>
+  </ul>
+  <h3>So wird gerechnet</h3>
+  <ul>
+    <li>Am Boden werden Paletten längs und quer gemischt, so wie es am meisten ergibt – auch „verzahnt“ (z. B. 10 statt 9 Industriepaletten im 20'-Container). Der Ladeplan zeigt eine mögliche Anordnung; die Stirnwand ist links, die Tür rechts.</li>
+    <li>Lagen = so viele Paletten übereinander, wie die Höhe zulässt (höchstens „Max. Lagen“).</li>
+    <li>Ist die Zuladung (Gewicht) früher erreicht als der Platz, begrenzt sie die Zahl. Das Leergewicht des Containers ist in der Zuladung schon abgezogen.</li>
+    <li>Die Containermaße sind typische Werte; maßgeblich sind die Angaben am Container (CSC-Schild an der Tür) bzw. der Reederei.</li>
+  </ul>
+  <h3>Gespeichert</h3>
+  <p>Die zuletzt eingegebenen Maße bleiben nur in diesem Browser gespeichert (sichern und übertragen unter „Daten sichern“). Nichts wird an einen Server geschickt; die App läuft auch offline.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>Works out how many pallets fit into a shipping container at most – by floor space, height (stacking) and weight – and shows a loading plan from above.</p>
+  <h3>How to use</h3>
+  <ul>
+    <li>Choose a <strong>container</strong> (20' or 40' standard, 40' or 45' HC = High Cube, 30 cm higher) or enter your own inner dimensions. If you change a dimension, the container counts as “Custom”.</li>
+    <li>Choose the <strong>pallets</strong> (Euro 1200 × 800, industrial 1200 × 1000, US 48″ × 40″, half pallet 800 × 600) or enter your own size. Add the height <em>with goods</em> and the weight of a loaded pallet.</li>
+    <li><strong>Stackable:</strong> pallets are put on top of each other, at most as many layers as given and as fit the inner height. Every pallet has to pass the door.</li>
+    <li><strong>Gap between pallets:</strong> room you plan for handling with a forklift or pallet truck (0 = edge to edge).</li>
+    <li><strong>Quantity to ship:</strong> optional – the result then says how many containers you need.</li>
+    <li>The result updates as you type; “Copy” or “Share” passes on a summary as text.</li>
+  </ul>
+  <h3>How it is calculated</h3>
+  <ul>
+    <li>On the floor, pallets are mixed lengthwise and crosswise, whichever gives the most – interlocked too (e.g. 10 instead of 9 industrial pallets in a 20' container). The plan shows one possible layout; the front wall is on the left, the door on the right.</li>
+    <li>Layers = as many pallets on top of each other as the height allows (at most “Max. layers”).</li>
+    <li>If the payload (weight) is reached before the space, it limits the number. The container's own weight is already taken off the payload.</li>
+    <li>Container dimensions are typical values; what counts is the data on the container (CSC plate on the door) or from the shipping line.</li>
+  </ul>
+  <h3>Stored</h3>
+  <p>The dimensions you entered last stay only in this browser (back them up or move them under “Back up data”). Nothing is sent to a server; the app also works offline.</p>
+  </div>
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann Container und Paletten einstellen, die maximale Beladung berechnen lassen und das Ergebnis lesen. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can set the container and pallets, calculate the maximum load and read the result. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version ff443825246d</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script src="packing.js"></script>
+<script>
+(function(){
+'use strict';
+Tools.i18n({
+  de:{
+    'c.20dv':"20'",'c.40dv':"40'",'c.40hc':"40' HC",'c.45hc':"45' HC",'c.custom':'Eigener',
+    'cl.20dv':"20' Standard",'cl.40dv':"40' Standard",'cl.40hc':"40' High Cube",'cl.45hc':"45' High Cube",'cl.custom':'Eigener Container',
+    'p.euro':'Euro','p.industry':'Industrie','p.us':'US','p.half':'Halbpalette','p.custom':'Eigene',
+    'pl.euro':'Europalette 1200 × 800','pl.industry':'Industriepalette 1200 × 1000','pl.us':'US-Palette 48″ × 40″ (1219 × 1016)','pl.half':'Halbpalette 800 × 600','pl.custom':'Eigene Palette',
+    'r.total':'Paletten gesamt','r.perLayer':'Je Lage','r.layers':'Lagen','r.weight':'Gewicht','r.floor':'Bodenfläche genutzt','r.volume':'Raum genutzt',
+    'r.free':'Freie Länge','r.containers':'Container nötig','r.ofPayload':'{p} der Zuladung','r.stackH':'{n} × {h} mm',
+    'r.lastC':'im letzten: {n} Paletten',
+    'lim.weight':'Begrenzt durch das Gewicht: Platz wäre für {n} Paletten.',
+    'lim.height':'Begrenzt durch die Innenhöhe: nur {n} Lage(n) passen übereinander.',
+    'lim.layers':'Begrenzt durch Bodenfläche und die erlaubten Lagen.',
+    'lim.floor':'Begrenzt durch die Bodenfläche (nicht stapelbar).',
+    'err.missing':'Bitte alle Maße eintragen: {f}.',
+    'err.range':'{f}: erlaubt sind {min} bis {max}.',
+    'err.too-high':'Die Palette ist höher als der Container innen.',
+    'err.door-height':'Die Palette ist höher als die Türöffnung.',
+    'err.door-width':'Die Palette ist breiter als die Türöffnung.',
+    'err.too-big':'Die Palette passt nicht auf die Bodenfläche.',
+    'plan.title':'Ladeplan von oben: {n} Paletten je Lage, {l} längs und {c} quer, freie Länge {f} mm.',
+    'sum.head':'Containerbeladung','sum.cont':'Container','sum.pal':'Paletten','sum.result':'Ergebnis',
+    'sum.line':'{total} Paletten ({perLayer} je Lage × {layers} Lage(n))','sum.weight':'Gewicht: {w} kg ({p} der Zuladung)',
+    'sum.containers':'Für {q} Paletten: {n} Container',
+    copied:'Kopiert',copyFail:'Kopieren nicht möglich',shareFail:'Teilen nicht möglich',defaultsDone:'Beispielwerte geladen',
+    'mcp.calc':'Beladung berechnet'
+  },
+  en:{
+    title:'Container Load',sub:'How many pallets fit in?','h.cont':'Container','h.pal':'Pallets','h.res':'Maximum load',
+    contType:'Container type',palType:'Pallet type',
+    'f.length':'Inner length','f.width':'Inner width','f.height':'Inner height','f.payload':'Max. payload','f.doorW':'Door width','f.doorH':'Door height',
+    contInfo:'Typical inner dimensions; they differ slightly by maker and year. Exact values are on the door.',
+    'f.pLength':'Length','f.pWidth':'Width','f.pHeight':'Height with goods','f.pWeight':'Weight per pallet','f.stack':'Stackable',
+    'f.layers':'Max. layers','f.gap':'Gap between pallets','f.qty':'Quantity to ship (optional)',qtyPh:'e.g. 120',
+    'lg.long':'lengthwise','lg.cross':'crosswise','lg.door':'Door (top view, front wall on the left)',
+    copy:'Copy',share:'Share',copyL:'Copy result',shareL:'Share result',
+    note:'Theoretical maximum. Load securing, weight distribution, axle loads and the rules of shipping line and carrier come first.',
+    defaults:'Load example values',
+    'c.20dv':"20'",'c.40dv':"40'",'c.40hc':"40' HC",'c.45hc':"45' HC",'c.custom':'Custom',
+    'cl.20dv':"20' Standard",'cl.40dv':"40' Standard",'cl.40hc':"40' High Cube",'cl.45hc':"45' High Cube",'cl.custom':'Custom container',
+    'p.euro':'Euro','p.industry':'Industrial','p.us':'US','p.half':'Half pallet','p.custom':'Custom',
+    'pl.euro':'Euro pallet 1200 × 800','pl.industry':'Industrial pallet 1200 × 1000','pl.us':'US pallet 48″ × 40″ (1219 × 1016)','pl.half':'Half pallet 800 × 600','pl.custom':'Custom pallet',
+    'r.total':'Pallets in total','r.perLayer':'Per layer','r.layers':'Layers','r.weight':'Weight','r.floor':'Floor used','r.volume':'Space used',
+    'r.free':'Free length','r.containers':'Containers needed','r.ofPayload':'{p} of payload','r.stackH':'{n} × {h} mm',
+    'r.lastC':'last one: {n} pallets',
+    'lim.weight':'Limited by weight: there would be room for {n} pallets.',
+    'lim.height':'Limited by the inner height: only {n} layer(s) fit on top of each other.',
+    'lim.layers':'Limited by the floor and the allowed layers.',
+    'lim.floor':'Limited by the floor (not stackable).',
+    'err.missing':'Please enter all dimensions: {f}.',
+    'err.range':'{f}: allowed from {min} to {max}.',
+    'err.too-high':'The pallet is higher than the inside of the container.',
+    'err.door-height':'The pallet is higher than the door opening.',
+    'err.door-width':'The pallet is wider than the door opening.',
+    'err.too-big':'The pallet does not fit on the floor.',
+    'plan.title':'Loading plan from above: {n} pallets per layer, {l} lengthwise and {c} crosswise, free length {f} mm.',
+    'sum.head':'Container load','sum.cont':'Container','sum.pal':'Pallets','sum.result':'Result',
+    'sum.line':'{total} pallets ({perLayer} per layer × {layers} layer(s))','sum.weight':'Weight: {w} kg ({p} of payload)',
+    'sum.containers':'For {q} pallets: {n} containers',
+    copied:'Copied',copyFail:'Copying not possible',shareFail:'Sharing not possible',defaultsDone:'Example values loaded',
+    'mcp.calc':'load calculated'
+  }
+});
+const t=Tools.t, $=Tools.$;
+
+/* ---------- Presets (mm, kg). Typical ISO values; payload = max. gross 30 480 kg minus tare, rounded down ---------- */
+const CONTAINERS={
+  '20dv':{length:5898,width:2352,height:2393,doorWidth:2340,doorHeight:2280,payload:28200},
+  '40dv':{length:12032,width:2352,height:2393,doorWidth:2340,doorHeight:2280,payload:26700},
+  '40hc':{length:12032,width:2352,height:2698,doorWidth:2340,doorHeight:2585,payload:26500},
+  '45hc':{length:13556,width:2352,height:2698,doorWidth:2340,doorHeight:2585,payload:25600},
+};
+const PALLETS={euro:{length:1200,width:800},industry:{length:1200,width:1000},us:{length:1219,width:1016},half:{length:800,width:600}};
+// Limits of the input fields (also the WebMCP schema); payload/weight 0 = no weight limit
+const LIMITS={
+  c:{length:[1000,20000],width:[1000,3000],height:[500,3500],doorWidth:[500,3000],doorHeight:[500,3500],payload:[0,40000]},
+  p:{length:[300,3000],width:[300,3000],height:[50,3500],weight:[0,5000],maxLayers:[1,6],gap:[0,300],quantity:[0,100000]},
+};
+const OPTIONAL={c:['payload','doorWidth','doorHeight'],p:['weight','gap','quantity']};
+const label=(g,k)=>{ const el=document.querySelector(`[data-group="${g}"][data-key="${k}"]`); return el?el.closest('.form-field').querySelector('span').textContent:k; };
+
+const LS='container-loading.settings.v1';
+const DEFAULTS=()=>({container:'40hc',c:{...CONTAINERS['40hc']},pallet:'euro',
+  p:{...PALLETS.euro,height:1100,weight:500,stackable:true,maxLayers:2,gap:0,quantity:null}});
+const stored=Tools.load(LS,{});
+const settings=Object.assign(DEFAULTS(),stored);
+settings.c=Object.assign(DEFAULTS().c,stored.c); settings.p=Object.assign(DEFAULTS().p,stored.p);
+const save=()=>Tools.save(LS,settings);
+
+/* ---------- Inputs ---------- */
+const numText=v=>v==null||v===''||!Number.isFinite(v)?'':String(v).replace('.',Tools.locale().startsWith('de')?',':'.');
+const inputs=[...document.querySelectorAll('input[data-group]')];
+function fillInputs(){
+  for(const el of inputs){ if(document.activeElement!==el)el.value=numText(settings[el.dataset.group][el.dataset.key]); }
+  $('pStackable').checked=!!settings.p.stackable;
+  $('layersField').hidden=!settings.p.stackable;
+}
+function renderPresets(){
+  const chips=(host,list,current,prefix,attr)=>{
+    host.replaceChildren(...[...list,'custom'].map(id=>{
+      const b=document.createElement('button');
+      b.type='button'; b.dataset[attr]=id; b.textContent=t(prefix+id); b.title=t(prefix[0]+'l.'+id);
+      b.setAttribute('aria-pressed',String(id===current));
+      return b;
+    }));
+  };
+  chips($('contPresets'),Object.keys(CONTAINERS),settings.container,'c.','container');
+  chips($('palPresets'),Object.keys(PALLETS),settings.pallet,'p.','pallet');
+}
+$('contPresets').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  settings.container=b.dataset.container;
+  if(CONTAINERS[settings.container])Object.assign(settings.c,CONTAINERS[settings.container]);
+  Tools.diag.log('container preset',{id:settings.container});
+  save(); renderAll();
+});
+$('palPresets').addEventListener('click',e=>{
+  const b=e.target.closest('button'); if(!b)return;
+  settings.pallet=b.dataset.pallet;
+  if(PALLETS[settings.pallet])Object.assign(settings.p,PALLETS[settings.pallet]);
+  Tools.diag.log('pallet preset',{id:settings.pallet});
+  save(); renderAll();
+});
+// A matching preset is marked again when the values fit it (e.g. typed back)
+function matchPresets(){
+  const same=(a,b,keys)=>keys.every(k=>a[k]===b[k]);
+  settings.container=Object.keys(CONTAINERS).find(id=>same(settings.c,CONTAINERS[id],Object.keys(CONTAINERS[id])))||'custom';
+  settings.pallet=Object.keys(PALLETS).find(id=>same(settings.p,PALLETS[id],['length','width']))||'custom';
+}
+let timer=0;
+for(const el of inputs)el.addEventListener('input',()=>{
+  const v=Tools.parseNum(el.value);
+  settings[el.dataset.group][el.dataset.key]=el.value.trim()===''?null:v;
+  matchPresets(); save(); renderPresets();
+  clearTimeout(timer); timer=setTimeout(calc,150);
+});
+for(const el of inputs)el.addEventListener('blur',()=>{ el.value=numText(settings[el.dataset.group][el.dataset.key]); });
+$('pStackable').addEventListener('change',e=>{ settings.p.stackable=e.target.checked; save(); fillInputs(); calc(); });
+$('btnDefaults').addEventListener('click',()=>{
+  Object.assign(settings,DEFAULTS()); save(); renderAll(); Tools.menu.close(); Tools.toast(t('defaultsDone'));
+});
+
+/* ---------- Calculation ---------- */
+/** Checks the values; returns an error text or null */
+function validate(){
+  const missing=[];
+  for(const g of ['c','p'])for(const [k,[min,max]] of Object.entries(LIMITS[g])){
+    if(g==='p'&&k==='maxLayers'&&!settings.p.stackable)continue;
+    const v=settings[g][k];
+    if(v==null||Number.isNaN(v)){ if(!OPTIONAL[g].includes(k))missing.push(label(g,k)); continue; }
+    if(!(v>=min&&v<=max))return t('err.range',{f:label(g,k),min:Tools.fmt(min,0),max:Tools.fmt(max,0)});
+  }
+  return missing.length?t('err.missing',{f:missing.join(', ')}):null;
+}
+let result=null;
+function calc(){
+  const err=validate();
+  result=null;
+  if(!err){
+    const started=performance.now();
+    const c={...settings.c}, p={...settings.p};
+    for(const k of OPTIONAL.c)c[k]=c[k]||0;
+    for(const k of OPTIONAL.p)p[k]=p[k]||0;
+    p.maxLayers=Math.round(p.maxLayers||1);
+    result=ContainerPacking.load(c,p);
+    Tools.diag.log('calculated',{ms:Math.round(performance.now()-started),perLayer:result.perLayer,layers:result.layers,total:result.total,limit:result.limit});
+  }
+  renderResult(err);
+}
+const pct=x=>Tools.fmt(x*100,0)+' %';
+function renderResult(err){
+  const r=result, msg=err||(r&&r.problem?t('err.'+r.problem):'');
+  $('err').hidden=!msg; $('err').textContent=msg;
+  const ok=r&&!r.problem;
+  $('plan').hidden=!ok; $('resActions').hidden=!ok; $('limit').hidden=!ok;
+  if(!ok){ $('res').replaceChildren(); return; }
+  const items=[
+    ['r.total',Tools.fmt(r.total,0),null,true],
+    ['r.perLayer',Tools.fmt(r.perLayer,0)],
+    ['r.layers',Tools.fmt(r.layers,0),t('r.stackH',{n:r.layers,h:Tools.fmt(settings.p.height,0)})],
+  ];
+  if(settings.p.weight>0)items.push(['r.weight',Tools.fmt(r.weight,0)+' kg',r.payloadShare!=null?t('r.ofPayload',{p:pct(r.payloadShare)}):null]);
+  items.push(['r.floor',pct(r.floorShare)],['r.volume',pct(r.volumeShare)],['r.free',Tools.fmt(r.freeLength,0)+' mm']);
+  if(r.containers!=null)items.push(['r.containers',Tools.fmt(r.containers,0),t('r.lastC',{n:Tools.fmt(r.lastContainer,0)})]);
+  $('res').replaceChildren(...items.map(([k,v,sub,main])=>{
+    const d=document.createElement('div'); d.className='calc-result'+(main?' main':'');
+    const ks=document.createElement('span'); ks.className='k'; ks.textContent=t(k);
+    const vs=document.createElement('b'); vs.className='v'; vs.textContent=v;
+    d.append(ks,vs);
+    if(sub){ const s=document.createElement('span'); s.className='sub'; s.textContent=sub; d.append(s); }
+    return d;
+  }));
+  $('limit').textContent=r.limit==='weight'?t('lim.weight',{n:Tools.fmt(r.bySpace,0)})
+    :r.limit==='height'?t('lim.height',{n:r.layers}):t('lim.'+r.limit);
+  drawPlan(r);
+}
+function drawPlan(r){
+  const NS='http://www.w3.org/2000/svg', svg=$('planSvg'), L=settings.c.length, W=settings.c.width, m=Math.round(W*0.04);
+  svg.setAttribute('viewBox',`${-m} ${-m} ${L+2*m} ${W+2*m}`);
+  svg.style.setProperty('--ratio',String((L+2*m)/(W+2*m)));
+  // Scrollable only when wider than the card: then reachable by keyboard too
+  requestAnimationFrame(()=>{ const sc=$('planScroll'); if(sc.scrollWidth>sc.clientWidth)sc.tabIndex=0; else sc.removeAttribute('tabindex'); });
+  const title=$('planTitle');
+  svg.replaceChildren(title);
+  const el=(name,attrs)=>{ const e=document.createElementNS(NS,name); for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v); return e; };
+  const long=r.rects.filter(q=>q.w>=q.h).length;
+  title.textContent=t('plan.title',{n:r.perLayer,l:long,c:r.perLayer-long,f:Tools.fmt(r.freeLength,0)});
+  svg.append(el('rect',{class:'box',x:0,y:0,width:L,height:W,'vector-effect':'non-scaling-stroke'}));
+  const g=el('g',{'aria-hidden':'true'});
+  r.rects.forEach((q,i)=>{
+    g.append(el('rect',{class:'pal'+(q.w>=q.h?'':' turn'),x:q.x,y:q.y,width:q.w,height:q.h,'vector-effect':'non-scaling-stroke'}));
+    const n=el('text',{class:'num',x:q.x+q.w/2,y:q.y+q.h/2,'font-size':Math.round(Math.min(q.w,q.h)*0.4)});
+    n.textContent=String(i+1); g.append(n);
+  });
+  g.append(el('line',{class:'door',x1:L,y1:0,x2:L,y2:W,'vector-effect':'non-scaling-stroke'}));
+  svg.append(g);
+}
+
+/* ---------- Copy / share a summary ---------- */
+function summary(){
+  if(!result||result.problem)return '';
+  const c=settings.c, p=settings.p, r=result, f=v=>Tools.fmt(v,0);
+  const cName=t('cl.'+settings.container), pName=t('pl.'+settings.pallet);
+  const lines=[
+    t('sum.head'),
+    `${t('sum.cont')}: ${cName}, ${f(c.length)} × ${f(c.width)} × ${f(c.height)} mm`+(c.payload?`, ${f(c.payload)} kg`:''),
+    `${t('sum.pal')}: ${pName}, ${f(p.length)} × ${f(p.width)} × ${f(p.height)} mm`+(p.weight?`, ${Tools.fmt(p.weight,p.weight%1?1:0)} kg`:''),
+    `${t('sum.result')}: `+t('sum.line',{total:f(r.total),perLayer:f(r.perLayer),layers:r.layers}),
+  ];
+  if(p.weight>0)lines.push(t('sum.weight',{w:f(r.weight),p:r.payloadShare!=null?pct(r.payloadShare):'–'}));
+  lines.push($('limit').textContent);
+  if(r.containers!=null)lines.push(t('sum.containers',{q:f(p.quantity),n:f(r.containers)}));
+  return lines.join('\n');
+}
+$('btnCopy').addEventListener('click',async()=>{ Tools.toast(await Tools.copyText(summary())?t('copied'):t('copyFail')); });
+if(navigator.share){
+  $('btnShare').hidden=false;
+  $('btnShare').addEventListener('click',async()=>{
+    try{ await navigator.share({text:summary()}); }
+    catch(e){ if(e.name!=='AbortError'){ Tools.diag.log('share failed',{error:e.name}); Tools.toast(t('shareFail')); } }
+  });
+}
+
+function renderAll(){ renderPresets(); fillInputs(); calc(); }
+renderAll();
+Tools.diag.info(()=>({container:settings.container,pallet:settings.pallet,stackable:!!settings.p.stackable,
+  perLayer:result&&result.perLayer,layers:result&&result.layers,total:result&&result.total,limit:result&&result.limit,problem:result&&result.problem}));
+Tools.onLang(()=>{ renderPresets(); fillInputs(); renderResult(validate()); });
+
+/* ---------- WebMCP ---------- */
+const num=(g,k,desc)=>({type:'number',minimum:LIMITS[g][k][0],maximum:LIMITS[g][k][1],description:desc});
+const resultJson=()=>{
+  if(!result)return {error:validate()};
+  const r=result;
+  return {container:settings.container,container_mm:{length:settings.c.length,width:settings.c.width,height:settings.c.height},
+    payload_kg:settings.c.payload||null,pallet:settings.pallet,pallet_mm:{length:settings.p.length,width:settings.p.width,height:settings.p.height},
+    pallet_weight_kg:settings.p.weight||null,stackable:!!settings.p.stackable,
+    problem:r.problem,pallets_total:r.total,pallets_per_layer:r.perLayer,layers:r.layers,
+    lengthwise:r.rects.filter(q=>q.w>=q.h).length,crosswise:r.rects.filter(q=>q.w<q.h).length,
+    limited_by:r.limit,room_for_by_space:r.bySpace,total_weight_kg:r.weight,
+    payload_used:r.payloadShare==null?null:Math.round(r.payloadShare*1000)/1000,
+    floor_used:Math.round(r.floorShare*1000)/1000,volume_used:Math.round(r.volumeShare*1000)/1000,free_length_mm:r.freeLength,
+    containers_needed:r.containers};
+};
+Tools.mcp.register({
+  name:'calculate_load',title:'Calculate container load',label:'mcp.calc',
+  description:'Sets the container and the pallets in the app and calculates how many pallets fit at most (floor layout lengthwise and crosswise, stacked layers, weight limit). Values left out keep what the app shows. All lengths in millimetres, weights in kilograms. The result is shown and saved in the app.',
+  inputSchema:{type:'object',properties:{
+    container:{type:'string',enum:Object.keys(CONTAINERS),description:"Container preset: 20dv = 20' standard, 40dv = 40' standard, 40hc = 40' high cube, 45hc = 45' high cube. Applied before the single container values."},
+    container_length:num('c','length','Inner length in mm.'),
+    container_width:num('c','width','Inner width in mm.'),
+    container_height:num('c','height','Inner height in mm.'),
+    door_width:num('c','doorWidth','Door opening width in mm.'),
+    door_height:num('c','doorHeight','Door opening height in mm.'),
+    payload:num('c','payload','Maximum payload in kg (0 = no weight limit).'),
+    pallet:{type:'string',enum:Object.keys(PALLETS),description:'Pallet preset: euro = 1200 x 800, industry = 1200 x 1000, us = 1219 x 1016 (48 x 40 in), half = 800 x 600. Applied before the single pallet values.'},
+    pallet_length:num('p','length','Pallet length in mm.'),
+    pallet_width:num('p','width','Pallet width in mm.'),
+    pallet_height:num('p','height','Height of a loaded pallet including goods in mm.'),
+    pallet_weight:num('p','weight','Weight of one loaded pallet in kg (0 = ignore weight).'),
+    stackable:{type:'boolean',description:'Whether pallets may be stacked on top of each other.'},
+    max_layers:{type:'integer',minimum:1,maximum:6,description:'Most layers on top of each other when stackable.'},
+    gap:num('p','gap','Gap between pallets in mm.'),
+    quantity:{type:'integer',minimum:0,maximum:100000,description:'Pallets to ship; the result then gives the containers needed (0 = none).'}
+  },additionalProperties:false},
+  execute:(a)=>{
+    if(a.container){ settings.container=a.container; Object.assign(settings.c,CONTAINERS[a.container]); }
+    if(a.pallet){ settings.pallet=a.pallet; Object.assign(settings.p,PALLETS[a.pallet]); }
+    const map={container_length:['c','length'],container_width:['c','width'],container_height:['c','height'],door_width:['c','doorWidth'],
+      door_height:['c','doorHeight'],payload:['c','payload'],pallet_length:['p','length'],pallet_width:['p','width'],pallet_height:['p','height'],
+      pallet_weight:['p','weight'],max_layers:['p','maxLayers'],gap:['p','gap'],quantity:['p','quantity']};
+    for(const [k,[g,key]] of Object.entries(map))if(a[k]!=null)settings[g][key]=a[k];
+    if(a.stackable!=null)settings.p.stackable=a.stackable;
+    matchPresets(); save(); renderAll();
+    if(!result)throw new Error(validate());
+    return resultJson();
+  }
+});
+Tools.mcp.register({
+  name:'get_load',title:'Read container load',readOnly:true,
+  description:'Reads the container, the pallets and the calculated maximum load the app shows: pallets in total, per layer, layers, lengthwise and crosswise, what limits the number, weight, use of floor and space, free length and containers needed.',
+  execute:()=>resultJson()
+});
+})();
+</script>
+</body>
+</html>
