@@ -5863,3 +5863,28 @@ test.describe('bike-computer tools', () => {
     expect((await call(page, 'bike_computer_get_ride', {})).result.state).toBe('ended');
   });
 });
+
+test.describe('yes-or-no tools', () => {
+  test('set_question changes the texts, press_no never presses, answer_yes celebrates, get_state reads', async ({ page }) => {
+    await open(page, '/yes-or-no/');
+    expect((await call(page, 'yes_or_no_get_state', {})).result).toEqual({ question: 'Gefällt dir diese Seite?', yes_label: 'Ja', no_label: 'Nein',
+      message: 'Juhu! Das freut mich riesig.', shared_link: false, answered: false, no_escapes: 0, no_scale: 1, celebration: 'confetti' });
+    const set = await call(page, 'yes_or_no_set_question', { question: 'Kino heute?', yes_label: 'Gern' });
+    expect(set.result).toMatchObject({ question: 'Kino heute?', yes_label: 'Gern', no_label: 'Nein' });
+    await expect(page.locator('#question')).toHaveText('Kino heute?');
+    await expect(page.locator('#btnYes')).toHaveText('Gern');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('yes-or-no.settings.v1')).question)).toBe('Kino heute?');
+    const no = await call(page, 'yes_or_no_press_no', {});
+    expect(no.result).toEqual({ pressed: false, no_escapes: 1, no_scale: 0.85, no_label: 'Sicher?' });
+    await expect(page.locator('#btnNo')).toHaveClass(/flying/);
+    await expect(page.locator('#party')).toBeHidden();
+    expect((await call(page, 'yes_or_no_answer_yes', {})).result).toMatchObject({ answered: true, no_escapes: 1 });
+    await expect(page.locator('#party')).toBeVisible();
+    await expect(page.locator('#partyEscapes')).toHaveText('Der Nein-Knopf ist einmal geflüchtet.');
+    // An empty string restores the default; too long or unknown input is rejected
+    expect((await call(page, 'yes_or_no_set_question', { yes_label: '' })).result.yes_label).toBe('Ja');
+    await expect(page.locator('#play')).toBeVisible();
+    expect((await call(page, 'yes_or_no_set_question', { question: 'x'.repeat(121) })).ok).toBe(false);
+    expect((await call(page, 'yes_or_no_set_question', { answer: 'no' })).ok).toBe(false);
+  });
+});

@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Ja oder Nein</title>
+<meta name="description" content="Eine Frage, zwei Knöpfe – aber Nein lässt sich nicht drücken: Der Knopf flieht und schrumpft. Bei Ja gibt es Konfetti. Frage selbst wählen und als Link verschicken.">
+<meta name="tool:tags" content="Freizeit, Spiele">
+<meta name="tool:features" content="Kopieren, KI-Agent">
+<meta name="tool:icon" content="heart-question">
+<meta name="tool:color" content="#c2185b">
+<meta name="tool:short-name" content="Ja oder Nein">
+<meta name="tool:title-en" content="Yes or No">
+<meta name="tool:description-en" content="One question, two buttons – but No can't be pressed: the button runs away and shrinks. Yes brings confetti. Pick your own question and send it as a link.">
+<meta name="tool:short-name-en" content="Yes or No">
+<meta name="tool:storage" content="yes-or-no.">
+<meta name="tool:webmcp" content="set_question, answer_yes, press_no, get_state">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann die Frage und die Knopf-Beschriftungen ändern, Ja antworten (mit Feier), versuchen Nein zu drücken (der Knopf flieht) und den Stand lesen.">
+<meta name="tool:webmcp-help-en" content="An AI agent can change the question and the button labels, answer yes (with the celebration), try to press No (the button runs away) and read the state.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PEsrozbZRl+EI9oNN1Vs4f4FLbPLTMm/Oyyw8g+uHHQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Ja oder Nein">
+<meta name="theme-color" content="#c2185b">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+:root{--accent:#c2185b;--accent-text:#ffffff;--page-width:900px}
+@media (prefers-color-scheme: dark){:root{--accent:#f48fb1;--accent-text:#2a0614}}
+/* Stage: the question with both buttons fills the screen; after "yes" the celebration takes its place */
+main{max-width:var(--page-width);margin-inline:auto;padding:8px;display:flex;flex-direction:column}
+.play,.party{flex:1;min-height:0;display:flex;flex-direction:column}
+.play{padding:16px 12px 12px}
+.play .question{display:block;margin:8px 0 0;text-align:center;font-size:clamp(24px,6.5vw,44px);line-height:1.2;overflow-wrap:anywhere}
+/* The arena: the No button flies anywhere inside it (absolute, centre-positioned, scaled down) */
+.arena{position:relative;flex:1;min-height:260px;overflow:hidden;touch-action:manipulation}
+.answers{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:16px;flex-wrap:wrap;padding:12px}
+.answer{min-width:120px;min-height:56px;font-size:20px;font-weight:600;padding-inline:24px;
+  transition:transform .25s ease;white-space:nowrap;max-width:calc(100% - 16px);overflow:hidden;text-overflow:ellipsis}
+#btnNo{user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+#btnNo.flying{position:absolute;margin:0;z-index:2;transition:left .28s cubic-bezier(.2,.9,.3,1.2),top .28s cubic-bezier(.2,.9,.3,1.2),transform .28s ease}
+@media (prefers-reduced-motion: reduce){#btnNo.flying,.answer{transition-duration:.05s}}
+
+/* ---------- Celebration ---------- */
+.party{position:relative;overflow:hidden;border-radius:16px;align-items:center;justify-content:center;text-align:center;gap:12px;
+  padding:24px 16px;background:color-mix(in srgb,var(--accent) 14%,var(--surface))}
+.party[hidden]{display:none}
+.rays{position:absolute;left:50%;top:38%;width:220vmax;height:220vmax;translate:-50% -50%;pointer-events:none;opacity:.35;
+  background:repeating-conic-gradient(color-mix(in srgb,var(--accent) 35%,transparent) 0 10deg,transparent 10deg 20deg);
+  animation:spin 40s linear infinite}
+@keyframes spin{to{rotate:360deg}}
+.party>:not(.rays){position:relative}
+.badge{width:min(44vw,180px);height:min(44vw,180px);display:grid;place-items:center;border-radius:50%;
+  background:var(--surface);box-shadow:0 10px 40px color-mix(in srgb,var(--accent) 40%,transparent);animation:pop .7s cubic-bezier(.2,1.6,.4,1) both}
+.badge svg{width:62%;height:62%;fill:var(--accent);animation:beat 1.4s ease-in-out .7s infinite}
+@keyframes pop{from{scale:0;rotate:-30deg}to{scale:1;rotate:0deg}}
+@keyframes beat{0%,100%{scale:1}15%{scale:1.12}30%{scale:1}45%{scale:1.08}}
+.party h2{display:block;margin:8px 0 0;font-size:clamp(26px,7vw,48px);line-height:1.15;overflow-wrap:anywhere;outline:none;animation:rise .6s .2s ease-out both}
+.party .echo{margin:0;font-size:18px;overflow-wrap:anywhere;animation:rise .6s .35s ease-out both}
+.party .escapes{margin:0;color:var(--muted);animation:rise .6s .5s ease-out both}
+@keyframes rise{from{opacity:0;translate:0 16px}to{opacity:1;translate:0 0}}
+.party .row{justify-content:center;margin-top:8px;animation:rise .6s .6s ease-out both}
+@media (prefers-reduced-motion: reduce){.rays,.badge,.badge svg,.party h2,.party .echo,.party .escapes,.party .row{animation:none}}
+#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
+
+/* ---------- Settings ---------- */
+.card h3{font-size:16px;margin:16px 0 8px}
+.settings-grid{display:grid;gap:12px}
+.hint{margin:0;color:var(--muted);font-size:14px}
+.check{margin-top:4px}
+</style>
+</head>
+<body class="stage">
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Ja oder Nein</span></h1>
+  <p class="sub" data-i18n="sub">Nein ist leider keine Option</p>
+  <div class="stage-actions">
+    <button type="button" class="head-btn" id="btnEdit" aria-label="Frage ändern" title="Frage ändern" data-i18n-attr="aria-label:edit; title:edit"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#pencil"/></svg></button>
+  </div>
+</header>
+
+<main>
+  <section class="card play" id="play" aria-labelledby="question">
+    <h2 class="question" id="question"></h2>
+    <div class="arena" id="arena">
+      <div class="answers" id="answers">
+        <button type="button" class="btn primary answer" id="btnYes"></button>
+        <button type="button" class="btn answer" id="btnNo"></button>
+      </div>
+    </div>
+  </section>
+
+  <section class="party" id="party" hidden aria-labelledby="partyMsg">
+    <div class="rays" aria-hidden="true"></div>
+    <div class="badge" aria-hidden="true"><svg viewBox="0 0 100 100" id="badgeArt"><path id="badgePath" d=""/></svg></div>
+    <h2 id="partyMsg" tabindex="-1"></h2>
+    <p class="echo" id="partyEcho"></p>
+    <p class="escapes" id="partyEscapes"></p>
+    <div class="row">
+      <button type="button" class="btn primary" id="btnAgain"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#restore"/></svg><span data-i18n="again">Nochmal fragen</span></button>
+      <button type="button" class="btn" id="btnShare"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#share"/></svg><span data-i18n="share">Frage teilen</span></button>
+    </div>
+  </section>
+
+  <section class="card" id="settings" aria-labelledby="h-settings" data-menu data-icon="settings">
+    <h2 id="h-settings" data-i18n="settings">Frage &amp; Einstellungen</h2>
+    <div class="settings-grid">
+      <div class="form-field"><label for="fQuestion" data-i18n="fQuestion">Frage</label><input type="text" id="fQuestion" maxlength="120" autocomplete="off" enterkeyhint="done"></div>
+      <div class="form-field"><label for="fYes" data-i18n="fYes">Text auf dem Ja-Knopf</label><input type="text" id="fYes" maxlength="24" autocomplete="off" enterkeyhint="done"></div>
+      <div class="form-field"><label for="fNo" data-i18n="fNo">Text auf dem Nein-Knopf</label><input type="text" id="fNo" maxlength="24" autocomplete="off" enterkeyhint="done"></div>
+      <div class="form-field"><label for="fMsg" data-i18n="fMsg">Nachricht nach Ja</label><input type="text" id="fMsg" maxlength="120" autocomplete="off" enterkeyhint="done"></div>
+      <p class="hint" data-i18n="fieldsHint">Leere Felder zeigen den Standardtext.</p>
+      <button type="button" class="btn" id="btnCopyLink"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#copy"/></svg><span data-i18n="copyLink">Link mit dieser Frage kopieren</span></button>
+    </div>
+    <h3 data-i18n="hParty">Feier bei Ja</h3>
+    <div class="seg" role="group" aria-label="Feier bei Ja" data-i18n-attr="aria-label:hParty" id="style">
+      <button type="button" aria-pressed="true" data-style="confetti"><span data-i18n="stConfetti">Konfetti</span></button>
+      <button type="button" aria-pressed="false" data-style="hearts"><span data-i18n="stHearts">Herzen</span></button>
+      <button type="button" aria-pressed="false" data-style="stars"><span data-i18n="stStars">Sterne</span></button>
+    </div>
+    <label class="check"><input type="checkbox" id="optSound"><span data-i18n="optSound">Fanfare abspielen</span></label>
+    <label class="check"><input type="checkbox" id="optVibrate"><span data-i18n="optVibrate">Vibrieren (Handy)</span></label>
+    <h3 data-i18n="hNo">Nein-Knopf</h3>
+    <div class="settings-grid">
+      <div class="form-field range"><label for="optDistance"><span data-i18n="optDistance">Flieht schon ab diesem Abstand zur Maus</span> <output id="optDistanceOut" for="optDistance"></output></label><input type="range" id="optDistance" min="0" max="160" step="10"></div>
+      <div class="form-field range"><label for="optShrink"><span data-i18n="optShrink">Wird bei jeder Flucht kleiner um</span> <output id="optShrinkOut" for="optShrink"></output></label><input type="range" id="optShrink" min="0" max="30" step="5"></div>
+    </div>
+    <label class="check"><input type="checkbox" id="optTaunt"><span data-i18n="optTaunt">Nein-Knopf frotzelt (neue Sprüche bei jeder Flucht)</span></label>
+    <label class="check"><input type="checkbox" id="optGrow"><span data-i18n="optGrow">Ja-Knopf wird dabei größer</span></label>
+    <div class="row">
+      <button type="button" class="btn" id="btnDefaults"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#restore"/></svg><span data-i18n="defaults">Standard wiederherstellen</span></button>
+    </div>
+  </section>
+</main>
+
+<canvas id="confetti" aria-hidden="true" hidden></canvas>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+  <div data-lang="de">
+  <p>Eine Frage mit nur einer echten Antwort: Ja. Der Nein-Knopf lässt sich nie drücken – er springt weg, sobald die Maus in seine Nähe kommt oder jemand darauf tippt, und wird dabei immer kleiner. Ein Spaß zum Verschicken oder zum Zeigen auf dem eigenen Handy.</p>
+  <h3>Bedienung</h3>
+  <ul>
+    <li><b>Ja</b> antworten: Es regnet Konfetti (oder Herzen bzw. Sterne), dazu erscheint ein Feier-Bildschirm mit deiner Nachricht und wie oft der Nein-Knopf geflüchtet ist. <b>Nochmal fragen</b> fängt von vorn an.</li>
+    <li><b>Nein</b> versuchen: Mit der Maus flieht der Knopf schon beim Annähern, auf dem Handy beim Antippen (auch knapp daneben), mit der Tastatur bei Enter oder Leertaste. Er bleibt immer im Bild, wird aber kleiner.</li>
+    <li><b>Frage ändern</b> (Stift oben oder Menü ☰ → Frage &amp; Einstellungen): Frage, Knopf-Texte und die Nachricht nach Ja selbst schreiben. Leere Felder zeigen den Standardtext in der gewählten Sprache.</li>
+    <li><b>Einstellungen</b>: Art der Feier, Fanfare, Vibration, ab welchem Abstand der Knopf vor der Maus flieht (0 = erst beim Klicken), wie stark er schrumpft, ob er bei jeder Flucht einen neuen Spruch zeigt und ob der Ja-Knopf dabei wächst. <b>Standard wiederherstellen</b> setzt alles zurück (mit Rückgängig).</li>
+    <li><b>Frage teilen</b> (nach Ja) bzw. <b>Link mit dieser Frage kopieren</b>: Der Link enthält Frage, Knopf-Texte und Nachricht. Wer ihn öffnet, bekommt deine Frage gestellt; die eigenen Einstellungen der Person bleiben unberührt. Die Texte stehen hinter dem #-Zeichen des Links und werden deshalb beim Öffnen nicht an den Server geschickt – lesen kann sie aber jeder, der den Link sieht.</li>
+  </ul>
+  <h3>Gespeichert</h3>
+  <p>Frage, Texte und Einstellungen bleiben nur in diesem Browser gespeichert (sichern und übertragen unter „Daten sichern“). Nichts wird an einen Server geschickt; die App läuft auch offline. Ton gibt es erst nach dem ersten Tippen; auf dem iPhone den Stummschalter ausschalten.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>A question with only one real answer: yes. The No button can never be pressed – it jumps away as soon as the mouse comes near or someone taps it, and gets smaller every time. Fun to send around or to show on your own phone.</p>
+  <h3>How to use</h3>
+  <ul>
+    <li>Answer <b>Yes</b>: confetti rains down (or hearts or stars), and a celebration screen shows your message and how often the No button ran away. <b>Ask again</b> starts over.</li>
+    <li>Try <b>No</b>: with a mouse the button flees as you get close, on a phone when you tap it (even just next to it), with the keyboard on Enter or Space. It always stays in view but shrinks.</li>
+    <li><b>Change question</b> (pencil at the top or menu ☰ → Question &amp; settings): write your own question, button texts and the message after yes. Empty fields show the default text in the chosen language.</li>
+    <li><b>Settings</b>: kind of celebration, fanfare, vibration, how close the mouse may get before the button flees (0 = only on click), how much it shrinks, whether it shows a new line each time it escapes and whether the Yes button grows. <b>Restore defaults</b> resets everything (with undo).</li>
+    <li><b>Share question</b> (after yes) or <b>Copy link with this question</b>: the link contains the question, button texts and message. Whoever opens it gets asked your question; their own settings stay untouched. The texts sit behind the # of the link, so they are not sent to the server when it is opened – but anyone who sees the link can read them.</li>
+  </ul>
+  <h3>Stored</h3>
+  <p>Question, texts and settings stay only in this browser (back them up or move them under “Back up data”). Nothing is sent to a server; the app also works offline. Sound only plays after the first tap; on an iPhone, turn off the silent switch.</p>
+  </div>
+  <!-- vibrate:start -->
+  <div data-lang="de">
+  <h3>Vibration</h3>
+  <ul>
+    <li>Android zählt kurze Vibrationen (bis 1 Sekunde), wie diese App sie nutzt, zum haptischen Feedback. Spürst du nichts, in den Einstellungen unter <em>Ton &amp; Vibration → Vibration &amp; haptisches Feedback</em> den Regler <em>Haptisches Feedback</em> (je nach Handy „Berührungsfeedback“) über null stellen. Auch Lautlos-, Nicht-stören- und Energiesparmodus können Vibration abschalten.</li>
+    <li>Ausprobieren lässt es sich mit <a href="../sensors/?shortcut=vibe">Handy-Sensoren → Vibration testen</a>. iPhone und iPad können im Browser nicht vibrieren.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Vibration</h3>
+  <ul>
+    <li>Android counts short vibrations (up to 1 second), as this app uses them, as haptic feedback. If you feel nothing, open the settings under <em>Sound &amp; vibration → Vibration &amp; haptics</em> and move the <em>Haptic feedback</em> slider (on some phones “Touch feedback”) above zero. Silent, do-not-disturb and battery saver mode can switch vibration off too.</li>
+    <li>You can try it with <a href="../sensors/?shortcut=vibe">Phone Sensors → Vibration test</a>. iPhone and iPad cannot vibrate in the browser.</li>
+  </ul>
+  </div>
+  <!-- vibrate:end -->
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann die Frage und die Knopf-Beschriftungen ändern, Ja antworten (mit Feier), versuchen Nein zu drücken (der Knopf flieht) und den Stand lesen. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can change the question and the button labels, answer yes (with the celebration), try to press No (the button runs away) and read the state. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version 107b1e466eb3</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script>
+(function(){
+'use strict';
+Tools.i18n({
+  de:{question:'Gefällt dir diese Seite?',yes:'Ja',no:'Nein',msg:'Juhu! Das freut mich riesig.',
+    taunts:'Sicher?|Wirklich?|Überleg nochmal|Nicht doch!|Zu langsam!|Daneben!|Fast!|Nö, nö|Hihi|Versuch’s weiter|Keine Chance|Ja ist schöner',
+    echoQ:'„{q}“ – {a}!',escapes1:'Der Nein-Knopf ist einmal geflüchtet.',escapesN:'Der Nein-Knopf ist {n}× geflüchtet.',
+    escapes0:'Ganz ohne Zögern – wie schön!',px:'{n} px',pct:'{n} %',off:'aus',onClick:'nur beim Klicken',
+    linkCopied:'Link kopiert',copyFailed:'Kopieren hat nicht geklappt',defaultsDone:'Standard wiederhergestellt',
+    sharedQ:'Geteilte Frage','mcp.set_question':'Frage geändert','mcp.answer_yes':'Ja geantwortet','mcp.press_no':'Nein versucht'},
+  en:{title:'Yes or No',sub:'No is not really an option',edit:'Change question',again:'Ask again',share:'Share question',
+    settings:'Question & settings',fQuestion:'Question',fYes:'Text on the Yes button',fNo:'Text on the No button',
+    fMsg:'Message after yes',fieldsHint:'Empty fields show the default text.',copyLink:'Copy link with this question',
+    hParty:'Celebration on yes',stConfetti:'Confetti',stHearts:'Hearts',stStars:'Stars',optSound:'Play a fanfare',
+    optVibrate:'Vibrate (phone)',hNo:'No button',optDistance:'Runs away when the mouse gets this close',
+    optShrink:'Gets smaller with every escape by',optTaunt:'No button teases (a new line every escape)',
+    optGrow:'Yes button grows meanwhile',defaults:'Restore defaults',
+    question:'Do you like this page?',yes:'Yes',no:'No',msg:'Yay! That makes me so happy.',
+    taunts:'Sure?|Really?|Think again|Oh, come on!|Too slow!|Missed!|Almost!|Nope|Hehe|Keep trying|No chance|Yes is nicer',
+    echoQ:'“{q}” – {a}!',escapes1:'The No button ran away once.',escapesN:'The No button ran away {n} times.',
+    escapes0:'Without any hesitation – lovely!',px:'{n} px',pct:'{n} %',off:'off',onClick:'only on click',
+    linkCopied:'Link copied',copyFailed:'Copying did not work',defaultsDone:'Defaults restored',
+    sharedQ:'Shared question','mcp.set_question':'Question changed','mcp.answer_yes':'Answered yes','mcp.press_no':'Tried no'}
+});
+const t=Tools.t,$=Tools.$;
+const LS='yes-or-no.settings.v1';
+const STYLES=['confetti','hearts','stars'];
+// Texts: '' = the default text of the current language (stored defaults are never translated)
+const DEFAULTS={question:'',yes:'',no:'',msg:'',style:'confetti',sound:true,vibrate:true,distance:60,shrink:15,taunt:true,grow:true};
+const MAX={question:120,yes:24,no:24,msg:120};
+const clean=(v,n)=>String(v==null?'':v).replace(/\s+/g,' ').trim().slice(0,n);
+function sanitize(s){
+  const o=Object.assign({},DEFAULTS);
+  if(!s||typeof s!=='object')return o;
+  for(const k of Object.keys(MAX))if(typeof s[k]==='string')o[k]=clean(s[k],MAX[k]);
+  if(STYLES.includes(s.style))o.style=s.style;
+  for(const k of ['sound','vibrate','taunt','grow'])if(typeof s[k]==='boolean')o[k]=s[k];
+  if(Number.isFinite(s.distance))o.distance=Tools.clamp(Math.round(s.distance/10)*10,0,160);
+  if(Number.isFinite(s.shrink))o.shrink=Tools.clamp(Math.round(s.shrink/5)*5,0,30);
+  return o;
+}
+let settings=sanitize(Tools.load(LS,{}));
+const save=()=>Tools.save(LS,settings);
+
+/* ---------- Shared link: #q=…&y=…&n=…&m=… asks someone else's question without touching the own settings ---------- */
+let shared=null,dismissed='';
+function readHash(){
+  shared=null;
+  // Once the own question replaced it, "back" (e.g. closing the menu) must not bring the link's question back
+  if(!location.hash||location.hash.length<2||location.hash===dismissed)return;
+  let p;try{p=new URLSearchParams(location.hash.slice(1));}catch(_){return;}
+  const q=clean(p.get('q'),MAX.question);
+  if(!q)return;
+  shared={question:q,yes:clean(p.get('y'),MAX.yes),no:clean(p.get('n'),MAX.no),msg:clean(p.get('m'),MAX.msg)};
+  Tools.diag.log('shared question opened');
+}
+const src=()=>shared||settings;
+const text=k=>src()[k]||t(k);
+function leaveShared(){
+  if(!shared)return;
+  shared=null;dismissed=location.hash;
+  try{history.replaceState(null,'',location.pathname+location.search);}catch(_){}
+}
+function linkFor(){
+  const s=src(),p=new URLSearchParams();
+  p.set('q',s.question||t('question'));
+  if(s.yes)p.set('y',s.yes);
+  if(s.no)p.set('n',s.no);
+  if(s.msg)p.set('m',s.msg);
+  return location.origin+location.pathname+'#'+p.toString();
+}
+
+/* ---------- The No button: flees, shrinks, never answers ---------- */
+const arena=$('arena'),btnNo=$('btnNo'),btnYes=$('btnYes');
+let escapes=0,scale=1,flying=false,lastFlee=-Infinity,answered=false;
+const MIN_SCALE=0.3;
+let pointer=null; // last known pointer position (client coordinates)
+const taunts=()=>t('taunts').split('|');
+function noLabel(){
+  if(!escapes||!settings.taunt)return text('no');
+  const list=taunts();
+  return list[(escapes-1)%list.length];
+}
+function renderButtons(){
+  btnYes.textContent=text('yes');
+  btnNo.textContent=noLabel();
+  btnNo.dataset.escapes=escapes;
+  btnNo.style.transform=scale<1?`scale(${scale})`:'';
+  const grow=settings.grow?Math.min(1.6,1+escapes*0.06):1;
+  btnYes.style.transform=grow>1?`scale(${grow})`:'';
+}
+// Distance from a point to the visible (scaled) button
+function distTo(x,y){
+  const r=btnNo.getBoundingClientRect();
+  const dx=Math.max(r.left-x,0,x-r.right),dy=Math.max(r.top-y,0,y-r.bottom);
+  return Math.hypot(dx,dy);
+}
+function placeAt(cx,cy){ btnNo.style.left=(cx-btnNo.offsetWidth/2)+'px'; btnNo.style.top=(cy-btnNo.offsetHeight/2)+'px'; }
+function flee(reason){
+  if(answered)return;
+  const now=performance.now();
+  if(now-lastFlee<90)return;
+  lastFlee=now;
+  const a=arena.getBoundingClientRect();
+  if(!flying){
+    // Take the button out of the row at the spot where it is now, then let it fly from there
+    const r=btnNo.getBoundingClientRect();
+    btnNo.classList.add('flying');
+    placeAt(r.left+r.width/2-a.left,r.top+r.height/2-a.top);
+    flying=true;
+    void btnNo.offsetWidth; // start the transition from here
+  }
+  escapes++;
+  scale=Math.max(MIN_SCALE,scale*(1-settings.shrink/100));
+  renderButtons();
+  // Pick a random spot: inside the arena, away from the pointer and from the Yes button
+  const w=btnNo.offsetWidth*scale,h=btnNo.offsetHeight*scale,pad=6;
+  const y=btnYes.getBoundingClientRect();
+  const yes={l:y.left-a.left-12,t:y.top-a.top-12,r:y.right-a.left+12,b:y.bottom-a.top+12};
+  const p=pointer?{x:pointer.x-a.left,y:pointer.y-a.top}:null;
+  const cur=btnNo.getBoundingClientRect(),c0={x:cur.left+cur.width/2-a.left,y:cur.top+cur.height/2-a.top};
+  const minX=w/2+pad,maxX=Math.max(minX,a.width-w/2-pad),minY=h/2+pad,maxY=Math.max(minY,a.height-h/2-pad);
+  const away=Math.max(settings.distance,40)+Math.max(w,h);
+  let best=null,bestScore=-1;
+  const ok=[];
+  for(let i=0;i<48;i++){
+    const cx=minX+Tools.random()*(maxX-minX),cy=minY+Tools.random()*(maxY-minY);
+    const overYes=cx+w/2>yes.l&&cx-w/2<yes.r&&cy+h/2>yes.t&&cy-h/2<yes.b;
+    const dp=p?Math.hypot(cx-p.x,cy-p.y):Infinity,dc=Math.hypot(cx-c0.x,cy-c0.y);
+    const score=(overYes?0:1)*Math.min(dp,400)+Math.min(dc,200)/4;
+    if(!overYes&&dp>away&&dc>Math.max(w,h))ok.push([cx,cy]);
+    if(score>bestScore){bestScore=score;best=[cx,cy];}
+  }
+  const [cx,cy]=ok.length?ok[Tools.randomInt(ok.length)]:best;
+  placeAt(cx,cy);
+  if(settings.vibrate)Tools.vibrate(30);
+  if(settings.sound&&Tools.audio.ready())Tools.audio.tone({freq:660,to:1320,ms:90,type:'triangle',vol:.08});
+  Tools.diag.log('no escaped',{reason,escapes,scale:Math.round(scale*100)/100});
+}
+// Keep a flying button inside the arena when the screen size changes
+function clampNo(){
+  if(!flying)return;
+  const a=arena.getBoundingClientRect(),w=btnNo.offsetWidth*scale,h=btnNo.offsetHeight*scale;
+  const cx=btnNo.offsetLeft+btnNo.offsetWidth/2,cy=btnNo.offsetTop+btnNo.offsetHeight/2;
+  placeAt(Tools.clamp(cx,w/2,Math.max(w/2,a.width-w/2)),Tools.clamp(cy,h/2,Math.max(h/2,a.height-h/2)));
+}
+if('ResizeObserver' in window)new ResizeObserver(clampNo).observe(arena);
+else addEventListener('resize',clampNo);
+function resetNo(){
+  escapes=0;scale=1;flying=false;
+  btnNo.classList.remove('flying');
+  btnNo.style.left=btnNo.style.top='';
+  renderButtons();
+}
+// Mouse/pen: flee as soon as the pointer comes close. Touch: flee on any touch near the button.
+// Not while the celebration shows or the menu/a dialog lies above the page
+const idle=()=>answered||$('play').hidden||!!document.querySelector('dialog[open]');
+document.addEventListener('pointermove',e=>{
+  pointer={x:e.clientX,y:e.clientY};
+  if(e.pointerType==='touch'||idle())return;
+  if(distTo(e.clientX,e.clientY)<=settings.distance)flee('near');
+},{passive:true});
+document.addEventListener('pointerdown',e=>{
+  pointer={x:e.clientX,y:e.clientY};
+  if(idle()||!arena.contains(e.target)||e.target===btnYes)return;
+  if(e.target===btnNo||distTo(e.clientX,e.clientY)<=Math.max(24,settings.distance/2))flee('touch');
+},{passive:true});
+// The button itself never does anything but run away: no click, no keyboard press, no touch ever answers "no"
+btnNo.addEventListener('pointerdown',e=>{ e.preventDefault(); });
+btnNo.addEventListener('touchstart',e=>{ e.preventDefault(); flee('touch'); },{passive:false});
+// A mouse click already made it flee on pointerdown; a click without pointer (detail 0) flees here
+btnNo.addEventListener('click',e=>{ e.preventDefault(); if(!e.detail||performance.now()-lastFlee>400){ lastFlee=-Infinity; flee('click'); } });
+btnNo.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); lastFlee=-Infinity; flee('key'); } });
+btnNo.addEventListener('contextmenu',e=>e.preventDefault());
+
+/* ---------- Yes: confetti and the celebration screen ---------- */
+const ART={
+  confetti:'M50 6a44 44 0 1 0 0 88a44 44 0 1 0 0-88Zm-6 62L24 48l7-7 13 13 25-25 7 7Z',
+  hearts:'M50 88C22 68 6 52 6 33A21 21 0 0 1 50 21a21 21 0 0 1 44 12c0 19-16 35-44 55Z',
+  stars:'M50 5l13.2 28.8L94 37.3 71 58.6l6.4 31.1L50 74 22.6 89.7 29 58.6 6 37.3l30.8-3.5Z'
+};
+function renderParty(){
+  $('badgePath').setAttribute('d',ART[settings.style]);
+  $('partyMsg').textContent=text('msg');
+  $('partyEcho').textContent=t('echoQ',{q:text('question'),a:text('yes')});
+  $('partyEscapes').textContent=escapes===0?t('escapes0'):escapes===1?t('escapes1'):t('escapesN',{n:Tools.fmt(escapes,0)});
+}
+function fanfare(){
+  if(!settings.sound||!Tools.audio.ready())return;
+  [[523,0],[659,.12],[784,.24],[1047,.38]].forEach(([f,at],i)=>Tools.audio.tone({freq:f,ms:i===3?600:160,type:'triangle',vol:.18,at,attack:.01}));
+}
+function answerYes(){
+  answered=true;
+  $('play').hidden=true;
+  $('party').hidden=false;
+  renderParty();
+  confetti();
+  fanfare();
+  if(settings.vibrate)Tools.vibrate([60,60,60,60,160]);
+  $('partyMsg').focus({preventScroll:true});
+  Tools.diag.log('answered yes',{escapes,style:settings.style});
+}
+function askAgain(){
+  answered=false;
+  stopConfetti();
+  $('party').hidden=true;
+  $('play').hidden=false;
+  resetNo();
+  btnYes.focus({preventScroll:true});
+}
+btnYes.addEventListener('click',()=>{ if(settings.sound)Tools.audio.unlock(); answerYes(); });
+$('btnAgain').addEventListener('click',askAgain);
+
+/* ---------- Confetti rain (shape follows the chosen celebration) ---------- */
+const canvas=$('confetti');
+let confettiRun=0;
+function stopConfetti(){confettiRun++;canvas.hidden=true;delete canvas.dataset.active;}
+function heart(ctx,s){ctx.beginPath();ctx.moveTo(0,s*.35);ctx.bezierCurveTo(-s*1.1,-s*.35,-s*.45,-s*1.05,0,-s*.45);ctx.bezierCurveTo(s*.45,-s*1.05,s*1.1,-s*.35,0,s*.35);ctx.fill();}
+function star(ctx,s){ctx.beginPath();for(let i=0;i<10;i++){const r=i%2?s*.42:s,a=-Math.PI/2+i*Math.PI/5;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r);}ctx.closePath();ctx.fill();}
+function confetti(){
+  const run=++confettiRun,rnd=Math.random;
+  const dpr=Math.min(2,window.devicePixelRatio||1),W=innerWidth,H=innerHeight;
+  canvas.width=Math.round(W*dpr);canvas.height=Math.round(H*dpr);
+  canvas.hidden=false;canvas.dataset.active='true';
+  const ctx=canvas.getContext('2d');
+  if(!ctx){stopConfetti();return;}
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  const style=settings.style;
+  const colors=style==='hearts'?['#e63946','#ff5fa2','#ff8fab','#c2185b','#ffb3c6','#f72585']
+    :style==='stars'?['#ffd23f','#f4a261','#fff1a8','#ffb703','#ffe066','#3a86ff']
+    :['#e63946','#f4a261','#ffd23f','#2ec4b6','#3a86ff','#8338ec','#ff5fa2','#52b788'];
+  const calm=Tools.reducedMotion(),spawnFor=calm?900:2800,count=calm?50:Math.round(Math.min(280,W*H/2400));
+  const parts=[];
+  // A burst from the bottom corners first, then a gentle rain from the top
+  const add=i=>{
+    const burst=!calm&&i<count*.35,left=i%2===0;
+    parts.push(burst
+      ?{x:left?-10:W+10,y:H*.85,vx:(left?1:-1)*(4+rnd()*7),vy:-(9+rnd()*8),g:.22}
+      :{x:rnd()*W,y:-20-rnd()*40,vx:(rnd()-.5)*1.6,vy:(calm?1:2)+rnd()*2,g:0});
+    Object.assign(parts[parts.length-1],{r:rnd()*6.3,vr:(rnd()-.5)*.25,w:6+rnd()*6,h:4+rnd()*5,s:5+rnd()*6,
+      c:colors[Math.floor(rnd()*colors.length)],sw:rnd()*6.3});
+  };
+  const t0=performance.now();let last=t0,spawned=0;
+  const frame=now=>{
+    if(run!==confettiRun)return;
+    const dt=Math.min(3,(now-last)/16.7);last=now;
+    const want=Math.min(count,Math.round(count*(now-t0)/spawnFor)+(calm?0:Math.round(count*.35)));
+    while(spawned<want){add(spawned);spawned++;}
+    ctx.clearRect(0,0,W,H);
+    for(const p of parts){
+      if(p.g){p.vy+=p.g*dt;p.vx*=Math.pow(.985,dt);if(p.vy>3){p.vy=3;p.g=0;}}
+      p.sw+=.08*dt;p.x+=(p.vx+Math.sin(p.sw)*.8)*dt;p.y+=p.vy*dt;p.r+=p.vr*dt;
+      ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.fillStyle=p.c;
+      if(style==='hearts')heart(ctx,p.s);
+      else if(style==='stars')star(ctx,p.s);
+      else{ctx.scale(1,Math.abs(Math.cos(p.sw*1.3))+.2);ctx.fillRect(-p.w/2,-p.h/2,p.w,p.h);}
+      ctx.restore();
+    }
+    for(let i=parts.length-1;i>=0;i--)if(parts[i].y>H+30||parts[i].x<-80||parts[i].x>W+80)parts.splice(i,1);
+    if(spawned>=count&&!parts.length){stopConfetti();return;}
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+  Tools.diag.log('confetti',{count,style,reducedMotion:calm});
+}
+
+/* ---------- Share the question as a link ---------- */
+async function copyLink(){
+  const ok=await Tools.copyText(linkFor());
+  Tools.toast(t(ok?'linkCopied':'copyFailed'));
+  Tools.diag.log('link copied',{ok});
+}
+$('btnShare').addEventListener('click',async()=>{
+  if(navigator.share){
+    try{ await navigator.share({title:document.title,text:text('question'),url:linkFor()}); Tools.diag.log('question shared'); return; }
+    catch(e){ if(e&&e.name==='AbortError')return; Tools.diag.log('share failed',e); }
+  }
+  copyLink();
+});
+$('btnCopyLink').addEventListener('click',copyLink);
+
+/* ---------- Settings ---------- */
+const FIELDS=[['fQuestion','question'],['fYes','yes'],['fNo','no'],['fMsg','msg']];
+function renderSettings(){
+  for(const [id,k] of FIELDS){
+    const el=$(id);
+    if(document.activeElement!==el)el.value=settings[k];
+    el.placeholder=t(k);
+  }
+  for(const b of document.querySelectorAll('#style button'))b.setAttribute('aria-pressed',String(b.dataset.style===settings.style));
+  for(const [id,k] of [['optSound','sound'],['optVibrate','vibrate'],['optTaunt','taunt'],['optGrow','grow']])$(id).checked=settings[k];
+  $('optDistance').value=settings.distance;
+  $('optDistanceOut').textContent=settings.distance?t('px',{n:Tools.fmt(settings.distance,0)}):t('onClick');
+  $('optShrink').value=settings.shrink;
+  $('optShrinkOut').textContent=settings.shrink?t('pct',{n:Tools.fmt(settings.shrink,0)}):t('off');
+}
+function render(){
+  $('question').textContent=text('question');
+  renderButtons();
+  if(answered)renderParty();
+  renderSettings();
+}
+for(const [id,k] of FIELDS)$(id).addEventListener('input',e=>{
+  leaveShared();
+  settings[k]=e.target.value.replace(/\s+/g,' ').slice(0,MAX[k]);
+  save(); render();
+});
+for(const [id,k] of FIELDS)$(id).addEventListener('change',e=>{ settings[k]=clean(e.target.value,MAX[k]); save(); render(); });
+for(const b of document.querySelectorAll('#style button'))b.addEventListener('click',()=>{ settings.style=b.dataset.style; save(); render(); });
+for(const [id,k] of [['optSound','sound'],['optVibrate','vibrate'],['optTaunt','taunt'],['optGrow','grow']])
+  $(id).addEventListener('change',e=>{ settings[k]=e.target.checked; if(k==='sound'&&e.target.checked)Tools.audio.unlock(); save(); render(); });
+$('optDistance').addEventListener('input',e=>{ settings.distance=Number(e.target.value); save(); render(); });
+$('optShrink').addEventListener('input',e=>{ settings.shrink=Number(e.target.value); save(); render(); });
+$('btnDefaults').addEventListener('click',()=>{
+  const before=settings;
+  settings=sanitize({}); save(); render();
+  Tools.undo(t('defaultsDone'),()=>{ settings=before; save(); render(); });
+});
+$('btnEdit').addEventListener('click',()=>{
+  Tools.menu.open('settings');
+  setTimeout(()=>{ const f=$('fQuestion'); if(f&&f.offsetParent)f.focus(); },50);
+});
+
+/* ---------- Start ---------- */
+readHash();
+addEventListener('hashchange',()=>{ readHash(); if(answered)askAgain(); render(); });
+render();
+Tools.diag.info(()=>({escapes,scale:Math.round(scale*100)/100,flying,answered,shared:!!shared,style:settings.style,
+  distance:settings.distance,shrink:settings.shrink,taunt:settings.taunt,grow:settings.grow,sound:settings.sound,
+  customQuestion:!!settings.question}));
+Tools.onLang(render);
+
+/* ---------- WebMCP ---------- */
+const state=()=>({question:text('question'),yes_label:text('yes'),no_label:text('no'),message:text('msg'),
+  shared_link:!!shared,answered,no_escapes:escapes,no_scale:Math.round(scale*100)/100,celebration:settings.style});
+Tools.mcp.register({
+  name:'set_question',title:'Set question',label:'mcp.set_question',
+  description:'Changes the yes/no question shown in the app and optionally the texts of the Yes and No buttons and the message shown after answering yes. An empty string restores the default text. The change is saved and shown in the app at once. Returns the new state.',
+  inputSchema:{type:'object',properties:{
+    question:{type:'string',maxLength:120,description:'The question to ask.'},
+    yes_label:{type:'string',maxLength:24,description:'Text on the Yes button.'},
+    no_label:{type:'string',maxLength:24,description:'Text on the No button.'},
+    message:{type:'string',maxLength:120,description:'Message on the celebration screen after yes.'}
+  },additionalProperties:false},
+  execute:({question,yes_label,no_label,message})=>{
+    leaveShared();
+    const map={question,yes:yes_label,no:no_label,msg:message};
+    for(const k of Object.keys(map))if(typeof map[k]==='string')settings[k]=clean(map[k],MAX[k]);
+    save();
+    if(answered)askAgain();
+    render();
+    return state();
+  }
+});
+Tools.mcp.register({
+  name:'answer_yes',title:'Answer yes',label:'mcp.answer_yes',
+  description:'Answers the question with yes, as if the user pressed the Yes button: confetti and the celebration screen appear in the app. Returns the state.',
+  execute:()=>{ if(!answered)answerYes(); return state(); }
+});
+Tools.mcp.register({
+  name:'press_no',title:'Try to press No',label:'mcp.press_no',
+  description:'Tries to press the No button. It can never be pressed: it runs away to a random spot and shrinks, exactly as it does for the user. Returns whether it was pressed (always false) and how often it escaped.',
+  execute:()=>{
+    if(answered)askAgain();
+    lastFlee=-Infinity; flee('agent');
+    return {pressed:false,no_escapes:escapes,no_scale:Math.round(scale*100)/100,no_label:btnNo.textContent};
+  }
+});
+Tools.mcp.register({
+  name:'get_state',title:'Read question',readOnly:true,untrusted:true,
+  description:'Reads the question and button texts shown in the app, whether it came from a shared link, whether yes was answered and how often the No button escaped.',
+  execute:state
+});
+})();
+</script>
+</body>
+</html>
