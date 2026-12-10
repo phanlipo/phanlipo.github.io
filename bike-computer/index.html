@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Fahrradcomputer</title>
+<meta name="description" content="Tacho fürs Handy am Lenker: Tempo, Strecke, Fahrzeit, Durchschnitt, Höchsttempo und Höhenmeter per GPS, große Anzeige mit wählbaren Feldern, Auto-Pause, Verlauf aller Fahrten und Speichern als GPX.">
+<meta name="tool:tags" content="Freizeit, Sport, Messen">
+<meta name="tool:features" content="Standort, Verlauf, Vollbild, KI-Agent">
+<meta name="tool:webmcp" content="get_ride, list_rides">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann die laufende Fahrt lesen (Tempo, Strecke, Zeiten, Durchschnitt, Höhenmeter – ohne Koordinaten) und die gespeicherten Fahrten mit Summen auflisten. Eine Fahrt starten, beenden oder löschen kann er nicht.">
+<meta name="tool:webmcp-help-en" content="An AI agent can read the current ride (speed, distance, times, average, climb – no coordinates) and list the saved rides with totals. It cannot start, end or delete a ride.">
+<meta name="tool:icon" content="bike">
+<meta name="tool:color" content="#c2410c">
+<meta name="tool:short-name" content="Radcomputer">
+<meta name="tool:title-en" content="Bike Computer">
+<meta name="tool:description-en" content="Speedometer for the phone on your handlebar: speed, distance, riding time, average, top speed and climb by GPS, a large display with selectable fields, auto-pause, a history of all rides and saving as GPX.">
+<meta name="tool:short-name-en" content="Bike">
+<meta name="tool:storage" content="bike-computer.">
+<meta name="tool:shortcuts" content="start: player-play: Fahrt starten | Start ride">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-i9QxB8hrDqGyFXFliLpKGOglxnY6pz/4+B0KcvVI2P8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Radcomputer">
+<meta name="theme-color" content="#c2410c">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+:root{--accent:#c2410c;--accent-text:#ffffff}
+@media (prefers-color-scheme: dark){:root{--accent:#fb923c;--accent-text:#11161d}}
+main{display:flex;flex-direction:column;gap:10px;padding:10px;max-width:1100px;margin-inline:auto}
+.dash{flex:1;min-height:0;display:grid;grid-template-rows:auto 1fr;gap:10px}
+.speed{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 12px;
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);min-width:0}
+.speed-val{display:flex;align-items:baseline;gap:8px;font-variant-numeric:tabular-nums;line-height:1}
+.speed-val b{font-size:clamp(64px,min(26vw,22vh),200px);line-height:1.15;font-weight:700;letter-spacing:-.02em}
+.speed-val span{font-size:20px;color:var(--muted);font-weight:600}
+.status{display:flex;align-items:center;gap:6px;margin:10px 0 0;font-size:15px;color:var(--muted);text-align:center}
+.status .ic{width:18px;height:18px;flex:none}
+.status.warn{color:var(--warn)}
+.status.err{color:var(--err)}
+.status.ok .ic{color:var(--ok)}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-height:0}
+.field{display:flex;flex-direction:column;justify-content:center;min-width:0;padding:8px 12px;
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius)}
+.field .f-label{font-size:14px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.field .f-val{display:flex;align-items:baseline;gap:4px;min-width:0;font-variant-numeric:tabular-nums;line-height:1.1}
+.field .f-val b{font-size:clamp(26px,min(9vw,7vh),56px);font-weight:700;white-space:nowrap}
+.field .f-val span{font-size:15px;color:var(--muted)}
+.controls{flex:none;display:flex;gap:10px;padding-block-end:4px}
+.controls .btn{flex:1 1 0;min-height:60px;font-size:18px;font-weight:600}
+.controls .btn .ic{width:26px;height:26px}
+.controls .btn[hidden]{display:none}
+/* Landscape on a phone: speed left, fields right */
+@media (orientation: landscape) and (max-height: 560px){
+  .dash{grid-template-rows:none;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .speed-val b{font-size:clamp(64px,22vh,160px)}
+  .field .f-val b{font-size:clamp(22px,7vh,36px)}
+  .controls .btn{min-height:48px}
+}
+@media (min-width: 861px){ .fields{grid-template-columns:repeat(3,minmax(0,1fr))} }
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-block-end:12px}
+.stats .stat-box b{font-size:22px}
+.ride-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ride-stats .stat-box b{font-size:24px}
+.list-rows .km{flex:none;font-variant-numeric:tabular-nums;font-weight:600}
+.list-rows .meta{display:block;font-size:13px;color:var(--muted)}
+.list-rows .name{display:block}
+.hint{margin:8px 0 0;color:var(--muted);font-size:14px}
+.ride-tools{margin-block-start:12px}
+</style>
+</head>
+<body class="stage">
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Fahrradcomputer</span></h1>
+  <div class="stage-actions">
+    <button type="button" class="head-btn" id="btnFull" aria-label="Vollbild" title="Vollbild" data-i18n-attr="aria-label:full; title:full" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#maximize"/></svg></button>
+  </div>
+</header>
+
+<main>
+  <div class="dash">
+    <section class="speed" aria-labelledby="speedLabel">
+      <h2 class="sr-only" id="speedLabel" data-i18n="speed">Tempo</h2>
+      <div class="speed-val"><b id="speed">0,0</b><span id="speedUnit">km/h</span></div>
+      <p class="status" id="status"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#info-circle"/></svg><span id="statusText"></span></p>
+    </section>
+    <div class="fields" id="fields"></div>
+  </div>
+  <div class="controls">
+    <button type="button" class="btn primary" id="btnStart"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-play"/></svg><span data-i18n="start">Fahrt starten</span></button>
+    <button type="button" class="btn primary" id="btnPause" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-pause"/></svg><span data-i18n="pause">Pause</span></button>
+    <button type="button" class="btn primary" id="btnResume" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-play"/></svg><span data-i18n="resume">Weiter</span></button>
+    <button type="button" class="btn" id="btnEnd" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-stop"/></svg><span data-i18n="end">Beenden</span></button>
+  </div>
+</main>
+
+<section class="card" data-menu data-icon="history" id="histCard" aria-labelledby="histH">
+  <h2 id="histH" data-i18n="history">Verlauf</h2>
+  <div class="stats" id="totals">
+    <div class="stat-box"><b id="totRides">0</b><span data-i18n="tot.rides">Fahrten</span></div>
+    <div class="stat-box"><b id="totDist">0</b><span id="totDistU">km</span></div>
+    <div class="stat-box"><b id="totTime">0:00</b><span data-i18n="tot.time">Fahrzeit</span></div>
+  </div>
+  <div class="empty-state" id="histEmpty">
+    <svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#bike"/></svg>
+    <p data-i18n="histEmpty">Noch keine Fahrt gespeichert.</p>
+  </div>
+  <ul class="list-rows" id="histList"></ul>
+</section>
+
+<section class="card" data-menu data-icon="settings" aria-labelledby="setH">
+  <h2 id="setH" data-i18n="settings">Einstellungen</h2>
+  <fieldset class="seg-group">
+    <legend data-i18n="units">Einheiten</legend>
+    <div class="seg" id="units">
+      <button type="button" data-u="metric" aria-pressed="true">km/h · km</button>
+      <button type="button" data-u="imperial" aria-pressed="false">mph · mi</button>
+    </div>
+  </fieldset>
+  <label class="check"><input type="checkbox" id="optAuto"><span data-i18n="autoPause">Auto-Pause: Fahrzeit nur in Bewegung zählen</span></label>
+  <h3 data-i18n="fieldsH">Anzeige-Felder</h3>
+  <div class="grid2" id="fieldSel"></div>
+  <div class="row"><button type="button" class="btn" id="btnFieldsReset"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#restore"/></svg><span data-i18n="fieldsReset">Felder zurücksetzen</span></button></div>
+</section>
+
+<dialog class="dialog" id="rideDlg" aria-labelledby="rideH">
+  <div class="dialog-head"><h2 id="rideH"></h2><button type="button" class="head-btn" data-close aria-label="Schließen" title="Schließen" data-i18n-attr="aria-label:close; title:close"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg></button></div>
+  <div class="dialog-body">
+    <div class="ride-stats" id="rideStats"></div>
+    <p class="hint" id="rideNoTrack" data-i18n="noTrack" hidden>Für diese Fahrt ist kein Track gespeichert (nur die letzten 30 Fahrten behalten ihn).</p>
+    <div class="toolbar ride-tools">
+      <button type="button" id="btnGpx" aria-label="GPX speichern" title="GPX speichern" data-i18n-attr="aria-label:gpx; title:gpx"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg><span class="tb-label">GPX</span></button>
+      <button type="button" id="btnRideDel" class="danger" aria-label="Fahrt löschen" title="Fahrt löschen" data-i18n-attr="aria-label:delRide; title:delRide"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span class="tb-label" data-i18n="del">Löschen</span></button>
+    </div>
+  </div>
+</dialog>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+  <div data-lang="de">
+  <p>Der Fahrradcomputer zeigt beim Radfahren Tempo, Strecke, Zeiten und Höhenmeter. Alles kommt vom GPS des Handys – Sensoren am Rad braucht es nicht.</p>
+  <h3>Bedienung</h3>
+  <ul>
+    <li><b>Fahrt starten</b> und den Standort erlauben. Bis das GPS genau genug ist (unter ± 30 m), steht unter dem Tempo „Suche GPS …“.</li>
+    <li><b>Pause</b> hält alles an; das GPS ist dann aus. Bei <b>Weiter</b> zählt die Strecke ab dem neuen Standort – was dazwischen lag (z. B. ein Stück im Zug), wird nicht mitgezählt.</li>
+    <li><b>Beenden</b> speichert die Fahrt im <b>Verlauf</b> (Menü ☰). Gleich danach lässt sich das mit „Rückgängig“ zurücknehmen und weiterfahren. Fahrten unter 50 m werden nicht gespeichert.</li>
+    <li><b>Auto-Pause</b> (Einstellungen): Die Fahrzeit läuft nur, solange du schneller als etwa 4 km/h fährst – Ampeln und Pausen zählen nicht. Der Durchschnitt bezieht sich auf die Fahrzeit. Die <b>Gesamtzeit</b> läuft immer.</li>
+    <li>Welche Werte in den sechs Feldern stehen, wählst du unter <b>Einstellungen → Anzeige-Felder</b>: Strecke, Fahrzeit, Gesamtzeit, Ø Tempo, Max. Tempo, Anstieg, Abstieg, Höhe, Uhrzeit oder Gesamt-km aller Fahrten.</li>
+    <li>Im Verlauf eine Fahrt antippen: alle Werte, <b>GPX speichern</b> (für Karten-Apps, Strava, Komoot …) und Löschen. Den Track behalten die letzten 30 Fahrten.</li>
+  </ul>
+  <h3>Am Lenker</h3>
+  <ul>
+    <li>Während der Fahrt bleibt der Bildschirm an. <b>Die App muss geöffnet bleiben</b> – im Hintergrund oder bei gesperrtem Bildschirm liefern Browser kein GPS. Fehlt dadurch ein Stück, zählt die Luftlinie.</li>
+    <li>Das Vollbild-Symbol oben blendet die Leisten von Browser und Android aus. Installiert (Menü → Als App installieren) startet die App gleich im Vollbild; quer gehalten stehen Tempo und Felder nebeneinander.</li>
+    <li>Bildschirm und GPS brauchen Strom: für lange Touren eine Powerbank mitnehmen und die Helligkeit nicht höher als nötig stellen.</li>
+  </ul>
+  <h3>Genauigkeit</h3>
+  <ul>
+    <li>Das Tempo kommt direkt vom GPS-Empfänger, sonst aus Weg und Zeit. Unter Bäumen, zwischen Häusern und in Tunneln ist es ungenauer; Sprünge über 108 km/h zählen nicht als Höchsttempo.</li>
+    <li>Die Höhe vom GPS schwankt um einige Meter. Anstieg und Abstieg zählen deshalb erst ab 5 m Unterschied; kleine Wellen fallen weg, Werte können vom Höhenprofil einer Karte abweichen.</li>
+  </ul>
+  <h3>Gespeichert</h3>
+  <p>Fahrten (Werte und Track) und Einstellungen bleiben nur in diesem Browser gespeichert (sichern und übertragen unter „Daten sichern“). Der Standort wird nirgendwohin geschickt; die App läuft auch offline.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>The bike computer shows speed, distance, times and climb while you ride. Everything comes from the phone’s GPS – no sensors on the bike are needed.</p>
+  <h3>How to use</h3>
+  <ul>
+    <li><b>Start ride</b> and allow location. Until the GPS is accurate enough (better than ± 30 m), “Searching GPS …” is shown below the speed.</li>
+    <li><b>Pause</b> stops everything; the GPS is off then. With <b>Resume</b> the distance counts from the new position – whatever lies in between (e.g. a bit by train) is not counted.</li>
+    <li><b>End</b> saves the ride in the <b>History</b> (menu ☰). Right afterwards you can take it back with “Undo” and ride on. Rides under 50 m are not saved.</li>
+    <li><b>Auto-pause</b> (settings): the riding time only runs while you are faster than about 4 km/h – traffic lights and breaks do not count. The average refers to the riding time. The <b>Total time</b> always runs.</li>
+    <li>Which values the six fields show is chosen under <b>Settings → Display fields</b>: distance, riding time, total time, average speed, top speed, climb, descent, altitude, clock or odometer of all rides.</li>
+    <li>Tap a ride in the history: all values, <b>Save GPX</b> (for map apps, Strava, Komoot …) and delete. The last 30 rides keep their track.</li>
+  </ul>
+  <h3>On the handlebar</h3>
+  <ul>
+    <li>The screen stays on during a ride. <b>Keep the app open</b> – in the background or with the screen locked, browsers deliver no GPS. If a part is missing because of that, the straight line counts.</li>
+    <li>The full screen icon at the top hides the browser and Android bars. Installed (menu → Install as app), the app starts in full screen right away; held sideways, speed and fields sit side by side.</li>
+    <li>Screen and GPS use power: take a power bank on long tours and keep the brightness no higher than needed.</li>
+  </ul>
+  <h3>Accuracy</h3>
+  <ul>
+    <li>The speed comes straight from the GPS receiver, otherwise from distance and time. Under trees, between buildings and in tunnels it is less accurate; jumps above 108 km/h do not count as top speed.</li>
+    <li>GPS altitude varies by a few metres. Climb and descent therefore count only from 5 m of difference; small waves drop out, so values can differ from the elevation profile of a map.</li>
+  </ul>
+  <h3>Stored</h3>
+  <p>Rides (values and track) and settings stay only in this browser (back them up or move them under “Back up data”). Your location is sent nowhere; the app also works offline.</p>
+  </div>
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann die laufende Fahrt lesen (Tempo, Strecke, Zeiten, Durchschnitt, Höhenmeter – ohne Koordinaten) und die gespeicherten Fahrten mit Summen auflisten. Eine Fahrt starten, beenden oder löschen kann er nicht. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can read the current ride (speed, distance, times, average, climb – no coordinates) and list the saved rides with totals. It cannot start, end or delete a ride. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version 935e6f63b226</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script>
+(function(){
+'use strict';
+Tools.i18n({
+  de:{'m.dist':'Strecke','m.time':'Fahrzeit','m.elapsed':'Gesamtzeit','m.avg':'Ø Tempo','m.max':'Max. Tempo','m.ascent':'Anstieg',
+    'm.descent':'Abstieg','m.alt':'Höhe','m.clock':'Uhrzeit','m.odo':'Gesamt-km','m.odoMi':'Gesamt-mi',
+    field:'Feld {n}','st.idle':'Bereit','st.wait':'Suche GPS …','st.ok':'GPS ± {m} m','st.auto':'GPS ± {m} m · Auto-Pause',
+    'st.weak':'GPS ungenau (± {m} m)','st.err':'Kein GPS-Signal','st.denied':'Standort nicht erlaubt – in den Browser-Einstellungen freigeben',
+    'st.none':'Dieser Browser kann den Standort nicht bestimmen.','st.pause':'Pausiert','st.done':'Fahrt beendet',
+    saved:'Fahrt gespeichert','tooShort':'Unter 50 m – nicht gespeichert','deleted':'Fahrt gelöscht',
+    started:'Fahrt gestartet – App geöffnet lassen','gpxFile':'fahrt-{d}.gpx','gpxSaved':'GPX gespeichert',
+    full:'Vollbild',fullOff:'Vollbild beenden',storeFull:'Speicher voll – Track wird nicht weiter aufgezeichnet',h:'h'},
+  en:{title:'Bike Computer',speed:'Speed',start:'Start ride',pause:'Pause',resume:'Resume',end:'End',history:'History',
+    'tot.rides':'Rides','tot.time':'Riding time',histEmpty:'No ride saved yet.',settings:'Settings',units:'Units',
+    autoPause:'Auto-pause: count riding time only while moving',fieldsH:'Display fields',fieldsReset:'Reset fields',
+    noTrack:'No track is stored for this ride (only the last 30 rides keep it).',del:'Delete',delRide:'Delete ride',gpx:'Save GPX',close:'Close',
+    'm.dist':'Distance','m.time':'Riding time','m.elapsed':'Total time','m.avg':'Avg speed','m.max':'Top speed','m.ascent':'Climb',
+    'm.descent':'Descent','m.alt':'Altitude','m.clock':'Clock','m.odo':'Odometer','m.odoMi':'Odometer',
+    field:'Field {n}','st.idle':'Ready','st.wait':'Searching GPS …','st.ok':'GPS ± {m} m','st.auto':'GPS ± {m} m · auto-pause',
+    'st.weak':'GPS inaccurate (± {m} m)','st.err':'No GPS signal','st.denied':'Location not allowed – allow it in the browser settings',
+    'st.none':'This browser cannot determine the location.','st.pause':'Paused','st.done':'Ride ended',
+    saved:'Ride saved','tooShort':'Under 50 m – not saved','deleted':'Ride deleted',
+    started:'Ride started – keep the app open','gpxFile':'ride-{d}.gpx','gpxSaved':'GPX saved',
+    full:'Full screen',fullOff:'Exit full screen',storeFull:'Storage full – the track is no longer recorded',h:'h'}
+});
+const t=Tools.t, $=Tools.$, log=Tools.diag.log;
+
+/* ---------- storage ----------
+   settings: {units 'metric'|'imperial', autoPause, fields: 6 metric keys}
+   ride.v1 (the current ride, survives a reload): {id, t0 start, t1 end|null, state 'run'|'pause'|'done',
+     dist m, moveMs riding time, runFrom ms since when riding time counts (null = not counting), max m/s,
+     up/down m, altRef altitude of the last climb step, altNow, last {lat,lon,t} anchor of the distance, seg next
+     point starts a new track segment, track [[lat, lon, ele|null, seconds since t0, 1 = new segment]], n fixes}
+   rides.v1: saved rides, newest first: {id, t0, t1, dist, moveMs, max, up, down, track|null} */
+const KEY_SET='bike-computer.settings.v1', KEY_REC='bike-computer.ride.v1', KEY_RIDES='bike-computer.rides.v1';
+const METRICS=['dist','time','elapsed','avg','max','ascent','descent','alt','clock','odo'];
+const DEF_FIELDS=['dist','time','avg','max','ascent','clock'];
+const MAX_ACC=30;        // m: worse fixes are ignored
+const MAX_ACC_TOP=20;    // m: a top speed needs a good fix
+const MAX_V=30;          // m/s (108 km/h): faster readings are GPS jumps
+const MOVE_V=1.1;        // m/s (4 km/h): moving for auto-pause and the speed display
+const STOP_MS=5000;      // no movement for this long → standing
+const MIN_STEP=5;        // m: smallest step added to the distance
+const ALT_STEP=5;        // m: climb/descent hysteresis
+const TRACK_STEP=10;     // m between track points
+const MAX_PTS=20000;     // track points per ride
+const KEEP_TRACKS=30;    // rides that keep their track
+const MIN_RIDE=50;       // m: shorter rides are not saved
+
+const settings=Object.assign({units:'metric',autoPause:true,fields:DEF_FIELDS.slice()},Tools.load(KEY_SET,{}));
+if(!['metric','imperial'].includes(settings.units))settings.units='metric';
+if(!Array.isArray(settings.fields)||settings.fields.length!==6||settings.fields.some(f=>!METRICS.includes(f)))settings.fields=DEF_FIELDS.slice();
+settings.autoPause=settings.autoPause!==false;
+const saveSet=()=>Tools.save(KEY_SET,settings);
+let rides=Tools.load(KEY_RIDES,[]);
+if(!Array.isArray(rides))rides=[];
+rides=rides.filter(r=>r&&Number.isFinite(r.t0)&&Number.isFinite(r.dist));
+let rec=Tools.load(KEY_REC,null);
+if(!rec||typeof rec!=='object'||!Number.isFinite(rec.t0)||!['run','pause','done'].includes(rec.state)||!Array.isArray(rec.track))rec=null;
+
+function trimTracks(){ rides.forEach((r,i)=>{ if(i>=KEEP_TRACKS&&r.track)r.track=null; }); }
+function saveRides(){
+  trimTracks();
+  while(!Tools.save(KEY_RIDES,rides)){
+    // storage full: drop the track of the oldest ride that still has one
+    const r=[...rides].reverse().find(x=>x.track);
+    if(!r){ log('rides: storage full'); return false; }
+    r.track=null; log('rides: dropped old track');
+  }
+  return true;
+}
+let lastSave=0, dirty=false, trackFull=false;
+function saveRec(){
+  lastSave=Date.now(); dirty=false;
+  if(!rec){ Tools.remove(KEY_REC); return; }
+  rec.saved=lastSave; // a reload counts riding time only up to here
+  if(Tools.save(KEY_REC,rec))return;
+  // storage full: make room from old tracks, else stop growing the track
+  while(rides.some(r=>r.track)){
+    [...rides].reverse().find(x=>x.track).track=null;
+    Tools.save(KEY_RIDES,rides);
+    if(Tools.save(KEY_REC,rec))return;
+  }
+  if(!trackFull){ trackFull=true; Tools.toast(t('storeFull'),{ms:5000}); log('ride: storage full'); }
+}
+
+/* ---------- units & formatting ---------- */
+const imp=()=>settings.units==='imperial';
+const spd=ms=>ms*(imp()?2.236936:3.6);
+const spdU=()=>imp()?'mph':'km/h';
+const dst=m=>m/(imp()?1609.344:1000);
+const dstU=()=>imp()?'mi':'km';
+const alt=m=>m*(imp()?3.28084:1);
+const altU=()=>imp()?'ft':'m';
+const fmtDist=m=>{ const x=dst(m); return Tools.fmt(x,x<100?2:1); };
+const pad=n=>String(n).padStart(2,'0');
+function fmtDur(ms,secs=true){
+  const s=Math.max(0,Math.floor(ms/1000)), h=Math.floor(s/3600), m=Math.floor(s/60)%60;
+  return secs?`${h}:${pad(m)}:${pad(s%60)}`:`${h}:${pad(m)}`;
+}
+const fmtDate=ms=>new Date(ms).toLocaleString(Tools.locale(),{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+
+/* ---------- GPS recording ---------- */
+function haversine(a,b){
+  const R=6371008.8, rad=Math.PI/180, dLat=(b.lat-a.lat)*rad, dLon=(b.lon-a.lon)*rad;
+  const h=Math.sin(dLat/2)**2+Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin(dLon/2)**2;
+  return 2*R*Math.asin(Math.min(1,Math.sqrt(h)));
+}
+const geoOk=()=>'geolocation' in navigator;
+let watchId=null, status='wait', acc=null, moving=false, lastMoveAt=0, cur=0, curAt=0, prevFix=null;
+const now=()=>Date.now();
+// Riding time: runFrom is set while it counts (running, and moving if auto-pause is on)
+const counting=()=>!!rec&&rec.state==='run'&&(!settings.autoPause||moving);
+function accumulate(until){ if(rec&&rec.runFrom!=null){ rec.moveMs+=Math.max(0,until-rec.runFrom); rec.runFrom=null; } }
+function restart(){ if(rec)rec.runFrom=counting()?now():null; }
+function change(fn,until=now()){ accumulate(until); fn(); restart(); }
+const moveMs=()=>rec?rec.moveMs+(rec.runFrom!=null?Math.max(0,now()-rec.runFrom):0):0;
+
+function startWatch(){
+  if(watchId!==null||!geoOk())return;
+  status='wait'; prevFix=null;
+  watchId=navigator.geolocation.watchPosition(onPos,onErr,{enableHighAccuracy:true,maximumAge:0,timeout:30000});
+  Tools.wakeLock.hold('ride');
+  log('gps watch on');
+}
+function stopWatch(){
+  if(watchId!==null){ navigator.geolocation.clearWatch(watchId); watchId=null; log('gps watch off'); }
+  Tools.wakeLock.release('ride');
+  moving=false; cur=0;
+}
+function addAlt(a){
+  rec.altNow=a;
+  if(rec.altRef==null){ rec.altRef=a; return; }
+  const d=a-rec.altRef;
+  if(d>=ALT_STEP){ rec.up+=d; rec.altRef=a; }
+  else if(d<=-ALT_STEP){ rec.down-=d; rec.altRef=a; }
+}
+function addPoint(here,ele){
+  if(trackFull)return;
+  const tr=rec.track, lastPt=tr[tr.length-1];
+  if(!rec.seg&&lastPt&&haversine({lat:lastPt[0],lon:lastPt[1]},here)<TRACK_STEP)return;
+  if(tr.length>=MAX_PTS){ trackFull=true; log('track: point limit'); return; }
+  const p=[Math.round(here.lat*1e5)/1e5,Math.round(here.lon*1e5)/1e5,Number.isFinite(ele)?Math.round(ele):null,Math.max(0,Math.round((here.t-rec.t0)/1000))];
+  if(rec.seg){ p.push(1); rec.seg=false; }
+  tr.push(p);
+}
+function onPos(p){
+  if(!rec||rec.state!=='run')return;
+  const c=p.coords, ts=Number.isFinite(p.timestamp)&&p.timestamp>0?p.timestamp:now();
+  acc=c.accuracy;
+  if(!(c.accuracy<=MAX_ACC)){ status='weak'; render(); return; }
+  if(status!=='ok')log('gps fix',{acc:Math.round(c.accuracy)});
+  status='ok'; rec.n=(rec.n||0)+1;
+  const here={lat:c.latitude,lon:c.longitude,t:ts};
+  if(Number.isFinite(c.altitude)&&(c.altitudeAccuracy==null||c.altitudeAccuracy<=MAX_ACC))addAlt(c.altitude);
+  // speed: from the receiver (Doppler) when it tells, else from the last fix – zero within the accuracy
+  let v=Number.isFinite(c.speed)&&c.speed>=0?c.speed:null, measured=v!==null;
+  if(v===null&&prevFix){
+    const d=haversine(prevFix,here), dt=(ts-prevFix.t)/1000;
+    v=dt>0&&d>=Math.max(MIN_STEP,c.accuracy/2)?d/dt:0;
+  }
+  prevFix=here;
+  if(!rec.last){ rec.last=here; addPoint(here,c.altitude); }
+  else{
+    const d=haversine(rec.last,here);
+    // a step counts once it is clearly larger than the accuracy, so standing still adds no jitter
+    if(d>=Math.max(MIN_STEP,c.accuracy/2)){ rec.dist+=d; rec.last=here; addPoint(here,c.altitude); }
+  }
+  if(v!==null){
+    if(v<=MAX_V&&(measured?c.accuracy<=MAX_ACC_TOP:c.accuracy<=MAX_ACC_TOP/2)&&v>rec.max)rec.max=v;
+    if(v>MAX_V)v=cur;
+    cur=v; curAt=now();
+    if(v>=MOVE_V){ lastMoveAt=now(); if(!moving)change(()=>{ moving=true; }); }
+  }
+  dirty=true; render();
+}
+function onErr(e){
+  log('gps error',{code:e.code});
+  if(e.code===1){
+    status='denied';
+    stopWatch();
+    if(rec&&rec.state==='run'){
+      if(!rec.n){ rec=null; saveRec(); }
+      else{ change(()=>{ rec.state='pause'; }); rec.last=null; saveRec(); }
+    }
+    Tools.toast(t('st.denied'),{ms:5000}); render(); return;
+  }
+  status='err'; render();
+}
+function tick(){
+  if(rec&&rec.state==='run'){
+    if(moving&&now()-lastMoveAt>STOP_MS)change(()=>{ moving=false; },lastMoveAt);
+    if(dirty&&now()-lastSave>10000)saveRec();
+  }
+  renderDash();
+}
+
+function startRide(){
+  if(rec&&rec.state!=='done')return;
+  if(!geoOk()){ Tools.toast(t('st.none'),{ms:4000}); log('gps unsupported'); return; }
+  rec={id:Tools.uid(),t0:now(),t1:null,state:'run',dist:0,moveMs:0,runFrom:null,max:0,up:0,down:0,
+    altRef:null,altNow:null,last:null,seg:true,track:[],n:0};
+  trackFull=false; moving=false; restart(); saveRec(); startWatch(); render();
+  Tools.toast(t('started')); log('ride started');
+}
+function pauseRide(){
+  if(!rec||rec.state!=='run')return;
+  change(()=>{ rec.state='pause'; });
+  stopWatch(); saveRec(); render(); log('ride paused');
+}
+function resumeRide(){
+  if(!rec||rec.state!=='pause')return;
+  rec.last=null; rec.seg=true; moving=false;
+  change(()=>{ rec.state='run'; });
+  saveRec(); startWatch(); render(); log('ride resumed');
+}
+function rideOf(r){
+  return {id:r.id,t0:r.t0,t1:r.t1,dist:Math.round(r.dist),moveMs:Math.round(r.moveMs),max:Math.round(r.max*100)/100,
+    up:Math.round(r.up),down:Math.round(r.down),track:r.track.length?r.track:null};
+}
+function endRide(){
+  if(!rec||rec.state==='done')return;
+  change(()=>{ rec.state='done'; rec.t1=now(); });
+  stopWatch();
+  if(rec.dist<MIN_RIDE){
+    rec=null; saveRec(); render(); Tools.toast(t('tooShort')); log('ride too short');
+    return;
+  }
+  const ride=rideOf(rec);
+  rides.unshift(ride); saveRides(); saveRec(); render();
+  log('ride saved',{rides:rides.length,points:rec.track.length});
+  Tools.undo(t('saved'),()=>{
+    rides=rides.filter(x=>x.id!==ride.id); saveRides();
+    if(rec&&rec.id===ride.id){ rec.state='pause'; rec.t1=null; saveRec(); }
+    render(); log('ride end undone');
+  });
+}
+
+/* ---------- display ---------- */
+function metric(k){
+  const r=rec, run=r&&r.state!=='done';
+  switch(k){
+    case 'dist': return [fmtDist(r?r.dist:0),dstU()];
+    case 'time': return [fmtDur(moveMs()),''];
+    case 'elapsed': return [fmtDur(r?(r.t1||now())-r.t0:0),''];
+    case 'avg': { const s=moveMs()/1000; return [Tools.fmt(r&&s>=1?spd(r.dist/s):0,1),spdU()]; }
+    case 'max': return [Tools.fmt(r?spd(r.max):0,1),spdU()];
+    case 'ascent': return [Tools.fmt(r?alt(r.up):0,0),altU()];
+    case 'descent': return [Tools.fmt(r?alt(r.down):0,0),altU()];
+    case 'alt': return [r&&Number.isFinite(r.altNow)?Tools.fmt(alt(r.altNow),0):'–',altU()];
+    case 'clock': return [new Date().toLocaleTimeString(Tools.locale(),{hour:'2-digit',minute:'2-digit'}),''];
+    case 'odo': { const m=rides.reduce((s,x)=>s+x.dist,0)+(run?r.dist:0); return [Tools.fmt(dst(m),1),dstU()]; }
+  }
+  return ['–',''];
+}
+const label=k=>t(k==='odo'&&imp()?'m.odoMi':'m.'+k);
+const setText=(el,s)=>{ if(el.textContent!==s)el.textContent=s; };
+function buildFields(){
+  const box=$('fields'); box.textContent='';
+  settings.fields.forEach((k,i)=>{
+    const d=document.createElement('div'); d.className='field'; d.dataset.i=i;
+    d.innerHTML='<span class="f-label"></span><span class="f-val"><b></b><span></span></span>';
+    box.append(d);
+  });
+}
+function renderDash(){
+  const fresh=rec&&rec.state==='run'&&now()-curAt<STOP_MS&&(moving||!settings.autoPause)&&cur>=MOVE_V;
+  setText($('speed'),Tools.fmt(fresh?spd(cur):0,1));
+  setText($('speedUnit'),spdU());
+  for(const d of $('fields').children){
+    const k=settings.fields[d.dataset.i], [v,u]=metric(k);
+    setText(d.querySelector('.f-label'),label(k));
+    setText(d.querySelector('b'),v);
+    setText(d.querySelector('.f-val>span'),u);
+  }
+}
+function renderStatus(){
+  let key='st.idle', cls='', icon='info-circle';
+  if(!rec){ if(status==='denied'){ key='st.denied'; cls='err'; icon='alert-circle'; } }
+  else if(rec.state==='done'){ key='st.done'; icon='circle-check'; cls='ok'; }
+  else if(rec.state==='pause'){ key=status==='denied'?'st.denied':'st.pause'; icon=status==='denied'?'alert-circle':'player-pause'; cls=status==='denied'?'err':''; }
+  else if(status==='ok'){ key=settings.autoPause&&!moving?'st.auto':'st.ok'; cls='ok'; icon='current-location'; }
+  else if(status==='weak'){ key='st.weak'; cls='warn'; icon='alert-triangle'; }
+  else if(status==='err'){ key='st.err'; cls='warn'; icon='alert-triangle'; }
+  else if(status==='denied'){ key='st.denied'; cls='err'; icon='alert-circle'; }
+  else key='st.wait';
+  $('status').className='status '+cls;
+  $('status').querySelector('use').setAttribute('href','../assets/icons.svg#'+icon);
+  setText($('statusText'),t(key,{m:Tools.fmt(acc||0,0)}));
+}
+function renderControls(){
+  const st=rec?rec.state:'none';
+  $('btnStart').hidden=st==='run'||st==='pause';
+  $('btnPause').hidden=st!=='run';
+  $('btnResume').hidden=st!=='pause';
+  $('btnEnd').hidden=st!=='run'&&st!=='pause';
+}
+function renderHistory(){
+  setText($('totRides'),Tools.fmt(rides.length,0));
+  setText($('totDist'),Tools.fmt(dst(rides.reduce((s,r)=>s+r.dist,0)),0));
+  setText($('totDistU'),dstU());
+  setText($('totTime'),fmtDur(rides.reduce((s,r)=>s+r.moveMs,0),false)+' '+t('h'));
+  $('histEmpty').hidden=!!rides.length;
+  const ul=$('histList'); ul.textContent='';
+  for(const r of rides){
+    const li=document.createElement('li');
+    const b=document.createElement('button'); b.type='button'; b.className='open'; b.dataset.id=r.id;
+    const name=document.createElement('span'); name.className='name'; name.textContent=fmtDate(r.t0);
+    const meta=document.createElement('span'); meta.className='meta';
+    const s=r.moveMs/1000;
+    meta.textContent=[fmtDur(r.moveMs,false)+' '+t('h'),'Ø '+Tools.fmt(s>=1?spd(r.dist/s):0,1)+' '+spdU(),'↑ '+Tools.fmt(alt(r.up),0)+' '+altU()].join(' · ');
+    b.append(name,meta);
+    const km=document.createElement('span'); km.className='km'; km.textContent=fmtDist(r.dist)+' '+dstU();
+    li.append(b,km); ul.append(li);
+  }
+}
+function renderSettings(){
+  for(const b of document.querySelectorAll('#units button'))b.setAttribute('aria-pressed',String(b.dataset.u===settings.units));
+  $('optAuto').checked=settings.autoPause;
+  const box=$('fieldSel'); box.textContent='';
+  settings.fields.forEach((k,i)=>{
+    const w=document.createElement('div'); w.className='form-field';
+    const l=document.createElement('label'); l.htmlFor='fSel'+i; l.textContent=t('field',{n:i+1});
+    const s=document.createElement('select'); s.id='fSel'+i; s.dataset.i=i;
+    for(const m of METRICS){ const o=document.createElement('option'); o.value=m; o.textContent=label(m); o.selected=m===k; s.append(o); }
+    w.append(l,s); box.append(w);
+  });
+}
+function render(){ renderStatus(); renderControls(); renderDash(); renderHistory(); }
+function renderAll(){ render(); renderSettings(); if($('rideDlg').open&&openRide)showRide(openRide); }
+
+/* ---------- history: ride details, GPX, delete ---------- */
+let openRide=null;
+function showRide(r){
+  openRide=r;
+  $('rideH').textContent=fmtDate(r.t0);
+  const s=r.moveMs/1000, box=$('rideStats'); box.textContent='';
+  const vals=[['dist',fmtDist(r.dist),dstU()],['time',fmtDur(r.moveMs),''],['avg',Tools.fmt(s>=1?spd(r.dist/s):0,1),spdU()],
+    ['max',Tools.fmt(spd(r.max),1),spdU()],['ascent',Tools.fmt(alt(r.up),0),altU()],['descent',Tools.fmt(alt(r.down),0),altU()],
+    ['elapsed',fmtDur((r.t1||r.t0)-r.t0),'']];
+  for(const [k,v,u] of vals){
+    const d=document.createElement('div'); d.className='stat-box';
+    const b=document.createElement('b'); b.textContent=u?`${v} ${u}`:v;
+    const l=document.createElement('span'); l.textContent=label(k);
+    d.append(b,l); box.append(d);
+  }
+  $('btnGpx').hidden=!r.track; $('rideNoTrack').hidden=!!r.track;
+}
+$('histList').addEventListener('click',e=>{
+  const b=e.target.closest('button.open'); if(!b)return;
+  const r=rides.find(x=>x.id===b.dataset.id); if(!r)return;
+  showRide(r); $('rideDlg').showModal();
+});
+$('btnRideDel').addEventListener('click',()=>{
+  const r=openRide, i=rides.indexOf(r); if(i<0)return;
+  rides.splice(i,1); saveRides(); $('rideDlg').close(); render();
+  Tools.undo(t('deleted'),()=>{ rides.splice(Math.min(i,rides.length),0,r); saveRides(); render(); });
+  log('ride deleted',{rides:rides.length});
+});
+const xmlEsc=s=>String(s).replace(/[<>&"]/g,c=>({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
+function gpx(r){
+  const iso=ms=>new Date(ms).toISOString();
+  const out=['<?xml version="1.0" encoding="UTF-8"?>',
+    '<gpx version="1.1" creator="phanlipo.github.io bike-computer" xmlns="http://www.topografix.com/GPX/1/1">',
+    `<metadata><time>${iso(r.t0)}</time></metadata>`,
+    `<trk><name>${xmlEsc(iso(r.t0).slice(0,16).replace('T',' '))}</name><type>cycling</type>`];
+  let open=false;
+  for(const p of r.track||[]){
+    if(p[4]||!open){ if(open)out.push('</trkseg>'); out.push('<trkseg>'); open=true; }
+    out.push(`<trkpt lat="${p[0]}" lon="${p[1]}">${p[2]!=null?`<ele>${p[2]}</ele>`:''}<time>${iso(r.t0+p[3]*1000)}</time></trkpt>`);
+  }
+  if(open)out.push('</trkseg>');
+  out.push('</trk>','</gpx>');
+  return out.join('\n')+'\n';
+}
+$('btnGpx').addEventListener('click',()=>{
+  const r=openRide; if(!r||!r.track)return;
+  const d=new Date(r.t0), name=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}`;
+  Tools.download(new Blob([gpx(r)],{type:'application/gpx+xml'}),t('gpxFile',{d:name}));
+  Tools.toast(t('gpxSaved')); log('gpx saved',{points:r.track.length});
+});
+
+/* ---------- settings ---------- */
+for(const b of document.querySelectorAll('#units button'))b.addEventListener('click',()=>{
+  settings.units=b.dataset.u; saveSet(); renderAll();
+});
+$('optAuto').addEventListener('change',e=>{ change(()=>{ settings.autoPause=e.target.checked; }); saveSet(); saveRec(); render(); });
+$('fieldSel').addEventListener('change',e=>{
+  const s=e.target.closest('select'); if(!s)return;
+  settings.fields[+s.dataset.i]=s.value; saveSet(); renderDash();
+});
+$('btnFieldsReset').addEventListener('click',()=>{ settings.fields=DEF_FIELDS.slice(); saveSet(); renderSettings(); renderDash(); });
+
+/* ---------- controls ---------- */
+$('btnStart').addEventListener('click',startRide);
+$('btnPause').addEventListener('click',pauseRide);
+$('btnResume').addEventListener('click',resumeRide);
+$('btnEnd').addEventListener('click',endRide);
+const full=$('btnFull');
+function renderFull(){
+  full.hidden=!Tools.fullscreen.supported()||Tools.fullscreen.system();
+  const on=Tools.fullscreen.active(), s=t(on?'fullOff':'full');
+  full.setAttribute('aria-label',s); full.title=s;
+  full.querySelector('use').setAttribute('href','../assets/icons.svg#'+(on?'minimize':'maximize'));
+}
+full.addEventListener('click',()=>Tools.fullscreen.toggle());
+Tools.fullscreen.onChange(renderFull);
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden'&&rec&&rec.state==='run')saveRec(); });
+window.addEventListener('pagehide',()=>{ if(rec&&rec.state==='run')saveRec(); });
+
+/* ---------- start ---------- */
+if(rec&&rec.state==='run'){
+  // after a reload: riding time counted until the last save; the straight line to the next fix counts
+  if(rec.runFrom!=null){ rec.moveMs+=Math.max(0,(rec.saved||rec.runFrom)-rec.runFrom); rec.runFrom=null; }
+  restart(); startWatch(); log('ride continued after reload');
+}
+buildFields(); renderAll(); renderFull();
+setInterval(tick,1000);
+if(Tools.shortcut()==='start')startRide();
+Tools.diag.info(()=>({state:rec?rec.state:'none',gps:status,accuracy:acc==null?null:Math.round(acc),fixes:rec?rec.n||0:0,
+  points:rec?rec.track.length:0,watch:watchId!==null,moving,autoPause:settings.autoPause,units:settings.units,
+  rides:rides.length,geolocation:geoOk(),wakeLock:Tools.wakeLock.active(),trackFull}));
+Tools.onLang(()=>{ renderAll(); renderFull(); });
+
+/* ---------- WebMCP ---------- */
+const kmh=ms=>Math.round(ms*36)/10, km=m=>Math.round(m/10)/100;
+Tools.mcp.register({
+  name:'get_ride',title:'Read current ride',readOnly:true,
+  description:'Reads the ride shown in the bike computer: state (none, running, paused or ended), current speed, distance, riding time (without pauses), total time, average and top speed, climb and descent. Always metric (km, km/h, m). Contains no coordinates.',
+  execute:()=>{
+    if(!rec)return {state:'none'};
+    const ms=moveMs(), s=ms/1000;
+    return {state:{run:'running',pause:'paused',done:'ended'}[rec.state],started:new Date(rec.t0).toISOString(),
+      speed_kmh:rec.state==='run'&&now()-curAt<STOP_MS&&cur>=MOVE_V?kmh(cur):0,distance_km:km(rec.dist),
+      riding_minutes:Math.round(ms/600)/100,total_minutes:Math.round(((rec.t1||now())-rec.t0)/600)/100,
+      avg_kmh:s>=1?kmh(rec.dist/s):0,max_kmh:kmh(rec.max),climb_m:Math.round(rec.up),descent_m:Math.round(rec.down),
+      gps:rec.state==='run'?status:null};
+  }
+});
+Tools.mcp.register({
+  name:'list_rides',title:'List saved rides',readOnly:true,
+  description:'Lists the rides saved in the history of the bike computer, newest first, with totals over all rides. Metric units (km, km/h, m); times in minutes; start as ISO date-time. Contains no coordinates.',
+  inputSchema:{type:'object',properties:{
+    limit:{type:'integer',minimum:1,maximum:500,description:'Maximum rides to return (totals always cover all rides). Default 20.'}
+  },additionalProperties:false},
+  execute:({limit=20}={})=>({
+    totals:{rides:rides.length,distance_km:km(rides.reduce((s,r)=>s+r.dist,0)),riding_minutes:Math.round(rides.reduce((s,r)=>s+r.moveMs,0)/60000)},
+    rides:rides.slice(0,limit).map(r=>({started:new Date(r.t0).toISOString(),distance_km:km(r.dist),
+      riding_minutes:Math.round(r.moveMs/600)/100,avg_kmh:r.moveMs>=1000?kmh(r.dist/(r.moveMs/1000)):0,
+      max_kmh:kmh(r.max),climb_m:r.up,descent_m:r.down,has_track:!!r.track}))
+  })
+});
+})();
+</script>
+</body>
+</html>

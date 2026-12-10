@@ -5840,3 +5840,26 @@ test.describe('timer tools', () => {
     expect((await call(page, 'timer_start_timer', { minutes: 90 })).ok).toBe(false);
   });
 });
+
+test.describe('bike-computer tools', () => {
+  test.use({ geolocation: { latitude: 50.7, longitude: 7.1, accuracy: 5 }, permissions: ['geolocation'] });
+  test('get_ride reads the current ride without coordinates, list_rides the history', async ({ page, context }) => {
+    await open(page, '/bike-computer/');
+    expect(await call(page, 'bike_computer_get_ride', {})).toEqual({ ok: true, result: { state: 'none' } });
+    expect(await call(page, 'bike_computer_list_rides', {})).toEqual({ ok: true, result: { totals: { rides: 0, distance_km: 0, riding_minutes: 0 }, rides: [] } });
+    await page.click('#btnStart');
+    await expect(page.locator('#statusText')).toHaveText(/^GPS ± 5 m/);
+    await context.setGeolocation({ latitude: 50.71, longitude: 7.1, accuracy: 5 });
+    await expect(page.locator('#fields .field b').first()).toHaveText('1,11');
+    const r = (await call(page, 'bike_computer_get_ride', {})).result;
+    expect(r).toMatchObject({ state: 'running', distance_km: 1.11, climb_m: 0, descent_m: 0, gps: 'ok' });
+    expect(JSON.stringify(r)).not.toMatch(/50\.7|lat|lon/);
+    await page.click('#btnEnd');
+    const l = (await call(page, 'bike_computer_list_rides', { limit: 5 })).result;
+    expect(l.totals).toMatchObject({ rides: 1, distance_km: 1.11 });
+    expect(l.rides).toHaveLength(1);
+    expect(l.rides[0]).toMatchObject({ distance_km: 1.11, has_track: true });
+    expect((await call(page, 'bike_computer_list_rides', { limit: 0 })).ok).toBe(false);
+    expect((await call(page, 'bike_computer_get_ride', {})).result.state).toBe('ended');
+  });
+});
