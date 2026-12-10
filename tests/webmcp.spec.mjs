@@ -5941,3 +5941,36 @@ test.describe('iptv-player tools', () => {
       state: 'playing', error: null, picture_in_picture: false });
   });
 });
+
+test.describe('fireplace tools', () => {
+  test.beforeEach(async ({ page }) => { await open(page, '/fireplace/'); });
+
+  test('set_fire changes flames, sparks and timer in the app; get_fire reads them back', async ({ page }) => {
+    const { ok, result } = await call(page, 'fireplace_set_fire', { flames: 'large', sparks: false, sleep_timer_minutes: 30 });
+    expect(ok).toBe(true);
+    expect(result).toEqual({
+      flames: 'large', sparks: false, sleep_timer_minutes: 30, minutes_left: 30, burning: true, fuel_percent: 100,
+      crackling: false, volume_percent: 60,
+    });
+    await expect(page.locator('#btnTimer')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#timerLabel')).toHaveText('30 min');
+    await expect(page.locator('#sizes [data-size="large"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#optSparks')).not.toBeChecked();
+    expect((await call(page, 'fireplace_get_fire', {})).result).toEqual(result);
+    expect((await call(page, 'fireplace_set_fire', { sleep_timer_minutes: 0 })).result)
+      .toMatchObject({ flames: 'large', sleep_timer_minutes: 0, minutes_left: null });
+  });
+
+  test('set_fire rejects values the app does not offer', async ({ page }) => {
+    expect((await call(page, 'fireplace_set_fire', { flames: 'huge' })).ok).toBe(false);
+    expect((await call(page, 'fireplace_set_fire', { sleep_timer_minutes: 20 })).ok).toBe(false);
+    expect((await call(page, 'fireplace_set_fire', { sound: true })).ok).toBe(false);
+    expect((await call(page, 'fireplace_get_fire', {})).result).toMatchObject({ flames: 'medium', sparks: true, sleep_timer_minutes: 0 });
+  });
+
+  test('add_log keeps the fire burning', async ({ page }) => {
+    const { ok, result } = await call(page, 'fireplace_add_log', {});
+    expect(ok).toBe(true);
+    expect(result).toMatchObject({ burning: true, fuel_percent: 100 });
+  });
+});
