@@ -2,7 +2,7 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:c8c25fe3-3c4b-8324-9bc8-e777bf62eb76",
+  "serialNumber": "urn:uuid:dda5dcc2-9409-86c2-a0f4-8c6b2f89abd0",
   "version": 1,
   "metadata": {
     "lifecycles": [
@@ -447,6 +447,18 @@
         {
           "type": "website",
           "url": "https://phanlipo.github.io/dwg-viewer/"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "app:face-aging",
+      "name": "face-aging",
+      "description": "Gesicht altern lassen",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://phanlipo.github.io/face-aging/"
         }
       ]
     },
@@ -5313,7 +5325,7 @@
         },
         {
           "name": "phanlipo:used-by",
-          "value": "ai-chat, photo-editor, poems, text-to-speech, translator, treasure-hunt, voice-clone, voice-memo, voice-transcriber, weather"
+          "value": "ai-chat, face-aging, photo-editor, poems, text-to-speech, translator, treasure-hunt, voice-clone, voice-memo, voice-transcriber, weather"
         },
         {
           "name": "phanlipo:offline-cache",
@@ -7097,7 +7109,7 @@
         },
         {
           "name": "phanlipo:used-by",
-          "value": "camera-effects, face-timelapse, move-play"
+          "value": "camera-effects, face-aging, face-timelapse, move-play"
         },
         {
           "name": "phanlipo:offline-cache",
@@ -7188,7 +7200,7 @@
         },
         {
           "name": "phanlipo:used-by",
-          "value": "baby-card, business-card, code-scanner, collage-maker, doc-scanner, face-timelapse, image-converter, paint, photo-editor, securpharm-scanner, site-builder, todo-notes, treasure-hunt"
+          "value": "baby-card, business-card, code-scanner, collage-maker, doc-scanner, face-aging, face-timelapse, image-converter, paint, photo-editor, securpharm-scanner, site-builder, todo-notes, treasure-hunt"
         },
         {
           "name": "phanlipo:offline-cache",
@@ -8330,6 +8342,7 @@
         "app:dots-and-boxes",
         "app:duty-roster",
         "app:dwg-viewer",
+        "app:face-aging",
         "app:face-timelapse",
         "app:falling-blocks",
         "app:family-tree",
@@ -8601,6 +8614,14 @@
       "ref": "app:dwg-viewer",
       "dependsOn": [
         "vendor:libredwg"
+      ]
+    },
+    {
+      "ref": "app:face-aging",
+      "dependsOn": [
+        "vendor:libheif",
+        "vendor:mediapipe",
+        "vendor:onnxruntime-web"
       ]
     },
     {

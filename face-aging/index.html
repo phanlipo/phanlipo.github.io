@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Gesicht altern lassen</title>
+<meta name="description" content="Foto wählen, Alter einstellen – eine KI zeigt, wie das Gesicht mit 10, 40 oder 80 Jahren aussehen könnte. Rechnet ganz auf dem Gerät, das Foto wird nicht hochgeladen.">
+<meta name="tool:tags" content="Freizeit, KI">
+<meta name="tool:features" content="Datei öffnen, Teilen an App, KI-Agent, Download nötig">
+<meta name="tool:icon" content="old">
+<meta name="tool:color" content="#8a5a2b">
+<meta name="tool:short-name" content="Altern">
+<meta name="tool:title-en" content="Face Aging">
+<meta name="tool:description-en" content="Choose a photo, set an age – an AI shows how the face might look at 10, 40 or 80. Runs entirely on the device, the photo is not uploaded.">
+<meta name="tool:short-name-en" content="Face Aging">
+<meta name="tool:storage" content="face-aging.">
+<meta name="tool:share-target" content="image/*, .jpg, .jpeg, .png, .webp, .heic, .heif">
+<meta name="tool:webmcp" content="get_state, set_age, create_picture, show_picture">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann lesen, ob ein Foto mit Gesicht gewählt ist und welche Alter schon berechnet sind, das Alter einstellen, für das gewählte Gesicht ein Bild in einem Alter berechnen lassen (nur wenn die KI schon heruntergeladen ist) und ein berechnetes Bild zeigen. Fotos wählen, die KI herunterladen, Bilder speichern oder löschen kann er nicht.">
+<meta name="tool:webmcp-help-en" content="An AI agent can read whether a photo with a face is chosen and which ages are already done, set the age, have a picture computed at an age for the chosen face (only once the AI has been downloaded) and show a computed picture. It cannot choose photos, download the AI, save or delete pictures.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-Ze7gMsTQ56N9LDLbQXJFTzXIcynVAjpJ+VCsqLZe+3k='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Altern">
+<meta name="theme-color" content="#8a5a2b">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+:root{--accent:#8a5a2b;--accent-text:#ffffff}
+@media (prefers-color-scheme: dark){:root{--accent:#e3b88f;--accent-text:#2b1708}}
+main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
+#photoInfo{margin:0 0 8px;color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+#status{margin:8px 0 0}
+#status:empty{margin:0}
+#runStatus{margin:8px 0 0;min-height:1.3em}
+#status.err,#runStatus.err{color:var(--err)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0}
+.pair figure{margin:0;position:relative}
+.pair canvas{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:8px;border:1px solid var(--border);background:var(--surface-2,#eee)}
+.pair figcaption{margin-top:4px;font-size:14px;color:var(--muted);text-align:center}
+.pair .busy{position:absolute;inset:auto 6px 30px auto;padding:4px 10px;border-radius:999px;background:var(--surface);color:var(--text);font-size:14px;box-shadow:0 1px 4px rgb(0 0 0 / .25)}
+.pair .busy[hidden]{display:none}
+#ages{margin:10px 0 8px}
+#ages[hidden]{display:none}
+.hint{margin:6px 0 0;color:var(--muted);font-size:14px}
+#runCard .btn.block{margin-top:8px}
+#progress{width:100%;margin-top:8px}
+</style>
+</head>
+<body>
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Gesicht altern lassen</span></h1>
+  <p class="sub" data-i18n="sub">So könntest du mit 10, 40 oder 80 aussehen – die KI rechnet auf dem Gerät.</p>
+</header>
+
+<main class="cols">
+  <section class="card" aria-labelledby="h-photo">
+    <h2 id="h-photo"><span class="step">1</span><span data-i18n="photo.h">Foto wählen</span></h2>
+    <button type="button" class="dropzone" id="btnPick"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#photo"/></svg><strong data-i18n="photo.pick">Foto wählen</strong>
+      <span class="dz-hint" data-i18n="photo.hint">Ein Foto, auf dem das Gesicht gut zu sehen ist – am besten von vorne.</span></button>
+    <input type="file" id="inPick" accept="image/*,.heic,.heif" hidden>
+    <div id="photoLoaded" hidden>
+      <p id="photoInfo"></p>
+      <div class="row">
+        <button type="button" class="btn" id="btnOther"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#folder-open"/></svg><span data-i18n="photo.other">Anderes Foto</span></button>
+        <button type="button" class="btn" id="btnNextFace" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#users"/></svg><span data-i18n="photo.nextFace">Anderes Gesicht</span></button>
+        <button type="button" class="btn" id="btnDiscard"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="photo.discard">Foto verwerfen</span></button>
+      </div>
+    </div>
+    <p id="status" role="status"></p>
+  </section>
+
+  <section class="card" id="runCard" aria-labelledby="h-run">
+    <h2 id="h-run"><span class="step">2</span><span data-i18n="run.h">Alter wählen</span></h2>
+    <div class="pair" id="pair" hidden>
+      <figure><canvas id="before" width="512" height="512" role="img" aria-label="Gesicht im Foto" data-i18n-attr="aria-label:run.beforeAlt"></canvas><figcaption data-i18n="run.before">Foto</figcaption></figure>
+      <figure><canvas id="after" width="512" height="512" role="img" aria-label="Berechnetes Gesicht" data-i18n-attr="aria-label:run.afterAlt"></canvas><figcaption id="afterCap"></figcaption>
+        <span class="busy" id="busy" hidden></span></figure>
+    </div>
+    <div class="chips" id="ages" role="group" aria-label="Berechnete Alter" data-i18n-attr="aria-label:run.ages" hidden></div>
+    <div class="toolbar" id="resultBar" hidden>
+      <button type="button" id="btnSave" aria-label="Bild speichern (JPG)" title="Bild speichern (JPG)" data-i18n-attr="aria-label:res.save; title:res.save"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg><span class="tb-label" data-i18n="tb.save">Speichern</span></button>
+      <button type="button" id="btnShare" hidden aria-label="Bild teilen …" title="Bild teilen …" data-i18n-attr="aria-label:res.share; title:res.share"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#share"/></svg><span class="tb-label" data-i18n="tb.share">Teilen</span></button>
+    </div>
+    <div class="form-field range">
+      <label for="age"><span data-i18n="run.age">Alter</span> <output id="ageOut" for="age"></output></label>
+      <input type="range" id="age" min="0" max="100" step="5">
+    </div>
+    <p class="notice info" id="dlHint" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#info-circle"/></svg><span id="dlHintText"></span></p>
+    <progress id="progress" max="1" value="0" hidden></progress>
+    <p id="runStatus" role="status"></p>
+    <button type="button" class="btn primary block" id="btnRun" disabled><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#wand"/></svg><span data-i18n="run.go">Bild berechnen</span></button>
+    <p class="hint" id="runNeed" data-i18n="run.need">Erst ein Foto mit Gesicht wählen.</p>
+  </section>
+
+  <section class="card" aria-labelledby="h-settings" data-menu data-icon="settings">
+    <h2 id="h-settings" data-i18n="settings">Einstellungen</h2>
+    <h3 data-i18n="models.h">KI-Modelle</h3>
+    <p class="muted" id="modelsInfo" data-i18n="models.none">Noch nichts heruntergeladen.</p>
+    <div class="row"><button type="button" class="btn" id="btnDelModels" disabled><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="models.delete">Heruntergeladene Modelle löschen</span></button></div>
+  </section>
+</main>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+  <div data-lang="de">
+  <p>Zeigt, wie ein Gesicht in einem anderen Alter aussehen <strong>könnte</strong> – vom Kleinkind bis 100 Jahre. Das Foto wird <strong>nicht hochgeladen</strong>: Die KI rechnet im Browser auf diesem Gerät.</p>
+  <h3>Bedienung</h3>
+  <ol>
+    <li><strong>Foto wählen</strong> – auf dem Handy auch direkt mit der Kamera. Die App sucht das Gesicht und schneidet es so zu, wie die KI es braucht. Sind mehrere Gesichter darauf, nimmt sie das größte; <em>Anderes Gesicht</em> wechselt.</li>
+    <li><strong>Alter wählen</strong> und <strong>Bild berechnen</strong>. Jedes berechnete Alter bleibt als Knopf stehen; Antippen zeigt es wieder.</li>
+    <li><strong>Speichern</strong> (JPG) oder <strong>Teilen</strong>.</li>
+  </ol>
+  <h3>Die KI</h3>
+  <ul>
+    <li>Beim ersten Mal lädt die App nach Rückfrage die KI-Modelle (zusammen etwa <strong>700 MB</strong>) einmalig von <strong>Hugging Face</strong> (huggingface.co) und das Gesichtsmodell (4 MB) von Google (storage.googleapis.com), dazu das Rechenprogramm (ONNX Runtime) von dieser Seite. Dabei wird nichts vom Foto mitgeschickt. Danach funktioniert alles offline. Am besten im WLAN laden; löschen lassen sich die Modelle im Menü unter <em>Einstellungen</em>.</li>
+    <li>Ein Bild dauert am Computer etwa 10 Sekunden, auf dem Handy eher eine Minute. Ältere Handys mit wenig Arbeitsspeicher schaffen die großen Modelle unter Umständen nicht – dann meldet die App das.</li>
+    <li>Das Ergebnis ist eine <strong>Schätzung</strong>, keine Vorhersage: Die KI hat an vielen Gesichtern gelernt, wie Menschen typischerweise altern. Wie jemand wirklich aussehen wird, hängt von Genen, Sonne, Rauchen und vielem mehr ab.</li>
+    <li>Am besten klappt es mit einem Foto von vorne, gutem Licht und ohne Sonnenbrille. Brillen, Hüte und Hände im Gesicht bringen die KI durcheinander.</li>
+    <li>Das Modell ist <strong>SAM</strong> („Only a Matter of Style“, Alaluf, Patashnik und Cohen-Or, Universität Tel Aviv, 2021; Code MIT-Lizenz), für den Browser umgewandelt. Es baut auf StyleGAN2 von NVIDIA auf, dessen Gewichte nur <strong>nicht-kommerziell</strong> genutzt werden dürfen (NVIDIA Source Code License-NC). Gesichtserkennung: MediaPipe (Google, Apache-2.0).</li>
+  </ul>
+  <h3>Gespeichert</h3>
+  <p>Das Alter bleibt in diesem Browser gespeichert. Foto, Ausschnitt und berechnete Bilder bleiben bis zum nächsten Öffnen auf dem Gerät (<em>Foto verwerfen</em> löscht sie); nichts davon kommt in die Sicherung, nichts geht an einen Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>Shows how a face <strong>might</strong> look at another age – from toddler to 100 years. The photo is <strong>not uploaded</strong>: the AI runs in the browser on this device.</p>
+  <h3>How to use</h3>
+  <ol>
+    <li><strong>Choose a photo</strong> – on a phone also straight from the camera. The app finds the face and crops it the way the AI needs it. With several faces it takes the biggest; <em>Other face</em> switches.</li>
+    <li><strong>Choose an age</strong> and <strong>Create picture</strong>. Every age you created stays as a button; tapping it shows it again.</li>
+    <li><strong>Save</strong> (JPG) or <strong>Share</strong>.</li>
+  </ol>
+  <h3>The AI</h3>
+  <ul>
+    <li>The first time, after asking, the app downloads the AI models (about <strong>700 MB</strong> together) once from <strong>Hugging Face</strong> (huggingface.co) and the face model (4 MB) from Google (storage.googleapis.com), plus the engine (ONNX Runtime) from this site. Nothing of the photo is sent along. After that everything works offline. Best download on Wi-Fi; the models can be deleted in the menu under <em>Settings</em>.</li>
+    <li>One picture takes about 10 seconds on a computer, more like a minute on a phone. Older phones with little memory may not manage the big models – the app then says so.</li>
+    <li>The result is a <strong>guess</strong>, not a prediction: the AI learned from many faces how people typically age. How someone will really look depends on genes, sun, smoking and much more.</li>
+    <li>Works best with a photo from the front, good light and no sunglasses. Glasses, hats and hands in the face confuse the AI.</li>
+    <li>The model is <strong>SAM</strong> (“Only a Matter of Style”, Alaluf, Patashnik and Cohen-Or, Tel Aviv University, 2021; code under the MIT licence), converted for the browser. It builds on NVIDIA's StyleGAN2, whose weights may be used <strong>non-commercially</strong> only (NVIDIA Source Code License-NC). Face detection: MediaPipe (Google, Apache-2.0).</li>
+  </ul>
+  <h3>Stored</h3>
+  <p>The age stays saved in this browser. Photo, crop and created pictures stay on the device until the next start (<em>Discard photo</em> removes them); none of it goes into the backup, nothing is sent to a server.</p>
+  </div>
+  <!-- files:start -->
+  <div data-lang="de">
+  <h3>Dateien an die App geben</h3>
+  <ul>
+    <li><b>Android:</b> App installieren (☰ → <i>Als App installieren</i>). Dann die Datei in Galerie, Dateien-, Mail- oder Messenger-App <i>teilen</i> und „Altern“ wählen – das klappt auch offline.</li>
+    <li><b>Windows/Computer:</b> Als installierte App (Chrome oder Edge) steht sie unter <i>Öffnen mit</i> (Rechtsklick auf die Datei); als Standard-App öffnet sie Dateien per Doppelklick. Mit Edge erscheint sie auch im Teilen-Menü von Windows.</li>
+    <li><b>iPhone/iPad:</b> Teilen an Web-Apps und <i>Öffnen mit</i> gibt es dort nicht – die Datei hier in der App auswählen.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Giving files to the app</h3>
+  <ul>
+    <li><b>Android:</b> install the app (☰ → <i>Install as an app</i>). Then <i>share</i> the file from the gallery, files, mail or messenger app and pick “Face Aging” – this works offline too.</li>
+    <li><b>Windows/computer:</b> as an installed app (Chrome or Edge) it is listed under <i>Open with</i> (right-click the file); set as default app, it opens files with a double-click. With Edge it also appears in the Windows share menu.</li>
+    <li><b>iPhone/iPad:</b> sharing to web apps and <i>Open with</i> do not exist there – choose the file here in the app.</li>
+  </ul>
+  </div>
+  <!-- files:end -->
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann lesen, ob ein Foto mit Gesicht gewählt ist und welche Alter schon berechnet sind, das Alter einstellen, für das gewählte Gesicht ein Bild in einem Alter berechnen lassen (nur wenn die KI schon heruntergeladen ist) und ein berechnetes Bild zeigen. Fotos wählen, die KI herunterladen, Bilder speichern oder löschen kann er nicht. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can read whether a photo with a face is chosen and which ages are already done, set the age, have a picture computed at an age for the chosen face (only once the AI has been downloaded) and show a computed picture. It cannot choose photos, download the AI, save or delete pictures. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version 75da60f9bcf2</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/shared/heic.js"></script>
+<script src="aging.js"></script>
+<script src="../assets/common.js"></script>
+<script>
+(function(){
+'use strict';
+Tools.i18n({
+  de:{'photo.loading':'Lese Foto …','photo.heic':'Lade HEIC-Decoder …','photo.fail':'Das Foto lässt sich nicht lesen.',
+    'photo.restored':'Foto vom letzten Mal.','photo.discarded':'Foto verworfen.',
+    'face.one':'Gesicht gefunden.','face.many':'{n} Gesichter gefunden – Gesicht {i} ist gewählt.','face.none':'Kein Gesicht gefunden. Am besten klappt es mit einem Foto von vorne und gutem Licht.',
+    'face.searching':'Suche das Gesicht …','face.need':'Zum Finden des Gesichts braucht die App die KI.','face.fail':'Die Gesichtserkennung ließ sich nicht laden.',
+    'face.restored':'Gesicht vom letzten Mal.',
+    'run.after':'Mit {n} Jahren','run.afterNone':'Noch nicht berechnet','run.years':'{n} Jahre','run.yearsShort':'{n}',
+    'run.working':'Rechne …','run.loading':'Lade die KI …','run.dl':'Lade die KI: {done} von {total} MB',
+    'run.done':'Fertig in {s} s.','run.phone':'Das dauert auf dem Handy etwa eine Minute.',
+    'run.dlFail':'Download fehlgeschlagen – Internetverbindung prüfen und nochmal versuchen.',
+    'run.engineFail':'Die KI ließ sich in diesem Browser nicht starten.','run.memory':'Zu wenig Arbeitsspeicher für die KI. Andere Apps und Tabs schließen und nochmal versuchen – manche ältere Handys schaffen es nicht.',
+    'run.fail':'Die Berechnung ist fehlgeschlagen.','run.notKept':'Der Speicher des Browsers ist voll – die KI wird beim nächsten Mal neu geladen.',
+    'run.needFace':'Erst ein Foto mit Gesicht wählen.','run.needDl':'Ohne die KI kann die App kein Bild berechnen.',
+    'dl.hint':'Beim ersten Mal lädt die App die KI (etwa {mb} MB) – am besten im WLAN.',
+    'dl.confirm':'Für das Gesicht braucht die App einmalig KI-Modelle (etwa {mb} MB) von Hugging Face und Google. Das Foto bleibt auf dem Gerät. Jetzt laden?',
+    'models.have':'Heruntergeladen: {mb} MB.','models.confirmDel':'Die heruntergeladenen KI-Modelle löschen? Beim nächsten Bild lädt die App sie neu.',
+    'models.deleted':'Modelle gelöscht.',
+    'res.saved':'Gespeichert.','res.shareFail':'Teilen hat nicht geklappt.','res.shareAgain':'Bild ist bereit – nochmal auf Teilen tippen.','res.file':'gesicht-{n}-jahre',
+    'mcp.age':'Alter eingestellt','mcp.create':'Bild berechnet','mcp.show':'Bild gezeigt'},
+  en:{title:'Face Aging',sub:'How you might look at 10, 40 or 80 – the AI runs on your device.',
+    'photo.h':'Choose a photo','photo.pick':'Choose photo','photo.hint':'A photo with the face clearly visible – best from the front.',
+    'photo.other':'Other photo','photo.nextFace':'Other face','photo.discard':'Discard photo',
+    'photo.loading':'Reading photo …','photo.heic':'Loading HEIC decoder …','photo.fail':'The photo cannot be read.',
+    'photo.restored':'Photo from last time.','photo.discarded':'Photo discarded.',
+    'face.one':'Face found.','face.many':'{n} faces found – face {i} is chosen.','face.none':'No face found. Works best with a photo from the front and good light.',
+    'face.searching':'Looking for the face …','face.need':'To find the face the app needs the AI.','face.fail':'The face detection could not be loaded.',
+    'face.restored':'Face from last time.',
+    'run.h':'Choose an age','run.before':'Photo','run.beforeAlt':'Face in the photo','run.afterAlt':'Created face','run.ages':'Created ages',
+    'run.age':'Age','run.go':'Create picture','run.need':'Choose a photo with a face first.',
+    'run.after':'At {n} years','run.afterNone':'Not created yet','run.years':'{n} years','run.yearsShort':'{n}',
+    'run.working':'Working …','run.loading':'Loading the AI …','run.dl':'Loading the AI: {done} of {total} MB',
+    'run.done':'Done in {s} s.','run.phone':'On a phone this takes about a minute.',
+    'run.dlFail':'Download failed – check the internet connection and try again.',
+    'run.engineFail':'The AI could not start in this browser.','run.memory':'Not enough memory for the AI. Close other apps and tabs and try again – some older phones cannot manage it.',
+    'run.fail':'Creating the picture failed.','run.notKept':'The browser storage is full – the AI will be downloaded again next time.',
+    'run.needFace':'Choose a photo with a face first.','run.needDl':'Without the AI the app cannot create a picture.',
+    'dl.hint':'The first time, the app downloads the AI (about {mb} MB) – best on Wi-Fi.',
+    'dl.confirm':'For the face the app needs AI models once (about {mb} MB) from Hugging Face and Google. The photo stays on the device. Download now?',
+    settings:'Settings','models.h':'AI models','models.none':'Nothing downloaded yet.','models.delete':'Delete downloaded models',
+    'models.have':'Downloaded: {mb} MB.','models.confirmDel':'Delete the downloaded AI models? The app downloads them again for the next picture.',
+    'models.deleted':'Models deleted.',
+    'res.save':'Save picture (JPG)','res.share':'Share picture …','tb.save':'Save','tb.share':'Share',
+    'res.saved':'Saved.','res.shareFail':'Sharing did not work.','res.shareAgain':'Picture is ready – tap Share again.','res.file':'face-{n}-years',
+    'mcp.age':'age set','mcp.create':'picture created','mcp.show':'picture shown'}
+});
+const t=Tools.t, $=Tools.$;
+const LS='face-aging.settings.v1';
+const settings=Object.assign({age:70},Tools.load(LS,{}));
+settings.age=Aging.clampAge(Number(settings.age)||70);
+const saveSettings=()=>Tools.save(LS,settings);
+const MB=1048576;
+
+/* ---------- State ----------
+   photo: {file, bitmap (≤ 2048 px), w, h, id} · faces: landmark arrays (0…1) of the photo, biggest first, or null
+   when not looked for yet · face: index of the chosen one · crop: 512 px canvas of the chosen face ·
+   results: Map age → canvas (512 px) of the chosen face · shown: age on screen */
+let photo=null, faces=null, face=0, crop=null, results=new Map(), shown=null, busy=false, cropKey='';
+const MAX_SIDE=2048;
+
+function status(msg,err){const s=$('status');s.textContent=msg||'';s.classList.toggle('err',!!err);}
+function runStatus(msg,err){const s=$('runStatus');s.textContent=msg||'';s.classList.toggle('err',!!err);}
+function busyText(x){$('busy').hidden=!x;$('busy').textContent=x||'';}
+const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;};
+
+/* ---------- Rendering ---------- */
+function render(){
+  $('btnPick').hidden=!!photo||!!crop; $('photoLoaded').hidden=!photo&&!crop;
+  $('btnNextFace').hidden=!(faces&&faces.length>1);
+  $('pair').hidden=!crop;
+  const ages=[...results.keys()].sort((a,b)=>a-b);
+  $('ages').hidden=!ages.length;
+  $('ages').replaceChildren(...ages.map(a=>{
+    const b=document.createElement('button'); b.type='button'; b.textContent=t('run.years',{n:Tools.fmt(a,0)});
+    b.setAttribute('aria-pressed',String(a===shown)); b.addEventListener('click',()=>show(a)); return b;
+  }));
+  $('resultBar').hidden=shown==null;
+  $('afterCap').textContent=shown==null?t('run.afterNone'):t('run.after',{n:Tools.fmt(shown,0)});
+  $('age').value=settings.age; $('ageOut').textContent=t('run.years',{n:Tools.fmt(settings.age,0)});
+  $('btnRun').disabled=!crop||busy;
+  $('runNeed').hidden=!!crop;
+  $('btnNextFace').disabled=busy; $('btnOther').disabled=busy; $('btnDiscard').disabled=busy;
+  if(crop) drawCanvas($('before'),crop);
+  const a=$('after').getContext('2d');
+  if(shown!=null&&results.has(shown)) a.drawImage(results.get(shown),0,0,512,512); else a.clearRect(0,0,512,512);
+}
+function drawCanvas(dst,src){dst.getContext('2d').drawImage(src,0,0,dst.width,dst.height);}
+function show(age){
+  if(!results.has(age)) return false;
+  shown=age; render(); keepState();
+  Tools.diag.log('shown',{age});
+  return true;
+}
+
+/* ---------- Downloads ---------- */
+const ENGINE_URL=new URL('../assets/vendor/onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm',location.href).href;
+async function cached(url){try{return !!await caches.match(url);}catch(_){return false;}}
+// Bytes still to download: models, face model, engine
+async function missingBytes(){
+  let n=0;
+  for(const m of Object.values(Aging.MODELS)) if(!await cached(m.url)) n+=m.bytes;
+  if(!await cached(Aging.FACE_MODEL.url)) n+=Aging.FACE_MODEL.bytes;
+  if(n&&!await cached(ENGINE_URL)) n+=27*MB;
+  return n;
+}
+// On the very first visit the service worker may not control the page yet – a worker started now would load the
+// engines past its cache, and they would be missing offline. Wait for it a moment (not forever: no service worker, private mode).
+async function offlineReady(){
+  const sw=navigator.serviceWorker;
+  if(!sw||sw.controller)return;
+  const got=await Promise.race([new Promise(r=>sw.addEventListener('controllerchange',()=>r(true),{once:true})),new Promise(r=>setTimeout(()=>r(false),5000))]);
+  Tools.diag.log('service worker',{controls:got});
+}
+let consent=false;   // asked in this visit (also when the cache could not keep the models)
+async function askDownload(){
+  const n=await missingBytes();
+  if(!n||consent) return true;
+  if(!await Tools.confirm(t('dl.confirm',{mb:Tools.fmt(Math.ceil(n/MB),0)}),{action:'download'})){
+    Tools.diag.log('download declined'); return false;
+  }
+  consent=true; Tools.diag.log('download accepted',{mb:Math.round(n/MB)});
+  if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().then(p=>Tools.diag.log('storage persist',p)).catch(()=>{});
+  return true;
+}
+async function refreshModels(){
+  let n=0;
+  for(const m of Object.values(Aging.MODELS)) if(await cached(m.url)) n+=m.bytes;
+  if(await cached(Aging.FACE_MODEL.url)) n+=Aging.FACE_MODEL.bytes;
+  $('modelsInfo').textContent=n?t('models.have',{mb:Tools.fmt(Math.round(n/MB),0)}):t('models.none');
+  $('btnDelModels').disabled=!n;
+  const miss=await missingBytes();
+  $('dlHint').hidden=!miss||!crop&&!photo; $('dlHintText').textContent=t('dl.hint',{mb:Tools.fmt(Math.ceil(miss/MB),0)});
+}
+$('btnDelModels').addEventListener('click',async()=>{
+  if(!await Tools.confirm(t('models.confirmDel'),{action:'delete'})) return;
+  try{await caches.delete(Aging.CACHE);}catch(_){}
+  if(ageWorker&&!busy){ageWorker.terminate();ageWorker=null;}
+  if(faceWorker&&!busy){faceWorker.terminate();faceWorker=null;faceReady=null;}
+  consent=false;
+  Tools.diag.log('models deleted'); Tools.toast(t('models.deleted')); refreshModels();
+});
+
+/* ---------- Face detection (MediaPipe in face-worker.mjs) ---------- */
+let faceWorker=null, faceReady=null, faceSeq=0;
+const faceWaiting=new Map();
+function getFaceWorker(){
+  if(faceWorker) return faceWorker;
+  faceWorker=new Worker('face-worker.mjs',{type:'module'});
+  faceWorker.onmessage=({data})=>{
+    if(data.type==='log'){Tools.diag.log('face: '+data.msg,data.data);return;}
+    if(data.type==='faces'){const p=faceWaiting.get(data.id);if(p){faceWaiting.delete(data.id);p(data);}return;}
+    if(data.type==='progress'){status(t('face.searching'));return;}
+    if(data.type==='loaded'&&faceReady) faceReady.resolve();
+    if(data.type==='error'&&faceReady){faceReady.reject(Object.assign(new Error(data.message||''),{code:data.code}));}
+  };
+  faceWorker.onerror=e=>{
+    Tools.diag.log('face worker error',String(e.message||'').slice(0,200)); e.preventDefault?.();
+    if(faceReady) faceReady.reject(Object.assign(new Error('worker'),{code:'engine'}));
+    for(const p of faceWaiting.values()) p({faces:[],error:'worker'});
+    faceWaiting.clear(); faceWorker=null;
+  };
+  return faceWorker;
+}
+function loadFaces(){
+  if(faceReady&&faceReady.ok) return faceReady.promise;
+  let resolve,reject;
+  const promise=new Promise((res,rej)=>{resolve=res;reject=rej;});
+  faceReady={promise,ok:true,resolve:()=>resolve(),reject:e=>{faceReady=null;reject(e);}};
+  getFaceWorker().postMessage({type:'load'});
+  return promise;
+}
+async function detect(bitmap){
+  if(!faceWorker) await offlineReady();
+  await loadFaces();
+  const b=await createImageBitmap(bitmap);
+  const id=++faceSeq;
+  const r=await new Promise(res=>{faceWaiting.set(id,res);getFaceWorker().postMessage({type:'detect',id,bitmap:b},[b]);});
+  if(r.error) throw Object.assign(new Error(r.error),{code:'run'});
+  return r.faces;
+}
+
+/* ---------- Photo ---------- */
+async function decode(file){
+  const head=new Uint8Array(await file.slice(0,32).arrayBuffer());
+  const box=String.fromCharCode(...head.slice(4,12));
+  const heic=/^ftyp(heic|heix|hevc|hevx|heim|heis|mif1|msf1)/.test(box)||/\.hei[cf]$/i.test(file.name||'')||/hei[cf]/i.test(file.type||'');
+  let b;
+  if(heic){
+    if(Heic.info().native!==true&&!Heic.info().worker) status(t('photo.heic'));
+    b=await Heic.decode(file);
+  }else b=await createImageBitmap(file,{imageOrientation:'from-image'});
+  const k=Math.min(1,MAX_SIDE/Math.max(b.width,b.height));
+  if(k>=1) return b;
+  const s=await createImageBitmap(b,{resizeWidth:Math.round(b.width*k),resizeHeight:Math.round(b.height*k),resizeQuality:'high'});
+  b.close(); return s;
+}
+// The square the model expects, from the photo, mirrored at the edges (like FFHQ) – 512 px
+function cut(bitmap,f){
+  const W=bitmap.width,H=bitmap.height,q=Aging.align(f,W,H);
+  const c=canvas(512,512),g=c.getContext('2d');
+  g.imageSmoothingQuality='high';
+  // A photo much bigger than the crop is first scaled down, so drawing does not skip pixels
+  let src=bitmap,k=1;
+  if(q.size>1024){k=1024/q.size;src=canvas(Math.max(1,Math.round(W*k)),Math.max(1,Math.round(H*k)));const sg=src.getContext('2d');sg.imageSmoothingQuality='high';sg.drawImage(bitmap,0,0,src.width,src.height);}
+  const kq={c:[q.c[0]*k,q.c[1]*k],x:[q.x[0]*k,q.x[1]*k],y:[q.y[0]*k,q.y[1]*k]};
+  const m=Aging.cropTransform(kq,512), sw=src.width, sh=src.height;
+  for(const i of [-1,0,1]) for(const j of [-1,0,1]){
+    g.setTransform(...m);
+    g.transform(i?-1:1,0,0,j?-1:1,i===1?2*sw:0,j===1?2*sh:0);
+    g.drawImage(src,0,0,sw,sh);
+  }
+  g.setTransform(1,0,0,1,0,0);
+  return c;
+}
+let photoSeq=0;
+async function openPhoto(file){
+  if(!file||busy) return false;
+  status(t('photo.loading'));
+  const t0=performance.now();
+  let bitmap;
+  try{bitmap=await decode(file);if(!bitmap.width||!bitmap.height) throw new Error('image has no size');}
+  catch(e){Tools.diag.log('photo open failed',{type:file.type||'?',bytes:file.size},e);status(t('photo.fail'),true);return false;}
+  if(photo) photo.bitmap.close();
+  photo={file,bitmap,w:bitmap.width,h:bitmap.height,id:++photoSeq};
+  faces=null; face=0; crop=null; results=new Map(); shown=null; cropKey='';
+  Tools.diag.log('photo opened',{type:file.type||'?',w:bitmap.width,h:bitmap.height,bytes:file.size,ms:Math.round(performance.now()-t0)});
+  status(''); render();
+  await Tools.keep.clear(); await Tools.keep.put('photo',file);
+  refreshModels();
+  if(await findFaces()) create(settings.age);
+  return true;
+}
+// Looks for faces in the photo (asks before the first download). True if one was found.
+async function findFaces(){
+  if(!photo) return false;
+  if(!await askDownload()){status(t('face.need'));runStatus(t('run.needDl'));return false;}
+  const p=photo;
+  status(t('face.searching'));
+  let found;
+  try{found=await detect(p.bitmap);}
+  catch(e){Tools.diag.log('face detection failed',{code:e.code||'?'},e);if(p===photo)status(e.code==='download'?t('run.dlFail'):t('face.fail'),true);return false;}
+  if(p!==photo) return false;
+  faces=found.map(f=>({f,size:Aging.faceSize(f,p.w,p.h)})).sort((a,b)=>b.size-a.size).map(o=>o.f);
+  Tools.diag.log('faces',{n:faces.length});
+  refreshModels();
+  if(!faces.length){status(t('face.none'),true);render();return false;}
+  chooseFace(0);
+  return true;
+}
+function faceInfo(){return faces&&faces.length>1?t('face.many',{n:faces.length,i:face+1}):t('face.one');}
+function chooseFace(i){
+  face=i; crop=cut(photo.bitmap,faces[i]); cropKey=photo.id+':'+i;
+  results=new Map(); shown=null;
+  $('photoInfo').textContent=faceInfo(); status('');
+  render(); keepCrop();
+}
+$('btnNextFace').addEventListener('click',()=>{
+  if(!faces||faces.length<2||busy) return;
+  chooseFace((face+1)%faces.length);
+  Tools.diag.log('other face',{i:face});
+});
+
+/* ---------- Creating a picture (age-worker.js) ---------- */
+let ageWorker=null, ageSeq=0;
+const ageWaiting=new Map();
+function getAgeWorker(){
+  if(ageWorker) return ageWorker;
+  ageWorker=new Worker('age-worker.js');
+  ageWorker.onmessage=({data})=>{
+    if(data.type==='log'){Tools.diag.log('ai: '+data.msg,data.data);return;}
+    const p=ageWaiting.get(data.id); if(!p) return;
+    if(data.type==='progress') p.progress(data.loaded,data.total);
+    else if(data.type==='status') p.status(data.status);
+    else if(data.type==='done'){ageWaiting.delete(data.id);p.resolve(data);}
+    else if(data.type==='error'){ageWaiting.delete(data.id);p.reject(Object.assign(new Error(data.detail),{code:data.code}));}
+  };
+  ageWorker.onerror=e=>{
+    Tools.diag.log('ai worker error',String(e.message||'').slice(0,200)); e.preventDefault?.();
+    for(const p of ageWaiting.values()) p.reject(Object.assign(new Error('worker'),{code:/memory/i.test(String(e.message))?'memory':'engine'}));
+    ageWaiting.clear(); ageWorker=null;
+  };
+  return ageWorker;
+}
+const phone=()=>matchMedia('(pointer: coarse)').matches;
+// Creates the picture at the given age for the chosen face. Resolves true when it is shown.
+async function create(age){
+  age=Aging.clampAge(age);
+  if(!crop||busy) return false;
+  if(!await askDownload()){runStatus(t('run.needDl'));return false;}
+  if(!crop) return false;
+  busy=true; render(); runStatus('');
+  const prog=$('progress'), key=cropKey, t0=performance.now();
+  busyText(t('run.working')); if(phone()) runStatus(t('run.phone'));
+  try{
+    const small=canvas(Aging.SIZE,Aging.SIZE); const sg=small.getContext('2d'); sg.imageSmoothingQuality='high'; sg.drawImage(crop,0,0,Aging.SIZE,Aging.SIZE);
+    const image=Aging.toInput(sg.getImageData(0,0,Aging.SIZE,Aging.SIZE).data,Aging.SIZE);
+    if(!ageWorker) await offlineReady();
+    const id=++ageSeq;
+    const res=await new Promise((resolve,reject)=>{
+      ageWaiting.set(id,{resolve,reject,
+        progress:(loaded,total)=>{
+          prog.hidden=false; prog.max=Math.max(1,total); prog.value=loaded;
+          busyText(t('run.dl',{done:Tools.fmt(loaded/MB,0),total:Tools.fmt(total/MB,0)}));
+        },
+        status:st=>{if(st==='working'){prog.hidden=true;busyText(t('run.working'));}else if(prog.hidden)busyText(t('run.loading'));}});
+      getAgeWorker().postMessage({type:'run',id,key,image:image.buffer,age},[image.buffer]);
+    });
+    if(key!==cropKey) return false;    // another face or photo meanwhile
+    const out=canvas(Aging.OUT,Aging.OUT);
+    out.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(res.pixels),Aging.OUT,Aging.OUT),0,0);
+    results.set(age,out); shown=age;
+    Tools.diag.log('created',{age,device:res.device,ms:res.ms,kept:res.kept});
+    runStatus(res.kept===false?t('run.notKept'):t('run.done',{s:Tools.fmt((performance.now()-t0)/1000,0)}),res.kept===false);
+    keepResult(age,out);
+    return true;
+  }catch(e){
+    Tools.diag.log('create failed',{age,code:e.code||'?'},e);
+    runStatus(t(e.code==='download'?'run.dlFail':e.code==='memory'?'run.memory':e.code==='engine'?'run.engineFail':'run.fail'),true);
+    return false;
+  }finally{
+    busy=false; prog.hidden=true; busyText(''); render(); refreshModels();
+  }
+}
+$('btnRun').addEventListener('click',()=>create(settings.age));
+$('age').addEventListener('input',()=>{
+  settings.age=Aging.clampAge(Number($('age').value)); saveSettings();
+  $('ageOut').textContent=t('run.years',{n:Tools.fmt(settings.age,0)});
+});
+
+/* ---------- Keeping work until the next start (Tools.keep) ---------- */
+// photo (file), crop (PNG), r-<age> (PNG), state (face, shown)
+const toPng=c=>Tools.canvasBlob(c,'image/png');
+function keepState(){Tools.keep.putJson('state',{face,shown,ages:[...results.keys()]});}
+async function keepCrop(){
+  const c=crop,b=await toPng(c); if(c!==crop) return;
+  for(const n of await Tools.keep.names()) if(/^r-/.test(n)) await Tools.keep.remove(n);
+  await Tools.keep.put('crop',b); keepState();
+}
+async function keepResult(age,c){const b=await toPng(c);await Tools.keep.put('r-'+age,b);keepState();}
+async function bitmapCanvas(blob){
+  const b=await createImageBitmap(blob),c=canvas(512,512);c.getContext('2d').drawImage(b,0,0,512,512);b.close();return c;
+}
+async function restore(){
+  const st=await Tools.keep.json('state'), cropFile=await Tools.keep.get('crop'), file=await Tools.keep.get('photo');
+  if(!cropFile&&!file) return false;
+  try{
+    if(file){
+      const bitmap=await decode(file);
+      photo={file,bitmap,w:bitmap.width,h:bitmap.height,id:++photoSeq};
+    }
+    if(cropFile){
+      crop=await bitmapCanvas(cropFile); face=st&&st.face||0; cropKey='kept:'+(photo?photo.id:0)+':'+face;
+      for(const a of (st&&st.ages)||[]){const r=await Tools.keep.get('r-'+a);if(r)results.set(a,await bitmapCanvas(r));}
+      shown=st&&results.has(st.shown)?st.shown:null;
+      $('photoInfo').textContent=t('face.restored');
+    }
+    status(t('photo.restored'));
+    Tools.diag.log('restored',{photo:!!photo,crop:!!crop,results:results.size});
+    render(); refreshModels();
+    if(!crop&&photo&&await missingBytes()===0&&await findFaces()) {/* face found again – picture only on request */}
+    return true;
+  }catch(e){
+    Tools.diag.log('restore failed',e);
+    await Tools.keep.clear(); photo=null; crop=null; results=new Map(); shown=null; status(''); render();   // broken files are dropped, not retried forever
+    return false;
+  }
+}
+function discard(){
+  if(photo) photo.bitmap.close();
+  photo=null; faces=null; crop=null; results=new Map(); shown=null; cropKey='';
+  Tools.keep.clear(); status(''); runStatus(''); render(); refreshModels();
+  Tools.diag.log('photo discarded');
+}
+$('btnDiscard').addEventListener('click',async()=>{
+  if(busy||(!photo&&!crop)) return;
+  const file=photo&&photo.file;
+  discard();
+  if(file) Tools.undo(t('photo.discarded'),()=>openPhoto(file));
+});
+
+/* ---------- Save, share ---------- */
+async function resultFile(){
+  const c=results.get(shown), blob=await Tools.canvasBlob(c,'image/jpeg',0.92);
+  return new File([blob],t('res.file',{n:shown})+'.jpg',{type:'image/jpeg'});
+}
+$('btnSave').addEventListener('click',async()=>{
+  if(shown==null) return;
+  Tools.download(await resultFile()); runStatus(t('res.saved'));
+});
+const canShare=Tools.canShareFile('x.jpg','image/jpeg');
+$('btnShare').hidden=!canShare;
+let shareReady=null;
+$('btnShare').addEventListener('click',async()=>{
+  if(shown==null) return;
+  const ready=shareReady&&shareReady.age===shown;
+  const file=ready?shareReady.file:await resultFile();
+  shareReady={age:shown,file};
+  try{await navigator.share({files:[file],title:file.name});runStatus('');}
+  catch(e){
+    Tools.diag.log('share',e);
+    if(e.name==='AbortError') runStatus('');
+    else if(e.name==='NotAllowedError'&&!ready) runStatus(t('res.shareAgain'));
+    else runStatus(t('res.shareFail'),true);
+  }
+});
+
+/* ---------- Input: pick, drop, paste, shared ---------- */
+const pick=()=>{if(busy)return;$('inPick').value='';$('inPick').click();};
+$('btnPick').addEventListener('click',pick);
+$('btnOther').addEventListener('click',pick);
+$('inPick').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(f)openPhoto(f);});
+$('btnPick').addEventListener('dragover',e=>{e.preventDefault();$('btnPick').classList.add('over');});
+$('btnPick').addEventListener('dragleave',()=>$('btnPick').classList.remove('over'));
+$('btnPick').addEventListener('drop',e=>{e.preventDefault();$('btnPick').classList.remove('over');const f=e.dataTransfer.files[0];if(f)openPhoto(f);});
+document.addEventListener('paste',e=>{
+  if(e.target.closest&&e.target.closest('input,textarea,[contenteditable]')) return;
+  const f=[...(e.clipboardData&&e.clipboardData.files||[])].find(f=>/^image\//.test(f.type)||/\.hei[cf]$/i.test(f.name));
+  if(f){e.preventDefault();openPhoto(f);}
+});
+
+/* ---------- Start: a shared photo first, else the work from last time ---------- */
+render(); refreshModels();
+(async()=>{
+  const shared=await Tools.takeSharedFile();
+  if(shared&&await openPhoto(shared)) return;
+  await restore();
+})();
+Tools.onLang(()=>{render();refreshModels();if(crop)$('photoInfo').textContent=photo&&faces?faceInfo():t('face.restored');});
+
+Tools.diag.info(()=>({
+  photo:photo?{w:photo.w,h:photo.h}:null,
+  faces:faces?faces.length:null, face, crop:!!crop, results:[...results.keys()], shown, busy, age:settings.age,
+  workers:{face:faceWorker?'running':'not started',ai:ageWorker?'running':'not started'},
+  heic:Heic.info(), canShare, kept:Tools.keep.supported(), consent
+}));
+
+/* ---------- WebMCP tools ---------- */
+const state=async()=>({
+  has_photo:!!photo||!!crop, faces:faces?faces.length:(crop?1:0), chosen_face:crop?face+1:null,
+  ai_downloaded:await missingBytes()===0, busy, age:settings.age,
+  created_ages:[...results.keys()].sort((a,b)=>a-b), shown_age:shown
+});
+Tools.mcp.register({
+  name:'get_state',title:'Read state',readOnly:true,
+  description:'Reads whether a photo with a face is chosen, how many faces were found and which is chosen, whether the AI models are downloaded, the age set on the slider, the ages already created for the chosen face and the age shown. Returns no image data.',
+  inputSchema:{type:'object',properties:{},additionalProperties:false},
+  execute:state
+});
+Tools.mcp.register({
+  name:'set_age',title:'Set age',label:'mcp.age',
+  description:'Sets the age slider (years, 0 to 100 in steps of 5) like the user would. Nothing is computed. Returns the state.',
+  inputSchema:{type:'object',properties:{age:{type:'integer',minimum:Aging.AGE_MIN,maximum:Aging.AGE_MAX,multipleOf:Aging.AGE_STEP,description:'Age in years, 0 to 100, a multiple of 5.'}},required:['age'],additionalProperties:false},
+  execute:async({age})=>{settings.age=Aging.clampAge(age);saveSettings();render();return state();}
+});
+Tools.mcp.register({
+  name:'create_picture',title:'Create picture',label:'mcp.create',
+  description:'Creates the picture of the face the user chose at an age (years, 0 to 100 in steps of 5) and shows it in the app, like tapping "Create picture". Works only when a face is chosen and the user has already downloaded the AI models (never downloads them). Takes 10 seconds to a minute. Returns the state.',
+  inputSchema:{type:'object',properties:{age:{type:'integer',minimum:Aging.AGE_MIN,maximum:Aging.AGE_MAX,multipleOf:Aging.AGE_STEP,description:'Age in years, 0 to 100, a multiple of 5.'}},required:['age'],additionalProperties:false},
+  execute:async({age})=>{
+    if(!crop) throw new Error('No face chosen – the user has to choose a photo with a face first.');
+    if(busy) throw new Error('A picture is being created – try again when it is done.');
+    if(await missingBytes()) throw new Error('The AI models are not downloaded – the user has to tap "Create picture" once and agree to the download.');
+    settings.age=Aging.clampAge(age); saveSettings(); render();
+    if(!await create(settings.age)) throw new Error('Creating the picture failed: '+$('runStatus').textContent);
+    return state();
+  }
+});
+Tools.mcp.register({
+  name:'show_picture',title:'Show created picture',label:'mcp.show',
+  description:'Shows a picture already created for the chosen face, by its age in years. Returns the state.',
+  inputSchema:{type:'object',properties:{age:{type:'integer',minimum:Aging.AGE_MIN,maximum:Aging.AGE_MAX,description:'Age of a created picture (see created_ages in get_state).'}},required:['age'],additionalProperties:false},
+  execute:async({age})=>{
+    if(!show(age)) throw new Error(`No picture at ${age} years – created: ${[...results.keys()].sort((a,b)=>a-b).join(', ')||'none'}.`);
+    return state();
+  }
+});
+})();
+</script>
+</body>
+</html>

@@ -96,3 +96,10 @@ IPTV-Player (`iptv-player.spec.mjs`, `webmcp.spec.mjs`, read by `iptv-mock.mjs`)
 
 - `index.m3u8`, `seg0.ts`, `seg1.ts` – HLS-Stream, 4 s in zwei Segmenten, 64×48 Testbild (H.264) + 440 Hz Sinus (AAC mono).
   `ffmpeg -f lavfi -i "testsrc=size=64x48:rate=10:duration=4" -f lavfi -i "sine=frequency=440:sample_rate=44100:duration=4" -c:v libx264 -pix_fmt yuv420p -g 10 -c:a aac -b:a 32k -ac 1 -shortest -f hls -hls_time 2 -hls_list_size 0 -hls_segment_filename 'seg%d.ts' index.m3u8`
+
+Gesicht altern lassen (`face-aging.spec.mjs`):
+
+- `tiny-sam-psp.onnx`, `tiny-sam-age.onnx`, `tiny-sam-dec.onnx` – winzige Stand-ins für die drei SAM-Modelle mit den echten
+  Ein- und Ausgängen (`image` → `w`; `image`, `age` → `delta`; `w` → `image` 512 px): das Bild kommt grau heraus, mit dem Wert
+  Mittelwert(Eingabe) + Jahre/100. So prüft der Test die echte Pipeline ohne 700-MB-Download. Erzeugt mit `tiny-face-aging.py`
+  (`pip install onnx`, dann `python tiny-face-aging.py .`).
