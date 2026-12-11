@@ -4864,6 +4864,29 @@ test.describe('snake tools', () => {
   });
 });
 
+test.describe('retro-handheld tools', () => {
+  test('get_state, start_game and set_palette', async ({ page }) => {
+    await page.clock.install({ time: 0 });
+    await page.addInitScript(() => localStorage.setItem('retro-handheld.settings.v1', JSON.stringify({ palette: 'gray', sound: false, vibrate: false, cursor: 1, best: { cave: 42 } })));
+    await open(page, '/retro-handheld/');
+    let r = await call(page, 'retro_handheld_get_state', {});
+    expect(r.result).toMatchObject({ phase: 'boot', game: null, selected_game: 'bricks', score: null, lives: null, palette: 'gray', result: null });
+    expect(r.result.games).toEqual([
+      { id: 'runner', name: 'Läufer', best_score: null }, { id: 'bricks', name: 'Mauerbrecher', best_score: null },
+      { id: 'meteors', name: 'Meteorregen', best_score: null }, { id: 'cave', name: 'Höhlenflug', best_score: 42 }]);
+    r = await call(page, 'retro_handheld_start_game', { game: 'meteors' });
+    expect(r.result).toMatchObject({ phase: 'play', game: 'meteors', selected_game: 'meteors', score: 0, lives: 3 });
+    await expect(page.locator('#lcd')).toHaveAttribute('data-phase', 'play');
+    await expect(page.locator('#toast')).toHaveText('KI-Agent: Spiel gestartet');
+    expect(await call(page, 'retro_handheld_start_game', { game: 'chess' })).toMatchObject({ ok: false });
+    expect(await call(page, 'retro_handheld_start_game', {})).toMatchObject({ ok: false });
+    r = await call(page, 'retro_handheld_set_palette', { palette: 'blue' });
+    expect(r.result).toMatchObject({ palette: 'blue', phase: 'play' });
+    expect(JSON.parse(await page.evaluate(() => localStorage.getItem('retro-handheld.settings.v1')))).toMatchObject({ palette: 'blue', cursor: 2 });
+    expect(await call(page, 'retro_handheld_set_palette', { palette: 'pink' })).toMatchObject({ ok: false });
+  });
+});
+
 test.describe('jelly-volleyball tools', () => {
   test('get_state, set_game and new_game; a running game keeps its settings', async ({ page }) => {
     await page.clock.install({ time: 0 });
