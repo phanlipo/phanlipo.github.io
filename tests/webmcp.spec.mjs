@@ -5974,3 +5974,27 @@ test.describe('fireplace tools', () => {
     expect(result).toMatchObject({ burning: true, fuel_percent: 100 });
   });
 });
+
+test.describe('container-loading tools', () => {
+  test.use({ locale: 'de-DE' });
+  test.beforeEach(async ({ page }) => open(page, '/container-loading/'));
+
+  test('calculate_load applies presets and values, shows and returns the result', async ({ page }) => {
+    // 20' with industrial pallets: 10 per layer (interlocked, see container-loading.spec.mjs); not stackable
+    const r = await call(page, 'container_loading_calculate_load', { container: '20dv', pallet: 'industry', stackable: false, pallet_weight: 800, quantity: 25 });
+    expect(r.ok).toBe(true);
+    expect(r.result).toMatchObject({ container: '20dv', pallet: 'industry', pallets_total: 10, pallets_per_layer: 10, layers: 1,
+      limited_by: 'floor', total_weight_kg: 8000, containers_needed: 3, problem: null });
+    expect(r.result.lengthwise + r.result.crosswise).toBe(10);
+    await expect(page.locator('#contPresets [data-container="20dv"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#res .calc-result.main .v')).toHaveText('10');
+    // Single values: 40' high cube, Euro, 1200 kg each → 26 500 / 1 200 = 22 (room for 50)
+    const w = await call(page, 'container_loading_calculate_load', { container: '40hc', pallet: 'euro', stackable: true, max_layers: 2, pallet_weight: 1200 });
+    expect(w.result).toMatchObject({ pallets_total: 22, room_for_by_space: 50, limited_by: 'weight' });
+    // A pallet higher than the door is a problem, not a number
+    const d = await call(page, 'container_loading_calculate_load', { pallet_height: 2600 });
+    expect(d.result).toMatchObject({ problem: 'door-height', pallets_total: 0 });
+    const read = await call(page, 'container_loading_get_load', {});
+    expect(read.result).toMatchObject({ problem: 'door-height', pallet_mm: { height: 2600 } });
+  });
+});
