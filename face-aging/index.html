@@ -8,7 +8,7 @@
 <title>Gesicht altern lassen</title>
 <meta name="description" content="Foto wählen, Alter einstellen – eine KI zeigt, wie das Gesicht mit 10, 40 oder 80 Jahren aussehen könnte. Rechnet ganz auf dem Gerät, das Foto wird nicht hochgeladen.">
 <meta name="tool:tags" content="Freizeit, KI">
-<meta name="tool:features" content="Datei öffnen, Teilen an App, KI-Agent, Download nötig">
+<meta name="tool:features" content="Kamera, Datei öffnen, Teilen an App, KI-Agent, Download nötig">
 <meta name="tool:icon" content="old">
 <meta name="tool:color" content="#8a5a2b">
 <meta name="tool:short-name" content="Altern">
@@ -22,7 +22,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can read whether a photo with a face is chosen and which ages are already done, set the age, have a picture computed at an age for the chosen face (only once the AI has been downloaded) and show a computed picture. It cannot choose photos, download the AI, save or delete pictures.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-Ze7gMsTQ56N9LDLbQXJFTzXIcynVAjpJ+VCsqLZe+3k='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-nJhVhN5U73syjGSyczvDkbQfYgt1ht0AR4byD4FyEpE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -42,6 +42,20 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0}
 .pair figure{margin:0;position:relative}
 .pair canvas{display:block;width:100%;height:auto;aspect-ratio:1;border-radius:8px;border:1px solid var(--border);background:var(--surface-2,#eee)}
+.pair .zoom{display:block;width:100%;padding:0;border:0;background:none;border-radius:8px;cursor:zoom-in}
+.pair .zoom:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pair .zoom:disabled{cursor:default}
+#btnCamera{margin-bottom:8px}
+/* Enlarged view: one picture as big as the screen allows, swipe or arrows to the next */
+#viewer{padding:0}
+.viewer{display:flex;flex-direction:column;height:100%;box-sizing:border-box;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+.viewer-head{display:flex;align-items:center;gap:8px}
+.viewer-head h2{flex:1;margin:0 0 0 8px;font-size:18px}
+.viewer-stage{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}
+.viewer-stage canvas{display:block;width:100%;width:min(100%,100cqh);max-height:100%;aspect-ratio:1;height:auto;border-radius:8px}
+.viewer-stage{container-type:size}
+.viewer-nav{display:flex;align-items:center;justify-content:center;gap:16px}
+.viewer-pos{min-width:4em;text-align:center;color:var(--muted)}
 .pair figcaption{margin-top:4px;font-size:14px;color:var(--muted);text-align:center}
 .pair .busy{position:absolute;inset:auto 6px 30px auto;padding:4px 10px;border-radius:999px;background:var(--surface);color:var(--text);font-size:14px;box-shadow:0 1px 4px rgb(0 0 0 / .25)}
 .pair .busy[hidden]{display:none}
@@ -61,12 +75,15 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
 <main class="cols">
   <section class="card" aria-labelledby="h-photo">
     <h2 id="h-photo"><span class="step">1</span><span data-i18n="photo.h">Foto wählen</span></h2>
+    <button type="button" class="btn block" id="btnCamera"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#camera"/></svg><span data-i18n="photo.camera">Foto aufnehmen</span></button>
     <button type="button" class="dropzone" id="btnPick"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#photo"/></svg><strong data-i18n="photo.pick">Foto wählen</strong>
       <span class="dz-hint" data-i18n="photo.hint">Ein Foto, auf dem das Gesicht gut zu sehen ist – am besten von vorne.</span></button>
     <input type="file" id="inPick" accept="image/*,.heic,.heif" hidden>
+    <input type="file" id="inCamera" accept="image/*" capture="user" hidden>
     <div id="photoLoaded" hidden>
       <p id="photoInfo"></p>
       <div class="row">
+        <button type="button" class="btn" id="btnCamera2"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#camera"/></svg><span data-i18n="photo.camera2">Neues Foto</span></button>
         <button type="button" class="btn" id="btnOther"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#folder-open"/></svg><span data-i18n="photo.other">Anderes Foto</span></button>
         <button type="button" class="btn" id="btnNextFace" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#users"/></svg><span data-i18n="photo.nextFace">Anderes Gesicht</span></button>
         <button type="button" class="btn" id="btnDiscard"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="photo.discard">Foto verwerfen</span></button>
@@ -78,14 +95,21 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <section class="card" id="runCard" aria-labelledby="h-run">
     <h2 id="h-run"><span class="step">2</span><span data-i18n="run.h">Alter wählen</span></h2>
     <div class="pair" id="pair" hidden>
-      <figure><canvas id="before" width="512" height="512" role="img" aria-label="Gesicht im Foto" data-i18n-attr="aria-label:run.beforeAlt"></canvas><figcaption data-i18n="run.before">Foto</figcaption></figure>
-      <figure><canvas id="after" width="512" height="512" role="img" aria-label="Berechnetes Gesicht" data-i18n-attr="aria-label:run.afterAlt"></canvas><figcaption id="afterCap"></figcaption>
+      <figure><button type="button" class="zoom" id="zoomBefore" aria-label="Foto vergrößern" data-i18n-attr="aria-label:zoom.before"><canvas id="before" width="512" height="512" aria-hidden="true"></canvas></button><figcaption data-i18n="run.before">Foto</figcaption></figure>
+      <figure><button type="button" class="zoom" id="zoomAfter" aria-label="Berechnetes Bild vergrößern" data-i18n-attr="aria-label:zoom.after"><canvas id="after" width="512" height="512" aria-hidden="true"></canvas></button><figcaption id="afterCap"></figcaption>
         <span class="busy" id="busy" hidden></span></figure>
     </div>
     <div class="chips" id="ages" role="group" aria-label="Berechnete Alter" data-i18n-attr="aria-label:run.ages" hidden></div>
     <div class="toolbar" id="resultBar" hidden>
       <button type="button" id="btnSave" aria-label="Bild speichern (JPG)" title="Bild speichern (JPG)" data-i18n-attr="aria-label:res.save; title:res.save"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg><span class="tb-label" data-i18n="tb.save">Speichern</span></button>
       <button type="button" id="btnShare" hidden aria-label="Bild teilen …" title="Bild teilen …" data-i18n-attr="aria-label:res.share; title:res.share"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#share"/></svg><span class="tb-label" data-i18n="tb.share">Teilen</span></button>
+    </div>
+    <div id="gifBox" hidden>
+      <p class="hint" id="gifHint" data-i18n="gif.hint">Alle berechneten Alter als Animation:</p>
+      <div class="toolbar" id="gifBar" aria-labelledby="gifHint">
+        <button type="button" id="btnGif" aria-label="GIF speichern" title="GIF speichern" data-i18n-attr="aria-label:gif.save; title:gif.save"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg><span class="tb-label" data-i18n="tb.gif">GIF</span></button>
+        <button type="button" id="btnGifShare" hidden aria-label="GIF teilen …" title="GIF teilen …" data-i18n-attr="aria-label:gif.share; title:gif.share"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#share"/></svg><span class="tb-label" data-i18n="tb.share">Teilen</span></button>
+      </div>
     </div>
     <div class="form-field range">
       <label for="age"><span data-i18n="run.age">Alter</span> <output id="ageOut" for="age"></output></label>
@@ -95,8 +119,25 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
     <progress id="progress" max="1" value="0" hidden></progress>
     <p id="runStatus" role="status"></p>
     <button type="button" class="btn primary block" id="btnRun" disabled><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#wand"/></svg><span data-i18n="run.go">Bild berechnen</span></button>
+    <button type="button" class="btn block" id="btnAll" disabled><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#wand"/></svg><span data-i18n="run.all">Alle Alter berechnen</span></button>
+    <button type="button" class="btn block" id="btnStop" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-stop"/></svg><span data-i18n="run.stop">Stopp</span></button>
     <p class="hint" id="runNeed" data-i18n="run.need">Erst ein Foto mit Gesicht wählen.</p>
   </section>
+
+  <dialog class="dialog full" id="viewer" aria-labelledby="viewerCap">
+    <div class="viewer">
+      <div class="viewer-head">
+        <h2 id="viewerCap"></h2>
+        <button type="button" class="btn icon" id="viewerClose" aria-label="Schließen" title="Schließen" data-i18n-attr="aria-label:viewer.close; title:viewer.close"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg></button>
+      </div>
+      <div class="viewer-stage" id="viewerStage"><canvas id="viewerPic" width="512" height="512" role="img"></canvas></div>
+      <div class="viewer-nav">
+        <button type="button" class="btn icon" id="viewerPrev" aria-label="Vorheriges Bild" title="Vorheriges Bild" data-i18n-attr="aria-label:viewer.prev; title:viewer.prev"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-left"/></svg></button>
+        <span class="viewer-pos" id="viewerPos"></span>
+        <button type="button" class="btn icon" id="viewerNext" aria-label="Nächstes Bild" title="Nächstes Bild" data-i18n-attr="aria-label:viewer.next; title:viewer.next"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-right"/></svg></button>
+      </div>
+    </div>
+  </dialog>
 
   <section class="card" aria-labelledby="h-settings" data-menu data-icon="settings">
     <h2 id="h-settings" data-i18n="settings">Einstellungen</h2>
@@ -125,14 +166,17 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <p>Zeigt, wie ein Gesicht in einem anderen Alter aussehen <strong>könnte</strong> – vom Kleinkind bis 100 Jahre. Das Foto wird <strong>nicht hochgeladen</strong>: Die KI rechnet im Browser auf diesem Gerät.</p>
   <h3>Bedienung</h3>
   <ol>
-    <li><strong>Foto wählen</strong> – auf dem Handy auch direkt mit der Kamera. Die App sucht das Gesicht und schneidet es so zu, wie die KI es braucht. Sind mehrere Gesichter darauf, nimmt sie das größte; <em>Anderes Gesicht</em> wechselt.</li>
+    <li><strong>Foto aufnehmen</strong> (Selfie-Kamera) oder <strong>Foto wählen</strong>. Die App sucht das Gesicht und schneidet es so zu, wie die KI es braucht. Sind mehrere Gesichter darauf, nimmt sie das größte; <em>Anderes Gesicht</em> wechselt.</li>
     <li><strong>Alter wählen</strong> und <strong>Bild berechnen</strong>. Jedes berechnete Alter bleibt als Knopf stehen; Antippen zeigt es wieder.</li>
-    <li><strong>Speichern</strong> (JPG) oder <strong>Teilen</strong>.</li>
+    <li><strong>Bild antippen</strong> vergrößert es; mit Wischen (oder den Pfeilen) zwischen Foto und allen berechneten Altern wechseln, Antippen daneben schließt.</li>
+    <li><strong>Alle Alter berechnen</strong> rechnet nacheinander 0, 10, 20 … 100 Jahre (was schon da ist, wird übersprungen). Auf dem Handy dauert das einige Minuten; <em>Stopp</em> hält nach dem laufenden Bild an.</li>
+    <li><strong>Speichern</strong> (JPG) oder <strong>Teilen</strong>. Ab zwei berechneten Altern gibt es darunter das <strong>GIF</strong>: alle Alter der Reihe nach als Endlos-Animation, jedes Bild mit dem Alter darauf.</li>
   </ol>
   <h3>Die KI</h3>
   <ul>
     <li>Beim ersten Mal lädt die App nach Rückfrage die KI-Modelle (zusammen etwa <strong>700 MB</strong>) einmalig von <strong>Hugging Face</strong> (huggingface.co) und das Gesichtsmodell (4 MB) von Google (storage.googleapis.com), dazu das Rechenprogramm (ONNX Runtime) von dieser Seite. Dabei wird nichts vom Foto mitgeschickt. Danach funktioniert alles offline. Am besten im WLAN laden; löschen lassen sich die Modelle im Menü unter <em>Einstellungen</em>.</li>
-    <li>Ein Bild dauert am Computer etwa 10 Sekunden, auf dem Handy eher eine Minute. Ältere Handys mit wenig Arbeitsspeicher schaffen die großen Modelle unter Umständen nicht – dann meldet die App das.</li>
+    <li>Das <strong>jetzige Alter</strong> muss man nicht angeben: Die KI liest aus dem Foto selbst ab, wie alt das Gesicht aussieht, und rechnet von dort aus. Gewählt wird also, wie alt das Gesicht <em>aussehen</em> soll. Wirkt jemand jünger, als er ist, zeigt „70 Jahre“ trotzdem ein Gesicht, das wie 70 aussieht – wer schätzt, dass er auch später jünger wirkt, wählt einfach ein paar Jahre weniger.</li>
+    <li>Ein Bild dauert am Computer etwa 10 Sekunden, auf dem Handy wenige Sekunden (mit Grafikchip) bis eine Minute. Ältere Handys mit wenig Arbeitsspeicher schaffen die großen Modelle unter Umständen nicht – dann meldet die App das.</li>
     <li>Das Ergebnis ist eine <strong>Schätzung</strong>, keine Vorhersage: Die KI hat an vielen Gesichtern gelernt, wie Menschen typischerweise altern. Wie jemand wirklich aussehen wird, hängt von Genen, Sonne, Rauchen und vielem mehr ab.</li>
     <li>Am besten klappt es mit einem Foto von vorne, gutem Licht und ohne Sonnenbrille. Brillen, Hüte und Hände im Gesicht bringen die KI durcheinander.</li>
     <li>Das Modell ist <strong>SAM</strong> („Only a Matter of Style“, Alaluf, Patashnik und Cohen-Or, Universität Tel Aviv, 2021; Code MIT-Lizenz), für den Browser umgewandelt. Es baut auf StyleGAN2 von NVIDIA auf, dessen Gewichte nur <strong>nicht-kommerziell</strong> genutzt werden dürfen (NVIDIA Source Code License-NC). Gesichtserkennung: MediaPipe (Google, Apache-2.0).</li>
@@ -144,14 +188,17 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <p>Shows how a face <strong>might</strong> look at another age – from toddler to 100 years. The photo is <strong>not uploaded</strong>: the AI runs in the browser on this device.</p>
   <h3>How to use</h3>
   <ol>
-    <li><strong>Choose a photo</strong> – on a phone also straight from the camera. The app finds the face and crops it the way the AI needs it. With several faces it takes the biggest; <em>Other face</em> switches.</li>
+    <li><strong>Take photo</strong> (selfie camera) or <strong>Choose photo</strong>. The app finds the face and crops it the way the AI needs it. With several faces it takes the biggest; <em>Other face</em> switches.</li>
     <li><strong>Choose an age</strong> and <strong>Create picture</strong>. Every age you created stays as a button; tapping it shows it again.</li>
-    <li><strong>Save</strong> (JPG) or <strong>Share</strong>.</li>
+    <li><strong>Tap a picture</strong> to enlarge it; swipe (or use the arrows) between the photo and all created ages, tap beside it to close.</li>
+    <li><strong>Create all ages</strong> works through 0, 10, 20 … 100 years one after the other (ages already there are skipped). On a phone this takes a few minutes; <em>Stop</em> halts after the current picture.</li>
+    <li><strong>Save</strong> (JPG) or <strong>Share</strong>. From two created ages on, the <strong>GIF</strong> below holds all ages in order as an endless animation, each picture with its age written on it.</li>
   </ol>
   <h3>The AI</h3>
   <ul>
     <li>The first time, after asking, the app downloads the AI models (about <strong>700 MB</strong> together) once from <strong>Hugging Face</strong> (huggingface.co) and the face model (4 MB) from Google (storage.googleapis.com), plus the engine (ONNX Runtime) from this site. Nothing of the photo is sent along. After that everything works offline. Best download on Wi-Fi; the models can be deleted in the menu under <em>Settings</em>.</li>
-    <li>One picture takes about 10 seconds on a computer, more like a minute on a phone. Older phones with little memory may not manage the big models – the app then says so.</li>
+    <li>You do not need to enter the <strong>current age</strong>: the AI reads from the photo itself how old the face looks and works from there. So you choose how old the face should <em>look</em>. If someone looks younger than they are, “70 years” still shows a face that looks 70 – if you expect to keep looking younger, simply choose a few years less.</li>
+    <li>One picture takes about 10 seconds on a computer, on a phone a few seconds (with the graphics chip) up to a minute. Older phones with little memory may not manage the big models – the app then says so.</li>
     <li>The result is a <strong>guess</strong>, not a prediction: the AI learned from many faces how people typically age. How someone will really look depends on genes, sun, smoking and much more.</li>
     <li>Works best with a photo from the front, good light and no sunglasses. Glasses, hats and hands in the face confuse the AI.</li>
     <li>The model is <strong>SAM</strong> (“Only a Matter of Style”, Alaluf, Patashnik and Cohen-Or, Tel Aviv University, 2021; code under the MIT licence), converted for the browser. It builds on NVIDIA's StyleGAN2, whose weights may be used <strong>non-commercially</strong> only (NVIDIA Source Code License-NC). Face detection: MediaPipe (Google, Apache-2.0).</li>
@@ -196,11 +243,12 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 75da60f9bcf2</p>
+  <p class="footer-version">Version 6da2c7655bbc</p>
   <!-- footer:end -->
 </footer>
 
 <script src="../assets/shared/heic.js"></script>
+<script src="../assets/shared/gif.js"></script>
 <script src="aging.js"></script>
 <script src="../assets/common.js"></script>
 <script>
@@ -214,7 +262,7 @@ Tools.i18n({
     'face.restored':'Gesicht vom letzten Mal.',
     'run.after':'Mit {n} Jahren','run.afterNone':'Noch nicht berechnet','run.years':'{n} Jahre','run.yearsShort':'{n}',
     'run.working':'Rechne …','run.loading':'Lade die KI …','run.dl':'Lade die KI: {done} von {total} MB',
-    'run.done':'Fertig in {s} s.','run.phone':'Das dauert auf dem Handy etwa eine Minute.',
+    'run.done':'Fertig in {s} s.','run.phone':'Das kann auf dem Handy bis zu einer Minute dauern.',
     'run.dlFail':'Download fehlgeschlagen – Internetverbindung prüfen und nochmal versuchen.',
     'run.engineFail':'Die KI ließ sich in diesem Browser nicht starten.','run.memory':'Zu wenig Arbeitsspeicher für die KI. Andere Apps und Tabs schließen und nochmal versuchen – manche ältere Handys schaffen es nicht.',
     'run.fail':'Die Berechnung ist fehlgeschlagen.','run.notKept':'Der Speicher des Browsers ist voll – die KI wird beim nächsten Mal neu geladen.',
@@ -224,9 +272,15 @@ Tools.i18n({
     'models.have':'Heruntergeladen: {mb} MB.','models.confirmDel':'Die heruntergeladenen KI-Modelle löschen? Beim nächsten Bild lädt die App sie neu.',
     'models.deleted':'Modelle gelöscht.',
     'res.saved':'Gespeichert.','res.shareFail':'Teilen hat nicht geklappt.','res.shareAgain':'Bild ist bereit – nochmal auf Teilen tippen.','res.file':'gesicht-{n}-jahre',
-    'mcp.age':'Alter eingestellt','mcp.create':'Bild berechnet','mcp.show':'Bild gezeigt'},
+    'mcp.age':'Alter eingestellt','mcp.create':'Bild berechnet','mcp.show':'Bild gezeigt',
+    'viewer.photo':'Foto','viewer.pos':'{i} / {n}',
+    'all.busy':'Bild {i} von {n} …','all.done':'Alle Alter fertig.','all.stopping':'Stoppt nach diesem Bild …','all.stopped':'Gestoppt.',
+    'gif.busy':'Erstelle GIF: Bild {i} von {n} …','gif.fail':'Das GIF ließ sich nicht erstellen.','gif.file':'gesicht-altern',
+    'gif.shareAgain':'GIF ist bereit – nochmal auf Teilen tippen.'},
   en:{title:'Face Aging',sub:'How you might look at 10, 40 or 80 – the AI runs on your device.',
     'photo.h':'Choose a photo','photo.pick':'Choose photo','photo.hint':'A photo with the face clearly visible – best from the front.',
+    'photo.camera':'Take photo','photo.camera2':'New photo','zoom.before':'Enlarge photo','zoom.after':'Enlarge created picture',
+    'viewer.close':'Close','viewer.prev':'Previous picture','viewer.next':'Next picture','viewer.photo':'Photo','viewer.pos':'{i} / {n}',
     'photo.other':'Other photo','photo.nextFace':'Other face','photo.discard':'Discard photo',
     'photo.loading':'Reading photo …','photo.heic':'Loading HEIC decoder …','photo.fail':'The photo cannot be read.',
     'photo.restored':'Photo from last time.','photo.discarded':'Photo discarded.',
@@ -237,7 +291,7 @@ Tools.i18n({
     'run.age':'Age','run.go':'Create picture','run.need':'Choose a photo with a face first.',
     'run.after':'At {n} years','run.afterNone':'Not created yet','run.years':'{n} years','run.yearsShort':'{n}',
     'run.working':'Working …','run.loading':'Loading the AI …','run.dl':'Loading the AI: {done} of {total} MB',
-    'run.done':'Done in {s} s.','run.phone':'On a phone this takes about a minute.',
+    'run.done':'Done in {s} s.','run.phone':'On a phone this can take up to a minute.',
     'run.dlFail':'Download failed – check the internet connection and try again.',
     'run.engineFail':'The AI could not start in this browser.','run.memory':'Not enough memory for the AI. Close other apps and tabs and try again – some older phones cannot manage it.',
     'run.fail':'Creating the picture failed.','run.notKept':'The browser storage is full – the AI will be downloaded again next time.',
@@ -249,7 +303,12 @@ Tools.i18n({
     'models.deleted':'Models deleted.',
     'res.save':'Save picture (JPG)','res.share':'Share picture …','tb.save':'Save','tb.share':'Share',
     'res.saved':'Saved.','res.shareFail':'Sharing did not work.','res.shareAgain':'Picture is ready – tap Share again.','res.file':'face-{n}-years',
-    'mcp.age':'age set','mcp.create':'picture created','mcp.show':'picture shown'}
+    'mcp.age':'age set','mcp.create':'picture created','mcp.show':'picture shown',
+    'run.all':'Create all ages','run.stop':'Stop',
+    'all.busy':'Picture {i} of {n} …','all.done':'All ages done.','all.stopping':'Stopping after this picture …','all.stopped':'Stopped.',
+    'gif.hint':'All created ages as an animation:','gif.save':'Save GIF','gif.share':'Share GIF …','tb.gif':'GIF',
+    'gif.busy':'Creating GIF: picture {i} of {n} …','gif.fail':'The GIF could not be created.','gif.file':'face-aging',
+    'gif.shareAgain':'GIF is ready – tap Share again.'}
 });
 const t=Tools.t, $=Tools.$;
 const LS='face-aging.settings.v1';
@@ -263,6 +322,9 @@ const MB=1048576;
    when not looked for yet · face: index of the chosen one · crop: 512 px canvas of the chosen face ·
    results: Map age → canvas (512 px) of the chosen face · shown: age on screen */
 let photo=null, faces=null, face=0, crop=null, results=new Map(), shown=null, busy=false, cropKey='';
+let series=null;     // {i, n, stop} while "Create all ages" runs
+let gifBusy=false, made=0;   // made: counts created pictures (part of the GIF cache key)
+const ALL_AGES=[0,10,20,30,40,50,60,70,80,90,100];
 const MAX_SIDE=2048;
 
 function status(msg,err){const s=$('status');s.textContent=msg||'';s.classList.toggle('err',!!err);}
@@ -272,7 +334,8 @@ const canvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height
 
 /* ---------- Rendering ---------- */
 function render(){
-  $('btnPick').hidden=!!photo||!!crop; $('photoLoaded').hidden=!photo&&!crop;
+  $('btnPick').hidden=$('btnCamera').hidden=!!photo||!!crop; $('photoLoaded').hidden=!photo&&!crop;
+  $('zoomAfter').disabled=shown==null;
   $('btnNextFace').hidden=!(faces&&faces.length>1);
   $('pair').hidden=!crop;
   const ages=[...results.keys()].sort((a,b)=>a-b);
@@ -284,9 +347,14 @@ function render(){
   $('resultBar').hidden=shown==null;
   $('afterCap').textContent=shown==null?t('run.afterNone'):t('run.after',{n:Tools.fmt(shown,0)});
   $('age').value=settings.age; $('ageOut').textContent=t('run.years',{n:Tools.fmt(settings.age,0)});
-  $('btnRun').disabled=!crop||busy;
+  const run=busy||!!series;
+  $('btnRun').disabled=!crop||run;
+  $('btnAll').hidden=!!series; $('btnAll').disabled=!crop||run||ALL_AGES.every(a=>results.has(a));
+  $('btnStop').hidden=!series; if(!series) $('btnStop').disabled=false;
+  $('gifBox').hidden=ages.length<2; $('btnGif').disabled=$('btnGifShare').disabled=run||gifBusy;
   $('runNeed').hidden=!!crop;
-  $('btnNextFace').disabled=busy; $('btnOther').disabled=busy; $('btnDiscard').disabled=busy;
+  $('btnNextFace').disabled=run; $('btnOther').disabled=run; $('btnCamera2').disabled=run; $('btnDiscard').disabled=run;
+  if($('viewer').open) viewerDraw();
   if(crop) drawCanvas($('before'),crop);
   const a=$('after').getContext('2d');
   if(shown!=null&&results.has(shown)) a.drawImage(results.get(shown),0,0,512,512); else a.clearRect(0,0,512,512);
@@ -497,7 +565,8 @@ async function create(age){
   if(!crop) return false;
   busy=true; render(); runStatus('');
   const prog=$('progress'), key=cropKey, t0=performance.now();
-  busyText(t('run.working')); if(phone()) runStatus(t('run.phone'));
+  const working=()=>series?t('all.busy',{i:series.i,n:series.n}):t('run.working');
+  busyText(working()); if(phone()&&!series) runStatus(t('run.phone'));
   try{
     const small=canvas(Aging.SIZE,Aging.SIZE); const sg=small.getContext('2d'); sg.imageSmoothingQuality='high'; sg.drawImage(crop,0,0,Aging.SIZE,Aging.SIZE);
     const image=Aging.toInput(sg.getImageData(0,0,Aging.SIZE,Aging.SIZE).data,Aging.SIZE);
@@ -509,13 +578,13 @@ async function create(age){
           prog.hidden=false; prog.max=Math.max(1,total); prog.value=loaded;
           busyText(t('run.dl',{done:Tools.fmt(loaded/MB,0),total:Tools.fmt(total/MB,0)}));
         },
-        status:st=>{if(st==='working'){prog.hidden=true;busyText(t('run.working'));}else if(prog.hidden)busyText(t('run.loading'));}});
+        status:st=>{if(st==='working'){prog.hidden=true;busyText(working());}else if(prog.hidden)busyText(t('run.loading'));}});
       getAgeWorker().postMessage({type:'run',id,key,image:image.buffer,age},[image.buffer]);
     });
     if(key!==cropKey) return false;    // another face or photo meanwhile
     const out=canvas(Aging.OUT,Aging.OUT);
     out.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(res.pixels),Aging.OUT,Aging.OUT),0,0);
-    results.set(age,out); shown=age;
+    results.set(age,out); shown=age; made++;
     Tools.diag.log('created',{age,device:res.device,ms:res.ms,kept:res.kept});
     runStatus(res.kept===false?t('run.notKept'):t('run.done',{s:Tools.fmt((performance.now()-t0)/1000,0)}),res.kept===false);
     keepResult(age,out);
@@ -529,6 +598,30 @@ async function create(age){
   }
 }
 $('btnRun').addEventListener('click',()=>create(settings.age));
+// Every age from 0 to 100 in steps of 10 that is not there yet, one after the other; Stop takes effect after the current one
+async function createAll(){
+  if(!crop||busy||series) return false;
+  const todo=ALL_AGES.filter(a=>!results.has(a));
+  if(!todo.length) return true;
+  if(!await askDownload()){runStatus(t('run.needDl'));return false;}
+  const key=cropKey; let ok=true;
+  series={i:0,n:todo.length,stop:false};
+  Tools.diag.log('all ages',{n:todo.length});
+  try{
+    for(const [i,a] of todo.entries()){
+      if(series.stop||key!==cropKey){ok=false;break;}
+      series.i=i+1;
+      if(!await create(a)){ok=false;break;}
+    }
+  }finally{
+    const stopped=series.stop; series=null; render();
+    if(stopped) runStatus(t('all.stopped')); else if(ok) runStatus(t('all.done'));
+    Tools.diag.log('all ages end',{ok,stopped});
+  }
+  return ok;
+}
+$('btnAll').addEventListener('click',createAll);
+$('btnStop').addEventListener('click',()=>{if(!series)return;series.stop=true;$('btnStop').disabled=true;runStatus(t('all.stopping'));});
 $('age').addEventListener('input',()=>{
   settings.age=Aging.clampAge(Number($('age').value)); saveSettings();
   $('ageOut').textContent=t('run.years',{n:Tools.fmt(settings.age,0)});
@@ -611,11 +704,66 @@ $('btnShare').addEventListener('click',async()=>{
   }
 });
 
+/* ---------- GIF: every created age in order, with the age written on it (assets/shared/gif.js) ---------- */
+const GIF_DELAY=80, GIF_LAST=200;   // hundredths of a second per picture; the last one stays longer before the loop
+const canShareGif=Tools.canShareFile('x.gif','image/gif');
+$('btnGifShare').hidden=!canShareGif;
+let gifCache=null;
+function gifLabel(g,text,S){
+  const fs=Math.round(S/16), h=Math.round(S/11);
+  g.font=`600 ${fs}px system-ui, sans-serif`;
+  const w=g.measureText(text).width+fs*1.4, x=(S-w)/2, y=S-h-Math.round(S/28);
+  g.fillStyle='rgba(0,0,0,.6)'; g.beginPath();
+  if(g.roundRect) g.roundRect(x,y,w,h,h/2); else g.rect(x,y,w,h);
+  g.fill();
+  g.fillStyle='#fff'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(text,S/2,y+h/2);
+}
+async function makeGif(){
+  const ages=[...results.keys()].sort((a,b)=>a-b);
+  const key=[cropKey,made,ages.join(','),Tools.lang()].join('|');
+  if(gifCache&&gifCache.key===key) return gifCache.file;
+  const S=Aging.OUT, c=canvas(S,S), g=c.getContext('2d',{willReadFrequently:true}), enc=GifEncoder(S,S), t0=performance.now();
+  for(const [i,a] of ages.entries()){
+    runStatus(t('gif.busy',{i:i+1,n:ages.length}));
+    await new Promise(r=>setTimeout(r,0));
+    g.drawImage(results.get(a),0,0,S,S);
+    gifLabel(g,t('run.years',{n:Tools.fmt(a,0)}),S);
+    enc.frame(g.getImageData(0,0,S,S).data,i===ages.length-1?GIF_LAST:GIF_DELAY);
+  }
+  const file=new File([enc.finish()],t('gif.file')+'.gif',{type:'image/gif'});
+  Tools.diag.log('gif built',{frames:ages.length,bytes:file.size,ms:Math.round(performance.now()-t0)});
+  gifCache={key,file};
+  return file;
+}
+async function withGif(fn){
+  if(gifBusy||busy||series||results.size<2) return;
+  gifBusy=true; render();
+  try{await fn(await makeGif());}
+  catch(e){Tools.diag.log('gif failed',e);runStatus(t('gif.fail'),true);}
+  finally{gifBusy=false;render();}
+}
+$('btnGif').addEventListener('click',()=>withGif(async file=>{Tools.download(file);runStatus(t('res.saved'));}));
+$('btnGifShare').addEventListener('click',()=>{
+  const ready=!!gifCache;
+  withGif(async file=>{
+    try{await navigator.share({files:[file],title:file.name});runStatus('');}
+    catch(e){
+      Tools.diag.log('share gif',e);
+      if(e.name==='AbortError') runStatus('');
+      else if(e.name==='NotAllowedError'&&!ready) runStatus(t('gif.shareAgain'));   // building took too long for the tap
+      else runStatus(t('res.shareFail'),true);
+    }
+  });
+});
+
 /* ---------- Input: pick, drop, paste, shared ---------- */
 const pick=()=>{if(busy)return;$('inPick').value='';$('inPick').click();};
 $('btnPick').addEventListener('click',pick);
 $('btnOther').addEventListener('click',pick);
-$('inPick').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(f)openPhoto(f);});
+const camera=()=>{if(busy)return;$('inCamera').value='';$('inCamera').click();};
+$('btnCamera').addEventListener('click',camera);
+$('btnCamera2').addEventListener('click',camera);
+for(const id of ['inPick','inCamera']) $(id).addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(f){Tools.diag.log('photo from',id==='inCamera'?'camera':'file');openPhoto(f);}});
 $('btnPick').addEventListener('dragover',e=>{e.preventDefault();$('btnPick').classList.add('over');});
 $('btnPick').addEventListener('dragleave',()=>$('btnPick').classList.remove('over'));
 $('btnPick').addEventListener('drop',e=>{e.preventDefault();$('btnPick').classList.remove('over');const f=e.dataTransfer.files[0];if(f)openPhoto(f);});
@@ -624,6 +772,58 @@ document.addEventListener('paste',e=>{
   const f=[...(e.clipboardData&&e.clipboardData.files||[])].find(f=>/^image\//.test(f.type)||/\.hei[cf]$/i.test(f.name));
   if(f){e.preventDefault();openPhoto(f);}
 });
+
+/* ---------- Enlarged view: the photo and every created age, swipe or arrows between them ---------- */
+let viewerAt=0;
+const viewerItems=()=>crop?[null,...[...results.keys()].sort((a,b)=>a-b)]:[];   // null = the photo
+function viewerDraw(){
+  const items=viewerItems();
+  if(!items.length){$('viewer').close();return;}
+  viewerAt=Math.min(Math.max(0,viewerAt),items.length-1);
+  const age=items[viewerAt], src=age==null?crop:results.get(age);
+  const cap=age==null?t('viewer.photo'):t('run.after',{n:Tools.fmt(age,0)});
+  $('viewerPic').getContext('2d').drawImage(src,0,0,512,512);
+  $('viewerPic').setAttribute('aria-label',cap);
+  $('viewerCap').textContent=cap;
+  $('viewerPos').textContent=t('viewer.pos',{i:viewerAt+1,n:items.length});
+  $('viewerPrev').disabled=viewerAt===0; $('viewerNext').disabled=viewerAt===items.length-1;
+}
+function viewerGo(d){
+  const items=viewerItems(), i=viewerAt+d;
+  if(i<0||i>=items.length) return;
+  viewerAt=i;
+  if(items[i]!=null&&items[i]!==shown) show(items[i]); else viewerDraw();   // the page follows to the shown age
+}
+function openViewer(age){
+  const items=viewerItems(); if(!items.length) return;
+  viewerAt=Math.max(0,items.indexOf(age)); viewerDraw(); $('viewer').showModal();
+  Tools.diag.log('viewer opened',{n:items.length});
+}
+$('zoomBefore').addEventListener('click',()=>openViewer(null));
+$('zoomAfter').addEventListener('click',()=>{if(shown!=null)openViewer(shown);});
+$('viewerClose').addEventListener('click',()=>$('viewer').close());
+$('viewerPrev').addEventListener('click',()=>viewerGo(-1));
+$('viewerNext').addEventListener('click',()=>viewerGo(1));
+$('viewer').addEventListener('keydown',e=>{
+  if(e.key==='ArrowLeft'){e.preventDefault();viewerGo(-1);}
+  else if(e.key==='ArrowRight'){e.preventDefault();viewerGo(1);}
+});
+// Swipe: the picture follows the finger; more than 50 px (or a fast flick) changes the picture, a tap closes
+{
+  const stage=$('viewerStage'), pic=$('viewerPic');
+  let start=null;
+  stage.addEventListener('pointerdown',e=>{start={x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId};stage.setPointerCapture(e.pointerId);});
+  stage.addEventListener('pointermove',e=>{if(start&&e.pointerId===start.id)pic.style.transform=`translateX(${e.clientX-start.x}px)`;});
+  const end=e=>{
+    if(!start||e.pointerId!==start.id) return;
+    const dx=e.clientX-start.x, dy=e.clientY-start.y, fast=Math.abs(dx)>20&&performance.now()-start.t<250;
+    start=null; pic.style.transform='';
+    if(e.type==='pointercancel') return;
+    if((Math.abs(dx)>50||fast)&&Math.abs(dx)>Math.abs(dy)) viewerGo(dx<0?1:-1);
+    else if(Math.hypot(dx,dy)<10&&e.target===stage) $('viewer').close();
+  };
+  stage.addEventListener('pointerup',end); stage.addEventListener('pointercancel',end);
+}
 
 /* ---------- Start: a shared photo first, else the work from last time ---------- */
 render(); refreshModels();
@@ -636,7 +836,7 @@ Tools.onLang(()=>{render();refreshModels();if(crop)$('photoInfo').textContent=ph
 
 Tools.diag.info(()=>({
   photo:photo?{w:photo.w,h:photo.h}:null,
-  faces:faces?faces.length:null, face, crop:!!crop, results:[...results.keys()], shown, busy, age:settings.age,
+  faces:faces?faces.length:null, face, crop:!!crop, results:[...results.keys()], shown, busy, series:series&&{i:series.i,n:series.n}, gif:gifCache?gifCache.file.size:null, age:settings.age,
   workers:{face:faceWorker?'running':'not started',ai:ageWorker?'running':'not started'},
   heic:Heic.info(), canShare, kept:Tools.keep.supported(), consent
 }));

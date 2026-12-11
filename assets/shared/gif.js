@@ -1,4 +1,4 @@
-// Animated GIF (GIF89a) encoder for Gesichter-Zeitraffer – no DOM, no library.
+// Animated GIF (GIF89a) encoder – no DOM, no library. Used by Gesichter-Zeitraffer and Gesicht altern lassen.
 // window.GifEncoder(width, height) → { frame(rgba, delayCs), finish() → Uint8Array }
 //   rgba: RGBA pixels (Uint8ClampedArray of width × height × 4, e.g. ImageData.data), delayCs: hundredths of a second.
 // Every frame gets its own palette of up to 256 colours (median cut on a 15-bit histogram), the animation loops forever.

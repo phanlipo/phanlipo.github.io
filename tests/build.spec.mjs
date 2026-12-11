@@ -63,6 +63,29 @@ test('NOTICE.md lists every bundled library with version and a working licence l
   for (const [, href] of notice.matchAll(/\]\((assets\/vendor\/[^)]+)\)/g)) expect(existsSync(href), href).toBe(true);
 });
 
+test('NOTICE.md names every Hugging Face model an app loads (scripts/models.json)', async () => {
+  const { readFileSync, readdirSync } = await import('node:fs');
+  const { allPages } = await import('../scripts/lib.mjs');
+  const models = JSON.parse(readFileSync('scripts/models.json', 'utf8'));
+  const listed = new Set(models.flatMap(m => [m.source, ...(m.more || [])]));
+  const notice = readFileSync('NOTICE.md', 'utf8');
+  // repositories written out in app code: in a URL (…/resolve/) or as a transformers.js id ('onnx-community/…')
+  const folders = [...new Set(allPages().map(p => p.folder).filter(Boolean)), 'assets/shared'];
+  const used = new Map();
+  for (const dir of folders) {
+    for (const f of readdirSync(dir).filter(f => /\.(html|js|mjs)$/.test(f) && f !== 'sw.js')) {
+      const text = readFileSync(`${dir}/${f}`, 'utf8');
+      for (const [, repo] of text.matchAll(/huggingface\.co\/([\w.-]+\/[\w.-]+)\/resolve\//g)) used.set(repo, `${dir}/${f}`);
+      for (const [, repo] of text.matchAll(/['"`]((?:onnx-community|Xenova)\/[\w.-]*\w)['"`]/g)) used.set(repo, `${dir}/${f}`);
+    }
+  }
+  expect(used.size).toBeGreaterThan(5);
+  for (const [repo, file] of used) {
+    expect(listed.has(`https://huggingface.co/${repo}`), `${repo} (${file}) missing in scripts/models.json`).toBe(true);
+    expect(notice, repo).toContain(`(https://huggingface.co/${repo})`);
+  }
+});
+
 test('the offline cache version depends only on the icons an app uses', () => {
   const sprite = icons => `<svg>\n${icons.map(([n, d]) => `<symbol id="${n}" viewBox="0 0 24 24"><path d="${d}"/></symbol>`).join('\n')}\n</svg>`;
   const before = sprite([['copy', 'M1'], ['download', 'M2']]);

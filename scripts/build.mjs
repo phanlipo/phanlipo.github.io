@@ -18,7 +18,7 @@
 //      The cache version is a hash of all cached files, so every change ships automatically
 //      (of assets/icons.svg only the icons the app uses – a new icon does not update every app);
 //      it is also shown in the app's footer ("Version …").
-//   6. NOTICE.md: third-party notices from scripts/vendor.json and the LICENSE files (whole file)
+//   6. NOTICE.md: third-party notices from scripts/vendor.json, scripts/models.json and the LICENSE files (whole file)
 //   7. sbom.cdx.json: Software Bill of Materials (CycloneDX) of the shipped libraries (scripts/sbom.mjs)
 //
 // Usage:
@@ -70,6 +70,8 @@ const SW_FORMAT = 2; // bump when the generated sw.js logic changes
 // no localStorage – data from the page comes through the Cache Storage (Tools.keep, cache "file:<app>").
 const SW_APP = 'sw-app.js';
 const VENDOR = JSON.parse(readFileSync(join(ROOT, 'scripts/vendor.json'), 'utf8'));
+// AI models the apps download at runtime (not shipped, so not in vendor.json/SBOM) – hand-maintained, listed in NOTICE.md
+const MODELS = JSON.parse(readFileSync(join(ROOT, 'scripts/models.json'), 'utf8'));
 
 // Features for the second filter row on the start page, in display order. Only what sets apps apart:
 // things every app has (offline, installable, data stays on the device) are stated once on the start page.
@@ -731,7 +733,7 @@ function renderNotice() {
   }
   return `# Hinweise zu Fremdsoftware (Third-Party Notices)
 
-Automatisch erzeugt von \`scripts/build.mjs\` aus \`scripts/vendor.json\` und den Lizenzdateien – nicht von Hand ändern.
+Automatisch erzeugt von \`scripts/build.mjs\` aus \`scripts/vendor.json\`, \`scripts/models.json\` und den Lizenzdateien – nicht von Hand ändern.
 
 Die Web-Tools selbst stehen unter der [MIT-Lizenz](LICENSE). Sie enthalten die folgenden Open-Source-Bibliotheken
 (aus den npm-Paketen übernommen; Herkunft und Prüfsummen im SBOM [\`sbom.cdx.json\`](sbom.cdx.json)). Der vollständige Lizenztext liegt
@@ -740,7 +742,26 @@ neben jeder Bibliothek in \`assets/vendor/<name>/LICENSE\` und wird mit ihr ausg
 | Bibliothek | Version | Lizenz | Copyright | Verwendet für |
 |---|---|---|---|---|
 ${rows.join('\n')}
-${extra.length ? `\n## Weitere Lizenzdateien\n\nTeile einzelner Pakete stehen unter eigenen Lizenzen:\n\n${extra.join('\n')}\n` : ''}`;
+${renderModels()}${extra.length ? `\n## Weitere Lizenzdateien\n\nTeile einzelner Pakete stehen unter eigenen Lizenzen:\n\n${extra.join('\n')}\n` : ''}`;
+}
+// Models section (source = model page, more = further repositories of the same model family): every app folder named must exist (anything else is a free-text note like "Sprachausgabe aller Apps")
+function renderModels() {
+  const bad = MODELS.flatMap(m => ['name', 'source', 'license', 'by', 'apps', 'purpose'].filter(k => !m[k]).map(k => `${m.name || '?'}: ${k} missing`));
+  if (bad.length) { console.error(bad.map(x => `✗ scripts/models.json ${x}`).join('\n')); process.exit(1); }
+  const app = a => /^[a-z0-9-]+$/.test(a) ? (existsSync(join(ROOT, a, 'index.html')) ? `[${a}](${a}/)` : (console.error(`✗ scripts/models.json: no app ${a}`), process.exit(1))) : escMd(a);
+  const more = m => (m.more || []).map(u => `, [${escMd(u.split('/').pop())}](${u})`).join('');
+  const rows = MODELS.map(m => `| [${escMd(m.name)}](${m.source})${more(m)} | ${m.licenseUrl ? `[${escMd(m.license)}](${m.licenseUrl})` : escMd(m.license)} | ${escMd(m.by)} | ${m.apps.map(app).join(', ')} | ${escMd(m.purpose)} |`);
+  return `
+## KI-Modelle (werden erst bei Bedarf geladen)
+
+Diese Modelle sind nicht Teil der Web-Tools. Die Apps laden sie erst nach Rückfrage direkt von der Quelle
+(Hugging Face bzw. Google) in den Browser und rechnen damit auf dem Gerät. Es gelten die Lizenzen der Modelle;
+Liste von Hand gepflegt in \`scripts/models.json\`.
+
+| Modell | Lizenz | Urheber | App | Verwendet für |
+|---|---|---|---|---|
+${rows.join('\n')}
+`;
 }
 put('NOTICE.md', renderNotice());
 // SBOM: which app ships which library (same detection as the offline cache)
