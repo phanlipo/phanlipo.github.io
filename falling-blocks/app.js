@@ -315,7 +315,7 @@
   function buzz(p) { if (settings.vibrate) Tools.vibrate(p); }
 
   /* ---------- Drawing ---------- */
-  let P = null, geo = { cell: 20, ox: 0, oy: 0, sx: 0, dpr: 1 };
+  let P = null, geo = { cell: 20, ox: 0, oy: 0, ty: 0, m: 9, fs: 11, dpr: 1 };
   function palette() {
     const cs = getComputedStyle(document.documentElement), v = n => cs.getPropertyValue(n).trim();
     P = { well: v('--well'), grid: v('--grid'), frame: v('--frame'), text: v('--text'), muted: v('--muted'), font: v('--font'),
@@ -324,11 +324,13 @@
   function resize() {
     const r = well.getBoundingClientRect(), dpr = Math.min(3, window.devicePixelRatio || 1);
     cv.width = Math.max(1, Math.round(r.width * dpr)); cv.height = Math.max(1, Math.round(r.height * dpr));
-    const side = 4.6, pad = 8;
-    const cell = Math.max(4, Math.floor(Math.min((r.height - 2 * pad) / ROWS, (r.width - 2 * pad) / (COLS + side + 0.4))));
-    const total = (COLS + side + 0.4) * cell;
-    const ox = Math.round((r.width - total) / 2), oy = Math.round((r.height - ROWS * cell) / 2);
-    geo = { cell, ox, oy, sx: ox + (COLS + 0.4) * cell, dpr };
+    // Hold and preview in a strip above the board, so the board gets the whole width:
+    // strip = label (fs) + gap + box of two mini rows (2m + 10), mini cell m = 0.42 cell
+    const pad = 6, fs = 11, label = fs + 4, MINI = 0.42;
+    const cell = Math.max(4, Math.floor(Math.min((r.height - 2 * pad - label - 10) / (ROWS + 2 * MINI + 0.3), (r.width - 2 * pad) / COLS)));
+    const m = Math.floor(cell * MINI), strip = label + 2 * m + 10 + Math.round(cell * 0.3);
+    const ox = Math.round((r.width - COLS * cell) / 2), ty = Math.round((r.height - strip - ROWS * cell) / 2);
+    geo = { cell, ox, oy: ty + strip, ty, m, fs, dpr };
     draw();
   }
   function block(x, y, c, color, alpha = 1) {
@@ -347,17 +349,16 @@
     ctx.beginPath(); ctx.roundRect(x + g, y + g, c - 2 * g, c - 2 * g, c * 0.16); ctx.stroke();
     ctx.globalAlpha = 1;
   }
-  function mini(type, cx, cy, c) {   // a piece centred in a box (preview, hold)
+  function mini(type, cx, cy, c, alpha = 1) {   // a piece centred in a box (preview, hold)
     const cells = E.cellsOf(type, 0);
     const xs = cells.map(p => p[0]), ys = cells.map(p => p[1]);
     const w = Math.max(...xs) - Math.min(...xs) + 1, h = Math.max(...ys) - Math.min(...ys) + 1;
-    for (const [x, y] of cells) block(cx + (x - Math.min(...xs) - w / 2) * c, cy + (y - Math.min(...ys) - h / 2) * c, c, P.blocks[E.TYPES.indexOf(type)], game.holdUsed && cy === holdCy ? 0.4 : 1);
+    for (const [x, y] of cells) block(cx + (x - Math.min(...xs) - w / 2) * c, cy + (y - Math.min(...ys) - h / 2) * c, c, P.blocks[E.TYPES.indexOf(type)], alpha);
   }
-  let holdCy = -1;
   function draw() {
     if (!P) palette();
     if (!ctx.roundRect) ctx.roundRect = function (x, y, w, h) { this.rect(x, y, w, h); };
-    const { cell: c, ox, oy, sx, dpr } = geo;
+    const { cell: c, ox, oy, ty, m, fs, dpr } = geo;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, cv.width / dpr, cv.height / dpr);
     // Well with a light grid
@@ -392,20 +393,18 @@
       for (const [x, y] of cells) if (p.y + y >= 0) block(ox + (p.x + x) * c, oy + (p.y + y) * c, c, color);
       ctx.restore();
     }
-    // Side column: hold, then the next three
-    const m = c * 0.6, bw = 4.6 * c - 4, fs = Math.max(10, Math.round(c * 0.55));
-    ctx.font = `600 ${fs}px ${P.font || 'sans-serif'}`; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillStyle = P.muted;
-    ctx.fillText(t('holdBox'), sx + bw / 2, oy);
-    const hb = oy + fs + 4;
+    // Strip above the board: hold on the left, the next three on the right
+    const bh = 2 * m + 10, by = ty + fs + 4, hw = 4 * m + 14, nw = COLS * c - hw - 10, nx = ox + hw + 10;
+    ctx.font = `600 ${fs}px ${P.font || 'sans-serif'}`; ctx.textBaseline = 'top'; ctx.fillStyle = P.muted;
+    ctx.textAlign = 'left'; ctx.fillText(t('holdBox'), ox + 2, ty);
+    ctx.fillText(t('next'), nx + 2, ty);
     ctx.strokeStyle = P.frame; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.roundRect(sx, hb, bw, 3 * m + 8, 8); ctx.stroke();
-    holdCy = hb + (3 * m + 8) / 2;
-    if (game.hold && phase !== 'idle') mini(game.hold, sx + bw / 2, holdCy, m);
-    const nb = hb + 3 * m + 8 + 12;
-    ctx.fillStyle = P.muted; ctx.fillText(t('next'), sx + bw / 2, nb);
-    const qb = nb + fs + 4;
-    ctx.beginPath(); ctx.roundRect(sx, qb, bw, 9 * m + 16, 8); ctx.stroke();
-    if (phase !== 'idle') game.queue.slice(0, 3).forEach((type, i) => mini(type, sx + bw / 2, qb + 8 + (i + 0.5) * 3 * m, i ? m * 0.85 : m));
+    ctx.beginPath(); ctx.roundRect(ox, by, hw, bh, 8); ctx.stroke();
+    ctx.beginPath(); ctx.roundRect(nx, by, nw, bh, 8); ctx.stroke();
+    if (phase !== 'idle') {
+      if (game.hold) mini(game.hold, ox + hw / 2, by + bh / 2, m, game.holdUsed ? 0.4 : 1);
+      game.queue.slice(0, 3).forEach((type, i) => mini(type, nx + (i + 0.5) * nw / 3, by + bh / 2, i ? m * 0.85 : m, i ? 0.75 : 1));
+    }
   }
   if ('ResizeObserver' in window) new ResizeObserver(resize).observe(well); else window.addEventListener('resize', resize);
   Tools.theme.onChange(() => { palette(); draw(); });

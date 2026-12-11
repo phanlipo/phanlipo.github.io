@@ -20,6 +20,7 @@ app.js       Spielablauf (idle → play ⇄ paused → over), Tasten mit Wiederh
 
 ## Oberfläche (app.js)
 
+- Ablage und Vorschau als Leiste über dem Feld (Mini-Kästchen 0,42 Zellen), damit das Feld die ganze Breite bekommt; die Zellgröße folgt meist der Höhe.
 - Tasten unter dem Feld (abschaltbar): Ablegen, Links, Drehen, Rechts, Schneller fallen, Fallen lassen. Links/Rechts wiederholen nach 0,17 s alle 0,05 s, solange sie gedrückt sind (Pointer Capture).
 - Wischen auf dem Canvas: seitlich ein Feld je Zellbreite, nach unten eine Reihe je Zellhöhe, kurzes Tippen dreht, schnelles Wischen nach unten (> 0,8 px/ms) lässt fallen.
 - Gespeichert nur `falling-blocks.settings.v1` (Startstufe, Schatten, Tasten, Töne, Vollbild, Vibrieren, die zehn besten Spiele) – nicht das laufende Spiel.
