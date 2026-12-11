@@ -73,6 +73,135 @@ test.describe('with the fake face worker and the tiny models', () => {
     expect(diag).not.toContain('foto.png');
   });
 
+  test('camera: selfie input, also as "new photo"; tap a picture to enlarge, swipe and arrows between all', async ({ page, context }) => {
+    await fakeModels(context);
+    await fakeFaces(context, [FACE]);
+    await onDialog(page, d => d.accept());
+    await page.goto(URL_);
+    await expect(page.locator('#btnCamera')).toBeVisible();
+    await expect(page.locator('#inCamera')).toHaveAttribute('capture', 'user');
+    await expect(page.locator('#inCamera')).toHaveAttribute('accept', 'image/*');
+    const chooser = page.waitForEvent('filechooser');
+    await page.click('#btnCamera');
+    await (await chooser).setFiles(await photo(page, { g: 100 }));
+    await expect(created(page)).toHaveText(['70 Jahre']);
+    await expect(page.locator('#btnCamera')).toBeHidden();
+    await expect(page.locator('#btnCamera2')).toBeVisible();
+    expect(await page.evaluate(() => Tools.diag.text())).toContain('photo from camera');
+    await page.locator('#age').fill('30');
+    await page.click('#btnRun');
+    await expect(created(page)).toHaveText(['30 Jahre', '70 Jahre']);
+
+    // Enlarged: opens at the shown age (30) among photo, 30, 70
+    const viewer = page.locator('#viewer');
+    await page.click('#zoomAfter');
+    await expect(viewer).toBeVisible();
+    await expect(page.locator('#viewerCap')).toHaveText('Mit 30 Jahren');
+    await expect(page.locator('#viewerPos')).toHaveText('2 / 3');
+    const viewerGrey = async v => expect.poll(async () => {
+      const p = await pixel(page, 'viewerPic', 256, 256);
+      return near(p, [v, v, v], 1.01) ? 'ok' : JSON.stringify(p);
+    }).toBe('ok');
+    await viewerGrey(grey(100, 30));
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('#viewerCap')).toHaveText('Mit 70 Jahren');
+    await expect(page.locator('#viewerPos')).toHaveText('3 / 3');
+    await expect(page.locator('#viewerNext')).toBeDisabled();
+    await viewerGrey(grey(100, 70));
+    // The page follows to the picture seen last
+    await expect(page.locator('#afterCap')).toHaveText('Mit 70 Jahren');
+    // Swipe to the right: the previous picture
+    const box = await page.locator('#viewerStage').boundingBox();
+    const y = box.y + box.height / 2;
+    await page.mouse.move(box.x + 80, y); await page.mouse.down();
+    await page.mouse.move(box.x + 160, y, { steps: 4 }); await page.mouse.move(box.x + 240, y, { steps: 4 });
+    await page.mouse.up();
+    await expect(page.locator('#viewerCap')).toHaveText('Mit 30 Jahren');
+    // A short sideways move is no swipe
+    await page.mouse.move(box.x + 200, y); await page.mouse.down(); await page.mouse.move(box.x + 180, y, { steps: 5 }); await page.mouse.up();
+    await expect(page.locator('#viewerCap')).toHaveText('Mit 30 Jahren');
+    await page.click('#viewerPrev');
+    await expect(page.locator('#viewerCap')).toHaveText('Foto');
+    await expect(page.locator('#viewerPos')).toHaveText('1 / 3');
+    await expect(page.locator('#viewerPrev')).toBeDisabled();
+    await viewerGrey(100);
+    expect((await axe(page).analyze()).violations).toEqual([]);
+    await page.click('#viewerClose');
+    await expect(viewer).toBeHidden();
+    await expect(page.locator('#afterCap')).toHaveText('Mit 30 Jahren');
+    // The photo opens at the photo; Escape closes
+    await page.click('#zoomBefore');
+    await expect(page.locator('#viewerCap')).toHaveText('Foto');
+    await page.keyboard.press('Escape');
+    await expect(viewer).toBeHidden();
+  });
+
+  test('all ages: one after the other, stop after the current one, go on; GIF with every age in order', async ({ page, context }) => {
+    await fakeModels(context);
+    await fakeFaces(context, [FACE]);
+    await onDialog(page, d => d.accept());
+    await page.goto(URL_);
+    await expect(page.locator('#btnAll')).toBeDisabled();
+    await choose(page, await photo(page, { g: 100 }));
+    await expect(created(page)).toHaveText(['70 Jahre']);
+    await expect(page.locator('#gifBox')).toBeHidden();    // one picture is no animation
+
+    // Stop pressed as soon as it shows up (no race with the tiny, fast models): the first picture is finished, no more
+    await page.evaluate(() => {
+      const stop = document.getElementById('btnStop');
+      new MutationObserver((_, o) => { if (!stop.hidden) { o.disconnect(); stop.click(); } }).observe(stop, { attributes: true });
+    });
+    await page.click('#btnAll');
+    await expect(page.locator('#runStatus')).toHaveText('Gestoppt.');
+    await expect(created(page)).toHaveText(['0 Jahre', '70 Jahre']);
+    await expect(page.locator('#btnStop')).toBeHidden();
+    await expect(page.locator('#btnAll')).toBeEnabled();
+    await expect(page.locator('#gifBox')).toBeVisible();
+
+    // Again: only the missing ones (0 and 70 are there), the run button locked meanwhile
+    await page.click('#btnAll');
+    await expect(page.locator('#btnRun')).toBeDisabled();
+    await expect(page.locator('#runStatus')).toHaveText('Alle Alter fertig.');
+    const ages = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
+    await expect(created(page)).toHaveText(ages.map(a => `${a} Jahre`));
+    await expect(page.locator('#btnAll')).toBeDisabled();
+    await expect(page.locator('#btnRun')).toBeEnabled();
+    await expect(page.locator('#afterCap')).toHaveText('Mit 100 Jahren');
+    await expectGrey(page, grey(100, 100));
+    const diag = await page.evaluate(() => Tools.diag.text());
+    expect(diag).toContain('all ages {"n":10}');
+    expect(diag).toContain('all ages {"n":9}');
+
+    // GIF: 11 frames of 512 px, 0.8 s each and 2 s for the last, the grey of each age in the middle, the age written below
+    const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#btnGif')]);
+    expect(dl.suggestedFilename()).toBe('gesicht-altern.gif');
+    const gif = await page.evaluate(async b64 => {
+      const dec = new ImageDecoder({ data: Uint8Array.from(atob(b64), c => c.charCodeAt(0)), type: 'image/gif' });
+      await dec.tracks.ready;
+      const n = dec.tracks.selectedTrack.frameCount, out = [];
+      for (let i = 0; i < n; i++) {
+        const { image } = await dec.decode({ frameIndex: i });
+        const c = new OffscreenCanvas(image.displayWidth, image.displayHeight), g = c.getContext('2d');
+        g.drawImage(image, 0, 0);
+        const strip = g.getImageData(0, 440, 512, 50).data;
+        let white = 0;
+        for (let k = 0; k < strip.length; k += 4) if (strip[k] > 245 && strip[k + 1] > 245 && strip[k + 2] > 245) white++;
+        out.push({ w: c.width, h: c.height, ms: image.duration / 1000, mid: [...g.getImageData(256, 200, 1, 1).data.slice(0, 3)], white });
+        image.close();
+      }
+      return out;
+    }, (await readStream(dl)).toString('base64'));
+    expect(gif).toHaveLength(11);
+    gif.forEach((f, i) => {
+      expect([f.w, f.h, f.ms]).toEqual([512, 512, i === 10 ? 2000 : 800]);
+      const v = grey(100, ages[i]);
+      expect(near(f.mid, [v, v, v], 2), `frame ${i}: ${f.mid} vs ${v}`).toBe(true);
+      expect(f.white, `label on frame ${i}`).toBeGreaterThan(100);
+    });
+    await expect(page.locator('#runStatus')).toHaveText('Gespeichert.');
+    expect(await page.evaluate(() => Tools.diag.text())).toMatch(/gif built \{"frames":11,"bytes":\d+/);
+  });
+
   test('no face: message and the button stays locked', async ({ page, context }) => {
     await fakeModels(context);
     await fakeFaces(context, []);
@@ -214,9 +343,17 @@ test.describe('with the fake face worker and the tiny models', () => {
       await expect(page.locator('#afterCap')).toHaveText('At 70 years');
       const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#btnSave')]);
       expect(dl.suggestedFilename()).toBe('face-70-years.jpg');
+      await expect(page.locator('#btnAll')).toHaveText('Create all ages');
+      await page.locator('#age').fill('30');
+      await page.click('#btnRun');
+      await expect(page.locator('#gifHint')).toHaveText('All created ages as an animation:');
+      await expect(page.locator('#btnGif')).toHaveAccessibleName('Save GIF');
+      const [gif] = await Promise.all([page.waitForEvent('download'), page.click('#btnGif')]);
+      expect(gif.suggestedFilename()).toBe('face-aging.gif');
       await switchLang(page, 'de');
-      await expect(page.locator('#afterCap')).toHaveText('Mit 70 Jahren');
-      await expect(created(page)).toHaveText(['70 Jahre']);
+      await expect(page.locator('#afterCap')).toHaveText('Mit 30 Jahren');
+      await expect(created(page)).toHaveText(['30 Jahre', '70 Jahre']);
+      await expect(page.locator('#btnGif')).toHaveAccessibleName('GIF speichern');
     });
   });
 });

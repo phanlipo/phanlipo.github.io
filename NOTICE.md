@@ -1,6 +1,6 @@
 # Hinweise zu Fremdsoftware (Third-Party Notices)
 
-Automatisch erzeugt von `scripts/build.mjs` aus `scripts/vendor.json` und den Lizenzdateien – nicht von Hand ändern.
+Automatisch erzeugt von `scripts/build.mjs` aus `scripts/vendor.json`, `scripts/models.json` und den Lizenzdateien – nicht von Hand ändern.
 
 Die Web-Tools selbst stehen unter der [MIT-Lizenz](LICENSE). Sie enthalten die folgenden Open-Source-Bibliotheken
 (aus den npm-Paketen übernommen; Herkunft und Prüfsummen im SBOM [`sbom.cdx.json`](sbom.cdx.json)). Der vollständige Lizenztext liegt
@@ -44,6 +44,31 @@ neben jeder Bibliothek in `assets/vendor/<name>/LICENSE` und wird mit ihr ausgel
 | [libredwg](https://github.com/mlightcad/libredwg-web) (`@mlightcad/libredwg-web`) | 0.9.7 | [GPL-3.0](assets/vendor/libredwg/LICENSE) | Copyright (c) MLight Lee | Lesen von DWG- und DXF-Zeichnungen (GNU LibreDWG als WebAssembly) im DWG-Viewer |
 | [openchemlib](https://github.com/cheminfo/openchemlib-js) (`openchemlib`) | 9.26.0 | [BSD-3-Clause](assets/vendor/openchemlib/LICENSE) | Copyright (c) 2015-2017, cheminfo | Chemie-Bibliothek im Molekül-Viewer: SMILES und Molfiles lesen, 3D-Struktur (Konformer, MMFF94) und 2D-Formel berechnen |
 | [hls.js](https://github.com/video-dev/hls.js) (`hls.js`) | 1.7.4 | [Apache-2.0](assets/vendor/hls.js/LICENSE) | Copyright (c) 2017 Dailymotion (http://www.dailymotion.com); Copyright (c) 2013-2015 Brightcove | HLS-Streams (.m3u8) im IPTV-Player abspielen, wo der Browser es nicht selbst kann |
+
+## KI-Modelle (werden erst bei Bedarf geladen)
+
+Diese Modelle sind nicht Teil der Web-Tools. Die Apps laden sie erst nach Rückfrage direkt von der Quelle
+(Hugging Face bzw. Google) in den Browser und rechnen damit auf dem Gerät. Es gelten die Lizenzen der Modelle;
+Liste von Hand gepflegt in `scripts/models.json`.
+
+| Modell | Lizenz | Urheber | App | Verwendet für |
+|---|---|---|---|---|
+| [SAM – Only a Matter of Style (ONNX, int8)](https://huggingface.co/phanlipo/sam-aging-onnx) | [MIT (Code) + NVIDIA Source Code License-NC (StyleGAN2-Gewichte, nur nicht-kommerziell)](https://huggingface.co/phanlipo/sam-aging-onnx/blob/main/LICENSE.md) | Yuval Alaluf, Or Patashnik, Daniel Cohen-Or (SAM); NVIDIA (StyleGAN2); ONNX-Umwandlung: phanlipo | [face-aging](face-aging/) | Gesicht älter oder jünger machen |
+| [MediaPipe Face Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker) | Apache-2.0 | Google | [camera-effects](camera-effects/), [face-aging](face-aging/), [face-timelapse](face-timelapse/) | Gesichter und Gesichtspunkte finden |
+| [MediaPipe Selfie Segmenter](https://ai.google.dev/edge/mediapipe/solutions/vision/image_segmenter) | Apache-2.0 | Google | [camera-effects](camera-effects/) | Person vom Hintergrund trennen |
+| [MediaPipe EfficientDet-Lite0](https://ai.google.dev/edge/mediapipe/solutions/vision/object_detector) | Apache-2.0 | Google | [camera-effects](camera-effects/) | Gegenstände erkennen |
+| [MediaPipe Pose Landmarker Lite](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker) | Apache-2.0 | Google | [move-play](move-play/) | Körperhaltung erkennen |
+| [Gemma 4 E2B (ONNX)](https://huggingface.co/onnx-community/gemma-4-E2B-it-qat-mobile-ONNX) | Apache-2.0 | Google DeepMind; ONNX: onnx-community | [ai-chat](ai-chat/) | Sprachmodell für den Chat |
+| [Gemma 3 1B / 270M (ONNX)](https://huggingface.co/onnx-community/gemma-3-1b-it-ONNX), [gemma-3-270m-it-ONNX](https://huggingface.co/onnx-community/gemma-3-270m-it-ONNX) | [Gemma Terms of Use](https://ai.google.dev/gemma/terms) | Google DeepMind; ONNX: onnx-community | [ai-chat](ai-chat/) | Kleinere Sprachmodelle für den Chat |
+| [Whisper base / small (ONNX)](https://huggingface.co/onnx-community/whisper-base), [whisper-small](https://huggingface.co/onnx-community/whisper-small) | Apache-2.0 | OpenAI; ONNX: onnx-community | [voice-memo](voice-memo/), [voice-transcriber](voice-transcriber/) | Spracherkennung (Sprache zu Text) |
+| [Opus-MT (ONNX)](https://huggingface.co/Xenova/opus-mt-de-en) | Apache-2.0 | Helsinki-NLP (University of Helsinki); ONNX: Xenova | [translator](translator/) | Übersetzung je Sprachpaar |
+| [Kokoro-82M (ONNX)](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) | Apache-2.0 | hexgrad; ONNX: onnx-community | [text-to-speech](text-to-speech/), Sprachausgabe aller Apps | KI-Stimmen Englisch |
+| [Kokoro-82M German (ONNX)](https://huggingface.co/crane-local-ai/Kokoro-82M-v1.0-German-ONNX) | Apache-2.0 | crane-local-ai | [text-to-speech](text-to-speech/), Sprachausgabe aller Apps | KI-Stimmen Deutsch |
+| [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) | OpenRAIL-M | Supertone | [text-to-speech](text-to-speech/), Sprachausgabe aller Apps | KI-Stimmen |
+| [Piper-Stimmen](https://huggingface.co/rhasspy/piper-voices) | MIT (Sammlung); jede Stimme mit eigener Lizenz in ihrer MODEL_CARD | Rhasspy / Open Home Foundation und die Sprecher-Datensätze | [text-to-speech](text-to-speech/), Sprachausgabe aller Apps | KI-Stimmen Deutsch und Englisch |
+| [Pocket TTS (ONNX)](https://huggingface.co/KevinAHM/pocket-tts-onnx) | CC-BY-4.0 | Kyutai; ONNX: KevinAHM | [voice-clone](voice-clone/) | Stimme nachbilden und vorlesen |
+| [MI-GAN](https://huggingface.co/andraniksargsyan/migan) | MIT | Andranik Sargsyan u. a. (Picsart AI Research) | [photo-editor](photo-editor/) | Retusche: Bereiche schnell auffüllen |
+| [LaMa (OpenCV Zoo)](https://huggingface.co/opencv/inpainting_lama) | Apache-2.0 | Samsung AI Center (LaMa); ONNX: OpenCV | [photo-editor](photo-editor/) | Retusche: größere Bereiche auffüllen |
 
 ## Weitere Lizenzdateien
 

@@ -33,6 +33,8 @@ Foto → Gesicht finden → wie bei den Trainingsfotos zuschneiden → KI (SAM) 
 - **Eine Rückfrage für alles:** Gesichtsmodell und KI zusammen (ca. 700 MB), beim ersten Foto. Danach rechnet die App sofort das eingestellte Alter. Abgelehnt → Hinweis, nichts geladen; beim nächsten Tippen auf „Bild berechnen“ wieder gefragt.
 - **Mehrere Gesichter:** das größte zuerst, „Anderes Gesicht“ wechselt (Ergebnisse gehören zum Gesicht und werden dabei verworfen).
 - **Behalten (`Tools.keep`):** Foto, Zuschnitt (PNG), Ergebnisse (`r-<alter>`, PNG) und `state`. Nach dem Neuladen rechnet die App mit dem behaltenen Zuschnitt weiter, ohne das Gesicht neu zu suchen.
+- **Alle Alter:** 0, 10 … 100 Jahre nacheinander mit demselben `create()` wie ein einzelnes Bild (Vorhandenes übersprungen); „Stopp“ wirkt nach dem laufenden Bild, damit der Worker nicht mitten in einer Sitzung abgebrochen wird.
+- **GIF:** alle berechneten Alter aufsteigend, 512 px, harte Schnitte (Überblenden würde das GIF vervielfachen), das Alter steht auf jedem Bild. Encoder `assets/shared/gif.js` (gemeinsam mit `face-timelapse`). Wird gecacht, bis sich Bilder oder Sprache ändern – so klappt Teilen auch, wenn das erste Antippen zum Erstellen gebraucht wurde.
 - **Service Worker:** vor dem Start der Worker wartet die App kurz, bis er die Seite steuert – sonst fehlten die Rechenprogramme offline (wie `face-timelapse`).
 
 ## Tests
@@ -42,5 +44,5 @@ Foto → Gesicht finden → wie bei den Trainingsfotos zuschneiden → KI (SAM) 
 ## Offene Ideen
 
 - Ergebnis zurück ins ganze Foto setzen (Ausschnitt einblenden).
-- Altersreihe als ein Bild oder kleines Video (z. B. 10 · 30 · 50 · 70 · 90).
+- Altersreihe als ein Bild (Raster) oder als Video mit Überblenden.
 - Kleinere Encoder (4-bit) für Handys mit wenig Speicher.
