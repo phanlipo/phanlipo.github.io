@@ -10,6 +10,7 @@ import { ORIGIN, API_PROBLEMS, mockApi, addYamlConfig } from './api-mock.mjs';
 import { testSong } from './midi-files.mjs';
 import { fakeCamera, fakeWorker } from './camera-fakes.mjs';
 import { fakeWorker as fakeFaceWorker, photo as facePhoto, withExifDate } from './face-timelapse-fakes.mjs';
+import * as Aging from './face-aging-fakes.mjs';
 import { fakeYoutube, playerFrame, LIST, LIST_TITLE, VIDEOS } from './fake-youtube.mjs';
 import { FEED_ORIGIN, FEED_PROBLEMS, mockFeeds } from './feed-mock.mjs';
 import { PODCAST_PROBLEMS, SHOW_LINK, mockPodcasts } from './podcast-mock.mjs';
@@ -6084,5 +6085,70 @@ test.describe('container-loading tools', () => {
     expect(d.result).toMatchObject({ problem: 'door-height', pallets_total: 0 });
     const read = await call(page, 'container_loading_get_load', {});
     expect(read.result).toMatchObject({ problem: 'door-height', pallet_mm: { height: 2600 } });
+  });
+});
+
+test.describe('face-aging tools', () => {
+  test.use({ allowedProblems: Aging.HF_PROBLEMS });
+  const choose = async page => page.setInputFiles('#inPick', await Aging.photo(page, { g: 100 }));
+
+  test('without a photo: state, age slider set and saved; no picture without a face', async ({ page, context }) => {
+    const asked = await Aging.fakeModels(context);
+    await open(page, '/face-aging/');
+    let r = await call(page, 'face_aging_get_state', {});
+    expect(r.result).toEqual({ has_photo: false, faces: 0, chosen_face: null, ai_downloaded: false, busy: false, age: 70, created_ages: [], shown_age: null });
+    r = await call(page, 'face_aging_set_age', { age: 35 });
+    expect(r.result.age).toBe(35);
+    await expect(page.locator('#ageOut')).toHaveText('35 Jahre');
+    await expect(page.locator('#age')).toHaveValue('35');
+    await expect(page.locator('.toast')).toContainText('KI-Agent: Alter eingestellt');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('face-aging.settings.v1')))).toEqual({ age: 35 });
+    expect((await call(page, 'face_aging_create_picture', { age: 50 })).error).toMatch(/No face chosen/);
+    expect(asked).toEqual([]);
+  });
+
+  test('AI not downloaded: create_picture never downloads or asks', async ({ page, context }) => {
+    const asked = await Aging.fakeModels(context);
+    await Aging.fakeFaces(context, [Aging.FACE]);
+    // The user agreed, but the download of the AI models failed: the face is found, the models are missing
+    await onDialog(page, d => d.accept(), { once: true });
+    await open(page, '/face-aging/');
+    await context.unroute(Aging.HF);
+    await context.route(Aging.HF, r => r.abort());
+    await choose(page);
+    await expect(page.locator('#runStatus')).toHaveText(/^Download fehlgeschlagen/);
+    const questions = [];
+    await onDialog(page, d => { questions.push(d.message()); d.dismiss(); });
+    const r = await call(page, 'face_aging_create_picture', { age: 50 });
+    expect(r.error).toMatch(/not downloaded/);
+    expect(questions).toEqual([]);
+    expect(asked).toEqual([]);
+    expect((await call(page, 'face_aging_get_state', {})).result).toMatchObject({ has_photo: true, faces: 1, chosen_face: 1, ai_downloaded: false, created_ages: [] });
+  });
+
+  test('create_picture and show_picture change what the app shows; invalid input changes nothing', async ({ page, context }) => {
+    await Aging.fakeModels(context);
+    await Aging.fakeFaces(context, [Aging.FACE]);
+    await onDialog(page, d => d.accept());
+    await open(page, '/face-aging/');
+    await choose(page);
+    await expect(page.locator('#ages button')).toHaveText(['70 Jahre']);
+    let r = await call(page, 'face_aging_create_picture', { age: 40 });
+    expect(r.result).toMatchObject({ has_photo: true, ai_downloaded: true, age: 40, created_ages: [40, 70], shown_age: 40 });
+    await expect(page.locator('#afterCap')).toHaveText('Mit 40 Jahren');
+    await Aging.expectGrey(page, Aging.grey(100, 40));
+    await expect(page.locator('.toast')).toContainText('KI-Agent: Bild berechnet');
+    r = await call(page, 'face_aging_show_picture', { age: 70 });
+    expect(r.result.shown_age).toBe(70);
+    await expect(page.locator('#afterCap')).toHaveText('Mit 70 Jahren');
+    await Aging.expectGrey(page, Aging.grey(100, 70));
+    for (const [name, input, msg] of [
+      ['face_aging_show_picture', { age: 20 }, /No picture at 20 years – created: 40, 70/],
+      ['face_aging_create_picture', { age: 105 }, /<= 100/],
+      ['face_aging_create_picture', {}, /required/],
+      ['face_aging_set_age', { age: -5 }, />= 0/],
+      ['face_aging_set_age', { age: 30, face: 2 }, /not allowed/],
+    ]) expect((await call(page, name, input)).error, name).toMatch(msg);
+    expect((await call(page, 'face_aging_get_state', {})).result).toMatchObject({ age: 40, created_ages: [40, 70], shown_age: 70 });
   });
 });
