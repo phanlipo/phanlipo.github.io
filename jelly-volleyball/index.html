@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Glibber-Volleyball</title>
+<meta name="description" content="Zwei Wackelpudding-Kleckse spielen Volleyball: laufen, springen, den Ball mit dem Kopf übers Netz schubsen – gegen den Computer in drei Stärken oder zu zweit an einem Gerät.">
+<meta name="tool:tags" content="Freizeit, Spiele, Kinder">
+<meta name="tool:features" content="Vollbild, KI-Agent">
+<meta name="tool:webmcp" content="get_state, set_game, new_game">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann Spielstand und Bilanz lesen, Spielart, Stärke des Computers und Punkte bis zum Sieg einstellen und ein neues Spiel beginnen. Spielen musst du selbst.">
+<meta name="tool:webmcp-help-en" content="An AI agent can read the score and the record, set the mode, the computer's strength and the points needed to win, and start a new game. Playing is up to you.">
+<meta name="tool:icon" content="ball-volleyball">
+<meta name="tool:color" content="#b4400f">
+<meta name="tool:short-name" content="Glibberball">
+<meta name="tool:title-en" content="Jelly Volleyball">
+<meta name="tool:description-en" content="Two wobbly jelly blobs play volleyball: run, jump and bump the ball over the net with your head – against the computer at three strengths or two of you on one device.">
+<meta name="tool:short-name-en" content="Jelly Ball">
+<meta name="tool:storage" content="jelly-volleyball.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Glibberball">
+<meta name="theme-color" content="#b4400f">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+:root{--accent:#b4400f;--accent-text:#ffffff;
+  --sky:#e7f1fa;--sky-2:#f8f1e4;--sand:#e9d3a6;--sand-2:#d8bb83;--net:#6b5a48;--mesh:rgba(80,64,48,.35);--ball:#ffffff;--seam:#3b6fb0;
+  --p0:#1f8f7a;--p1:#c0367a;--eye:#ffffff;--pupil:#1b1b1b}
+@media (prefers-color-scheme: dark){:root{--accent:#ff9a66;--accent-text:#2a0f02;
+  --sky:#0f1824;--sky-2:#1b1a26;--sand:#4a3d26;--sand-2:#5c4b2e;--net:#c7b49c;--mesh:rgba(220,200,170,.3);--ball:#f2f2f2;--seam:#6fa0e6;
+  --p0:#45c9ae;--p1:#ef6eae;--eye:#ffffff;--pupil:#111111}}
+main{display:flex;flex-direction:column}
+.hud{display:flex;align-items:center;gap:8px;padding:4px max(8px,env(safe-area-inset-right)) 4px max(8px,env(safe-area-inset-left));
+  font-variant-numeric:tabular-nums;min-height:48px}
+.hud .score{flex:1;text-align:center;font-size:24px;font-weight:800;margin:0}
+.hud .score .s0{color:var(--p0)}.hud .score .s1{color:var(--p1)}
+.hud .meta{margin:0;color:var(--muted);font-size:14px;min-width:5em}
+.hud .meta:last-child{text-align:end}
+.hud .pause-in{border-radius:50%}
+.court{position:relative;flex:1;min-height:200px}
+.court canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;
+  -webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.court canvas:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.panel{position:absolute;inset:0;margin:auto;width:min(340px,calc(100% - 32px));height:fit-content;max-height:calc(100% - 24px);overflow:auto;
+  display:grid;gap:12px;padding:16px;border-radius:14px;background:color-mix(in srgb,var(--surface) 96%,transparent);
+  border:1px solid var(--border);box-shadow:0 6px 24px rgba(0,0,0,.18);text-align:center}
+.panel[hidden]{display:none}
+.panel h2{margin:0;font-size:22px}
+.panel .big{margin:0;font-size:40px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;color:var(--accent)}
+.panel p{margin:0}
+.panel .seg{width:100%}
+.panel .seg button{flex:1}
+.panel .record{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+.panel .btn.primary{min-height:52px;font-size:17px;font-weight:600}
+/* Buttons for the thumbs: run left/right with one thumb, jump with the other; for two, each player has a group */
+.pad{display:flex;justify-content:space-between;gap:12px;
+  padding:8px max(8px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+.pad[hidden]{display:none}
+.pad .grp{display:flex;gap:6px}
+.pad .grp[hidden]{display:none}
+.pad .btn{width:64px;min-height:64px;padding:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.pad .btn .ic{width:28px;height:28px}
+.pad .btn.on{background:color-mix(in srgb,var(--accent) 22%,var(--surface))}
+.pad .g0 .btn{border-color:var(--p0)}
+.pad .g1 .btn{border-color:var(--p1)}
+/* Two players: three buttons each, a bit narrower so both groups fit on a phone */
+.pad.two .btn{width:auto;flex:1;min-width:44px;max-width:64px}
+.pad.two .grp{flex:1}
+.pad.two .g1{justify-content:flex-end}
+body.stage.playing>header{display:none}
+body.stage.playing .hud{padding-top:max(4px,env(safe-area-inset-top))}
+.dot{display:inline-block;width:.8em;height:.8em;border-radius:50%;vertical-align:-.05em;margin-inline-end:.3em}
+.dot.p0{background:var(--p0)}.dot.p1{background:var(--p1)}
+</style>
+</head>
+<body class="stage">
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Glibber-Volleyball</span></h1>
+  <div class="stage-actions">
+    <button type="button" class="head-btn" id="btnNew" aria-label="Neues Spiel" title="Neues Spiel" data-i18n-attr="aria-label:newGame; title:newGame"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#restore"/></svg></button>
+  </div>
+</header>
+<main>
+  <div class="hud">
+    <button type="button" class="btn icon pause-in" id="btnPause" aria-label="Pause" title="Pause" data-i18n-attr="aria-label:pause; title:pause" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-pause"/></svg></button>
+    <p class="meta" id="hudLeft"></p>
+    <p class="score" id="hudScore" title="Spielstand" data-i18n-attr="title:scoreLabel"><span class="s0" id="hudS0"></span><span id="hudSep"></span><span class="s1" id="hudS1"></span></p>
+    <p class="meta" id="hudRight"></p>
+  </div>
+  <section class="court" id="court" aria-label="Spielfeld" data-i18n-attr="aria-label:courtL" data-phase="idle">
+    <canvas id="cv" tabindex="0" role="img" aria-label="Volleyballfeld mit zwei Klecksen" data-i18n-attr="aria-label:cvLabel"></canvas>
+    <p class="sr-only" id="status" role="status"></p>
+    <div class="panel" id="panel">
+      <h2 id="panelTitle" data-i18n="title">Glibber-Volleyball</h2>
+      <p class="big" id="panelScore" hidden></p>
+      <p id="panelText"></p>
+      <div class="seg" role="group" aria-label="Spielart" data-i18n-attr="aria-label:modeL" id="modes">
+        <button type="button" data-mode="cpu" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#device-desktop"/></svg><span data-i18n="cpu">Gegen Computer</span></button>
+        <button type="button" data-mode="two" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#users"/></svg><span data-i18n="two">Zu zweit</span></button>
+      </div>
+      <div class="seg" role="group" aria-label="Stärke des Computers" data-i18n-attr="aria-label:levelL" id="levels">
+        <button type="button" data-level="easy" aria-pressed="false"><span data-i18n="easy">Leicht</span></button>
+        <button type="button" data-level="medium" aria-pressed="true"><span data-i18n="medium">Mittel</span></button>
+        <button type="button" data-level="hard" aria-pressed="false"><span data-i18n="hard">Schwer</span></button>
+      </div>
+      <p class="record" id="record"></p>
+      <button type="button" class="btn primary block" id="btnStart"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-play"/></svg><span id="startLabel" data-i18n="play">Spielen</span></button>
+    </div>
+  </section>
+  <div class="pad" id="pad" role="group" aria-label="Steuerung" data-i18n-attr="aria-label:padL">
+    <div class="grp g0" id="g0">
+      <button type="button" class="btn" data-p="0" data-k="left" aria-label="Links" title="Links" data-i18n-attr="aria-label:leftL; title:leftL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrow-left"/></svg></button>
+      <button type="button" class="btn" data-p="0" data-k="right" aria-label="Rechts" title="Rechts" data-i18n-attr="aria-label:rightL; title:rightL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrow-right"/></svg></button>
+      <button type="button" class="btn" data-p="0" data-k="jump" id="jump0b" aria-label="Springen" title="Springen" data-i18n-attr="aria-label:jumpL; title:jumpL" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrow-up"/></svg></button>
+    </div>
+    <div class="grp" id="gJump">
+      <button type="button" class="btn" data-p="0" data-k="jump" aria-label="Springen" title="Springen" data-i18n-attr="aria-label:jumpL; title:jumpL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrow-up"/></svg></button>
+    </div>
+    <div class="grp g1" id="g1" hidden>
+      <button type="button" class="btn" data-p="1" data-k="jump" aria-label="Rot springen" title="Rot springen" data-i18n-attr="aria-label:jump1L; title:jump1L"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrow-up"/></svg></button>
+      <button type="button" class="btn" data-p="1" data-k="left" aria-label="Rot nach links" title="Rot nach links" data-i18n-attr="aria-label:left1L; title:left1L"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrow-left"/></svg></button>
+      <button type="button" class="btn" data-p="1" data-k="right" aria-label="Rot nach rechts" title="Rot nach rechts" data-i18n-attr="aria-label:right1L; title:right1L"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrow-right"/></svg></button>
+    </div>
+  </div>
+</main>
+
+<section class="card" data-menu data-icon="settings" aria-labelledby="h-settings">
+  <h2 id="h-settings" data-i18n="settingsH">Einstellungen</h2>
+  <fieldset class="seg-group"><legend data-i18n="pointsL">Punkte bis zum Sieg</legend>
+    <div class="seg" id="optPoints">
+      <button type="button" aria-pressed="false" data-v="5">5</button>
+      <button type="button" aria-pressed="true" data-v="10">10</button>
+      <button type="button" aria-pressed="false" data-v="15">15</button>
+      <button type="button" aria-pressed="false" data-v="21">21</button>
+    </div>
+  </fieldset>
+  <label class="check"><input type="checkbox" id="optSound"><span data-i18n="sound">Töne</span></label>
+  <label class="check" id="fsRow"><input type="checkbox" id="optFullscreen"><span data-i18n="fsOpt">Beim Spielen Vollbild (ohne Status- und Navigationsleiste)</span></label>
+  <label class="check"><input type="checkbox" id="optVibrate"><span data-i18n="vibrate">Vibrieren bei Punkten</span></label>
+</section>
+<div class="menu-list" data-menu>
+  <button type="button" id="btnClearRecord" class="danger"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="clearRecord">Bilanz löschen</span></button>
+</div>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+  <div data-lang="de">
+  <p>Zwei Kleckse aus Wackelpudding spielen Volleyball über ein Netz. Der Ball darf auf deiner Seite nicht den Boden berühren – schubse ihn mit dem Kopf zurück. Fällt er auf einer Seite zu Boden, bekommt die andere den Punkt. Wer zuerst die eingestellte Zahl an Punkten hat (Standard 10), gewinnt.</p>
+  <h3>Spielen</h3>
+  <ul>
+    <li><b>Laufen und springen:</b> mit den Pfeil-Knöpfen unter dem Feld laufen, mit dem Knopf nach oben springen. Knöpfe gedrückt halten; laufen und springen geht gleichzeitig (zwei Daumen).</li>
+    <li><b>Zielen:</b> Der Ball fliegt vom Klecks weg – je weiter seitlich er dich trifft, desto flacher fliegt er. Wer beim Treffen läuft, gibt ihm zusätzlich Schwung in diese Richtung.</li>
+    <li><b>Höchstens drei Berührungen</b> je Seite hintereinander – die vierte gibt einen Punkt für die andere Seite. Die Punkte über deinem Feld zeigen, wie oft ihr schon berührt habt.</li>
+    <li><b>Immer schneller:</b> Mit jedem Treffer im Ballwechsel wird das Spiel etwas schneller, bis jemand nicht mehr hinkommt.</li>
+    <li><b>Aufschlag:</b> Der Ball schwebt über der Seite, die den letzten Punkt gemacht hat – springen, um ihn anzuspielen.</li>
+    <li><b>Gegen den Computer:</b> Du spielst links. Leicht, Mittel und Schwer unterscheiden sich darin, wie schnell der Computer läuft, wie genau er steht und wie gezielt er spielt. Siege und Niederlagen je Stärke stehen als Bilanz auf der Startkarte.</li>
+    <li><b>Zu zweit an einem Gerät:</b> Am besten quer halten; jeder hat seine drei Knöpfe auf seiner Seite (links Grün, rechts Rot).</li>
+    <li><b>Tastatur:</b> gegen den Computer Pfeiltasten oder <kbd>A</kbd> <kbd>D</kbd> <kbd>W</kbd>; zu zweit links <kbd>A</kbd> <kbd>D</kbd> <kbd>W</kbd>, rechts die Pfeiltasten. <kbd>P</kbd> oder <kbd>Esc</kbd> hält an.</li>
+    <li><b>Pause:</b> der runde Knopf oben links. Verlässt du die App, hält das Spiel von selbst an. Während des Spiels ist die Kopfleiste ausgeblendet; auf Android und am Computer schaltet „Spielen“ das Vollbild ein (abschaltbar). iPhone: Safari kennt kein Vollbild für Webseiten – zum Home-Bildschirm hinzugefügt fehlen die Safari-Leisten aber.</li>
+    <li>Klappt Laufen und Springen gleichzeitig nicht? Manche Geräte oder Bildschirmlupen fangen Gesten mit mehreren Fingern ab – dann diese Funktion in den Bedienungshilfen ausschalten.</li>
+  </ul>
+  <h3>Gespeichert</h3>
+  <p>Einstellungen (Spielart, Stärke, Punkte bis zum Sieg, Töne, Vollbild, Vibrieren) und die Bilanz gegen den Computer bleiben nur in diesem Browser (sichern und übertragen unter „Daten sichern“), nicht das laufende Spiel. Nichts wird an einen Server geschickt; die App läuft auch offline.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>Two blobs of jelly play volleyball over a net. The ball must not touch the ground on your side – bump it back with your head. If it falls to the ground on one side, the other side scores. Whoever first reaches the set number of points (10 by default) wins.</p>
+  <h3>How to play</h3>
+  <ul>
+    <li><b>Running and jumping:</b> run with the arrow buttons under the court, jump with the up button. Keep the buttons pressed; running and jumping work at the same time (two thumbs).</li>
+    <li><b>Aiming:</b> the ball flies away from the blob – the further to the side it hits you, the flatter it flies. Running while you hit it gives it extra swing in that direction.</li>
+    <li><b>At most three touches</b> per side in a row – the fourth gives the other side a point. The dots above your court show how often you've touched it.</li>
+    <li><b>Faster and faster:</b> every hit in a rally makes the game a little faster, until someone can't get there in time.</li>
+    <li><b>Serve:</b> the ball floats above the side that won the last point – jump to play it.</li>
+    <li><b>Against the computer:</b> you play on the left. Easy, medium and hard differ in how fast the computer runs, how exactly it stands and how well it aims. Wins and losses per strength are shown as your record on the start card.</li>
+    <li><b>Two of you on one device:</b> best held sideways; each has three buttons on their own side (green on the left, red on the right).</li>
+    <li><b>Keyboard:</b> against the computer the arrow keys or <kbd>A</kbd> <kbd>D</kbd> <kbd>W</kbd>; for two, <kbd>A</kbd> <kbd>D</kbd> <kbd>W</kbd> on the left, the arrow keys on the right. <kbd>P</kbd> or <kbd>Esc</kbd> pauses.</li>
+    <li><b>Pause:</b> the round button at the top left. If you leave the app, the game pauses by itself. While you play, the header is hidden; on Android and on a computer “Play” switches to full screen (can be turned off). iPhone: Safari has no full screen for web pages – added to the home screen, the Safari bars are gone, though.</li>
+    <li>Running and jumping at the same time doesn't work? Some devices or screen magnifiers catch gestures with several fingers – then turn that feature off in the accessibility settings.</li>
+  </ul>
+  <h3>Stored</h3>
+  <p>Settings (mode, strength, points to win, sounds, full screen, vibration) and your record against the computer stay only in this browser (back them up or move them under “Back up data”), not the running game. Nothing is sent to a server; the app also works offline.</p>
+  </div>
+  <!-- vibrate:start -->
+  <div data-lang="de">
+  <h3>Vibration</h3>
+  <ul>
+    <li>Android zählt kurze Vibrationen (bis 1 Sekunde), wie diese App sie nutzt, zum haptischen Feedback. Spürst du nichts, in den Einstellungen unter <em>Ton &amp; Vibration → Vibration &amp; haptisches Feedback</em> den Regler <em>Haptisches Feedback</em> (je nach Handy „Berührungsfeedback“) über null stellen. Auch Lautlos-, Nicht-stören- und Energiesparmodus können Vibration abschalten.</li>
+    <li>Ausprobieren lässt es sich mit <a href="../sensors/?shortcut=vibe">Handy-Sensoren → Vibration testen</a>. iPhone und iPad können im Browser nicht vibrieren.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Vibration</h3>
+  <ul>
+    <li>Android counts short vibrations (up to 1 second), as this app uses them, as haptic feedback. If you feel nothing, open the settings under <em>Sound &amp; vibration → Vibration &amp; haptics</em> and move the <em>Haptic feedback</em> slider (on some phones “Touch feedback”) above zero. Silent, do-not-disturb and battery saver mode can switch vibration off too.</li>
+    <li>You can try it with <a href="../sensors/?shortcut=vibe">Phone Sensors → Vibration test</a>. iPhone and iPad cannot vibrate in the browser.</li>
+  </ul>
+  </div>
+  <!-- vibrate:end -->
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann Spielstand und Bilanz lesen, Spielart, Stärke des Computers und Punkte bis zum Sieg einstellen und ein neues Spiel beginnen. Spielen musst du selbst. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can read the score and the record, set the mode, the computer's strength and the points needed to win, and start a new game. Playing is up to you. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version 2b03bc035eed</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
