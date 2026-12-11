@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Schlange</title>
+<meta name="description" content="Die Schlange frisst und wird länger – lenke sie mit Wischen oder Pfeiltasten, ohne gegen die Wand oder sich selbst zu stoßen. Drei Tempos, Wände oder offener Rand, Bestwerte.">
+<meta name="tool:tags" content="Freizeit, Spiele, Kinder">
+<meta name="tool:features" content="Vollbild, KI-Agent">
+<meta name="tool:webmcp" content="get_state, set_game, new_game">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann Spielstand und Bestwerte lesen, Tempo und Rand einstellen und ein neues Spiel beginnen. Lenken musst du selbst.">
+<meta name="tool:webmcp-help-en" content="An AI agent can read the game and the best scores, set the speed and the edge and start a new game. Steering is up to you.">
+<meta name="tool:icon" content="wave-sine">
+<meta name="tool:color" content="#2f6f1f">
+<meta name="tool:short-name" content="Schlange">
+<meta name="tool:title-en" content="Snake">
+<meta name="tool:description-en" content="The snake eats and grows longer – steer it with swipes or arrow keys without hitting the wall or itself. Three speeds, walls or an open edge, best scores.">
+<meta name="tool:short-name-en" content="Snake">
+<meta name="tool:storage" content="snake.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Schlange">
+<meta name="theme-color" content="#2f6f1f">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+:root{--accent:#2f6f1f;--accent-text:#ffffff;
+  --field:#eef5e6;--field-2:#e4efd9;--frame:#9db98c;--snake:#2f7d32;--snake-2:#5aa83c;--eye:#ffffff;--pupil:#14210f;--food:#d2452f;--leaf:#3f8f2a}
+@media (prefers-color-scheme: dark){:root{--accent:#8fd16c;--accent-text:#102309;
+  --field:#121c10;--field-2:#172315;--frame:#3e5a33;--snake:#6cc04a;--snake-2:#9be07a;--eye:#f4fff0;--pupil:#0b1209;--food:#ff7a62;--leaf:#7fd35e}}
+main{display:flex;flex-direction:column}
+.hud{display:flex;align-items:center;gap:8px;padding:4px max(8px,env(safe-area-inset-right)) 4px max(8px,env(safe-area-inset-left));
+  font-variant-numeric:tabular-nums;min-height:48px}
+.hud .score{flex:1;text-align:center;font-size:22px;font-weight:800;color:var(--accent);margin:0}
+.hud .meta{margin:0;color:var(--muted);font-size:14px;min-width:5em}
+.hud .meta:last-child{text-align:end}
+#hudSpeed::first-letter{text-transform:uppercase}
+.hud .pause-in{border-radius:50%}
+.field{position:relative;flex:1;min-height:220px}
+.field canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;
+  -webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.field canvas:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.panel{position:absolute;inset:0;margin:auto;width:min(340px,calc(100% - 32px));height:fit-content;max-height:calc(100% - 24px);overflow:auto;
+  display:grid;gap:12px;padding:16px;border-radius:14px;background:color-mix(in srgb,var(--surface) 96%,transparent);
+  border:1px solid var(--border);box-shadow:0 6px 24px rgba(0,0,0,.18);text-align:center}
+.panel[hidden]{display:none}
+.panel h2{margin:0;font-size:22px}
+.panel .big{margin:0;font-size:40px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;color:var(--accent)}
+.panel p{margin:0}
+.panel .seg{width:100%}
+.panel .seg button{flex:1}
+.panel .best{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+.panel .btn.primary{min-height:52px;font-size:17px;font-weight:600}
+/* Arrow cross for the thumb under the field */
+.pad{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,52px);gap:6px;justify-content:center;
+  padding:6px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+.pad .btn{min-height:52px;padding:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.pad .btn .ic{width:26px;height:26px}
+.pad #kUp{grid-column:2;grid-row:1}
+.pad #kLeft{grid-column:1;grid-row:2}
+.pad #kDown{grid-column:2;grid-row:2}
+.pad #kRight{grid-column:3;grid-row:2}
+.pad[hidden]{display:none}
+body.stage.playing>header{display:none}
+body.stage.playing .hud{padding-top:max(4px,env(safe-area-inset-top))}
+</style>
+</head>
+<body class="stage">
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Schlange</span></h1>
+  <div class="stage-actions">
+    <button type="button" class="head-btn" id="btnNew" aria-label="Neues Spiel" title="Neues Spiel" data-i18n-attr="aria-label:newGame; title:newGame"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#restore"/></svg></button>
+  </div>
+</header>
+<main>
+  <div class="hud">
+    <button type="button" class="btn icon pause-in" id="btnPause" aria-label="Pause" title="Pause" data-i18n-attr="aria-label:pause; title:pause" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-pause"/></svg></button>
+    <p class="meta" id="hudSpeed" title="Tempo" data-i18n-attr="title:speedL"></p>
+    <p class="score" id="hudScore" title="Punkte" data-i18n-attr="title:scoreLabel"></p>
+    <p class="meta" id="hudBest" title="Bestwert" data-i18n-attr="title:bestLabel"></p>
+  </div>
+  <section class="field" id="field" aria-label="Spielfeld" data-i18n-attr="aria-label:fieldL" data-phase="idle">
+    <canvas id="cv" tabindex="0" role="img" aria-label="Spielfeld mit der Schlange" data-i18n-attr="aria-label:cvLabel"></canvas>
+    <p class="sr-only" id="status" role="status"></p>
+    <div class="panel" id="panel">
+      <h2 id="panelTitle" data-i18n="title">Schlange</h2>
+      <p class="big" id="panelScore" hidden></p>
+      <p id="panelText"></p>
+      <div class="seg" role="group" aria-label="Tempo" data-i18n-attr="aria-label:speedL" id="speeds">
+        <button type="button" data-speed="slow" aria-pressed="false"><span data-i18n="slow">Langsam</span></button>
+        <button type="button" data-speed="normal" aria-pressed="true"><span data-i18n="normal">Mittel</span></button>
+        <button type="button" data-speed="fast" aria-pressed="false"><span data-i18n="fast">Schnell</span></button>
+      </div>
+      <div class="seg" role="group" aria-label="Rand" data-i18n-attr="aria-label:wallsL" id="walls">
+        <button type="button" data-walls="solid" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#square"/></svg><span data-i18n="solid">Wände</span></button>
+        <button type="button" data-walls="wrap" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#line-dashed"/></svg><span data-i18n="wrap">Offen</span></button>
+      </div>
+      <p class="best" id="best"></p>
+      <button type="button" class="btn primary block" id="btnStart"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-play"/></svg><span id="startLabel" data-i18n="play">Spielen</span></button>
+    </div>
+  </section>
+  <div class="pad" id="pad" role="group" aria-label="Steuerung" data-i18n-attr="aria-label:padL">
+    <button type="button" class="btn" id="kUp" data-dir="up" aria-label="Nach oben" title="Nach oben" data-i18n-attr="aria-label:upL; title:upL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrow-up"/></svg></button>
+    <button type="button" class="btn" id="kLeft" data-dir="left" aria-label="Nach links" title="Nach links" data-i18n-attr="aria-label:leftL; title:leftL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrow-left"/></svg></button>
+    <button type="button" class="btn" id="kDown" data-dir="down" aria-label="Nach unten" title="Nach unten" data-i18n-attr="aria-label:downL; title:downL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrow-down"/></svg></button>
+    <button type="button" class="btn" id="kRight" data-dir="right" aria-label="Nach rechts" title="Nach rechts" data-i18n-attr="aria-label:rightL; title:rightL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrow-right"/></svg></button>
+  </div>
+</main>
+
+<section class="card" data-menu data-icon="settings" aria-labelledby="h-settings">
+  <h2 id="h-settings" data-i18n="settingsH">Einstellungen</h2>
+  <label class="check"><input type="checkbox" id="optButtons"><span data-i18n="buttons">Pfeiltasten unter dem Spielfeld zeigen</span></label>
+  <label class="check"><input type="checkbox" id="optSound"><span data-i18n="sound">Töne</span></label>
+  <label class="check" id="fsRow"><input type="checkbox" id="optFullscreen"><span data-i18n="fsOpt">Beim Spielen Vollbild (ohne Status- und Navigationsleiste)</span></label>
+  <label class="check"><input type="checkbox" id="optVibrate"><span data-i18n="vibrate">Vibrieren beim Fressen und Zusammenstoßen</span></label>
+</section>
+<div class="menu-list" data-menu>
+  <button type="button" id="btnClearBest" class="danger"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="clearBest">Bestwerte löschen</span></button>
+</div>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+  <div data-lang="de">
+  <p>Die Schlange kriecht ständig weiter. Lenke sie zum Futter – mit jedem Bissen wird sie ein Stück länger und etwas schneller. Stößt sie gegen eine Wand oder gegen sich selbst, ist das Spiel vorbei.</p>
+  <h3>Spielen</h3>
+  <ul>
+    <li><b>Wischen:</b> irgendwo auf dem Spielfeld in die gewünschte Richtung wischen. Mehrere schnelle Wischer hintereinander werden der Reihe nach ausgeführt (bis zu drei).</li>
+    <li><b>Pfeiltasten unter dem Spielfeld</b> (abschaltbar in den Einstellungen) oder die Pfeiltasten bzw. <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> der Tastatur.</li>
+    <li>Umdrehen geht nicht – die Schlange kann nicht rückwärts in sich hinein.</li>
+    <li><b>Tempo:</b> Langsam, Mittel oder Schnell – mit jedem Bissen wird sie ein wenig schneller.</li>
+    <li><b>Rand:</b> Bei „Wände“ endet das Spiel am Rand. Bei „Offen“ kommt die Schlange auf der anderen Seite wieder heraus.</li>
+    <li>Jeder Bissen gibt einen Punkt. Bestwerte werden je Tempo und Rand gemerkt.</li>
+    <li><b>Pause:</b> der runde Knopf oben links (oder <kbd>P</kbd> bzw. <kbd>Esc</kbd>). Verlässt du die App, hält das Spiel von selbst an.</li>
+    <li>Während des Spiels ist die Kopfleiste ausgeblendet; auf Android und am Computer schaltet „Spielen“ das Vollbild ein (abschaltbar). iPhone: Safari kennt kein Vollbild für Webseiten – zum Home-Bildschirm hinzugefügt fehlen die Safari-Leisten aber.</li>
+  </ul>
+  <h3>Gespeichert</h3>
+  <p>Einstellungen und die Bestwerte bleiben nur in diesem Browser (sichern und übertragen unter „Daten sichern“), nicht das laufende Spiel. Nichts wird an einen Server geschickt; die App läuft auch offline.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>The snake keeps crawling. Steer it to the food – every bite makes it a bit longer and a little faster. If it hits a wall or itself, the game is over.</p>
+  <h3>How to play</h3>
+  <ul>
+    <li><b>Swiping:</b> swipe anywhere on the field in the direction you want. Several quick swipes in a row are carried out one after another (up to three).</li>
+    <li><b>Arrow buttons under the field</b> (can be turned off in the settings) or the arrow keys or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> on a keyboard.</li>
+    <li>Turning back is not possible – the snake can't crawl backwards into itself.</li>
+    <li><b>Speed:</b> slow, medium or fast – every bite makes it a little faster.</li>
+    <li><b>Edge:</b> with “Walls” the game ends at the edge. With “Open” the snake comes out again on the other side.</li>
+    <li>Every bite scores a point. Best scores are kept per speed and edge.</li>
+    <li><b>Pause:</b> the round button at the top left (or <kbd>P</kbd> or <kbd>Esc</kbd>). If you leave the app, the game pauses by itself.</li>
+    <li>While you play, the header is hidden; on Android and on a computer “Play” switches to full screen (can be turned off). iPhone: Safari has no full screen for web pages – added to the home screen, the Safari bars are gone, though.</li>
+  </ul>
+  <h3>Stored</h3>
+  <p>Settings and the best scores stay only in this browser (back them up or move them under “Back up data”), not the running game. Nothing is sent to a server; the app also works offline.</p>
+  </div>
+  <!-- vibrate:start -->
+  <div data-lang="de">
+  <h3>Vibration</h3>
+  <ul>
+    <li>Android zählt kurze Vibrationen (bis 1 Sekunde), wie diese App sie nutzt, zum haptischen Feedback. Spürst du nichts, in den Einstellungen unter <em>Ton &amp; Vibration → Vibration &amp; haptisches Feedback</em> den Regler <em>Haptisches Feedback</em> (je nach Handy „Berührungsfeedback“) über null stellen. Auch Lautlos-, Nicht-stören- und Energiesparmodus können Vibration abschalten.</li>
+    <li>Ausprobieren lässt es sich mit <a href="../sensors/?shortcut=vibe">Handy-Sensoren → Vibration testen</a>. iPhone und iPad können im Browser nicht vibrieren.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Vibration</h3>
+  <ul>
+    <li>Android counts short vibrations (up to 1 second), as this app uses them, as haptic feedback. If you feel nothing, open the settings under <em>Sound &amp; vibration → Vibration &amp; haptics</em> and move the <em>Haptic feedback</em> slider (on some phones “Touch feedback”) above zero. Silent, do-not-disturb and battery saver mode can switch vibration off too.</li>
+    <li>You can try it with <a href="../sensors/?shortcut=vibe">Phone Sensors → Vibration test</a>. iPhone and iPad cannot vibrate in the browser.</li>
+  </ul>
+  </div>
+  <!-- vibrate:end -->
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann Spielstand und Bestwerte lesen, Tempo und Rand einstellen und ein neues Spiel beginnen. Lenken musst du selbst. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can read the game and the best scores, set the speed and the edge and start a new game. Steering is up to you. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version b2755624b88a</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

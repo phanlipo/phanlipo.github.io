@@ -4821,6 +4821,71 @@ test.describe('air-hockey tools', () => {
   });
 });
 
+test.describe('falling-blocks tools', () => {
+  test('get_state, set_game and new_game; the starting level applies to the next game', async ({ page }) => {
+    await page.clock.install({ time: 0 });
+    await page.addInitScript(() => localStorage.setItem('falling-blocks.settings.v1', JSON.stringify({ startLevel: 1, ghost: true, sound: false, vibrate: false,
+      best: [{ score: 1200, lines: 8, level: 1, date: '2026-01-02T10:00:00.000Z' }] })));
+    await open(page, '/falling-blocks/');
+    let r = await call(page, 'falling_blocks_get_state', {});
+    expect(r).toEqual({ ok: true, result: { phase: 'idle', score: null, rows: null, level: null, next_game: { starting_level: 1, show_shadow: true },
+      best_scores: [{ score: 1200, rows: 8, level: 1, date: '2026-01-02T10:00:00.000Z' }] } });
+    r = await call(page, 'falling_blocks_set_game', { starting_level: 10, show_shadow: false });
+    expect(r.result.next_game).toEqual({ starting_level: 10, show_shadow: false });
+    await expect(page.locator('#toast')).toHaveText('KI-Agent: Spiel eingestellt');
+    expect(await call(page, 'falling_blocks_set_game', { starting_level: 3 })).toMatchObject({ ok: false });
+    r = await call(page, 'falling_blocks_new_game', {});
+    expect(r.result).toMatchObject({ phase: 'play', score: 0, rows: 0, level: 10 });
+    await expect(page.locator('#panel')).toBeHidden();
+    await expect(page.locator('#hudLevel')).toHaveText('Stufe 10');
+    expect(JSON.parse(await page.evaluate(() => localStorage.getItem('falling-blocks.settings.v1')))).toMatchObject({ startLevel: 10, ghost: false });
+  });
+});
+
+test.describe('snake tools', () => {
+  test('get_state, set_game and new_game; a running game keeps its speed and edge', async ({ page }) => {
+    await page.clock.install({ time: 0 });
+    await page.addInitScript(() => localStorage.setItem('snake.settings.v1', JSON.stringify({ speed: 'slow', walls: 'solid', sound: false, vibrate: false, best: { 'slow-solid': 12 } })));
+    await open(page, '/snake/');
+    let r = await call(page, 'snake_get_state', {});
+    expect(r.result).toMatchObject({ phase: 'idle', score: null, length: null, speed: 'slow', edge: 'solid', result: null, next_game: { speed: 'slow', edge: 'solid' } });
+    expect(r.result.best_scores).toHaveLength(6);
+    expect(r.result.best_scores).toContainEqual({ speed: 'slow', edge: 'solid', score: 12 });
+    expect(r.result.best_scores).toContainEqual({ speed: 'fast', edge: 'wrap', score: null });
+    r = await call(page, 'snake_set_game', { edge: 'wrap' });
+    expect(r.result).toMatchObject({ phase: 'idle', edge: 'wrap' });
+    await expect(page.locator('#walls [data-walls="wrap"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#toast')).toHaveText('KI-Agent: Spiel eingestellt');
+    expect(await call(page, 'snake_set_game', { speed: 'turbo' })).toMatchObject({ ok: false });
+    r = await call(page, 'snake_new_game', {});
+    expect(r.result).toMatchObject({ phase: 'play', score: 0, length: 3, speed: 'slow', edge: 'wrap' });
+    r = await call(page, 'snake_set_game', { speed: 'fast', edge: 'solid' });
+    expect(r.result).toMatchObject({ phase: 'play', speed: 'slow', edge: 'wrap', next_game: { speed: 'fast', edge: 'solid' } });
+  });
+});
+
+test.describe('jelly-volleyball tools', () => {
+  test('get_state, set_game and new_game; a running game keeps its settings', async ({ page }) => {
+    await page.clock.install({ time: 0 });
+    await page.addInitScript(() => localStorage.setItem('jelly-volleyball.settings.v1', JSON.stringify({ mode: 'cpu', level: 'easy', points: 5, sound: false, vibrate: false, record: { easy: { w: 1, l: 2 } } })));
+    await open(page, '/jelly-volleyball/');
+    const record = { easy: { wins: 1, losses: 2 }, medium: { wins: 0, losses: 0 }, hard: { wins: 0, losses: 0 } };
+    let r = await call(page, 'jelly_volleyball_get_state', {});
+    expect(r).toEqual({ ok: true, result: { phase: 'idle', mode: 'computer', level: 'easy', points_to_win: 5, score: null, winner: null,
+      next_game: { mode: 'computer', level: 'easy', points_to_win: 5 }, record_against_computer: record } });
+    r = await call(page, 'jelly_volleyball_set_game', { mode: 'two_players', points_to_win: 15 });
+    expect(r.result).toMatchObject({ phase: 'idle', mode: 'two_players', points_to_win: 15 });
+    await expect(page.locator('#modes [data-mode="two"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#g1')).toBeVisible();
+    await expect(page.locator('#toast')).toHaveText('KI-Agent: Spiel eingestellt');
+    expect(await call(page, 'jelly_volleyball_set_game', { points_to_win: 7 })).toMatchObject({ ok: false });
+    r = await call(page, 'jelly_volleyball_new_game', {});
+    expect(r.result).toMatchObject({ phase: 'play', mode: 'two_players', points_to_win: 15, score: { green: 0, red: 0 } });
+    r = await call(page, 'jelly_volleyball_set_game', { mode: 'computer', level: 'hard', points_to_win: 21 });
+    expect(r.result).toMatchObject({ phase: 'play', mode: 'two_players', points_to_win: 15, next_game: { mode: 'computer', level: 'hard', points_to_win: 21 } });
+  });
+});
+
 test.describe('pinball tools', () => {
   test('get_state, set_game and new_game; a running game keeps its table and number of balls', async ({ page }) => {
     await page.clock.install({ time: 0 });
