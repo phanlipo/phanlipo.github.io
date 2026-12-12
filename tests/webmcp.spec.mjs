@@ -12,6 +12,7 @@ import { fakeCamera, fakeWorker } from './camera-fakes.mjs';
 import { fakeWorker as fakeFaceWorker, photo as facePhoto, withExifDate } from './face-timelapse-fakes.mjs';
 import * as Aging from './face-aging-fakes.mjs';
 import * as AgeG from './age-gender-fakes.mjs';
+import * as Painter from './text-to-image-fakes.mjs';
 import { fakeYoutube, playerFrame, LIST, LIST_TITLE, VIDEOS } from './fake-youtube.mjs';
 import { FEED_ORIGIN, FEED_PROBLEMS, mockFeeds } from './feed-mock.mjs';
 import { PODCAST_PROBLEMS, SHOW_LINK, mockPodcasts } from './podcast-mock.mjs';
@@ -6199,4 +6200,54 @@ test.describe('face-aging tools', () => {
     ]) expect((await call(page, name, input)).error, name).toMatch(msg);
     expect((await call(page, 'face_aging_get_state', {})).result).toMatchObject({ age: 40, created_ages: [40, 70], shown_age: 70 });
   });
+});
+
+test.describe('text-to-image tools', () => {
+  test.beforeEach(async ({ page }) => {
+    await fakeModelContext(page);
+    await Painter.fakePainter(page, { gpu: 'f16' });
+    await page.goto('/text-to-image/');
+    await expect(page.locator('#modelInfo')).not.toBeEmpty();
+  });
+
+  test('generate_image: only with a downloaded model; the picture appears in the app', async ({ page }) => {
+    // Not downloaded yet: an agent must not start a download of 1.6 GB (and no question is shown)
+    let asked = 0;
+    await onDialog(page, d => { asked++; d.dismiss(); });
+    expect(await call(page, 'text_to_image_generate_image', { prompt: 'a red apple' })).toEqual({
+      ok: false, error: 'The model has not been downloaded yet. The user has to paint the first picture in the app, which asks before downloading.',
+    });
+    expect(asked).toBe(0);
+    expect(await page.evaluate(() => window.__paint.posted.length)).toBe(0);
+    expect((await call(page, 'text_to_image_get_state', {})).result).toEqual({
+      prompt: 'a red apple', busy: false, webgpu: true, model: 'not downloaded', shown: null, historyCount: 0, closeness: 5,
+    });
+
+    await Painter.markDownloaded(page);
+    const r = await call(page, 'text_to_image_generate_image', { prompt: '  a red apple, photo ' });
+    expect(r).toEqual({ ok: true, result: { painted: true, seconds: 2.5, width: 8, height: 8, historyCount: 1 } });
+    expect(asked).toBe(0);
+    await expect(page.locator('#prompt')).toHaveValue('a red apple, photo');
+    await expect(page.locator('#resultMeta')).toHaveText('a red apple, photo · 2,5 s');
+    await expect(page.locator('#toast')).toHaveText('KI-Agent: Bild gemalt');
+    expect((await call(page, 'text_to_image_get_state', {})).result).toMatchObject({ model: 'downloaded', shown: 'a red apple, photo', historyCount: 1 });
+  });
+
+  test('generate_image: errors from the model, invalid input, no WebGPU', async ({ page }) => {
+    await Painter.markDownloaded(page);
+    await page.evaluate(() => { window.__paint.reply = { delay: 5, error: { stage: 'generate', message: 'device lost' } }; });
+    expect(await call(page, 'text_to_image_generate_image', { prompt: 'x' })).toEqual({ ok: false, error: 'Painting failed: device lost' });
+    await expect(page.locator('#status')).toHaveText(/^Fehler beim Malen: device lost/);
+    expect((await call(page, 'text_to_image_generate_image', { prompt: '   ' })).error).toBe('The prompt is empty.');
+    await expect(page.locator('#histCount')).toHaveText('0');
+  });
+});
+
+test('text-to-image: generate_image without WebGPU', async ({ page }) => {
+  await fakeModelContext(page);
+  await Painter.fakePainter(page, { gpu: 'none' });
+  await page.goto('/text-to-image/');
+  await expect(page.locator('#noGpu')).toBeVisible();
+  expect(await call(page, 'text_to_image_generate_image', { prompt: 'x' })).toEqual({ ok: false, error: 'This browser has no WebGPU, so the model cannot run here.' });
+  expect((await call(page, 'text_to_image_get_state', {})).result).toMatchObject({ webgpu: false });
 });

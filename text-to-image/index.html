@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Text zu Bild</title>
+<meta name="description" content="Aus einer Beschreibung ein Bild malen lassen – mit dem KI-Modell Janus-Pro direkt auf dem Gerät. Kein Konto, keine Cloud: Der Text verlässt das Gerät nicht.">
+<meta name="tool:tags" content="Freizeit, KI">
+<meta name="tool:features" content="Verlauf, Download nötig, KI-Agent">
+<meta name="tool:webmcp" content="generate_image, get_state">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann eine Beschreibung eintragen und daraus ein Bild malen lassen, wenn das Modell schon heruntergeladen ist, und den Stand der App lesen. Das Bild erscheint hier in der App und im Verlauf.">
+<meta name="tool:webmcp-help-en" content="An AI agent can enter a description and have a picture painted from it once the model has been downloaded, and read the state of the app. The picture appears here in the app and in the history.">
+<meta name="tool:icon" content="photo-ai">
+<meta name="tool:color" content="#7c3aed">
+<meta name="tool:short-name" content="Text zu Bild">
+<meta name="tool:title-en" content="Text to Image">
+<meta name="tool:description-en" content="Have a picture painted from a description – with the AI model Janus-Pro right on the device. No account, no cloud: the text never leaves the device.">
+<meta name="tool:short-name-en" content="Text to Img">
+<meta name="tool:storage" content="text-to-image.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ZTCLR/0uNXaUnA0N2+KsXgkfTJ8p5gbST1d3vjL7V30='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Text zu Bild">
+<meta name="theme-color" content="#7c3aed">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+/* Accent = tool:color (light); a lighter shade of it for dark mode */
+:root{--accent:#7c3aed;--accent-text:#ffffff}
+@media (prefers-color-scheme: dark){:root{--accent:#c4b5fd;--accent-text:#2e1065}}
+/* Input and picture: two columns on wide screens (main.cols, UI-KONZEPT.md 4c) */
+main{padding:12px;display:grid;gap:12px}
+textarea#prompt{min-height:110px}
+.examples{margin-block:8px 4px}
+.hint{font-size:14px;color:var(--muted);margin:4px 0 10px}
+.status{font-size:14px;margin-block:8px 0;min-height:1.4em}
+.status.err{color:var(--err)}
+.status.ok{color:var(--ok)}
+progress{width:100%;margin-block-start:8px}
+#needs{margin-block-start:10px}
+.picture{display:grid;place-items:center;margin-block-end:8px}
+.picture canvas{width:100%;max-width:512px;height:auto;aspect-ratio:1;border-radius:8px;border:1px solid var(--border);background:var(--surface-2)}
+.result-meta{font-size:14px;color:var(--muted);margin:0 0 8px;overflow-wrap:anywhere}
+.model-info{font-size:14px;color:var(--muted);margin:0 0 8px}
+.range-note{font-size:13px;color:var(--muted);margin:-4px 0 10px}
+/* History: small picture, prompt, time */
+.hist .open{display:flex;align-items:center;gap:10px;text-align:start}
+.hist img{width:48px;height:48px;border-radius:6px;flex:none;object-fit:cover;background:var(--surface-2)}
+.hist .txt{min-width:0;display:flex;flex-direction:column}
+</style>
+</head>
+<body>
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Text zu Bild</span></h1>
+  <p class="sub" data-i18n="sub">Ein Bild aus einer Beschreibung – gemalt auf diesem Gerät, ohne Cloud.</p>
+</header>
+
+<main class="cols">
+  <section class="card" aria-labelledby="h-prompt">
+    <h2 id="h-prompt"><span class="step">1</span><span data-i18n="h.prompt">Beschreibung</span></h2>
+    <div class="form-field">
+      <label for="prompt" data-i18n="promptLabel">Was soll auf dem Bild sein?</label>
+      <textarea id="prompt" maxlength="500" placeholder="z. B. a red fox in the snow, watercolor" data-i18n-attr="placeholder:promptPh"></textarea>
+    </div>
+    <p class="hint" data-i18n="hint">Am besten auf Englisch beschreiben – das Modell kennt Deutsch kaum. Stil dazuschreiben hilft (photo, watercolor, pixel art …).</p>
+    <div class="chips examples" id="examples" role="group" aria-label="Beispiele" data-i18n-attr="aria-label:examples"></div>
+    <div class="notice warn" id="noGpu" hidden>
+      <svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#alert-triangle"/></svg>
+      <p data-i18n="noGpu">Dieser Browser unterstützt kein WebGPU. Das Modell braucht die Grafikkarte – z. B. Chrome auf Android (ab Version 121), Chrome oder Edge am Computer, Safari ab iOS/macOS 26.</p>
+    </div>
+    <div class="notice warn" id="crashNote" role="alert" hidden>
+      <svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#alert-triangle"/></svg>
+      <p id="crashText"></p>
+    </div>
+    <button type="button" class="btn primary block" id="btnGo"><svg class="ic" aria-hidden="true"><use id="goIcon" href="../assets/icons.svg#sparkles"/></svg><span id="goText" data-i18n="go">Bild malen</span></button>
+    <p class="muted" id="needs" hidden></p>
+    <p class="model-info" id="firstHint" hidden></p>
+    <progress id="progress" max="100" hidden></progress>
+    <p class="status" id="status" role="status"></p>
+  </section>
+
+  <section class="card" aria-labelledby="h-picture">
+    <h2 id="h-picture"><span class="step">2</span><span data-i18n="h.picture">Bild</span></h2>
+    <div class="empty-state" id="empty">
+      <svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#photo"/></svg>
+      <p data-i18n="empty">Noch kein Bild. Beschreibung eingeben und „Bild malen“ tippen.</p>
+    </div>
+    <div id="resultBox" hidden>
+      <div class="picture"><canvas id="canvas" width="384" height="384" role="img"></canvas></div>
+      <p class="result-meta" id="resultMeta"></p>
+      <div class="toolbar">
+        <button type="button" id="btnSave" aria-label="Bild speichern" title="Bild speichern" data-i18n-attr="aria-label:saveLong; title:saveLong"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg><span class="tb-label" data-i18n="save">Speichern</span></button>
+        <button type="button" id="btnShare" hidden aria-label="Bild teilen" title="Bild teilen" data-i18n-attr="aria-label:shareLong; title:shareLong"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#share"/></svg><span class="tb-label" data-i18n="share">Teilen</span></button>
+        <button type="button" id="btnReuse" aria-label="Beschreibung übernehmen" title="Beschreibung übernehmen" data-i18n-attr="aria-label:reuseLong; title:reuseLong"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#pencil"/></svg><span class="tb-label" data-i18n="reuse">Bearbeiten</span></button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<section class="card" id="histCard" aria-labelledby="h-hist" data-menu data-icon="history">
+  <h2 id="h-hist"><span data-i18n="history">Verlauf</span> <span class="badge" id="histCount">0</span></h2>
+  <ul class="hist list-rows" id="hist"></ul>
+  <div class="row" style="margin-block-start:8px">
+    <button type="button" class="btn small danger" id="btnClearHist"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="clearHist">Verlauf löschen</span></button>
+  </div>
+</section>
+
+<section class="card" id="settingsCard" aria-labelledby="h-settings" data-menu data-icon="settings">
+  <h2 id="h-settings" data-i18n="settings">Einstellungen</h2>
+  <div class="form-field range"><label for="guidance"><span data-i18n="guidance">Nähe zur Beschreibung</span> <output id="guidanceOut" for="guidance"></output></label><input type="range" id="guidance" min="1" max="10" step="0.5"></div>
+  <p class="range-note" data-i18n="guidanceNote">Höher: hält sich genauer an den Text, wirkt aber schnell grell. Niedriger: freier und weicher. Empfohlen: 5.</p>
+  <h3 data-i18n="model">KI-Modell</h3>
+  <p class="model-info" id="modelInfo" aria-live="polite"></p>
+  <div class="row"><button type="button" class="btn small danger" id="btnDeleteModel"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="deleteModel">Modell löschen</span></button></div>
+</section>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+  <div data-lang="de">
+  <p>Malt aus einer kurzen Beschreibung ein Bild (384 × 384 Pixel) – mit dem KI-Modell <strong>Janus-Pro-1B</strong>, das <strong>komplett auf diesem Gerät</strong> läuft. Nach dem einmaligen Download funktioniert es <strong>offline</strong>; die Beschreibung wird nirgends hingeschickt.</p>
+  <h3>Bedienung</h3>
+  <ul>
+    <li>Beschreibung eintippen oder ein Beispiel antippen, dann <strong>Bild malen</strong>. Beim ersten Mal fragt die App, ob das Modell heruntergeladen werden soll (ca. 1,6–1,8 GB, am besten im WLAN).</li>
+    <li>Das Bild entsteht Stück für Stück (576 Teile); der Balken zeigt den Fortschritt. <strong>Stopp</strong> bricht ab. Je nach Grafikkarte dauert ein Bild von einigen Sekunden (Computer) bis zu ein, zwei Minuten (Handy). Der Bildschirm bleibt dabei an.</li>
+    <li>Jedes Bild fällt anders aus – noch einmal <strong>Bild malen</strong> ergibt eine neue Variante.</li>
+    <li>Unter dem Bild: <strong>Speichern</strong> als PNG, <strong>Teilen</strong> (wo der Browser es kann) und <strong>Bearbeiten</strong>, das die Beschreibung des Bildes wieder ins Feld holt.</li>
+    <li>Die letzten 12 Bilder stehen im Menü (☰) unter <strong>Verlauf</strong>; antippen zeigt sie wieder an.</li>
+    <li><strong>Englisch</strong> klappt am besten. Kurze, konkrete Beschreibungen mit Stil („photo“, „oil painting“, „pixel art“, „cartoon“) wirken besser als lange Sätze. Schrift auf Bildern und Hände gelingen kleinen Modellen selten.</li>
+    <li><em>Einstellungen</em> → <strong>Nähe zur Beschreibung</strong>: Wie streng sich das Bild an den Text hält (1 = ganz frei).</li>
+  </ul>
+  <h3>Das Modell</h3>
+  <p><strong>Janus-Pro-1B</strong> von <strong>DeepSeek</strong>, für den Browser umgewandelt (ONNX) vom Konto <code>onnx-community</code> auf <strong>Hugging Face</strong>. Die Dateien lädt der Browser direkt von dort, immer in derselben festen Version; Hugging Face sieht dabei wie bei jedem Download die IP-Adresse, aber nie die Beschreibungen. Das Modell gehört nicht zu dieser Seite; die Rechen-Bibliotheken (transformers.js, ONNX Runtime) liegen auf dieser Seite.</p>
+  <p>Lizenz: Code unter <a href="https://github.com/deepseek-ai/Janus/blob/main/LICENSE-CODE">MIT</a>, die Modellgewichte unter der <a href="https://github.com/deepseek-ai/Janus/blob/main/LICENSE-MODEL">DeepSeek-Modelllizenz</a>. Sie erlaubt auch kommerzielle Nutzung, verbietet aber bestimmte Zwecke (z. B. Inhalte, die anderen schaden, Täuschung, Verletzung von Rechten anderer). Für die erzeugten Bilder ist, wer sie erzeugt und verwendet, selbst verantwortlich.</p>
+  <h3>Gut zu wissen</h3>
+  <ul>
+    <li><strong>WebGPU nötig:</strong> Das Modell rechnet auf der Grafikkarte. Ohne WebGPU (z. B. ältere Browser, Firefox auf Android) geht es nicht – dann erscheint ein Hinweis. Mit dem Prozessor allein bräuchte ein Bild viele Minuten.</li>
+    <li><strong>Arbeitsspeicher:</strong> Zum Malen braucht der Browser rund 3 GB. Auf Handys mit wenig Speicher kann Chrome die Seite beenden; dann zeigt sie beim nächsten Öffnen einen Hinweis. Andere Apps schließen hilft.</li>
+    <li>Ein abgebrochener Download geht beim nächsten Mal weiter – die Dateien werden einzeln geladen und bleiben gespeichert. <em>Einstellungen</em> → <strong>Modell löschen</strong> gibt den Platz wieder frei.</li>
+    <li>Gespeichert wird nur in diesem Browser: die Einstellung und die Beschreibungen des Verlaufs (siehe „Daten sichern“), die Bilder des Verlaufs und das Modell im Browser-Speicher. Die Bilder selbst sind nicht Teil der Sicherung – zum Aufheben <strong>Speichern</strong>.</li>
+    <li><strong>iPhone:</strong> Eine zum Home-Bildschirm hinzugefügte App hat eigenen Speicher und lädt das Modell dort noch einmal.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>Paints a picture (384 × 384 pixels) from a short description – with the AI model <strong>Janus-Pro-1B</strong>, which runs <strong>entirely on this device</strong>. After a one-time download it works <strong>offline</strong>; the description is never sent anywhere.</p>
+  <h3>How to use</h3>
+  <ul>
+    <li>Type a description or tap an example, then <strong>Paint picture</strong>. The first time, the app asks whether to download the model (about 1.6–1.8 GB, preferably over Wi-Fi).</li>
+    <li>The picture is made piece by piece (576 pieces); the bar shows the progress. <strong>Stop</strong> cancels. Depending on the graphics card a picture takes from a few seconds (computer) to a minute or two (phone). The screen stays on meanwhile.</li>
+    <li>Every picture turns out differently – <strong>Paint picture</strong> again gives a new variant.</li>
+    <li>Below the picture: <strong>Save</strong> as PNG, <strong>Share</strong> (where the browser can) and <strong>Edit</strong>, which puts the picture’s description back into the field.</li>
+    <li>The last 12 pictures are in the menu (☰) under <strong>History</strong>; tap one to show it again.</li>
+    <li><strong>English</strong> works best. Short, concrete descriptions with a style (“photo”, “oil painting”, “pixel art”, “cartoon”) work better than long sentences. Small models rarely get lettering or hands right.</li>
+    <li><em>Settings</em> → <strong>Closeness to the description</strong>: how strictly the picture follows the text (1 = completely free).</li>
+  </ul>
+  <h3>The model</h3>
+  <p><strong>Janus-Pro-1B</strong> by <strong>DeepSeek</strong>, converted for the browser (ONNX) by the account <code>onnx-community</code> on <strong>Hugging Face</strong>. The browser downloads the files directly from there, always in the same fixed version; like with any download, Hugging Face sees the IP address, but never the descriptions. The model is not part of this site; the computing libraries (transformers.js, ONNX Runtime) are served from this site.</p>
+  <p>Licence: code under <a href="https://github.com/deepseek-ai/Janus/blob/main/LICENSE-CODE">MIT</a>, the model weights under the <a href="https://github.com/deepseek-ai/Janus/blob/main/LICENSE-MODEL">DeepSeek Model License</a>. It also allows commercial use but forbids certain purposes (e.g. content that harms others, deception, violating the rights of others). Whoever creates and uses the pictures is responsible for them.</p>
+  <h3>Good to know</h3>
+  <ul>
+    <li><strong>WebGPU required:</strong> the model runs on the graphics card. Without WebGPU (e.g. older browsers, Firefox on Android) it does not work – a notice appears. With the processor alone a picture would take many minutes.</li>
+    <li><strong>Memory:</strong> painting needs about 3 GB in the browser. On phones with little memory Chrome may close the page; it then shows a notice the next time it opens. Closing other apps helps.</li>
+    <li>An interrupted download continues next time – the files are downloaded one by one and stay stored. <em>Settings</em> → <strong>Delete model</strong> frees the space again.</li>
+    <li>Only stored in this browser: the setting and the descriptions in the history (see “Back up data”), the history’s pictures and the model in the browser’s storage. The pictures themselves are not part of the backup – use <strong>Save</strong> to keep them.</li>
+    <li><strong>iPhone:</strong> an app added to the home screen has its own storage and downloads the model there again.</li>
+  </ul>
+  </div>
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann eine Beschreibung eintragen und daraus ein Bild malen lassen, wenn das Modell schon heruntergeladen ist, und den Stand der App lesen. Das Bild erscheint hier in der App und im Verlauf. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can enter a description and have a picture painted from it once the model has been downloaded, and read the state of the app. The picture appears here in the app and in the history. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <!-- Troubleshooting: keep in every app. The button copies Tools.diag.text() (see assets/common.js). -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version f20931f73cb0</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script>
+(function(){
+'use strict';
+const { $, load, save, toast, fmt } = Tools;
+Tools.i18n({
+  de: {
+    stop: 'Stopp', 'ex.1': 'Fuchs im Schnee', 'ex.2': 'Leuchtturm', 'ex.3': 'Roboter', 'ex.4': 'Bergsee', 'ex.5': 'Katze als Astronaut',
+    needPrompt: 'Erst eine Beschreibung eingeben.', needGpu: 'Ohne WebGPU kann das Modell nicht laufen.',
+    toDownload: 'Beim ersten Bild wird das Modell heruntergeladen (ca. {size}) – am besten im WLAN.',
+    partly: 'Das Modell ist teilweise heruntergeladen – beim nächsten Bild geht es weiter (insgesamt ca. {size}).',
+    downloaded: 'Heruntergeladen (ca. {size}) – malt auch ohne Internet.', noModel: 'Noch nicht heruntergeladen (ca. {size}).',
+    usage: ' Speicher der Seite insgesamt: {u}.',
+    confirmDownload: 'Für das erste Bild lädt die App einmalig das KI-Modell Janus-Pro von Hugging Face (ca. {size}). Die Beschreibung bleibt auf dem Gerät. Jetzt laden? Am besten im WLAN.',
+    noSpace: 'Nicht genug freier Speicher auf dem Gerät für das Modell (ca. {size}). Bitte Platz schaffen.',
+    downloading: 'Modell wird geladen … {a} von {b}', fileOf: ' (Datei {i} von {n})', preparing: 'Modell wird gestartet …',
+    painting: 'Malt … {p} %', done: 'Fertig in {s} s.', stopped: 'Abgebrochen.',
+    loadFail: 'Das Modell konnte nicht geladen werden. Für den ersten Download ist eine Internetverbindung nötig. ({m})',
+    runFail: 'Fehler beim Malen: {m}', noStart: 'Das Modell konnte nicht gestartet werden.',
+    memory: ' Vielleicht reicht der Arbeitsspeicher nicht – andere Apps schließen und noch einmal versuchen.',
+    'crash.download': 'Beim letzten Mal wurde der Download nicht beendet – die Seite wurde geschlossen oder ist abgestürzt. Bereits geladene Dateien bleiben gespeichert; beim nächsten Bild geht es weiter.',
+    'crash.run': 'Beim letzten Mal ist die Seite beim Malen beendet worden – vermutlich reichte der Arbeitsspeicher nicht. Andere Apps schließen (oder das Gerät neu starten) und noch einmal versuchen.',
+    picAlt: 'Erzeugtes Bild: {p}', meta: '{p} · {s} s', fileName: 'bild',
+    saved: 'Bild gespeichert', shareFail: 'Teilen nicht möglich', reused: 'Beschreibung übernommen',
+    noHist: 'Noch keine Bilder.', delEntry: 'Bild löschen', deleted: 'Bild gelöscht', confirmClear: 'Alle {n} Bilder im Verlauf löschen?',
+    confirmModel: 'Das heruntergeladene Modell löschen (ca. {size})? Beim nächsten Bild wird es neu geladen.', modelDeleted: 'Modell gelöscht',
+    busy: 'Bitte warten, bis das Bild fertig ist.', fromHistory: 'Aus dem Verlauf',
+    'mcp.generate': 'Bild gemalt',
+  },
+  en: {
+    title: 'Text to Image', sub: 'A picture from a description – painted on this device, no cloud.',
+    'h.prompt': 'Description', promptLabel: 'What should be in the picture?', promptPh: 'e.g. a red fox in the snow, watercolor',
+    hint: 'Describe it in English for the best results. Adding a style helps (photo, watercolor, pixel art …).',
+    examples: 'Examples', go: 'Paint picture', 'h.picture': 'Picture', empty: 'No picture yet. Enter a description and tap “Paint picture”.',
+    noGpu: 'This browser does not support WebGPU. The model needs the graphics card – e.g. Chrome on Android (version 121 or later), Chrome or Edge on a computer, Safari from iOS/macOS 26.',
+    save: 'Save', saveLong: 'Save picture', share: 'Share', shareLong: 'Share picture', reuse: 'Edit', reuseLong: 'Use the description again',
+    history: 'History', clearHist: 'Clear history', settings: 'Settings', guidance: 'Closeness to the description',
+    guidanceNote: 'Higher: follows the text more closely but soon looks garish. Lower: freer and softer. Recommended: 5.',
+    model: 'AI model', deleteModel: 'Delete model',
+    stop: 'Stop', 'ex.1': 'Fox in the snow', 'ex.2': 'Lighthouse', 'ex.3': 'Robot', 'ex.4': 'Mountain lake', 'ex.5': 'Cat astronaut',
+    needPrompt: 'Enter a description first.', needGpu: 'The model cannot run without WebGPU.',
+    toDownload: 'The model is downloaded with the first picture (approx. {size}) – preferably over Wi-Fi.',
+    partly: 'The model is partly downloaded – it continues with the next picture (approx. {size} in total).',
+    downloaded: 'Downloaded (approx. {size}) – also paints without internet.', noModel: 'Not downloaded yet (approx. {size}).',
+    usage: ' Storage used by the page in total: {u}.',
+    confirmDownload: 'For the first picture the app downloads the AI model Janus-Pro from Hugging Face once (approx. {size}). The description stays on the device. Download now? Wi-Fi recommended.',
+    noSpace: 'Not enough free storage on the device for the model (approx. {size}). Please free up space.',
+    downloading: 'Downloading model … {a} of {b}', fileOf: ' (file {i} of {n})', preparing: 'Starting model …',
+    painting: 'Painting … {p} %', done: 'Done in {s} s.', stopped: 'Cancelled.',
+    loadFail: 'The model could not be loaded. The first download needs an internet connection. ({m})',
+    runFail: 'Error while painting: {m}', noStart: 'The model could not be started.',
+    memory: ' Maybe there is not enough memory – close other apps and try again.',
+    'crash.download': 'Last time the download did not finish – the page was closed or crashed. Files already downloaded are kept; it continues with the next picture.',
+    'crash.run': 'Last time the page was closed while painting – probably there was not enough memory. Close other apps (or restart the device) and try again.',
+    picAlt: 'Generated picture: {p}', meta: '{p} · {s} s', fileName: 'picture',
+    saved: 'Picture saved', shareFail: 'Sharing not possible', reused: 'Description taken over',
+    noHist: 'No pictures yet.', delEntry: 'Delete picture', deleted: 'Picture deleted', confirmClear: 'Delete all {n} pictures in the history?',
+    confirmModel: 'Delete the downloaded model (approx. {size})? It is downloaded again with the next picture.', modelDeleted: 'Model deleted',
+    busy: 'Please wait until the picture is finished.', fromHistory: 'From the history',
+    'mcp.generate': 'Picture painted',
+  },
+});
+const t = Tools.t;
+
+/* ---------- Model: Janus-Pro-1B (ONNX) in a fixed version ----------
+   The file variants are chosen for size: the prompt embedding (only used once per picture, on the processor)
+   as 8-bit, the language model as 4-bit. lm_head is loaded by transformers.js but only used for text answers,
+   so it gets the smallest variant. Graphics cards with 16-bit maths (shader-f16) take the f16 files. */
+const MODEL_ID = 'onnx-community/Janus-Pro-1B-ONNX';
+const REVISION = '04efdf2e36cb07a034b0d94f7322356b292f0418';
+const DEVICES = { prepare_inputs_embeds: 'wasm', language_model: 'webgpu', lm_head: 'webgpu', gen_head: 'webgpu', gen_img_embeds: 'webgpu', image_decode: 'webgpu' };
+const VARIANTS = {
+  f16: { dtypes: { prepare_inputs_embeds: 'q8', language_model: 'q4f16', lm_head: 'q4f16', gen_head: 'fp16', gen_img_embeds: 'fp16', image_decode: 'fp32' }, bytes: 1593929660 },
+  f32: { dtypes: { prepare_inputs_embeds: 'q8', language_model: 'q4', lm_head: 'q4', gen_head: 'fp32', gen_img_embeds: 'fp32', image_decode: 'fp32' }, bytes: 1772664638 },
+};
+const SUFFIX = { fp32: '', fp16: '_fp16', q8: '_quantized', q4: '_q4', q4f16: '_q4f16' };
+const MODEL_CACHE = 'transformers-cache';   // shared with other apps of this site – only touch our files
+const BASE = `https://huggingface.co/${MODEL_ID}/resolve/${REVISION}/`;
+const fileUrls = v => Object.entries(VARIANTS[v].dtypes).map(([s, d]) => `${BASE}onnx/${s}${SUFFIX[d]}.onnx`);
+const EXAMPLES = [
+  'A red fox sitting in the snow, watercolor painting',
+  'A lighthouse on a rocky coast at sunset, oil painting',
+  'A cute little robot watering flowers, 3D render',
+  'A calm mountain lake with pine trees in the morning fog, photo',
+  'A cat in an astronaut suit floating in space, cartoon',
+];
+
+const LS_SET = 'text-to-image.settings.v1';
+const LS_HIST = 'text-to-image.history.v1';
+const LS_RUN = 'text-to-image.running.v1';   // set while downloading or painting – still there after a crash
+const HIST_MAX = 12;
+const settings = Object.assign({ guidance: 5, prompt: '' }, load(LS_SET, {}));
+let hist = load(LS_HIST, []);
+if (!Array.isArray(hist)) hist = [];
+
+let gpu = null;            // null = not checked yet, 'none' | 'f32' | 'f16'
+let cacheState = 'none';   // 'none' | 'partial' | 'full'
+let worker = null, runId = 0, busy = false, pending = null;
+let current = null;        // { id, prompt, seconds } of the picture shown
+const variant = () => gpu === 'f16' ? 'f16' : 'f32';
+const sizeText = b => b >= 1e9 ? fmt(b / 1e9, 1) + ' GB' : fmt(Math.max(1, Math.round(b / 1e6)), 0) + ' MB';
+const modelSize = () => sizeText(VARIANTS[variant()].bytes);
+
+/* ---------- Crash notice: the page was closed while downloading or painting ---------- */
+const crashed = load(LS_RUN, null);
+if (crashed && crashed.stage) {
+  Tools.diag.log('ended while running', { stage: crashed.stage });
+  $('crashNote').hidden = false;
+  $('crashNote').dataset.stage = crashed.stage;
+  save(LS_RUN, null);
+}
+const setRun = stage => save(LS_RUN, stage ? { stage, t: Date.now() } : null);
+
+/* ---------- Texts that depend on the state ---------- */
+function renderExamples() {
+  const box = $('examples');
+  box.textContent = '';
+  EXAMPLES.forEach((p, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = t('ex.' + (i + 1));
+    b.addEventListener('click', () => { $('prompt').value = p; onPrompt(); $('prompt').focus(); });
+    box.appendChild(b);
+  });
+}
+function renderGo() {
+  $('goIcon').setAttribute('href', '../assets/icons.svg#' + (busy ? 'player-stop' : 'sparkles'));
+  $('goText').textContent = t(busy ? 'stop' : 'go');
+  const empty = !$('prompt').value.trim();
+  const blocked = !busy && (gpu === 'none' || empty);
+  $('btnGo').disabled = blocked;
+  $('needs').hidden = !blocked;
+  $('needs').textContent = gpu === 'none' ? t('needGpu') : empty ? t('needPrompt') : '';
+  $('noGpu').hidden = gpu !== 'none';
+  const hint = gpu && gpu !== 'none' && cacheState !== 'full' && !busy;
+  $('firstHint').hidden = !hint;
+  if (hint) $('firstHint').textContent = t(cacheState === 'partial' ? 'partly' : 'toDownload', { size: modelSize() });
+  if (!$('crashNote').hidden) $('crashText').textContent = t($('crashNote').dataset.stage === 'download' ? 'crash.download' : 'crash.run');
+}
+function renderSettings() {
+  $('guidance').value = settings.guidance;
+  $('guidanceOut').textContent = fmt(settings.guidance, 1);
+}
+async function renderModelInfo() {
+  let usage = '';
+  try { const est = await navigator.storage.estimate(); if (est.usage) usage = t('usage', { u: sizeText(est.usage) }); } catch (_) { /* not available */ }
+  $('modelInfo').textContent = (gpu === 'none' ? t('needGpu') + ' ' : '') + t(cacheState === 'full' ? 'downloaded' : cacheState === 'partial' ? 'partly' : 'noModel', { size: modelSize() }) + usage;
+  $('btnDeleteModel').disabled = cacheState === 'none' || busy;
+}
+const status = (text, cls = '') => { $('status').textContent = text; $('status').className = 'status' + (cls ? ' ' + cls : ''); };
+const progress = (v, max = 100) => { const p = $('progress'); if (v === null) { p.hidden = true; p.removeAttribute('value'); return; } p.hidden = false; p.max = max; p.value = v; };
+
+/* ---------- Device and download state ---------- */
+async function checkGpu() {
+  try {
+    const a = navigator.gpu && await navigator.gpu.requestAdapter();
+    gpu = !a ? 'none' : a.features && a.features.has('shader-f16') ? 'f16' : 'f32';
+  } catch (e) { gpu = 'none'; Tools.diag.log('webgpu check failed', { error: String(e && e.message || e).slice(0, 120) }); }
+  Tools.diag.log('webgpu', { gpu, memoryGB: navigator.deviceMemory || 'unknown' });
+}
+async function checkCache() {
+  let have = new Set();
+  try { if (await caches.has(MODEL_CACHE)) have = new Set((await (await caches.open(MODEL_CACHE)).keys()).map(r => r.url)); } catch (_) { /* no Cache Storage */ }
+  const urls = fileUrls(variant());
+  const n = urls.filter(u => have.has(u)).length;
+  cacheState = n === urls.length ? 'full' : n || [...have].some(u => u.startsWith(BASE)) ? 'partial' : 'none';
+}
+async function refreshState() { await checkCache(); renderGo(); renderModelInfo(); }
+
+/* ---------- Painting (worker.js) ---------- */
+function getWorker() {
+  if (worker) return worker;
+  worker = new Worker('worker.js', { type: 'module' });
+  worker.onmessage = ({ data }) => { if (data.id === runId) handle(data); };
+  worker.onerror = e => {
+    Tools.diag.log('worker error', { error: String(e.message || '?').slice(0, 160) });
+    e.preventDefault?.();
+    worker = null;
+    finish({ error: t('noStart') + (e.message ? ' ' + e.message : ''), agent: 'The model could not be started.' });
+  };
+  Tools.diag.log('worker started');
+  return worker;
+}
+let stepAt = 0;
+function handle(m) {
+  if (m.type === 'stage' && m.stage === 'download') {
+    setRun('download');
+    status(t('downloading', { a: sizeText(0), b: modelSize() }) + (m.count > 1 ? t('fileOf', { i: m.index, n: m.count }) : ''));
+    $('status').dataset.file = m.count > 1 ? t('fileOf', { i: m.index, n: m.count }) : '';
+  } else if (m.type === 'progress') {
+    progress(m.loaded, m.total);
+    status(t('downloading', { a: sizeText(m.loaded), b: sizeText(m.total) }) + ($('status').dataset.file || ''));
+  } else if (m.type === 'stage' && m.stage === 'prepare') {
+    setRun('prepare');
+    Tools.diag.log('model starting');
+    progress(null); status(t('preparing'));
+  } else if (m.type === 'status' && m.status === 'generating') {
+    setRun('generate');
+    Tools.diag.log('painting', { variant: variant() });
+    progress(0, 576); status(t('painting', { p: 0 }));
+  } else if (m.type === 'step') {
+    const now = performance.now();
+    if (now - stepAt < 100 && m.count < m.total) return;
+    stepAt = now;
+    progress(m.count, m.total);
+    status(t('painting', { p: fmt(Math.floor(m.count / m.total * 100), 0) }));
+  } else if (m.type === 'done') {
+    Tools.diag.log('picture done', { seconds: Math.round(m.seconds), width: m.width, height: m.height });
+    finish({ picture: m });
+  } else if (m.type === 'stopped') {
+    Tools.diag.log('picture stopped');
+    finish({ stopped: true });
+  } else if (m.type === 'error') {
+    const msg = String(m.message || '');
+    Tools.diag.log('paint failed', { stage: m.stage, error: msg.slice(0, 200), online: navigator.onLine });
+    const mem = /memory|alloc|OOM|out of|device.*lost/i.test(msg);
+    // agent: the same in English for WebMCP results
+    finish({
+      error: msg === 'NO_SPACE' ? t('noSpace', { size: modelSize() }) : t(m.stage === 'load' ? 'loadFail' : 'runFail', { m: msg.slice(0, 200) }) + (mem ? t('memory') : ''),
+      agent: msg === 'NO_SPACE' ? 'Not enough free storage on the device for the model.' : (m.stage === 'load' ? 'The model could not be loaded: ' : 'Painting failed: ') + msg.slice(0, 200),
+    });
+  }
+}
+async function finish(r) {
+  busy = false;
+  setRun(null);
+  Tools.wakeLock.release('work');
+  progress(null);
+  const p = pending; pending = null;
+  if (r.picture) {
+    const prompt = p ? p.prompt : '';
+    const pic = r.picture;
+    const c = $('canvas');
+    c.width = pic.width; c.height = pic.height;
+    c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(pic.pixels), pic.width, pic.height), 0, 0);
+    const entry = { id: Date.now(), prompt, seconds: Math.round(pic.seconds * 10) / 10, guidance: p ? p.guidance : settings.guidance, t: Date.now() };
+    showCurrent(entry);
+    status(t('done', { s: fmt(entry.seconds, 1) }), 'ok');
+    await addHist(entry);
+  } else if (r.stopped) status(t('stopped'));
+  else if (r.error) status(r.error, 'err');
+  if ($('crashNote').hidden === false && r.picture) $('crashNote').hidden = true;
+  await refreshState();
+  if (p) p.resolve(r);
+}
+function showCurrent(entry) {
+  current = entry;
+  $('empty').hidden = true;
+  $('resultBox').hidden = false;
+  $('canvas').setAttribute('aria-label', t('picAlt', { p: entry.prompt }));
+  $('resultMeta').textContent = t('meta', { p: entry.prompt, s: fmt(entry.seconds, 1) });
+}
+// Starts a picture. fromAgent: never asks for (or starts) a download
+async function generate(prompt, { fromAgent = false } = {}) {
+  if (busy) throw new Error('busy');
+  if (gpu === null) await checkGpu();
+  if (gpu === 'none') throw new Error('no-gpu');
+  await checkCache();
+  if (cacheState !== 'full') {
+    if (fromAgent) throw new Error('not-downloaded');
+    if (!await Tools.confirm(t('confirmDownload', { size: modelSize() }), { action: 'download' })) return { cancelled: true };
+  }
+  busy = true;
+  runId++;
+  status(''); renderGo(); renderModelInfo();
+  await Tools.wakeLock.hold('work');   // the screen stays on while the model loads and paints
+  Tools.diag.log('paint start', { variant: variant(), guidance: settings.guidance, chars: prompt.length, cached: cacheState });
+  const v = VARIANTS[variant()];
+  return new Promise(resolve => {
+    pending = { prompt, guidance: settings.guidance, resolve };
+    getWorker().postMessage({ type: 'generate', id: runId, prompt, guidance: settings.guidance, model: { id: MODEL_ID, revision: REVISION, dtypes: v.dtypes, devices: DEVICES, bytes: v.bytes } });
+  });
+}
+$('btnGo').addEventListener('click', async () => {
+  if (busy) { worker && worker.postMessage({ type: 'stop' }); return; }
+  const prompt = $('prompt').value.trim();
+  if (!prompt) return;
+  try { await generate(prompt); } catch (e) { if (e.message === 'no-gpu') renderGo(); }
+});
+function onPrompt() { settings.prompt = $('prompt').value; save(LS_SET, settings); renderGo(); }
+$('prompt').addEventListener('input', onPrompt);
+$('guidance').addEventListener('input', () => { settings.guidance = Tools.parseNum($('guidance').value) || 5; save(LS_SET, settings); renderSettings(); });
+
+/* ---------- Result actions ---------- */
+const pictureFile = async () => {
+  const blob = await Tools.canvasBlob($('canvas'), 'image/png');
+  return blob && new File([blob], `${t('fileName')}-${new Date(current ? current.t : Date.now()).toISOString().slice(0, 19).replace(/[T:]/g, '-')}.png`, { type: 'image/png' });
+};
+$('btnSave').addEventListener('click', async () => {
+  const f = await pictureFile();
+  if (!f) return;
+  Tools.download(f);
+  toast(t('saved'));
+});
+const canShareFiles = () => { try { return !!(navigator.canShare && navigator.canShare({ files: [new File([''], 'x.png', { type: 'image/png' })] })); } catch (_) { return false; } };
+$('btnShare').hidden = !canShareFiles();
+$('btnShare').addEventListener('click', async () => {
+  const f = await pictureFile();
+  if (!f) return;
+  try { await navigator.share({ files: [f] }); } catch (e) { if (e.name !== 'AbortError') { Tools.diag.log('share failed', { error: e.name }); toast(t('shareFail')); } }
+});
+$('btnReuse').addEventListener('click', () => {
+  if (!current) return;
+  $('prompt').value = current.prompt; onPrompt();
+  $('prompt').focus();
+  toast(t('reused'));
+});
+
+/* ---------- History: descriptions in localStorage, pictures with Tools.keep ---------- */
+const picName = id => `pic-${id}.png`;
+async function addHist(entry) {
+  const f = await pictureFile();
+  if (f) await Tools.keep.put(picName(entry.id), f);
+  hist.unshift(entry);
+  for (const old of hist.splice(HIST_MAX)) await Tools.keep.remove(picName(old.id));
+  save(LS_HIST, hist);
+  renderHist();
+}
+const urls = new Map();
+async function renderHist() {
+  const ul = $('hist');
+  for (const u of urls.values()) URL.revokeObjectURL(u);
+  urls.clear();
+  ul.textContent = '';
+  $('histCount').textContent = fmt(hist.length, 0);
+  $('btnClearHist').disabled = !hist.length;
+  if (!hist.length) { const li = document.createElement('li'); li.className = 'muted'; li.textContent = t('noHist'); ul.appendChild(li); return; }
+  for (const e of hist) {
+    const li = document.createElement('li');
+    if (current && current.id === e.id) li.className = 'current';
+    const open = document.createElement('button');
+    open.type = 'button'; open.className = 'open';
+    const img = document.createElement('img'); img.alt = ''; img.width = 48; img.height = 48;
+    const txt = document.createElement('span'); txt.className = 'txt';
+    const name = document.createElement('span'); name.className = 'name'; name.textContent = e.prompt;
+    const meta = document.createElement('span'); meta.className = 'meta'; meta.textContent = new Date(e.t).toLocaleString(Tools.locale(), { dateStyle: 'short', timeStyle: 'short' });
+    txt.append(name, meta); open.append(img, txt);
+    open.addEventListener('click', () => showHist(e));
+    const del = document.createElement('button');
+    del.type = 'button'; del.className = 'btn icon';
+    del.setAttribute('aria-label', t('delEntry')); del.title = t('delEntry');
+    del.innerHTML = Tools.icon('trash');
+    del.addEventListener('click', () => removeHist(e));
+    li.append(open, del);
+    ul.appendChild(li);
+    Tools.keep.get(picName(e.id)).then(f => { if (f) { const u = URL.createObjectURL(f); urls.set(e.id, u); img.src = u; } });
+  }
+}
+async function showHist(e) {
+  const f = await Tools.keep.get(picName(e.id));
+  if (!f) return;
+  try {
+    const bmp = await createImageBitmap(f);
+    const c = $('canvas'); c.width = bmp.width; c.height = bmp.height;
+    c.getContext('2d').drawImage(bmp, 0, 0);
+    bmp.close?.();
+  } catch (_) { return; }
+  showCurrent(e);
+  status(t('fromHistory'));
+  renderHist();
+  Tools.menu.close();
+}
+async function removeHist(e) {
+  const i = hist.indexOf(e);
+  if (i < 0) return;
+  const file = await Tools.keep.get(picName(e.id));
+  hist.splice(i, 1); save(LS_HIST, hist);
+  await Tools.keep.remove(picName(e.id));
+  renderHist();
+  Tools.undo(t('deleted'), async () => {
+    if (file) await Tools.keep.put(picName(e.id), file);
+    hist.splice(Math.min(i, hist.length), 0, e); save(LS_HIST, hist);
+    renderHist();
+  });
+}
+$('btnClearHist').addEventListener('click', async () => {
+  if (!hist.length || !await Tools.confirm(t('confirmClear', { n: fmt(hist.length, 0) }), { action: 'delete' })) return;
+  for (const e of hist) await Tools.keep.remove(picName(e.id));
+  hist = []; save(LS_HIST, hist);
+  renderHist();
+});
+$('btnDeleteModel').addEventListener('click', async () => {
+  if (busy) { toast(t('busy')); return; }
+  if (!await Tools.confirm(t('confirmModel', { size: modelSize() }), { action: 'delete' })) return;
+  try {
+    const c = await caches.open(MODEL_CACHE);
+    for (const r of await c.keys()) if (r.url.startsWith(BASE)) await c.delete(r);
+  } catch (_) { /* no Cache Storage */ }
+  if (worker) { worker.terminate(); worker = null; }
+  Tools.diag.log('model deleted');
+  toast(t('modelDeleted'));
+  refreshState();
+});
+
+/* ---------- Start ---------- */
+$('prompt').value = settings.prompt || '';
+renderExamples(); renderSettings(); renderGo(); renderHist();
+(async () => {
+  await checkGpu();
+  await refreshState();
+  // The last picture of the history is shown again after a reload
+  if (hist.length) {
+    const f = await Tools.keep.get(picName(hist[0].id));
+    if (f && !current) { await showHist(hist[0]); status(''); }
+  }
+})();
+Tools.onLang(() => { renderExamples(); renderGo(); renderModelInfo(); renderHist(); if (current) showCurrent(current); });
+Tools.diag.info(() => ({ gpu, model: cacheState, variant: variant(), busy, guidance: settings.guidance, pictures: hist.length }));
+
+/* ---------- WebMCP ---------- */
+Tools.mcp.register({
+  name: 'generate_image', title: 'Paint a picture', label: 'mcp.generate',
+  description: 'Paints a picture (384 × 384 pixels) from a text description with the on-device model Janus-Pro, as if the user typed the description and tapped "Paint picture". English descriptions work best. Only works once the user has downloaded the model in the app; it never starts a download. Painting takes from a few seconds to about two minutes. The picture is shown in the app and added to its history. Returns the time it took.',
+  inputSchema: { type: 'object', properties: {
+    prompt: { type: 'string', minLength: 1, maxLength: 500, description: 'What the picture should show, e.g. "a lighthouse at sunset, oil painting".' },
+  }, required: ['prompt'], additionalProperties: false },
+  execute: async ({ prompt }) => {
+    const text = String(prompt || '').trim().slice(0, 500);
+    if (!text) throw new Error('The prompt is empty.');
+    if (busy) throw new Error('A picture is being painted already. Wait until it is finished.');
+    $('prompt').value = text; onPrompt();
+    let r;
+    try { r = await generate(text, { fromAgent: true }); } catch (e) {
+      if (e.message === 'no-gpu') throw new Error('This browser has no WebGPU, so the model cannot run here.');
+      if (e.message === 'not-downloaded') throw new Error('The model has not been downloaded yet. The user has to paint the first picture in the app, which asks before downloading.');
+      throw e;
+    }
+    if (r.error) throw new Error(r.agent || r.error);
+    if (r.stopped) return { stopped: true };
+    return { painted: true, seconds: current ? current.seconds : null, width: $('canvas').width, height: $('canvas').height, historyCount: hist.length };
+  },
+});
+Tools.mcp.register({
+  name: 'get_state', title: 'Read state', readOnly: true,
+  description: 'Reads the state of the app: the description in the input field, whether a picture is being painted, whether the model is downloaded and the device can run it, the description of the picture shown and how many pictures are in the history.',
+  execute: () => ({
+    prompt: $('prompt').value, busy, webgpu: gpu === null ? 'unknown' : gpu !== 'none',
+    model: cacheState === 'full' ? 'downloaded' : cacheState === 'partial' ? 'partly downloaded' : 'not downloaded',
+    shown: current ? current.prompt : null, historyCount: hist.length, closeness: settings.guidance,
+  }),
+});
+})();
+</script>
+</body>
+</html>
