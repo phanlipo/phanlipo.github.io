@@ -174,6 +174,7 @@ window.Tools = (function () {
     'data.errFormat': 'Keine gültige Sicherungsdatei.',
     'data.errNewer': 'Die Sicherung stammt aus einer neueren Version – bitte die Seite aktualisieren.',
     'data.errApp': 'Die Sicherung gehört zu „{app}“, nicht zu dieser App.',
+    'data.errNotIn': 'In dieser Sicherung aller Apps sind keine Daten dieser App.',
     'data.errEmpty': 'Die Sicherung enthält keine Daten.',
     'data.errForeign': 'Die Sicherung enthält unbekannte Einträge und wurde nicht geladen.',
     'data.errWrite': 'Speichern nicht möglich (Speicher voll oder gesperrt).',
@@ -204,6 +205,7 @@ window.Tools = (function () {
     'data.errFormat': 'Not a valid backup file.',
     'data.errNewer': 'The backup comes from a newer version – please update the page.',
     'data.errApp': 'The backup belongs to “{app}”, not to this app.',
+    'data.errNotIn': 'This backup of all apps holds no data of this app.',
     'data.errEmpty': 'The backup contains no data.',
     'data.errForeign': 'The backup contains unknown entries and was not loaded.',
     'data.errWrite': 'Saving is not possible (storage full or blocked).',
@@ -638,7 +640,10 @@ window.Tools = (function () {
      The UI block (<details class="data">, generated from scripts/partials/data.html)
      is wired up automatically. Backup file format – see AGENTS.md "Daten sichern":
        { format: "phanlipo-tools-backup", formatVersion: 1, app, title, exportedAt,
-         data: { "<key>": "<raw localStorage string>", … } }                          */
+         data: { "<key>": "<raw localStorage string>", … } }
+     The backup of all apps (storage-manager) has the same format with app "all" and the data per app:
+       { …, app: "all", apps: { "<app>": { title, data: { … } } }, common: { data: { "tools.…": … } } }
+     – every app loads its own part from it.                                           */
   const BACKUP_FORMAT = 'phanlipo-tools-backup';
   const BACKUP_VERSION = 1;
   const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
@@ -674,6 +679,11 @@ window.Tools = (function () {
     if (!backup || backup.format !== BACKUP_FORMAT) throw new Error(t('data.errFormat'));
     if (!Number.isInteger(backup.formatVersion) || backup.formatVersion > BACKUP_VERSION)
       throw new Error(t('data.errNewer'));
+    if (backup.app === 'all' && backup.apps && typeof backup.apps === 'object') {
+      const part = backup.apps[appId()];
+      if (!part || typeof part !== 'object') throw new Error(t('data.errNotIn'));
+      backup = Object.assign({}, backup, { app: appId(), data: part.data });
+    }
     if (backup.app !== appId())
       throw new Error(t('data.errApp', { app: backup.title || backup.app }));
     const data = backup.data;

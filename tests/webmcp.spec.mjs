@@ -6251,3 +6251,33 @@ test('text-to-image: generate_image without WebGPU', async ({ page }) => {
   expect(await call(page, 'text_to_image_generate_image', { prompt: 'x' })).toEqual({ ok: false, error: 'This browser has no WebGPU, so the model cannot run here.' });
   expect((await call(page, 'text_to_image_get_state', {})).result).toMatchObject({ webgpu: false });
 });
+
+test.describe('storage-manager tools', () => {
+  const JANUS = 'https://huggingface.co/onnx-community/Janus-Pro-1B-ONNX/resolve/main/onnx/gen_head_q4f16.onnx';
+  test('get_storage lists models with their apps and app data; get_device rates the AI apps', async ({ page }) => {
+    await fakeModelContext(page);
+    await page.addInitScript(() => {
+      Object.defineProperty(Navigator.prototype, 'gpu', { get: () => undefined, configurable: true });
+      delete Navigator.prototype.gpu;
+    });
+    await page.goto('/storage-manager/');
+    await expect(page.locator('#scanning')).toBeHidden();
+    await page.evaluate(async u => {
+      await (await caches.open('transformers-cache')).put(u, new Response('x', { headers: { 'Content-Length': '1000' } }));
+      localStorage.setItem('text-to-image.settings.v1', '{}');
+    }, JANUS);
+    const r = await call(page, 'storage_manager_get_storage', {});
+    expect(r.ok).toBe(true);
+    expect(r.result.models).toEqual([{ name: 'Janus-Pro-1B (ONNX)', bytes: 1000, apps: ['text-to-image'], all_apps: false,
+      license: expect.stringContaining('MIT'), source: 'https://huggingface.co/onnx-community/Janus-Pro-1B-ONNX' }]);
+    expect(r.result.apps).toContainEqual(expect.objectContaining({ app: 'text-to-image', title: 'Text to Image', data_bytes: 2 * ('text-to-image.settings.v1'.length + 2) }));
+    expect(r.result.no_longer_needed_bytes).toBe(0);
+    // Visible in the app
+    await expect(page.locator('#modelList > li')).toContainText('Janus-Pro-1B (ONNX)');
+
+    const d = await call(page, 'storage_manager_get_device', {});
+    expect(d.result).toMatchObject({ webgpu: false, shader_f16: false });
+    expect(d.result.apps).toContainEqual({ app: 'text-to-image', title: 'Text to Image', verdict: 'needs_webgpu' });
+    expect(d.result.apps).toContainEqual({ app: 'translator', title: 'Translator', verdict: 'slow_without_webgpu' });
+  });
+});

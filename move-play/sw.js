@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "move-play";
-const VERSION = '40df83e9e03d';
+const VERSION = '8ed9e91e8d72';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",
