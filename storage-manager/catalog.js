@@ -1046,6 +1046,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "appointment-card",
+   "title": "Terminzettel",
+   "titleEn": "Appointment Cards",
+   "color": "#2f5d8a",
+   "storage": [
+    "appointment-card."
+   ]
+  },
+  {
    "id": "text-to-image",
    "title": "Text zu Bild",
    "titleEn": "Text to Image",
@@ -1602,6 +1611,7 @@ window.STORAGE_CATALOG = {
     "paint",
     "securpharm-scanner",
     "treasure-hunt",
+    "appointment-card",
     "todo-notes",
     "business-card",
     "site-builder"

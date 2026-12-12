@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Terminzettel</title>
+<meta name="description" content="Terminzettel für Praxis, Salon oder Werkstatt gestalten: Logo, Adresse, Eintragszeilen und Ankreuzfelder – als A4-PDF mit 4 bis 9 Zetteln je Seite und Schnittmarken drucken.">
+<meta name="tool:tags" content="Arbeit, Dokumente, Medizin">
+<meta name="tool:features" content="Datei öffnen, Teilen an App, KI-Agent">
+<meta name="tool:share-target" content="image/*, .png, .jpg, .jpeg, .webp, .heic, .heif">
+<meta name="tool:webmcp" content="get_card, set_texts, set_layout">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann den Terminzettel lesen, alle Texte ändern und Zettel je Seite, Schrift, Rahmen und Farbe einstellen. Ein Logo wählen oder das PDF herunterladen kann er nicht.">
+<meta name="tool:webmcp-help-en" content="An AI agent can read the appointment card, change all texts and set cards per page, font, frame and colour. It cannot pick a logo or download the PDF.">
+<meta name="tool:icon" content="calendar-time">
+<meta name="tool:color" content="#2f5d8a">
+<meta name="tool:short-name" content="Terminzettel">
+<meta name="tool:title-en" content="Appointment Cards">
+<meta name="tool:description-en" content="Design appointment cards for a practice, salon or workshop: logo, address, lines to fill in and tick boxes – print as an A4 PDF with 4 to 9 cards per page and crop marks.">
+<meta name="tool:short-name-en" content="Appointments">
+<meta name="tool:storage" content="appointment-card.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-QvQKux15ewyAXAEvcK2G+G4qdx3Br/VhEu9mRRvs3zw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Terminzettel">
+<meta name="theme-color" content="#2f5d8a">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+:root{--accent:#2f5d8a;--accent-text:#ffffff}
+@media (prefers-color-scheme: dark){:root{--accent:#8fb8e3;--accent-text:#0d1b2a}}
+main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
+@media (min-width:861px){main.cols>.preview{grid-row:span 3;position:sticky;top:12px}}
+#wrap{display:flex;justify-content:center;margin-block:10px}
+#cv{display:block;border-radius:4px;box-shadow:0 1px 6px rgba(0,0,0,.25);background:#fff}
+#info{margin:0 0 10px;text-align:center}
+#status{min-height:1.4em;margin:8px 0 0}
+#status.err{color:var(--err)}
+.preview .toolbar{margin-top:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-block:10px}
+.grid .form-field{margin:0}
+.wide{grid-column:1/-1}
+.card h3{font-size:15px;margin:16px 0 6px}
+.hint{margin:4px 0 0;font-size:14px}
+textarea{min-height:64px}
+input[type=color]{width:100%;min-width:64px;height:44px;padding:2px;border:1px solid var(--border);border-radius:8px;background:var(--surface);box-sizing:border-box}
+.logo-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.logo-row .seg-group{flex:1 1 260px}
+</style>
+</head>
+<body>
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Terminzettel</span></h1>
+  <p class="sub" data-i18n="sub">Gestalten und als A4-PDF drucken.</p>
+</header>
+
+<main class="cols">
+  <section class="card preview" aria-labelledby="h-prev">
+    <h2 id="h-prev" data-i18n="prev.h">Vorschau</h2>
+    <fieldset class="seg-group">
+      <legend class="sr-only" data-i18n="view.legend">Ansicht</legend>
+      <div class="seg">
+        <label><input type="radio" name="view" value="card" checked><span data-i18n="view.card">Ein Zettel</span></label>
+        <label><input type="radio" name="view" value="page"><span data-i18n="view.page">A4-Seite</span></label>
+      </div>
+    </fieldset>
+    <div id="wrap"><canvas id="cv" role="img" aria-label="Vorschau des Terminzettels" data-i18n-attr="aria-label:prev.cv"></canvas></div>
+    <p id="info" class="muted"></p>
+    <button type="button" class="btn primary block" id="btnPdf"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#file-type-pdf"/></svg><span id="btnPdfLabel">PDF</span></button>
+    <div class="toolbar">
+      <button type="button" id="btnPng" aria-label="Einen Zettel als Bild (PNG) speichern" title="Einen Zettel als Bild (PNG) speichern" data-i18n-attr="aria-label:out.pngLong; title:out.pngLong"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg><span class="tb-label" data-i18n="out.png">Bild</span></button>
+      <button type="button" id="btnShare" aria-label="PDF teilen" title="PDF teilen" data-i18n-attr="aria-label:out.shareLong; title:out.shareLong"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#share"/></svg><span class="tb-label" data-i18n="out.share">Teilen</span></button>
+    </div>
+    <p id="status" role="status" class="muted"></p>
+  </section>
+
+  <section class="card" aria-labelledby="h-head">
+    <h2 id="h-head" data-i18n="head.h">Praxis &amp; Logo</h2>
+    <div class="logo-row">
+      <fieldset class="seg-group">
+        <legend data-i18n="logo.legend">Logo</legend>
+        <div class="seg">
+          <label><input type="radio" name="logo" value="default"><span data-i18n="logo.default">Beispiel</span></label>
+          <label><input type="radio" name="logo" value="own"><span data-i18n="logo.own">Eigenes</span></label>
+          <label><input type="radio" name="logo" value="none"><span data-i18n="logo.none">Ohne</span></label>
+        </div>
+      </fieldset>
+      <button type="button" class="btn" id="btnPick"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#photo"/></svg><span data-i18n="logo.pick">Bild wählen …</span></button>
+    </div>
+    <input type="file" id="pickImg" accept="image/*,.heic,.heif" hidden>
+    <div class="form-field range" id="logoSizeField">
+      <label for="logoSize"><span data-i18n="logo.size">Logogröße</span> <output id="logoSizeOut"></output></label>
+      <input type="range" id="logoSize" min="15" max="80" step="1">
+    </div>
+    <div class="form-field"><label for="fName" data-i18n="f.name">Name</label><input type="text" id="fName" data-f="name" maxlength="80" autocomplete="off"></div>
+    <div class="form-field"><label for="fLines" data-i18n="f.lines">Adresse &amp; Kontakt</label><textarea id="fLines" data-f="lines" maxlength="300" rows="3"></textarea></div>
+  </section>
+
+  <section class="card" aria-labelledby="h-body">
+    <h2 id="h-body" data-i18n="body.h">Inhalt</h2>
+    <div class="form-field"><label for="fTitle" data-i18n="f.title">Überschrift</label><input type="text" id="fTitle" data-f="title" maxlength="60" autocomplete="off"></div>
+    <div class="form-field"><label for="fFields" data-i18n="f.fields">Eintragszeilen</label><textarea id="fFields" data-f="fields" maxlength="300" rows="3" aria-describedby="hFields"></textarea>
+      <p class="muted hint" id="hFields" data-i18n="f.fieldsHint">Eine Zeile je Feld mit Schreiblinie. Text nach „|“ steht rechts daneben, z. B. „Uhrzeit: | Uhr“.</p></div>
+    <h3 data-i18n="box1.h">Ankreuzfelder 1</h3>
+    <div class="form-field"><label for="fG1t" data-i18n="f.boxTitle">Überschrift</label><input type="text" id="fG1t" data-f="g1t" maxlength="60" autocomplete="off"></div>
+    <div class="form-field"><label for="fG1o" data-i18n="f.boxOptions">Auswahl</label><textarea id="fG1o" data-f="g1o" maxlength="300" rows="3" aria-describedby="hOpt1"></textarea>
+      <p class="muted hint" id="hOpt1" data-i18n="f.optHint">Eine Auswahl je Zeile. Endet sie mit „:“, folgt eine Schreiblinie.</p></div>
+    <h3 data-i18n="box2.h">Ankreuzfelder 2</h3>
+    <div class="form-field"><label for="fG2t" data-i18n="f.boxTitle">Überschrift</label><input type="text" id="fG2t" data-f="g2t" maxlength="60" autocomplete="off"></div>
+    <div class="form-field"><label for="fG2o" data-i18n="f.boxOptions">Auswahl</label><textarea id="fG2o" data-f="g2o" maxlength="300" rows="3" aria-describedby="hOpt2"></textarea>
+      <p class="muted hint" id="hOpt2" data-i18n="f.optHint">Eine Auswahl je Zeile. Endet sie mit „:“, folgt eine Schreiblinie.</p></div>
+    <div class="form-field"><label for="fNote" data-i18n="f.note">Hinweis unten</label><textarea id="fNote" data-f="note" maxlength="300" rows="2"></textarea></div>
+    <p class="muted hint" data-i18n="body.empty">Leere Felder lassen den Teil weg.</p>
+  </section>
+
+  <section class="card" aria-labelledby="h-look">
+    <h2 id="h-look" data-i18n="look.h">Gestaltung &amp; Druck</h2>
+    <fieldset class="seg-group">
+      <legend data-i18n="look.per">Zettel je A4-Seite</legend>
+      <div class="seg" id="perSeg">
+        <label><input type="radio" name="per" value="4"><span>4</span></label>
+        <label><input type="radio" name="per" value="6"><span>6</span></label>
+        <label><input type="radio" name="per" value="8"><span>8</span></label>
+        <label><input type="radio" name="per" value="9"><span>9</span></label>
+      </div>
+    </fieldset>
+    <p class="muted hint" id="sizeInfo"></p>
+    <div class="grid">
+      <fieldset class="seg-group wide">
+        <legend data-i18n="look.font">Schrift</legend>
+        <div class="seg">
+          <label><input type="radio" name="font" value="sans"><span data-i18n="look.sans">Serifenlos</span></label>
+          <label><input type="radio" name="font" value="serif"><span data-i18n="look.serif">Mit Serifen</span></label>
+        </div>
+      </fieldset>
+      <fieldset class="seg-group wide">
+        <legend data-i18n="look.frame">Rahmen</legend>
+        <div class="seg">
+          <label><input type="radio" name="frame" value="double"><span data-i18n="look.double">Doppelt</span></label>
+          <label><input type="radio" name="frame" value="single"><span data-i18n="look.single">Einfach</span></label>
+          <label><input type="radio" name="frame" value="none"><span data-i18n="look.none">Ohne</span></label>
+        </div>
+      </fieldset>
+      <div class="form-field"><label for="fInk" data-i18n="look.ink">Farbe</label><input type="color" id="fInk"></div>
+    </div>
+    <label class="check"><input type="checkbox" id="optMarks"> <span data-i18n="look.marks">Schnittmarken</span></label>
+  </section>
+</main>
+
+<div class="menu-list" data-menu>
+  <button type="button" id="btnSample" class="danger"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#restore"/></svg><span data-i18n="sample">Beispieltexte wiederherstellen</span></button>
+</div>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+  <div data-lang="de">
+  <p>Gestalte einen Terminzettel (Vorderseite) für deine Praxis, deinen Salon oder deine Werkstatt und drucke ihn als A4-PDF mit 4, 6, 8 oder 9 Zetteln je Seite. Die Zettel werden später von Hand ausgefüllt.</p>
+  <h3>Bedienung</h3>
+  <ul>
+    <li><strong>Praxis &amp; Logo:</strong> Name, Adresse und Kontakt eintragen. Unter <em>Bild wählen</em> ein eigenes Logo nehmen (PNG mit durchsichtigem Hintergrund sieht am besten aus, auch Fotos vom iPhone gehen). <em>Beispiel</em> zeigt ein schlichtes Muster-Logo, <em>Ohne</em> lässt das Logo weg.</li>
+    <li><strong>Eintragszeilen:</strong> eine Zeile je Feld, z. B. „Datum:“. Was nach einem senkrechten Strich „|“ steht, kommt rechts hinter die Schreiblinie („Uhrzeit: | Uhr“).</li>
+    <li><strong>Ankreuzfelder:</strong> zwei Kästen mit Überschrift und je einer Auswahl pro Zeile. Endet eine Auswahl mit „:“ (z. B. „Sonstiges:“), bekommt sie eine Schreiblinie. Leere Kästen werden weggelassen.</li>
+    <li>Die Schrift passt sich automatisch der Zettelgröße an. Wird sie zu klein, weniger Zettel je Seite wählen oder Texte kürzen.</li>
+    <li><strong>Drucken:</strong> <em>PDF</em> erzeugt eine A4-Seite mit allen Zetteln, in Originalgröße (100 %, nicht „an Seite anpassen“) drucken und an den Schnittmarken schneiden. <em>Bild</em> speichert einen einzelnen Zettel als PNG mit 300 dpi.</li>
+    <li>Die Beispieltexte sind frei erfunden; über das Menü lassen sie sich jederzeit wiederherstellen.</li>
+  </ul>
+  <h3>Gespeichert</h3>
+  <p>Texte und Einstellungen bleiben nur in diesem Browser gespeichert (sichern und übertragen unter „Daten sichern“). Das eigene Logo liegt ebenfalls nur auf dem Gerät und ist nicht Teil der Sicherungsdatei. Nichts wird an einen Server geschickt; die App läuft auch offline. Für das PDF nutzt sie die Bibliothek pdf-lib, für iPhone-Fotos (HEIC) einen Decoder, der beim ersten Mal aus dem Internet geladen wird, falls der Browser HEIC nicht selbst kann.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>Design an appointment card (front side) for your practice, salon or workshop and print it as an A4 PDF with 4, 6, 8 or 9 cards per page. The cards are filled in by hand later.</p>
+  <h3>How to use</h3>
+  <ul>
+    <li><strong>Practice &amp; logo:</strong> enter name, address and contact. Use <em>Pick picture</em> for your own logo (a PNG with a transparent background looks best; iPhone photos work too). <em>Example</em> shows a plain sample logo, <em>None</em> leaves the logo out.</li>
+    <li><strong>Lines to fill in:</strong> one line per field, e.g. “Date:”. Whatever follows a vertical bar “|” goes to the right of the writing line (“Time: | o’clock”).</li>
+    <li><strong>Tick boxes:</strong> two boxes with a heading and one choice per line. A choice ending in “:” (e.g. “Other:”) gets a writing line. Empty boxes are left out.</li>
+    <li>The text size adapts to the card size automatically. If it gets too small, choose fewer cards per page or shorten the texts.</li>
+    <li><strong>Printing:</strong> <em>PDF</em> makes an A4 page with all cards; print at actual size (100 %, not “fit to page”) and cut at the crop marks. <em>Picture</em> saves one card as a PNG at 300 dpi.</li>
+    <li>The sample texts are made up; restore them from the menu at any time.</li>
+  </ul>
+  <h3>Stored</h3>
+  <p>Texts and settings stay only in this browser (back them up or move them under “Back up data”). Your own logo also stays on the device only and is not part of the backup file. Nothing is sent to a server; the app also works offline. It uses the pdf-lib library for the PDF and, if the browser cannot read HEIC itself, a decoder for iPhone photos that is downloaded from the internet the first time.</p>
+  </div>
+  <!-- files:start -->
+  <div data-lang="de">
+  <h3>Dateien an die App geben</h3>
+  <ul>
+    <li><b>Android:</b> App installieren (☰ → <i>Als App installieren</i>). Dann die Datei in Galerie, Dateien-, Mail- oder Messenger-App <i>teilen</i> und „Terminzettel“ wählen – das klappt auch offline.</li>
+    <li><b>Windows/Computer:</b> Als installierte App (Chrome oder Edge) steht sie unter <i>Öffnen mit</i> (Rechtsklick auf die Datei); als Standard-App öffnet sie Dateien per Doppelklick. Mit Edge erscheint sie auch im Teilen-Menü von Windows.</li>
+    <li><b>iPhone/iPad:</b> Teilen an Web-Apps und <i>Öffnen mit</i> gibt es dort nicht – die Datei hier in der App auswählen.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Giving files to the app</h3>
+  <ul>
+    <li><b>Android:</b> install the app (☰ → <i>Install as an app</i>). Then <i>share</i> the file from the gallery, files, mail or messenger app and pick “Appointments” – this works offline too.</li>
+    <li><b>Windows/computer:</b> as an installed app (Chrome or Edge) it is listed under <i>Open with</i> (right-click the file); set as default app, it opens files with a double-click. With Edge it also appears in the Windows share menu.</li>
+    <li><b>iPhone/iPad:</b> sharing to web apps and <i>Open with</i> do not exist there – choose the file here in the app.</li>
+  </ul>
+  </div>
+  <!-- files:end -->
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann den Terminzettel lesen, alle Texte ändern und Zettel je Seite, Schrift, Rahmen und Farbe einstellen. Ein Logo wählen oder das PDF herunterladen kann er nicht. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can read the appointment card, change all texts and set cards per page, font, frame and colour. It cannot pick a logo or download the PDF. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version 808e9ae9ce73</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script src="../assets/shared/heic.js"></script>
+<script>
+(function(){
+'use strict';
+Tools.i18n({
+  de:{
+    pdf:'PDF herunterladen ({n} Zettel)', info:'{w} × {h} mm · {n} Zettel je A4-Seite',
+    'out.working':'Wird erstellt …','out.pdfDone':'PDF gespeichert ({n} Zettel auf einer A4-Seite).','out.pngDone':'Bild gespeichert ({w} × {h} Pixel).',
+    'out.fail':'Das hat nicht geklappt.','out.libFail':'Die PDF-Bibliothek konnte nicht geladen werden. Einmal mit Internet öffnen, danach geht es auch offline.',
+    'out.shareFail':'Teilen hat nicht geklappt.','out.small':'Hinweis: Die Schrift ist sehr klein geworden – weniger Zettel je Seite wählen oder Texte kürzen.',
+    'file.pdf':'terminzettel-a4','file.png':'terminzettel',
+    'img.loading':'Bild wird gelesen …','img.heic':'HEIC-Foto: Decoder wird geladen …',
+    'img.fail':'„{name}“ konnte nicht als Bild gelesen werden.','img.heicFail':'HEIC-Foto „{name}“ konnte nicht gelesen werden. Der HEIC-Decoder braucht beim ersten Mal Internet.',
+    'img.notKept':'Das Logo kann in diesem Browser nicht dauerhaft gespeichert werden und fehlt nach dem Neuladen.',
+    'img.missing':'Das eigene Logo ist nicht mehr da – bitte neu wählen.','img.done':'Logo übernommen.',
+    sampleQ:'Alle Texte durch die Beispieltexte ersetzen? Logo und Gestaltung bleiben.', sampleDone:'Beispieltexte wiederhergestellt.',
+    'mcp.texts':'Texte geändert','mcp.layout':'Gestaltung geändert'
+  },
+  en:{
+    title:'Appointment Cards',sub:'Design and print as an A4 PDF.','prev.h':'Preview','view.legend':'View','view.card':'One card','view.page':'A4 page',
+    'prev.cv':'Preview of the appointment card','out.png':'Picture','out.pngLong':'Save one card as a picture (PNG)','out.share':'Share','out.shareLong':'Share PDF',
+    'head.h':'Practice & logo','logo.legend':'Logo','logo.default':'Example','logo.own':'Own','logo.none':'None','logo.pick':'Pick picture …','logo.size':'Logo size',
+    'f.name':'Name','f.lines':'Address & contact','body.h':'Content','f.title':'Heading','f.fields':'Lines to fill in',
+    'f.fieldsHint':'One line per field with a writing line. Text after “|” goes to the right of it, e.g. “Time: | o’clock”.',
+    'box1.h':'Tick boxes 1','box2.h':'Tick boxes 2','f.boxTitle':'Heading','f.boxOptions':'Choices','f.optHint':'One choice per line. If it ends in “:”, a writing line follows.',
+    'f.note':'Note at the bottom','body.empty':'Empty fields leave that part out.',
+    'look.h':'Design & print','look.per':'Cards per A4 page','look.font':'Font','look.sans':'Sans serif','look.serif':'Serif',
+    'look.frame':'Frame','look.double':'Double','look.single':'Single','look.none':'None','look.ink':'Colour','look.marks':'Crop marks',
+    sample:'Restore sample texts',
+    pdf:'Download PDF ({n} cards)', info:'{w} × {h} mm · {n} cards per A4 page',
+    'out.working':'Creating …','out.pdfDone':'PDF saved ({n} cards on one A4 page).','out.pngDone':'Picture saved ({w} × {h} pixels).',
+    'out.fail':'That did not work.','out.libFail':'The PDF library could not be loaded. Open the app once with internet, then it works offline too.',
+    'out.shareFail':'Sharing did not work.','out.small':'Note: the text has become very small – choose fewer cards per page or shorten the texts.',
+    'file.pdf':'appointment-cards-a4','file.png':'appointment-card',
+    'img.loading':'Reading picture …','img.heic':'HEIC photo: loading the decoder …',
+    'img.fail':'Could not read “{name}” as a picture.','img.heicFail':'Could not read the HEIC photo “{name}”. The HEIC decoder needs the internet the first time.',
+    'img.notKept':'This browser cannot keep the logo; it will be gone after a reload.',
+    'img.missing':'Your own logo is gone – please pick it again.','img.done':'Logo added.',
+    sampleQ:'Replace all texts with the sample texts? Logo and design stay.', sampleDone:'Sample texts restored.',
+    'mcp.texts':'Texts changed','mcp.layout':'Design changed'
+  }
+});
+const t=Tools.t, $=Tools.$;
+
+/* ================= Design (texts null = sample text in the current language) ================= */
+const LS='appointment-card.design.v1';
+const TEXT_KEYS=['name','lines','title','fields','g1t','g1o','g2t','g2o','note'];
+// Sample data – made up, shown until the user edits a field (stored as null, replaced when shown)
+const SAMPLE={
+  de:{name:'Hausarztpraxis Dr. Muster',lines:'Musterstraße 12 · 12345 Musterstadt\nTel. 01234 567890 · www.praxis-muster.example',
+    title:'IHR NÄCHSTER TERMIN',fields:'Datum:\nUhrzeit: | Uhr',g1t:'Etage / Behandlungsort:',g1o:'Erdgeschoss\n1. Obergeschoss (1. OG)',
+    g2t:'Bitte mitbringen:',g2o:'Krankenkassenkarte\nImpfausweis\nSonstiges:',
+    note:'Sollten Sie den Termin nicht wahrnehmen können, bitten wir um rechtzeitige Absage.'},
+  en:{name:'Family Practice Dr. Example',lines:'12 Example Street · Sampletown AB1 2CD\nPhone 01234 567890 · www.practice-example.example',
+    title:'YOUR NEXT APPOINTMENT',fields:'Date:\nTime: | o’clock',g1t:'Floor / room:',g1o:'Ground floor\nFirst floor',
+    g2t:'Please bring:',g2o:'Health insurance card\nVaccination record\nOther:',
+    note:'If you cannot keep this appointment, please let us know in good time.'}
+};
+const DEFAULT={logo:'default',logoSize:42,font:'sans',frame:'double',ink:'#1f2937',per:9,marks:true};
+const LAYOUTS={4:[2,2],6:[2,3],8:[2,4],9:[3,3]};
+const PAGE_M=7;              // mm page margin (room for the crop marks; printers cannot print to the edge)
+const DPI=300, MAX_PX=1600;
+const HEXC=/^#[0-9a-fA-F]{6}$/;
+const FONTS={sans:'system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif',serif:'Georgia,"Times New Roman",Times,serif'};
+
+function clean(d){
+  const o=Object.assign({},DEFAULT);
+  if(d&&typeof d==='object'){
+    for(const k of TEXT_KEYS) o[k]=typeof d[k]==='string'?d[k].slice(0,300):null;
+    if(d.logo==='default'||d.logo==='none'||(typeof d.logo==='string'&&/^img-[\w-]+$/.test(d.logo))) o.logo=d.logo;
+    if(Number.isFinite(d.logoSize)) o.logoSize=Tools.clamp(Math.round(d.logoSize),15,80);
+    if(d.font in FONTS) o.font=d.font;
+    if(['double','single','none'].includes(d.frame)) o.frame=d.frame;
+    if(HEXC.test(d.ink||'')) o.ink=d.ink;
+    if(LAYOUTS[d.per]) o.per=Number(d.per);
+    if(typeof d.marks==='boolean') o.marks=d.marks;
+  }else for(const k of TEXT_KEYS) o[k]=null;
+  return o;
+}
+let design=clean(Tools.load(LS,null));
+let lastOwn=design.logo.startsWith('img-')?design.logo:null; // own logo, kept while "Example"/"None" is chosen
+const save=()=>{if(!Tools.save(LS,Object.assign({},design,{lastOwn}))) Tools.diag.log('save failed');};
+{const raw=Tools.load(LS,null); if(raw&&typeof raw.lastOwn==='string'&&/^img-[\w-]+$/.test(raw.lastOwn)) lastOwn=raw.lastOwn;}
+const val=k=>design[k]==null?SAMPLE[Tools.lang()==='en'?'en':'de'][k]:design[k];
+const cardSize=(per=design.per)=>{const [c,r]=LAYOUTS[per];return [(210-2*PAGE_M)/c,(297-2*PAGE_M)/r];};
+
+/* ================= Logo (kept on the device with Tools.keep) ================= */
+let logoImg=null; // drawable of the own logo
+let keepWarned=false;
+function loadImgEl(blob){
+  return new Promise((res,rej)=>{
+    const url=URL.createObjectURL(blob), img=new Image();
+    img.onload=()=>{URL.revokeObjectURL(url);res(img);};
+    img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error('decode failed'));};
+    img.src=url;
+  });
+}
+async function decode(blob){
+  if('createImageBitmap' in window){try{return await createImageBitmap(blob);}catch(_){/* SVG etc. */}}
+  return loadImgEl(blob);
+}
+async function readPicture(file){
+  setStatus(t('img.loading'));
+  let src;
+  try{
+    if(await Heic.isHeicFile(file)&&Heic.info().native!==true) setStatus(t('img.heic'));
+    src=await Heic.load(file);
+  }catch(e){Tools.diag.log('heic failed',String(e&&e.message||e));throw Object.assign(new Error('heic'),{msg:t('img.heicFail',{name:file.name})});}
+  if(!src){try{src=await loadImgEl(file);}catch(_){throw Object.assign(new Error('img'),{msg:t('img.fail',{name:file.name})});}}
+  const w0=src.naturalWidth||src.width, h0=src.naturalHeight||src.height;
+  if(!w0||!h0) throw Object.assign(new Error('img'),{msg:t('img.fail',{name:file.name})});
+  const k=Math.min(1,MAX_PX/Math.max(w0,h0)), w=Math.max(1,Math.round(w0*k)), h=Math.max(1,Math.round(h0*k));
+  const c=document.createElement('canvas');c.width=w;c.height=h;
+  c.getContext('2d').drawImage(src,0,0,w,h);
+  if(src.close) src.close();
+  const alpha=/png|gif|webp|svg/i.test(file.type)||/\.(png|gif|webp|svg)$/i.test(file.name);
+  const blob=await Tools.canvasBlob(c,alpha?'image/png':'image/jpeg',0.92);
+  const id='img-'+Tools.uid();
+  const kept=blob&&await Tools.keep.put(id,blob);
+  if(!kept&&!keepWarned){keepWarned=true;Tools.toast(t('img.notKept'));}
+  Tools.diag.log('logo added',{w0,h0,w,h,type:file.type||'?',bytes:file.size,stored:blob?blob.size:0,kept:!!kept});
+  return {id,img:c};
+}
+async function useLogoFile(file){
+  try{
+    const {id,img}=await readPicture(file);
+    const old=lastOwn;
+    logoImg=img;lastOwn=id;design.logo=id;save();
+    if(old&&old!==id) await Tools.keep.remove(old);
+    syncForm();render();setStatus(t('img.done'));
+  }catch(e){
+    Tools.diag.log('logo failed',String(e&&e.message||e));
+    setStatus(e.msg||t('img.fail',{name:file.name}),true);
+  }
+}
+async function loadLogo(){
+  if(lastOwn){
+    const f=await Tools.keep.get(lastOwn);
+    if(f){try{logoImg=await decode(f);}catch(_){await Tools.keep.remove(lastOwn);}}
+    if(!logoImg){
+      Tools.diag.log('logo missing');
+      if(design.logo===lastOwn){design.logo='default';Tools.toast(t('img.missing'));}
+      lastOwn=null;save();
+    }
+  }
+  for(const n of await Tools.keep.names()) if(n!==lastOwn) await Tools.keep.remove(n);
+}
+
+/* ================= Layout and drawing (all sizes in mm) ================= */
+const mctx=document.createElement('canvas').getContext('2d');
+const fontStr=(size,bold)=>`${bold?'700 ':''}${size}px ${FONTS[design.font]}`;
+function textW(s,size,bold){mctx.font=fontStr(size*10,bold);return mctx.measureText(s).width/10;}
+// Wraps text into lines of at most maxW mm (words; very long words are cut)
+function wrap(text,size,bold,maxW){
+  const out=[];
+  for(const para of String(text).split('\n')){
+    const words=para.trim().split(/\s+/).filter(Boolean);
+    if(!words.length) continue;
+    let line='';
+    for(let w of words){
+      while(textW(w,size,bold)>maxW&&w.length>1){
+        let i=w.length-1;while(i>1&&textW(w.slice(0,i),size,bold)>maxW) i--;
+        if(line){out.push(line);line='';}
+        out.push(w.slice(0,i));w=w.slice(i);
+      }
+      const tryL=line?line+' '+w:w;
+      if(textW(tryL,size,bold)<=maxW) line=tryL; else{if(line) out.push(line);line=w;}
+    }
+    if(line) out.push(line);
+  }
+  return out;
+}
+const lines=s=>String(s||'').split('\n').map(x=>x.trim()).filter(Boolean);
+function logoAspect(){
+  if(design.logo==='default') return 1;
+  if(design.logo.startsWith('img-')&&logoImg){const w=logoImg.naturalWidth||logoImg.width,h=logoImg.naturalHeight||logoImg.height;return h/w;}
+  return 0;
+}
+
+// Builds the blocks for the font unit b (mm). Each block: {h, gap (space before), draw(ctx, X, y)}
+function blocks(W,b){
+  const pad=W*0.085, cw=W-2*pad, cx=W/2, out=[];
+  const ink=design.ink, lw=Math.max(0.12,b*0.05);
+  const text=(ctx,X,s,x,y,size,bold,align)=>{ctx.font=fontStr(size*X,bold);ctx.textAlign=align||'center';ctx.textBaseline='middle';ctx.fillStyle=ink;ctx.fillText(s,x*X,y*X);};
+  const hline=(ctx,X,x1,x2,y)=>{ctx.strokeStyle=ink;ctx.lineWidth=lw*X;ctx.beginPath();ctx.moveTo(x1*X,y*X);ctx.lineTo(x2*X,y*X);ctx.stroke();};
+  const add=(h,gap,draw)=>out.push({h,gap:out.length?gap:0,draw});
+  // Logo
+  const asp=logoAspect();
+  if(asp){
+    const k=b/(W/22);
+    let lw0=cw*design.logoSize/100*k, lh=lw0*asp;
+    const maxH=cw*0.8*k; if(lh>maxH){lh=maxH;lw0=lh/asp;}
+    add(lh,0,(ctx,X,y)=>{
+      const x=cx-lw0/2;
+      if(design.logo==='default') drawSampleLogo(ctx,X,x,y,lw0);
+      else ctx.drawImage(logoImg,x*X,y*X,lw0*X,lh*X);
+    });
+  }
+  // Name and address lines
+  const nameL=wrap(val('name'),b*1.3,true,cw), addrL=wrap(val('lines'),b*0.95,false,cw);
+  if(nameL.length){const lh=b*1.3*1.25;add(nameL.length*lh,b*0.7,(ctx,X,y)=>nameL.forEach((s,i)=>text(ctx,X,s,cx,y+lh*(i+0.5),b*1.3,true)));}
+  if(addrL.length){const lh=b*0.95*1.3;add(addrL.length*lh,b*0.25,(ctx,X,y)=>addrL.forEach((s,i)=>text(ctx,X,s,cx,y+lh*(i+0.5),b*0.95,false)));}
+  const headN=out.length;
+  // Title, with an ornament line above if there is a header
+  const titleL=wrap(val('title'),b*1.6,true,cw);
+  const fieldL=lines(val('fields'));
+  const g=[[val('g1t'),lines(val('g1o'))],[val('g2t'),lines(val('g2o'))]].filter(([h,o])=>String(h||'').trim()||o.length);
+  const noteL=wrap(val('note'),b*0.85,false,cw*0.96);
+  if(headN&&(titleL.length||fieldL.length||g.length||noteL.length)){
+    add(b*0.8,b*0.8,(ctx,X,y)=>{
+      const m=y+b*0.4, half=cw*0.32, d=b*0.32;
+      hline(ctx,X,cx-half,cx-d*2,m);hline(ctx,X,cx+d*2,cx+half,m);
+      ctx.fillStyle=ink;ctx.beginPath();ctx.moveTo(cx*X,(m-d)*X);ctx.lineTo((cx+d)*X,m*X);ctx.lineTo(cx*X,(m+d)*X);ctx.lineTo((cx-d)*X,m*X);ctx.closePath();ctx.fill();
+      for(const s of [-1,1]){ctx.beginPath();ctx.arc((cx+s*d*1.6)*X,m*X,d*0.3*X,0,Math.PI*2);ctx.fill();}
+    });
+  }
+  if(titleL.length){const lh=b*1.6*1.2;add(titleL.length*lh,b*0.8,(ctx,X,y)=>titleL.forEach((s,i)=>text(ctx,X,s,cx,y+lh*(i+0.5),b*1.6,true)));}
+  // Lines to fill in: "Label: | suffix"
+  if(fieldL.length){
+    const rh=b*2.3, fs=b*1.05;
+    add(fieldL.length*rh,b*0.6,(ctx,X,y)=>fieldL.forEach((f,i)=>{
+      const [lab,suf]=f.split('|').map(s=>(s||'').trim());
+      const base=y+rh*(i+1)-b*0.55, x0=pad, x1=W-pad;
+      let a=x0, e=x1;
+      if(lab){text(ctx,X,lab,x0,base-fs*0.32,fs,false,'left');a=x0+textW(lab,fs,false)+b*0.5;}
+      if(suf){text(ctx,X,suf,x1,base-fs*0.32,fs,false,'right');e=x1-textW(suf,fs,false)-b*0.5;}
+      if(e>a) hline(ctx,X,a,e,base);
+    }));
+  }
+  // Boxes with tick boxes
+  for(const [head,opts] of g){
+    const ip=b*0.7, iw=cw-2*ip, rh=b*1.75, os=b*1.0, cb=b*0.85, tx=cb+b*0.5;
+    const headL=wrap(head,b*1.0,true,iw), hh=headL.length*b*1.25;
+    // Choices ending in ":" get a writing line over the full width; the others in two columns if they fit
+    const plain=opts.filter(o=>!o.endsWith(':')), withLine=opts.filter(o=>o.endsWith(':'));
+    const colW=(iw-b*0.8)/2, two=plain.length>1&&plain.every(o=>tx+textW(o,os,false)<=colW);
+    const rows=[];
+    if(two) for(let i=0;i<plain.length;i+=2) rows.push(plain.slice(i,i+2).map((o,j)=>({o,x:j*(colW+b*0.8),w:colW})));
+    else for(const o of plain) for(const [k,part] of wrap(o,os,false,iw-tx).entries()) rows.push([{o:part,x:0,w:iw,cont:k>0}]);
+    for(const o of withLine) rows.push([{o,x:0,w:iw,line:true}]);
+    const bh=ip*2+hh+(headL.length&&rows.length?b*0.3:0)+rows.length*rh;
+    add(bh,b*0.8,(ctx,X,y)=>{
+      ctx.strokeStyle=ink;ctx.lineWidth=lw*X;ctx.strokeRect(pad*X,y*X,cw*X,bh*X);
+      headL.forEach((s,i)=>text(ctx,X,s,pad+ip,y+ip+b*1.25*(i+0.5),b*1.0,true,'left'));
+      let ry=y+ip+hh+(headL.length?b*0.3:0);
+      for(const row of rows){
+        const m=ry+rh/2;
+        for(const c of row){
+          const x=pad+ip+c.x;
+          if(!c.cont){ctx.lineWidth=lw*X;ctx.strokeRect(x*X,(m-cb/2)*X,cb*X,cb*X);}
+          text(ctx,X,c.o,x+tx,m,os,false,'left');
+          if(c.line){const a=x+tx+textW(c.o,os,false)+b*0.4;if(a<x+c.w) hline(ctx,X,a,x+c.w,m+os*0.4);}
+        }
+        ry+=rh;
+      }
+    });
+  }
+  if(noteL.length){const lh=b*0.85*1.3;add(noteL.length*lh,b*0.9,(ctx,X,y)=>noteL.forEach((s,i)=>text(ctx,X,s,cx,y+lh*(i+0.5),b*0.85,false)));}
+  return out;
+}
+function drawSampleLogo(ctx,X,x,y,s){
+  const c=x+s/2, m=y+s/2, ink=design.ink;
+  ctx.strokeStyle=ink;ctx.fillStyle=ink;
+  ctx.lineWidth=s*0.045*X;ctx.beginPath();ctx.arc(c*X,m*X,s*0.47*X,0,Math.PI*2);ctx.stroke();
+  ctx.lineWidth=s*0.02*X;ctx.beginPath();ctx.arc(c*X,m*X,s*0.39*X,0,Math.PI*2);ctx.stroke();
+  const a=s*0.11, l=s*0.25;
+  ctx.fillRect((c-a)*X,(m-l)*X,2*a*X,2*l*X);ctx.fillRect((c-l)*X,(m-a)*X,2*l*X,2*a*X);
+}
+// Finds the largest font unit at which everything fits; returns the layout
+function fit(W,H){
+  const pad=W*0.085, avail=H-2*pad;
+  const total=bl=>bl.reduce((s,x)=>s+x.h+x.gap,0);
+  let lo=0.2, hi=W/22, best=null;
+  let bl=blocks(W,hi);
+  if(total(bl)<=avail) best={b:hi,bl};
+  else{
+    for(let i=0;i<18;i++){const mid=(lo+hi)/2;const c=blocks(W,mid);if(total(c)<=avail){lo=mid;best={b:mid,bl:c};}else hi=mid;}
+    if(!best) best={b:lo,bl:blocks(W,lo)};
+  }
+  // Spread spare room over the gaps (up to 2.5× each), centre the rest
+  const spare=Math.max(0,avail-total(best.bl)), n=best.bl.length-1;
+  let extra=0;
+  if(n>0){extra=Math.min(spare/n,best.b*2.5);}
+  const used=total(best.bl)+extra*Math.max(0,n);
+  return {b:best.b,bl:best.bl,extra,top:pad+Math.max(0,(avail-used)/2)};
+}
+function drawCard(ctx,W,H,X){
+  ctx.fillStyle='#ffffff';ctx.fillRect(0,0,W*X,H*X);
+  const ink=design.ink;
+  ctx.strokeStyle=ink;
+  if(design.frame==='double'){
+    let i=W*0.025;ctx.lineWidth=W*0.008*X;ctx.strokeRect(i*X,i*X,(W-2*i)*X,(H-2*i)*X);
+    i=W*0.045;ctx.lineWidth=W*0.003*X;ctx.strokeRect(i*X,i*X,(W-2*i)*X,(H-2*i)*X);
+  }else if(design.frame==='single'){
+    const i=W*0.035, r=W*0.03;ctx.lineWidth=W*0.005*X;
+    ctx.beginPath();
+    if(ctx.roundRect) ctx.roundRect(i*X,i*X,(W-2*i)*X,(H-2*i)*X,r*X); else ctx.rect(i*X,i*X,(W-2*i)*X,(H-2*i)*X);
+    ctx.stroke();
+  }
+  const L=fit(W,H);
+  let y=L.top;
+  L.bl.forEach((blk,i)=>{if(i) y+=blk.gap+L.extra;blk.draw(ctx,X,y);y+=blk.h;});
+  return L;
+}
+function cardCanvas(dpi){
+  const [W,H]=cardSize(), X=dpi/25.4, c=document.createElement('canvas');
+  c.width=Math.round(W*X);c.height=Math.round(H*X);
+  const L=drawCard(c.getContext('2d'),W,H,X);
+  return {c,L};
+}
+function grid(){
+  const [cols,rows]=LAYOUTS[design.per], [W,H]=cardSize();
+  return {cols,rows,W,H,x0:PAGE_M,y0:PAGE_M,gw:cols*W,gh:rows*H};
+}
+// Crop marks outside the grid: at every cutting line, 1 mm away, 5 mm long
+function marks(g){
+  const xs=[],ys=[],out=[];
+  for(let c=0;c<=g.cols;c++) xs.push(g.x0+c*g.W);
+  for(let r=0;r<=g.rows;r++) ys.push(g.y0+r*g.H);
+  for(const x of xs){out.push([x,g.y0-6,x,g.y0-1],[x,g.y0+g.gh+1,x,g.y0+g.gh+6]);}
+  for(const y of ys){out.push([g.x0-6,y,g.x0-1,y],[g.x0+g.gw+1,y,g.x0+g.gw+6,y]);}
+  return out;
+}
+
+/* ================= Preview ================= */
+const cv=$('cv');
+let view='card', lastB=0;
+function render(){
+  const wrapW=$('wrap').clientWidth||320, dpr=window.devicePixelRatio||1;
+  const [W,H]=view==='card'?cardSize():[210,297];
+  const maxH=Math.min(window.innerHeight*0.6,620);
+  const k=Math.min(wrapW/W,maxH/H), cssW=Math.round(W*k), cssH=Math.round(H*k);
+  cv.style.width=cssW+'px';cv.style.height=cssH+'px';
+  cv.width=Math.round(cssW*dpr);cv.height=Math.round(cssH*dpr);
+  const ctx=cv.getContext('2d'), X=k*dpr;
+  if(view==='card'){lastB=drawCard(ctx,W,H,X).b;}
+  else{
+    ctx.fillStyle='#ffffff';ctx.fillRect(0,0,cv.width,cv.height);
+    const g=grid(), card=document.createElement('canvas');
+    card.width=Math.max(1,Math.round(g.W*X));card.height=Math.max(1,Math.round(g.H*X));
+    lastB=drawCard(card.getContext('2d'),g.W,g.H,X).b;
+    for(let r=0;r<g.rows;r++) for(let c=0;c<g.cols;c++) ctx.drawImage(card,(g.x0+c*g.W)*X,(g.y0+r*g.H)*X,g.W*X,g.H*X);
+    if(design.marks){ctx.strokeStyle='#000';ctx.lineWidth=Math.max(1,0.3*X);ctx.beginPath();for(const [a,b2,c,d] of marks(g)){ctx.moveTo(a*X,b2*X);ctx.lineTo(c*X,d*X);}ctx.stroke();}
+  }
+  updInfo();
+}
+function updInfo(){
+  const [W,H]=cardSize(), n=design.per;
+  const txt=t('info',{w:Tools.fmt(W,0),h:Tools.fmt(H,0),n});
+  $('info').textContent=txt;$('sizeInfo').textContent=txt;
+  $('btnPdfLabel').textContent=t('pdf',{n});
+  // Font unit below 1.1 mm (about 8 pt name, 6 pt notes) is hard to read
+  const small=lastB<1.1;
+  if(small&&!$('status').textContent) setStatus(t('out.small'));
+  else if(!small&&$('status').textContent===t('out.small')) setStatus('');
+}
+let raf=0;
+const schedule=()=>{if(!raf) raf=requestAnimationFrame(()=>{raf=0;render();});};
+if('ResizeObserver' in window) new ResizeObserver(schedule).observe($('wrap')); else window.addEventListener('resize',schedule);
+for(const r of document.querySelectorAll('input[name="view"]')) r.addEventListener('change',()=>{if(r.checked){view=r.value;render();}});
+
+/* ================= Form ================= */
+function syncForm(){
+  for(const el of document.querySelectorAll('[data-f]')) if(document.activeElement!==el) el.value=val(el.dataset.f);
+  const lg=design.logo.startsWith('img-')?'own':design.logo;
+  for(const r of document.querySelectorAll('input[name="logo"]')) r.checked=r.value===lg;
+  $('logoSize').value=design.logoSize;$('logoSizeOut').textContent=design.logoSize+' %';
+  $('logoSizeField').hidden=design.logo==='none';
+  for(const name of ['per','font','frame']) for(const r of document.querySelectorAll(`input[name="${name}"]`)) r.checked=String(design[name])===r.value;
+  $('fInk').value=design.ink;
+  $('optMarks').checked=design.marks;
+}
+let saveT=0;
+for(const el of document.querySelectorAll('[data-f]')) el.addEventListener('input',()=>{
+  design[el.dataset.f]=el.value;schedule();
+  clearTimeout(saveT);saveT=setTimeout(save,300);
+});
+for(const r of document.querySelectorAll('input[name="logo"]')) r.addEventListener('change',()=>{
+  if(!r.checked) return;
+  if(r.value==='own'){
+    if(lastOwn&&logoImg) design.logo=lastOwn;
+    else{syncForm();pickLogo();return;}
+  }else design.logo=r.value;
+  save();syncForm();render();
+});
+function pickLogo(){$('pickImg').value='';$('pickImg').click();}
+$('btnPick').addEventListener('click',pickLogo);
+$('pickImg').addEventListener('change',()=>{const f=$('pickImg').files[0];if(f) useLogoFile(f);});
+$('logoSize').addEventListener('input',()=>{design.logoSize=Number($('logoSize').value);$('logoSizeOut').textContent=design.logoSize+' %';schedule();clearTimeout(saveT);saveT=setTimeout(save,300);});
+for(const name of ['per','font','frame']) for(const r of document.querySelectorAll(`input[name="${name}"]`)) r.addEventListener('change',()=>{
+  if(!r.checked) return;
+  design[name]=name==='per'?Number(r.value):r.value;save();render();
+});
+$('fInk').addEventListener('input',()=>{if(HEXC.test($('fInk').value)){design.ink=$('fInk').value;schedule();clearTimeout(saveT);saveT=setTimeout(save,300);}});
+$('optMarks').addEventListener('change',()=>{design.marks=$('optMarks').checked;save();render();});
+$('btnSample').addEventListener('click',async()=>{
+  if(!await Tools.confirm(t('sampleQ'),{action:'reset'})) return;
+  for(const k of TEXT_KEYS) design[k]=null;
+  save();syncForm();render();Tools.menu.close();Tools.toast(t('sampleDone'));
+});
+
+/* ================= Export ================= */
+function setStatus(msg,err){const s=$('status');s.textContent=msg||'';s.className=err?'err':'muted';}
+const toBlob=(c,type)=>Tools.canvasBlob(c,type).then(b=>{if(!b)throw new Error('canvasBlob failed');return b;});
+let libP=null;
+function pdfLib(){
+  if(window.PDFLib) return Promise.resolve(window.PDFLib);
+  return libP||(libP=new Promise((resolve,reject)=>{
+    const s=document.createElement('script');
+    s.src='../assets/vendor/pdf-lib/pdf-lib.min.js';
+    s.onload=()=>window.PDFLib?resolve(window.PDFLib):reject(new Error('PDFLib missing'));
+    s.onerror=()=>{libP=null;s.remove();reject(Object.assign(new Error('pdf-lib could not be loaded'),{msg:t('out.libFail')}));};
+    document.head.append(s);
+  }));
+}
+async function makePdf(){
+  const lib=await pdfLib();
+  const g=grid(), pt=v=>v*72/25.4, PH=pt(297);
+  const doc=await lib.PDFDocument.create();
+  doc.setTitle(document.title);doc.setCreator('phanlipo.github.io');doc.setProducer('pdf-lib');
+  const {c}=cardCanvas(DPI);
+  const png=await doc.embedPng(new Uint8Array(await (await toBlob(c,'image/png')).arrayBuffer()));
+  const page=doc.addPage([pt(210),PH]);
+  for(let r=0;r<g.rows;r++) for(let col=0;col<g.cols;col++){
+    const x=g.x0+col*g.W, y=g.y0+r*g.H;
+    page.drawImage(png,{x:pt(x),y:PH-pt(y+g.H),width:pt(g.W),height:pt(g.H)});
+  }
+  if(design.marks) for(const [x1,y1,x2,y2] of marks(g))
+    page.drawLine({start:{x:pt(x1),y:PH-pt(y1)},end:{x:pt(x2),y:PH-pt(y2)},thickness:0.3,color:lib.rgb(0,0,0)});
+  const bytes=await doc.save({useObjectStreams:false});
+  return new File([bytes],t('file.pdf')+'.pdf',{type:'application/pdf'});
+}
+let busy=false;
+const outBtns=()=>[$('btnPdf'),$('btnPng'),$('btnShare')];
+async function run(fn){
+  if(busy) return;
+  busy=true;setStatus(t('out.working'));
+  for(const b of outBtns()) b.disabled=true;
+  try{await fn();}
+  catch(e){Tools.diag.log('export failed',String(e&&e.message||e));setStatus(e.msg||t('out.fail'),true);}
+  finally{busy=false;for(const b of outBtns()) b.disabled=false;}
+}
+$('btnPdf').addEventListener('click',()=>run(async()=>{
+  const t0=performance.now(), f=await makePdf();
+  Tools.download(f);
+  setStatus(t('out.pdfDone',{n:design.per}));
+  Tools.diag.log('pdf',{per:design.per,marks:design.marks,bytes:f.size,ms:Math.round(performance.now()-t0)});
+}));
+$('btnPng').addEventListener('click',()=>run(async()=>{
+  const {c}=cardCanvas(DPI);
+  Tools.download(new File([await toBlob(c,'image/png')],t('file.png')+'.png',{type:'image/png'}));
+  setStatus(t('out.pngDone',{w:c.width,h:c.height}));
+  Tools.diag.log('png',{w:c.width,h:c.height});
+}));
+$('btnShare').hidden=!Tools.canShareFile('x.pdf','application/pdf');
+$('btnShare').addEventListener('click',()=>run(async()=>{
+  const f=await makePdf();
+  try{await navigator.share({files:[f],title:document.title});setStatus('');}
+  catch(e){if(e.name==='AbortError') setStatus(''); else{Tools.diag.log('share failed',e.name);setStatus(t('out.shareFail'),true);}}
+}));
+
+/* ================= WebMCP ================= */
+const MCP_TEXTS={name:'name',address_lines:'lines',title:'title',fields:'fields',box1_title:'g1t',box1_choices:'g1o',box2_title:'g2t',box2_choices:'g2o',note:'note'};
+Tools.mcp.register({
+  name:'get_card',title:'Read appointment card',readOnly:true,
+  description:'Reads the appointment card: all texts (multi-line texts use \\n; in fields, text after "|" is placed right of the writing line; choices ending in ":" get a writing line), the logo kind (example, own picture, none), cards per A4 page, card size in mm, font, frame and colour.',
+  execute:()=>{
+    const [W,H]=cardSize(), o={};
+    for(const [k,f] of Object.entries(MCP_TEXTS)) o[k]=val(f);
+    return Object.assign(o,{logo:design.logo.startsWith('img-')?'own':design.logo==='default'?'example':'none',cards_per_page:design.per,
+      card_mm:{width:Math.round(W*10)/10,height:Math.round(H*10)/10},font:design.font,frame:design.frame,color:design.ink,crop_marks:design.marks});
+  }
+});
+const textProp=(d,max)=>({type:'string',maxLength:max,description:d});
+Tools.mcp.register({
+  name:'set_texts',title:'Change card texts',label:'mcp.texts',
+  description:'Changes texts of the appointment card; only the given ones change. An empty string leaves that part out. Multi-line texts use \\n. The card preview updates in the app. Returns the texts afterwards.',
+  inputSchema:{type:'object',properties:{
+    name:textProp('Name of the practice or business.',80),
+    address_lines:textProp('Address and contact, one line per row.',300),
+    title:textProp('Heading, e.g. "YOUR NEXT APPOINTMENT".',60),
+    fields:textProp('Lines to fill in, one per row, e.g. "Date:\\nTime: | o’clock" (text after | goes right of the line).',300),
+    box1_title:textProp('Heading of the first tick box group.',60),
+    box1_choices:textProp('Choices of the first group, one per row; a choice ending in ":" gets a writing line.',300),
+    box2_title:textProp('Heading of the second tick box group.',60),
+    box2_choices:textProp('Choices of the second group, one per row.',300),
+    note:textProp('Note at the bottom.',300)
+  },additionalProperties:false},
+  execute:(args)=>{
+    for(const [k,f] of Object.entries(MCP_TEXTS)) if(typeof args[k]==='string') design[f]=args[k];
+    save();syncForm();render();
+    const o={};for(const [k,f] of Object.entries(MCP_TEXTS)) o[k]=val(f);return o;
+  }
+});
+Tools.mcp.register({
+  name:'set_layout',title:'Change card design',label:'mcp.layout',
+  description:'Changes the design of the appointment cards: cards per A4 page (4, 6, 8 or 9), font, frame, colour (#rrggbb), crop marks and logo size (percent of the width). Only the given values change; the preview updates in the app.',
+  inputSchema:{type:'object',properties:{
+    cards_per_page:{type:'integer',enum:[4,6,8,9]},
+    font:{type:'string',enum:['sans','serif']},
+    frame:{type:'string',enum:['double','single','none']},
+    color:{type:'string',pattern:'^#[0-9a-fA-F]{6}$'},
+    crop_marks:{type:'boolean'},
+    logo_size:{type:'integer',minimum:15,maximum:80}
+  },additionalProperties:false},
+  execute:(a)=>{
+    if(a.cards_per_page!=null){if(!LAYOUTS[a.cards_per_page]) throw new Error('cards_per_page must be 4, 6, 8 or 9');design.per=a.cards_per_page;}
+    if(a.font!=null){if(!(a.font in FONTS)) throw new Error('font must be sans or serif');design.font=a.font;}
+    if(a.frame!=null){if(!['double','single','none'].includes(a.frame)) throw new Error('frame must be double, single or none');design.frame=a.frame;}
+    if(a.color!=null){if(!HEXC.test(a.color)) throw new Error('color must be #rrggbb');design.ink=a.color.toLowerCase();}
+    if(a.crop_marks!=null) design.marks=!!a.crop_marks;
+    if(a.logo_size!=null) design.logoSize=Tools.clamp(Math.round(a.logo_size),15,80);
+    save();syncForm();render();
+    const [W,H]=cardSize();
+    return {cards_per_page:design.per,card_mm:{width:Math.round(W*10)/10,height:Math.round(H*10)/10},font:design.font,frame:design.frame,color:design.ink,crop_marks:design.marks,logo_size:design.logoSize};
+  }
+});
+
+Tools.diag.info(()=>({per:design.per,logo:design.logo.startsWith('img-')?'own':design.logo,ownLoaded:!!logoImg,font:design.font,frame:design.frame,
+  marks:design.marks,edited:TEXT_KEYS.filter(k=>design[k]!=null).length,fontUnit:Math.round(lastB*100)/100,keep:Tools.keep.supported(),heic:Heic.info()}));
+syncForm();render();
+// Kept logo first, then a picture shared to / opened with the app becomes the logo
+loadLogo().catch(e=>Tools.diag.log('logo load failed',String(e&&e.message||e))).then(async()=>{
+  syncForm();render();
+  const f=await Tools.takeSharedFile();
+  if(f){Tools.diag.log('shared file',{type:f.type,size:f.size});await useLogoFile(f);}
+});
+Tools.onLang(()=>{syncForm();render();});
+})();
+</script>
+</body>
+</html>

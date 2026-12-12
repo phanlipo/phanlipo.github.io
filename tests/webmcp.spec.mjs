@@ -6281,3 +6281,30 @@ test.describe('storage-manager tools', () => {
     expect(d.result.apps).toContainEqual({ app: 'translator', title: 'Translator', verdict: 'slow_without_webgpu' });
   });
 });
+
+test.describe('appointment-card tools', () => {
+  test.beforeEach(async ({ page }) => {
+    await fakeModelContext(page);
+    await page.goto('/appointment-card/');
+  });
+
+  test('get_card reads the sample; set_texts and set_layout change the card visibly', async ({ page }) => {
+    const d = (await call(page, 'appointment_card_get_card', {})).result;
+    expect(d).toMatchObject({ title: 'IHR NÄCHSTER TERMIN', fields: 'Datum:\nUhrzeit: | Uhr', logo: 'example', cards_per_page: 9, font: 'sans', frame: 'double', crop_marks: true });
+    // (210 − 14) / 3 = 65.3 mm, (297 − 14) / 3 = 94.3 mm
+    expect(d.card_mm).toEqual({ width: 65.3, height: 94.3 });
+
+    const r = await call(page, 'appointment_card_set_texts', { name: 'Zahnarztpraxis Beispiel', box2_title: '' });
+    expect(r.ok).toBe(true);
+    expect(r.result).toMatchObject({ name: 'Zahnarztpraxis Beispiel', box2_title: '', title: 'IHR NÄCHSTER TERMIN' });
+    await expect(page.locator('#fName')).toHaveValue('Zahnarztpraxis Beispiel');
+    await expect(page.locator('#toast')).toHaveText('KI-Agent: Texte geändert');
+
+    const l = await call(page, 'appointment_card_set_layout', { cards_per_page: 4, frame: 'none', color: '#AA0000' });
+    expect(l.result).toMatchObject({ cards_per_page: 4, frame: 'none', color: '#aa0000', card_mm: { width: 98, height: 141.5 } });
+    await expect(page.locator('input[name="per"][value="4"]')).toBeChecked();
+    await expect(page.locator('#btnPdfLabel')).toHaveText('PDF herunterladen (4 Zettel)');
+    const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('appointment-card.design.v1')));
+    expect(saved).toMatchObject({ name: 'Zahnarztpraxis Beispiel', g2t: '', per: 4, frame: 'none', ink: '#aa0000', title: null });
+  });
+});
