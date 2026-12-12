@@ -6211,7 +6211,7 @@ test.describe('text-to-image tools', () => {
   });
 
   test('generate_image: only with a downloaded model; the picture appears in the app', async ({ page }) => {
-    // Not downloaded yet: an agent must not start a download of 1.6 GB (and no question is shown)
+    // Not downloaded yet: an agent must not start a download of 1.5 GB (and no question is shown)
     let asked = 0;
     await onDialog(page, d => { asked++; d.dismiss(); });
     expect(await call(page, 'text_to_image_generate_image', { prompt: 'a red apple' })).toEqual({
