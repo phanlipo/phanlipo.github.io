@@ -5,6 +5,7 @@
 //               { type: 'progress', id, loaded, total }   model download (bytes)
 //               { type: 'status', id, status: 'generating' }
 //               { type: 'step', id, count, total }        picture tokens done so far
+//               { type: 'status', id, status: 'decoding' } all tokens done, the decoder makes the picture
 //               { type: 'done', id, width, height, pixels (RGBA Uint8ClampedArray buffer), seconds }
 //               { type: 'stopped', id }
 //               { type: 'error', id, message, stage }    message 'NO_SPACE' = not enough storage for the download
@@ -126,7 +127,10 @@ self.onmessage = async ({ data }) => {
         do_sample: true,
         // Classifier-free guidance: how closely the picture follows the text (1 = off)
         guidance_scale: data.guidance > 1 ? data.guidance : null,
-        streamer: new Steps(n, (count, total) => self.postMessage({ type: 'step', id, count, total })),
+        streamer: new Steps(n, (count, total) => {
+          self.postMessage({ type: 'step', id, count, total });
+          if (count === total) self.postMessage({ type: 'status', id, status: 'decoding' });
+        }),
         stopping_criteria: stopper,
       });
     } catch (e) {
