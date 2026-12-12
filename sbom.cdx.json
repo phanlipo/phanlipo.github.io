@@ -2,7 +2,7 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:ec541e63-931a-86db-a7d6-fbbc6cc0f79f",
+  "serialNumber": "urn:uuid:c5b1ef6a-3770-85c4-9b26-23448d080b93",
   "version": 1,
   "metadata": {
     "lifecycles": [
@@ -1359,6 +1359,18 @@
         {
           "type": "website",
           "url": "https://phanlipo.github.io/talking-animal/"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "app:text-to-image",
+      "name": "text-to-image",
+      "description": "Text zu Bild",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://phanlipo.github.io/text-to-image/"
         }
       ]
     },
@@ -5268,7 +5280,7 @@
         },
         {
           "name": "phanlipo:used-by",
-          "value": "ai-chat, text-to-speech, translator, voice-memo, voice-transcriber"
+          "value": "ai-chat, text-to-image, text-to-speech, translator, voice-memo, voice-transcriber"
         },
         {
           "name": "phanlipo:offline-cache",
@@ -5337,7 +5349,7 @@
         },
         {
           "name": "phanlipo:used-by",
-          "value": "age-gender, ai-chat, face-aging, photo-editor, poems, text-to-speech, translator, treasure-hunt, voice-clone, voice-memo, voice-transcriber, weather"
+          "value": "age-gender, ai-chat, face-aging, photo-editor, poems, text-to-image, text-to-speech, translator, treasure-hunt, voice-clone, voice-memo, voice-transcriber, weather"
         },
         {
           "name": "phanlipo:offline-cache",
@@ -8430,6 +8442,7 @@
         "app:sudoku",
         "app:table-tennis",
         "app:talking-animal",
+        "app:text-to-image",
         "app:text-to-speech",
         "app:tic-tac-toe",
         "app:timer",
@@ -9021,6 +9034,13 @@
     {
       "ref": "app:talking-animal",
       "dependsOn": []
+    },
+    {
+      "ref": "app:text-to-image",
+      "dependsOn": [
+        "vendor:onnxruntime-web",
+        "vendor:transformers"
+      ]
     },
     {
       "ref": "app:text-to-speech",
