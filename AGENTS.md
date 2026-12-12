@@ -9,7 +9,7 @@ Statische Web-Tools auf GitHub Pages (https://phanlipo.github.io/), ohne Server 
 - `assets/base.css`, `assets/common.js` (`window.Tools`): gemeinsame Basis aller Seiten. **Änderungen dort wirken auf jede App.**
 - `assets/shared/`: Skripte, die mehrere Apps nutzen (TTS, WebRTC `p2p.js`, HEIC, Lieder, Cast …).
 - `assets/vendor/`: Fremdbibliotheken – generiert aus `scripts/vendor.json`, nie von Hand ändern.
-- `scripts/build.mjs`: erzeugt Startseite, `<head>` (CSP, noindex, Icons), Fußzeile, `manifest.webmanifest` und `sw.js` je App, `NOTICE.md`, `sbom.cdx.json`. Läuft im Git-Hook (`git config core.hooksPath .githooks`; Claude-Code-Cloud-Sessions richten ihn per `.claude/hooks/session-start.sh` ein). Copilot-Cloud-Sandboxes laden `.github/hooks/session-start.json` und installieren damit Testwerkzeuge, Chromium und den Git-Hook. `.github/workflows/copilot-setup-steps.yml` übernimmt dasselbe für Copilot-Sitzungen auf GitHub Actions.
+- `scripts/build.mjs`: erzeugt Startseite, `<head>` (CSP, noindex, Icons), Fußzeile, `manifest.webmanifest` und `sw.js` je App, `NOTICE.md`, `sbom.cdx.json`. Läuft im Git-Hook (`git config core.hooksPath .githooks`; Claude-Code-Cloud-Sessions richten ihn per `.claude/hooks/session-start.sh` ein). Copilot-Cloud-Sandboxes laden `.github/hooks/session-start.json` und installieren damit Testwerkzeuge, Chromium und den Git-Hook.
 - `UI-KONZEPT.md`: Bedienelemente, Icon-Lexikon, Menüaufbau (Regeln kurz unter „Bedienelemente & Icons“).
 - `IDEAS.md`: Ideen für neue Seiten und zurückgestellte/verworfene Ideen (passen nicht zur Architektur) mit Begründung – **vor neuen Apps lesen**; Ideen, die nicht passen (z. B. brauchen Server), dort eintragen statt umsetzen.
 
