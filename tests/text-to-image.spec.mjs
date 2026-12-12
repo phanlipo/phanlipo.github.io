@@ -221,6 +221,44 @@ test('page hidden: the model is let go when idle, kept while painting', async ({
   await expect(page.locator('#histCount')).toHaveText('2');
 });
 
+test('AI label: drawn in the corner when switched on, saved and shared with it, history stays clean', async ({ page }) => {
+  await ready(page);
+  await markDownloaded(page);
+  await setReply(page, { size: 96, color: [255, 255, 255] });
+  await paint(page);
+  await expect(page.locator('#status')).toHaveText('Fertig in 2,5 s.');
+  // Pixel in the label's padding (box at the bottom right) and one far from it
+  const px = (x, y) => page.evaluate(([x, y]) => [...document.getElementById('canvas').getContext('2d').getImageData(x, y, 1, 1).data], [x, y]);
+  await expect(page.locator('#optMark')).not.toBeChecked();
+  expect(await px(92, 90)).toEqual([255, 255, 255, 255]);
+  await page.locator('label.check', { has: page.locator('#optMark') }).click();
+  await expect.poll(async () => (await px(92, 90))[0]).toBeLessThan(150);
+  expect(await px(10, 10)).toEqual([255, 255, 255, 255]);
+  // The saved file carries the label
+  const f = await download(page, () => page.click('#btnSave'));
+  const savedPx = await page.evaluate(async b64 => {
+    const bmp = await createImageBitmap(new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], { type: 'image/png' }));
+    const c = new OffscreenCanvas(bmp.width, bmp.height), g = c.getContext('2d'); g.drawImage(bmp, 0, 0);
+    return [...g.getImageData(92, 90, 1, 1).data];
+  }, f.buf.toString('base64'));
+  expect(savedPx[0]).toBeLessThan(150);
+  // The picture kept in the history has no label
+  const keptPx = await page.evaluate(async () => {
+    const c = await caches.open('file:text-to-image'), r = (await c.keys())[0];
+    const bmp = await createImageBitmap(await (await c.match(r)).blob());
+    const o = new OffscreenCanvas(bmp.width, bmp.height), g = o.getContext('2d'); g.drawImage(bmp, 0, 0);
+    return [...g.getImageData(92, 90, 1, 1).data];
+  });
+  expect(keptPx).toEqual([255, 255, 255, 255]);
+  // The choice is kept; after a reload the picture from the history is shown with the label again
+  await page.reload();
+  await expect(page.locator('#optMark')).toBeChecked();
+  await expect.poll(async () => (await px(92, 90))[0]).toBeLessThan(150);
+  // Switched off: the clean picture again
+  await page.locator('label.check', { has: page.locator('#optMark') }).click();
+  await expect.poll(() => px(92, 90)).toEqual([255, 255, 255, 255]);
+});
+
 test('save and edit: PNG with the picture, description back in the field', async ({ page }) => {
   await ready(page);
   await markDownloaded(page);

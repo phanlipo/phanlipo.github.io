@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="text-to-image.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-DuA7L2bU69wQqxItuQ/MH2QO5u/9Kb0Kvd6+lVGsZDc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-DXTiQecdS7XzSuXdQ2jld4lv8qToy+fhWyLOKkepjD0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -93,6 +93,7 @@ progress{width:100%;margin-block-start:8px}
     <div id="resultBox" hidden>
       <div class="picture"><canvas id="canvas" width="384" height="384" role="img"></canvas></div>
       <p class="result-meta" id="resultMeta"></p>
+      <label class="check"><input type="checkbox" id="optMark"><span data-i18n-html="mark">KI-Kennzeichnung in der Ecke<small>„KI-generiert“ unten rechts im Bild – auch beim Speichern und Teilen. Im Verlauf bleibt das Bild ohne.</small></span></label>
       <div class="toolbar">
         <button type="button" id="btnSave" aria-label="Bild speichern" title="Bild speichern" data-i18n-attr="aria-label:saveLong; title:saveLong"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg><span class="tb-label" data-i18n="save">Speichern</span></button>
         <button type="button" id="btnShare" hidden aria-label="Bild teilen" title="Bild teilen" data-i18n-attr="aria-label:shareLong; title:shareLong"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#share"/></svg><span class="tb-label" data-i18n="share">Teilen</span></button>
@@ -141,6 +142,7 @@ progress{width:100%;margin-block-start:8px}
     <li>Beschreibung eintippen oder ein Beispiel antippen, dann <strong>Bild malen</strong>. Beim ersten Mal fragt die App, ob das Modell heruntergeladen werden soll (ca. 1,1–1,2 GB, am besten im WLAN).</li>
     <li>Das Bild entsteht Stück für Stück (576 Teile) auf der Grafikkarte; der Balken zeigt den Fortschritt. Danach setzt der Prozessor die Teile zum Bild zusammen (je nach Gerät 10–60 Sekunden). <strong>Stopp</strong> bricht ab. Je nach Grafikkarte dauert ein Bild von einigen Sekunden (Computer) bis zu ein, zwei Minuten (Handy). Der Bildschirm bleibt dabei an.</li>
     <li>Jedes Bild fällt anders aus – noch einmal <strong>Bild malen</strong> ergibt eine neue Variante.</li>
+    <li><strong>KI-Kennzeichnung in der Ecke</strong> (unter dem Bild): schreibt „KI-generiert“ klein unten rechts ins Bild, damit andere sehen, dass es von einer KI stammt. Gilt für Anzeige, Speichern und Teilen und lässt sich jederzeit wieder abschalten – im Verlauf bleibt das Bild ohne Kennzeichnung. Der Text folgt der Sprache der App („AI-generated“ auf Englisch).</li>
     <li>Unter dem Bild: <strong>Speichern</strong> als PNG, <strong>Teilen</strong> (wo der Browser es kann) und <strong>Bearbeiten</strong>, das die Beschreibung des Bildes wieder ins Feld holt.</li>
     <li>Die letzten 12 Bilder stehen im Menü (☰) unter <strong>Verlauf</strong>; antippen zeigt sie wieder an.</li>
     <li><strong>Englisch</strong> klappt am besten. Kurze, konkrete Beschreibungen mit Stil („photo“, „oil painting“, „pixel art“, „cartoon“) wirken besser als lange Sätze. Schrift auf Bildern und Hände gelingen kleinen Modellen selten.</li>
@@ -165,6 +167,7 @@ progress{width:100%;margin-block-start:8px}
     <li>Type a description or tap an example, then <strong>Paint picture</strong>. The first time, the app asks whether to download the model (about 1.1–1.2 GB, preferably over Wi-Fi).</li>
     <li>The picture is made piece by piece (576 pieces) on the graphics card; the bar shows the progress. Then the processor puts the pieces together into the picture (10–60 seconds depending on the device). <strong>Stop</strong> cancels. Depending on the graphics card a picture takes from a few seconds (computer) to a minute or two (phone). The screen stays on meanwhile.</li>
     <li>Every picture turns out differently – <strong>Paint picture</strong> again gives a new variant.</li>
+    <li><strong>AI label in the corner</strong> (below the picture): writes “AI-generated” small at the bottom right of the picture, so others can see it was made by an AI. Applies to showing, saving and sharing and can be switched off at any time – in the history the picture stays without the label. The text follows the app language (“KI-generiert” in German).</li>
     <li>Below the picture: <strong>Save</strong> as PNG, <strong>Share</strong> (where the browser can) and <strong>Edit</strong>, which puts the picture’s description back into the field.</li>
     <li>The last 12 pictures are in the menu (☰) under <strong>History</strong>; tap one to show it again.</li>
     <li><strong>English</strong> works best. Short, concrete descriptions with a style (“photo”, “oil painting”, “pixel art”, “cartoon”) work better than long sentences. Small models rarely get lettering or hands right.</li>
@@ -202,7 +205,7 @@ progress{width:100%;margin-block-start:8px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 2b22439b8b3a</p>
+  <p class="footer-version">Version b1fa0bc5df9e</p>
   <!-- footer:end -->
 </footer>
 
@@ -230,7 +233,7 @@ Tools.i18n({
     'crash.download': 'Beim letzten Mal wurde der Download nicht beendet – die Seite wurde geschlossen oder ist abgestürzt. Bereits geladene Dateien bleiben gespeichert; beim nächsten Bild geht es weiter.',
     'crash.run': 'Beim letzten Mal ist die Seite beim Malen beendet worden – vermutlich reichte der Arbeitsspeicher nicht. Andere Apps schließen (oder das Gerät neu starten) und noch einmal versuchen.',
     picAlt: 'Erzeugtes Bild: {p}', meta: '{p} · {s} s', fileName: 'bild',
-    saved: 'Bild gespeichert', shareFail: 'Teilen nicht möglich', reused: 'Beschreibung übernommen',
+    markText: 'KI-generiert', saved: 'Bild gespeichert', shareFail: 'Teilen nicht möglich', reused: 'Beschreibung übernommen',
     noHist: 'Noch keine Bilder.', delEntry: 'Bild löschen', deleted: 'Bild gelöscht', confirmClear: 'Alle {n} Bilder im Verlauf löschen?',
     confirmModel: 'Das heruntergeladene Modell löschen (ca. {size})? Beim nächsten Bild wird es neu geladen.', modelDeleted: 'Modell gelöscht',
     busy: 'Bitte warten, bis das Bild fertig ist.', fromHistory: 'Aus dem Verlauf',
@@ -263,7 +266,8 @@ Tools.i18n({
     'crash.download': 'Last time the download did not finish – the page was closed or crashed. Files already downloaded are kept; it continues with the next picture.',
     'crash.run': 'Last time the page was closed while painting – probably there was not enough memory. Close other apps (or restart the device) and try again.',
     picAlt: 'Generated picture: {p}', meta: '{p} · {s} s', fileName: 'picture',
-    saved: 'Picture saved', shareFail: 'Sharing not possible', reused: 'Description taken over',
+    mark: 'AI label in the corner<small>“AI-generated” at the bottom right of the picture – also when saving and sharing. In the history the picture stays without it.</small>',
+    markText: 'AI-generated', saved: 'Picture saved', shareFail: 'Sharing not possible', reused: 'Description taken over',
     noHist: 'No pictures yet.', delEntry: 'Delete picture', deleted: 'Picture deleted', confirmClear: 'Delete all {n} pictures in the history?',
     confirmModel: 'Delete the downloaded model (approx. {size})? It is downloaded again with the next picture.', modelDeleted: 'Model deleted',
     busy: 'Please wait until the picture is finished.', fromHistory: 'From the history',
@@ -310,7 +314,7 @@ const LS_SET = 'text-to-image.settings.v1';
 const LS_HIST = 'text-to-image.history.v1';
 const LS_RUN = 'text-to-image.running.v1';   // set while downloading or painting – still there after a crash
 const HIST_MAX = 12;
-const settings = Object.assign({ guidance: 5, prompt: '' }, load(LS_SET, {}));
+const settings = Object.assign({ guidance: 5, prompt: '', mark: false }, load(LS_SET, {}));
 let hist = load(LS_HIST, []);
 if (!Array.isArray(hist)) hist = [];
 
@@ -360,6 +364,7 @@ function renderGo() {
   if (!$('crashNote').hidden) $('crashText').textContent = t($('crashNote').dataset.stage === 'download' ? 'crash.download' : 'crash.run');
 }
 function renderSettings() {
+  $('optMark').checked = !!settings.mark;
   $('guidance').value = settings.guidance;
   $('guidanceOut').textContent = fmt(settings.guidance, 1);
 }
@@ -464,9 +469,9 @@ async function finish(r) {
   if (r.picture) {
     const prompt = p ? p.prompt : '';
     const pic = r.picture;
-    const c = $('canvas');
-    c.width = pic.width; c.height = pic.height;
-    c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(pic.pixels), pic.width, pic.height), 0, 0);
+    clean.width = pic.width; clean.height = pic.height;
+    clean.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(pic.pixels), pic.width, pic.height), 0, 0);
+    drawShown();
     const entry = { id: Date.now(), prompt, seconds: Math.round(pic.seconds * 10) / 10, guidance: p ? p.guidance : settings.guidance, t: Date.now() };
     showCurrent(entry);
     status(t('done', { s: fmt(entry.seconds, 1) }), 'ok');
@@ -517,9 +522,40 @@ function onPrompt() { settings.prompt = $('prompt').value; save(LS_SET, settings
 $('prompt').addEventListener('input', onPrompt);
 $('guidance').addEventListener('input', () => { settings.guidance = Tools.parseNum($('guidance').value) || 5; save(LS_SET, settings); renderSettings(); });
 
+/* ---------- Picture: the clean one (history) and the one shown, saved and shared (optionally with the AI label) ---------- */
+const clean = document.createElement('canvas');
+// "KI-generiert" / "AI-generated" in a dark rounded box at the bottom right, sized to the picture
+function drawMark(g, w, h) {
+  const fs = Math.max(11, Math.round(w * 0.04)), pad = Math.round(fs * 0.45), m = Math.round(w * 0.025);
+  g.save();
+  g.font = `600 ${fs}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+  g.textBaseline = 'middle';
+  const text = t('markText'), bw = Math.ceil(g.measureText(text).width) + pad * 2, bh = fs + Math.round(pad * 1.4);
+  const x = w - m - bw, y = h - m - bh;
+  g.fillStyle = 'rgba(0,0,0,0.6)';
+  g.beginPath();
+  if (g.roundRect) g.roundRect(x, y, bw, bh, Math.round(bh / 3)); else g.rect(x, y, bw, bh);
+  g.fill();
+  g.fillStyle = '#ffffff';
+  g.fillText(text, x + pad, y + bh / 2);
+  g.restore();
+}
+function drawShown() {
+  const c = $('canvas');
+  c.width = clean.width; c.height = clean.height;
+  const g = c.getContext('2d');
+  g.drawImage(clean, 0, 0);
+  if (settings.mark) drawMark(g, c.width, c.height);
+}
+$('optMark').addEventListener('change', () => {
+  settings.mark = $('optMark').checked; save(LS_SET, settings);
+  Tools.diag.log('ai label', { on: settings.mark });
+  if (current) drawShown();
+});
+
 /* ---------- Result actions ---------- */
-const pictureFile = async () => {
-  const blob = await Tools.canvasBlob($('canvas'), 'image/png');
+const pictureFile = async (canvas = $('canvas')) => {
+  const blob = await Tools.canvasBlob(canvas, 'image/png');
   return blob && new File([blob], `${t('fileName')}-${new Date(current ? current.t : Date.now()).toISOString().slice(0, 19).replace(/[T:]/g, '-')}.png`, { type: 'image/png' });
 };
 $('btnSave').addEventListener('click', async () => {
@@ -545,7 +581,7 @@ $('btnReuse').addEventListener('click', () => {
 /* ---------- History: descriptions in localStorage, pictures with Tools.keep ---------- */
 const picName = id => `pic-${id}.png`;
 async function addHist(entry) {
-  const f = await pictureFile();
+  const f = await pictureFile(clean);
   if (f) await Tools.keep.put(picName(entry.id), f);
   hist.unshift(entry);
   for (const old of hist.splice(HIST_MAX)) await Tools.keep.remove(picName(old.id));
@@ -587,9 +623,10 @@ async function showHist(e) {
   if (!f) return;
   try {
     const bmp = await createImageBitmap(f);
-    const c = $('canvas'); c.width = bmp.width; c.height = bmp.height;
-    c.getContext('2d').drawImage(bmp, 0, 0);
+    clean.width = bmp.width; clean.height = bmp.height;
+    clean.getContext('2d').drawImage(bmp, 0, 0);
     bmp.close?.();
+    drawShown();
   } catch (_) { return; }
   showCurrent(e);
   status(t('fromHistory'));
@@ -647,8 +684,8 @@ document.addEventListener('visibilitychange', () => {
   worker.terminate(); worker = null;
   Tools.diag.log('model released (page hidden)');
 });
-Tools.onLang(() => { renderExamples(); renderGo(); renderModelInfo(); renderHist(); if (current) showCurrent(current); });
-Tools.diag.info(() => ({ gpu, model: cacheState, variant: variant(), busy, guidance: settings.guidance, pictures: hist.length }));
+Tools.onLang(() => { renderExamples(); renderGo(); renderModelInfo(); renderHist(); if (current) { showCurrent(current); drawShown(); } });
+Tools.diag.info(() => ({ gpu, model: cacheState, variant: variant(), busy, guidance: settings.guidance, aiLabel: !!settings.mark, pictures: hist.length }));
 
 /* ---------- WebMCP ---------- */
 Tools.mcp.register({
