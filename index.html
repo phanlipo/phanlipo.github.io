@@ -12,7 +12,7 @@
 <meta name="tool:short-name-en" content="App Shelf">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kwRDijrc0QA0JGUfBgGIjZt5uGOm70hwVJES+AcKxf8=' 'sha256-wZ+JQ6IfI+WAKKThuXOuVq11ixQzcszKR87/3+Duldo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-W4Fq4tMp35DTYLjoUeLFUQZT4RYLAG+jLqC7qE85sXc=' 'sha256-R+OHxQvmdF0bz98QUuyUHwYL8J3MsnkdguR58ZEulKk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest" data-no-sw>
@@ -160,7 +160,7 @@ body.searching main{min-height:100vh;min-height:100lvh}
     <ul class="shelf-row"></ul>
   </section>
   <section class="group" data-group="Alltag" aria-labelledby="g-Alltag">
-    <h2 id="g-Alltag"><span data-i18n="tag.Alltag">Alltag</span> <span class="count">35</span></h2>
+    <h2 id="g-Alltag"><span data-i18n="tag.Alltag">Alltag</span> <span class="count">36</span></h2>
     <ul class="apps">
       <li class="app" data-folder="atomic-clock" data-tags="[&quot;Alltag&quot;,&quot;Werkzeug&quot;,&quot;KI-Agent&quot;]">
         <img src="atomic-clock/icon.svg" alt="" width="40" height="40">
@@ -291,6 +291,11 @@ body.searching main{min-height:100vh;min-height:100lvh}
         <img src="calc-pad/icon.svg" alt="" width="40" height="40">
         <div class="app-text"><a class="open" href="calc-pad/"><span data-i18n="card.calc-pad.title">Rechenzettel</span></a>
         <p data-i18n="card.calc-pad.desc">Rechnen und Notizen auf einem Zettel: Jede Zeile mit einer Rechnung zeigt ihr Ergebnis, Text dazwischen stört nicht, mit „+ 20“ rechnest du weiter, Gleichungen wie x² = 2 werden gelöst, dazu sin, ln, Ableitung und Integral. Ergebnis antippen kopiert es.</p></div>
+      </li>
+      <li class="app" data-folder="storage-manager" data-tags="[&quot;Alltag&quot;,&quot;Werkzeug&quot;,&quot;KI-Agent&quot;]">
+        <img src="storage-manager/icon.svg" alt="" width="40" height="40">
+        <div class="app-text"><a class="open" href="storage-manager/"><span data-i18n="card.storage-manager.title">Speicher &amp; Daten</span></a>
+        <p data-i18n="card.storage-manager.desc">Zeigt, was die Apps dieser Seite auf dem Gerät speichern – KI-Modelle, Dateien, Daten – räumt auf, sichert alle Apps in einer Datei und prüft, welche KI-Apps hier laufen.</p></div>
       </li>
       <li class="app" data-folder="voice-memo" data-tags="[&quot;Alltag&quot;,&quot;KI&quot;,&quot;Sprache&quot;,&quot;Mikrofon&quot;,&quot;Kopieren&quot;,&quot;Verlauf&quot;,&quot;Download nötig&quot;,&quot;KI-Agent&quot;]">
         <img src="voice-memo/icon.svg" alt="" width="40" height="40">
@@ -946,6 +951,7 @@ body.searching main{min-height:100vh;min-height:100lvh}
       "short.snake": "Schlange",
       "short.font-creator": "Schrift",
       "short.white-elephant-dice": "Wichtelspiel",
+      "short.storage-manager": "Speicher",
       "short.voice-memo": "Sprach-Memo",
       "short.voice-transcriber": "Transkript",
       "short.fuel-prices": "Spritpreise",
@@ -1342,6 +1348,9 @@ body.searching main{min-height:100vh;min-height:100lvh}
       "card.white-elephant-dice.title": "White Elephant Dice",
       "card.white-elephant-dice.desc": "Roll the dice for a white elephant gift swap in three rounds – hand out, swap, unwrap: a big die, the matching rule for each number, your own rules and the playing time at a glance.",
       "short.white-elephant-dice": "Gift Dice",
+      "card.storage-manager.title": "Storage & Data",
+      "card.storage-manager.desc": "Shows what the apps of this site store on the device – AI models, files, data – cleans up, backs up all apps in one file and checks which AI apps run here.",
+      "short.storage-manager": "Storage",
       "card.voice-memo.title": "Voice Memo",
       "card.voice-memo.desc": "Talk instead of typing: tap record, speak, done – the text is on the clipboard right away. Speech recognition (Whisper) right in the browser, on a computer as a small window that stays on top.",
       "short.voice-memo": "Voice Memo",
@@ -1414,6 +1423,7 @@ body.searching main{min-height:100vh;min-height:100lvh}
   <!-- tools:end -->
 </main>
 <div class="menu-list" data-menu>
+  <a href="storage-manager/"><svg class="ic" aria-hidden="true"><use href="assets/icons.svg#chart-pie"/></svg><span data-i18n="storage">Speicher &amp; Daten aller Apps</span></a>
   <button type="button" id="btnClearRecent"><svg class="ic" aria-hidden="true"><use href="assets/icons.svg#eraser"/></svg><span data-i18n="recent.clear">„Zuletzt benutzt“ leeren</span></button>
 </div>
 <footer>
@@ -1449,7 +1459,7 @@ body.searching main{min-height:100vh;min-height:100lvh}
       'status.all': 'All {n} apps', 'status.some': '{shown} of {n} apps',
       'fav.h': 'Favourites', 'fav.label': 'Favourite: {name}', 'fav.hint': 'Long press to remove',
       'fav.removed': 'Removed “{name}” from favourites.',
-      'recent.h': 'Recently used', 'recent.clear': 'Clear “Recently used”', 'recent.cleared': 'List cleared.',
+      'recent.h': 'Recently used', 'recent.clear': 'Clear “Recently used”', storage: 'Storage & data of all apps', 'recent.cleared': 'List cleared.',
       'recent.clearQ': 'Clear the list “Recently used”? Favourites stay.',
     }, cards.en),
   });

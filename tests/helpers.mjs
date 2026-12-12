@@ -33,6 +33,8 @@ export const test = base.extend({
         const m = document.querySelector('meta[name="tool:storage"]');
         if (!m) return [];
         const prefixes = m.content.split(',').map(s => s.trim()).filter(Boolean);
+        // Speicher & Daten (storage-manager) manages and restores the data of every app – their declared prefixes count there
+        if (window.STORAGE_CATALOG) prefixes.push(...window.STORAGE_CATALOG.apps.flatMap(a => a.storage));
         // Shared by all apps on purpose (language, appearance, view, recently used, favourites and speech output, see AGENTS.md) – not part of any app's backup
         const shared = ['tools.lang.v1', 'tools.theme.v1', 'tools.layout.v1', 'tools.recent.v1', 'tools.favorites.v1', 'tools.speech.v1'];
         return Object.keys(localStorage).filter(k => !shared.includes(k) && !prefixes.some(p => k.startsWith(p)));

@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Speicher &amp; Daten</title>
+<meta name="description" content="Zeigt, was die Apps dieser Seite auf dem Gerät speichern – KI-Modelle, Dateien, Daten – räumt auf, sichert alle Apps in einer Datei und prüft, welche KI-Apps hier laufen.">
+<meta name="tool:tags" content="Alltag, Werkzeug">
+<meta name="tool:features" content="KI-Agent">
+<meta name="tool:webmcp" content="get_storage, get_device">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann lesen, wie viel Speicher die Apps und KI-Modelle belegen und was dieses Gerät für KI-Apps mitbringt. Löschen, Aufräumen und Sicherungen laden kann nur der Nutzer selbst.">
+<meta name="tool:webmcp-help-en" content="An AI agent can read how much storage the apps and AI models take up and what this device offers for AI apps. Only the user can delete, clean up or load backups.">
+<meta name="tool:icon" content="chart-pie">
+<meta name="tool:color" content="#0e7490">
+<meta name="tool:short-name" content="Speicher">
+<meta name="tool:title-en" content="Storage &amp; Data">
+<meta name="tool:description-en" content="Shows what the apps of this site store on the device – AI models, files, data – cleans up, backs up all apps in one file and checks which AI apps run here.">
+<meta name="tool:short-name-en" content="Storage">
+<meta name="tool:storage" content="storage-manager.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-cWyquaPX9AH2/VI8ry6VHJ6xigeFBRRR/aCVjiqzzYI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Speicher">
+<meta name="theme-color" content="#0e7490">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+:root{--accent:#0e7490;--accent-text:#ffffff;--page-width:1100px}
+@media (prefers-color-scheme: dark){:root{--accent:#67d4ea;--accent-text:#06262d}}
+main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;gap:12px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-block:8px}
+.stat-box>b{font-size:22px}
+.card>p{margin-block:6px}
+.meter{margin-block:4px 8px}
+.list-rows .app-dot{width:12px;height:12px;flex:none;margin-inline:8px;border-radius:50%}
+.list-rows .size{flex:none;font-variant-numeric:tabular-nums;font-size:14px;color:var(--muted)}
+.list-rows .open{display:block;text-decoration:none}
+.list-rows .info{flex:1;min-width:0}
+.sub-h{margin:14px 0 4px;font-size:15px}
+.verdict{display:flex;align-items:center;gap:4px;font-size:13px}
+.verdict .ic{width:16px;height:16px}
+.verdict.ok{color:var(--ok)}.verdict.tight{color:var(--warn)}.verdict.no{color:var(--err)}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:8px 0;font-size:15px}
+.facts dt{color:var(--muted)}.facts dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.pick{display:grid;gap:2px}
+#scanning[hidden]{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Speicher &amp; Daten</span></h1>
+  <p class="sub" data-i18n="sub">Was die Apps dieser Seite auf deinem Gerät speichern.</p>
+</header>
+
+<main class="cols">
+  <section class="card" aria-labelledby="h-sum">
+    <h2 id="h-sum" data-i18n="sum">Überblick</h2>
+    <p id="scanning" role="status"><span data-i18n="scanning">Liest den Speicher …</span></p>
+    <div class="stats">
+      <div class="stat-box"><b id="statUsed">–</b><small data-i18n="used">belegt</small></div>
+      <div class="stat-box"><b id="statModels">–</b><small data-i18n="models">KI-Modelle</small></div>
+      <div class="stat-box"><b id="statFree">–</b><small data-i18n="free">frei</small></div>
+    </div>
+    <div class="meter" id="meter" hidden><i></i></div>
+    <p class="notice ok" id="persistOk" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#circle-check"/></svg><span data-i18n="persistOk">Dauerhaft gespeichert: Der Browser löscht nichts von sich aus, auch wenn der Platz knapp wird.</span></p>
+    <div id="persistAsk" hidden>
+      <p class="notice info"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#info-circle"/></svg><span data-i18n="persistInfo">Wird der Platz knapp, darf der Browser Modelle und Dateien dieser Seite ohne Rückfrage löschen – dann ist ein großer Download noch einmal nötig.</span></p>
+      <div class="row"><button type="button" class="btn" id="btnPersist"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#shield-check"/></svg><span data-i18n="persist">Dauerhaft speichern</span></button></div>
+      <p class="form-hint" id="persistNo" hidden data-i18n="persistNo">Der Browser hat abgelehnt. Chrome erlaubt es meist erst, wenn die Seite als App installiert ist oder oft benutzt wird.</p>
+    </div>
+    <div id="leftBox" hidden>
+      <p class="notice warn"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#alert-triangle"/></svg><span id="leftText"></span></p>
+      <div class="row"><button type="button" class="btn" id="btnClean"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#eraser"/></svg><span data-i18n="clean">Aufräumen</span></button></div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-models">
+    <h2 id="h-models" data-i18n="modelsH">KI-Modelle auf diesem Gerät</h2>
+    <ul class="list-rows wrap" id="modelList"></ul>
+  </section>
+
+  <section class="card" aria-labelledby="h-apps">
+    <h2 id="h-apps" data-i18n="appsH">Apps</h2>
+    <p class="form-hint" data-i18n="appsHint">Daten, Dateien, Karten und Offline-Kopie je App. Die Offline-Kopie lädt die App beim nächsten Öffnen von selbst neu.</p>
+    <ul class="list-rows" id="appList"></ul>
+    <h3 class="sub-h" id="libH" data-i18n="libH">Große Programmteile</h3>
+    <p class="form-hint" id="libHint" data-i18n="libHint">Laden einige Apps beim ersten Gebrauch nach und teilen sie sich.</p>
+    <ul class="list-rows wrap" id="libList"></ul>
+  </section>
+
+  <section class="card" aria-labelledby="h-backup">
+    <h2 id="h-backup" data-i18n="backupH">Alle Apps sichern</h2>
+    <p data-i18n="backupIntro">Eine Datei mit den Daten aller Apps und den allgemeinen Einstellungen (Sprache, Darstellung, Stimme, Favoriten) – zum Aufbewahren oder für ein neues Handy. Geöffnete Dateien und KI-Modelle sind nicht dabei.</p>
+    <p class="form-hint" id="lastBackup"></p>
+    <div class="toolbar">
+      <button type="button" id="btnBackup"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg><span class="tb-label" data-i18n="backupSave">Speichern</span></button>
+      <button type="button" id="btnBackupShare" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#share"/></svg><span class="tb-label" data-i18n="backupShare">Teilen</span></button>
+      <button type="button" id="btnRestore"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#folder-open"/></svg><span class="tb-label" data-i18n="restore">Laden</span></button>
+    </div>
+    <p class="form-error" id="restoreErr" role="alert"></p>
+  </section>
+
+  <section class="card" aria-labelledby="h-device">
+    <h2 id="h-device" data-i18n="deviceH">Geräte-Check für KI-Apps</h2>
+    <dl class="facts" id="facts"></dl>
+    <ul class="list-rows wrap" id="aiList"></ul>
+    <p class="form-hint" data-i18n="deviceHint">Eine Einschätzung aus dem, was der Browser verrät – sicher zeigt es erst ein Versuch.</p>
+  </section>
+</main>
+
+<dialog class="dialog" id="restoreDlg" aria-labelledby="restoreTitle">
+  <form method="dialog">
+    <div class="dialog-head"><h2 id="restoreTitle" data-i18n="restoreTitle">Sicherung laden</h2><button type="button" class="head-btn" data-close aria-label="Schließen" title="Schließen" data-i18n-attr="aria-label:close;title:close"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg></button></div>
+    <div class="dialog-body">
+      <p id="restoreInfo"></p>
+      <div class="pick" id="restorePick"></div>
+      <p class="notice warn"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#alert-triangle"/></svg><span data-i18n="restoreWarn">Die gewählten Apps verlieren dabei ihre jetzigen Daten.</span></p>
+    </div>
+    <div class="dialog-actions">
+      <button type="submit" class="btn" value="cancel" data-i18n="cancel">Abbrechen</button>
+      <button type="submit" class="btn primary" value="load" id="btnRestoreGo" data-i18n="restoreGo">Laden</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="menu-list" data-menu>
+  <button type="button" id="btnRescan"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#refresh"/></svg><span data-i18n="rescan">Neu einlesen</span></button>
+</div>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+  <div data-lang="de">
+  <p>Alle Apps auf phanlipo.github.io teilen sich den Speicher dieses Browsers. Diese Seite zeigt, was darin liegt, und hilft beim Aufräumen und Sichern. Sie liest nur – nichts geht ins Netz.</p>
+  <h3>Was wo liegt</h3>
+  <ul>
+    <li><strong>KI-Modelle</strong> laden KI-Apps erst nach Rückfrage herunter. Manche teilen sich ein Modell (die KI-Stimmen gelten für die Sprachausgabe aller Apps). Beim Löschen steht da, welche Apps es dann neu laden müssen. Herkunft und Lizenz jedes Modells stehen auch in den <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md">Open-Source-Lizenzen</a>.</li>
+    <li><strong>Daten</strong> sind Einstellungen, Listen und Verläufe einer App. <strong>Dateien</strong> sind geöffnete PDFs, Fotos oder Aufnahmen, die ein Neuladen überstehen. <strong>Karten</strong> sind gemerkte Kartenausschnitte. Die <strong>Offline-Kopie</strong> ist die App selbst – sie kommt beim nächsten Öffnen von allein zurück.</li>
+    <li><strong>Große Programmteile</strong> (z. B. die KI-Laufzeit oder die Texterkennung) laden einige Apps beim ersten Gebrauch nach.</li>
+    <li><strong>Nicht mehr gebraucht</strong> sind Reste älterer Versionen, entfernter Apps oder Modelle, die keine App mehr nutzt. „Aufräumen“ löscht nur diese.</li>
+    <li><strong>Dauerhaft speichern:</strong> Ohne diese Erlaubnis darf der Browser bei knappem Platz alles dieser Seite löschen. Chrome gibt sie meist erst für installierte oder oft benutzte Seiten, Firefox fragt nach, Safari entscheidet selbst.</li>
+  </ul>
+  <h3>Alle Apps sichern</h3>
+  <ul>
+    <li>Die Datei enthält die Daten aller Apps und die allgemeinen Einstellungen. Beim Laden wählst du, welche Apps sie zurückbekommen; deren jetzige Daten werden ersetzt.</li>
+    <li>Jede App kann ihren Teil auch selbst aus der Gesamtsicherung laden („Daten sichern“ im Menü der App).</li>
+    <li>Geöffnete Dateien, Karten und KI-Modelle sind nicht dabei – die Datei bliebe sonst nicht klein.</li>
+  </ul>
+  <h3>Geräte-Check</h3>
+  <p>Große Sprach- und Bildmodelle brauchen die Grafikkarte über WebGPU und viel Arbeitsspeicher. Der Browser nennt den Arbeitsspeicher nur grob (höchstens 8 GB, Safari gar nicht); die Einschätzung ist deshalb ein Anhaltspunkt.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>All apps on phanlipo.github.io share the storage of this browser. This page shows what lies in it and helps to clean up and back up. It only reads – nothing goes to the network.</p>
+  <h3>What lies where</h3>
+  <ul>
+    <li><strong>AI models</strong> are downloaded by AI apps only after asking. Some apps share a model (the AI voices serve the speech output of all apps). When you delete one, the page names the apps that will have to download it again. Source and licence of every model are also listed in the <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md">open source licences</a>.</li>
+    <li><strong>Data</strong> are settings, lists and histories of an app. <strong>Files</strong> are opened PDFs, photos or recordings that survive a reload. <strong>Maps</strong> are remembered map tiles. The <strong>offline copy</strong> is the app itself – it comes back by itself the next time you open the app.</li>
+    <li><strong>Large program parts</strong> (e.g. the AI runtime or text recognition) are loaded by some apps on first use.</li>
+    <li><strong>No longer needed</strong> are leftovers of older versions, removed apps or models no app uses any more. “Clean up” deletes only these.</li>
+    <li><strong>Keep permanently:</strong> without this permission the browser may delete everything of this site when space runs low. Chrome mostly grants it only to installed or often used sites, Firefox asks, Safari decides by itself.</li>
+  </ul>
+  <h3>Back up all apps</h3>
+  <ul>
+    <li>The file holds the data of all apps and the general settings. When loading it you choose which apps get theirs back; their current data are replaced.</li>
+    <li>Every app can also load its own part from the full backup (“Back up data” in the app's menu).</li>
+    <li>Opened files, maps and AI models are not included – the file would not stay small otherwise.</li>
+  </ul>
+  <h3>Device check</h3>
+  <p>Large language and image models need the graphics card via WebGPU and plenty of memory. The browser tells the memory only roughly (at most 8 GB, Safari not at all), so the estimate is a guide.</p>
+  </div>
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann lesen, wie viel Speicher die Apps und KI-Modelle belegen und was dieses Gerät für KI-Apps mitbringt. Löschen, Aufräumen und Sicherungen laden kann nur der Nutzer selbst. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can read how much storage the apps and AI models take up and what this device offers for AI apps. Only the user can delete, clean up or load backups. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version df6b6fa6c15b</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script src="catalog.js"></script>
+<script>
+(function(){
+'use strict';
+Tools.i18n({
+  de:{
+    kb:'{n} KB',mb:'{n} MB',gb:'{n} GB',lt1kb:'< 1 KB',
+    usedBy:'Genutzt von {apps}',allApps:'Sprachausgabe aller Apps',
+    copies:'{n} Kopien',noModels:'Noch keine KI-Modelle heruntergeladen.',noApps:'Keine App hat etwas gespeichert.',
+    pData:'Daten',pFiles:'Dateien',pTiles:'Karten',pOffline:'Offline-Kopie',
+    del:'Löschen: {name}',
+    delModelQ:'„{name}“ ({size}) löschen?',delModelApps:'Diese Apps laden es beim nächsten Gebrauch neu herunter: {apps}.',
+    delAppQ:'Daten, Dateien und Karten von „{name}“ ({size}) löschen? Das lässt sich nicht rückgängig machen.',
+    delLibQ:'„{name}“ ({size}) löschen? {apps} laden es beim nächsten Gebrauch neu und brauchen dafür Internet.',
+    deleted:'Gelöscht',
+    left:'{size} werden nicht mehr gebraucht ({what}).',
+    leftOld:'ältere Versionen',leftKeys:'Daten entfernter Apps',leftModels:'Modelle, die keine App mehr nutzt',leftOther:'Unbekanntes',
+    cleanQ:'{size} löschen, die keine App mehr braucht?',cleaned:'Aufgeräumt',
+    persistAsked:'Dauerhaft gespeichert',
+    backupNever:'Noch keine Gesamtsicherung gespeichert.',backupLast:'Letzte Gesamtsicherung: {when}',
+    backupFile:'alle-apps-sicherung',backupSaved:'Sicherung gespeichert',backupTitle:'Sicherung aller Apps',shareFail:'Teilen hat nicht geklappt.',
+    common:'Allgemeine Einstellungen',
+    errJson:'Das ist keine Sicherungsdatei (kein JSON).',errFormat:'Das ist keine Sicherung dieser Seite.',errNewer:'Diese Sicherung stammt aus einer neueren Version. Bitte die Seite neu laden.',
+    errEmpty:'In der Sicherung ist nichts, was sich hier laden lässt.',errBig:'Die Datei ist zu groß für eine Sicherung.',errWrite:'Der Speicher ist voll – {name} wurde nicht geladen.',
+    restoreFrom:'Gespeichert am {when}. Welche Apps sollen ihre Daten zurückbekommen?',unknownDate:'unbekannt',
+    restored:'{n} geladen',entries:'{n} Einträge',entry1:'1 Eintrag',
+    dBrowser:'Browser',dGpu:'Grafik (WebGPU)',dMem:'Arbeitsspeicher',dCores:'Prozessorkerne',dFree:'Speicher frei',
+    gpuNone:'nicht verfügbar',gpuYes:'verfügbar',gpuF16:'verfügbar, mit 16-Bit-Rechnung',unknown:'unbekannt',
+    memAbout:'etwa {n} GB',memAtLeast:'8 GB oder mehr',
+    vOk:'sollte laufen',vSlow:'läuft, ohne WebGPU langsamer',vTight:'knapp – wenig Arbeitsspeicher',vNo:'läuft hier nicht – braucht WebGPU',
+    'mcp.storage':'Speicher gelesen','mcp.device':'Gerät geprüft'
+  },
+  en:{
+    title:'Storage & Data',sub:'What the apps of this site store on your device.',sum:'Overview',scanning:'Reading storage …',
+    used:'used',models:'AI models',free:'free',
+    persistOk:'Kept permanently: the browser deletes nothing by itself, even when space runs low.',
+    persistInfo:'When space runs low the browser may delete models and files of this site without asking – then a large download is needed again.',
+    persist:'Keep permanently',persistNo:'The browser declined. Chrome mostly allows it only once the site is installed as an app or used often.',
+    clean:'Clean up',modelsH:'AI models on this device',appsH:'Apps',
+    appsHint:'Data, files, maps and offline copy per app. The app reloads its offline copy by itself the next time it opens.',
+    libH:'Large program parts',libHint:'Loaded by some apps on first use and shared between them.',
+    backupH:'Back up all apps',
+    backupIntro:'One file with the data of all apps and the general settings (language, appearance, voice, favourites) – to keep or for a new phone. Opened files and AI models are not included.',
+    backupSave:'Save',backupShare:'Share',restore:'Load',
+    deviceH:'Device check for AI apps',deviceHint:'An estimate from what the browser reveals – only a try shows for sure.',
+    restoreTitle:'Load backup',close:'Close',restoreWarn:'The chosen apps lose their current data.',cancel:'Cancel',restoreGo:'Load',rescan:'Read again',
+    kb:'{n} KB',mb:'{n} MB',gb:'{n} GB',lt1kb:'< 1 KB',
+    usedBy:'Used by {apps}',allApps:'speech output of all apps',
+    copies:'{n} copies',noModels:'No AI models downloaded yet.',noApps:'No app has stored anything.',
+    pData:'Data',pFiles:'Files',pTiles:'Maps',pOffline:'Offline copy',
+    del:'Delete: {name}',
+    delModelQ:'Delete “{name}” ({size})?',delModelApps:'These apps will download it again the next time they need it: {apps}.',
+    delAppQ:'Delete data, files and maps of “{name}” ({size})? This cannot be undone.',
+    delLibQ:'Delete “{name}” ({size})? {apps} will load it again on next use and need the internet for that.',
+    deleted:'Deleted',
+    left:'{size} are no longer needed ({what}).',
+    leftOld:'older versions',leftKeys:'data of removed apps',leftModels:'models no app uses any more',leftOther:'unknown',
+    cleanQ:'Delete {size} that no app needs any more?',cleaned:'Cleaned up',
+    persistAsked:'Kept permanently',
+    backupNever:'No full backup saved yet.',backupLast:'Last full backup: {when}',
+    backupFile:'all-apps-backup',backupSaved:'Backup saved',backupTitle:'Backup of all apps',shareFail:'Sharing did not work.',
+    common:'General settings',
+    errJson:'This is not a backup file (no JSON).',errFormat:'This is not a backup of this site.',errNewer:'This backup comes from a newer version. Please reload the page.',
+    errEmpty:'The backup holds nothing that can be loaded here.',errBig:'The file is too large for a backup.',errWrite:'Storage is full – {name} was not loaded.',
+    restoreFrom:'Saved on {when}. Which apps should get their data back?',unknownDate:'unknown',
+    restored:'{n} loaded',entries:'{n} entries',entry1:'1 entry',
+    dBrowser:'Browser',dGpu:'Graphics (WebGPU)',dMem:'Memory',dCores:'Processor cores',dFree:'Free storage',
+    gpuNone:'not available',gpuYes:'available',gpuF16:'available, with 16-bit maths',unknown:'unknown',
+    memAbout:'about {n} GB',memAtLeast:'8 GB or more',
+    vOk:'should run',vSlow:'runs, slower without WebGPU',vTight:'tight – little memory',vNo:'does not run here – needs WebGPU',
+    'mcp.storage':'storage read','mcp.device':'device checked'
+  }
+});
+const t=Tools.t, $=Tools.$, esc=Tools.esc;
+const C=window.STORAGE_CATALOG||{apps:[],models:[],vendors:{}};
+const LS_STATE='storage-manager.state.v1';
+const state=Object.assign({lastBackup:null},Tools.load(LS_STATE,{}));
+// Shared settings of all apps (common.js, speech-ui.js, start page) – part of the full backup, not of any app's
+const COMMON_KEYS=['tools.lang.v1','tools.theme.v1','tools.layout.v1','tools.speech.v1','tools.favorites.v1','tools.recent.v1'];
+const BACKUP_FORMAT='phanlipo-tools-backup', BACKUP_VERSION=1, MAX_IMPORT=20*1024*1024;
+const APP=new Map(C.apps.map(a=>[a.id,a]));
+const appTitle=id=>{ const a=APP.get(id); return a?(Tools.lang()==='en'?a.titleEn:a.title):id; };
+const en=()=>Tools.lang()==='en';
+// A dot in the app's colour (the icons of other apps are not in this app's offline copy)
+const dot=id=>{ const a=APP.get(id), c=a&&/^#[0-9a-fA-F]{3,8}$/.test(a.color)?a.color:'var(--muted)'; return `<span class="app-dot" style="background:${c}" aria-hidden="true"></span>`; };
+
+function size(n){
+  if(n<1024)return t('lt1kb');
+  if(n<1024*1024)return t('kb',{n:Tools.fmt(n/1024,0)});
+  if(n<1024**3){ const m=n/1024/1024; return t('mb',{n:Tools.fmt(m,m<10?1:0)}); }
+  return t('gb',{n:Tools.fmt(n/1024**3,1)});
+}
+const listJoin=xs=>{ try{ return new Intl.ListFormat(Tools.locale(),{type:'conjunction'}).format(xs); }catch(_){ return xs.join(', '); } };
+
+// The app a localStorage key belongs to: the longest matching prefix of tool:storage
+function ownerOfKey(k){
+  let best=null,len=0;
+  for(const a of C.apps)for(const p of a.storage)if(k.startsWith(p)&&p.length>len){best=a.id;len=p.length;}
+  return best;
+}
+const modelOf=url=>C.models.find(m=>m.match.some(p=>url.startsWith(p)))||null;
+async function entrySize(res){
+  if(!res)return 0;
+  const n=Number(res.headers.get('content-length'));
+  if(n>0)return n;
+  if(res.type==='opaque')return 0;
+  try{ return (await res.blob()).size; }catch(_){ return 0; }
+}
+
+/* ---------- Reading what lies in this browser ----------
+   Cache names (see AGENTS.md): pwa:<app>:<version> offline copy (sw.js), vendor:<lib>@<version> large libraries,
+   file:<app> kept files (Tools.keep), share:<app> files shared to the app, <app>:tiles map tiles; everything else
+   holds model files (transformers-cache, text-to-speech-models, <app>-models), sorted by scripts/models.json "match". */
+let S=null;
+async function scan(){
+  const t0=performance.now();
+  const s={apps:new Map(),models:new Map(),libs:new Map(),
+    left:{bytes:0,old:0,keys:0,models:0,other:0,caches:[],entries:[],lsKeys:[]},common:0,modelBytes:0,cacheBytes:0};
+  const app=id=>{ if(!s.apps.has(id))s.apps.set(id,{id,data:0,keys:[],files:0,tiles:0,offline:0,caches:[],offlineCaches:[]}); return s.apps.get(id); };
+  try{
+    for(let i=0;i<localStorage.length;i++){
+      const k=localStorage.key(i), v=localStorage.getItem(k)||'', n=(k.length+v.length)*2;
+      if(k.startsWith('tools.')){ s.common+=n; continue; }
+      const id=ownerOfKey(k);
+      if(id){ const a=app(id); a.data+=n; a.keys.push(k); }
+      else { s.left.lsKeys.push(k); s.left.bytes+=n; s.left.keys+=n; }
+    }
+  }catch(_){}
+  const names='caches' in window?await caches.keys():[];
+  for(const name of names){
+    let c,reqs,res;
+    try{ c=await caches.open(name); reqs=await c.keys(); res=await c.matchAll(); }catch(_){ continue; }
+    if(res.length!==reqs.length)res=await Promise.all(reqs.map(r=>c.match(r)));
+    const sizes=await Promise.all(res.map(entrySize));
+    const sum=sizes.reduce((a,b)=>a+b,0);
+    s.cacheBytes+=sum;
+    let m;
+    const leftCache=kind=>{ s.left.caches.push(name); s.left.bytes+=sum; s.left[kind]+=sum; };
+    if((m=/^pwa:(.+):[^:]+$/.exec(name))){
+      if(APP.has(m[1])){ const a=app(m[1]); a.offline+=sum; a.offlineCaches.push(name); } else leftCache('old');
+    } else if((m=/^vendor:(.+)@([^@]*)$/.exec(name))){
+      const v=C.vendors[m[1]];
+      if(v&&v.version===m[2])s.libs.set(m[1],{name:m[1],bytes:sum,cache:name,apps:v.apps});
+      else leftCache('old');
+    } else if((m=/^(?:file|share):(.+)$/.exec(name))){
+      if(APP.has(m[1])){ const a=app(m[1]); a.files+=sum; a.caches.push(name); } else leftCache('old');
+    } else if((m=/^(.+):tiles$/.exec(name))){
+      if(APP.has(m[1])){ const a=app(m[1]); a.tiles+=sum; a.caches.push(name); } else leftCache('old');
+    } else {
+      reqs.forEach((r,i)=>{
+        const model=modelOf(r.url);
+        if(model){
+          if(!s.models.has(model.name))s.models.set(model.name,{model,bytes:0,entries:[],caches:new Set()});
+          const e=s.models.get(model.name); e.bytes+=sizes[i]; e.entries.push([name,r.url]); e.caches.add(name);
+          s.modelBytes+=sizes[i];
+        } else {
+          s.left.entries.push([name,r.url]); s.left.bytes+=sizes[i];
+          s.left[/models|cache$/.test(name)?'models':'other']+=sizes[i];
+        }
+      });
+    }
+  }
+  s.estimate=null;
+  try{ if(navigator.storage&&navigator.storage.estimate)s.estimate=await navigator.storage.estimate(); }catch(_){}
+  s.persisted=null;
+  try{ if(navigator.storage&&navigator.storage.persisted)s.persisted=await navigator.storage.persisted(); }catch(_){}
+  Tools.diag.log('scan',{ms:Math.round(performance.now()-t0),caches:names.length,models:s.models.size,apps:s.apps.size,leftover:s.left.bytes});
+  return s;
+}
+const appBytes=a=>a.data+a.files+a.tiles+a.offline;
+
+/* ---------- Rendering ---------- */
+function render(){
+  $('scanning').hidden=!!S;
+  if(!S)return;
+  const est=S.estimate, used=Math.max(est&&est.usage||0,S.cacheBytes);   // the estimate can lag behind fresh writes
+  $('statUsed').textContent=size(used);
+  $('statModels').textContent=size(S.modelBytes);
+  $('statFree').textContent=est&&est.quota?size(Math.max(0,est.quota-est.usage)):'–';
+  $('meter').hidden=!(est&&est.quota);
+  if(est&&est.quota){ const p=Math.min(100,est.usage/est.quota*100); $('meter').querySelector('i').style.width=p.toFixed(1)+'%'; $('meter').className='meter'+(p>80?' warn':''); }
+  const canPersist=!!(navigator.storage&&navigator.storage.persist);
+  $('persistOk').hidden=S.persisted!==true;
+  $('persistAsk').hidden=S.persisted===true||!canPersist;
+  // Leftovers
+  const L=S.left, what=[];
+  if(L.old)what.push(t('leftOld'));
+  if(L.keys)what.push(t('leftKeys'));
+  if(L.models)what.push(t('leftModels'));
+  if(L.other)what.push(t('leftOther'));
+  const hasLeft=L.caches.length||L.entries.length||L.lsKeys.length;
+  $('leftBox').hidden=!hasLeft;
+  if(hasLeft)$('leftText').textContent=t('left',{size:size(L.bytes),what:listJoin(what.length?what:[t('leftOther')])});
+  renderModels(); renderApps(); renderLibs(); renderBackup();
+}
+const appLinks=ids=>ids.map(appTitle);
+function usedByText(m){
+  const names=appLinks(m.apps);
+  if(m.allApps)names.push(t('allApps'));
+  return t('usedBy',{apps:listJoin(names)});
+}
+const trashBtn=(name,data)=>`<button type="button" class="btn icon" ${data} aria-label="${esc(t('del',{name}))}" title="${esc(t('del',{name}))}">${Tools.icon('trash')}</button>`;
+function renderModels(){
+  const rows=[...S.models.values()].sort((a,b)=>b.bytes-a.bytes);
+  $('modelList').innerHTML=rows.length?rows.map(e=>{
+    const m=e.model, copies=e.caches.size>1?' · '+t('copies',{n:e.caches.size}):'';
+    return `<li><div class="info"><span class="name"><a href="${esc(m.url)}" rel="noopener noreferrer" target="_blank">${esc(m.name)}</a></span>`
+      +`<span class="meta">${esc(en()?m.purposeEn:m.purpose)} · ${esc(usedByText(m))}</span>`
+      +`<span class="meta">${esc(m.license)}${esc(copies)}</span></div>`
+      +`<span class="size">${esc(size(e.bytes))}</span>${trashBtn(m.name,`data-model="${esc(m.name)}"`)}</li>`;
+  }).join(''):`<li class="muted">${esc(t('noModels'))}</li>`;
+}
+function renderApps(){
+  const rows=[...S.apps.values()].filter(a=>appBytes(a)>0).sort((a,b)=>appBytes(b)-appBytes(a));
+  $('appList').innerHTML=rows.length?rows.map(a=>{
+    const parts=[['pData',a.data],['pFiles',a.files],['pTiles',a.tiles],['pOffline',a.offline]].filter(p=>p[1]>0)
+      .map(([k,n])=>`${t(k)} ${size(n)}`).join(' · ');
+    const name=appTitle(a.id), deletable=a.keys.length||a.caches.length;
+    return `<li>${dot(a.id)}`
+      +`<a class="open" href="../${esc(a.id)}/"><span class="name">${esc(name)}</span><span class="meta">${esc(parts)}</span></a>`
+      +`<span class="size">${esc(size(appBytes(a)))}</span>`
+      +(deletable?trashBtn(name,`data-app="${esc(a.id)}"`):'')+'</li>';
+  }).join(''):`<li class="muted">${esc(t('noApps'))}</li>`;
+}
+function renderLibs(){
+  const rows=[...S.libs.values()].sort((a,b)=>b.bytes-a.bytes);
+  $('libH').hidden=$('libHint').hidden=$('libList').hidden=!rows.length;
+  $('libList').innerHTML=rows.map(l=>`<li><div class="info"><span class="name">${esc(l.name)}</span>`
+    +`<span class="meta">${esc(t('usedBy',{apps:listJoin(appLinks(l.apps))}))}</span></div>`
+    +`<span class="size">${esc(size(l.bytes))}</span>${trashBtn(l.name,`data-lib="${esc(l.name)}"`)}</li>`).join('');
+}
+function renderBackup(){
+  const d=state.lastBackup?new Date(state.lastBackup):null;
+  $('lastBackup').textContent=d&&!isNaN(d)?t('backupLast',{when:d.toLocaleString(Tools.locale())}):t('backupNever');
+}
+
+async function refresh(){ S=await scan(); render(); }
+
+/* ---------- Deleting ---------- */
+async function deleteEntries(entries){
+  const byCache=new Map();
+  for(const [c,u] of entries){ if(!byCache.has(c))byCache.set(c,[]); byCache.get(c).push(u); }
+  for(const [name,urls] of byCache){
+    try{
+      const c=await caches.open(name);
+      for(const u of urls)await c.delete(u);
+      if(!(await c.keys()).length)await caches.delete(name);
+    }catch(_){}
+  }
+}
+$('modelList').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-model]'); if(!b)return;
+  const entry=S.models.get(b.dataset.model); if(!entry)return;
+  const m=entry.model, apps=appLinks(m.apps); if(m.allApps)apps.push(t('allApps'));
+  if(!await Tools.confirm(t('delModelQ',{name:m.name,size:size(entry.bytes)})+' '+t('delModelApps',{apps:listJoin(apps)}),{action:'delete'}))return;
+  await deleteEntries(entry.entries);
+  Tools.diag.log('model deleted',{model:m.name,bytes:entry.bytes});
+  Tools.toast(t('deleted')); await refresh();
+});
+$('appList').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-app]'); if(!b)return;
+  const a=S.apps.get(b.dataset.app); if(!a)return;
+  const n=a.data+a.files+a.tiles;
+  if(!await Tools.confirm(t('delAppQ',{name:appTitle(a.id),size:size(n)}),{action:'delete'}))return;
+  for(const k of a.keys)Tools.remove(k);
+  for(const c of a.caches){ try{ await caches.delete(c); }catch(_){} }
+  Tools.diag.log('app data deleted',{app:a.id,bytes:n});
+  Tools.toast(t('deleted')); await refresh();
+});
+$('libList').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-lib]'); if(!b)return;
+  const l=S.libs.get(b.dataset.lib); if(!l)return;
+  if(!await Tools.confirm(t('delLibQ',{name:l.name,size:size(l.bytes),apps:listJoin(appLinks(l.apps))}),{action:'delete'}))return;
+  try{ await caches.delete(l.cache); }catch(_){}
+  Tools.diag.log('library deleted',{lib:l.name,bytes:l.bytes});
+  Tools.toast(t('deleted')); await refresh();
+});
+$('btnClean').addEventListener('click',async()=>{
+  const L=S.left;
+  if(!await Tools.confirm(t('cleanQ',{size:size(L.bytes)}),{action:'delete'}))return;
+  for(const k of L.lsKeys)Tools.remove(k);
+  for(const c of L.caches){ try{ await caches.delete(c); }catch(_){} }
+  await deleteEntries(L.entries);
+  Tools.diag.log('cleaned up',{bytes:L.bytes,caches:L.caches.length,entries:L.entries.length,keys:L.lsKeys.length});
+  Tools.toast(t('cleaned')); await refresh();
+});
+$('btnPersist').addEventListener('click',async()=>{
+  let ok=false;
+  try{ ok=await navigator.storage.persist(); }catch(_){}
+  Tools.diag.log('persist',{granted:ok});
+  $('persistNo').hidden=ok;
+  if(ok){ Tools.toast(t('persistAsked')); await refresh(); }
+});
+$('btnRescan').addEventListener('click',async()=>{ Tools.menu.close(); S=null; render(); await refresh(); });
+
+/* ---------- Backup of all apps ----------
+   Same format as an app's backup (common.js), with app "all": { format, formatVersion: 1, app: "all", title,
+   exportedAt, apps: { "<app>": { title, data: { key: raw string } } }, common: { data } }.
+   Every app also loads its own part from such a file (validateBackup in common.js). */
+function backupData(){
+  const apps={}, common={};
+  try{
+    for(let i=0;i<localStorage.length;i++){
+      const k=localStorage.key(i);
+      if(COMMON_KEYS.includes(k)){ common[k]=localStorage.getItem(k); continue; }
+      const id=ownerOfKey(k);
+      if(!id)continue;
+      if(!apps[id])apps[id]={title:APP.get(id).title,data:{}};
+      apps[id].data[k]=localStorage.getItem(k);
+    }
+  }catch(_){}
+  return {format:BACKUP_FORMAT,formatVersion:BACKUP_VERSION,app:'all',title:document.title,exportedAt:new Date().toISOString(),apps,common:{data:common}};
+}
+function backupFile(){
+  const day=new Date().toISOString().slice(0,10);
+  return new File([JSON.stringify(backupData(),null,2)+'\n'],`${t('backupFile')}-${day}.json`,{type:'application/json'});
+}
+function noteBackup(){ state.lastBackup=new Date().toISOString(); Tools.save(LS_STATE,state); renderBackup(); }
+$('btnBackup').addEventListener('click',()=>{
+  const f=backupFile(); Tools.download(f); noteBackup(); Tools.toast(t('backupSaved'));
+  Tools.diag.log('backup saved',{apps:Object.keys(backupData().apps).length});
+});
+try{ $('btnBackupShare').hidden=!(navigator.canShare&&navigator.canShare({files:[backupFile()]})); }catch(_){}
+$('btnBackupShare').addEventListener('click',async()=>{
+  try{ await navigator.share({files:[backupFile()],title:t('backupTitle')}); noteBackup(); }
+  catch(e){ if(e.name!=='AbortError')Tools.toast(t('shareFail')); }
+});
+
+// Checks a parsed file; returns [{id, title, entries}] – an app backup of one app or the full backup
+function parseBackup(b){
+  if(!b||b.format!==BACKUP_FORMAT)throw new Error(t('errFormat'));
+  if(!Number.isInteger(b.formatVersion)||b.formatVersion>BACKUP_VERSION)throw new Error(t('errNewer'));
+  const parts=[];
+  const take=(id,data,check)=>{
+    if(!data||typeof data!=='object'||Array.isArray(data))return;
+    const entries=Object.entries(data).filter(([k,v])=>typeof v==='string'&&check(k));
+    if(entries.length)parts.push({id,entries});
+  };
+  if(b.app==='all'){
+    for(const [id,p] of Object.entries(b.apps||{}))if(APP.has(id))take(id,p&&p.data,k=>ownerOfKey(k)===id);
+    if(b.common)take('*',b.common.data,k=>COMMON_KEYS.includes(k));
+  } else if(APP.has(b.app)) take(b.app,b.data,k=>ownerOfKey(k)===b.app);
+  if(!parts.length)throw new Error(t('errEmpty'));
+  return parts;
+}
+const partName=id=>id==='*'?t('common'):appTitle(id);
+const input=document.createElement('input');
+input.type='file'; input.accept='.json,application/json'; input.hidden=true; document.body.append(input);
+$('btnRestore').addEventListener('click',()=>{ input.value=''; $('restoreErr').textContent=''; input.click(); });
+input.addEventListener('change',async()=>{
+  const file=input.files&&input.files[0]; if(!file)return;
+  let b,parts;
+  try{
+    if(file.size>MAX_IMPORT)throw new Error(t('errBig'));
+    try{ b=JSON.parse(await file.text()); }catch(_){ throw new Error(t('errJson')); }
+    parts=parseBackup(b);
+  }catch(e){ $('restoreErr').textContent=e.message; Tools.diag.log('restore rejected',{error:e.message}); return; }
+  const d=new Date(b.exportedAt);
+  $('restoreInfo').textContent=t('restoreFrom',{when:isNaN(d)?t('unknownDate'):d.toLocaleString(Tools.locale())});
+  $('restorePick').innerHTML=parts.map((p,i)=>`<label class="check"><input type="checkbox" checked data-part="${i}"><span>${esc(partName(p.id))} <small>${esc(p.entries.length===1?t('entry1'):t('entries',{n:Tools.fmt(p.entries.length,0)}))}</small></span></label>`).join('');
+  const dlg=$('restoreDlg');
+  dlg.returnValue='';
+  dlg.showModal();
+  dlg.addEventListener('close',()=>{
+    if(dlg.returnValue!=='load')return;
+    const chosen=[...dlg.querySelectorAll('[data-part]')].filter(x=>x.checked).map(x=>parts[+x.dataset.part]);
+    let n=0;
+    for(const p of chosen){
+      const owned=p.id==='*'?COMMON_KEYS:[];
+      if(p.id!=='*')try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(ownerOfKey(k)===p.id)owned.push(k); } }catch(_){}
+      const before=owned.map(k=>[k,localStorage.getItem(k)]).filter(x=>x[1]!==null);
+      try{
+        for(const k of owned)localStorage.removeItem(k);
+        for(const [k,v] of p.entries)localStorage.setItem(k,v);
+        n++;
+      }catch(_){
+        for(const [k] of p.entries)try{ localStorage.removeItem(k); }catch(__){}
+        for(const [k,v] of before)try{ localStorage.setItem(k,v); }catch(__){}
+        $('restoreErr').textContent=t('errWrite',{name:partName(p.id)});
+      }
+    }
+    Tools.diag.log('restored',{parts:n,of:chosen.length});
+    if(n){ Tools.toast(t('restored',{n:Tools.fmt(n,0)})); setTimeout(()=>location.reload(),600); }
+  },{once:true});
+});
+
+/* ---------- Device check ---------- */
+let D=null;
+async function device(){
+  const d={gpu:'none',gpuName:'',memory:navigator.deviceMemory||null,cores:navigator.hardwareConcurrency||null};
+  if('gpu' in navigator){
+    try{
+      const a=await navigator.gpu.requestAdapter();
+      if(a){
+        d.gpu=a.features&&a.features.has('shader-f16')?'f16':'f32';
+        const info=a.info||{};
+        d.gpuName=[info.vendor,info.architecture].filter(Boolean).join(' ');
+      }
+    }catch(e){ Tools.diag.log('webgpu check failed',{error:String(e&&e.message||e)}); }
+  }
+  const ua=navigator.userAgentData;
+  d.browser=ua&&ua.brands?(ua.brands.find(b=>!/Not.?A.?Brand|Chromium/i.test(b.brand))||ua.brands[0]||{}).brand:'';
+  if(!d.browser){ const m=/(Firefox|Edg|Chrome|Version)\/(\d+)/.exec(navigator.userAgent); d.browser=m?(m[1]==='Version'?'Safari':m[1]==='Edg'?'Edge':m[1])+' '+m[2]:''; }
+  else { const m=ua.brands.find(b=>d.browser.startsWith(b.brand)); if(m)d.browser=d.browser.replace(m.brand,m.brand+' '+m.version); }
+  return d;
+}
+// Per AI app: the worst of its models – needs WebGPU and has none → no; needs WebGPU and little memory → tight
+function verdicts(){
+  const per=new Map();
+  for(const m of C.models)for(const id of m.apps){
+    const v=!m.webgpu?(D.gpu==='none'?'slow':'ok'):D.gpu==='none'?'no':(D.memory&&D.memory<4?'tight':'ok');
+    const rank={ok:0,slow:1,tight:2,no:3};
+    if(!per.has(id)||rank[v]>rank[per.get(id)])per.set(id,v);
+  }
+  return [...per].filter(([id])=>APP.has(id)).sort((a,b)=>appTitle(a[0]).localeCompare(appTitle(b[0]),Tools.locale()));
+}
+function renderDevice(){
+  if(!D)return;
+  const est=S&&S.estimate;
+  const facts=[
+    ['dBrowser',D.browser||t('unknown')],
+    ['dGpu',D.gpu==='none'?t('gpuNone'):(D.gpu==='f16'?t('gpuF16'):t('gpuYes'))+(D.gpuName?` (${D.gpuName})`:'')],
+    ['dMem',!D.memory?t('unknown'):D.memory>=8?t('memAtLeast'):t('memAbout',{n:Tools.fmt(D.memory,D.memory<1?2:0)})],
+    ['dCores',D.cores?Tools.fmt(D.cores,0):t('unknown')],
+    ['dFree',est&&est.quota?size(Math.max(0,est.quota-est.usage)):t('unknown')],
+  ];
+  $('facts').innerHTML=facts.map(([k,v])=>`<dt>${esc(t(k))}</dt><dd>${esc(v)}</dd>`).join('');
+  const ic={ok:'circle-check',slow:'circle-check',tight:'alert-triangle',no:'alert-circle'};
+  const word={ok:'vOk',slow:'vSlow',tight:'vTight',no:'vNo'};
+  // Icon names written out for the sprite: Tools.icon('circle-check') Tools.icon('alert-triangle') Tools.icon('alert-circle')
+  $('aiList').innerHTML=verdicts().map(([id,v])=>`<li>${dot(id)}`
+    +`<a class="open" href="../${esc(id)}/"><span class="name">${esc(appTitle(id))}</span>`
+    +`<span class="verdict ${v==='slow'?'ok':v}">${Tools.icon(ic[v])}<span>${esc(t(word[v]))}</span></span></a></li>`).join('');
+}
+
+function renderAll(){ render(); renderDevice(); }
+Tools.onLang(renderAll);
+Tools.diag.info(()=>({
+  scanned:!!S,models:S?S.models.size:null,modelBytes:S?S.modelBytes:null,apps:S?S.apps.size:null,
+  leftover:S?S.left.bytes:null,persisted:S?S.persisted:null,usage:S&&S.estimate?S.estimate.usage:null,
+  quota:S&&S.estimate?S.estimate.quota:null,gpu:D?D.gpu:null,memoryGB:D?D.memory:null,catalogModels:C.models.length
+}));
+render();
+(async()=>{
+  [S,D]=await Promise.all([scan(),device()]);
+  renderAll();
+})();
+
+/* ---------- WebMCP: read only ---------- */
+Tools.mcp.register({
+  name:'get_storage',title:'Read storage use',readOnly:true,label:'mcp.storage',
+  description:'Reads what the apps of this site store in this browser: total use and quota, every downloaded AI model with its size and the apps that use it, every app with its stored data, files, map tiles and offline copy, and how much is no longer needed. Sizes in bytes.',
+  execute:async()=>{
+    S=await scan(); renderAll();
+    return {
+      usage:S.estimate?S.estimate.usage:null,quota:S.estimate?S.estimate.quota:null,persisted:S.persisted,
+      models:[...S.models.values()].map(e=>({name:e.model.name,bytes:e.bytes,apps:e.model.apps,all_apps:!!e.model.allApps,license:e.model.license,source:e.model.url})),
+      apps:[...S.apps.values()].filter(a=>appBytes(a)>0).map(a=>({app:a.id,title:APP.get(a.id).titleEn,data_bytes:a.data,file_bytes:a.files,map_bytes:a.tiles,offline_bytes:a.offline})),
+      libraries:[...S.libs.values()].map(l=>({name:l.name,bytes:l.bytes,apps:l.apps})),
+      no_longer_needed_bytes:S.left.bytes
+    };
+  }
+});
+Tools.mcp.register({
+  name:'get_device',title:'Check device for AI apps',readOnly:true,label:'mcp.device',
+  description:'Checks what this device offers for the AI apps of this site: WebGPU, approximate memory, processor cores, free storage, and for every AI app whether it should run here (ok, slow_without_webgpu, tight_memory, needs_webgpu).',
+  execute:async()=>{
+    if(!D)D=await device();
+    renderDevice();
+    const map={ok:'ok',slow:'slow_without_webgpu',tight:'tight_memory',no:'needs_webgpu'};
+    return {webgpu:D.gpu!=='none',shader_f16:D.gpu==='f16',memory_gb:D.memory,cores:D.cores,
+      free_bytes:S&&S.estimate&&S.estimate.quota?Math.max(0,S.estimate.quota-S.estimate.usage):null,
+      apps:verdicts().map(([id,v])=>({app:id,title:APP.get(id).titleEn,verdict:map[v]}))};
+  }
+});
+})();
+</script>
+</body>
+</html>
