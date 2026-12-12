@@ -83,13 +83,21 @@ async function load(id, m) {
   const opts = { revision: m.revision };
   const processor = await AutoProcessor.from_pretrained(m.id, opts);
   const model = await MultiModalityCausalLM.from_pretrained(m.id, { ...opts, dtype: m.dtypes, device: m.devices });
-  // Classifier-free guidance runs the prompt twice: as written and as padding only. transformers.js masks the
-  // padding row out completely (attention mask 0), which the attention of this model rejects ("seqlens_k = -1").
-  // Janus itself keeps the mask at 1 for both rows; there is only one prompt, so every mask entry is 1.
+  // Classifier-free guidance runs the prompt twice: as written and as an "empty" prompt for comparison.
+  // transformers.js makes the empty row of padding only, including the first and last token, and masks it out
+  // completely (attention mask 0). The attention of this model rejects that ("seqlens_k = -1"), and with the
+  // mask set to 1 but no start token the comparison row is meaningless – the pictures come out as stripes.
+  // So the empty row is built as in DeepSeek's Janus code: first token (begin of sentence) and last token
+  // (begin of image) kept, everything between them padding, attention mask 1 everywhere.
   const prepare = model.prepare_inputs_for_generation.bind(model);
-  model.prepare_inputs_for_generation = (...args) => {
-    const r = prepare(...args);
+  model.prepare_inputs_for_generation = (ids, inputs, config) => {
+    const first = !inputs.past_key_values;
+    const r = prepare(ids, inputs, config);
     if (r.attention_mask) r.attention_mask = ones_like(r.attention_mask);
+    if (first && r.input_ids && r.input_ids.dims[0] === 2) {
+      const L = r.input_ids.dims[1], d = r.input_ids.data, pad = BigInt(config.pad_token_id);
+      for (let i = 0; i < L; i++) d[L + i] = i === 0 || i === L - 1 ? d[i] : pad;
+    }
     return r;
   };
   loaded = { key, processor, model };

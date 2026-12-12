@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="text-to-image.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ZTCLR/0uNXaUnA0N2+KsXgkfTJ8p5gbST1d3vjL7V30='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-raPaIhLh5ojO66gL/zGCCXPUQJXBbwYVureaduuPce0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -152,7 +152,7 @@ progress{width:100%;margin-block-start:8px}
   <h3>Gut zu wissen</h3>
   <ul>
     <li><strong>WebGPU nötig:</strong> Das Modell rechnet auf der Grafikkarte. Ohne WebGPU (z. B. ältere Browser, Firefox auf Android) geht es nicht – dann erscheint ein Hinweis. Mit dem Prozessor allein bräuchte ein Bild viele Minuten.</li>
-    <li><strong>Arbeitsspeicher:</strong> Zum Malen braucht der Browser rund 3 GB. Auf Handys mit wenig Speicher kann Chrome die Seite beenden; dann zeigt sie beim nächsten Öffnen einen Hinweis. Andere Apps schließen hilft.</li>
+    <li><strong>Arbeitsspeicher:</strong> Zum Malen braucht der Browser rund 3 GB. Auf Handys mit wenig Speicher kann Chrome die Seite beenden; dann zeigt sie beim nächsten Öffnen einen Hinweis. Andere Apps schließen hilft. Wechselt man in eine andere App, gibt die Seite das Modell frei; das nächste Bild startet es neu aus dem Speicher des Browsers (ohne Download), das dauert einen Moment länger.</li>
     <li>Ein abgebrochener Download geht beim nächsten Mal weiter – die Dateien werden einzeln geladen und bleiben gespeichert. <em>Einstellungen</em> → <strong>Modell löschen</strong> gibt den Platz wieder frei.</li>
     <li>Gespeichert wird nur in diesem Browser: die Einstellung und die Beschreibungen des Verlaufs (siehe „Daten sichern“), die Bilder des Verlaufs und das Modell im Browser-Speicher. Die Bilder selbst sind nicht Teil der Sicherung – zum Aufheben <strong>Speichern</strong>.</li>
     <li><strong>iPhone:</strong> Eine zum Home-Bildschirm hinzugefügte App hat eigenen Speicher und lädt das Modell dort noch einmal.</li>
@@ -176,7 +176,7 @@ progress{width:100%;margin-block-start:8px}
   <h3>Good to know</h3>
   <ul>
     <li><strong>WebGPU required:</strong> the model runs on the graphics card. Without WebGPU (e.g. older browsers, Firefox on Android) it does not work – a notice appears. With the processor alone a picture would take many minutes.</li>
-    <li><strong>Memory:</strong> painting needs about 3 GB in the browser. On phones with little memory Chrome may close the page; it then shows a notice the next time it opens. Closing other apps helps.</li>
+    <li><strong>Memory:</strong> painting needs about 3 GB in the browser. On phones with little memory Chrome may close the page; it then shows a notice the next time it opens. Closing other apps helps. When you switch to another app, the page lets go of the model; the next picture starts it again from the browser’s storage (no download), which takes a moment longer.</li>
     <li>An interrupted download continues next time – the files are downloaded one by one and stay stored. <em>Settings</em> → <strong>Delete model</strong> frees the space again.</li>
     <li>Only stored in this browser: the setting and the descriptions in the history (see “Back up data”), the history’s pictures and the model in the browser’s storage. The pictures themselves are not part of the backup – use <strong>Save</strong> to keep them.</li>
     <li><strong>iPhone:</strong> an app added to the home screen has its own storage and downloads the model there again.</li>
@@ -202,7 +202,7 @@ progress{width:100%;margin-block-start:8px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version f20931f73cb0</p>
+  <p class="footer-version">Version 3a148b01acc1</p>
   <!-- footer:end -->
 </footer>
 
@@ -383,6 +383,7 @@ function getWorker() {
   worker.onerror = e => {
     Tools.diag.log('worker error', { error: String(e.message || '?').slice(0, 160) });
     e.preventDefault?.();
+    try { worker.terminate(); } catch (_) { /* gone already */ }
     worker = null;
     finish({ error: t('noStart') + (e.message ? ' ' + e.message : ''), agent: 'The model could not be started.' });
   };
@@ -612,6 +613,13 @@ renderExamples(); renderSettings(); renderGo(); renderHist();
     if (f && !current) { await showHist(hist[0]); status(''); }
   }
 })();
+// The loaded model takes about 3 GB. In the background Android ends tabs that hold that much, so the model is
+// let go as soon as the page is hidden (it starts again from the browser storage with the next picture).
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'hidden' || busy || !worker) return;
+  worker.terminate(); worker = null;
+  Tools.diag.log('model released (page hidden)');
+});
 Tools.onLang(() => { renderExamples(); renderGo(); renderModelInfo(); renderHist(); if (current) showCurrent(current); });
 Tools.diag.info(() => ({ gpu, model: cacheState, variant: variant(), busy, guidance: settings.guidance, pictures: hist.length }));
 
