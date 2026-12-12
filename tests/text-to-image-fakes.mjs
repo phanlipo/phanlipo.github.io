@@ -1,5 +1,5 @@
 // Stand-ins for the Text-zu-Bild tests: a graphics card (WebGPU adapter) and the model worker.
-// The real Janus-Pro download (1.5 GB) is far too big for `npm test`.
+// The real Janus-Pro download (1.1 GB) is far too big for `npm test`.
 //
 //   await fakePainter(page, { gpu: 'f16' | 'f32' | 'none' })
 //   then in the page: window.__paint.reply = { delay, size, color: [r, g, b], error: { stage, message }, hang, steps, decodeDelay }
@@ -7,8 +7,8 @@
 
 export const MODEL = { id: 'onnx-community/Janus-Pro-1B-ONNX', revision: '04efdf2e36cb07a034b0d94f7322356b292f0418' };
 export const FILES = {
-  f16: ['prepare_inputs_embeds_quantized', 'language_model_q4f16', 'lm_head_q4f16', 'gen_head_fp16', 'gen_img_embeds_fp16', 'image_decode_quantized'],
-  f32: ['prepare_inputs_embeds_quantized', 'language_model_q4', 'lm_head_q4', 'gen_head', 'gen_img_embeds', 'image_decode_quantized'],
+  f16: ['embed_tokens_quantized', 'language_model_q4f16', 'gen_head_q4f16', 'gen_head_fp16', 'gen_img_embeds_fp16', 'image_decode_quantized'],
+  f32: ['embed_tokens_quantized', 'language_model_q4', 'gen_head_q4', 'gen_head', 'gen_img_embeds', 'image_decode_quantized'],
 };
 export const fileUrl = f => `https://huggingface.co/${MODEL.id}/resolve/${MODEL.revision}/onnx/${f}.onnx`;
 
