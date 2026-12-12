@@ -176,6 +176,27 @@ test('closed while painting: notice on the next start, gone after a picture', as
   await expect(page.locator('#crashNote')).toBeHidden();
 });
 
+test('page hidden: the model is let go when idle, kept while painting', async ({ page }) => {
+  await ready(page);
+  await markDownloaded(page);
+  const hide = () => page.evaluate(() => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await setReply(page, { delay: 100, steps: 10 });
+  await paint(page);
+  await expect(page.locator('#status')).toHaveText(/^Malt … \d+ %$/);
+  await hide();
+  await expect(page.locator('#status')).toHaveText('Fertig in 2,5 s.');
+  expect(await page.evaluate(() => window.__paint.terminated || 0)).toBe(0);
+  await hide();
+  expect(await page.evaluate(() => window.__paint.terminated)).toBe(1);
+  // The next picture starts a new worker
+  await setReply(page, {});
+  await page.click('#btnGo');
+  await expect(page.locator('#histCount')).toHaveText('2');
+});
+
 test('save and edit: PNG with the picture, description back in the field', async ({ page }) => {
   await ready(page);
   await markDownloaded(page);
