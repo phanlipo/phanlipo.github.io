@@ -11,6 +11,7 @@ import { testSong } from './midi-files.mjs';
 import { fakeCamera, fakeWorker } from './camera-fakes.mjs';
 import { fakeWorker as fakeFaceWorker, photo as facePhoto, withExifDate } from './face-timelapse-fakes.mjs';
 import * as Aging from './face-aging-fakes.mjs';
+import * as AgeG from './age-gender-fakes.mjs';
 import { fakeYoutube, playerFrame, LIST, LIST_TITLE, VIDEOS } from './fake-youtube.mjs';
 import { FEED_ORIGIN, FEED_PROBLEMS, mockFeeds } from './feed-mock.mjs';
 import { PODCAST_PROBLEMS, SHOW_LINK, mockPodcasts } from './podcast-mock.mjs';
@@ -1777,6 +1778,53 @@ test.describe('talking-animal tools', () => {
     expect((await call(page, 'talking_animal_set_options', { volume: 3 })).ok).toBe(false);
     expect((await call(page, 'talking_animal_play_last_recording', { effect: 'loud' })).ok).toBe(false);
     await expect(page.locator('#animals [data-a="cat"]')).toHaveAttribute('aria-pressed', 'true');
+  });
+});
+
+test.describe('age-gender tools', () => {
+  test.use({ allowedProblems: AgeG.PROBLEMS });
+  test('get_faces, set_paused, set_show_gender: only what the user started; values as shown', async ({ page, context }) => {
+    await AgeG.fakeModel(context);
+    await AgeG.fakeFaces(context, [AgeG.RED, AgeG.GREEN]);
+    await AgeG.fakeCamera(page);
+    await page.addInitScript(k => localStorage.setItem(k, JSON.stringify({ mirror: false })), AgeG.LS);
+    const dialogs = [];
+    await onDialog(page, d => { dialogs.push(d.message()); d.accept(); });
+    await open(page, '/age-gender/');
+    // Camera off: nothing to read, nothing to pause, no download prompt
+    expect((await call(page, 'age_gender_get_faces', {})).result).toEqual({ camera: 'off', ai_ready: false, gender_shown: true, faces: [] });
+    const off = await call(page, 'age_gender_set_paused', { paused: true });
+    expect(off.ok).toBe(false);
+    expect(off.error).toMatch(/camera is off/);
+    expect(dialogs).toEqual([]);
+
+    await page.click('#btnStart');
+    await expect.poll(async () => {
+      const r = (await call(page, 'age_gender_get_faces', {})).result;
+      return r.faces.length === 2 && r.faces.every(f => f.age != null && f.gender) ? 'ok' : JSON.stringify(r);
+    }, { timeout: 20000 }).toBe('ok');
+    const r = (await call(page, 'age_gender_get_faces', {})).result;
+    expect(r).toMatchObject({ camera: 'on', ai_ready: true, gender_shown: true });
+    // Red face left (number 1), green right; ages and confidence of the tiny model (see age-gender-fakes.mjs)
+    expect(r.faces[0]).toMatchObject({ number: 1, box: { x: 0.188, y: 0.167, width: 0.125, height: 0.167 }, gender: { guess: 'male' } });
+    expect(r.faces[1]).toMatchObject({ number: 2, box: { x: 0.688, y: 0.167, width: 0.125, height: 0.167 }, gender: { guess: 'female' } });
+    expect(Math.abs(r.faces[0].age - AgeG.EXPECT.red.age)).toBeLessThanOrEqual(2);
+    expect(Math.abs(r.faces[1].age - AgeG.EXPECT.green.age)).toBeLessThanOrEqual(2);
+    expect(Math.abs(r.faces[1].gender.confidence - AgeG.EXPECT.green.female / 100)).toBeLessThanOrEqual(0.03);
+
+    expect((await call(page, 'age_gender_set_paused', { paused: true })).result).toEqual({ paused: true });
+    await expect(page.locator('#btnPause')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#toast')).toHaveText('KI-Agent: Bild angehalten oder weiter');
+    expect((await call(page, 'age_gender_get_faces', {})).result.camera).toBe('paused');
+    expect((await call(page, 'age_gender_set_paused', { paused: false })).result).toEqual({ paused: false });
+    await expect(page.locator('#btnPause')).toHaveAttribute('aria-pressed', 'false');
+
+    expect((await call(page, 'age_gender_set_show_gender', { show: false })).result).toEqual({ gender_shown: false });
+    await expect(page.locator('#faces .sex')).toHaveCount(0);
+    expect((await call(page, 'age_gender_get_faces', {})).result.faces[0].gender).toBeUndefined();
+    expect(await page.evaluate(k => JSON.parse(localStorage.getItem(k)).gender, AgeG.LS)).toBe(false);
+    // Only the download question the user answered by starting the camera
+    expect(dialogs).toHaveLength(1);
   });
 });
 

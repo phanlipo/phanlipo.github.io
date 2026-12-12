@@ -2,7 +2,7 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:dda5dcc2-9409-86c2-a0f4-8c6b2f89abd0",
+  "serialNumber": "urn:uuid:ec541e63-931a-86db-a7d6-fbbc6cc0f79f",
   "version": 1,
   "metadata": {
     "lifecycles": [
@@ -42,6 +42,18 @@
     }
   },
   "components": [
+    {
+      "type": "application",
+      "bom-ref": "app:age-gender",
+      "name": "age-gender",
+      "description": "Alter & Geschlecht",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://phanlipo.github.io/age-gender/"
+        }
+      ]
+    },
     {
       "type": "application",
       "bom-ref": "app:ai-chat",
@@ -5325,7 +5337,7 @@
         },
         {
           "name": "phanlipo:used-by",
-          "value": "ai-chat, face-aging, photo-editor, poems, text-to-speech, translator, treasure-hunt, voice-clone, voice-memo, voice-transcriber, weather"
+          "value": "age-gender, ai-chat, face-aging, photo-editor, poems, text-to-speech, translator, treasure-hunt, voice-clone, voice-memo, voice-transcriber, weather"
         },
         {
           "name": "phanlipo:offline-cache",
@@ -7109,7 +7121,7 @@
         },
         {
           "name": "phanlipo:used-by",
-          "value": "camera-effects, face-aging, face-timelapse, move-play"
+          "value": "age-gender, camera-effects, face-aging, face-timelapse, move-play"
         },
         {
           "name": "phanlipo:offline-cache",
@@ -8308,6 +8320,7 @@
     {
       "ref": "site",
       "dependsOn": [
+        "app:age-gender",
         "app:ai-chat",
         "app:air-hockey",
         "app:anatomy",
@@ -8438,6 +8451,13 @@
         "app:wind-instruments",
         "app:yes-or-no",
         "vendor:tabler-icons"
+      ]
+    },
+    {
+      "ref": "app:age-gender",
+      "dependsOn": [
+        "vendor:mediapipe",
+        "vendor:onnxruntime-web"
       ]
     },
     {

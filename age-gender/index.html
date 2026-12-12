@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Alter &amp; Geschlecht</title>
+<meta name="description" content="Kamera aufs Gesicht richten – eine KI schätzt live Alter und Geschlecht, auch für mehrere Personen gleichzeitig. Rechnet ganz auf dem Gerät, das Kamerabild verlässt es nicht.">
+<meta name="tool:tags" content="Freizeit, KI">
+<meta name="tool:features" content="Kamera, KI-Agent, Download nötig">
+<meta name="tool:icon" content="face-id">
+<meta name="tool:color" content="#0e7490">
+<meta name="tool:short-name" content="Alter raten">
+<meta name="tool:title-en" content="Age &amp; Gender Guess">
+<meta name="tool:description-en" content="Point the camera at a face – an AI guesses age and gender live, for several people at once. Runs entirely on the device, the camera picture never leaves it.">
+<meta name="tool:short-name-en" content="Age Guess">
+<meta name="tool:storage" content="age-gender.">
+<meta name="tool:webmcp" content="get_faces, set_paused, set_show_gender">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann die gerade erkannten Gesichter mit geschätztem Alter und Geschlecht lesen, das Bild anhalten oder weiterlaufen lassen und die Geschlechtsschätzung ein- oder ausblenden. Die Kamera einschalten oder die KI herunterladen kann er nicht.">
+<meta name="tool:webmcp-help-en" content="An AI agent can read the faces currently found with their estimated age and gender, pause or resume the picture and show or hide the gender estimate. It cannot turn on the camera or download the AI.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-F1PHrGU3NkrfsAgQ4TGtwGycFFWdinTxSAPWIHzClto='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Alter raten">
+<meta name="theme-color" content="#0e7490">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+:root{--accent:#0e7490;--accent-text:#ffffff}
+@media (prefers-color-scheme: dark){:root{--accent:#67e8f9;--accent-text:#083344}}
+/* Stage layout: camera picture fills the screen, the estimates below it; settings in the menu */
+main{max-width:1100px;margin-inline:auto;padding:8px;display:flex;flex-direction:column;gap:8px}
+.view{flex:1;min-height:200px;position:relative;border-radius:var(--radius);overflow:hidden;background:#000}
+.view canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+#video{position:absolute;width:2px;height:2px;opacity:0;pointer-events:none}
+.overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;text-align:center;color:#fff;background:rgba(0,0,0,.55)}
+.overlay[hidden]{display:none}
+.overlay p{margin:0;max-width:34em}
+.overlay .btn{min-height:52px;font-size:17px;font-weight:600}
+.pause{position:absolute;z-index:3;inset-block-end:12px;inset-inline-start:50%;transform:translateX(-50%);width:56px;height:56px;border-radius:50%;border:3px solid #fff;background:rgba(0,0,0,.55);color:#fff;display:grid;place-items:center;padding:0;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.5)}
+.pause .ic{width:26px;height:26px}
+.pause[aria-pressed="true"]{background:var(--accent);color:var(--accent-text)}
+.pause:disabled{display:none}
+.pause:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.busy{position:absolute;z-index:4;inset-block-end:8px;inset-inline:8px;margin:0;padding:6px 10px;border-radius:10px;background:rgba(0,0,0,.7);color:#fff;font-size:14px;text-align:center}
+.busy[hidden]{display:none}
+.busy progress{display:block;width:100%;margin-top:4px}
+.panel{flex:none;display:grid;gap:6px}
+.panel[hidden]{display:none}
+#faces{margin:0;padding:0;list-style:none;display:grid;gap:4px}
+#faces li{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;padding:6px 10px;border-radius:10px;background:var(--surface-2);font-size:16px}
+#faces .no{flex:none;min-width:1.6em;height:1.6em;display:inline-grid;place-items:center;border-radius:50%;background:var(--accent);color:var(--accent-text);font-weight:700;font-size:14px}
+#faces .age{font-weight:700;font-size:20px;white-space:nowrap}
+#faces .sex{color:var(--muted);white-space:nowrap}
+#faces li.empty{color:var(--muted)}
+.disclaimer{margin:0;font-size:13px;color:var(--muted)}
+@media (orientation:landscape) and (max-height:500px){
+  main{flex-direction:row}
+  .view{min-height:0}
+  .panel{width:min(300px,40vw);overflow-y:auto;align-content:start}
+}
+</style>
+</head>
+<body class="stage">
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Alter &amp; Geschlecht</span></h1>
+  <p class="sub" data-i18n="sub">Live-Schätzung per Kamera</p>
+  <div class="stage-actions">
+    <button type="button" class="head-btn" id="btnFlip" aria-label="Kamera wechseln" data-i18n-attr="aria-label:flip; title:flip" title="Kamera wechseln" disabled>
+      <svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#camera-rotate"/></svg>
+    </button>
+  </div>
+</header>
+
+<main>
+  <div class="view" id="view">
+    <video id="video" playsinline muted autoplay aria-hidden="true" tabindex="-1"></video>
+    <canvas id="out" role="img" aria-label="Kamerabild" data-i18n-attr="aria-label:view0"></canvas>
+    <div class="busy" id="busy" role="status" hidden><span id="busyText"></span><progress id="busyBar" max="100" hidden></progress></div>
+    <!-- Pause at the bottom of the picture (thumb), shown while the camera runs -->
+    <button type="button" class="pause" id="btnPause" aria-label="Anhalten" title="Anhalten" aria-pressed="false" disabled>
+      <svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-pause"/></svg>
+    </button>
+    <div class="overlay" id="overlay">
+      <p id="ovText" data-i18n="intro">Richte die Kamera auf ein Gesicht – die KI schätzt Alter und Geschlecht.</p>
+      <button type="button" class="btn primary" id="btnStart" data-i18n="start">Kamera starten</button>
+    </div>
+  </div>
+
+  <div class="panel" id="panel" hidden>
+    <h2 class="sr-only" id="h-faces" data-i18n="faces">Schätzungen</h2>
+    <ul id="faces" aria-labelledby="h-faces"></ul>
+    <div class="notice info" id="dlBox" hidden>
+      <svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#info-circle"/></svg>
+      <div>
+        <p id="dlText"></p>
+        <button type="button" class="btn primary block" id="btnLoad"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg><span data-i18n="load">KI herunterladen</span></button>
+      </div>
+    </div>
+    <p class="disclaimer" data-i18n="disclaimer">Nur eine Schätzung nach dem Aussehen – sie liegt oft daneben und sagt nichts darüber, wie sich jemand selbst sieht.</p>
+  </div>
+
+  <section class="card" aria-labelledby="h-settings" data-menu data-icon="settings">
+    <h2 id="h-settings" data-i18n="settings">Einstellungen</h2>
+    <label class="check"><input type="checkbox" id="optGender" checked> <span data-i18n="optGender">Geschlecht schätzen</span></label>
+    <label class="check"><input type="checkbox" id="optMirror" checked> <span data-i18n="mirror">Selfie-Kamera spiegeln (wie ein Spiegel)</span></label>
+    <h3 data-i18n="models.h">Heruntergeladene KI</h3>
+    <p class="muted" id="modelsInfo" data-i18n="models.none">Noch nichts heruntergeladen.</p>
+    <div class="row"><button type="button" class="btn" id="btnDelModels" disabled><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="models.delete">Heruntergeladene KI löschen</span></button></div>
+  </section>
+</main>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+  <div data-lang="de">
+  <p>Richte die Kamera auf ein oder mehrere Gesichter: Eine KI schätzt für jedes davon live das Alter und das Geschlecht. Zum Spaß – nicht zum Prüfen von Ausweisen oder Altersgrenzen.</p>
+  <h3>Bedienung</h3>
+  <ul>
+    <li>Tippe auf <b>Kamera starten</b> und erlaube den Zugriff. Oben rechts wechselst du zwischen Front- und Rückkamera; der runde Knopf unten im Bild <b>hält das Bild an</b> (nochmal tippen: weiter).</li>
+    <li>Jedes gefundene Gesicht bekommt einen Rahmen mit Nummer, darüber das geschätzte Alter und – wenn eingeschaltet – das Geschlecht mit der Sicherheit der KI in %. Dieselben Werte stehen unter dem Bild. Bis zu 4 Gesichter gleichzeitig.</li>
+    <li>Die Werte werden über einige Bilder gemittelt, damit sie nicht springen. Kurz stillhalten, frontal in die Kamera schauen, gutes Licht.</li>
+    <li>Im Menü ☰ unter <i>Einstellungen</i>: Geschlechtsschätzung aus- oder einblenden, Selfie-Kamera spiegeln, heruntergeladene KI löschen.</li>
+  </ul>
+  <h3>Wie genau ist das?</h3>
+  <ul>
+    <li>Die KI schätzt nur nach dem Aussehen. Auf ihren Testfotos lag sie im Mittel etwa 4,5 Jahre neben dem echten Alter und beim Geschlecht in etwa 94 % der Fälle richtig – bei Kamerabildern, Brillen, Make-up, Licht und Winkel oft schlechter.</li>
+    <li>Sie kennt nur „weiblich“ und „männlich“ und sagt nichts darüber, wie sich jemand selbst sieht. Liegt sie unter 65 % Sicherheit, steht dort „unklar“.</li>
+    <li>Gesichter werden am besten bis etwa 2 m Abstand gefunden (die Erkennung ist für Selfies gemacht).</li>
+  </ul>
+  <h3>KI, Download und Datenschutz</h3>
+  <ul>
+    <li>Beim ersten Start fragt die App einmal und lädt dann die KI herunter, zusammen ca. 390 MB (am besten im WLAN): das Alters- und Geschlechtsmodell (ViT, ca. 345 MB) von Hugging Face (huggingface.co), die Gesichtserkennung (MediaPipe BlazeFace, ca. 0,2 MB) von Google (storage.googleapis.com) und die Rechenprogramme (ca. 42 MB) von dieser Seite. Danach funktioniert alles offline.</li>
+    <li>Das Kamerabild wird nur auf dem Gerät ausgewertet und nie verschickt. Die MediaPipe-Bibliothek würde von sich aus Nutzungsstatistiken an Google senden – die App blockiert das: Außer der Modelldatei darf die Gesichtserkennung nichts aus dem Internet laden.</li>
+    <li>Modell: <a href="https://huggingface.co/abhilash88/age-gender-prediction">age-gender-prediction</a> von abhilash88 (Apache-2.0, trainiert mit dem Datensatz UTKFace), als ONNX von onnx-community. Rechenprogramme: ONNX Runtime (MIT; nutzt die Grafikkarte, wenn der Browser WebGPU kann) und MediaPipe (Apache-2.0).</li>
+  </ul>
+  <h3>Gespeichert</h3>
+  <ul>
+    <li>Nur die Einstellungen (Kamera, Spiegeln, Geschlecht schätzen) und die heruntergeladene KI. Bilder und Schätzungen werden nicht gespeichert.</li>
+    <li>Wechselst du in eine andere App oder sperrst das Handy, geht die Kamera aus und beim Zurückkommen wieder an.</li>
+    <li>Kein Bild? Kamerazugriff in den Website-Einstellungen des Browsers erlauben, andere Apps mit Kamera schließen. Sehr langsam? Ohne WebGPU rechnet der Prozessor – eine Schätzung kann dann 1–3 Sekunden dauern.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>Point the camera at one or more faces: an AI guesses the age and gender of each of them live. For fun – not for checking IDs or age limits.</p>
+  <h3>How to use</h3>
+  <ul>
+    <li>Tap <b>Start camera</b> and allow access. At the top right you switch between front and rear camera; the round button at the bottom of the picture <b>pauses it</b> (tap again: resume).</li>
+    <li>Every face found gets a frame with a number, above it the estimated age and – if switched on – the gender with the AI's confidence in %. The same values are listed below the picture. Up to 4 faces at once.</li>
+    <li>The values are averaged over a few frames so they do not jump. Hold still for a moment, look straight into the camera, good light.</li>
+    <li>In the menu ☰ under <i>Settings</i>: show or hide the gender estimate, mirror the selfie camera, delete the downloaded AI.</li>
+  </ul>
+  <h3>How accurate is it?</h3>
+  <ul>
+    <li>The AI only guesses from looks. On its test photos it was about 4.5 years off the real age on average and right about the gender in about 94 % of cases – with camera pictures, glasses, make-up, light and angle often worse.</li>
+    <li>It only knows “female” and “male” and says nothing about how someone sees themselves. Below 65 % confidence it shows “unclear”.</li>
+    <li>Faces are found best up to about 2 m away (the detection is made for selfies).</li>
+  </ul>
+  <h3>AI, download and privacy</h3>
+  <ul>
+    <li>On the first start the app asks once and then downloads the AI, about 390 MB in total (Wi-Fi recommended): the age and gender model (ViT, about 345 MB) from Hugging Face (huggingface.co), the face detection (MediaPipe BlazeFace, about 0.2 MB) from Google (storage.googleapis.com) and the engines (about 42 MB) from this site. After that everything works offline.</li>
+    <li>The camera picture is only analysed on the device and never sent anywhere. The MediaPipe library would send usage statistics to Google on its own – the app blocks that: apart from the model file the face detection may not load anything from the internet.</li>
+    <li>Model: <a href="https://huggingface.co/abhilash88/age-gender-prediction">age-gender-prediction</a> by abhilash88 (Apache-2.0, trained on the UTKFace dataset), as ONNX by onnx-community. Engines: ONNX Runtime (MIT; uses the graphics chip when the browser has WebGPU) and MediaPipe (Apache-2.0).</li>
+  </ul>
+  <h3>Stored</h3>
+  <ul>
+    <li>Only the settings (camera, mirroring, guess gender) and the downloaded AI. Pictures and estimates are not stored.</li>
+    <li>When you switch to another app or lock the phone, the camera turns off, and on again when you come back.</li>
+    <li>No picture? Allow camera access in the browser's site settings; close other apps using the camera. Very slow? Without WebGPU the processor does the work – one estimate can then take 1–3 seconds.</li>
+  </ul>
+  </div>
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann die gerade erkannten Gesichter mit geschätztem Alter und Geschlecht lesen, das Bild anhalten oder weiterlaufen lassen und die Geschlechtsschätzung ein- oder ausblenden. Die Kamera einschalten oder die KI herunterladen kann er nicht. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can read the faces currently found with their estimated age and gender, pause or resume the picture and show or hide the gender estimate. It cannot turn on the camera or download the AI. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <!-- Troubleshooting: keep in every app. The button copies Tools.diag.text() (see assets/common.js). -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version 3b380eaee868</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script src="estimate.js"></script>
+<script>
+(function(){
+'use strict';
+Tools.i18n({
+  de:{pause:'Anhalten',resume:'Weiter',starting:'Kamera startet …',retry:'Nochmal versuchen',
+    noCam:'Dieser Browser kann nicht auf die Kamera zugreifen. Die Seite muss über https geöffnet sein.',
+    denied:'Kamerazugriff verweigert. In den Website-Einstellungen des Browsers erlauben und neu laden.',
+    notFound:'Keine Kamera gefunden.',busyCam:'Die Kamera wird gerade von einer anderen App benutzt.',camErr:'Die Kamera ließ sich nicht starten ({e}).',
+    view0:'Kamerabild',viewN:'Kamerabild mit {n} erkannten Gesichtern',view1:'Kamerabild mit einem erkannten Gesicht',paused:'angehalten',
+    'dl.confirm':'Für die Schätzung lädt die App einmalig ca. {mb} MB herunter: das KI-Modell von Hugging Face, die Gesichtserkennung von Google und die Rechenprogramme von dieser Seite. Das Kamerabild bleibt auf dem Gerät. Jetzt laden? Am besten im WLAN.',
+    'dl.hint':'Für die Schätzung braucht die App eine KI (einmalig ca. {mb} MB, danach offline).',
+    'dl.loading':'KI wird geladen … {p} %','dl.starting':'KI wird gestartet …','dl.face':'Gesichtserkennung wird geladen …',
+    'dl.fail':'Download fehlgeschlagen – Internetverbindung prüfen.','dl.engine':'Die KI ließ sich auf diesem Gerät nicht starten.',
+    'dl.memory':'Zu wenig Arbeitsspeicher für die KI. Andere Apps und Tabs schließen und nochmal versuchen.',
+    'dl.notKept':'Der Speicher des Browsers ist voll – die KI wird beim nächsten Mal neu geladen.',
+    noFace:'Kein Gesicht im Bild.',faceNo:'Gesicht {n}',estimating:'wird geschätzt …',
+    years:'ca. {n} Jahre',yearsShort:'≈ {n}',female:'weiblich',male:'männlich',unclear:'unklar',sexPct:'{s} ({p} %)',
+    row:'Gesicht {n}: {age}',rowSex:'Gesicht {n}: {age}, {sex}',
+    'models.none':'Noch nichts heruntergeladen.','models.have':'Heruntergeladen: {mb} MB.',
+    'models.confirmDel':'Heruntergeladene KI löschen? Beim nächsten Gebrauch wird sie neu geladen.','models.deleted':'Gelöscht',
+    'mcp.paused':'Bild angehalten oder weiter','mcp.gender':'Geschlechtsschätzung umgeschaltet'},
+  en:{title:'Age & Gender Guess',sub:'Live estimate from the camera',flip:'Switch camera',start:'Start camera',
+    intro:'Point the camera at a face – the AI guesses age and gender.',faces:'Estimates',load:'Download AI',
+    disclaimer:'Only a guess from looks – it is often wrong and says nothing about how someone sees themselves.',
+    settings:'Settings',optGender:'Guess gender',mirror:'Mirror the selfie camera (like a mirror)',
+    'models.h':'Downloaded AI','models.delete':'Delete downloaded AI',
+    pause:'Pause',resume:'Resume',starting:'Starting camera …',retry:'Try again',
+    noCam:'This browser cannot access the camera. The page has to be opened via https.',
+    denied:'Camera access denied. Allow it in the browser’s site settings and reload.',
+    notFound:'No camera found.',busyCam:'The camera is being used by another app.',camErr:'The camera could not be started ({e}).',
+    view0:'Camera picture',viewN:'Camera picture with {n} faces found',view1:'Camera picture with one face found',paused:'paused',
+    'dl.confirm':'For the estimate the app downloads about {mb} MB once: the AI model from Hugging Face, the face detection from Google and the engines from this site. The camera picture stays on the device. Download now? Wi-Fi recommended.',
+    'dl.hint':'For the estimate the app needs an AI (about {mb} MB once, offline afterwards).',
+    'dl.loading':'Loading AI … {p} %','dl.starting':'Starting AI …','dl.face':'Loading face detection …',
+    'dl.fail':'Download failed – check the internet connection.','dl.engine':'The AI could not be started on this device.',
+    'dl.memory':'Not enough memory for the AI. Close other apps and tabs and try again.',
+    'dl.notKept':'The browser storage is full – the AI will be downloaded again next time.',
+    noFace:'No face in the picture.',faceNo:'Face {n}',estimating:'estimating …',
+    years:'about {n} years',yearsShort:'≈ {n}',female:'female',male:'male',unclear:'unclear',sexPct:'{s} ({p} %)',
+    row:'Face {n}: {age}',rowSex:'Face {n}: {age}, {sex}',
+    'models.none':'Nothing downloaded yet.','models.have':'Downloaded: {mb} MB.',
+    'models.confirmDel':'Delete the downloaded AI? It is downloaded again the next time you use it.','models.deleted':'Deleted',
+    'mcp.paused':'picture paused or resumed','mcp.gender':'gender estimate switched'}
+});
+const t=Tools.t,$=Tools.$;
+const LS='age-gender.settings.v1';
+const s=Object.assign({facing:'user',mirror:true,gender:true},Tools.load(LS,{}));
+const save=()=>Tools.save(LS,{facing:s.facing,mirror:s.mirror,gender:s.gender});
+const video=$('video'),out=$('out');
+const MB=1048576;
+
+/* ---------- Estimates: tracks of faces (estimate.js) ---------- */
+let tracks=[],nextId=1,facesAt=0;
+const conf=f=>Math.max(f,1-f);
+function sexText(tr){
+  if(tr.female==null)return '';
+  const c=conf(tr.female);
+  const w=c<0.65?t('unclear'):tr.female>=0.5?t('female'):t('male');
+  return t('sexPct',{s:w,p:Tools.fmt(Math.round(c*100),0)});
+}
+const ageText=tr=>tr.age==null?t('estimating'):t('years',{n:Tools.fmt(Math.round(tr.age),0)});
+// Faces are numbered 1, 2 … from left to right on the screen
+function ordered(){
+  const m=isMirrored();
+  return tracks.slice().sort((a,b)=>(m?-1:1)*((a.box.x+a.box.w/2)-(b.box.x+b.box.w/2)));
+}
+let listKey='';
+function renderList(){
+  const list=$('faces'),o=ordered();
+  const key=o.map(tr=>[tr.id,tr.age==null?'-':Math.round(tr.age),s.gender?sexText(tr):''].join('/')).join('|')+Tools.lang()+(running?1:0);
+  if(key===listKey)return;
+  listKey=key;
+  list.replaceChildren();
+  if(!o.length){
+    const li=document.createElement('li');li.className='empty';li.textContent=modelsReady?t('noFace'):'';
+    if(modelsReady)list.append(li);
+  }
+  o.forEach((tr,i)=>{
+    const li=document.createElement('li');
+    const no=document.createElement('span');no.className='no';no.textContent=String(i+1);no.setAttribute('aria-hidden','true');
+    const sr=document.createElement('span');sr.className='sr-only';sr.textContent=t('faceNo',{n:i+1})+': ';
+    const age=document.createElement('span');age.className='age';age.textContent=ageText(tr);
+    li.append(no,sr,age);
+    if(s.gender&&tr.female!=null){const sx=document.createElement('span');sx.className='sex';sx.textContent=sexText(tr);li.append(sx);}
+    list.append(li);
+  });
+  const n=o.length;
+  out.setAttribute('aria-label',(n===0?t('view0'):n===1?t('view1'):t('viewN',{n}))+(paused?' – '+t('paused'):''));
+}
+
+/* ---------- Camera ---------- */
+let stream=null,running=false,starting=false,paused=false,raf=0,resume=false,camGen=0;
+const isMirrored=()=>s.mirror&&s.facing==='user';
+function overlay(text,btn){
+  $('overlay').hidden=!text;
+  if(text){$('ovText').textContent=text;$('btnStart').textContent=btn||t('start');$('btnStart').hidden=btn===false;}
+}
+async function start(){
+  if(starting)return;
+  if(!navigator.mediaDevices?.getUserMedia){overlay(t('noCam'),false);Tools.diag.log('camera: no getUserMedia');return;}
+  starting=true;overlay(t('starting'),false);
+  stop();
+  const my=camGen;   // stop() (background, camera switch) during the start makes this start give up
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:s.facing},width:{ideal:1280},height:{ideal:720}}});
+    if(my!==camGen){for(const tr of stream.getTracks())tr.stop();stream=null;return;}
+    video.srcObject=stream;
+    await video.play().catch(()=>{});
+    if(!video.videoWidth)await new Promise(r=>{wake=r;video.addEventListener('loadedmetadata',r,{once:true});setTimeout(r,3000);});
+    wake=null;
+    if(my!==camGen)return;
+    running=true;paused=false;overlay('');
+    $('btnFlip').disabled=false;$('btnPause').disabled=false;$('panel').hidden=false;
+    const st=stream.getVideoTracks()[0]?.getSettings?.()||{};
+    Tools.diag.log('camera started',{facing:st.facingMode||s.facing,w:video.videoWidth,h:video.videoHeight});
+    renderPause();loop();
+    ensureModels();
+  }catch(e){
+    const n=e?.name||'Error';
+    Tools.diag.log('camera error',{name:n});
+    overlay(n==='NotAllowedError'||n==='SecurityError'?t('denied'):n==='NotFoundError'||n==='OverconstrainedError'?t('notFound'):n==='NotReadableError'?t('busyCam'):t('camErr',{e:n}),t('retry'));
+  }finally{
+    starting=false;
+    // Came back from the background while this start was giving up: start again
+    if(resume&&!document.hidden){resume=false;start();}
+  }
+}
+let wake=null;   // ends the wait for the first frame when the camera is stopped meanwhile
+function stop(){
+  camGen++;wake?.();wake=null;
+  cancelAnimationFrame(raf);raf=0;running=false;
+  if(stream){for(const tr of stream.getTracks())tr.stop();stream=null;}
+  video.srcObject=null;
+}
+function loop(){
+  raf=requestAnimationFrame(loop);
+  if(!running||video.readyState<2)return;
+  const W=video.videoWidth,H=video.videoHeight;
+  if(!W||!H)return;
+  if(out.width!==W||out.height!==H){out.width=W;out.height=H;}
+  if(!paused){
+    const c=out.getContext('2d');
+    c.save();
+    if(isMirrored()){c.translate(W,0);c.scale(-1,1);}
+    c.drawImage(video,0,0,W,H);
+    c.restore();
+    detect();
+    if(tracks.length&&performance.now()-facesAt>1000){tracks=[];renderList();}
+  }
+  drawBoxes(W,H);
+}
+// Last camera frame without the frames and labels (drawn over it on every frame)
+let still=null;
+function drawBoxes(W,H){
+  const c=out.getContext('2d');
+  if(paused&&still)c.putImageData(still,0,0);
+  const m=isMirrored(),o=ordered();
+  const lw=Math.max(3,Math.round(Math.min(W,H)/160)),fs=Math.max(16,Math.round(Math.min(W,H)/18));
+  const accent=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()||'#0e7490';
+  o.forEach((tr,i)=>{
+    const b=tr.box,x=(m?1-b.x-b.w:b.x)*W,y=b.y*H,w=b.w*W,h=b.h*H;
+    c.lineWidth=lw;c.strokeStyle='#fff';c.strokeRect(x,y,w,h);
+    c.lineWidth=Math.max(1,lw-2);c.strokeStyle=accent;c.strokeRect(x,y,w,h);
+    const lines=[`${i+1}  ${tr.age==null?'…':t('yearsShort',{n:Tools.fmt(Math.round(tr.age),0)})}`];
+    if(s.gender&&tr.female!=null)lines.push(sexText(tr));
+    c.textBaseline='top';
+    const sizes=[fs,Math.round(fs*0.7)],pad=Math.round(fs*0.25);
+    let bw=0;lines.forEach((l,k)=>{c.font=`700 ${sizes[k]}px system-ui,sans-serif`;bw=Math.max(bw,c.measureText(l).width);});
+    const bh=pad*2+sizes[0]+(lines[1]?sizes[1]+pad/2:0);
+    let lx=Math.min(Math.max(0,x),W-bw-pad*2),ly=y-bh-lw;
+    if(ly<0)ly=Math.min(H-bh,y+h+lw);
+    c.fillStyle='rgba(0,0,0,.72)';c.fillRect(lx,ly,bw+pad*2,bh);
+    c.fillStyle='#fff';
+    lines.forEach((l,k)=>{c.font=`700 ${sizes[k]}px system-ui,sans-serif`;c.fillText(l,lx+pad,ly+pad+(k?sizes[0]+pad/2:0));});
+  });
+}
+function renderPause(){
+  const b=$('btnPause'),lbl=paused?t('resume'):t('pause');
+  b.setAttribute('aria-pressed',String(paused));b.setAttribute('aria-label',lbl);b.title=lbl;
+  b.querySelector('use').setAttribute('href','../assets/icons.svg#'+(paused?'player-play':'player-pause'));
+}
+function setPaused(p){
+  if(!running||p===paused)return;
+  paused=p;
+  if(paused){
+    video.pause();
+    const c=out.getContext('2d');
+    // The frame without labels, taken before drawBoxes paints over it again
+    const W=out.width,H=out.height;c.save();if(isMirrored()){c.translate(W,0);c.scale(-1,1);}c.drawImage(video,0,0,W,H);c.restore();
+    still=c.getImageData(0,0,W,H);
+  }else{still=null;video.play().catch(()=>{});facesAt=performance.now();}
+  Tools.diag.log(paused?'paused':'resumed');
+  renderPause();listKey='';renderList();
+}
+$('btnStart').addEventListener('click',start);
+$('btnPause').addEventListener('click',()=>setPaused(!paused));
+$('btnFlip').addEventListener('click',()=>{
+  s.facing=s.facing==='user'?'environment':'user';save();
+  tracks=[];renderList();start();
+});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){if(running||starting){stop();resume=true;Tools.diag.log('camera paused (hidden)');}}
+  else if(resume&&!starting){resume=false;start();}
+});
+
+/* ---------- Downloads ---------- */
+const ENGINES=[
+  {url:new URL('../assets/vendor/onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm',location.href).href,bytes:27*MB},
+  {url:new URL('../assets/vendor/mediapipe/wasm/vision_wasm_module_internal.wasm',location.href).href,bytes:15*MB}
+];
+async function cached(url){try{return !!await caches.match(url);}catch(_){return false;}}
+async function missingBytes(){
+  let n=0;
+  if(!await cached(AgeGender.MODEL.url))n+=AgeGender.MODEL.bytes;
+  if(!await cached(AgeGender.FACE_MODEL.url))n+=AgeGender.FACE_MODEL.bytes;
+  if(n)for(const e of ENGINES)if(!await cached(e.url))n+=e.bytes;
+  return n;
+}
+// On the very first visit the service worker may not control the page yet – workers started now would load the
+// engines past its cache, and they would be missing offline. Wait for it a moment (not forever: no service worker, private mode).
+async function offlineReady(){
+  const sw=navigator.serviceWorker;
+  if(!sw||sw.controller)return;
+  const got=await Promise.race([new Promise(r=>sw.addEventListener('controllerchange',()=>r(true),{once:true})),new Promise(r=>setTimeout(()=>r(false),5000))]);
+  Tools.diag.log('service worker',{controls:got});
+}
+let modelsReady=false,loadingModels=null,consent=false,device='',ageMs=0,faceMs=0;
+function busy(text,p){
+  $('busy').hidden=!text;$('busyText').textContent=text||'';
+  $('busyBar').hidden=p==null;if(p!=null)$('busyBar').value=p;
+}
+async function showDlHint(){
+  const n=await missingBytes();
+  $('dlBox').hidden=modelsReady||!!loadingModels||!n;
+  $('dlText').textContent=t('dl.hint',{mb:Tools.fmt(Math.ceil(n/MB),0)});
+}
+// Asks before the first download, then starts both workers. Resolves true when both are ready.
+function ensureModels(){
+  if(modelsReady)return Promise.resolve(true);
+  loadingModels??=(async()=>{
+    const n=await missingBytes();
+    if(n&&!consent){
+      if(!await Tools.confirm(t('dl.confirm',{mb:Tools.fmt(Math.ceil(n/MB),0)}),{action:'download'})){
+        Tools.diag.log('download declined');return false;
+      }
+      consent=true;Tools.diag.log('download accepted',{mb:Math.round(n/MB)});
+      if(navigator.storage?.persist)navigator.storage.persist().then(p=>Tools.diag.log('storage persist',p)).catch(()=>{});
+    }
+    $('dlBox').hidden=true;
+    await offlineReady();
+    busy(t('dl.starting'));
+    try{
+      await Promise.all([loadFace(),loadAge()]);
+      modelsReady=true;busy('');Tools.diag.log('models ready',{device});
+      listKey='';renderList();
+      return true;
+    }catch(e){
+      busy('');
+      const code=e?.code||'engine';
+      Tools.diag.log('model error',{code,e:String(e?.message||'').slice(0,200)});
+      Tools.toast(code==='download'?t('dl.fail'):code==='memory'?t('dl.memory'):t('dl.engine'));
+      return false;
+    }
+  })().finally(()=>{loadingModels=null;refreshModels();showDlHint();});
+  return loadingModels;
+}
+$('btnLoad').addEventListener('click',()=>{consent=false;ensureModels();});
+
+async function refreshModels(){
+  let n=0;
+  if(await cached(AgeGender.MODEL.url))n+=AgeGender.MODEL.bytes;
+  if(await cached(AgeGender.FACE_MODEL.url))n+=AgeGender.FACE_MODEL.bytes;
+  $('modelsInfo').textContent=n?t('models.have',{mb:Tools.fmt(Math.max(1,Math.round(n/MB)),0)}):t('models.none');
+  $('btnDelModels').disabled=!n;
+}
+$('btnDelModels').addEventListener('click',async()=>{
+  if(!await Tools.confirm(t('models.confirmDel'),{action:'delete'}))return;
+  try{await caches.delete(AgeGender.CACHE);}catch(_){}
+  for(const w of [faceWorker,ageWorker])w?.terminate();
+  faceWorker=ageWorker=null;faceReady=ageReady=null;faceBusy=ageBusy=false;
+  modelsReady=false;consent=false;tracks=[];listKey='';renderList();
+  Tools.diag.log('models deleted');Tools.toast(t('models.deleted'));refreshModels();
+  if(running)showDlHint();
+});
+
+/* ---------- Faces (MediaPipe in face-worker.mjs) ---------- */
+let faceWorker=null,faceReady=null,faceBusy=false;
+function deferred(){let res,rej;const p=new Promise((a,b)=>{res=a;rej=b;});return {p,res,rej};}
+function loadFace(){
+  if(faceReady)return faceReady.p;
+  faceReady=deferred();
+  const d=faceReady;
+  faceWorker=new Worker('face-worker.mjs',{type:'module'});
+  faceWorker.onmessage=({data})=>{
+    if(data.type==='faces'){
+      faceBusy=false;faceMs=data.ms??faceMs;
+      if(data.error){Tools.diag.log('face error',{e:String(data.error).slice(0,200)});return;}
+      if(paused||!running)return;
+      const r=AgeGender.track(tracks,data.faces,nextId);
+      tracks=r.tracks;nextId=r.nextId;facesAt=performance.now();
+      renderList();estimate();
+    }else if(data.type==='progress'){if(!ageProgress)busy(t('dl.face'));}
+    else if(data.type==='loaded')d.res();
+    else if(data.type==='error'){faceReady=null;d.rej(Object.assign(new Error(data.message||''),{code:data.code}));}
+    else if(data.type==='log')Tools.diag.log('face: '+data.msg,data.data);
+  };
+  faceWorker.onerror=e=>{
+    Tools.diag.log('face worker error',{e:String(e.message||'').slice(0,200)});e.preventDefault?.();
+    faceReady=null;faceBusy=false;d.rej(Object.assign(new Error('worker'),{code:'engine'}));
+  };
+  faceWorker.postMessage({type:'load'});
+  return d.p;
+}
+async function detect(){
+  if(!modelsReady||faceBusy||!faceWorker)return;
+  faceBusy=true;
+  const W=video.videoWidth,H=video.videoHeight,k=Math.min(1,640/Math.max(W,H));
+  try{
+    const bitmap=await createImageBitmap(video,{resizeWidth:Math.round(W*k),resizeHeight:Math.round(H*k)});
+    faceWorker.postMessage({type:'detect',id:0,bitmap},[bitmap]);
+  }catch(_){faceBusy=false;}
+}
+
+/* ---------- Age and gender (ONNX Runtime in age-worker.js) ---------- */
+let ageWorker=null,ageReady=null,ageBusy=false,ageProgress=false,ageSeq=0,ageAt=0;
+const ageWaiting=new Map();
+function loadAge(){
+  if(ageReady)return ageReady.p;
+  ageReady=deferred();
+  const d=ageReady;
+  ageWorker=new Worker('age-worker.js');
+  ageWorker.onmessage=({data})=>{
+    if(data.type==='result'){
+      ageBusy=false;ageMs=data.ms??ageMs;
+      const ids=ageWaiting.get(data.id);ageWaiting.delete(data.id);
+      if(!ids||paused)return;
+      ids.forEach((id,i)=>{
+        const k=tracks.findIndex(tr=>tr.id===id);
+        if(k>=0&&data.out[i])tracks[k]=AgeGender.update(tracks[k],AgeGender.read(data.out[i][0],data.out[i][1]));
+      });
+      renderList();
+    }else if(data.type==='progress'){
+      ageProgress=true;
+      const p=data.total?Math.min(100,Math.round(data.loaded/data.total*100)):0;
+      busy(t('dl.loading',{p:Tools.fmt(p,0)}),p);
+      if(data.loaded>=data.total){ageProgress=false;busy(t('dl.starting'));}
+    }else if(data.type==='loaded'){
+      device=data.device;
+      if(data.kept===false)Tools.toast(t('dl.notKept'));
+      d.res();
+    }else if(data.type==='error'){
+      if(data.id!=null){ageBusy=false;ageWaiting.delete(data.id);Tools.diag.log('age error',{code:data.code,e:String(data.detail||'').slice(0,200)});return;}
+      ageReady=null;d.rej(Object.assign(new Error(data.detail||''),{code:data.code}));
+    }else if(data.type==='log')Tools.diag.log('age: '+data.msg,data.data);
+  };
+  ageWorker.onerror=e=>{
+    Tools.diag.log('age worker error',{e:String(e.message||'').slice(0,200)});e.preventDefault?.();
+    ageReady=null;ageBusy=false;d.rej(Object.assign(new Error('worker'),{code:'engine'}));
+  };
+  ageWorker.postMessage({type:'load'});
+  return d.p;
+}
+// Crops of all faces (in camera pixels, unmirrored) one below the other → tensor for the model
+const cropCanvas=document.createElement('canvas');
+function estimate(){
+  if(!modelsReady||ageBusy||!ageWorker||!tracks.length||paused)return;
+  // Not more often than every 250 ms: on a fast graphics chip the processor would otherwise never rest
+  if(performance.now()-ageAt<250)return;
+  const W=video.videoWidth,H=video.videoHeight,S=AgeGender.SIZE,list=tracks.slice(0,AgeGender.MAX_FACES);
+  cropCanvas.width=S;cropCanvas.height=S*list.length;
+  const c=cropCanvas.getContext('2d',{willReadFrequently:true});
+  c.fillStyle='#808080';c.fillRect(0,0,S,S*list.length);
+  list.forEach((tr,i)=>{
+    const q=AgeGender.crop({x:tr.box.x*W,y:tr.box.y*H,w:tr.box.w*W,h:tr.box.h*H});
+    c.drawImage(video,q.x,q.y,q.side,q.side,0,i*S,S,S);
+  });
+  const px=AgeGender.toTensor(c.getImageData(0,0,S,S*list.length).data,list.length);
+  const id=++ageSeq;
+  ageWaiting.set(id,list.map(tr=>tr.id));
+  ageBusy=true;ageAt=performance.now();
+  ageWorker.postMessage({type:'run',id,pixels:px.buffer,n:list.length},[px.buffer]);
+}
+
+/* ---------- Settings ---------- */
+function render(){
+  $('optGender').checked=s.gender;$('optMirror').checked=s.mirror;
+  renderPause();listKey='';renderList();
+}
+$('optGender').addEventListener('change',e=>{s.gender=e.target.checked;save();render();});
+$('optMirror').addEventListener('change',e=>{s.mirror=e.target.checked;save();render();});
+Tools.onLang(()=>{render();refreshModels();showDlHint();if($('overlay').hidden===false&&!running&&!starting)overlay(t('intro'));});
+
+render();refreshModels();
+// Starts right away when the camera was allowed before (no extra tap)
+navigator.permissions?.query({name:'camera'}).then(p=>{if(p.state==='granted'&&!running)start();}).catch(()=>{});
+
+Tools.diag.info(()=>({camera:running?(paused?'paused':'on'):'off',facing:s.facing,video:video.videoWidth?video.videoWidth+'x'+video.videoHeight:'-',
+  models:modelsReady?'ready':loadingModels?'loading':'not loaded',device:device||'-',faces:tracks.length,faceMs,ageMs,gender:s.gender,mirror:s.mirror}));
+
+/* ---------- WebMCP ---------- */
+const facesForAgent=()=>ordered().map((tr,i)=>{
+  const r={number:i+1,box:{x:+((isMirrored()?1-tr.box.x-tr.box.w:tr.box.x)).toFixed(3),y:+tr.box.y.toFixed(3),width:+tr.box.w.toFixed(3),height:+tr.box.h.toFixed(3)},
+    age:tr.age==null?null:Math.round(tr.age)};
+  if(s.gender)r.gender=tr.female==null?null:{guess:conf(tr.female)<0.65?'unclear':tr.female>=0.5?'female':'male',confidence:+conf(tr.female).toFixed(2)};
+  return r;
+});
+Tools.mcp.register({
+  name:'get_faces',title:'Read age and gender estimates',readOnly:true,
+  description:'Reads the faces the app currently sees in the camera picture, numbered from left to right as on the screen, with the estimated age in years (null while still estimating) and – if the user has gender estimates switched on – the guessed gender with the model\'s confidence (0.5…1; "unclear" below 0.65). Positions are fractions of the picture as shown. Estimates are rough guesses from looks only. Also says whether the camera is on, paused and whether the AI is ready.',
+  execute:()=>({camera:running?(paused?'paused':'on'):'off',ai_ready:modelsReady,gender_shown:s.gender,faces:running?facesForAgent():[]})
+});
+Tools.mcp.register({
+  name:'set_paused',title:'Pause or resume the picture',label:'mcp.paused',
+  description:'Pauses the camera picture (keeps the current faces and estimates on screen) or lets it run again. Only works while the user has the camera on. Returns the new state.',
+  inputSchema:{type:'object',properties:{paused:{type:'boolean',description:'true to pause, false to resume.'}},required:['paused'],additionalProperties:false},
+  execute:({paused:p})=>{
+    if(!running)throw new Error('The camera is off. Ask the user to tap "Start camera".');
+    setPaused(!!p);return {paused};
+  }
+});
+Tools.mcp.register({
+  name:'set_show_gender',title:'Show or hide the gender estimate',label:'mcp.gender',
+  description:'Switches the gender estimate on or off (the age is always shown). The setting is saved in the app. Returns the new setting.',
+  inputSchema:{type:'object',properties:{show:{type:'boolean',description:'true to show the gender estimate, false to hide it.'}},required:['show'],additionalProperties:false},
+  execute:({show})=>{s.gender=!!show;save();render();return {gender_shown:s.gender};}
+});
+})();
+</script>
+</body>
+</html>

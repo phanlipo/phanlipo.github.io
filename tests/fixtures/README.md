@@ -103,3 +103,12 @@ Gesicht altern lassen (`face-aging.spec.mjs`):
   Ein- und Ausgängen (`image` → `w`; `image`, `age` → `delta`; `w` → `image` 512 px): das Bild kommt grau heraus, mit dem Wert
   Mittelwert(Eingabe) + Jahre/100. So prüft der Test die echte Pipeline ohne 700-MB-Download. Erzeugt mit `tiny-face-aging.py`
   (`pip install onnx`, dann `python tiny-face-aging.py .`).
+
+Alter & Geschlecht (`age-gender.spec.mjs`):
+
+- `tiny-age-gender.onnx` – winziges Stand-in für das Alters-/Geschlechtsmodell mit den echten Ein- und Ausgängen
+  (`pixel_values` [n,3,224,224] → `logits` [n,2]): Alter = Mittel des Rotkanals (normiert) · 8 + 40, P(weiblich) =
+  Sigmoid(Mittel des Grünkanals). So prüft der Test Zuschnitt, Tensor und die echte Pipeline ohne 345-MB-Download.
+  Erzeugt mit `tiny-age-gender.py` (`pip install onnx`, dann `python tiny-age-gender.py .`).
+- `blaze_face_short_range.tflite` – MediaPipe Face Detector (float16, 230 KB, Apache-2.0), unverändert von
+  `https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite`.
