@@ -1,7 +1,7 @@
 // Text zu Bild: WebGPU check, download question, painting flow with progress, stop, errors, history,
 // saving, settings, deleting only our model files, crash notice, English.
 // The model itself is replaced by a stand-in worker (tests/text-to-image-fakes.mjs) – the real
-// Janus-Pro download (1.5 GB) is far too big for `npm test`.
+// Janus-Pro download (1.1 GB) is far too big for `npm test`.
 import { test, expect, openMenuAt, closeMenu, onDialog, switchLang } from './helpers.mjs';
 import { fakePainter, markDownloaded, fileUrl, FILES } from './text-to-image-fakes.mjs';
 
@@ -58,13 +58,13 @@ test('empty description: button off with a reason; an example fills it in', asyn
 
 test('first picture: asks before the download, declining sends nothing', async ({ page }) => {
   await ready(page);
-  await expect(page.locator('#firstHint')).toHaveText('Beim ersten Bild wird das Modell heruntergeladen (ca. 1,5 GB) – am besten im WLAN.');
-  await expect(page.locator('#modelInfo')).toContainText('Noch nicht heruntergeladen (ca. 1,5 GB).');
+  await expect(page.locator('#firstHint')).toHaveText('Beim ersten Bild wird das Modell heruntergeladen (ca. 1,1 GB) – am besten im WLAN.');
+  await expect(page.locator('#modelInfo')).toContainText('Noch nicht heruntergeladen (ca. 1,1 GB).');
   const asked = [];
   await onDialog(page, d => { asked.push(d.message()); d.dismiss(); }, { once: true });
   await paint(page);
   await expect.poll(() => asked.length).toBe(1);
-  expect(asked[0]).toContain('ca. 1,5 GB');
+  expect(asked[0]).toContain('ca. 1,1 GB');
   expect(asked[0]).toContain('Hugging Face');
   expect(await posted(page)).toEqual([]);
   await expect(page.locator('#empty')).toBeVisible();
@@ -93,33 +93,36 @@ test('painting: progress, picture, meta, history; the worker gets the f16 files'
   expect(gen.prompt).toBe(PROMPT);
   expect(gen.guidance).toBe(5);
   expect(gen.model).toEqual({
-    id: 'onnx-community/Janus-Pro-1B-ONNX', revision: '04efdf2e36cb07a034b0d94f7322356b292f0418', bytes: 1466405999,
+    id: 'onnx-community/Janus-Pro-1B-ONNX', revision: '04efdf2e36cb07a034b0d94f7322356b292f0418', bytes: 1056388503,
     dtypes: { prepare_inputs_embeds: 'q8', language_model: 'q4f16', lm_head: 'q4f16', gen_head: 'fp16', gen_img_embeds: 'fp16', image_decode: 'q8' },
     devices: { prepare_inputs_embeds: 'wasm', language_model: 'webgpu', lm_head: 'webgpu', gen_head: 'webgpu', gen_img_embeds: 'webgpu', image_decode: 'wasm' },
+    // Smaller files for two sessions (see ALIASES in worker.js)
+    files: { prepare_inputs_embeds: 'embed_tokens_quantized', language_model: 'language_model_q4f16', lm_head: 'gen_head_q4f16', gen_head: 'gen_head_fp16', gen_img_embeds: 'gen_img_embeds_fp16', image_decode: 'image_decode_quantized' },
   });
 });
 
-test('graphics card without 16-bit maths: f32 files, 1.6 GB', async ({ page }) => {
+test('graphics card without 16-bit maths: f32 files, 1.2 GB', async ({ page }) => {
   await ready(page, 'f32');
-  await expect(page.locator('#firstHint')).toContainText('ca. 1,6 GB');
+  await expect(page.locator('#firstHint')).toContainText('ca. 1,2 GB');
   await markDownloaded(page, 'f32');
   await page.reload();
-  await expect(page.locator('#modelInfo')).toContainText('Heruntergeladen (ca. 1,6 GB)');
+  await expect(page.locator('#modelInfo')).toContainText('Heruntergeladen (ca. 1,2 GB)');
   await paint(page);
   await expect(page.locator('#status')).toHaveText('Fertig in 2,5 s.');
   const gen = (await posted(page)).find(m => m.type === 'generate');
   expect(gen.model.dtypes).toEqual({ prepare_inputs_embeds: 'q8', language_model: 'q4', lm_head: 'q4', gen_head: 'fp32', gen_img_embeds: 'fp32', image_decode: 'q8' });
-  expect(gen.model.bytes).toBe(1645140977);
+  expect(gen.model.bytes).toBe(1224412447);
+  expect(gen.model.files).toMatchObject({ prepare_inputs_embeds: 'embed_tokens_quantized', lm_head: 'gen_head_q4' });
 });
 
 test('downloaded model: no question, no download hint; partly downloaded says so', async ({ page }) => {
   await ready(page);
   await markDownloaded(page, 'f16', { only: 2 });
   await page.reload();
-  await expect(page.locator('#firstHint')).toHaveText('Das Modell ist teilweise heruntergeladen – beim nächsten Bild geht es weiter (insgesamt ca. 1,5 GB).');
+  await expect(page.locator('#firstHint')).toHaveText('Das Modell ist teilweise heruntergeladen – beim nächsten Bild geht es weiter (insgesamt ca. 1,1 GB).');
   await markDownloaded(page, 'f16');
   await page.reload();
-  await expect(page.locator('#modelInfo')).toContainText('Heruntergeladen (ca. 1,5 GB) – malt auch ohne Internet.');
+  await expect(page.locator('#modelInfo')).toContainText('Heruntergeladen (ca. 1,1 GB) – malt auch ohne Internet.');
   await expect(page.locator('#firstHint')).toBeHidden();
   let asked = 0;
   await onDialog(page, d => { asked++; d.dismiss(); });
@@ -131,8 +134,9 @@ test('downloaded model: no question, no download hint; partly downloaded says so
 test('files of an earlier version: asks only for what is missing, removes what is unused', async ({ page }) => {
   await ready(page);
   await markDownloaded(page, 'f16', { only: 5 });
-  const old = fileUrl('image_decode');   // the picture decoder in full precision (earlier version of the app)
-  await page.evaluate(async u => (await caches.open('transformers-cache')).put(u, new Response('x')), old);
+  // Files of earlier versions of the app: decoder in full precision, embedding with image encoder
+  const old = [fileUrl('image_decode'), fileUrl('prepare_inputs_embeds_quantized')];
+  await page.evaluate(async us => { const c = await caches.open('transformers-cache'); for (const u of us) await c.put(u, new Response('x')); }, old);
   await page.reload();
   await expect(page.locator('#modelInfo')).not.toBeEmpty();
   const asked = [];
@@ -142,7 +146,7 @@ test('files of an earlier version: asks only for what is missing, removes what i
   expect(asked).toEqual(['Für das nächste Bild fehlen noch Teile des KI-Modells (ca. 43 MB), die die App von Hugging Face lädt. Die Beschreibung bleibt auf dem Gerät. Jetzt laden?']);
   // (the stand-in worker downloads nothing) – the unused old file is gone
   const left = await page.evaluate(async () => (await (await caches.open('transformers-cache')).keys()).map(r => r.url));
-  expect(left).not.toContain(old);
+  for (const u of old) expect(left).not.toContain(u);
   expect(left).toHaveLength(5);
 });
 
@@ -169,7 +173,7 @@ test('errors: download, storage, memory', async ({ page }) => {
   await expect(page.locator('#status')).toHaveClass(/err/);
   await setReply(page, { error: { stage: 'load', message: 'NO_SPACE' } });
   await page.click('#btnGo');
-  await expect(page.locator('#status')).toHaveText('Nicht genug freier Speicher auf dem Gerät für das Modell (ca. 1,5 GB). Bitte Platz schaffen.');
+  await expect(page.locator('#status')).toHaveText('Nicht genug freier Speicher auf dem Gerät für das Modell (ca. 1,1 GB). Bitte Platz schaffen.');
   await setReply(page, { error: { stage: 'generate', message: 'Failed to allocate memory' } });
   await page.click('#btnGo');
   await expect(page.locator('#status')).toHaveText('Fehler beim Malen: Failed to allocate memory Vielleicht reicht der Arbeitsspeicher nicht – andere Apps schließen und noch einmal versuchen.');
@@ -319,7 +323,7 @@ test.describe('English', () => {
     await expect(page.locator('#goText')).toHaveText('Paint picture');
     await expect(page.locator('#needs')).toHaveText('Enter a description first.');
     await expect(page.locator('#examples button').first()).toHaveText('Fox in the snow');
-    await expect(page.locator('#firstHint')).toHaveText('The model is downloaded with the first picture (approx. 1.5 GB) – preferably over Wi-Fi.');
+    await expect(page.locator('#firstHint')).toHaveText('The model is downloaded with the first picture (approx. 1.1 GB) – preferably over Wi-Fi.');
     await markDownloaded(page);
     await page.reload();
     await paint(page);

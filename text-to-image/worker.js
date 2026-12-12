@@ -1,5 +1,6 @@
 // Text-to-image worker: runs Janus-Pro-1B (transformers.js) off the main thread.
-// Messages in:  { type: 'generate', id, model: { id, revision, dtypes, devices, bytes }, prompt, guidance }
+// Messages in:  { type: 'generate', id, model: { id, revision, dtypes, devices, files, bytes }, prompt, guidance }
+//                 files: { session: file name without .onnx } – the file each session is loaded from (see ALIASES)
 //               { type: 'stop' }    ends the running picture early (no picture)
 // Messages out: { type: 'stage', id, stage: 'download', index, count } | { type: 'stage', id, stage: 'prepare' }
 //               { type: 'progress', id, loaded, total }   model download (bytes)
@@ -15,7 +16,6 @@ import { AutoProcessor, MultiModalityCausalLM, BaseStreamer, InterruptableStoppi
 // Models come from the Hugging Face Hub and are kept by transformers.js in the
 // browser's Cache Storage ("transformers-cache") – after the first download they work offline.
 env.allowLocalModels = false;
-env.useBrowserCache = true;
 // The ONNX runtime is served from this site instead of a CDN
 env.backends.onnx.wasm.wasmPaths = {
   mjs: new URL('../assets/vendor/onnxruntime-web/ort-wasm-simd-threaded.asyncify.mjs', import.meta.url).href,
@@ -28,6 +28,28 @@ const HUB = 'https://huggingface.co/';
 // File name suffix transformers.js uses for each dtype
 const SUFFIX = { fp32: '', fp16: '_fp16', q8: '_quantized', q4: '_q4', q4f16: '_q4f16' };
 const stopper = new InterruptableStoppingCriteria();
+
+/* Two sessions are loaded from smaller files than transformers.js would choose, to save about 400 MB of memory
+   (and download) – on phones with 8 GB the page was closed halfway through a picture:
+   - prepare_inputs_embeds also holds the image encoder (SigLIP), which only text answers about a picture need.
+     For a text prompt it does nothing but look up the token embeddings – exactly what embed_tokens does
+     (same input input_ids, same output inputs_embeds; transformers.js passes only the inputs a session has).
+   - lm_head makes text answers and never runs for pictures, but transformers.js loads it. gen_head has the same
+     input and output, its 4-bit file is the smallest one that fits.
+   transformers.js asks its cache and the network for the usual file name; both are redirected here, so the
+   cache holds the files under their real names. */
+const ALIASES = new Map();   // URL transformers.js asks for → URL of the file actually used
+const aliased = req => { const u = typeof req === 'string' ? req : req && req.url ? req.url : String(req); return ALIASES.get(u) || u; };
+let cacheOpen = null;
+const cache = () => (cacheOpen ??= caches.open(CACHE));
+env.useBrowserCache = false;
+env.useCustomCache = true;
+env.customCache = {
+  match: async req => (await cache()).match(aliased(req)),
+  put: async (req, res) => (await cache()).put(aliased(req), res),
+};
+const plainFetch = env.fetch;
+env.fetch = (url, opts) => plainFetch(aliased(url), opts);
 let loaded = { key: null, processor: null, model: null };
 
 // Counts the picture tokens as they are made (the first call carries the prompt)
@@ -44,11 +66,11 @@ class Steps extends BaseStreamer {
 // continues with the next missing file. The cache key is the URL transformers.js uses.
 async function prefetch(id, m) {
   if (typeof caches === 'undefined') return;
-  const cache = await caches.open(CACHE);
+  const store = await cache();
   const base = `${HUB}${m.id}/resolve/${m.revision}/`;
-  const files = Object.entries(m.dtypes).map(([s, d]) => `onnx/${s}${SUFFIX[d]}.onnx`);
+  const files = Object.values(m.files).map(f => `onnx/${f}.onnx`);
   const missing = [];
-  for (const f of files) if (!(await cache.match(base + f))) missing.push(f);
+  for (const f of files) if (!(await store.match(base + f))) missing.push(f);
   if (!missing.length) return;
   try {
     const { usage = 0, quota = 0 } = await navigator.storage.estimate();
@@ -68,14 +90,17 @@ async function prefetch(id, m) {
         ctl.enqueue(chunk);
       },
     });
-    await cache.put(base + f, new Response(res.body.pipeThrough(count), { status: 200, headers: new Headers(res.headers) }));
+    await store.put(base + f, new Response(res.body.pipeThrough(count), { status: 200, headers: new Headers(res.headers) }));
     done += got;
   }
   self.postMessage({ type: 'progress', id, loaded: done, total: Math.max(m.bytes, done) });
 }
 
 async function load(id, m) {
-  const key = `${m.id}@${m.revision}|${JSON.stringify(m.dtypes)}|${JSON.stringify(m.devices)}`;
+  const key = `${m.id}@${m.revision}|${JSON.stringify(m.dtypes)}|${JSON.stringify(m.devices)}|${JSON.stringify(m.files)}`;
+  const base = `${HUB}${m.id}/resolve/${m.revision}/onnx/`;
+  ALIASES.clear();
+  for (const [s, d] of Object.entries(m.dtypes)) if (m.files[s] !== s + SUFFIX[d]) ALIASES.set(`${base}${s}${SUFFIX[d]}.onnx`, `${base}${m.files[s]}.onnx`);
   if (loaded.key === key) return loaded;
   if (loaded.model) { try { await loaded.model.dispose(); } catch { /* ignore */ } }
   loaded = { key: null, processor: null, model: null };
