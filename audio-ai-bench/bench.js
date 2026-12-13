@@ -196,8 +196,8 @@ $('btnRun').addEventListener('click', measure);
 function renderResult() {
   const r = runs[runs.length - 1];
   if (!r) return;
-  $('sTotal').textContent = sec(r.total) + ' s';
-  $('sStep').textContent = sec(r.step) + ' s';
+  $('sTotal').textContent = sec(r.total) + '\u00a0s';
+  $('sStep').textContent = sec(r.step) + '\u00a0s';
   $('sRtf').textContent = Tools.fmt(r.seconds * 1000 / r.compute, 2);
   $('timings').innerHTML = r.timings.map(e => {
     const v = { ms: sec(e.ms), d: devName(e.device) };
