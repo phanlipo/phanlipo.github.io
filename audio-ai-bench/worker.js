@@ -3,7 +3,7 @@
 // Cache Storage "audio-ai-bench-models".
 //
 // Pipeline (same as Stability's own on-device ports, optimized/tflite and optimized/mlx in Stability-AI/stable-audio-3):
-//   token ids (page) → T5Gemma encoder (learned padding in the graph) → [hidden ; seconds embedding] = cross_attn,
+//   token ids (page) → token embeddings (here, see below) → T5Gemma encoder (learned padding in the graph) → [hidden ; seconds embedding] = cross_attn,
 //   seconds embedding = global → DiT, rectified-flow "pingpong" sampler (LogSNR schedule) → SAME-S decoder → stereo 44.1 kHz
 //
 // Messages in:  { type: 'prepare', id }                    download what is missing, then send the tokenizer files
@@ -43,7 +43,8 @@ const FILES = {
 };
 const GRAPHS = {
   nc: { model: 'onnx/number_conditioner.onnx', data: [] },
-  te: { model: 'onnx/text_encoder_q4.onnx', data: ['onnx/text_encoder_q4_chunk_0.data', 'onnx/text_encoder_q4_chunk_1.data', 'onnx/text_encoder_q4_chunk_2.data'] },
+  // chunk_0 holds only the token embedding table – looked up here in the worker (see "Token embeddings")
+  te: { model: 'onnx/text_encoder_q4.onnx', data: ['onnx/text_encoder_q4_chunk_1.data', 'onnx/text_encoder_q4_chunk_2.data'] },
   dit: { model: 'onnx/dit_q4.onnx', data: ['onnx/dit_q4_chunk_0.data', 'onnx/dit_q4_chunk_1.data', 'onnx/dit_q4_chunk_2.data', 'onnx/dit_q4_chunk_3.data'] },
   dec: { model: 'onnx/decoder_q4.onnx', data: ['onnx/decoder_q4_chunk_0.data'] },
 };
@@ -127,6 +128,82 @@ async function bytes(path) {
   return new Uint8Array(await hit.arrayBuffer());
 }
 
+/* ---------- Token embeddings ----------
+   The text encoder starts with a GatherBlockQuantized node (int4 table 256000 × 768, block 16, float scales,
+   int64 ids). The WebAssembly build of onnxruntime-web has no kernel for these types ("Could not find an
+   implementation for GatherBlockQuantized"), so the worker removes that node from the graph and looks the
+   ≤ 256 rows up itself – exactly the same numbers (checked against onnxruntime in Python). The model then takes
+   "embedding" [1,256,768] instead of "input_ids"; the 98 MB table never goes into the engine. */
+const EMB = { q4: 'onnx/text_encoder_q4_chunk_0.data', scales: 'onnx/text_encoder_q4_chunk_1.data', scalesOffset: 1310720, rows: 256000, dim: 768, block: 16 };
+function embed(ids) {
+  return Promise.all([bytes(EMB.q4), bytes(EMB.scales)]).then(([q, s]) => {
+    const { dim, block } = EMB, perBlock = dim / block;
+    const scales = new Float32Array(s.buffer, s.byteOffset + EMB.scalesOffset, EMB.rows * perBlock);
+    const out = new Float32Array(TOKENS * dim);
+    for (let p = 0; p < TOKENS; p++) {
+      const id = ids[p], row = id * dim / 2, o = p * dim, sr = id * perBlock;
+      for (let j = 0; j < dim; j += 2) {
+        const b = q[row + j / 2];
+        let lo = b & 15, hi = b >> 4;   // signed int4, first value in the low nibble
+        if (lo >= 8) lo -= 16;
+        if (hi >= 8) hi -= 16;
+        const sc = scales[sr + (j >> 4)];
+        out[o + j] = lo * sc; out[o + j + 1] = hi * sc;
+      }
+    }
+    return out;
+  });
+}
+// Minimal protobuf rewrite of the ONNX model (ModelProto.graph = 7; GraphProto: node 1, initializer 5, input 11)
+function varint(buf, pos) {
+  let v = 0, mul = 1, b;
+  do { b = buf[pos++]; v += (b & 127) * mul; mul *= 128; } while (b & 128);
+  return [v, pos];
+}
+function fields(buf) {
+  const out = [];
+  let pos = 0;
+  while (pos < buf.length) {
+    const start = pos;
+    let tag; [tag, pos] = varint(buf, pos);
+    const f = Math.floor(tag / 8), wt = tag & 7;
+    let body = null;
+    if (wt === 0) [, pos] = varint(buf, pos);
+    else if (wt === 1) pos += 8;
+    else if (wt === 5) pos += 4;
+    else if (wt === 2) { let len; [len, pos] = varint(buf, pos); body = buf.subarray(pos, pos + len); pos += len; }
+    else throw new Error('protobuf wire type ' + wt);
+    out.push({ f, body, raw: buf.subarray(start, pos) });
+  }
+  return out;
+}
+const utf8Enc = new TextEncoder(), utf8Dec = new TextDecoder();
+function encVarint(v) { const b = []; while (v > 127) { b.push((v % 128) | 128); v = Math.floor(v / 128); } b.push(v); return b; }
+function lenField(f, body) { const head = [...encVarint(f * 8 + 2), ...encVarint(body.length)]; const o = new Uint8Array(head.length + body.length); o.set(head); o.set(body, head.length); return o; }
+function concat(parts) { const o = new Uint8Array(parts.reduce((n, p) => n + p.length, 0)); let i = 0; for (const p of parts) { o.set(p, i); i += p.length; } return o; }
+const str = (f, s) => lenField(f, utf8Enc.encode(s));
+const vint = (f, v) => new Uint8Array([...encVarint(f * 8), ...encVarint(v)]);
+const fieldText = (msg, f) => { const x = fields(msg).find(e => e.f === f && e.body); return x ? utf8Dec.decode(x.body) : ''; };
+function embeddingInput() {
+  const shape = concat([1, 256, 768].map(d => lenField(1, vint(1, d))));
+  return lenField(11, concat([str(1, 'embedding'), lenField(2, lenField(1, concat([vint(1, 1), lenField(2, shape)])))]));
+}
+function patchTextEncoder(model) {
+  let done = 0;
+  const parts = fields(model).map(top => {
+    if (top.f !== 7) return top.raw;
+    const graph = fields(top.body).map(e => {
+      if (e.f === 1 && fieldText(e.body, 4) === 'GatherBlockQuantized') { done++; return null; }
+      if (e.f === 5 && fieldText(e.body, 8).startsWith('encoder.encoder.embed_tokens.weight_')) return null;
+      if (e.f === 11 && fieldText(e.body, 1) === 'input_ids') return embeddingInput();
+      return e.raw;
+    }).filter(Boolean);
+    return lenField(7, concat(graph));
+  });
+  if (done !== 1) throw new Error('text encoder layout changed');
+  return concat(parts);
+}
+
 /* ---------- Sessions ---------- */
 const sessions = {};   // name -> { session, device }
 async function release(name) {
@@ -137,7 +214,8 @@ async function release(name) {
 }
 async function create(name, device) {
   const g = GRAPHS[name];
-  const model = await bytes(g.model);
+  let model = await bytes(g.model);
+  if (name === 'te') model = patchTextEncoder(model);
   const externalData = [];
   for (const p of g.data) externalData.push({ path: p.slice(p.lastIndexOf('/') + 1), data: await bytes(p) });
   return ort.InferenceSession.create(model, {
@@ -227,11 +305,12 @@ async function generate({ id, ids, seconds, steps, seed, device }) {
   try { loadRuntime(); } catch (e) { throw fail('engine', e); }
 
   // Text: ids padded to 256 with 0, mask 1 for real tokens
-  const inputIds = new BigInt64Array(TOKENS), mask = new BigInt64Array(TOKENS);
-  ids.slice(0, TOKENS).forEach((v, i) => { inputIds[i] = BigInt(v); mask[i] = 1n; });
+  const inputIds = new Int32Array(TOKENS), mask = new BigInt64Array(TOKENS);
+  ids.slice(0, TOKENS).forEach((v, i) => { inputIds[i] = v; mask[i] = 1n; });
   status('te');
   let t0 = performance.now();
-  const te = await run('te', device, { input_ids: new ort.Tensor('int64', inputIds, [1, TOKENS]), attention_mask: new ort.Tensor('int64', mask, [1, TOKENS]) }, info);
+  const embedding = await embed(inputIds);
+  const te = await run('te', device, { embedding: new ort.Tensor('float32', embedding, [1, TOKENS, EMB.dim]), attention_mask: new ort.Tensor('int64', mask, [1, TOKENS]) }, info);
   const hidden = te.last_hidden_state.data;
   stage('te', performance.now() - t0 - sumLoad(info, 'te'), sessions.te.device);
   await release('te');   // needed once per prompt – frees about 210 MB
