@@ -224,6 +224,7 @@ async function generate({ id, ids, seconds, steps, seed, device }) {
   const T = n => new ort.Tensor('float32', n.data, n.dims);
   const status = s => self.postMessage({ type: 'status', id, status: s });
   await ensureFiles(id);
+  try { loadRuntime(); } catch (e) { throw fail('engine', e); }
 
   // Text: ids padded to 256 with 0, mask 1 for real tokens
   const inputIds = new BigInt64Array(TOKENS), mask = new BigInt64Array(TOKENS);
