@@ -1492,6 +1492,21 @@ window.STORAGE_CATALOG = {
     "https://huggingface.co/onnx-community/Janus-Pro-1B-ONNX/"
    ],
    "webgpu": "required"
+  },
+  {
+   "name": "Stable Audio 3 Small Music (ONNX, 4-Bit)",
+   "by": "Stability AI (Stable Audio 3), Google (T5Gemma); ONNX-Umwandlung: lsb",
+   "license": "Stability AI Community License (Text-Encoder T5Gemma zusätzlich Gemma Terms of Use)",
+   "url": "https://huggingface.co/lsb/stable-audio-3-small-music-onnx",
+   "apps": [
+    "audio-ai-bench"
+   ],
+   "allApps": false,
+   "purpose": "Musik aus Text erzeugen (Testseite)",
+   "purposeEn": "Make music from text (test page)",
+   "match": [
+    "https://huggingface.co/lsb/stable-audio-3-small-music-onnx/"
+   ]
   }
  ],
  "vendors": {
