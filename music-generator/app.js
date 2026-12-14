@@ -97,6 +97,7 @@ let cacheState = 'none';   // 'none' | 'partial' | 'full'
 let missingBytes = MODEL_BYTES;
 let worker = null, runId = 0, busy = false, pending = null, tokenizer = null;
 let current = null;        // history entry of the piece shown
+let currentFile = null;    // its WAV (kept apart from the entry: the description never flows into the file)
 let audioUrl = null;
 const sizeText = b => b >= 1e9 ? fmt(b / 1e9, 1) + ' GB' : fmt(Math.max(1, Math.round(b / 1e6)), 0) + ' MB';
 const modelSize = () => sizeText(MODEL_BYTES);
@@ -244,7 +245,8 @@ async function finish(r) {
 }
 const fileName = e => `${t('fileName')}-${new Date(e.t).toISOString().slice(0, 19).replace(/[T:]/g, '-')}.wav`;
 function showCurrent(entry, file) {
-  current = Object.assign({}, entry, { file });
+  current = Object.assign({}, entry);
+  currentFile = file;
   $('empty').hidden = true;
   $('resultBox').hidden = false;
   if (audioUrl) URL.revokeObjectURL(audioUrl);
@@ -323,15 +325,15 @@ for (const b of document.querySelectorAll('#segSteps button')) b.addEventListene
 
 /* ---------- Result actions ---------- */
 $('btnSave').addEventListener('click', () => {
-  if (!current) return;
-  Tools.download(current.file);
+  if (!currentFile) return;
+  Tools.download(currentFile);
   toast(t('saved'));
 });
 const canShareFiles = () => { try { return !!(navigator.canShare && navigator.canShare({ files: [new File([''], 'x.wav', { type: 'audio/wav' })] })); } catch (_) { return false; } };
 $('btnShare').hidden = !canShareFiles();
 $('btnShare').addEventListener('click', async () => {
-  if (!current) return;
-  try { await navigator.share({ files: [current.file] }); } catch (e) { if (e.name !== 'AbortError') { Tools.diag.log('share failed', { error: e.name }); toast(t('shareFail')); } }
+  if (!currentFile) return;
+  try { await navigator.share({ files: [currentFile] }); } catch (e) { if (e.name !== 'AbortError') { Tools.diag.log('share failed', { error: e.name }); toast(t('shareFail')); } }
 });
 $('btnReuse').addEventListener('click', () => {
   if (!current) return;
