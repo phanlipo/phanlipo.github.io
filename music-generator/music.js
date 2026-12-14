@@ -8,7 +8,8 @@
 //   MusicGen.embed(ids, q4, scales)    token embeddings from the 4-bit table (see "Token embeddings")
 //   MusicGen.patchTextEncoder(model)   the text encoder graph with "embedding" as input instead of "input_ids"
 //   MusicGen.wav(left, right, rate)    16-bit stereo WAV as a Blob
-//   MusicGen.prompt(text)              the text the model gets (style tags in front)
+//   MusicGen.prompt(text, kind)        the text the model gets (style tags in front)
+//   MusicGen.files(kind)               model files of 'music' or 'sfx': [{ path, url, size }]
 (function (root) {
 'use strict';
 const SAMPLE_RATE = 44100, SAMPLES_PER_LATENT = 4096, TOKENS = 256, DIM = 768, BLOCK = 16;
@@ -138,10 +139,40 @@ function wav(l, r, rate = SAMPLE_RATE) {
   return new Blob([buf], { type: 'audio/wav' });
 }
 
-// The model was trained with AudioSparx-style tags; Stability's prompting guide puts these in front for music
+// The models were trained with AudioSparx-style tags; Stability's prompting guide puts these in front
 // (docs/guides/prompting.md in Stability-AI/stable-audio-3). Users write only the description.
-const TAGS = 'TrackType: Music, VocalType: Instrumental.';
-const prompt = s => /TrackType\s*:/i.test(s) ? s.trim() : `${TAGS} ${s.trim()}`;
+const TAGS = { music: 'TrackType: Music, VocalType: Instrumental.', sfx: 'TrackType: SFX.' };
+const prompt = (s, kind = 'music') => /TrackType\s*:/i.test(s) ? s.trim() : `${TAGS[kind]} ${s.trim()}`;
 
-root.MusicGen = { SAMPLE_RATE, TOKENS, DIM, latents, schedule, noise, step, embed, patchTextEncoder, wav, prompt };
+/* ---------- Model files (fixed revisions, sizes in bytes from the Hugging Face API) ----------
+   Music: 4-bit ONNX of Stable Audio 3 Small Music by lsb. Sound effects (Stable Audio 3 Small SFX): the same
+   graphs with the SFX weights, converted for this app (phanlipo/stable-audio-3-small-sfx-onnx, README there).
+   Both models share the tokenizer, the text encoder weights and the decoder bit for bit – these come from the
+   music repository, so they are downloaded once for both. */
+const MUSIC_REPO = 'https://huggingface.co/lsb/stable-audio-3-small-music-onnx/resolve/d523962dc41a9c632a4928ff9e02538bb11f1806/';
+const SFX_REPO = 'https://huggingface.co/phanlipo/stable-audio-3-small-sfx-onnx/resolve/main/';
+const SHARED = {
+  'tokenizer/tokenizer.json': 34362428,
+  'tokenizer/tokenizer_config.json': 469,
+  'onnx/text_encoder_q4_chunk_0.data': 98304000,
+  'onnx/text_encoder_q4_chunk_1.data': 99418112,
+  'onnx/text_encoder_q4_chunk_2.data': 14811136,
+  'onnx/decoder_q4.onnx': 1653261,
+  'onnx/decoder_q4_chunk_0.data': 44894208,
+};
+const DIT_CHUNKS = { 'onnx/dit_q4_chunk_0.data': 96468992, 'onnx/dit_q4_chunk_1.data': 99614720, 'onnx/dit_q4_chunk_2.data': 99614720, 'onnx/dit_q4_chunk_3.data': 84451328 };
+const OWN = {
+  music: { repo: MUSIC_REPO, files: { 'onnx/number_conditioner.onnx': 798844, 'onnx/text_encoder_q4.onnx': 2232988, 'onnx/dit_q4.onnx': 5929366, ...DIT_CHUNKS } },
+  sfx: { repo: SFX_REPO, files: { 'onnx/number_conditioner.onnx': 798844, 'onnx/text_encoder_q4.onnx': 3019351, 'onnx/dit_q4.onnx': 5929366, ...DIT_CHUNKS } },
+};
+function files(kind) {
+  const own = OWN[kind];
+  if (!own) throw new Error('unknown kind ' + kind);
+  return [
+    ...Object.entries(SHARED).map(([path, size]) => ({ path, url: MUSIC_REPO + path, size })),
+    ...Object.entries(own.files).map(([path, size]) => ({ path, url: own.repo + path, size })),
+  ];
+}
+
+root.MusicGen = { SAMPLE_RATE, TOKENS, DIM, KINDS: ['music', 'sfx'], latents, schedule, noise, step, embed, patchTextEncoder, wav, prompt, files };
 })(self);
