@@ -2,7 +2,7 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:70c67f05-4e18-8f1d-978e-018f9f781d39",
+  "serialNumber": "urn:uuid:30eb3b06-b426-808e-9405-3149f9d1177e",
   "version": 1,
   "metadata": {
     "lifecycles": [
@@ -903,6 +903,18 @@
         {
           "type": "website",
           "url": "https://phanlipo.github.io/move-play/"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "app:music-generator",
+      "name": "music-generator",
+      "description": "Musik-Generator",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://phanlipo.github.io/music-generator/"
         }
       ]
     },
@@ -5304,7 +5316,7 @@
         },
         {
           "name": "phanlipo:used-by",
-          "value": "ai-chat, text-to-image, text-to-speech, translator, voice-memo, voice-transcriber"
+          "value": "ai-chat, music-generator, text-to-image, text-to-speech, translator, voice-memo, voice-transcriber"
         },
         {
           "name": "phanlipo:offline-cache",
@@ -5373,7 +5385,7 @@
         },
         {
           "name": "phanlipo:used-by",
-          "value": "age-gender, ai-chat, face-aging, photo-editor, poems, text-to-image, text-to-speech, translator, treasure-hunt, voice-clone, voice-memo, voice-transcriber, weather"
+          "value": "age-gender, ai-chat, face-aging, music-generator, photo-editor, poems, text-to-image, text-to-speech, translator, treasure-hunt, voice-clone, voice-memo, voice-transcriber, weather"
         },
         {
           "name": "phanlipo:offline-cache",
@@ -8428,6 +8440,7 @@
         "app:minesweeper",
         "app:molecule-viewer",
         "app:move-play",
+        "app:music-generator",
         "app:nfc-tags",
         "app:office-viewer",
         "app:paint",
@@ -8862,6 +8875,13 @@
       "ref": "app:move-play",
       "dependsOn": [
         "vendor:mediapipe"
+      ]
+    },
+    {
+      "ref": "app:music-generator",
+      "dependsOn": [
+        "vendor:onnxruntime-web",
+        "vendor:transformers"
       ]
     },
     {

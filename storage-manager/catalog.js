@@ -722,6 +722,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "music-generator",
+   "title": "Musik-Generator",
+   "titleEn": "Music Generator",
+   "color": "#a3266f",
+   "storage": [
+    "music-generator."
+   ]
+  },
+  {
    "id": "nfc-tags",
    "title": "NFC-Tags",
    "titleEn": "NFC Tags",
@@ -1499,11 +1508,11 @@ window.STORAGE_CATALOG = {
    "license": "Stability AI Community License (Text-Encoder T5Gemma zusätzlich Gemma Terms of Use)",
    "url": "https://huggingface.co/lsb/stable-audio-3-small-music-onnx",
    "apps": [
-    "audio-ai-bench"
+    "music-generator"
    ],
    "allApps": false,
-   "purpose": "Musik aus Text erzeugen (Testseite)",
-   "purposeEn": "Make music from text (test page)",
+   "purpose": "Musik aus einer Beschreibung erzeugen",
+   "purposeEn": "Make music from a description",
    "match": [
     "https://huggingface.co/lsb/stable-audio-3-small-music-onnx/"
    ]
@@ -1520,6 +1529,7 @@ window.STORAGE_CATALOG = {
    "version": "4.3.2",
    "apps": [
     "ai-chat",
+    "music-generator",
     "voice-memo",
     "voice-transcriber",
     "text-to-image",
@@ -1535,6 +1545,7 @@ window.STORAGE_CATALOG = {
     "poems",
     "face-aging",
     "ai-chat",
+    "music-generator",
     "treasure-hunt",
     "voice-memo",
     "voice-transcriber",
