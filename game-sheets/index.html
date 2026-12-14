@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Spielzettel</title>
+<meta name="description" content="Spielzettel für Würfel-, Zahlen- und Kategorienspiele: Vorlage wählen oder als JSON laden, anpassen, im Browser ausfüllen mit automatischen Summen und mehrere Zettel auf einer A4-Seite als PDF drucken.">
+<meta name="tool:tags" content="Freizeit, Spiele">
+<meta name="tool:features" content="KI-Agent">
+<meta name="tool:webmcp" content="get_sheet, select_template, set_values, set_print">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann den Spielzettel mit allen Einträgen und Summen lesen, eine Vorlage wählen, Felder ausfüllen oder ankreuzen und die Druckeinstellungen ändern. Vorlagen löschen, Dateien laden oder das PDF herunterladen kann er nicht.">
+<meta name="tool:webmcp-help-en" content="An AI agent can read the game sheet with all entries and totals, choose a template, fill in or cross off fields and change the print settings. It cannot delete templates, load files or download the PDF.">
+<meta name="tool:icon" content="table">
+<meta name="tool:color" content="#6b4fa0">
+<meta name="tool:short-name" content="Spielzettel">
+<meta name="tool:title-en" content="Game Sheets">
+<meta name="tool:description-en" content="Score sheets for dice, number and category games: pick a template or load one as JSON, adapt it, fill it in in the browser with automatic totals and print several sheets on one A4 page as a PDF.">
+<meta name="tool:short-name-en" content="Game Sheets">
+<meta name="tool:storage" content="game-sheets.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-97XH7gXCochhoPUyMIqlAXcgfhGYmzRC0VFIUAcoxIs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Spielzettel">
+<meta name="theme-color" content="#6b4fa0">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+:root{--accent:#6b4fa0;--accent-text:#ffffff}
+@media (prefers-color-scheme: dark){:root{--accent:#b9a2e3;--accent-text:#1d1430}}
+main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
+@media (min-width:861px){main.cols{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}main.cols>.print{position:sticky;top:12px;align-self:start}}
+.form-field.range{margin-block:4px 10px}
+/* The sheet: tables that scroll sideways inside their box when wider than the phone */
+.sheet-title{font-size:18px;margin:12px 0 4px}
+.sheet-note{margin:8px 0 0;font-size:14px}
+.sheet-scroll{overflow-x:auto;margin-block:10px;-webkit-overflow-scrolling:touch}
+table.gs{border-collapse:collapse;min-width:100%;font-size:15px}
+table.gs :is(th,td){border:1px solid var(--border);padding:0;height:44px;text-align:center}
+table.gs th{background:var(--surface-2,var(--surface));font-weight:600;padding-inline:6px;white-space:nowrap}
+table.gs th[scope=row]{text-align:start;font-weight:500;position:sticky;inset-inline-start:0;z-index:1;background:var(--surface)}
+table.gs th.right{text-align:end}
+table.gs th.left{text-align:start}
+table.gs th.center{text-align:center}
+table.gs tr.alt>td{background:var(--surface-2,transparent)}
+table.gs input{width:100%;min-width:5.5em;height:44px;box-sizing:border-box;border:0;border-radius:0;background:transparent;color:var(--text);padding:0 6px;font:inherit;font-size:16px}
+table.gs input.num{min-width:3.2em;text-align:center}
+table.gs input.num.wide{min-width:4.6em}
+table.gs input.num.narrow{min-width:2.6em}
+table.gs th input{font-weight:600;text-align:center;min-width:4.5em}
+table.gs input:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+table.gs td.calc{font-weight:600;min-width:3.2em;padding-inline:6px}
+table.gs td.calc.bold,table.gs th.bold{font-weight:800}
+table.gs td.static{font-size:14px;padding-inline:4px;min-width:2.2em}
+table.gs td.empty{border:0}
+table.gs.tracks{border-collapse:separate;border-spacing:0 4px}
+table.gs.tracks :is(th,td){border-width:1px}
+table.gs .track-label{color:#1a1a1a}
+button.box{width:44px;height:44px;margin:0;padding:0;border:0;background:transparent;font:inherit;font-weight:700;cursor:pointer;position:relative;display:grid;place-items:center}
+button.box .ic{width:20px;height:20px}
+button.box[aria-pressed="true"]::after{content:"";position:absolute;inset:6px;background:
+  linear-gradient(45deg,transparent calc(50% - 2px),currentColor calc(50% - 2px),currentColor calc(50% + 2px),transparent calc(50% + 2px)),
+  linear-gradient(-45deg,transparent calc(50% - 2px),currentColor calc(50% - 2px),currentColor calc(50% + 2px),transparent calc(50% + 2px))}
+button.box:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
+.line-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-block:10px}
+.line-row .misses{display:flex;gap:4px}
+.line-row button.box{border:2px solid var(--text);border-radius:6px;color:var(--text)}
+.name-field{max-width:420px}
+/* Print card */
+#wrap{display:flex;justify-content:center;margin-block:10px}
+#cv{display:block;border-radius:4px;box-shadow:0 1px 6px rgba(0,0,0,.25);background:#fff}
+#info{margin:0 0 10px;text-align:center}
+#status{min-height:1.4em;margin:8px 0 0}
+#status.err{color:var(--err)}
+.print .toolbar{margin-top:8px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-block:10px}
+.grid2 .form-field{margin:0}
+.seg-group legend{font-size:14px;margin-bottom:4px}
+.print .seg-group{margin-bottom:10px}
+/* Editor */
+#editor .hint{margin:4px 0 0;font-size:14px}
+#editor textarea{min-height:120px}
+#edJson{min-height:220px}
+#edFields .grid2{margin-block:0 10px}
+</style>
+</head>
+<body>
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Spielzettel</span></h1>
+  <p class="sub" data-i18n="sub">Ausfüllen und als A4-PDF drucken.</p>
+</header>
+
+<main class="cols">
+  <section class="card" aria-labelledby="h-sheet">
+    <h2 id="h-sheet" data-i18n="sheet.h">Spielzettel</h2>
+    <div class="chips wrap" id="tplChips" role="group" aria-label="Vorlage" data-i18n-attr="aria-label:tpl.legend"></div>
+    <div class="form-field range" id="playersField">
+      <label for="players"><span id="playersLabel">Spieler</span> <output id="playersOut"></output></label>
+      <input type="range" id="players" min="1" max="6" step="1">
+    </div>
+    <div id="sheet"></div>
+    <div class="toolbar">
+      <button type="button" id="btnClear" aria-label="Alle Einträge leeren" title="Alle Einträge leeren" data-i18n-attr="aria-label:clearLong; title:clearLong"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#eraser"/></svg><span class="tb-label" data-i18n="clear">Leeren</span></button>
+      <button type="button" id="btnEdit" aria-label="Vorlage bearbeiten" title="Vorlage bearbeiten" data-i18n-attr="aria-label:editLong; title:editLong"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#pencil"/></svg><span class="tb-label" data-i18n="edit">Bearbeiten</span></button>
+    </div>
+  </section>
+
+  <section class="card print" aria-labelledby="h-print">
+    <h2 id="h-print" data-i18n="print.h">Drucken</h2>
+    <fieldset class="seg-group">
+      <legend data-i18n="print.per">Zettel je A4-Seite</legend>
+      <div class="seg" id="perSeg">
+        <label><input type="radio" name="per" value="1"><span>1</span></label>
+        <label><input type="radio" name="per" value="2"><span>2</span></label>
+        <label><input type="radio" name="per" value="4"><span>4</span></label>
+        <label><input type="radio" name="per" value="6"><span>6</span></label>
+        <label><input type="radio" name="per" value="8"><span>8</span></label>
+      </div>
+    </fieldset>
+    <fieldset class="seg-group">
+      <legend data-i18n="print.orient">Seite</legend>
+      <div class="seg">
+        <label><input type="radio" name="orient" value="auto"><span data-i18n="print.auto">Automatisch</span></label>
+        <label><input type="radio" name="orient" value="portrait"><span data-i18n="print.portrait">Hoch</span></label>
+        <label><input type="radio" name="orient" value="landscape"><span data-i18n="print.landscape">Quer</span></label>
+      </div>
+    </fieldset>
+    <div class="grid2">
+      <div class="form-field"><label for="copies" data-i18n="print.copies">Exemplare</label><input type="number" id="copies" min="1" max="48" step="1" inputmode="numeric"></div>
+    </div>
+    <label class="check"><input type="checkbox" id="optFilled"> <span data-i18n="print.filled">Einträge mitdrucken</span></label>
+    <div id="wrap"><canvas id="cv" role="img" aria-label="Vorschau der ersten A4-Seite" data-i18n-attr="aria-label:print.cv"></canvas></div>
+    <p id="info" class="muted"></p>
+    <button type="button" class="btn primary block" id="btnPdf"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#file-type-pdf"/></svg><span id="btnPdfLabel">PDF</span></button>
+    <div class="toolbar" id="shareBar">
+      <button type="button" id="btnShare" aria-label="PDF teilen" title="PDF teilen" data-i18n-attr="aria-label:out.shareLong; title:out.shareLong"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#share"/></svg><span class="tb-label" data-i18n="out.share">Teilen</span></button>
+    </div>
+    <p id="status" role="status" class="muted"></p>
+  </section>
+</main>
+
+<section class="card" id="editor" data-menu data-icon="pencil" aria-labelledby="h-edit">
+  <h2 id="h-edit" data-i18n="ed.h">Vorlage bearbeiten</h2>
+  <p class="notice info" id="edBuiltin"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#info-circle"/></svg><span data-i18n="ed.builtin">Mitgelieferte Vorlage: Änderungen werden als eigene Vorlage gespeichert.</span></p>
+  <div class="form-field"><label for="edTitle" data-i18n="ed.title">Titel</label><input type="text" id="edTitle" maxlength="40" autocomplete="off"></div>
+  <div id="edFields"></div>
+  <div class="form-field"><label for="edNote" data-i18n="ed.note">Hinweis unten</label><input type="text" id="edNote" maxlength="160" autocomplete="off"></div>
+  <p class="form-error" id="edError" role="alert" hidden></p>
+  <h3 data-i18n="ed.jsonH">JSON</h3>
+  <div class="form-field"><label for="edJson" data-i18n="ed.json">Vorlage als JSON (alle Angaben)</label><textarea id="edJson" class="mono" spellcheck="false" autocomplete="off" aria-describedby="edJsonHint"></textarea>
+    <p class="muted hint" id="edJsonHint" data-i18n="ed.jsonHint">Hier lassen sich auch Farben, Bonus-Regeln und Runden je Spielerzahl ändern. Aufbau siehe Hilfe.</p></div>
+  <p class="form-error" id="edJsonError" role="alert" hidden></p>
+  <div class="row"><button type="button" class="btn" id="btnJsonApply"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#check"/></svg><span data-i18n="ed.apply">JSON übernehmen</span></button></div>
+</section>
+
+<div class="menu-list" data-menu>
+  <button type="button" id="btnImport"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#folder-open"/></svg><span data-i18n="menu.import">JSON-Vorlage öffnen …</span></button>
+  <button type="button" id="btnExport"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg><span data-i18n="menu.export">Vorlage als JSON speichern</span></button>
+  <button type="button" id="btnDuplicate"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#copy"/></svg><span data-i18n="menu.duplicate">Vorlage kopieren</span></button>
+  <button type="button" id="btnDelete" class="danger"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="menu.delete">Eigene Vorlage löschen</span></button>
+</div>
+<input type="file" id="pickJson" accept=".json,application/json,text/plain" hidden>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+  <div data-lang="de">
+  <p>Spielzettel für Würfel-, Zahlen- und Kategorienspiele: im Browser ausfüllen oder auf Papier drucken – auch mehrere Zettel auf einer A4-Seite.</p>
+  <h3>Bedienung</h3>
+  <ul>
+    <li><strong>Vorlage wählen:</strong> Mitgeliefert sind ein Kategorien-Raster (z. B. Stadt, Land, Fluss), Zahlenleisten zum Ankreuzen, eine Runden-Matrix mit Spalten je Spieler und eine Würfel-Wertung mit Bonus. Die Vorlagen sind neutral und gehören zu keinem bestimmten Spiel – die Spielregeln bringt ihr selbst mit.</li>
+    <li><strong>Ausfüllen:</strong> Felder antippen und eintragen, Zahlen in den Leisten antippen zum Ankreuzen (nochmal tippen nimmt das Kreuz zurück). Summen, Bonus und Ergebnis rechnet die App mit. Mit <em>Leeren</em> beginnt ein neues Spiel; das lässt sich kurz rückgängig machen. Jede Vorlage behält ihre eigenen Einträge, auch beim Wechsel zu einer anderen.</li>
+    <li><strong>Spieler:</strong> Bei der Runden-Matrix bestimmt der Regler die Zahl der Spieler und damit auch die Zahl der Runden (3 Spieler 20, 4 Spieler 15, 5 Spieler 12, 6 Spieler 10); die Namen stehen oben in den Spalten, je Spieler eine breite Spalte für die Punkte und eine schmale für die Ansage. Bei der Würfel-Wertung sind die Spalten Spiele (Spiel 1 bis 5) einer Person, der Name steht oben.</li>
+    <li><strong>Anpassen:</strong> <em>Bearbeiten</em> öffnet Titel, Kategorien bzw. Leisten oder Wertungen, Zeilen und Spielerzahl. Mitgelieferte Vorlagen werden dabei als eigene Vorlage kopiert. Im Feld <em>JSON</em> lassen sich alle Angaben ändern.</li>
+    <li><strong>Drucken:</strong> 1, 2, 4, 6 oder 8 Zettel je A4-Seite wählen, Hoch- oder Querformat (oder automatisch das, bei dem die Schrift größer wird) und die Zahl der Exemplare. <em>Einträge mitdrucken</em> druckt Ausgefülltes und Summen in Blau mit, sonst kommen leere Zettel. Das PDF in Originalgröße (100 %) drucken; die grauen Linien sind zum Schneiden. Wird die Schrift zu klein, weniger Zettel je Seite wählen.</li>
+  </ul>
+  <h3>JSON-Vorlagen</h3>
+  <p>Über das Menü lassen sich Vorlagen als JSON-Datei speichern, weitergeben und wieder öffnen (auch mehrere in einer Datei als Liste). Fehlerhafte Dateien werden mit Hinweis auf die Stelle abgelehnt. Aufbau:</p>
+  <ul>
+    <li>Immer: <code>"format": "phanlipo-game-sheet"</code>, <code>"version": 1</code>, <code>"title"</code> (bis 40 Zeichen), <code>"type"</code> und optional <code>"note"</code> (Hinweis unten, bis 160 Zeichen).</li>
+    <li><code>"type": "categories"</code>: <code>"sections": [{"categories": ["Stadt", …]}]</code> (1–3 Tabellen, je bis 8, zusammen bis 16 Kategorien; <code>""</code> ist eine leere Spalte, deren Überschrift man selbst einträgt), <code>"rows"</code> (1–20), <code>"scoreColumn"</code> (Punktespalte mit Summe), <code>"alternateRows"</code> (jede zweite Zeile grau), <code>"rowNumbers"</code> (Spalte mit Zeilennummern).</li>
+    <li><code>"type": "tracks"</code>: <code>"tracks": [{"label": "Rot", "color": "red", "numbers": [2, 3, …], "lock": true}]</code> (1–6 Leisten mit 2–13 Feldern; Farben red, yellow, green, blue, purple, orange, gray), <code>"tally"</code> (Punkte für 1, 2, 3 … Kreuze), <code>"misses": {"slots": 4, "penalty": 5}</code>.</li>
+    <li><code>"type": "rounds"</code>: <code>"rounds"</code> (1–30), optional <code>"roundsByPlayers": {"4": 15}</code>, <code>"subColumns": ["Punkte", "Ansage"]</code> (bis 3 Spalten je Spieler), <code>"sumColumn"</code> (welche davon breit ist und summiert wird, 1 = erste), <code>"players": {"min": 3, "max": 6, "default": 4}</code>, <code>"total"</code> (Summenzeile).</li>
+    <li><code>"type": "scorecard"</code>: <code>"sections": [{"title": "Oberer Teil", "categories": […], "subtotal": true, "bonus": {"threshold": 63, "points": 35}, "total": true}]</code> (bis 4 Bereiche, zusammen bis 24 Wertungen; eine Wertung mit Hinweis als <code>{"name": "Chance", "hint": "alle Augen zählen"}</code>), <code>"finalTotal"</code> (Endsumme), <code>"recap"</code> (Summen der oberen Bereiche über der Endsumme wiederholen), <code>"columns"</code> (<code>"players"</code>: eine Spalte je Spieler mit Namen; <code>"games"</code>: Spalten Spiel 1, 2 … für eine Person), <code>"players"</code> (1–8).</li>
+  </ul>
+  <h3>Gespeichert</h3>
+  <p>Eigene Vorlagen, Einträge und Druckeinstellungen bleiben nur in diesem Browser gespeichert (sichern und übertragen unter „Daten sichern“). Kein Konto, kein Server, keine Synchronisierung; die App läuft auch offline. Für das PDF nutzt sie die Bibliothek pdf-lib.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>Score sheets for dice, number and category games: fill them in in the browser or print them on paper – several sheets on one A4 page, too.</p>
+  <h3>How to use</h3>
+  <ul>
+    <li><strong>Pick a template:</strong> included are a category grid (e.g. city, country, river), number tracks to cross off, a round matrix with columns per player and a dice scorecard with a bonus. The templates are neutral and belong to no particular game – you bring the rules yourselves.</li>
+    <li><strong>Fill in:</strong> tap a field and type; tap a number in a track to cross it off (tap again to take the cross back). The app works out totals, bonus and result. <em>Clear</em> starts a new game; you can undo it for a moment. Every template keeps its own entries, also when you switch to another.</li>
+    <li><strong>Players:</strong> for the round matrix the slider sets the number of players and with it the number of rounds (3 players 20, 4 players 15, 5 players 12, 6 players 10); the names go at the top of the columns, with a wide column for the points and a narrow one for the bid per player. On the dice scorecard the columns are games (game 1 to 5) of one person, the name goes at the top.</li>
+    <li><strong>Adapt:</strong> <em>Edit</em> opens title, categories, tracks or scores, rows and number of players. Included templates are copied to an own template then. The <em>JSON</em> field changes everything.</li>
+    <li><strong>Print:</strong> choose 1, 2, 4, 6 or 8 sheets per A4 page, portrait or landscape (or automatic: whichever gives the larger text) and the number of copies. <em>Print entries</em> prints what was filled in and the totals in blue, otherwise the sheets are blank. Print the PDF at actual size (100 %); the grey lines are for cutting. If the text gets too small, choose fewer sheets per page.</li>
+  </ul>
+  <h3>JSON templates</h3>
+  <p>From the menu, templates can be saved as a JSON file, passed on and opened again (several in one file as a list, too). Faulty files are rejected with a note where the problem is. Structure:</p>
+  <ul>
+    <li>Always: <code>"format": "phanlipo-game-sheet"</code>, <code>"version": 1</code>, <code>"title"</code> (up to 40 characters), <code>"type"</code> and optionally <code>"note"</code> (note at the bottom, up to 160 characters).</li>
+    <li><code>"type": "categories"</code>: <code>"sections": [{"categories": ["City", …]}]</code> (1–3 tables, up to 8 each, 16 categories in all; <code>""</code> is a blank column whose heading you write in yourself), <code>"rows"</code> (1–20), <code>"scoreColumn"</code> (points column with sum), <code>"alternateRows"</code> (every second row grey), <code>"rowNumbers"</code> (column with row numbers).</li>
+    <li><code>"type": "tracks"</code>: <code>"tracks": [{"label": "Red", "color": "red", "numbers": [2, 3, …], "lock": true}]</code> (1–6 tracks with 2–13 fields; colours red, yellow, green, blue, purple, orange, gray), <code>"tally"</code> (points for 1, 2, 3 … crosses), <code>"misses": {"slots": 4, "penalty": 5}</code>.</li>
+    <li><code>"type": "rounds"</code>: <code>"rounds"</code> (1–30), optionally <code>"roundsByPlayers": {"4": 15}</code>, <code>"subColumns": ["Points", "Bid"]</code> (up to 3 columns per player), <code>"sumColumn"</code> (which of them is wide and added up, 1 = first), <code>"players": {"min": 3, "max": 6, "default": 4}</code>, <code>"total"</code> (sum row).</li>
+    <li><code>"type": "scorecard"</code>: <code>"sections": [{"title": "Upper part", "categories": […], "subtotal": true, "bonus": {"threshold": 63, "points": 35}, "total": true}]</code> (up to 4 parts, 24 scores in all; a score with a hint as <code>{"name": "Chance", "hint": "count all dice"}</code>), <code>"finalTotal"</code> (grand total), <code>"recap"</code> (repeat the sums of the upper parts above the grand total), <code>"columns"</code> (<code>"players"</code>: one column per player with a name; <code>"games"</code>: columns game 1, 2 … for one person), <code>"players"</code> (1–8).</li>
+  </ul>
+  <h3>Stored</h3>
+  <p>Own templates, entries and print settings stay only in this browser (back them up or move them under “Back up data”). No account, no server, no syncing; the app also works offline. It uses the pdf-lib library for the PDF.</p>
+  </div>
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann den Spielzettel mit allen Einträgen und Summen lesen, eine Vorlage wählen, Felder ausfüllen oder ankreuzen und die Druckeinstellungen ändern. Vorlagen löschen, Dateien laden oder das PDF herunterladen kann er nicht. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can read the game sheet with all entries and totals, choose a template, fill in or cross off fields and change the print settings. It cannot delete templates, load files or download the PDF. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version 06f36f74a400</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script src="sheets.js"></script>
+<script>
+(function(){
+'use strict';
+Tools.i18n({
+  de:{
+    'w.round':'Runde','w.points':'Punkte','w.total':'Gesamt','w.name':'Name','w.player':'Spieler {n}','w.crosses':'Kreuze','w.misses':'Fehlwürfe',
+    'w.perMiss':'je −{n}','w.bonus':'Bonus','w.bonusAt':'Bonus bei {n} oder mehr','w.plus':'plus {p}','w.sum':'Summe','w.result':'Ergebnis','w.lock':'Schloss','w.part':'Teil',
+    'w.game':'Spiel {n}','w.grand':'Endsumme','w.ownCategory':'Eigene Kategorie',games:'Spiele',
+    own:'eigene',pdf:'PDF herunterladen ({n} Seiten)',pdf1:'PDF herunterladen (1 Seite)',
+    info:'{per} je Seite ({orient}) · {pages} · Schrift {pt} pt',infoPages:'{n} Seiten',infoPage:'1 Seite',
+    'o.portrait':'hoch','o.landscape':'quer',
+    'out.working':'Wird erstellt …','out.pdfDone':'PDF gespeichert ({n} Zettel).','out.fail':'Das hat nicht geklappt.',
+    'out.libFail':'Die PDF-Bibliothek konnte nicht geladen werden. Einmal mit Internet öffnen, danach geht es auch offline.',
+    'out.shareFail':'Teilen hat nicht geklappt.','out.small':'Hinweis: Die Schrift ist sehr klein – weniger Zettel je Seite wählen.',
+    'file.pdf':'spielzettel',cleared:'Einträge geleert.',nothing:'Noch nichts eingetragen.',
+    'ed.cats':'Kategorien','ed.catsHint':'Eine Kategorie je Zeile, „-“ für eine leere Spalte zum Selbstbeschriften. Eine leere Zeile beginnt eine neue Tabelle.','ed.rows':'Zeilen',
+    'ed.scoreCol':'Punktespalte mit Summe','ed.tracks':'Leisten','ed.tracksHint':'Eine Leiste je Zeile: Name, Doppelpunkt, Zahlen mit Leerzeichen, z. B. „Rot: 2 3 4 5 6“.',
+    'ed.lock':'Schloss-Feld am Ende jeder Leiste','ed.tally':'Punkte für 1, 2, 3 … Kreuze','ed.missSlots':'Fehlwurf-Felder','ed.penalty':'Abzug je Fehlwurf',
+    'ed.rounds':'Runden','ed.roundsFor':'Runden bei {n} Spielern','ed.subs':'Spalten je Spieler','ed.subsHint':'Eine Überschrift je Zeile (höchstens 3), leer = eine Spalte. Welche summiert wird, steht im JSON („sumColumn“).',
+    'ed.minP':'Spieler mindestens','ed.maxP':'Spieler höchstens','ed.scores':'Wertungen','ed.scoresHint':'Eine Wertung je Zeile, ein Hinweis nach „|“ (z. B. „Chance | alle Augen zählen“). „# Name“ beginnt einen neuen Bereich. Bonus und Summen im JSON.',
+    'ed.copied':'Als eigene Vorlage „{name}“ gespeichert.','ed.applied':'JSON übernommen.','ed.copyName':'{name} (eigene)',
+    'imp.done':'{n} Vorlage(n) geladen.','imp.partly':'{n} Vorlage(n) geladen, {m} fehlerhaft.','imp.fail':'Die Datei enthält keine gültige Vorlage.',
+    'exp.file':'spielzettel-vorlage','dup.done':'Kopie angelegt.','del.done':'Vorlage „{name}“ gelöscht.','limit':'Höchstens {n} eigene Vorlagen.',
+    'e.json':'Kein gültiges JSON.','e.fileSize':'Die Datei ist zu groß.','e.noTemplates':'Keine Vorlage enthalten.','e.tooMany':'Höchstens {max} Vorlagen je Datei.',
+    'e.notObject':'Eine Vorlage muss ein JSON-Objekt sein.','e.format':'„format“ muss „phanlipo-game-sheet“ sein.','e.version':'Unbekannte Version.',
+    'e.missing':'„{path}“ fehlt.','e.type':'„{path}“ hat die falsche Art.','e.empty':'„{path}“ ist leer.','e.tooLong':'„{path}“ ist zu lang (höchstens {max} Zeichen).',
+    'e.range':'„{path}“ muss zwischen {min} und {max} liegen.','e.count':'„{path}“: {min} bis {max} Einträge.','e.typeUnknown':'Unbekannter „type“ (categories, tracks, rounds, scorecard).',
+    'e.color':'„{path}“: Farbe aus {list}.','e.columns':'„columns“ muss „players“ oder „games“ sein.',players:'Spieler','e.minMax':'„{path}“: min ist größer als max.','e.playersKey':'„{path}“: Spielerzahl 1–8.','e.more':'… und {n} weitere',
+    'mcp.select':'Vorlage gewählt','mcp.values':'Eingetragen','mcp.print':'Druck eingestellt'
+  },
+  en:{
+    title:'Game Sheets',sub:'Fill in and print as an A4 PDF.','sheet.h':'Game sheet','tpl.legend':'Template',players:'Players',
+    clear:'Clear',clearLong:'Clear all entries',edit:'Edit',editLong:'Edit template',
+    'print.h':'Print','print.per':'Sheets per A4 page','print.orient':'Page','print.auto':'Automatic','print.portrait':'Portrait','print.landscape':'Landscape',
+    'print.copies':'Copies','print.filled':'Print entries','print.cv':'Preview of the first A4 page','out.share':'Share','out.shareLong':'Share PDF',
+    'ed.h':'Edit template','ed.builtin':'Included template: changes are saved as an own template.','ed.title':'Title','ed.note':'Note at the bottom',
+    'ed.jsonH':'JSON','ed.json':'Template as JSON (everything)','ed.jsonHint':'Colours, bonus rules and rounds per number of players can be changed here, too. See the help for the structure.',
+    'ed.apply':'Apply JSON','menu.import':'Open JSON template …','menu.export':'Save template as JSON','menu.duplicate':'Copy template','menu.delete':'Delete own template',
+    'w.round':'Round','w.points':'Points','w.total':'Total','w.name':'Name','w.player':'Player {n}','w.crosses':'Crosses','w.misses':'Misses',
+    'w.perMiss':'−{n} each','w.bonus':'Bonus','w.bonusAt':'Bonus at {n} or more','w.plus':'plus {p}','w.sum':'Sum','w.result':'Result','w.lock':'lock','w.part':'part',
+    'w.game':'Game {n}','w.grand':'Grand total','w.ownCategory':'Own category',games:'Games',
+    own:'own',pdf:'Download PDF ({n} pages)',pdf1:'Download PDF (1 page)',
+    info:'{per} per page ({orient}) · {pages} · text {pt} pt',infoPages:'{n} pages',infoPage:'1 page',
+    'o.portrait':'portrait','o.landscape':'landscape',
+    'out.working':'Creating …','out.pdfDone':'PDF saved ({n} sheets).','out.fail':'That did not work.',
+    'out.libFail':'The PDF library could not be loaded. Open the app once with internet, then it works offline too.',
+    'out.shareFail':'Sharing did not work.','out.small':'Note: the text is very small – choose fewer sheets per page.',
+    'file.pdf':'game-sheets',cleared:'Entries cleared.',nothing:'Nothing entered yet.',
+    'ed.cats':'Categories','ed.catsHint':'One category per line, “-” for a blank column to write in. An empty line starts a new table.','ed.rows':'Rows',
+    'ed.scoreCol':'Points column with sum','ed.tracks':'Tracks','ed.tracksHint':'One track per line: name, colon, numbers with spaces, e.g. “Red: 2 3 4 5 6”.',
+    'ed.lock':'Lock field at the end of every track','ed.tally':'Points for 1, 2, 3 … crosses','ed.missSlots':'Miss fields','ed.penalty':'Penalty per miss',
+    'ed.rounds':'Rounds','ed.roundsFor':'Rounds with {n} players','ed.subs':'Columns per player','ed.subsHint':'One heading per line (3 at most), empty = one column. Which one is added up is set in the JSON (“sumColumn”).',
+    'ed.minP':'Players at least','ed.maxP':'Players at most','ed.scores':'Scores','ed.scoresHint':'One score per line, a hint after “|” (e.g. “Chance | count all dice”). “# Name” starts a new part. Bonus and sums in the JSON.',
+    'ed.copied':'Saved as own template “{name}”.','ed.applied':'JSON applied.','ed.copyName':'{name} (own)',
+    'imp.done':'{n} template(s) loaded.','imp.partly':'{n} template(s) loaded, {m} faulty.','imp.fail':'The file holds no valid template.',
+    'exp.file':'game-sheet-template','dup.done':'Copy created.','del.done':'Template “{name}” deleted.','limit':'{n} own templates at most.',
+    'e.json':'Not valid JSON.','e.fileSize':'The file is too large.','e.noTemplates':'No template in it.','e.tooMany':'{max} templates per file at most.',
+    'e.notObject':'A template must be a JSON object.','e.format':'“format” must be “phanlipo-game-sheet”.','e.version':'Unknown version.',
+    'e.missing':'“{path}” is missing.','e.type':'“{path}” has the wrong kind.','e.empty':'“{path}” is empty.','e.tooLong':'“{path}” is too long ({max} characters at most).',
+    'e.range':'“{path}” must be between {min} and {max}.','e.count':'“{path}”: {min} to {max} entries.','e.typeUnknown':'Unknown “type” (categories, tracks, rounds, scorecard).',
+    'e.color':'“{path}”: colour from {list}.','e.columns':'“columns” must be “players” or “games”.','e.minMax':'“{path}”: min is larger than max.','e.playersKey':'“{path}”: number of players 1–8.','e.more':'… and {n} more',
+    'mcp.select':'Template chosen','mcp.values':'Entered','mcp.print':'Print set up'
+  }
+});
+const t=Tools.t, $=Tools.$, GS=window.GameSheets;
+
+/* ================= State =================
+   game-sheets.templates.v1  own templates [{id, …template}]
+   game-sheets.state.v1      {current, print:{per, orient, copies, filled}, fills:{[templateId]:{players, values:{cellId: string|true}}}} */
+const LS_T='game-sheets.templates.v1', LS_S='game-sheets.state.v1';
+let own=(Tools.load(LS_T,[])||[]).filter(x=>x&&typeof x.id==='string'&&/^own-[\w-]+$/.test(x.id)).map(x=>{const r=GS.validate(x);return r.template?Object.assign(r.template,{id:x.id}):null;}).filter(Boolean);
+const st0=Tools.load(LS_S,{})||{};
+const state={
+  current:typeof st0.current==='string'?st0.current:GS.BUILTIN_IDS[0],
+  print:Object.assign({per:4,orient:'auto',copies:4,filled:true},st0.print&&typeof st0.print==='object'?st0.print:{}),
+  fills:st0.fills&&typeof st0.fills==='object'?st0.fills:{}
+};
+if(!GS.PER.includes(state.print.per)) state.print.per=4;
+if(!['auto','portrait','landscape'].includes(state.print.orient)) state.print.orient='auto';
+state.print.copies=Tools.clamp(Math.round(Number(state.print.copies)||4),1,48);
+state.print.filled=state.print.filled!==false;
+const saveT=()=>{if(!Tools.save(LS_T,own)) Tools.diag.log('save templates failed');};
+const saveS=()=>{if(!Tools.save(LS_S,state)) Tools.diag.log('save state failed');};
+const lang=()=>Tools.lang()==='en'?'en':'de';
+const isBuiltin=id=>GS.BUILTIN_IDS.includes(id);
+function getTpl(id){return isBuiltin(id)?GS.builtin(id,lang()):own.find(x=>x.id===id)||null;}
+if(!getTpl(state.current)) state.current=GS.BUILTIN_IDS[0];
+const cur=()=>getTpl(state.current);
+function fill(id=state.current){
+  let f=state.fills[id];
+  if(!f||typeof f!=='object'){f=state.fills[id]={players:0,values:{}};}
+  if(!f.values||typeof f.values!=='object') f.values={};
+  const tp=getTpl(id); if(tp) f.players=GS.clampPlayers(tp,f.players||GS.defaultPlayers(tp));
+  return f;
+}
+const words=()=>{const o={};for(const k of ['round','points','total','name','player','crosses','misses','perMiss','bonus','bonusAt','plus','sum','result','lock','part','game','grand','ownCategory']) o[k]=t('w.'+k);return o;};
+const fmtN=v=>Tools.fmt(v,Number.isInteger(v)?0:undefined);
+const compiled=()=>{const tp=cur(), f=fill();return {tp,f,sheet:GS.compile(tp,f.players,words())};};
+
+/* ================= Template chips ================= */
+function renderChips(){
+  const box=$('tplChips');box.textContent='';
+  const ids=[...GS.BUILTIN_IDS,...own.map(x=>x.id)];
+  for(const id of ids){
+    const tp=getTpl(id), b=document.createElement('button');
+    b.type='button';b.dataset.id=id;b.setAttribute('aria-pressed',String(id===state.current));
+    b.innerHTML=Tools.icon(isBuiltin(id)?'table':'pencil')+'<span></span>';
+    b.querySelector('span').textContent=tp.title;
+    b.addEventListener('click',()=>select(id));
+    box.append(b);
+  }
+}
+function select(id){
+  if(!getTpl(id)) return false;
+  state.current=id;saveS();
+  Tools.diag.log('template',{kind:isBuiltin(id)?id:'own',type:getTpl(id).type});
+  renderAll();return true;
+}
+
+/* ================= Sheet (fill in) ================= */
+let calcCache={};
+function renderSheet(){
+  const {tp,f,sheet}=compiled();
+  const pr=GS.playerRange(tp), pf=$('playersField');
+  pf.hidden=pr.min===pr.max;
+  $('playersLabel').textContent=tp.columns==='games'?t('games'):t('players');
+  $('players').min=pr.min;$('players').max=pr.max;$('players').value=f.players;$('playersOut').textContent=f.players;
+  const host=$('sheet');host.textContent='';
+  const h=document.createElement('h3');h.className='sheet-title';h.textContent=sheet.title;host.append(h);
+  for(const b of sheet.blocks) host.append(b.plain?plainBlock(b,f):table(b,f,tp));
+  if(sheet.note){const p=document.createElement('p');p.className='sheet-note muted';p.textContent=sheet.note;host.append(p);}
+  updateCalc();
+}
+function input(c,f){
+  const i=document.createElement('input');
+  i.type='text';i.dataset.id=c.id;i.setAttribute('aria-label',c.label);i.autocomplete='off';
+  if(c.k==='num'){i.className='num'+(c.narrow?' narrow':c.signed?' wide':'');i.maxLength=6;if(!c.signed) i.inputMode='numeric';}
+  else i.maxLength=c.k==='name'?24:40;
+  if(c.placeholder) i.placeholder=c.placeholder;
+  i.value=typeof f.values[c.id]==='string'?f.values[c.id]:'';
+  i.addEventListener('input',()=>{setValue(c.id,i.value);});
+  return i;
+}
+function boxBtn(c,f){
+  const b=document.createElement('button');
+  b.type='button';b.className='box';b.dataset.id=c.id;b.setAttribute('aria-label',c.label);
+  b.setAttribute('aria-pressed',String(f.values[c.id]===true));
+  if(c.lock) b.innerHTML=Tools.icon('lock'); else if(c.text) b.textContent=c.text;
+  if(c.ink) b.style.color=c.ink;
+  b.addEventListener('click',()=>{const on=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(on));setValue(c.id,on);});
+  return b;
+}
+function plainBlock(b,f){
+  const cells=b.rows[0].cells;
+  if(cells[1]&&cells[1].k==='name'){
+    const d=document.createElement('div');d.className='form-field name-field';
+    const l=document.createElement('label');l.textContent=cells[0].text.replace(/:$/,'');l.htmlFor='f-'+cells[1].id;
+    const i=input(cells[1],f);i.id='f-'+cells[1].id;i.removeAttribute('aria-label');
+    d.append(l,i);return d;
+  }
+  const d=document.createElement('div');d.className='line-row';
+  const g=document.createElement('div');g.className='misses';g.setAttribute('role','group');
+  for(const c of cells){
+    if(c.k==='label'){const s=document.createElement('span');s.textContent=c.text;s.id='lbl-'+Tools.uid();g.setAttribute('aria-labelledby',s.id);d.append(s);}
+    else if(c.k==='box'){g.append(boxBtn(c,f));}
+    else if(c.k==='static'){d.append(g);const s=document.createElement('span');s.className='muted';s.textContent=c.text;d.append(s);}
+  }
+  if(!g.parentNode) d.append(g);
+  return d;
+}
+function table(b,f,tp){
+  const wrap=document.createElement('div');wrap.className='sheet-scroll';
+  const tb=document.createElement('table');tb.className='gs'+(tp.type==='tracks'&&b.rows.some(r=>r.cells.some(c=>c.k==='box'))?' tracks':'');
+  const thead=document.createElement('thead'), tbody=document.createElement('tbody');
+  for(const r of b.rows){
+    const tr=document.createElement('tr');
+    if(r.alt) tr.className='alt';
+    r.cells.forEach((c,i)=>{
+      let el;
+      if((c.k==='head'||c.k==='label')&&!c.text){el=document.createElement('td');}
+      else if(c.k==='head'||c.k==='label'||(c.k==='name'&&r.head)){
+        el=document.createElement('th');
+        if(c.k==='name'){el.scope='col';el.append(input(c,f));}
+        else{
+          el.textContent=c.text;
+          el.scope=r.section?'colgroup':c.k==='head'?'col':'row';
+          if(c.k==='label'&&i>0) el.scope='row';
+          if(c.left||c.span>1) el.className='left'; else if(c.right) el.className='right'; else if(c.center) el.className='center';
+          if(c.bold) el.classList.add('bold');
+          if(c.fill){el.style.background=c.fill;el.style.color=c.ink;el.classList.add('track-label');}
+        }
+      }else{
+        el=document.createElement('td');
+        if(c.k==='text'||c.k==='num') el.append(input(c,f));
+        else if(c.k==='calc'){el.className='calc'+(c.bold?' bold':'');el.dataset.calc=c.id;}
+        else if(c.k==='box'){el.append(boxBtn(c,f));if(c.fill) el.style.background=c.fill;}
+        else if(c.k==='static'){el.className='static';el.textContent=c.text;}
+        else if(c.k==='empty') el.className='empty';
+      }
+      if(c.span>1) el.colSpan=c.span;
+      tr.append(el);
+    });
+    (r.head?thead:tbody).append(tr);
+  }
+  if(thead.rows.length) tb.append(thead);
+  tb.append(tbody);wrap.append(tb);return wrap;
+}
+function updateCalc(){
+  const {tp,f}=compiled();
+  calcCache=GS.compute(tp,f.players,f.values);
+  for(const el of document.querySelectorAll('#sheet [data-calc]')){const v=calcCache[el.dataset.calc];el.textContent=v==null?'':fmtN(v);}
+}
+let saveTimer=0, previewTimer=0;
+function setValue(id,v){
+  const f=fill();
+  if(v===''||v===false) delete f.values[id]; else f.values[id]=typeof v==='string'?v.slice(0,40):true;
+  updateCalc();
+  clearTimeout(saveTimer);saveTimer=setTimeout(saveS,300);
+  if(state.print.filled){clearTimeout(previewTimer);previewTimer=setTimeout(renderPreview,400);}
+}
+$('players').addEventListener('input',()=>{
+  const f=fill();f.players=GS.clampPlayers(cur(),Number($('players').value));saveS();renderSheet();renderPreview();syncEditor();
+});
+$('btnClear').addEventListener('click',()=>{
+  const f=fill(), id=state.current, old=f.values;
+  if(!Object.keys(old).length){Tools.toast(t('nothing'));return;}
+  f.values={};saveS();renderSheet();renderPreview();
+  Tools.diag.log('cleared',{n:Object.keys(old).length});
+  Tools.undo(t('cleared'),()=>{fill(id).values=old;saveS();if(state.current===id){renderSheet();renderPreview();}});
+});
+$('btnEdit').addEventListener('click',()=>Tools.menu.open('editor'));
+
+/* ================= Print preview and PDF ================= */
+const mctx=document.createElement('canvas').getContext('2d');
+const FONT='system-ui,"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
+const textW=(s,bold)=>{mctx.font=`${bold?'700 ':''}100px ${FONT}`;return mctx.measureText(String(s)).width/100;};
+const DPI=200;
+function plan(){
+  const {tp,f,sheet}=compiled(), p=state.print;
+  const best=GS.bestGrid(sheet,p.per,p.orient,textW);
+  return {tp,f,sheet,g:best.g,L:best.L,pages:Math.ceil(p.copies/p.per),calc:GS.compute(tp,f.players,f.values)};
+}
+function drawPage(ctx,P,X,count){
+  const {g,L,sheet,f,calc}=P;
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,g.PW*X,g.PH*X);
+  const opt={font:FONT,fmt:fmtN,values:state.print.filled?f.values:null,calc};
+  let n=0;
+  for(let r=0;r<g.rows;r++) for(let c=0;c<g.cols;c++){
+    if(n++>=count) break;
+    GS.draw(ctx,sheet,L,X,g.x0+c*g.W,g.y0+r*g.H,opt);
+  }
+  // Grey cutting lines between the sheets
+  if(g.cols>1||g.rows>1){
+    ctx.strokeStyle='#9a9a9a';ctx.lineWidth=Math.max(1,0.2*X);ctx.setLineDash([2*X,1.5*X]);ctx.beginPath();
+    for(let c=1;c<g.cols;c++){const x=(g.x0+c*g.W)*X;ctx.moveTo(x,g.y0*X);ctx.lineTo(x,(g.y0+g.rows*g.H)*X);}
+    for(let r=1;r<g.rows;r++){const y=(g.y0+r*g.H)*X;ctx.moveTo(g.x0*X,y);ctx.lineTo((g.x0+g.cols*g.W)*X,y);}
+    ctx.stroke();ctx.setLineDash([]);
+  }
+}
+const cv=$('cv');
+let lastPt=0, busy=false;
+function renderPreview(){
+  const P=plan(), {g}=P;
+  const wrapW=$('wrap').clientWidth||300, dpr=window.devicePixelRatio||1;
+  const maxH=Math.min(window.innerHeight*0.6,560);
+  const k=Math.min(wrapW/g.PW,maxH/g.PH), cssW=Math.round(g.PW*k), cssH=Math.round(g.PH*k);
+  cv.style.width=cssW+'px';cv.style.height=cssH+'px';
+  cv.width=Math.round(cssW*dpr);cv.height=Math.round(cssH*dpr);
+  drawPage(cv.getContext('2d'),P,k*dpr,Math.min(state.print.per,state.print.copies));
+  // Font unit in mm → body text size in points (1 pt = 0.3528 mm)
+  lastPt=P.L.u/0.3528;
+  const pages=P.pages;
+  $('info').textContent=t('info',{per:state.print.per,orient:t('o.'+g.orient),pages:pages===1?t('infoPage'):t('infoPages',{n:pages}),pt:Tools.fmt(lastPt,1)});
+  $('btnPdfLabel').textContent=pages===1?t('pdf1'):t('pdf',{n:pages});
+  // A changed setting replaces an earlier message (except while a PDF is being made)
+  if(!busy) setStatus(lastPt<6?t('out.small'):'');
+}
+let raf=0;
+const schedule=()=>{if(!raf) raf=requestAnimationFrame(()=>{raf=0;renderPreview();});};
+if('ResizeObserver' in window) new ResizeObserver(schedule).observe($('wrap')); else window.addEventListener('resize',schedule);
+function syncPrint(){
+  for(const r of document.querySelectorAll('input[name="per"]')) r.checked=Number(r.value)===state.print.per;
+  for(const r of document.querySelectorAll('input[name="orient"]')) r.checked=r.value===state.print.orient;
+  if(document.activeElement!==$('copies')) $('copies').value=state.print.copies;
+  $('optFilled').checked=state.print.filled;
+}
+for(const r of document.querySelectorAll('input[name="per"]')) r.addEventListener('change',()=>{
+  if(!r.checked) return;
+  const old=state.print.per;state.print.per=Number(r.value);
+  // Copies that filled whole pages keep doing so
+  if(state.print.copies%old===0) state.print.copies=Math.min(48,Math.max(state.print.per,state.print.copies/old*state.print.per));
+  saveS();syncPrint();renderPreview();
+});
+for(const r of document.querySelectorAll('input[name="orient"]')) r.addEventListener('change',()=>{if(r.checked){state.print.orient=r.value;saveS();renderPreview();}});
+$('copies').addEventListener('input',()=>{const n=Math.round(Tools.parseNum($('copies').value));if(Number.isFinite(n)&&n>=1){state.print.copies=Math.min(48,n);saveS();renderPreview();}});
+$('copies').addEventListener('change',syncPrint);
+$('optFilled').addEventListener('change',()=>{state.print.filled=$('optFilled').checked;saveS();renderPreview();});
+
+function setStatus(msg,err){const s=$('status');s.textContent=msg||'';s.className=err?'err':'muted';}
+let libP=null;
+function pdfLib(){
+  if(window.PDFLib) return Promise.resolve(window.PDFLib);
+  return libP||(libP=new Promise((resolve,reject)=>{
+    const s=document.createElement('script');
+    s.src='../assets/vendor/pdf-lib/pdf-lib.min.js';
+    s.onload=()=>window.PDFLib?resolve(window.PDFLib):reject(new Error('PDFLib missing'));
+    s.onerror=()=>{libP=null;s.remove();reject(Object.assign(new Error('pdf-lib could not be loaded'),{msg:t('out.libFail')}));};
+    document.head.append(s);
+  }));
+}
+async function makePdf(){
+  const lib=await pdfLib();
+  const P=plan(), {g}=P, pt=v=>v*72/25.4, X=DPI/25.4;
+  const doc=await lib.PDFDocument.create();
+  doc.setTitle(P.sheet.title);doc.setCreator('phanlipo.github.io');doc.setProducer('pdf-lib');
+  const per=state.print.per, copies=state.print.copies;
+  const cache=new Map();
+  for(let p=0;p<P.pages;p++){
+    const count=Math.min(per,copies-p*per);
+    if(!cache.has(count)){
+      const c=document.createElement('canvas');c.width=Math.round(g.PW*X);c.height=Math.round(g.PH*X);
+      drawPage(c.getContext('2d'),P,X,count);
+      const blob=await Tools.canvasBlob(c,'image/png');
+      if(!blob) throw new Error('canvasBlob failed');
+      cache.set(count,await doc.embedPng(new Uint8Array(await blob.arrayBuffer())));
+    }
+    const page=doc.addPage([pt(g.PW),pt(g.PH)]);
+    page.drawImage(cache.get(count),{x:0,y:0,width:pt(g.PW),height:pt(g.PH)});
+  }
+  const bytes=await doc.save({useObjectStreams:false});
+  return new File([bytes],t('file.pdf')+'.pdf',{type:'application/pdf'});
+}
+async function run(fn){
+  if(busy) return;
+  busy=true;setStatus(t('out.working'));
+  for(const b of [$('btnPdf'),$('btnShare')]) b.disabled=true;
+  try{await fn();}
+  catch(e){Tools.diag.log('export failed',String(e&&e.message||e));setStatus(e.msg||t('out.fail'),true);}
+  finally{busy=false;for(const b of [$('btnPdf'),$('btnShare')]) b.disabled=false;}
+}
+$('btnPdf').addEventListener('click',()=>run(async()=>{
+  const t0=performance.now(), f=await makePdf();
+  Tools.download(f);
+  setStatus(t('out.pdfDone',{n:state.print.copies}));
+  Tools.diag.log('pdf',{per:state.print.per,orient:state.print.orient,copies:state.print.copies,filled:state.print.filled,bytes:f.size,ms:Math.round(performance.now()-t0)});
+}));
+$('shareBar').hidden=!Tools.canShareFile('x.pdf','application/pdf');
+$('btnShare').addEventListener('click',()=>run(async()=>{
+  const f=await makePdf();
+  try{await navigator.share({files:[f],title:f.name});setStatus('');}
+  catch(e){if(e.name==='AbortError') setStatus(''); else{Tools.diag.log('share failed',e.name);setStatus(t('out.shareFail'),true);}}
+}));
+
+/* ================= Editor ================= */
+const errText=errs=>{
+  const msg=errs.slice(0,3).map(e=>t('e.'+e.code,Object.assign({},e,{path:e.path||'…'})));
+  if(errs.length>3) msg.push(t('e.more',{n:errs.length-3}));
+  return msg.join(' ');
+};
+function field(id,label,el,hint){
+  const d=document.createElement('div');d.className='form-field';
+  const l=document.createElement('label');l.htmlFor=id;l.textContent=label;el.id=id;
+  d.append(l,el);
+  if(hint){const p=document.createElement('p');p.className='muted hint';p.id=id+'Hint';p.textContent=hint;el.setAttribute('aria-describedby',p.id);d.append(p);}
+  return d;
+}
+const numIn=(v,min,max)=>{const i=document.createElement('input');i.type='number';i.min=min;i.max=max;i.step=1;i.inputMode='numeric';i.value=v;return i;};
+const area=(v,rows)=>{const a=document.createElement('textarea');a.rows=rows||5;a.value=v;a.spellcheck=false;return a;};
+const check=(id,label,on)=>{const l=document.createElement('label');l.className='check';const i=document.createElement('input');i.type='checkbox';i.id=id;i.checked=on;const s=document.createElement('span');s.textContent=label;l.append(i,' ',s);return l;};
+const lines=s=>String(s).split('\n');
+let edType=null;
+function buildEditorFields(tp){
+  const box=$('edFields');box.textContent='';edType=tp.type;
+  const g=()=>{const d=document.createElement('div');d.className='grid2';box.append(d);return d;};
+  if(tp.type==='categories'){
+    box.append(field('edCats',t('ed.cats'),area('',8),t('ed.catsHint')));
+    g().append(field('edRows',t('ed.rows'),numIn('',1,GS.LIMITS.rows)));
+    box.append(check('edScore',t('ed.scoreCol'),true));
+  }else if(tp.type==='tracks'){
+    box.append(field('edTracks',t('ed.tracks'),area('',5),t('ed.tracksHint')));
+    box.append(check('edLock',t('ed.lock'),true));
+    const ti=document.createElement('input');ti.type='text';ti.autocomplete='off';
+    box.append(field('edTally',t('ed.tally'),ti));
+    const d=g();d.append(field('edMiss',t('ed.missSlots'),numIn('',0,GS.LIMITS.missSlots)),field('edPenalty',t('ed.penalty'),numIn('',0,GS.LIMITS.penalty)));
+  }else if(tp.type==='rounds'){
+    const d=g();d.append(field('edRounds',t('ed.rounds'),numIn('',1,GS.LIMITS.rounds)));
+    box.append(field('edSubs',t('ed.subs'),area('',3),t('ed.subsHint')));
+    const e=g();e.append(field('edMinP',t('ed.minP'),numIn('',1,GS.LIMITS.players)),field('edMaxP',t('ed.maxP'),numIn('',1,GS.LIMITS.players)));
+  }else{
+    box.append(field('edScores',t('ed.scores'),area('',12),t('ed.scoresHint')));
+    const e=g();e.append(field('edMinP',t('ed.minP'),numIn('',1,GS.LIMITS.players)),field('edMaxP',t('ed.maxP'),numIn('',1,GS.LIMITS.players)));
+  }
+  for(const el of box.querySelectorAll('input,textarea')) el.addEventListener(el.type==='checkbox'?'change':'input',onEdit);
+}
+const setV=(id,v)=>{const el=$(id);if(el&&document.activeElement!==el){if(el.type==='checkbox') el.checked=v; else el.value=v;}};
+function syncEditor(){
+  const tp=cur();
+  if(edType!==tp.type) buildEditorFields(tp);
+  $('edBuiltin').hidden=!isBuiltin(tp.id);
+  setV('edTitle',tp.title);setV('edNote',tp.note||'');
+  if(tp.type==='categories'){
+    setV('edCats',tp.sections.map(s=>s.categories.map(c=>c||'-').join('\n')).join('\n\n'));setV('edRows',tp.rows);setV('edScore',tp.scoreColumn);
+  }else if(tp.type==='tracks'){
+    setV('edTracks',tp.tracks.map(x=>`${x.label}: ${x.numbers.join(' ')}`).join('\n'));setV('edLock',tp.tracks.every(x=>x.lock));
+    setV('edTally',tp.tally.join(' '));setV('edMiss',tp.misses.slots);setV('edPenalty',tp.misses.penalty);
+  }else if(tp.type==='rounds'){
+    const n=fill().players, per=tp.roundsByPlayers&&tp.roundsByPlayers[n];
+    $('edRounds').previousElementSibling.textContent=per?t('ed.roundsFor',{n}):t('ed.rounds');
+    setV('edRounds',GS.roundCount(tp,n));setV('edSubs',tp.subColumns.join('\n'));setV('edMinP',tp.players.min);setV('edMaxP',tp.players.max);
+  }else{
+    setV('edScores',tp.sections.map(s=>(s.title||tp.sections.length>1?'# '+s.title+'\n':'')+s.categories.map(c=>GS.catName(c)+(GS.catHint(c)?' | '+GS.catHint(c):'')).join('\n')).join('\n'));
+    setV('edMinP',tp.players.min);setV('edMaxP',tp.players.max);
+  }
+  setV('edJson',JSON.stringify(GS.exportTemplate(tp),null,2));
+  $('edError').hidden=true;$('edJsonError').hidden=true;
+}
+const intOf=id=>{const n=Tools.parseNum($(id).value);return Number.isFinite(n)?Math.round(n):null;};
+// Reads the form into a template object (unchecked); fields the form does not show are kept from tp
+function formTemplate(tp){
+  const o=JSON.parse(JSON.stringify(GS.exportTemplate(tp)));
+  o.title=$('edTitle').value;
+  const note=$('edNote').value.trim(); if(note) o.note=note; else delete o.note;
+  if(tp.type==='categories'){
+    const secs=[];let curS=[];
+    for(const l of lines($('edCats').value)){const x=l.trim();if(x) curS.push(x==='-'?'':x); else if(curS.length){secs.push({categories:curS});curS=[];}}
+    if(curS.length) secs.push({categories:curS});
+    o.sections=secs;o.rows=intOf('edRows');o.scoreColumn=$('edScore').checked;
+  }else if(tp.type==='tracks'){
+    const lock=$('edLock').checked;
+    o.tracks=lines($('edTracks').value).map(l=>l.trim()).filter(Boolean).map((l,i)=>{
+      const m=l.match(/^([^:]*):(.*)$/), label=m?m[1].trim():'', nums=(m?m[2]:l).trim().split(/[\s,;]+/).filter(Boolean);
+      const old=tp.tracks[i];
+      return {label,color:old?old.color:GS.COLOR_NAMES[i%GS.COLOR_NAMES.length],numbers:nums,lock};
+    });
+    o.tally=$('edTally').value.trim().split(/[\s,;]+/).filter(Boolean).map(x=>{const n=Tools.parseNum(x);return Number.isFinite(n)?n:x;});
+    o.misses={slots:intOf('edMiss'),penalty:intOf('edPenalty')};
+  }else if(tp.type==='rounds'){
+    const n=fill().players, r=intOf('edRounds');
+    if(o.roundsByPlayers&&o.roundsByPlayers[n]) o.roundsByPlayers[n]=r; else o.rounds=r;
+    o.subColumns=lines($('edSubs').value).map(x=>x.trim()).filter(Boolean);
+    o.sumColumn=Math.min(o.sumColumn||1,Math.max(1,o.subColumns.length));
+    o.players={min:intOf('edMinP'),max:intOf('edMaxP')};
+  }else{
+    const secs=[];let s=null;
+    for(const l of lines($('edScores').value)){
+      const x=l.trim();if(!x) continue;
+      if(x.startsWith('#')){s={title:x.replace(/^#+/,'').trim(),categories:[]};secs.push(s);}
+      else{
+        if(!s){s={title:'',categories:[]};secs.push(s);}
+        const [name,hint]=x.split('|').map(y=>y.trim());
+        s.categories.push(hint?{name,hint}:name);
+      }
+    }
+    // Bonus and sums stay with the part at the same position
+    o.sections=secs.map((x,i)=>{const old=tp.sections[i];return Object.assign({subtotal:true},old?{subtotal:old.subtotal,total:old.total}:{},old&&old.bonus?{bonus:old.bonus}:{},x);});
+    o.players={min:intOf('edMinP'),max:intOf('edMaxP')};
+  }
+  return o;
+}
+// Saves a changed template; an included one becomes an own copy (with its entries)
+function storeTemplate(tpl,{announce}={}){
+  const tp=cur();
+  if(isBuiltin(tp.id)){
+    if(own.length>=GS.LIMITS.templates){Tools.toast(t('limit',{n:GS.LIMITS.templates}));return false;}
+    const id='own-'+Tools.uid();
+    if(tpl.title===tp.title) tpl.title=t('ed.copyName',{name:tp.title}).slice(0,GS.LIMITS.title);
+    own.push(Object.assign(tpl,{id}));
+    state.fills[id]=JSON.parse(JSON.stringify(fill(tp.id)));
+    state.current=id;
+    saveT();saveS();renderChips();
+    setV('edTitle',tpl.title);$('edBuiltin').hidden=true;
+    Tools.toast(t('ed.copied',{name:tpl.title}));
+    Tools.diag.log('copied builtin',{from:tp.id});
+  }else{
+    const i=own.findIndex(x=>x.id===tp.id);own[i]=Object.assign(tpl,{id:tp.id});saveT();
+    for(const b of document.querySelectorAll('#tplChips button')) if(b.dataset.id===tp.id) b.querySelector('span').textContent=tpl.title;
+    if(announce) Tools.toast(announce);
+  }
+  fill();saveS();renderSheet();renderPreview();
+  return true;
+}
+let editTimer=0;
+function onEdit(){
+  clearTimeout(editTimer);
+  editTimer=setTimeout(()=>{
+    const tp=cur(), r=GS.validate(formTemplate(tp));
+    if(!r.template){$('edError').textContent=errText(r.errors);$('edError').hidden=false;return;}
+    $('edError').hidden=true;
+    if(JSON.stringify(GS.exportTemplate(r.template))===JSON.stringify(GS.exportTemplate(tp))) return;
+    if(storeTemplate(r.template)) setV('edJson',JSON.stringify(GS.exportTemplate(cur()),null,2));
+  },350);
+}
+$('edTitle').addEventListener('input',onEdit);
+$('edNote').addEventListener('input',onEdit);
+$('btnJsonApply').addEventListener('click',()=>{
+  const r=GS.parseFile($('edJson').value);
+  if(!r.templates.length||r.errors.length){$('edJsonError').textContent=errText(r.errors.length?r.errors:[{code:'noTemplates'}]);$('edJsonError').hidden=false;return;}
+  $('edJsonError').hidden=true;
+  const tpl=r.templates[0], tp=cur();
+  if(tpl.type!==tp.type&&!isBuiltin(tp.id)){/* type changed: entries no longer fit */ state.fills[tp.id]={players:0,values:{}};}
+  if(storeTemplate(tpl,{announce:t('ed.applied')})) syncEditor();
+});
+
+/* ================= Menu: import, export, copy, delete ================= */
+$('btnImport').addEventListener('click',()=>{$('pickJson').value='';$('pickJson').click();});
+$('pickJson').addEventListener('change',async()=>{
+  const file=$('pickJson').files[0];if(!file) return;
+  let text='';
+  try{text=file.size>GS.LIMITS.fileBytes?'x'.repeat(GS.LIMITS.fileBytes+1):await file.text();}catch(_){text='';}
+  const r=GS.parseFile(text);
+  Tools.diag.log('import',{ok:r.templates.length,errors:r.errors.map(e=>e.code)});
+  if(!r.templates.length){Tools.menu.close();Tools.toast(t('imp.fail')+' '+errText(r.errors));return;}
+  const room=GS.LIMITS.templates-own.length;
+  if(room<r.templates.length){Tools.toast(t('limit',{n:GS.LIMITS.templates}));if(room<=0) return;}
+  let last=null;
+  for(const tpl of r.templates.slice(0,Math.max(0,room))){last='own-'+Tools.uid();own.push(Object.assign(tpl,{id:last}));}
+  saveT();
+  Tools.menu.close();
+  select(last);
+  const bad=new Set(r.errors.map(e=>e.path.match(/^\[(\d+)\]/)?.[1]??'x')).size;
+  Tools.toast(bad?t('imp.partly',{n:r.templates.length,m:bad}):t('imp.done',{n:r.templates.length}));
+});
+$('btnExport').addEventListener('click',()=>{
+  const tp=cur();
+  const name=(tp.title.toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g,'').replace(/ß/g,'ss').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||t('exp.file')).slice(0,40);
+  Tools.download(new File([JSON.stringify(GS.exportTemplate(tp),null,2)+'\n'],name+'.json',{type:'application/json'}));
+  Tools.diag.log('export json',{type:tp.type});
+});
+$('btnDuplicate').addEventListener('click',()=>{
+  if(own.length>=GS.LIMITS.templates){Tools.toast(t('limit',{n:GS.LIMITS.templates}));return;}
+  const tp=cur(), id='own-'+Tools.uid();
+  own.push(Object.assign(JSON.parse(JSON.stringify(GS.exportTemplate(tp))),{id,title:t('ed.copyName',{name:tp.title}).slice(0,GS.LIMITS.title)}));
+  saveT();Tools.menu.close();select(id);Tools.toast(t('dup.done'));
+});
+$('btnDelete').addEventListener('click',()=>{
+  const tp=cur();if(isBuiltin(tp.id)) return;
+  const i=own.findIndex(x=>x.id===tp.id), f=state.fills[tp.id];
+  own.splice(i,1);delete state.fills[tp.id];saveT();
+  Tools.menu.close();select(GS.BUILTIN_IDS[0]);
+  Tools.undo(t('del.done',{name:tp.title}),()=>{own.splice(Math.min(i,own.length),0,tp);if(f) state.fills[tp.id]=f;saveT();select(tp.id);});
+});
+
+function renderAll(){
+  fill();renderChips();renderSheet();syncPrint();renderPreview();syncEditor();
+  $('btnDelete').hidden=isBuiltin(state.current);
+}
+
+/* ================= WebMCP ================= */
+const tplInfo=id=>{const tp=getTpl(id);return {id,title:tp.title,type:tp.type,included:isBuiltin(id)};};
+Tools.mcp.register({
+  name:'get_sheet',title:'Read the game sheet',readOnly:true,untrusted:true,
+  description:'Reads the open game sheet: all templates to choose from (id, title, type), the chosen template, number of players (and the allowed range), every field with its id, label and entry (cross-off fields: true when crossed), the computed totals and the print settings. Template texts may come from imported files.',
+  execute:()=>{
+    const {tp,f,sheet}=compiled(), calc=GS.compute(tp,f.players,f.values);
+    const fields=GS.inputCells(sheet).map(c=>({id:c.id,label:c.label,kind:c.k==='box'?'cross':c.k==='num'?'number':'text',value:f.values[c.id]??(c.k==='box'?false:'')}));
+    const totals=[];
+    for(const b of sheet.blocks) for(const r of b.rows) for(const c of r.cells) if(c.k==='calc') totals.push({id:c.id,label:c.label,value:calc[c.id]??null});
+    return {templates:[...GS.BUILTIN_IDS,...own.map(x=>x.id)].map(tplInfo),template:tplInfo(state.current),players:f.players,players_range:GS.playerRange(tp),
+      fields,totals,print:{sheets_per_page:state.print.per,orientation:state.print.orient,copies:state.print.copies,print_entries:state.print.filled}};
+  }
+});
+Tools.mcp.register({
+  name:'select_template',title:'Choose a template',label:'mcp.select',
+  description:'Chooses the template to fill in by its id (see get_sheet) and optionally the number of players (within the allowed range of the template). Entries of every template are kept. Returns the template and players.',
+  inputSchema:{type:'object',properties:{
+    id:{type:'string',maxLength:60,description:'Template id from get_sheet.'},
+    players:{type:'integer',minimum:1,maximum:GS.LIMITS.players,description:'Number of players (columns); only for round matrix and scorecard templates.'}
+  },required:['id'],additionalProperties:false},
+  execute:({id,players})=>{
+    if(!getTpl(id)) throw new Error('Unknown template id. Use get_sheet to list the templates.');
+    select(id);
+    if(players!=null){const tp=cur(), r=GS.playerRange(tp);if(players<r.min||players>r.max) throw new Error(`players must be between ${r.min} and ${r.max} for this template`);fill().players=players;saveS();renderAll();}
+    return {template:tplInfo(id),players:fill().players};
+  }
+});
+Tools.mcp.register({
+  name:'set_values',title:'Fill in the game sheet',label:'mcp.values',
+  description:'Fills in fields of the open game sheet by their id (see get_sheet): text or number fields take "value" (a string; empty string clears), cross-off fields take "crossed" (true or false). Totals are computed in the app. Returns the changed fields and all totals.',
+  inputSchema:{type:'object',properties:{
+    values:{type:'array',minItems:1,maxItems:200,items:{type:'object',properties:{
+      id:{type:'string',maxLength:20},value:{type:'string',maxLength:40},crossed:{type:'boolean'}
+    },required:['id'],additionalProperties:false}}
+  },required:['values'],additionalProperties:false},
+  execute:({values})=>{
+    const {sheet}=compiled(), cells=new Map(GS.inputCells(sheet).map(c=>[c.id,c]));
+    for(const v of values){
+      const c=cells.get(v.id);
+      if(!c) throw new Error(`Unknown field id "${v.id}". Use get_sheet to list the fields.`);
+      if(c.k==='box'&&typeof v.crossed!=='boolean') throw new Error(`Field "${v.id}" is a cross-off field and takes "crossed": true or false.`);
+      if(c.k!=='box'&&typeof v.value!=='string') throw new Error(`Field "${v.id}" takes "value" (a string).`);
+      if(c.k==='num'&&v.value.trim()&&GS.num(v.value)==null) throw new Error(`Field "${v.id}" takes a number.`);
+    }
+    const f=fill();
+    for(const v of values){
+      const x=cells.get(v.id).k==='box'?v.crossed:v.value;
+      if(x===''||x===false) delete f.values[v.id]; else f.values[v.id]=typeof x==='string'?x.slice(0,40):true;
+    }
+    saveS();renderSheet();renderPreview();
+    const calc=GS.compute(cur(),f.players,f.values);
+    return {changed:values.map(v=>({id:v.id,value:f.values[v.id]??(cells.get(v.id).k==='box'?false:'')})),totals:calc};
+  }
+});
+Tools.mcp.register({
+  name:'set_print',title:'Change print settings',label:'mcp.print',
+  description:'Changes the print settings of the A4 PDF: sheets per page (1, 2, 4, 6 or 8), orientation (auto, portrait, landscape), number of copies (1–48) and whether entries are printed. Only the given values change; the preview updates in the app. Returns the settings, pages and text size.',
+  inputSchema:{type:'object',properties:{
+    sheets_per_page:{type:'integer',enum:GS.PER},
+    orientation:{type:'string',enum:['auto','portrait','landscape']},
+    copies:{type:'integer',minimum:1,maximum:48},
+    print_entries:{type:'boolean'}
+  },additionalProperties:false},
+  execute:(a)=>{
+    if(a.sheets_per_page!=null){if(!GS.PER.includes(a.sheets_per_page)) throw new Error('sheets_per_page must be 1, 2, 4, 6 or 8');state.print.per=a.sheets_per_page;}
+    if(a.orientation!=null){if(!['auto','portrait','landscape'].includes(a.orientation)) throw new Error('orientation must be auto, portrait or landscape');state.print.orient=a.orientation;}
+    if(a.copies!=null) state.print.copies=Tools.clamp(Math.round(a.copies),1,48);
+    if(a.print_entries!=null) state.print.filled=!!a.print_entries;
+    saveS();syncPrint();renderPreview();
+    const P=plan();
+    return {sheets_per_page:state.print.per,orientation:state.print.orient,page:P.g.orient,copies:state.print.copies,pages:P.pages,print_entries:state.print.filled,text_pt:Math.round(lastPt*10)/10};
+  }
+});
+
+Tools.diag.info(()=>({template:isBuiltin(state.current)?state.current:'own',type:cur().type,own:own.length,players:fill().players,
+  entries:Object.keys(fill().values).length,per:state.print.per,orient:state.print.orient,copies:state.print.copies,filled:state.print.filled,pt:Math.round(lastPt*10)/10}));
+renderAll();
+Tools.onLang(()=>{edType=null;renderAll();});
+})();
+</script>
+</body>
+</html>
