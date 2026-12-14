@@ -72,7 +72,7 @@ Liste von Hand gepflegt in `scripts/models.json`.
 | [MI-GAN](https://huggingface.co/andraniksargsyan/migan) | MIT | Andranik Sargsyan u. a. (Picsart AI Research) | [photo-editor](photo-editor/) | Retusche: Bereiche schnell auffüllen |
 | [LaMa (OpenCV Zoo)](https://huggingface.co/opencv/inpainting_lama) | Apache-2.0 | Samsung AI Center (LaMa); ONNX: OpenCV | [photo-editor](photo-editor/) | Retusche: größere Bereiche auffüllen |
 | [Janus-Pro-1B (ONNX)](https://huggingface.co/onnx-community/Janus-Pro-1B-ONNX), [Janus-Pro-1B](https://huggingface.co/deepseek-ai/Janus-Pro-1B) | [MIT (Code) + DeepSeek Model License (Gewichte, mit Nutzungsbeschränkungen)](https://github.com/deepseek-ai/Janus/blob/main/LICENSE-MODEL) | DeepSeek; ONNX: onnx-community | [text-to-image](text-to-image/) | Bilder aus einer Beschreibung malen |
-| [Stable Audio 3 Small Music (ONNX, 4-Bit)](https://huggingface.co/lsb/stable-audio-3-small-music-onnx) | [Stability AI Community License (Text-Encoder T5Gemma zusätzlich Gemma Terms of Use)](https://huggingface.co/lsb/stable-audio-3-small-music-onnx/blob/main/LICENSE.md) | Stability AI (Stable Audio 3), Google (T5Gemma); ONNX-Umwandlung: lsb | [audio-ai-bench](audio-ai-bench/) | Musik aus Text erzeugen (Testseite) |
+| [Stable Audio 3 Small Music (ONNX, 4-Bit)](https://huggingface.co/lsb/stable-audio-3-small-music-onnx) | [Stability AI Community License (Text-Encoder T5Gemma zusätzlich Gemma Terms of Use)](https://huggingface.co/lsb/stable-audio-3-small-music-onnx/blob/main/LICENSE.md) | Stability AI (Stable Audio 3), Google (T5Gemma); ONNX-Umwandlung: lsb | [music-generator](music-generator/) | Musik aus einer Beschreibung erzeugen |
 
 ## Weitere Lizenzdateien
 

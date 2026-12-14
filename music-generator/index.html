@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Musik-Generator</title>
+<meta name="description" content="Aus einer Beschreibung ein Musikstück machen – mit dem KI-Modell Stable Audio 3 direkt auf dem Gerät. Kein Konto, keine Cloud: Der Text verlässt das Gerät nicht.">
+<meta name="tool:tags" content="Freizeit, Musik, KI">
+<meta name="tool:features" content="Verlauf, Download nötig, KI-Agent">
+<meta name="tool:webmcp" content="generate_music, get_state">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann eine Beschreibung und eine Länge eintragen und daraus Musik machen lassen, wenn das Modell schon heruntergeladen ist, und den Stand der App lesen. Das Stück erscheint hier in der App und im Verlauf.">
+<meta name="tool:webmcp-help-en" content="An AI agent can enter a description and a length and have music made from it once the model has been downloaded, and read the state of the app. The piece appears here in the app and in the history.">
+<meta name="tool:icon" content="music">
+<meta name="tool:color" content="#a3266f">
+<meta name="tool:short-name" content="Musik-KI">
+<meta name="tool:title-en" content="Music Generator">
+<meta name="tool:description-en" content="Turn a description into a piece of music – with the AI model Stable Audio 3 right on the device. No account, no cloud: the text never leaves the device.">
+<meta name="tool:short-name-en" content="Music AI">
+<meta name="tool:storage" content="music-generator.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Musik-KI">
+<meta name="theme-color" content="#a3266f">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+/* Accent = tool:color (light); a lighter shade of it for dark mode */
+:root{--accent:#a3266f;--accent-text:#ffffff}
+@media (prefers-color-scheme: dark){:root{--accent:#f29ac9;--accent-text:#3d0a27}}
+/* Input and result: two columns on wide screens (main.cols, UI-KONZEPT.md 4c) */
+main{padding:12px;display:grid;gap:12px}
+textarea#prompt{min-height:96px}
+.examples{margin-block:8px 4px}
+.hint{font-size:14px;color:var(--muted);margin:4px 0 10px}
+.status{font-size:14px;margin-block:8px 0;min-height:1.4em}
+.status.err{color:var(--err)}
+.status.ok{color:var(--ok)}
+progress{width:100%;margin-block-start:8px}
+#needs{margin-block-start:10px}
+.result audio{width:100%;margin-block-end:8px}
+.result-meta{font-size:14px;color:var(--muted);margin:0 0 8px;overflow-wrap:anywhere}
+.model-info{font-size:14px;color:var(--muted);margin:0 0 8px}
+/* History: play symbol, description, length and time */
+.hist .open{display:flex;align-items:center;gap:10px;text-align:start}
+.hist .open>.ic{flex:none}
+.hist .txt{min-width:0;display:flex;flex-direction:column}
+</style>
+</head>
+<body>
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Musik-Generator</span></h1>
+  <p class="sub" data-i18n="sub">Musik aus einer Beschreibung – komponiert auf diesem Gerät, ohne Cloud.</p>
+</header>
+
+<main class="cols">
+  <section class="card" aria-labelledby="h-prompt">
+    <h2 id="h-prompt"><span class="step">1</span><span data-i18n="h.prompt">Beschreibung</span></h2>
+    <div class="form-field">
+      <label for="prompt" data-i18n="promptLabel">Wie soll die Musik klingen?</label>
+      <textarea id="prompt" maxlength="500" placeholder="z. B. calm solo piano, 90 BPM" data-i18n-attr="placeholder:promptPh"></textarea>
+    </div>
+    <p class="hint" data-i18n="hint">Auf Englisch beschreiben: Instrumente, Stil, Stimmung, Tempo (z. B. „lo-fi hip hop beat, mellow, 80 BPM“).</p>
+    <div class="chips examples" id="examples" role="group" aria-label="Beispiele" data-i18n-attr="aria-label:examples"></div>
+    <div class="form-field range"><label for="length"><span data-i18n="length">Länge</span> <output id="lengthOut" for="length"></output></label><input type="range" id="length" min="2" max="30" step="1"></div>
+    <div class="notice warn" id="noGpu" hidden>
+      <svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#alert-triangle"/></svg>
+      <p data-i18n="noGpu">Dieser Browser hat kein WebGPU – dann rechnet nur der Prozessor, und ein Stück dauert mehrere Minuten. Schneller geht es z. B. mit Chrome auf Android (ab Version 121), Chrome oder Edge am Computer, Safari ab iOS/macOS 26.</p>
+    </div>
+    <div class="notice warn" id="crashNote" role="alert" hidden>
+      <svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#alert-triangle"/></svg>
+      <p id="crashText"></p>
+    </div>
+    <button type="button" class="btn primary block" id="btnGo"><svg class="ic" aria-hidden="true"><use id="goIcon" href="../assets/icons.svg#sparkles"/></svg><span id="goText" data-i18n="go">Musik machen</span></button>
+    <p class="muted" id="needs" hidden></p>
+    <p class="model-info" id="firstHint" hidden></p>
+    <progress id="progress" max="100" hidden></progress>
+    <p class="status" id="status" role="status"></p>
+  </section>
+
+  <section class="card result" aria-labelledby="h-result">
+    <h2 id="h-result"><span class="step">2</span><span data-i18n="h.result">Musik</span></h2>
+    <div class="empty-state" id="empty">
+      <svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#music"/></svg>
+      <p data-i18n="empty">Noch keine Musik. Beschreibung eingeben und „Musik machen“ tippen.</p>
+    </div>
+    <div id="resultBox" hidden>
+      <audio id="audio" controls aria-label="Erzeugte Musik" data-i18n-attr="aria-label:player"></audio>
+      <p class="result-meta" id="resultMeta"></p>
+      <div class="toolbar">
+        <button type="button" id="btnSave" aria-label="Musik als WAV speichern" title="Musik als WAV speichern" data-i18n-attr="aria-label:saveLong; title:saveLong"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg><span class="tb-label" data-i18n="save">Speichern</span></button>
+        <button type="button" id="btnShare" hidden aria-label="Musik teilen" title="Musik teilen" data-i18n-attr="aria-label:shareLong; title:shareLong"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#share"/></svg><span class="tb-label" data-i18n="share">Teilen</span></button>
+        <button type="button" id="btnReuse" aria-label="Beschreibung und Länge übernehmen" title="Beschreibung und Länge übernehmen" data-i18n-attr="aria-label:reuseLong; title:reuseLong"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#pencil"/></svg><span class="tb-label" data-i18n="reuse">Bearbeiten</span></button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<section class="card" id="histCard" aria-labelledby="h-hist" data-menu data-icon="history">
+  <h2 id="h-hist"><span data-i18n="history">Verlauf</span> <span class="badge" id="histCount">0</span></h2>
+  <ul class="hist list-rows" id="hist"></ul>
+  <div class="row" style="margin-block-start:8px">
+    <button type="button" class="btn small danger" id="btnClearHist"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="clearHist">Verlauf löschen</span></button>
+  </div>
+</section>
+
+<section class="card" id="settingsCard" aria-labelledby="h-settings" data-menu data-icon="settings">
+  <h2 id="h-settings" data-i18n="settings">Einstellungen</h2>
+  <div class="form-field">
+    <span class="label" id="l-steps" data-i18n="quality">Rechenschritte</span>
+    <div class="seg" role="group" aria-labelledby="l-steps" id="segSteps">
+      <button type="button" aria-pressed="false" data-v="4"><span data-i18n="fast">Schnell (4)</span></button>
+      <button type="button" aria-pressed="true" data-v="8"><span data-i18n="good">Gut (8)</span></button>
+    </div>
+  </div>
+  <p class="hint" data-i18n="qualityNote">4 Schritte sind fast doppelt so schnell, klingen aber etwas rauer. Empfohlen: 8.</p>
+  <h3 data-i18n="model">KI-Modell</h3>
+  <p class="model-info" id="modelInfo" aria-live="polite"></p>
+  <div class="row"><button type="button" class="btn small danger" id="btnDeleteModel"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="deleteModel">Modell löschen</span></button></div>
+</section>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+  <div data-lang="de">
+  <p>Macht aus einer kurzen Beschreibung ein Musikstück (Stereo, 2 bis 30 Sekunden) – mit dem KI-Modell <strong>Stable Audio 3 Small Music</strong>, das <strong>komplett auf diesem Gerät</strong> läuft. Nach dem einmaligen Download funktioniert es <strong>offline</strong>; die Beschreibung wird nirgends hingeschickt.</p>
+  <h3>Bedienung</h3>
+  <ul>
+    <li>Beschreibung eintippen oder ein Beispiel antippen, Länge wählen, dann <strong>Musik machen</strong>. Beim ersten Mal fragt die App, ob das Modell heruntergeladen werden soll (ca. 680 MB, am besten im WLAN).</li>
+    <li>Das Modell liest zuerst den Text, komponiert dann in mehreren Schritten (der Balken zeigt sie) und macht daraus zum Schluss den Klang. Auf einem Handy mit Grafikchip dauern 10 Sekunden Musik etwa eine Dreiviertelminute, auf dem Computer meist weniger. <strong>Stopp</strong> bricht ab. Der Bildschirm bleibt dabei an.</li>
+    <li>Jedes Stück fällt anders aus – noch einmal <strong>Musik machen</strong> ergibt eine neue Variante.</li>
+    <li>Unter dem Stück: <strong>Speichern</strong> als WAV-Datei, <strong>Teilen</strong> (wo der Browser es kann) und <strong>Bearbeiten</strong>, das Beschreibung und Länge wieder übernimmt.</li>
+    <li>Die letzten 12 Stücke stehen im Menü (☰) unter <strong>Verlauf</strong>; antippen spielt sie wieder.</li>
+    <li><strong>Englisch</strong> klappt am besten: Instrumente, Stil, Stimmung und Tempo („solo acoustic guitar, warm, 100 BPM“). Gesang kann das Modell nicht. Ruhige Stücke klingen oft schon vor dem Ende aus – das Modell komponiert ein Ende hinein. Für durchgehende Loops hilft ein Rhythmus in der Beschreibung („drum loop“, „beat“).</li>
+    <li><em>Einstellungen</em> → <strong>Rechenschritte</strong>: „Schnell“ braucht etwa halb so lange, klingt aber etwas rauer.</li>
+  </ul>
+  <h3>Das Modell</h3>
+  <p>Powered by Stability AI. <strong>Stable Audio 3 Small Music</strong> von <strong>Stability AI</strong>, für den Browser umgewandelt (ONNX, 4 Bit) vom Konto <code>lsb</code> auf <strong>Hugging Face</strong>. Den Text liest das Modell T5Gemma von Google. Die Dateien lädt der Browser direkt von dort, immer in derselben festen Version; Hugging Face sieht dabei wie bei jedem Download die IP-Adresse, aber nie die Beschreibungen. Das Modell gehört nicht zu dieser Seite; die Rechen-Bibliotheken (ONNX Runtime, transformers.js für die Zerlegung des Texts) liegen auf dieser Seite. Vor jede Beschreibung setzt die App die Stil-Angabe „TrackType: Music, VocalType: Instrumental.“, wie Stability es empfiehlt.</p>
+  <p>Lizenz: <a href="https://huggingface.co/lsb/stable-audio-3-small-music-onnx/blob/main/LICENSE.md">Stability AI Community License</a> – frei für private und nicht-kommerzielle Nutzung sowie für Firmen unter 1 Mio. US-Dollar Jahresumsatz (kommerzielle Nutzung bei Stability AI anmelden, darüber nur mit Enterprise-Lizenz). Der Text-Teil T5Gemma zusätzlich unter den <a href="https://ai.google.dev/gemma/terms">Gemma-Nutzungsbedingungen</a> von Google. Erzeugte Musik darf nicht zum Trainieren anderer großer KI-Modelle dienen. Für die Stücke ist, wer sie erzeugt und verwendet, selbst verantwortlich.</p>
+  <h3>Gut zu wissen</h3>
+  <ul>
+    <li><strong>WebGPU</strong> macht es schnell: Das Modell rechnet dann auf dem Grafikchip. Ohne WebGPU (z. B. ältere Browser, Firefox auf Android) rechnet der Prozessor – das geht, dauert aber mehrere Minuten je Stück; dann erscheint ein Hinweis.</li>
+    <li><strong>Arbeitsspeicher:</strong> Beim Komponieren braucht der Browser rund 1 GB. Auf Handys mit wenig Speicher kann Chrome die Seite beenden; dann zeigt sie beim nächsten Öffnen einen Hinweis. Andere Apps schließen und eine kürzere Länge helfen. Wechselt man in eine andere App, gibt die Seite das Modell frei; das nächste Stück startet es neu aus dem Speicher des Browsers (ohne Download).</li>
+    <li>Ein abgebrochener Download geht beim nächsten Mal weiter – die Dateien werden einzeln geladen und bleiben gespeichert. <em>Einstellungen</em> → <strong>Modell löschen</strong> gibt den Platz wieder frei.</li>
+    <li>Gespeichert wird nur in diesem Browser: die Einstellungen und die Beschreibungen des Verlaufs (siehe „Daten sichern“), die Stücke des Verlaufs und das Modell im Browser-Speicher. Die Stücke selbst sind nicht Teil der Sicherung – zum Aufheben <strong>Speichern</strong>.</li>
+    <li><strong>iPhone:</strong> Eine zum Home-Bildschirm hinzugefügte App hat eigenen Speicher und lädt das Modell dort noch einmal.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>Turns a short description into a piece of music (stereo, 2 to 30 seconds) – with the AI model <strong>Stable Audio 3 Small Music</strong>, which runs <strong>entirely on this device</strong>. After a one-time download it works <strong>offline</strong>; the description is never sent anywhere.</p>
+  <h3>How to use</h3>
+  <ul>
+    <li>Type a description or tap an example, choose the length, then <strong>Make music</strong>. The first time, the app asks whether to download the model (about 680 MB, preferably over Wi-Fi).</li>
+    <li>The model first reads the text, then composes in several steps (the bar shows them) and finally turns that into sound. On a phone with a graphics chip 10 seconds of music take about three quarters of a minute, on a computer usually less. <strong>Stop</strong> cancels. The screen stays on meanwhile.</li>
+    <li>Every piece turns out differently – <strong>Make music</strong> again gives a new variant.</li>
+    <li>Below the piece: <strong>Save</strong> as a WAV file, <strong>Share</strong> (where the browser can) and <strong>Edit</strong>, which takes the description and length over again.</li>
+    <li>The last 12 pieces are in the menu (☰) under <strong>History</strong>; tap one to play it again.</li>
+    <li><strong>English</strong> works best: instruments, style, mood and tempo (“solo acoustic guitar, warm, 100 BPM”). The model cannot sing. Calm pieces often fade out before the end – the model composes an ending into them. For continuous loops a rhythm in the description helps (“drum loop”, “beat”).</li>
+    <li><em>Settings</em> → <strong>Compute steps</strong>: “Fast” takes about half as long but sounds a little rougher.</li>
+  </ul>
+  <h3>The model</h3>
+  <p>Powered by Stability AI. <strong>Stable Audio 3 Small Music</strong> by <strong>Stability AI</strong>, converted for the browser (ONNX, 4 bit) by the account <code>lsb</code> on <strong>Hugging Face</strong>. The text is read by the model T5Gemma by Google. The browser downloads the files directly from there, always in the same fixed version; like with any download, Hugging Face sees the IP address, but never the descriptions. The model is not part of this site; the computing libraries (ONNX Runtime, transformers.js for splitting the text) are served from this site. The app puts the style tag “TrackType: Music, VocalType: Instrumental.” in front of every description, as Stability recommends.</p>
+  <p>Licence: <a href="https://huggingface.co/lsb/stable-audio-3-small-music-onnx/blob/main/LICENSE.md">Stability AI Community License</a> – free for private and non-commercial use and for companies with less than USD 1 million annual revenue (register commercial use with Stability AI, above that only with an enterprise licence). The text part T5Gemma also under Google’s <a href="https://ai.google.dev/gemma/terms">Gemma Terms of Use</a>. Generated music must not be used to train other large AI models. Whoever creates and uses the pieces is responsible for them.</p>
+  <h3>Good to know</h3>
+  <ul>
+    <li><strong>WebGPU</strong> makes it fast: the model then runs on the graphics chip. Without WebGPU (e.g. older browsers, Firefox on Android) the processor does the work – that works but takes several minutes per piece; a notice appears then.</li>
+    <li><strong>Memory:</strong> composing needs about 1 GB in the browser. On phones with little memory Chrome may close the page; it then shows a notice the next time it opens. Closing other apps and a shorter length help. When you switch to another app, the page lets go of the model; the next piece starts it again from the browser’s storage (no download).</li>
+    <li>An interrupted download continues next time – the files are downloaded one by one and stay stored. <em>Settings</em> → <strong>Delete model</strong> frees the space again.</li>
+    <li>Only stored in this browser: the settings and the descriptions in the history (see “Back up data”), the history’s pieces and the model in the browser’s storage. The pieces themselves are not part of the backup – use <strong>Save</strong> to keep them.</li>
+    <li><strong>iPhone:</strong> an app added to the home screen has its own storage and downloads the model there again.</li>
+  </ul>
+  </div>
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann eine Beschreibung und eine Länge eintragen und daraus Musik machen lassen, wenn das Modell schon heruntergeladen ist, und den Stand der App lesen. Das Stück erscheint hier in der App und im Verlauf. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can enter a description and a length and have music made from it once the model has been downloaded, and read the state of the app. The piece appears here in the app and in the history. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <!-- Troubleshooting: keep in every app. The button copies Tools.diag.text() (see assets/common.js). -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version 3d0fc6c4bfc9</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script src="music.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -13,6 +13,7 @@ import { fakeWorker as fakeFaceWorker, photo as facePhoto, withExifDate } from '
 import * as Aging from './face-aging-fakes.mjs';
 import * as AgeG from './age-gender-fakes.mjs';
 import * as Painter from './text-to-image-fakes.mjs';
+import * as Music from './music-generator-fakes.mjs';
 import { fakeYoutube, playerFrame, LIST, LIST_TITLE, VIDEOS } from './fake-youtube.mjs';
 import { FEED_ORIGIN, FEED_PROBLEMS, mockFeeds } from './feed-mock.mjs';
 import { PODCAST_PROBLEMS, SHOW_LINK, mockPodcasts } from './podcast-mock.mjs';
@@ -6250,6 +6251,55 @@ test('text-to-image: generate_image without WebGPU', async ({ page }) => {
   await expect(page.locator('#noGpu')).toBeVisible();
   expect(await call(page, 'text_to_image_generate_image', { prompt: 'x' })).toEqual({ ok: false, error: 'This browser has no WebGPU, so the model cannot run here.' });
   expect((await call(page, 'text_to_image_get_state', {})).result).toMatchObject({ webgpu: false });
+});
+
+test.describe('music-generator tools', () => {
+  test.beforeEach(async ({ page }) => {
+    await fakeModelContext(page);
+    await Music.fakeComposer(page);
+    await page.goto('/music-generator/');
+    await expect(page.locator('#modelInfo')).not.toBeEmpty();
+  });
+
+  test('generate_music: only with a downloaded model; the piece appears in the app', async ({ page }) => {
+    // Not downloaded yet: an agent must not start a download of 683 MB (and no question is shown)
+    let asked = 0;
+    await onDialog(page, d => { asked++; d.dismiss(); });
+    expect(await call(page, 'music_generator_generate_music', { prompt: 'calm piano', seconds: 5 })).toEqual({
+      ok: false, error: 'The model has not been downloaded yet. The user has to make the first piece in the app, which asks before downloading.',
+    });
+    expect(asked).toBe(0);
+    expect(await page.evaluate(() => window.__music.posted.length)).toBe(0);
+    expect((await call(page, 'music_generator_get_state', {})).result).toEqual({
+      prompt: 'calm piano', seconds: 5, steps: 8, busy: false, webgpu: true, model: 'not downloaded', shown: null, historyCount: 0,
+    });
+
+    await Music.markDownloaded(page);
+    const r = await call(page, 'music_generator_generate_music', { prompt: '  drum loop, funk ', seconds: 4 });
+    expect(r).toEqual({ ok: true, result: { made: true, seconds: 4, took_seconds: 12.5, historyCount: 1 } });
+    expect(asked).toBe(0);
+    const gen = (await page.evaluate(() => window.__music.posted)).find(m => m.type === 'generate');
+    expect(gen).toMatchObject({ seconds: 4, steps: 8, device: 'webgpu', ids: Music.tokenIds('drum loop, funk') });
+    await expect(page.locator('#prompt')).toHaveValue('drum loop, funk');
+    await expect(page.locator('#lengthOut')).toHaveText('4 s');
+    await expect(page.locator('#resultMeta')).toHaveText('drum loop, funk · 4 s · in 12,5 s berechnet');
+    await expect(page.locator('#toast')).toHaveText('KI-Agent: Musik gemacht');
+    // Without seconds the length set in the app is used
+    expect((await call(page, 'music_generator_generate_music', { prompt: 'synthwave' })).result).toMatchObject({ seconds: 4, historyCount: 2 });
+    expect((await call(page, 'music_generator_get_state', {})).result).toMatchObject({ model: 'downloaded', shown: 'synthwave', historyCount: 2, busy: false });
+  });
+
+  test('generate_music: errors from the model, invalid input', async ({ page }) => {
+    await Music.markDownloaded(page);
+    await page.evaluate(() => { window.__music.reply = { delay: 5, error: { code: 'memory', message: 'out of memory' } }; });
+    expect(await call(page, 'music_generator_generate_music', { prompt: 'x' })).toEqual({ ok: false, error: 'Composing failed: out of memory' });
+    await expect(page.locator('#status')).toHaveText(/^Fehler beim Komponieren: out of memory/);
+    await page.evaluate(() => { window.__music.reply = { delay: 5, error: { code: 'space', message: 'NO_SPACE' } }; });
+    expect((await call(page, 'music_generator_generate_music', { prompt: 'x' })).error).toBe('Not enough free storage on the device for the model.');
+    expect((await call(page, 'music_generator_generate_music', { prompt: '   ' })).error).toBe('The prompt is empty.');
+    for (const seconds of [1, 31, 2.5]) expect((await call(page, 'music_generator_generate_music', { prompt: 'x', seconds })).ok, String(seconds)).toBe(false);
+    await expect(page.locator('#histCount')).toHaveText('0');
+  });
 });
 
 test.describe('storage-manager tools', () => {
