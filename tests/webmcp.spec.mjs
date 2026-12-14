@@ -6386,3 +6386,40 @@ test.describe('appointment-card tools', () => {
     expect(saved).toMatchObject({ name: 'Zahnarztpraxis Beispiel', g2t: '', per: 4, frame: 'none', ink: '#aa0000', title: null });
   });
 });
+
+test.describe('game-sheets tools', () => {
+  test.beforeEach(async ({ page }) => {
+    await fakeModelContext(page);
+    await page.goto('/game-sheets/');
+  });
+
+  test('get_sheet lists templates and fields; select_template, set_values and set_print change the app visibly', async ({ page }) => {
+    const g = (await call(page, 'game_sheets_get_sheet', {})).result;
+    expect(g.templates.map(t => t.id)).toEqual(['b-categories', 'b-tracks', 'b-rounds', 'b-scorecard']);
+    expect(g.template).toEqual({ id: 'b-categories', title: 'Kategorien-Runden', type: 'categories', included: true });
+    expect(g.fields).toContainEqual({ id: 'p0.0', label: 'Punkte, Runde 1', kind: 'number', value: '' });
+
+    const s = await call(page, 'game_sheets_select_template', { id: 'b-scorecard', players: 3 });
+    expect(s.result).toEqual({ template: { id: 'b-scorecard', title: 'Würfel-Wertung', type: 'scorecard', included: true }, players: 3 });
+    await expect(page.locator('#sheet thead th')).toHaveText(['Spiel 1', 'Spiel 2', 'Spiel 3']);
+    expect((await call(page, 'game_sheets_select_template', { id: 'b-scorecard', players: 9 })).ok).toBe(false);
+
+    // 6 × 11 = 66 ≥ 63 → bonus 35, upper part 101
+    const v = await call(page, 'game_sheets_set_values', { values: [{ id: 's0.5.0', value: '66' }, { id: 'n0', value: 'Ada' }] });
+    expect(v.error).toBeUndefined();
+    expect(v.result.totals).toMatchObject({ 'S0.0': 66, 'B0.0': 35, 'U0.0': 101, T0: 101 });
+    await expect(page.locator('#sheet [data-id="s0.5.0"]')).toHaveValue('66');
+    expect((await call(page, 'game_sheets_set_values', { values: [{ id: 's0.0.0', value: 'viel' }] })).ok).toBe(false);
+    expect((await call(page, 'game_sheets_set_values', { values: [{ id: 'nope', value: '1' }] })).ok).toBe(false);
+
+    await call(page, 'game_sheets_select_template', { id: 'b-tracks' });
+    const x = await call(page, 'game_sheets_set_values', { values: [{ id: 't1.0', crossed: true }, { id: 't1.1', crossed: true }] });
+    expect(x.result.totals).toMatchObject({ ts1: 3, T: 3 });
+    await expect(page.getByRole('button', { name: 'Gelb 3' })).toHaveAttribute('aria-pressed', 'true');
+
+    const p = await call(page, 'game_sheets_set_print', { sheets_per_page: 2, copies: 5, orientation: 'portrait' });
+    expect(p.result).toMatchObject({ sheets_per_page: 2, orientation: 'portrait', page: 'portrait', copies: 5, pages: 3, print_entries: true });
+    await expect(page.locator('input[name="per"][value="2"]')).toBeChecked();
+    await expect(page.locator('#btnPdfLabel')).toHaveText('PDF herunterladen (3 Seiten)');
+  });
+});

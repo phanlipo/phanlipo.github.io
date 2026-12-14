@@ -2,7 +2,7 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:30eb3b06-b426-808e-9405-3149f9d1177e",
+  "serialNumber": "urn:uuid:8bec27be-650b-860e-8f68-2fb35a115960",
   "version": 1,
   "metadata": {
     "lifecycles": [
@@ -627,6 +627,18 @@
         {
           "type": "website",
           "url": "https://phanlipo.github.io/function-plotter/"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "app:game-sheets",
+      "name": "game-sheets",
+      "description": "Spielzettel",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://phanlipo.github.io/game-sheets/"
         }
       ]
     },
@@ -6589,7 +6601,7 @@
         },
         {
           "name": "phanlipo:used-by",
-          "value": "appointment-card, baby-card, business-card, markdown-editor, pdf-edit, pdf-viewer"
+          "value": "appointment-card, baby-card, business-card, game-sheets, markdown-editor, pdf-edit, pdf-viewer"
         },
         {
           "name": "phanlipo:offline-cache",
@@ -8417,6 +8429,7 @@
         "app:four-in-a-row",
         "app:fuel-prices",
         "app:function-plotter",
+        "app:game-sheets",
         "app:hangman",
         "app:image-converter",
         "app:image-swipe",
@@ -8757,6 +8770,12 @@
     {
       "ref": "app:function-plotter",
       "dependsOn": []
+    },
+    {
+      "ref": "app:game-sheets",
+      "dependsOn": [
+        "vendor:pdf-lib"
+      ]
     },
     {
       "ref": "app:hangman",

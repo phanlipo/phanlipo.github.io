@@ -1001,6 +1001,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "game-sheets",
+   "title": "Spielzettel",
+   "titleEn": "Game Sheets",
+   "color": "#6b4fa0",
+   "storage": [
+    "game-sheets."
+   ]
+  },
+  {
    "id": "voice-memo",
    "title": "Sprach-Memo",
    "titleEn": "Voice Memo",
