@@ -10,13 +10,20 @@
 // UTF-8 bytes + 4 – with spaces as "▁" like Gemma (see tokenIds).
 
 export const BASE = 'https://huggingface.co/lsb/stable-audio-3-small-music-onnx/resolve/d523962dc41a9c632a4928ff9e02538bb11f1806/';
+export const SFX_BASE = 'https://huggingface.co/phanlipo/stable-audio-3-small-sfx-onnx/resolve/85b401e37e787255413313d866076314b2c5dac9/';
 export const FILES = ['tokenizer/tokenizer.json', 'tokenizer/tokenizer_config.json', 'onnx/number_conditioner.onnx',
   'onnx/text_encoder_q4.onnx', 'onnx/text_encoder_q4_chunk_0.data', 'onnx/text_encoder_q4_chunk_1.data', 'onnx/text_encoder_q4_chunk_2.data',
   'onnx/dit_q4.onnx', 'onnx/dit_q4_chunk_0.data', 'onnx/dit_q4_chunk_1.data', 'onnx/dit_q4_chunk_2.data', 'onnx/dit_q4_chunk_3.data',
   'onnx/decoder_q4.onnx', 'onnx/decoder_q4_chunk_0.data'];
+// The sound effects model has its own graphs and DiT weights; tokenizer, text encoder weights and decoder come from the music repository
+export const SFX_OWN = ['onnx/number_conditioner.onnx', 'onnx/text_encoder_q4.onnx', 'onnx/dit_q4.onnx',
+  'onnx/dit_q4_chunk_0.data', 'onnx/dit_q4_chunk_1.data', 'onnx/dit_q4_chunk_2.data', 'onnx/dit_q4_chunk_3.data'];
+/** Download addresses of a model ('music' | 'sfx') */
+export const urls = (kind = 'music') => FILES.map(f => (kind === 'sfx' && SFX_OWN.includes(f) ? SFX_BASE : BASE) + f);
 export const TAGS = 'TrackType: Music, VocalType: Instrumental.';
+export const SFX_TAGS = 'TrackType: SFX.';
 /** Token ids the tiny tokenizer gives for a description (with the style tags the app puts in front) */
-export const tokenIds = text => [...new TextEncoder().encode(`${TAGS} ${text}`.replace(/ /g, '▁'))].map(b => b + 4).slice(0, 256);
+export const tokenIds = (text, tags = TAGS) => [...new TextEncoder().encode(`${tags} ${text}`.replace(/ /g, '▁'))].map(b => b + 4).slice(0, 256);
 
 function tinyTokenizer() {
   const vocab = { '<pad>': 0, '<eos>': 1, '<bos>': 2, '<unk>': 3 };
@@ -82,11 +89,11 @@ export async function fakeComposer(page, { gpu = true } = {}) {
   }, { gpu, tok: tinyTokenizer() });
 }
 
-/** Marks the model as downloaded (first `only` files) in the app's cache – or in `cache` (e.g. the old test page's) */
-export async function markDownloaded(page, { only, cache = 'music-generator-models' } = {}) {
-  const urls = FILES.map(f => BASE + f).slice(0, only || undefined);
+/** Marks a model as downloaded (first `only` files) in the app's cache – or in `cache` (e.g. the old test page's) */
+export async function markDownloaded(page, { only, cache = 'music-generator-models', kind = 'music' } = {}) {
+  const list = urls(kind).slice(0, only || undefined);
   await page.evaluate(async ({ urls, cache }) => {
     const c = await caches.open(cache);
     for (const u of urls) await c.put(u, new Response('x'));
-  }, { urls, cache });
+  }, { urls: list, cache });
 }

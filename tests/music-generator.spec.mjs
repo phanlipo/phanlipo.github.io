@@ -1,9 +1,9 @@
 // Musik-Generator: download question, composing flow with progress, stop, errors, history, saving, settings,
-// deleting the model, crash notice, English – with a stand-in worker (tests/music-generator-fakes.mjs), because the
-// real model (680 MB) is far too big for `npm test`. The arithmetic of the real run (music.js) is checked directly:
+// deleting the models, crash notice, sound effects, English – with a stand-in worker (tests/music-generator-fakes.mjs),
+// because the real models (680 MB each) are far too big for `npm test`. The arithmetic of the real run (music.js) is checked directly:
 // schedule, noise, sampler step, token embeddings, the patch of the text encoder graph and the WAV file.
 import { test, expect, openMenuAt, closeMenu, onDialog, switchLang } from './helpers.mjs';
-import { fakeComposer, markDownloaded, tokenIds, BASE, FILES } from './music-generator-fakes.mjs';
+import { fakeComposer, markDownloaded, tokenIds, urls, BASE, SFX_BASE, SFX_TAGS, FILES } from './music-generator-fakes.mjs';
 import { wavInfo, toneHz } from './audio-files.mjs';
 
 const URL_ = '/music-generator/';
@@ -61,7 +61,7 @@ test('empty description: button off with a reason; an example and the length are
 test('first piece: asks before the download, declining sends nothing', async ({ page }) => {
   await ready(page);
   await expect(page.locator('#firstHint')).toHaveText('Beim ersten Stück wird das Modell heruntergeladen (ca. 683 MB) – am besten im WLAN.');
-  await expect(page.locator('#modelInfo')).toContainText('Noch nicht heruntergeladen (ca. 683 MB).');
+  await expect(page.locator('#modelInfo')).toContainText('Musik: Noch nicht heruntergeladen (ca. 683 MB).');
   const asked = [];
   await onDialog(page, d => { asked.push(d.message()); d.dismiss(); }, { once: true });
   await compose(page);
@@ -116,7 +116,8 @@ test('downloaded model: no question; partly downloaded asks for the rest; the te
   await ready(page);
   await markDownloaded(page, { only: 5 });
   await page.reload();
-  await expect(page.locator('#firstHint')).toHaveText('Das Modell ist teilweise heruntergeladen – beim nächsten Stück geht es weiter (insgesamt ca. 683 MB).');
+  // 9 of 14 files missing: the first 5 (tokenizer, number conditioner, text encoder graph and token table) are 135.7 MB of 682.6 MB
+  await expect(page.locator('#firstHint')).toHaveText('Das Modell ist teilweise heruntergeladen – beim nächsten Mal geht es weiter (es fehlen ca. 547 MB).');
   const asked = [];
   await onDialog(page, d => { asked.push(d.message()); d.dismiss(); }, { once: true });
   await compose(page);
@@ -125,7 +126,7 @@ test('downloaded model: no question; partly downloaded asks for the rest; the te
   await page.evaluate(() => caches.delete('music-generator-models'));
   await markDownloaded(page, { cache: 'audio-ai-bench-models' });
   await page.reload();
-  await expect(page.locator('#modelInfo')).toContainText('Heruntergeladen (ca. 683 MB)');
+  await expect(page.locator('#modelInfo')).toContainText('Musik: Heruntergeladen (ca. 683 MB).');
   await expect(page.locator('#firstHint')).toBeHidden();
   await compose(page);
   await expect(page.locator('#status')).toHaveText(/^Fertig/);
@@ -289,6 +290,94 @@ test('delete model: asks first, removes the model caches only', async ({ page })
   expect(await page.evaluate(() => caches.has('transformers-cache'))).toBe(true);
 });
 
+test('sounds: own texts, examples, description and length; kept over a reload', async ({ page }) => {
+  await ready(page);
+  await page.fill('#prompt', 'my piano');
+  await expect(page.locator('#segKind [data-k="music"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#segKind [data-k="sfx"]').click();
+  await expect(page.locator('#segKind [data-k="sfx"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#promptLabel')).toHaveText('Welches Geräusch?');
+  await expect(page.locator('#goText')).toHaveText('Geräusch machen');
+  await expect(page.locator('#resultTitle')).toHaveText('Geräusch');
+  await expect(page.locator('#emptyText')).toHaveText('Noch kein Geräusch. Beschreibung eingeben und „Geräusch machen“ tippen.');
+  await expect(page.locator('#prompt')).toHaveValue('');
+  await expect(page.locator('#lengthOut')).toHaveText('5 s');
+  await expect(page.locator('#length')).toHaveAttribute('min', '1');
+  await expect(page.locator('#examples button')).toHaveText(['Hund', 'Gewitter', 'Tür', 'Schritte', 'Laser', 'Applaus']);
+  await page.locator('#examples button', { hasText: 'Tür' }).click();
+  await expect(page.locator('#prompt')).toHaveValue('heavy wooden door slamming shut in an empty hall');
+  await setLength(page, 2);
+  await expect(page.locator('#firstHint')).toHaveText('Beim ersten Geräusch wird das Geräusch-Modell heruntergeladen (ca. 683 MB) – am besten im WLAN.');
+  await page.reload();
+  await expect(page.locator('#segKind [data-k="sfx"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#prompt')).toHaveValue('heavy wooden door slamming shut in an empty hall');
+  await expect(page.locator('#lengthOut')).toHaveText('2 s');
+  // Back to music: its own description and length
+  await page.locator('#segKind [data-k="music"]').click();
+  await expect(page.locator('#prompt')).toHaveValue('my piano');
+  await expect(page.locator('#lengthOut')).toHaveText('10 s');
+  await expect(page.locator('#length')).toHaveAttribute('min', '2');
+  await expect(page.locator('#examples button').first()).toHaveText('Klavier');
+});
+
+test('sounds: download question counts only what is missing; files shared with music are not asked again', async ({ page }) => {
+  await ready(page);
+  await page.locator('#segKind [data-k="sfx"]').click();
+  const asked = [];
+  await onDialog(page, d => { asked.push(d.message()); d.dismiss(); });
+  await compose(page, 'door');
+  await expect.poll(() => asked.length).toBe(1);
+  expect(asked[0]).toBe('Für das erste Geräusch lädt die App einmalig das KI-Modell Stable Audio 3 SFX von Hugging Face (ca. 683 MB). Die Beschreibung bleibt auf dem Gerät. Jetzt laden? Am besten im WLAN.');
+  // With the music model there: tokenizer, text encoder weights and decoder (293 MB) are shared – 390 MB remain
+  await markDownloaded(page);
+  await page.reload();
+  await expect(page.locator('#modelInfo')).toContainText('Musik: Heruntergeladen (ca. 683 MB). Geräusche: teilweise heruntergeladen (ca. 683 MB). Beide teilen sich ca. 293 MB');
+  await expect(page.locator('#firstHint')).toHaveText('Das Modell ist teilweise heruntergeladen – beim nächsten Mal geht es weiter (es fehlen ca. 390 MB).');
+  await page.click('#btnGo');
+  await expect.poll(() => asked.length).toBe(2);
+  expect(asked[1]).toMatch(/^Für Geräusche fehlen noch Teile des KI-Modells Stable Audio 3 SFX \(ca\. 390 MB\)/);
+  expect(await posted(page)).toEqual([]);
+  // The other way round: music after sounds asks for the music's own 389 MB
+  await page.evaluate(() => caches.delete('music-generator-models'));
+  await markDownloaded(page, { kind: 'sfx' });
+  await page.reload();
+  await page.locator('#segKind [data-k="music"]').click();
+  await compose(page);
+  await expect.poll(() => asked.length).toBe(3);
+  expect(asked[2]).toMatch(/^Für das nächste Stück fehlen noch Teile des KI-Modells \(ca\. 389 MB\)/);
+});
+
+test('sounds: made with the SFX tags, kept in the history as sound, saved as "geraeusch", edit switches back', async ({ page }) => {
+  await ready(page);
+  await markDownloaded(page, { kind: 'sfx' });
+  await page.locator('#segKind [data-k="sfx"]').click();
+  await setLength(page, 2);
+  await setReply(page, { delay: 60 });
+  await compose(page, 'door slam');
+  await expect(page.locator('#status')).toHaveText(/^Erzeugt das Geräusch … Schritt \d von 8$/);
+  await expect(page.locator('#segKind [data-k="music"]')).toBeDisabled();
+  await expect(page.locator('#status')).toHaveText(/^Fertig/);
+  await expect(page.locator('#segKind [data-k="music"]')).toBeEnabled();
+  const msgs = await posted(page);
+  expect(msgs.find(m => m.type === 'tokenizer')).toMatchObject({ kind: 'sfx' });
+  expect(msgs.find(m => m.type === 'generate')).toMatchObject({ kind: 'sfx', seconds: 2, ids: tokenIds('door slam', SFX_TAGS) });
+  await expect(page.locator('#resultMeta')).toHaveText('door slam · 2 s · in 12,5 s berechnet');
+  expect((await clipWav(page)).frames).toBe(2 * 44100);
+  const f = await download(page, () => page.click('#btnSave'));
+  expect(f.name).toMatch(/^geraeusch-\d{4}-\d\d-\d\d-\d\d-\d\d-\d\d\.wav$/);
+  // Music next; the sound stays in the history with its kind
+  await page.locator('#segKind [data-k="music"]').click();
+  await expect(page.locator('#resultTitle')).toHaveText('Geräusch');   // still showing the sound
+  await openMenuAt(page, '#hist');
+  await expect(page.locator('#hist li .meta').first()).toHaveText(/^Geräusch · 2 s · /);
+  await page.locator('#hist li .open').first().click();
+  await page.click('#btnReuse');
+  await expect(page.locator('#segKind [data-k="sfx"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#prompt')).toHaveValue('door slam');
+  await expect(page.locator('#lengthOut')).toHaveText('2 s');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('music-generator.history.v1'))[0].kind)).toBe('sfx');
+});
+
 test('music.js: schedule, noise, sampler step, prompt tags', async ({ page }) => {
   await page.goto(URL_);
   const r = await page.evaluate(() => {
@@ -301,6 +390,8 @@ test('music.js: schedule, noise, sampler step, prompt tags', async ({ page }) =>
       step: [...M.step(new Float32Array([1, 2]), new Float32Array([0.5, -1]), 0.8, 0.5, new Float32Array([2, 0]))],
       last: [...M.step(new Float32Array([1, 2]), new Float32Array([0.5, -1]), 0.8, 0, null)],
       p1: M.prompt('  calm piano '), p2: M.prompt('TrackType: SFX, door slam'),
+      p3: M.prompt(' door slam ', 'sfx'),
+      files: Object.fromEntries(M.KINDS.map(k => [k, M.files(k)])),
     };
   });
   // Values from Stability's schedule (LogSNR shift, anchor −6.2, end 2.0), computed independently in Python: 1 / (1 + exp(2 − t·8.2))
@@ -318,6 +409,15 @@ test('music.js: schedule, noise, sampler step, prompt tags', async ({ page }) =>
   r.last.forEach((v, i) => expect(v).toBeCloseTo([0.6, 2.8][i], 5));
   expect(r.p1).toBe('TrackType: Music, VocalType: Instrumental. calm piano');
   expect(r.p2).toBe('TrackType: SFX, door slam');
+  expect(r.p3).toBe('TrackType: SFX. door slam');
+  // Same 14 files for both kinds; the 7 shared ones come from the music repository, sizes as on Hugging Face
+  expect(r.files.music.map(f => f.url).sort()).toEqual(urls('music').sort());
+  expect(r.files.sfx.map(f => f.url).sort()).toEqual(urls('sfx').sort());
+  const sum = l => l.reduce((n, f) => n + f.size, 0);
+  expect(sum(r.files.music)).toBe(682554572);
+  expect(sum(r.files.sfx)).toBe(683340935);
+  expect(sum(r.files.sfx.filter(f => f.url.startsWith(BASE)))).toBe(293443614);
+  expect(r.files.sfx.filter(f => f.url.startsWith(SFX_BASE))).toHaveLength(7);
 });
 
 test('music.js: token embeddings from the 4-bit table and the text encoder patch', async ({ page }) => {

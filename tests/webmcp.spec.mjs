@@ -6266,12 +6266,13 @@ test.describe('music-generator tools', () => {
     let asked = 0;
     await onDialog(page, d => { asked++; d.dismiss(); });
     expect(await call(page, 'music_generator_generate_music', { prompt: 'calm piano', seconds: 5 })).toEqual({
-      ok: false, error: 'The model has not been downloaded yet. The user has to make the first piece in the app, which asks before downloading.',
+      ok: false, error: 'The music model has not been downloaded yet. The user has to make the first piece in the app, which asks before downloading.',
     });
     expect(asked).toBe(0);
     expect(await page.evaluate(() => window.__music.posted.length)).toBe(0);
     expect((await call(page, 'music_generator_get_state', {})).result).toEqual({
-      prompt: 'calm piano', seconds: 5, steps: 8, busy: false, webgpu: true, model: 'not downloaded', shown: null, historyCount: 0,
+      kind: 'music', prompt: 'calm piano', seconds: 5, steps: 8, busy: false, webgpu: true,
+      models: { music: 'not downloaded', sound_effects: 'not downloaded' }, shown: null, shown_kind: null, historyCount: 0,
     });
 
     await Music.markDownloaded(page);
@@ -6286,7 +6287,34 @@ test.describe('music-generator tools', () => {
     await expect(page.locator('#toast')).toHaveText('KI-Agent: Musik gemacht');
     // Without seconds the length set in the app is used
     expect((await call(page, 'music_generator_generate_music', { prompt: 'synthwave' })).result).toMatchObject({ seconds: 4, historyCount: 2 });
-    expect((await call(page, 'music_generator_get_state', {})).result).toMatchObject({ model: 'downloaded', shown: 'synthwave', historyCount: 2, busy: false });
+    expect((await call(page, 'music_generator_get_state', {})).result).toMatchObject({ models: { music: 'downloaded', sound_effects: 'partly downloaded' }, shown: 'synthwave', historyCount: 2, busy: false });
+  });
+
+  test('generate_sound_effect: needs the sound model (music alone is not enough); switches the app to sounds', async ({ page }) => {
+    let asked = 0;
+    await onDialog(page, d => { asked++; d.dismiss(); });
+    await Music.markDownloaded(page);
+    expect(await call(page, 'music_generator_generate_sound_effect', { prompt: 'door slam', seconds: 2 })).toEqual({
+      ok: false, error: 'The sound effects model has not been downloaded yet. The user has to make the first sound in the app, which asks before downloading.',
+    });
+    expect(asked).toBe(0);
+    expect(await page.evaluate(() => window.__music.posted.length)).toBe(0);
+    await Music.markDownloaded(page, { kind: 'sfx' });
+    const r = await call(page, 'music_generator_generate_sound_effect', { prompt: ' door slam ', seconds: 1 });
+    expect(r).toEqual({ ok: true, result: { made: true, seconds: 1, took_seconds: 12.5, historyCount: 1 } });
+    expect(asked).toBe(0);
+    const gen = (await page.evaluate(() => window.__music.posted)).find(m => m.type === 'generate');
+    expect(gen).toMatchObject({ kind: 'sfx', seconds: 1, ids: Music.tokenIds('door slam', Music.SFX_TAGS) });
+    await expect(page.locator('#segKind [data-k="sfx"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#prompt')).toHaveValue('door slam');
+    await expect(page.locator('#toast')).toHaveText('KI-Agent: Geräusch gemacht');
+    expect((await call(page, 'music_generator_get_state', {})).result).toMatchObject({
+      kind: 'sound_effect', seconds: 1, models: { music: 'downloaded', sound_effects: 'downloaded' }, shown: 'door slam', shown_kind: 'sound_effect',
+    });
+    // The music tool switches back; lengths are per kind
+    expect((await call(page, 'music_generator_generate_music', { prompt: 'piano' })).result).toMatchObject({ seconds: 10, historyCount: 2 });
+    await expect(page.locator('#segKind [data-k="music"]')).toHaveAttribute('aria-pressed', 'true');
+    for (const seconds of [0, 31]) expect((await call(page, 'music_generator_generate_sound_effect', { prompt: 'x', seconds })).ok, String(seconds)).toBe(false);
   });
 
   test('generate_music: errors from the model, invalid input', async ({ page }) => {

@@ -1,14 +1,15 @@
-// Musik-Generator: runs Stable Audio 3 Small Music (4-bit ONNX by lsb) off the page.
-// The ONNX runtime comes from this site; the model files come from Hugging Face once and stay in the
-// Cache Storage "music-generator-models" (about 680 MB).
+// Musik-Generator: runs Stable Audio 3 Small Music or Small SFX (4-bit ONNX) off the page.
+// The ONNX runtime comes from this site; the model files (list in music.js) come from Hugging Face once and
+// stay in the Cache Storage "music-generator-models" – about 680 MB for one model, 1.07 GB for both, because
+// tokenizer, text encoder weights and decoder are shared.
 //
 // Pipeline (as in Stability's own on-device ports, optimized/tflite and optimized/mlx in Stability-AI/stable-audio-3):
 //   token ids (page) → token embeddings (music.js) → T5Gemma encoder (learned padding inside the graph)
 //   → cross_attn = [hidden ; seconds embedding], global = seconds embedding → DiT with the rectified-flow
 //   "pingpong" sampler → SAME-S decoder → stereo 44.1 kHz
 //
-// Messages in:  { type: 'tokenizer', id }    download what is missing, then send the tokenizer files
-//               { type: 'generate', id, ids, seconds, steps, seed, device: 'webgpu' | 'wasm' }
+// Messages in:  { type: 'tokenizer', id, kind }   download what kind ('music' | 'sfx') still needs, then send the tokenizer files
+//               { type: 'generate', id, kind, ids, seconds, steps, seed, device: 'webgpu' | 'wasm' }
 //               { type: 'stop' }              ends the running clip after the current step (no sound)
 // Messages out: { type: 'stage', id, stage: 'download', index, count }   file index of count
 //               { type: 'progress', id, loaded, total }                  download (bytes)
@@ -23,26 +24,10 @@
 importScripts('music.js');
 /* global ort */
 
-const REPO = 'https://huggingface.co/lsb/stable-audio-3-small-music-onnx/resolve/d523962dc41a9c632a4928ff9e02538bb11f1806/';
 const CACHE = 'music-generator-models';
-const OLD_CACHE = 'audio-ai-bench-models';   // the hidden test page that came first held the same files
-// Files with their sizes (bytes, from the Hugging Face API at that revision)
-const FILES = {
-  'tokenizer/tokenizer.json': 34362428,
-  'tokenizer/tokenizer_config.json': 469,
-  'onnx/number_conditioner.onnx': 798844,
-  'onnx/text_encoder_q4.onnx': 2232988,
-  'onnx/text_encoder_q4_chunk_0.data': 98304000,
-  'onnx/text_encoder_q4_chunk_1.data': 99418112,
-  'onnx/text_encoder_q4_chunk_2.data': 14811136,
-  'onnx/dit_q4.onnx': 5929366,
-  'onnx/dit_q4_chunk_0.data': 96468992,
-  'onnx/dit_q4_chunk_1.data': 99614720,
-  'onnx/dit_q4_chunk_2.data': 99614720,
-  'onnx/dit_q4_chunk_3.data': 84451328,
-  'onnx/decoder_q4.onnx': 1653261,
-  'onnx/decoder_q4_chunk_0.data': 44894208,
-};
+const OLD_CACHE = 'audio-ai-bench-models';   // the hidden test page that came first held the music files
+const FILES = {};   // kind -> { path -> { url, size } }
+for (const k of MusicGen.KINDS) FILES[k] = Object.fromEntries(MusicGen.files(k).map(f => [f.path, f]));
 // chunk_0 of the text encoder holds only the token table – looked up in music.js, never given to the engine
 const GRAPHS = {
   nc: { model: 'onnx/number_conditioner.onnx', data: [] },
@@ -75,15 +60,16 @@ function loadRuntime() {
 /* ---------- Downloads: one file after the other, each straight into the cache ---------- */
 let cacheOpen = null;
 const openCache = () => (cacheOpen ??= caches.open(CACHE).catch(() => null));
-const memory = {};   // files the cache could not keep (storage full) – this visit only
+const memory = {};   // url -> bytes the cache could not keep (storage full) – this visit only
 // Files of the hidden test page (audio-ai-bench, same model) move over instead of being downloaded again
 async function adoptOld(cache) {
   try {
     if (!cache || !await caches.has(OLD_CACHE)) return;
     const old = await caches.open(OLD_CACHE);
     let n = 0;
+    const urls = new Set(Object.values(FILES.music).map(f => f.url));
     for (const req of await old.keys()) {
-      if (!req.url.startsWith(REPO) || await cache.match(req.url)) continue;
+      if (!urls.has(req.url) || await cache.match(req.url)) continue;
       const res = await old.match(req);
       if (res) { await cache.put(req.url, res); n++; }
     }
@@ -91,10 +77,9 @@ async function adoptOld(cache) {
     log('files of the test page taken over', { files: n });
   } catch (e) { log('taking over the test page files failed', { error: String(e && e.name || e) }); }
 }
-async function download(path, onBytes) {
-  const size = FILES[path];
+async function download({ url, size }, onBytes) {
   let res;
-  try { res = await fetch(REPO + path, { credentials: 'omit' }); } catch (e) { throw fail('download', e); }
+  try { res = await fetch(url, { credentials: 'omit' }); } catch (e) { throw fail('download', e); }
   if (!res.ok) throw fail('download', 'HTTP ' + res.status);
   let buf = new Uint8Array(size), n = 0;
   try {
@@ -109,59 +94,63 @@ async function download(path, onBytes) {
   if (n !== size) throw fail('download', `incomplete: ${n}/${size}`);
   return buf;
 }
-async function ensureFiles(id) {
+async function ensureFiles(id, kind) {
   const cache = await openCache();
   await adoptOld(cache);
   const missing = [];
-  for (const p of Object.keys(FILES)) if (!memory[p] && (!cache || !await cache.match(REPO + p))) missing.push(p);
+  for (const f of Object.values(FILES[kind])) if (!memory[f.url] && (!cache || !await cache.match(f.url))) missing.push(f);
   if (!missing.length) return;
-  const total = missing.reduce((n, p) => n + FILES[p], 0);
+  const total = missing.reduce((n, f) => n + f.size, 0);
   try {
     const { usage = 0, quota = 0 } = await navigator.storage.estimate();
     if (quota && quota - usage < total * 1.05) throw fail('space', 'NO_SPACE');
   } catch (e) { if (e.code === 'space') throw e; }
   let loaded = 0, last = 0;
   const t0 = performance.now();
-  for (const [i, p] of missing.entries()) {
+  for (const [i, f] of missing.entries()) {
     self.postMessage({ type: 'stage', id, stage: 'download', index: i + 1, count: missing.length });
     self.postMessage({ type: 'progress', id, loaded, total });
-    const buf = await download(p, k => {
+    const buf = await download(f, k => {
       loaded += k;
       if (loaded - last > 1048576 || loaded === total) { last = loaded; self.postMessage({ type: 'progress', id, loaded, total }); }
     });
-    if (!cache) { memory[p] = buf; continue; }
-    try { await cache.put(REPO + p, new Response(buf, { headers: { 'Content-Type': 'application/octet-stream', 'Content-Length': String(buf.length) } })); }
-    catch (e) { log('cache put failed', { error: String(e && e.name || e) }); memory[p] = buf; }
+    if (!cache) { memory[f.url] = buf; continue; }
+    try { await cache.put(f.url, new Response(buf, { headers: { 'Content-Type': 'application/octet-stream', 'Content-Length': String(buf.length) } })); }
+    catch (e) { log('cache put failed', { error: String(e && e.name || e) }); memory[f.url] = buf; }
   }
-  log('model downloaded', { mb: Math.round(total / 1e6), s: Math.round((performance.now() - t0) / 1000) });
+  log('model downloaded', { kind, mb: Math.round(total / 1e6), s: Math.round((performance.now() - t0) / 1000) });
 }
-async function bytes(path) {
-  if (memory[path]) return memory[path];
+async function bytes(kind, path) {
+  const url = FILES[kind][path].url;
+  if (memory[url]) return memory[url];
   const cache = await openCache();
-  const hit = cache && await cache.match(REPO + path);
+  const hit = cache && await cache.match(url);
   if (!hit) throw fail('download', 'not cached');
   return new Uint8Array(await hit.arrayBuffer());
 }
-async function sendTokenizer(id) {
-  await ensureFiles(id);
+async function sendTokenizer(id, kind) {
+  await ensureFiles(id, kind);
   const dec = new TextDecoder();
-  self.postMessage({ type: 'tokenizer', id, json: dec.decode(await bytes('tokenizer/tokenizer.json')), config: dec.decode(await bytes('tokenizer/tokenizer_config.json')) });
+  self.postMessage({ type: 'tokenizer', id, json: dec.decode(await bytes(kind, 'tokenizer/tokenizer.json')), config: dec.decode(await bytes(kind, 'tokenizer/tokenizer_config.json')) });
 }
 
 /* ---------- Sessions ---------- */
-const sessions = {};   // name -> { session, device, want }
+// Keyed 'music:dit', 'sfx:te' …; the decoder is the same for both ('dec')
+const sessions = {};   // key -> { session, device, want }
 async function release(name) {
   const s = sessions[name];
   if (!s) return;
   delete sessions[name];
   try { await s.session.release(); } catch (_) { /* gone already */ }
 }
-async function create(name, device) {
-  const g = GRAPHS[name];
-  let model = await bytes(g.model);
+const graphOf = key => key.slice(key.indexOf(':') + 1);
+const kindOf = key => key.includes(':') ? key.slice(0, key.indexOf(':')) : 'music';
+async function create(key, device) {
+  const name = graphOf(key), kind = kindOf(key), g = GRAPHS[name];
+  let model = await bytes(kind, g.model);
   if (name === 'te') model = MusicGen.patchTextEncoder(model);
   const externalData = [];
-  for (const p of g.data) externalData.push({ path: p.slice(p.lastIndexOf('/') + 1), data: await bytes(p) });
+  for (const p of g.data) externalData.push({ path: p.slice(p.lastIndexOf('/') + 1), data: await bytes(kind, p) });
   return ort.InferenceSession.create(model, {
     executionProviders: [device], graphOptimizationLevel: 'all', logSeverityLevel: 3,
     ...(externalData.length ? { externalData } : {}),
@@ -211,13 +200,15 @@ async function run(name, want, feeds, timings) {
 
 /* ---------- One clip ---------- */
 let stopped = false;
-async function generate({ id, ids, seconds, steps, seed, device }) {
+async function generate({ id, kind = 'music', ids, seconds, steps, seed, device }) {
   stopped = false;
   const status = s => self.postMessage({ type: 'status', id, status: s });
   const timings = {}, t0 = performance.now();
-  await ensureFiles(id);
+  await ensureFiles(id, kind);
   status('prepare');
   try { loadRuntime(); } catch (e) { throw fail('engine', e); }
+  // Only one main model in memory: switching between music and sound effects lets the other go
+  for (const key of Object.keys(sessions)) if (key.includes(':') && kindOf(key) !== kind) { await release(key); log('other model released', { key }); }
   const T = (data, dims) => new ort.Tensor('float32', data, dims);
 
   // Text: ids padded to 256 with 0, mask 1 for the real tokens
@@ -225,12 +216,12 @@ async function generate({ id, ids, seconds, steps, seed, device }) {
   let ts = performance.now();
   const idArr = new Int32Array(TOKENS), mask = new BigInt64Array(TOKENS);
   ids.slice(0, TOKENS).forEach((v, i) => { idArr[i] = v; mask[i] = 1n; });
-  const table = await bytes(TABLE), sc = await bytes(SCALES);
+  const table = await bytes(kind, TABLE), sc = await bytes(kind, SCALES);
   const embedding = MusicGen.embed(idArr, table, new Float32Array(sc.buffer, sc.byteOffset + SCALES_AT, 256000 * 48));
-  const te = await run('te', device, { embedding: T(embedding, [1, TOKENS, MusicGen.DIM]), attention_mask: new ort.Tensor('int64', mask, [1, TOKENS]) }, timings);
+  const te = await run(kind + ':te', device, { embedding: T(embedding, [1, TOKENS, MusicGen.DIM]), attention_mask: new ort.Tensor('int64', mask, [1, TOKENS]) }, timings);
   const hidden = te.last_hidden_state.data;
-  await release('te');   // needed once per clip – frees about 210 MB for the main model
-  const nc = await run('nc', 'wasm', { seconds: T(new Float32Array([seconds]), [1]) }, timings);
+  await release(kind + ':te');   // needed once per clip – frees about 210 MB for the main model
+  const nc = await run(kind + ':nc', 'wasm', { seconds: T(new Float32Array([seconds]), [1]) }, timings);
   const emb = nc.embedding.data;   // [1, 1, 768]
   const cross = new Float32Array(257 * 768);
   cross.set(hidden.subarray(0, 256 * 768)); cross.set(emb, 256 * 768);
@@ -249,7 +240,7 @@ async function generate({ id, ids, seconds, steps, seed, device }) {
     padding_mask: new ort.Tensor('bool', new Uint8Array(L).fill(1), [1, L]),
   };
   for (let i = 0; i < steps; i++) {
-    const out = await run('dit', device, { ...fixed, x: T(x, [1, CHANNELS, L]), t: T(new Float32Array([sig[i]]), [1]) }, timings);
+    const out = await run(kind + ':dit', device, { ...fixed, x: T(x, [1, CHANNELS, L]), t: T(new Float32Array([sig[i]]), [1]) }, timings);
     const last = i === steps - 1;
     x = MusicGen.step(x, out.out.data, sig[i], sig[i + 1], last ? null : rand(x.length));
     self.postMessage({ type: 'step', id, count: i + 1, total: steps });
@@ -271,8 +262,9 @@ async function generate({ id, ids, seconds, steps, seed, device }) {
   const audio = dec.audio.data, len = dec.audio.dims[2], keep = Math.min(len, Math.round(seconds * MusicGen.SAMPLE_RATE));
   const left = audio.slice(0, keep), right = audio.slice(len, len + keep);
   const took = (performance.now() - t0) / 1000;
-  log('clip done', { seconds, steps, device: sessions.dit && sessions.dit.device, took: Math.round(took), timings });
-  self.postMessage({ type: 'done', id, left, right, sampleRate: MusicGen.SAMPLE_RATE, seconds: took, device: sessions.dit ? sessions.dit.device : device, timings }, [left.buffer, right.buffer]);
+  const ditDevice = sessions[kind + ':dit'] ? sessions[kind + ':dit'].device : device;
+  log('clip done', { kind, seconds, steps, device: ditDevice, took: Math.round(took), timings });
+  self.postMessage({ type: 'done', id, left, right, sampleRate: MusicGen.SAMPLE_RATE, seconds: took, device: ditDevice, timings }, [left.buffer, right.buffer]);
 }
 
 let queue = Promise.resolve();
@@ -281,7 +273,7 @@ self.onmessage = e => {
   if (m.type === 'stop') { stopped = true; return; }   // not queued: takes effect after the running step
   queue = queue.then(async () => {
     try {
-      if (m.type === 'tokenizer') await sendTokenizer(m.id);
+      if (m.type === 'tokenizer') await sendTokenizer(m.id, m.kind || 'music');
       else if (m.type === 'generate') await generate(m);
     } catch (err) {
       const code = err.code || (isMemory(err) ? 'memory' : 'run');
