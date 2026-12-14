@@ -10,7 +10,7 @@
 // UTF-8 bytes + 4 – with spaces as "▁" like Gemma (see tokenIds).
 
 export const BASE = 'https://huggingface.co/lsb/stable-audio-3-small-music-onnx/resolve/d523962dc41a9c632a4928ff9e02538bb11f1806/';
-export const SFX_BASE = 'https://huggingface.co/phanlipo/stable-audio-3-small-sfx-onnx/resolve/main/';
+export const SFX_BASE = 'https://huggingface.co/phanlipo/stable-audio-3-small-sfx-onnx/resolve/85b401e37e787255413313d866076314b2c5dac9/';
 export const FILES = ['tokenizer/tokenizer.json', 'tokenizer/tokenizer_config.json', 'onnx/number_conditioner.onnx',
   'onnx/text_encoder_q4.onnx', 'onnx/text_encoder_q4_chunk_0.data', 'onnx/text_encoder_q4_chunk_1.data', 'onnx/text_encoder_q4_chunk_2.data',
   'onnx/dit_q4.onnx', 'onnx/dit_q4_chunk_0.data', 'onnx/dit_q4_chunk_1.data', 'onnx/dit_q4_chunk_2.data', 'onnx/dit_q4_chunk_3.data',

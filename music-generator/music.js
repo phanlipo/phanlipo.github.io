@@ -150,7 +150,7 @@ const prompt = (s, kind = 'music') => /TrackType\s*:/i.test(s) ? s.trim() : `${T
    Both models share the tokenizer, the text encoder weights and the decoder bit for bit – these come from the
    music repository, so they are downloaded once for both. */
 const MUSIC_REPO = 'https://huggingface.co/lsb/stable-audio-3-small-music-onnx/resolve/d523962dc41a9c632a4928ff9e02538bb11f1806/';
-const SFX_REPO = 'https://huggingface.co/phanlipo/stable-audio-3-small-sfx-onnx/resolve/main/';
+const SFX_REPO = 'https://huggingface.co/phanlipo/stable-audio-3-small-sfx-onnx/resolve/85b401e37e787255413313d866076314b2c5dac9/';
 const SHARED = {
   'tokenizer/tokenizer.json': 34362428,
   'tokenizer/tokenizer_config.json': 469,
