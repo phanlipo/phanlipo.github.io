@@ -1,6 +1,10 @@
 /* Cloud – shared profiles over Supabase (BACKEND-KONZEPT.md, phase 3). window.Cloud.
    Only for apps with <meta name="tool:cloud"> (build.mjs then allows the connection in the CSP) and
    <meta name="tool:profiles" content="true">. Without signing in nothing leaves the device.
+   Account and managing (sign in/out, shared profiles, members, what each app shares) live on one page,
+   "Profile & Konto" (profiles/, <meta name="tool:cloud" content="*">): Cloud.mount(element, onUpdate) draws the
+   account part there; the topics of every app come from profiles/apps.js (window.PROFILE_APPS, build.mjs).
+   An app only matches its topics (Cloud.topic) and shows the state next to "Profil: …".
 
    No library: the few calls go straight to the REST interfaces with fetch (credentials: 'omit').
      Auth      POST /auth/v1/otp (code by e-mail, create_user: false – accounts only by invitation),
@@ -71,7 +75,7 @@
       roleL: 'Rolle', add: 'Aufnehmen', added: '{name} aufgenommen', removed: '{name} entfernt', roleOf: 'Rolle von {name}', removeL: '{name} entfernen',
       notFound: 'Kein Konto mit dieser Adresse. Neue Konten lädt der Betreiber ein.', already: '{name} ist schon dabei.',
       lastAdmin: 'Ein Profil braucht mindestens einen Admin.', denied2: 'Keine Berechtigung.',
-      shareH: 'In dieser App teilen', shareL: '{topic} teilen', scopeL: 'Ändern dürfen', 'scope.all': 'alle Einträge (Editoren)',
+      shareH: 'In den Apps teilen', shareL: '{topic} teilen', scopeL: 'Ändern dürfen', 'scope.all': 'alle Einträge (Editoren)',
       'scope.own': 'nur eigene Einträge (Admins alle)', sharedYes: '{topic}: geteilt', sharedNo: '{topic}: nicht geteilt',
       unshareQ: '{topic} in „{name}“ nicht mehr teilen?\nDie geteilten Einträge werden auf dem Server gelöscht; auf den Geräten bleibt die letzte Fassung.',
       rename: 'Umbenennen', renameQ: 'Neuer Name für „{name}“', leave: 'Verlassen', leaveQ: '„{name}“ verlassen?\nDie geteilten Daten verschwinden von deinen Geräten.',
@@ -97,7 +101,7 @@
       roleL: 'Role', add: 'Add', added: '{name} added', removed: '{name} removed', roleOf: 'Role of {name}', removeL: 'Remove {name}',
       notFound: 'No account with this address. New accounts are invited by the operator.', already: '{name} is already in.',
       lastAdmin: 'A profile needs at least one admin.', denied2: 'Not allowed.',
-      shareH: 'Share in this app', shareL: 'Share {topic}', scopeL: 'Who may change', 'scope.all': 'all entries (editors)',
+      shareH: 'Share in the apps', shareL: 'Share {topic}', scopeL: 'Who may change', 'scope.all': 'all entries (editors)',
       'scope.own': 'own entries only (admins all)', sharedYes: '{topic}: shared', sharedNo: '{topic}: not shared',
       unshareQ: 'Stop sharing {topic} in “{name}”?\nThe shared entries are deleted on the server; the devices keep the last version.',
       rename: 'Rename', renameQ: 'New name for “{name}”', leave: 'Leave', leaveQ: 'Leave “{name}”?\nThe shared data disappears from your devices.',
@@ -111,11 +115,18 @@
   };
 
   // Topics the app offers: <meta name="tool:cloud" content="expenses: Ausgaben | Expenses (own); …">
+  // ("*" = the page "Profile & Konto": no topics of its own, it manages those of every app)
+  const META = ((document.querySelector('meta[name="tool:cloud"]') || {}).content || '').trim();
+  const MANAGER = META === '*';
   const TOPICS = {};
-  for (const part of ((document.querySelector('meta[name="tool:cloud"]') || {}).content || '').split(';')) {
+  for (const part of MANAGER ? [] : META.split(';')) {
     const m = part.trim().match(/^([a-z0-9-]+)\s*:\s*([^|]+)\|\s*([^(]+?)\s*(?:\((own|all)\))?$/);
     if (m) TOPICS[m[1]] = { de: m[2].trim(), en: m[3].trim(), scope: m[4] || 'all' };
   }
+  // What can be released in a shared profile: the topics of every app with tool:cloud (on the manager page)
+  const SHARE = MANAGER
+    ? (root.PROFILE_APPS || []).filter(a => a.topics).map(a => ({ app: a.id, title: { de: a.title, en: a.titleEn }, topics: a.topics }))
+    : [];
 
   /* ---------- Account ---------- */
   function account() {
@@ -255,15 +266,15 @@
     return true;
   }
 
-  /* ---------- Menu page "Profile": the account part (common.js draws the list) ---------- */
-  let slot = null;
-  function renderAccount(el) {
-    if (el) slot = el;
+  /* ---------- Page "Profile & Konto": the account part (Cloud.mount) ---------- */
+  let slot = null, onUpdate = null;
+  function renderAccount() {
+    if (onUpdate) try { onUpdate(); } catch (_) {}
     if (!slot) return;
     const a = account();
     const btn = (id, ic, text) => `<button type="button" class="btn" id="${id}">${ic}<span>${T.esc(text)}</span></button>`;
     const n = lastProfiles ? lastProfiles.length : null;
-    slot.innerHTML = `<h3>${T.esc(tr('h'))}</h3>` + (a
+    slot.innerHTML = (a
       ? `<p>${T.esc(tr('as', { email: a.user.email || '' }))}</p>`
         + (n == null ? '' : `<p class="muted">${T.esc(n === 0 ? tr('profiles0') : n === 1 ? tr('profiles1') : tr('profiles', { n }))}</p>`)
         + (n ? `<ul class="list-rows" id="cloudProfiles">${lastProfiles.map(p => `<li><button type="button" class="open" data-manage="${T.esc(p.id)}"`
@@ -281,8 +292,11 @@
       try { await loadProfiles(); renderAccount(); for (const tp of topics) tp.sync(); } catch (e) { T.toast(errorText(e)); }
     });
   }
-  // The list re-renders (language, other tab …) – draw the account part again
-  T.profiles.onRender(el => renderAccount(el));
+  function mount(el, fn) {
+    slot = el; onUpdate = fn || null;
+    renderAccount();
+    T.onLang(() => renderAccount());
+  }
 
   /* ---------- Managing shared profiles (phase 4) ----------
      What a button does is checked by the database (RLS, supabase/migrations): the operator creates and deletes
@@ -332,7 +346,7 @@
         + `<div class="form-field"><label for="cmRole">${T.esc(tr('roleL'))}</label>${roleSelect('', 'editor', tr('roleL')).replace('<select class=""', '<select id="cmRole"')}</div>`
         + `<p class="form-error" id="cmErr" hidden></p>`
         + `<div class="row"><button type="submit" class="btn">${T.icon('user-plus')}<span>${T.esc(tr('add'))}</span></button></div></form>` : '')
-      + (Object.keys(TOPICS).length ? `<h3>${T.esc(tr('shareH'))}</h3><div id="cmTopics"></div>` : '')
+      + (SHARE.length ? `<h3>${T.esc(tr('shareH'))}</h3><div id="cmTopics"></div>` : '')
       + '</div><div class="dialog-actions">'
       + (isOwner(a) ? `<button type="button" class="btn danger" id="cmDelete">${T.icon('trash')}<span>${T.esc(tr('del'))}</span></button>` : '')
       + (admin ? `<button type="button" class="btn" id="cmRename">${T.icon('pencil')}<span>${T.esc(tr('rename'))}</span></button>` : '')
@@ -357,15 +371,19 @@
     async function loadTopics() {
       const box = $d('#cmTopics');
       if (!box) return;
-      let on = [];
-      try { on = await rest(`topics?select=topic,edit_scope&profile_id=eq.${profile}&app=eq.${APP}`) || []; } catch (e) { box.textContent = actionError(e); return; }
-      box.innerHTML = Object.entries(TOPICS).map(([name, def]) => {
-        const label = def[T.lang()] || def.de, cur = on.find(x => x.topic === name);
-        if (!admin) return `<p>${T.esc(tr(cur ? 'sharedYes' : 'sharedNo', { topic: label }))}</p>`;
-        return `<label class="check"><input type="checkbox" class="cm-share" data-topic="${name}"${cur ? ' checked' : ''}><span>${T.esc(tr('shareL', { topic: label }))}</span></label>`
-          + (cur ? `<div class="form-field"><label for="cmScope-${name}">${T.esc(tr('scopeL'))}</label><select id="cmScope-${name}" class="cm-scope" data-topic="${name}">`
-            + ['all', 'own'].map(v => `<option value="${v}"${cur.edit_scope === v ? ' selected' : ''}>${T.esc(tr('scope.' + v))}</option>`).join('') + '</select></div>' : '');
-      }).join('');
+      let html = '';
+      for (const a of SHARE) {
+        let on = [];
+        try { on = await rest(`topics?select=topic,edit_scope&profile_id=eq.${profile}&app=eq.${a.app}`) || []; } catch (e) { box.textContent = actionError(e); return; }
+        html += `<h4>${T.esc(a.title[T.lang()] || a.title.de)}</h4>` + Object.entries(a.topics).map(([name, def]) => {
+          const label = def[T.lang()] || def.de, cur = on.find(x => x.topic === name), key = `${a.app}-${name}`;
+          if (!admin) return `<p>${T.esc(tr(cur ? 'sharedYes' : 'sharedNo', { topic: label }))}</p>`;
+          return `<label class="check"><input type="checkbox" class="cm-share" data-app="${a.app}" data-topic="${name}"${cur ? ' checked' : ''}><span>${T.esc(tr('shareL', { topic: label }))}</span></label>`
+            + (cur ? `<div class="form-field"><label for="cmScope-${key}">${T.esc(tr('scopeL'))}</label><select id="cmScope-${key}" class="cm-scope" data-app="${a.app}" data-topic="${name}">`
+              + ['all', 'own'].map(v => `<option value="${v}"${cur.edit_scope === v ? ' selected' : ''}>${T.esc(tr('scope.' + v))}</option>`).join('') + '</select></div>' : '');
+        }).join('');
+      }
+      box.innerHTML = html;
     }
 
     dlg.onchange = async e => {
@@ -378,18 +396,21 @@
           if (li.dataset.user === a.user.id) await refreshAll();
           await loadMembers();
         } else if (t.matches('.cm-share')) {
-          const name = t.dataset.topic, label = TOPICS[name][T.lang()] || TOPICS[name].de;
+          const app = t.dataset.app, name = t.dataset.topic;
+          const def = (SHARE.find(a => a.app === app) || { topics: {} }).topics[name];
+          if (!def) return;
+          const label = def[T.lang()] || def.de;
           if (t.checked) {
-            await rest('topics', { method: 'POST', prefer: 'return=representation', body: { profile_id: profile, app: APP, topic: name, edit_scope: TOPICS[name].scope } }).then(wrote);
+            await rest('topics', { method: 'POST', prefer: 'return=representation', body: { profile_id: profile, app, topic: name, edit_scope: def.scope } }).then(wrote);
           } else {
             if (!await T.confirm(tr('unshareQ', { topic: label, name: p.name }), { action: 'delete' })) { t.checked = true; return; }
-            await rest(`topics?profile_id=eq.${profile}&app=eq.${APP}&topic=eq.${name}`, { method: 'DELETE', prefer: 'return=representation' }).then(wrote);
+            await rest(`topics?profile_id=eq.${profile}&app=eq.${app}&topic=eq.${name}`, { method: 'DELETE', prefer: 'return=representation' }).then(wrote);
           }
           T.diag.log('cloud: topic ' + (t.checked ? 'shared' : 'unshared'));
           await loadTopics();
           for (const tp of topics) tp.sync();
         } else if (t.matches('.cm-scope')) {
-          await rest(`topics?profile_id=eq.${profile}&app=eq.${APP}&topic=eq.${t.dataset.topic}`, { method: 'PATCH', prefer: 'return=representation', body: { edit_scope: t.value } }).then(wrote);
+          await rest(`topics?profile_id=eq.${profile}&app=eq.${t.dataset.app}&topic=eq.${t.dataset.topic}`, { method: 'PATCH', prefer: 'return=representation', body: { edit_scope: t.value } }).then(wrote);
         }
       } catch (err) { T.toast(actionError(err)); loadMembers(); loadTopics(); }
     };
@@ -753,6 +774,6 @@
   T.diag.info(() => ({ cloud: { signedIn: !!account(), sharedProfiles: lastProfiles ? lastProfiles.length : null,
     topics: topics.map(tp => Object.assign({ name: tp.name }, tp.info(), { at: undefined })), realtime: rt.joined ? 'on' : rt.ws ? 'connecting' : 'off' } }));
 
-  root.Cloud = { topic, signIn, signOut, manage, createProfile, account: () => { const a = account(); return a ? { id: a.user.id, email: a.user.email } : null; },
+  root.Cloud = { topic, mount, signIn, signOut, manage, createProfile, account: () => { const a = account(); return a ? { id: a.user.id, email: a.user.email } : null; },
     profiles: () => lastProfiles, reload: loadProfiles, TOPICS, URL: BASE };
 })(window);

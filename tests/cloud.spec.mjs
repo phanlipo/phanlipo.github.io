@@ -2,7 +2,7 @@
 // first app – against tests/fake-supabase.mjs: no request before signing in, sign in by code (invitation only),
 // shared profiles in the profile list, matching between two devices (both ways, deleting, conflicts, a new
 // device), roles (view only, topic not released), offline, session refresh, signing out, no AI agent writes;
-// managing profiles in the app (phase 4); todo-notes as the second app (phase 5: joining changes of one list);
+// managing profiles on the page "Profile & Konto" (profiles/, phase 4); todo-notes as the second app (phase 5: joining changes of one list);
 // Realtime announcing changes of other devices.
 import { test, expect, openMenuAt, onDialog } from './helpers.mjs';
 import { FakeSupabase, ORIGIN, CODE, hex } from './fake-supabase.mjs';
@@ -43,19 +43,24 @@ const stored = (page, k = KEY) => page.evaluate(k => JSON.parse(localStorage.get
 // Match again now, like when the page becomes visible
 const syncNow = page => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
 
-test('nothing goes to the server before signing in; the menu offers to sign in', async ({ page }) => {
+test('nothing goes to the server before signing in; the page "Profile & Konto" offers to sign in', async ({ page }) => {
   const fake = server();
   await fake.install(page);
   await page.goto('/split-costs/');
-  await openMenuAt(page, '#menuProfiles');
-  await expect(page.locator('#menuProfileCloud')).toContainText('Konto & geteilte Profile');
-  await expect(page.locator('#cloudLogin')).toBeVisible();
   await expect(page.locator('.cloud-status')).toHaveCount(0);
-  expect(fake.requests).toEqual([]);
-  expect(fake.sockets).toEqual([]);
-  // The connection is allowed only in apps with tool:cloud
+  // The app's menu only chooses; account and managing are on the page "Profile & Konto"
+  await openMenuAt(page, '#menuProfiles');
+  await expect(page.locator('#menuProfiles #cloudLogin')).toHaveCount(0);
   const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
   expect(csp).toContain(`connect-src 'self' ${ORIGIN}`);
+  await page.click('#menuProfileManage');
+  await expect(page).toHaveURL(/\/profiles\/\?from=split-costs$/);
+  await expect(page.locator('#accountSlot')).toContainText('nur auf Einladung');
+  await expect(page.locator('#cloudLogin')).toBeVisible();
+  expect(fake.requests).toEqual([]);
+  expect(fake.sockets).toEqual([]);
+  // The connection is allowed only in apps with tool:cloud and on the page "Profile & Konto"
+  expect(await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content')).toContain(`connect-src 'self' ${ORIGIN}`);
   await page.goto('/beer-tally/');
   expect(await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content')).not.toContain('supabase');
 });
@@ -63,8 +68,7 @@ test('nothing goes to the server before signing in; the menu offers to sign in',
 test('sign in with a code: only invited addresses, then the shared profiles join the list', async ({ page }) => {
   const fake = server();
   await fake.install(page);
-  await page.goto('/split-costs/');
-  await openMenuAt(page, '#menuProfiles');
+  await page.goto('/profiles/');
 
   // Declining the question sends nothing
   await onDialog(page, d => d.dismiss(), { once: true });
@@ -84,24 +88,27 @@ test('sign in with a code: only invited addresses, then the shared profiles join
   const queue = [null, 'anna@example.org', CODE];
   await onDialog(page, d => { const v = queue.shift(); if (v === null) d.accept(); else d.accept(v); });
   await page.click('#cloudLogin');
-  await expect(page.locator('#menuProfileCloud')).toContainText('Angemeldet als anna@example.org');
-  await expect(page.locator('#menuProfileCloud')).toContainText('2 geteilte Profile');
-  await expect(page.locator('#menuProfileList li', { hasText: 'Familie' })).toContainText('geteilt');
-  await expect(page.locator('#menuProfileList li', { hasText: 'Verein' })).toBeVisible();
-  // Shared profiles are managed on the server: not renamed or deleted here
-  await expect(page.locator('#menuProfileList li', { hasText: 'Familie' }).locator('.btn.icon')).toHaveCount(0);
+  await expect(page.locator('#accountSlot')).toContainText('Angemeldet als anna@example.org');
+  await expect(page.locator('#accountSlot')).toContainText('2 geteilte Profile');
+  await expect(page.locator('#cloudProfiles li', { hasText: 'Verein' })).toContainText('Ansehen');
+  // Shared profiles are managed on the server: not in the local list with rename and delete
+  await expect(page.locator('#localList li', { hasText: 'Familie' })).toHaveCount(0);
   const st = await stored(page, 'tools.profiles.v1');
   expect(st.list).toEqual([{ id: hex(FAM), name: 'Familie', cloud: true }, { id: hex(CLUB), name: 'Verein', cloud: true }]);
   expect((await stored(page, 'tools.account.v1')).user.email).toBe('anna@example.org');
   // The diagnosis never holds the address
   expect(await page.evaluate(() => Tools.diag.text())).not.toContain('anna@');
+  // In the app they are there to choose
+  await page.goto('/split-costs/');
+  await openMenuAt(page, '#menuProfiles');
+  await expect(page.locator('#menuProfileList li', { hasText: 'Familie' })).toContainText('geteilt');
+  await expect(page.locator('#menuProfileList li', { hasText: 'Verein' })).toBeVisible();
 });
 
 test('a wrong code does not sign in', async ({ page }) => {
   const fake = server();
   await fake.install(page);
-  await page.goto('/split-costs/');
-  await openMenuAt(page, '#menuProfiles');
+  await page.goto('/profiles/');
   const queue = [null, 'anna@example.org', '000000'];
   await onDialog(page, d => { const v = queue.shift(); if (v === null) d.accept(); else d.accept(v); });
   await page.click('#cloudLogin');
@@ -215,9 +222,10 @@ test('an expired session is refreshed; signing out removes the shared profiles f
   await expect(status(page)).toContainText(/abgeglichen \d/);
   expect(fake.requests).toContain('POST /auth/v1/token?grant_type=refresh_token');
 
-  await openMenuAt(page, '#menuProfiles');
+  await page.goto('/profiles/');
   await onDialog(page, d => d.accept(), { once: true });
-  await Promise.all([page.waitForEvent('load'), page.click('#cloudLogout')]);
+  await page.click('#cloudLogout');
+  await expect(page.locator('#cloudLogin')).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('tools.account.v1'))).toBeNull();
   const st = await stored(page, 'tools.profiles.v1');
   expect(st.list).toEqual([{ id: 'lokal0001', name: 'Lokal' }]);
@@ -252,10 +260,9 @@ function adminServer() {
 }
 async function signedIn(page, fake, user) {
   await fake.install(page);
-  await page.goto('/split-costs/');
+  await page.goto('/profiles/');
   await fake.signIn(page, user);
   await page.reload();
-  await openMenuAt(page, '#menuProfiles');
   await expect(page.locator('#cloudProfiles')).toBeVisible();
 }
 const memberRow = (page, name) => page.locator('#cmMembers li', { hasText: name });
@@ -309,7 +316,9 @@ test('an admin adds members by e-mail, changes roles, removes with undo and rele
   await dlg.getByLabel('Abrechnung teilen').check();
   await expect.poll(() => fake.topics.length).toBe(1);
   expect(fake.topics[0]).toMatchObject({ profile_id: FAM, app: 'split-costs', topic: 'expenses', edit_scope: 'all' });
-  await dlg.locator('#cmScope-expenses').selectOption('own');
+  // The other app with shared topics is offered too
+  await expect(dlg.getByLabel('Notizen & Listen teilen')).not.toBeChecked();
+  await dlg.locator('#cmScope-split-costs-expenses').selectOption('own');
   await expect.poll(() => fake.topics[0].edit_scope).toBe('own');
   // Stop sharing: asks first, then the topic (and its records) go
   let asked = '';
@@ -353,16 +362,18 @@ test('a member sees the others and leaves; the shared data goes from the device'
     localStorage.setItem('tools.profiles.v1', JSON.stringify({ list: [{ id: fam, name: 'Familie', cloud: true }], active: { 'split-costs': fam } }));
     localStorage.setItem(key, JSON.stringify(d));
   }, [hex(FAM), KEY, GROUP]);
-  await page.reload();
-  await openMenuAt(page, '#menuProfiles');
+  await page.goto('/profiles/');
   await page.locator('#cloudProfiles [data-manage]').click();
   const dlg = page.locator('#cloudManage');
   // Viewer: roles as text, nothing to change but leaving
   await expect(memberRow(page, 'Anna')).toContainText('Admin');
   await expect(dlg.locator('select, #cmAdd, #cmRename, #cmDelete, .cm-remove')).toHaveCount(0);
   await expect(dlg).toContainText('Abrechnung: geteilt');
+  await expect(dlg).toContainText('Notizen & Listen: nicht geteilt');
   await onDialog(page, d => d.accept(), { once: true });
-  await Promise.all([page.waitForEvent('load'), dlg.locator('#cmLeave').click()]);
+  await dlg.locator('#cmLeave').click();
+  await expect(dlg).toBeHidden();
+  await expect(page.locator('#accountSlot')).toContainText('in keinem geteilten Profil');
   expect(fake.members.some(m => m.user_id === BEN)).toBe(false);
   expect((await stored(page, 'tools.profiles.v1')).list).toEqual([]);
   expect(await page.evaluate(k => localStorage.getItem(k), KEY)).toBeNull();

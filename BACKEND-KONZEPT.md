@@ -114,7 +114,7 @@ Workflow `.github/workflows/supabase.yml`: bei PRs lokale Instanz + `supabase te
 | 1b | Workflow `supabase.yml` ✓, Regeln in `AGENTS.md` ✓; Environment `supabase` mit Secrets, AVV, erstes Konto als Betreiber | teils offen |
 | 2 | Lokale Profile (auch ohne Konto) in `common.js`: `tool:profiles`, Menü „Profile“, Schlüssel `<präfix>p.<id>.…`, Liste `tools.profiles.v1`; erste App `split-costs` | ✓ lokal; Profil-ID wird später die Cloud-Profil-ID |
 | 3 | `assets/shared/cloud.js` (nur `fetch`, kein `supabase-js`) + Konto im Menü „Profile“; erste App mit geteiltem Thema: `split-costs` (`expenses`) | ✓ Profile, Mitglieder und Freigaben noch per SQL/Dashboard |
-| 4 | Verwaltung in der App (`cloud.js`, Menü „Profile“ → geteiltes Profil → Verwalten): Profile anlegen/umbenennen/löschen, Mitglieder per E-Mail (`find_account`), Rollen, Freigaben und `edit_scope`, Verlassen | ✓ ohne Rollen im Thema und `invite` (Einladen weiter im Dashboard) |
+| 4 | Verwaltung in der App (`cloud.js`, Menü „Profile“ → geteiltes Profil → Verwalten): Profile anlegen/umbenennen/löschen, Mitglieder per E-Mail (`find_account`), Rollen, Freigaben und `edit_scope`, Verlassen | ✓ ohne Rollen im Thema und `invite` (Einladen weiter im Dashboard); Verwaltung und Konto inzwischen auf der Seite „Profile & Konto“ (`profiles/`), das Menü „Profile“ der Apps wählt nur noch |
 | 5 | weitere Apps (`todo-notes` ✓; weitere erst bei Bedarf), Realtime ✓; Fotos (Storage) zurückgestellt | ✓ `todo-notes` (`notes`, ein Eintrag je Notiz, Bilder bleiben auf dem Gerät), Zusammenführen gleichzeitiger Änderungen (`merge`), Realtime |
 
 ## Offene Fragen

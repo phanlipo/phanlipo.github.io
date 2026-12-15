@@ -857,6 +857,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "profiles",
+   "title": "Profile & Konto",
+   "titleEn": "Profiles & Account",
+   "color": "#4d5bb3",
+   "storage": [
+    "profiles."
+   ]
+  },
+  {
    "id": "qr-code",
    "title": "QR-Code-Generator",
    "titleEn": "QR Code Generator",
