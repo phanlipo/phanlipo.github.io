@@ -233,3 +233,146 @@ test('an AI agent cannot change a shared settlement (it would go to the server),
   const sum = await page.evaluate(async () => Tools.mcp.tools().find(x => x.name.endsWith('_get_summary')).execute({}));
   expect(sum.balances).toHaveLength(2);
 });
+
+/* ---------- Managing shared profiles (phase 4) ---------- */
+const OWNER = '33333333-3333-4333-8333-333333333333';
+function adminServer() {
+  return new FakeSupabase({
+    users: [{ id: OWNER, email: 'chef@example.org', name: 'Chef', owner: true }, { id: ANNA, email: 'anna@example.org', name: 'Anna' },
+      { id: BEN, email: 'ben@example.org', name: 'Ben' }],
+    profiles: [{ id: FAM, name: 'Familie' }],
+    members: [{ profile_id: FAM, user_id: ANNA, role: 'admin' }, { profile_id: FAM, user_id: BEN, role: 'viewer' }],
+    topics: [],
+  });
+}
+async function signedIn(page, fake, user) {
+  await fake.install(page);
+  await page.goto('/split-costs/');
+  await fake.signIn(page, user);
+  await page.reload();
+  await openMenuAt(page, '#menuProfiles');
+  await expect(page.locator('#cloudProfiles')).toBeVisible();
+}
+const memberRow = (page, name) => page.locator('#cmMembers li', { hasText: name });
+
+test('an admin adds members by e-mail, changes roles, removes with undo and releases the topic', async ({ page }) => {
+  const fake = adminServer();
+  fake.users.push({ id: '44444444-4444-4444-8444-444444444444', email: 'cara@example.org', name: 'Cara' });
+  await signedIn(page, fake, ANNA);
+  // No "create" for admins – only the operator creates profiles
+  await expect(page.locator('#cloudCreate')).toHaveCount(0);
+  await page.locator('#cloudProfiles [data-manage]', { hasText: 'Familie' }).click();
+  const dlg = page.locator('#cloudManage');
+  await expect(dlg).toBeVisible();
+  await expect(dlg.locator('#cmMembers li')).toHaveCount(2);
+  await expect(memberRow(page, 'Anna')).toContainText('(du)');
+  await expect(dlg.locator('#cmDelete')).toHaveCount(0);
+
+  // Unknown address: no account (accounts only by invitation)
+  await dlg.locator('#cmEmail').fill('neu@example.org');
+  await dlg.locator('#cmAdd button[type=submit]').click();
+  await expect(dlg.locator('#cmErr')).toContainText('Kein Konto');
+  // Existing account
+  await dlg.locator('#cmEmail').fill(' Cara@Example.org ');
+  await dlg.locator('#cmRole').selectOption('viewer');
+  await dlg.locator('#cmAdd button[type=submit]').click();
+  await expect(memberRow(page, 'Cara')).toBeVisible();
+  expect(fake.members.find(m => m.user_id.startsWith('4444')).role).toBe('viewer');
+  // Twice: already in
+  await dlg.locator('#cmEmail').fill('cara@example.org');
+  await dlg.locator('#cmAdd button[type=submit]').click();
+  await expect(dlg.locator('#cmErr')).toContainText('schon dabei');
+
+  // Role of Ben: viewer → editor
+  await memberRow(page, 'Ben').getByRole('combobox', { name: 'Rolle von Ben' }).selectOption('editor');
+  await expect.poll(() => fake.members.find(m => m.user_id === BEN).role).toBe('editor');
+  // The last admin cannot step down
+  await memberRow(page, 'Anna').getByRole('combobox').selectOption('viewer');
+  await expect(page.locator('.toast')).toContainText('mindestens einen Admin');
+  expect(fake.members.find(m => m.user_id === ANNA).role).toBe('admin');
+  await expect(memberRow(page, 'Anna').getByRole('combobox')).toHaveValue('admin');
+
+  // Remove Cara at once, undo brings her back with her role
+  await memberRow(page, 'Cara').getByRole('button', { name: 'Cara entfernen' }).click();
+  await expect(memberRow(page, 'Cara')).toHaveCount(0);
+  expect(fake.members.some(m => m.user_id.startsWith('4444'))).toBe(false);
+  await page.locator('.toast-action').click();
+  await expect(memberRow(page, 'Cara')).toBeVisible();
+  expect(fake.members.find(m => m.user_id.startsWith('4444')).role).toBe('viewer');
+
+  // Release the settlement in this profile (scope from tool:cloud: all), then only own entries
+  await dlg.getByLabel('Abrechnung teilen').check();
+  await expect.poll(() => fake.topics.length).toBe(1);
+  expect(fake.topics[0]).toMatchObject({ profile_id: FAM, app: 'split-costs', topic: 'expenses', edit_scope: 'all' });
+  await dlg.locator('#cmScope-expenses').selectOption('own');
+  await expect.poll(() => fake.topics[0].edit_scope).toBe('own');
+  // Stop sharing: asks first, then the topic (and its records) go
+  let asked = '';
+  await onDialog(page, d => { asked = d.message(); d.accept(); }, { once: true });
+  await dlg.getByLabel('Abrechnung teilen').uncheck();
+  await expect.poll(() => fake.topics.length).toBe(0);
+  expect(asked).toContain('nicht mehr teilen');
+});
+
+test('the operator creates, renames and deletes a shared profile', async ({ page }) => {
+  const fake = adminServer();
+  await signedIn(page, fake, OWNER);
+  await onDialog(page, d => d.accept('Fußball'), { once: true });
+  await page.click('#cloudCreate');
+  const dlg = page.locator('#cloudManage');
+  await expect(dlg.locator('#cloudManageH')).toHaveText('Fußball');
+  const id = fake.profiles.find(p => p.name === 'Fußball').id;
+  expect(fake.members).toContainEqual({ profile_id: id, user_id: OWNER, role: 'admin' });
+  // It is in the local list too (as a shared profile)
+  await expect.poll(async () => (await stored(page, 'tools.profiles.v1')).list).toContainEqual({ id: hex(id), name: 'Fußball', cloud: true });
+
+  await onDialog(page, d => d.accept('Fußballverein'), { once: true });
+  await dlg.locator('#cmRename').click();
+  await expect(dlg.locator('#cloudManageH')).toHaveText('Fußballverein');
+  expect(fake.profiles.find(p => p.id === id).name).toBe('Fußballverein');
+
+  await onDialog(page, d => d.accept(), { once: true });
+  await dlg.locator('#cmDelete').click();
+  await expect(dlg).toBeHidden();
+  await expect.poll(() => fake.profiles.some(p => p.id === id)).toBe(false);
+  await expect.poll(async () => (await stored(page, 'tools.profiles.v1')).list.some(p => p.id === hex(id))).toBe(false);
+});
+
+test('a member sees the others and leaves; the shared data goes from the device', async ({ page }) => {
+  const fake = adminServer();
+  fake.topics.push({ profile_id: FAM, app: 'split-costs', topic: 'expenses', edit_scope: 'all' });
+  await fake.install(page);
+  await page.goto('/split-costs/');
+  await fake.signIn(page, BEN);
+  await page.evaluate(([fam, key, d]) => {
+    localStorage.setItem('tools.profiles.v1', JSON.stringify({ list: [{ id: fam, name: 'Familie', cloud: true }], active: { 'split-costs': fam } }));
+    localStorage.setItem(key, JSON.stringify(d));
+  }, [hex(FAM), KEY, GROUP]);
+  await page.reload();
+  await openMenuAt(page, '#menuProfiles');
+  await page.locator('#cloudProfiles [data-manage]').click();
+  const dlg = page.locator('#cloudManage');
+  // Viewer: roles as text, nothing to change but leaving
+  await expect(memberRow(page, 'Anna')).toContainText('Admin');
+  await expect(dlg.locator('select, #cmAdd, #cmRename, #cmDelete, .cm-remove')).toHaveCount(0);
+  await expect(dlg).toContainText('Abrechnung: geteilt');
+  await onDialog(page, d => d.accept(), { once: true });
+  await Promise.all([page.waitForEvent('load'), dlg.locator('#cmLeave').click()]);
+  expect(fake.members.some(m => m.user_id === BEN)).toBe(false);
+  expect((await stored(page, 'tools.profiles.v1')).list).toEqual([]);
+  expect(await page.evaluate(k => localStorage.getItem(k), KEY)).toBeNull();
+});
+
+test('released again after being withdrawn, a device sends its copy afresh instead of deleting it', async ({ page }) => {
+  const fake = server();
+  await device(page, fake, ANNA, Object.assign({}, GROUP, { entries: [PIZZA] }));
+  expect(Object.keys(fake.live('split-costs', 'expenses'))).toHaveLength(2);
+  // The admin withdraws the topic (records deleted on the server), later releases it again
+  fake.topics = []; fake.records = [];
+  await syncNow(page);
+  await expect(status(page)).toContainText('nicht freigegeben');
+  fake.topics = [{ profile_id: FAM, app: 'split-costs', topic: 'expenses', edit_scope: 'all' }];
+  await syncNow(page);
+  await expect.poll(() => fake.live('split-costs', 'expenses')['e.e1']).toEqual(PIZZA);
+  await expect(page.locator('#entries')).toContainText('Pizza');
+});
