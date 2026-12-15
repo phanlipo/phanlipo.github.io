@@ -32,6 +32,27 @@ test.beforeEach(async ({ page }) => {
   await expect(page.locator('#scanning')).toBeHidden();
 });
 
+test('a loading overlay covers the cards until the storage has been read', async ({ page }) => {
+  // Hold the scan until the test lets it go, so the overlay can be checked in its own state
+  await page.addInitScript(() => {
+    const keys = CacheStorage.prototype.keys;
+    window.releaseScan = null;
+    const held = new Promise(r => { window.releaseScan = r; });
+    CacheStorage.prototype.keys = function () { return held.then(() => keys.call(this)); };
+  });
+  await page.reload();
+  const overlay = page.locator('#scanning');
+  await expect(overlay).toBeVisible();
+  await expect(overlay).toHaveAttribute('role', 'status');
+  expect(await page.locator('main > section').evaluateAll(els => els.every(el => el.inert))).toBe(true);
+  // The overlay lies over the cards: the top card cannot be hit
+  expect(await page.evaluate(() => { const r = document.getElementById('h-sum').getBoundingClientRect(); return document.elementFromPoint(r.x + 5, r.y + 5).closest('#scanning') !== null; })).toBe(true);
+  await page.evaluate(() => window.releaseScan());
+  await expect(overlay).toBeHidden();
+  expect(await page.locator('main > section').evaluateAll(els => els.some(el => el.inert))).toBe(false);
+  await expect(page.locator('#statUsed')).not.toHaveText('–');
+});
+
 test('models, app data, libraries and leftovers are sorted into their places', async ({ page }) => {
   const tx = await vendorVersion(page, 'transformers');
   await seed(page, {
