@@ -1,7 +1,8 @@
 // Shared profiles over Supabase (assets/shared/cloud.js, BACKEND-KONZEPT.md phase 3) with split-costs as the
 // first app – against tests/fake-supabase.mjs: no request before signing in, sign in by code (invitation only),
 // shared profiles in the profile list, matching between two devices (both ways, deleting, conflicts, a new
-// device), roles (view only, topic not released), offline, session refresh, signing out, no AI agent writes.
+// device), roles (view only, topic not released), offline, session refresh, signing out, no AI agent writes;
+// managing profiles in the app (phase 4); todo-notes as the second app (phase 5: joining changes of one list).
 import { test, expect, openMenuAt, onDialog } from './helpers.mjs';
 import { FakeSupabase, ORIGIN, CODE, hex } from './fake-supabase.mjs';
 
@@ -53,7 +54,7 @@ test('nothing goes to the server before signing in; the menu offers to sign in',
   // The connection is allowed only in apps with tool:cloud
   const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
   expect(csp).toContain(`connect-src 'self' ${ORIGIN}`);
-  await page.goto('/todo-notes/');
+  await page.goto('/beer-tally/');
   expect(await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content')).not.toContain('supabase');
 });
 
@@ -375,4 +376,132 @@ test('released again after being withdrawn, a device sends its copy afresh inste
   await syncNow(page);
   await expect.poll(() => fake.live('split-costs', 'expenses')['e.e1']).toEqual(PIZZA);
   await expect(page.locator('#entries')).toContainText('Pizza');
+});
+
+/* ---------- todo-notes: one record per note, joining changes of one list (phase 5) ---------- */
+const NOTES = `todo-notes.p.${hex(FAM)}.notes.v1`;
+const LIST = { id: 'l1', kind: 'list', title: 'Einkauf', text: '', pinned: false, created: 1, updated: 1, imgs: [],
+  items: [{ id: 'i1', text: 'Milch', done: false }, { id: 'i2', text: 'Brot', done: false }] };
+function notesServer() {
+  return new FakeSupabase({
+    users: [{ id: ANNA, email: 'anna@example.org' }, { id: BEN, email: 'ben@example.org' }],
+    profiles: [{ id: FAM, name: 'Familie' }],
+    members: [{ profile_id: FAM, user_id: ANNA, role: 'admin' }, { profile_id: FAM, user_id: BEN, role: 'editor' }],
+    topics: [{ profile_id: FAM, app: 'todo-notes', topic: 'notes', edit_scope: 'all' }],
+  });
+}
+async function notesDevice(page, fake, user, notes) {
+  await fake.install(page);
+  await page.goto('/todo-notes/');
+  await fake.signIn(page, user);
+  await page.evaluate(async ([fam, key, d]) => {
+    localStorage.setItem('tools.profiles.v1', JSON.stringify({ list: [{ id: fam, name: 'Familie', cloud: true }], active: { 'todo-notes': fam } }));
+    if (d) localStorage.setItem(key, JSON.stringify(d));
+    // The pictures the notes name, kept on this device (the app drops references to missing ones)
+    for (const id of (d || []).flatMap(n => n.imgs)) await Tools.keep.put(id, new Blob(['x'], { type: 'image/png' }));
+  }, [hex(FAM), NOTES, notes || null]);
+  await page.reload();
+  await expect(page.locator('.cloud-status')).toContainText(/abgeglichen \d/);
+}
+const tick = (page, item) => page.locator(`#notes input[data-item="${item}"]`);
+
+test('todo-notes: notes match between two devices; pictures and empty notes stay on the device', async ({ page, browser }) => {
+  const fake = notesServer();
+  await notesDevice(page, fake, ANNA, [Object.assign({}, LIST, { imgs: ['img-local1'] }),
+    { id: 'e1', kind: 'text', title: '', text: '', items: [], imgs: [], pinned: false, created: 2, updated: 2 }]);
+  // One record per note, without the picture names; the empty note is not sent
+  const live = fake.live('todo-notes', 'notes');
+  expect(Object.keys(live)).toEqual(['n.l1']);
+  expect(live['n.l1'].title).toBe('Einkauf');
+  expect(live['n.l1']).not.toHaveProperty('imgs');
+
+  const ctx = await browser.newContext();
+  const ben = await ctx.newPage();
+  await notesDevice(ben, fake, BEN);
+  await expect(ben.locator('#notes')).toContainText('Einkauf');
+  await expect(ben.locator('#notes')).toContainText('Milch');
+
+  // Ben writes a new note in the app → server → Anna
+  await ben.click('#btnNewNote');
+  await ben.fill('#edTitle', 'Ferien');
+  await ben.fill('#edText', 'Koffer packen');
+  await ben.locator('#editor .dialog-head [data-close]').click();
+  await expect.poll(() => Object.values(fake.live('todo-notes', 'notes')).map(n => n.title).sort()).toEqual(['Einkauf', 'Ferien']);
+  await syncNow(page);
+  await expect(page.locator('#notes')).toContainText('Koffer packen');
+  // Anna's picture reference survives the update of her list from the server
+  await ben.locator('#notes [data-open="l1"]').click();
+  await ben.fill('#edTitle', 'Einkauf Samstag');
+  await ben.locator('#editor .dialog-head [data-close]').click();
+  await expect.poll(() => fake.live('todo-notes', 'notes')['n.l1'].title).toBe('Einkauf Samstag');
+  await syncNow(page);
+  await expect(page.locator('#notes')).toContainText('Einkauf Samstag');
+  expect((await stored(page, NOTES)).find(n => n.id === 'l1').imgs).toEqual(['img-local1']);
+  await ctx.close();
+});
+
+test('todo-notes: ticks on different entries of one list on two devices are both kept', async ({ page, browser }) => {
+  const fake = notesServer();
+  await notesDevice(page, fake, ANNA, [LIST]);
+  const ctx = await browser.newContext();
+  const ben = await ctx.newPage();
+  await notesDevice(ben, fake, BEN);
+  await expect(tick(ben, 'i2')).toBeVisible();
+  // Anna ticks "Milch" offline, Ben ticks "Brot" and adds "Eier" online
+  fake.offline = true;
+  await tick(page, 'i1').click();
+  await expect(status(page)).toContainText('offline');
+  fake.offline = false;
+  await tick(ben, 'i2').click();
+  await expect.poll(() => fake.live('todo-notes', 'notes')['n.l1'].items.filter(i => i.done).map(i => i.id)).toEqual(['i2']);
+  await ben.locator('#notes [data-open="l1"]').click();
+  await ben.fill('#edNew', 'Eier');
+  await ben.press('#edNew', 'Enter');
+  await ben.locator('#editor .dialog-head [data-close]').click();
+  await expect.poll(() => fake.live('todo-notes', 'notes')['n.l1'].items.length).toBe(3);
+  // Anna back online: both ticks and Ben's new entry, on the server and on both devices
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  // In the order of the server (unchanged here): Ben's new entry went before his done one
+  const want = [['i1', 'Milch', true], [expect.any(String), 'Eier', false], ['i2', 'Brot', true]];
+  const shape = items => items.map(i => [i.id, i.text, i.done]);
+  await expect.poll(() => shape(fake.live('todo-notes', 'notes')['n.l1'].items)).toEqual(want);
+  await expect.poll(async () => shape((await stored(page, NOTES))[0].items)).toEqual(want);
+  await syncNow(ben);
+  await expect.poll(async () => shape((await stored(ben, NOTES))[0].items)).toEqual(want);
+  await expect(tick(ben, 'i1')).toHaveCount(0);   // done entries leave the overview's open list
+  await ctx.close();
+});
+
+test('todo-notes: a note deleted on another device closes its editor here', async ({ page, browser }) => {
+  const fake = notesServer();
+  await notesDevice(page, fake, ANNA, [LIST]);
+  const ctx = await browser.newContext();
+  const ben = await ctx.newPage();
+  await notesDevice(ben, fake, BEN);
+  await page.locator('#notes [data-open="l1"]').click();
+  await expect(page.locator('#editor')).toBeVisible();
+  await ben.locator('#notes [data-open="l1"]').click();
+  await ben.click('#edDelete');
+  await expect.poll(() => fake.live('todo-notes', 'notes')['n.l1']).toBeUndefined();
+  await syncNow(page);
+  await expect(page.locator('#editor')).toBeHidden();
+  await expect(page.locator('.toast')).toContainText('auf einem anderen Gerät gelöscht');
+  await expect(page.locator('#notes')).not.toContainText('Einkauf');
+  await ctx.close();
+});
+
+test('todo-notes: an AI agent only reads notes in a shared profile', async ({ page }) => {
+  const fake = notesServer();
+  await notesDevice(page, fake, ANNA, [LIST]);
+  const out = await page.evaluate(async () => {
+    const tools = Tools.mcp.tools(), get = n => tools.find(x => x.name.endsWith('_' + n));
+    const errors = [];
+    for (const [n, args] of [['add_note', { title: 'X' }], ['add_items', { id: 'l1', items: ['Y'] }], ['check_item', { id: 'l1', item: 'Milch' }]]) {
+      try { await get(n).execute(args); errors.push(null); } catch (e) { errors.push(e.message); }
+    }
+    return { errors, list: await get('list_notes').execute({}) };
+  });
+  for (const e of out.errors) expect(e).toContain('shared profile');
+  expect(out.list.total).toBe(1);
+  expect(Object.keys(fake.live('todo-notes', 'notes'))).toEqual(['n.l1']);
 });

@@ -117,11 +117,17 @@ test('cancelling the delete question keeps the profile', async ({ page }) => {
 test('the list is shared by all apps, the active profile is per app', async ({ page }) => {
   await preset(page, [{ id: ID, name: 'Familie' }], { 'split-costs': ID });
   await expect(page.locator('.profile-switch')).toHaveText('Profil: Familie');
-  // An app without tool:profiles: no menu page, keys unchanged
+  // Another app with profiles: the same list, but its own active profile (still the default one)
   await page.goto('/todo-notes/');
+  await expect(page.locator('.profile-switch')).toHaveText('Profil: Privat');
+  expect(await page.evaluate(() => Tools.profiles.key('todo-notes.x'))).toBe('todo-notes.x');
+  await openMenuAt(page, '#menuProfiles');
+  await expect(rows(page)).toHaveCount(2);
+  // An app without tool:profiles: no menu page, keys unchanged
+  await page.goto('/beer-tally/');
   expect(await page.evaluate(() => Tools.profiles.enabled)).toBe(false);
   await expect(page.locator('#menuProfiles')).toHaveCount(0);
-  expect(await page.evaluate(() => Tools.profiles.key('todo-notes.x'))).toBe('todo-notes.x');
+  expect(await page.evaluate(() => Tools.profiles.key('beer-tally.x'))).toBe('beer-tally.x');
 });
 
 test('backup holds every profile and its name; loading it restores the list', async ({ page }) => {

@@ -23,6 +23,7 @@
        set: next => { data = next; save(); render(); },   // data after changes from the server
        toRecords: data => ({ key: payload, … }), // one record per entry (JSON, ≤ 100 kB each)
        fromRecords: map => data,                 // the other way round (map: { key: payload })
+       merge: (base, server, local) => payload,  // optional: one record changed here and on the server
      });
      topic.changed()   after every local change (debounced)
      topic.sync()      match now; also at start, when the page becomes visible, back online and every minute
@@ -31,7 +32,8 @@
    Matching (per record): the last state seen on the server is kept as the base ("<prefix>cloud.<topic>.v1", in
    the profile like all app data). A record that differs locally from its base is sent with the base's version
    (update … where version = n); a record that changed on the server and not locally is taken over. Both
-   changed: the local change wins (it is the later one) and is sent on top. A record this device never matched
+   changed: opt.merge joins both if the app gives it, otherwise the local change wins (it is the later one);
+   the result is sent on top. A record this device never matched
    before comes from the server (a new device does not overwrite the group with its empty data). Deleting sends deleted = true, so
    other devices learn about it. The server refuses what the role does not allow (viewer, someone else's entry
    with edit_scope own) – the change is taken back with a message. */
@@ -493,6 +495,15 @@
       for (const [k, v] of Object.entries(opt.toRecords(data) || {})) if (v !== undefined) m.set(k, canon(v));
       return m;
     };
+    // Both sides changed one record since the base: opt.merge(base, server, local) joins them (all three as
+    // parsed payloads); without it, or when a side deleted the record, the local state wins
+    const merge = (bj, rj, lj) => {
+      if (!opt.merge || bj === null || rj === null || lj === null) return lj;
+      try {
+        const m = opt.merge(JSON.parse(bj), JSON.parse(rj), JSON.parse(lj));
+        return m === undefined ? lj : canon(m);
+      } catch (e) { T.diag.log('cloud: merge failed', { topic: name, error: String(e && e.message || e) }); return lj; }
+    };
     const fromMap = m => opt.fromRecords(Object.fromEntries([...m].map(([k, v]) => [k, JSON.parse(v)])));
     const loadState = () => {
       const s = T.load(STORE, null);
@@ -532,6 +543,10 @@
             if ((!b || lj === b.j) && lj !== rj) {
               if (rj === null) local.delete(r.key); else local.set(r.key, rj);
               fromServer = true;
+            } else if (b && lj !== rj) {
+              // Changed here and there: the app may join both (e.g. ticks in different entries of one list)
+              const mj = merge(b.j, rj, lj);
+              if (mj !== lj) { local.set(r.key, mj); fromServer = true; }
             }
             st.base[r.key] = { id: r.id, v: r.version, j: rj };
           }
@@ -541,7 +556,7 @@
         let denied = 0, sent = 0;
         const keys = new Set([...local.keys(), ...Object.keys(st.base).filter(k => st.base[k].j !== null)]);
         for (const key of keys) {
-          const lj = local.has(key) ? local.get(key) : null;
+          let lj = local.has(key) ? local.get(key) : null;
           let b = st.base[key];
           if (lj === (b ? b.j : null)) continue;
           let row = null;
@@ -565,7 +580,11 @@
             // Not written: someone else was quicker (newer version → try again on top of it) or not allowed
             const cur = (await rest(`records?select=id,key,payload,version,deleted,updated_at&${q}&key=eq.${encodeURIComponent(key)}`) || [])[0];
             const nb = cur ? { id: cur.id, v: cur.version, j: cur.deleted ? null : canon(cur.payload) } : null;
-            if (cur && (!b || cur.version !== b.v)) { st.base[key] = b = nb; continue; }
+            if (cur && (!b || cur.version !== b.v)) {
+              if (b) { const mj = merge(b.j, nb.j, lj); if (mj !== lj) { lj = mj; local.set(key, mj); fromServer = true; } }
+              st.base[key] = b = nb;
+              continue;
+            }
             // Gone on the server altogether (topic released anew): send it as a new record
             if (!cur && b) { delete st.base[key]; b = undefined; continue; }
             // Same state as before and still refused: the role does not allow it – back to the server's state

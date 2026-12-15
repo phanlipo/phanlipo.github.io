@@ -84,6 +84,7 @@ Geprüft wird **in der Datenbank** (RLS, `topic_role()`/`can_write()`); die App 
 - Server setzt Verfasser, Zeit und `version`. Konfliktprüfung: `update … where version = <bekannt>`; bei 0 Treffern neu laden und zusammenführen (pro Eintrag gewinnt die neuere Änderung; Löschen als `deleted = true`, damit andere Geräte es mitbekommen).
 - Abgleich beim Öffnen, bei Fokus und nach Netzrückkehr; Realtime (WebSocket) für Apps, in denen gleichzeitig gearbeitet wird.
 - Umgesetzt (Phase 3): Statt einer Warteschlange merkt sich `cloud.js` je Eintrag den zuletzt abgeglichenen Stand (`<präfix>cloud.<thema>.v1` im Profil); was lokal davon abweicht, wird geschickt. Ein Gerät, das einen Eintrag noch nie abgeglichen hat, übernimmt den Stand des Servers. Abgleich beim Öffnen, bei Sichtbarkeit, nach Netzrückkehr, nach Änderungen und jede Minute; Realtime noch nicht. Profile, Umschalter und Speicher-Schema stecken in `common.js` (kein eigenes `profiles.js`).
+- Umgesetzt (Phase 5): Haben ein Gerät und der Server denselben Eintrag seit dem letzten Abgleich geändert, kann die App beide Fassungen zusammenführen (`Cloud.topic(…, { merge(base, server, local) })`); `todo-notes` führt Listen je Eintrag zusammen (zwei Haken an verschiedenen Einträgen bleiben beide). Ohne `merge` gewinnt weiter die Änderung des Geräts.
 - Bekannte Grenze: Bezieht sich ein Eintrag auf etwas, das ein anderes Gerät gleichzeitig entfernt hat (z. B. eine Person in `split-costs`), verwirft die App ihn beim Prüfen – und der Abgleich löscht ihn dann auch auf dem Server.
 
 ## Infrastruktur als Code
@@ -113,7 +114,7 @@ Workflow `.github/workflows/supabase.yml`: bei PRs lokale Instanz + `supabase te
 | 2 | Lokale Profile (auch ohne Konto) in `common.js`: `tool:profiles`, Menü „Profile“, Schlüssel `<präfix>p.<id>.…`, Liste `tools.profiles.v1`; erste App `split-costs` | ✓ lokal; Profil-ID wird später die Cloud-Profil-ID |
 | 3 | `assets/shared/cloud.js` (nur `fetch`, kein `supabase-js`) + Konto im Menü „Profile“; erste App mit geteiltem Thema: `split-costs` (`expenses`) | ✓ Profile, Mitglieder und Freigaben noch per SQL/Dashboard |
 | 4 | Verwaltung in der App (`cloud.js`, Menü „Profile“ → geteiltes Profil → Verwalten): Profile anlegen/umbenennen/löschen, Mitglieder per E-Mail (`find_account`), Rollen, Freigaben und `edit_scope`, Verlassen | ✓ ohne Rollen im Thema und `invite` (Einladen weiter im Dashboard) |
-| 5 | weitere Apps (`todo-notes`, `duty-roster`, `reminders` …), Realtime, Fotos (Storage) | offen |
+| 5 | weitere Apps (`todo-notes` ✓, `duty-roster`, `reminders` …), Realtime, Fotos (Storage) | begonnen: `todo-notes` (`notes`, ein Eintrag je Notiz, Bilder bleiben auf dem Gerät) und Zusammenführen gleichzeitiger Änderungen (`merge`) |
 
 ## Offene Fragen
 
