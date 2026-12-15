@@ -287,6 +287,8 @@ test.describe('ZIP catalogue', () => {
   test('pictures and films come from the ZIP, survive a reload; removed questions are left out', async ({ page }) => {
     await page.setInputFiles('#fileSetup', { name: 'fragenkatalog.zip', mimeType: 'application/zip', buffer: MEDIA_ZIP() });
     await expect(page.locator('#home')).toBeVisible();
+    // removed questions are not counted, as on the overview
+    await expect(page.locator('#toast')).toHaveText('Katalog geladen: 4 Fragen');
     await expect(page.locator('#catInfo')).toHaveText('4 Fragen · 1 Themen · Stand 2026-12 · 1 kommen noch · 1 gestrichen – 1 Bilder/Filme fehlen in der ZIP-Datei.');
     await expect(page.locator('#stOpen')).toHaveText('4');
     for (const pass of [1, 2]) {

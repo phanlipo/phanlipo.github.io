@@ -20,7 +20,7 @@
 <meta name="tool:storage" content="driving-theory.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rqCZDOG/S/RLuL6mtRQ5WKLMzy4smgUPjNkZu5Y4dDA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rvpXGmjkmOcAJkdm4vEMHA0nOP6i/XBPv3XBgIiQRA4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -40,8 +40,9 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
 .q-timer{font-variant-numeric:tabular-nums;font-weight:600;color:var(--text)}
 .q-timer.low{color:var(--err)}
 .q-topic{margin:8px 0 0;color:var(--muted);font-size:13px}
-.q-text{margin:6px 0 10px;font-size:18px;line-height:1.4;font-weight:600;overflow-wrap:anywhere}
+.q-text{margin:6px 0 10px;font-size:18px;line-height:1.4;font-weight:600;overflow-wrap:anywhere;white-space:pre-line}
 .q-media{margin:0 0 10px}
+.res-list b{white-space:pre-line}
 .q-media figure{margin:0 0 8px}
 .q-media img,.q-media video{display:block;width:100%;max-height:55vh;margin:0 auto;border-radius:8px;object-fit:contain;background:var(--surface-2,#0000)}
 .q-media figcaption{margin-top:4px;color:var(--muted);font-size:14px}
@@ -264,7 +265,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 35ffacd89faf</p>
+  <p class="footer-version">Version 0c1b880c3ee5</p>
   <!-- footer:end -->
 </footer>
 
@@ -415,7 +416,7 @@ async function importFile(file,errEl,statusEl){
     if(kept)await Tools.keep.putJson('meta',{missing:c.missing||0});
     settings.source=kept&&!failed?'file':'session'; useCatalog(c);
     endSession(); render(); Tools.menu.close();
-    Tools.toast(t('loaded',{n:Tools.fmt(c.questions.length,0)}));
+    Tools.toast(t('loaded',{n:Tools.fmt(c.questions.filter(q=>C.availability(q)!=='removed').length,0)}));
   }catch(e){
     const code=['json','format','empty','tooMany','size','noJson','zip','zip64','method'].includes(e.message)?e.message:'json';
     Tools.diag.log('catalog rejected',{code});
