@@ -68,6 +68,8 @@
       "otp_length": 6,
       "otp_expiry": 600,
       "max_frequency": "60s",
+      // Eigene Vorlagen (Code statt Link in der Mail): im kostenlosen Tarif nur mit eigenem Mailversand –
+      // ohne ihn lehnt Supabase das ganze config push ab („entitlement_required: auth.email_templates“).
       "template": {
         "magic_link": {
           "subject": "Dein Anmelde-Code / Your sign-in code",
@@ -78,16 +80,9 @@
           "content_path": "./supabase/templates/invite.html"
         }
       }
-      // Eigener Mailversand, sobald nötig (eingebauter Versand ist stark begrenzt):
-      // "smtp": {
-      //   "enabled": true,
-      //   "host": "smtp.example.org",
-      //   "port": 587,
-      //   "user": "env(SMTP_USER)",
-      //   "pass": "env(SMTP_PASS)",
-      //   "admin_email": "env(SMTP_ADMIN_EMAIL)",
-      //   "sender_name": "Tools"
-      // }
+      // Eigener Mailversand (SMTP) steht bewusst NICHT hier: eingerichtet im Dashboard
+      // (Authentication → SMTP Settings), das Passwort bleibt dort. Nicht angegebene Einstellungen lässt
+      // config push unverändert. Nie "smtp" ohne env(…)-Secrets eintragen.
     },
 
     "sms": { "enabled": false }

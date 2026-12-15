@@ -7,7 +7,7 @@ Datenbank und Anmeldung für geteilte Profile (Familie, Fußball …) als Code. 
 | `config.jsonc` | Einstellungen von Auth und API: **Registrierung aus**, Anmeldung per 6-stelligem Code, erlaubte Adressen, Tabellen nur mit ausdrücklichem `GRANT` |
 | `migrations/*.sql` | Tabellen, Rechte-Funktionen, Trigger, RLS-Regeln, `GRANT`s |
 | `tests/database/*.test.sql` | pgTAP-Tests: wer sieht und darf was (jede RLS-Regel hat einen Test) |
-| `templates/*.html` | E-Mails (Anmelde-Code, Einladung), zweisprachig |
+| `templates/*.html` | E-Mails (Anmelde-Code, Einladung), zweisprachig – im kostenlosen Tarif nur mit eigenem SMTP-Versand erlaubt |
 | `seed.sql` | Testkonten und ein Testprofil, **nur lokal** |
 | `package.json`, `package-lock.json` | feste Version der Supabase-CLI (für den Workflow, Updates per Dependabot) |
 | `../.github/workflows/supabase.yml` | testet bei PRs, spielt nach dem Merge auf `main` ein |
@@ -53,8 +53,9 @@ Geheim und **nie im Repo**: geheimer Schlüssel (`sb_secret_…`, umgeht RLS) un
 
 1. Projekt anlegen (erledigt): Postgres (nicht OrioleDB), *Enable Data API* an, *Grant API access to new tables automatically* **aus**, *Enable RLS on new tables automatically* an. Datenbank-Passwort im Passwort-Manager.
 2. *Authentication → Sign In / Providers*: „Allow new users to sign up“ **aus** (setzt danach auch `config push`).
-3. Auftragsverarbeitungsvertrag (DPA) im Dashboard abschließen.
-4. Erstes eigenes Konto: *Authentication → Users → Invite user*, dann im SQL-Editor zur Betreiberin machen:
+3. Auftragsverarbeitungsvertrag (DPA) im Dashboard abschließen – auch mit dem SMTP-Anbieter.
+4. Eigener Mailversand: *Authentication → SMTP Settings* (erledigt). Bleibt im Dashboard, das Passwort nie ins Repo; `config.jsonc` nennt `smtp` deshalb nicht. Ohne ihn lehnt Supabase die eigenen Vorlagen und damit das ganze `config push` ab.
+5. Erstes eigenes Konto: *Authentication → Users → Invite user*, dann im SQL-Editor zur Betreiberin machen:
    ```sql
    update auth.users set raw_app_meta_data = raw_app_meta_data || '{"role":"owner"}' where email = '<deine Adresse>';
    ```
@@ -98,4 +99,4 @@ Server setzt bei Einträgen `created_by`, `updated_by`, Zeiten und `version` (+1
 
 - Wöchentlich Abweichungen zwischen Projekt und Repo prüfen (`supabase db diff`, `config diff --exit-code`).
 - `records` in die Realtime-Veröffentlichung aufnehmen, sobald eine App Echtzeit braucht.
-- Funktion `invite` (Phase 4), eigener SMTP-Versand, Kontingent je Profil.
+- Funktion `invite` (Phase 4), Kontingent je Profil.
