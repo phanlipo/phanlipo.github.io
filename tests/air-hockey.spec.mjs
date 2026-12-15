@@ -321,6 +321,31 @@ test.describe('page', () => {
     expect(JSON.parse(await page.evaluate(() => localStorage.getItem('air-hockey.settings.v1'))).fullscreen).toBe(false);
   });
 
+  test('paused, the header button leaves full screen and turns it on again (tablets without back gesture)', async ({ page }) => {
+    await page.addInitScript(() => {
+      let el = null;
+      const set = v => { el = v; document.dispatchEvent(new Event('fullscreenchange')); };
+      Object.defineProperty(document, 'fullscreenElement', { get: () => el, configurable: true });
+      Object.defineProperty(document, 'fullscreenEnabled', { get: () => true, configurable: true });
+      Element.prototype.requestFullscreen = function () { set(this); return Promise.resolve(); };
+      document.exitFullscreen = () => { set(null); return Promise.resolve(); };
+    });
+    await page.goto('/air-hockey/');
+    const full = page.locator('#btnFull');
+    await expect(full).toHaveAttribute('aria-label', 'Vollbild');
+    await page.click('#btnStart');
+    await expect(full).toBeHidden();   // header hidden while playing
+    await page.click('#btnPause');
+    await expect(full).toHaveAttribute('aria-label', 'Vollbild beenden');
+    await full.click();
+    await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(false);
+    await expect(full).toHaveAttribute('aria-label', 'Vollbild');
+    await expect(page.locator('#rink')).toHaveAttribute('data-phase', 'paused');
+    await full.click();
+    await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(true);
+    await expect(full).toHaveAttribute('aria-label', 'Vollbild beenden');
+  });
+
   test('the table lies sideways on a wide screen: blue plays from the right', async ({ page }) => {
     await page.setViewportSize({ width: 800, height: 400 });
     await page.goto('/air-hockey/');
