@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Führerschein-Theorie</title>
+<meta name="description" content="Für die theoretische Führerscheinprüfung lernen: Fragenkatalog als Datei laden, Fragen nach Themen üben, Fehler wiederholen und die Prüfung mit Fehlerpunkten und Zeit simulieren.">
+<meta name="tool:tags" content="Alltag, Lernen">
+<meta name="tool:features" content="Datei öffnen, KI-Agent">
+<meta name="tool:webmcp" content="get_progress, start_session, get_question, answer">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann den Lernstand lesen, eine Lernrunde, die Fehler-Wiederholung oder eine Prüfung starten, die aktuelle Frage lesen (die Lösung erst nach dem Antworten) und antworten. Jeder Schritt erscheint sofort in der App; den Fragenkatalog laden oder den Lernstand löschen kann ein Agent nicht.">
+<meta name="tool:webmcp-help-en" content="An AI agent can read the learning progress, start a learning round, the mistake review or an exam, read the current question (the solution only after answering) and answer it. Every step shows up in the app right away; an agent cannot load the question catalogue or delete the progress.">
+<meta name="tool:icon" content="steering-wheel">
+<meta name="tool:color" content="#1d4ed8">
+<meta name="tool:short-name" content="Theorie">
+<meta name="tool:title-en" content="Driving Theory">
+<meta name="tool:description-en" content="Study for the German driving theory test: load the question catalogue as a file, practise by topic, repeat mistakes and simulate the exam with error points and time limit.">
+<meta name="tool:short-name-en" content="Theory">
+<meta name="tool:storage" content="driving-theory.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rvpXGmjkmOcAJkdm4vEMHA0nOP6i/XBPv3XBgIiQRA4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Theorie">
+<meta name="theme-color" content="#1d4ed8">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+:root{--accent:#1d4ed8;--accent-text:#ffffff;--page-width:760px}
+@media (prefers-color-scheme: dark){:root{--accent:#8fb0ff;--accent-text:#0b1530}}
+main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;gap:12px}
+.or{margin:8px 0;text-align:center;color:var(--muted);font-size:14px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-block:10px}
+.cat-info{margin:0 0 8px;color:var(--muted);font-size:14px}
+.actions{display:grid;gap:8px;margin-top:12px}
+.q-head{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;justify-content:space-between;margin:0;color:var(--muted);font-size:14px}
+.q-timer{font-variant-numeric:tabular-nums;font-weight:600;color:var(--text)}
+.q-timer.low{color:var(--err)}
+.q-topic{margin:8px 0 0;color:var(--muted);font-size:13px}
+.q-text{margin:6px 0 10px;font-size:18px;line-height:1.4;font-weight:600;overflow-wrap:anywhere;white-space:pre-line}
+.q-media{margin:0 0 10px}
+.res-list b{white-space:pre-line}
+.q-media figure{margin:0 0 8px}
+.q-media img,.q-media video{display:block;width:100%;max-height:55vh;margin:0 auto;border-radius:8px;object-fit:contain;background:var(--surface-2,#0000)}
+.q-media figcaption{margin-top:4px;color:var(--muted);font-size:14px}
+.q-media .pair{display:grid;gap:8px}
+@media (min-width:600px){.q-media .pair{grid-template-columns:1fr 1fr}}
+.import-status{margin:4px 0;color:var(--muted);font-size:14px}
+.import-status:empty{display:none}
+.q-answers{display:grid;gap:6px;margin:0;padding:0;border:0;min-width:0}
+.q-answers>.check{padding:6px 10px;border:2px solid var(--border);border-radius:10px;background:var(--surface-2);overflow-wrap:anywhere}
+.q-answers>.check:has(input:checked){border-color:var(--accent)}
+.q-answers>.check.ok{border-color:var(--ok);background:var(--ok-bg)}
+.q-answers>.check.bad{border-color:var(--err);background:var(--err-bg)}
+.q-answers .mark{margin-inline-start:auto;font-size:13px;font-weight:600;white-space:nowrap}
+.q-answers .ok .mark{color:var(--ok)}.q-answers .bad .mark{color:var(--err)}
+.q-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.q-actions>.primary,.q-actions>.wide{grid-column:1/-1}
+.res-list{display:grid;gap:8px;margin:10px 0 0;padding:0;list-style:none}
+.res-list>li{padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);font-size:14px;overflow-wrap:anywhere}
+.res-list b{display:block;margin-bottom:2px}
+.res-list .sol{color:var(--ok);font-weight:600}
+.hist .meta{font-variant-numeric:tabular-nums}
+.help pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Führerschein-Theorie</span></h1>
+  <p class="sub" data-i18n="sub">Fragen üben, Fehler wiederholen, Prüfung simulieren.</p>
+</header>
+
+<main>
+  <!-- First start: only the catalogue form (AGENTS.md "Einrichtung vs. Inhalt") -->
+  <section class="card" id="setup" aria-labelledby="h-setup" hidden>
+    <h2 id="h-setup" data-i18n="setupH">Fragenkatalog laden</h2>
+    <p data-i18n="setupIntro">Die App bringt keine amtlichen Fragen mit. Lade den Fragenkatalog als JSON- oder ZIP-Datei (mit Bildern und Filmen) – wie die Datei aufgebaut ist, steht in der Hilfe. Die Datei bleibt auf diesem Gerät.</p>
+    <label class="dropzone" id="drop">
+      <input type="file" id="fileSetup" class="sr-only js-import" accept=".json,.zip,application/json,application/zip">
+      <svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#file-upload"/></svg>
+      <strong data-i18n="pickJson">Katalog-Datei wählen</strong>
+      <span class="dz-hint" data-i18n="pickJsonHint">oder hierher ziehen (JSON oder ZIP)</span>
+    </label>
+    <p class="form-error" id="setupError" role="alert"></p>
+    <p class="import-status" id="setupStatus" role="status"></p>
+    <p class="or" data-i18n="or">oder</p>
+    <button type="button" class="btn block" id="btnDemo"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#file-text"/></svg><span data-i18n="demo">Mit Beispielfragen ausprobieren</span></button>
+  </section>
+
+  <section class="card" id="home" aria-labelledby="h-home" hidden>
+    <h2 id="h-home"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#school"/></svg><span id="catName"></span></h2>
+    <p class="cat-info" id="catInfo"></p>
+    <div class="chips wrap" id="topics" role="group" aria-label="Themen" data-i18n-attr="aria-label:topics"></div>
+    <div class="stats">
+      <div class="stat-box"><b id="stLearned">0</b><span data-i18n="st.learned">Gelernt</span></div>
+      <div class="stat-box"><b id="stWrong">0</b><span data-i18n="st.wrong">Falsch</span></div>
+      <div class="stat-box"><b id="stOpen">0</b><span data-i18n="st.open">Offen</span></div>
+    </div>
+    <span class="meter ok" id="meter" role="img"><i></i></span>
+    <p class="notice ok" id="allDone" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#circle-check"/></svg><span data-i18n="allDone">Alle Fragen dieser Auswahl sind gelernt. Eine Lernrunde wiederholt sie trotzdem.</span></p>
+    <div class="actions">
+      <button type="button" class="btn primary block" id="btnLearn"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-play"/></svg><span data-i18n="learn">Lernen</span></button>
+      <button type="button" class="btn block" id="btnMistakes"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#repeat"/></svg><span id="btnMistakesLabel"></span></button>
+      <button type="button" class="btn block" id="btnExam"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#stopwatch"/></svg><span data-i18n="exam">Prüfung simulieren</span></button>
+    </div>
+  </section>
+
+  <section class="card" id="history" aria-labelledby="h-history" hidden>
+    <h2 id="h-history" data-i18n="historyH">Letzte Prüfungen</h2>
+    <ul class="list-rows hist" id="histList"></ul>
+  </section>
+
+  <section class="card" id="quiz" aria-labelledby="qText" hidden>
+    <p class="q-head"><span id="qCount"></span><span id="qPoints"></span><span class="q-timer" id="qTimer" role="timer" hidden></span></p>
+    <progress id="qProgress" max="1" value="0" aria-label="Fortschritt" data-i18n-attr="aria-label:progress"></progress>
+    <p class="q-topic" id="qTopic"></p>
+    <h2 class="q-text" id="qText" tabindex="-1"></h2>
+    <p class="notice" id="qState" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#info-circle"/></svg><span id="qStateText"></span></p>
+    <div class="q-media" id="qMedia" hidden></div>
+    <fieldset class="q-answers" id="qAnswers" aria-labelledby="qText"></fieldset>
+    <div class="form-field" id="qNumberField" hidden>
+      <label for="qNumber" id="qNumberLabel"></label>
+      <input type="text" id="qNumber" inputmode="decimal" autocomplete="off" enterkeyhint="done">
+    </div>
+    <p class="notice" id="qFeedback" role="status"></p>
+    <div class="q-actions">
+      <button type="button" class="btn primary" id="btnCheck"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#check"/></svg><span data-i18n="check">Antwort prüfen</span></button>
+      <button type="button" class="btn" id="btnPrev" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-left"/></svg><span data-i18n="prev">Zurück</span></button>
+      <button type="button" class="btn" id="btnNext"><span data-i18n="next">Weiter</span><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-right"/></svg></button>
+      <button type="button" class="btn" id="btnQuit"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg><span data-i18n="quit">Beenden</span></button>
+      <button type="button" class="btn primary wide" id="btnSubmit" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#flag"/></svg><span data-i18n="submit">Prüfung abgeben</span></button>
+    </div>
+  </section>
+
+  <section class="card" id="result" aria-labelledby="h-result" hidden>
+    <h2 id="h-result" tabindex="-1"></h2>
+    <p class="notice" id="resNotice"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#info-circle"/></svg><span id="resText"></span></p>
+    <div class="stats">
+      <div class="stat-box"><b id="resRight">0</b><span data-i18n="res.right">Richtig</span></div>
+      <div class="stat-box"><b id="resWrongN">0</b><span data-i18n="res.wrong">Falsch</span></div>
+      <div class="stat-box"><b id="resErrors">0</b><span data-i18n="res.errors">Fehlerpunkte</span></div>
+    </div>
+    <ul class="res-list" id="resList"></ul>
+    <div class="actions">
+      <button type="button" class="btn primary block" id="btnBack"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-left"/></svg><span data-i18n="back">Zur Übersicht</span></button>
+    </div>
+  </section>
+</main>
+
+<input type="file" id="fileMenu" class="js-import" accept=".json,.zip,application/json,application/zip" hidden>
+
+<section class="card" data-menu data-icon="file-text" id="catalogCard" aria-labelledby="h-catalog">
+  <h2 id="h-catalog" data-i18n="catalogH">Fragenkatalog</h2>
+  <p id="menuCatInfo"></p>
+  <p class="form-error" id="menuError" role="alert"></p>
+  <p class="import-status" id="menuStatus" role="status"></p>
+  <div class="menu-list">
+    <button type="button" id="btnLoad"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#folder-open"/></svg><span data-i18n="load">Katalog-Datei laden</span></button>
+    <button type="button" id="btnDemoMenu"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#file-text"/></svg><span data-i18n="demoMenu">Beispielfragen laden</span></button>
+    <button type="button" id="btnRemove" class="danger"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="remove">Katalog entfernen</span></button>
+  </div>
+</section>
+
+<section class="card" data-menu data-icon="settings" aria-labelledby="h-settings">
+  <h2 id="h-settings" data-i18n="settingsH">Einstellungen</h2>
+  <div class="form-field">
+    <label for="optClass" data-i18n="cls">Führerscheinklasse</label>
+    <select id="optClass"></select>
+  </div>
+  <div class="form-field">
+    <label for="optSize" data-i18n="size">Fragen je Lernrunde</label>
+    <select id="optSize"><option value="10">10</option><option value="20">20</option><option value="50">50</option></select>
+  </div>
+  <label class="check"><input type="checkbox" id="optShuffle"><span data-i18n="shuffleOpt">Antworten in zufälliger Reihenfolge</span></label>
+</section>
+
+<div class="menu-list" data-menu>
+  <button type="button" id="btnReset" class="danger"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#restore"/></svg><span data-i18n="reset">Lernstand zurücksetzen</span></button>
+</div>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+  <div data-lang="de">
+  <p>Lernen für die theoretische Führerscheinprüfung mit einem Fragenkatalog, den du selbst als Datei lädst. Die App ist ein Übungswerkzeug und ersetzt weder die Fahrschule noch die amtliche Prüfung; Angaben ohne Gewähr.</p>
+  <h3>Woher kommen die Fragen?</h3>
+  <ul>
+    <li>Die App enthält <strong>keine amtlichen Fragen</strong>. Die statischen Fragen der Prüfung veröffentlicht das Verkehrsblatt (Verkehrsblatt-Verlag, Dortmund), die dynamischen Fragen mit Situationsdarstellungen stehen im Bundesanzeiger. Bilder und Videos dazu haben eigene Rechte; ob du sie in eine Datei übernehmen darfst, prüfst du selbst.</li>
+    <li>Die <em>Beispielfragen</em> sind für diese App geschrieben (nach StVO und den üblichen Faustformeln) und stammen nicht aus dem amtlichen Katalog. Sie zeigen nur, wie die App funktioniert.</li>
+    <li>Bilder und Filme kommen in einer <strong>ZIP-Datei</strong> mit: darin <code>fragenkatalog.json</code> und die Dateien, auf die die Fragen verweisen. Die App übernimmt sie beim Laden in den Speicher dieses Geräts. Filme spielt sie als MP4 (H.264) oder WebM ab.</li>
+  </ul>
+  <h3>Bedienung</h3>
+  <ul>
+    <li><strong>Lernen:</strong> eine Runde mit Fragen der gewählten Themen – zuerst falsch beantwortete, dann neue. Alle richtigen Antworten ankreuzen, dann <em>Antwort prüfen</em>. Eine Frage gilt als gelernt, wenn du sie zweimal hintereinander richtig beantwortest; ein Fehler setzt sie zurück. Falsche Fragen kommen in derselben Runde noch einmal.</li>
+    <li><strong>Fehler wiederholen:</strong> nur die Fragen, deren letzte Antwort falsch war.</li>
+    <li><strong>Prüfung simulieren:</strong> wie bei der Ersterteilung der Klasse B 20 Fragen aus dem Grundstoff und 10 aus dem Zusatzstoff, 45 Minuten. Bestanden mit höchstens 10 Fehlerpunkten – aber nicht, wenn zwei Fragen mit 5 Punkten falsch sind. Die echte Prüfung wählt die Fragen nach weiteren Regeln aus; die Simulation ist eine Annäherung. Hat der Katalog weniger Fragen, wird die Prüfung kürzer.</li>
+    <li>Themen oben antippen, um nur diese zu lernen; die Führerscheinklasse steht in den Einstellungen (nur wenn die Datei Klassen angibt).</li>
+  </ul>
+  <h3>Aufbau der Katalog-Datei</h3>
+  <p>Eine JSON-Datei mit <code>title</code> und einer Liste <code>questions</code>. Jede Frage hat eine eindeutige <code>id</code>, den <code>text</code>, die Fehlerpunkte <code>points</code> (1–5), optional <code>topic</code>, <code>basic</code> (true = Grundstoff, false = Zusatzstoff), <code>classes</code>, Bilder <code>image</code> (Startbild) und <code>imageEnd</code> (Endbild) mit Beschreibung <code>imageAlt</code>/<code>imageEndAlt</code>, einen Film <code>video</code>, und die Daten <code>validFrom</code> (ab wann in der Prüfung) und <code>removedOn</code> (ab wann gestrichen, mit <code>replacedBy</code> = Nachfolger). Bilder und Filme sind Pfade im ZIP (z. B. <code>bilder/2.7.01-001_start.png</code>, <code>videos/2.7.01-001.mp4</code>); Bilder dürfen auch <code>data:image/…</code>-Adressen sein. Dazu entweder <code>answers</code> (2–6 Antworten mit <code>text</code> und <code>correct</code>) oder <code>number</code> mit optionaler <code>unit</code> für Zahlenfragen. Texte dürfen auch Übersetzungen sein, z. B. <code>{"de": "…", "en": "…"}</code>. Ungültige Fragen werden übersprungen und gezählt.</p>
+  <p><strong>Gestrichene Fragen</strong> (<code>removedOn</code> erreicht) fragt die App nicht mehr ab. Fragen, die gestrichen werden oder erst später in die Prüfung kommen, zeigt sie mit Hinweis; in der Prüfungssimulation kommen nur Fragen vor, die heute gelten.</p>
+  <pre class="mono">{ "title": "Mein Katalog",
+  "questions": [
+    { "id": "1.1.01-001", "topic": "Gefahrenlehre", "basic": true,
+      "points": 4, "classes": ["B"], "text": "…",
+      "answers": [ { "text": "…", "correct": true },
+                   { "text": "…", "correct": false } ] },
+    { "id": "1.2.03-002", "points": 3, "text": "…",
+      "number": 15, "unit": "m" } ] }</pre>
+  <h3>Gespeichert</h3>
+  <p>Die Katalog-Datei mit Bildern und Filmen bleibt auf diesem Gerät im Browser-Speicher (nicht Teil einer Sicherung – auf einem anderen Gerät lädst du sie neu). Lernstand, Einstellungen und die letzten Prüfungsergebnisse bleiben nur in diesem Browser (sichern und übertragen unter „Daten sichern“). Nichts wird an einen Server geschickt; die App läuft auch offline.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>Study for the German driving theory test with a question catalogue you load yourself as a file. The app is a practice tool and replaces neither the driving school nor the official test; no guarantee for the content.</p>
+  <h3>Where do the questions come from?</h3>
+  <ul>
+    <li>The app contains <strong>no official questions</strong>. The static test questions are published in the Verkehrsblatt (Verkehrsblatt-Verlag, Dortmund), the dynamic questions with situations in the Bundesanzeiger. Their images and videos have rights of their own; check yourself whether you may put them into a file.</li>
+    <li>The <em>example questions</em> were written for this app (after the German road traffic rules and the usual rules of thumb) and are not from the official catalogue. They only show how the app works.</li>
+    <li>Pictures and films come in a <strong>ZIP file</strong>: inside it <code>fragenkatalog.json</code> and the files the questions point to. The app copies them into the storage of this device when loading. It plays films as MP4 (H.264) or WebM.</li>
+  </ul>
+  <h3>How to use</h3>
+  <ul>
+    <li><strong>Learn:</strong> a round with questions from the chosen topics – wrongly answered ones first, then new ones. Tick all correct answers, then <em>Check answer</em>. A question counts as learned once you answer it correctly twice in a row; a mistake resets it. Wrong questions come back later in the same round.</li>
+    <li><strong>Repeat mistakes:</strong> only the questions whose last answer was wrong.</li>
+    <li><strong>Simulate exam:</strong> as for a first class B licence, 20 basic and 10 additional questions, 45 minutes. Passed with at most 10 error points – but not if two 5-point questions are wrong. The real test picks its questions by further rules; the simulation is an approximation. With fewer questions in the catalogue the exam gets shorter.</li>
+    <li>Tap topics at the top to learn only those; the licence class is in the settings (only if the file lists classes).</li>
+  </ul>
+  <h3>Catalogue file format</h3>
+  <p>A JSON file with a <code>title</code> and a list <code>questions</code>. Every question has a unique <code>id</code>, the <code>text</code>, the error points <code>points</code> (1–5), optionally <code>topic</code>, <code>basic</code> (true = basic, false = additional), <code>classes</code>, pictures <code>image</code> (start) and <code>imageEnd</code> (end) with descriptions <code>imageAlt</code>/<code>imageEndAlt</code>, a film <code>video</code>, and the dates <code>validFrom</code> (in the test from) and <code>removedOn</code> (removed from, with <code>replacedBy</code> = successor). Pictures and films are paths inside the ZIP (e.g. <code>bilder/2.7.01-001_start.png</code>, <code>videos/2.7.01-001.mp4</code>); pictures may also be <code>data:image/…</code> addresses. Plus either <code>answers</code> (2–6 answers with <code>text</code> and <code>correct</code>) or <code>number</code> with an optional <code>unit</code> for number questions. Texts may also be translations, e.g. <code>{"de": "…", "en": "…"}</code>. Invalid questions are skipped and counted. See the example above in the German help.</p>
+  <p><strong>Removed questions</strong> (<code>removedOn</code> reached) are no longer asked. Questions about to be removed or not yet in the test are shown with a note; the exam simulation only uses questions valid today.</p>
+  <h3>Stored</h3>
+  <p>The catalogue file with its pictures and films stays on this device in the browser storage (not part of a backup – load it again on another device). Learning progress, settings and the latest exam results stay only in this browser (back them up or move them under “Back up data”). Nothing is sent to a server; the app also works offline.</p>
+  </div>
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann den Lernstand lesen, eine Lernrunde, die Fehler-Wiederholung oder eine Prüfung starten, die aktuelle Frage lesen (die Lösung erst nach dem Antworten) und antworten. Jeder Schritt erscheint sofort in der App; den Fragenkatalog laden oder den Lernstand löschen kann ein Agent nicht. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can read the learning progress, start a learning round, the mistake review or an exam, read the current question (the solution only after answering) and answer it. Every step shows up in the app right away; an agent cannot load the question catalogue or delete the progress. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version 0c1b880c3ee5</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script src="catalog.js"></script>
+<script src="zip.js"></script>
+<script>
+(function(){
+'use strict';
+Tools.i18n({
+  de:{
+    'q.count':'Frage {i} von {n}','q.points':'{p} Fehlerpunkte','q.points1':'1 Fehlerpunkt','q.number':'Ihre Antwort','q.numberUnit':'Ihre Antwort in {u}',
+    'q.right':'Richtig!','q.wrong':'Leider falsch.','q.solution':'Richtig wäre: {s}','q.pick':'Bitte mindestens eine Antwort ankreuzen.','q.enter':'Bitte eine Zahl eingeben.',
+    'q.mark.ok':'richtig','q.mark.missed':'fehlt','q.mark.bad':'falsch','q.answered':'{a} von {n} beantwortet','q.finish':'Runde beenden',
+    mistakes:'Fehler wiederholen ({n})',noMistakes:'Fehler wiederholen',
+    catInfo:'{n} Fragen · {t} Themen',catVersion:'Stand {v}',skipped:'{n} ungültige Fragen übersprungen.',allTopics:'Alle',noTopic:'Ohne Thema',
+    menuInfo:'Geladen: {name} ({n} Fragen)',menuNone:'Noch kein Katalog geladen.',
+    meter:'{p} % gelernt',allCls:'Alle Klassen',
+    'err.json':'Die Datei ist kein gültiges JSON.','err.format':'In der Datei fehlt die Liste „questions“.','err.empty':'Die Datei enthält keine gültige Frage – Aufbau siehe Hilfe.','err.tooMany':'Die Datei enthält zu viele Fragen (höchstens 5000).','err.size':'Die Datei ist zu groß (JSON höchstens 50 MB, ZIP höchstens 2 GB).','err.noJson':'Im ZIP fehlt die Datei fragenkatalog.json.','err.zip':'Die ZIP-Datei ist beschädigt.','err.zip64':'ZIP-Dateien über 4 GB (ZIP64) kann die App nicht lesen.','err.method':'Die ZIP-Datei ist mit einem Verfahren gepackt, das die App nicht lesen kann (nur „Speichern“ und „Deflate“).',
+    importing:'Bilder und Filme werden übernommen: {n} von {of}',missing:'{n} Bilder/Filme fehlen in der ZIP-Datei.',catRemoved:'{n} gestrichen',catUpcoming:'{n} kommen noch',
+    'state.leaving':'Diese Frage wird zum {d} aus der Prüfung gestrichen.','state.replaced':'Diese Frage wird zum {d} aus der Prüfung gestrichen und durch {r} ersetzt.','state.upcoming':'Diese Frage kommt erst ab {d} in der Prüfung dran.','media.start':'Startbild','media.end':'Endbild','media.video':'Film zur Frage','media.missing':'Bild oder Film fehlt – die Katalog-Datei bitte als ZIP neu laden.',
+    loaded:'Katalog geladen: {n} Fragen',demoLoaded:'Beispielfragen geladen',noKeep:'Der Katalog konnte nicht dauerhaft gespeichert werden – nach dem Neuladen bitte erneut wählen.',
+    removeQ:'Katalog „{name}“ von diesem Gerät entfernen? Der Lernstand bleibt.',removeA:'Entfernen',removed:'Katalog entfernt',
+    resetQ:'Lernstand aller Fragen zurücksetzen?',resetA:'Zurücksetzen',resetDone:'Lernstand zurückgesetzt',
+    quitExamQ:'Prüfung abbrechen? Das Ergebnis wird nicht gespeichert.',quitExamA:'Abbrechen',
+    submitQ:'{n} Fragen sind noch unbeantwortet. Trotzdem abgeben?',submitA:'Abgeben',timeUp:'Die Zeit ist abgelaufen.',
+    'res.passed':'Bestanden','res.failed':'Nicht bestanden','res.examText':'{e} von {m} Fehlerpunkten. Bestanden ist mit höchstens 10 Fehlerpunkten, aber nicht mit zwei falschen 5-Punkte-Fragen.',
+    'res.twoFives':'Zwei Fragen mit 5 Fehlerpunkten sind falsch – damit ist die Prüfung nicht bestanden.',
+    'res.learnH':'Runde beendet','res.learnText':'{r} von {n} Fragen auf Anhieb richtig.','res.solution':'Richtig: {s}','res.noAnswer':'nicht beantwortet','res.yours':'Deine Antwort: {a}',
+    'hist.row':'{e} Fehlerpunkte · {n} Fragen','hist.passed':'bestanden','hist.failed':'nicht bestanden',
+    'mcp.start':'Runde gestartet','mcp.answer':'Antwort gegeben'
+  },
+  en:{title:'Driving Theory',sub:'Practise questions, repeat mistakes, simulate the exam.',
+    setupH:'Load question catalogue',setupIntro:'The app ships no official questions. Load the question catalogue as a JSON or ZIP file (with pictures and films) – the help explains the format. The file stays on this device.',
+    pickJson:'Choose catalogue file',pickJsonHint:'or drop it here (JSON or ZIP)',or:'or',demo:'Try with example questions',
+    topics:'Topics','st.learned':'Learned','st.wrong':'Wrong','st.open':'Open',allDone:'All questions of this selection are learned. A learning round repeats them anyway.',
+    learn:'Learn',exam:'Simulate exam',historyH:'Latest exams',progress:'Progress',check:'Check answer',prev:'Back',next:'Next',quit:'End',submit:'Hand in exam',
+    'res.right':'Right','res.wrong':'Wrong','res.errors':'Error points',back:'Back to overview',
+    catalogH:'Question catalogue',load:'Load catalogue file',demoMenu:'Load example questions',remove:'Remove catalogue',
+    settingsH:'Settings',cls:'Licence class',size:'Questions per learning round',shuffleOpt:'Answers in random order',reset:'Reset learning progress',
+    'q.count':'Question {i} of {n}','q.points':'{p} error points','q.points1':'1 error point','q.number':'Your answer','q.numberUnit':'Your answer in {u}',
+    'q.right':'Correct!','q.wrong':'Sorry, wrong.','q.solution':'Correct would be: {s}','q.pick':'Please tick at least one answer.','q.enter':'Please enter a number.',
+    'q.mark.ok':'right','q.mark.missed':'missing','q.mark.bad':'wrong','q.answered':'{a} of {n} answered','q.finish':'End round',
+    mistakes:'Repeat mistakes ({n})',noMistakes:'Repeat mistakes',
+    catInfo:'{n} questions · {t} topics',catVersion:'as of {v}',skipped:'{n} invalid questions skipped.',allTopics:'All',noTopic:'No topic',
+    menuInfo:'Loaded: {name} ({n} questions)',menuNone:'No catalogue loaded yet.',
+    meter:'{p} % learned',allCls:'All classes',
+    'err.json':'The file is not valid JSON.','err.format':'The list “questions” is missing in the file.','err.empty':'The file contains no valid question – see the help for the format.','err.tooMany':'The file contains too many questions (at most 5000).','err.size':'The file is too large (JSON at most 50 MB, ZIP at most 2 GB).','err.noJson':'The file fragenkatalog.json is missing in the ZIP.','err.zip':'The ZIP file is damaged.','err.zip64':'The app cannot read ZIP files over 4 GB (ZIP64).','err.method':'The ZIP file uses a compression the app cannot read (only “store” and “deflate”).',
+    importing:'Taking over pictures and films: {n} of {of}',missing:'{n} pictures/films are missing in the ZIP file.',catRemoved:'{n} removed',catUpcoming:'{n} still to come',
+    'state.leaving':'This question will be removed from the test on {d}.','state.replaced':'This question will be removed from the test on {d} and replaced by {r}.','state.upcoming':'This question is only part of the test from {d}.','media.start':'Start picture','media.end':'End picture','media.video':'Film for the question','media.missing':'Picture or film missing – please load the catalogue file again as ZIP.',
+    loaded:'Catalogue loaded: {n} questions',demoLoaded:'Example questions loaded',noKeep:'The catalogue could not be stored permanently – please choose it again after reloading.',
+    removeQ:'Remove the catalogue “{name}” from this device? The learning progress stays.',removeA:'Remove',removed:'Catalogue removed',
+    resetQ:'Reset the learning progress of all questions?',resetA:'Reset',resetDone:'Learning progress reset',
+    quitExamQ:'Cancel the exam? The result will not be saved.',quitExamA:'Cancel exam',
+    submitQ:'{n} questions are still unanswered. Hand in anyway?',submitA:'Hand in',timeUp:'Time is up.',
+    'res.passed':'Passed','res.failed':'Not passed','res.examText':'{e} of {m} error points. You pass with at most 10 error points, but not with two wrong 5-point questions.',
+    'res.twoFives':'Two questions with 5 error points are wrong – so the exam is not passed.',
+    'res.learnH':'Round finished','res.learnText':'{r} of {n} questions right at the first go.','res.solution':'Correct: {s}','res.noAnswer':'not answered','res.yours':'Your answer: {a}',
+    'hist.row':'{e} error points · {n} questions','hist.passed':'passed','hist.failed':'not passed',
+    'mcp.start':'round started','mcp.answer':'answer given'}
+});
+const t=Tools.t, $=Tools.$, C=window.DrivingCatalog;
+const LS_SET='driving-theory.settings.v1', LS_PROG='driving-theory.progress.v1', LS_EXAMS='driving-theory.exams.v1';
+const settings=Object.assign({source:'',cls:'',topics:[],size:20,shuffle:true},Tools.load(LS_SET,{}));
+const progress=Tools.load(LS_PROG,{})||{};
+let exams=Tools.load(LS_EXAMS,[]); if(!Array.isArray(exams))exams=[];
+const saveSettings=()=>Tools.save(LS_SET,settings);
+const saveProgress=()=>Tools.save(LS_PROG,progress);
+const MAX_JSON=50*1024*1024, MAX_ZIP=2*1024*1024*1024;
+const Z=window.DrivingZip;
+
+let catalog=null;      // { title, version, questions, skipped, missing }
+let session=null;      // { mode: 'learn'|'mistakes'|'exam', items:[{ q, order, given, checked, ok }], i, first, deadline }
+let timer=0;
+const lang=()=>Tools.lang();
+const txt=v=>C.pick(v,lang());
+
+/* ---------- Pictures and films of the catalogue ----------
+   Kept with Tools.keep as "m/<path in the ZIP>" (Cache Storage), next to the catalogue JSON ("catalog").
+   Without Cache Storage they stay in memory until the page is closed. Object URLs are made on demand. */
+const memMedia=new Map();       // path → Blob (no Cache Storage)
+const urls=new Map();           // path → object URL
+const MIME={png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',gif:'image/gif',webp:'image/webp',mp4:'video/mp4',webm:'video/webm'};
+const mimeOf=path=>MIME[(path.split('.').pop()||'').toLowerCase()]||'application/octet-stream';
+function dropUrls(){ for(const u of urls.values())URL.revokeObjectURL(u); urls.clear(); }
+async function clearMedia(){
+  dropUrls(); memMedia.clear();
+  if(Tools.keep.supported())for(const n of await Tools.keep.names())if(n.startsWith('m/'))await Tools.keep.remove(n);
+}
+async function mediaUrl(path){
+  if(!path)return null;
+  if(path.startsWith('data:'))return path;
+  if(urls.has(path))return urls.get(path);
+  const blob=memMedia.get(path)||(Tools.keep.supported()?await Tools.keep.get('m/'+path):null);
+  if(!blob)return null;
+  const u=URL.createObjectURL(blob); urls.set(path,u); return u;
+}
+
+/* ---------- Catalogue: from the file kept on the device or the example set ---------- */
+function useCatalog(c){
+  catalog=c; dropUrls();
+  const keys=C.topics(c.questions,'de').map(x=>x.key);
+  settings.topics=settings.topics.filter(k=>keys.includes(k));
+  if(settings.cls&&!C.classes(c.questions).includes(settings.cls))settings.cls='';
+  saveSettings();
+}
+async function parseJsonFile(blob){
+  if(blob.size>MAX_JSON)throw new Error('size');
+  let data;
+  try{ data=JSON.parse(await blob.text()); }catch{ throw new Error('json'); }
+  return C.parse(data);
+}
+function setProgress(el,text){ el.textContent=text||''; }
+/* ZIP: the catalogue JSON plus the pictures and films it names; each file is copied to the device storage */
+async function readZip(file,statusEl){
+  if(file.size>MAX_ZIP)throw new Error('size');
+  const entries=await Z.list(file);
+  const json=entries.find(e=>e.name==='fragenkatalog.json')||entries.find(e=>/^[^/]+\.json$/i.test(e.name));
+  if(!json)throw new Error('noJson');
+  const jsonBlob=await Z.read(file,json,'application/json');
+  const c=await parseJsonFile(jsonBlob);
+  const byName=new Map(entries.map(e=>[e.name,e]));
+  const paths=[...new Set(c.questions.flatMap(q=>C.files(q).map(f=>f.path)))];
+  await clearMedia();
+  let done=0, missing=0, failed=0;
+  for(const path of paths){
+    const e=byName.get(path);
+    if(!e){ missing++; continue; }
+    const blob=await Z.read(file,e,mimeOf(path));
+    if(!Tools.keep.supported()||!await Tools.keep.put('m/'+path,blob)){ memMedia.set(path,blob); failed++; }
+    if(++done%10===0||done===paths.length)setProgress(statusEl,t('importing',{n:Tools.fmt(done,0),of:Tools.fmt(paths.length,0)}));
+  }
+  c.missing=missing;
+  Tools.diag.log('zip read',{entries:entries.length,media:paths.length,missing,failed});
+  return {c,json:new File([jsonBlob],'fragenkatalog.json',{type:'application/json'}),failed};
+}
+let importing=false;
+async function importFile(file,errEl,statusEl){
+  if(!file||importing)return;
+  errEl.textContent=''; importing=true;
+  try{
+    let c, keepFile=file, failed=0;
+    if(await Z.isZip(file))({c,json:keepFile,failed}=await readZip(file,statusEl));
+    else{ c=await parseJsonFile(file); await clearMedia(); }
+    Tools.diag.log('catalog loaded',{questions:c.questions.length,skipped:c.skipped,missing:c.missing||0,bytes:file.size});
+    const kept=Tools.keep.supported()&&await Tools.keep.put('catalog',keepFile);
+    if(!kept||failed)Tools.toast(t('noKeep'));
+    if(kept)await Tools.keep.putJson('meta',{missing:c.missing||0});
+    settings.source=kept&&!failed?'file':'session'; useCatalog(c);
+    endSession(); render(); Tools.menu.close();
+    Tools.toast(t('loaded',{n:Tools.fmt(c.questions.filter(q=>C.availability(q)!=='removed').length,0)}));
+  }catch(e){
+    const code=['json','format','empty','tooMany','size','noJson','zip','zip64','method'].includes(e.message)?e.message:'json';
+    Tools.diag.log('catalog rejected',{code});
+    errEl.textContent=t('err.'+code);
+  }finally{ importing=false; setProgress(statusEl,''); }
+}
+function loadDemo(){
+  settings.source='demo'; useCatalog(C.parse(C.DEMO));
+  endSession(); render(); Tools.menu.close();
+  Tools.toast(t('demoLoaded'));
+  Tools.diag.log('demo loaded');
+}
+async function start(){
+  if(settings.source==='demo')useCatalog(C.parse(C.DEMO));
+  else if(settings.source==='file'&&Tools.keep.supported()){
+    const f=await Tools.keep.get('catalog');
+    if(f){
+      try{ const c=await parseJsonFile(f); c.missing=(await Tools.keep.json('meta',{})).missing||0; useCatalog(c); }
+      catch(e){ Tools.diag.log('kept catalog broken',{code:e.message}); await Tools.keep.clear(); settings.source=''; saveSettings(); }
+    }else{ settings.source=''; saveSettings(); }
+  }else if(settings.source==='session'){ settings.source=''; saveSettings(); }
+  render();
+}
+
+/* ---------- Overview ---------- */
+// Removed questions are never asked; questions not yet in the test only in learning rounds
+const pool=()=>catalog?C.filter(catalog.questions,{cls:settings.cls,topics:settings.topics}):[];
+const classPool=()=>catalog?C.filter(catalog.questions,{cls:settings.cls}):[];
+const examPool=()=>catalog?C.filter(catalog.questions,{cls:settings.cls,exam:true}):[];
+function show(id){ if(id!=='quiz')for(const v of document.querySelectorAll('#qMedia video'))v.pause();
+  for(const s of ['setup','home','history','quiz','result'])$(s).hidden=s!==id&&!(id==='home'&&s==='history'&&exams.length); }
+function renderTopics(){
+  const box=$('topics'); box.textContent='';
+  const list=C.topics(classPool(),lang());
+  box.hidden=list.length<2;
+  const mk=(label,pressed,fn)=>{ const b=document.createElement('button'); b.type='button'; b.textContent=label; b.setAttribute('aria-pressed',String(pressed)); b.addEventListener('click',fn); box.append(b); };
+  mk(t('allTopics'),!settings.topics.length,()=>{ settings.topics=[]; saveSettings(); renderHome(); });
+  for(const {key,label} of list){
+    mk(label||t('noTopic'),settings.topics.includes(key),()=>{
+      const i=settings.topics.indexOf(key);
+      if(i<0)settings.topics.push(key); else settings.topics.splice(i,1);
+      if(settings.topics.length===list.length)settings.topics=[];
+      saveSettings(); renderHome();
+    });
+  }
+}
+function renderHome(){
+  const qs=pool(), st=C.stats(qs,progress);
+  $('catName').textContent=txt(catalog.title)||t('catalogH');
+  const day=C.today(), count=k=>catalog.questions.filter(q=>C.availability(q,day)===k).length;
+  const live=catalog.questions.filter(q=>C.availability(q,day)!=='removed');
+  const info=[t('catInfo',{n:Tools.fmt(live.length,0),t:Tools.fmt(C.topics(live,'de').length,0)})];
+  if(catalog.version&&catalog.version!=='demo')info.push(t('catVersion',{v:catalog.version}));
+  if(count('upcoming'))info.push(t('catUpcoming',{n:Tools.fmt(count('upcoming'),0)}));
+  if(count('removed'))info.push(t('catRemoved',{n:Tools.fmt(count('removed'),0)}));
+  $('catInfo').textContent=info.join(' · ')+(catalog.skipped?' – '+t('skipped',{n:Tools.fmt(catalog.skipped,0)}):'')+(catalog.missing?' – '+t('missing',{n:Tools.fmt(catalog.missing,0)}):'');
+  renderTopics();
+  $('stLearned').textContent=Tools.fmt(st.learned,0);
+  $('stWrong').textContent=Tools.fmt(st.wrong,0);
+  $('stOpen').textContent=Tools.fmt(st.new+st.started,0);
+  const pct=st.total?Math.round(st.learned/st.total*100):0;
+  $('meter').firstElementChild.style.width=pct+'%';
+  $('meter').setAttribute('aria-label',t('meter',{p:Tools.fmt(pct,0)}));
+  $('allDone').hidden=!st.total||st.learned<st.total;
+  $('btnLearn').disabled=!st.total;
+  $('btnMistakes').disabled=!st.wrong;
+  $('btnMistakesLabel').textContent=st.wrong?t('mistakes',{n:Tools.fmt(st.wrong,0)}):t('noMistakes');
+  $('btnExam').disabled=!examPool().length;
+  const ul=$('histList'); ul.textContent='';
+  for(const x of exams.slice(0,5)){
+    const li=document.createElement('li'); const s=document.createElement('span'); s.className='open';
+    const n=document.createElement('span'); n.className='name'; n.textContent=(x.p?t('hist.passed'):t('hist.failed'))+' – '+new Date(x.t).toLocaleString(Tools.locale(),{dateStyle:'medium',timeStyle:'short'});
+    const m=document.createElement('span'); m.className='meta'; m.textContent=t('hist.row',{e:Tools.fmt(x.e,0),n:Tools.fmt(x.n,0)});
+    s.append(n,m); li.append(s); ul.append(li);
+  }
+}
+function renderMenu(){
+  $('menuCatInfo').textContent=catalog?t('menuInfo',{name:txt(catalog.title)||t('catalogH'),n:Tools.fmt(catalog.questions.length,0)}):t('menuNone');
+  $('btnRemove').hidden=!catalog;
+  const sel=$('optClass'); sel.textContent='';
+  const add=(v,l)=>{ const o=document.createElement('option'); o.value=v; o.textContent=l; sel.append(o); };
+  add('',t('allCls'));
+  for(const c of catalog?C.classes(catalog.questions):[])add(c,c);
+  sel.value=settings.cls; sel.disabled=sel.options.length<2;
+  $('optSize').value=String(settings.size);
+  $('optShuffle').checked=settings.shuffle;
+}
+function render(){
+  renderMenu();
+  if(!catalog){ show('setup'); return; }
+  if(session){ show(session.done?'result':'quiz'); session.done?renderResult():renderQuestion(); return; }
+  show('home'); renderHome();
+}
+
+/* ---------- Sessions: learning round, mistakes, exam ---------- */
+function makeItem(q){
+  const order=q.answers?(settings.shuffle?C.shuffle(q.answers.map((_,i)=>i)):q.answers.map((_,i)=>i)):null;
+  return {q,order,given:undefined,checked:false,ok:false};
+}
+function startSession(mode){
+  let qs;
+  if(mode==='exam')qs=C.composeExam(examPool());
+  else if(mode==='mistakes')qs=C.shuffle(C.mistakes(pool(),progress)).slice(0,settings.size);
+  else qs=C.learnQueue(pool(),progress,settings.size);
+  if(!qs.length)return false;
+  session={mode,items:qs.map(makeItem),i:0,first:0,done:false,result:null};
+  if(mode==='exam'){ session.deadline=Date.now()+C.EXAM.minutes*60000; startTimer(); }
+  Tools.diag.log('session started',{mode,questions:qs.length});
+  render(); $('qText').focus();
+  return true;
+}
+function endSession(){ session=null; clearInterval(timer); timer=0; }
+const cur=()=>session.items[session.i];
+const hasAnswer=x=>x.given!==undefined&&!(Array.isArray(x.given)&&!x.given.length);
+const isExam=()=>session&&session.mode==='exam';
+
+// Numbers with as many decimals as they have (25 → "25", 1.6 → "1,6")
+const fmtNum=v=>Tools.fmt(v,Math.min(6,(String(v).split('.')[1]||'').length));
+function solutionText(q){
+  if(q.answers)return q.answers.filter(a=>a.correct).map(a=>txt(a.text)).join(' · ');
+  return fmtNum(q.number)+(q.unit?' '+txt(q.unit):'');
+}
+function givenText(item){
+  const q=item.q;
+  if(item.given===undefined)return t('res.noAnswer');
+  if(q.answers)return item.given.map(i=>txt(q.answers[i].text)).join(' · ')||t('res.noAnswer');
+  return fmtNum(item.given)+(q.unit?' '+txt(q.unit):'');
+}
+
+const fmtDay=d=>new Date(d+'T12:00:00').toLocaleDateString(Tools.locale(),{dateStyle:'medium'});
+function renderState(q){
+  const st=C.availability(q), box=$('qState');
+  box.hidden=st!=='leaving'&&st!=='upcoming';
+  if(st==='leaving')$('qStateText').textContent=q.replacedBy?t('state.replaced',{d:fmtDay(q.removedOn),r:q.replacedBy}):t('state.leaving',{d:fmtDay(q.removedOn)});
+  else if(st==='upcoming')$('qStateText').textContent=t('state.upcoming',{d:fmtDay(q.validFrom)});
+}
+/* Film with the start picture as poster; without film start and end picture. Late results of an older question are dropped. */
+let mediaTurn=0;
+async function renderMedia(q){
+  const box=$('qMedia'), turn=++mediaTurn;
+  box.textContent=''; box.hidden=!q.image&&!q.video&&!q.imageEnd;
+  if(box.hidden)return;
+  const [img,end,vid]=await Promise.all([mediaUrl(q.image),mediaUrl(q.imageEnd),mediaUrl(q.video)]);
+  if(turn!==mediaTurn)return;
+  const fig=(el,caption)=>{ const f=document.createElement('figure'); f.append(el); if(caption){ const c=document.createElement('figcaption'); c.textContent=caption; f.append(c); } return f; };
+  const pic=(url,alt,label)=>{ const i=document.createElement('img'); i.src=url; i.alt=alt?txt(alt):t(label); i.decoding='async'; return fig(i,alt?txt(alt):''); };
+  if(vid){
+    const v=document.createElement('video'); v.src=vid; v.controls=true; v.playsInline=true; v.preload='metadata';
+    v.setAttribute('aria-label',t('media.video')+(q.imageAlt?': '+txt(q.imageAlt):'')); if(img)v.poster=img;
+    box.append(fig(v,q.imageAlt?txt(q.imageAlt):''));
+  }else{
+    const pair=document.createElement('div'); pair.className='pair';
+    if(img)pair.append(pic(img,q.imageAlt,'media.start'));
+    if(end)pair.append(pic(end,q.imageEndAlt,'media.end'));
+    if(pair.childElementCount)box.append(pair);
+  }
+  if(!box.childElementCount||(q.video&&!vid)){ const p=document.createElement('p'); p.className='form-error'; p.textContent=t('media.missing'); box.append(p); }
+}
+function renderQuestion(){
+  const item=cur(), q=item.q, n=session.items.length, exam=isExam();
+  $('qCount').textContent=t('q.count',{i:Tools.fmt(session.i+1,0),n:Tools.fmt(n,0)});
+  $('qPoints').textContent=q.points===1?t('q.points1'):t('q.points',{p:Tools.fmt(q.points,0)});
+  const answered=session.items.filter(hasAnswer).length;
+  $('qProgress').max=n; $('qProgress').value=exam?answered:session.i+(item.checked?1:0);
+  $('qTopic').textContent=exam?t('q.answered',{a:Tools.fmt(answered,0),n:Tools.fmt(n,0)}):txt(q.topic);
+  $('qText').textContent=txt(q.text);
+  renderState(q); renderMedia(q);
+  const box=$('qAnswers'); box.textContent=''; box.hidden=!q.answers;
+  $('qNumberField').hidden=!!q.answers;
+  if(q.answers){
+    for(const idx of item.order){
+      const a=q.answers[idx];
+      const l=document.createElement('label'); l.className='check';
+      const inp=document.createElement('input'); inp.type='checkbox'; inp.value=String(idx);
+      inp.checked=!!(item.given&&item.given.includes(idx)); inp.disabled=item.checked;
+      inp.addEventListener('change',()=>{ item.given=[...box.querySelectorAll('input:checked')].map(x=>+x.value); if(exam)updateExamCount(); });
+      const s=document.createElement('span'); s.textContent=txt(a.text);
+      l.append(inp,s);
+      if(item.checked){
+        const chosen=item.given.includes(idx);
+        const cls=a.correct?(chosen?'ok':'bad'):(chosen?'bad':'');
+        if(cls)l.classList.add(cls);
+        if(a.correct||chosen){ const m=document.createElement('span'); m.className='mark'; m.textContent=t(a.correct?(chosen?'q.mark.ok':'q.mark.missed'):'q.mark.bad'); l.append(m); }
+      }
+      box.append(l);
+    }
+  }else{
+    $('qNumberLabel').textContent=q.unit?t('q.numberUnit',{u:txt(q.unit)}):t('q.number');
+    const inp=$('qNumber'); inp.value=item.given===undefined?'':fmtNum(item.given); inp.disabled=item.checked;
+  }
+  const fb=$('qFeedback'); fb.className='notice'; fb.textContent='';
+  if(item.checked){
+    fb.classList.add(item.ok?'ok':'err');
+    fb.textContent=item.ok?t('q.right'):t('q.wrong')+' '+t('q.solution',{s:solutionText(q)});
+  }
+  $('btnCheck').hidden=exam||item.checked;
+  $('btnNext').hidden=exam?session.i>=n-1:!item.checked;
+  $('btnNext').querySelector('span').textContent=!exam&&session.i>=n-1?t('q.finish'):t('next');
+  $('btnPrev').hidden=!exam||session.i===0;
+  $('btnSubmit').hidden=!exam;
+  $('qTimer').hidden=!exam; if(exam)tick();
+}
+function updateExamCount(){
+  const n=session.items.length, a=session.items.filter(hasAnswer).length;
+  $('qTopic').textContent=t('q.answered',{a:Tools.fmt(a,0),n:Tools.fmt(n,0)}); $('qProgress').value=a;
+}
+function readNumber(item){
+  const raw=$('qNumber').value.trim();
+  const v=raw===''?NaN:Tools.parseNum(raw);
+  item.given=Number.isFinite(v)?v:undefined;
+}
+// Learning: check the current question, count it, put a wrong one back later in the round
+function checkCurrent(){
+  const item=cur(), fb=$('qFeedback');
+  if(!item.q.answers)readNumber(item);
+  if(!hasAnswer(item)){
+    fb.className='notice warn'; fb.textContent=t(item.q.answers?'q.pick':'q.enter'); return false;
+  }
+  item.checked=true; item.ok=C.check(item.q,item.given);
+  // Only the first answer of a round counts for the learning progress; a repeat later in the round does not
+  if(!item.retry){ C.record(progress,item.q.id,item.ok); saveProgress(); if(item.ok)session.first++; }
+  if(!item.ok&&!item.retry){
+    const again=makeItem(item.q); again.retry=true;
+    session.items.splice(Math.min(session.i+4,session.items.length),0,again);
+  }
+  Tools.diag.log('answer checked',{ok:item.ok});
+  renderQuestion(); $('btnNext').focus();
+  return true;
+}
+function next(){
+  if(isExam()){ if(!cur().q.answers)readNumber(cur()); if(session.i<session.items.length-1){ session.i++; renderQuestion(); $('qText').focus(); } return; }
+  if(session.i>=session.items.length-1){ finishLearn(); return; }
+  session.i++; renderQuestion(); $('qText').focus();
+}
+function finishLearn(){
+  const n=session.items.filter(x=>!x.retry).length;
+  session.done=true; session.result={learn:true,right:session.first,n,wrong:session.items.filter(x=>!x.retry&&!x.ok)};
+  render(); $('h-result').focus();
+}
+
+/* ---------- Exam ---------- */
+const fmtTime=ms=>{ const s=Math.max(0,Math.ceil(ms/1000)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); };
+function tick(){
+  if(!isExam()||session.done)return;
+  const left=session.deadline-Date.now();
+  $('qTimer').textContent=fmtTime(left);
+  $('qTimer').classList.toggle('low',left<5*60000);
+  if(left<=0){ Tools.toast(t('timeUp')); submitExam(); }
+}
+function startTimer(){ clearInterval(timer); timer=setInterval(tick,1000); }
+function submitExam(){
+  if(!cur().q.answers&&!session.done)readNumber(cur());
+  clearInterval(timer); timer=0;
+  const qs=session.items.map(x=>x.q), answers=session.items.map(x=>x.given);
+  const r=C.scoreExam(qs,answers);
+  session.items.forEach((x,i)=>{ x.checked=true; x.ok=!r.wrong.includes(i); C.record(progress,x.q.id,x.ok); });
+  saveProgress();
+  exams.unshift({t:Date.now(),e:r.errors,m:r.max,n:qs.length,p:r.passed}); exams=exams.slice(0,20); Tools.save(LS_EXAMS,exams);
+  session.done=true; session.result=Object.assign({exam:true,n:qs.length},r);
+  Tools.diag.log('exam handed in',{questions:qs.length,errors:r.errors,passed:r.passed});
+  render(); $('h-result').focus();
+}
+function renderResult(){
+  const r=session.result;
+  const wrongItems=r.exam?r.wrong.map(i=>session.items[i]):r.wrong;
+  $('h-result').textContent=r.exam?(r.passed?t('res.passed'):t('res.failed')):t('res.learnH');
+  const note=$('resNotice'); note.className='notice '+(r.exam?(r.passed?'ok':'err'):'info');
+  $('resText').textContent=r.exam?(r.wrongFives>=2&&r.errors<=C.EXAM.maxErrors?t('res.twoFives'):t('res.examText',{e:Tools.fmt(r.errors,0),m:Tools.fmt(r.max,0)})):t('res.learnText',{r:Tools.fmt(r.right,0),n:Tools.fmt(r.n,0)});
+  $('resRight').textContent=Tools.fmt(r.n-wrongItems.length,0);
+  $('resWrongN').textContent=Tools.fmt(wrongItems.length,0);
+  $('resErrors').textContent=Tools.fmt(wrongItems.reduce((s,x)=>s+x.q.points,0),0);
+  const ul=$('resList'); ul.textContent='';
+  for(const x of wrongItems){
+    const li=document.createElement('li');
+    const b=document.createElement('b'); b.textContent=txt(x.q.text);
+    const y=document.createElement('span'); y.textContent=t('res.yours',{a:givenText(x)});
+    const s=document.createElement('span'); s.className='sol'; s.textContent=t('res.solution',{s:solutionText(x.q)});
+    li.append(b,y,document.createElement('br'),s); ul.append(li);
+  }
+}
+
+/* ---------- Events ---------- */
+for(const inp of document.querySelectorAll('.js-import'))inp.addEventListener('change',()=>{ const f=inp.files[0]; inp.value=''; importFile(f,...(inp.id==='fileMenu'?[$('menuError'),$('menuStatus')]:[$('setupError'),$('setupStatus')])); });
+const drop=$('drop');
+document.addEventListener('dragover',e=>{ if(!$('setup').hidden&&e.dataTransfer&&[...e.dataTransfer.types].includes('Files')){ e.preventDefault(); drop.classList.add('over'); } });
+document.addEventListener('dragleave',e=>{ if(!e.relatedTarget)drop.classList.remove('over'); });
+document.addEventListener('drop',e=>{ if($('setup').hidden||!e.dataTransfer||!e.dataTransfer.files.length)return; e.preventDefault(); drop.classList.remove('over'); importFile(e.dataTransfer.files[0],$('setupError'),$('setupStatus')); });
+$('btnDemo').addEventListener('click',loadDemo);
+$('btnDemoMenu').addEventListener('click',loadDemo);
+$('btnLoad').addEventListener('click',()=>$('fileMenu').click());
+$('btnRemove').addEventListener('click',async()=>{
+  if(!catalog||!await Tools.confirm(t('removeQ',{name:txt(catalog.title)||t('catalogH')}),{action:t('removeA')}))return;
+  if(Tools.keep.supported())await Tools.keep.clear();
+  dropUrls(); memMedia.clear();
+  catalog=null; settings.source=''; saveSettings(); endSession(); render(); Tools.menu.close(); Tools.toast(t('removed'));
+});
+$('btnReset').addEventListener('click',async()=>{
+  if(!await Tools.confirm(t('resetQ'),{action:t('resetA')}))return;
+  for(const k of Object.keys(progress))delete progress[k];
+  exams=[]; saveProgress(); Tools.save(LS_EXAMS,exams);
+  if(session&&!isExam())endSession();
+  render(); Tools.menu.close(); Tools.toast(t('resetDone'));
+});
+$('optClass').addEventListener('change',e=>{ settings.cls=e.target.value; settings.topics=[]; saveSettings(); if(!session)render(); });
+$('optSize').addEventListener('change',e=>{ settings.size=+e.target.value||20; saveSettings(); });
+$('optShuffle').addEventListener('change',e=>{ settings.shuffle=e.target.checked; saveSettings(); });
+$('btnLearn').addEventListener('click',()=>startSession('learn'));
+$('btnMistakes').addEventListener('click',()=>startSession('mistakes'));
+$('btnExam').addEventListener('click',()=>startSession('exam'));
+$('btnCheck').addEventListener('click',checkCurrent);
+$('btnNext').addEventListener('click',next);
+$('btnPrev').addEventListener('click',()=>{ if(!cur().q.answers)readNumber(cur()); session.i--; renderQuestion(); $('qText').focus(); });
+$('qNumber').addEventListener('input',()=>{ if(isExam()){ readNumber(cur()); updateExamCount(); } });
+$('qNumber').addEventListener('keydown',e=>{ if(e.key!=='Enter')return; e.preventDefault(); if(isExam())next(); else if(!cur().checked)checkCurrent(); });
+$('btnSubmit').addEventListener('click',async()=>{
+  readNumberIfNeeded();
+  const open=session.items.filter(x=>!hasAnswer(x)).length;
+  if(open&&!await Tools.confirm(t('submitQ',{n:Tools.fmt(open,0)}),{action:t('submitA')}))return;
+  submitExam();
+});
+function readNumberIfNeeded(){ if(session&&!session.done&&!cur().q.answers)readNumber(cur()); }
+$('btnQuit').addEventListener('click',async()=>{
+  if(isExam()){ if(!await Tools.confirm(t('quitExamQ'),{action:t('quitExamA')}))return; endSession(); render(); return; }
+  if(session.items.some(x=>x.checked))finishLearn(); else { endSession(); render(); }
+});
+$('btnBack').addEventListener('click',()=>{ endSession(); render(); });
+Tools.onLang(render);
+Tools.diag.info(()=>({source:settings.source,questions:catalog?catalog.questions.length:0,cls:settings.cls,topics:settings.topics.length,
+  session:session?{mode:session.mode,i:session.i,n:session.items.length,done:session.done}:null,progress:Object.keys(progress).length,exams:exams.length}));
+start();
+
+/* ---------- WebMCP ---------- */
+function needCatalog(){ if(!catalog)throw new Error('No question catalogue is loaded yet. The user has to load one in the app first.'); }
+function questionInfo(){
+  const item=cur(), q=item.q;
+  const out={mode:session.mode,number:session.i+1,of:session.items.length,points:q.points,topic:txt(q.topic)||null,question:txt(q.text),hasImage:!!(q.image||q.imageEnd),hasVideo:!!q.video,status:C.availability(q)};
+  if(q.removedOn)out.removedOn=q.removedOn;
+  if(q.replacedBy)out.replacedBy=q.replacedBy;
+  if(q.answers)out.answers=item.order.map(i=>txt(q.answers[i].text)); else out.unit=q.unit?txt(q.unit):null;
+  if(isExam())out.secondsLeft=Math.max(0,Math.round((session.deadline-Date.now())/1000));
+  if(item.checked){ out.correct=item.ok; out.solution=q.answers?item.order.map((i,k)=>q.answers[i].correct?k:-1).filter(k=>k>=0):q.number; }
+  return out;
+}
+Tools.mcp.register({
+  name:'get_progress',title:'Read learning progress',readOnly:true,
+  description:'Reads the learning progress for the current selection (licence class and topics): how many questions are learned (answered correctly twice in a row), wrong (last answer wrong) and open, plus the latest exam results.',
+  execute:()=>{
+    needCatalog();
+    const st=C.stats(pool(),progress);
+    return {catalog:txt(catalog.title)||null,questions:st.total,learned:st.learned,wrong:st.wrong,open:st.new+st.started,licenceClass:settings.cls||null,
+      topics:settings.topics,exams:exams.slice(0,5).map(x=>({date:new Date(x.t).toISOString(),errorPoints:x.e,questions:x.n,passed:x.p}))};
+  }
+});
+Tools.mcp.register({
+  name:'start_session',title:'Start learning round or exam',label:'mcp.start',
+  description:'Starts a new round in the app with the current selection, as if the user tapped the button: "learn" (wrong and new questions first), "mistakes" (only questions whose last answer was wrong) or "exam" (simulated test: 20 basic + 10 additional questions, 45 minutes). A running round is replaced. Returns the first question.',
+  inputSchema:{type:'object',properties:{mode:{type:'string',enum:['learn','mistakes','exam'],description:'Kind of round.'}},required:['mode'],additionalProperties:false},
+  execute:({mode})=>{
+    needCatalog(); endSession();
+    if(!startSession(mode))throw new Error(mode==='mistakes'?'There are no wrongly answered questions to repeat.':'The current selection has no questions.');
+    return questionInfo();
+  }
+});
+Tools.mcp.register({
+  name:'get_question',title:'Read current question',readOnly:true,untrusted:true,
+  description:'Reads the question currently shown in the app with its answer options (in display order) or the unit of a number question. The solution is only included once the question has been checked. Question texts come from the loaded catalogue file.',
+  execute:()=>{ needCatalog(); if(!session||session.done)throw new Error('No round is running. Start one with start_session.'); return questionInfo(); }
+});
+Tools.mcp.register({
+  name:'answer',title:'Answer current question',label:'mcp.answer',untrusted:true,
+  description:'Answers the question currently shown, as the user would: "choices" are the 0-based positions of all ticked answers in display order (multiple choice), "number" the value for a number question. In a learning round the answer is checked right away and counted in the learning progress; the result includes whether it was correct and the solution. In an exam the answer is only stored; "next" moves on to the next question, and after the last one the exam is handed in automatically.',
+  inputSchema:{type:'object',properties:{
+    choices:{type:'array',items:{type:'integer',minimum:0,maximum:5},maxItems:6,description:'Positions of the ticked answers (multiple choice).'},
+    number:{type:'number',description:'Answer to a number question.'},
+    next:{type:'boolean',description:'Exam only: move on to the next question afterwards. Default true.'}
+  },additionalProperties:false},
+  execute:({choices,number,next:goNext=true})=>{
+    needCatalog();
+    if(!session||session.done)throw new Error('No round is running. Start one with start_session.');
+    const item=cur(), q=item.q;
+    if(item.checked)throw new Error('This question is already checked. Use start_session or tap Next in the app.');
+    if(q.answers){
+      if(!Array.isArray(choices)||!choices.length)throw new Error('This is a multiple-choice question: give "choices".');
+      if(choices.some(k=>k>=item.order.length))throw new Error(`Choices must be between 0 and ${item.order.length-1}.`);
+      item.given=[...new Set(choices)].map(k=>item.order[k]).sort((a,b)=>a-b);
+    }else{
+      if(typeof number!=='number'||!Number.isFinite(number))throw new Error('This is a number question: give "number".');
+      item.given=number;
+    }
+    if(isExam()){
+      const last=session.i>=session.items.length-1;
+      if(last&&goNext){ submitExam(); const r=session.result; return {handedIn:true,passed:r.passed,errorPoints:r.errors,maxPoints:r.max,wrong:r.wrong.length}; }
+      if(goNext)session.i++;
+      renderQuestion();
+      return {stored:true,next:questionInfo()};
+    }
+    renderQuestion(); checkCurrent();
+    return questionInfo();
+  }
+});
+})();
+</script>
+</body>
+</html>

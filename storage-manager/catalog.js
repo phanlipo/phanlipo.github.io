@@ -362,6 +362,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "driving-theory",
+   "title": "Führerschein-Theorie",
+   "titleEn": "Driving Theory",
+   "color": "#1d4ed8",
+   "storage": [
+    "driving-theory."
+   ]
+  },
+  {
    "id": "function-plotter",
    "title": "Funktionsplotter",
    "titleEn": "Function Plotter",
