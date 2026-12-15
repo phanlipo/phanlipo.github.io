@@ -24,7 +24,7 @@
 <meta name="tool:connect" content="https://tile.openstreetmap.org https://server.arcgisonline.com">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-cf43qCrgJnPDsGQqn/tJmKAbq/csitwiHMSmOOTwnr8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tile.openstreetmap.org https://server.arcgisonline.com; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-Cgwcfzd142fKJtRZWp0dAGssFQGC1rghYWlsxEKC+pk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tile.openstreetmap.org https://server.arcgisonline.com; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -75,11 +75,7 @@ main{display:flex;flex-direction:column;padding:12px;padding-inline:max(12px,env
 .mapbox{position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--border);min-height:220px}
 .mapbox canvas{display:block;width:100%;height:100%;min-height:220px;touch-action:none;cursor:crosshair}
 .ed-map{height:260px}
-.map-ctl{position:absolute;inset-block-start:8px;inset-inline-end:8px;display:grid;gap:6px}
-.map-ctl button{width:44px;height:44px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:20px;cursor:pointer;display:grid;place-items:center}
-.map-ctl button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-text)}
-.map-attr{position:absolute;inset-block-end:0;inset-inline-end:0;max-width:calc(100% - 8px);text-align:end;margin:0;background:var(--surface);color:var(--text);font-size:12px;padding:2px 6px;border-start-start-radius:6px}
-.map-attr a{color:inherit}
+.map-attr{max-width:calc(100% - 8px);text-align:end}
 .map-off{position:absolute;inset:auto 8px 30px 8px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:8px 10px;font-size:14px;display:grid;gap:6px}
 .map-off p{margin:0}
 #edJson{min-height:220px}
@@ -400,7 +396,7 @@ main{display:flex;flex-direction:column;padding:12px;padding-inline:max(12px,env
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 6a096245e745</p>
+  <p class="footer-version">Version c9a600ad3627</p>
   <!-- footer:end -->
 </footer>
 
@@ -411,6 +407,7 @@ main{display:flex;flex-direction:column;padding:12px;padding-inline:max(12px,env
 <script src="engine.js"></script>
 <script src="puzzles.js"></script>
 <script src="../assets/shared/map-tiles.js"></script>
+<script src="../assets/shared/map-view.js"></script>
 <script src="map.js"></script>
 <script>
 (function(){
@@ -1005,7 +1002,8 @@ function edMarkers(fit) {
 }
 Geo.on(() => { if (screen_ === 'edit' && ed && ed.map) { if (!ed.mapFitted && Geo.pos && !E.hasCoords(edObj())) { ed.mapFitted = true; edMarkers(true); } else edMarkers(); } });
 const mapAttr = () => MapTiles.attribution(mapLayer(), settings.roads, Tools.lang());
-const mapControls = () => `<div class="map-ctl"><button type="button" data-act="zoom" data-z="1" aria-label="${esc(t('nav.zoomIn'))}">+</button><button type="button" data-act="zoom" data-z="-1" aria-label="${esc(t('nav.zoomOut'))}">−</button><button type="button" data-act="map-center" aria-label="${esc(t('nav.center'))}">◎</button>${settings.map ? `<button type="button" data-act="map-sat" aria-pressed="${mapLayer() === 'sat'}" aria-label="${esc(t('nav.sat'))}" title="${esc(t('nav.sat'))}">${Tools.icon('satellite')}</button>` : ''}</div><p class="map-attr"${settings.map ? '' : ' hidden'}>${mapAttr()}</p>`;
+const ctlBtn = (act, icon, label, extra = '') => `<button type="button" class="btn icon" data-act="${act}"${extra} aria-label="${esc(label)}" title="${esc(label)}">${Tools.icon(icon)}</button>`;
+const mapControls = () => `<div class="map-ctl">${ctlBtn('zoom', 'zoom-in', t('nav.zoomIn'), ' data-z="1"')}${ctlBtn('zoom', 'zoom-out', t('nav.zoomOut'), ' data-z="-1"')}${ctlBtn('map-center', 'focus-centered', t('nav.center'))}${settings.map ? ctlBtn('map-sat', 'satellite', t('nav.sat'), ` aria-pressed="${mapLayer() === 'sat'}"`) : ''}</div><p class="map-attr"${settings.map ? '' : ' hidden'}>${mapAttr()}</p>`;
 // After a change of layer/overlay: buttons, attribution and the open map(s) without rebuilding the view
 function refreshMap() {
   applyMap();

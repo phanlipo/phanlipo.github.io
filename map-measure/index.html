@@ -23,7 +23,7 @@
 <meta name="tool:connect" content="https://tile.openstreetmap.org https://server.arcgisonline.com https://wayback.maptiles.arcgis.com https://metadata.maptiles.arcgis.com https://nominatim.openstreetmap.org">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-gm5xO1sMylPOZtOuNk1bcnM3sZHwYgIyF3ZdyCQT0a4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tile.openstreetmap.org https://server.arcgisonline.com https://wayback.maptiles.arcgis.com https://metadata.maptiles.arcgis.com https://nominatim.openstreetmap.org; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-u1W0ufRAVl0FwsuzEaMU1WAg8Dph1e5cmYaPPMjPjLw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tile.openstreetmap.org https://server.arcgisonline.com https://wayback.maptiles.arcgis.com https://metadata.maptiles.arcgis.com https://nominatim.openstreetmap.org; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -45,15 +45,7 @@ main{display:flex;flex-direction:column}
 .map-wrap{position:relative;flex:1;min-height:220px;overflow:hidden;background:var(--surface-2);touch-action:none}
 .map-wrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
 .map-wrap canvas:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
-.map-ctl{position:absolute;inset-block-start:8px;inset-inline-end:8px;display:grid;gap:6px}
-.map-ctl .btn.icon{background:var(--surface);box-shadow:0 1px 4px rgb(0 0 0 / .2)}
-.map-attr{max-width:calc(100% - 150px);text-align:end;position:absolute;inset-block-end:0;inset-inline-end:0;margin:0;background:var(--surface);color:var(--text);font-size:12px;padding:2px 6px;border-start-start-radius:6px;opacity:.92}
-.map-attr a{color:inherit}
-.map-ctl .btn.icon:is([aria-pressed="true"],.on){background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
-/* Small choices next to the map buttons (what to measure, kind of map) */
-.map-pop{position:absolute;inset-inline-end:60px;z-index:2;min-width:200px;max-width:calc(100% - 76px)}
-.map-pop>button[aria-pressed="true"]{color:var(--accent);font-weight:700}
-.map-pop>button[aria-pressed="true"]::after{content:"";margin-inline-start:auto;width:8px;height:8px;border-radius:50%;background:currentColor}
+.map-attr{max-width:calc(100% - 150px);text-align:end} /* the scale bar sits in the lower left corner */
 /* Time travel (earlier satellite images) below the map */
 .time-bar{flex:none;display:grid;gap:4px;padding:6px 8px;border-block-start:1px solid var(--border);background:var(--surface)}
 .time-row{display:flex;gap:6px;align-items:center}
@@ -379,13 +371,15 @@ main{display:flex;flex-direction:column}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version be61f9cf22c7</p>
+  <p class="footer-version">Version c2eccadf9393</p>
   <!-- footer:end -->
 </footer>
 
 <script src="../assets/common.js"></script>
 <script src="geo.js"></script>
 <script src="../assets/shared/map-tiles.js"></script>
+<script src="../assets/shared/map-view.js"></script>
+<script src="../assets/shared/map-controls.js"></script>
 <script src="map.js"></script>
 <script src="wayback.js"></script>
 <script src="geofiles.js"></script>
@@ -685,40 +679,15 @@ function setTool(k){
 const setMode=setTool;
 
 /* ---------- small choices next to the map buttons ---------- */
-const POPS={btnMeasure:'measurePop',btnLayer:'layerPop'};
-function closePops(focus){
-  for(const [b,p] of Object.entries(POPS)){
-    if($(p).hidden)continue;
-    $(p).hidden=true; $(b).setAttribute('aria-expanded','false');
-    if(focus)$(b).focus();
-  }
-}
-function togglePop(id){
-  const btn=$(id), pop=$(POPS[id]), open=pop.hidden;
-  closePops();
-  if(!open)return;
-  pop.hidden=false; btn.setAttribute('aria-expanded','true');
-  const ctl=btn.parentElement, top=ctl.offsetTop+btn.offsetTop;
-  pop.style.insetBlockStart=Math.max(8,Math.min(top,$('wrap').clientHeight-pop.offsetHeight-8))+'px';
-  (pop.querySelector('[aria-pressed="true"]')||pop.querySelector('button')).focus();
-}
-for(const id of Object.keys(POPS)){
-  $(id).addEventListener('click',()=>togglePop(id));
-  $(POPS[id]).addEventListener('keydown',e=>{ if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); closePops(true); } });
-}
-// a tap outside closes them; on the map that tap only closes (no point, no pan)
-document.addEventListener('pointerdown',e=>{
-  if(e.target.closest('.map-pop,#btnMeasure,#btnLayer')||Object.values(POPS).every(p=>$(p).hidden))return;
-  closePops();
-  if(e.target===$('map'))e.stopPropagation();
-},true);
-for(const o of document.querySelectorAll('#measurePop [data-tool]'))o.addEventListener('click',()=>{ closePops(true); setTool(o.dataset.tool); });
-for(const o of document.querySelectorAll('#layerPop [data-layer]'))o.addEventListener('click',async()=>{ closePops(true); await setLayer(o.dataset.layer); });
+// (assets/shared/map-controls.js: next to their button, Escape and a tap outside close them; a choice closes too)
+MapControls.popup($('btnMeasure'),$('measurePop'),{wrap:$('wrap')});
+MapControls.popup($('btnLayer'),$('layerPop'),{wrap:$('wrap')});
+for(const o of document.querySelectorAll('#measurePop [data-tool]'))o.addEventListener('click',()=>setTool(o.dataset.tool));
+for(const o of document.querySelectorAll('#layerPop [data-layer]'))o.addEventListener('click',()=>setLayer(o.dataset.layer));
 $('btnUndo').addEventListener('click',undo);
 $('btnRedo').addEventListener('click',redo);
 Tools.undoKeys({undo:$('btnUndo'),redo:$('btnRedo')});
-$('btnZoomIn').addEventListener('click',()=>view.zoom(1));
-$('btnZoomOut').addEventListener('click',()=>view.zoom(-1));
+MapControls.zoom(view,$('btnZoomIn'),$('btnZoomOut'));
 $('btnFit').addEventListener('click',()=>{ if(state.points.length)view.fit(state.points); else Tools.toast(t('nothing')); });
 $('btnCenterPt').addEventListener('click',()=>{ addPoint(view.center); });
 $('btnDelPt').addEventListener('click',()=>removePoint(state.selected));

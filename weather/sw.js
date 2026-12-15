@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "weather";
-const VERSION = 'd9c2eaeb4777';
+const VERSION = '8ce8c377fee7';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",
@@ -25,7 +25,9 @@ const FILES = [
   "../assets/base.css",
   "../assets/common.js",
   "../assets/icons.svg",
+  "../assets/shared/map-controls.js",
   "../assets/shared/map-tiles.js",
+  "../assets/shared/map-view.js",
   "../assets/shared/onnx-tts.js",
   "../assets/shared/speech-ui.js",
   "../assets/shared/speech.js"

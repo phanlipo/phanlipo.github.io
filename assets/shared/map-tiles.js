@@ -1,4 +1,5 @@
-/* Map tiles for apps with a map (map-measure, treasure-hunt) – window.MapTiles. No library, no DOM.
+/* Map tiles for apps with a map (map-measure, treasure-hunt, weather, fuel-prices) – window.MapTiles. No library, no DOM.
+   Drawn by the shared map view (assets/shared/map-view.js, MapView.tileLayer).
    Layers ("base"):
      'osm'  OpenStreetMap standard map (tile.openstreetmap.org) – kept in the app's Cache Storage cache, so an area
             seen once also works offline (the oldest are dropped above MAX_CACHED).
