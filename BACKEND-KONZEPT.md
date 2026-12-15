@@ -107,15 +107,15 @@ Workflow `.github/workflows/supabase.yml`: bei PRs lokale Instanz + `supabase te
 | Phase | Inhalt | Stand |
 |---|---|---|
 | 0 | Konzept, Projekt (EU), Registrierung aus | ✓ Projekt angelegt |
-| 1 | `supabase/`: Migration (Tabellen, Rollen, RLS), pgTAP-Tests, `config.jsonc`, Vorlagen | ✓ Grundgerüst; **noch nicht eingespielt** |
+| 1 | `supabase/`: Migration (Tabellen, Rollen, RLS), pgTAP-Tests, `config.jsonc`, Vorlagen | ✓ eingespielt |
 | 1b | Workflow `supabase.yml` ✓, Regeln in `AGENTS.md` ✓; Environment `supabase` mit Secrets, AVV, erstes Konto als Betreiber | teils offen |
-| 2 | `assets/shared/profiles.js`: lokale Profile (auch ohne Konto), Umschalter, Speicher-Schema | offen |
+| 2 | Lokale Profile (auch ohne Konto) in `common.js`: `tool:profiles`, Menü „Profile“, Schlüssel `<präfix>p.<id>.…`, Liste `tools.profiles.v1`; erste App `split-costs` | ✓ lokal; Profil-ID wird später die Cloud-Profil-ID |
 | 3 | `assets/shared/cloud.js` + „Konto & Profile“ im Menü; erste App mit geteiltem Thema: `split-costs` | offen |
 | 4 | Verwaltung in der App (Profile, Mitglieder, Freigaben, Rollen im Thema); Funktion `invite` | offen |
 | 5 | weitere Apps (`todo-notes`, `duty-roster`, `reminders` …), Realtime, Fotos (Storage) | offen |
 
 ## Offene Fragen
 
-- Lokale Profile in allen Apps oder nur in Apps mit geteiltem Thema?
+- Lokale Profile in allen Apps oder nur in Apps mit geteiltem Thema? (Phase 2: je App per `tool:profiles` einschalten.)
 - Dürfen Profil-Admins (z. B. Trainer) bestehende Konten aufnehmen – oder nur der Betreiber? (Grundgerüst: Profil-Admins dürfen.)
 - `supabase-js` einbinden oder schlanker eigener Zugriff?

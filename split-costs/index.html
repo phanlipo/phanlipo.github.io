@@ -18,9 +18,10 @@
 <meta name="tool:description-en" content="Enter shared expenses for a trip, flat share or party – the app works out who pays whom how much, with as few transfers as possible.">
 <meta name="tool:short-name-en" content="Split Costs">
 <meta name="tool:storage" content="split-costs.">
+<meta name="tool:profiles" content="true">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-37o+97YLWDFNJlB0BZFNcVDlCcykGS3xxBUKq4VoSGo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-V2x7TpT1u4r/jUgmjHwGfBy+Lrhm6hqcZB6/WHP3ii8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -56,6 +57,8 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
 </header>
 
 <main>
+  <!-- Local profiles (common.js): "Profil: …", shown once there is more than the default profile -->
+  <div class="row" data-profile-switch hidden></div>
   <!-- First start: only the names -->
   <section class="card" id="setup" aria-labelledby="h-setup" hidden>
     <h2 id="h-setup"><span class="step">1</span><span data-i18n="setupH">Wer ist dabei?</span></h2>
@@ -207,7 +210,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 6a604c52f6e2</p>
+  <p class="footer-version">Version 0e48eebb59d3</p>
   <!-- footer:end -->
 </footer>
 
@@ -578,7 +581,7 @@ $('btnClear').addEventListener('click',async()=>{
 render();
 Tools.onLang(()=>{ render(); if(dlg.open)syncKind(); });
 // Data restored from a backup or changed in another tab
-window.addEventListener('storage',e=>{ if(e.key===LS||e.key===null){ data=S.normalize(Tools.load(LS,null)); render(); } });
+window.addEventListener('storage',e=>{ if(e.key===Tools.profiles.key(LS)||e.key===null){ data=S.normalize(Tools.load(LS,null)); render(); } });
 Tools.diag.info(()=>({people:data.people.length,entries:data.entries.length,transfers:S.settle(data).length,setup:setupOpen,dialog:dlg.open?kind+'/'+split:null}));
 
 /* ---------- WebMCP ---------- */
