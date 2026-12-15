@@ -8,7 +8,8 @@ import { select, grepFor, runners } from './select.mjs';
 const matches = (sel, title) => new RegExp(grepFor(sel)).test(title);
 
 test('documentation and generated lists need no tests', () => {
-  const sel = select(['IDEAS.md', 'tests/README.md', 'NOTICE.md', 'sbom.cdx.json', '.github/workflows/zizmor.yml', 'tests/live/site.spec.mjs']);
+  const sel = select(['IDEAS.md', 'tests/README.md', 'NOTICE.md', 'sbom.cdx.json', '.github/workflows/zizmor.yml', 'tests/live/site.spec.mjs',
+    'supabase/migrations/20261215000000_profiles.sql', 'supabase/config.jsonc']);
   expect(sel.all).toBeFalsy();
   expect([sel.apps, sel.specs, sel.partial]).toEqual([[], [], []]);
 });

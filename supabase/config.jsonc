@@ -1,0 +1,95 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  // Supabase-Projekt der Tools (Konzept: BACKEND-KONZEPT.md, Ablauf: supabase/README.md).
+  // Gilt für die lokale Instanz (`supabase start`) und wird mit `supabase config push` ins echte Projekt übertragen.
+  // Nicht genannte Werte: Voreinstellung der CLI (Referenz: https://supabase.com/docs/guides/local-development/cli/config).
+  // Geheimnisse nie hier eintragen, nur als "env(NAME)" – Werte kommen aus GitHub-Secrets bzw. der lokalen Umgebung.
+  "project_id": "phanlipo-tools",
+
+  "api": {
+    "enabled": true,
+    "port": 54321,
+    "schemas": ["public"],
+    "extra_search_path": ["public", "extensions"],
+    "max_rows": 1000,
+    // Wie im echten Projekt („Grant API access to new tables automatically“ aus): Rechte stehen ausdrücklich
+    // in den Migrationen (GRANT), keine Tabelle ist versehentlich über die API erreichbar.
+    "auto_expose_new_tables": false
+  },
+
+  "db": {
+    "port": 54322,
+    "shadow_port": 54320,
+    // Muss zum echten Projekt passen (dort: SHOW server_version;)
+    "major_version": 17,
+    "seed": {
+      "enabled": true,
+      "sql_paths": ["./seed.sql"]
+    }
+  },
+
+  "realtime": { "enabled": true },
+  "studio": { "enabled": true, "port": 54323 },
+  // Lokaler Postfach-Ersatz: Anmelde-Codes der lokalen Instanz unter http://localhost:54324
+  "local_smtp": { "enabled": true, "port": 54324 },
+  // Dateien (Fotos …) kommen erst in einer späteren Phase
+  "storage": { "enabled": false },
+  "analytics": { "enabled": false },
+  // Funktion „invite“ kommt in Phase 4
+  "edge_runtime": { "enabled": false },
+
+  "auth": {
+    "enabled": true,
+    "site_url": "https://phanlipo.github.io",
+    // Test-Server (tests/server.mjs) und lokales Ausliefern mit python3 -m http.server
+    "additional_redirect_urls": ["http://localhost:4173", "http://localhost:8000"],
+    "jwt_expiry": 3600,
+    "enable_refresh_token_rotation": true,
+    "refresh_token_reuse_interval": 10,
+    // Nur auf Einladung: Konten legt allein die Betreiberin an (Dashboard „Invite user“, später Funktion invite).
+    // Bestehende Konten melden sich weiter an.
+    "enable_signup": false,
+    "enable_anonymous_sign_ins": false,
+    "enable_manual_linking": false,
+
+    "rate_limit": {
+      // gilt erst mit eigenem SMTP (auth.email.smtp)
+      "email_sent": 10,
+      "sign_in_sign_ups": 30,
+      "token_verifications": 30
+    },
+
+    "email": {
+      "enabled": true,
+      "double_confirm_changes": true,
+      "enable_confirmations": false,
+      "secure_password_change": true,
+      // Anmeldung per 6-stelligem Code (Magic Links öffnen auf dem iPhone Safari statt der installierten App)
+      "otp_length": 6,
+      "otp_expiry": 600,
+      "max_frequency": "60s",
+      "template": {
+        "magic_link": {
+          "subject": "Dein Anmelde-Code / Your sign-in code",
+          "content_path": "./supabase/templates/magic_link.html"
+        },
+        "invite": {
+          "subject": "Einladung zu den Tools / Invitation to the tools",
+          "content_path": "./supabase/templates/invite.html"
+        }
+      }
+      // Eigener Mailversand, sobald nötig (eingebauter Versand ist stark begrenzt):
+      // "smtp": {
+      //   "enabled": true,
+      //   "host": "smtp.example.org",
+      //   "port": 587,
+      //   "user": "env(SMTP_USER)",
+      //   "pass": "env(SMTP_PASS)",
+      //   "admin_email": "env(SMTP_ADMIN_EMAIL)",
+      //   "sender_name": "Tools"
+      // }
+    },
+
+    "sms": { "enabled": false }
+  }
+}
