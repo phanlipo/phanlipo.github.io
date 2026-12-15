@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "treasure-hunt";
-const VERSION = '6a096245e745';
+const VERSION = 'c9a600ad3627';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",
@@ -24,6 +24,7 @@ const FILES = [
   "../assets/shared/heic-decode.js",
   "../assets/shared/heic.js",
   "../assets/shared/map-tiles.js",
+  "../assets/shared/map-view.js",
   "../assets/shared/onnx-tts.js",
   "../assets/shared/speech-ui.js",
   "../assets/shared/speech.js"

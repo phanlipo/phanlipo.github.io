@@ -1,4 +1,5 @@
-/* Map view for measuring (no library) – window.MeasureMap.
+/* Map view for measuring – window.MeasureMap, on the shared map view (assets/shared/map-view.js: projection,
+   gestures, tiles).
    Map or satellite tiles on a canvas (Web Mercator), the measured line or area on top, the own position as a dot.
    Tiles come from assets/shared/map-tiles.js and only from the layer the user switched on (setSource('osm' | 'sat' |
    'wb' | null), setRelease for the Wayback version, setRoads for roads and names over the satellite image).
@@ -19,7 +20,7 @@
 window.MeasureMap = (function () {
   'use strict';
 
-  const TILE = 256, MIN_Z = 2, MAX_Z = 21, MAX_TILE_Z = MapTiles.MAX_TILE_Z;
+  const MIN_Z = 2, MAX_Z = 21;
   const CACHE = 'map-measure:tiles';
   // Tiles (OSM, Esri satellite with roads and names) come from the shared module assets/shared/map-tiles.js
   let onLog = () => {};
@@ -28,94 +29,60 @@ window.MeasureMap = (function () {
   const tilesB = MapTiles.create({ cache: CACHE, log: (...a) => onLog(...a) });
   const comparing = () => tiles.layer() === 'wb' && tilesB.layer() === 'sat';
 
-  function project(lat, lon, z) {
-    const n = TILE * 2 ** z, s = Math.min(0.9999, Math.max(-0.9999, Math.sin(lat * Math.PI / 180)));
-    return { x: (lon + 180) / 360 * n, y: (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n };
-  }
-  function unproject(x, y, z) {
-    const n = TILE * 2 ** z, k = Math.PI - 2 * Math.PI * y / n;
-    let lon = x / n * 360 - 180;
-    lon = ((lon + 540) % 360) - 180;
-    return { lat: 180 / Math.PI * Math.atan(Math.sinh(k)), lon };
-  }
-  const metersPerPixel = (lat, z) => 156543.03392 * Math.cos(lat * Math.PI / 180) / 2 ** z;
+  const { project, unproject, metersPerPixel } = MapView;
 
-  class MeasureMap {
+  class MeasureMap extends MapView.View {
     constructor(canvas, app) {
-      this.cv = canvas; this.app = app;
-      this.ctx = canvas.getContext('2d');
-      this.z = 6; this.center = { lat: 51.16, lon: 10.45 };
+      super(canvas, {
+        z: 6, center: { lat: 51.16, lon: 10.45 }, minZ: MIN_Z, maxZ: MAX_Z,
+        onView: () => app.onView && app.onView(),
+        onTap: (p, s) => (app.tap ? app.tap(p, s) : app.add(p)),
+        grab: (p, s) => this.grab(s),
+        keys: { Enter: v => app.add(v.center), ' ': v => app.add(v.center),
+          Delete: () => app.remove && app.remove(), Backspace: () => app.remove && app.remove() },
+      });
+      this.app = app;
       this.me = null; this.labels = true; this.color = '#0f766e';
       this.split = 0.5; this.splitLabels = ['', ''];
-      this.ptrs = new Map(); this.g = null;
-      canvas.addEventListener('pointerdown', e => this.down(e));
-      canvas.addEventListener('pointermove', e => this.moveP(e));
-      canvas.addEventListener('pointerup', e => this.up(e));
-      canvas.addEventListener('pointercancel', e => { this.ptrs.delete(e.pointerId); this.endGesture(); });
-      canvas.addEventListener('wheel', e => {
-        e.preventDefault();
-        const r = canvas.getBoundingClientRect();
-        const dz = e.deltaMode ? -Math.sign(e.deltaY) * 0.5 : Math.max(-1, Math.min(1, -e.deltaY / 200));
-        this.zoomAt(this.z + dz, e.clientX - r.left, e.clientY - r.top);
-      }, { passive: false });
-      canvas.addEventListener('keydown', e => this.key(e));
-      if ('ResizeObserver' in window) new ResizeObserver(() => this.draw()).observe(canvas);
+      this.use({ id: 'tiles', draw: env => this.drawBase(env) })
+        .use({ id: 'tracks', draw: env => { const o = this.overlayData(); if (o) this.drawTracks(env.ctx, o.tracks || [], env.w, env.h); } })
+        .use({ id: 'shape', draw: env => this.drawShape(env.ctx, env.col) })
+        .use({ id: 'places', draw: env => { const o = this.overlayData(); if (o) this.drawPlaces(env.ctx, o.places || [], env.w, env.h); } })
+        .use({ id: 'me', on: () => !!this.me, draw: env => { const q = this.toScreen(this.me);
+          MapView.me(env.ctx, q.x, q.y, { accPx: this.me.acc ? this.me.acc / this.metersPerPixel() : 0 }); } })
+        .use({ id: 'cross', draw: env => this.drawCross(env) })
+        .use({ id: 'scale', draw: env => MapView.drawScale(env, { bottom: tiles.layer() ? env.h - 24 : env.h }) });
     }
-
-    /* ---------- coordinates ---------- */
-    size() { return { w: this.cv.clientWidth, h: this.cv.clientHeight }; }
-    toScreen(p) {
-      const { w, h } = this.size(), c = project(this.center.lat, this.center.lon, this.z), q = project(p.lat, p.lon, this.z);
-      const n = TILE * 2 ** this.z;
-      let dx = q.x - c.x;
-      if (dx > n / 2) dx -= n; else if (dx < -n / 2) dx += n; // the nearer copy of the world
-      return { x: w / 2 + dx, y: h / 2 + q.y - c.y };
-    }
-    toLatLon(x, y) {
-      const { w, h } = this.size(), c = project(this.center.lat, this.center.lon, this.z);
-      const p = unproject(c.x + x - w / 2, c.y + y - h / 2, this.z);
-      return { lat: Math.max(-85, Math.min(85, p.lat)), lon: p.lon };
-    }
-    local(e) { const r = this.cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
-
-    /* ---------- view ---------- */
-    setView(p, z) {
-      if (p) this.center = { lat: Math.max(-85, Math.min(85, p.lat)), lon: p.lon };
-      if (z != null) this.z = Math.max(MIN_Z, Math.min(MAX_Z, z));
-      this.draw(); this.app.onView && this.app.onView();
-    }
-    zoomAt(z, x, y) {
-      z = Math.max(MIN_Z, Math.min(MAX_Z, z));
-      const p = this.toLatLon(x, y);
-      this.z = z;
-      // keep p under (x, y)
-      const q = project(p.lat, p.lon, z), { w, h } = this.size();
-      this.center = unproject(q.x - (x - w / 2), q.y - (y - h / 2), z);
-      this.draw(); this.app.onView && this.app.onView();
-    }
-    zoom(dz) { const { w, h } = this.size(); this.zoomAt(Math.round(this.z + dz), w / 2, h / 2); }
-    pan(dx, dy) {
-      const c = project(this.center.lat, this.center.lon, this.z);
-      this.center = unproject(c.x - dx, c.y - dy, this.z);
-      this.center.lat = Math.max(-85, Math.min(85, this.center.lat));
-      this.draw();
-    }
-    // Shows all points with a margin (at most zoom maxZ)
+    overlayData() { return this.app.overlay ? this.app.overlay() : null; }
+    // Shows all points with a margin (at most zoom maxZ); one point at zoom 17 (or closer)
     fit(points, maxZ) {
       if (!points.length) return;
-      const { w, h } = this.size();
       if (points.length === 1) return this.setView(points[0], Math.max(this.z, Math.min(maxZ || 18, 17)));
-      const mw = Math.max(60, w - 100), mh = Math.max(60, h - 100);
-      let z = maxZ || 19;
-      for (; z > MIN_Z; z--) {
-        const ps = points.map(p => project(p.lat, p.lon, z));
-        const xs = ps.map(p => p.x), ys = ps.map(p => p.y);
-        if (Math.max(...xs) - Math.min(...xs) <= mw && Math.max(...ys) - Math.min(...ys) <= mh) break;
-      }
-      const ps = points.map(p => project(p.lat, p.lon, z));
-      const mx = (Math.max(...ps.map(p => p.x)) + Math.min(...ps.map(p => p.x))) / 2;
-      const my = (Math.max(...ps.map(p => p.y)) + Math.min(...ps.map(p => p.y))) / 2;
-      this.setView(unproject(mx, my, z), z);
+      super.fit(points, { maxZ: maxZ || 19, margin: 50, whole: true });
+    }
+    // The app takes a drag that starts on a point, on the handle in the middle of an edge or on the divider
+    grab({ x, y, touch }) {
+      const app = this.app, h = this.hit(x, y, touch);
+      const onSplit = !h && comparing() && Math.abs(x - this.size().w * this.split) <= (touch ? 24 : 12);
+      if (!h && !onSplit) return null;
+      const st = { kind: onSplit ? 'split' : h.kind, i: h ? h.i : -1, dragging: false, start: { x, y } };
+      return {
+        move: (q, s) => {
+          if (st.kind === 'split') { this.setSplit(s.x / this.size().w); app.onSplit && app.onSplit(this.split); return; }
+          if (!st.dragging) {
+            app.begin();
+            if (st.kind === 'mid') { app.insert(st.i, q); st.kind = 'vertex'; }
+            st.dragging = true; app.select(st.i);
+          }
+          app.move(st.i, q); this.draw();
+        },
+        end: () => {
+          if (st.dragging) { app.commit(); return; }
+          if (st.kind === 'vertex') app.select(app.shape().selected === st.i ? -1 : st.i);
+          else if (st.kind === 'mid') { app.begin(); app.insert(st.i, this.toLatLon(st.start.x, st.start.y)); app.select(st.i); app.commit(); }
+        },
+        cancel: () => { if (st.dragging) app.commit(); },
+      };
     }
 
     /* ---------- hit tests ---------- */
@@ -141,71 +108,6 @@ window.MeasureMap = (function () {
       return out;
     }
 
-    /* ---------- pointer gestures ---------- */
-    down(e) {
-      if (e.pointerType === 'mouse' && e.button !== 0) return;
-      this.cv.focus({ preventScroll: true });
-      const p = this.local(e);
-      this.ptrs.set(e.pointerId, p);
-      try { this.cv.setPointerCapture(e.pointerId); } catch (_) {}
-      if (this.ptrs.size === 2) { // second finger: pinch (cancels a drag of a point)
-        if (this.g && this.g.dragging) this.app.commit();
-        const [a, b] = [...this.ptrs.values()];
-        this.g = { kind: 'pinch', d0: Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)), z0: this.z, moved: true,
-          anchor: this.toLatLon((a.x + b.x) / 2, (a.y + b.y) / 2) };
-        return;
-      }
-      if (this.ptrs.size > 2) return;
-      const touch = e.pointerType !== 'mouse', h = this.hit(p.x, p.y, touch);
-      const onSplit = !h && comparing() && Math.abs(p.x - this.size().w * this.split) <= (touch ? 24 : 12);
-      this.g = { kind: onSplit ? 'split' : h ? h.kind : 'pan', i: h ? h.i : -1, start: p, last: p, moved: false, dragging: false };
-    }
-    moveP(e) {
-      if (!this.ptrs.has(e.pointerId)) return;
-      const p = this.local(e);
-      this.ptrs.set(e.pointerId, p);
-      const g = this.g;
-      if (!g) return;
-      if (g.kind === 'pinch') {
-        if (this.ptrs.size < 2) return;
-        const [a, b] = [...this.ptrs.values()];
-        const d = Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-        const z = Math.max(MIN_Z, Math.min(MAX_Z, g.z0 + Math.log2(d / g.d0)));
-        this.z = z;
-        const q = project(g.anchor.lat, g.anchor.lon, z), { w, h } = this.size();
-        this.center = unproject(q.x - (mx - w / 2), q.y - (my - h / 2), z);
-        this.draw();
-        return;
-      }
-      if (!g.moved && Math.hypot(p.x - g.start.x, p.y - g.start.y) < (e.pointerType === 'mouse' ? 4 : 8)) return;
-      if (!g.moved) {
-        g.moved = true;
-        if (g.kind === 'mid') { this.app.begin(); this.app.insert(g.i, this.toLatLon(p.x, p.y)); g.kind = 'vertex'; g.dragging = true; }
-        else if (g.kind === 'vertex') { this.app.begin(); g.dragging = true; }
-        if (g.dragging) this.app.select(g.i);
-      }
-      if (g.kind === 'split') { this.setSplit(p.x / this.size().w); this.app.onSplit && this.app.onSplit(this.split); }
-      else if (g.kind === 'vertex') { this.app.move(g.i, this.toLatLon(p.x, p.y)); this.draw(); }
-      else { this.pan(p.x - g.last.x, p.y - g.last.y); }
-      g.last = p;
-    }
-    up(e) {
-      if (!this.ptrs.has(e.pointerId)) return;
-      const p = this.local(e);
-      this.ptrs.delete(e.pointerId);
-      const g = this.g;
-      if (!g) return;
-      if (g.kind === 'pinch') { if (!this.ptrs.size) this.endGesture(); else this.g = { kind: 'pan', start: [...this.ptrs.values()][0], last: [...this.ptrs.values()][0], moved: true }; return; }
-      if (this.ptrs.size) return;
-      this.g = null;
-      if (g.dragging) { this.app.commit(); return; }
-      if (g.kind === 'split') return;
-      if (g.moved) { this.app.onView && this.app.onView(); return; }
-      if (g.kind === 'vertex') this.app.select(this.app.shape().selected === g.i ? -1 : g.i);
-      else if (g.kind === 'mid') { this.app.begin(); this.app.insert(g.i, this.toLatLon(g.start.x, g.start.y)); this.app.select(g.i); this.app.commit(); }
-      else if (this.app.tap) this.app.tap(this.toLatLon(p.x, p.y), { x: p.x, y: p.y, touch: e.pointerType !== 'mouse' });
-      else this.app.add(this.toLatLon(p.x, p.y));
-    }
     // The kept place or track under a screen position: places first (the pin above its point), then track lines
     itemAt(x, y, touch) {
       const o = this.app.overlay ? this.app.overlay() : null;
@@ -234,94 +136,26 @@ window.MeasureMap = (function () {
       return best;
     }
     setSplit(v) { this.split = Math.max(0.05, Math.min(0.95, v)); this.draw(); }
-    endGesture() { if (this.g && this.g.dragging) this.app.commit(); this.g = null; this.app.onView && this.app.onView(); }
-    key(e) {
-      const step = 80, k = e.key;
-      if (k === 'ArrowLeft') this.pan(step, 0);
-      else if (k === 'ArrowRight') this.pan(-step, 0);
-      else if (k === 'ArrowUp') this.pan(0, step);
-      else if (k === 'ArrowDown') this.pan(0, -step);
-      else if (k === '+' || k === '=') this.zoom(1);
-      else if (k === '-' || k === '_') this.zoom(-1);
-      else if (k === 'Enter' || k === ' ') this.app.add(this.center);
-      else if ((k === 'Delete' || k === 'Backspace') && this.app.remove) this.app.remove();
-      else return;
-      e.preventDefault();
-      if (k.startsWith('Arrow')) this.app.onView && this.app.onView();
-    }
-
     /* ---------- drawing ---------- */
-    draw() {
-      const cv = this.cv, dpr = window.devicePixelRatio || 1;
-      const { w, h } = this.size();
-      if (!w || !h) return;
-      if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
-      const ctx = this.ctx, css = getComputedStyle(cv), col = n => css.getPropertyValue(n).trim() || '#888';
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.fillStyle = col('--surface-2'); ctx.fillRect(0, 0, w, h);
-      let drawn;
+    // Tiles (in the comparison: the earlier image left of the divider, today's right), the grid where none are
+    drawBase(env) {
+      const { ctx, w, h } = env;
       if (comparing()) {
         const sx = Math.round(w * this.split), part = (t, a, b) => {
           ctx.save(); ctx.beginPath(); ctx.rect(a, 0, b - a, h); ctx.clip();
           const n = this.drawTiles(ctx, t, a, b); ctx.restore(); return n;
         };
-        drawn = part(tiles, 0, sx) + part(tilesB, sx, w);
-      } else drawn = this.drawTiles(ctx, tiles, 0, w);
-      const mpp = metersPerPixel(this.center.lat, this.z);
-      const steps = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000, 100000, 200000, 500000, 1000000];
-      const step = steps.find(s => s / mpp >= 70) || steps[steps.length - 1];
-      if (!drawn) this.drawGrid(ctx, w, h, step / mpp, col('--border'));
+        env.tilesDrawn = part(tiles, 0, sx) + part(tilesB, sx, w);
+      } else env.tilesDrawn = this.drawTiles(ctx, tiles);
+      if (!env.tilesDrawn) this.drawGrid(ctx, w, h, MapView.scale(this.metersPerPixel()).px, env.col('--border'));
       if (comparing()) this.drawSplit(ctx, w, h);
-      const o = this.app.overlay ? this.app.overlay() : null;
-      if (o) this.drawTracks(ctx, o.tracks || [], w, h);
-      this.drawShape(ctx, col);
-      if (o) this.drawPlaces(ctx, o.places || [], w, h);
-      if (this.me) this.drawMe(ctx, mpp);
-      // Centre cross (Enter / "point in the middle" put a point here)
-      // light halo + dark line: visible on map, satellite image and grid
+    }
+    // Centre cross (Enter / "point in the middle" put a point here): light halo + dark line on map, image and grid
+    drawCross({ ctx, w, h, col, tilesDrawn }) {
       const cross = () => { ctx.beginPath(); ctx.moveTo(w / 2 - 9, h / 2); ctx.lineTo(w / 2 + 9, h / 2); ctx.moveTo(w / 2, h / 2 - 9); ctx.lineTo(w / 2, h / 2 + 9); ctx.stroke(); };
       ctx.globalAlpha = 0.8;
-      if (drawn) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.5; cross(); }
-      ctx.strokeStyle = drawn ? '#1f2937' : col('--muted'); ctx.lineWidth = 1.5; cross();
-      ctx.globalAlpha = 1;
-      // Scale bar with a light backing (readable on tiles and in dark mode)
-      const len = step / mpp, label = step >= 1000 ? step / 1000 + ' km' : step + ' m';
-      ctx.font = '600 12px system-ui, sans-serif';
-      const tw = Math.max(len, ctx.measureText(label).width) + 12;
-      const b = tiles.layer() ? h - 24 : h; // above the attribution line at the bottom
-      ctx.fillStyle = col('--surface'); ctx.globalAlpha = 0.85; ctx.fillRect(4, b - 32, tw, 28); ctx.globalAlpha = 1;
-      ctx.fillStyle = col('--text'); ctx.strokeStyle = col('--text'); ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(10, b - 14); ctx.lineTo(10, b - 10); ctx.lineTo(10 + len, b - 10); ctx.lineTo(10 + len, b - 14); ctx.stroke();
-      ctx.textAlign = 'left'; ctx.fillText(label, 10, b - 17);
-    }
-    // Tiles on screen at the zoom level whose tiles are shown (between the screen columns xa and xb)
-    visible(xa = 0, xb = this.size().w) {
-      const { w, h } = this.size();
-      const tz = Math.max(0, Math.min(MAX_TILE_Z, Math.round(this.z))), s = 2 ** (this.z - tz), n = 2 ** tz;
-      const c = project(this.center.lat, this.center.lon, tz);
-      return { tz, s, n, c, w, h,
-        x0: Math.floor((c.x + (xa - w / 2) / s) / TILE), x1: Math.floor((c.x + (xb - w / 2) / s) / TILE),
-        y0: Math.max(0, Math.floor((c.y - h / 2 / s) / TILE)), y1: Math.min(n - 1, Math.floor((c.y + h / 2 / s) / TILE)) };
-    }
-    drawTiles(ctx, tiles, xa, xb) {
-      if (!tiles.layer()) return 0;
-      const v = this.visible(xa, xb), { tz, s, n, c, w, h } = v, size = TILE * s;
-      const redraw = () => { cancelAnimationFrame(this._raf); this._raf = requestAnimationFrame(() => this.draw()); };
-      const wanted = (z, x, y) => {
-        const o = this.visible();
-        if (z !== o.tz || y < o.y0 || y > o.y1) return false;
-        for (let tx = o.x0; tx <= o.x1; tx++) if (((tx % o.n) + o.n) % o.n === x) return true;
-        return false;
-      };
-      let drawn = 0, pending = 0;
-      for (let tx = v.x0; tx <= v.x1; tx++) {
-        for (let ty = v.y0; ty <= v.y1; ty++) {
-          const wx = ((tx % n) + n) % n;
-          const st = tiles.draw(ctx, tz, wx, ty, w / 2 + (tx * TILE - c.x) * s, h / 2 + (ty * TILE - c.y) * s, size, redraw, wanted);
-          if (st === 'drawn') drawn++; else if (st === 'pending') pending++;
-        }
-      }
-      return drawn || pending; // nothing there and nothing coming (offline, not cached): grid
+      if (tilesDrawn) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.5; cross(); }
+      ctx.strokeStyle = tilesDrawn ? '#1f2937' : col('--muted'); ctx.lineWidth = 1.5; cross();
     }
     drawGrid(ctx, w, h, px, color) {
       const c = project(this.center.lat, this.center.lon, this.z);
@@ -438,12 +272,6 @@ window.MeasureMap = (function () {
         ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
         if (i === 0 && n > 1 && !sel) { ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(p.x, p.y, r + 4, 0, 2 * Math.PI); ctx.stroke(); }
       });
-    }
-    drawMe(ctx, mpp) {
-      const p = this.toScreen(this.me);
-      if (this.me.acc) { ctx.fillStyle = 'rgba(37,99,235,.15)'; ctx.beginPath(); ctx.arc(p.x, p.y, Math.min(600, this.me.acc / mpp), 0, 2 * Math.PI); ctx.fill(); }
-      ctx.fillStyle = '#2563eb'; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(p.x, p.y, 8, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
     }
   }
 

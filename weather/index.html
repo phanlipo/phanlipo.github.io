@@ -22,7 +22,7 @@
 <meta name="tool:connect" content="https://api.brightsky.dev https://tile.openstreetmap.org https://nominatim.openstreetmap.org">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-h+nuPYs/eltOjMp+u47Vhrueqhj4X3/iv3DdlSqhNeU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://api.brightsky.dev https://tile.openstreetmap.org https://nominatim.openstreetmap.org; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-d9BdCgbyb4Y72l2hnZTzTDE9/Cj8O7Ars7N5L26AsJ4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://api.brightsky.dev https://tile.openstreetmap.org https://nominatim.openstreetmap.org; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -83,14 +83,10 @@ main>.card{margin:0;min-width:0}
 .map-wrap{position:relative;height:min(62vh,480px);min-height:260px;border-radius:8px;overflow:hidden;background:var(--surface-2);touch-action:none}
 .map-wrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 .map-wrap canvas:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
-.map-ctl{position:absolute;inset-block-start:8px;inset-inline-end:8px;display:grid;gap:6px}
-.map-ctl .btn.icon{background:var(--surface);box-shadow:0 1px 4px rgb(0 0 0 / .2)}
 .map-time{position:absolute;inset-block-start:8px;inset-inline-start:8px;margin:0;padding:4px 10px;border-radius:8px;background:var(--surface);color:var(--text);
   font-weight:600;font-size:15px;font-variant-numeric:tabular-nums;box-shadow:0 1px 4px rgb(0 0 0 / .2);max-width:calc(100% - 76px)}
 .map-time small{font-weight:400;color:var(--muted)}
 .map-time.fc{outline:2px dashed var(--accent);outline-offset:-2px}
-.map-attr{position:absolute;inset-block-end:0;inset-inline-end:0;max-width:100%;margin:0;padding:2px 6px;background:var(--surface);color:var(--text);font-size:12px;opacity:.92;border-start-start-radius:6px}
-.map-attr a{color:inherit}
 .map-msg{position:absolute;inset-inline:8px;inset-block-end:28px;margin:0;justify-self:center;text-align:center}
 .map-off{position:absolute;inset:0;display:grid;place-items:center;padding:12px;background:color-mix(in srgb,var(--surface-2) 85%,transparent)}
 .map-off .card{max-width:420px;display:grid;gap:10px;margin:0}
@@ -101,11 +97,6 @@ main>.card{margin:0;min-width:0}
 .legend{display:flex;align-items:center;gap:6px;margin:6px 0 0;font-size:12px;color:var(--muted);flex-wrap:wrap}
 .legend .scale{display:flex;flex:1;min-width:180px;height:10px;border-radius:5px;overflow:hidden}
 .legend .scale span{flex:1}
-.map-ctl .btn.icon.on{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
-/* Layers: small menu next to the map buttons (as in map-measure) */
-.map-pop{position:absolute;inset-inline-end:60px;z-index:2;min-width:220px;max-width:calc(100% - 76px)}
-.map-pop>button[aria-pressed="true"]{color:var(--accent);font-weight:700}
-.map-pop>button[aria-pressed="true"]::after{content:"";margin-inline-start:auto;width:8px;height:8px;border-radius:50%;background:currentColor}
 .legend .temps{display:flex;flex:1;min-width:200px;border-radius:5px;overflow:hidden;font-size:11px;line-height:16px;text-align:center;font-variant-numeric:tabular-nums}
 .legend .temps span{flex:1}
 .legend .warn-scale{display:inline-flex;gap:10px}
@@ -436,7 +427,7 @@ body:not(.kids) #kidsCard{display:none}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version d9c2eaeb4777</p>
+  <p class="footer-version">Version 8ce8c377fee7</p>
   <!-- footer:end -->
 </footer>
 
@@ -449,6 +440,8 @@ body:not(.kids) #kidsCard{display:none}
 <script src="../assets/shared/speech.js"></script>
 <script src="../assets/shared/speech-ui.js"></script>
 <script src="../assets/shared/map-tiles.js"></script>
+<script src="../assets/shared/map-view.js"></script>
+<script src="../assets/shared/map-controls.js"></script>
 <script src="cities.js"></script>
 <script src="districts.js"></script>
 <script src="radar-map.js"></script>
@@ -1087,27 +1080,8 @@ function renderInfo(){
   line('small',t('info.parts')).style.display='block';
 }
 $('btnInfoClose').addEventListener('click',()=>{infoAt=null;$('mapInfo').hidden=true;$('map').focus({preventScroll:true});});
-// Layers menu next to the map buttons: switches stay open (several at once); Escape or a tap outside closes it
-function closeLayers(focus){
-  if($('layerPop').hidden)return;
-  $('layerPop').hidden=true; $('btnLayers').setAttribute('aria-expanded','false');
-  if(focus)$('btnLayers').focus();
-}
-$('btnLayers').addEventListener('click',()=>{
-  const pop=$('layerPop'), btn=$('btnLayers');
-  if(!pop.hidden){closeLayers();return;}
-  pop.hidden=false; btn.setAttribute('aria-expanded','true');
-  const top=btn.parentElement.offsetTop+btn.offsetTop;
-  pop.style.insetBlockStart=Math.max(8,Math.min(top,$('wrap').clientHeight-pop.offsetHeight-8))+'px';
-  pop.querySelector('button').focus();
-});
-$('layerPop').addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeLayers(true);}});
-// a tap outside closes it; on the map that tap only closes (no info, no pan)
-document.addEventListener('pointerdown',e=>{
-  if($('layerPop').hidden||e.target.closest('#layerPop,#btnLayers'))return;
-  closeLayers();
-  if(e.target===$('map'))e.stopPropagation();
-},true);
+// Layers menu next to the map buttons (assets/shared/map-controls.js): switches, so it stays open for several
+MapControls.popup($('btnLayers'),$('layerPop'),{wrap:$('wrap'),keepOpen:true});
 $('btnOsm').addEventListener('click',()=>{settings.map=!settings.map;saveSet();log(settings.map?'map on':'map off');applyMap();tileInfo();});
 $('btnTemps').addEventListener('click',()=>{settings.temps=!settings.temps;saveSet();log('layer temps',{on:settings.temps});renderLayers();loadCities();});
 $('btnWarn').addEventListener('click',()=>{settings.warn=!settings.warn;saveSet();log('layer warnings',{on:settings.warn});renderLayers();loadWarn();});
@@ -1259,8 +1233,7 @@ $('btnPlay').addEventListener('click',()=>{
   log('radar play');
   playT=setTimeout(step,50);
 });
-$('btnZoomIn').addEventListener('click',()=>rmap.zoom(1));
-$('btnZoomOut').addEventListener('click',()=>rmap.zoom(-1));
+MapControls.zoom(rmap,$('btnZoomIn'),$('btnZoomOut'));
 $('btnHome').addEventListener('click',()=>{const p=place();if(p){rmap.setView(p,Math.max(rmap.z,8));saveView();scheduleRadar();}});
 function setFull(on){
   document.body.classList.toggle('radar-full',on);

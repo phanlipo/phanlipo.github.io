@@ -1,30 +1,19 @@
-/* Rain radar map (no library) – window.RadarMap.
-   OpenStreetMap tiles (assets/shared/map-tiles.js, cache "weather:tiles", only after the user switched the map on)
-   on a canvas in Web Mercator, the radar frame on top (Radar grid → screen per pixel, see overlay()), the edge of the
-   radar area dashed and the chosen place as a pin. In dark mode the tiles are drawn inverted (dark map), the radar
-   colours stay. Gestures: one finger / mouse pans, two fingers pinch, mouse wheel zooms around the pointer, a tap
-   (short, without moving) asks the app what is there; keyboard on the canvas: arrows pan, +/- zoom, Enter = tap in
-   the middle.
-   Optional layers: warnings – districts (weather/districts.js) filled in the colour of their warning level, under the
-   radar, outlined above it; temperatures – one label per place (colour by temperature, snowflake when it snows),
-   placed in list order and left out where they would cover one drawn before.
-   new RadarMap(canvas, { frame: () => frame | null, grid: () => ({ bbox, step }) | null, place: () => { lat, lon } | null,
+/* Rain radar map – window.RadarMap, on the shared map view (assets/shared/map-view.js: projection, gestures, tiles).
+   Layers from the bottom: OpenStreetMap tiles (assets/shared/map-tiles.js, cache "weather:tiles", only after the user
+   switched the map on; dark mode inverted), warnings – districts (weather/districts.js) filled in the colour of their
+   warning level –, the radar frame (Radar grid → screen per pixel, see overlay()), the warning outlines, the edge of
+   the radar area dashed, the chosen place as a pin, temperatures – one label per place (colour by temperature,
+   snowflake when it snows), placed in list order and left out where they would cover one drawn before.
+   A tap (or Enter = the middle) asks the app what is there: onTap({ lat, lon, city: id | null }).
+   new RadarMap.Map(canvas, { frame: () => frame | null, grid: () => ({ bbox, step }) | null, place: () => { lat, lon } | null,
      dark: () => bool, onView(), warnings: () => ({ ags: level 1–4 }) | null,
-     cities: () => [{ id, name, lat, lon, minZ, temp, snow }] | null, onTap({ lat, lon, city: id | null }) }) */
+     cities: () => [{ id, name, lat, lon, minZ, temp, snow }] | null, onTap({ lat, lon, city }) }) */
 window.RadarMap = (function () {
   'use strict';
-  const TILE = 256, MIN_Z = 5, MAX_Z = 13, MAX_TILE_Z = MapTiles.MAX_TILE_Z, CACHE = 'weather:tiles';
+  const MIN_Z = 5, MAX_Z = 13, CACHE = 'weather:tiles';
   let onLog = () => {};
   const tiles = MapTiles.create({ cache: CACHE, log: (...a) => onLog(...a) });
 
-  function project(lat, lon, z) {
-    const n = TILE * 2 ** z, s = Math.min(0.9999, Math.max(-0.9999, Math.sin(lat * Math.PI / 180)));
-    return { x: (lon + 180) / 360 * n, y: (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n };
-  }
-  function unproject(x, y, z) {
-    const n = TILE * 2 ** z, k = Math.PI - 2 * Math.PI * y / n;
-    return { lat: 180 / Math.PI * Math.atan(Math.sinh(k)), lon: x / n * 360 - 180 };
-  }
   // RGBA (little endian as Uint32) of the colour levels, slightly transparent so the map shows through
   const PALETTE = new Uint32Array(Radar.COLORS.length + 1);
   Radar.COLORS.forEach((c, i) => {
@@ -95,128 +84,39 @@ window.RadarMap = (function () {
     return pts;
   })();
 
-  class RadarMap {
+  class RadarMap extends MapView.View {
     constructor(canvas, app) {
-      this.cv = canvas; this.app = app; this.ctx = canvas.getContext('2d');
-      this.z = 7; this.center = { lat: 51.2, lon: 10.4 };
-      this.ptrs = new Map(); this.g = null; this.map = null; this.key = '';
+      super(canvas, {
+        z: 7, center: { lat: 51.2, lon: 10.4 }, minZ: MIN_Z, maxZ: MAX_Z, dark: () => !!(app.dark && app.dark()),
+        onView: ({ user }) => { if (user && app.onView) app.onView(); },
+        onTap: (p, { x, y }) => this.tap(p, x, y),
+        keys: { Enter: v => { const { w, h } = v.size(); v.tapAt(w / 2, h / 2); } },
+      });
+      this.app = app; this.hits = []; this.key_ = ''; this.map = null;
       this.off = document.createElement('canvas');
-      canvas.addEventListener('pointerdown', e => this.down(e));
-      canvas.addEventListener('pointermove', e => this.moveP(e));
-      canvas.addEventListener('pointerup', e => this.up(e));
-      canvas.addEventListener('pointercancel', e => { this.ptrs.delete(e.pointerId); this.g = null; this.changed(); });
-      canvas.addEventListener('wheel', e => {
-        e.preventDefault();
-        const r = canvas.getBoundingClientRect();
-        const dz = e.deltaMode ? -Math.sign(e.deltaY) * 0.5 : Math.max(-1, Math.min(1, -e.deltaY / 200));
-        this.zoomAt(this.z + dz, e.clientX - r.left, e.clientY - r.top);
-        this.changed();
-      }, { passive: false });
-      canvas.addEventListener('keydown', e => this.key_(e));
-      if ('ResizeObserver' in window) new ResizeObserver(() => this.draw()).observe(canvas);
+      const warn = () => app.warnings && app.warnings();
+      this.use(MapView.tileLayer(tiles, { invertDark: true }))
+        .use({ id: 'warn-fill', on: () => !!warn(), draw: env => this.drawWarnings(env, warn(), true) })
+        .use({ id: 'radar', draw: env => this.overlay(env.ctx, env.w, env.h) })
+        .use({ id: 'warn-line', on: () => !!warn(), draw: env => this.drawWarnings(env, warn(), false) })
+        .use({ id: 'edge', draw: env => this.drawEdge(env) })
+        .use({ id: 'place', on: () => !!app.place(), draw: env => { const s = this.toScreen(app.place());
+          MapView.pin(env.ctx, s.x, s.y, env.dark ? { fill: '#ffffff', stroke: '#111827' } : { fill: '#111827', stroke: '#ffffff' }); } })
+        .use({ id: 'cities', draw: env => { const c = app.cities && app.cities(); this.hits = c ? this.drawCities(env, c) : []; } });
     }
-    size() { return { w: this.cv.clientWidth, h: this.cv.clientHeight }; }
-    toScreen(p) {
-      const { w, h } = this.size(), c = project(this.center.lat, this.center.lon, this.z), q = project(p.lat, p.lon, this.z);
-      return { x: w / 2 + q.x - c.x, y: h / 2 + q.y - c.y };
-    }
-    toLatLon(x, y) {
-      const { w, h } = this.size(), c = project(this.center.lat, this.center.lon, this.z);
-      return unproject(c.x + x - w / 2, c.y + y - h / 2, this.z);
-    }
-    // Geographic corners of the view (for the radar request)
-    bounds() { const { w, h } = this.size(); return [this.toLatLon(0, 0), this.toLatLon(w, 0), this.toLatLon(0, h), this.toLatLon(w, h)]; }
-    setView(p, z) {
-      if (p) this.center = { lat: Math.max(-80, Math.min(80, p.lat)), lon: p.lon };
-      if (z != null) this.z = Math.max(MIN_Z, Math.min(MAX_Z, z));
-      this.draw();
-    }
-    zoomAt(z, x, y) {
-      z = Math.max(MIN_Z, Math.min(MAX_Z, z));
-      const p = this.toLatLon(x, y), { w, h } = this.size();
-      this.z = z;
-      const q = project(p.lat, p.lon, z);
-      this.center = unproject(q.x - (x - w / 2), q.y - (y - h / 2), z);
-      this.draw();
-    }
-    zoom(dz) { const { w, h } = this.size(); this.zoomAt(Math.round(this.z + dz), w / 2, h / 2); this.changed(); }
-    pan(dx, dy) {
-      const c = project(this.center.lat, this.center.lon, this.z);
-      this.center = unproject(c.x - dx, c.y - dy, this.z);
-      this.center.lat = Math.max(-80, Math.min(80, this.center.lat));
-      this.draw();
-    }
-    changed() { this.app.onView && this.app.onView(); }
-    local(e) { const r = this.cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
-    down(e) {
-      if (e.pointerType === 'mouse' && e.button !== 0) return;
-      this.cv.focus({ preventScroll: true });
-      const p = this.local(e);
-      this.ptrs.set(e.pointerId, p);
-      try { this.cv.setPointerCapture(e.pointerId); } catch (_) {}
-      this.tap = this.ptrs.size === 1 ? { x: p.x, y: p.y, t: Date.now(), id: e.pointerId } : null;
-      if (this.ptrs.size === 2) {
-        const [a, b] = [...this.ptrs.values()];
-        this.g = { kind: 'pinch', d0: Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)), z0: this.z, anchor: this.toLatLon((a.x + b.x) / 2, (a.y + b.y) / 2) };
-      } else if (this.ptrs.size === 1) this.g = { kind: 'pan', last: p };
-    }
-    moveP(e) {
-      if (!this.ptrs.has(e.pointerId) || !this.g) return;
-      const p = this.local(e);
-      this.ptrs.set(e.pointerId, p);
-      if (this.tap && Math.hypot(p.x - this.tap.x, p.y - this.tap.y) > 8) this.tap = null;
-      const g = this.g;
-      if (g.kind === 'pinch') {
-        if (this.ptrs.size < 2) return;
-        const [a, b] = [...this.ptrs.values()];
-        const d = Math.max(10, Math.hypot(a.x - b.x, a.y - b.y)), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-        this.z = Math.max(MIN_Z, Math.min(MAX_Z, g.z0 + Math.log2(d / g.d0)));
-        const q = project(g.anchor.lat, g.anchor.lon, this.z), { w, h } = this.size();
-        this.center = unproject(q.x - (mx - w / 2), q.y - (my - h / 2), this.z);
-        this.draw();
-      } else { this.pan(p.x - g.last.x, p.y - g.last.y); g.last = p; }
-    }
-    up(e) {
-      if (!this.ptrs.has(e.pointerId)) return;
-      this.ptrs.delete(e.pointerId);
-      if (this.ptrs.size === 1) { this.g = { kind: 'pan', last: [...this.ptrs.values()][0] }; return; }
-      if (!this.ptrs.size) {
-        this.g = null;
-        const tp = this.tap; this.tap = null;
-        if (tp && tp.id === e.pointerId && Date.now() - tp.t < 600) { this.tapAt(tp.x, tp.y); return; }
-        this.changed();
-      }
-    }
-    // What is at a point of the view: the city label under it (or within 12 px), else just the position
-    tapAt(x, y) {
+    // The city label under a tap (or within 12 px), else just the position
+    tap(p, x, y) {
       if (!this.app.onTap) return;
-      let city = null, best = 13;
-      for (const h of this.hits || []) {
-        const dx = Math.max(h.x0 - x, 0, x - h.x1), dy = Math.max(h.y0 - y, 0, y - h.y1), d = Math.hypot(dx, dy);
-        if (d < best) { best = d; city = h.id; }
-      }
-      const p = this.toLatLon(x, y);
-      this.app.onTap({ lat: p.lat, lon: p.lon, city });
-    }
-    key_(e) {
-      const k = e.key, step = 80;
-      if (k === 'ArrowLeft') this.pan(step, 0);
-      else if (k === 'ArrowRight') this.pan(-step, 0);
-      else if (k === 'ArrowUp') this.pan(0, step);
-      else if (k === 'ArrowDown') this.pan(0, -step);
-      else if (k === '+' || k === '=') { this.zoom(1); e.preventDefault(); return; }
-      else if (k === '-' || k === '_') { this.zoom(-1); e.preventDefault(); return; }
-      else if (k === 'Enter') { const { w, h } = this.size(); this.tapAt(w / 2, h / 2); e.preventDefault(); return; }
-      else return;
-      e.preventDefault(); this.changed();
+      const hit = MapView.nearest(this.hits, x, y, 12);
+      this.app.onTap({ lat: p.lat, lon: p.lon, city: hit ? hit.id : null });
     }
 
     /* Index of the radar cell under every pixel of the (half resolution) overlay; -1 outside the loaded box.
        The projection is smooth, so grid coordinates are computed on a lattice every 8 pixels and interpolated. */
     overlayMap(ow, oh, grid) {
       const key = [ow, oh, this.z.toFixed(4), this.center.lat.toFixed(6), this.center.lon.toFixed(6), grid.bbox.join(','), grid.step].join('|');
-      if (key === this.key && this.map) return this.map;
-      const [t, l, b, r] = grid.bbox, st = grid.step, W = Math.ceil((r - l + 1) / st), H = Math.ceil((b - t + 1) / st);
+      if (key === this.key_ && this.map) return this.map;
+      const [t, l, b, r] = grid.bbox, st = grid.step, W = Math.ceil((r - l + 1) / st);
       const L = 8, lw = Math.ceil(ow / L) + 1, lh = Math.ceil(oh / L) + 1, gx = new Float64Array(lw * lh), gy = new Float64Array(lw * lh);
       const sx = this.size().w / ow, sy = this.size().h / oh;
       for (let v = 0; v < lh; v++) for (let u = 0; u < lw; u++) {
@@ -234,7 +134,7 @@ window.RadarMap = (function () {
           map[y * ow + x] = col < 0 || row < 0 || col > r - l || row > b - t ? -1 : ((row / st) | 0) * W + ((col / st) | 0);
         }
       }
-      this.key = key; this.map = map; this.mapH = H;
+      this.key_ = key; this.map = map;
       return map;
     }
     overlay(ctx, w, h) {
@@ -251,63 +151,26 @@ window.RadarMap = (function () {
       ctx.imageSmoothingEnabled = true;
       ctx.drawImage(this.off, 0, 0, w, h);
     }
-    draw() {
-      const cv = this.cv, dpr = window.devicePixelRatio || 1, { w, h } = this.size();
-      if (!w || !h) return;
-      if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
-      const ctx = this.ctx, css = getComputedStyle(cv), col = n => css.getPropertyValue(n).trim() || '#888';
-      const dark = this.app.dark && this.app.dark();
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.fillStyle = col('--surface-2'); ctx.fillRect(0, 0, w, h);
-      if (tiles.layer()) {
-        if (dark && 'filter' in ctx) ctx.filter = 'invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.9)';
-        this.drawTiles(ctx, w, h);
-        if ('filter' in ctx) ctx.filter = 'none';
-      }
-      const warn = this.app.warnings && this.app.warnings();
-      if (warn) this.drawWarnings(ctx, w, h, warn, true);
-      this.overlay(ctx, w, h);
-      if (warn) this.drawWarnings(ctx, w, h, warn, false);
-      // Edge of the radar area
-      ctx.save();
+    drawEdge({ ctx, col }) {
       ctx.setLineDash([6, 5]); ctx.strokeStyle = col('--muted'); ctx.lineWidth = 1.5;
       ctx.beginPath(); EDGE.forEach((p, i) => { const s = this.toScreen(p); i ? ctx.lineTo(s.x, s.y) : ctx.moveTo(s.x, s.y); }); ctx.closePath(); ctx.stroke();
-      ctx.restore();
-      const place = this.app.place();
-      if (place) {
-        const s = this.toScreen(place);
-        ctx.fillStyle = dark ? '#ffffff' : '#111827'; ctx.strokeStyle = dark ? '#111827' : '#ffffff'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(s.x, s.y - 14, 7, Math.PI * 0.85, Math.PI * 2.15); ctx.lineTo(s.x, s.y); ctx.closePath(); ctx.stroke(); ctx.fill();
-        ctx.fillStyle = dark ? '#111827' : '#ffffff'; ctx.beginPath(); ctx.arc(s.x, s.y - 14, 2.6, 0, Math.PI * 2); ctx.fill();
-      }
-      const cities = this.app.cities && this.app.cities();
-      this.hits = cities ? this.drawCities(ctx, w, h, cities, dark, place && this.toScreen(place)) : [];
     }
     // Districts with a warning: fill (under the radar) or outline (above it)
-    drawWarnings(ctx, w, h, levels, fill) {
-      const tl = this.toLatLon(-20, -20), br = this.toLatLon(w + 20, h + 20);
-      ctx.save();
+    drawWarnings({ ctx }, levels, fill) {
       ctx.lineJoin = 'round';
       for (const d of getDistricts()) {
-        const lv = levels[d.ags]; if (!lv) continue;
-        const b = d.box;
-        if (b[2] < br.lat || b[0] > tl.lat || b[3] < tl.lon || b[1] > br.lon) continue;
-        ctx.beginPath();
-        for (const r of d.rings) for (let k = 0; k < r.length; k += 2) {
-          const s = this.toScreen({ lat: r[k], lon: r[k + 1] });
-          k ? ctx.lineTo(s.x, s.y) : ctx.moveTo(s.x, s.y);
-        }
+        const lv = levels[d.ags];
+        if (!lv || !this.sees(d.box)) continue;
+        MapView.ringsPath(ctx, this, d.rings);
         if (fill) { ctx.globalAlpha = 0.38; ctx.fillStyle = WARN[lv]; ctx.fill('evenodd'); }
         else { ctx.globalAlpha = 0.9; ctx.strokeStyle = WARN[lv]; ctx.lineWidth = lv >= 3 ? 2 : 1.25; ctx.stroke(); }
       }
-      ctx.restore();
     }
     // Temperature labels, with the name below where there is room and no map (the map has its own names);
     // returns their boxes (for taps)
-    drawCities(ctx, w, h, list, dark, pin) {
-      const hits = [], taken = pin ? [{ x0: pin.x - 9, y0: pin.y - 24, x1: pin.x + 9, y1: pin.y }] : [];
-      const free = b => !taken.some(o => b.x0 < o.x1 + 2 && b.x1 > o.x0 - 2 && b.y0 < o.y1 + 2 && b.y1 > o.y0 - 2);
-      ctx.save();
+    drawCities({ ctx, w, h, dark }, list) {
+      const hits = [], place = this.app.place(), pin = place && this.toScreen(place), room = MapView.placer();
+      if (pin) room.take({ x0: pin.x - 9, y0: pin.y - 24, x1: pin.x + 9, y1: pin.y });
       ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
       const font = '600 13px system-ui, sans-serif', small = '12px system-ui, sans-serif';
       for (const c of list) {
@@ -318,21 +181,19 @@ window.RadarMap = (function () {
         ctx.font = font;
         const tw = ctx.measureText(txt).width, iw = c.snow ? 14 : 0, bw = Math.ceil(tw + iw + 12), bh = 22;
         const box = { x0: s.x - bw / 2, y0: s.y - bh / 2, x1: s.x + bw / 2, y1: s.y + bh / 2 };
-        if (!free(box)) continue;
-        // the name under the label, where there is room
+        if (!room.free(box)) continue;
         ctx.font = small;
         const nw = ctx.measureText(c.name).width, nb = { x0: s.x - nw / 2 - 2, y0: box.y1 + 1, x1: s.x + nw / 2 + 2, y1: box.y1 + 16 };
-        const named = !tiles.layer() && free(nb) && nb.x0 > 0 && nb.x1 < w && nb.y1 < h;
-        taken.push(box); hits.push(Object.assign({ id: c.id }, box));
-        if (named) taken.push(nb);
+        const named = !tiles.layer() && room.free(nb) && nb.x0 > 0 && nb.x1 < w && nb.y1 < h;
+        room.take(box); hits.push(Object.assign({ id: c.id }, box));
+        if (named) room.take(nb);
         const k = tempClass(c.temp);
         ctx.font = font;
         ctx.fillStyle = k.bg; ctx.strokeStyle = dark ? '#0b1724' : '#ffffff'; ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        if (ctx.roundRect) ctx.roundRect(box.x0, box.y0, bw, bh, 11); else ctx.rect(box.x0, box.y0, bw, bh);
+        MapView.roundRect(ctx, box.x0, box.y0, bw, bh, 11);
         ctx.fill(); ctx.stroke();
         ctx.fillStyle = k.fg; ctx.strokeStyle = k.fg;
-        if (c.snow) snowflake(ctx, box.x0 + 6 + 6, s.y, 5.5);
+        if (c.snow) snowflake(ctx, box.x0 + 12, s.y, 5.5);
         ctx.fillText(txt, box.x0 + 6 + iw, s.y + 0.5);
         if (named) {
           ctx.font = small; ctx.lineWidth = 3; ctx.strokeStyle = dark ? '#0b1724' : '#ffffff'; ctx.fillStyle = dark ? '#e5e7eb' : '#111827';
@@ -341,31 +202,12 @@ window.RadarMap = (function () {
           ctx.textAlign = 'left';
         }
       }
-      ctx.restore();
       return hits;
-    }
-    drawTiles(ctx, w, h) {
-      const tz = Math.max(0, Math.min(MAX_TILE_Z, Math.round(this.z))), s = 2 ** (this.z - tz), n = 2 ** tz, size = TILE * s;
-      const c = project(this.center.lat, this.center.lon, tz);
-      const x0 = Math.floor((c.x - w / 2 / s) / TILE), x1 = Math.floor((c.x + w / 2 / s) / TILE);
-      const y0 = Math.max(0, Math.floor((c.y - h / 2 / s) / TILE)), y1 = Math.min(n - 1, Math.floor((c.y + h / 2 / s) / TILE));
-      const redraw = () => { cancelAnimationFrame(this._raf); this._raf = requestAnimationFrame(() => this.draw()); };
-      const wanted = (z, x, y) => {
-        const tz2 = Math.max(0, Math.min(MAX_TILE_Z, Math.round(this.z)));
-        if (z !== tz2) return false;
-        const s2 = 2 ** (this.z - tz2), c2 = project(this.center.lat, this.center.lon, tz2), { w: W, h: H } = this.size();
-        return x >= Math.floor((c2.x - W / 2 / s2) / TILE) && x <= Math.floor((c2.x + W / 2 / s2) / TILE) &&
-          y >= Math.floor((c2.y - H / 2 / s2) / TILE) && y <= Math.floor((c2.y + H / 2 / s2) / TILE);
-      };
-      for (let tx = x0; tx <= x1; tx++) for (let ty = y0; ty <= y1; ty++) {
-        const wx = ((tx % n) + n) % n;
-        tiles.draw(ctx, tz, wx, ty, w / 2 + (tx * TILE - c.x) * s, h / 2 + (ty * TILE - c.y) * s, size, redraw, wanted);
-      }
     }
   }
 
   return {
-    Map: RadarMap, CACHE, project, unproject, TEMPS, WARN, tempClass,
+    Map: RadarMap, CACHE, project: MapView.project, unproject: MapView.unproject, TEMPS, WARN, tempClass,
     districtAt(lat, lon) { const d = districtAt(lat, lon); return d && { ags: d.ags, name: d.name, kind: d.kind }; },
     districtName(ags) { const d = getDistricts().find(x => x.ags === ags); return d ? d.name : null; },
     setSource(v) { tiles.setLayer(v); },
