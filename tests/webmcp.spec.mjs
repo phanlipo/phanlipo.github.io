@@ -9,6 +9,7 @@ import { CLIPS, clip, wavInfo, mp3Info, toneHz, id3Tags, oggTags } from './audio
 import { ORIGIN, API_PROBLEMS, mockApi, addYamlConfig } from './api-mock.mjs';
 import { testSong } from './midi-files.mjs';
 import { fakeCamera, fakeWorker } from './camera-fakes.mjs';
+import * as Objects from './object-finder-fakes.mjs';
 import { fakeWorker as fakeFaceWorker, photo as facePhoto, withExifDate } from './face-timelapse-fakes.mjs';
 import * as Aging from './face-aging-fakes.mjs';
 import * as AgeG from './age-gender-fakes.mjs';
@@ -6436,5 +6437,42 @@ test.describe('game-sheets tools', () => {
     expect(p.result).toMatchObject({ sheets_per_page: 2, orientation: 'portrait', page: 'portrait', copies: 5, pages: 3, print_entries: true });
     await expect(page.locator('input[name="per"][value="2"]')).toBeChecked();
     await expect(page.locator('#btnPdfLabel')).toHaveText('PDF herunterladen (3 Seiten)');
+  });
+});
+
+test.describe('object-finder tools', () => {
+  test('get_objects, list_object_kinds and set_min_confidence; the agent cannot start the download', async ({ page }) => {
+    await Objects.fakeDetector(page);
+    const dialogs = [];
+    await onDialog(page, d => { dialogs.push(d.message()); d.accept(); });
+    await open(page, Objects.URL_);
+    // The app starts the detection once the service worker controls the page
+    await page.waitForFunction(() => !!navigator.serviceWorker.controller);
+    // Nothing chosen yet: no picture, no download prompt
+    expect((await call(page, 'object_finder_get_objects', {})).result).toEqual({ source: 'none', camera_on: false, paused: false, detection_ready: false, min_confidence: 0.4, count: 0, summary: '', objects: [] });
+    expect(dialogs).toEqual([]);
+    const k = (await call(page, 'object_finder_list_object_kinds', {})).result;
+    expect(k.count).toBe(80);
+    expect(k.kinds).toHaveLength(80);
+    expect(k.kinds).toContain('Mobile phone');
+    await expect(page.locator('#toast')).toHaveText('KI-Agent: Arten gelesen');
+
+    await page.locator('#file').setInputFiles(Objects.png(640, 480));
+    await expect(page.locator('#status')).toHaveText('2 Gegenstände: Person, Tasse');
+    const r = (await call(page, 'object_finder_get_objects', {})).result;
+    expect(r).toMatchObject({ source: 'photo', detection_ready: true, min_confidence: 0.4, count: 2, summary: 'Person, Cup' });
+    expect(r.objects[0]).toEqual({ number: 1, name: 'Person', confidence: 0.91, x: 0.05, y: 0.3, width: 0.2, height: 0.4, place: 'left' });
+    expect(r.objects[1]).toMatchObject({ number: 2, name: 'Cup', confidence: 0.45, place: 'bottom right' });
+
+    const m = await call(page, 'object_finder_set_min_confidence', { percent: 25 });
+    expect(m.result).toEqual({ min_confidence: 0.25, count: 3 });
+    await expect(page.locator('#status')).toHaveText('3 Gegenstände: Person, Tasse, Hund');
+    await expect(page.locator('#toast')).toHaveText('KI-Agent: Mindest-Sicherheit gesetzt');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('object-finder.settings.v1')).min)).toBe(25);
+    // Same limits as the slider
+    expect((await call(page, 'object_finder_set_min_confidence', { percent: 95 })).ok).toBe(false);
+    expect((await call(page, 'object_finder_set_min_confidence', { percent: 33 })).result).toEqual({ min_confidence: 0.35, count: 2 });
+    await expect(page.locator('#minOut')).toHaveText('35 %');
+    expect(dialogs).toHaveLength(1);
   });
 });
