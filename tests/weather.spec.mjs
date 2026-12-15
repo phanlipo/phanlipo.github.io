@@ -205,7 +205,10 @@ test.describe('weather', () => {
     expect(seen).toEqual([]);
     await page.getByRole('button', { name: 'Aktualisieren' }).click();
     await expect(page.locator('#nowTemp')).toHaveText('3°');
-    expect(seen.length).toBe(4);
+    // the place: observation, forecast, warnings, radar – plus the map layers (all warnings, cities in view)
+    await expect.poll(() => seen.filter(u => u === '/alerts').length).toBe(1);
+    expect(seen.filter(u => u.includes('lat=52.27&lon=10.52') || u.startsWith('/radar?')).length).toBe(4);
+    expect(seen.filter(u => !u.includes('lat=52.27&lon=10.52') && !u.startsWith('/radar?') && u !== '/alerts').every(u => u.startsWith('/current_weather?'))).toBe(true);
   });
 });
 
@@ -283,12 +286,145 @@ test.describe('radar', () => {
   });
 });
 
+test.describe('map layers', () => {
+  // all warnings in Germany as Bright Sky lists them: municipality cells (8 + AGS), Berlin districts (7 + …)
+  const ALL = { alerts: [
+    { id: 1, severity: 'severe', onset: '2026-12-06T10:00:00+00:00', expires: '2026-12-06T18:00:00+00:00', headline_de: 'Amtliche UNWETTERWARNUNG vor GLATTEIS',
+      headline_en: 'Official SEVERE WEATHER WARNING of BLACK ICE', warn_cell_ids: [803151001, 803151005, 103151000] },
+    { id: 2, severity: 'minor', onset: '2026-12-06T15:00:00+00:00', expires: '2026-12-07T06:00:00+00:00', headline_de: 'Amtliche WARNUNG vor FROST',
+      headline_en: 'Official WARNING of FROST', warn_cell_ids: [711000101, 711000204, 803151001] },
+    { id: 3, severity: 'minor', onset: '2026-12-06T10:00:00+00:00', expires: '2026-12-06T18:00:00+00:00', headline_de: 'See', warn_cell_ids: [501000000] },
+  ] };
+
+  test('warning cells become districts; district at a point', async ({ page }) => {
+    await page.goto(URL_);
+    const r = await page.evaluate(all => {
+      const list = Forecast.districtAlerts(all);
+      return { list: list.map(a => [a.id, a.level, a.districts]), now: Forecast.districtLevels(list, Date.parse('2026-12-06T12:00:00Z')),
+        later: Forecast.districtLevels(list, Date.parse('2026-12-06T16:00:00Z')), after: Forecast.districtLevels(list, Date.parse('2026-12-07T07:00:00Z')),
+        bs: RadarMap.districtAt(52.264, 10.524), b: RadarMap.districtAt(52.52, 13.405), m: RadarMap.districtAt(48.137, 11.575),
+        gf: RadarMap.districtAt(52.6, 10.6), rome: RadarMap.districtAt(41.9, 12.5) };
+    }, ALL);
+    // county cells (1…) and lakes/coast (5…) have no municipality AGS; the alert without districts drops out
+    expect(r.list).toEqual([['1', 3, ['03151']], ['2', 1, ['03151', '11000']]]);
+    expect(r.now).toEqual({ '03151': 3 });
+    expect(r.later).toEqual({ '03151': 3, '11000': 1 });
+    expect(r.after).toEqual({});
+    expect(r.bs).toEqual({ ags: '03101', name: 'Braunschweig', kind: 'Kreisfreie Stadt' });
+    expect(r.b.ags).toBe('11000');
+    expect(r.m.ags).toBe('09162');
+    expect(r.gf).toEqual({ ags: '03151', name: 'Gifhorn', kind: 'Landkreis' });
+    expect(r.rome).toBeNull();
+  });
+
+  test('warnings: districts coloured by level, list with districts, tap on a district', async ({ page }) => {
+    const seen = await start(page, { mock: { alertsAll: ALL }, view: { lat: PLACE.lat, lon: PLACE.lon, z: 8 },
+      settings: { current: 'bs', map: false, auto: true, temps: false, warn: true } });
+    await expect(page.locator('#warnAllH')).toHaveText('Warnungen in Deutschland: 2');
+    expect(seen).toContain('/alerts');
+    await page.locator('#warnAll summary').click();
+    await expect(page.locator('#warnAllList li')).toHaveCount(2);
+    await expect(page.locator('#warnAllList li').first()).toContainText('Amtliche UNWETTERWARNUNG vor GLATTEIS');
+    await expect(page.locator('#warnAllList li').first()).toContainText('Unwetter · bis 19:00');
+    await expect(page.locator('#warnAllList li').first()).toContainText('In Gifhorn');
+    await expect(page.locator('#warnAllList li').nth(1)).toContainText('Wetterwarnung · ab 16:00');
+    await expect(page.locator('#warnAllList li').nth(1)).toContainText('In 2 Kreisen: Berlin, Gifhorn');
+    // pixel at a point in Gifhorn (warned, level 3 = red) and in Wolfsburg (not warned)
+    await page.locator('#map').scrollIntoViewIfNeeded();
+    const box = await page.locator('#map').boundingBox();
+    const xy = (lat, lon) => page.evaluate(([lat, lon, box, pl]) => {
+      const c = RadarMap.project(pl.lat, pl.lon, 8), q = RadarMap.project(lat, lon, 8);
+      return { x: box.width / 2 + q.x - c.x, y: box.height / 2 + q.y - c.y };
+    }, [lat, lon, box, PLACE]);
+    const px = async (lat, lon) => {
+      const p = await xy(lat, lon);
+      return page.evaluate(([x, y, w]) => { const cv = document.getElementById('map'), k = cv.width / w;
+        return Array.from(cv.getContext('2d').getImageData(Math.round(x * k), Math.round(y * k), 1, 1).data); }, [p.x, p.y, box.width]);
+    };
+    await expect.poll(async () => (await px(52.6, 10.6))[0] - (await px(52.6, 10.6))[1]).toBeGreaterThan(60);
+    const wob = await px(52.42, 10.78);
+    expect(Math.abs(wob[0] - wob[1])).toBeLessThan(20);
+    // tap: the district and its warnings
+    const g = await xy(52.6, 10.6);
+    await page.mouse.click(box.x + g.x, box.y + g.y);
+    await expect(page.locator('#mapInfo')).toBeVisible();
+    await expect(page.locator('#mapInfo b')).toHaveText('Landkreis Gifhorn');
+    await expect(page.locator('#mapInfo li')).toHaveCount(2);
+    await expect(page.locator('#mapInfo li').first()).toContainText('GLATTEIS');
+    await page.getByRole('button', { name: 'Schließen' }).first().click();
+    await expect(page.locator('#mapInfo')).toBeHidden();
+    // a district without warning
+    const w = await xy(52.42, 10.78);
+    await page.mouse.click(box.x + w.x, box.y + w.y);
+    await expect(page.locator('#mapInfo')).toHaveText(/Kreisfreie Stadt Wolfsburg\s*Keine Warnung/);
+    // switching the layer off (layers menu next to the zoom buttons): nothing drawn, no list, remembered
+    await page.getByRole('button', { name: 'Ebenen der Karte' }).click();
+    await expect(page.locator('#layerPop')).toBeVisible();
+    await page.getByRole('button', { name: 'Warnungen' }).click();
+    await expect(page.getByRole('button', { name: 'Warnungen' })).toHaveAttribute('aria-pressed', 'false');
+    // the menu stays open for more switches; Escape closes it and returns to its button
+    await expect(page.locator('#layerPop')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#layerPop')).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Ebenen der Karte' })).toBeFocused();
+    await expect(page.locator('body')).not.toHaveClass(/radar-full/);
+    await expect(page.locator('#warnAll')).toBeHidden();
+    const off = await px(52.6, 10.6);
+    expect(Math.abs(off[0] - off[1])).toBeLessThan(20);
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('weather.settings.v1')).warn)).toBe(false);
+  });
+
+  test('temperatures: only places in view, snow marked, tap shows the observation; switch off', async ({ page }) => {
+    // München: −3 °C with snow; everywhere else 4 °C
+    const current = url => {
+      const lat = +url.searchParams.get('lat'), munich = lat === 48.137;
+      return { weather: { source_id: 1, timestamp: '2026-12-06T11:50:00+00:00', temperature: munich ? -3.2 : 4.1, condition: munich ? 'snow' : 'dry',
+        icon: munich ? 'snow' : 'cloudy' }, sources: [{ id: 1, station_name: munich ? 'München-Stadt' : 'Irgendwo', distance: 2000 }] };
+    };
+    const seen = await start(page, { mock: { current }, view: { lat: 48.137, lon: 11.575, z: 7 } });
+    await expect.poll(() => seen.filter(u => u === '/current_weather?lat=48.137&lon=11.575').length).toBe(1);
+    // the north is far out of view at zoom 7: Kiel, Hamburg and Rostock are not asked for
+    expect(seen.some(u => /lat=(54\.323|53\.551|54\.092)&/.test(u))).toBe(false);
+    // tap on the label in the middle of the map
+    const box = await page.locator('#map').boundingBox();
+    await expect(async () => {
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      await expect(page.locator('#mapInfo b')).toHaveText('München: −3°', { timeout: 1000 });
+    }).toPass();
+    await expect(page.locator('#mapInfo')).toContainText('Schnee');
+    await expect(page.locator('#mapInfo')).toContainText('Messstation München-Stadt · 12:50');
+    // the label is drawn in the frost colour (#2563eb for −5 … 0 °C)
+    const c = await page.evaluate(([x, y, w]) => { const cv = document.getElementById('map'), k = cv.width / w;
+      return Array.from(cv.getContext('2d').getImageData(Math.round(x * k), Math.round(y * k), 1, 1).data); }, [box.width / 2 + 14, box.height / 2 - 8, box.width]);
+    expect(c[2]).toBeGreaterThan(200); expect(c[0]).toBeLessThan(80);
+    // keyboard: Enter on the map = tap in the middle
+    await page.getByRole('button', { name: 'Schließen' }).first().click();
+    await page.locator('#map').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#mapInfo b')).toHaveText('München: −3°');
+    // off: label and info gone, no new requests when the view moves; a tap on the map only closes the menu
+    await page.getByRole('button', { name: 'Ebenen der Karte' }).click();
+    await page.getByRole('button', { name: 'Temperaturen' }).click();
+    await page.mouse.click(box.x + 40, box.y + box.height - 60);
+    await expect(page.locator('#layerPop')).toBeHidden();
+    await expect(page.locator('#btnTemps')).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('#tempLegend')).toBeHidden();
+    const n = seen.length;
+    await page.locator('#map').press('ArrowUp');
+    await page.locator('#map').press('Enter');
+    await expect(page.locator('#mapInfo b')).not.toHaveText(/°/);
+    await page.waitForTimeout(900);
+    expect(seen.slice(n).filter(u => u.startsWith('/current_weather?'))).toEqual([]);
+  });
+});
+
 test.describe('places', () => {
   test('switch, rename, remove with undo; removing the last one returns to the form', async ({ page }) => {
     const seen = await start(page, { places: [{ id: 'bs', name: 'Braunschweig', ...PLACE }, { id: 'b', name: 'Berlin', lat: 52.52, lon: 13.4 }] });
     await expect(page.locator('#nowTemp')).toHaveText('3°');
     await page.getByRole('button', { name: 'Berlin' }).click();
-    await expect.poll(() => seen.filter(u => u.startsWith('/current_weather?lat=52.52&lon=13.4')).length).toBe(1);
+    // exactly the place (the temperature layer asks for the city Berlin at 52.52, 13.405 as well)
+    await expect.poll(() => seen.filter(u => u === '/current_weather?lat=52.52&lon=13.4').length).toBe(1);
     await openMenuAt(page, '#placesPage summary');
     await page.locator('#placesPage summary').click();
     onDialog(page, d => d.accept('Hauptstadt'), { once: true });

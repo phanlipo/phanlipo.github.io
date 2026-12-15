@@ -10,7 +10,9 @@ Wetter des Deutschen Wetterdienstes (DWD) für eigene Orte: Messwerte, Vorhersag
 | `outfit.js` | `Outfit` ohne DOM: Kindermodus – Wetter eines Zeitfensters (kältester Teil, gefühlte Temperatur nach Windchill, Regen/Schnee/Gewitter/Wind/Sonne) und daraus die Kleidung und Hinweise |
 | `kid-figure.js` | `KidFigure`: die Kinderfigur als SVG, Kleidung in Schichten übereinander, Wetter im Hintergrund |
 | `wx-icons.js` | `WxIcons`: eigene Wetter-Zeichnungen (Tabler hat kein „teils bewölkt“, Emoji sind tabu) |
-| `radar-map.js` | `RadarMap`: Web-Mercator-Karte auf einem Canvas, OSM-Kacheln über `assets/shared/map-tiles.js` (Cache `weather:tiles`, dunkel invertiert), Radarbild darüber, Rand des Radargebiets, Ort; Gesten und Tastatur |
+| `radar-map.js` | `RadarMap`: Web-Mercator-Karte auf einem Canvas, OSM-Kacheln über `assets/shared/map-tiles.js` (Cache `weather:tiles`, dunkel invertiert), Radarbild darüber, Rand des Radargebiets, Ort, Ebenen Warnungen (Kreise) und Temperaturen (Beschriftungen ohne Überdeckung); Gesten, Tippen, Tastatur |
+| `cities.js` | `WeatherCities` (von Hand gepflegt): Städte und Berggipfel der Ebene „Temperaturen“ mit kleinster Zoomstufe |
+| `districts.js` | `WeatherDistricts` (generiert mit `node scripts/weather-districts.mjs <ordner>` aus BKG VG2500, nicht von Hand ändern): 400 Kreise mit AGS, Name, Art, Umrissen (Polyline-kodiert, ≈ 250 m vereinfacht, 95 KB) |
 
 ## Entscheidungen
 
@@ -19,11 +21,12 @@ Wetter des Deutschen Wetterdienstes (DWD) für eigene Orte: Messwerte, Vorhersag
 - **„Regen in N Minuten“:** aus dem Radarwert genau an der Zelle des Orts ab der letzten Messung; Regen ab 0,1 mm/h (erste Farbstufe).
 - **Datenschutz:** Erster Start nur mit Formular, keine Anfrage. Erst mit einem Ort fragt die App Bright Sky (Koordinaten auf 3 Stellen, Standort auf 2 Stellen ≈ 1 km gerundet); danach beim Öffnen und alle 5 Minuten, solange sichtbar (abschaltbar). Karte erst nach eigener Zustimmung (wie `map-measure`). Ortssuche nur nach *Suchen*. Agenten lesen nur Geladenes.
 - **Kindermodus:** gleiche Daten, andere Ansicht (Karten per `body.kids` ausgeblendet, keine eigene Anfrage). Regeln in `outfit.js` als Faustregeln nach gefühlter Temperatur: unter 20 ° Pulli, unter 14 ° Jacke, unter 8 ° Mütze, unter 5 ° Winterjacke, unter 4 ° Schal und Handschuhe, Schnee bis 3 ° oder unter −5 ° Schneeanzug; Regen: Regenjacke (ab 5 °), Matschhose (unter 15 °), Gummistiefel. Sonnenschutz nach Sonnenstunden und Höchstwert (UV-Index liefert Bright Sky nicht). Vorlesen nur mit Gerätestimmen über `Speech`.
+- **Ebenen der Karte:** *Temperaturen* = `/current_weather` je Ort (Bright Sky hat keine Abfrage für viele Orte), nur für Orte, deren Beschriftung in die Ansicht passt (gleiche Regel wie beim Zeichnen), höchstens 4 gleichzeitig, 10 Minuten im Speicher (nicht in `localStorage`). Schneeflocke bei `condition` bzw. `icon` `snow`/`sleet`. Farbklassen mit Grenze bei 0 und 3 °C (Schnee möglich). *Warnungen* = `/alerts` ohne Ort (ganz Deutschland, wenige 10 KB), alle 10 Minuten. Die Zellen sind Gemeinden (`8` + AGS, Berlin/Hamburg `7` + …); Stellen 2–6 sind der Kreis aus `districts.js` – ein Kreis bekommt die höchste Stufe seiner Gemeinden zum Zeitpunkt des Radarbilds. Polygone für Gemeinden wären zu groß (≈ 11 000), die WMS-Karten des DWD bräuchten einen weiteren Server.
 - **Offline:** Die zuletzt geladene Vorhersage, Messwerte und Warnungen je Ort (höchstens 6 Orte) in `localStorage` – gekürzt auf das Angezeigte. Radar nicht (zu groß, nach Minuten veraltet).
 
 ## Speicher
 
-`weather.places.v1` (Orte: `id`, `name`, `lat`, `lon`), `weather.settings.v1` (`current`, `map`: `null` = noch nicht gefragt, `auto`, `kids`), `weather.view.v1` (Kartenausschnitt), `weather.cache.v1` (letzte Daten je Ort).
+`weather.places.v1` (Orte: `id`, `name`, `lat`, `lon`), `weather.settings.v1` (`current`, `map`: `null` = noch nicht gefragt, `auto`, `kids`, `temps`, `warn`: Ebenen der Karte), `weather.view.v1` (Kartenausschnitt), `weather.cache.v1` (letzte Daten je Ort).
 
 ## Menü-Icons
 

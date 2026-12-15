@@ -5,6 +5,7 @@
      Forecast.days(hours, timeZone) → [{ date: 'YYYY-MM-DD', min, max, rain, prob, wind, gust, sun, icon, n }]
      Forecast.current(json) → compact current observation or null
      Forecast.alerts(json) → compact DWD warnings, most severe first
+     Forecast.districtAlerts(json) → all warnings in Germany by district; Forecast.districtLevels(list, ms) → { ags: level }
      Forecast.compass(deg) → 'N', 'NO' … index 0 … 7   Forecast.ICONS: the icon names Bright Sky uses */
 (function (root) {
   'use strict';
@@ -101,7 +102,34 @@
     })).sort((a, b) => SEVERITY[b.severity] - SEVERITY[a.severity] || a.onset - b.onset);
   }
 
+  /* All warnings in Germany (/alerts without a place) by district: Bright Sky lists the DWD warn cells of the
+     municipalities (8 + 8-digit AGS, Berlin and Hamburg districts 7 + …); their first 5 digits after the type are the
+     AGS of the district (weather/districts.js). → [{ id, level 1–4, onset, expires, headline, districts: [ags] }] */
+  function districtAlerts(json) {
+    const list = json && Array.isArray(json.alerts) ? json.alerts : [];
+    return list.map(a => {
+      const ags = new Set();
+      for (const c of Array.isArray(a.warn_cell_ids) ? a.warn_cell_ids : []) {
+        const s = String(c);
+        if (/^[78]\d{8}$/.test(s)) ags.add(s.slice(1, 6));
+      }
+      return {
+        id: String(a.id), level: SEVERITY[a.severity] || 1, onset: Date.parse(a.onset), expires: Date.parse(a.expires),
+        headline: { de: str(a.headline_de, 200), en: str(a.headline_en, 200) }, districts: [...ags].sort(),
+      };
+    }).filter(a => a.districts.length).sort((a, b) => b.level - a.level || a.onset - b.onset);
+  }
+  // Highest level per district at a moment → { ags: level }
+  function districtLevels(list, at) {
+    const out = {};
+    for (const a of list || []) {
+      if (a.onset > at || !(a.expires > at)) continue;
+      for (const g of a.districts) if (!(out[g] >= a.level)) out[g] = a.level;
+    }
+    return out;
+  }
+
   const compass = deg => (deg == null ? null : Math.round(((deg % 360) + 360) % 360 / 45) % 8);
 
-  root.Forecast = { ICONS, hours, days, current, alerts, compass, dateKey };
+  root.Forecast = { ICONS, hours, days, current, alerts, districtAlerts, districtLevels, compass, dateKey };
 })(typeof window !== 'undefined' ? window : globalThis);
