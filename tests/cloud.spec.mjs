@@ -2,7 +2,8 @@
 // first app – against tests/fake-supabase.mjs: no request before signing in, sign in by code (invitation only),
 // shared profiles in the profile list, matching between two devices (both ways, deleting, conflicts, a new
 // device), roles (view only, topic not released), offline, session refresh, signing out, no AI agent writes;
-// managing profiles in the app (phase 4); todo-notes as the second app (phase 5: joining changes of one list).
+// managing profiles in the app (phase 4); todo-notes as the second app (phase 5: joining changes of one list);
+// Realtime announcing changes of other devices.
 import { test, expect, openMenuAt, onDialog } from './helpers.mjs';
 import { FakeSupabase, ORIGIN, CODE, hex } from './fake-supabase.mjs';
 
@@ -51,6 +52,7 @@ test('nothing goes to the server before signing in; the menu offers to sign in',
   await expect(page.locator('#cloudLogin')).toBeVisible();
   await expect(page.locator('.cloud-status')).toHaveCount(0);
   expect(fake.requests).toEqual([]);
+  expect(fake.sockets).toEqual([]);
   // The connection is allowed only in apps with tool:cloud
   const csp = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
   expect(csp).toContain(`connect-src 'self' ${ORIGIN}`);
@@ -145,6 +147,8 @@ test('two devices match the shared settlement both ways, deleting included', asy
 
 test('the same record changed on two devices: the later change wins on both', async ({ page, browser }) => {
   const fake = server();
+  // Without Realtime: its reconnect would match Anna's device before the test brings it back online
+  fake.realtime = false;
   await device(page, fake, ANNA, GROUP);
   const ctx = await browser.newContext();
   const ben = await ctx.newPage();
@@ -390,7 +394,7 @@ function notesServer() {
     topics: [{ profile_id: FAM, app: 'todo-notes', topic: 'notes', edit_scope: 'all' }],
   });
 }
-async function notesDevice(page, fake, user, notes) {
+async function notesDevice(page, fake, user, notes, { state = /abgeglichen \d/ } = {}) {
   await fake.install(page);
   await page.goto('/todo-notes/');
   await fake.signIn(page, user);
@@ -401,7 +405,7 @@ async function notesDevice(page, fake, user, notes) {
     for (const id of (d || []).flatMap(n => n.imgs)) await Tools.keep.put(id, new Blob(['x'], { type: 'image/png' }));
   }, [hex(FAM), NOTES, notes || null]);
   await page.reload();
-  await expect(page.locator('.cloud-status')).toContainText(/abgeglichen \d/);
+  await expect(page.locator('.cloud-status')).toContainText(state);
 }
 const tick = (page, item) => page.locator(`#notes input[data-item="${item}"]`);
 
@@ -442,6 +446,7 @@ test('todo-notes: notes match between two devices; pictures and empty notes stay
 
 test('todo-notes: ticks on different entries of one list on two devices are both kept', async ({ page, browser }) => {
   const fake = notesServer();
+  fake.realtime = false;   // see "the later change wins": the test decides when Anna's device is back
   await notesDevice(page, fake, ANNA, [LIST]);
   const ctx = await browser.newContext();
   const ben = await ctx.newPage();
@@ -504,4 +509,84 @@ test('todo-notes: an AI agent only reads notes in a shared profile', async ({ pa
   for (const e of out.errors) expect(e).toContain('shared profile');
   expect(out.list.total).toBe(1);
   expect(Object.keys(fake.live('todo-notes', 'notes'))).toEqual(['n.l1']);
+});
+
+/* ---------- Realtime: changes of other devices arrive without waiting for the minute's match ---------- */
+const rtState = page => page.evaluate(() => Tools.diag.text()).then(t => (/"realtime":\s*"(\w+)"/.exec(t) || [])[1]);
+
+test('realtime: a change on one device shows up on the other without any match being started there', async ({ page, browser }) => {
+  const fake = notesServer();
+  await notesDevice(page, fake, ANNA, [LIST]);
+  const ctx = await browser.newContext();
+  const ben = await ctx.newPage();
+  await notesDevice(ben, fake, BEN);
+  await expect.poll(() => fake.sockets.filter(s => s.joined).map(s => s.user.id).sort()).toEqual([ANNA, BEN].sort());
+  expect(fake.sockets.every(s => s.profile === FAM)).toBe(true);
+  await expect.poll(() => rtState(page)).toBe('on');
+
+  // Ben ticks "Milch": Anna's page hears of it and matches by itself
+  await tick(ben, 'i1').click();
+  await expect(tick(page, 'i1')).toHaveCount(0);
+  await expect.poll(async () => (await stored(page, NOTES))[0].items.find(i => i.id === 'i1').done).toBe(true);
+
+  // Its own write comes back as an announcement too – that starts no further match on Ben's device
+  await page.waitForTimeout(800);
+  const gets = () => fake.requests.filter(r => r.startsWith('GET /rest/v1/topics')).length;
+  const before = gets();
+  await tick(page, 'i2').click();
+  await expect.poll(async () => (await stored(ben, NOTES))[0].items.find(i => i.id === 'i2').done).toBe(true);
+  await page.waitForTimeout(800);
+  // Anna: one match for her change; Ben: one for the announcement – no echo match on Anna's side
+  expect(gets() - before).toBe(2);
+  await ctx.close();
+});
+
+test('realtime: only for a shown page of a shared profile; refused or gone, the match still works', async ({ page, browser }) => {
+  const fake = notesServer();
+  // Not released in the profile: no connection
+  fake.topics = [];
+  await notesDevice(page, fake, ANNA, [LIST], { state: 'nicht freigegeben' });
+  expect(fake.sockets).toEqual([]);
+  fake.topics = [{ profile_id: FAM, app: 'todo-notes', topic: 'notes', edit_scope: 'all' }];
+  await syncNow(page);
+  await expect.poll(() => fake.sockets.filter(s => s.joined).length).toBe(1);
+
+  // Page hidden: the connection closes; shown again: it comes back
+  const visibility = v => page.evaluate(v => {
+    Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => v });
+    document.dispatchEvent(new Event('visibilitychange'));
+  }, v);
+  await visibility('hidden');
+  await expect.poll(() => fake.sockets.length).toBe(0);
+  await visibility('visible');
+  await expect.poll(() => fake.sockets.filter(s => s.joined).length).toBe(1);
+
+  // Realtime refused (e.g. blocked by a network): the app keeps working with the usual match
+  fake.realtime = false;
+  for (const s of [...fake.sockets]) s.ws.close({ code: 1011, reason: 'gone' });
+  await expect.poll(() => rtState(page)).toBe('off');
+  const ctx = await browser.newContext();
+  const ben = await ctx.newPage();
+  await notesDevice(ben, fake, BEN);
+  await tick(ben, 'i1').click();
+  await expect.poll(() => fake.live('todo-notes', 'notes')['n.l1'].items[0].done).toBe(true);
+  await syncNow(page);
+  await expect(tick(page, 'i1')).toHaveCount(0);
+  await expect(status(page)).toContainText(/abgeglichen \d/);
+
+  // Back: it reconnects by itself (after a few seconds) and catches up
+  fake.realtime = true;
+  await expect.poll(() => fake.sockets.filter(s => s.joined && s.user.id === ANNA).length, { timeout: 15000 }).toBe(1);
+  await ctx.close();
+});
+
+test('realtime: a local profile opens no connection, even when signed in', async ({ page }) => {
+  const fake = notesServer();
+  await fake.install(page);
+  await page.goto('/todo-notes/');
+  await fake.signIn(page, ANNA);
+  await page.reload();
+  await expect(page.locator('#btnNewList')).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(fake.sockets).toEqual([]);   // signed in, but the local profile "Privat" is active
 });

@@ -501,7 +501,7 @@ for (const app of apps()) {
       // with <meta name="tool:cloud"> (the Supabase project of shared profiles, split-costs)
       const connect = await page.evaluate(() => document.querySelector('meta[name="tool:connect"]')?.content);
       const cloud = await page.evaluate(() => !!document.querySelector('meta[name="tool:cloud"]'));
-      expect(policy).toContain(`connect-src 'self'${cloud ? ' ' + CLOUD_ORIGIN : ''}${connect ? ' ' + connect.trim().split(/\s+/).join(' ') : ''};`);
+      expect(policy).toContain(`connect-src 'self'${cloud ? ` ${CLOUD_ORIGIN} ${CLOUD_ORIGIN.replace('https:', 'wss:')}` : ''}${connect ? ' ' + connect.trim().split(/\s+/).join(' ') : ''};`);
       const sw = await (await request.get(`${url}sw.js`)).text();
       const version = sw.match(/const VERSION = '([0-9a-f]+)'/)[1];
       await expect(page.locator('footer .footer-version')).toHaveText(`Version ${version}`);

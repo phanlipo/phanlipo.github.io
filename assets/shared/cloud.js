@@ -7,6 +7,8 @@
                POST /auth/v1/verify (code → session), POST /auth/v1/token?grant_type=refresh_token, /logout
      Data      /rest/v1/members, /profiles, /topics, /records, /rpc/topic_role – what a person may see or change
                is decided by the database (row level security, supabase/migrations), the app only follows it.
+     Realtime  wss://…/realtime/v1/websocket (Phoenix protocol, postgres_changes of "records" for the active
+               profile) – only announces that something changed; the match itself still goes over REST.
    The publishable key below is public on purpose (it only identifies the project); the secret key never
    leaves Supabase and GitHub.
 
@@ -28,6 +30,8 @@
      topic.changed()   after every local change (debounced)
      topic.sync()      match now; also at start, when the page becomes visible, back online and every minute
      topic.info()      { state, role, at } – state: local | signedOut | notShared | syncing | synced | offline | error
+     While the page is shown, a Realtime connection announces changes of other devices within a second or two;
+     without it (blocked, offline, page hidden) the minute's match catches up.
 
    Matching (per record): the last state seen on the server is kept as the base ("<prefix>cloud.<topic>.v1", in
    the profile like all app data). A record that differs locally from its base is sent with the base's version
@@ -45,7 +49,7 @@
   const ACCOUNT = 'tools.account.v1';
   const APP = T.data.appId();
   const PREFIX = T.data.prefixes()[0] || APP + '.';
-  const PAGE = 1000, EVERY = 60000;
+  const PAGE = 1000, EVERY = 60000, EVERY_LIVE = 300000;
 
   const TEXT = {
     de: {
@@ -476,6 +480,7 @@
     function setInfo(next) {
       info = Object.assign({}, info, next);
       showStatus();
+      rtUpdate();
       if (opt.onStatus) opt.onStatus(info);
     }
     function showStatus() {
@@ -625,18 +630,120 @@
       clearTimeout(timer);
       timer = setTimeout(sync, 800);
     }
-    const api = { name, sync, changed, info: () => Object.assign({}, info) };
+    // Realtime: a record of this topic changed on the server – match soon, unless it is this device's own write
+    // (the announcement of an own write may arrive before the answer to it: wait for a running match first)
+    let heard = [], checking = null;
+    const known = r => { if (!r || !r.key) return false; const b = loadState().base[r.key]; return !!b && b.v >= r.version; };
+    function remote(r) {
+      if (known(r)) return;
+      heard.push(r);
+      checking = checking || new Promise(res => setTimeout(res, 300)).then(async () => {
+        if (running) await running.catch(() => {});
+        const open = heard.filter(x => !known(x));
+        heard = []; checking = null;
+        if (open.length) sync();
+      });
+    }
+    const api = { name, sync, changed, remote, info: () => Object.assign({}, info) };
     topics.push(api);
     T.onLang(showStatus);
     sync();
     return api;
   }
 
+  /* ---------- Realtime ---------- */
+  // One WebSocket per page while it is shown, the active profile is shared and one of its topics is matched:
+  // Supabase sends the changes of the profile's records that the account may read (row level security, as
+  // for REST). An announcement only starts the match of that topic; gone or refused, the minute's match is
+  // the fallback. Hidden page, signed out, local profile: no connection.
+  const RT_URL = BASE.replace(/^https:/, 'wss:') + '/realtime/v1/websocket?apikey=' + encodeURIComponent(API_KEY) + '&vsn=1.0.0';
+  const rt = { ws: null, channel: null, joined: false, ref: 0, beat: 0, sent: null, tries: 0, retry: 0 };
+  function rtWanted() {
+    const a = T.profiles.active();
+    return document.visibilityState === 'visible' && !!a.cloud && !!account() && typeof WebSocket === 'function'
+      && topics.some(tp => ['synced', 'syncing', 'offline', 'error'].includes(tp.info().state));
+  }
+  function rtSend(msg) { try { if (rt.ws && rt.ws.readyState === 1) rt.ws.send(JSON.stringify(msg)); } catch (_) {} }
+  function rtClose() {
+    clearInterval(rt.beat); clearTimeout(rt.retry);
+    const ws = rt.ws;
+    Object.assign(rt, { ws: null, channel: null, joined: false, beat: 0, retry: 0, sent: null });
+    if (ws) { ws.onclose = ws.onmessage = ws.onerror = null; try { ws.close(); } catch (_) {} }
+  }
+  // The access token runs out after an hour: send each new one, or Realtime ends the channel
+  async function rtToken() {
+    try {
+      const tok = await token();
+      if (rt.joined && tok !== rt.sent) { rt.sent = tok; rtSend({ topic: rt.channel, event: 'access_token', payload: { access_token: tok }, ref: String(++rt.ref) }); }
+    } catch (_) {}
+  }
+  async function rtOpen() {
+    const profile = uuid(T.profiles.active().id);
+    let tok;
+    try { tok = await token(); } catch (_) { return; }
+    if (rt.ws || !rtWanted()) return;
+    const channel = 'realtime:records-' + hex(profile);
+    let ws;
+    try { ws = new WebSocket(RT_URL); } catch (e) { T.diag.log('cloud: realtime blocked', { error: String(e && e.name) }); return; }
+    Object.assign(rt, { ws, channel, joined: false });
+    ws.onopen = () => {
+      const join = String(++rt.ref);
+      rtSend({ topic: channel, event: 'phx_join', ref: join, join_ref: join, payload: { access_token: tok, config: {
+        broadcast: { self: false }, presence: { key: '' }, private: false,
+        postgres_changes: [{ event: '*', schema: 'public', table: 'records', filter: 'profile_id=eq.' + profile }] } } });
+      rt.sent = tok;
+      rt.beat = setInterval(() => { rtSend({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(++rt.ref) }); rtToken(); }, 25000);
+    };
+    ws.onmessage = e => {
+      let m;
+      try { m = JSON.parse(e.data); } catch (_) { return; }
+      if (m.topic !== channel) return;
+      if (m.event === 'phx_reply' && !rt.joined) {
+        if (m.payload && m.payload.status === 'ok') {
+          rt.joined = true; rt.tries = 0;
+          T.diag.log('cloud: realtime on');
+          // Changes made while connecting
+          syncAll();
+        } else {
+          T.diag.log('cloud: realtime refused', { status: m.payload && m.payload.status });
+          ws.close();
+        }
+      } else if (m.event === 'postgres_changes') {
+        const d = (m.payload && m.payload.data) || {};
+        const r = d.record && d.record.app ? d.record : null;
+        for (const tp of topics) if (!r || (r.app === APP && r.topic === tp.name)) tp.remote(r);
+      } else if (m.event === 'phx_error' || m.event === 'phx_close' || (m.event === 'system' && m.payload && m.payload.status === 'error')) {
+        T.diag.log('cloud: realtime ended', { event: m.event });
+        ws.close();
+      }
+    };
+    ws.onerror = () => {};
+    ws.onclose = () => {
+      const was = rt.joined;
+      rtClose();
+      if (!rtWanted()) return;
+      // Again after 2, 4, 8 … at most 60 seconds; the minute's match runs meanwhile
+      const wait = Math.min(60000, 2000 * 2 ** Math.min(rt.tries++, 5));
+      T.diag.log('cloud: realtime closed', { joined: was, retryIn: wait });
+      rt.retry = setTimeout(() => { rt.retry = 0; rtUpdate(); }, wait);
+    };
+  }
+  function rtUpdate() {
+    if (!rtWanted()) { if (rt.ws || rt.retry) rtClose(); return; }
+    if (!rt.ws && !rt.retry) rtOpen();
+  }
+
   // Match again when the page comes back, the network returns, and every minute while it is shown
+  // (every five minutes while Realtime is on – it announces the changes in between)
   const syncAll = () => { for (const tp of topics) tp.sync(); };
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncAll(); });
-  window.addEventListener('online', syncAll);
-  setInterval(() => { if (document.visibilityState === 'visible' && account() && T.profiles.active().cloud) syncAll(); }, EVERY);
+  document.addEventListener('visibilitychange', () => { rtUpdate(); if (document.visibilityState === 'visible') syncAll(); });
+  window.addEventListener('online', () => { rt.tries = 0; syncAll(); });
+  let ticks = 0;
+  setInterval(() => {
+    ticks++;
+    if (document.visibilityState !== 'visible' || !account() || !T.profiles.active().cloud) return;
+    if (!rt.joined || ticks % (EVERY_LIVE / EVERY) === 0) syncAll();
+  }, EVERY);
   // Signed in or out in another tab
   window.addEventListener('storage', e => { if (e.key === ACCOUNT || e.key === null) { renderAccount(); syncAll(); } });
 
@@ -644,7 +751,7 @@
   if (account()) loadProfiles().then(() => renderAccount()).catch(e => T.diag.log('cloud: profiles failed', { code: e.code }));
 
   T.diag.info(() => ({ cloud: { signedIn: !!account(), sharedProfiles: lastProfiles ? lastProfiles.length : null,
-    topics: topics.map(tp => Object.assign({ name: tp.name }, tp.info(), { at: undefined })) } }));
+    topics: topics.map(tp => Object.assign({ name: tp.name }, tp.info(), { at: undefined })), realtime: rt.joined ? 'on' : rt.ws ? 'connecting' : 'off' } }));
 
   root.Cloud = { topic, signIn, signOut, manage, createProfile, account: () => { const a = account(); return a ? { id: a.user.id, email: a.user.email } : null; },
     profiles: () => lastProfiles, reload: loadProfiles, TOPICS, URL: BASE };
