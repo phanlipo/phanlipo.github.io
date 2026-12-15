@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "fireplace";
-const VERSION = 'a7c17f226712';
+const VERSION = '92bbf83f9a70';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",

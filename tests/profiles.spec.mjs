@@ -40,7 +40,7 @@ test('Tools.profiles.key maps the app keys of another profile, not the default',
   // Already mapped, shared and foreign keys stay as they are
   expect(await page.evaluate(k => Tools.profiles.key(k), `split-costs.p.${ID}.group.v1`)).toBe(`split-costs.p.${ID}.group.v1`);
   expect(await page.evaluate(() => Tools.profiles.key('tools.lang.v1'))).toBe('tools.lang.v1');
-  expect(await page.evaluate(() => Tools.profiles.active())).toEqual({ id: ID, name: 'Familie' });
+  expect(await page.evaluate(() => Tools.profiles.active())).toEqual({ id: ID, name: 'Familie', cloud: false });
 });
 
 test('each profile keeps its own data; the default keeps the old keys', async ({ page }) => {

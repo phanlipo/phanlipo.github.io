@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "mailto-generator";
-const VERSION = 'c4ee353a1237';
+const VERSION = '304c03414887';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",

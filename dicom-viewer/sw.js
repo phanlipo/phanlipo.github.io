@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "dicom-viewer";
-const VERSION = 'c81e3e51c330';
+const VERSION = '515fb422023b';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",

@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "split-costs";
-const VERSION = '0e48eebb59d3';
+const VERSION = 'b3586be464e4';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",
@@ -16,7 +16,8 @@ const FILES = [
   "split.js",
   "../assets/base.css",
   "../assets/common.js",
-  "../assets/icons.svg"
+  "../assets/icons.svg",
+  "../assets/shared/cloud.js"
 ];
 // Large libraries: folder -> cache name (contains the library version, survives app updates)
 const RUNTIME = {};

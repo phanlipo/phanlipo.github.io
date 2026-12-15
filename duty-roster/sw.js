@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "duty-roster";
-const VERSION = '54c3d0f833ef';
+const VERSION = 'c94f3194b4ce';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",

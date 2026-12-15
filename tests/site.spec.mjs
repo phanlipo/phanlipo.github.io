@@ -1,6 +1,7 @@
 // Generic checks that run automatically for every page – a new tool is covered without extra work.
 import { test, expect, axe, tools, apps, VIEWPORTS, expectNoHorizontalScroll, openMenu, openMenuAt, onDialog, switchLang } from './helpers.mjs';
 import { allPages } from '../scripts/lib.mjs';
+import { ORIGIN as CLOUD_ORIGIN } from './fake-supabase.mjs';
 
 test('robots.txt allows crawling so search engines can see the noindex tag', async ({ request }) => {
   const txt = await (await request.get('/robots.txt')).text();
@@ -496,9 +497,11 @@ for (const app of apps()) {
       expect(policy).toContain("default-src 'self'");
       expect(policy).toContain("object-src 'none'");
       expect(policy).not.toMatch(/script-src[^;]*'unsafe-inline'/);
-      // Only own server, unless the page declares more in <meta name="tool:connect"> (api-check)
+      // Only own server, unless the page declares more in <meta name="tool:connect"> (api-check) or shares topics
+      // with <meta name="tool:cloud"> (the Supabase project of shared profiles, split-costs)
       const connect = await page.evaluate(() => document.querySelector('meta[name="tool:connect"]')?.content);
-      expect(policy).toContain(`connect-src 'self'${connect ? ' ' + connect.trim().split(/\s+/).join(' ') : ''};`);
+      const cloud = await page.evaluate(() => !!document.querySelector('meta[name="tool:cloud"]'));
+      expect(policy).toContain(`connect-src 'self'${cloud ? ' ' + CLOUD_ORIGIN : ''}${connect ? ' ' + connect.trim().split(/\s+/).join(' ') : ''};`);
       const sw = await (await request.get(`${url}sw.js`)).text();
       const version = sw.match(/const VERSION = '([0-9a-f]+)'/)[1];
       await expect(page.locator('footer .footer-version')).toHaveText(`Version ${version}`);
