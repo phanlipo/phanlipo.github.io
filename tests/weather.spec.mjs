@@ -357,9 +357,17 @@ test.describe('map layers', () => {
     const w = await xy(52.42, 10.78);
     await page.mouse.click(box.x + w.x, box.y + w.y);
     await expect(page.locator('#mapInfo')).toHaveText(/Kreisfreie Stadt Wolfsburg\s*Keine Warnung/);
-    // switching the layer off: nothing drawn, no list, remembered
+    // switching the layer off (layers menu next to the zoom buttons): nothing drawn, no list, remembered
+    await page.getByRole('button', { name: 'Ebenen der Karte' }).click();
+    await expect(page.locator('#layerPop')).toBeVisible();
     await page.getByRole('button', { name: 'Warnungen' }).click();
     await expect(page.getByRole('button', { name: 'Warnungen' })).toHaveAttribute('aria-pressed', 'false');
+    // the menu stays open for more switches; Escape closes it and returns to its button
+    await expect(page.locator('#layerPop')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#layerPop')).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Ebenen der Karte' })).toBeFocused();
+    await expect(page.locator('body')).not.toHaveClass(/radar-full/);
     await expect(page.locator('#warnAll')).toBeHidden();
     const off = await px(52.6, 10.6);
     expect(Math.abs(off[0] - off[1])).toBeLessThan(20);
@@ -394,14 +402,17 @@ test.describe('map layers', () => {
     await page.locator('#map').focus();
     await page.keyboard.press('Enter');
     await expect(page.locator('#mapInfo b')).toHaveText('München: −3°');
-    // off: label and info gone, no new requests when the view moves
+    // off: label and info gone, no new requests when the view moves; a tap on the map only closes the menu
+    await page.getByRole('button', { name: 'Ebenen der Karte' }).click();
     await page.getByRole('button', { name: 'Temperaturen' }).click();
-    await expect(page.getByRole('button', { name: 'Temperaturen' })).toHaveAttribute('aria-pressed', 'false');
+    await page.mouse.click(box.x + 40, box.y + box.height - 60);
+    await expect(page.locator('#layerPop')).toBeHidden();
+    await expect(page.locator('#btnTemps')).toHaveAttribute('aria-pressed', 'false');
     await expect(page.locator('#tempLegend')).toBeHidden();
     const n = seen.length;
     await page.locator('#map').press('ArrowUp');
     await page.locator('#map').press('Enter');
-    await expect(page.locator('#mapInfo b')).not.toHaveText(/München/);
+    await expect(page.locator('#mapInfo b')).not.toHaveText(/°/);
     await page.waitForTimeout(900);
     expect(seen.slice(n).filter(u => u.startsWith('/current_weather?'))).toEqual([]);
   });
