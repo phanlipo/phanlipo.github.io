@@ -1,6 +1,8 @@
-// Schrift-Baukasten: draw characters, live font in the sample text, valid TTF download, eraser/undo, extra characters.
+// Schrift-Baukasten: draw characters, live font in the sample text, valid TTF download, eraser/undo, extra characters,
+// the text of a PDF set anew in the own font (embedded, read back with pdf.js).
 import { readFileSync } from 'node:fs';
 import { test, expect, openMenuAt, onDialog, switchLang, menuClosed } from './helpers.mjs';
+import { makePdf } from './pdf-tools.mjs';
 
 const LS = 'font-creator.font.v1';
 
@@ -197,4 +199,198 @@ test('English: default name and sample follow the language, stored values stay u
   await expect(page.locator('#progress')).toHaveText('0 of 97 characters drawn');
   const saved = await page.evaluate(k => JSON.parse(localStorage.getItem(k) || '{}'), LS);
   expect(saved.sample ?? null).toBeNull();
+});
+
+/* ---------- PDF in the own font ---------- */
+const BODY_1 = 'Dieser Brief ist mit der eigenen Schrift neu gesetzt. Die Wort-';
+const BODY_2 = 'trennung am Zeilenende verschwindet.';
+const letterPdf = () => ({ name: 'brief.pdf', mimeType: 'application/pdf', buffer: makePdf([
+  { texts: [{ x: 72, y: 760, size: 20, text: 'Hallo' }, { x: 72, y: 720, size: 10, text: BODY_1 }, { x: 72, y: 708, size: 10, text: BODY_2 }] },
+  { texts: [{ x: 72, y: 760, size: 10, text: 'Zweite Seite.' }] },
+]) });
+
+/** Text, positions and sizes of a PDF read back with the app's own pdf.js */
+const readBack = (page, buf) => page.evaluate(async b64 => {
+  const po = await import('../assets/shared/pdf-open.mjs');
+  const { doc } = await po.openPdf(Uint8Array.from(atob(b64), c => c.charCodeAt(0)));
+  const pages = [];
+  for (let i = 1; i <= doc.numPages; i++) {
+    const p = await doc.getPage(i), tc = await p.getTextContent(), vp = p.getViewport({ scale: 1 });
+    pages.push({ w: vp.width, h: vp.height, items: tc.items.filter(it => it.str).map(it => ({ str: it.str, x: it.transform[4], y: it.transform[5], size: Math.hypot(it.transform[2], it.transform[3]) })) });
+  }
+  po.closePdf(doc);
+  return pages;
+}, buf.toString('base64'));
+
+async function makeOut(page) {
+  const [download] = await Promise.all([page.waitForEvent('download'), page.click('#btnPdfMake')]);
+  return { name: download.suggestedFilename(), buf: readFileSync(await download.path()) };
+}
+
+test('PDF: the text is set anew in the own font, embedded, and downloaded', async ({ page }) => {
+  // draw "a" and "H"
+  await page.click('#groups [data-group="lower"]');
+  await page.click('#grid [data-char="a"]');
+  await stroke(page, 0.3, 0.4, 0.6, 0.7);
+  await page.click('#groups [data-group="upper"]');
+  await page.click('#grid [data-char="H"]');
+  await stroke(page, 0.3, 0.1, 0.3, 0.8);
+  await page.fill('#fontName', 'Meine Hand');
+  await expect(page.locator('#pdfLoaded')).toBeHidden();
+  await page.setInputFiles('#inPdf', letterPdf());
+  await expect(page.locator('#pdfFile')).toHaveText('brief.pdf');
+  // Paragraphs: heading, body with the hyphenation removed, second page
+  const paras = page.locator('#pdfPreview p');
+  await expect(paras).toHaveText(['Hallo', BODY_1.slice(0, -1) + BODY_2, 'Zweite Seite.']);
+  const chars = 'Hallo'.length + (BODY_1.slice(0, -1) + BODY_2).length + 'Zweite Seite.'.length;
+  await expect(page.locator('#pdfInfo')).toHaveText(`2 Seiten, ${chars} Zeichen Text gelesen.`);
+  await expect(paras.first()).toHaveAttribute('style', /font-size: 2em/);
+  const notDrawn = [...new Set('Hallo' + BODY_1 + BODY_2 + 'Zweite Seite.')].filter(c => !' aH-'.includes(c)).sort().join(' ');
+  await expect(page.locator('#pdfMissing')).toHaveText('Noch nicht gezeichnet – erscheinen in einer Standardschrift: ' + notDrawn);
+
+  await page.click('#pdfPage [data-page="a5"]');
+  await page.locator('#pdfSize').fill('16');
+  await page.locator('#pdfMargin').fill('25');
+  const out = await makeOut(page);
+  expect(out.name).toBe('brief (Meine Hand).pdf');
+  await expect(page.locator('#toast')).toContainText('PDF mit');
+  // The font is embedded as TrueType (FontFile2) in a Type 0 font, with a ToUnicode map; Helvetica for the rest
+  const raw = out.buf.toString('latin1');
+  expect(raw).toMatch(/\/Subtype \/CIDFontType2/);
+  expect(raw).toMatch(/\/FontFile2 \d+ 0 R/);
+  expect(raw).toMatch(/\/Encoding \/Identity-H/);
+  expect(raw).toMatch(/\/ToUnicode \d+ 0 R/);
+  expect(raw).toMatch(/\/BaseFont \/FCFONT\+MeineHand/);
+  expect(raw).toMatch(/\/BaseFont \/Helvetica/);
+  const length1 = Number(raw.match(/\/Length1 (\d+)/)[1]);
+  const [ttf] = await Promise.all([page.waitForEvent('download'), page.click('#btnDownload')]);
+  expect(length1).toBe(readFileSync(await ttf.path()).length);
+
+  const pages = await readBack(page, out.buf);
+  // A5, original page breaks kept → (at least) two pages; the text comes back complete and in order
+  expect(pages.length).toBeGreaterThanOrEqual(2);
+  expect(pages[0].w).toBeCloseTo(419.53, 1);
+  expect(pages[0].h).toBeCloseTo(595.28, 1);
+  const text = pages.map(p => p.items.map(i => i.str).join('')).join('|').replace(/\s+/g, '');
+  expect(text).toBe(('Hallo' + BODY_1.slice(0, -1) + BODY_2 + '|Zweite Seite.').replace(/\s+/g, ''));
+  // Margin 25 mm = 70.87 pt; heading twice the body size
+  const first = pages[0].items[0];
+  expect(first.x).toBeCloseTo(25 * 72 / 25.4, 1);
+  expect(first.size).toBeCloseTo(32, 1);
+  const body = pages[0].items.find(i => i.str.startsWith('Dieser') || i.str.startsWith('D'));
+  expect(body.size).toBeCloseTo(16, 1);
+  // Lines stay inside the margins: every text item starts at the left margin or to its right
+  for (const p of pages) for (const it of p.items) expect(it.x).toBeGreaterThanOrEqual(70.8);
+  expect(pages.at(-1).items.map(i => i.str).join('')).toContain('Zweite');
+
+  // Without the original page breaks and with A4 the short text fits on one page
+  await page.click('#pdfPage [data-page="a4"]');
+  await page.locator('#pdfSize').fill('10');
+  await page.uncheck('#pdfKeepPages');
+  const one = await readBack(page, (await makeOut(page)).buf);
+  expect(one).toHaveLength(1);
+  // Settings are kept
+  const saved = await page.evaluate(k => JSON.parse(localStorage.getItem(k)).pdf, LS);
+  expect(saved).toEqual({ page: 'a4', size: 10, margin: 25, keepPages: false });
+});
+
+test('PDF: long text breaks into lines within the margins and onto new pages', async ({ page }) => {
+  await stroke(page, 0.3, 0.1, 0.3, 0.8);
+  const words = Array.from({ length: 900 }, (_, i) => 'Wort' + (i % 10)).join(' ');
+  const lines = [];
+  for (let i = 0; i < words.length; i += 90) lines.push(words.slice(i, i + 90));
+  await page.setInputFiles('#inPdf', { name: 'lang.pdf', mimeType: 'application/pdf',
+    buffer: makePdf([{ texts: lines.map((text, i) => ({ x: 50, y: 800 - i * 12, size: 10, text })).filter(t => t.y > 40) }]) });
+  await expect(page.locator('#pdfLoaded')).toBeVisible();
+  await page.locator('#pdfSize').fill('20');
+  await page.locator('#pdfMargin').fill('20');
+  const pages = await readBack(page, (await makeOut(page)).buf);
+  expect(pages.length).toBeGreaterThan(1);
+  const margin = 20 * 72 / 25.4;
+  for (const p of pages) {
+    const ys = [...new Set(p.items.map(i => Math.round(i.y)))];
+    expect(Math.min(...ys)).toBeGreaterThanOrEqual(margin - 1);
+    expect(Math.max(...ys)).toBeLessThanOrEqual(p.h - margin);
+  }
+  // No word is lost or split
+  const text = pages.map(p => p.items.map(i => i.str).join('')).join(' ').replace(/\s+/g, ' ').trim();
+  const kept = lines.slice(0, lines.filter((_, i) => 800 - i * 12 > 40).length).join('').replace(/\s+/g, '');
+  expect(text.replace(/\s+/g, '')).toBe(kept);
+});
+
+test('PDF: scans, other files and password-protected PDFs are explained', async ({ page }) => {
+  await stroke(page, 0.3, 0.1, 0.3, 0.8);
+  // A page that is only a picture
+  const rgb = Buffer.alloc(4 * 4 * 3, 200);
+  await page.setInputFiles('#inPdf', { name: 'scan.pdf', mimeType: 'application/pdf',
+    buffer: makePdf([{ texts: [], images: [{ x: 72, y: 400, w: 300, h: 300, width: 4, height: 4, rgb }] }]) });
+  await expect(page.locator('#pdfError')).toContainText('kein Text, nur Bilder');
+  await expect(page.locator('#pdfLoaded')).toBeHidden();
+  await page.setInputFiles('#inPdf', { name: 'notiz.pdf', mimeType: 'application/pdf', buffer: Buffer.from('kein PDF') });
+  await expect(page.locator('#pdfError')).toHaveText('Das ist keine PDF-Datei.');
+  const locked = { name: 'geheim.pdf', mimeType: 'application/pdf',
+    buffer: makePdf([{ texts: [{ x: 72, y: 700, size: 12, text: 'Geheimer Text' }] }], { encrypt: { user: 'Sesam', owner: 'chef' } }) };
+  await page.setInputFiles('#inPdf', locked);
+  await expect(page.locator('#pwTitle')).toHaveText('„geheim.pdf“ ist passwortgeschützt');
+  await page.click('#pwCancel');
+  await expect(page.locator('#pdfError')).toContainText('passwortgeschützt');
+  await page.setInputFiles('#inPdf', locked);
+  await page.fill('#pwInput', 'Sesam');
+  await page.click('#pwOk');
+  await expect(page.locator('#pdfError')).toBeHidden();
+  await expect(page.locator('#pdfPreview p')).toHaveText(['Geheimer Text']);
+  // The password is not in the diagnostics, nor the file name or the text
+  const diag = await page.evaluate(() => Tools.diag.text());
+  expect(diag).not.toMatch(/Sesam|geheim|Geheimer/);
+});
+
+test('PDF: needs a drawn character; characters Helvetica lacks become "?"', async ({ page }) => {
+  await page.setInputFiles('#inPdf', { name: 'x.pdf', mimeType: 'application/pdf', buffer: makePdf([{ texts: [{ x: 72, y: 700, size: 12, text: 'Abc' }] }]) });
+  await expect(page.locator('#pdfLoaded')).toBeVisible();
+  await expect(page.locator('#btnPdfMake')).toBeDisabled();
+  await expect(page.locator('#pdfNeed')).toHaveText('Zeichne zuerst mindestens ein Zeichen.');
+  await stroke(page, 0.3, 0.1, 0.3, 0.8);
+  await expect(page.locator('#btnPdfMake')).toBeEnabled();
+  await expect(page.locator('#pdfNeed')).toBeHidden();
+  await expect(page.locator('#pdfMissing')).toHaveText('Noch nicht gezeichnet – erscheinen in einer Standardschrift: b c');
+});
+
+test('PDF: the chosen PDF survives a reload until it is closed', async ({ page }) => {
+  await page.setInputFiles('#inPdf', letterPdf());
+  await expect(page.locator('#pdfFile')).toHaveText('brief.pdf');
+  await expect.poll(() => page.evaluate(() => Tools.keep.names())).toEqual(['pdf-source']);
+  await page.reload();
+  await expect(page.locator('#pdfFile')).toHaveText('brief.pdf');
+  await expect(page.locator('#pdfPreview p')).toHaveCount(3);
+  await page.click('#btnPdfClose');
+  await expect(page.locator('#pdfLoaded')).toBeHidden();
+  await expect.poll(() => page.evaluate(() => Tools.keep.names())).toEqual([]);
+  await page.reload();
+  await page.waitForTimeout(500);
+  await expect(page.locator('#pdfLoaded')).toBeHidden();
+});
+
+test('PDF: works offline – pdf.js, its worker and pdf-lib come from the offline cache', async ({ page, context }) => {
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await context.setOffline(true);
+  await page.reload();
+  await stroke(page, 0.3, 0.1, 0.3, 0.8);
+  await page.setInputFiles('#inPdf', letterPdf());
+  await expect(page.locator('#pdfPreview p')).toHaveCount(3);
+  const out = await makeOut(page);
+  expect(out.buf.subarray(0, 5).toString()).toBe('%PDF-');
+  await context.setOffline(false);
+});
+
+test.describe('English', () => {
+  test.use({ locale: 'en-US' });
+  test('PDF: texts and messages in English', async ({ page }) => {
+    await expect(page.locator('#h-pdf')).toContainText('PDF in your font');
+    await stroke(page, 0.3, 0.1, 0.3, 0.8);
+    await page.setInputFiles('#inPdf', letterPdf());
+    await expect(page.locator('#pdfInfo')).toHaveText(/^2 pages, \d+ characters of text read\.$/);
+    await expect(page.locator('#pdfMissing')).toContainText('Not drawn yet – appear in a standard font:');
+    await makeOut(page);
+    await expect(page.locator('#toast')).toContainText(/PDF with \d+ pages? saved/);
+  });
 });

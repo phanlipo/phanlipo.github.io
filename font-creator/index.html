@@ -6,9 +6,9 @@
 <meta name="color-scheme" content="light dark">
 <!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
 <title>Schrift-Baukasten</title>
-<meta name="description" content="Eigene Schrift gestalten: Buchstaben, Zahlen und Zeichen mit dem Finger zeichnen, sofort im Beispieltext sehen und als Schriftdatei (TTF) herunterladen.">
+<meta name="description" content="Eigene Schrift gestalten: Buchstaben, Zahlen und Zeichen mit dem Finger zeichnen, sofort im Beispieltext sehen und als Schriftdatei (TTF) herunterladen – oder den Text einer PDF damit druckfertig neu setzen.">
 <meta name="tool:tags" content="Freizeit, Werkzeug">
-<meta name="tool:features" content="KI-Agent">
+<meta name="tool:features" content="Datei öffnen, KI-Agent">
 <meta name="tool:webmcp" content="get_font, select_character, set_sample_text">
 <meta name="tool:webmcp-help" content="Ein KI-Agent kann abfragen, welche Zeichen schon gezeichnet sind, ein Zeichen zum Zeichnen auswählen und den Beispieltext ändern. Zeichnen und Löschen kann er nicht.">
 <meta name="tool:webmcp-help-en" content="An AI agent can ask which characters are drawn already, pick a character to draw and change the sample text. It cannot draw or delete.">
@@ -16,12 +16,12 @@
 <meta name="tool:color" content="#6d28d9">
 <meta name="tool:short-name" content="Schrift">
 <meta name="tool:title-en" content="Font Creator">
-<meta name="tool:description-en" content="Design your own font: draw letters, digits and symbols with your finger, see them in a sample text right away and download a font file (TTF).">
+<meta name="tool:description-en" content="Design your own font: draw letters, digits and symbols with your finger, see them in a sample text right away and download a font file (TTF) – or set the text of a PDF in it, ready to print.">
 <meta name="tool:short-name-en" content="Font">
 <meta name="tool:storage" content="font-creator.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MxoZaP2/H3VdthouoryGZYpzSfjkuKG1Ry9EGDHgKeE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-yVq6bpC7eihi3eAuKhrEzum2YV1bx8Xwb0ULESz5LXw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -52,6 +52,16 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
 #sample{font-family:"FontCreatorLive",system-ui,sans-serif;line-height:1.25;min-height:160px}
 .missing{margin:0 0 12px;color:var(--muted);font-size:14px}
 .progress{margin:0 0 8px;font-weight:600}
+@media (min-width:860px){main{grid-template-rows:auto 1fr}.draw-card{grid-row:span 2}}
+#pdfPage{margin-bottom:12px}
+/* PDF: preview of the text as it will be set – own font, characters not drawn yet like the PDF's fallback */
+.pdf-file{margin:0;font-weight:600;overflow-wrap:anywhere}
+.pdf-preview{max-height:320px;overflow:auto;margin-block:12px;padding:12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);
+  font-family:"FontCreatorLive",Helvetica,Arial,sans-serif;font-size:20px;line-height:1.3}
+.pdf-preview p{margin:0 0 .5em}
+.pdf-preview .more{font-family:system-ui,sans-serif;font-size:14px;color:var(--muted)}
+.pdf-preview:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+#pdfStatus:empty{display:none}
 </style>
 </head>
 <body>
@@ -61,7 +71,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
 </header>
 
 <main>
-  <section class="card" aria-labelledby="h-draw">
+  <section class="card draw-card" aria-labelledby="h-draw">
     <h2 id="h-draw"><span class="step">1</span><span data-i18n="draw.h">Zeichen zeichnen</span></h2>
     <div class="seg" role="group" aria-label="Zeichengruppe" data-i18n-attr="aria-label:groups" id="groups">
       <button type="button" data-group="upper" aria-pressed="true">ABC</button>
@@ -107,6 +117,42 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
     </div>
     <p class="form-error" id="dlError" role="alert" hidden></p>
   </section>
+
+  <section class="card" aria-labelledby="h-pdf">
+    <h2 id="h-pdf"><span class="step">3</span><span data-i18n="pdf.h">PDF mit deiner Schrift</span></h2>
+    <p data-i18n="pdf.intro">Der Text einer PDF wird mit deiner Schrift neu gesetzt und als druckfertige PDF gespeichert.</p>
+    <label class="dropzone" id="pdfDrop">
+      <input type="file" class="sr-only" id="inPdf" accept="application/pdf,.pdf">
+      <svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#file-upload"/></svg>
+      <strong data-i18n="pdf.pick">PDF wählen</strong>
+      <span class="dz-hint" data-i18n="pdf.pickHint">oder hierher ziehen – PDF mit Text, kein Scan</span>
+    </label>
+    <p class="progress" id="pdfStatus" role="status"></p>
+    <p class="form-error" id="pdfError" role="alert" hidden></p>
+    <div id="pdfLoaded" hidden>
+      <div class="row">
+        <p class="pdf-file" id="pdfFile"></p>
+        <button type="button" class="btn" id="btnPdfClose"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg><span data-i18n="pdf.close">PDF schließen</span></button>
+      </div>
+      <p id="pdfInfo"></p>
+      <p class="notice info"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#info-circle"/></svg><span data-i18n="pdf.notice">Nur der Text wird übernommen und neu umbrochen: Bilder, Tabellen, Spalten, Farben und Hervorhebungen gehen verloren, Seitenzahl und Zeilen ändern sich.</span></p>
+      <div class="pdf-preview" id="pdfPreview" role="region" tabindex="0" aria-label="Vorschau des Textes" data-i18n-attr="aria-label:pdf.preview"></div>
+      <p class="missing" id="pdfMissing"></p>
+      <div class="seg" role="group" aria-label="Seitengröße" data-i18n-attr="aria-label:pdf.page" id="pdfPage">
+        <button type="button" data-page="a4" aria-pressed="true">A4</button>
+        <button type="button" data-page="a5" aria-pressed="false">A5</button>
+        <button type="button" data-page="letter" aria-pressed="false">Letter</button>
+      </div>
+      <div class="form-field range"><label for="pdfSize"><span data-i18n="pdf.size">Schriftgröße (pt)</span> <output id="pdfSizeOut" for="pdfSize"></output></label><input type="range" id="pdfSize" min="8" max="32" step="1"></div>
+      <div class="form-field range"><label for="pdfMargin"><span data-i18n="pdf.margin">Rand (mm)</span> <output id="pdfMarginOut" for="pdfMargin"></output></label><input type="range" id="pdfMargin" min="5" max="40" step="1"></div>
+      <label class="check"><input type="checkbox" id="pdfKeepPages"><span data-i18n="pdf.keepPages">Jede Seite des Originals auf einer neuen Seite beginnen</span></label>
+      <div class="row">
+        <button type="button" class="btn block" id="btnPdfMake"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg><span data-i18n="pdf.make">PDF erstellen &amp; herunterladen</span></button>
+      </div>
+      <p class="missing" id="pdfNeed" data-i18n="nothing">Zeichne zuerst mindestens ein Zeichen.</p>
+      <p class="form-error" id="pdfMakeError" role="alert" hidden></p>
+    </div>
+  </section>
 </main>
 
 <details class="card" data-menu data-menu-page data-icon="settings">
@@ -146,6 +192,14 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
     <li><b>Beispieltext:</b> zeigt sofort deine Schrift. Zeichen, die du noch nicht gezeichnet hast, erscheinen in der normalen Schrift und werden darunter aufgezählt.</li>
     <li><b>Herunterladen</b> speichert eine TrueType-Datei (.ttf) mit allen gezeichneten Zeichen. Abstand zwischen den Zeichen und die Breite des Leerzeichens stellst du im Menü unter <b>Einstellungen</b> ein.</li>
   </ul>
+  <h3>PDF mit deiner Schrift</h3>
+  <ul>
+    <li><b>So geht’s:</b> PDF wählen, in der Vorschau prüfen, Seitengröße, Schriftgröße und Rand einstellen und <b>PDF erstellen</b> tippen. Die neue PDF enthält deine Schrift (eingebettet) und lässt sich auf jedem Gerät öffnen und drucken; der Text bleibt durchsuchbar und kopierbar.</li>
+    <li><b>Was übernommen wird:</b> nur der Text, Absatz für Absatz. Überschriften bleiben etwas größer. Bilder, Tabellen, mehrere Spalten, Kopf- und Fußzeilen, Farben, fett/kursiv und Links gehen verloren; Zeilen und Seiten brechen neu um. Bei Spalten und Tabellen kann die Reihenfolge durcheinandergeraten.</li>
+    <li><b>Zeichen, die du noch nicht gezeichnet hast,</b> erscheinen in der PDF in einer Standardschrift (Helvetica). Was auch die nicht kennt (z. B. griechische oder chinesische Schrift), wird zum Fragezeichen. Beides steht vor dem Erstellen unter der Vorschau.</li>
+    <li><b>Gescannte PDFs</b> enthalten nur Bilder, keinen Text – sie lassen sich hier nicht nutzen. Wandle sie vorher mit Texterkennung um (z. B. in „PDF zu Word“ oder „PDF ansehen“). <b>Passwortgeschützte PDFs</b> öffnest du mit dem Passwort; es wird nicht gespeichert.</li>
+    <li>Die zuletzt gewählte PDF bleibt in diesem Browser, bis du sie schließt (nicht in der Sicherungsdatei). Lesen und Erstellen passieren auf dem Gerät mit <a href="https://mozilla.github.io/pdf.js/">pdf.js</a> (Apache-2.0) und <a href="https://github.com/cantoo-scribe/pdf-lib">pdf-lib</a> (MIT); nichts wird hochgeladen.</li>
+  </ul>
   <h3>Schrift installieren</h3>
   <ul>
     <li><b>Windows:</b> Datei öffnen und „Installieren“ wählen.</li>
@@ -153,7 +207,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
     <li><b>Android/iPhone:</b> eigene Schriften lassen sich nicht im ganzen System nutzen, aber in vielen Apps (z. B. Textverarbeitung, Grafik-Apps) importieren.</li>
   </ul>
   <h3>Gespeichert</h3>
-  <p>Deine Zeichnungen und Einstellungen bleiben nur in diesem Browser gespeichert (sichern und übertragen unter „Daten sichern“). Die Schriftdatei entsteht direkt auf dem Gerät; nichts wird an einen Server geschickt, die App läuft auch offline.</p>
+  <p>Deine Zeichnungen und Einstellungen bleiben nur in diesem Browser gespeichert (sichern und übertragen unter „Daten sichern“). Die Schriftdatei und PDFs entstehen direkt auf dem Gerät; nichts wird an einen Server geschickt, die App läuft auch offline.</p>
   </div>
   <div data-lang="en" lang="en" hidden>
   <p>With Font Creator you design your own font – your handwriting, for example – and then use it in word processors, graphics apps or on websites.</p>
@@ -166,6 +220,14 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
     <li><b>Sample text</b> shows your font right away. Characters you have not drawn yet appear in the normal font and are listed below it.</li>
     <li><b>Download</b> saves a TrueType file (.ttf) with all drawn characters. Set the gap between characters and the width of the space in the menu under <b>Settings</b>.</li>
   </ul>
+  <h3>PDF in your font</h3>
+  <ul>
+    <li><b>How:</b> pick a PDF, check the preview, set page size, font size and margin and tap <b>Create PDF</b>. The new PDF contains your font (embedded) and opens and prints on any device; the text can still be searched and copied.</li>
+    <li><b>What is kept:</b> only the text, paragraph by paragraph. Headings stay a bit larger. Pictures, tables, several columns, headers and footers, colours, bold/italic and links are lost; lines and pages break anew. With columns and tables the order can get mixed up.</li>
+    <li><b>Characters you have not drawn yet</b> appear in a standard font (Helvetica) in the PDF. Whatever that font lacks too (e.g. Greek or Chinese script) becomes a question mark. Both are listed below the preview before you create the PDF.</li>
+    <li><b>Scanned PDFs</b> hold only pictures, no text – they cannot be used here. Convert them with text recognition first (e.g. in “PDF to Word” or “PDF Viewer”). <b>Password-protected PDFs</b> open with the password; it is not stored.</li>
+    <li>The PDF picked last stays in this browser until you close it (not in the backup file). Reading and creating happen on the device with <a href="https://mozilla.github.io/pdf.js/">pdf.js</a> (Apache-2.0) and <a href="https://github.com/cantoo-scribe/pdf-lib">pdf-lib</a> (MIT); nothing is uploaded.</li>
+  </ul>
   <h3>Installing the font</h3>
   <ul>
     <li><b>Windows:</b> open the file and choose “Install”.</li>
@@ -173,7 +235,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
     <li><b>Android/iPhone:</b> your own fonts cannot be used system-wide, but many apps (e.g. word processors, graphics apps) can import them.</li>
   </ul>
   <h3>Stored</h3>
-  <p>Your drawings and settings stay only in this browser (back them up or move them under “Back up data”). The font file is made right on the device; nothing is sent to a server and the app also works offline.</p>
+  <p>Your drawings and settings stay only in this browser (back them up or move them under “Back up data”). The font file and PDFs are made right on the device; nothing is sent to a server and the app also works offline.</p>
   </div>
   <!-- agent:start -->
   <div data-lang="de">
@@ -195,12 +257,13 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 64dba43c4ea4</p>
+  <p class="footer-version">Version 5dda8167bebd</p>
   <!-- footer:end -->
 </footer>
 
 <script src="../assets/common.js"></script>
 <script src="ttf.js"></script>
+<script src="pdf-export.js"></script>
 <script>
 (function(){
 'use strict';
@@ -211,7 +274,17 @@ Tools.i18n({
     cleared:'Zeichen „{c}“ gelöscht',clearAllQ:'Alle {n} gezeichneten Zeichen löschen?',allCleared:'Alle Zeichen gelöscht',
     addQ:'Welches Zeichen soll dazukommen?',addBad:'Bitte genau ein Zeichen eingeben (keine Emoji, kein Leerzeichen).',added:'„{c}“ hinzugefügt',
     nothing:'Zeichne zuerst mindestens ein Zeichen.',saved:'Schrift gespeichert',shareFail:'Teilen nicht möglich',shareRefused:'Dieser Browser kann Schriftdateien nicht teilen – die Schrift wurde stattdessen gespeichert (Downloads). Von dort kannst du sie teilen.',buildFail:'Die Schrift konnte nicht erstellt werden.',
-    'mcp.select':'Zeichen gewählt','mcp.sample':'Beispieltext geändert'},
+    'mcp.select':'Zeichen gewählt','mcp.sample':'Beispieltext geändert',
+    'pdf.reading':'PDF wird gelesen …','pdf.readingPage':'Lese Seite {n} von {total} …','pdf.making':'PDF wird erstellt …',
+    'pdf.info':'{pages} Seiten, {chars} Zeichen Text gelesen.','pdf.info1':'1 Seite, {chars} Zeichen Text gelesen.',
+    'pdf.empty':'{n} Seiten ohne Text (Bild oder Scan) fehlen in der neuen PDF.','pdf.empty1':'1 Seite ohne Text (Bild oder Scan) fehlt in der neuen PDF.',
+    'pdf.more':'… und {n} weitere Zeichen',
+    'pdf.fallback':'Noch nicht gezeichnet – erscheinen in einer Standardschrift: {list}','pdf.unsupported':'Werden zu „?“, weil auch die Standardschrift sie nicht hat: {list}',
+    'pdf.allDrawn':'Alle Zeichen des Textes sind gezeichnet.',
+    'pdf.errLib':'Die PDF-Bibliothek konnte nicht geladen werden. Bitte einmal mit Internet öffnen.','pdf.errNotPdf':'Das ist keine PDF-Datei.',
+    'pdf.errInvalid':'Die PDF ist beschädigt oder kann nicht gelesen werden.','pdf.errPassword':'Die PDF ist passwortgeschützt – ohne Passwort lässt sie sich nicht lesen.',
+    'pdf.errNoText':'In dieser PDF steht kein Text, nur Bilder – vermutlich ein Scan. Wandle sie zuerst mit Texterkennung um (z. B. in „PDF zu Word“).',
+    'pdf.errMake':'Die PDF konnte nicht erstellt werden.','pdf.saved':'PDF mit {n} Seiten gespeichert','pdf.saved1':'PDF mit 1 Seite gespeichert','pdf.closed':'PDF geschlossen'},
   en:{title:'Font Creator',sub:'Draw every character yourself – the font is made right away.','draw.h':'Draw characters',
     groups:'Character group',pick:'Pick a character',tools:'Tools',prev:'Previous character',next:'Next character',
     pen:'Pen',eraser:'Eraser',undo:'Undo',clear:'Delete character',width:'Stroke width',template:'Show template to trace',
@@ -224,7 +297,22 @@ Tools.i18n({
     cleared:'Character “{c}” deleted',clearAllQ:'Delete all {n} drawn characters?',allCleared:'All characters deleted',
     addQ:'Which character should be added?',addBad:'Please enter exactly one character (no emoji, no space).',added:'“{c}” added',
     nothing:'Draw at least one character first.',saved:'Font saved',shareFail:'Sharing is not possible',shareRefused:'This browser cannot share font files – the font was saved instead (Downloads). You can share it from there.',buildFail:'The font could not be made.',
-    'mcp.select':'character picked','mcp.sample':'sample text changed'}
+    'mcp.select':'character picked','mcp.sample':'sample text changed',
+    'pdf.h':'PDF in your font','pdf.intro':'The text of a PDF is set anew in your font and saved as a PDF ready to print.',
+    'pdf.pick':'Choose PDF','pdf.pickHint':'or drag it here – a PDF with text, not a scan','pdf.close':'Close PDF',
+    'pdf.notice':'Only the text is kept and broken into lines anew: pictures, tables, columns, colours and emphasis are lost, the number of pages and the lines change.',
+    'pdf.preview':'Preview of the text','pdf.page':'Page size','pdf.size':'Font size (pt)','pdf.margin':'Margin (mm)',
+    'pdf.keepPages':'Start each page of the original on a new page','pdf.make':'Create & download PDF',
+    'pdf.reading':'Reading the PDF …','pdf.readingPage':'Reading page {n} of {total} …','pdf.making':'Creating the PDF …',
+    'pdf.info':'{pages} pages, {chars} characters of text read.','pdf.info1':'1 page, {chars} characters of text read.',
+    'pdf.empty':'{n} pages without text (picture or scan) are missing in the new PDF.','pdf.empty1':'1 page without text (picture or scan) is missing in the new PDF.',
+    'pdf.more':'… and {n} more characters',
+    'pdf.fallback':'Not drawn yet – appear in a standard font: {list}','pdf.unsupported':'Become “?” because the standard font lacks them too: {list}',
+    'pdf.allDrawn':'All characters of the text are drawn.',
+    'pdf.errLib':'The PDF library could not be loaded. Please open the app once while online.','pdf.errNotPdf':'This is not a PDF file.',
+    'pdf.errInvalid':'The PDF is damaged or cannot be read.','pdf.errPassword':'The PDF is password-protected – it cannot be read without the password.',
+    'pdf.errNoText':'This PDF holds no text, only pictures – probably a scan. Convert it with text recognition first (e.g. in “PDF to Word”).',
+    'pdf.errMake':'The PDF could not be created.','pdf.saved':'PDF with {n} pages saved','pdf.saved1':'PDF with 1 page saved','pdf.closed':'PDF closed'}
 });
 const t=Tools.t, $=Tools.$;
 
@@ -435,7 +523,12 @@ function makeFont(){
     for(const ct of contours)for(const p of ct)p.x+=dx;
     glyphs.push({code,contours,advance:b.xMax-b.xMin+2*S.spacing});
   }
-  return {buffer:FontTTF.build({family:fontName(),glyphs,spaceWidth:S.wordSpace,ascender:800,descender:-200,lineGap:200,xHeight:BASE-XH,capHeight:BASE-CAP}),count:glyphs.length};
+  const buffer=FontTTF.build({family:fontName(),glyphs,spaceWidth:S.wordSpace,ascender:800,descender:-200,lineGap:200,xHeight:BASE-XH,capHeight:BASE-CAP});
+  // Glyph ids as FontTTF.build gives them: 0 .notdef, 1 space, then the drawn ones by code point
+  const order=glyphs.filter(g=>g.code>32).sort((a,b)=>a.code-b.code);
+  const gid=new Map([[32,1],...order.map((g,i)=>[g.code,i+2])]);
+  const advance=[500,S.wordSpace,...order.map(g=>g.advance)];
+  return {buffer,count:glyphs.length,gid,advance};
 }
 // Live preview: the font is rebuilt after every change and replaces the previous FontFace
 let face=null, build=0;
@@ -456,7 +549,7 @@ async function refreshFont(){
 }
 let timer=0;
 function changed(){
-  renderGroups(); drawPad(); renderPreview();
+  renderGroups(); drawPad(); renderPreview(); renderPdf();
   clearTimeout(timer); timer=setTimeout(refreshFont,60);
 }
 
@@ -478,7 +571,7 @@ function render(){
     $(id).value=v; $(id+'Out').textContent=Tools.fmt(v,0);
   }
   $('optTemplate').checked=S.template;
-  renderGroups(); drawPad(); renderPreview();
+  renderGroups(); drawPad(); renderPreview(); renderPdf();
 }
 $('sample').addEventListener('input',e=>{
   const v=e.target.value;
@@ -537,8 +630,144 @@ $('btnClearAll').addEventListener('click',async()=>{
   save(); changed(); Tools.menu.close(); Tools.toast(t('allCleared'));
 });
 
+/* ---------- PDF in the own font (pdf-export.js) ----------
+   pdf.js reads the text (assets/shared/pdf-open.mjs, worker pdf-worker.mjs in this folder), FontPDF turns it into
+   paragraphs, pdf-lib writes the new PDF with the font embedded. Both libraries load on first use. The chosen PDF
+   is kept (Tools.keep) until it is closed; its text and name are never logged. */
+const PDF_SIZES={a4:[595.28,841.89],a5:[419.53,595.28],letter:[612,792]};
+S.pdf=Object.assign({page:'a4',size:12,margin:20,keepPages:true},S.pdf&&typeof S.pdf==='object'?S.pdf:{});
+if(!PDF_SIZES[S.pdf.page])S.pdf.page='a4';
+const KEEP='pdf-source';
+let pdfSrc=null, pdfToken=0, openP=null, libP=null;
+const pdfOpen=()=>openP||(openP=import('../assets/shared/pdf-open.mjs').catch(e=>{openP=null;throw e;}));
+function pdfLib(){
+  if(window.PDFLib)return Promise.resolve(window.PDFLib);
+  return libP||(libP=new Promise((resolve,reject)=>{
+    const sc=document.createElement('script');
+    sc.src='../assets/vendor/pdf-lib/pdf-lib.min.js';
+    sc.onload=()=>window.PDFLib?resolve(window.PDFLib):reject(new Error('PDFLib missing'));
+    sc.onerror=()=>{libP=null;sc.remove();reject(new Error('pdf-lib could not be loaded'));};
+    document.head.append(sc);
+  }));
+}
+const pdfStatus=s=>{ $('pdfStatus').textContent=s||''; };
+function pdfFail(key){
+  pdfStatus(''); $('pdfError').textContent=t(key); $('pdfError').hidden=false;
+}
+async function loadPdf(f,{restored=false}={}){
+  const my=++pdfToken, t0=performance.now();
+  $('pdfError').hidden=true; pdfStatus(t('pdf.reading'));
+  let po;
+  try{ po=await pdfOpen(); await po.pdfjs(); }catch(e){ Tools.diag.log('pdf.js failed',e); pdfFail('pdf.errLib'); return; }
+  if(!(await po.isPdfFile(f))){ Tools.diag.log('not a pdf'); if(restored)Tools.keep.remove(KEEP); pdfFail('pdf.errNotPdf'); return; }
+  let doc;
+  try{ ({doc}=await po.openPdf(new Uint8Array(await f.arrayBuffer()),{name:f.name,ask:wrong=>my!==pdfToken?null:po.askPassword(f.name,wrong)})); }
+  catch(e){
+    Tools.diag.log('pdf open failed',{code:e.code});
+    if(my!==pdfToken)return;
+    if(e.code==='invalid'&&restored)Tools.keep.remove(KEEP);
+    pdfFail(e.code==='password'?'pdf.errPassword':e.code==='lib'?'pdf.errLib':'pdf.errInvalid'); return;
+  }
+  let pages=[];
+  try{
+    for(let i=1;i<=doc.numPages;i++){
+      if(my!==pdfToken)return;
+      pdfStatus(t('pdf.readingPage',{n:Tools.fmt(i,0),total:Tools.fmt(doc.numPages,0)}));
+      const page=await doc.getPage(i), tc=await page.getTextContent();
+      pages.push(tc.items.filter(it=>typeof it.str==='string').map(it=>({str:it.str,x:it.transform[4],y:it.transform[5],
+        size:Math.hypot(it.transform[2],it.transform[3])||it.height,w:it.width,eol:it.hasEOL})));
+      page.cleanup();
+    }
+  }catch(e){ Tools.diag.log('pdf text failed',e); if(my===pdfToken)pdfFail('pdf.errInvalid'); return; }
+  finally{ po.closePdf(doc); }
+  if(my!==pdfToken)return;
+  const paragraphs=FontPDF.scales(FontPDF.paragraphs(pages));
+  const chars=paragraphs.reduce((n,pg)=>n+pg.reduce((m,p)=>m+p.text.length,0),0);
+  const empty=paragraphs.filter(pg=>!pg.length).length;
+  Tools.diag.log('pdf read',{pages:pages.length,chars,empty,ms:Math.round(performance.now()-t0)});
+  if(!chars){ if(restored)Tools.keep.remove(KEEP); pdfFail('pdf.errNoText'); return; }
+  pdfSrc={name:f.name,paragraphs,pages:pages.length,chars,empty};
+  if(!restored)Tools.keep.put(KEEP,f);
+  pdfStatus(''); renderPdf();
+}
+function renderPdf(){
+  $('pdfLoaded').hidden=!pdfSrc;
+  for(const b of document.querySelectorAll('#pdfPage button'))b.setAttribute('aria-pressed',String(b.dataset.page===S.pdf.page));
+  for(const [id,v] of [['pdfSize',S.pdf.size],['pdfMargin',S.pdf.margin]]){ $(id).value=v; $(id+'Out').textContent=Tools.fmt(v,0); }
+  $('pdfKeepPages').checked=S.pdf.keepPages;
+  const none=!drawnCount();
+  $('btnPdfMake').disabled=none; $('pdfNeed').hidden=!none;
+  if(!pdfSrc)return;
+  $('pdfFile').textContent=pdfSrc.name;
+  const chars=Tools.fmt(pdfSrc.chars,0);
+  let info=pdfSrc.pages===1?t('pdf.info1',{chars}):t('pdf.info',{pages:Tools.fmt(pdfSrc.pages,0),chars});
+  if(pdfSrc.empty)info+=' '+(pdfSrc.empty===1?t('pdf.empty1'):t('pdf.empty',{n:Tools.fmt(pdfSrc.empty,0)}));
+  $('pdfInfo').textContent=info;
+  // Preview: the first 3000 characters, headings larger as in the PDF
+  const pv=$('pdfPreview'); pv.textContent='';
+  let left=3000;
+  for(const p of pdfSrc.paragraphs.flat()){
+    if(left<=0)break;
+    const el=document.createElement('p');
+    el.textContent=p.text.length>left?p.text.slice(0,left)+' …':p.text;
+    if(p.scale!==1)el.style.fontSize=p.scale+'em';
+    pv.append(el); left-=p.text.length;
+  }
+  if(left<0){ const m=document.createElement('p'); m.className='more'; m.textContent=t('pdf.more',{n:Tools.fmt(-left,0)}); pv.append(m); }
+  // Characters of the text that are not drawn: fallback font or "?"
+  const seen=new Set();
+  for(const p of pdfSrc.paragraphs.flat())for(const ch of p.text)if(ch!==' ')seen.add(ch);
+  const miss=[...seen].filter(c=>!S.glyphs[c]?.length).sort();
+  const fb=miss.filter(FontPDF.winAnsi), bad=miss.filter(c=>!FontPDF.winAnsi(c));
+  const list=a=>a.slice(0,60).join(' ')+(a.length>60?' …':'');
+  const lines=[];
+  if(fb.length)lines.push(t('pdf.fallback',{list:list(fb)}));
+  if(bad.length)lines.push(t('pdf.unsupported',{list:list(bad)}));
+  $('pdfMissing').textContent=lines.length?lines.join(' · '):t('pdf.allDrawn');
+}
+$('inPdf').addEventListener('change',e=>{ const f=e.target.files[0]; e.target.value=''; if(f)loadPdf(f); });
+$('pdfDrop').addEventListener('dragover',e=>{ e.preventDefault(); $('pdfDrop').classList.add('over'); });
+$('pdfDrop').addEventListener('dragleave',()=>$('pdfDrop').classList.remove('over'));
+$('pdfDrop').addEventListener('drop',e=>{ e.preventDefault(); $('pdfDrop').classList.remove('over'); const f=e.dataTransfer.files[0]; if(f)loadPdf(f); });
+$('btnPdfClose').addEventListener('click',()=>{
+  pdfToken++; pdfSrc=null; Tools.keep.remove(KEEP);
+  $('pdfError').hidden=true; $('pdfMakeError').hidden=true; pdfStatus(''); renderPdf();
+  Tools.toast(t('pdf.closed')); Tools.diag.log('pdf closed');
+});
+for(const b of document.querySelectorAll('#pdfPage button'))b.addEventListener('click',()=>{ S.pdf.page=b.dataset.page; save(); renderPdf(); });
+for(const [id,key] of [['pdfSize','size'],['pdfMargin','margin']])$(id).addEventListener('input',e=>{
+  S.pdf[key]=Number(e.target.value); $(id+'Out').textContent=Tools.fmt(S.pdf[key],0); save();
+});
+$('pdfKeepPages').addEventListener('change',e=>{ S.pdf.keepPages=e.target.checked; save(); });
+const pdfName=()=>{
+  const base=pdfSrc.name.replace(/\.pdf$/i,'')||'PDF';
+  return (base+' ('+fontName()+')').replace(/[\\/:*?"<>|]+/g,'').trim()+'.pdf';
+};
+$('btnPdfMake').addEventListener('click',async()=>{
+  if(!pdfSrc||!drawnCount())return;
+  const err=$('pdfMakeError'), btn=$('btnPdfMake'), t0=performance.now();
+  err.hidden=true; btn.disabled=true; pdfStatus(t('pdf.making'));
+  try{
+    let lib;
+    try{ lib=await pdfLib(); }catch(e){ Tools.diag.log('pdf-lib failed',e); throw Object.assign(e,{code:'lib'}); }
+    const f=makeFont(), [width,height]=PDF_SIZES[S.pdf.page];
+    const r=await FontPDF.write(lib,{ttf:new Uint8Array(f.buffer),family:fontName(),gid:c=>f.gid.get(c),advance:g=>f.advance[g],
+      glyphCount:f.advance.length,paragraphs:pdfSrc.paragraphs,size:S.pdf.size,width,height,margin:S.pdf.margin*72/25.4,
+      keepPages:S.pdf.keepPages,title:pdfSrc.name.replace(/\.pdf$/i,''),lang:Tools.lang()});
+    Tools.download(new File([r.bytes],pdfName(),{type:'application/pdf'}));
+    Tools.toast(r.pages===1?t('pdf.saved1'):t('pdf.saved',{n:Tools.fmt(r.pages,0)}));
+    Tools.diag.log('pdf made',{pages:r.pages,bytes:r.bytes.length,ms:Math.round(performance.now()-t0),page:S.pdf.page,size:S.pdf.size});
+  }catch(e){
+    Tools.diag.log('pdf make failed',e);
+    err.textContent=t(e.code==='lib'?'pdf.errLib':'pdf.errMake'); err.hidden=false;
+  }finally{ btn.disabled=!drawnCount(); pdfStatus(''); }
+});
+// The PDF chosen last comes back after a reload
+Tools.keep.get(KEEP).then(f=>{ if(f&&!pdfSrc)loadPdf(f,{restored:true}); });
+
 render(); refreshFont();
-Tools.diag.info(()=>({drawn:drawnCount(),extra:S.extra.length,group,tool,fontFace:'FontFace' in window,face:face?face.status:null}));
+Tools.diag.info(()=>({drawn:drawnCount(),extra:S.extra.length,group,tool,fontFace:'FontFace' in window,face:face?face.status:null,
+  pdf:pdfSrc?{pages:pdfSrc.pages,chars:pdfSrc.chars,empty:pdfSrc.empty}:null,pdfOptions:S.pdf}));
 Tools.onLang(render);
 
 /* ---------- WebMCP ---------- */
