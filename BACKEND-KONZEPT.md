@@ -1,6 +1,6 @@
 # Konzept: Konten, Profile und Teilen über Supabase
 
-Stand 2026-12 · Status: **Grundgerüst** (Datenbank, Rechte, Tests in `supabase/`; noch keine App angebunden). Wird nicht veröffentlicht (`.md`).
+Stand 2026-12 · Status: **erste App angebunden** (Datenbank, Rechte, Tests in `supabase/`; lokale Profile in `common.js`; Anmeldung und Abgleich in `assets/shared/cloud.js`; `split-costs`). Wird nicht veröffentlicht (`.md`).
 
 ## Ziel
 
@@ -83,7 +83,8 @@ Geprüft wird **in der Datenbank** (RLS, `topic_role()`/`can_write()`); die App 
 - Ein Eintrag (`records`) je Schlüssel eines Themas (eine Ausgabe, ein To-do), Inhalt als JSON (≤ 100 kB).
 - Server setzt Verfasser, Zeit und `version`. Konfliktprüfung: `update … where version = <bekannt>`; bei 0 Treffern neu laden und zusammenführen (pro Eintrag gewinnt die neuere Änderung; Löschen als `deleted = true`, damit andere Geräte es mitbekommen).
 - Abgleich beim Öffnen, bei Fokus und nach Netzrückkehr; Realtime (WebSocket) für Apps, in denen gleichzeitig gearbeitet wird.
-- Gemeinsamer Code in `assets/shared/cloud.js` (Sitzung, Warteschlange, `Cloud.role(app, topic)`) und `assets/shared/profiles.js` (Umschalter, Speicher-Schema). Bibliothek `@supabase/supabase-js` über `scripts/vendor.json` oder nur `fetch` auf REST/Auth – bei der Umsetzung entscheiden (Größe vs. eigener Code).
+- Umgesetzt (Phase 3): Statt einer Warteschlange merkt sich `cloud.js` je Eintrag den zuletzt abgeglichenen Stand (`<präfix>cloud.<thema>.v1` im Profil); was lokal davon abweicht, wird geschickt. Ein Gerät, das einen Eintrag noch nie abgeglichen hat, übernimmt den Stand des Servers. Abgleich beim Öffnen, bei Sichtbarkeit, nach Netzrückkehr, nach Änderungen und jede Minute; Realtime noch nicht. Profile, Umschalter und Speicher-Schema stecken in `common.js` (kein eigenes `profiles.js`).
+- Bekannte Grenze: Bezieht sich ein Eintrag auf etwas, das ein anderes Gerät gleichzeitig entfernt hat (z. B. eine Person in `split-costs`), verwirft die App ihn beim Prüfen – und der Abgleich löscht ihn dann auch auf dem Server.
 
 ## Infrastruktur als Code
 
@@ -110,7 +111,7 @@ Workflow `.github/workflows/supabase.yml`: bei PRs lokale Instanz + `supabase te
 | 1 | `supabase/`: Migration (Tabellen, Rollen, RLS), pgTAP-Tests, `config.jsonc`, Vorlagen | ✓ eingespielt |
 | 1b | Workflow `supabase.yml` ✓, Regeln in `AGENTS.md` ✓; Environment `supabase` mit Secrets, AVV, erstes Konto als Betreiber | teils offen |
 | 2 | Lokale Profile (auch ohne Konto) in `common.js`: `tool:profiles`, Menü „Profile“, Schlüssel `<präfix>p.<id>.…`, Liste `tools.profiles.v1`; erste App `split-costs` | ✓ lokal; Profil-ID wird später die Cloud-Profil-ID |
-| 3 | `assets/shared/cloud.js` + „Konto & Profile“ im Menü; erste App mit geteiltem Thema: `split-costs` | offen |
+| 3 | `assets/shared/cloud.js` (nur `fetch`, kein `supabase-js`) + Konto im Menü „Profile“; erste App mit geteiltem Thema: `split-costs` (`expenses`) | ✓ Profile, Mitglieder und Freigaben noch per SQL/Dashboard |
 | 4 | Verwaltung in der App (Profile, Mitglieder, Freigaben, Rollen im Thema); Funktion `invite` | offen |
 | 5 | weitere Apps (`todo-notes`, `duty-roster`, `reminders` …), Realtime, Fotos (Storage) | offen |
 
@@ -118,4 +119,4 @@ Workflow `.github/workflows/supabase.yml`: bei PRs lokale Instanz + `supabase te
 
 - Lokale Profile in allen Apps oder nur in Apps mit geteiltem Thema? (Phase 2: je App per `tool:profiles` einschalten.)
 - Dürfen Profil-Admins (z. B. Trainer) bestehende Konten aufnehmen – oder nur der Betreiber? (Grundgerüst: Profil-Admins dürfen.)
-- `supabase-js` einbinden oder schlanker eigener Zugriff?
+- ~~`supabase-js` einbinden oder schlanker eigener Zugriff?~~ Eigener Zugriff mit `fetch` (`cloud.js`, rund 400 Zeilen; keine Bibliothek zu pflegen).

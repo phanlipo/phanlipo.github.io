@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "laser-mirrors";
-const VERSION = '3a1f6a8ce82d';
+const VERSION = '2874071e1d77';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",

@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "white-elephant-dice";
-const VERSION = '968e04be5cb9';
+const VERSION = '1849a8f35e81';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",

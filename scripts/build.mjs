@@ -14,7 +14,9 @@
 //      and on full screen (scripts/partials/help-fullscreen.html)        <!-- fullscreen:start/end -->,
 //      for every app with <body data-fullscreen-button> (button in the header from common.js),
 //      and on speech output (scripts/partials/help-speech.html)          <!-- speech:start/end -->,
-//      for every app that loads assets/shared/speech-ui.js (the AI part not where SpeechUI.settings gets ai: false); the markers are
+//      for every app that loads assets/shared/speech-ui.js (the AI part not where SpeechUI.settings gets ai: false),
+//      and on accounts and shared profiles (scripts/partials/help-cloud.html) <!-- cloud:start/end -->,
+//      for every app with <meta name="tool:cloud">; the markers are
 //      added by this script before the agent section or "Fehlersuche"
 //   5. Per app (every listed tool + template): manifest.webmanifest and sw.js (offline cache).
 //      The cache version is a hash of all cached files, so every change ships automatically
@@ -37,6 +39,9 @@
 //   tool:short-name                                      name under the home-screen icon (≤ 12 chars)
 //   tool:storage                                         localStorage key prefix(es) of the app, comma-separated
 //   tool:profiles                                        "true": local profiles (menu "Profile", keys <prefix>p.<id>.…, see common.js and AGENTS.md)
+//   tool:cloud                                           topics the app shares in shared profiles (Supabase, assets/shared/cloud.js):
+//                                                        "expenses: Ausgaben | Expenses (own); …" – needs tool:profiles and cloud.js;
+//                                                        allows connect-src to the project (address taken from cloud.js)
 //   tool:share-target                                    accepted file types for "share to this app" (Android, one or several files),
 //                                                        e.g. "audio/*, .opus" – see AGENTS.md. The file extensions in it
 //                                                        also become file_handlers ("Open with", Windows/desktop); the help gets
@@ -124,6 +129,8 @@ function pageInfo({ folder, file }) {
     connect: (meta(html, 'tool:connect') || '').split(/\s+/).filter(Boolean),
     media: (meta(html, 'tool:media') || '').split(/\s+/).filter(Boolean),
     cast: meta(html, 'tool:cast') === 'true',
+    profiles: meta(html, 'tool:profiles') === 'true',
+    cloud: (meta(html, 'tool:cloud') || '').split(';').map(s => s.trim()).filter(Boolean),
     youtube: meta(html, 'tool:youtube') === 'true',
     shortcuts: parseShortcuts(html, file),
     icon: existsSync(join(ROOT, folder, 'icon.svg')),
@@ -153,6 +160,15 @@ for (const t of tools) {
   for (const c of t.media)
     if (!/^(https:|https:\/\/[a-z0-9.*-]+(:\d+)?)$/.test(c))
       throw new Error(`${t.file}: tool:media "${c}" not allowed (https: / https://host only)`);
+  // Shared topics (Supabase) – the only way an app talks to the project; see BACKEND-KONZEPT.md
+  if (t.cloud.length) {
+    for (const c of t.cloud)
+      if (!/^[a-z0-9]+(-[a-z0-9]+)*\s*:\s*[^|;]+\|\s*[^|;(]+?\s*(\((own|all)\))?$/.test(c))
+        throw new Error(`${t.file}: tool:cloud "${c}" – expected "topic: Deutsch | English (own|all)"`);
+    if (!t.profiles) throw new Error(`${t.file}: tool:cloud needs <meta name="tool:profiles" content="true">`);
+    if (!read(t.file).includes('../assets/shared/cloud.js')) throw new Error(`${t.file}: tool:cloud needs <script src="../assets/shared/cloud.js">`);
+  } else if (read(t.file).includes('../assets/shared/cloud.js'))
+    throw new Error(`${t.file}: loads cloud.js without <meta name="tool:cloud">`);
   if (!t.titleEn || !t.descriptionEn)
     throw new Error(`${t.file}: <meta name="tool:title-en"> and <meta name="tool:description-en"> are required (English start page and manifest)`);
   // Start page cards show only the name – what the app does belongs in the description
@@ -294,6 +310,10 @@ function renderTable() {
   return '\n| Seite | Ordner | Beschreibung |\n|---|---|---|\n' + rows.join('\n') + '\n';
 }
 
+// The Supabase project of shared profiles – one place: the constant in assets/shared/cloud.js
+const CLOUD_ORIGIN = (read('assets/shared/cloud.js').match(/const BASE = '(https:\/\/[a-z0-9]+\.supabase\.co)'/) || [])[1];
+if (!CLOUD_ORIGIN) throw new Error('assets/shared/cloud.js: const BASE = \'https://<ref>.supabase.co\' not found');
+
 // Content Security Policy: only own files; inline <script> blocks are allowed by their SHA-256 hash.
 // Inline style attributes stay allowed (used widely, low risk). WebAssembly only where a page needs it.
 function csp(p) {
@@ -305,6 +325,8 @@ function csp(p) {
   const blobWorker = isApp(p) && vendorsOf(p).some(v => VENDOR[v]?.blobWorker) ? ' blob:' : '';
   // Google Cast sender SDK (only loaded when the user taps "stream to TV", see assets/shared/cast.js)
   const cast = p.cast ? ' https://www.gstatic.com' : '';
+  // Shared profiles (Supabase): only apps with tool:cloud may reach the project at all
+  const cloud = p.cloud?.length ? ' ' + CLOUD_ORIGIN : '';
   // YouTube player as a cross-origin iframe (privacy-enhanced mode), created only after a tap (playlist-player).
   // No YouTube script runs in the page: it is controlled by postMessage.
   return [
@@ -313,7 +335,7 @@ function csp(p) {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     `media-src 'self' blob: mediastream:${p.media?.length ? ' ' + p.media.join(' ') : ''}`,
-    `connect-src 'self'${p.connect?.length ? ' ' + p.connect.join(' ') : ''}`,
+    `connect-src 'self'${cloud}${p.connect?.length ? ' ' + p.connect.join(' ') : ''}`,
     "font-src 'self'",
     ...(p.youtube ? ['frame-src https://www.youtube-nocookie.com https://www.youtube.com'] : []),
     `worker-src 'self'${blobWorker}`,
@@ -695,6 +717,7 @@ const renderSpeech = p => {
     .map(l => l.replace(/ data-speech-(ai|device)/, '')).join('\n');
   return `\n  ${block.replaceAll('\n', '\n  ')}\n  `;
 };
+const cloudBlock = readFileSync(join(ROOT, 'scripts/partials/help-cloud.html'), 'utf8').trim();
 const renderAgent = p => `\n  ${agentBlock.replace('{de}', () => escHtml(p.agentHelp)).replace('{en}', () => escHtml(p.agentHelpEn)).replaceAll('\n', '\n  ')}\n  `;
 setBlock('index.html', 'tools', renderCards(), true);
 setBlock('README.md', 'tools', renderTable(), true);
@@ -713,6 +736,9 @@ for (const p of pages) {
   const spk = isApp(p) && speaks(p);
   if (spk) addMarkers(p, 'speech', 'reads aloud (speech-ui.js)');
   setBlock(p.file, 'speech', spk ? renderSpeech(p) : '', false);
+  const cld = isApp(p) && p.cloud?.length > 0;
+  if (cld) addMarkers(p, 'cloud', 'shares topics (tool:cloud)');
+  setBlock(p.file, 'cloud', cld ? `\n  ${cloudBlock.replaceAll('\n', '\n  ')}\n  ` : '', false);
 }
 for (const p of apps) {
   if (!p.storage) console.warn(`! ${p.file}: <meta name="tool:storage"> missing – no data backup section`);

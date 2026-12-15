@@ -29,7 +29,10 @@ window.Tools = (function () {
      event) asks Tools.profiles.key(key). The profile is fixed when the page loads – switching reloads the page,
      so an open tab never writes into another profile. Backups contain all profiles of the app and their names.
      Not per profile: files kept with Tools.keep. Menu page "Profile" (setupProfiles), and a button
-     "Profil: <name>" in every element with data-profile-switch (hidden while only the default exists). */
+     "Profil: <name>" in every element with data-profile-switch (hidden while only the default exists).
+     Shared profiles (assets/shared/cloud.js, phase 3) are list entries with cloud: true – id = the server's uuid
+     without dashes, name and membership come from the server (Tools.profiles.setShared), so they are not renamed
+     or deleted here. cloud.js draws the account part of the menu page through Tools.profiles.onRender. */
   const PROFILES_KEY = 'tools.profiles.v1';
   const PROFILE_ID = /^[a-z0-9]{6,40}$/;
   const MAX_PROFILES = 30, MAX_PROFILE_NAME = 40;
@@ -39,7 +42,8 @@ window.Tools = (function () {
     try { d = JSON.parse(localStorage.getItem(PROFILES_KEY)); } catch (_) {}
     const seen = new Set();
     const list = (d && Array.isArray(d.list) ? d.list : []).filter(p => p && PROFILE_ID.test(p.id) && !seen.has(p.id) && seen.add(p.id))
-      .map(p => ({ id: p.id, name: String(p.name == null ? '' : p.name).trim().slice(0, MAX_PROFILE_NAME) || p.id })).slice(0, MAX_PROFILES);
+      .map(p => Object.assign({ id: p.id, name: String(p.name == null ? '' : p.name).trim().slice(0, MAX_PROFILE_NAME) || p.id }, p.cloud === true ? { cloud: true } : {}))
+      .slice(0, MAX_PROFILES);
     const active = {};
     if (d && d.active && typeof d.active === 'object')
       for (const [app, id] of Object.entries(d.active)) if (typeof id === 'string' && list.some(p => p.id === id)) active[app] = id;
@@ -50,7 +54,35 @@ window.Tools = (function () {
   }
   // Draws the menu page and the buttons "Profil: …" (set by setupProfiles; also after Tools.i18n, see applyI18n)
   let renderProfiles = null;
+  const profileHooks = [];
   const profileId = profilesOn ? (profilesState().active[appId()] || '') : '';
+  function switchProfileTo(id) {
+    const s = profilesState();
+    if (id && !s.list.some(p => p.id === id)) return;
+    if (id) s.active[appId()] = id; else delete s.active[appId()];
+    profilesStore(s);
+    diagLog('profile switched', { default: !id });
+    layoutReload();
+  }
+  // The shared profiles the account belongs to (cloud.js): [{ id, name }] replaces every cloud entry of the list.
+  // A shared profile that is gone (left, removed, signed out: []) takes its local copy along – in every app.
+  function setShared(shared) {
+    const s = profilesState(), seen = new Set();
+    const next = (Array.isArray(shared) ? shared : []).filter(p => p && PROFILE_ID.test(p.id) && !seen.has(p.id) && seen.add(p.id))
+      .map(p => ({ id: p.id, name: String(p.name || '').trim().slice(0, MAX_PROFILE_NAME) || p.id, cloud: true }));
+    const gone = s.list.filter(p => p.cloud && !seen.has(p.id)).map(p => p.id);
+    const before = JSON.stringify(s.list);
+    s.list = [...s.list.filter(p => !p.cloud), ...next].slice(0, MAX_PROFILES);
+    for (const app of Object.keys(s.active)) if (gone.includes(s.active[app])) delete s.active[app];
+    if (JSON.stringify(s.list) === before && !gone.length) return gone;
+    profilesStore(s);
+    try {
+      for (const k of Object.keys(localStorage)) if (gone.some(id => k.includes('.p.' + id + '.'))) localStorage.removeItem(k);
+    } catch (_) {}
+    if (gone.length) diagLog('shared profiles removed', { n: gone.length });
+    if (gone.includes(profileId)) layoutReload(); else if (renderProfiles) renderProfiles();
+    return gone;
+  }
   function profileKey(key) {
     if (!profileId || typeof key !== 'string') return key;
     const p = storagePrefixes().find(x => key.startsWith(x));
@@ -125,6 +157,8 @@ window.Tools = (function () {
         input.type = o.type || 'text'; input.value = o.value == null ? '' : String(o.value);
         input.className = 'ask-input'; input.autocomplete = 'off'; input.setAttribute('aria-labelledby', 'toolsAskText');
         if (o.maxlength) input.maxLength = o.maxlength;
+        if (o.inputmode) input.inputMode = o.inputmode;
+        if (o.autocomplete) input.autocomplete = o.autocomplete;
         // Enter confirms (the form's first button is Cancel, which implicit submission would take)
         input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); d.close('ok'); } });
         text.after(input);
@@ -228,7 +262,7 @@ window.Tools = (function () {
     'layout.label': 'Ansicht', 'layout.auto': 'Auto', 'layout.mobile': 'Mobil', 'layout.desktop': 'Desktop',
     'prof.h': 'Profile', 'prof.default': 'Privat', 'prof.btn': 'Profil: {name}', 'prof.new': 'Neues Profil',
     'prof.info': 'Jedes Profil hat eigene Daten in dieser App, z. B. „Familie“ und „Fußball“. Die Profile gibt es in jeder App, die sie anbietet – welches gerade gilt, wählst du je App.',
-    'prof.active': 'aktiv', 'prof.rename': 'Umbenennen', 'prof.nameQ': 'Name des Profils',
+    'prof.active': 'aktiv', 'prof.shared': 'geteilt', 'prof.rename': 'Umbenennen', 'prof.nameQ': 'Name des Profils',
     'prof.dup': '„{name}“ gibt es schon.', 'prof.full': 'Höchstens {n} Profile.',
     'prof.delQ': 'Profil „{name}“ löschen?\nSeine Daten in allen Apps werden gelöscht. Tipp: vorher in jeder App eine Sicherung speichern.',
     'prof.deleted': 'Profil „{name}“ gelöscht', 'prof.renamed': 'Profil umbenannt',
@@ -268,7 +302,7 @@ window.Tools = (function () {
     'layout.label': 'View', 'layout.auto': 'Auto', 'layout.mobile': 'Mobile', 'layout.desktop': 'Desktop',
     'prof.h': 'Profiles', 'prof.default': 'Private', 'prof.btn': 'Profile: {name}', 'prof.new': 'New profile',
     'prof.info': 'Each profile has its own data in this app, e.g. “Family” and “Football”. The profiles exist in every app that offers them – which one applies is chosen per app.',
-    'prof.active': 'active', 'prof.rename': 'Rename', 'prof.nameQ': 'Name of the profile',
+    'prof.active': 'active', 'prof.shared': 'shared', 'prof.rename': 'Rename', 'prof.nameQ': 'Name of the profile',
     'prof.dup': '“{name}” already exists.', 'prof.full': 'At most {n} profiles.',
     'prof.delQ': 'Delete the profile “{name}”?\nIts data in all apps will be deleted. Tip: save a backup in each app first.',
     'prof.deleted': 'Profile “{name}” deleted', 'prof.renamed': 'Profile renamed',
@@ -1330,7 +1364,8 @@ window.Tools = (function () {
     el.className = 'card'; el.id = 'menuProfiles';
     el.innerHTML = `<summary data-i18n="prof.h">${esc(t('prof.h'))}</summary>`
       + `<p class="muted" data-i18n="prof.info">${esc(t('prof.info'))}</p><ul class="list-rows wrap" id="menuProfileList"></ul>`
-      + `<div class="row"><button type="button" class="btn" id="menuProfileNew">${icon('plus')}<span data-i18n="prof.new">${esc(t('prof.new'))}</span></button></div>`;
+      + `<div class="row"><button type="button" class="btn" id="menuProfileNew">${icon('plus')}<span data-i18n="prof.new">${esc(t('prof.new'))}</span></button></div>`
+      + '<div id="menuProfileCloud" hidden></div>';
     const ul = el.querySelector('ul');
     const iconBtn = (ic, label, run) => {
       const b = document.createElement('button');
@@ -1339,11 +1374,13 @@ window.Tools = (function () {
       b.addEventListener('click', run);
       return b;
     };
+    const slot = el.querySelector('#menuProfileCloud');
     renderProfiles = () => {
       const s = profilesState();
       ul.textContent = '';
       for (const id of ['', ...s.list.map(p => p.id)]) {
         const name = profileName(s, id), current = id === profileId;
+        const shared = !!id && !!(s.list.find(p => p.id === id) || {}).cloud;
         const li = document.createElement('li');
         if (current) li.className = 'current';
         const open = document.createElement('button');
@@ -1351,10 +1388,11 @@ window.Tools = (function () {
         if (current) open.setAttribute('aria-current', 'true');
         const nm = document.createElement('span'); nm.className = 'name'; nm.textContent = name;
         open.append(nm);
-        if (current) { const meta = document.createElement('span'); meta.className = 'meta'; meta.textContent = t('prof.active'); open.append(meta); }
-        open.addEventListener('click', () => { if (!current) switchProfile(id); else menuClose(); });
+        const note = [shared && t('prof.shared'), current && t('prof.active')].filter(Boolean).join(' · ');
+        if (note) { const meta = document.createElement('span'); meta.className = 'meta'; meta.textContent = note; open.append(meta); }
+        open.addEventListener('click', () => { if (!current) switchProfileTo(id); else menuClose(); });
         li.append(open);
-        if (id) li.append(iconBtn('pencil', `${t('prof.rename')}: ${name}`, () => renameProfile(id)),
+        if (id && !shared) li.append(iconBtn('pencil', `${t('prof.rename')}: ${name}`, () => renameProfile(id)),
           iconBtn('trash', `${t('ask.delete')}: ${name}`, () => deleteProfile(id)));
         ul.append(li);
       }
@@ -1370,6 +1408,9 @@ window.Tools = (function () {
         b.lastChild.textContent = t('prof.btn', { name: profileName(s, profileId) });
         box.hidden = !s.list.length;
       }
+      // The account part (cloud.js) below the list
+      slot.hidden = !profileHooks.length;
+      for (const fn of profileHooks) { try { fn(slot); } catch (e) { diagLog('profile hook failed', { error: String(e && e.message || e) }); } }
     };
     const askName = async (value, exceptId) => {
       const v = await promptAsk(t('prof.nameQ'), { value, maxlength: MAX_PROFILE_NAME });
@@ -1380,13 +1421,6 @@ window.Tools = (function () {
       if (taken.some(x => x.toLowerCase() === name.toLowerCase())) { toast(t('prof.dup', { name })); return null; }
       return name;
     };
-    function switchProfile(id) {
-      const s = profilesState();
-      if (id) s.active[appId()] = id; else delete s.active[appId()];
-      profilesStore(s);
-      diagLog('profile switched', { default: !id });
-      layoutReload();
-    }
     el.querySelector('#menuProfileNew').addEventListener('click', async () => {
       if (profilesState().list.length >= MAX_PROFILES) { toast(t('prof.full', { n: MAX_PROFILES })); return; }
       const name = await askName('', null);
@@ -1395,7 +1429,7 @@ window.Tools = (function () {
       s.list.push({ id, name });
       if (!profilesStore(s)) { toast(t('data.errWrite')); return; }
       diagLog('profile created', { profiles: s.list.length });
-      switchProfile(id);
+      switchProfileTo(id);
     });
     async function renameProfile(id) {
       const s0 = profilesState();
@@ -1844,7 +1878,10 @@ window.Tools = (function () {
     fullscreen: { supported: fsSupported, active: fsActive, system: fsSystem, enter: fsEnter, exit: fsExit, toggle: fsToggle, onChange: fsOnChange },
     data: { exportData, validateBackup, importData, clearData, keys: ownKeys, prefixes: storagePrefixes, appId },
     profiles: { enabled: profilesOn, key: profileKey, KEY: PROFILES_KEY,
-      active: () => ({ id: profileId, name: profileName(profilesState(), profileId) }), list: () => profilesState().list },
+      active: () => ({ id: profileId, name: profileName(profilesState(), profileId),
+        cloud: !!profileId && !!(profilesState().list.find(p => p.id === profileId) || {}).cloud }),
+      list: () => profilesState().list, onRender: fn => { profileHooks.push(fn); if (renderProfiles) renderProfiles(); },
+      render: () => { if (renderProfiles) renderProfiles(); }, setShared, switchTo: id => switchProfileTo(id) },
     diag: { log: diagLog, info: fn => { diagInfos.push(fn); }, text: diagText },
   };
 })();
