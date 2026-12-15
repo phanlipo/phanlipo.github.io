@@ -2,7 +2,7 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:1cfeeca0-719a-8dcf-9e6c-4a0d002afcea",
+  "serialNumber": "urn:uuid:4f5e4334-2ea0-8b52-8316-f8f63f120e23",
   "version": 1,
   "metadata": {
     "lifecycles": [
@@ -579,6 +579,18 @@
         {
           "type": "website",
           "url": "https://phanlipo.github.io/font-creator/"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "app:food-check",
+      "name": "food-check",
+      "description": "Lebensmittel-Check",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://phanlipo.github.io/food-check/"
         }
       ]
     },
@@ -5018,7 +5030,7 @@
       "bom-ref": "vendor:zxing-wasm",
       "name": "zxing-wasm",
       "version": "3.1.8",
-      "description": "DataMatrix-Decoder (WebAssembly) im SecurPharm-Scanner",
+      "description": "Barcode-Leser (WebAssembly) im SecurPharm-Scanner (DataMatrix) und im Lebensmittel-Check (EAN/UPC)",
       "licenses": [
         {
           "license": {
@@ -5050,7 +5062,7 @@
         },
         {
           "name": "phanlipo:used-by",
-          "value": "board-games, card-games, file-transfer, intercom, mail-account-qr, quartet, rock-paper-scissors, sea-battle, securpharm-scanner"
+          "value": "board-games, card-games, file-transfer, food-check, intercom, mail-account-qr, quartet, rock-paper-scissors, sea-battle, securpharm-scanner"
         },
         {
           "name": "phanlipo:offline-cache",
@@ -8437,6 +8449,7 @@
         "app:fireplace",
         "app:flashcards",
         "app:font-creator",
+        "app:food-check",
         "app:food-diary",
         "app:four-in-a-row",
         "app:fuel-prices",
@@ -8769,6 +8782,12 @@
       "dependsOn": [
         "vendor:pdf-lib",
         "vendor:pdfjs"
+      ]
+    },
+    {
+      "ref": "app:food-check",
+      "dependsOn": [
+        "vendor:zxing-wasm"
       ]
     },
     {
