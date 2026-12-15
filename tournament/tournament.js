@@ -33,6 +33,84 @@
     order.slice(count * size).forEach((p, i) => teams[i % count].members.push(p));
     return teams;
   }
+  /* ---------- Balanced teams ----------
+     ratings: { name: { s, d, a } } – strength 1–5 overall (s) or per position, defence (d) and attack (a);
+     missing values count as 3. Same team sizes as makeTeams. Several random starts (from the seed), each
+     improved by swapping two players while the teams get closer (best swap first); the closest result wins. Equal strengths
+     therefore still give different teams on every new seed.
+     With positions the first ceil(n/2) members of a team play in defence, the rest in attack (pos: 'd' | 'a');
+     a team's strength is the average of what its members bring on their positions, chosen as well as possible. */
+  const RATING_MIN = 1, RATING_MAX = 5, RATING_DEFAULT = 3;
+  function ratingOf(ratings, name, key) {
+    const v = ratings && ratings[name] && ratings[name][key];
+    return Number.isInteger(v) && v >= RATING_MIN && v <= RATING_MAX ? v : RATING_DEFAULT;
+  }
+  /** Strength of one team: { avg, def, att, members (defenders first), pos } */
+  function teamStrength(members, ratings, positions) {
+    const n = members.length;
+    if (!positions || n < 2) {
+      const sum = members.reduce((x, m) => x + ratingOf(ratings, m, positions ? 'd' : 's'), 0);
+      return { avg: n ? sum / n : 0, def: null, att: null, members: members.slice(), pos: positions ? members.map(() => 'd') : null };
+    }
+    // Best split: whoever gains most from defence over attack plays in defence (stable: ties keep the order)
+    const order = members.map((m, i) => ({ m, i, d: ratingOf(ratings, m, 'd'), a: ratingOf(ratings, m, 'a') }))
+      .sort((x, y) => (y.d - y.a) - (x.d - x.a) || x.i - y.i);
+    const nd = Math.ceil(n / 2);
+    const def = order.slice(0, nd).reduce((x, o) => x + o.d, 0), att = order.slice(nd).reduce((x, o) => x + o.a, 0);
+    return { avg: (def + att) / n, def: def / nd, att: att / (n - nd), members: order.map(o => o.m), pos: order.map((_, i) => i < nd ? 'd' : 'a') };
+  }
+  /* Cost = squared distance of the team values from their mean (avg; with positions half weight for defence
+     and attack each), kept as sums so a swap only recomputes the two teams involved */
+  const KEYS = ['avg', 'def', 'att'], WEIGHT = { avg: 1, def: 0.5, att: 0.5 };
+  function costOf(sums, n, positions) {
+    let c = 0;
+    for (const k of positions ? KEYS : ['avg']) c += WEIGHT[k] * (sums[k][1] - sums[k][0] ** 2 / n);
+    return c;
+  }
+  function balanceTeams(players, size, seed, ratings, positions) {
+    positions = !!positions && size > 1;
+    const r = rng(seed), starts = players.length > 24 ? 3 : 8, sig = m => positions ? ratingOf(ratings, m, 'd') * 8 + ratingOf(ratings, m, 'a') : ratingOf(ratings, m, 's');
+    let best = null;
+    for (let s = 0; s < starts; s++) {
+      const groups = makeTeams(players, size, Math.floor(r() * 2147483647)).map(t => t.members);
+      const n = groups.length;
+      if (n < 2) { best = { groups, cost: 0 }; break; }
+      let stats = groups.map(g => teamStrength(g, ratings, positions));
+      const sums = {};
+      for (const k of KEYS) sums[k] = [stats.reduce((x, st) => x + (st[k] || 0), 0), stats.reduce((x, st) => x + (st[k] || 0) ** 2, 0)];
+      let cost = costOf(sums, n, positions);
+      for (let pass = 0; pass < 200 && cost > 1e-9; pass++) {
+        let move = null;
+        for (let x = 0; x < n; x++) for (let y = x + 1; y < n; y++) {
+          for (let i = 0; i < groups[x].length; i++) for (let j = 0; j < groups[y].length; j++) {
+            if (sig(groups[x][i]) === sig(groups[y][j])) continue;   // same strengths: nothing changes
+            const gx = groups[x].slice(), gy = groups[y].slice();
+            [gx[i], gy[j]] = [gy[j], gx[i]];
+            const sx = teamStrength(gx, ratings, positions), sy = teamStrength(gy, ratings, positions);
+            const t = {};
+            for (const k of KEYS) {
+              const o1 = stats[x][k] || 0, o2 = stats[y][k] || 0, n1 = sx[k] || 0, n2 = sy[k] || 0;
+              t[k] = [sums[k][0] - o1 - o2 + n1 + n2, sums[k][1] - o1 * o1 - o2 * o2 + n1 * n1 + n2 * n2];
+            }
+            const c = costOf(t, n, positions);
+            if (c < cost - 1e-9 && (!move || c < move.c - 1e-9)) move = { c, x, y, gx, gy, sx, sy, t };
+          }
+        }
+        if (!move) break;
+        groups[move.x] = move.gx; groups[move.y] = move.gy;
+        stats = stats.slice(); stats[move.x] = move.sx; stats[move.y] = move.sy;
+        Object.assign(sums, move.t); cost = move.c;
+      }
+      if (!best || cost < best.cost - 1e-9) best = { groups: groups.map(g => g.slice()), cost };
+    }
+    return best.groups.map(g => {
+      const st = teamStrength(g, ratings, positions);
+      const team = { members: positions ? st.members : g, strength: Math.round(st.avg * 10) / 10 };
+      if (positions) team.pos = st.pos;
+      return team;
+    });
+  }
+
   /** "Anna", "Anna & Ben", "Anna, Ben & Cem" */
   function teamName(team) {
     const m = team.members;
@@ -111,13 +189,20 @@
   }
 
   /* ---------- A tournament ----------
-     { v: 1, mode, teams: [{ members }], results: { "<match no>": [scoreA, scoreB] }, created, view } */
+     { v: 1, mode, teams: [{ members, pos?, strength? }], results: { "<match no>": [scoreA, scoreB] }, created, view } */
   function create(mode, teams, seed) {
-    return { v: 1, mode, teams: teams.map(t => ({ members: t.members.slice() })), results: {}, seed: seed ?? null, created: Date.now() };
+    return { v: 1, mode, teams: teams.map(t => {
+      const out = { members: t.members.slice() };
+      if (Array.isArray(t.pos)) out.pos = t.pos.slice();
+      if (typeof t.strength === 'number') out.strength = t.strength;
+      return out;
+    }), results: {}, seed: seed ?? null, created: Date.now() };
   }
   function valid(c) {
     return !!c && typeof c === 'object' && MODES.includes(c.mode) && Array.isArray(c.teams) && c.teams.length >= 2 && c.teams.length <= 64 &&
-      c.teams.every(t => t && Array.isArray(t.members) && t.members.length && t.members.every(m => typeof m === 'string')) &&
+      c.teams.every(t => t && Array.isArray(t.members) && t.members.length && t.members.every(m => typeof m === 'string') &&
+        (t.pos == null || (Array.isArray(t.pos) && t.pos.length === t.members.length && t.pos.every(p => p === 'd' || p === 'a'))) &&
+        (t.strength == null || (typeof t.strength === 'number' && t.strength >= RATING_MIN && t.strength <= RATING_MAX))) &&
       !!c.results && typeof c.results === 'object' && !Array.isArray(c.results) &&
       Object.values(c.results).every(r => Array.isArray(r) && r.length === 2 && r.every(x => Number.isInteger(x) && x >= 0 && x <= 999));
   }
@@ -189,5 +274,5 @@
     return s.length > 1 && s[1].place === 1 ? null : s[0].team;
   }
 
-  window.Tournament = { newSeed, shuffle, makeTeams, teamName, stats, create, valid, games, sitsOut, koRounds, setResult, clearResult, standings, champion, dependents };
+  window.Tournament = { newSeed, shuffle, makeTeams, balanceTeams, teamStrength, RATING_MIN, RATING_MAX, RATING_DEFAULT, teamName, stats, create, valid, games, sitsOut, koRounds, setResult, clearResult, standings, champion, dependents };
 })();

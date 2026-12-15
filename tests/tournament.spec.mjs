@@ -64,6 +64,86 @@ test('teams of two are drawn from everyone, uneven numbers get a bigger team, th
   await expect(page.locator('[data-mode-info="ko"]')).toHaveText('2 Spiele, wer verliert, scheidet aus');
 });
 
+/** Sets a strength (key: Stärke / Abwehr / Sturm) of one player in the player list */
+const rate = (page, key, name, v) => page.getByRole('combobox', { name: `${key}: ${name}` }).selectOption(String(v));
+
+test('balanced by strength: equal teams, strength shown, kept on reload and after a remove with undo', async ({ page }) => {
+  // Strengths 5,5,5,4,4,3,3,2,2,1,1,1: six pairs of exactly 6 each are possible (5+1, 5+1, 5+1, 4+2, 4+2, 3+3)
+  const ratings = { A: 5, B: 5, C: 5, D: 4, E: 4, F: 3, G: 3, H: 2, I: 2, J: 1, K: 1, L: 1 };
+  await addPlayers(page, Object.keys(ratings).join(','));
+  await expect(page.locator('#players select')).toHaveCount(0);
+  await expect(page.locator('#positionsWrap')).toBeHidden();
+  await page.check('#optBalance');
+  await expect(page.locator('#positionsWrap')).toBeVisible();
+  for (const [name, v] of Object.entries(ratings)) await rate(page, 'Stärke', name, v);
+  const check = async () => {
+    await expect(page.locator('#teamPreview li')).toHaveCount(6);
+    await expect(page.locator('#teamPreview .badge')).toHaveText(Array(6).fill('Stärke 3,0'));
+    // Independently: each pair adds up to 6
+    for (const t of await page.locator('#teamPreview .name').allTextContents()) {
+      expect(t.split(' & ').reduce((x, n) => x + ratings[n], 0)).toBe(6);
+    }
+  };
+  await check();
+  const before = await page.locator('#teamPreview .name').allTextContents();
+  await page.click('#btnShuffle');
+  await check();
+  await page.reload();
+  await check();
+  await expect(page.getByRole('combobox', { name: 'Stärke: A' })).toHaveValue('5');
+  await page.getByRole('button', { name: 'Löschen: A' }).click();
+  await expect(page.getByRole('combobox', { name: 'Stärke: A' })).toHaveCount(0);
+  await page.locator('#toast button').click();
+  await expect(page.getByRole('combobox', { name: 'Stärke: A' })).toHaveValue('5');
+  await check();
+  expect(before).toHaveLength(6);
+  // Singles: nothing to balance
+  await page.locator('#size [data-size="1"]').click();
+  await expect(page.locator('#balanceWrap')).toBeHidden();
+  await expect(page.locator('#players select')).toHaveCount(0);
+});
+
+test('strength per position: everyone plays where they help most, positions are shown in the tournament', async ({ page }) => {
+  await addPlayers(page, 'Abby, Bert, Carl, Dana');
+  await page.check('#optBalance');
+  await page.check('#optPositions');
+  // Abby and Carl are defenders, Bert and Dana strikers: only defender + striker pairs give 5 and 5
+  for (const n of ['Abby', 'Carl']) { await rate(page, 'Abwehr', n, 5); await rate(page, 'Sturm', n, 1); }
+  for (const n of ['Bert', 'Dana']) { await rate(page, 'Abwehr', n, 1); await rate(page, 'Sturm', n, 5); }
+  await expect(page.locator('#teamPreview .badge')).toHaveText(['Stärke 5,0', 'Stärke 5,0']);
+  const lines = await page.locator('#teamPreview small').allTextContents();
+  expect(lines).toHaveLength(2);
+  for (const l of lines) expect(l).toMatch(/^Abwehr: (Abby|Carl) · Sturm: (Bert|Dana)$/);
+  await page.click('#btnStart');
+  await openMenuAt(page, '#teamList small');
+  await expect(page.locator('#teamList small')).toHaveText(lines);
+  await expect(page.locator('#teamList .badge')).toHaveText(['Stärke 5,0', 'Stärke 5,0']);
+  await page.reload();
+  await openMenuAt(page, '#teamList small');
+  await expect(page.locator('#teamList small')).toHaveText(lines);
+});
+
+test('balanceTeams: same seed same teams, uneven sizes, best position split', async ({ page }) => {
+  const r = await page.evaluate(() => {
+    const T = window.Tournament;
+    const players = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
+    const ratings = { a: { s: 5 }, b: { s: 1 }, c: { s: 4 }, d: { s: 2 }, e: { s: 3 }, f: { s: 3 }, g: { s: 3 } };
+    return {
+      same: JSON.stringify(T.balanceTeams(players, 2, 7, ratings, false)) === JSON.stringify(T.balanceTeams(players, 2, 7, ratings, false)),
+      sizes: T.balanceTeams(players, 2, 7, ratings, false).map(t => t.members.length).sort(),
+      all: T.balanceTeams(players, 2, 7, ratings, false).flatMap(t => t.members).sort(),
+      split: T.teamStrength(['x', 'y', 'z'], { x: { d: 1, a: 4 }, y: { d: 5, a: 5 }, z: { d: 4, a: 1 } }, true),
+    };
+  });
+  expect(r.same).toBe(true);
+  expect(r.sizes).toEqual([2, 2, 3]);
+  expect(r.all).toEqual(['a', 'b', 'c', 'd', 'e', 'f', 'g']);
+  // Two defend, one attacks: z (d4) and y (d5) defend, x (a4) attacks → (4 + 5 + 4) / 3
+  expect(r.split.pos).toEqual(['d', 'd', 'a']);
+  expect(r.split.members).toEqual(['z', 'y', 'x']);
+  expect(r.split.avg).toBeCloseTo(13 / 3);
+});
+
 test('round robin: everyone meets everyone once, results make the table and the winner', async ({ page }) => {
   await startFixed(page, ['Anna', 'Ben', 'Cem', 'Dora'], 'rr');
   // Circle method: round 1 A–D, B–C; round 2 C–A, D–B; round 3 A–B, C–D
