@@ -36,6 +36,7 @@
 //   tool:icon, tool:color                                icons (see build-icons.mjs), theme colour
 //   tool:short-name                                      name under the home-screen icon (≤ 12 chars)
 //   tool:storage                                         localStorage key prefix(es) of the app, comma-separated
+//   tool:profiles                                        "true": local profiles (menu "Profile", keys <prefix>p.<id>.…, see common.js and AGENTS.md)
 //   tool:share-target                                    accepted file types for "share to this app" (Android, one or several files),
 //                                                        e.g. "audio/*, .opus" – see AGENTS.md. The file extensions in it
 //                                                        also become file_handlers ("Open with", Windows/desktop); the help gets

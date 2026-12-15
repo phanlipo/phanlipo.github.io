@@ -7,15 +7,56 @@ window.Tools = (function () {
   /* ---------- localStorage (never throws: private mode, blocked storage, quota) ---------- */
   function load(key, fallback) {
     try {
-      const v = localStorage.getItem(key);
+      const v = localStorage.getItem(profileKey(key));
       return v == null ? fallback : JSON.parse(v);
     } catch (_) { return fallback; }
   }
   function save(key, value) {
-    try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (_) { return false; }
+    try { localStorage.setItem(profileKey(key), JSON.stringify(value)); return true; } catch (_) { return false; }
   }
   function remove(key) {
-    try { localStorage.removeItem(key); } catch (_) {}
+    try { localStorage.removeItem(profileKey(key)); } catch (_) {}
+  }
+
+  /* ---------- Local profiles (BACKEND-KONZEPT.md, phase 2) ----------
+     An app with <meta name="tool:profiles" content="true"> keeps its data per profile, e.g. "Privat", "Familie",
+     "Fußball". The list of profiles is the same in every app; which one is active is chosen per app:
+       localStorage "tools.profiles.v1" = { list: [{ id, name }], active: { "<app>": "<id>" } }
+     The default profile ("Privat"/"Private", id '') is not in the list, cannot be renamed or deleted and uses the
+     app's keys as they are – data from before profiles stays where it was. Another profile moves every key of the
+     app's prefixes (tool:storage) one level down: "split-costs.data.v1" → "split-costs.p.<id>.data.v1".
+     Tools.load/save/remove do that by themselves, so an app needs no changes; code that compares keys (a 'storage'
+     event) asks Tools.profiles.key(key). The profile is fixed when the page loads – switching reloads the page,
+     so an open tab never writes into another profile. Backups contain all profiles of the app and their names.
+     Not per profile: files kept with Tools.keep. Menu page "Profile" (setupProfiles), and a button
+     "Profil: <name>" in every element with data-profile-switch (hidden while only the default exists). */
+  const PROFILES_KEY = 'tools.profiles.v1';
+  const PROFILE_ID = /^[a-z0-9]{6,40}$/;
+  const MAX_PROFILES = 30, MAX_PROFILE_NAME = 40;
+  const profilesOn = !!document.querySelector('meta[name="tool:profiles"][content="true"]');
+  function profilesState() {
+    let d = null;
+    try { d = JSON.parse(localStorage.getItem(PROFILES_KEY)); } catch (_) {}
+    const seen = new Set();
+    const list = (d && Array.isArray(d.list) ? d.list : []).filter(p => p && PROFILE_ID.test(p.id) && !seen.has(p.id) && seen.add(p.id))
+      .map(p => ({ id: p.id, name: String(p.name == null ? '' : p.name).trim().slice(0, MAX_PROFILE_NAME) || p.id })).slice(0, MAX_PROFILES);
+    const active = {};
+    if (d && d.active && typeof d.active === 'object')
+      for (const [app, id] of Object.entries(d.active)) if (typeof id === 'string' && list.some(p => p.id === id)) active[app] = id;
+    return { list, active };
+  }
+  function profilesStore(s) {
+    try { localStorage.setItem(PROFILES_KEY, JSON.stringify(s)); return true; } catch (_) { return false; }
+  }
+  // Draws the menu page and the buttons "Profil: …" (set by setupProfiles; also after Tools.i18n, see applyI18n)
+  let renderProfiles = null;
+  const profileId = profilesOn ? (profilesState().active[appId()] || '') : '';
+  function profileKey(key) {
+    if (!profileId || typeof key !== 'string') return key;
+    const p = storagePrefixes().find(x => key.startsWith(x));
+    if (!p) return key;
+    const sub = p + (p.endsWith('.') ? '' : '.') + 'p.' + profileId + '.';
+    return key.startsWith(sub) ? key : sub + key.slice(p.length);
   }
 
   /* ---------- UI ---------- */
@@ -185,6 +226,12 @@ window.Tools = (function () {
     'lang.label': 'Sprache', 'settings.h': 'Einstellungen', 'settings.general': 'Allgemein',
     'theme.label': 'Darstellung', 'theme.light': 'Hell', 'theme.dark': 'Dunkel', 'theme.system': 'System',
     'layout.label': 'Ansicht', 'layout.auto': 'Auto', 'layout.mobile': 'Mobil', 'layout.desktop': 'Desktop',
+    'prof.h': 'Profile', 'prof.default': 'Privat', 'prof.btn': 'Profil: {name}', 'prof.new': 'Neues Profil',
+    'prof.info': 'Jedes Profil hat eigene Daten in dieser App, z. B. „Familie“ und „Fußball“. Die Profile gibt es in jeder App, die sie anbietet – welches gerade gilt, wählst du je App.',
+    'prof.active': 'aktiv', 'prof.rename': 'Umbenennen', 'prof.nameQ': 'Name des Profils',
+    'prof.dup': '„{name}“ gibt es schon.', 'prof.full': 'Höchstens {n} Profile.',
+    'prof.delQ': 'Profil „{name}“ löschen?\nSeine Daten in allen Apps werden gelöscht. Tipp: vorher in jeder App eine Sicherung speichern.',
+    'prof.deleted': 'Profil „{name}“ gelöscht', 'prof.renamed': 'Profil umbenannt',
   });
   Object.assign(dict.en, {
     'sw.updated': 'New version loaded – tap ↻ at the top to update',
@@ -219,6 +266,12 @@ window.Tools = (function () {
     'settings.h': 'Settings', 'settings.general': 'General',
     'theme.label': 'Appearance', 'theme.light': 'Light', 'theme.dark': 'Dark', 'theme.system': 'System',
     'layout.label': 'View', 'layout.auto': 'Auto', 'layout.mobile': 'Mobile', 'layout.desktop': 'Desktop',
+    'prof.h': 'Profiles', 'prof.default': 'Private', 'prof.btn': 'Profile: {name}', 'prof.new': 'New profile',
+    'prof.info': 'Each profile has its own data in this app, e.g. “Family” and “Football”. The profiles exist in every app that offers them – which one applies is chosen per app.',
+    'prof.active': 'active', 'prof.rename': 'Rename', 'prof.nameQ': 'Name of the profile',
+    'prof.dup': '“{name}” already exists.', 'prof.full': 'At most {n} profiles.',
+    'prof.delQ': 'Delete the profile “{name}”?\nIts data in all apps will be deleted. Tip: save a backup in each app first.',
+    'prof.deleted': 'Profile “{name}” deleted', 'prof.renamed': 'Profile renamed',
   });
 
   function t(key, vars) {
@@ -270,6 +323,7 @@ window.Tools = (function () {
     const apple = document.querySelector('meta[name="apple-mobile-web-app-title"]');
     if (apple) apple.content = (lang === 'en' && metaContent('tool:short-name-en')) || dict.de._shortName;
     document.querySelectorAll('[data-set-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.setLang === lang)));
+    if (renderProfiles) renderProfiles();
   }
 
   function setLang(l, remember) {
@@ -668,8 +722,12 @@ window.Tools = (function () {
   function exportData() {
     const data = {};
     for (const k of ownKeys()) data[k] = localStorage.getItem(k);
-    return { format: BACKUP_FORMAT, formatVersion: BACKUP_VERSION, app: appId(), title: document.title,
+    const out = { format: BACKUP_FORMAT, formatVersion: BACKUP_VERSION, app: appId(), title: document.title,
       exportedAt: new Date().toISOString(), data };
+    // Names of the local profiles that have data in the backup (keys "<prefix>p.<id>.…")
+    const used = profilesState().list.filter(p => Object.keys(data).some(k => k.includes('.p.' + p.id + '.')));
+    if (used.length) out.profiles = used;
+    return out;
   }
   function backupFile() {
     const day = new Date().toISOString().slice(0, 10);
@@ -703,6 +761,7 @@ window.Tools = (function () {
     try {
       clearData();
       for (const [k, v] of entries) localStorage.setItem(k, v);
+      importProfiles(backup);
     } catch (e) {
       // Roll back to the previous state (e.g. storage full)
       clearData();
@@ -711,8 +770,21 @@ window.Tools = (function () {
     }
     return entries.length;
   }
+  // Profile names from a backup (exportData): unknown ones join the list, known ones keep their current name
+  function importProfiles(backup) {
+    const part = backup.app === 'all' && backup.apps ? (backup.apps[appId()] || {}) : backup;
+    const extra = Array.isArray(part.profiles) ? part.profiles : Array.isArray(backup.profiles) ? backup.profiles : [];
+    if (!extra.length) return;
+    const s = profilesState();
+    for (const p of extra) {
+      if (!p || !PROFILE_ID.test(p.id) || s.list.some(x => x.id === p.id) || s.list.length >= MAX_PROFILES) continue;
+      s.list.push({ id: p.id, name: String(p.name == null ? '' : p.name).trim().slice(0, MAX_PROFILE_NAME) || p.id });
+    }
+    profilesStore(s);
+  }
   function clearData() {
-    for (const k of ownKeys()) remove(k);
+    // Raw keys of every profile (remove() would map them into the current profile)
+    try { for (const k of ownKeys()) localStorage.removeItem(k); } catch (_) {}
     // Files an app keeps on the device (Tools.keep, Cache Storage "file:<app>")
     keepClear();
   }
@@ -1251,6 +1323,113 @@ window.Tools = (function () {
     return page;
   }
 
+  /* Local profiles: menu page "Profile" and the switch buttons (storage: see "Local profiles" at the top) */
+  const profileName = (s, id) => id ? ((s.list.find(p => p.id === id) || {}).name || id) : t('prof.default');
+  function setupProfiles() {
+    const el = document.createElement('details');
+    el.className = 'card'; el.id = 'menuProfiles';
+    el.innerHTML = `<summary data-i18n="prof.h">${esc(t('prof.h'))}</summary>`
+      + `<p class="muted" data-i18n="prof.info">${esc(t('prof.info'))}</p><ul class="list-rows wrap" id="menuProfileList"></ul>`
+      + `<div class="row"><button type="button" class="btn" id="menuProfileNew">${icon('plus')}<span data-i18n="prof.new">${esc(t('prof.new'))}</span></button></div>`;
+    const ul = el.querySelector('ul');
+    const iconBtn = (ic, label, run) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'btn icon'; b.innerHTML = icon(ic);
+      b.setAttribute('aria-label', label); b.title = label.split(':')[0];
+      b.addEventListener('click', run);
+      return b;
+    };
+    renderProfiles = () => {
+      const s = profilesState();
+      ul.textContent = '';
+      for (const id of ['', ...s.list.map(p => p.id)]) {
+        const name = profileName(s, id), current = id === profileId;
+        const li = document.createElement('li');
+        if (current) li.className = 'current';
+        const open = document.createElement('button');
+        open.type = 'button'; open.className = 'open'; open.dataset.profile = id;
+        if (current) open.setAttribute('aria-current', 'true');
+        const nm = document.createElement('span'); nm.className = 'name'; nm.textContent = name;
+        open.append(nm);
+        if (current) { const meta = document.createElement('span'); meta.className = 'meta'; meta.textContent = t('prof.active'); open.append(meta); }
+        open.addEventListener('click', () => { if (!current) switchProfile(id); else menuClose(); });
+        li.append(open);
+        if (id) li.append(iconBtn('pencil', `${t('prof.rename')}: ${name}`, () => renameProfile(id)),
+          iconBtn('trash', `${t('ask.delete')}: ${name}`, () => deleteProfile(id)));
+        ul.append(li);
+      }
+      for (const box of document.querySelectorAll('[data-profile-switch]')) {
+        let b = box.querySelector('.profile-switch');
+        if (!b) {
+          b = document.createElement('button');
+          b.type = 'button'; b.className = 'btn profile-switch';
+          b.innerHTML = icon('users-group') + '<span></span>';
+          b.addEventListener('click', () => menuOpen('menuProfiles'));
+          box.append(b);
+        }
+        b.lastChild.textContent = t('prof.btn', { name: profileName(s, profileId) });
+        box.hidden = !s.list.length;
+      }
+    };
+    const askName = async (value, exceptId) => {
+      const v = await promptAsk(t('prof.nameQ'), { value, maxlength: MAX_PROFILE_NAME });
+      const name = v == null ? '' : v.trim().slice(0, MAX_PROFILE_NAME);
+      if (!name) return null;
+      const s = profilesState();
+      const taken = [t('prof.default'), dict.de['prof.default'], dict.en['prof.default'], ...s.list.filter(p => p.id !== exceptId).map(p => p.name)];
+      if (taken.some(x => x.toLowerCase() === name.toLowerCase())) { toast(t('prof.dup', { name })); return null; }
+      return name;
+    };
+    function switchProfile(id) {
+      const s = profilesState();
+      if (id) s.active[appId()] = id; else delete s.active[appId()];
+      profilesStore(s);
+      diagLog('profile switched', { default: !id });
+      layoutReload();
+    }
+    el.querySelector('#menuProfileNew').addEventListener('click', async () => {
+      if (profilesState().list.length >= MAX_PROFILES) { toast(t('prof.full', { n: MAX_PROFILES })); return; }
+      const name = await askName('', null);
+      if (!name) return;
+      const s = profilesState(), id = uid();
+      s.list.push({ id, name });
+      if (!profilesStore(s)) { toast(t('data.errWrite')); return; }
+      diagLog('profile created', { profiles: s.list.length });
+      switchProfile(id);
+    });
+    async function renameProfile(id) {
+      const s0 = profilesState();
+      const name = await askName(profileName(s0, id), id);
+      if (!name) return;
+      const s = profilesState(), p = s.list.find(x => x.id === id);
+      if (!p) return;
+      p.name = name;
+      profilesStore(s); renderProfiles(); toast(t('prof.renamed'));
+    }
+    async function deleteProfile(id) {
+      const name = profileName(profilesState(), id);
+      if (!await confirmAsk(t('prof.delQ', { name }), { action: 'delete' })) return;
+      const s = profilesState();
+      s.list = s.list.filter(p => p.id !== id);
+      for (const app of Object.keys(s.active)) if (s.active[app] === id) delete s.active[app];
+      profilesStore(s);
+      // The profile's data in every app: keys "<prefix>p.<id>.…" (ids are random, so no other key matches)
+      const mark = '.p.' + id + '.';
+      try { for (const k of Object.keys(localStorage)) if (k.includes(mark)) localStorage.removeItem(k); } catch (_) {}
+      diagLog('profile deleted', { profiles: s.list.length });
+      if (id === profileId) { layoutReload(); return; }
+      renderProfiles(); toast(t('prof.deleted', { name }));
+    }
+    // Another tab changed the list: show it, and leave a profile that was deleted there
+    window.addEventListener('storage', e => {
+      if (e.key !== PROFILES_KEY && e.key !== null) return;
+      if (profileId && !profilesState().list.some(p => p.id === profileId)) { layoutReload(); return; }
+      renderProfiles();
+    });
+    renderProfiles();
+    return el;
+  }
+
   function setupMenu() {
     // Apps (with help) and the start page (<body data-app-menu>: settings, install, footer)
     if (menuEl || !document.querySelector('details.help, body[data-app-menu]')) return;
@@ -1261,6 +1440,7 @@ window.Tools = (function () {
     const installEl = setupInstall();
     const shareEl = setupShare();
     const settingsEl = setupSettings(appParts);
+    const profilesEl = profilesOn ? setupProfiles() : null;
     menuEl = document.createElement('dialog');
     menuEl.className = 'menu-sheet'; menuEl.id = 'appMenu';
     menuEl.setAttribute('aria-labelledby', 'appMenuTitle');
@@ -1270,7 +1450,7 @@ window.Tools = (function () {
     const body = menuEl.querySelector('.menu-body');
     const group = document.createElement('div');
     group.className = 'menu-group menu-std'; // the standard list (settings, data, help, share, install)
-    for (const std of [{ el: settingsEl, icon: 'settings' }, { el: data, icon: 'database' }, { el: help, icon: 'help-circle' }, { el: shareEl, icon: 'share' }, { el: installEl, icon: 'device-mobile-down' }]) {
+    for (const std of [{ el: profilesEl, icon: 'users-group' }, { el: settingsEl, icon: 'settings' }, { el: data, icon: 'database' }, { el: help, icon: 'help-circle' }, { el: shareEl, icon: 'share' }, { el: installEl, icon: 'device-mobile-down' }]) {
       if (!std.el) continue;
       std.el.classList.add('menu-page');
       group.append(std.el);
@@ -1581,6 +1761,7 @@ window.Tools = (function () {
      JS errors, unhandled rejections and console warnings/errors are logged automatically. */
   const diagLines = [];
   const diagInfos = [];
+  if (profilesOn) diagInfos.push(() => ({ profiles: profilesState().list.length, profileActive: profileId ? 'other' : 'default' }));
   function diagStr(x) {
     if (typeof x === 'string') return x;
     if (x instanceof Error || (x && typeof x === 'object' && 'name' in x && 'message' in x)) return `${x.name}: ${x.message}`;
@@ -1662,6 +1843,8 @@ window.Tools = (function () {
     keep: { supported: keepSupported, put: keepPut, putJson: keepPutJson, get: keepGet, json: keepJson, remove: keepRemove, clear: keepClear, names: keepNames },
     fullscreen: { supported: fsSupported, active: fsActive, system: fsSystem, enter: fsEnter, exit: fsExit, toggle: fsToggle, onChange: fsOnChange },
     data: { exportData, validateBackup, importData, clearData, keys: ownKeys, prefixes: storagePrefixes, appId },
+    profiles: { enabled: profilesOn, key: profileKey, KEY: PROFILES_KEY,
+      active: () => ({ id: profileId, name: profileName(profilesState(), profileId) }), list: () => profilesState().list },
     diag: { log: diagLog, info: fn => { diagInfos.push(fn); }, text: diagText },
   };
 })();
