@@ -83,9 +83,10 @@ export function band({ arrive = 25 * 60000, width = 30, rate = 3 } = {}) {
   };
 }
 
-/** Routes the services. Options: rain(col,row,time) for the radar, current (null → 404), alerts, weather.
+/** Routes the services. Options: rain(col,row,time) for the radar, current (null → 404, or a function(url) → answer
+    or null), alerts (for a place), alertsAll (/alerts without a place: all of Germany), weather.
     Returns the list of requests (method + URL) for checks. */
-export async function mockWeather(page, { rain = () => 0, current = CURRENT, alerts = ALERTS, weather = null, measuredUntil = NOW - 5 * 60000, places = [] } = {}) {
+export async function mockWeather(page, { rain = () => 0, current = CURRENT, alerts = ALERTS, alertsAll = { alerts: [] }, weather = null, measuredUntil = NOW - 5 * 60000, places = [] } = {}) {
   const seen = [];
   await page.context().route(/^https:\/\/api\.brightsky\.dev\//, async route => {
     const url = new URL(route.request().url());
@@ -97,10 +98,11 @@ export async function mockWeather(page, { rain = () => 0, current = CURRENT, ale
     }
     if (url.pathname === '/weather') return json(weather || weatherAnswer(Date.parse(url.searchParams.get('date'))));
     if (url.pathname === '/current_weather') {
-      if (!current) return route.fulfill({ status: 404, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"detail":"No sources match your criteria"}' });
-      return json(current);
+      const cur = typeof current === 'function' ? current(url) : current;
+      if (!cur) return route.fulfill({ status: 404, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"detail":"No sources match your criteria"}' });
+      return json(cur);
     }
-    if (url.pathname === '/alerts') return json(alerts);
+    if (url.pathname === '/alerts') return json(url.search ? alerts : alertsAll);
     return route.fulfill({ status: 404, body: '' });
   });
   await page.context().route(/^https:\/\/nominatim\.openstreetmap\.org\//, route => {
