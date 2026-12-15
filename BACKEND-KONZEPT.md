@@ -76,7 +76,7 @@ Geprüft wird **in der Datenbank** (RLS, `topic_role()`/`can_write()`); die App 
 - Registrierung aus (`enable_signup: false`); unbekannte Adressen bekommen keinen Code.
 - Konten legt der Betreiber an: Dashboard *Invite user*, später Edge Function `invite` (prüft Betreiber-Rolle, geheimer Schlüssel nur in Supabase).
 - Anmelden mit **6-stelligem Code per E-Mail** (`signInWithOtp` mit `shouldCreateUser: false`). Kein Magic Link: Auf dem iPhone öffnet er Safari, nicht die installierte App (getrennter Speicher).
-- Eingebauter Mailversand reicht für wenige Personen; bei Bedarf eigener SMTP-Dienst (`config.jsonc`, Passwort als Secret).
+- **Eigener SMTP-Dienst ist Pflicht** für die Anmeldung per Code: Die Standard-Mail von Supabase enthält nur einen Link, und eigene Vorlagen erlaubt der kostenlose Tarif nur mit eigenem Mailversand (`config.jsonc`, Zugangsdaten als Secrets). Weiterer Auftragsverarbeiter → AVV.
 
 ## Abgleich
 

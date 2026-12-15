@@ -7,7 +7,7 @@ Datenbank und Anmeldung für geteilte Profile (Familie, Fußball …) als Code. 
 | `config.jsonc` | Einstellungen von Auth und API: **Registrierung aus**, Anmeldung per 6-stelligem Code, erlaubte Adressen, Tabellen nur mit ausdrücklichem `GRANT` |
 | `migrations/*.sql` | Tabellen, Rechte-Funktionen, Trigger, RLS-Regeln, `GRANT`s |
 | `tests/database/*.test.sql` | pgTAP-Tests: wer sieht und darf was (jede RLS-Regel hat einen Test) |
-| `templates/*.html` | E-Mails (Anmelde-Code, Einladung), zweisprachig |
+| `templates/*.html` | E-Mails (Anmelde-Code, Einladung), zweisprachig – **noch nicht aktiv**: im kostenlosen Tarif nur mit eigenem SMTP-Versand (siehe `config.jsonc`) |
 | `seed.sql` | Testkonten und ein Testprofil, **nur lokal** |
 | `package.json`, `package-lock.json` | feste Version der Supabase-CLI (für den Workflow, Updates per Dependabot) |
 | `../.github/workflows/supabase.yml` | testet bei PRs, spielt nach dem Merge auf `main` ein |
@@ -98,4 +98,5 @@ Server setzt bei Einträgen `created_by`, `updated_by`, Zeiten und `version` (+1
 
 - Wöchentlich Abweichungen zwischen Projekt und Repo prüfen (`supabase db diff`, `config diff --exit-code`).
 - `records` in die Realtime-Veröffentlichung aufnehmen, sobald eine App Echtzeit braucht.
-- Funktion `invite` (Phase 4), eigener SMTP-Versand, Kontingent je Profil.
+- **Eigener SMTP-Versand**: Voraussetzung für die Vorlagen und damit für die Anmeldung per Code (Standard-Mail enthält nur einen Link). Danach `template` und `smtp` in `config.jsonc` einschalten, Zugangsdaten als Secrets in der Environment `supabase`.
+- Funktion `invite` (Phase 4), Kontingent je Profil.

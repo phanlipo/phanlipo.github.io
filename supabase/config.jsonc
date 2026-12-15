@@ -68,17 +68,21 @@
       "otp_length": 6,
       "otp_expiry": 600,
       "max_frequency": "60s",
-      "template": {
-        "magic_link": {
-          "subject": "Dein Anmelde-Code / Your sign-in code",
-          "content_path": "./supabase/templates/magic_link.html"
-        },
-        "invite": {
-          "subject": "Einladung zu den Tools / Invitation to the tools",
-          "content_path": "./supabase/templates/invite.html"
-        }
-      }
-      // Eigener Mailversand, sobald nötig (eingebauter Versand ist stark begrenzt):
+      // Eigene Vorlagen (Code statt Link in der Mail) lehnt Supabase im kostenlosen Tarif ohne eigenen
+      // Mailversand ab („entitlement_required: auth.email_templates“) – und damit das ganze config push.
+      // Erst zusammen mit "smtp" unten wieder einschalten; bis dahin schickt Supabase seine Standard-Mail
+      // (nur Link, kein Code).
+      // "template": {
+      //   "magic_link": {
+      //     "subject": "Dein Anmelde-Code / Your sign-in code",
+      //     "content_path": "./supabase/templates/magic_link.html"
+      //   },
+      //   "invite": {
+      //     "subject": "Einladung zu den Tools / Invitation to the tools",
+      //     "content_path": "./supabase/templates/invite.html"
+      //   }
+      // },
+      // Eigener Mailversand (nötig für die Vorlagen; eingebauter Versand ist stark begrenzt):
       // "smtp": {
       //   "enabled": true,
       //   "host": "smtp.example.org",
