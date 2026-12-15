@@ -1534,6 +1534,69 @@ test.describe('flashcards tools', () => {
   });
 });
 
+test.describe('driving-theory tools', () => {
+  // Example questions, answers in catalogue order; topics narrow the round to known questions
+  const withSettings = (page, settings) => page.addInitScript(s => {
+    if (!localStorage.getItem('driving-theory.settings.v1')) localStorage.setItem('driving-theory.settings.v1', JSON.stringify(s));
+  }, settings);
+
+  test('without a catalogue every tool explains that one is needed', async ({ page }) => {
+    await open(page, '/driving-theory/');
+    for (const name of ['get_progress', 'get_question']) expect((await call(page, 'driving_theory_' + name, {})).error).toMatch(/No question catalogue/);
+    expect((await call(page, 'driving_theory_start_session', { mode: 'learn' })).error).toMatch(/No question catalogue/);
+    await expect(page.locator('#setup')).toBeVisible();
+  });
+
+  test('learning: number and multiple-choice answers are checked, shown and counted; the solution only after answering', async ({ page }) => {
+    await withSettings(page, { source: 'demo', shuffle: false, topics: ['Technik', 'Vorfahrt'], size: 20 });
+    await open(page, '/driving-theory/');
+    expect((await call(page, 'driving_theory_get_question', {})).error).toMatch(/No round is running/);
+    expect((await call(page, 'driving_theory_start_session', { mode: 'mistakes' })).error).toMatch(/no wrongly answered/);
+    const first = (await call(page, 'driving_theory_start_session', { mode: 'learn' })).result;
+    expect(first).toMatchObject({ mode: 'learn', number: 1, of: 2 });
+    expect(first).not.toHaveProperty('solution');
+    await expect(page.locator('#qText')).toHaveText(first.question);
+    for (let i = 0; i < 2; i++) {
+      const q = (await call(page, 'driving_theory_get_question', {})).result;
+      if (q.unit === 'mm') {
+        expect((await call(page, 'driving_theory_answer', { choices: [0] })).error).toMatch(/number question/);
+        const r = (await call(page, 'driving_theory_answer', { number: 1.6 })).result;
+        expect(r).toMatchObject({ correct: true, solution: 1.6 });
+        await expect(page.locator('#qFeedback')).toHaveText('Richtig!');
+      } else {
+        expect(q.answers).toEqual(['Wer von rechts kommt', 'Wer auf der breiteren Straße fährt', 'Wer zuerst an der Kreuzung ist']);
+        expect((await call(page, 'driving_theory_answer', { choices: [3] })).error).toMatch(/between 0 and 2/);
+        const r = (await call(page, 'driving_theory_answer', { choices: [1] })).result;
+        expect(r).toMatchObject({ correct: false, solution: [0] });
+        await expect(page.locator('#qFeedback')).toContainText('Leider falsch');
+        await expect(page.getByRole('checkbox', { name: 'Wer auf der breiteren Straße fährt' })).toBeChecked();
+      }
+      expect((await call(page, 'driving_theory_answer', { number: 1 })).error).toMatch(/already checked/);
+      await page.click('#btnNext');
+    }
+    await page.click('#btnQuit');
+    const p = (await call(page, 'driving_theory_get_progress', {})).result;
+    expect(p).toMatchObject({ catalog: 'Beispielfragen', questions: 2, learned: 0, wrong: 1, open: 1, topics: ['Technik', 'Vorfahrt'], exams: [] });
+  });
+
+  test('exam: answers are stored, the last one hands in; the result is shown and saved', async ({ page }) => {
+    await withSettings(page, { source: 'demo', shuffle: false, topics: [], size: 20 });
+    await open(page, '/driving-theory/');
+    let q = (await call(page, 'driving_theory_start_session', { mode: 'exam' })).result;
+    expect(q).toMatchObject({ mode: 'exam', number: 1, of: 12, secondsLeft: 2700 });
+    let last;
+    for (let i = 0; i < 12; i++) {
+      last = (await call(page, 'driving_theory_answer', q.answers ? { choices: [0] } : { number: 0 })).result;
+      if (i < 11) { expect(last.stored).toBe(true); expect(last.next).not.toHaveProperty('solution'); q = last.next; }
+    }
+    // All 12 example questions (8 basic, 4 additional), 46 points. Choice 0 alone is right for demo-03, -09, -11;
+    // demo-10 and -12 need two ticks (4 + 3 wrong); the 7 number questions answered with 0 are wrong (4+4+3+3+4+4+3 = 25)
+    expect(last).toEqual({ handedIn: true, passed: false, errorPoints: 32, maxPoints: 46, wrong: 9 });
+    await expect(page.locator('#h-result')).toHaveText('Nicht bestanden');
+    expect((await call(page, 'driving_theory_get_progress', {})).result.exams).toEqual([expect.objectContaining({ errorPoints: 32, questions: 12, passed: false })]);
+  });
+});
+
 test.describe('data-logger tools', () => {
   test.use({ timezoneId: 'Europe/Berlin' });
   const NOW = new Date('2026-10-30T12:00:00+01:00');
