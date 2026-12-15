@@ -11,6 +11,8 @@
 //      and on sharing/opening files (scripts/partials/help-files.html)   <!-- files:start/end -->
 //      and on vibration (scripts/partials/help-vibrate.html)             <!-- vibrate:start/end -->,
 //      for every app whose own scripts vibrate (Tools.vibrate / navigator.vibrate),
+//      and on full screen (scripts/partials/help-fullscreen.html)        <!-- fullscreen:start/end -->,
+//      for every app with <body data-fullscreen-button> (button in the header from common.js),
 //      and on speech output (scripts/partials/help-speech.html)          <!-- speech:start/end -->,
 //      for every app that loads assets/shared/speech-ui.js (the AI part not where SpeechUI.settings gets ai: false); the markers are
 //      added by this script before the agent section or "Fehlersuche"
@@ -674,6 +676,9 @@ function addMarkers(p, name, why) {
   put(p.file, html.slice(0, at) + `  <!-- ${name}:start --><!-- ${name}:end -->\n` + html.slice(at));
 }
 const vibrateMarkers = p => addMarkers(p, 'vibrate', 'vibrates');
+// Apps with the shared full screen button (common.js) get one help section on full screen and how to leave it
+const fullscreenBlock = readFileSync(join(ROOT, 'scripts/partials/help-fullscreen.html'), 'utf8').trim();
+const fsButton = p => /<body\b[^>]*\sdata-fullscreen-button\b/.test(read(p.file));
 // Apps that read aloud through the shared speech output get one help section on voices and downloads; the AI
 // part only where the app offers AI voices (not with SpeechUI.settings(…, { ai: false }), as the games do)
 const speechBlock = readFileSync(join(ROOT, 'scripts/partials/help-speech.html'), 'utf8').trim();
@@ -696,6 +701,9 @@ for (const p of pages) {
   const vib = isApp(p) && vibrates(p);
   if (vib) vibrateMarkers(p);
   setBlock(p.file, 'vibrate', vib ? renderVibrate() : '', false);
+  const fsb = isApp(p) && fsButton(p);
+  if (fsb) addMarkers(p, 'fullscreen', 'has the full screen button');
+  setBlock(p.file, 'fullscreen', fsb ? `\n  ${fullscreenBlock.replaceAll('\n', '\n  ')}\n  ` : '', false);
   const spk = isApp(p) && speaks(p);
   if (spk) addMarkers(p, 'speech', 'reads aloud (speech-ui.js)');
   setBlock(p.file, 'speech', spk ? renderSpeech(p) : '', false);

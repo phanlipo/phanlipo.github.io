@@ -21,7 +21,7 @@
 <meta name="tool:shortcuts" content="start: player-play: Fahrt starten | Start ride">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-i9QxB8hrDqGyFXFliLpKGOglxnY6pz/4+B0KcvVI2P8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-lD0jkDmZInwzCuhX3aDwqU3mlEc4YHZHuPj3qLD1pAA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -75,11 +75,10 @@ main{display:flex;flex-direction:column;gap:10px;padding:10px;max-width:1100px;m
 .ride-tools{margin-block-start:12px}
 </style>
 </head>
-<body class="stage">
+<body class="stage" data-fullscreen-button>
 <header>
   <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Fahrradcomputer</span></h1>
   <div class="stage-actions">
-    <button type="button" class="head-btn" id="btnFull" aria-label="Vollbild" title="Vollbild" data-i18n-attr="aria-label:full; title:full" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#maximize"/></svg></button>
   </div>
 </header>
 
@@ -206,6 +205,24 @@ main{display:flex;flex-direction:column;gap:10px;padding:10px;max-width:1100px;m
   <h3>Stored</h3>
   <p>Rides (values and track) and settings stay only in this browser (back them up or move them under “Back up data”). Your location is sent nowhere; the app also works offline.</p>
   </div>
+  <!-- fullscreen:start -->
+  <div data-lang="de">
+  <h3>Vollbild</h3>
+  <ul>
+    <li>Das Symbol oben in der Kopfleiste schaltet das Vollbild ein und wieder aus – dann verschwinden Status-, Navigations- und Adressleiste. Das funktioniert auch auf Tablets ohne Zurück-Geste. Ist die Kopfleiste ausgeblendet (etwa während eines Spiels), erst pausieren bzw. auf den Bildschirm tippen.</li>
+    <li>Außerdem beenden die Zurück-Geste und am Computer die Escape-Taste das Vollbild. Als App installiert startet sie gleich ohne Leisten; dann gibt es nichts umzuschalten.</li>
+    <li>iPhone: Safari erlaubt Webseiten kein Vollbild. Zum Home-Bildschirm hinzugefügt zeigt die App aber keine Safari-Leisten.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Full screen</h3>
+  <ul>
+    <li>The icon at the top of the header turns full screen on and off again – status, navigation and address bar disappear. This also works on tablets without a back gesture. If the header is hidden (during a game, say), pause first or tap the screen.</li>
+    <li>The back gesture and, on a computer, the Escape key end full screen too. Installed as an app, it starts without bars right away; then there is nothing to switch.</li>
+    <li>iPhone: Safari does not allow full screen for web pages. Added to the home screen, the app shows no Safari bars, though.</li>
+  </ul>
+  </div>
+  <!-- fullscreen:end -->
   <!-- agent:start -->
   <div data-lang="de">
   <h3>KI-Agenten (WebMCP)</h3>
@@ -225,7 +242,7 @@ main{display:flex;flex-direction:column;gap:10px;padding:10px;max-width:1100px;m
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 64b674d8e6c3</p>
+  <p class="footer-version">Version 20788edf4b39</p>
   <!-- footer:end -->
 </footer>
 
@@ -241,7 +258,7 @@ Tools.i18n({
     'st.none':'Dieser Browser kann den Standort nicht bestimmen.','st.pause':'Pausiert','st.done':'Fahrt beendet',
     saved:'Fahrt gespeichert','tooShort':'Unter 50 m – nicht gespeichert','deleted':'Fahrt gelöscht',
     started:'Fahrt gestartet – App geöffnet lassen','gpxFile':'fahrt-{d}.gpx','gpxSaved':'GPX gespeichert',
-    full:'Vollbild',fullOff:'Vollbild beenden',storeFull:'Speicher voll – Track wird nicht weiter aufgezeichnet',h:'h'},
+    storeFull:'Speicher voll – Track wird nicht weiter aufgezeichnet',h:'h'},
   en:{title:'Bike Computer',speed:'Speed',start:'Start ride',pause:'Pause',resume:'Resume',end:'End',history:'History',
     'tot.rides':'Rides','tot.time':'Riding time',histEmpty:'No ride saved yet.',settings:'Settings',units:'Units',
     autoPause:'Auto-pause: count riding time only while moving',fieldsH:'Display fields',fieldsReset:'Reset fields',
@@ -253,7 +270,7 @@ Tools.i18n({
     'st.none':'This browser cannot determine the location.','st.pause':'Paused','st.done':'Ride ended',
     saved:'Ride saved','tooShort':'Under 50 m – not saved','deleted':'Ride deleted',
     started:'Ride started – keep the app open','gpxFile':'ride-{d}.gpx','gpxSaved':'GPX saved',
-    full:'Full screen',fullOff:'Exit full screen',storeFull:'Storage full – the track is no longer recorded',h:'h'}
+    storeFull:'Storage full – the track is no longer recorded',h:'h'}
 });
 const t=Tools.t, $=Tools.$, log=Tools.diag.log;
 
@@ -628,15 +645,6 @@ $('btnStart').addEventListener('click',startRide);
 $('btnPause').addEventListener('click',pauseRide);
 $('btnResume').addEventListener('click',resumeRide);
 $('btnEnd').addEventListener('click',endRide);
-const full=$('btnFull');
-function renderFull(){
-  full.hidden=!Tools.fullscreen.supported()||Tools.fullscreen.system();
-  const on=Tools.fullscreen.active(), s=t(on?'fullOff':'full');
-  full.setAttribute('aria-label',s); full.title=s;
-  full.querySelector('use').setAttribute('href','../assets/icons.svg#'+(on?'minimize':'maximize'));
-}
-full.addEventListener('click',()=>Tools.fullscreen.toggle());
-Tools.fullscreen.onChange(renderFull);
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden'&&rec&&rec.state==='run')saveRec(); });
 window.addEventListener('pagehide',()=>{ if(rec&&rec.state==='run')saveRec(); });
 
@@ -646,13 +654,13 @@ if(rec&&rec.state==='run'){
   if(rec.runFrom!=null){ rec.moveMs+=Math.max(0,(rec.saved||rec.runFrom)-rec.runFrom); rec.runFrom=null; }
   restart(); startWatch(); log('ride continued after reload');
 }
-buildFields(); renderAll(); renderFull();
+buildFields(); renderAll();
 setInterval(tick,1000);
 if(Tools.shortcut()==='start')startRide();
 Tools.diag.info(()=>({state:rec?rec.state:'none',gps:status,accuracy:acc==null?null:Math.round(acc),fixes:rec?rec.n||0:0,
   points:rec?rec.track.length:0,watch:watchId!==null,moving,autoPause:settings.autoPause,units:settings.units,
   rides:rides.length,geolocation:geoOk(),wakeLock:Tools.wakeLock.active(),trackFull}));
-Tools.onLang(()=>{ renderAll(); renderFull(); });
+Tools.onLang(()=>{ renderAll(); });
 
 /* ---------- WebMCP ---------- */
 const kmh=ms=>Math.round(ms*36)/10, km=m=>Math.round(m/10)/100;

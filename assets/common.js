@@ -163,6 +163,7 @@ window.Tools = (function () {
   Object.assign(dict.de, {
     'sw.updated': 'Neue Version geladen – oben ↻ tippen zum Aktualisieren',
     'sw.reload': 'Neu laden – neue Version',
+    'fs.on': 'Vollbild', 'fs.off': 'Vollbild beenden',
     'data.saved': 'Sicherung gespeichert', 'data.loaded': 'Sicherung geladen', 'data.cleared': 'Daten gelöscht',
     'data.none': 'Noch keine gespeicherten Daten.', 'data.one': 'gespeicherter Eintrag', 'data.many': 'gespeicherte Einträge',
     'data.lt1kb': 'unter 1 KB', 'data.kb': 'ca. {n} KB', 'data.file': 'sicherung',
@@ -188,6 +189,7 @@ window.Tools = (function () {
   Object.assign(dict.en, {
     'sw.updated': 'New version loaded – tap ↻ at the top to update',
     'sw.reload': 'Reload – new version',
+    'fs.on': 'Full screen', 'fs.off': 'Exit full screen',
     'lang.label': 'Language',
     'help.summary': 'Help & troubleshooting',
     'footer.home': 'All tools on phanlipo.github.io', 'footer.ai': 'AI-generated · no warranty', 'footer.licenses': 'Open source licences',
@@ -1544,6 +1546,31 @@ window.Tools = (function () {
     document.addEventListener('webkitfullscreenchange', run);
     try { fsMq && fsMq.addEventListener('change', run); } catch (_) {}
   }
+
+  /* Full screen button in the header for every app with <body data-fullscreen-button> (feature "Vollbild"):
+     maximize ↔ minimize, first among the quick actions (UI-KONZEPT.md: view before result). It is the one way out
+     of full screen that works everywhere – tablets often have no back gesture. Hidden where the page cannot switch
+     (iPhone) and in the installed app in display mode "fullscreen". Games hide the header while playing, so the
+     button shows on the start card, in the pause and after the game. Apps that need something else (own bar,
+     full screen of one element) keep their own button and do not set the attribute. */
+  function setupFsButton() {
+    const actions = document.body.hasAttribute('data-fullscreen-button') && document.querySelector('body > header .stage-actions');
+    if (!actions) return;
+    const btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'head-btn fs-btn'; btn.id = 'btnFull';
+    btn.innerHTML = icon('maximize');
+    const render = () => {
+      const on = fsActive(), label = t(on ? 'fs.off' : 'fs.on');
+      btn.hidden = !fsSupported() || fsSystem();
+      btn.setAttribute('aria-label', label); btn.title = label;
+      btn.querySelector('use').setAttribute('href', ICON_URL + (on ? '#minimize' : '#maximize'));
+    };
+    btn.addEventListener('click', () => { diagLog('fullscreen button'); fsToggle(); });
+    actions.prepend(btn);
+    render(); fsOnChange(render); onLang(render);
+  }
+  if (document.querySelector('body > footer')) setupFsButton();
+  else document.addEventListener('DOMContentLoaded', setupFsButton);
 
   /* ---------- Diagnostics: "Diagnose kopieren" (block at the end of the help, see template/) ----------
      Tools.diag.log(...parts)  one line in the log: steps, results, errors – never user content (texts, passwords,

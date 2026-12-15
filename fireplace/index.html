@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="fireplace.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qZEgl8EOS5xwlwoI1QTSJalqX9hpVXZxjMNNC3WGsSA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-XHFIU10a4SLO4wPj65LCsB5rZp1HJ3r2PBNkFsdYYGo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -53,11 +53,10 @@ body.bars-hidden #bar{transform:translateY(110%);opacity:0;pointer-events:none}
 .set-h:first-of-type{margin-top:0}
 </style>
 </head>
-<body class="stage">
+<body class="stage" data-fullscreen-button>
 <header>
   <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Kaminfeuer</span></h1>
   <div class="stage-actions">
-    <button type="button" class="head-btn" id="btnFull" aria-label="Vollbild" title="Vollbild" data-i18n-attr="aria-label:full; title:full" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#maximize"/></svg></button>
   </div>
 </header>
 
@@ -135,6 +134,24 @@ body.bars-hidden #bar{transform:translateY(110%);opacity:0;pointer-events:none}
   <h3>Stored</h3>
   <p>Only the settings (flame size, sparks, sound, volume, timer length) stay in this browser (back them up or move them under “Back up data”). Nothing is sent to a server; the app also works offline.</p>
   </div>
+  <!-- fullscreen:start -->
+  <div data-lang="de">
+  <h3>Vollbild</h3>
+  <ul>
+    <li>Das Symbol oben in der Kopfleiste schaltet das Vollbild ein und wieder aus – dann verschwinden Status-, Navigations- und Adressleiste. Das funktioniert auch auf Tablets ohne Zurück-Geste. Ist die Kopfleiste ausgeblendet (etwa während eines Spiels), erst pausieren bzw. auf den Bildschirm tippen.</li>
+    <li>Außerdem beenden die Zurück-Geste und am Computer die Escape-Taste das Vollbild. Als App installiert startet sie gleich ohne Leisten; dann gibt es nichts umzuschalten.</li>
+    <li>iPhone: Safari erlaubt Webseiten kein Vollbild. Zum Home-Bildschirm hinzugefügt zeigt die App aber keine Safari-Leisten.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Full screen</h3>
+  <ul>
+    <li>The icon at the top of the header turns full screen on and off again – status, navigation and address bar disappear. This also works on tablets without a back gesture. If the header is hidden (during a game, say), pause first or tap the screen.</li>
+    <li>The back gesture and, on a computer, the Escape key end full screen too. Installed as an app, it starts without bars right away; then there is nothing to switch.</li>
+    <li>iPhone: Safari does not allow full screen for web pages. Added to the home screen, the app shows no Safari bars, though.</li>
+  </ul>
+  </div>
+  <!-- fullscreen:end -->
   <!-- agent:start -->
   <div data-lang="de">
   <h3>KI-Agenten (WebMCP)</h3>
@@ -154,7 +171,7 @@ body.bars-hidden #bar{transform:translateY(110%);opacity:0;pointer-events:none}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version f4c2f830bdac</p>
+  <p class="footer-version">Version 364774f3bafd</p>
   <!-- footer:end -->
 </footer>
 
@@ -166,9 +183,9 @@ body.bars-hidden #bar{transform:translateY(110%);opacity:0;pointer-events:none}
 Tools.i18n({
   de:{timerOff:'Timer',timerAria:'Schlaf-Timer: {state}',off:'aus',min:'{n} min',left:'noch {n} min',
     out:'Das Feuer ist aus. „Nachlegen“ zündet es wieder an.',outToast:'Das Feuer ist heruntergebrannt.',
-    soundOn:'Knistern an',soundOff:'Knistern aus',fullOff:'Vollbild beenden',
+    soundOn:'Knistern an',soundOff:'Knistern aus',
     'mcp.set':'Feuer eingestellt','mcp.log':'Holz nachgelegt'},
-  en:{title:'Fireplace',full:'Full screen',fullOff:'Exit full screen',fireLabel:'Burning fireplace',log:'Add log',sound:'Crackle',
+  en:{title:'Fireplace',fireLabel:'Burning fireplace',log:'Add log',sound:'Crackle',
     settings:'Settings',size:'Flames','size.small':'Small','size.medium':'Medium','size.large':'Large',sparks:'Flying sparks',
     soundH:'Crackling',volume:'Volume',timerH:'Sleep timer',screenH:'Screen',awake:'Keep the screen on while the fire burns',
     autoHide:'Hide the bars after a few seconds',
@@ -252,7 +269,7 @@ function renderSettings(){
   }
   $('optAwake').checked=s.awake; $('optAutoHide').checked=s.autoHide;
 }
-function render(){ renderTimer(); renderSound(); renderSettings(); renderFull(); if(out)$('outNote').textContent=t('out'); }
+function render(){ renderTimer(); renderSound(); renderSettings(); if(out)$('outNote').textContent=t('out'); }
 
 /* ---------- Controls ---------- */
 function setTimer(m){
@@ -290,16 +307,8 @@ if(s.sound){
   document.addEventListener('pointerdown',go,true); document.addEventListener('keydown',go,true);
 }
 
-/* ---------- Full screen ---------- */
-const full=$('btnFull');
-function renderFull(){
-  full.hidden=!Tools.fullscreen.supported()||Tools.fullscreen.system();
-  const on=Tools.fullscreen.active(), l=t(on?'fullOff':'full');
-  full.setAttribute('aria-label',l); full.title=l;
-  full.querySelector('use').setAttribute('href','../assets/icons.svg#'+(on?'minimize':'maximize'));
-}
-full.addEventListener('click',()=>{ Tools.fullscreen.toggle(); armHide(); });
-Tools.fullscreen.onChange(renderFull);
+/* ---------- Full screen: button in the header from common.js (data-fullscreen-button); afterwards the bars hide again ---------- */
+Tools.fullscreen.onChange(()=>armHide());
 
 /* ---------- Bars: tap on the fire shows/hides them; they hide by themselves after a while ---------- */
 let hideTimer=0;

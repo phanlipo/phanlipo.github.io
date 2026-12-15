@@ -98,7 +98,7 @@ Verbindliche Zuordnung von Bedeutung zu Tabler-Name. Alle Namen sind gegen `@tab
 | Schließen / Close | `x` | `business-card`, `piano`, `treasure-hunt` |
 | Zurück / Weiter (Seite, Woche, Oktave) | `chevron-left` / `chevron-right` | `piano`, `duty-roster` |
 | Aufklappen | `chevron-down` | (▸ ▾ als Zeichen in `<summary>`) |
-| Vollbild / Vollbild beenden | `maximize` / `minimize` | `pdf-viewer` |
+| Vollbild / Vollbild beenden | `maximize` / `minimize` | Kopfleiste per `data-fullscreen-button` (`common.js`), z. B. `air-hockey`, `fireplace`; in eigener Leiste `pdf-viewer` |
 | Mini-Fenster im Vordergrund (Document Picture-in-Picture) | `picture-in-picture` | `voice-memo` |
 | Alles zeigen, Einpassen | `focus-centered` | `mind-map` |
 | Vergrößern / Verkleinern | `zoom-in` / `zoom-out` | – („+“/„−“ als Text in `function-plotter`) |

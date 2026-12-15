@@ -189,6 +189,35 @@ for (const app of apps()) {
       }
     });
 
+    // AGENTS.md "Vollbild": apps with <body data-fullscreen-button> get the shared header button (common.js) –
+    // the way out of full screen on tablets without a back gesture
+    test('full screen button in the header switches full screen on and off', async ({ page }) => {
+      await page.addInitScript(() => {
+        let el = null;
+        const set = v => { el = v; document.dispatchEvent(new Event('fullscreenchange')); };
+        Object.defineProperty(document, 'fullscreenElement', { get: () => el, configurable: true });
+        Object.defineProperty(document, 'fullscreenEnabled', { get: () => true, configurable: true });
+        Element.prototype.requestFullscreen = function () { set(this); return Promise.resolve(); };
+        document.exitFullscreen = () => { set(null); return Promise.resolve(); };
+      });
+      await page.goto(url);
+      const wanted = await page.evaluate(() => document.body.hasAttribute('data-fullscreen-button'));
+      const btn = page.locator('body > header .fs-btn');
+      if (!wanted) { await expect(btn).toHaveCount(0); return; }
+      await expect(btn).toBeVisible();
+      await expect(btn).toHaveAttribute('aria-label', 'Vollbild');
+      await expect(page.locator('body > header .stage-actions > .head-btn:not([hidden])').first()).toHaveClass(/fs-btn/);
+      await btn.click();
+      await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(true);
+      await expect(btn).toHaveAttribute('aria-label', 'Vollbild beenden');
+      await expect(btn.locator('use')).toHaveAttribute('href', /#minimize$/);
+      await btn.click();
+      await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(false);
+      await expect(btn).toHaveAttribute('aria-label', 'Vollbild');
+      await switchLang(page, 'en');
+      await expect(btn).toHaveAttribute('aria-label', 'Full screen');
+    });
+
     // UI-KONZEPT.md 4c: on a computer Ctrl/⌘+Z works wherever the app has an undo button (Tools.undoKeys)
     test('undo/redo buttons answer to Ctrl/⌘+Z', async ({ page }) => {
       await page.goto(url);
