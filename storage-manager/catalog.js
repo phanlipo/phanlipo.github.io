@@ -767,6 +767,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "optical-illusions",
+   "title": "Optische Täuschungen",
+   "titleEn": "Optical Illusions",
+   "color": "#6741d9",
+   "storage": [
+    "optical-illusions."
+   ]
+  },
+  {
    "id": "pdf-viewer",
    "title": "PDF ansehen",
    "titleEn": "PDF Viewer",

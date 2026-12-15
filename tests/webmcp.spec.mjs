@@ -6506,3 +6506,28 @@ test.describe('food-check tools', () => {
     expect(seen).toEqual([]);
   });
 });
+
+test.describe('optical-illusions tools', () => {
+  test.beforeEach(async ({ page }) => { await open(page, '/optical-illusions/'); });
+
+  test('list_illusions reads, show_illusion opens one and shows its solution', async ({ page }) => {
+    let r = await call(page, 'optical_illusions_list_illusions', {});
+    expect(r.result.illusions.map(i => i.id)).toEqual(['mueller-lyer', 'ebbinghaus', 'poggendorff', 'cafe-wall', 'contrast',
+      'hermann', 'afterimage', 'kanizsa', 'necker', 'stepping-feet']);
+    expect(r.result.illusions[0]).toEqual({ id: 'mueller-lyer', group: 'geometry', open: false, values: { angle: 35, fin: 35, reveal: false }, solution: false });
+    expect(r.result.illusions.find(i => i.id === 'necker').solution).toBeNull();
+    await expect(page.locator('#overview')).toBeVisible();
+
+    r = await call(page, 'optical_illusions_show_illusion', { illusion: 'kanizsa', solution: true });
+    expect(r.result).toMatchObject({ id: 'kanizsa', open: true, solution: true });
+    await expect(page.locator('#kanizsa')).toBeVisible();
+    await expect(page.locator('#kanizsa-reveal')).toBeChecked();
+    await expect(page.locator('#kanizsa svg .il-guide')).toHaveCount(1);
+
+    r = await call(page, 'optical_illusions_show_illusion', { illusion: 'hermann' });
+    expect(r.result).toMatchObject({ id: 'hermann', open: true, solution: null });
+    await expect(page.locator('#hermann')).toBeVisible();
+    expect((await call(page, 'optical_illusions_show_illusion', { illusion: 'necker', solution: true })).ok).toBe(false);
+    expect((await call(page, 'optical_illusions_show_illusion', { illusion: 'nope' })).ok).toBe(false);
+  });
+});
