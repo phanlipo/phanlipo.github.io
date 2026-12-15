@@ -125,14 +125,14 @@
     strings: {
       de: { 'pr.title': 'Paare finden', 'pr.desc': 'Zwei Karten umdrehen: Ein Paar darfst du behalten und nochmal ziehen, sonst ist der Nächste dran. Wer die meisten Paare hat, gewinnt – allein zählt, wie wenige Versuche du brauchst.',
         'pr.grid': 'Karten', 'pr.card': 'Karte {n}', 'pr.down': 'verdeckt', 'pr.taken': 'Paar von {p}', 'pr.size': 'Paare',
-        'pr.hint': 'Zwei Karten umdrehen', 'pr.hint2': 'Zweite Karte umdrehen', 'pr.next': 'Weiter', 'pr.match': '{p} findet ein Paar!', 'pr.miss': 'Kein Paar.', 'pr.flipped': '{p} dreht um.',
+        'pr.hint': 'Zwei Karten umdrehen', 'pr.hint2': 'Zweite Karte umdrehen', 'pr.hint3': 'Weiter tippen', 'pr.next': 'Weiter', 'pr.match': '{p} findet ein Paar!', 'pr.miss': 'Kein Paar.', 'pr.flipped': '{p} dreht um.',
         'pr.got': '{n} Paare', 'pr.got1': '1 Paar', 'pr.tries': '{n} Versuche', 'pr.tries1': '1 Versuch', 'pr.solo': 'Geschafft in {n} Versuchen.',
         'pr.p.cat': 'Katze', 'pr.p.dog': 'Hund', 'pr.p.fish': 'Fisch', 'pr.p.butterfly': 'Schmetterling', 'pr.p.apple': 'Apfel', 'pr.p.cherry': 'Kirsche', 'pr.p.leaf': 'Blatt', 'pr.p.flower': 'Blume',
         'pr.p.sun': 'Sonne', 'pr.p.moon': 'Mond', 'pr.p.star': 'Stern', 'pr.p.heart': 'Herz', 'pr.p.car': 'Auto', 'pr.p.bike': 'Fahrrad', 'pr.p.plane': 'Flugzeug', 'pr.p.rocket': 'Rakete',
         'pr.p.umbrella': 'Schirm', 'pr.p.music': 'Note', 'pr.p.bell': 'Glocke', 'pr.p.key': 'Schlüssel', 'pr.p.crown': 'Krone', 'pr.p.gift': 'Geschenk', 'pr.p.snowflake': 'Schneeflocke', 'pr.p.anchor': 'Anker' },
       en: { 'pr.title': 'Pairs', 'pr.desc': 'Turn over two cards: keep a pair and go again, otherwise the next player goes. Most pairs win – alone, it counts how few tries you need.',
         'pr.grid': 'Cards', 'pr.card': 'Card {n}', 'pr.down': 'face down', 'pr.taken': 'pair of {p}', 'pr.size': 'Pairs',
-        'pr.hint': 'Turn over two cards', 'pr.hint2': 'Turn over a second card', 'pr.next': 'Continue', 'pr.match': '{p} finds a pair!', 'pr.miss': 'No pair.', 'pr.flipped': '{p} turns a card.',
+        'pr.hint': 'Turn over two cards', 'pr.hint2': 'Turn over a second card', 'pr.hint3': 'Tap Continue', 'pr.next': 'Continue', 'pr.match': '{p} finds a pair!', 'pr.miss': 'No pair.', 'pr.flipped': '{p} turns a card.',
         'pr.got': '{n} pairs', 'pr.got1': '1 pair', 'pr.tries': '{n} tries', 'pr.tries1': '1 try', 'pr.solo': 'Done in {n} tries.',
         'pr.p.cat': 'Cat', 'pr.p.dog': 'Dog', 'pr.p.fish': 'Fish', 'pr.p.butterfly': 'Butterfly', 'pr.p.apple': 'Apple', 'pr.p.cherry': 'Cherry', 'pr.p.leaf': 'Leaf', 'pr.p.flower': 'Flower',
         'pr.p.sun': 'Sun', 'pr.p.moon': 'Moon', 'pr.p.star': 'Star', 'pr.p.heart': 'Heart', 'pr.p.car': 'Car', 'pr.p.bike': 'Bicycle', 'pr.p.plane': 'Plane', 'pr.p.rocket': 'Rocket',
@@ -142,7 +142,7 @@
     ui: {
       board,
       buttons: v => v.moves.filter(m => m.a === 'next').map(m => ({ m, label: 'pr.next', primary: true })),
-      hint: (v, x) => !v.moves.length || v.moves[0].a === 'next' ? '' : v.st.open.length ? x.t('pr.hint2') : x.t('pr.hint'),
+      hint: (v, x) => !v.moves.length ? '' : v.moves[0].a === 'next' ? x.t('pr.hint3') : v.st.open.length ? x.t('pr.hint2') : x.t('pr.hint'),
       last: (v, x) => {
         const l = v.st.last;
         if (!l) return '';
