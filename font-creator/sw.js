@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "font-creator";
-const VERSION = '64dba43c4ea4';
+const VERSION = '5dda8167bebd';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",
@@ -13,10 +13,46 @@ const FILES = [
   "icon-maskable-512.png",
   "icon.svg",
   "manifest.webmanifest",
+  "pdf-export.js",
+  "pdf-worker.mjs",
   "ttf.js",
   "../assets/base.css",
   "../assets/common.js",
-  "../assets/icons.svg"
+  "../assets/icons.svg",
+  "../assets/shared/pdf-open.mjs",
+  "../assets/vendor/pdf-lib/pdf-lib.min.js",
+  "../assets/vendor/pdfjs/iccs/CGATS001Compat-v2-micro.icc",
+  "../assets/vendor/pdfjs/pdf.min.mjs",
+  "../assets/vendor/pdfjs/pdf.worker.min.mjs",
+  "../assets/vendor/pdfjs/standard_fonts/FoxitDingbats.pfb",
+  "../assets/vendor/pdfjs/standard_fonts/FoxitFixed.pfb",
+  "../assets/vendor/pdfjs/standard_fonts/FoxitFixedBold.pfb",
+  "../assets/vendor/pdfjs/standard_fonts/FoxitFixedBoldItalic.pfb",
+  "../assets/vendor/pdfjs/standard_fonts/FoxitFixedItalic.pfb",
+  "../assets/vendor/pdfjs/standard_fonts/FoxitSerif.pfb",
+  "../assets/vendor/pdfjs/standard_fonts/FoxitSerifBold.pfb",
+  "../assets/vendor/pdfjs/standard_fonts/FoxitSerifBoldItalic.pfb",
+  "../assets/vendor/pdfjs/standard_fonts/FoxitSerifItalic.pfb",
+  "../assets/vendor/pdfjs/standard_fonts/FoxitSymbol.pfb",
+  "../assets/vendor/pdfjs/standard_fonts/LICENSE_FOXIT",
+  "../assets/vendor/pdfjs/standard_fonts/LICENSE_LIBERATION",
+  "../assets/vendor/pdfjs/standard_fonts/LiberationSans-Bold.ttf",
+  "../assets/vendor/pdfjs/standard_fonts/LiberationSans-BoldItalic.ttf",
+  "../assets/vendor/pdfjs/standard_fonts/LiberationSans-Italic.ttf",
+  "../assets/vendor/pdfjs/standard_fonts/LiberationSans-Regular.ttf",
+  "../assets/vendor/pdfjs/wasm/LICENSE_JBIG2",
+  "../assets/vendor/pdfjs/wasm/LICENSE_OPENJPEG",
+  "../assets/vendor/pdfjs/wasm/LICENSE_PDFJS_JBIG2",
+  "../assets/vendor/pdfjs/wasm/LICENSE_PDFJS_OPENJPEG",
+  "../assets/vendor/pdfjs/wasm/LICENSE_PDFJS_QCMS",
+  "../assets/vendor/pdfjs/wasm/LICENSE_PDFJS_QUICKJS",
+  "../assets/vendor/pdfjs/wasm/LICENSE_QCMS",
+  "../assets/vendor/pdfjs/wasm/LICENSE_QUICKJS",
+  "../assets/vendor/pdfjs/wasm/jbig2.wasm",
+  "../assets/vendor/pdfjs/wasm/jbig2_nowasm_fallback.js",
+  "../assets/vendor/pdfjs/wasm/openjpeg.wasm",
+  "../assets/vendor/pdfjs/wasm/openjpeg_nowasm_fallback.js",
+  "../assets/vendor/pdfjs/wasm/qcms_bg.wasm"
 ];
 // Large libraries: folder -> cache name (contains the library version, survives app updates)
 const RUNTIME = {};
