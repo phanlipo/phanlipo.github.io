@@ -1,7 +1,7 @@
 # Supabase (supabase/, Konzept BACKEND-KONZEPT.md, Ablauf supabase/README.md):
 #   Pull requests that change supabase/: start the local database (Docker), apply every migration from
 #     scratch plus seed.sql, run the pgTAP tests (supabase test db). No secrets.
-#   Push to main that changes supabase/, or by hand: the same tests, then in the environment supabase-prod
+#   Push to main that changes supabase/, or by hand: the same tests, then in the environment supabase
 #     (secrets SUPABASE_ACCESS_TOKEN and SUPABASE_DB_PASSWORD, only main, optional approval) a preview
 #     (db push --dry-run, config diff) and the real db push and config push.
 # The CLI comes from supabase/package-lock.json (npm package: a JS shim plus a platform package with the
@@ -61,7 +61,7 @@ jobs:
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    environment: supabase-prod
+    environment: supabase
     permissions:
       contents: read
     env:
@@ -83,7 +83,7 @@ jobs:
       - name: Secrets vorhanden?
         run: |
           if [ -z "$SUPABASE_ACCESS_TOKEN" ] || [ -z "$SUPABASE_DB_PASSWORD" ]; then
-            echo "::error::Secrets SUPABASE_ACCESS_TOKEN and SUPABASE_DB_PASSWORD missing in environment supabase-prod (supabase/README.md)."
+            echo "::error::Secrets SUPABASE_ACCESS_TOKEN and SUPABASE_DB_PASSWORD missing in environment supabase (supabase/README.md)."
             exit 1
           fi
       - name: Vorschau

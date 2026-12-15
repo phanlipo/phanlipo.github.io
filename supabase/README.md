@@ -60,13 +60,13 @@ Geheim und **nie im Repo**: geheimer Schlüssel (`sb_secret_…`, umgeht RLS) un
    ```
    (Wirkt mit der nächsten Anmeldung. Nutzer können `app_metadata` nicht selbst ändern.)
 
-**Secrets für den Workflow** – GitHub → *Settings → Environments* → `supabase-prod`:
+**Secrets für den Workflow** – GitHub → *Settings → Environments* → `supabase`:
 
 - *Deployment branches*: nur `main`; optional *Required reviewers*: Betreiberin (jedes Einspielen wartet dann auf „Approve“).
 - *Environment secrets*: `SUPABASE_DB_PASSWORD` (Datenbank-Passwort, neu setzbar unter *Project Settings → Database*) und `SUPABASE_ACCESS_TOKEN` (https://supabase.com/dashboard/account/tokens).
 - Nicht als Repository-Secret (sonst lesbar für alle Workflows und Branches), nie in Chat, Repo oder `config.jsonc`.
 
-**Einspielen** nur über den Workflow `supabase.yml`: nach dem Merge eines PRs, der `supabase/` ändert (oder per *Run workflow* auf `main`), laufen erst die Tests, dann in `supabase-prod` die Vorschau (`db push --dry-run`, `config diff`, in der Job-Zusammenfassung), dann `db push` und `config push`. Deshalb **PRs mit Änderungen in `supabase/` nie ohne Rückfrage mergen** – der Merge ist das Einspielen.
+**Einspielen** nur über den Workflow `supabase.yml`: nach dem Merge eines PRs, der `supabase/` ändert (oder per *Run workflow* auf `main`), laufen erst die Tests, dann in `supabase` die Vorschau (`db push --dry-run`, `config diff`, in der Job-Zusammenfassung), dann `db push` und `config push`. Deshalb **PRs mit Änderungen in `supabase/` nie ohne Rückfrage mergen** – der Merge ist das Einspielen.
 
 Notfalls von Hand (eigener Rechner, Passwort aus dem Passwort-Manager):
 
