@@ -20,7 +20,7 @@
 <meta name="tool:storage" content="storage-manager.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-y2oDv/jRctyEvjx35klfjcg7fh3QLZ0jMVisFvQOWmc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Txu8/4cfC3XB8r1Rs9qFZxjNnVvNyQ4Ti8JIl/K+NLo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -210,7 +210,7 @@ main{position:relative}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 169e02529932</p>
+  <p class="footer-version">Version 8409a43088e7</p>
   <!-- footer:end -->
 </footer>
 
@@ -524,7 +524,8 @@ function backupData(){
       const k=localStorage.key(i);
       if(COMMON_KEYS.includes(k)){ common[k]=localStorage.getItem(k); continue; }
       const id=ownerOfKey(k);
-      if(!id)continue;
+      // ".local." = only for this device (e.g. a device's private key, common.js): never in a backup
+      if(!id||k.includes('.local.'))continue;
       if(!apps[id])apps[id]={title:APP.get(id).title,data:{}};
       apps[id].data[k]=localStorage.getItem(k);
     }
@@ -590,8 +591,8 @@ input.addEventListener('change',async()=>{
       if(p.id!=='*')try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(ownerOfKey(k)===p.id)owned.push(k); } }catch(_){}
       const before=owned.map(k=>[k,localStorage.getItem(k)]).filter(x=>x[1]!==null);
       try{
-        for(const k of owned)localStorage.removeItem(k);
-        for(const [k,v] of p.entries)localStorage.setItem(k,v);
+        for(const k of owned)if(!k.includes('.local.'))localStorage.removeItem(k);
+        for(const [k,v] of p.entries)if(!k.includes('.local.'))localStorage.setItem(k,v);
         n++;
       }catch(_){
         for(const [k] of p.entries)try{ localStorage.removeItem(k); }catch(__){}

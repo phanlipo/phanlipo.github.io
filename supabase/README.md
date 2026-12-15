@@ -89,11 +89,15 @@ members      (profile_id, user_id, role)                ← admin | editor | vie
 topics       (profile_id, app, topic, default_role, edit_scope)   ← was das Profil teilt
 topic_roles  (profile_id, app, topic, user_id, role)    ← abweichende Rolle einer Person im Thema
 records      (id, profile_id, app, topic, key, payload, version, deleted, created_by, updated_by, …)
+devices      (profile_id, app, topic, device_id, user_id, public_key, seen_at)   ← Geräte eines Raums
+mailbox      (id, profile_id, app, topic, sender, sender_device, recipient, recipient_device, ref, body, expires_at)
 ```
 
 Geltende Rolle in einem Thema (`topic_role()`): Betreiberin und Profil-Admins → `admin`; sonst `topic_roles` → `topics.default_role` → `members.role`; kein Mitglied oder Thema nicht freigegeben → kein Zugriff. Schreiben (`can_write()`): `admin` immer, `editor` bei `edit_scope = 'all'` alles, bei `'own'` nur eigene Einträge, `viewer` nie.
 
 Server setzt bei Einträgen `created_by`, `updated_by`, Zeiten und `version` (+1 je Änderung, für Konfliktprüfung: `update … where version = <bekannt>`); Profil, App, Thema und Schlüssel eines Eintrags sind fest. Gelöscht wird zum Abgleich weich (`deleted = true`). `find_account(email)` gibt Betreiberin und Profil-Admins zu einer genau passenden Adresse Konto-ID und Namen (zum Aufnehmen in der App), allen anderen nichts. Der letzte Admin eines Profils kann weder gehen noch herabgestuft werden – deshalb scheitert auch das Löschen seines Kontos, bis es einen anderen Admin gibt.
+
+**Räume** (`20261218000000_rooms.sql`, Seite: `Cloud.room` in `cloud.js`): private Realtime-Kanäle `room:<app>:<thema>:<profil>` für Presence und Broadcast. Die Regeln auf `realtime.messages` lassen nur zu, wer das Thema sehen darf (`room_role(realtime.topic())`); `postgres_changes` geht darüber nicht. `devices` hält den öffentlichen Schlüssel je Gerät (der Server setzt `user_id`; nur `seen_at` änderbar; höchstens 10 je Person, älteste fallen weg; wer das Profil verlässt, verliert seine Geräte). `mailbox` hält Nachrichten an Geräte, die gerade nicht da sind: nur Ende-zu-Ende-verschlüsselt (`body` muss `E1.…` sein, ≤ 16 000 Zeichen), Absender = eigenes Gerät, Empfänger = Gerät des Raums (der Server setzt `recipient`), schreiben wie `can_write()`, lesen und löschen nur Absender und Empfänger, 30 Tage, höchstens 2000 je Absender. Was die Datenbank sieht: wer, wann, an wen, wie viel – nie Inhalte.
 
 ## Noch offen
 

@@ -108,6 +108,8 @@ Verbindliche Zuordnung von Bedeutung zu Tabler-Name. Alle Namen sind gegen `@tab
 | Symbolansicht / Icon view (Raster statt Liste, gedrückt = an) | `layout-grid` | Startseite |
 | Sperren / Entsperren / Lock, Unlock | `lock` / `lock-open` | `keepass-viewer`, `pdf-viewer` |
 | Geheimes zeigen / verbergen / Show, hide | `eye` / `eye-off` | `keepass-viewer`, `mail-account-qr` |
+| Wieder verbinden (über das Konto) / Connect again | `plug-connected` | `intercom` |
+| Ende-zu-Ende verschlüsselt (Zustand, kein Knopf) | `lock` | `intercom` (über das Konto verbundene Geräte) |
 
 ### Spiel & Mitspieler
 
