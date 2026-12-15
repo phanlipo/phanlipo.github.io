@@ -224,7 +224,7 @@ function renderCards() {
   const order = areas.flatMap(a => SUBGROUPS[a] ? [a, SUBGROUPS[a]] : [a]);
   const groups = order.map(g => [g, tools.filter(t => groupOf(t) === g)]).filter(([, list]) => list.length);
   const icon = name => `<svg class="ic" aria-hidden="true"><use href="assets/icons.svg#${name}"/></svg>`;
-  // Search, group switch and filter: hidden until the page script runs (no JS = the plain grouped list).
+  // Search, view switch (list or icon grid A–Z, filled by the page script), group switch and filter: hidden until the page script runs (no JS = the plain grouped list).
   // The switch has one button per group; none pressed = all groups, tapping the pressed one again = all.
   // The bar sticks to the top while scrolling.
   const filter = `  <div class="filter-anchor"></div>
@@ -234,6 +234,7 @@ function renderCards() {
         ${icon('search')}
         <input type="search" id="q" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="Apps durchsuchen" aria-label="Apps durchsuchen" data-i18n-attr="placeholder:search; aria-label:search">
       </div>
+      <button type="button" class="btn icon view-btn" aria-pressed="false" aria-label="Symbolansicht" title="Symbolansicht" data-i18n-attr="aria-label:view; title:view">${icon('layout-grid')}</button>
       <button type="button" class="btn filter-btn" aria-expanded="false" aria-controls="filter-panel">${icon('filter')}<span data-i18n="filter">Filter</span><span class="filter-count" hidden></span></button>
     </div>
     <div class="seg area" role="group" aria-label="Bereich" data-i18n-attr="aria-label:f-area">
@@ -255,6 +256,10 @@ ${row('f-topic', 'Thema', topics)}${row('f-feat', 'Funktion', features)}    </di
     <h2 id="h-recent">${icon('history')}<span data-i18n="recent.h">Zuletzt benutzt</span></h2>
     <ul class="shelf-row"></ul>
   </section>
+  <section class="launcher" id="launcher" aria-labelledby="h-launcher" hidden>
+    <h2 id="h-launcher" class="sr-only" data-i18n="launcher.h">Alle Apps von A bis Z</h2>
+    <ul class="launcher-grid"></ul>
+  </section>
 `;
   const item = t => `      <li class="app" data-folder="${t.folder}" data-tags="${escHtml(JSON.stringify([...t.tags, ...t.features]))}">
         ${t.icon ? `<img src="${t.folder}/icon.svg" alt="" width="40" height="40">` : '<span class="noicon"></span>'}
@@ -271,7 +276,7 @@ ${ts.map(item).join('\n')}
   }).join('\n');
   // English texts of the list and filters for the start page script (Tools.i18n)
   const en = { 'f-area': 'Area', 'f-topic': 'Topic', 'f-feat': 'Feature', filter: 'Filter',
-    search: 'Search apps', 'search.none': 'No matching app found.' };
+    search: 'Search apps', 'search.none': 'No matching app found.', view: 'Icon view', 'launcher.h': 'All apps from A to Z' };
   for (const x of new Set([...tools.flatMap(t => [...t.tags, ...t.features]), ...order])) en['tag.' + x] = TAGS_EN[x];
   for (const t of tools) {
     en[`card.${t.folder}.title`] = t.titleEn; en[`card.${t.folder}.desc`] = t.descriptionEn;

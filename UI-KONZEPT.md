@@ -105,6 +105,7 @@ Verbindliche Zuordnung von Bedeutung zu Tabler-Name. Alle Namen sind gegen `@tab
 | Neu laden (Update) | `refresh` – in der Kopfleiste nur dafür | `common.js` |
 | Aktualisieren: neue Daten holen (Kopfleiste, Symbol ohne Text) | `cloud-download` | `weather` |
 | Favorit / Favourite (gefüllt = gesetzt) | `star` | Startseite |
+| Symbolansicht / Icon view (Raster statt Liste, gedrückt = an) | `layout-grid` | Startseite |
 | Sperren / Entsperren / Lock, Unlock | `lock` / `lock-open` | `keepass-viewer`, `pdf-viewer` |
 | Geheimes zeigen / verbergen / Show, hide | `eye` / `eye-off` | `keepass-viewer`, `mail-account-qr` |
 
