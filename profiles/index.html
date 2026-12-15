@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Profile &amp; Konto</title>
+<meta name="description" content="Profile wie „Familie“ oder „Fußball“ für alle Apps anlegen, umbenennen und löschen, sehen, welches wo gilt, und mit einem Konto Profile mit anderen teilen.">
+<meta name="tool:tags" content="Alltag, Werkzeug">
+<meta name="tool:features" content="KI-Agent">
+<meta name="tool:webmcp" content="get_profiles">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann lesen, welche Profile es gibt und in welchen Apps sie gerade gelten. Anlegen, Löschen, Anmelden und Teilen kann nur der Nutzer selbst.">
+<meta name="tool:webmcp-help-en" content="An AI agent can read which profiles exist and in which apps they currently apply. Only the user can create, delete, sign in and share.">
+<meta name="tool:icon" content="users-group">
+<meta name="tool:color" content="#4d5bb3">
+<meta name="tool:short-name" content="Profile">
+<meta name="tool:title-en" content="Profiles &amp; Account">
+<meta name="tool:description-en" content="Create, rename and delete profiles like “Family” or “Football” for all apps, see which one applies where, and share profiles with others through an account.">
+<meta name="tool:short-name-en" content="Profiles">
+<meta name="tool:storage" content="profiles.">
+<meta name="tool:cloud" content="*">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-IgFnHI3F6V1D4PWYmNyNwBU3F9j+jCYI5VKnz3ExENw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tysoyarvdaqlgpxkiixs.supabase.co wss://tysoyarvdaqlgpxkiixs.supabase.co; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Profile">
+<meta name="theme-color" content="#4d5bb3">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+:root{--accent:#4d5bb3;--accent-text:#ffffff;--page-width:760px}
+@media (prefers-color-scheme: dark){:root{--accent:#a9b4f0;--accent-text:#141a3d}}
+main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;gap:12px}
+.card>p{margin-block:6px}
+.list-rows a.open{display:block;text-decoration:none;color:inherit}
+#btnNew{margin-top:8px}
+#backRow[hidden]{display:none}
+</style>
+</head>
+<body>
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Profile &amp; Konto</span></h1>
+  <p class="sub" data-i18n="sub">Ein Profil hat in jeder App eigene Daten.</p>
+</header>
+
+<main>
+  <div class="row" id="backRow" hidden><a class="btn" id="btnBack" href="../"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrow-left"/></svg><span></span></a></div>
+  <section class="card" aria-labelledby="h-local">
+    <h2 id="h-local" data-i18n="localH">Profile auf diesem Gerät</h2>
+    <p class="form-hint" data-i18n="localHint">Gelten für alle Apps mit Profilen. Welches Profil gerade gilt, wählst du in der App: Menü → Profile.</p>
+    <ul class="list-rows wrap" id="localList"></ul>
+    <button type="button" class="btn primary block" id="btnNew"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#plus"/></svg><span data-i18n="new">Neues Profil</span></button>
+  </section>
+
+  <section class="card" aria-labelledby="h-account">
+    <h2 id="h-account" data-i18n="accountH">Konto &amp; geteilte Profile</h2>
+    <div id="accountSlot"></div>
+  </section>
+
+  <section class="card" aria-labelledby="h-apps">
+    <h2 id="h-apps" data-i18n="appsH">Apps mit Profilen</h2>
+    <ul class="list-rows" id="appList"></ul>
+  </section>
+</main>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+
+<details class="help card">
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+  <div data-lang="de">
+  <p>Mit Profilen trennst du Daten, z. B. die Abrechnung der Familie von der des Fußballvereins. Hier verwaltest du sie für alle Apps auf einmal.</p>
+  <h3>Profile</h3>
+  <ul>
+    <li><strong>Privat</strong> ist immer da und hat die Daten, die eine App schon vor den Profilen hatte. Es lässt sich nicht umbenennen oder löschen.</li>
+    <li><strong>Neues Profil</strong> legt ein Profil an, das in jeder App mit Profilen erscheint. Welches gilt, wählst du je App: dort Menü → <em>Profile</em> (oder der Knopf „Profil: …“). Unter „Apps mit Profilen“ steht, welches Profil wo gerade gilt.</li>
+    <li><strong>Löschen</strong> entfernt das Profil und seine Daten in allen Apps. Vorher in jeder App unter „Daten sichern“ eine Sicherung speichern, wenn du die Daten noch brauchst – Sicherungen enthalten alle Profile einer App mit ihren Namen.</li>
+    <li>Lokale Profile liegen nur in diesem Browser; nichts davon geht ins Netz.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>Profiles keep data apart, e.g. the family’s expenses from the football club’s. Here you manage them for all apps at once.</p>
+  <h3>Profiles</h3>
+  <ul>
+    <li><strong>Private</strong> is always there and holds the data an app had before profiles. It cannot be renamed or deleted.</li>
+    <li><strong>New profile</strong> creates a profile that shows up in every app with profiles. Which one applies is chosen per app: there menu → <em>Profiles</em> (or the button “Profile: …”). “Apps with profiles” shows which profile applies where.</li>
+    <li><strong>Delete</strong> removes the profile and its data in all apps. Save a backup in each app under “Back up data” first if you still need the data – backups hold every profile of an app with its name.</li>
+    <li>Local profiles stay in this browser only; nothing of them goes online.</li>
+  </ul>
+  </div>
+  <!-- cloud:start -->
+  <div data-lang="de">
+  <h3>Konto &amp; geteilte Profile</h3>
+  <ul>
+    <li>Ohne Anmeldung bleibt alles auf dem Gerät. Mit einem Konto lassen sich Profile wie „Familie“ mit anderen teilen. Konten gibt es nur auf Einladung; angemeldet wird mit einem Code per E-Mail auf der Seite <a href="../profiles/">Profile &amp; Konto</a> (in jeder App mit Profilen: Menü → <em>Profile</em> → <em>Profile verwalten</em>).</li>
+    <li>Geteilt wird nur, was die App dafür anbietet und ein Admin des Profils freigegeben hat. Diese Daten, deine E-Mail-Adresse und wer was geändert hat liegen dann bei Supabase (Server in Irland), alles andere bleibt auf dem Gerät – auch alle lokalen Profile.</li>
+    <li>Abgeglichen wird beim Öffnen, wenn die App wieder sichtbar ist und nach Änderungen. Solange die App offen ist, meldet Supabase Änderungen anderer sofort (eine Verbindung nur für das gerade gezeigte geteilte Profil, beendet, sobald die App im Hintergrund ist); klappt das nicht, wird jede Minute abgeglichen. Offline geht es weiter; Änderungen werden später nachgeschickt. Haben zwei Personen denselben Eintrag geändert, gilt die spätere Änderung – manche Apps führen beide zusammen (steht dann oben in der Hilfe).</li>
+    <li>Was du darfst, steht im Profil (Admin, Bearbeiten, Ansehen) und wird auf dem Server geprüft. Eine Änderung ohne Berechtigung wird zurückgenommen.</li>
+    <li>Verwalten: auf <a href="../profiles/">Profile &amp; Konto</a> das geteilte Profil antippen. Admins nehmen dort Mitglieder über ihre E-Mail-Adresse auf (das Konto muss es schon geben), ändern Rollen, benennen um und legen je App fest, was das Profil teilt. Jede Person kann ein Profil verlassen. Welches Profil in einer App gilt, wählst du in der App selbst (Menü → <em>Profile</em>).</li>
+    <li>Abmelden entfernt die geteilten Profile von diesem Gerät, auf dem Server bleiben sie. Das Konto löschen lassen: beim Betreiber, der dich eingeladen hat.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Account &amp; shared profiles</h3>
+  <ul>
+    <li>Without signing in everything stays on the device. With an account you can share profiles like “Family” with others. Accounts are by invitation only; you sign in with a code sent by e-mail on the page <a href="../profiles/">Profiles &amp; Account</a> (in every app with profiles: menu → <em>Profiles</em> → <em>Manage profiles</em>).</li>
+    <li>Only what the app offers for it and an admin of the profile has released is shared. That data, your e-mail address and who changed what are then stored at Supabase (servers in Ireland); everything else stays on the device – including all local profiles.</li>
+    <li>Matching happens when the app opens, when it is shown again and after changes. While the app is open, Supabase reports changes by others right away (one connection, only for the shared profile being shown, ended as soon as the app is in the background); if that does not work, matching runs every minute. Offline you can keep going; changes are sent later. If two people changed the same entry, the later change counts – some apps join both (then said further up in the help).</li>
+    <li>What you may do is set in the profile (admin, edit, view) and checked on the server. A change without permission is taken back.</li>
+    <li>Managing: on <a href="../profiles/">Profiles &amp; Account</a> tap the shared profile. Admins add members there by their e-mail address (the account must exist already), change roles, rename and choose per app what the profile shares. Anyone can leave a profile. Which profile applies in an app you choose in the app itself (menu → <em>Profiles</em>).</li>
+    <li>Signing out removes the shared profiles from this device; they stay on the server. To have the account deleted, ask the operator who invited you.</li>
+  </ul>
+  </div>
+  <!-- cloud:end -->
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann lesen, welche Profile es gibt und in welchen Apps sie gerade gelten. Anlegen, Löschen, Anmelden und Teilen kann nur der Nutzer selbst. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can read which profiles exist and in which apps they currently apply. Only the user can create, delete, sign in and share. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version f8b20d42559a</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script src="apps.js"></script>
+<script src="../assets/shared/cloud.js"></script>
+<script>
+(function(){
+'use strict';
+Tools.i18n({
+  de:{back:'Zurück zu {app}',activeIn:'gilt in: {apps}',nowhere:'gilt noch in keiner App',std:'Standard',
+    nameQ:'Name des Profils',renameL:'Umbenennen: {name}',deleteL:'Löschen: {name}',
+    dup:'„{name}“ gibt es schon.',full:'Höchstens {n} Profile.',write:'Speichern nicht möglich (Speicher voll oder gesperrt).',
+    created:'Profil „{name}“ angelegt',renamed:'Profil umbenannt',deleted:'Profil „{name}“ gelöscht',
+    delQ:'Profil „{name}“ löschen?\nSeine Daten in allen Apps werden gelöscht. Tipp: vorher in jeder App eine Sicherung speichern.',
+    profileOf:'Profil: {name}',shared:'geteilt'},
+  en:{title:'Profiles & Account',sub:'A profile has its own data in every app.',localH:'Profiles on this device',
+    localHint:'They apply to all apps with profiles. Which profile is in use you choose in the app: menu → Profiles.',
+    new:'New profile',accountH:'Account & shared profiles',appsH:'Apps with profiles',
+    back:'Back to {app}',activeIn:'in use in: {apps}',nowhere:'not in use in any app yet',std:'default',
+    nameQ:'Name of the profile',renameL:'Rename: {name}',deleteL:'Delete: {name}',
+    dup:'“{name}” already exists.',full:'At most {n} profiles.',write:'Saving is not possible (storage full or blocked).',
+    created:'Profile “{name}” created',renamed:'Profile renamed',deleted:'Profile “{name}” deleted',
+    delQ:'Delete the profile “{name}”?\nIts data in all apps will be deleted. Tip: save a backup in each app first.',
+    profileOf:'Profile: {name}',shared:'shared'}
+});
+const t=Tools.t, P=Tools.profiles;
+const APPS=window.PROFILE_APPS||[];
+const appTitle=a=>Tools.lang()==='en'?(a.titleEn||a.title):a.title;
+const appById=id=>APPS.find(a=>a.id===id);
+// Opened from an app (menu → Profile → Profile verwalten): a way back
+const from=appById(new URLSearchParams(location.search).get('from')||'');
+
+function iconBtn(ic,label,run){
+  const b=document.createElement('button');
+  b.type='button';b.className='btn icon';b.innerHTML=Tools.icon(ic);
+  b.setAttribute('aria-label',label);b.title=label.split(':')[0];
+  b.addEventListener('click',run);
+  return b;
+}
+function row(name,meta){
+  const li=document.createElement('li');
+  const box=document.createElement('span');box.className='open';
+  const nm=document.createElement('span');nm.className='name';nm.textContent=name;
+  const mt=document.createElement('span');mt.className='meta';mt.textContent=meta;
+  box.append(nm,mt);li.append(box);
+  return li;
+}
+const usedIn=id=>P.activeIn(id).map(appById).filter(Boolean).map(appTitle);
+
+function renderLocal(){
+  const ul=Tools.$('localList');ul.textContent='';
+  ul.append(row(P.defaultName(),t('std')));
+  for(const p of P.list().filter(x=>!x.cloud)){
+    const apps=usedIn(p.id);
+    const li=row(p.name,apps.length?t('activeIn',{apps:apps.join(', ')}):t('nowhere'));
+    li.append(iconBtn('pencil',t('renameL',{name:p.name}),()=>rename(p.id,p.name)),
+      iconBtn('trash',t('deleteL',{name:p.name}),()=>remove(p.id,p.name)));
+    ul.append(li);
+  }
+}
+function renderApps(){
+  const ul=Tools.$('appList');ul.textContent='';
+  const list=P.list();
+  const active={};
+  for(const p of list)for(const app of P.activeIn(p.id))active[app]=p;
+  for(const a of APPS){
+    const li=document.createElement('li');
+    const link=document.createElement('a');link.className='open';link.href='../'+a.id+'/';
+    const nm=document.createElement('span');nm.className='name';nm.textContent=appTitle(a);
+    const p=active[a.id];
+    const mt=document.createElement('span');mt.className='meta';
+    mt.textContent=t('profileOf',{name:p?p.name:P.defaultName()})+(p&&p.cloud?' · '+t('shared'):'');
+    link.append(nm,mt);li.append(link);ul.append(li);
+  }
+}
+function renderBack(){
+  Tools.$('backRow').hidden=!from;
+  if(!from)return;
+  Tools.$('btnBack').href='../'+from.id+'/';
+  Tools.$('btnBack').lastChild.textContent=t('back',{app:appTitle(from)});
+}
+function render(){ renderLocal(); renderApps(); renderBack(); }
+
+function problem(r){
+  if(r.error==='dup')Tools.toast(t('dup',{name:r.name}));
+  else if(r.error==='full')Tools.toast(t('full',{n:r.max}));
+  else if(r.error==='write')Tools.toast(t('write'));
+}
+Tools.$('btnNew').addEventListener('click',async()=>{
+  if(P.list().length>=P.MAX){Tools.toast(t('full',{n:P.MAX}));return;}
+  const v=await Tools.prompt(t('nameQ'),{maxlength:P.MAX_NAME});
+  if(v==null)return;
+  const r=P.create(v);
+  if(r.error){problem(r);return;}
+  render();Tools.toast(t('created',{name:r.name}));
+});
+async function rename(id,name){
+  const v=await Tools.prompt(t('nameQ'),{value:name,maxlength:P.MAX_NAME});
+  if(v==null)return;
+  const r=P.rename(id,v);
+  if(r.error){problem(r);return;}
+  render();Tools.toast(t('renamed'));
+}
+async function remove(id,name){
+  if(!await Tools.confirm(t('delQ',{name}),{action:'delete'}))return;
+  if(!P.remove(id))return;
+  render();Tools.toast(t('deleted',{name}));
+}
+
+// Another tab or app changed the list (also sign-in elsewhere)
+window.addEventListener('storage',e=>{ if(e.key===P.KEY||e.key===null)render(); });
+window.addEventListener('pageshow',e=>{ if(e.persisted)render(); });
+render();
+Tools.onLang(render);
+// The account part (cloud.js): signing in, shared profiles, members, what each app shares
+Cloud.mount(Tools.$('accountSlot'),render);
+
+Tools.diag.info(()=>({apps:APPS.length,from:from?from.id:null}));
+
+Tools.mcp.register({
+  name:'get_profiles',title:'Read profiles',readOnly:true,untrusted:true,
+  description:'Lists the profiles of this device (the default "Private" first, local and shared ones) with the apps each one is currently in use in, and whether an account is signed in. Profile names are chosen by users.',
+  execute:()=>({
+    signedIn:!!Cloud.account(),
+    profiles:[{name:P.defaultName(),default:true,shared:false,inUse:APPS.filter(a=>!P.list().some(p=>P.activeIn(p.id).includes(a.id))).map(a=>a.id)},
+      ...P.list().map(p=>({name:p.name,default:false,shared:!!p.cloud,inUse:P.activeIn(p.id)}))],
+    apps:APPS.map(a=>({id:a.id,title:a.titleEn||a.title}))
+  })
+});
+})();
+</script>
+</body>
+</html>

@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "reflex-party";
-const VERSION = '1d2c8b4e4ee9';
+const VERSION = 'bc95cc3f1854';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",

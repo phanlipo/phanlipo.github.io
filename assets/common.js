@@ -28,11 +28,13 @@ window.Tools = (function () {
      Tools.load/save/remove do that by themselves, so an app needs no changes; code that compares keys (a 'storage'
      event) asks Tools.profiles.key(key). The profile is fixed when the page loads – switching reloads the page,
      so an open tab never writes into another profile. Backups contain all profiles of the app and their names.
-     Not per profile: files kept with Tools.keep. Menu page "Profile" (setupProfiles), and a button
-     "Profil: <name>" in every element with data-profile-switch (hidden while only the default exists).
+     Not per profile: files kept with Tools.keep. Menu page "Profile" (setupProfiles: only choosing the profile
+     of this app, and a link to the page "Profile & Konto" in profiles/, which creates, renames and deletes with
+     Tools.profiles.create/rename/remove and holds the account), and a button "Profil: <name>" in every element
+     with data-profile-switch (hidden while only the default exists).
      Shared profiles (assets/shared/cloud.js, phase 3) are list entries with cloud: true – id = the server's uuid
      without dashes, name and membership come from the server (Tools.profiles.setShared), so they are not renamed
-     or deleted here. cloud.js draws the account part of the menu page through Tools.profiles.onRender. */
+     or deleted here. */
   const PROFILES_KEY = 'tools.profiles.v1';
   const PROFILE_ID = /^[a-z0-9]{6,40}$/;
   const MAX_PROFILES = 30, MAX_PROFILE_NAME = 40;
@@ -54,7 +56,6 @@ window.Tools = (function () {
   }
   // Draws the menu page and the buttons "Profil: …" (set by setupProfiles; also after Tools.i18n, see applyI18n)
   let renderProfiles = null;
-  const profileHooks = [];
   const profileId = profilesOn ? (profilesState().active[appId()] || '') : '';
   function switchProfileTo(id) {
     const s = profilesState();
@@ -260,12 +261,9 @@ window.Tools = (function () {
     'lang.label': 'Sprache', 'settings.h': 'Einstellungen', 'settings.general': 'Allgemein',
     'theme.label': 'Darstellung', 'theme.light': 'Hell', 'theme.dark': 'Dunkel', 'theme.system': 'System',
     'layout.label': 'Ansicht', 'layout.auto': 'Auto', 'layout.mobile': 'Mobil', 'layout.desktop': 'Desktop',
-    'prof.h': 'Profile', 'prof.default': 'Privat', 'prof.btn': 'Profil: {name}', 'prof.new': 'Neues Profil',
-    'prof.info': 'Jedes Profil hat eigene Daten in dieser App, z. B. „Familie“ und „Fußball“. Die Profile gibt es in jeder App, die sie anbietet – welches gerade gilt, wählst du je App.',
-    'prof.active': 'aktiv', 'prof.shared': 'geteilt', 'prof.rename': 'Umbenennen', 'prof.nameQ': 'Name des Profils',
-    'prof.dup': '„{name}“ gibt es schon.', 'prof.full': 'Höchstens {n} Profile.',
-    'prof.delQ': 'Profil „{name}“ löschen?\nSeine Daten in allen Apps werden gelöscht. Tipp: vorher in jeder App eine Sicherung speichern.',
-    'prof.deleted': 'Profil „{name}“ gelöscht', 'prof.renamed': 'Profil umbenannt',
+    'prof.h': 'Profile', 'prof.default': 'Privat', 'prof.btn': 'Profil: {name}', 'prof.manage': 'Profile verwalten',
+    'prof.info': 'Welches Profil gilt in dieser App? Jedes Profil hat hier eigene Daten, z. B. „Familie“ und „Fußball“.',
+    'prof.active': 'aktiv', 'prof.shared': 'geteilt',
   });
   Object.assign(dict.en, {
     'sw.updated': 'New version loaded – tap ↻ at the top to update',
@@ -300,12 +298,9 @@ window.Tools = (function () {
     'settings.h': 'Settings', 'settings.general': 'General',
     'theme.label': 'Appearance', 'theme.light': 'Light', 'theme.dark': 'Dark', 'theme.system': 'System',
     'layout.label': 'View', 'layout.auto': 'Auto', 'layout.mobile': 'Mobile', 'layout.desktop': 'Desktop',
-    'prof.h': 'Profiles', 'prof.default': 'Private', 'prof.btn': 'Profile: {name}', 'prof.new': 'New profile',
-    'prof.info': 'Each profile has its own data in this app, e.g. “Family” and “Football”. The profiles exist in every app that offers them – which one applies is chosen per app.',
-    'prof.active': 'active', 'prof.shared': 'shared', 'prof.rename': 'Rename', 'prof.nameQ': 'Name of the profile',
-    'prof.dup': '“{name}” already exists.', 'prof.full': 'At most {n} profiles.',
-    'prof.delQ': 'Delete the profile “{name}”?\nIts data in all apps will be deleted. Tip: save a backup in each app first.',
-    'prof.deleted': 'Profile “{name}” deleted', 'prof.renamed': 'Profile renamed',
+    'prof.h': 'Profiles', 'prof.default': 'Private', 'prof.btn': 'Profile: {name}', 'prof.manage': 'Manage profiles',
+    'prof.info': 'Which profile applies in this app? Each profile has its own data here, e.g. “Family” and “Football”.',
+    'prof.active': 'active', 'prof.shared': 'shared',
   });
 
   function t(key, vars) {
@@ -1357,24 +1352,59 @@ window.Tools = (function () {
     return page;
   }
 
-  /* Local profiles: menu page "Profile" and the switch buttons (storage: see "Local profiles" at the top) */
+  /* Local profiles: menu page "Profile" (only choosing the profile of this app) and the switch buttons; creating,
+     renaming, deleting and the account for shared profiles are on the page "Profile & Konto" (profiles/, the
+     functions below as Tools.profiles.create/rename/remove). Storage: see "Local profiles" at the top. */
   const profileName = (s, id) => id ? ((s.list.find(p => p.id === id) || {}).name || id) : t('prof.default');
+  // A name for a new or renamed profile: { name } or { error: 'empty' | 'dup' } (the default counts in both languages)
+  function profileNameCheck(value, exceptId) {
+    const name = String(value == null ? '' : value).trim().slice(0, MAX_PROFILE_NAME);
+    if (!name) return { error: 'empty' };
+    const s = profilesState();
+    const taken = [t('prof.default'), dict.de['prof.default'], dict.en['prof.default'], ...s.list.filter(p => p.id !== exceptId).map(p => p.name)];
+    return taken.some(x => x.toLowerCase() === name.toLowerCase()) ? { error: 'dup', name } : { name };
+  }
+  function profileCreate(value) {
+    const c = profileNameCheck(value, null);
+    if (c.error) return c;
+    const s = profilesState();
+    if (s.list.length >= MAX_PROFILES) return { error: 'full', max: MAX_PROFILES };
+    const id = uid();
+    s.list.push({ id, name: c.name });
+    if (!profilesStore(s)) return { error: 'write' };
+    diagLog('profile created', { profiles: s.list.length });
+    return { id, name: c.name };
+  }
+  function profileRename(id, value) {
+    const c = profileNameCheck(value, id);
+    if (c.error) return c;
+    const s = profilesState(), p = s.list.find(x => x.id === id && !x.cloud);
+    if (!p) return { error: 'missing' };
+    p.name = c.name;
+    if (!profilesStore(s)) return { error: 'write' };
+    return { id, name: c.name };
+  }
+  // Deletes a local profile and its data in every app: keys "<prefix>p.<id>.…" (ids are random, so no other key matches)
+  function profileRemove(id) {
+    const s = profilesState();
+    if (!s.list.some(p => p.id === id && !p.cloud)) return false;
+    s.list = s.list.filter(p => p.id !== id);
+    for (const app of Object.keys(s.active)) if (s.active[app] === id) delete s.active[app];
+    if (!profilesStore(s)) return false;
+    const mark = '.p.' + id + '.';
+    try { for (const k of Object.keys(localStorage)) if (k.includes(mark)) localStorage.removeItem(k); } catch (_) {}
+    diagLog('profile deleted', { profiles: s.list.length });
+    if (id === profileId) layoutReload();
+    return true;
+  }
   function setupProfiles() {
     const el = document.createElement('details');
     el.className = 'card'; el.id = 'menuProfiles';
+    const manage = '../profiles/?from=' + encodeURIComponent(appId());
     el.innerHTML = `<summary data-i18n="prof.h">${esc(t('prof.h'))}</summary>`
       + `<p class="muted" data-i18n="prof.info">${esc(t('prof.info'))}</p><ul class="list-rows wrap" id="menuProfileList"></ul>`
-      + `<div class="row"><button type="button" class="btn" id="menuProfileNew">${icon('plus')}<span data-i18n="prof.new">${esc(t('prof.new'))}</span></button></div>`
-      + '<div id="menuProfileCloud" hidden></div>';
+      + `<div class="row"><a class="btn" id="menuProfileManage" href="${esc(manage)}">${icon('users-group')}<span data-i18n="prof.manage">${esc(t('prof.manage'))}</span></a></div>`;
     const ul = el.querySelector('ul');
-    const iconBtn = (ic, label, run) => {
-      const b = document.createElement('button');
-      b.type = 'button'; b.className = 'btn icon'; b.innerHTML = icon(ic);
-      b.setAttribute('aria-label', label); b.title = label.split(':')[0];
-      b.addEventListener('click', run);
-      return b;
-    };
-    const slot = el.querySelector('#menuProfileCloud');
     renderProfiles = () => {
       const s = profilesState();
       ul.textContent = '';
@@ -1392,8 +1422,6 @@ window.Tools = (function () {
         if (note) { const meta = document.createElement('span'); meta.className = 'meta'; meta.textContent = note; open.append(meta); }
         open.addEventListener('click', () => { if (!current) switchProfileTo(id); else menuClose(); });
         li.append(open);
-        if (id && !shared) li.append(iconBtn('pencil', `${t('prof.rename')}: ${name}`, () => renameProfile(id)),
-          iconBtn('trash', `${t('ask.delete')}: ${name}`, () => deleteProfile(id)));
         ul.append(li);
       }
       for (const box of document.querySelectorAll('[data-profile-switch]')) {
@@ -1408,58 +1436,15 @@ window.Tools = (function () {
         b.lastChild.textContent = t('prof.btn', { name: profileName(s, profileId) });
         box.hidden = !s.list.length;
       }
-      // The account part (cloud.js) below the list
-      slot.hidden = !profileHooks.length;
-      for (const fn of profileHooks) { try { fn(slot); } catch (e) { diagLog('profile hook failed', { error: String(e && e.message || e) }); } }
     };
-    const askName = async (value, exceptId) => {
-      const v = await promptAsk(t('prof.nameQ'), { value, maxlength: MAX_PROFILE_NAME });
-      const name = v == null ? '' : v.trim().slice(0, MAX_PROFILE_NAME);
-      if (!name) return null;
-      const s = profilesState();
-      const taken = [t('prof.default'), dict.de['prof.default'], dict.en['prof.default'], ...s.list.filter(p => p.id !== exceptId).map(p => p.name)];
-      if (taken.some(x => x.toLowerCase() === name.toLowerCase())) { toast(t('prof.dup', { name })); return null; }
-      return name;
-    };
-    el.querySelector('#menuProfileNew').addEventListener('click', async () => {
-      if (profilesState().list.length >= MAX_PROFILES) { toast(t('prof.full', { n: MAX_PROFILES })); return; }
-      const name = await askName('', null);
-      if (!name) return;
-      const s = profilesState(), id = uid();
-      s.list.push({ id, name });
-      if (!profilesStore(s)) { toast(t('data.errWrite')); return; }
-      diagLog('profile created', { profiles: s.list.length });
-      switchProfileTo(id);
-    });
-    async function renameProfile(id) {
-      const s0 = profilesState();
-      const name = await askName(profileName(s0, id), id);
-      if (!name) return;
-      const s = profilesState(), p = s.list.find(x => x.id === id);
-      if (!p) return;
-      p.name = name;
-      profilesStore(s); renderProfiles(); toast(t('prof.renamed'));
-    }
-    async function deleteProfile(id) {
-      const name = profileName(profilesState(), id);
-      if (!await confirmAsk(t('prof.delQ', { name }), { action: 'delete' })) return;
-      const s = profilesState();
-      s.list = s.list.filter(p => p.id !== id);
-      for (const app of Object.keys(s.active)) if (s.active[app] === id) delete s.active[app];
-      profilesStore(s);
-      // The profile's data in every app: keys "<prefix>p.<id>.…" (ids are random, so no other key matches)
-      const mark = '.p.' + id + '.';
-      try { for (const k of Object.keys(localStorage)) if (k.includes(mark)) localStorage.removeItem(k); } catch (_) {}
-      diagLog('profile deleted', { profiles: s.list.length });
-      if (id === profileId) { layoutReload(); return; }
-      renderProfiles(); toast(t('prof.deleted', { name }));
-    }
-    // Another tab changed the list: show it, and leave a profile that was deleted there
+    // Another tab (or the page "Profile & Konto") changed the list: show it, and leave a profile deleted there
     window.addEventListener('storage', e => {
       if (e.key !== PROFILES_KEY && e.key !== null) return;
       if (profileId && !profilesState().list.some(p => p.id === profileId)) { layoutReload(); return; }
       renderProfiles();
     });
+    // Back from "Profile & Konto" (page kept in the back/forward cache): the list may have changed meanwhile
+    window.addEventListener('pageshow', e => { if (e.persisted) renderProfiles(); });
     renderProfiles();
     return el;
   }
@@ -1880,8 +1865,9 @@ window.Tools = (function () {
     profiles: { enabled: profilesOn, key: profileKey, KEY: PROFILES_KEY,
       active: () => ({ id: profileId, name: profileName(profilesState(), profileId),
         cloud: !!profileId && !!(profilesState().list.find(p => p.id === profileId) || {}).cloud }),
-      list: () => profilesState().list, onRender: fn => { profileHooks.push(fn); if (renderProfiles) renderProfiles(); },
-      render: () => { if (renderProfiles) renderProfiles(); }, setShared, switchTo: id => switchProfileTo(id) },
+      list: () => profilesState().list, activeIn: id => Object.keys(profilesState().active).filter(app => profilesState().active[app] === id),
+      defaultName: () => t('prof.default'), create: profileCreate, rename: profileRename, remove: profileRemove,
+      render: () => { if (renderProfiles) renderProfiles(); }, setShared, switchTo: id => switchProfileTo(id), MAX: MAX_PROFILES, MAX_NAME: MAX_PROFILE_NAME },
     diag: { log: diagLog, info: fn => { diagInfos.push(fn); }, text: diagText },
   };
 })();

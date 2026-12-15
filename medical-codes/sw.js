@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "medical-codes";
-const VERSION = '4ea5bbb04d61';
+const VERSION = '8a066fb0af12';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",
