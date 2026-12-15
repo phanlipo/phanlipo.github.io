@@ -6,24 +6,26 @@
 <meta name="color-scheme" content="light dark">
 <!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
 <title>To-dos &amp; Notizen</title>
-<meta name="description" content="Listen zum Abhaken, freie Notizen und Fotos mit Text – mit Suche, Anheften und Teilen. Bleibt nur auf dem Gerät.">
+<meta name="description" content="Listen zum Abhaken, freie Notizen und Fotos mit Text – mit Suche, Anheften und Teilen. Bleibt auf dem Gerät oder wird in einem geteilten Profil mit anderen abgeglichen.">
 <meta name="tool:tags" content="Alltag, Werkzeug">
 <meta name="tool:features" content="Teilen an App, KI-Agent">
 <meta name="tool:webmcp" content="list_notes, add_note, add_items, check_item">
-<meta name="tool:webmcp-help" content="Ein KI-Agent kann Notizen und Listen lesen und durchsuchen, neue anlegen, Einträge zu einer Liste hinzufügen und Einträge abhaken. Bilder sieht er nicht, löschen kann er nichts.">
-<meta name="tool:webmcp-help-en" content="An AI agent can read and search notes and lists, create new ones, add entries to a list and tick entries off. It does not see pictures and cannot delete anything.">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann Notizen und Listen lesen und durchsuchen, neue anlegen, Einträge zu einer Liste hinzufügen und Einträge abhaken – in einem geteilten Profil nur lesen. Bilder sieht er nicht, löschen kann er nichts.">
+<meta name="tool:webmcp-help-en" content="An AI agent can read and search notes and lists, create new ones, add entries to a list and tick entries off – in a shared profile only read. It does not see pictures and cannot delete anything.">
 <meta name="tool:icon" content="checklist">
 <meta name="tool:color" content="#b45309">
 <meta name="tool:short-name" content="To-dos">
 <meta name="tool:title-en" content="To-dos &amp; Notes">
-<meta name="tool:description-en" content="Checklists to tick off, free notes and photos with text – with search, pinning and sharing. Stays on your device.">
+<meta name="tool:description-en" content="Checklists to tick off, free notes and photos with text – with search, pinning and sharing. Stays on your device, or is matched with others in a shared profile.">
 <meta name="tool:short-name-en" content="To-dos">
 <meta name="tool:storage" content="todo-notes.">
+<meta name="tool:profiles" content="true">
+<meta name="tool:cloud" content="notes: Notizen &amp; Listen | Notes &amp; lists (all)">
 <meta name="tool:share-target" content="image/*, .jpg, .jpeg, .png, .webp, .heic, .heif">
 <meta name="tool:shortcuts" content="list: list-check: Neue Liste | New list; note: notes: Neue Notiz | New note">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-n56CwTtIbiKxx+2+zH/FPds3uAp5s2r5nZCi9omi+0k='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-odGQJiTMM0wdzKgWgd3lXFp7UAIRGqa6FPImCQua36A='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tysoyarvdaqlgpxkiixs.supabase.co; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -105,10 +107,12 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
 <body>
 <header>
   <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">To-dos &amp; Notizen</span></h1>
-  <p class="sub" data-i18n="sub">Listen, Notizen und Fotos – nur auf deinem Gerät</p>
+  <p class="sub" data-i18n="sub">Listen, Notizen und Fotos an einem Ort</p>
 </header>
 
 <main>
+  <!-- Profiles (common.js): "Profil: …", shown once there is more than the default profile; cloud.js adds the match state -->
+  <div class="row" data-profile-switch hidden></div>
   <section class="card" aria-label="Neu" data-i18n-attr="aria-label:newH">
     <div class="new-row">
       <button type="button" class="btn primary" id="btnNewList"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#list-check"/></svg><span data-i18n="newList">Liste</span></button>
@@ -207,7 +211,8 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
     <li>Installierte App: Symbol lange drücken → <em>Neue Liste</em> oder <em>Neue Notiz</em> (Android, Computer).</li>
   </ul>
   <h3>Gespeichert</h3>
-  <p>Texte und Listen liegen im Speicher dieses Browsers und sind in der Sicherung („Daten sichern“) enthalten. Bilder werden verkleinert (längste Seite 1600 Pixel) und im Dateispeicher des Browsers auf dem Gerät abgelegt – sie sind <strong>nicht</strong> in der Sicherungsdatei, die sonst schnell sehr groß würde. Nach dem Laden einer Sicherung auf einem anderen Gerät fehlen die Bilder deshalb. Nichts wird an einen Server geschickt; die App läuft auch offline.</p>
+  <p>Texte und Listen liegen im Speicher dieses Browsers und sind in der Sicherung („Daten sichern“) enthalten. Bilder werden verkleinert (längste Seite 1600 Pixel) und im Dateispeicher des Browsers auf dem Gerät abgelegt – sie sind <strong>nicht</strong> in der Sicherungsdatei, die sonst schnell sehr groß würde. Nach dem Laden einer Sicherung auf einem anderen Gerät fehlen die Bilder deshalb. Ohne geteiltes Profil wird nichts an einen Server geschickt; die App läuft auch offline.</p>
+  <p>In einem <strong>geteilten Profil</strong> (siehe unten) werden Titel, Texte und Listen mit den anderen Mitgliedern abgeglichen – jede Notiz für sich. Ändern zwei gleichzeitig dieselbe Liste, bleiben beide Änderungen erhalten (z.&nbsp;B. zwei Haken an verschiedenen Einträgen); am selben Feld gilt die spätere. <strong>Bilder bleiben auf dem Gerät</strong> und werden nicht geteilt.</p>
   </div>
   <div data-lang="en" lang="en" hidden>
   <p>Shopping lists, packing lists, ideas, a photo of where you parked with a few words: checklists, free notes and pictures with text in one place.</p>
@@ -223,7 +228,8 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
     <li>Installed app: long-press the icon → <em>New list</em> or <em>New note</em> (Android, computer).</li>
   </ul>
   <h3>Stored</h3>
-  <p>Texts and lists are kept in this browser's storage and are part of the backup (“Back up data”). Pictures are made smaller (longest side 1600 pixels) and kept in the browser's file storage on the device – they are <strong>not</strong> in the backup file, which would otherwise get very large quickly. After loading a backup on another device the pictures are therefore missing. Nothing is sent to a server; the app also works offline.</p>
+  <p>Texts and lists are kept in this browser's storage and are part of the backup (“Back up data”). Pictures are made smaller (longest side 1600 pixels) and kept in the browser's file storage on the device – they are <strong>not</strong> in the backup file, which would otherwise get very large quickly. After loading a backup on another device the pictures are therefore missing. Without a shared profile nothing is sent to a server; the app also works offline.</p>
+  <p>In a <strong>shared profile</strong> (see below), titles, texts and lists are matched with the other members – each note on its own. If two people change the same list at the same time, both changes are kept (e.g. two ticks on different entries); on the same field the later one wins. <strong>Pictures stay on the device</strong> and are not shared.</p>
   </div>
   <!-- files:start -->
   <div data-lang="de">
@@ -243,14 +249,38 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
   </ul>
   </div>
   <!-- files:end -->
+  <!-- cloud:start -->
+  <div data-lang="de">
+  <h3>Konto &amp; geteilte Profile</h3>
+  <ul>
+    <li>Ohne Anmeldung bleibt alles auf dem Gerät. Mit einem Konto lassen sich Profile wie „Familie“ mit anderen teilen. Konten gibt es nur auf Einladung; angemeldet wird mit einem Code per E-Mail (Menü → <em>Profile</em> → <em>Anmelden</em>).</li>
+    <li>Geteilt wird nur, was die App dafür anbietet und ein Admin des Profils freigegeben hat. Diese Daten, deine E-Mail-Adresse und wer was geändert hat liegen dann bei Supabase (Server in Irland), alles andere bleibt auf dem Gerät – auch alle lokalen Profile.</li>
+    <li>Abgeglichen wird beim Öffnen, wenn die App wieder sichtbar ist, alle paar Minuten und nach Änderungen. Offline geht es weiter; Änderungen werden später nachgeschickt. Haben zwei Personen denselben Eintrag geändert, gilt die spätere Änderung.</li>
+    <li>Was du darfst, steht im Profil (Admin, Bearbeiten, Ansehen) und wird auf dem Server geprüft. Eine Änderung ohne Berechtigung wird zurückgenommen.</li>
+    <li>Verwalten: Menü → <em>Profile</em> → geteiltes Profil antippen. Admins nehmen dort Mitglieder über ihre E-Mail-Adresse auf (das Konto muss es schon geben), ändern Rollen, benennen um und legen fest, was diese App im Profil teilt. Jede Person kann ein Profil verlassen.</li>
+    <li>Abmelden entfernt die geteilten Profile von diesem Gerät, auf dem Server bleiben sie. Das Konto löschen lassen: beim Betreiber, der dich eingeladen hat.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Account &amp; shared profiles</h3>
+  <ul>
+    <li>Without signing in everything stays on the device. With an account you can share profiles like “Family” with others. Accounts are by invitation only; you sign in with a code sent by e-mail (menu → <em>Profiles</em> → <em>Sign in</em>).</li>
+    <li>Only what the app offers for it and an admin of the profile has released is shared. That data, your e-mail address and who changed what are then stored at Supabase (servers in Ireland); everything else stays on the device – including all local profiles.</li>
+    <li>Matching happens when the app opens, when it is shown again, every few minutes and after changes. Offline you can keep going; changes are sent later. If two people changed the same entry, the later change counts.</li>
+    <li>What you may do is set in the profile (admin, edit, view) and checked on the server. A change without permission is taken back.</li>
+    <li>Managing: menu → <em>Profiles</em> → tap a shared profile. Admins add members there by their e-mail address (the account must exist already), change roles, rename and choose what this app shares in the profile. Anyone can leave a profile.</li>
+    <li>Signing out removes the shared profiles from this device; they stay on the server. To have the account deleted, ask the operator who invited you.</li>
+  </ul>
+  </div>
+  <!-- cloud:end -->
   <!-- agent:start -->
   <div data-lang="de">
   <h3>KI-Agenten (WebMCP)</h3>
-  <p>Ein KI-Agent kann Notizen und Listen lesen und durchsuchen, neue anlegen, Einträge zu einer Liste hinzufügen und Einträge abhaken. Bilder sieht er nicht, löschen kann er nichts. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  <p>Ein KI-Agent kann Notizen und Listen lesen und durchsuchen, neue anlegen, Einträge zu einer Liste hinzufügen und Einträge abhaken – in einem geteilten Profil nur lesen. Bilder sieht er nicht, löschen kann er nichts. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
   </div>
   <div data-lang="en" lang="en" hidden>
   <h3>AI agents (WebMCP)</h3>
-  <p>An AI agent can read and search notes and lists, create new ones, add entries to a list and tick entries off. It does not see pictures and cannot delete anything. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  <p>An AI agent can read and search notes and lists, create new ones, add entries to a list and tick entries off – in a shared profile only read. It does not see pictures and cannot delete anything. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
   </div>
   <!-- agent:end -->
   <!-- Troubleshooting: keep in every app. The button copies Tools.diag.text() (see assets/common.js). -->
@@ -263,12 +293,13 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 44ff1779f1c4</p>
+  <p class="footer-version">Version 9f364bd89f11</p>
   <!-- footer:end -->
 </footer>
 
 <script src="../assets/common.js"></script>
 <script src="../assets/shared/heic.js"></script>
+<script src="../assets/shared/cloud.js"></script>
 <script>
 (function(){
 'use strict';
@@ -289,9 +320,9 @@ Tools.i18n({
     'img.notKept':'Bilder lassen sich in diesem Browser nicht dauerhaft speichern – sie sind nach dem Neuladen weg.',
     'img.max':'Höchstens {n} Bilder je Notiz.','img.missing':'{n} Bild(er) fehlen auf diesem Gerät (nicht in der Sicherung enthalten).',
     'img.missingShort':'Bild fehlt','items.max':'Höchstens {n} Einträge je Liste.',
-    'shared.added':'Geteilte Bilder als neue Notiz angelegt.',
+    'shared.added':'Geteilte Bilder als neue Notiz angelegt.','cloud.gone':'Diese Notiz wurde auf einem anderen Gerät gelöscht.',
     'mcp.add':'Notiz angelegt','mcp.items':'Einträge hinzugefügt','mcp.check':'Eintrag abgehakt'},
-  en:{title:'To-dos & Notes',sub:'Lists, notes and photos – only on your device',newH:'New',newList:'List',newNote:'Note',newPhoto:'Photo',
+  en:{title:'To-dos & Notes',sub:'Lists, notes and photos in one place',newH:'New',newList:'List',newNote:'Note',newPhoto:'Photo',
     search:'Search',show:'Show','f.all':'All','f.list':'Lists','f.text':'Notes','f.img':'With picture','f.open':'Open to-dos',
     notesH:'My notes',empty:'No notes yet. Create a list, a note or a photo above.',close:'Close',
     'ed.title':'Title','ed.text':'Text','ed.new':'New entry','ed.clearDone':'Delete done entries',
@@ -313,7 +344,7 @@ Tools.i18n({
     'img.notKept':'This browser cannot keep pictures – they are gone after a reload.',
     'img.max':'At most {n} pictures per note.','img.missing':'{n} picture(s) are missing on this device (not part of the backup).',
     'img.missingShort':'Picture missing','items.max':'At most {n} entries per list.',
-    'shared.added':'Shared pictures added as a new note.',
+    'shared.added':'Shared pictures added as a new note.','cloud.gone':'This note was deleted on another device.',
     'mcp.add':'note created','mcp.items':'entries added','mcp.check':'entry ticked off'}
 });
 const t=Tools.t, $=Tools.$;
@@ -336,8 +367,8 @@ const clean=n=>({
 let notes=(()=>{const v=Tools.load(LS,[]);return Array.isArray(v)?v.filter(n=>n&&typeof n==='object').map(clean):[];})();
 const settings=Object.assign({filter:'all'},Tools.load(LS_SET,{}));
 if(!FILTERS.includes(settings.filter)) settings.filter='all';
-let saveTimer=0;
-function saveNow(){clearTimeout(saveTimer);saveTimer=0;Tools.save(LS,notes);}
+let saveTimer=0, cloud=null;
+function saveNow(){clearTimeout(saveTimer);saveTimer=0;Tools.save(LS,notes);if(cloud)cloud.changed();}
 function save(later){if(!later){saveNow();return;}clearTimeout(saveTimer);saveTimer=setTimeout(saveNow,400);}
 window.addEventListener('pagehide',()=>{if(saveTimer)saveNow();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&saveTimer)saveNow();});
@@ -934,6 +965,52 @@ loadPictures().then(async()=>{
   const shared=await Tools.takeSharedFiles();
   if(shared.length){Tools.diag.log('shared files received',{n:shared.length});if(await newPhotoNote(shared))Tools.toast(t('shared.added'));}
 });
+// Shared profiles (cloud.js): one record "n.<id>" per note. Pictures stay on the device (not in the record,
+// kept from the local note); empty notes are not sent (they are dropped when the editor closes).
+const toRecord=n=>({id:n.id,kind:n.kind,title:n.title,text:n.text,items:n.items,pinned:n.pinned,created:n.created,updated:n.updated});
+// Three-way join of one note changed here and on another device: per field the side that changed it,
+// entries by id (deleted on one side = gone, new on either side = kept, text and tick each on their own)
+function mergeNote(b,s,l){
+  const same=(x,y)=>JSON.stringify(x)===JSON.stringify(y);
+  const out={...s};
+  for(const f of ['kind','title','text','pinned']) if(!same(l[f],b[f])) out[f]=l[f];
+  out.updated=Math.max(Number(s.updated)||0,Number(l.updated)||0);
+  const bi=b.items||[], si=s.items||[], li=l.items||[];
+  const by=a=>new Map(a.map(i=>[i.id,i])), B=by(bi), S=by(si), L=by(li);
+  // Order: the local one if it changed here (new entries from the other side after it), else the other side's
+  const order=same(li.map(i=>i.id),bi.map(i=>i.id))?[...si,...li]:[...li,...si];
+  const seen=new Set();
+  out.items=[];
+  for(const {id} of order){
+    if(seen.has(id)) continue;
+    seen.add(id);
+    const bo=B.get(id), so=S.get(id), lo=L.get(id);
+    if(!bo){out.items.push(so||lo);continue;}
+    if(!so||!lo) continue;
+    out.items.push({id,text:lo.text!==bo.text?lo.text:so.text,done:lo.done!==bo.done?lo.done:so.done});
+  }
+  return out;
+}
+cloud=Cloud.topic('notes',{
+  get:()=>notes,
+  set:next=>{
+    // Keep the note objects (editor, undo) – only their content changes
+    const old=new Map(notes.map(n=>[n.id,n]));
+    notes=next.map(n=>{const o=old.get(n.id);return o?Object.assign(o,n):n;});
+    Tools.save(LS,notes);
+    if(cur&&!notes.includes(cur)){cur=null;dlg.close();Tools.toast(t('cloud.gone'));}
+    render();
+    if(cur) renderEditor();
+  },
+  toRecords:list=>{const o={};for(const n of list) if(!isEmpty(n)) o['n.'+n.id]=toRecord(n);return o;},
+  fromRecords:m=>{
+    const next=Object.keys(m).filter(k=>k.startsWith('n.')).map(k=>{const n=clean(m[k]),o=byId(n.id);n.imgs=o?o.imgs:[];return n;});
+    // Empty notes are local only (one is just being written)
+    for(const n of notes) if(isEmpty(n)&&!m['n.'+n.id]) next.push(n);
+    return next.sort((a,b)=>b.created-a.created);
+  },
+  merge:mergeNote
+});
 const sc=Tools.shortcut();
 if(sc==='list') $('btnNewList').click();
 else if(sc==='note') $('btnNewNote').click();
@@ -944,6 +1021,8 @@ Tools.diag.info(()=>({notes:notes.length,lists:notes.filter(n=>n.kind==='list').
 const forAgent=n=>({id:n.id,kind:n.kind,title:n.title,
   ...(n.kind==='list'?{items:n.items.map(i=>({text:i.text,done:i.done}))}:{text:n.text}),
   pictures:n.imgs.length,pinned:n.pinned,updated:new Date(n.updated).toISOString()});
+// Changes in a shared profile would go to the server – never by an AI agent (AGENTS.md)
+const notShared=()=>{if(Tools.profiles.active().cloud)throw new Error('not available in a shared profile: changes there are sent to the server, which only the user may do in the app');};
 const agentNote=id=>{const n=byId(id);if(!n)throw new Error(`No note with id ${id}`);return n;};
 function shown(n){
   if(cur===n) renderEditor();
@@ -972,6 +1051,7 @@ Tools.mcp.register({
     pinned:{type:'boolean',description:'Pin the note to the top. Default false.'}
   },additionalProperties:false},
   execute:({title='',text='',items,pinned=false})=>{
+    notShared();
     if(items&&text) throw new Error('Give either text or items, not both');
     if(!title.trim()&&!text.trim()&&!(items&&items.some(s=>s.trim()))) throw new Error('The note is empty');
     const n=newNote(items?'list':'text');
@@ -989,6 +1069,7 @@ Tools.mcp.register({
     items:{type:'array',maxItems:MAX_ITEMS,items:{type:'string',minLength:1,maxLength:MAX_ITEM},description:'Entries to add.'}
   },required:['id','items'],additionalProperties:false},
   execute:({id,items})=>{
+    notShared();
     const n=agentNote(id);
     if(n.kind!=='list') throw new Error('This note is a text note, not a checklist');
     const list=items.map(s=>s.trim()).filter(Boolean);
@@ -1008,6 +1089,7 @@ Tools.mcp.register({
     done:{type:'boolean',description:'true = done (default), false = open again.'}
   },required:['id','item'],additionalProperties:false},
   execute:({id,item,done=true})=>{
+    notShared();
     const n=agentNote(id);
     if(n.kind!=='list') throw new Error('This note is a text note, not a checklist');
     const q=item.trim().toLocaleLowerCase();
