@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Objekte erkennen</title>
+<meta name="description" content="Erkennt Gegenstände auf einem Foto oder live im Kamerabild – Person, Tasse, Fahrrad, Hund und 76 weitere – mit Rahmen, Liste und Sicherheit in %. Läuft auf dem Gerät, das Bild bleibt bei dir.">
+<meta name="tool:tags" content="Alltag, KI">
+<meta name="tool:features" content="Kamera, Datei öffnen, Teilen an App, KI-Agent, Download nötig">
+<meta name="tool:webmcp" content="get_objects, list_object_kinds, set_min_confidence">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann die erkannten Gegenstände lesen (Name, Sicherheit, Position), die Liste der erkennbaren Arten abrufen und die Mindest-Sicherheit einstellen. Ein Foto öffnen, die Kamera einschalten oder die Erkennung herunterladen kann er nicht; das Bild selbst bekommt er nie.">
+<meta name="tool:webmcp-help-en" content="An AI agent can read the objects found (name, confidence, position), get the list of kinds the app recognises and set the minimum confidence. It cannot open a photo, turn on the camera or download the detection, and it never gets the picture itself.">
+<meta name="tool:icon" content="scan-eye">
+<meta name="tool:color" content="#0e7490">
+<meta name="tool:short-name" content="Objekte">
+<meta name="tool:title-en" content="Object Finder">
+<meta name="tool:description-en" content="Finds objects in a photo or live in the camera picture – person, cup, bicycle, dog and 76 more – with frames, a list and the confidence in %. Runs on the device, the picture stays with you.">
+<meta name="tool:short-name-en" content="Objects">
+<meta name="tool:storage" content="object-finder.">
+<meta name="tool:share-target" content="image/*, .heic, .heif">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-D06qh38mZmv6imZcc8bFhww181RFgrhiKcCK2h+tAWI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Objekte">
+<meta name="theme-color" content="#0e7490">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+:root{--accent:#0e7490;--accent-text:#ffffff}
+@media (prefers-color-scheme: dark){:root{--accent:#67d4ea;--accent-text:#082f38}}
+main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
+#mode{margin-bottom:12px}
+/* Picture: video/photo and the frames on top share the box; object-fit keeps them aligned */
+.view{position:relative;width:100%;aspect-ratio:var(--ar,4/3);max-height:65dvh;margin-inline:auto;border-radius:12px;overflow:hidden;background:#000}
+.view>video,.view>canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+.view>video.mirror{transform:scaleX(-1)}
+.view .overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;text-align:center;color:#fff;background:rgba(0,0,0,.55)}
+.view .overlay p{margin:0;max-width:34ch}
+.view .live{position:absolute;top:8px;left:8px;margin:0;padding:2px 10px;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font-size:14px}
+.view-tools{margin-top:8px}
+#status{margin:0;font-weight:600}
+.objects{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.objects li{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 10px;border:1px solid var(--border);border-radius:10px;background:var(--surface)}
+.objects .num{flex:none;display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 6px;border-radius:8px;background:var(--c);color:#fff;font-weight:700;font-size:15px}
+.objects .name{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
+.objects .meta{flex:none;color:var(--muted);font-size:14px;text-align:end}
+.objects li.unsure{border-style:dashed}
+.kinds{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.kinds li{padding:4px 10px;border-radius:999px;background:var(--surface-2);font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Objekte erkennen</span></h1>
+  <p class="sub" data-i18n="sub">Gegenstände auf Fotos und im Kamerabild finden</p>
+</header>
+
+<main class="cols">
+  <section class="card" aria-labelledby="h-pic">
+    <h2 id="h-pic"><span class="step">1</span><span data-i18n="pic.h">Bild</span></h2>
+    <div class="seg" id="mode" role="group" aria-label="Quelle" data-i18n-attr="aria-label:mode">
+      <button type="button" data-mode="photo" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#photo"/></svg><span data-i18n="mode.photo">Foto</span></button>
+      <button type="button" data-mode="camera" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#camera"/></svg><span data-i18n="mode.camera">Kamera</span></button>
+    </div>
+    <button type="button" class="dropzone" id="drop"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#file-upload"/></svg><strong data-i18n="pick">Foto wählen</strong>
+      <span class="dz-hint" data-i18n="pick.hint">oder hierher ziehen bzw. einfügen (JPG, PNG, HEIC, WebP …)</span></button>
+    <input type="file" id="file" accept="image/*,.heic,.heif" hidden>
+    <div id="picBox" hidden>
+      <div class="view" id="view">
+        <video id="video" playsinline muted autoplay aria-hidden="true" tabindex="-1" hidden></video>
+        <canvas id="pic" role="img" aria-label="Foto"></canvas>
+        <canvas id="boxes" aria-hidden="true"></canvas>
+        <p class="live" id="live" hidden data-i18n="live">Live</p>
+        <div class="overlay" id="overlay" hidden>
+          <p id="ovText" data-i18n="cam.intro">Die Kamera startet erst, wenn du tippst. Das Bild wird nur auf dem Gerät ausgewertet.</p>
+          <button type="button" class="btn primary" id="btnStart"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#camera"/></svg><span data-i18n="cam.start">Kamera starten</span></button>
+        </div>
+      </div>
+      <div class="toolbar view-tools" id="photoTools">
+        <button type="button" id="btnOther" aria-label="Anderes Foto wählen" title="Anderes Foto wählen" data-i18n-attr="aria-label:other.long; title:other.long"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#photo"/></svg><span class="tb-label" data-i18n="other">Anderes Foto</span></button>
+        <button type="button" id="btnDiscard" aria-label="Foto verwerfen" title="Foto verwerfen" data-i18n-attr="aria-label:discard.long; title:discard.long"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg><span class="tb-label" data-i18n="discard">Verwerfen</span></button>
+      </div>
+      <div class="toolbar view-tools" id="camTools" hidden>
+        <button type="button" id="btnPause" aria-label="Bild anhalten" title="Bild anhalten" data-i18n-attr="aria-label:pause.long; title:pause.long"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-pause"/></svg><span class="tb-label" data-i18n="pause">Anhalten</span></button>
+        <button type="button" id="btnFlip" aria-label="Kamera wechseln" title="Kamera wechseln" data-i18n-attr="aria-label:flip; title:flip"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#camera-rotate"/></svg><span class="tb-label" data-i18n="flip.short">Wechseln</span></button>
+        <button type="button" id="btnStop" aria-label="Kamera ausschalten" title="Kamera ausschalten" data-i18n-attr="aria-label:stop.long; title:stop.long"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-stop"/></svg><span class="tb-label" data-i18n="stop">Kamera aus</span></button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="h-res">
+    <h2 id="h-res"><span class="step">2</span><span data-i18n="res.h">Erkannt</span></h2>
+    <p id="status" role="status"></p>
+    <progress id="prog" max="100" value="0" hidden aria-label="Download der Erkennung" data-i18n-attr="aria-label:prog"></progress>
+    <div class="row" id="loadRow" hidden><button type="button" class="btn primary" id="btnLoad"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#cloud-download"/></svg><span data-i18n="load">Erkennung laden</span></button></div>
+    <div class="empty-state" id="empty">
+      <svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#scan-eye"/></svg>
+      <p data-i18n="empty">Wähle ein Foto oder starte die Kamera – erkannte Gegenstände erscheinen hier mit Nummer, Lage und Sicherheit.</p>
+    </div>
+    <ol class="objects" id="list" aria-labelledby="h-res"></ol>
+    <p class="muted" id="note" hidden data-i18n="note">Gestrichelt = unsicher. Die Erkennung kann sich irren – wichtige Dinge selbst prüfen.</p>
+  </section>
+
+  <section class="card" aria-labelledby="h-kinds" data-menu data-icon="list">
+    <h2 id="h-kinds" data-i18n="kinds.h">Erkennbare Gegenstände</h2>
+    <p data-i18n="kinds.intro">Die Erkennung kennt diese 80 Arten von Gegenständen. Alles andere bleibt unerkannt oder wird als etwas Ähnliches gemeldet.</p>
+    <ul class="kinds" id="kinds"></ul>
+  </section>
+
+  <section class="card" aria-labelledby="h-settings" data-menu data-icon="settings">
+    <h2 id="h-settings" data-i18n="settings">Einstellungen</h2>
+    <div class="form-field range">
+      <label for="optMin"><span data-i18n="min">Mindest-Sicherheit</span> <output id="minOut" for="optMin">40 %</output></label>
+      <input type="range" id="optMin" min="20" max="90" step="5" value="40">
+    </div>
+    <label class="check"><input type="checkbox" id="optMirror" checked> <span data-i18n="mirror">Selfie-Kamera spiegeln (wie ein Spiegel)</span></label>
+    <h3 data-i18n="models.h">Heruntergeladene Erkennung</h3>
+    <p class="muted" id="modelsInfo" data-i18n="models.none">Noch nichts heruntergeladen.</p>
+    <div class="row"><button type="button" class="btn" id="btnDelModels" disabled><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="models.delete">Erkennung löschen</span></button></div>
+  </section>
+</main>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+  <div data-lang="de">
+  <p>Findet Gegenstände auf einem Foto oder live im Kamerabild, rahmt sie ein und listet sie mit Nummer, Lage im Bild und Sicherheit auf.</p>
+  <h3>Bedienung</h3>
+  <ul>
+    <li><b>Foto:</b> <i>Foto wählen</i> tippen (oder ein Bild hierher ziehen bzw. einfügen). Die Erkennung läuft sofort; die Nummern in der Liste stehen auch an den Rahmen.</li>
+    <li><b>Kamera:</b> oben auf <i>Kamera</i> wechseln und <i>Kamera starten</i> tippen. Die Rahmen folgen dem Bild. <i>Anhalten</i> friert das Bild ein, damit du die Liste in Ruhe lesen kannst; <i>Wechseln</i> schaltet zwischen Front- und Rückkamera um, <i>Kamera aus</i> beendet sie.</li>
+    <li><b>Sicherheit:</b> Wie sicher sich die Erkennung ist, in %. Unter 50 % ist der Eintrag gestrichelt und als „unsicher“ markiert. Was unter der <i>Mindest-Sicherheit</i> liegt (☰ → <i>Einstellungen</i>, Standard 40 %), wird nicht gezeigt – niedriger stellen findet mehr, aber auch mehr Fehler.</li>
+    <li><b>Lage</b> beschreibt, wo im Bild der Gegenstand liegt (z. B. „oben links“, „Mitte“).</li>
+  </ul>
+  <h3>Was erkannt wird</h3>
+  <ul>
+    <li>80 Arten von Alltagsgegenständen, Tieren und Fahrzeugen – die Liste steht im Menü ☰ unter <i>Erkennbare Gegenstände</i>. Was nicht darin steht (z. B. Schlüssel, Brille, Pflanzenarten), wird nicht oder als etwas Ähnliches erkannt.</li>
+    <li>Am besten klappt es mit gut beleuchteten, nicht zu kleinen Gegenständen. Verdeckte, sehr kleine oder ungewöhnlich aussehende Dinge können fehlen, Bilder und Figuren können als echt gelten. Für wichtige Entscheidungen (Allergien, Sicherheit) nicht auf die App verlassen.</li>
+    <li>Eine Beschreibung des Bildes in ganzen Sätzen gibt es (noch) nicht: Dafür bräuchte es ein großes Bild-Sprachmodell, das auf Handys im Browser zu langsam und zu groß wäre.</li>
+  </ul>
+  <h3>Download &amp; Datenschutz</h3>
+  <ul>
+    <li>Beim ersten Mal lädt die App nach Rückfrage die Erkennung herunter: das Rechenprogramm (MediaPipe, ca. 14,5 MB) von dieser Seite und das Modell <i>EfficientDet-Lite0</i> (ca. 4,6 MB, Apache-2.0) von Google (storage.googleapis.com). Danach funktioniert alles offline.</li>
+    <li>Fotos und Kamerabild werden nur auf dem Gerät ausgewertet und nie verschickt. Die Bibliothek MediaPipe würde von sich aus Nutzungsstatistiken an Google senden – die App sperrt das: Außer der Modell-Datei darf die Erkennung nichts aus dem Netz laden.</li>
+    <li>Die Kamera startet nie von selbst. Wechselst du zu einer anderen App oder sperrst das Handy, schaltet sie sich aus und beim Zurückkommen wieder ein.</li>
+    <li>Im Menü ☰ unter <i>Einstellungen</i> lässt sich die heruntergeladene Erkennung wieder löschen (das Rechenprogramm teilen sich Kamera-Effekte und Gesichter-Zeitraffer; sie laden es bei Bedarf neu).</li>
+  </ul>
+  <h3>Gespeichert</h3>
+  <p>Mindest-Sicherheit, Spiegeln, Quelle und Kamera bleiben in diesem Browser gespeichert. Das zuletzt gewählte Foto bleibt auf dem Gerät, bis du es verwirfst, damit es nach einem Neuladen noch da ist; es ist nicht Teil der Sicherung.</p>
+  <p>Kein Bild von der Kamera? Die Kamera-Berechtigung in den Website-Einstellungen des Browsers erlauben und andere Apps schließen, die die Kamera benutzen.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>Finds objects in a photo or live in the camera picture, frames them and lists them with a number, their place in the picture and the confidence.</p>
+  <h3>How to use</h3>
+  <ul>
+    <li><b>Photo:</b> tap <i>Choose photo</i> (or drag or paste a picture here). Detection runs right away; the numbers in the list are also shown at the frames.</li>
+    <li><b>Camera:</b> switch to <i>Camera</i> at the top and tap <i>Start camera</i>. The frames follow the picture. <i>Pause</i> freezes the picture so you can read the list in peace; <i>Switch</i> changes between front and rear camera, <i>Camera off</i> ends it.</li>
+    <li><b>Confidence:</b> how sure the detection is, in %. Below 50 % the entry is dashed and marked “unsure”. Anything below the <i>minimum confidence</i> (☰ → <i>Settings</i>, 40 % by default) is not shown – lower finds more, but also more mistakes.</li>
+    <li><b>Place</b> tells where in the picture the object is (e.g. “top left”, “centre”).</li>
+  </ul>
+  <h3>What is recognised</h3>
+  <ul>
+    <li>80 kinds of everyday objects, animals and vehicles – the list is in the menu ☰ under <i>Recognised objects</i>. Anything not on it (e.g. keys, glasses, kinds of plants) is not found or reported as something similar.</li>
+    <li>It works best with well-lit objects that are not too small. Hidden, very small or unusual-looking things may be missed, pictures and figures may count as real. Do not rely on the app for important decisions (allergies, safety).</li>
+    <li>There is no description of the picture in full sentences (yet): that would need a large vision language model, too slow and too big for phones in the browser.</li>
+  </ul>
+  <h3>Download &amp; privacy</h3>
+  <ul>
+    <li>The first time, the app asks and then downloads the detection: the engine (MediaPipe, about 14.5 MB) from this site and the model <i>EfficientDet-Lite0</i> (about 4.6 MB, Apache-2.0) from Google (storage.googleapis.com). After that everything works offline.</li>
+    <li>Photos and the camera picture are only analysed on the device and never sent anywhere. The MediaPipe library would send usage statistics to Google on its own – the app blocks that: apart from the model file the detection may not load anything from the internet.</li>
+    <li>The camera never starts by itself. When you switch to another app or lock the phone, it turns off, and on again when you come back.</li>
+    <li>In the menu ☰ under <i>Settings</i> you can delete the downloaded detection again (Camera Effects and Face Timelapse share the engine; they download it again when needed).</li>
+  </ul>
+  <h3>Stored</h3>
+  <p>Minimum confidence, mirroring, source and camera stay in this browser. The last photo you chose stays on the device until you discard it, so it is still there after a reload; it is not part of the backup.</p>
+  <p>No camera picture? Allow camera access in the browser’s site settings and close other apps using the camera.</p>
+  </div>
+  <!-- files:start -->
+  <div data-lang="de">
+  <h3>Dateien an die App geben</h3>
+  <ul>
+    <li><b>Android:</b> App installieren (☰ → <i>Als App installieren</i>). Dann die Datei in Galerie, Dateien-, Mail- oder Messenger-App <i>teilen</i> und „Objekte“ wählen – das klappt auch offline.</li>
+    <li><b>Windows/Computer:</b> Als installierte App (Chrome oder Edge) steht sie unter <i>Öffnen mit</i> (Rechtsklick auf die Datei); als Standard-App öffnet sie Dateien per Doppelklick. Mit Edge erscheint sie auch im Teilen-Menü von Windows.</li>
+    <li><b>iPhone/iPad:</b> Teilen an Web-Apps und <i>Öffnen mit</i> gibt es dort nicht – die Datei hier in der App auswählen.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Giving files to the app</h3>
+  <ul>
+    <li><b>Android:</b> install the app (☰ → <i>Install as an app</i>). Then <i>share</i> the file from the gallery, files, mail or messenger app and pick “Objects” – this works offline too.</li>
+    <li><b>Windows/computer:</b> as an installed app (Chrome or Edge) it is listed under <i>Open with</i> (right-click the file); set as default app, it opens files with a double-click. With Edge it also appears in the Windows share menu.</li>
+    <li><b>iPhone/iPad:</b> sharing to web apps and <i>Open with</i> do not exist there – choose the file here in the app.</li>
+  </ul>
+  </div>
+  <!-- files:end -->
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann die erkannten Gegenstände lesen (Name, Sicherheit, Position), die Liste der erkennbaren Arten abrufen und die Mindest-Sicherheit einstellen. Ein Foto öffnen, die Kamera einschalten oder die Erkennung herunterladen kann er nicht; das Bild selbst bekommt er nie. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can read the objects found (name, confidence, position), get the list of kinds the app recognises and set the minimum confidence. It cannot open a photo, turn on the camera or download the detection, and it never gets the picture itself. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <!-- Troubleshooting: keep in every app. The button copies Tools.diag.text() (see assets/common.js). -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version 8e16ac25584c</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script src="../assets/shared/heic.js"></script>
+<script>
+(function(){
+'use strict';
+// The 80 COCO classes of EfficientDet-Lite0: model label → German, English
+const KINDS={
+  person:['Person','Person'],bicycle:['Fahrrad','Bicycle'],car:['Auto','Car'],motorcycle:['Motorrad','Motorcycle'],airplane:['Flugzeug','Aeroplane'],
+  bus:['Bus','Bus'],train:['Zug','Train'],truck:['Lastwagen','Lorry'],boat:['Boot','Boat'],'traffic light':['Ampel','Traffic light'],
+  'fire hydrant':['Hydrant','Fire hydrant'],'stop sign':['Stoppschild','Stop sign'],'parking meter':['Parkuhr','Parking meter'],bench:['Sitzbank','Bench'],
+  bird:['Vogel','Bird'],cat:['Katze','Cat'],dog:['Hund','Dog'],horse:['Pferd','Horse'],sheep:['Schaf','Sheep'],cow:['Kuh','Cow'],elephant:['Elefant','Elephant'],
+  bear:['Bär','Bear'],zebra:['Zebra','Zebra'],giraffe:['Giraffe','Giraffe'],backpack:['Rucksack','Backpack'],umbrella:['Regenschirm','Umbrella'],
+  handbag:['Handtasche','Handbag'],tie:['Krawatte','Tie'],suitcase:['Koffer','Suitcase'],frisbee:['Frisbee','Frisbee'],skis:['Ski','Skis'],
+  snowboard:['Snowboard','Snowboard'],'sports ball':['Ball','Ball'],kite:['Drachen','Kite'],'baseball bat':['Baseballschläger','Baseball bat'],
+  'baseball glove':['Baseballhandschuh','Baseball glove'],skateboard:['Skateboard','Skateboard'],surfboard:['Surfbrett','Surfboard'],
+  'tennis racket':['Tennisschläger','Tennis racket'],bottle:['Flasche','Bottle'],'wine glass':['Weinglas','Wine glass'],cup:['Tasse','Cup'],
+  fork:['Gabel','Fork'],knife:['Messer','Knife'],spoon:['Löffel','Spoon'],bowl:['Schüssel','Bowl'],banana:['Banane','Banana'],apple:['Apfel','Apple'],
+  sandwich:['Sandwich','Sandwich'],orange:['Orange','Orange'],broccoli:['Brokkoli','Broccoli'],carrot:['Karotte','Carrot'],'hot dog':['Hotdog','Hot dog'],
+  pizza:['Pizza','Pizza'],donut:['Donut','Doughnut'],cake:['Kuchen','Cake'],chair:['Stuhl','Chair'],couch:['Sofa','Sofa'],'potted plant':['Topfpflanze','Potted plant'],
+  bed:['Bett','Bed'],'dining table':['Tisch','Table'],toilet:['Toilette','Toilet'],tv:['Fernseher','TV'],laptop:['Laptop','Laptop'],mouse:['Computermaus','Computer mouse'],
+  remote:['Fernbedienung','Remote control'],keyboard:['Tastatur','Keyboard'],'cell phone':['Handy','Mobile phone'],microwave:['Mikrowelle','Microwave'],
+  oven:['Backofen','Oven'],toaster:['Toaster','Toaster'],sink:['Spüle','Sink'],refrigerator:['Kühlschrank','Fridge'],book:['Buch','Book'],clock:['Uhr','Clock'],
+  vase:['Vase','Vase'],scissors:['Schere','Scissors'],'teddy bear':['Teddybär','Teddy bear'],'hair drier':['Föhn','Hair dryer'],toothbrush:['Zahnbürste','Toothbrush']
+};
+// Frame/number colours: white text on each has at least 4.5:1
+const COLORS=['#be123c','#1d4ed8','#15803d','#b45309','#6d28d9','#0e7490','#be185d','#4d7c0f'];
+Tools.i18n({
+  de:{
+    photoAlt:'Foto mit {n} markierten Gegenständen',camAlt:'Kamerabild mit {n} markierten Gegenständen',
+    count0:'Nichts erkannt',count1:'1 Gegenstand: {list}',countN:'{n} Gegenstände: {list}',
+    unsure:'unsicher',center:'Mitte',top:'oben',bottom:'unten',left:'links',right:'rechts',
+    'st.need':'Für die Erkennung lädt die App einmalig ca. {mb} MB herunter.','st.declined':'Erkennung nicht geladen.',
+    'st.loading':'Lade Erkennung … {p} %','st.starting':'Starte Erkennung …','st.running':'Suche Gegenstände …',
+    'st.dlFail':'Download fehlgeschlagen – Internetverbindung prüfen und nochmal versuchen.','st.engineFail':'Die Erkennung ließ sich auf diesem Gerät nicht starten.',
+    'st.camOff':'Kamera ist aus.','st.paused':'Angehalten – ',
+    confirmDl:'Für die Erkennung lädt die App einmalig ca. {mb} MB herunter (Rechenprogramm von dieser Seite, Modell von Google). Fotos und Kamerabild bleiben auf dem Gerät. Jetzt laden? Am besten im WLAN.',
+    badFile:'Das Bild ließ sich nicht öffnen.',notImage:'Das ist kein Bild.',
+    noCam:'Dieser Browser kann nicht auf die Kamera zugreifen. Die Seite muss über https geöffnet sein.',
+    denied:'Kamera-Zugriff abgelehnt. In den Website-Einstellungen des Browsers erlauben und nochmal versuchen.',
+    notFound:'Keine Kamera gefunden.',busyCam:'Die Kamera wird gerade von einer andern App benutzt.',camErr:'Kamera ließ sich nicht starten ({e}).',
+    retry:'Nochmal versuchen',starting:'Kamera wird gestartet …',resume:'Weiter',resumeLong:'Bild weiterlaufen lassen',
+    'models.have':'Heruntergeladen: {list} ({mb} MB).','models.model':'Modell EfficientDet-Lite0','models.engine':'Rechenprogramm',
+    confirmDel:'Heruntergeladene Erkennung löschen? Beim nächsten Gebrauch wird sie neu geladen.',deleted:'Gelöscht',
+    'mcp.objects':'Gegenstände gelesen','mcp.kinds':'Arten gelesen','mcp.min':'Mindest-Sicherheit gesetzt'
+  },
+  en:{
+    title:'Object Finder',sub:'Find objects in photos and the camera picture','pic.h':'Picture',mode:'Source','mode.photo':'Photo','mode.camera':'Camera',
+    pick:'Choose photo','pick.hint':'or drag or paste it here (JPG, PNG, HEIC, WebP …)',live:'Live',
+    'cam.intro':'The camera only starts when you tap. The picture is analysed on the device only.','cam.start':'Start camera',
+    other:'Other photo','other.long':'Choose another photo',discard:'Discard','discard.long':'Discard photo',pause:'Pause','pause.long':'Pause the picture',
+    flip:'Switch camera','flip.short':'Switch',stop:'Camera off','stop.long':'Turn the camera off',
+    'res.h':'Found',prog:'Download of the detection',load:'Load detection',
+    empty:'Choose a photo or start the camera – objects found show up here with their number, place and confidence.',
+    note:'Dashed = unsure. The detection can be wrong – check important things yourself.',
+    'kinds.h':'Recognised objects','kinds.intro':'The detection knows these 80 kinds of objects. Anything else stays unrecognised or is reported as something similar.',
+    settings:'Settings',min:'Minimum confidence',mirror:'Mirror the selfie camera (like a mirror)','models.h':'Downloaded detection','models.none':'Nothing downloaded yet.','models.delete':'Delete detection',
+    photoAlt:'Photo with {n} objects marked',camAlt:'Camera picture with {n} objects marked',
+    count0:'Nothing found',count1:'1 object: {list}',countN:'{n} objects: {list}',
+    unsure:'unsure',center:'centre',top:'top',bottom:'bottom',left:'left',right:'right',
+    'st.need':'For the detection the app downloads about {mb} MB once.','st.declined':'Detection not loaded.',
+    'st.loading':'Loading detection … {p} %','st.starting':'Starting detection …','st.running':'Looking for objects …',
+    'st.dlFail':'Download failed – check the internet connection and try again.','st.engineFail':'The detection could not be started on this device.',
+    'st.camOff':'The camera is off.','st.paused':'Paused – ',
+    confirmDl:'For the detection the app downloads about {mb} MB once (engine from this site, model from Google). Photos and the camera picture stay on the device. Download now? Wi-Fi recommended.',
+    badFile:'The picture could not be opened.',notImage:'This is not a picture.',
+    noCam:'This browser cannot access the camera. The page has to be opened via https.',
+    denied:'Camera access denied. Allow it in the browser’s site settings and try again.',
+    notFound:'No camera found.',busyCam:'The camera is being used by another app.',camErr:'The camera could not be started ({e}).',
+    retry:'Try again',starting:'Starting camera …',resume:'Resume',resumeLong:'Let the picture run again',
+    'models.have':'Downloaded: {list} ({mb} MB).','models.model':'model EfficientDet-Lite0','models.engine':'engine',
+    confirmDel:'Delete the downloaded detection? It is downloaded again the next time you use it.',deleted:'Deleted',
+    'mcp.objects':'objects read','mcp.kinds':'kinds read','mcp.min':'minimum confidence set'
+  }
+});
+const t=Tools.t,$=Tools.$;
+const en=()=>Tools.lang()==='en';
+const kindName=(label,lang)=>(KINDS[label]||[label,label])[(lang||(en()?'en':'de'))==='en'?1:0];
+const LS='object-finder.settings.v1',KEEP='photo';
+const s=Object.assign({mode:'photo',min:40,mirror:true,facing:'environment'},Tools.load(LS,{}));
+const save=()=>Tools.save(LS,s);
+const video=$('video'),pic=$('pic'),boxes=$('boxes');
+
+/* ---------- Detection: worker (MediaPipe) ---------- */
+const MODEL={url:'https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/int8/1/efficientdet_lite0.tflite',mb:4.6};
+const ENGINE={url:new URL('../assets/vendor/mediapipe/wasm/vision_wasm_module_internal.wasm',location.href).href,mb:14.5};
+const ENGINE_CACHE='vendor:mediapipe@',MODEL_CACHE='object-finder-models';
+// state: idle (not loaded) | loading | ready | failed
+let worker=null,state='idle',failCode='',loadP=null,progress=0,seq=0,inferMs=0,needMb=MODEL.mb+ENGINE.mb;
+const waiting=new Map();
+// A worker is only served by the service worker (and its files only cached for offline use) when the page
+// already was under its control when the worker started – on the very first visit wait for that a moment
+async function swControl(){
+  const sw=navigator.serviceWorker;
+  if(!sw||sw.controller)return;
+  try{if(!await sw.getRegistration())return;}catch{return;}
+  await new Promise(res=>{sw.addEventListener('controllerchange',res,{once:true});setTimeout(res,5000);});
+  Tools.diag.log('service worker control',{ok:!!sw.controller});
+}
+function getWorker(){
+  if(worker)return worker;
+  worker=new Worker('detect-worker.mjs',{type:'module'});
+  worker.onmessage=({data:d})=>{
+    if(d.type==='result'){
+      const w=waiting.get(d.id);waiting.delete(d.id);
+      if(d.error)Tools.diag.log('inference error',{e:String(d.error).slice(0,200)});
+      inferMs=d.ms??inferMs;w?.(d.objects||[]);
+    }else if(d.type==='progress'){progress=Math.round(d.loaded/d.total*100);renderStatus();}
+    else if(d.type==='log')Tools.diag.log('worker: '+d.msg,d.data);
+  };
+  worker.onerror=e=>{
+    Tools.diag.log('worker error',{e:String(e.message||'').slice(0,200)});e.preventDefault?.();
+    for(const w of waiting.values())w([]);waiting.clear();
+  };
+  return worker;
+}
+async function neededMb(){
+  let mb=0;
+  try{
+    if(!await caches.match(MODEL.url))mb+=MODEL.mb;
+    if(!await caches.match(ENGINE.url))mb+=ENGINE.mb;
+  }catch{mb=MODEL.mb+ENGINE.mb;}
+  return mb;
+}
+// Loads the detection once. ask: may ask before a download (only after a tap of the user).
+// Resolves true when ready.
+async function ensureModel(ask){
+  if(state==='ready')return true;
+  if(loadP)return loadP;
+  const mb=await neededMb();
+  needMb=mb;
+  if(mb>0.01){
+    if(!ask){state='idle';renderStatus();return false;}
+    if(!await Tools.confirm(t('confirmDl',{mb:Tools.fmt(mb,1)}),{action:'download'})){
+      Tools.diag.log('download declined');state='declined';renderStatus();return false;
+    }
+  }
+  if(state==='ready')return true;
+  if(loadP)return loadP;
+  Tools.diag.log('loading model',{mb:Math.round(mb*10)/10});
+  state='loading';progress=0;renderStatus();
+  loadP=swControl().then(()=>new Promise(res=>{
+    const w=getWorker();
+    const on=({data:d})=>{
+      if(d.type!=='loaded'&&d.type!=='error')return;
+      w.removeEventListener('message',on);
+      if(d.type==='loaded'){state='ready';}
+      else{state='failed';failCode=d.code;Tools.diag.log('model error',{code:d.code,e:String(d.message||'').slice(0,200)});}
+      loadP=null;renderStatus();refreshModels();res(state==='ready');
+    };
+    w.addEventListener('message',on);
+    w.postMessage({type:'load'});
+  }));
+  return loadP;
+}
+function detect(bitmap,isVideo){
+  const id=++seq;
+  return new Promise(res=>{waiting.set(id,res);getWorker().postMessage({type:'detect',id,bitmap,video:isVideo},[bitmap]);});
+}
+// Smaller copy of the picture for the detector (its input is 320 × 320)
+function scaled(src,W,H,max){
+  const k=Math.min(1,max/Math.max(W,H));
+  return createImageBitmap(src,{resizeWidth:Math.max(1,Math.round(W*k)),resizeHeight:Math.max(1,Math.round(H*k))});
+}
+
+/* ---------- Results ---------- */
+// raw: all objects of the current picture (score ≥ 0.2), mirrored already for the screen
+let raw=[],source='none',hasPicture=false;
+const shown=()=>raw.filter(o=>o.score*100>=s.min).sort((a,b)=>b.score-a.score);
+function place(o){
+  const cx=o.x+o.w/2,cy=o.y+o.h/2;
+  const v=cy<1/3?t('top'):cy>2/3?t('bottom'):'',h=cx<1/3?t('left'):cx>2/3?t('right'):'';
+  return [v,h].filter(Boolean).join(' ')||t('center');
+}
+function placeEn(o){
+  const cx=o.x+o.w/2,cy=o.y+o.h/2;
+  return [cy<1/3?'top':cy>2/3?'bottom':'',cx<1/3?'left':cx>2/3?'right':''].filter(Boolean).join(' ')||'centre';
+}
+const pct=v=>Tools.fmt(Math.round(v*100),0)+' %';
+function summary(list,lang){
+  const counts=new Map();
+  for(const o of list){const n=kindName(o.label,lang);counts.set(n,(counts.get(n)||0)+1);}
+  return [...counts].map(([n,c])=>c>1?c+' × '+n:n).join(', ');
+}
+function drawBoxes(){
+  const c=boxes.getContext('2d'),W=boxes.width,H=boxes.height;
+  c.clearRect(0,0,W,H);
+  // Sizes in screen pixels: the canvas is shown scaled (object-fit), labels stay readable on a phone
+  const k=Math.max(1,Math.max(W/(boxes.clientWidth||W),H/(boxes.clientHeight||H)));
+  const lw=Math.max(2,Math.round(2.5*k)),fs=Math.max(12,Math.round(14*k));
+  c.lineWidth=lw;c.font=`700 ${fs}px system-ui,sans-serif`;c.textBaseline='top';
+  shown().forEach((o,i)=>{
+    const col=COLORS[i%COLORS.length],x=o.x*W,y=o.y*H,w=o.w*W,h=o.h*H;
+    c.setLineDash(o.score<.5?[lw*3,lw*2]:[]);
+    c.strokeStyle='rgba(255,255,255,.85)';c.lineWidth=lw+2;c.strokeRect(x,y,w,h);
+    c.strokeStyle=col;c.lineWidth=lw;c.strokeRect(x,y,w,h);
+    c.setLineDash([]);
+    const label=String(i+1)+'  '+kindName(o.label),tw=c.measureText(label).width+fs*.6,th=fs*1.35;
+    const ly=y-th>=0?y-th:Math.min(H-th,y);
+    const lx=Math.max(0,Math.min(W-tw,x));
+    c.fillStyle=col;c.fillRect(lx,ly,tw,th);
+    c.fillStyle='#fff';c.fillText(label,lx+fs*.3,ly+fs*.18);
+  });
+}
+let lastList='',listAt=0;
+// Frames follow every result; the list and the status (read out by screen readers) at most every 0.8 s while live
+function renderList(){
+  drawBoxes();
+  const now=performance.now();
+  if(source==='camera'&&running&&!paused&&lastList&&now-listAt<800)return;
+  const list=shown();
+  const key=list.map(o=>o.label+Math.round(o.score*100)+place(o)).join('|')+Tools.lang();
+  pic.setAttribute('aria-label',t(source==='camera'?'camAlt':'photoAlt',{n:list.length}));
+  if(key===lastList){renderStatus();return;}
+  lastList=key;listAt=now;
+  $('list').innerHTML=list.map((o,i)=>`<li class="${o.score<.5?'unsure':''}"><span class="num" style="--c:${COLORS[i%COLORS.length]}">${i+1}</span>`+
+    `<span class="name">${Tools.esc(kindName(o.label))}</span><span class="meta">${Tools.esc(place(o))} · ${pct(o.score)}${o.score<.5?' · '+t('unsure'):''}</span></li>`).join('');
+  $('note').hidden=!list.some(o=>o.score<.5);
+  renderStatus();
+}
+let statusText='';
+function renderStatus(){
+  let txt='';
+  $('prog').hidden=state!=='loading';$('prog').value=progress;
+  const showLoad=hasPicture&&(state==='idle'||state==='declined'||state==='failed');
+  $('loadRow').hidden=!showLoad;
+  $('btnLoad').querySelector('span').textContent=state==='failed'?t('retry'):t('load');
+  if(state==='loading')txt=progress?t('st.loading',{p:progress}):t('st.starting');
+  else if(state==='failed')txt=failCode==='download'?t('st.dlFail'):t('st.engineFail');
+  else if(!hasPicture)txt='';
+  else if(state==='declined')txt=t('st.declined');
+  else if(state==='idle')txt=t('st.need',{mb:Tools.fmt(Math.max(.1,needMb),1)});
+  else if(busyPhoto)txt=t('st.running');
+  else{
+    const list=shown();
+    txt=(paused?t('st.paused'):'')+(list.length===0?t('count0'):list.length===1?t('count1',{list:summary(list)}):t('countN',{n:list.length,list:summary(list)}));
+  }
+  $('empty').hidden=hasPicture;
+  if(txt!==statusText){statusText=txt;$('status').textContent=txt;}
+  $('status').hidden=!txt;
+}
+
+/* ---------- Photo ---------- */
+let busyPhoto=false,photoFile=null;
+function showView(w,h){
+  $('picBox').hidden=false;
+  $('view').style.setProperty('--ar',w+' / '+h);
+}
+async function decodeImage(file){
+  const heic=await Heic.load(file).catch(()=>null);
+  if(heic)return heic;
+  return createImageBitmap(file,{imageOrientation:'from-image'});
+}
+async function openPhoto(file,{keep=true,ask=true}={}){
+  if(!file)return;
+  if(file.type&&!/^image\//.test(file.type)&&!/\.(heic|heif)$/i.test(file.name||'')){Tools.toast(t('notImage'));return;}
+  if(s.mode!=='photo'){stopCamera();s.mode='photo';save();renderMode();}
+  const t0=performance.now();
+  let bmp;
+  try{bmp=await decodeImage(file);}
+  catch(e){
+    Tools.diag.log('photo decode failed',{type:file.type||'?',kb:Math.round(file.size/1024),e:String(e?.message||e).slice(0,120)});
+    Tools.toast(t('badFile'));
+    if(!keep)await Tools.keep.remove(KEEP);
+    return;
+  }
+  photoFile=file;
+  const W=bmp.width,H=bmp.height,k=Math.min(1,1600/Math.max(W,H));
+  pic.width=boxes.width=Math.max(1,Math.round(W*k));pic.height=boxes.height=Math.max(1,Math.round(H*k));
+  pic.getContext('2d').drawImage(bmp,0,0,pic.width,pic.height);
+  bmp.close?.();
+  source='photo';hasPicture=true;raw=[];lastList='';paused=false;
+  showView(pic.width,pic.height);renderMode();renderList();
+  Tools.diag.log('photo opened',{type:file.type||'?',w:W,h:H,kb:Math.round(file.size/1024),ms:Math.round(performance.now()-t0)});
+  if(keep&&Tools.keep.supported())Tools.keep.put(KEEP,file).then(ok=>ok&&Tools.diag.log('photo kept'));
+  await runPhoto(ask);
+}
+async function runPhoto(ask){
+  if(source!=='photo'||!hasPicture)return;
+  if(!await ensureModel(ask))return;
+  busyPhoto=true;renderStatus();
+  const t0=performance.now();
+  try{raw=await detect(await scaled(pic,pic.width,pic.height,960),false);}
+  catch(e){raw=[];Tools.diag.log('photo detect error',{e:String(e?.message||e).slice(0,120)});}
+  busyPhoto=false;lastList='';
+  if(source!=='photo')return;
+  Tools.diag.log('photo detected',{n:raw.length,shown:shown().length,ms:Math.round(performance.now()-t0)});
+  renderList();
+}
+async function discardPhoto(){
+  photoFile=null;hasPicture=false;raw=[];lastList='';source='none';
+  await Tools.keep.remove(KEEP);
+  pic.width=pic.height=boxes.width=boxes.height=1;
+  $('picBox').hidden=true;renderMode();renderList();
+  Tools.diag.log('photo discarded');
+}
+$('drop').addEventListener('click',()=>$('file').click());
+$('btnOther').addEventListener('click',()=>$('file').click());
+$('btnDiscard').addEventListener('click',discardPhoto);
+$('file').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';openPhoto(f);});
+for(const ev of ['dragenter','dragover'])$('drop').addEventListener(ev,e=>{e.preventDefault();$('drop').classList.add('over');});
+for(const ev of ['dragleave','drop'])$('drop').addEventListener(ev,()=>$('drop').classList.remove('over'));
+$('drop').addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer?.files?.[0];if(f)openPhoto(f);});
+document.addEventListener('paste',e=>{
+  if(e.target.closest?.('input,textarea'))return;
+  const f=[...(e.clipboardData?.files||[])].find(x=>/^image\//.test(x.type));
+  if(f){e.preventDefault();openPhoto(f);}
+});
+
+/* ---------- Camera ---------- */
+let stream=null,running=false,starting=false,paused=false,resumeOnShow=false,frames=0;
+const isMirrored=()=>s.mirror&&s.facing==='user';
+function overlay(text,btn){
+  $('overlay').hidden=!text;
+  if(text){$('ovText').textContent=text;$('btnStart').hidden=btn===false;if(btn)$('btnStart').querySelector('span').textContent=btn;}
+}
+async function startCamera(){
+  if(starting)return;
+  if(!navigator.mediaDevices?.getUserMedia){overlay(t('noCam'),false);Tools.diag.log('camera: no getUserMedia');return;}
+  starting=true;overlay(t('starting'),false);
+  stopCamera(true);
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:s.facing},width:{ideal:1280},height:{ideal:720}}});
+    video.srcObject=stream;
+    await video.play().catch(()=>{});
+    if(!video.videoWidth)await new Promise(r=>video.addEventListener('loadedmetadata',r,{once:true}));
+    running=true;paused=false;overlay('');
+    const W=video.videoWidth,H=video.videoHeight;
+    boxes.width=pic.width=W;boxes.height=pic.height=H;
+    video.hidden=false;video.classList.toggle('mirror',isMirrored());
+    source='camera';hasPicture=true;raw=[];lastList='';
+    showView(W,H);renderMode();renderList();
+    const st=stream.getVideoTracks()[0]?.getSettings?.()||{};
+    Tools.diag.log('camera started',{facing:st.facingMode||s.facing,w:W,h:H});
+    // Not awaited: the camera counts as started while the detection loads (e.g. hidden and shown again)
+    ensureModel(true).then(ok=>{if(ok&&running)loop();});
+  }catch(e){
+    const n=e?.name||'Error';
+    Tools.diag.log('camera error',{name:n});
+    overlay(n==='NotAllowedError'||n==='SecurityError'?t('denied'):n==='NotFoundError'||n==='OverconstrainedError'?t('notFound'):n==='NotReadableError'?t('busyCam'):t('camErr',{e:n}),t('retry'));
+  }finally{starting=false;}
+}
+function stopCamera(keepView){
+  const was=running;
+  running=false;paused=false;
+  if(stream){for(const tr of stream.getTracks())tr.stop();stream=null;}
+  video.srcObject=null;video.hidden=true;
+  if(was)Tools.diag.log('camera stopped');
+  if(!keepView&&source==='camera'){source='none';hasPicture=false;raw=[];lastList='';}
+}
+let looping=false;
+async function loop(){
+  if(looping)return;
+  looping=true;
+  try{
+    while(running&&!paused&&state==='ready'){
+      if(video.readyState<2||!video.videoWidth){await new Promise(r=>requestAnimationFrame(r));continue;}
+      const W=video.videoWidth,H=video.videoHeight;
+      let objs;
+      try{objs=await detect(await scaled(video,W,H,640),true);}catch{objs=[];}
+      if(!running||paused)break;
+      raw=isMirrored()?objs.map(o=>({...o,x:1-o.x-o.w})):objs;
+      frames++;renderList();
+      await new Promise(r=>requestAnimationFrame(r));
+    }
+  }finally{looping=false;}
+}
+function pause(){
+  if(!running)return;
+  paused=!paused;
+  if(paused){
+    // Freeze: the last frame onto the picture canvas, the video hides behind it
+    const c=pic.getContext('2d');c.save();
+    if(isMirrored()){c.translate(pic.width,0);c.scale(-1,1);}
+    c.drawImage(video,0,0,pic.width,pic.height);c.restore();
+    video.hidden=true;video.pause();
+  }else{pic.getContext('2d').clearRect(0,0,pic.width,pic.height);video.hidden=false;video.play().catch(()=>{});loop();}
+  Tools.diag.log(paused?'paused':'resumed');
+  renderMode();renderStatus();
+}
+$('btnStart').addEventListener('click',startCamera);
+$('btnPause').addEventListener('click',pause);
+$('btnFlip').addEventListener('click',()=>{s.facing=s.facing==='user'?'environment':'user';save();startCamera();});
+$('btnStop').addEventListener('click',()=>{stopCamera();renderMode();renderList();});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){if(running){stopCamera(true);resumeOnShow=true;Tools.diag.log('camera paused (hidden)');}}
+  else if(resumeOnShow){resumeOnShow=false;if(s.mode==='camera')startCamera();}
+});
+
+/* ---------- Source (photo / camera) ---------- */
+function renderMode(){
+  for(const b of $('mode').children)b.setAttribute('aria-pressed',String(b.dataset.mode===s.mode));
+  const cam=s.mode==='camera';
+  $('drop').hidden=cam||(source==='photo'&&hasPicture);
+  $('picBox').hidden=!cam&&!(source==='photo'&&hasPicture);
+  $('photoTools').hidden=cam;$('camTools').hidden=!cam||!running;
+  $('live').hidden=!(cam&&running&&!paused);
+  if(cam&&!running&&!starting){
+    if($('overlay').hidden||$('btnStart').hidden)overlay(t('cam.intro'),t('cam.start'));
+    if(!video.videoWidth)$('view').style.setProperty('--ar','4 / 3');
+    const c=pic.getContext('2d');c.clearRect(0,0,pic.width,pic.height);boxes.getContext('2d').clearRect(0,0,boxes.width,boxes.height);
+  }else if(!cam)$('overlay').hidden=true;
+  const pb=$('btnPause');
+  pb.querySelector('use').setAttribute('href','../assets/icons.svg#'+(paused?'player-play':'player-pause'));
+  pb.querySelector('.tb-label').textContent=paused?t('resume'):t('pause');
+  pb.setAttribute('aria-label',paused?t('resumeLong'):t('pause.long'));pb.title=pb.getAttribute('aria-label');
+  pb.setAttribute('aria-pressed',String(paused));
+}
+async function setMode(m){
+  if(m===s.mode)return;
+  s.mode=m;save();Tools.diag.log('mode',{mode:m});
+  if(m==='photo'){
+    stopCamera();
+    if(photoFile){await openPhoto(photoFile,{keep:false,ask:false});return;}
+  }else{
+    source='none';hasPicture=false;raw=[];lastList='';
+  }
+  renderMode();renderList();
+}
+$('mode').addEventListener('click',e=>{const b=e.target.closest('button[data-mode]');if(b)setMode(b.dataset.mode);});
+$('btnLoad').addEventListener('click',async()=>{
+  if(source==='photo')runPhoto(true);
+  else if(source==='camera'&&await ensureModel(true))loop();
+});
+
+/* ---------- Settings ---------- */
+function renderSettings(){
+  $('optMin').value=s.min;$('minOut').textContent=Tools.fmt(s.min,0)+' %';
+  $('optMirror').checked=s.mirror;
+}
+$('optMin').addEventListener('input',e=>{s.min=Number(e.target.value);save();renderSettings();lastList='';renderList();});
+$('optMirror').addEventListener('change',e=>{
+  const was=isMirrored();s.mirror=e.target.checked;save();
+  video.classList.toggle('mirror',isMirrored());
+  if(was!==isMirrored())raw=raw.map(o=>({...o,x:1-o.x-o.w}));
+  lastList='';renderList();
+});
+function renderKinds(){
+  const names=Object.keys(KINDS).map(k=>kindName(k)).sort((a,b)=>a.localeCompare(b,Tools.locale()));
+  $('kinds').innerHTML=names.map(n=>`<li>${Tools.esc(n)}</li>`).join('');
+}
+
+/* ---------- Downloaded detection (menu) ---------- */
+async function refreshModels(){
+  const have=[];let mb=0;
+  try{
+    if(await caches.match(MODEL.url)){have.push(t('models.model'));mb+=MODEL.mb;}
+    if(await caches.match(ENGINE.url)){have.push(t('models.engine'));mb+=ENGINE.mb;}
+  }catch{}
+  $('modelsInfo').textContent=have.length?t('models.have',{list:have.join(', '),mb:Tools.fmt(mb,1)}):t('models.none');
+  $('btnDelModels').disabled=!have.length;
+}
+$('btnDelModels').addEventListener('click',async()=>{
+  if(!await Tools.confirm(t('confirmDel'),{action:'delete'}))return;
+  await caches.delete(MODEL_CACHE);
+  for(const k of await caches.keys())if(k.startsWith(ENGINE_CACHE))await caches.delete(k);
+  if(worker){worker.terminate();worker=null;}
+  for(const w of waiting.values())w([]);waiting.clear();
+  state='idle';loadP=null;raw=[];lastList='';
+  Tools.diag.log('models deleted');Tools.toast(t('deleted'));
+  refreshModels();renderList();
+});
+
+Tools.onLang(()=>{renderMode();renderKinds();refreshModels();lastList='';renderList();});
+renderSettings();renderKinds();renderMode();renderList();refreshModels();
+
+// Start: the photo kept from last time first, then a photo shared to the app. No download prompt without a tap.
+(async()=>{
+  let f=null,kept=false;
+  if(Tools.keep.supported()){f=await Tools.keep.get(KEEP);kept=!!f;}
+  const shared=await Tools.takeSharedFile();
+  if(shared){Tools.diag.log('shared file',{type:shared.type||'?'});s.mode='photo';save();await openPhoto(shared,{ask:true});return;}
+  if(f&&s.mode==='photo')await openPhoto(f,{keep:false,ask:false});
+  else if(f)photoFile=f;
+  if(kept)Tools.diag.log('kept photo restored');
+})();
+
+Tools.diag.info(()=>({mode:s.mode,source,camera:running?(paused?'paused':'on'):'off',facing:s.facing,
+  video:video.videoWidth?video.videoWidth+'x'+video.videoHeight:'-',picture:hasPicture?pic.width+'x'+pic.height:'-',
+  detection:state,objects:raw.length,shown:shown().length,min:s.min,frames,inferMs,heic:Heic.info()}));
+
+/* ---------- WebMCP ---------- */
+Tools.mcp.register({
+  name:'get_objects',title:'Read the objects found',label:'mcp.objects',readOnly:true,
+  description:'Reads the objects the app currently found in the chosen photo or the live camera picture, with at least the minimum confidence set in the app: for each its number (as shown at the frame), English name, confidence 0–1, the box (x, y, width, height as fractions 0–1 of the picture as shown, origin top left) and its place in words. source is "photo", "camera" or "none" (nothing chosen yet). The user chooses the photo or starts the camera; the agent never gets the picture itself.',
+  inputSchema:{type:'object',properties:{},additionalProperties:false},
+  execute:()=>{
+    const r=v=>Math.round(v*1000)/1000;
+    const list=hasPicture&&state==='ready'?shown():[];
+    return {source,camera_on:running,paused,detection_ready:state==='ready',min_confidence:s.min/100,count:list.length,
+      summary:summary(list,'en'),
+      objects:list.map((o,i)=>({number:i+1,name:kindName(o.label,'en'),confidence:r(o.score),x:r(o.x),y:r(o.y),width:r(o.w),height:r(o.h),place:placeEn(o)}))};
+  }
+});
+Tools.mcp.register({
+  name:'list_object_kinds',title:'List the kinds of objects',label:'mcp.kinds',readOnly:true,
+  description:'Lists the 80 kinds of objects the detection (EfficientDet-Lite0, COCO classes) can recognise, with their English names. Anything else is not recognised.',
+  inputSchema:{type:'object',properties:{},additionalProperties:false},
+  execute:()=>({count:Object.keys(KINDS).length,kinds:Object.keys(KINDS).map(k=>kindName(k,'en'))})
+});
+Tools.mcp.register({
+  name:'set_min_confidence',title:'Set the minimum confidence',label:'mcp.min',
+  description:'Sets the minimum confidence in percent (20–90, rounded to steps of 5 like the slider) an object needs to be shown in the app. Lower finds more objects but also more mistakes. Returns the new value and how many objects of the current picture are shown now.',
+  inputSchema:{type:'object',properties:{
+    percent:{type:'integer',minimum:20,maximum:90,description:'Minimum confidence in percent; rounded to steps of 5 like the slider.'}
+  },required:['percent'],additionalProperties:false},
+  execute:({percent})=>{
+    s.min=Math.round(Tools.clamp(percent,20,90)/5)*5;save();renderSettings();lastList='';renderList();
+    return {min_confidence:s.min/100,count:hasPicture&&state==='ready'?shown().length:0};
+  }
+});
+})();
+</script>
+</body>
+</html>

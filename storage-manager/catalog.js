@@ -740,6 +740,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "object-finder",
+   "title": "Objekte erkennen",
+   "titleEn": "Object Finder",
+   "color": "#0e7490",
+   "storage": [
+    "object-finder."
+   ]
+  },
+  {
    "id": "office-viewer",
    "title": "Office ansehen",
    "titleEn": "Office Viewer",
@@ -1301,7 +1310,8 @@ window.STORAGE_CATALOG = {
    "license": "Apache-2.0",
    "url": "https://ai.google.dev/edge/mediapipe/solutions/vision/object_detector",
    "apps": [
-    "camera-effects"
+    "camera-effects",
+    "object-finder"
    ],
    "allApps": false,
    "purpose": "Gegenstände erkennen",
@@ -1644,7 +1654,8 @@ window.STORAGE_CATALOG = {
     "face-aging",
     "face-timelapse",
     "camera-effects",
-    "move-play"
+    "move-play",
+    "object-finder"
    ]
   },
   "libheif": {
@@ -1659,6 +1670,7 @@ window.STORAGE_CATALOG = {
     "face-aging",
     "face-timelapse",
     "paint",
+    "object-finder",
     "securpharm-scanner",
     "treasure-hunt",
     "appointment-card",

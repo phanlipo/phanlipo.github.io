@@ -6,6 +6,19 @@ Status: **geplant** (soll kommen), **zurückgestellt** (passt gerade nicht, spä
 
 Neue Einträge oben. Umgesetzte Ideen hier entfernen; Stand, Entscheidungen und offene Erweiterungen einer bestehenden App stehen in `<app>/README.md`.
 
+## Bildbeschreibung in ganzen Sätzen („Bild zu Text“) – zurückgestellt (2026-12)
+
+Teil von Issue #415: „Objekte erkennen“ (`object-finder`) sollte neben den Rahmen auch beschreiben, was auf dem Bild zu sehen ist. Umgesetzt ist nur die Objekterkennung (EfficientDet-Lite0, 4,6 MB, 80 Arten).
+
+**Warum nicht jetzt:** Dafür braucht es ein Bild-Sprachmodell statt eines Detektors – und keines passt zu den Regeln (auf dem Gerät, offline, auf dem Handy brauchbar, Lizenz):
+
+- **Kleine Captioning-Modelle** (ViT-GPT2, BLIP-base, Florence-2-base über transformers.js): 150–500 MB Download gegen 4,6 MB, nur Englisch (Deutsch bräuchte zusätzlich die Übersetzungsmodelle aus `translator`), auf Handys ohne WebGPU mehrere Sekunden bis Minuten je Bild; die Sätze sind kurz und oft falsch („a man holding a cell phone“).
+- **Kleine VLMs** (SmolVLM-256M/500M, Moondream): besser, aber praktisch nur mit WebGPU schnell genug und weiterhin mehrere hundert MB.
+- **Gemma 4 E2B** (in `scripts/models.json` für `ai-chat`, Apache-2.0) kann Bilder verstehen, ist aber mehrere GB groß und WebGPU-pflichtig – als Zusatz zu einer 5-MB-Erkennung unverhältnismäßig.
+- **Cloud-Dienste:** verworfen (Bilder verlassen das Gerät).
+
+**Neu prüfen, wenn:** ein permissiv lizenziertes Modell unter etwa 100 MB auf einem Mittelklasse-Handy ohne WebGPU in wenigen Sekunden brauchbare (am besten deutsche) Sätze liefert – oder `ai-chat` Bilder annimmt; dann eher dort „Bild beschreiben“ anbieten und aus `object-finder` dorthin verweisen.
+
 ## Link-Kürzer – zurückgestellt (2026-11)
 
 Kurze Links wie `phanlipo.github.io/go/abc`, die auf eine lange Adresse weiterleiten.

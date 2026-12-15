@@ -2,7 +2,7 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:f256a6a8-824a-871e-85ad-49d8564b2f3b",
+  "serialNumber": "urn:uuid:1cfeeca0-719a-8dcf-9e6c-4a0d002afcea",
   "version": 1,
   "metadata": {
     "lifecycles": [
@@ -939,6 +939,18 @@
         {
           "type": "website",
           "url": "https://phanlipo.github.io/nfc-tags/"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "app:object-finder",
+      "name": "object-finder",
+      "description": "Objekte erkennen",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://phanlipo.github.io/object-finder/"
         }
       ]
     },
@@ -7181,7 +7193,7 @@
         },
         {
           "name": "phanlipo:used-by",
-          "value": "age-gender, camera-effects, face-aging, face-timelapse, move-play"
+          "value": "age-gender, camera-effects, face-aging, face-timelapse, move-play, object-finder"
         },
         {
           "name": "phanlipo:offline-cache",
@@ -7272,7 +7284,7 @@
         },
         {
           "name": "phanlipo:used-by",
-          "value": "appointment-card, baby-card, business-card, code-scanner, collage-maker, doc-scanner, face-aging, face-timelapse, image-converter, paint, photo-editor, securpharm-scanner, site-builder, todo-notes, treasure-hunt"
+          "value": "appointment-card, baby-card, business-card, code-scanner, collage-maker, doc-scanner, face-aging, face-timelapse, image-converter, object-finder, paint, photo-editor, securpharm-scanner, site-builder, todo-notes, treasure-hunt"
         },
         {
           "name": "phanlipo:offline-cache",
@@ -8455,6 +8467,7 @@
         "app:move-play",
         "app:music-generator",
         "app:nfc-tags",
+        "app:object-finder",
         "app:office-viewer",
         "app:paint",
         "app:pdf-edit",
@@ -8909,6 +8922,13 @@
     {
       "ref": "app:nfc-tags",
       "dependsOn": []
+    },
+    {
+      "ref": "app:object-finder",
+      "dependsOn": [
+        "vendor:libheif",
+        "vendor:mediapipe"
+      ]
     },
     {
       "ref": "app:office-viewer",
