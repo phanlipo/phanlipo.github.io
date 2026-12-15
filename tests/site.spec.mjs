@@ -309,6 +309,65 @@ test.describe('start page', () => {
     await expect(row(page, c.titleEn).getByRole('button', { name: `Favourite: ${c.titleEn}` })).toHaveAttribute('aria-pressed', 'true');
   });
 
+  test('icon view: all apps as icons with their short name, A–Z, filtered like the list, remembered', async ({ page }) => {
+    await page.setViewportSize(VIEWPORTS.mobile);
+    const list = tools();
+    await page.goto('/');
+    const view = page.getByRole('button', { name: 'Symbolansicht', exact: true });
+    const tiles = page.locator('#launcher .launcher-grid a');
+    await expect(view).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('#launcher')).toBeHidden();
+    await view.click();
+    await expect(view).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.group').first()).toBeHidden();
+    await expect(tiles).toHaveCount(list.length);
+    // Names under the icons: the short names, in alphabetical order; the full title as tooltip
+    const names = async lang => {
+      const short = await page.evaluate(l => JSON.parse(document.getElementById('i18n-cards').textContent)[l], lang);
+      const want = list.map(t => short[`short.${t.folder}`]).sort((a, b) => a.localeCompare(b, lang === 'de' ? 'de-DE' : 'en-US'));
+      expect(await tiles.locator('span').allTextContents()).toEqual(want);
+    };
+    await names('de');
+    const t = list.find(x => x.folder === 'qr-code');
+    const tileOf = page.locator('#launcher a[href="qr-code/"]');
+    await expect(tileOf).toHaveAttribute('title', t.title);
+    await expect(tileOf.locator('img')).toHaveAttribute('src', 'qr-code/icon.svg');
+    // Every tile at least 44 px tall and wide, no horizontal scrolling, accessible in light and dark
+    for (const r of await tiles.evaluateAll(as => as.map(a => a.getBoundingClientRect()))) {
+      expect(r.width).toBeGreaterThanOrEqual(44); expect(r.height).toBeGreaterThanOrEqual(44);
+    }
+    await expectNoHorizontalScroll(page);
+    expect((await axe(page).analyze()).violations.map(v => v.id)).toEqual([]);
+    await page.emulateMedia({ colorScheme: 'dark' });
+    expect((await axe(page).analyze()).violations.map(v => v.id)).toEqual([]);
+    await page.emulateMedia({ colorScheme: 'light' });
+    // Search and group switch work the same
+    await page.getByRole('searchbox', { name: 'Apps durchsuchen' }).fill('qr');
+    const visible = page.locator('#launcher .launcher-grid li:not([hidden])');
+    expect(await visible.count()).toBeGreaterThan(0);
+    expect(await visible.count()).toBe(await page.locator('.app:not([hidden])').count());
+    await expect(page.locator('#launcher li:not([hidden]) a[href="qr-code/"]')).toBeVisible();
+    await page.getByRole('searchbox', { name: 'Apps durchsuchen' }).fill('');
+    await page.locator('.seg.area [data-group="Spiele"]').click();
+    expect(await visible.count()).toBe(await page.locator('.group[data-group="Spiele"] .app').count());
+    await page.locator('.seg.area [data-group="Spiele"]').click();
+    // A tile opens its app
+    await tileOf.click();
+    await expect(page).toHaveURL(/\/qr-code\/$/);
+    // Remembered after a reload, sorted by the English short names in English
+    await page.goto('/');
+    await expect(view).toHaveAttribute('aria-pressed', 'true');
+    await expect(tiles).toHaveCount(list.length);
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tools.home-view.v1')))).toBe('icons');
+    await switchLang(page, 'en');
+    await names('en');
+    await expect(page.locator('#launcher a[href="qr-code/"]')).toHaveAttribute('title', t.titleEn);
+    // Back to the list
+    await page.getByRole('button', { name: 'Icon view', exact: true }).click();
+    await expect(page.locator('#launcher')).toBeHidden();
+    await expect(page.locator('.group').first()).toBeVisible();
+  });
+
   test('favourites: long press, right click or Delete removes one right in the row – undo puts it back', async ({ page }) => {
     await page.setViewportSize(VIEWPORTS.mobile);
     const list = tools();

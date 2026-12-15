@@ -21,6 +21,7 @@ export const LEXICON = [
   [/(öffnen|^open.*)$/i, ['folder-open']],
   [/^(menü|menu)$/i, ['menu-2']],
   [/^(favorit|favourite)/i, ['star']],
+  [/^(symbolansicht|icon view)$/i, ['layout-grid']],
   // ↻ refresh in the header is the app update of common.js; new data of an app is cloud-download
   [/^(aktualisieren|refresh)$/i, ['cloud-download']],
 ];

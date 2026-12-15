@@ -12,7 +12,7 @@
 <meta name="tool:short-name-en" content="App Shelf">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-eOlT9VrCIaLJ2d6oLS0wzB0n/OkFjQYtK9GNOrDHI9k=' 'sha256-R+OHxQvmdF0bz98QUuyUHwYL8J3MsnkdguR58ZEulKk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-hKmuwEr0A8+KbHLQGs8wq0WXMt6+ukABe906tUjpRhI=' 'sha256-7VuazLdbEXSxtbZlbRflL6jP/sWNHDRCTqOY1JDyEzg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest" data-no-sw>
@@ -39,6 +39,9 @@ body.searching main{min-height:100vh;min-height:100lvh}
 .search input{box-sizing:border-box;width:100%;min-height:44px;padding-block:8px;padding-inline:42px 12px;font-size:16px;border-radius:999px}
 .search input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .filter-btn{flex:none;border-radius:999px}
+/* View switch: list (pressed = off) or all apps as icons A–Z like on a home screen */
+.view-btn{flex:none;border-radius:999px}
+.view-btn[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--accent-text)}
 .filter-btn[aria-expanded="true"]{border-color:var(--accent)}
 .filter-count{min-width:20px;padding-inline:6px;border-radius:999px;background:var(--accent);color:var(--accent-text);font-size:12px;font-weight:700;line-height:20px;text-align:center}
 .filter-panel{display:grid;gap:10px;max-height:50vh;max-height:50dvh;overflow-y:auto;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
@@ -53,9 +56,9 @@ body.searching main{min-height:100vh;min-height:100lvh}
 .group .count{font-weight:400}
 .shelf-row{list-style:none;margin:0;padding:0 0 2px;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
 .shelf-row::-webkit-scrollbar{display:none}
-.shelf-row a{display:flex;flex-direction:column;align-items:center;gap:6px;width:84px;padding:8px 2px;border-radius:12px;color:var(--text);text-decoration:none;font-size:12px;line-height:1.25;text-align:center}
-.shelf-row a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-.shelf-row img{width:48px;height:48px;border-radius:11px}
+:is(.shelf-row,.launcher-grid) a{display:flex;flex-direction:column;align-items:center;gap:6px;width:84px;padding:8px 2px;border-radius:12px;color:var(--text);text-decoration:none;font-size:12px;line-height:1.25;text-align:center}
+:is(.shelf-row,.launcher-grid) a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+:is(.shelf-row,.launcher-grid) img{width:48px;height:48px;border-radius:11px}
 .shelf-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:16px 0 6px}
 .shelf-head>h2{margin:0}
 .shelf-hint{margin:0;font-size:12px;color:var(--muted);text-align:end}
@@ -63,7 +66,11 @@ body.searching main{min-height:100vh;min-height:100lvh}
 #shelf-fav a{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;transition:transform .5s}
 #shelf-fav a.pressing{transform:scale(.88)}
 @media (prefers-reduced-motion:reduce){#shelf-fav a{transition:none}}
-.shelf-row span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:100%;overflow-wrap:break-word;hyphens:auto}
+:is(.shelf-row,.launcher-grid) span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;max-width:100%;overflow-wrap:break-word;hyphens:auto}
+/* Icon view: one grid of all apps in alphabetical order of the names under the icons */
+.launcher-grid{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:4px 2px}
+.launcher-grid a{width:auto;height:100%;box-sizing:border-box}
+body.icon-view .group{display:none}
 /* The list: one compact row per app, the whole row opens the app */
 .apps{list-style:none;margin:0;padding:0;background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden}
 @media (min-width:700px){.apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}}
@@ -75,7 +82,7 @@ body.searching main{min-height:100vh;min-height:100lvh}
 .app .open::after{content:"";position:absolute;inset:0}
 .app p{margin:0;font-size:13px;line-height:1.35;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fav{position:relative;z-index:1;flex:none;width:44px;height:44px;display:grid;place-items:center;padding:0;border:0;border-radius:999px;background:none;color:var(--muted);cursor:pointer}
-@media (hover:hover){.shelf-row a:hover,.app:hover{background:var(--surface-2)}.fav:hover{background:var(--surface)}}
+@media (hover:hover){:is(.shelf-row,.launcher-grid) a:hover,.app:hover{background:var(--surface-2)}.fav:hover{background:var(--surface)}}
 .fav:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .fav[aria-pressed="true"]{color:var(--accent)}
 </style>
@@ -97,6 +104,7 @@ body.searching main{min-height:100vh;min-height:100lvh}
         <svg class="ic" aria-hidden="true"><use href="assets/icons.svg#search"/></svg>
         <input type="search" id="q" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="Apps durchsuchen" aria-label="Apps durchsuchen" data-i18n-attr="placeholder:search; aria-label:search">
       </div>
+      <button type="button" class="btn icon view-btn" aria-pressed="false" aria-label="Symbolansicht" title="Symbolansicht" data-i18n-attr="aria-label:view; title:view"><svg class="ic" aria-hidden="true"><use href="assets/icons.svg#layout-grid"/></svg></button>
       <button type="button" class="btn filter-btn" aria-expanded="false" aria-controls="filter-panel"><svg class="ic" aria-hidden="true"><use href="assets/icons.svg#filter"/></svg><span data-i18n="filter">Filter</span><span class="filter-count" hidden></span></button>
     </div>
     <div class="seg area" role="group" aria-label="Bereich" data-i18n-attr="aria-label:f-area">
@@ -158,6 +166,10 @@ body.searching main{min-height:100vh;min-height:100lvh}
   <section class="shelf" id="shelf-recent" aria-labelledby="h-recent" hidden>
     <h2 id="h-recent"><svg class="ic" aria-hidden="true"><use href="assets/icons.svg#history"/></svg><span data-i18n="recent.h">Zuletzt benutzt</span></h2>
     <ul class="shelf-row"></ul>
+  </section>
+  <section class="launcher" id="launcher" aria-labelledby="h-launcher" hidden>
+    <h2 id="h-launcher" class="sr-only" data-i18n="launcher.h">Alle Apps von A bis Z</h2>
+    <ul class="launcher-grid"></ul>
   </section>
   <section class="group" data-group="Alltag" aria-labelledby="g-Alltag">
     <h2 id="g-Alltag"><span data-i18n="tag.Alltag">Alltag</span> <span class="count">36</span></h2>
@@ -1000,6 +1012,8 @@ body.searching main{min-height:100vh;min-height:100lvh}
       "filter": "Filter",
       "search": "Search apps",
       "search.none": "No matching app found.",
+      "view": "Icon view",
+      "launcher.h": "All apps from A to Z",
       "tag.Freizeit": "Leisure",
       "tag.Spiele": "Games",
       "tag.Kinder": "Kids",
@@ -1478,6 +1492,7 @@ body.searching main{min-height:100vh;min-height:100lvh}
       'status.all': 'Alle {n} Apps', 'status.some': '{shown} von {n} Apps',
       'fav.label': 'Favorit: {name}', 'fav.removed': '„{name}“ aus den Favoriten entfernt.', 'recent.cleared': 'Liste geleert.',
       'recent.clearQ': 'Die Liste „Zuletzt benutzt“ leeren? Favoriten bleiben.',
+      'view': 'Symbolansicht', 'launcher.h': 'Alle Apps von A bis Z',
     }, cards.de),
     en: Object.assign({
       title: 'App Shelf',
@@ -1612,6 +1627,33 @@ body.searching main{min-height:100vh;min-height:100lvh}
   };
   sortItems();
 
+  /* ---------- View: list (default) or icon view ----------
+     Icon view: all apps in one grid, icon and short name, alphabetical by that name – like an app drawer.
+     The link is named by the short name it shows (WCAG label in name), the full title is its tooltip.
+     Search, group and filter work the same; favourites and recently used stay on top. Remembered in
+     "tools.home-view.v1" (start page only, AGENTS.md). */
+  const VIEW_KEY = 'tools.home-view.v1';
+  const viewBtn = document.querySelector('.view-btn');
+  const launcher = document.getElementById('launcher'), launcherGrid = launcher.querySelector('.launcher-grid');
+  const launcherTiles = new Map(items.map(li => [li, tile(li.dataset.folder)]));
+  const short = li => Tools.t('short.' + li.dataset.folder);
+  const sortLauncher = () => launcherGrid.replaceChildren(...items.slice()
+    .sort((a, b) => short(a).localeCompare(short(b), Tools.locale()))
+    .map(li => { const t = launcherTiles.get(li), s = t.querySelector('span'); s.textContent = short(li); const a = t.firstChild; a.removeAttribute('aria-label'); a.title = title(li); return t; }));
+  let iconView = Tools.load(VIEW_KEY, 'list') === 'icons';
+  const showView = () => {
+    viewBtn.setAttribute('aria-pressed', String(iconView));
+    document.body.classList.toggle('icon-view', iconView);
+    launcher.hidden = !iconView;
+  };
+  viewBtn.addEventListener('click', () => {
+    iconView = !iconView;
+    Tools.save(VIEW_KEY, iconView ? 'icons' : 'list');
+    showView();
+  });
+  sortLauncher();
+  showView();
+
   /* ---------- Search, group and filter: all three together ---------- */
   const bar = document.querySelector('.filter');
   const anchor = document.querySelector('.filter-anchor');
@@ -1637,6 +1679,7 @@ body.searching main{min-height:100vh;min-height:100lvh}
       const tags = tagsOf.get(li);
       const hit = (!group || groupOfItem.get(li) === group) && (!tag || tags.includes(tag)) && words.every(w => haystack.get(li).includes(w));
       li.hidden = !hit;
+      launcherTiles.get(li).hidden = !hit;
       if (hit) shown++;
     }
     for (const g of groups) {
@@ -1680,7 +1723,7 @@ body.searching main{min-height:100vh;min-height:100lvh}
   });
   // Tapping the active chip again removes the filter
   for (const c of chips) c.addEventListener('click', () => { tag = tag === c.dataset.tag ? '' : c.dataset.tag; apply(); });
-  Tools.onLang(() => { sortItems(); apply(); });
+  Tools.onLang(() => { sortItems(); sortLauncher(); apply(); });
   bar.hidden = false;
   // The browser may restore the field after "back": filter right away
   apply();
