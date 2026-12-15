@@ -18,6 +18,12 @@
      {t:'sig', to, from, kind:'O'|'A', code}        offer/answer for a link between two members, relayed once
      {t:'bye'}                                      leaving (the link closes right after)
 
+   Other ways to pass offers and answers (intercom/room.js: devices of a shared profile find each other in a
+   Realtime room of the account and send them sealed through it): net.connect(member, relay, extra) makes the
+   offer for a member known from there, net.signal(sig, relay, extra) takes a {t:'sig'} that came that way.
+   relay.send(sig) carries the reply; extra (e.g. { account, device }) is kept on the link, and the link must
+   then greet with exactly the id it was made for.
+
    const net = IntercomNet.create({
      name(), stun(),                 // own device name, also connect over the internet (setting)
      onChange(),                     // members or link states changed
@@ -27,6 +33,7 @@
      onBinary(link, arrayBuffer),    // binary data of a member (file chunks, after hello only)
    });
    net.adopt(peer, invitedByMe)      a link made with QR codes (open); invitedByMe: this device showed the invitation
+   net.connect({ id }, relay, extra), net.signal(sig, relay, extra) → see above; net.linking(id) → a link to it is being made
    net.members() → [link]            linked members: { id, name, peer }
    net.send(id, msg), net.broadcast(msg) → number of members reached
    net.leave()                       bye to everyone, close all links
@@ -53,8 +60,8 @@
     const hello = () => ({ t: 'hello', app: 'intercom', v: 1, id: me, name: cleanName(o.name()) });
     const roster = except => [...members.values()].filter(l => l.id !== except).map(l => ({ id: l.id, name: l.name }));
 
-    function adopt(peer, invitedByMe) {
-      const link = { id: null, name: '', peer, invitedByMe: !!invitedByMe, since: Date.now() };
+    function adopt(peer, invitedByMe, extra) {
+      const link = Object.assign({ id: null, name: '', peer, invitedByMe: !!invitedByMe, since: Date.now() }, extra || {});
       loose.add(link);
       peer.on('message', m => onLinkMessage(link, m));
       peer.on('track', ev => o.onTrack(link, ev));
@@ -93,6 +100,7 @@
       if (link.id) return;
       if (m.app !== 'intercom' || !ID.test(m.id)) { drop(link, 'other app'); return; }
       if (m.id === me) { drop(link, 'own id'); return; }
+      if (link.expect && m.id !== link.expect) { drop(link, 'unexpected id'); return; }
       const old = members.get(m.id);
       if (old && old.peer.isOpen()) { drop(link, 'already linked'); return; }
       loose.delete(link);
@@ -109,28 +117,30 @@
     }
 
     /* ---------- Links between members, signalled through a member both know ---------- */
-    async function meet(p, via) {
-      if (!p || !ID.test(p.id) || p.id === me || members.has(p.id) || outgoing.has(p.id) || incoming.has(p.id)) return;
-      if (me > p.id) return;                     // the other one makes the offer
+    const meet = (p, via) => connect(p, { send: m => via.peer.send(m) });
+    async function connect(p, relay, extra) {
+      if (!p || !ID.test(p.id) || p.id === me || members.has(p.id) || outgoing.has(p.id) || incoming.has(p.id)) return false;
+      if (me > p.id) return false;               // the other one makes the offer
       let peer;
-      try { peer = P2P.peer({ stun: !!o.stun(), label: 'intercom' }); } catch (e) { log('mesh peer', e); return; }
+      try { peer = P2P.peer({ stun: !!o.stun(), label: 'intercom' }); } catch (e) { log('mesh peer', e); return false; }
       outgoing.set(p.id, peer);
-      watch(p.id, peer, outgoing);
+      watch(p.id, peer, outgoing, extra);
       try {
         const code = await peer.offer();
-        if (outgoing.get(p.id) !== peer) return;
-        via.peer.send({ t: 'sig', to: p.id, from: me, kind: 'O', code });
-        log('mesh offer sent');
-      } catch (e) { log('mesh offer failed', e); outgoing.delete(p.id); peer.close(); }
+        if (outgoing.get(p.id) !== peer) return false;
+        relay.send({ t: 'sig', to: p.id, from: me, kind: 'O', code });
+        log('mesh offer sent', { via: extra ? 'room' : 'member' });
+        return true;
+      } catch (e) { log('mesh offer failed', e); outgoing.delete(p.id); peer.close(); return false; }
     }
     /** Gives up a link that does not open in time (e.g. the two devices cannot reach each other) */
-    function watch(id, peer, map) {
-      const l = adopt(peer, false); l.mesh = true;
+    function watch(id, peer, map, extra) {
+      const l = adopt(peer, false, Object.assign({ expect: id }, extra || {})); l.mesh = true;
       setTimeout(() => {
         if (map.get(id) === peer && !peer.isOpen()) { log('mesh link timeout', peer.state()); map.delete(id); loose.delete(l); peer.close(); }
       }, 25000);
     }
-    async function onSig(link, m) {
+    function onSig(link, m) {
       if (typeof m.code !== 'string' || m.code.length > 4000 || !ID.test(m.from) || !ID.test(m.to)) return;
       if (m.to !== me) {                         // relay once to the member it is meant for
         const target = members.get(m.to);
@@ -138,16 +148,20 @@
         else log('sig not relayed');
         return;
       }
+      signal(m, { send: x => link.peer.send(x) });
+    }
+    async function signal(m, relay, extra) {
+      if (!m || m.t !== 'sig' || typeof m.code !== 'string' || m.code.length > 4000 || !ID.test(m.from) || m.to !== me) return;
       if (m.kind === 'O') {
         if (members.has(m.from) || incoming.has(m.from) || m.from > me) return;   // the smaller id offers
         let peer;
         try { peer = P2P.peer({ stun: !!o.stun(), label: 'intercom' }); } catch (e) { log('mesh peer', e); return; }
         incoming.set(m.from, peer);
-        watch(m.from, peer, incoming);
+        watch(m.from, peer, incoming, extra);
         try {
           const code = await peer.answer(m.code);
           if (incoming.get(m.from) !== peer) return;
-          link.peer.send({ t: 'sig', to: m.from, from: me, kind: 'A', code });
+          relay.send({ t: 'sig', to: m.from, from: me, kind: 'A', code });
           log('mesh answer sent');
         } catch (e) { log('mesh answer failed', e); incoming.delete(m.from); peer.close(); }
       } else if (m.kind === 'A') {
@@ -176,7 +190,8 @@
       o.onChange();
     }
     return {
-      adopt, send, broadcast, leave,
+      adopt, connect, signal, send, broadcast, leave,
+      linking: id => members.has(id) || outgoing.has(id) || incoming.has(id),
       id: () => me,
       members: () => [...members.values()],
       state: () => ({ members: members.size, linking: loose.size, channels: [...members.values()].map(l => l.peer.state().channel).join(',') || '-' }),

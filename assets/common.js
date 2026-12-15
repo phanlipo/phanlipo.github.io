@@ -728,7 +728,9 @@ window.Tools = (function () {
          data: { "<key>": "<raw localStorage string>", … } }
      The backup of all apps (storage-manager) has the same format with app "all" and the data per app:
        { …, app: "all", apps: { "<app>": { title, data: { … } } }, common: { data: { "tools.…": … } } }
-     – every app loads its own part from it.                                           */
+     – every app loads its own part from it.
+     Keys with ".local." (e.g. "intercom.local.device.v1", the private key of a device: assets/shared/e2e.js)
+     belong to this device only: never in a backup, and loading a backup keeps them ("Alle Daten löschen" does not). */
   const BACKUP_FORMAT = 'phanlipo-tools-backup';
   const BACKUP_VERSION = 1;
   const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
@@ -742,6 +744,7 @@ window.Tools = (function () {
     return location.pathname.replace(/index\.html$/, '').split('/').filter(Boolean).pop() || 'start';
   }
   const ownsKey = k => storagePrefixes().some(p => k.startsWith(p));
+  const deviceOnly = k => k.includes('.local.');
   function ownKeys() {
     const keys = [];
     try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (ownsKey(k)) keys.push(k); } } catch (_) {}
@@ -750,7 +753,7 @@ window.Tools = (function () {
 
   function exportData() {
     const data = {};
-    for (const k of ownKeys()) data[k] = localStorage.getItem(k);
+    for (const k of ownKeys()) if (!deviceOnly(k)) data[k] = localStorage.getItem(k);
     const out = { format: BACKUP_FORMAT, formatVersion: BACKUP_VERSION, app: appId(), title: document.title,
       exportedAt: new Date().toISOString(), data };
     // Names of the local profiles that have data in the backup (keys "<prefix>p.<id>.…")
@@ -780,7 +783,7 @@ window.Tools = (function () {
     const entries = Object.entries(data);
     const foreign = entries.filter(([k, v]) => !ownsKey(k) || typeof v !== 'string');
     if (foreign.length) throw new Error(t('data.errForeign'));
-    return entries;
+    return entries.filter(([k]) => !deviceOnly(k));
   }
 
   // Replaces this app's data with the backup (validated first). Returns the number of entries.
@@ -789,6 +792,7 @@ window.Tools = (function () {
     const before = ownKeys().map(k => [k, localStorage.getItem(k)]);
     try {
       clearData();
+      for (const [k, v] of before) if (deviceOnly(k)) localStorage.setItem(k, v);
       for (const [k, v] of entries) localStorage.setItem(k, v);
       importProfiles(backup);
     } catch (e) {

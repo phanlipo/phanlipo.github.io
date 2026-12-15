@@ -9,7 +9,9 @@
 //   fake.records, fake.requests            // what the "server" holds / was asked
 //   fake.offline = true                    // every request fails like without network (and Realtime drops)
 //   fake.realtime = false                  // Realtime refuses connections (as if blocked)
-//   fake.sockets                           // open Realtime connections: { user, profile, joined }
+//   fake.sockets                           // open Realtime connections: { user, profile, joined } (records),
+//                                          // rooms: { user, room, key, meta } (private channels "room:<app>:<topic>:<profile>")
+//   fake.devices, fake.mailbox, fake.broadcasts // rooms (migration …_rooms.sql): what the server holds / carried
 import { readFileSync } from 'node:fs';
 
 const CLOUD = readFileSync(new URL('../assets/shared/cloud.js', import.meta.url), 'utf8');
@@ -18,6 +20,7 @@ export const CODE = '123456';
 export const hex = id => id.replace(/-/g, '');
 
 const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
+const ws = s => s.ws;
 // jsonb does not keep the order of keys – hand them back in another order, as the real database may
 const shuffle = v => Array.isArray(v) ? v.map(shuffle)
   : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).reverse().map(k => [k, shuffle(v[k])])) : v;
@@ -25,6 +28,9 @@ const shuffle = v => Array.isArray(v) ? v.map(shuffle)
 export class FakeSupabase {
   constructor({ users = [], profiles = [], members = [], topics = [], records = [] } = {}) {
     Object.assign(this, { users, profiles, members, topics, records });
+    this.devices = [];
+    this.mailbox = [];
+    this.broadcasts = [];   // { room, from (user id), event, payload } – everything a room carried
     this.sessions = new Map();   // access token → { user, expires }
     this.refresh = new Map();    // refresh token → user id
     this.requests = [];
@@ -78,6 +84,8 @@ export class FakeSupabase {
     ws.onMessage(raw => {
       const m = JSON.parse(String(raw));
       if (m.topic === 'phoenix' && m.event === 'heartbeat') return reply(m, 'ok');
+      // Private rooms: joining and sending as the policies on realtime.messages allow (room_role)
+      if (/^realtime:room:/.test(m.topic) || s.room) return this.roomMessage(s, m, reply, userOf);
       if (m.event === 'phx_join') {
         const pc = (m.payload.config.postgres_changes || [])[0] || {};
         const f = /^profile_id=eq\.(.+)$/.exec(pc.filter || '');
@@ -88,7 +96,46 @@ export class FakeSupabase {
       }
       if (m.event === 'access_token') { const u = userOf(m.payload.access_token); if (u) s.user = u; return reply(m, 'ok'); }
     });
-    ws.onClose(() => { this.sockets = this.sockets.filter(x => x !== s); });
+    ws.onClose(() => { this.sockets = this.sockets.filter(x => x !== s); if (s.room && s.joined) this.presenceDiff(s, 'leaves'); });
+  }
+
+  // ---------- Rooms: Broadcast and Presence in private channels (as Supabase Realtime with authorization) ----------
+  roomRole(u, topic) {
+    const m = /^room:([a-z0-9-]+):([a-z0-9-]+):([0-9a-f-]{36})$/.exec(topic || '');
+    if (!u || !m || !this.memberRole(u, m[3])) return null;
+    return this.topicRole(u, m[3], m[1], m[2]);
+  }
+  roomPeers(s) { return this.sockets.filter(x => x.room === s.room && x.joined); }
+  presenceDiff(s, kind) {
+    const diff = { joins: {}, leaves: {} };
+    diff[kind][s.key] = { metas: [Object.assign({ phx_ref: 'r' + (++this.n) }, s.meta)] };
+    for (const x of this.roomPeers(s)) x.ws.send(JSON.stringify({ topic: x.topic, event: 'presence_diff', ref: null, payload: diff }));
+  }
+  roomMessage(s, m, reply, userOf) {
+    if (m.event === 'phx_join') {
+      const cfg = m.payload.config || {};
+      s.user = userOf(m.payload.access_token);
+      const room = m.topic.replace(/^realtime:/, '');
+      if (!cfg.private || !s.user || this.roomRole(s.user, room) === null) return reply(m, 'error', { reason: 'Unauthorized: You do not have permissions to read from this Channel topic' });
+      Object.assign(s, { room, topic: m.topic, joined: true, key: (cfg.presence && cfg.presence.key) || 'k' + (++this.n), meta: null, self: !!(cfg.broadcast && cfg.broadcast.self) });
+      reply(m, 'ok', {});
+      const state = {};
+      for (const x of this.roomPeers(s)) if (x.meta) state[x.key] = { metas: [Object.assign({ phx_ref: 'r' + (++this.n) }, x.meta)] };
+      return ws(s).send(JSON.stringify({ topic: s.topic, event: 'presence_state', ref: null, payload: state }));
+    }
+    if (!s.joined || m.topic !== s.topic) return;
+    if (m.event === 'access_token') { const u = userOf(m.payload.access_token); if (u) s.user = u; return reply(m, 'ok'); }
+    // Rights may have changed since joining (left the profile, topic withdrawn): sending is checked each time
+    if (this.roomRole(s.user, s.room) === null) return;
+    if (m.event === 'presence' && m.payload && m.payload.event === 'track') {
+      s.meta = m.payload.payload || {};
+      return this.presenceDiff(s, 'joins');
+    }
+    if (m.event === 'broadcast' && m.payload && m.payload.type === 'broadcast') {
+      this.broadcasts.push({ room: s.room, from: s.user.id, event: m.payload.event, payload: m.payload.payload });
+      for (const x of this.roomPeers(s)) if (x !== s || s.self)
+        x.ws.send(JSON.stringify({ topic: x.topic, event: 'broadcast', ref: null, payload: m.payload }));
+    }
   }
   // A record changed: tell every joined connection of its profile whose account may read it
   announce(r, type) {
@@ -228,6 +275,62 @@ export class FakeSupabase {
         this.topics = this.topics.filter(t => !rows.includes(t));
         this.records = this.records.filter(r => !rows.some(t => t.profile_id === r.profile_id && t.app === r.app && t.topic === r.topic));
         return json(200, rows);
+      }
+    }
+    // ---------- Rooms: devices and mailbox (rules as in …_rooms.sql) ----------
+    const inScope = r => r.profile_id === eq('profile_id') && r.app === eq('app') && r.topic === eq('topic');
+    const inList = (k, v) => { const x = q[k] || ''; if (x.startsWith('eq.')) return v === x.slice(3); if (x.startsWith('in.(')) return x.slice(4, -1).split(',').map(decodeURIComponent).includes(v); return true; };
+    if (table === 'devices') {
+      const sees = r => this.topicRole(u, r.profile_id, r.app, r.topic) !== null;
+      const out = r => ({ device_id: r.device_id, user_id: r.user_id, public_key: r.public_key, seen_at: r.seen_at });
+      if (req.method() === 'GET') return json(200, this.devices.filter(r => sees(r) && inScope(r)).sort((a, b) => b.seen_at.localeCompare(a.seen_at)).map(out));
+      if (req.method() === 'PATCH') {
+        if (Object.keys(body).some(k => k !== 'seen_at')) return json(403, { code: '42501', message: 'permission denied for table devices' });
+        const rows = this.devices.filter(r => inScope(r) && inList('device_id', r.device_id) && r.user_id === u.id);
+        for (const r of rows) r.seen_at = this.now();
+        return json(200, rows.map(out));
+      }
+      if (req.method() === 'POST') {
+        if (!this.memberRole(u, body.profile_id) || this.topicRole(u, body.profile_id, body.app, body.topic) === null)
+          return json(403, { code: '42501', message: 'new row violates row-level security policy for table "devices"' });
+        if (!/^[a-z0-9]{16,40}$/.test(body.device_id) || !/^[A-Za-z0-9_-]{80,100}$/.test(body.public_key)) return json(400, { code: '23514' });
+        if (this.devices.some(r => r.profile_id === body.profile_id && r.app === body.app && r.topic === body.topic && r.device_id === body.device_id))
+          return json(409, { code: '23505' });
+        const r = { profile_id: body.profile_id, app: body.app, topic: body.topic, device_id: body.device_id, user_id: u.id, public_key: body.public_key, seen_at: this.now() };
+        this.devices.push(r);
+        return json(201, [out(r)]);
+      }
+      if (req.method() === 'DELETE') {
+        const rows = this.devices.filter(r => inScope(r) && inList('device_id', r.device_id) && (r.user_id === u.id || this.isOwner(u) || this.memberRole(u, r.profile_id) === 'admin'));
+        this.devices = this.devices.filter(r => !rows.includes(r));
+        return json(200, rows.map(out));
+      }
+    }
+    if (table === 'mailbox') {
+      const live = r => (r.recipient === u.id || r.sender === u.id) && this.topicRole(u, r.profile_id, r.app, r.topic) !== null;
+      if (req.method() === 'GET') {
+        const rows = this.mailbox.filter(r => live(r) && inScope(r) && inList('recipient_device', r.recipient_device) && inList('sender', r.sender) && inList('ref', r.ref));
+        return json(200, rows.map(r => ({ id: r.id, sender: r.sender, sender_device: r.sender_device, recipient_device: r.recipient_device, ref: r.ref, body: r.body, created_at: r.created_at })));
+      }
+      if (req.method() === 'POST') {
+        const out = [];
+        for (const b of Array.isArray(body) ? body : [body]) {
+          if (!this.canWrite(u, b.profile_id, b.app, b.topic, u.id)) return json(403, { code: '42501', message: 'new row violates row-level security policy for table "mailbox"' });
+          if (!/^E1\.[A-Za-z0-9_.-]+$/.test(b.body || '')) return json(400, { code: '23514', message: 'mailbox_body_check' });
+          const dev = id => this.devices.find(d => d.profile_id === b.profile_id && d.app === b.app && d.topic === b.topic && d.device_id === id);
+          if (!dev(b.sender_device) || dev(b.sender_device).user_id !== u.id) return json(400, { code: 'P0001', message: 'unknown_sender_device' });
+          if (!dev(b.recipient_device)) return json(400, { code: 'P0001', message: 'unknown_device' });
+          out.push({ id: `dddddddd-dddd-4ddd-8ddd-${String(++this.n).padStart(12, '0')}`, profile_id: b.profile_id, app: b.app, topic: b.topic,
+            sender: u.id, sender_device: b.sender_device, recipient: dev(b.recipient_device).user_id, recipient_device: b.recipient_device,
+            ref: b.ref, body: b.body, created_at: this.now() });
+        }
+        this.mailbox.push(...out);
+        return json(201, out);
+      }
+      if (req.method() === 'DELETE') {
+        const rows = this.mailbox.filter(r => (r.recipient === u.id || r.sender === u.id) && inList('id', r.id));
+        this.mailbox = this.mailbox.filter(r => !rows.includes(r));
+        return json(204);
       }
     }
     if (table === 'rpc/topic_role') return json(200, this.topicRole(u, body.p_profile, body.p_app, body.p_topic));
