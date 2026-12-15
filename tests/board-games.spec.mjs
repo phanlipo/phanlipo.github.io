@@ -957,6 +957,25 @@ test.describe('on one device', () => {
     await expect(page.locator('#players li')).toContainText('2 Versuche');
   });
 
+  test('Pairs: the board does not move when the Continue button comes and goes', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 740 });
+    await init(page, settings({ speed: 'slow', game: 'pairs', seats: [{ kind: 'local' }, { kind: 'local' }], opts: { pairs: { pairs: 12 } } }));
+    await page.goto(URL_);
+    await fixSeed(page, 99);
+    const cards = await page.evaluate(() => window.BoardGames.games.pairs.setup(2, 99, { pairs: 12 }, 0).cards);
+    await page.click('#btnStart');
+    const box = () => page.locator('.pr-grid').boundingBox();
+    const start = await box();
+    await page.click('.pr-card[data-i="0"]');
+    expect(await box()).toEqual(start);
+    await page.click(`.pr-card[data-i="${cards.findIndex(c => c !== cards[0])}"]`);
+    await expect(page.locator('#actions')).toHaveText('Weiter');
+    expect(await box()).toEqual(start);
+    await page.click('#actions button');
+    await expect(page.locator('#actions button')).toHaveCount(0);
+    expect(await box()).toEqual(start);
+  });
+
   test('a game on this device is saved and continues after a reload', async ({ page }) => {
     await init(page, settings({ game: 'walls', seats: [{ kind: 'local' }, { kind: 'local' }] }));
     await page.goto(URL_);

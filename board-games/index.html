@@ -21,7 +21,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can read the running game (board, dice, whose turn it is, allowed moves) and make a move when a human at this device is on turn. It cannot start games or connect devices.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-kFAA8dqgHtYaj7yR5i/EqaGcCwDpHMB6rkvuWwiUxb0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-nEOzsyNsPQlvJalMztFh2IL0DXDnb0irloKsAr9nZC4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -96,6 +96,8 @@ textarea.code{min-height:84px;word-break:break-all}
 .actions{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .actions:empty{display:none}
 .actions .btn{min-height:52px;min-width:140px;font-size:17px}
+/* Keep the space for buttons and the hint line, so the board does not jump when they come and go */
+.actions.reserve{display:flex;min-height:52px}
 @media (min-width:900px){
   #scrPlay{display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:auto minmax(0,1fr);gap:10px 16px;align-content:stretch}
   #scrPlay>.board-area{grid-column:1;grid-row:1 / span 2;min-height:0}
@@ -679,7 +681,7 @@ button.go-pt:focus-visible{outline:3px solid var(--accent);outline-offset:-2px;b
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 27d9273f690a</p>
+  <p class="footer-version">Version 8fbfbf2c577a</p>
   <!-- footer:end -->
 </footer>
 
@@ -1021,7 +1023,8 @@ function render(v){
     const hint=mine&&g.ui.hint?g.ui.hint(v,x):'';
     const info=g.ui.info?g.ui.info(v,x):'';
     const extra=[hint,info].filter(Boolean).join(' · ');
-    if(extra)w.append(el('small','',extra));
+    // Games with hints keep the hint line even when it is empty (board keeps its size)
+    if(extra||g.ui.hint||g.ui.info)w.append(el('small','',extra||'\u00a0'));
     turn.append(w);
   }
   turn.classList.toggle('mine',mine);
@@ -1043,6 +1046,7 @@ function render(v){
   }
   // Buttons for moves that are not on the board (roll, draw, continue …)
   const acts=$('actions');acts.innerHTML='';
+  acts.classList.toggle('reserve',!v.over&&!!g.ui.buttons);
   if(!v.over&&mine&&g.ui.buttons)for(const b of g.ui.buttons(v,x)){
     const e=el('button','btn'+(b.primary?' primary':''));e.type='button';
     if(b.icon)e.innerHTML=Tools.icon(b.icon);
