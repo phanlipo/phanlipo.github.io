@@ -325,8 +325,9 @@ function csp(p) {
   const blobWorker = isApp(p) && vendorsOf(p).some(v => VENDOR[v]?.blobWorker) ? ' blob:' : '';
   // Google Cast sender SDK (only loaded when the user taps "stream to TV", see assets/shared/cast.js)
   const cast = p.cast ? ' https://www.gstatic.com' : '';
-  // Shared profiles (Supabase): only apps with tool:cloud may reach the project at all
-  const cloud = p.cloud?.length ? ' ' + CLOUD_ORIGIN : '';
+  // Shared profiles (Supabase): only apps with tool:cloud may reach the project at all (REST and the
+  // Realtime WebSocket – written out, as not every browser lets https: cover wss:)
+  const cloud = p.cloud?.length ? ` ${CLOUD_ORIGIN} ${CLOUD_ORIGIN.replace('https:', 'wss:')}` : '';
   // YouTube player as a cross-origin iframe (privacy-enhanced mode), created only after a tap (playlist-player).
   // No YouTube script runs in the page: it is controlled by postMessage.
   return [

@@ -7,7 +7,9 @@
 //   await fake.install(context or page);   // routes https://<ref>.supabase.co/** for that browser context/page
 //   await fake.signIn(page, userId)        // a session in localStorage, as after entering the code
 //   fake.records, fake.requests            // what the "server" holds / was asked
-//   fake.offline = true                    // every request fails like without network
+//   fake.offline = true                    // every request fails like without network (and Realtime drops)
+//   fake.realtime = false                  // Realtime refuses connections (as if blocked)
+//   fake.sockets                           // open Realtime connections: { user, profile, joined }
 import { readFileSync } from 'node:fs';
 
 const CLOUD = readFileSync(new URL('../assets/shared/cloud.js', import.meta.url), 'utf8');
@@ -26,7 +28,9 @@ export class FakeSupabase {
     this.sessions = new Map();   // access token → { user, expires }
     this.refresh = new Map();    // refresh token → user id
     this.requests = [];
-    this.offline = false;
+    this._offline = false;
+    this.realtime = true;
+    this.sockets = [];
     this.n = 0;
     this.clock = Date.parse('2026-12-01T10:00:00Z');
   }
@@ -49,8 +53,50 @@ export class FakeSupabase {
       { access_token: s.access_token, refresh_token: s.refresh_token, expires_at: s.expires_at, user: s.user });
   }
 
+  get offline() { return this._offline; }
+  set offline(v) {
+    this._offline = v;
+    if (v) for (const s of [...this.sockets]) s.ws.close({ code: 1001, reason: 'offline' });
+  }
+
   async install(target) {
     await target.route(`${ORIGIN}/**`, route => this.handle(route));
+    await target.routeWebSocket(`${ORIGIN.replace('https:', 'wss:')}/realtime/v1/websocket**`, ws => this.socket(ws));
+  }
+
+  // ---------- Realtime (Phoenix protocol, postgres_changes of "records", filtered like the select rule) ----------
+  socket(ws) {
+    const url = new URL(ws.url());
+    if (this._offline || !this.realtime || url.searchParams.get('apikey') !== CLOUD.match(/const API_KEY = '([^']+)'/)[1]) {
+      ws.close({ code: 1008, reason: 'refused' });
+      return;
+    }
+    const s = { ws, user: null, profile: null, topic: null, joined: false };
+    this.sockets.push(s);
+    const reply = (m, status, response = {}) => ws.send(JSON.stringify({ topic: m.topic, event: 'phx_reply', ref: m.ref, join_ref: m.join_ref, payload: { status, response } }));
+    const userOf = tok => { const x = this.sessions.get(tok); return x && x.expires * 1000 > Date.now() ? x.user : null; };
+    ws.onMessage(raw => {
+      const m = JSON.parse(String(raw));
+      if (m.topic === 'phoenix' && m.event === 'heartbeat') return reply(m, 'ok');
+      if (m.event === 'phx_join') {
+        const pc = (m.payload.config.postgres_changes || [])[0] || {};
+        const f = /^profile_id=eq\.(.+)$/.exec(pc.filter || '');
+        s.user = userOf(m.payload.access_token);
+        if (!s.user || pc.table !== 'records' || !f) return reply(m, 'error', { reason: 'unauthorized' });
+        Object.assign(s, { profile: f[1], topic: m.topic, joined: true });
+        return reply(m, 'ok', { postgres_changes: [{ id: 1, event: '*', schema: 'public', table: 'records', filter: pc.filter }] });
+      }
+      if (m.event === 'access_token') { const u = userOf(m.payload.access_token); if (u) s.user = u; return reply(m, 'ok'); }
+    });
+    ws.onClose(() => { this.sockets = this.sockets.filter(x => x !== s); });
+  }
+  // A record changed: tell every joined connection of its profile whose account may read it
+  announce(r, type) {
+    for (const s of this.sockets) {
+      if (!s.joined || s.profile !== r.profile_id || this.topicRole(s.user, r.profile_id, r.app, r.topic) === null) continue;
+      s.ws.send(JSON.stringify({ topic: s.topic, event: 'postgres_changes', ref: null, payload: { ids: [1], data: {
+        schema: 'public', table: 'records', type, commit_timestamp: r.updated_at, errors: null, record: Object.assign({}, r) } } }));
+    }
   }
 
   // ---------- rules (as in the migration) ----------
@@ -209,12 +255,16 @@ export class FakeSupabase {
         const r = { id: `00000000-0000-4000-8000-${String(++this.n).padStart(12, '0')}`, profile_id: body.profile_id, app: body.app, topic: body.topic,
           key: body.key, payload: body.payload, version: 1, deleted: false, created_by: u.id, updated_by: u.id, updated_at: t };
         this.records.push(r);
+        this.announce(r, 'INSERT');
         return json(201, [out(r)]);
       }
       if (req.method() === 'PATCH') {
         const rows = this.records.filter(r => r.id === eq('id') && String(r.version) === eq('version') && visible(r)
           && this.canWrite(u, r.profile_id, r.app, r.topic, r.created_by));
-        for (const r of rows) Object.assign(r, { payload: body.payload, deleted: !!body.deleted, version: r.version + 1, updated_by: u.id, updated_at: this.now() });
+        for (const r of rows) {
+          Object.assign(r, { payload: body.payload, deleted: !!body.deleted, version: r.version + 1, updated_by: u.id, updated_at: this.now() });
+          this.announce(r, 'UPDATE');
+        }
         return json(200, rows.map(out));
       }
     }

@@ -98,5 +98,4 @@ Server setzt bei Einträgen `created_by`, `updated_by`, Zeiten und `version` (+1
 ## Noch offen
 
 - Wöchentlich Abweichungen zwischen Projekt und Repo prüfen (`supabase db diff`, `config diff --exit-code`).
-- `records` in die Realtime-Veröffentlichung aufnehmen, sobald eine App Echtzeit braucht.
 - Funktion `invite` (neue Konten aus der App einladen), Kontingent je Profil, Rollen im Thema (`topic_roles`) in der App.
