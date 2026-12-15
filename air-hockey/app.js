@@ -14,11 +14,10 @@
       introTwo: 'Gerät flach hinlegen: Blau unten, Rot oben – jeder mit einem Finger auf seiner Hälfte.',
       scoreSay: '{a} {sa} : {sb} {b}', goalSay: 'Tor für {who}. ', firstTo: 'Wer zuerst {n} Tore schießt, gewinnt.',
       clearQ: 'Bilanz gegen den Computer löschen?', cleared: 'Bilanz gelöscht', newQ: 'Laufendes Spiel abbrechen und neu beginnen?',
-      full: 'Vollbild', fullOff: 'Vollbild beenden',
       'mcp.set': 'Spiel eingestellt', 'mcp.new': 'Neues Spiel'
     },
     en: {
-      title: 'Air Hockey', pause: 'Pause', full: 'Full screen', fullOff: 'Exit full screen', newGame: 'New game', rinkL: 'Rink', cvLabel: 'Air hockey table',
+      title: 'Air Hockey', pause: 'Pause', newGame: 'New game', rinkL: 'Rink', cvLabel: 'Air hockey table',
       modeL: 'Mode', cpu: 'Against computer', two: 'Two of us', levelL: 'Computer strength', easy: 'Easy', medium: 'Medium', hard: 'Hard',
       play: 'Play', settingsH: 'Settings', goalsL: 'Goals to win', sound: 'Sounds', fsOpt: 'Full screen while playing (no status and navigation bar)', vibrate: 'Vibrate on hits and goals', clearRecord: 'Delete record',
       you: 'You', computer: 'Computer', blue: 'Blue', red: 'Red',
@@ -135,18 +134,8 @@
     const fs = Tools.fullscreen;
     if (settings.fullscreen && fs.supported() && !fs.active()) fs.enter(document.documentElement);
   }
-  // Header button (visible outside a game: start, pause, result) to leave full screen again – tablets often have no back gesture
-  function renderFull() {
-    const fs = Tools.fullscreen, b = $('btnFull'), on = fs.active(), s = t(on ? 'fullOff' : 'full');
-    b.hidden = !fs.supported() || fs.system();
-    b.setAttribute('aria-label', s); b.title = s;
-    b.querySelector('use').setAttribute('href', '../assets/icons.svg#' + (on ? 'minimize' : 'maximize'));
-  }
-  $('btnFull').addEventListener('click', () => Tools.fullscreen.toggle(document.documentElement));
-  renderFull();
-  Tools.onLang(renderFull);
   // Leaving full screen (back gesture, Escape) during a game was probably not meant for the game: pause it
-  Tools.fullscreen.onChange(active => { renderFull(); if (!active && phase === 'play') pause(); });
+  Tools.fullscreen.onChange(active => { if (!active && phase === 'play') pause(); });
   $('btnStart').addEventListener('click', () => {
     unlockAudio();
     enterFullscreen();

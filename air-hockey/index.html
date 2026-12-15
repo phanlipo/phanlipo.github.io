@@ -62,11 +62,10 @@ body.stage.playing>header{display:none}
 .dot.p0{background:var(--p0)}.dot.p1{background:var(--p1)}
 </style>
 </head>
-<body class="stage">
+<body class="stage" data-fullscreen-button>
 <header>
   <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Airhockey</span></h1>
   <div class="stage-actions">
-    <button type="button" class="head-btn" id="btnFull" aria-label="Vollbild" title="Vollbild" data-i18n-attr="aria-label:full; title:full" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#maximize"/></svg></button>
     <button type="button" class="head-btn" id="btnNew" aria-label="Neues Spiel" title="Neues Spiel" data-i18n-attr="aria-label:newGame; title:newGame"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#restore"/></svg></button>
   </div>
 </header>
@@ -136,7 +135,7 @@ body.stage.playing>header{display:none}
     <li><b>Zu zweit (Multitouch):</b> Das Gerät flach zwischen euch legen. Blau spielt unten, Rot oben; jeder setzt einen Finger in seiner Hälfte auf. Beide Finger werden gleichzeitig erkannt – der Finger gehört der Hälfte, in der er aufgesetzt wurde, auch wenn er später darüber hinausrutscht. Spielstand und Meldungen stehen für jeden richtig herum.</li>
     <li><b>Quer halten:</b> Auf einem breiten Bildschirm liegt der Tisch quer – Blau spielt dann von rechts, Rot von links.</li>
     <li>Nach einem Tor bekommt, wer es kassiert hat, den Puck auf seine Seite.</li>
-    <li><b>Nichts aus Versehen drücken:</b> Während des Spiels ist die Kopfleiste ausgeblendet, der Tisch füllt den Bildschirm. Auf Android und am Computer schaltet „Spielen“ zusätzlich das Vollbild ein (Status-, Navigations- und Adressleiste verschwinden; abschaltbar in den Einstellungen). Die Zurück-Geste beendet das Vollbild und hält das Spiel an. In der Pause schaltet der Knopf oben in der Kopfleiste das Vollbild aus und wieder ein.</li>
+    <li><b>Nichts aus Versehen drücken:</b> Während des Spiels ist die Kopfleiste ausgeblendet, der Tisch füllt den Bildschirm. Auf Android und am Computer schaltet „Spielen“ zusätzlich das Vollbild ein (Status-, Navigations- und Adressleiste verschwinden; abschaltbar in den Einstellungen). Die Zurück-Geste beendet das Vollbild und hält das Spiel an.</li>
     <li><b>Pause:</b> der runde Knopf oben links in der Ecke (oder Leertaste); dann sind Menü und „Neues Spiel“ wieder da. Verlässt du die App, hält das Spiel von selbst an.</li>
     <li><b>iPhone:</b> Safari erlaubt Webseiten kein Vollbild. Zum Home-Bildschirm hinzugefügt zeigt die App aber keine Safari-Leisten. Die Wischgeste vom linken Rand (zurück) lässt sich nicht abschalten.</li>
     <li>Mit der Tastatur: Pfeiltasten bewegen den blauen Schläger.</li>
@@ -159,7 +158,7 @@ body.stage.playing>header{display:none}
     <li><b>Two of you (multi-touch):</b> lay the device flat between you. Blue plays at the bottom, red at the top; each puts a finger down in their own half. Both fingers are recognised at the same time – a finger belongs to the half where it touched down, even if it slides beyond it later. Score and messages are the right way up for each of you.</li>
     <li><b>Holding it sideways:</b> on a wide screen the table lies sideways – blue then plays from the right, red from the left.</li>
     <li>After a goal, whoever conceded it gets the puck on their side.</li>
-    <li><b>Nothing pressed by mistake:</b> while you play, the header is hidden and the table fills the screen. On Android and on a computer, “Play” also switches to full screen (status, navigation and address bar disappear; can be turned off in the settings). The back gesture ends full screen and pauses the game. While paused, the button at the top of the header turns full screen off and on again.</li>
+    <li><b>Nothing pressed by mistake:</b> while you play, the header is hidden and the table fills the screen. On Android and on a computer, “Play” also switches to full screen (status, navigation and address bar disappear; can be turned off in the settings). The back gesture ends full screen and pauses the game.</li>
     <li><b>Pause:</b> the round button in the top left corner (or the space bar); then the menu and “New game” are back. If you leave the app, the game pauses by itself.</li>
     <li><b>iPhone:</b> Safari doesn't allow full screen for web pages. Added to the home screen, the app shows no Safari bars, though. The swipe from the left edge (back) can't be turned off.</li>
     <li>With the keyboard: the arrow keys move the blue mallet.</li>
@@ -189,6 +188,24 @@ body.stage.playing>header{display:none}
   </ul>
   </div>
   <!-- vibrate:end -->
+  <!-- fullscreen:start -->
+  <div data-lang="de">
+  <h3>Vollbild</h3>
+  <ul>
+    <li>Das Symbol oben in der Kopfleiste schaltet das Vollbild ein und wieder aus – dann verschwinden Status-, Navigations- und Adressleiste. Das funktioniert auch auf Tablets ohne Zurück-Geste. Ist die Kopfleiste ausgeblendet (etwa während eines Spiels), erst pausieren bzw. auf den Bildschirm tippen.</li>
+    <li>Außerdem beenden die Zurück-Geste und am Computer die Escape-Taste das Vollbild. Als App installiert startet sie gleich ohne Leisten; dann gibt es nichts umzuschalten.</li>
+    <li>iPhone: Safari erlaubt Webseiten kein Vollbild. Zum Home-Bildschirm hinzugefügt zeigt die App aber keine Safari-Leisten.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Full screen</h3>
+  <ul>
+    <li>The icon at the top of the header turns full screen on and off again – status, navigation and address bar disappear. This also works on tablets without a back gesture. If the header is hidden (during a game, say), pause first or tap the screen.</li>
+    <li>The back gesture and, on a computer, the Escape key end full screen too. Installed as an app, it starts without bars right away; then there is nothing to switch.</li>
+    <li>iPhone: Safari does not allow full screen for web pages. Added to the home screen, the app shows no Safari bars, though.</li>
+  </ul>
+  </div>
+  <!-- fullscreen:end -->
   <!-- agent:start -->
   <div data-lang="de">
   <h3>KI-Agenten (WebMCP)</h3>
@@ -208,7 +225,7 @@ body.stage.playing>header{display:none}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version b2825f3608da</p>
+  <p class="footer-version">Version bea0e32987d8</p>
   <!-- footer:end -->
 </footer>
 
