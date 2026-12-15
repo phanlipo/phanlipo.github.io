@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Lebensmittel-Check</title>
+<meta name="description" content="Zutaten eines Produkts mit deinem Profil abgleichen – Allergene, Unverträglichkeiten und eigene Begriffe. Barcode scannen oder eingeben, Produktdaten von Open Food Facts; ohne Daten Zutatenliste selbst eingeben. Ohne Gewähr.">
+<meta name="tool:tags" content="Alltag, Medizin, Barcode">
+<meta name="tool:features" content="Kamera, Verlauf, KI-Agent">
+<meta name="tool:webmcp" content="check_ingredients, get_result, get_profile">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann eine Zutatenliste mit deinem Profil abgleichen (das Ergebnis erscheint hier), das angezeigte Ergebnis lesen und die aktiven Einträge deines Profils lesen. Produkte schlägt er nicht bei Open Food Facts nach, und dein Profil ändert er nicht.">
+<meta name="tool:webmcp-help-en" content="An AI agent can check an ingredient list against your profile (the result shows up here), read the result on screen and read the active entries of your profile. It does not look up products at Open Food Facts and does not change your profile.">
+<meta name="tool:icon" content="wheat-off">
+<meta name="tool:color" content="#4d7c0f">
+<meta name="tool:short-name" content="Zutatencheck">
+<meta name="tool:title-en" content="Food Check">
+<meta name="tool:description-en" content="Check a product's ingredients against your profile – allergens, intolerances and your own terms. Scan or type the barcode, product data from Open Food Facts; without data type the ingredient list yourself. No guarantee.">
+<meta name="tool:short-name-en" content="Food Check">
+<meta name="tool:storage" content="food-check.">
+<meta name="tool:connect" content="https://world.openfoodfacts.org">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-YqnIq1WK1lIfhchXSE5vJlLHUp3j5vTNSg6XOJzNols='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://world.openfoodfacts.org; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Zutatencheck">
+<meta name="theme-color" content="#4d7c0f">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+/* Accent = tool:color (light); a lighter shade of it for dark mode */
+:root{--accent:#4d7c0f;--accent-text:#ffffff;--page-width:760px}
+@media (prefers-color-scheme: dark){:root{--accent:#a3e635;--accent-text:#162004}}
+main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;gap:12px}
+main>.card{margin:0;min-width:0}
+.seg{margin-block-end:12px}
+.panel{display:grid;gap:10px}
+.panel .form-field{margin:0}
+.status{margin:10px 0 0;color:var(--muted);font-size:14px}
+.status:empty{display:none}
+.problem{margin-block-start:10px;display:grid;gap:8px}
+#ingr{min-height:140px}
+/* Camera */
+.videowrap{position:relative;background:#000;border-radius:var(--radius);overflow:hidden;aspect-ratio:4/3;max-height:52vh}
+.videowrap video{width:100%;height:100%;object-fit:cover;display:block}
+.videowrap .frame{position:absolute;inset:28% 10%;border:3px solid rgba(255,255,255,.85);border-radius:12px;box-shadow:0 0 0 2000px rgba(0,0,0,.25);pointer-events:none}
+.videowrap.hit .frame{border-color:#4ade80}
+.videowrap .off{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#e5e7eb;font-size:15px;text-align:center;padding:16px}
+.videowrap .off .ic{width:44px;height:44px}
+.videowrap.on .off{display:none}
+/* Result */
+.res-head{margin:0 0 2px;font-size:20px;overflow-wrap:anywhere}
+.res-meta{margin:0 0 12px;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+#verdict{margin-block-end:8px}
+.grp{margin-block-start:14px}
+.grp h3{display:flex;align-items:center;gap:8px;margin:0 0 4px;font-size:16px}
+.grp-contains h3{color:var(--err)}
+.grp-traces h3,.grp-unclear h3{color:var(--warn)}
+.grp-absent h3{color:var(--muted)}
+.grp ul{list-style:none;margin:0;padding:0;display:grid}
+.grp li{padding:6px 0;border-block-end:1px solid var(--border);min-width:0}
+.grp li:last-child{border-block-end:0}
+.grp li b{display:block}
+.grp li small{display:block;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.grp-absent ul{display:flex;flex-wrap:wrap;gap:4px 14px}
+.grp-absent li{border:0;padding:2px 0}
+.grp-note{margin:4px 0 0;color:var(--muted);font-size:13px}
+.ingr-box{margin-block-start:14px}
+.ingr-box summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+.ingr-text{margin:4px 0 8px;line-height:1.6;overflow-wrap:anywhere;white-space:pre-line}
+mark.m-contains{background:var(--err-bg);color:var(--text);outline:1px solid var(--err);border-radius:3px;padding:0 1px}
+mark.m-traces{background:var(--warn-bg);color:var(--text);outline:1px dashed var(--warn);border-radius:3px;padding:0 1px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0;font-size:13px;color:var(--muted)}
+.res-tools{margin-block-start:12px}
+/* Profile editor (setup and menu) */
+.prof h3{margin:14px 0 2px;font-size:16px}
+.prof h3:first-child{margin-top:4px}
+.prof .muted{margin:0 0 4px}
+.prof .checks{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));column-gap:12px}
+.prof .terms{margin-block-end:8px}
+.prof .terms .check{flex:1}
+.add-row{display:flex;gap:8px;align-items:flex-end}
+.add-row .form-field{flex:1;margin:0;min-width:0}
+.add-row .btn{flex:none}
+#setupNote{margin-block:8px}
+</style>
+</head>
+<body>
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Lebensmittel-Check</span></h1>
+  <p class="sub" data-i18n="sub">Zutaten mit deinem Profil abgleichen.</p>
+</header>
+
+<main>
+  <!-- First start: only the profile -->
+  <section class="card" id="setup" aria-labelledby="h-setup" hidden>
+    <h2 id="h-setup" data-i18n="h.setup">Worauf musst du achten?</h2>
+    <p data-i18n="setupIntro">Wähle Allergene, Unverträglichkeiten oder eigene Begriffe. Dein Profil bleibt auf diesem Gerät und wird nie verschickt; ändern kannst du es später im Menü unter „Mein Profil“.</p>
+    <div class="prof" id="setupProf"></div>
+    <p class="notice info" id="setupNote"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#info-circle"/></svg><span data-i18n="setupNeed">Wähle mindestens einen Eintrag.</span></p>
+    <button type="button" class="btn primary block" id="btnSetupDone" disabled><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#check"/></svg><span data-i18n="setupDone">Fertig</span></button>
+  </section>
+
+  <section class="card" id="checkCard" aria-labelledby="h-check" hidden>
+    <h2 id="h-check" data-i18n="h.check">Produkt prüfen</h2>
+    <div class="seg" role="group" aria-label="Eingabe" data-i18n-attr="aria-label:mode" id="modeSeg">
+      <button type="button" aria-pressed="true" data-mode="scan"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#barcode"/></svg><span data-i18n="mode.scan">Scannen</span></button>
+      <button type="button" aria-pressed="false" data-mode="number"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#keyboard"/></svg><span data-i18n="mode.number">Nummer</span></button>
+      <button type="button" aria-pressed="false" data-mode="text"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#list-details"/></svg><span data-i18n="mode.text">Zutaten</span></button>
+    </div>
+
+    <div class="panel" data-panel="scan">
+      <div class="videowrap" id="videowrap">
+        <video id="video" playsinline muted></video>
+        <div class="frame" aria-hidden="true"></div>
+        <div class="off"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#barcode"/></svg><span data-i18n="camOff">Kamera ist aus</span></div>
+      </div>
+      <button type="button" class="btn primary block" id="btnCam"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#camera"/></svg><span id="btnCamLabel" data-i18n="camStart">Barcode scannen</span></button>
+    </div>
+
+    <div class="panel" data-panel="number" hidden>
+      <div class="form-field">
+        <label for="code" data-i18n="codeLabel">Barcode-Nummer (EAN/GTIN, 8 oder 13 Ziffern)</label>
+        <input type="text" id="code" inputmode="numeric" autocomplete="off" maxlength="20" enterkeyhint="search">
+      </div>
+      <p class="form-error" id="codeErr" role="alert"></p>
+      <button type="button" class="btn primary block" id="btnLookup"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg><span data-i18n="lookup">Nachschlagen</span></button>
+    </div>
+
+    <div class="panel" data-panel="text" hidden>
+      <div class="form-field">
+        <label for="ingr" data-i18n="ingrLabel">Zutatenliste (von der Packung abschreiben oder einfügen)</label>
+        <textarea id="ingr" maxlength="5000" spellcheck="false"></textarea>
+      </div>
+      <p class="form-error" id="ingrErr" role="alert"></p>
+      <button type="button" class="btn primary block" id="btnCheckText"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#list-check"/></svg><span data-i18n="checkText">Zutaten prüfen</span></button>
+    </div>
+
+    <p class="status" id="status" role="status"></p>
+    <div class="problem" id="problem" hidden>
+      <p class="notice warn"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#alert-triangle"/></svg><span id="problemText"></span></p>
+      <div class="row">
+        <button type="button" class="btn" id="btnRetry" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#cloud-download"/></svg><span data-i18n="retry">Nochmal versuchen</span></button>
+        <button type="button" class="btn" id="btnToText"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#list-details"/></svg><span data-i18n="toText">Zutaten selbst eingeben</span></button>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="result" aria-labelledby="resTitle" hidden>
+    <h2 class="res-head" id="resTitle"></h2>
+    <p class="res-meta" id="resMeta"></p>
+    <p class="notice" id="verdict"></p>
+    <p class="notice warn" id="disclaimer"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#alert-triangle"/></svg><span data-i18n="disclaimer">Ohne Gewähr: Die Daten können fehlen, veraltet oder falsch sein, und der Abgleich sucht nur nach Wörtern. Bei Allergien immer die Zutatenliste auf der Packung selbst lesen.</span></p>
+    <div id="groups"></div>
+    <details class="ingr-box" id="ingrBox">
+      <summary data-i18n="ingrShown">Zutatenliste</summary>
+      <p class="ingr-text" id="ingrText"></p>
+      <p class="legend"><span><mark class="m-contains" data-i18n="legendContains">enthalten</mark></span><span><mark class="m-traces" data-i18n="legendTraces">Spuren</mark></span></p>
+    </details>
+    <div class="toolbar res-tools" id="resTools">
+      <button type="button" id="btnEdit" aria-label="Zutaten bearbeiten und selbst prüfen" title="Zutaten bearbeiten und selbst prüfen" data-i18n-attr="aria-label:editIngr; title:editIngr"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#pencil"/></svg><span class="tb-label" data-i18n="edit">Bearbeiten</span></button>
+      <button type="button" id="btnRefresh" aria-label="Bei Open Food Facts aktualisieren" title="Bei Open Food Facts aktualisieren" data-i18n-attr="aria-label:refreshL; title:refreshL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#cloud-download"/></svg><span class="tb-label" data-i18n="refresh">Aktualisieren</span></button>
+      <a id="lnkOff" href="https://world.openfoodfacts.org/" target="_blank" rel="noopener noreferrer" aria-label="Produkt bei Open Food Facts ansehen" title="Produkt bei Open Food Facts ansehen" data-i18n-attr="aria-label:offL; title:offL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#external-link"/></svg><span class="tb-label">Open Food Facts</span></a>
+    </div>
+  </section>
+</main>
+
+<section class="card" id="profileSec" data-menu data-icon="list-check" aria-labelledby="h-prof">
+  <h2 id="h-prof" data-i18n="h.profile">Mein Profil</h2>
+  <div class="prof" id="menuProf"></div>
+  <div class="row"><button type="button" class="btn danger" id="btnProfClear"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="profClear">Profil löschen</span></button></div>
+</section>
+
+<section class="card" id="histSec" data-menu data-icon="history" aria-labelledby="h-hist">
+  <h2 id="h-hist" data-i18n="h.history">Verlauf</h2>
+  <div class="empty-state" id="histEmpty"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#history"/></svg><p data-i18n="histEmpty">Noch keine Produkte nachgeschlagen.</p></div>
+  <ul class="list-rows" id="histList"></ul>
+  <div class="row"><button type="button" class="btn danger" id="btnHistClear" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="histClear">Verlauf leeren</span></button></div>
+</section>
+
+<section class="card" id="setSec" data-menu data-icon="settings" aria-labelledby="h-set">
+  <h2 id="h-set" data-i18n="h.settings">Einstellungen</h2>
+  <div class="checks">
+    <label class="check"><input type="checkbox" id="optOnline"><span><span data-i18n="optOnline">Produkte bei Open Food Facts nachschlagen</span><small data-i18n="optOnlineHint">Schickt nur die Barcode-Nummer an world.openfoodfacts.org. Aus: nur eigene Zutatenlisten und schon gespeicherte Produkte.</small></span></label>
+    <label class="check"><input type="checkbox" id="optHistory"><span><span data-i18n="optHistory">Nachgeschlagene Produkte merken</span><small data-i18n="optHistoryHint">Für den Verlauf und zum Prüfen ohne Netz (bis zu 50 Produkte).</small></span></label>
+  </div>
+</section>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+  <div data-lang="de">
+  <p>Der Lebensmittel-Check vergleicht die Zutaten eines Produkts mit deinem persönlichen Profil: Allergene, Unverträglichkeiten, Ernährungsweise und eigene Begriffe. Er ersetzt nicht das Lesen der Packung.</p>
+  <h3>Bedienung</h3>
+  <ul>
+    <li><b>Profil:</b> Beim ersten Start wählst du, worauf du achten musst. Später änderst du es im Menü unter <em>Mein Profil</em>: Häkchen setzen oder entfernen, eigene Begriffe (z. B. „Koriander“, „Zimt“) hinzufügen, umbenennen, vorübergehend abschalten oder löschen.</li>
+    <li><b>Scannen:</b> Auf <em>Barcode scannen</em> tippen und den Strichcode in den Rahmen halten. Die Kamera startet erst nach dem Tippen und geht nach dem Erkennen wieder aus.</li>
+    <li><b>Nummer:</b> Die Ziffern unter dem Strichcode eintippen (8, 12 oder 13 Stellen). Die Prüfziffer wird kontrolliert, damit kein Tippfehler ein falsches Produkt liefert.</li>
+    <li><b>Zutaten:</b> Gibt es das Produkt nicht in der Datenbank oder kein Netz, schreibst du die Zutatenliste von der Packung ab oder fügst sie ein. Der Abgleich läuft dann ganz auf dem Gerät.</li>
+    <li><b>Ergebnis:</b> getrennt nach <em>Enthalten</em>, <em>Kann Spuren enthalten</em>, <em>Unklar</em> (keine oder unvollständige Zutaten) und <em>In den Angaben nicht gefunden</em>. Bei jedem Treffer steht, woher er kommt – aus der Allergenangabe von Open Food Facts oder aus einem Wort der Zutatenliste, das in der Liste markiert ist.</li>
+  </ul>
+  <h3>Grenzen</h3>
+  <ul>
+    <li><b>„Nicht gefunden“ heißt nicht „frei davon“.</b> Angaben können fehlen, veraltet oder falsch sein, Rezepturen ändern sich. Bei Allergien zählt allein die Zutatenliste auf der Packung in deiner Hand.</li>
+    <li>Der Abgleich sucht nach deutschen und englischen Wörtern (z. B. Weizen, Gerste, Hafer für Gluten; Milch, Molke, Sahne für Milch) und kennt einige Ausnahmen (Buchweizen, Kokosmilch, Muskatnuss). Seltene Bezeichnungen, Zusatzstoffe mit wechselnder Herkunft und andere Sprachen können durchrutschen.</li>
+    <li>Laktose und Fruktose werden über ihre typischen Quellen erkannt (z. B. Milchprodukte, Honig, Fruchtzucker); wie viel davon im Produkt steckt, weiß die App nicht.</li>
+  </ul>
+  <h3>Datenquelle</h3>
+  <p>Produktdaten kommen von <b>Open Food Facts</b> (world.openfoodfacts.org), einer freien Datenbank, die Freiwillige pflegen. Die Datenbank steht unter der Open Database License (ODbL), die einzelnen Angaben unter der Database Contents License. Fehlt ein Produkt oder ist es falsch, kannst du es über den Knopf <em>Open Food Facts</em> dort selbst ergänzen.</p>
+  <h3>Datenschutz</h3>
+  <p>Erst wenn du ein Produkt nachschlagen lässt und beim ersten Mal zustimmst, fragt die App world.openfoodfacts.org nach der <b>Barcode-Nummer</b> – ohne Cookies. Der Dienst erfährt dabei die Nummer und deine IP-Adresse, nie dein Profil. Den Abgleich mit dem Profil rechnet die App auf dem Gerät. Das Nachschlagen lässt sich in den Einstellungen abschalten.</p>
+  <h3>Gespeichert</h3>
+  <p>Profil, Einstellungen und der Verlauf (die nachgeschlagenen Produktdaten, bis zu 50) bleiben nur in diesem Browser (sichern und übertragen unter „Daten sichern“). „Profil löschen“ und „Verlauf leeren“ im Menü entfernen sie.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>Food Check compares a product's ingredients with your personal profile: allergens, intolerances, diet and your own terms. It does not replace reading the package.</p>
+  <h3>How to use</h3>
+  <ul>
+    <li><b>Profile:</b> On first start you choose what you need to watch out for. Later you change it in the menu under <em>My profile</em>: tick or untick, add your own terms (e.g. “coriander”, “cinnamon”), rename them, switch them off for a while or delete them.</li>
+    <li><b>Scan:</b> Tap <em>Scan barcode</em> and hold the barcode inside the frame. The camera only starts after the tap and switches off once the code is read.</li>
+    <li><b>Number:</b> Type the digits under the barcode (8, 12 or 13 digits). The check digit is verified so a typo cannot bring up a wrong product.</li>
+    <li><b>Ingredients:</b> If the product is not in the database or there is no connection, copy or paste the ingredient list from the package. The check then runs entirely on the device.</li>
+    <li><b>Result:</b> split into <em>Contains</em>, <em>May contain traces</em>, <em>Unclear</em> (no or incomplete ingredients) and <em>Not found in the data</em>. Every match says where it comes from – the allergen data of Open Food Facts or a word of the ingredient list, which is highlighted in the list.</li>
+  </ul>
+  <h3>Limits</h3>
+  <ul>
+    <li><b>“Not found” does not mean “free from”.</b> Data can be missing, outdated or wrong, and recipes change. With allergies only the ingredient list on the package in your hand counts.</li>
+    <li>The check looks for German and English words (e.g. wheat, barley, oats for gluten; milk, whey, cream for milk) and knows some exceptions (buckwheat, coconut milk, nutmeg). Rare names, additives of varying origin and other languages can slip through.</li>
+    <li>Lactose and fructose are recognised by their typical sources (e.g. dairy, honey, fruit sugar); the app does not know how much of it the product contains.</li>
+  </ul>
+  <h3>Data source</h3>
+  <p>Product data comes from <b>Open Food Facts</b> (world.openfoodfacts.org), a free database maintained by volunteers. The database is under the Open Database License (ODbL), the individual contents under the Database Contents License. If a product is missing or wrong, you can complete it there yourself via the <em>Open Food Facts</em> button.</p>
+  <h3>Privacy</h3>
+  <p>Only when you have a product looked up and agree the first time does the app ask world.openfoodfacts.org for the <b>barcode number</b> – without cookies. The service learns the number and your IP address, never your profile. The app works out the match with your profile on the device. Looking up can be switched off in the settings.</p>
+  <h3>Stored</h3>
+  <p>Profile, settings and the history (the product data looked up, up to 50) stay only in this browser (back them up or move them under “Back up data”). “Delete profile” and “Clear history” in the menu remove them.</p>
+  </div>
+  <!-- vibrate:start -->
+  <div data-lang="de">
+  <h3>Vibration</h3>
+  <ul>
+    <li>Android zählt kurze Vibrationen (bis 1 Sekunde), wie diese App sie nutzt, zum haptischen Feedback. Spürst du nichts, in den Einstellungen unter <em>Ton &amp; Vibration → Vibration &amp; haptisches Feedback</em> den Regler <em>Haptisches Feedback</em> (je nach Handy „Berührungsfeedback“) über null stellen. Auch Lautlos-, Nicht-stören- und Energiesparmodus können Vibration abschalten.</li>
+    <li>Ausprobieren lässt es sich mit <a href="../sensors/?shortcut=vibe">Handy-Sensoren → Vibration testen</a>. iPhone und iPad können im Browser nicht vibrieren.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Vibration</h3>
+  <ul>
+    <li>Android counts short vibrations (up to 1 second), as this app uses them, as haptic feedback. If you feel nothing, open the settings under <em>Sound &amp; vibration → Vibration &amp; haptics</em> and move the <em>Haptic feedback</em> slider (on some phones “Touch feedback”) above zero. Silent, do-not-disturb and battery saver mode can switch vibration off too.</li>
+    <li>You can try it with <a href="../sensors/?shortcut=vibe">Phone Sensors → Vibration test</a>. iPhone and iPad cannot vibrate in the browser.</li>
+  </ul>
+  </div>
+  <!-- vibrate:end -->
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann eine Zutatenliste mit deinem Profil abgleichen (das Ergebnis erscheint hier), das angezeigte Ergebnis lesen und die aktiven Einträge deines Profils lesen. Produkte schlägt er nicht bei Open Food Facts nach, und dein Profil ändert er nicht. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can check an ingredient list against your profile (the result shows up here), read the result on screen and read the active entries of your profile. It does not look up products at Open Food Facts and does not change your profile. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <!-- Troubleshooting: keep in every app. The button copies Tools.diag.text() (see assets/common.js). -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version 3fda2dbf11ac</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script src="../assets/vendor/zxing-wasm/iife/reader/index.js"></script>
+<script src="match.js"></script>
+<script>
+(function(){
+'use strict';
+const ITEM_DE={gluten:'Gluten (Getreide)',crustaceans:'Krebstiere',eggs:'Eier',fish:'Fisch',peanuts:'Erdnüsse',soy:'Soja',milk:'Milch',
+  nuts:'Schalenfrüchte (Nüsse)',celery:'Sellerie',mustard:'Senf',sesame:'Sesam',sulphites:'Sulfite',lupin:'Lupinen',molluscs:'Weichtiere',
+  lactose:'Laktose',fructose:'Fruktose',sorbitol:'Sorbit',alcohol:'Alkohol',vegetarian:'Fleisch & Fisch (vegetarisch)',
+  vegan:'Tierische Zutaten (vegan)',palmoil:'Palmöl'};
+const ITEM_EN={gluten:'Gluten (cereals)',crustaceans:'Crustaceans',eggs:'Eggs',fish:'Fish',peanuts:'Peanuts',soy:'Soy',milk:'Milk',
+  nuts:'Tree nuts',celery:'Celery',mustard:'Mustard',sesame:'Sesame',sulphites:'Sulphites',lupin:'Lupin',molluscs:'Molluscs',
+  lactose:'Lactose',fructose:'Fructose',sorbitol:'Sorbitol',alcohol:'Alcohol',vegetarian:'Meat & fish (vegetarian)',
+  vegan:'Animal ingredients (vegan)',palmoil:'Palm oil'};
+const prefix=(o,p)=>Object.fromEntries(Object.entries(o).map(([k,v])=>[p+k,v]));
+Tools.i18n({
+  de:Object.assign(prefix(ITEM_DE,'item.'),{
+    'grp.allergen':'Allergene','grp.allergenHint':'Die 14 Hauptallergene, die in der EU gekennzeichnet werden müssen.',
+    'grp.diet':'Unverträglichkeiten & Ernährung','grp.custom':'Eigene Begriffe','grp.customHint':'Wörter, nach denen die Zutatenliste durchsucht wird, z. B. Koriander oder Zimt.',
+    termLabel:'Neuer Begriff',termAdd:'Hinzufügen',termActive:'{t} – aktiv',termEdit:'„{t}“ umbenennen',termDel:'„{t}“ löschen',termDeleted:'„{t}“ gelöscht',
+    termRename:'Neuer Name für „{t}“:',termShort:'Mindestens 2 Zeichen.',termDup:'„{t}“ steht schon in der Liste.',termMax:'Höchstens {n} eigene Begriffe.',
+    termNone:'Noch keine eigenen Begriffe.',
+    camStop:'Kamera aus',camAgain:'Nochmal scannen',camHold:'Barcode in den Rahmen halten …',noCamApi:'Dieser Browser kann nicht auf die Kamera zugreifen. Nummer oder Zutaten eingeben.',
+    camFail:'Kamera nicht verfügbar: {e}',denied:'Zugriff verweigert – in den Website-Einstellungen erlauben.',noDecoder:'Der Barcode-Leser lässt sich nicht laden. Nummer eingeben.',
+    loading:'Barcode-Leser wird geladen …',scanned:'Erkannt: {code}',
+    'err.format':'Bitte 8, 12 oder 13 Ziffern eingeben.','err.check':'Die Prüfziffer passt nicht – Nummer bitte nochmal vergleichen.',
+    'err.empty':'Bitte die Zutatenliste eingeben.',
+    consentTitle:'Bei Open Food Facts nachschlagen?',consentOk:'Nachschlagen',
+    consentQ:'Die App fragt world.openfoodfacts.org nach der Barcode-Nummer. Der Dienst erfährt die Nummer und deine IP-Adresse – dein Profil bleibt auf dem Gerät. Abschalten kannst du das später in den Einstellungen.',
+    consentNo:'Nicht nachgeschlagen. Zutaten von der Packung eingeben oder das Nachschlagen in den Einstellungen einschalten.',
+    looking:'Frage Open Food Facts nach {code} …',
+    'p.notFound':'Das Produkt {code} gibt es bei Open Food Facts nicht. Zutaten von der Packung eingeben – oder das Produkt dort selbst anlegen.',
+    'p.offline':'Keine Verbindung. Zutaten von der Packung eingeben oder später nochmal versuchen.',
+    'p.rate':'Open Food Facts nimmt gerade keine Anfragen mehr an (zu viele). In einer Minute nochmal versuchen.',
+    'p.server':'Open Food Facts antwortet gerade nicht (Fehler {s}). Später nochmal versuchen.',
+    'p.invalid':'Unerwartete Antwort von Open Food Facts.',
+    'p.timeout':'Open Food Facts antwortet nicht rechtzeitig.',
+    cachedOffline:'Keine Verbindung – gespeicherte Daten vom {d}.',cachedFail:'Nicht aktualisiert – gespeicherte Daten vom {d}.',
+    manualTitle:'Eigene Zutatenliste',manualFor:'Eigene Zutatenliste für {code}',noName:'Produkt ohne Namen',
+    srcOff:'Daten: Open Food Facts (ODbL)',changed:'geändert {d}',fetched:'abgerufen {d}',
+    'st.contains':'Enthalten','st.traces':'Kann Spuren enthalten','st.unclear':'Unklar','st.absent':'In den Angaben nicht gefunden',
+    absentNote:'Nicht gefunden heißt nicht, dass es sicher fehlt.',
+    'v.contains':'Enthält {n} von {m} Einträgen deines Profils.','v.traces':'Kann Spuren von {n} Einträgen deines Profils enthalten.',
+    'v.unclear':'Die Daten reichen für {n} Einträge nicht aus.','v.absent':'Nichts aus deinem Profil gefunden – trotzdem die Packung lesen.',
+    'v.empty':'Dein Profil ist leer – im Menü unter „Mein Profil“ Einträge wählen.',
+    'src.allergens':'Allergenangabe von Open Food Facts','src.traces':'Spurenhinweis von Open Food Facts',
+    'src.analysis':'Zutatenanalyse von Open Food Facts','src.ingredients':'Zutatenliste: {w}','src.alsoTraces':'Außerdem als Spur angegeben',
+    'why.noData':'Keine Zutatenliste vorhanden','why.incomplete':'Zutatenliste bei Open Food Facts als unvollständig markiert',
+    'why.unknown':'Open Food Facts kann es aus den Zutaten nicht sicher bestimmen',
+    noIngr:'Keine Zutatenliste vorhanden.',
+    histMeta:'{code} · {d}',histDeleted:'„{n}“ aus dem Verlauf gelöscht',histClearQ:'Alle {n} Produkte aus dem Verlauf löschen?',
+    histOpen:'{n} anzeigen',histDel:'{n} aus dem Verlauf löschen',
+    profClearQ:'Dein Profil ({n} Einträge) löschen? Danach wählst du neu, worauf du achten musst.',profCleared:'Profil gelöscht',
+    'mcp.check':'Zutaten geprüft'
+  }),
+  en:Object.assign(prefix(ITEM_EN,'item.'),{
+    title:'Food Check',sub:'Check ingredients against your profile.',
+    'h.setup':'What do you need to watch out for?',
+    setupIntro:'Choose allergens, intolerances or your own terms. Your profile stays on this device and is never sent; you can change it later in the menu under “My profile”.',
+    setupNeed:'Choose at least one entry.',setupDone:'Done',
+    'h.check':'Check a product',mode:'Input','mode.scan':'Scan','mode.number':'Number','mode.text':'List',
+    camOff:'Camera is off',camStart:'Scan barcode',codeLabel:'Barcode number (EAN/GTIN, 8 or 13 digits)',lookup:'Look up',
+    ingrLabel:'Ingredient list (copy from the package or paste)',checkText:'Check ingredients',
+    retry:'Try again',toText:'Type the ingredients',
+    disclaimer:'No guarantee: the data can be missing, outdated or wrong, and the check only looks for words. With allergies always read the ingredient list on the package yourself.',
+    ingrShown:'Ingredient list',legendContains:'contains',legendTraces:'traces',
+    edit:'Edit',editIngr:'Edit the ingredients and check them yourself',refresh:'Refresh',refreshL:'Refresh from Open Food Facts',offL:'View the product at Open Food Facts',
+    'h.profile':'My profile',profClear:'Delete profile','h.history':'History',histEmpty:'No products looked up yet.',histClear:'Clear history',
+    'h.settings':'Settings',optOnline:'Look up products at Open Food Facts',
+    optOnlineHint:'Sends only the barcode number to world.openfoodfacts.org. Off: only your own ingredient lists and products already saved.',
+    optHistory:'Remember looked-up products',optHistoryHint:'For the history and for checking without a connection (up to 50 products).',
+    'grp.allergen':'Allergens','grp.allergenHint':'The 14 main allergens that must be labelled in the EU.',
+    'grp.diet':'Intolerances & diet','grp.custom':'Own terms','grp.customHint':'Words the ingredient list is searched for, e.g. coriander or cinnamon.',
+    termLabel:'New term',termAdd:'Add',termActive:'{t} – active',termEdit:'Rename “{t}”',termDel:'Delete “{t}”',termDeleted:'“{t}” deleted',
+    termRename:'New name for “{t}”:',termShort:'At least 2 characters.',termDup:'“{t}” is already in the list.',termMax:'At most {n} own terms.',
+    termNone:'No own terms yet.',
+    camStop:'Camera off',camAgain:'Scan again',camHold:'Hold the barcode inside the frame …',noCamApi:'This browser cannot use the camera. Type the number or the ingredients.',
+    camFail:'Camera not available: {e}',denied:'access denied – allow it in the site settings.',noDecoder:'The barcode reader cannot be loaded. Type the number.',
+    loading:'Loading the barcode reader …',scanned:'Read: {code}',
+    'err.format':'Please enter 8, 12 or 13 digits.','err.check':'The check digit does not match – please compare the number again.',
+    'err.empty':'Please enter the ingredient list.',
+    consentTitle:'Look up at Open Food Facts?',consentOk:'Look up',
+    consentQ:'The app asks world.openfoodfacts.org for the barcode number. The service learns the number and your IP address – your profile stays on the device. You can switch this off later in the settings.',
+    consentNo:'Not looked up. Type the ingredients from the package or switch looking up on in the settings.',
+    looking:'Asking Open Food Facts for {code} …',
+    'p.notFound':'Product {code} is not in Open Food Facts. Type the ingredients from the package – or add the product there yourself.',
+    'p.offline':'No connection. Type the ingredients from the package or try again later.',
+    'p.rate':'Open Food Facts is not taking more requests right now (too many). Try again in a minute.',
+    'p.server':'Open Food Facts is not answering right now (error {s}). Try again later.',
+    'p.invalid':'Unexpected answer from Open Food Facts.',
+    'p.timeout':'Open Food Facts did not answer in time.',
+    cachedOffline:'No connection – saved data from {d}.',cachedFail:'Not updated – saved data from {d}.',
+    manualTitle:'Own ingredient list',manualFor:'Own ingredient list for {code}',noName:'Product without a name',
+    srcOff:'Data: Open Food Facts (ODbL)',changed:'changed {d}',fetched:'fetched {d}',
+    'st.contains':'Contains','st.traces':'May contain traces','st.unclear':'Unclear','st.absent':'Not found in the data',
+    absentNote:'Not found does not mean it is surely absent.',
+    'v.contains':'Contains {n} of the {m} entries of your profile.','v.traces':'May contain traces of {n} entries of your profile.',
+    'v.unclear':'The data is not enough for {n} entries.','v.absent':'Nothing from your profile found – still read the package.',
+    'v.empty':'Your profile is empty – choose entries in the menu under “My profile”.',
+    'src.allergens':'Allergen data of Open Food Facts','src.traces':'Traces note of Open Food Facts',
+    'src.analysis':'Ingredient analysis of Open Food Facts','src.ingredients':'Ingredient list: {w}','src.alsoTraces':'Also listed as a trace',
+    'why.noData':'No ingredient list available','why.incomplete':'Ingredient list marked as incomplete at Open Food Facts',
+    'why.unknown':'Open Food Facts cannot tell it for sure from the ingredients',
+    noIngr:'No ingredient list available.',
+    histMeta:'{code} · {d}',histDeleted:'“{n}” deleted from the history',histClearQ:'Delete all {n} products from the history?',
+    histOpen:'Show {n}',histDel:'Delete {n} from the history',
+    profClearQ:'Delete your profile ({n} entries)? Then you choose again what to watch out for.',profCleared:'Profile deleted',
+    'mcp.check':'Ingredients checked'
+  })
+});
+const t=Tools.t,$=Tools.$;
+const F=window.FoodMatch;
+const API='https://world.openfoodfacts.org/api/v2/product/';
+const FIELDS='code,product_name,product_name_de,product_name_en,brands,ingredients_text,ingredients_text_de,ingredients_text_en,ingredients_tags,allergens_tags,traces_tags,ingredients_analysis_tags,states_tags,labels_tags,last_modified_t';
+const MAX_TERMS=50,MAX_HIST=50;
+
+/* ---------- storage ---------- */
+const LS_PROF='food-check.profile.v1',LS_SET='food-check.settings.v1',LS_HIST='food-check.history.v1';
+const profile=Object.assign({on:[],custom:[],done:false},Tools.load(LS_PROF,{}));
+if(!Array.isArray(profile.on))profile.on=[];
+profile.on=profile.on.filter(id=>F.ITEMS.some(i=>i.id===id));
+if(!Array.isArray(profile.custom))profile.custom=[];
+profile.custom=profile.custom.filter(c=>c&&typeof c.term==='string'&&c.id);
+const settings=Object.assign({online:null,history:true,mode:'scan',last:''},Tools.load(LS_SET,{}));
+let history=Tools.load(LS_HIST,[]);
+if(!Array.isArray(history))history=[];
+history=history.filter(h=>h&&h.product&&typeof h.code==='string');
+const saveProf=()=>Tools.save(LS_PROF,profile);
+const saveSet=()=>Tools.save(LS_SET,settings);
+const saveHist=()=>Tools.save(LS_HIST,history);
+const activeItems=()=>[...profile.on,...profile.custom.filter(c=>c.on!==false)];
+const itemLabel=id=>{const c=profile.custom.find(x=>x.id===id);return c?c.term:t('item.'+id);};
+const fmtDate=ms=>new Date(ms).toLocaleDateString(Tools.locale(),{day:'numeric',month:'short',year:'numeric'});
+const fmtWhen=ms=>new Date(ms).toLocaleString(Tools.locale(),{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
+
+/* ---------- profile editor (rendered twice: first-start card and menu) ---------- */
+function renderProfile(host,pre){
+  const focusId=document.activeElement&&host.contains(document.activeElement)?document.activeElement.id:'';
+  host.textContent='';
+  for(const g of ['allergen','diet']){
+    host.append(el('h3',null,t('grp.'+g)));
+    if(g==='allergen')host.append(el('p','muted',t('grp.allergenHint')));
+    const box=el('div','checks');
+    for(const it of F.ITEMS.filter(i=>i.group===g)){
+      const lab=el('label','check'),cb=document.createElement('input');
+      cb.type='checkbox';cb.id=pre+'-'+it.id;cb.dataset.item=it.id;cb.checked=profile.on.includes(it.id);
+      lab.append(cb,el('span',null,t('item.'+it.id)));box.append(lab);
+    }
+    host.append(box);
+  }
+  host.append(el('h3',null,t('grp.custom')),el('p','muted',t('grp.customHint')));
+  const ul=el('ul','list-rows terms');
+  if(!profile.custom.length)ul.append(el('li','muted',t('termNone')));
+  for(const c of profile.custom){
+    const li=el('li'),lab=el('label','check'),cb=document.createElement('input');
+    cb.type='checkbox';cb.id=pre+'-'+c.id;cb.dataset.term=c.id;cb.checked=c.on!==false;
+    cb.setAttribute('aria-label',t('termActive',{t:c.term}));
+    lab.append(cb,el('span',null,c.term));
+    const ed=el('button','btn icon');ed.type='button';ed.id=pre+'-ed-'+c.id;ed.dataset.edit=c.id;ed.innerHTML=Tools.icon('pencil');
+    ed.setAttribute('aria-label',t('termEdit',{t:c.term}));ed.title=t('termEdit',{t:c.term});
+    const del=el('button','btn icon');del.type='button';del.id=pre+'-del-'+c.id;del.dataset.del=c.id;del.innerHTML=Tools.icon('trash');
+    del.setAttribute('aria-label',t('termDel',{t:c.term}));del.title=t('termDel',{t:c.term});
+    li.append(lab,ed,del);ul.append(li);
+  }
+  host.append(ul);
+  const row=el('div','add-row'),ff=el('div','form-field'),lab=el('label',null,t('termLabel')),inp=document.createElement('input');
+  inp.type='text';inp.id=pre+'-term';inp.maxLength=40;inp.autocomplete='off';inp.enterKeyHint='done';lab.htmlFor=inp.id;
+  ff.append(lab,inp);
+  const add=el('button','btn');add.type='button';add.id=pre+'-add';add.dataset.add='1';add.innerHTML=Tools.icon('plus');add.append(el('span',null,t('termAdd')));
+  row.append(ff,add);
+  host.append(row,Object.assign(el('p','form-error'),{id:pre+'-err',role:'alert'}));
+  if(focusId){const f=document.getElementById(focusId);if(f)f.focus();}
+}
+const PROF_HOSTS=[['setupProf','sp'],['menuProf','mp']];
+function renderProfiles(){
+  for(const [id,pre] of PROF_HOSTS)renderProfile($(id),pre);
+  $('btnSetupDone').disabled=!activeItems().length;
+  $('setupNote').hidden=!$('btnSetupDone').disabled;
+  $('btnProfClear').disabled=!profile.on.length&&!profile.custom.length;
+}
+function profileChanged(){saveProf();renderProfiles();if(current)showResult();}
+function addTerm(pre){
+  const inp=$(pre+'-term'),err=$(pre+'-err'),term=inp.value.trim().replace(/\s+/g,' ');
+  err.textContent='';
+  if(term.length<2){err.textContent=t('termShort');inp.focus();return;}
+  if(profile.custom.length>=MAX_TERMS){err.textContent=t('termMax',{n:MAX_TERMS});return;}
+  if(profile.custom.some(c=>c.term.toLowerCase()===term.toLowerCase())){err.textContent=t('termDup',{t:term});inp.focus();return;}
+  profile.custom.push({id:'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),term,on:true});
+  Tools.diag.log('profile: term added',{terms:profile.custom.length});
+  profileChanged();
+  $(pre+'-term').focus();
+}
+for(const [id,pre] of PROF_HOSTS){
+  const host=$(id);
+  host.addEventListener('change',e=>{
+    const cb=e.target;
+    if(cb.dataset.item){
+      profile.on=cb.checked?[...new Set([...profile.on,cb.dataset.item])]:profile.on.filter(x=>x!==cb.dataset.item);
+      profile.on.sort((a,b)=>F.ITEMS.findIndex(i=>i.id===a)-F.ITEMS.findIndex(i=>i.id===b));
+      profileChanged();
+    }else if(cb.dataset.term){
+      const c=profile.custom.find(x=>x.id===cb.dataset.term);if(c){c.on=cb.checked;profileChanged();}
+    }
+  });
+  host.addEventListener('click',async e=>{
+    const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.add){addTerm(pre);return;}
+    const c=profile.custom.find(x=>x.id===(b.dataset.edit||b.dataset.del));if(!c)return;
+    if(b.dataset.edit){
+      const v=await Tools.prompt(t('termRename',{t:c.term}),{value:c.term,maxlength:40});
+      if(v==null)return;
+      const term=v.trim().replace(/\s+/g,' ');
+      if(term.length<2){$(pre+'-err').textContent=t('termShort');return;}
+      if(profile.custom.some(x=>x!==c&&x.term.toLowerCase()===term.toLowerCase())){$(pre+'-err').textContent=t('termDup',{t:term});return;}
+      c.term=term;profileChanged();
+    }else{
+      const i=profile.custom.indexOf(c);profile.custom.splice(i,1);profileChanged();
+      Tools.undo(t('termDeleted',{t:c.term}),()=>{profile.custom.splice(Math.min(i,profile.custom.length),0,c);profileChanged();});
+    }
+  });
+  host.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id===pre+'-term'){e.preventDefault();addTerm(pre);}});
+}
+$('btnSetupDone').addEventListener('click',()=>{
+  profile.done=true;saveProf();Tools.diag.log('profile: set up',{items:profile.on.length,terms:profile.custom.length});
+  renderView();$('checkCard').scrollIntoView({block:'start'});
+});
+$('btnProfClear').addEventListener('click',async()=>{
+  const n=profile.on.length+profile.custom.length;
+  if(!await Tools.confirm(t('profClearQ',{n:Tools.fmt(n,0)}),{action:'delete'}))return;
+  profile.on=[];profile.custom=[];profile.done=false;saveProf();
+  Tools.diag.log('profile: deleted');
+  current=null;settings.last='';saveSet();
+  renderProfiles();renderView();Tools.menu.close();Tools.toast(t('profCleared'));
+});
+
+/* ---------- view ---------- */
+function renderView(){
+  const setup=!profile.done;
+  $('setup').hidden=!setup;$('checkCard').hidden=setup;
+  $('result').hidden=setup||!current;
+  for(const b of document.querySelectorAll('#modeSeg button'))b.setAttribute('aria-pressed',String(b.dataset.mode===settings.mode));
+  for(const p of document.querySelectorAll('[data-panel]'))p.hidden=p.dataset.panel!==settings.mode;
+  $('optOnline').checked=settings.online===true;
+  $('optHistory').checked=settings.history!==false;
+}
+function setMode(m){
+  if(m!=='scan'&&stream)stopCam();
+  settings.mode=m;saveSet();renderView();
+}
+for(const b of document.querySelectorAll('#modeSeg button'))b.addEventListener('click',()=>setMode(b.dataset.mode));
+let statusKey=null;
+function setStatus(key,vars){statusKey=key?[key,vars]:null;$('status').textContent=key?t(key,vars):'';}
+let problem=null;
+function showProblem(key,vars,retry){
+  problem=key?{key,vars,retry:!!retry}:null;
+  $('problem').hidden=!problem;
+  if(problem){$('problemText').textContent=t(key,vars);$('btnRetry').hidden=!retry;}
+}
+$('btnToText').addEventListener('click',()=>{showProblem(null);setMode('text');$('ingr').focus();});
+$('btnRetry').addEventListener('click',()=>{if(lastCode)lookup(lastCode);});
+
+/* ---------- result ---------- */
+// current = { product, cachedNote? } – product.source 'off' (from Open Food Facts or the history) or 'manual'
+let current=null;
+// Icon names written out so build-icons.mjs puts them into the sprite
+const ICON={contains:()=>Tools.icon('alert-circle'),traces:()=>Tools.icon('alert-triangle'),unclear:()=>Tools.icon('help-circle'),absent:()=>Tools.icon('circle-dashed')};
+function sourceText(s){
+  if(s.field==='ingredients')return t('src.ingredients',{w:s.words.join(', ')});
+  return t('src.'+s.field);
+}
+function showResult(){
+  if(!current){$('result').hidden=true;return;}
+  const p=current.product,lang=Tools.lang()==='en'?'en':'de',r=F.check(p,activeItems(),lang);
+  current.check=r;
+  const manual=p.source==='manual';
+  $('resTitle').textContent=manual?(p.code?t('manualFor',{code:p.code}):t('manualTitle')):((lang==='en'&&p.nameEn)||p.name||t('noName'));
+  const meta=[];
+  if(!manual){
+    if(p.brand)meta.push(p.brand);
+    meta.push(p.code);meta.push(t('srcOff'));
+    if(p.updated)meta.push(t('changed',{d:fmtDate(p.updated)}));
+    if(current.cachedNote)meta.push(t(current.cachedNote,{d:fmtWhen(p.fetched)}));
+  }
+  $('resMeta').textContent=meta.join(' · ');$('resMeta').hidden=!meta.length;
+  // Verdict: the worst status first
+  const count=s=>r.results.filter(x=>x.status===s).length;
+  const v=$('verdict');v.className='notice';v.textContent='';
+  let key,cls,ic;
+  if(!r.results.length){key='v.empty';cls='info';ic='info-circle';}
+  else if(count('contains')){key='v.contains';cls='err';ic='alert-circle';}
+  else if(count('traces')){key='v.traces';cls='warn';ic='alert-triangle';}
+  else if(count('unclear')){key='v.unclear';cls='warn';ic='alert-triangle';}
+  else{key='v.absent';cls='info';ic='info-circle';}
+  const n=count(key.slice(2))||0;
+  v.classList.add(cls);v.innerHTML=Tools.icon(ic);v.append(el('span',null,t(key,{n:Tools.fmt(n,0),m:Tools.fmt(r.results.length,0)})));
+  // Groups
+  const g=$('groups');g.textContent='';
+  for(const st of ['contains','traces','unclear','absent']){
+    const items=r.results.filter(x=>x.status===st);if(!items.length)continue;
+    const sec=el('section','grp grp-'+st),h=el('h3');h.innerHTML=ICON[st]();
+    h.append(el('span',null,t('st.'+st)+' ('+Tools.fmt(items.length,0)+')'));
+    sec.append(h);
+    const ul=el('ul');
+    for(const it of items){
+      const li=el('li');li.dataset.item=it.id;li.append(el('b',null,itemLabel(it.id)));
+      for(const s of it.sources)li.append(el('small',null,sourceText(s)));
+      if(it.alsoTraces)li.append(el('small',null,t('src.alsoTraces')));
+      if(it.reason)li.append(el('small',null,t('why.'+it.reason)));
+      ul.append(li);
+    }
+    sec.append(ul);
+    if(st==='absent')sec.append(el('p','grp-note',t('absentNote')));
+    g.append(sec);
+  }
+  // Ingredient list with highlighted matches (built from text nodes – never as HTML); the _underscores_ Open Food
+  // Facts puts around allergens are left out
+  const box=$('ingrText');box.textContent='';
+  if(r.shown){
+    const plain=(a,b)=>document.createTextNode(r.shown.slice(a,b).replace(/_/g,''));
+    let pos=0;
+    for(const m of r.marks){
+      if(m.start>pos)box.append(plain(pos,m.start));
+      box.append(el('mark','m-'+m.status,r.shown.slice(m.start,m.end).replace(/_/g,'')));pos=m.end;
+    }
+    box.append(plain(pos));
+  }else box.textContent=t('noIngr');
+  $('ingrBox').open=!!r.marks.length||manual;
+  $('btnRefresh').hidden=manual;
+  const code=p.code;
+  $('lnkOff').hidden=!code;
+  if(code)$('lnkOff').href='https://world.openfoodfacts.org/product/'+encodeURIComponent(code);
+  $('result').hidden=false;
+}
+function show(product,note){
+  current={product,cachedNote:note||null};
+  showResult();
+  if(product.source==='off'){settings.last=product.code;saveSet();}
+}
+$('btnEdit').addEventListener('click',()=>{
+  if(!current)return;
+  const p=current.product;
+  manualCode=p.code||'';
+  $('ingr').value=F.shownText(p,Tools.lang()==='en'?'en':'de');
+  setMode('text');showProblem(null);setStatus(null);
+  $('checkCard').scrollIntoView({block:'start'});$('ingr').focus();
+});
+$('btnRefresh').addEventListener('click',()=>{if(current&&current.product.code)lookup(current.product.code,{force:true});});
+
+/* ---------- typed ingredients ---------- */
+let manualCode='';
+function checkText(text,{quiet}={}){
+  const s=String(text||'').trim().slice(0,5000);
+  if(!s){if(!quiet){$('ingrErr').textContent=t('err.empty');$('ingr').focus();}return null;}
+  $('ingrErr').textContent='';
+  show({source:'manual',code:manualCode,texts:{any:s},ingredientsTags:[],allergens:[],traces:[],analysis:[],states:[],labels:[]});
+  Tools.diag.log('manual check',{chars:s.length});
+  return current;
+}
+$('btnCheckText').addEventListener('click',()=>{if(checkText($('ingr').value))$('result').scrollIntoView({block:'start'});});
+
+/* ---------- Open Food Facts ---------- */
+let lastCode='',busy=false;
+function remember(product){
+  history=history.filter(h=>h.code!==product.code);
+  if(settings.history===false){saveHist();renderHistory();return;}
+  history.unshift({code:product.code,at:product.fetched,product});
+  if(history.length>MAX_HIST)history.length=MAX_HIST;
+  saveHist();renderHistory();
+}
+async function lookup(code,{force}={}){
+  if(busy)return;
+  lastCode=code;manualCode=code;
+  showProblem(null);
+  const cached=history.find(h=>h.code===code);
+  if(settings.online!==true){
+    if(settings.online===false&&!force){
+      if(cached){show(cached.product,'cachedFail');setStatus(null);return;}
+      setStatus(null);showProblem('consentNo');return;
+    }
+    if(!await Tools.confirm(t('consentQ'),{title:t('consentTitle'),ok:t('consentOk')})){
+      Tools.diag.log('lookup: consent declined');
+      if(cached){show(cached.product,'cachedFail');return;}
+      showProblem('consentNo');return;
+    }
+    settings.online=true;saveSet();renderView();Tools.diag.log('lookup: consent given');
+  }
+  if(navigator.onLine===false){
+    Tools.diag.log('lookup: offline',{cached:!!cached});
+    if(cached){show(cached.product,'cachedOffline');setStatus(null);return;}
+    showProblem('p.offline',null,true);return;
+  }
+  busy=true;setStatus('looking',{code});
+  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),15000);
+  let res=null,json=null,err=null;
+  try{
+    res=await fetch(API+encodeURIComponent(code)+'.json?fields='+FIELDS,{credentials:'omit',mode:'cors',cache:'no-store',referrerPolicy:'no-referrer',signal:ctl.signal});
+    if(res.status===404||res.ok){try{json=await res.json();}catch(_){json=null;}}
+  }catch(e){err=e;}
+  finally{clearTimeout(timer);busy=false;}
+  setStatus(null);
+  let pkey=null,retry=true,vars={code};
+  if(err){pkey=err.name==='AbortError'?'p.timeout':(navigator.onLine===false?'p.offline':'p.offline');Tools.diag.log('lookup: network error',err);}
+  else if(res.status===429){pkey='p.rate';}
+  else if(res.status===404&&(!json||json.status===0)){pkey='p.notFound';retry=false;}
+  else if(!res.ok){pkey='p.server';vars={s:res.status};}
+  Tools.diag.log('lookup: answer',{status:res?res.status:0});
+  if(!pkey){
+    const p=F.fromOff(json,code);
+    if(p.error==='notFound'){pkey='p.notFound';retry=false;}
+    else if(p.error){pkey='p.invalid';}
+    else{
+      p.code=code;p.fetched=Date.now();
+      remember(p);show(p);
+      Tools.diag.log('lookup: product',{ingredients:!!F.shownText(p,'de'),allergens:p.allergens.length,traces:p.traces.length});
+      $('result').scrollIntoView({block:'nearest'});
+      return;
+    }
+  }
+  if(cached&&pkey!=='p.notFound'){show(cached.product,pkey==='p.offline'?'cachedOffline':'cachedFail');return;}
+  current=null;$('result').hidden=true;
+  showProblem(pkey,vars,retry);
+}
+function submitCode(raw,format){
+  const g=F.gtin(raw,format);
+  if(g.error){$('codeErr').textContent=t('err.'+g.error);return false;}
+  $('codeErr').textContent='';
+  lookup(g.code);return true;
+}
+$('btnLookup').addEventListener('click',()=>{if(!submitCode($('code').value))$('code').focus();});
+$('code').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('btnLookup').click();}});
+$('optOnline').addEventListener('change',e=>{settings.online=e.target.checked;saveSet();Tools.diag.log('setting: online',{on:settings.online});});
+$('optHistory').addEventListener('change',e=>{
+  settings.history=e.target.checked;saveSet();
+});
+
+/* ---------- history (menu) ---------- */
+function renderHistory(){
+  const ul=$('histList');ul.textContent='';
+  $('histEmpty').hidden=history.length>0;$('btnHistClear').hidden=!history.length;
+  for(const h of history){
+    const name=(Tools.lang()==='en'&&h.product.nameEn)||h.product.name||t('noName');
+    const li=el('li'),open=el('button','open');open.type='button';
+    open.append(el('span','name',name),el('span','meta',t('histMeta',{code:h.code,d:fmtDate(h.at||Date.now())})));
+    open.setAttribute('aria-label',t('histOpen',{n:name}));
+    open.addEventListener('click',()=>{lastCode=h.code;manualCode=h.code;showProblem(null);setStatus(null);show(h.product,null);Tools.menu.close();});
+    const del=el('button','btn icon');del.type='button';del.innerHTML=Tools.icon('trash');
+    del.setAttribute('aria-label',t('histDel',{n:name}));del.title=t('histDel',{n:name});
+    del.addEventListener('click',()=>{
+      const i=history.indexOf(h);if(i<0)return;history.splice(i,1);saveHist();renderHistory();
+      Tools.undo(t('histDeleted',{n:name}),()=>{history.splice(Math.min(i,history.length),0,h);saveHist();renderHistory();});
+    });
+    li.append(open,del);ul.append(li);
+  }
+}
+$('btnHistClear').addEventListener('click',async()=>{
+  if(!await Tools.confirm(t('histClearQ',{n:Tools.fmt(history.length,0)}),{action:'delete'}))return;
+  history=[];saveHist();renderHistory();Tools.diag.log('history cleared');
+});
+
+/* ---------- camera (zxing-wasm reader, EAN/UPC only) ---------- */
+let zxState='loading';
+const ZX=window.ZXingWASM;
+const zxReady=(async()=>{
+  if(!ZX){zxState='missing';Tools.diag.log('zxing: script missing');return false;}
+  try{
+    await ZX.prepareZXingModule({fireImmediately:true,overrides:{locateFile:(path,prefix)=>path.endsWith('.wasm')?new URL('../assets/vendor/zxing-wasm/reader/zxing_reader.wasm',location.href).href:prefix+path}});
+    zxState='ready';Tools.diag.log('zxing: ready');return true;
+  }catch(e){zxState='failed';Tools.diag.log('zxing: failed',e);return false;}
+})();
+const READ_OPTS={formats:['EAN13','EAN8','UPCA','UPCE'],tryHarder:true,tryRotate:true,tryInvert:false,tryDownscale:true,maxNumberOfSymbols:1};
+const video=$('video'),camCanvas=document.createElement('canvas');
+let stream=null,camTimer=null,scanning=false,frames=0;
+function camLabel(k){$('btnCamLabel').textContent=t(k);$('btnCamLabel').dataset.i18n=k;}
+async function startCam(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){setStatus('noCamApi');return;}
+  stopCam();showProblem(null);
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}}});
+    video.srcObject=stream;await video.play();
+    $('videowrap').classList.add('on');camLabel('camStop');
+    Tools.diag.log('camera on',{w:video.videoWidth,h:video.videoHeight});
+    const track=stream.getVideoTracks()[0];
+    if(track&&track.getCapabilities){const cap=track.getCapabilities();if(cap.focusMode&&cap.focusMode.includes('continuous'))track.applyConstraints({advanced:[{focusMode:'continuous'}]}).catch(()=>{});}
+    Tools.wakeLock.hold('camera');
+    if(zxState==='loading')setStatus('loading');
+    if(!await zxReady){setStatus('noDecoder');stopCam();return;}
+    if(!stream)return;
+    setStatus('camHold');frames=0;camTimer=setTimeout(scanFrame,150);
+  }catch(e){Tools.diag.log('camera failed',e);stopCam();setStatus('camFail',{e:e.name==='NotAllowedError'?t('denied'):e.message});}
+}
+function stopCam(){
+  if(camTimer){clearTimeout(camTimer);camTimer=null;}
+  if(stream){stream.getTracks().forEach(tr=>tr.stop());stream=null;Tools.diag.log('camera off',{frames});}
+  video.srcObject=null;$('videowrap').classList.remove('on');
+  camLabel(lastCode?'camAgain':'camStart');
+  if(statusKey&&statusKey[0]==='camHold')setStatus(null);
+  Tools.wakeLock.release('camera');
+}
+async function scanFrame(){
+  if(!stream)return;
+  if(scanning||!video.videoWidth){camTimer=setTimeout(scanFrame,120);return;}
+  scanning=true;
+  try{
+    const W=video.videoWidth,H=video.videoHeight;frames++;
+    // alternate: the middle band in full resolution (small codes) and the whole frame scaled down
+    const full=frames%2===0,fw=full?1:.8,fh=full?1:.5,sw=Math.round(W*fw),sh=Math.round(H*fh),sc=Math.min(1,1280/Math.max(sw,sh));
+    camCanvas.width=Math.round(sw*sc);camCanvas.height=Math.round(sh*sc);
+    const ctx=camCanvas.getContext('2d',{willReadFrequently:true});
+    ctx.drawImage(video,Math.round((W-sw)/2),Math.round((H-sh)/2),sw,sh,0,0,camCanvas.width,camCanvas.height);
+    const res=await ZX.readBarcodes(ctx.getImageData(0,0,camCanvas.width,camCanvas.height),READ_OPTS);
+    const hit=res&&res.find(r=>r.isValid!==false&&r.text);
+    if(hit&&stream){
+      const g=F.gtin(hit.text,hit.format);
+      if(!g.error){
+        const w=$('videowrap');w.classList.add('hit');setTimeout(()=>w.classList.remove('hit'),500);
+        Tools.vibrate(40);
+        Tools.diag.log('scan: code read',{format:hit.format,frames});
+        lastCode=g.code;stopCam();
+        $('code').value=g.code;
+        lookup(g.code);
+        return;
+      }
+    }
+  }catch(e){Tools.diag.log('scan error',e);}
+  finally{scanning=false;}
+  if(stream)camTimer=setTimeout(scanFrame,60);
+}
+$('btnCam').addEventListener('click',()=>{if(stream)stopCam();else startCam();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&stream)stopCam();});
+
+/* ---------- start ---------- */
+renderProfiles();renderHistory();renderView();
+if(settings.last){const h=history.find(x=>x.code===settings.last);if(h){lastCode=h.code;show(h.product);}}
+if(lastCode)camLabel('camAgain');
+Tools.diag.info(()=>({
+  profileItems:profile.on.length,ownTerms:profile.custom.length,setUp:!!profile.done,online:settings.online,
+  history:history.length,mode:settings.mode,camera:!!stream,decoder:zxState,
+  result:current?{source:current.product.source,counts:current.check?current.check.results.reduce((a,r)=>(a[r.status]=(a[r.status]||0)+1,a),{}):null}:null,
+  problem:problem?problem.key:null
+}));
+Tools.onLang(()=>{
+  renderProfiles();renderHistory();showResult();
+  if(statusKey)setStatus(statusKey[0],statusKey[1]);
+  if(problem)showProblem(problem.key,problem.vars,problem.retry);
+  camLabel($('btnCamLabel').dataset.i18n||'camStart');
+});
+
+/* ---------- WebMCP (see AGENTS.md) ---------- */
+const agentResult=()=>{
+  if(!current)return {shown:false};
+  const p=current.product,r=current.check;
+  return {
+    shown:true,source:p.source==='manual'?'typed ingredient list':'Open Food Facts',
+    product:p.source==='manual'?null:{name:p.nameEn||p.name||null,brand:p.brand||null,barcode:p.code,lastChanged:p.updated?new Date(p.updated).toISOString().slice(0,10):null},
+    ingredients:r.shown||null,
+    results:r.results.map(x=>({entry:ITEM_EN[x.id]||itemLabel(x.id),status:{contains:'contains',traces:'may contain traces',unclear:'unclear (no or incomplete data)',absent:'not found in the data'}[x.status],
+      found:x.sources.flatMap(s=>s.words||[s.field==='allergens'?'allergen data':s.field==='traces'?'traces data':'ingredient analysis'])})),
+    note:'No guarantee: data can be missing or wrong. "Not found" does not mean the product is free from it – the package is what counts.'
+  };
+};
+Tools.mcp.register({
+  name:'check_ingredients',title:'Check an ingredient list',label:'mcp.check',
+  description:'Checks an ingredient list (as printed on a food package, German or English) against the user\'s profile of allergens, intolerances and own terms, entirely on the device. The result is shown in the app. Returns each profile entry with contains / may contain traces / not found, and the words found. No guarantee – "not found" never means safe.',
+  inputSchema:{type:'object',properties:{
+    text:{type:'string',minLength:1,maxLength:5000,description:'The ingredient list, e.g. "Wheat flour, sugar, skimmed milk powder. May contain nuts."'}
+  },required:['text'],additionalProperties:false},
+  untrusted:true,
+  execute:({text})=>{
+    if(!profile.done)throw new Error('The user has not set up a profile yet');
+    manualCode='';$('ingr').value=String(text).slice(0,5000);setMode('text');showProblem(null);
+    if(!checkText(text,{quiet:true}))throw new Error('Empty ingredient list');
+    return agentResult();
+  }
+});
+Tools.mcp.register({
+  name:'get_result',title:'Read the shown result',readOnly:true,untrusted:true,
+  description:'Reads the result shown in the app: the product (name, brand, barcode – from Open Food Facts or a typed ingredient list), its ingredient list and for each profile entry whether it is contained, may be contained as a trace, is unclear or was not found. No guarantee.',
+  execute:()=>agentResult()
+});
+Tools.mcp.register({
+  name:'get_profile',title:'Read the profile',readOnly:true,
+  description:'Reads the active entries of the user\'s profile the app checks for: allergens, intolerances and diet, and own terms.',
+  execute:()=>({setUp:!!profile.done,allergensAndDiet:profile.on.map(id=>ITEM_EN[id]),ownTerms:profile.custom.filter(c=>c.on!==false).map(c=>c.term)})
+});
+})();
+</script>
+</body>
+</html>

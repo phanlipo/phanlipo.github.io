@@ -6476,3 +6476,33 @@ test.describe('object-finder tools', () => {
     expect(dialogs).toHaveLength(1);
   });
 });
+
+test.describe('food-check tools', () => {
+  test('check a list on the device against the profile, read result and profile; never a lookup', async ({ page }) => {
+    await fakeModelContext(page);
+    const seen = [];
+    await page.route('https://world.openfoodfacts.org/**', route => { seen.push(route.request().url()); return route.abort(); });
+    await page.addInitScript(() => {
+      if (localStorage.getItem('food-check.profile.v1')) return;
+      localStorage.setItem('food-check.profile.v1', JSON.stringify({ on: ['gluten', 'milk', 'peanuts'], custom: [{ id: 'c1', term: 'Zimt', on: true }, { id: 'c2', term: 'Anis', on: false }], done: true }));
+    });
+    await page.goto('/food-check/');
+    expect((await call(page, 'food_check_get_result', {})).result).toEqual({ shown: false });
+    expect((await call(page, 'food_check_get_profile', {})).result).toEqual({ setUp: true, allergensAndDiet: ['Gluten (cereals)', 'Milk', 'Peanuts'], ownTerms: ['Zimt'] });
+    const r = (await call(page, 'food_check_check_ingredients', { text: 'Weizenmehl, Zucker, Zimt. Kann Spuren von Erdnüssen enthalten.' })).result;
+    expect(r).toMatchObject({ shown: true, source: 'typed ingredient list', product: null, ingredients: 'Weizenmehl, Zucker, Zimt. Kann Spuren von Erdnüssen enthalten.' });
+    expect(r.results).toEqual([
+      { entry: 'Gluten (cereals)', status: 'contains', found: ['Weizenmehl'] },
+      { entry: 'Zimt', status: 'contains', found: ['Zimt'] },
+      { entry: 'Peanuts', status: 'may contain traces', found: ['Erdnüssen'] },
+      { entry: 'Milk', status: 'not found in the data', found: [] },
+    ]);
+    expect(r.note).toContain('No guarantee');
+    // Visible in the app
+    await expect(page.locator('#resTitle')).toHaveText('Eigene Zutatenliste');
+    await expect(page.locator('#ingr')).toHaveValue('Weizenmehl, Zucker, Zimt. Kann Spuren von Erdnüssen enthalten.');
+    expect((await call(page, 'food_check_get_result', {})).result.results).toHaveLength(4);
+    expect((await call(page, 'food_check_check_ingredients', { text: '' })).ok).toBe(false);
+    expect(seen).toEqual([]);
+  });
+});

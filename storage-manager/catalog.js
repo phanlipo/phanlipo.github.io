@@ -605,6 +605,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "food-check",
+   "title": "Lebensmittel-Check",
+   "titleEn": "Food Check",
+   "color": "#4d7c0f",
+   "storage": [
+    "food-check."
+   ]
+  },
+  {
    "id": "songbook",
    "title": "Liederbuch",
    "titleEn": "Songbook",
