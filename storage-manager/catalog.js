@@ -902,6 +902,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "quiz-ladder",
+   "title": "Quiz-Leiter",
+   "titleEn": "Quiz Ladder",
+   "color": "#0f766e",
+   "storage": [
+    "quiz-ladder."
+   ]
+  },
+  {
    "id": "reaction-game",
    "title": "Reaktionsspiel",
    "titleEn": "Reaction Game",

@@ -3876,6 +3876,75 @@ test.describe('chess tools', () => {
   });
 });
 
+test.describe('quiz-ladder tools', () => {
+  const seed = (page, game, extra = {}) => page.addInitScript(([g, e]) => localStorage.setItem('quiz-ladder.state.v1',
+    JSON.stringify({ recent: [], ...e, game: g && { step: 0, qid: 'spider-legs', order: [1, 0, 2, 3], hidden: [], tried: [], jokers: { cut: true, swap: true, retry: true }, armed: false, used: [], phase: 'ask', result: null, ...g } })), [game, extra]);
+
+  test('get_game hides the right answer until answered; answer, next_question and jokers play in the app', async ({ page }) => {
+    await seed(page, {}); // B right (8)
+    await open(page, '/quiz-ladder/');
+    let r = await call(page, 'quiz_ladder_get_game', {});
+    expect(r.result).toMatchObject({ status: 'question', question_number: 1, difficulty: 1, question: 'Wie viele Beine hat eine Spinne?',
+      points_at_stake: 50, points_safe: 0, points_if_stopping: 0, right_answer: null, second_try_active: false });
+    expect(r.result.answers.map(a => a.text)).toEqual(['6', '8', '10', '4']);
+    expect(r.result.jokers_left).toEqual(['remove_two', 'swap_question', 'second_try']);
+    expect((await call(page, 'quiz_ladder_next_question', {})).error).toMatch(/not been answered/);
+    expect((await call(page, 'quiz_ladder_new_game', {})).error).toMatch(/still running/);
+    r = await call(page, 'quiz_ladder_answer', { letter: 'B' });
+    expect(r.result).toMatchObject({ result: 'right', status: 'answered_right', right_answer: 'B', points_safe: 0 });
+    await expect(page.locator('#status')).toHaveText('Richtig!');
+    expect((await call(page, 'quiz_ladder_answer', { letter: 'A' })).error).toMatch(/already answered/);
+    expect((await call(page, 'quiz_ladder_use_joker', { joker: 'swap_question' })).error).toMatch(/already answered/);
+    r = await call(page, 'quiz_ladder_next_question', {});
+    expect(r.result).toMatchObject({ status: 'question', question_number: 2, points_at_stake: 100, points_if_stopping: 50 });
+    await expect(page.locator('#stepText')).toHaveText('Frage 2 von 15');
+    r = await call(page, 'quiz_ladder_use_joker', { joker: 'remove_two' });
+    expect(r.result.answers.filter(a => a.removed)).toHaveLength(2);
+    expect(r.result.jokers_left).toEqual(['swap_question', 'second_try']);
+    await expect(page.locator('#answers .ans[data-state="cut"]')).toHaveCount(2);
+    expect((await call(page, 'quiz_ladder_use_joker', { joker: 'remove_two' })).error).toMatch(/already used/);
+    const removed = r.result.answers.find(a => a.removed).letter;
+    expect((await call(page, 'quiz_ladder_answer', { letter: removed })).error).toMatch(/removed or already tried/);
+    r = await call(page, 'quiz_ladder_use_joker', { joker: 'second_try' });
+    expect(r.result.second_try_active).toBe(true);
+    const order = (await page.evaluate(() => JSON.parse(localStorage.getItem('quiz-ladder.state.v1')))).game.order;
+    const wrong = 'ABCD'[order.findIndex((o, i) => o !== 0 && !r.result.answers[i].removed)];
+    r = await call(page, 'quiz_ladder_answer', { letter: wrong });
+    expect(r.result).toMatchObject({ result: 'wrong_try_again', status: 'question', second_try_active: false, right_answer: null });
+    await expect(page.locator('#status')).toHaveText('Leider falsch – du hast noch einen Versuch.');
+    r = await call(page, 'quiz_ladder_answer', { letter: 'ABCD'[order.indexOf(0)] });
+    expect(r.result.result).toBe('right');
+  });
+
+  test('take_points ends the game, a wrong answer keeps the safe points, new_game starts over', async ({ page }) => {
+    await seed(page, { step: 5, qid: 'capital-france', order: [0, 1, 2, 3] });
+    await open(page, '/quiz-ladder/');
+    let r = await call(page, 'quiz_ladder_take_points', {});
+    expect(r.result).toMatchObject({ status: 'stopped', points_won: 500, right_answer: 'A' });
+    await expect(page.locator('#resultPoints')).toHaveText('500 Punkte');
+    expect((await call(page, 'quiz_ladder_answer', { letter: 'A' })).error).toMatch(/game is over/);
+    expect((await call(page, 'quiz_ladder_take_points', {})).error).toMatch(/game is over/);
+    r = await call(page, 'quiz_ladder_new_game', {});
+    expect(r.result).toMatchObject({ status: 'question', question_number: 1, statistics: { games: 1, best: 500 } });
+    await expect(page.locator('#stepText')).toHaveText('Frage 1 von 15');
+    const order = (await page.evaluate(() => JSON.parse(localStorage.getItem('quiz-ladder.state.v1')))).game.order;
+    r = await call(page, 'quiz_ladder_answer', { letter: 'ABCD'[(order.indexOf(0) + 1) % 4] });
+    expect(r.result).toMatchObject({ result: 'wrong', status: 'lost', points_won: 0 });
+    expect(r.result.right_answer).toBe('ABCD'[order.indexOf(0)]);
+  });
+
+  test('without a game: not_started, and new_game starts one', async ({ page }) => {
+    await seed(page, null);
+    await open(page, '/quiz-ladder/');
+    expect((await call(page, 'quiz_ladder_get_game', {})).result.status).toBe('not_started');
+    expect((await call(page, 'quiz_ladder_answer', { letter: 'A' })).error).toMatch(/No game yet/);
+    expect((await call(page, 'quiz_ladder_use_joker', { joker: 'second_try' })).error).toMatch(/No game yet/);
+    const r = await call(page, 'quiz_ladder_new_game', {});
+    expect(r.result).toMatchObject({ status: 'question', question_number: 1 });
+    await expect(page.locator('#intro')).toBeHidden();
+  });
+});
+
 test.describe('hangman tools', () => {
   const seed = (page, game, extra = {}) => page.addInitScript(([g, e]) => localStorage.setItem('hangman.state.v1',
     JSON.stringify({ mode: 'solo', level: 'medium', ...e, game: g && { lang: 'de', cat: 'animals', source: 'list', lives: 8, guessed: [], ...g } })), [game, extra]);
