@@ -11,6 +11,7 @@ Statische Web-Tools auf GitHub Pages (https://phanlipo.github.io/), ohne Server 
 - `assets/vendor/`: Fremdbibliotheken – generiert aus `scripts/vendor.json`, nie von Hand ändern.
 - `scripts/build.mjs`: erzeugt Startseite, `<head>` (CSP, noindex, Icons), Fußzeile, `manifest.webmanifest` und `sw.js` je App, `NOTICE.md`, `sbom.cdx.json`. Läuft im Git-Hook (`git config core.hooksPath .githooks`; Claude-Code-Cloud-Sessions richten ihn per `.claude/hooks/session-start.sh` ein). Copilot-Cloud-Sandboxes laden `.github/hooks/session-start.json` und installieren damit Testwerkzeuge, Chromium und den Git-Hook.
 - `UI-KONZEPT.md`: Bedienelemente, Icon-Lexikon, Menüaufbau (Regeln kurz unter „Bedienelemente & Icons“).
+- `supabase/`: Datenbank und Anmeldung für geteilte Profile als Code (Konzept `BACKEND-KONZEPT.md`, im Aufbau, noch von keiner App genutzt). Das Projekt nur über diesen Ordner ändern, eingespielte Migrationen nie ändern, jede Tabelle mit RLS, ausdrücklichem `GRANT` (nie an `anon`) und pgTAP-Test, keine Geheimnisse im Repo – Regeln in `supabase/README.md`. Ins echte Projekt nur nach Rückfrage beim Betreiber (`--dry-run` zuerst).
 - `IDEAS.md`: Ideen für neue Seiten und zurückgestellte/verworfene Ideen (passen nicht zur Architektur) mit Begründung – **vor neuen Apps lesen**; Ideen, die nicht passen (z. B. brauchen Server), dort eintragen statt umsetzen.
 
 **Generiert, nie von Hand bearbeiten:** Bereiche zwischen `<!-- tools/head/footer/data/agent/files/vibrate/fullscreen:start -->` und `…:end -->`, `manifest.webmanifest`, `sw.js`, Icons (auch `assets/icons.svg`), `NOTICE.md`, `sbom.cdx.json`, `assets/vendor/`, `quartet/decks.js`, `laser-mirrors/levels.js`, `molecule-viewer/molecules.mjs`, `storage-manager/catalog.js`, `weather/districts.js`.
@@ -138,5 +139,6 @@ Ziel: keine ungepflegte oder verwundbare Bibliothek ausliefern. Einzige von Hand
 
 - Änderungen per Pull Request auf `main`, Squash-Merge. `main` ist geschützt.
 - **Mergen ohne Rückfrage**, wenn die Checks **test**, **Bibliotheken prüfen** und **Workflows prüfen** auf dem aktuellen Stand grün sind und es keine Konflikte gibt – auch Dependabot-PRs (vorher auf aktuellen `main` bringen).
+- **Ausnahme `supabase/`:** Ein Merge, der `supabase/` ändert, spielt per `supabase.yml` ins echte Projekt ein – solche PRs (auch Dependabot) nur nach Rückfrage beim Betreiber mergen, und nur mit grünem **Supabase testen**.
 - Nach dem Merge testet „Live-Seite testen“ die veröffentlichte Seite; ist sie rot, die Ursache beheben.
 - **CodeQL rot:** Die Funde stehen als Klartext (Regel, Datei:Zeile, Meldung) im Protokoll der Jobs `analyze (…)`, Schritt „CodeQL-Funde“, und in deren Job-Zusammenfassung – lesbar auch ohne Zugriff auf Code Scanning (z. B. per Job-Log). Die Liste enthält alle Funde des Laufs, auch schon bekannte; neu ist, was in den geänderten Dateien steht.

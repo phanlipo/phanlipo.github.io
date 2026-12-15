@@ -13,7 +13,8 @@
 //
 // Rules – a file that matches none of them runs everything (better too much than too little):
 //   - nothing:       *.md, LICENSE, other workflows, .githooks/, .claude/, eslint.config.mjs (ESLint runs
-//                    anyway), tests/live/ and tests/manual/ (not part of this suite), assets/icons.svg
+//                    anyway), tests/live/ and tests/manual/ (not part of this suite), supabase/ (database
+//                    and auth setup with its own pgTAP tests, no page loads it yet), assets/icons.svg
 //                    (build.mjs stops in CI when the sprite does not match the pages), the generated
 //                    NOTICE.md and sbom.cdx.json
 //   - nothing:       what build.mjs generates in an app folder (sw.js, manifest, icons, the marked parts of
@@ -113,7 +114,7 @@ export function select(files, { baseText = () => null } = {}) {
     const parts = f.split('/');
     const top = parts[0];
     if (f.endsWith('.md') || f === 'LICENSE' || f === 'NOTICE.md' || f === 'sbom.cdx.json' || f === 'eslint.config.mjs'
-      || f === 'assets/icons.svg' || ['.githooks', '.claude'].includes(top)
+      || f === 'assets/icons.svg' || ['.githooks', '.claude', 'supabase'].includes(top)
       || (top === '.github' && f !== '.github/workflows/test.yml')
       || (top === 'tests' && ['live', 'manual'].includes(parts[1]))) {
       reasons.push(`${f}: not needed by the tests`);

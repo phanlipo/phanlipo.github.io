@@ -1,0 +1,121 @@
+# Konzept: Konten, Profile und Teilen über Supabase
+
+Stand 2026-12 · Status: **Grundgerüst** (Datenbank, Rechte, Tests in `supabase/`; noch keine App angebunden). Wird nicht veröffentlicht (`.md`).
+
+## Ziel
+
+In Apps mehrere **Profile** nutzen – z. B. *Privat*, *Familie*, *Fußball* – und **einzelne Themen** einer App mit den Mitgliedern eines Profils teilen (Mannschaftskasse in `split-costs`, Einkaufsliste in `todo-notes`). Alles andere bleibt wie bisher in `localStorage`. Man kann in mehreren Profilen sein. Neue Konten legt **nur der Betreiber** an; es gibt keine offene Registrierung.
+
+## Verhältnis zu den Grundsätzen (AGENTS.md)
+
+Die Tools senden keine Daten an fremde Server. Supabase ist deshalb eine **bewusste, eng begrenzte Ausnahme**:
+
+- **Freiwillig:** ohne Anmeldung bleibt jede App lokal und offline wie heute. Anmelden ist eine Einstellung, die der Nutzer selbst wählt (nach `Tools.confirm`, in der Hilfe erklärt), nie per KI-Agent.
+- **Nur freigegebene Themen** verlassen das Gerät – Themen, die eine App ausdrücklich anbietet (`tool:cloud`) und die ein Profil-Admin für das Profil freigegeben hat. Alles andere ist technisch gesperrt (CSP nur für Apps mit `tool:cloud`, RLS in der Datenbank).
+- **Lokal zuerst:** `localStorage` bleibt die Hauptquelle, der Server ist Abgleich. Offline wird weitergearbeitet, Änderungen warten in einer Warteschlange.
+- **Geschlossener Kreis**, Region EU (Irland), Auftragsverarbeitungsvertrag mit Supabase.
+- **Ende-zu-Ende-Verschlüsselung:** zunächst nicht (einfacher, Server kann filtern). `payload` ist ein Datenblock und lässt sich später verschlüsselt ablegen.
+
+## Profile
+
+| Art | Daten | Beispiel |
+|---|---|---|
+| **Lokales Profil** | nur `localStorage` | *Privat* (= die heutigen Daten) |
+| **Geteiltes Profil** | Supabase + lokale Kopie für offline | *Familie*, *Fußball* |
+
+- Geteilte Profile gibt es **einmal für alle Apps**; Mitglieder werden einmal gepflegt.
+- **Pro Profil und App** wird festgelegt, welche Themen geteilt sind (`topics`).
+- **In der App:** Profil-Umschalter in der Kopfleiste (nur Apps mit `tool:profiles`), Wolke/lokal-Symbol am Thema, für Viewer „Nur ansehen“.
+- **Im Menü** (`common.js`): „Konto & Profile“ – anmelden (Code per E-Mail), Profile ansehen, Mitglieder und Freigaben verwalten (Admins).
+
+### Speicher
+
+- Profil *Privat* nutzt die **heutigen Schlüssel unverändert** (keine Umbenennung, keine Datenverluste).
+- Weitere Profile im Präfix der App: `<app>.p.<profil-id>.<was>.v1`.
+- Sitzung und Profil-Liste unter reservierten Schlüsseln `tools.account.v1` / `tools.profiles.v1` (für alle Apps derselbe Origin).
+- „Daten sichern“ enthält alle lokalen Profile; geteilte Themen werden beim Laden einer Sicherung **nicht** auf den Server zurückgeschrieben.
+
+### Kennzeichnung einer App
+
+```html
+<meta name="tool:profiles" content="true">
+<meta name="tool:cloud" content="expenses: Ausgaben | Expenses (own); lists: Listen | Lists (all)">
+```
+
+`build.mjs` erlaubt nur bei `tool:cloud` die Verbindung zu Supabase (`connect-src https://tysoyarvdaqlgpxkiixs.supabase.co wss://tysoyarvdaqlgpxkiixs.supabase.co`). `(own)`/`(all)` ist die Voreinstellung für `edit_scope` beim Freigeben.
+
+## Rollen
+
+**Betreiber** (global, `app_metadata.role = 'owner'`, nur im Dashboard setzbar): legt Konten an (Einladung), legt Profile an und löscht sie, darf überall, was ein Admin darf.
+
+**Im Profil** (`members.role`, je Person und Profil):
+
+| Darf … | admin | editor | viewer |
+|---|:-:|:-:|:-:|
+| geteilte Daten sehen | ✓ | ✓ | ✓ |
+| Einträge anlegen, ändern, löschen | ✓ | ✓ (siehe `edit_scope`) | – |
+| Mitglieder ansehen | ✓ | ✓ | ✓ |
+| bestehende Konten aufnehmen, entfernen; Rollen ändern | ✓ | – | – |
+| Themen freigeben, Rollen im Thema setzen, Profil umbenennen | ✓ | – | – |
+| Profil verlassen | ✓ (nicht als letzter Admin) | ✓ | ✓ |
+| neue Konten anlegen, Profile anlegen/löschen | nur Betreiber | | |
+
+**Im Thema** – die genaueste Angabe gewinnt:
+
+1. Betreiber und Profil-Admins sind in jedem Thema `admin` (niemand sperrt sich aus).
+2. `topic_roles`: Rolle einer Person in diesem Thema (z. B. Viewer im Profil, aber Editor der Material-Liste).
+3. `topics.default_role`: Standard für alle Nicht-Admins im Thema (z. B. „Kasse: alle nur Viewer“); nie `admin`.
+4. sonst `members.role`.
+
+**`edit_scope` je Thema:** `all` – Editoren ändern alle Einträge (Einkaufsliste); `own` – Editoren nur eigene, Admins alle (Ausgaben).
+
+Geprüft wird **in der Datenbank** (RLS, `topic_role()`/`can_write()`); die App blendet nur passend aus. Rollenänderungen wirken sofort. Lehnt der Server eine offline gemachte Änderung ab (Rolle inzwischen geringer), verwirft die App sie mit Meldung.
+
+## Anmeldung, nur auf Einladung
+
+- Registrierung aus (`enable_signup: false`); unbekannte Adressen bekommen keinen Code.
+- Konten legt der Betreiber an: Dashboard *Invite user*, später Edge Function `invite` (prüft Betreiber-Rolle, geheimer Schlüssel nur in Supabase).
+- Anmelden mit **6-stelligem Code per E-Mail** (`signInWithOtp` mit `shouldCreateUser: false`). Kein Magic Link: Auf dem iPhone öffnet er Safari, nicht die installierte App (getrennter Speicher).
+- Eingebauter Mailversand reicht für wenige Personen; bei Bedarf eigener SMTP-Dienst (`config.jsonc`, Passwort als Secret).
+
+## Abgleich
+
+- Ein Eintrag (`records`) je Schlüssel eines Themas (eine Ausgabe, ein To-do), Inhalt als JSON (≤ 100 kB).
+- Server setzt Verfasser, Zeit und `version`. Konfliktprüfung: `update … where version = <bekannt>`; bei 0 Treffern neu laden und zusammenführen (pro Eintrag gewinnt die neuere Änderung; Löschen als `deleted = true`, damit andere Geräte es mitbekommen).
+- Abgleich beim Öffnen, bei Fokus und nach Netzrückkehr; Realtime (WebSocket) für Apps, in denen gleichzeitig gearbeitet wird.
+- Gemeinsamer Code in `assets/shared/cloud.js` (Sitzung, Warteschlange, `Cloud.role(app, topic)`) und `assets/shared/profiles.js` (Umschalter, Speicher-Schema). Bibliothek `@supabase/supabase-js` über `scripts/vendor.json` oder nur `fetch` auf REST/Auth – bei der Umsetzung entscheiden (Größe vs. eigener Code).
+
+## Infrastruktur als Code
+
+Alles in `supabase/` (Details: `supabase/README.md`): `config.jsonc` (Auth/API), `migrations/` (Tabellen, RLS, Rechte), `tests/database/` (pgTAP), `templates/` (E-Mails), `seed.sql` (nur lokal). Von Hand bleiben: Projekt anlegen, AVV, Secrets, erstes Konto zum Betreiber machen.
+
+Workflow `.github/workflows/supabase.yml`: bei PRs lokale Instanz + `supabase test db` (ohne Secrets); nach Merge auf `main` Vorschau (`--dry-run`, `config diff`), dann `db push` und `config push` in der GitHub-Environment `supabase` (Secrets nur dort, nur `main`, optional Freigabe per Tippen). Später: wöchentlich Abweichungen prüfen.
+
+## Risiken
+
+| Risiko | Umgang |
+|---|---|
+| Kostenloser Tarif pausiert nach ~1 Woche ohne Nutzung | bei regelmäßiger Nutzung selten; sonst Pro-Tarif |
+| DSGVO (E-Mail-Adressen, Inhalte) | EU-Region, AVV, kurzer Datenschutzhinweis in der Hilfe, Konto löschen in der App |
+| Fehler in RLS = Daten sichtbar | jede Regel mit pgTAP-Test; Tabellen nur mit ausdrücklichem `GRANT`; nie an `anon` |
+| Geheimer Schlüssel gelangt ins Repo | nur GitHub-Secrets; Seite kennt nur den publishable key |
+| Tests blockieren fremde Domains | Fake-Server für Seiten-Tests (wie `tests/fake-youtube.mjs`), RLS über `supabase test db` |
+| Anbieterbindung | Supabase ist Open Source und selbst hostbar; Zugriff nur über `cloud.js` |
+
+## Plan
+
+| Phase | Inhalt | Stand |
+|---|---|---|
+| 0 | Konzept, Projekt (EU), Registrierung aus | ✓ Projekt angelegt |
+| 1 | `supabase/`: Migration (Tabellen, Rollen, RLS), pgTAP-Tests, `config.jsonc`, Vorlagen | ✓ Grundgerüst; **noch nicht eingespielt** |
+| 1b | Workflow `supabase.yml` ✓, Regeln in `AGENTS.md` ✓; Environment `supabase` mit Secrets, AVV, erstes Konto als Betreiber | teils offen |
+| 2 | `assets/shared/profiles.js`: lokale Profile (auch ohne Konto), Umschalter, Speicher-Schema | offen |
+| 3 | `assets/shared/cloud.js` + „Konto & Profile“ im Menü; erste App mit geteiltem Thema: `split-costs` | offen |
+| 4 | Verwaltung in der App (Profile, Mitglieder, Freigaben, Rollen im Thema); Funktion `invite` | offen |
+| 5 | weitere Apps (`todo-notes`, `duty-roster`, `reminders` …), Realtime, Fotos (Storage) | offen |
+
+## Offene Fragen
+
+- Lokale Profile in allen Apps oder nur in Apps mit geteiltem Thema?
+- Dürfen Profil-Admins (z. B. Trainer) bestehende Konten aufnehmen – oder nur der Betreiber? (Grundgerüst: Profil-Admins dürfen.)
+- `supabase-js` einbinden oder schlanker eigener Zugriff?
