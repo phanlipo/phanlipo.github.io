@@ -1,7 +1,8 @@
 /* Führerschein-Theorie: logic without DOM (catalog format, checking answers, exam, learning state).
    Loaded by index.html as window.DrivingCatalog; the architecture is described in README.md.
 
-   Catalog file (JSON) – the app ships no official questions, the user loads a file:
+   Catalog file – the app ships no official questions, the user loads a file: JSON, or a ZIP with the JSON
+   (fragenkatalog.json or the first .json at the top) and the images and films it names (read in zip.js):
      { "title": "…", "version": "…",
        "questions": [
          { "id": "1.1.01-001",            unique, text (official question number)
@@ -10,11 +11,18 @@
            "points": 4,                   error points 1–5 (default 2)
            "classes": ["B", "A"],         optional: driving licence classes the question belongs to
            "text": "…",                   question, text or { "de": …, "en": … }
-           "image": "data:image/…",       optional, only data:image URLs (the page loads nothing from outside)
+           "image": "bilder/x_start.png", optional picture: a file in the ZIP or a data:image URL (nothing from outside)
+           "imageEnd": "bilder/x_end.png",  optional second picture (end of the situation)
+           "imageAlt", "imageEndAlt": "…",  optional descriptions of the pictures (shown, read out by screen readers)
+           "video": "videos/x.mp4",       optional film (MP4/WebM) in the ZIP
+           "validFrom": "2025-04-01",     optional: in the test from this day (before: learning only, not in exams)
+           "removedOn": "2027-04-01",     optional: removed from the test on this day (from then: not asked at all)
+           "replacedBy": "1.1.07-176-M",  optional: the question that replaces it
            "answers": [ { "text": "…", "correct": true }, … ]    multiple choice: 2–6 answers, ≥ 1 correct
            "number": 12.5, "unit": "m"    or: number answer instead of "answers" (unit optional)
          } ] }
-     A bare array of questions is accepted too. Invalid questions are skipped and counted. */
+     A bare array of questions is accepted too. Invalid questions are skipped and counted; unknown fields are
+     ignored. The private fetcher for the Bundesanzeiger writes exactly this format. */
 (function () {
   'use strict';
   const MAX_QUESTIONS = 5000;
@@ -33,6 +41,16 @@
     for (const [k, s] of Object.entries(v)) if (/^[a-z]{2}$/.test(k) && isText(s)) o[k] = s.trim().slice(0, 4000);
     return o;
   };
+  // Pictures and films: files inside the ZIP (plain relative paths) or, for pictures, data: URLs
+  const FILE_PICTURE = /^[A-Za-z0-9_-]+(\/[A-Za-z0-9_.-]+)*\.(png|jpe?g|gif|webp)$/i;
+  const FILE_VIDEO = /^[A-Za-z0-9_-]+(\/[A-Za-z0-9_.-]+)*\.(mp4|webm)$/i;
+  const DATA_PICTURE = /^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+/=\s]+$/;
+  const DAY = /^\d{4}-\d{2}-\d{2}$/;
+  const isPicture = v => typeof v === 'string' && (DATA_PICTURE.test(v) || (FILE_PICTURE.test(v) && !v.includes('..')));
+  /** Files of the ZIP a question needs: [{ path, kind }] */
+  const files = q => [...['image', 'imageEnd'].filter(k => q[k] && !q[k].startsWith('data:')).map(k => ({ path: q[k], kind: 'image' })),
+    ...(q.video ? [{ path: q.video, kind: 'video' }] : [])];
+
   /** Text in the language of the interface; falls back to German, then to any language */
   function pick(v, lang) {
     if (v == null) return '';
@@ -54,7 +72,11 @@
       const cls = q.classes.filter(c => typeof c === 'string' && /^[A-Za-z0-9]{1,4}$/.test(c.trim())).map(c => c.trim().toUpperCase());
       if (cls.length) out.classes = [...new Set(cls)];
     }
-    if (typeof q.image === 'string' && /^data:image\/(png|jpeg|gif|webp|svg\+xml);base64,[A-Za-z0-9+/=\s]+$/.test(q.image)) out.image = q.image;
+    for (const k of ['image', 'imageEnd']) if (isPicture(q[k])) out[k] = q[k];
+    for (const k of ['imageAlt', 'imageEndAlt']) if (out[k.replace('Alt', '')] && isText(q[k])) out[k] = q[k].trim().slice(0, 400);
+    if (typeof q.video === 'string' && FILE_VIDEO.test(q.video)) out.video = q.video;
+    for (const k of ['validFrom', 'removedOn']) if (typeof q[k] === 'string' && DAY.test(q[k])) out[k] = q[k];
+    if (out.removedOn && isText(q.replacedBy) && q.replacedBy.length <= 60) out.replacedBy = q.replacedBy.trim();
     if (Array.isArray(q.answers)) {
       if (q.answers.length < 2 || q.answers.length > MAX_ANSWERS) return null;
       const answers = [];
@@ -100,10 +122,19 @@
     return typeof given === 'number' && Math.abs(given - q.number) < 1e-9;
   }
 
-  /** Questions for one licence class ('' = all) and topics (empty = all) */
-  function filter(questions, { cls = '', topics = [] } = {}) {
+  /** Today as YYYY-MM-DD in local time */
+  const today = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  /** Where a question stands on a day: 'active', 'leaving' (removal announced), 'upcoming' (not yet in the test), 'removed' */
+  function availability(q, day = today()) {
+    if (q.removedOn && q.removedOn <= day) return 'removed';
+    if (q.validFrom && q.validFrom > day) return 'upcoming';
+    return q.removedOn ? 'leaving' : 'active';
+  }
+  /** Questions for one licence class ('' = all) and topics (empty = all); removed ones never, upcoming ones not for exams */
+  function filter(questions, { cls = '', topics = [], exam = false, day = today() } = {}) {
     return questions.filter(q => (!cls || !q.classes || q.classes.includes(cls))
-      && (!topics.length || topics.includes(pick(q.topic, 'de') || '')));
+      && (!topics.length || topics.includes(pick(q.topic, 'de') || ''))
+      && availability(q, day) !== 'removed' && !(exam && availability(q, day) === 'upcoming'));
   }
   /** Topics in catalog order: [{ key (German name, stable), label }] */
   function topics(questions, lang) {
@@ -242,5 +273,5 @@
     ],
   };
 
-  window.DrivingCatalog = { EXAM, LEARNED, DEMO, parse, pick, check, filter, topics, classes, shuffle, stateOf, status, record, stats, learnQueue, mistakes, composeExam, scoreExam };
+  window.DrivingCatalog = { EXAM, LEARNED, DEMO, parse, pick, check, filter, files, today, availability, topics, classes, shuffle, stateOf, status, record, stats, learnQueue, mistakes, composeExam, scoreExam };
 })();
