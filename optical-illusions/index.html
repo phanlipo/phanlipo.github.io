@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Optische Täuschungen</title>
+<meta name="description" content="Zehn bekannte optische Täuschungen zum Ausprobieren: Müller-Lyer, Ebbinghaus, Café-Wand, Hermann-Gitter, Nachbild, Kanizsa-Dreieck, Necker-Würfel und mehr – jede zum Verstellen, mit Auflösung und kurzer Erklärung, warum sich das Auge täuscht.">
+<meta name="tool:tags" content="Freizeit, Lernen">
+<meta name="tool:features" content="KI-Agent">
+<meta name="tool:webmcp" content="show_illusion, list_illusions">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann die Täuschungen auflisten (mit den eingestellten Werten) und eine davon öffnen, auf Wunsch gleich mit eingeblendeter Auflösung.">
+<meta name="tool:webmcp-help-en" content="An AI agent can list the illusions (with the values set) and open one of them, if asked with the solution shown right away.">
+<meta name="tool:icon" content="eye-spark">
+<meta name="tool:color" content="#6741d9">
+<meta name="tool:short-name" content="Täuschungen">
+<meta name="tool:title-en" content="Optical Illusions">
+<meta name="tool:description-en" content="Ten well-known optical illusions to try out: Müller-Lyer, Ebbinghaus, café wall, Hermann grid, afterimage, Kanizsa triangle, Necker cube and more – each adjustable, with the solution and a short explanation of why the eye is fooled.">
+<meta name="tool:short-name-en" content="Illusions">
+<meta name="tool:storage" content="optical-illusions.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-9hayWJrGm22WMG8a/VaMT0sIQJ6LUjtG7Xc271/qCEE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Täuschungen">
+<meta name="theme-color" content="#6741d9">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+/* Overview, tab bar and fields come from base.css (UI-KONZEPT.md "Werkzeugkasten") */
+:root{--accent:#6741d9;--accent-text:#ffffff}
+@media (prefers-color-scheme: dark){:root{--accent:#b197fc;--accent-text:#1a0f3d}}
+main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:14px}
+.panel>h2{font-size:18px;margin-block-end:4px}
+.intro{color:var(--muted);font-size:15px;margin:0 0 12px}
+/* The picture: line drawings follow the theme (il-ink, il-fill), helpers in the accent colour */
+.il-stage{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin:0}
+.il-stage svg{display:block;width:100%;height:auto;max-height:62vh;color:var(--text)}
+.il-ink{stroke:currentColor;fill:none}
+.il-fill{fill:currentColor}
+.il-guide{stroke:var(--accent);stroke-width:2.5;stroke-dasharray:8 6;fill:none}
+.il-bar{fill:var(--muted)}
+.il-face{fill:var(--accent);fill-opacity:.3}
+.il-controls{display:grid;gap:10px;align-content:start;min-width:0}
+.il-controls .row{margin:0}
+.il-gen{display:grid;gap:10px;min-width:0}
+.il-run{display:grid;gap:8px}
+.il-run progress{width:100%}
+.panel details.sub{margin-top:14px}
+.panel details.sub h3{font-size:15px;margin:12px 0 4px}
+.panel details.sub p{margin:4px 0}
+.src{color:var(--muted);font-size:13px}
+/* Wide screens: picture left, controls right */
+@media (min-width:861px){
+  .il-body{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:20px;align-items:start}
+}
+@media (max-width:860px){.il-controls{margin-top:12px}}
+</style>
+</head>
+<body>
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Optische Täuschungen</span></h1>
+  <p class="sub" data-i18n="sub">Sehen, was nicht da ist – zum Ausprobieren und Verstellen.</p>
+</header>
+
+<main>
+<section class="tool-overview" id="overview" aria-label="Übersicht" data-i18n-attr="aria-label:ov">
+  <h2 data-i18n="g.geometry">Längen, Größen &amp; Linien</h2>
+  <div class="tiles">
+    <button type="button" data-open="mueller-lyer"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrows-horizontal"/></svg><span data-i18n="mueller-lyer.tab">Müller-Lyer</span></button>
+    <button type="button" data-open="ebbinghaus"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#circles"/></svg><span data-i18n="ebbinghaus.tab">Ebbinghaus</span></button>
+    <button type="button" data-open="poggendorff"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#slashes"/></svg><span data-i18n="poggendorff.tab">Poggendorff</span></button>
+    <button type="button" data-open="cafe-wall"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#wall"/></svg><span data-i18n="cafe-wall.tab">Café-Wand</span></button>
+  </div>
+  <h2 data-i18n="g.light">Helligkeit &amp; Farbe</h2>
+  <div class="tiles">
+    <button type="button" data-open="contrast"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#contrast"/></svg><span data-i18n="contrast.tab">Kontrast</span></button>
+    <button type="button" data-open="hermann"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#grid-dots"/></svg><span data-i18n="hermann.tab">Hermann-Gitter</span></button>
+    <button type="button" data-open="afterimage"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#brightness-half"/></svg><span data-i18n="afterimage.tab">Nachbild</span></button>
+  </div>
+  <h2 data-i18n="g.figures">Figuren</h2>
+  <div class="tiles">
+    <button type="button" data-open="kanizsa"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#triangle-dashed"/></svg><span data-i18n="kanizsa.tab">Kanizsa-Dreieck</span></button>
+    <button type="button" data-open="necker"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#cube"/></svg><span data-i18n="necker.tab">Necker-Würfel</span></button>
+  </div>
+  <h2 data-i18n="g.motion">Bewegung</h2>
+  <div class="tiles">
+    <button type="button" data-open="stepping-feet"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#walk"/></svg><span data-i18n="stepping-feet.tab">Laufende Füße</span></button>
+  </div>
+</section>
+
+<div class="tabbar" id="tabbar" hidden>
+  <button type="button" class="back" data-overview><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-left"/></svg><span data-i18n="ov">Übersicht</span></button>
+  <div class="tabs" role="tablist" aria-label="Täuschung wählen" data-i18n-attr="aria-label:nav">
+    <button type="button" role="tab" id="tab-mueller-lyer" aria-controls="mueller-lyer" data-tab="mueller-lyer"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrows-horizontal"/></svg><span data-i18n="mueller-lyer.tab">Müller-Lyer</span></button>
+    <button type="button" role="tab" id="tab-ebbinghaus" aria-controls="ebbinghaus" data-tab="ebbinghaus"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#circles"/></svg><span data-i18n="ebbinghaus.tab">Ebbinghaus</span></button>
+    <button type="button" role="tab" id="tab-poggendorff" aria-controls="poggendorff" data-tab="poggendorff"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#slashes"/></svg><span data-i18n="poggendorff.tab">Poggendorff</span></button>
+    <button type="button" role="tab" id="tab-cafe-wall" aria-controls="cafe-wall" data-tab="cafe-wall"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#wall"/></svg><span data-i18n="cafe-wall.tab">Café-Wand</span></button>
+    <button type="button" role="tab" id="tab-contrast" aria-controls="contrast" data-tab="contrast"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#contrast"/></svg><span data-i18n="contrast.tab">Kontrast</span></button>
+    <button type="button" role="tab" id="tab-hermann" aria-controls="hermann" data-tab="hermann"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#grid-dots"/></svg><span data-i18n="hermann.tab">Hermann-Gitter</span></button>
+    <button type="button" role="tab" id="tab-afterimage" aria-controls="afterimage" data-tab="afterimage"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#brightness-half"/></svg><span data-i18n="afterimage.tab">Nachbild</span></button>
+    <button type="button" role="tab" id="tab-kanizsa" aria-controls="kanizsa" data-tab="kanizsa"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#triangle-dashed"/></svg><span data-i18n="kanizsa.tab">Kanizsa-Dreieck</span></button>
+    <button type="button" role="tab" id="tab-necker" aria-controls="necker" data-tab="necker"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#cube"/></svg><span data-i18n="necker.tab">Necker-Würfel</span></button>
+    <button type="button" role="tab" id="tab-stepping-feet" aria-controls="stepping-feet" data-tab="stepping-feet"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#walk"/></svg><span data-i18n="stepping-feet.tab">Laufende Füße</span></button>
+  </div>
+</div>
+
+<!-- One panel per illusion: picture (<svg> filled by the script), controls (built from illusions.js), explanation.
+     The pictures are drawn by the app itself from simple shapes – no images from elsewhere. -->
+<section class="card panel" id="mueller-lyer" role="tabpanel" aria-labelledby="tab-mueller-lyer" hidden>
+  <h2 data-i18n="mueller-lyer.name">Müller-Lyer-Täuschung</h2>
+  <p class="intro" data-i18n="mueller-lyer.q">Welche der beiden waagrechten Linien ist länger?</p>
+  <div class="il-body">
+    <figure class="il-stage"><svg viewBox="0 0 400 300" role="img"></svg></figure>
+    <div class="il-controls"></div>
+  </div>
+  <details class="sub">
+    <summary data-i18n="explain">Erklärung &amp; Quelle</summary>
+    <div data-lang="de">
+    <p>Beide Linien sind genau gleich lang. Mit Pfeilspitzen (oben) wirkt die Linie kürzer, mit nach außen offenen Enden (unten) länger.</p>
+    <h3>Warum?</h3>
+    <p>Eine Erklärung: Das Gehirn liest die Spitzen wie Kanten im Raum. Die untere Figur ähnelt der Innenecke eines Zimmers, die weiter weg scheint – also schätzt es sie größer ein. Eine andere: Wir beurteilen ungewollt die Länge der ganzen Figur mit, samt Spitzen.</p>
+    <h3>Ausprobieren</h3>
+    <p>Je spitzer der Winkel und je länger die Spitzen, desto stärker der Effekt. „Hilfslinien zeigen“ markiert die Enden beider Linien.</p>
+    <p class="src">Franz Carl Müller-Lyer, 1889.</p>
+    </div>
+    <div data-lang="en" lang="en" hidden>
+    <p>Both lines are exactly the same length. With arrow heads (top) the line looks shorter, with open ends (bottom) longer.</p>
+    <h3>Why?</h3>
+    <p>One explanation: the brain reads the fins like edges in space. The lower figure resembles the inside corner of a room, which seems farther away – so it is judged larger. Another: we cannot help including the length of the whole figure, fins and all.</p>
+    <h3>Try it</h3>
+    <p>The sharper the angle and the longer the fins, the stronger the effect. “Show guide lines” marks the ends of both lines.</p>
+    <p class="src">Franz Carl Müller-Lyer, 1889.</p>
+    </div>
+  </details>
+</section>
+
+<section class="card panel" id="ebbinghaus" role="tabpanel" aria-labelledby="tab-ebbinghaus" hidden>
+  <h2 data-i18n="ebbinghaus.name">Ebbinghaus-Täuschung</h2>
+  <p class="intro" data-i18n="ebbinghaus.q">Welcher orange Kreis ist größer?</p>
+  <div class="il-body">
+    <figure class="il-stage"><svg viewBox="0 0 460 300" role="img"></svg></figure>
+    <div class="il-controls"></div>
+  </div>
+  <details class="sub">
+    <summary data-i18n="explain">Erklärung &amp; Quelle</summary>
+    <div data-lang="de">
+    <p>Beide orangen Kreise sind gleich groß. Zwischen großen Kreisen wirkt der linke kleiner, zwischen kleinen der rechte größer.</p>
+    <h3>Warum?</h3>
+    <p>Größen beurteilen wir nicht absolut, sondern im Vergleich mit der Umgebung. Auch der Abstand spielt mit: Liegen die äußeren Kreise nah, wirkt der innere eher größer.</p>
+    <h3>Ausprobieren</h3>
+    <p>Größe und Abstand der grauen Kreise verändern, wie stark der Effekt ist. „Umgebung ausblenden“ entfernt die grauen Kreise und zeigt Hilfslinien an Ober- und Unterkante.</p>
+    <p class="src">Hermann Ebbinghaus (um 1890), bekannt gemacht von Edward B. Titchener (1901).</p>
+    </div>
+    <div data-lang="en" lang="en" hidden>
+    <p>Both orange circles are the same size. Among big circles the left one looks smaller, among small ones the right one looks bigger.</p>
+    <h3>Why?</h3>
+    <p>We do not judge size absolutely but in comparison with the surroundings. Distance matters too: when the outer circles are close, the inner one tends to look larger.</p>
+    <h3>Try it</h3>
+    <p>The size and distance of the grey circles change how strong the effect is. “Hide surroundings” removes the grey circles and shows guide lines at the top and bottom edges.</p>
+    <p class="src">Hermann Ebbinghaus (around 1890), made known by Edward B. Titchener (1901).</p>
+    </div>
+  </details>
+</section>
+
+<section class="card panel" id="poggendorff" role="tabpanel" aria-labelledby="tab-poggendorff" hidden>
+  <h2 data-i18n="poggendorff.name">Poggendorff-Täuschung</h2>
+  <p class="intro" data-i18n="poggendorff.q">Setzt sich die schräge Linie hinter dem Balken genau fort – oder liegt das rechte Stück zu hoch oder zu tief?</p>
+  <div class="il-body">
+    <figure class="il-stage"><svg viewBox="0 0 400 300" role="img"></svg></figure>
+    <div class="il-controls"></div>
+  </div>
+  <details class="sub">
+    <summary data-i18n="explain">Erklärung &amp; Quelle</summary>
+    <div data-lang="de">
+    <p>Beide Stücke liegen genau auf einer Geraden. Trotzdem wirkt das rechte Stück meist versetzt.</p>
+    <h3>Warum?</h3>
+    <p>Ganz geklärt ist das nicht. Eine verbreitete Erklärung: Spitze Winkel zwischen Linie und Balkenkante werden überschätzt, dadurch scheint die Linie am Balken steiler abzuknicken, als sie es tut.</p>
+    <h3>Ausprobieren</h3>
+    <p>Je flacher die Linie und je breiter der Balken, desto stärker der Versatz. „Balken durchsichtig machen“ zeigt die durchgehende Linie.</p>
+    <p class="src">Johann Christian Poggendorff, 1860 (veröffentlicht von Johann Karl Friedrich Zöllner).</p>
+    </div>
+    <div data-lang="en" lang="en" hidden>
+    <p>Both pieces lie exactly on one straight line. Yet the right piece usually seems shifted.</p>
+    <h3>Why?</h3>
+    <p>This is not fully understood. A common explanation: acute angles between the line and the edge of the bar are overestimated, so the line seems to bend more steeply at the bar than it does.</p>
+    <h3>Try it</h3>
+    <p>The flatter the line and the wider the bar, the larger the shift. “Make the bar see-through” shows the continuous line.</p>
+    <p class="src">Johann Christian Poggendorff, 1860 (published by Johann Karl Friedrich Zöllner).</p>
+    </div>
+  </details>
+</section>
+
+<section class="card panel" id="cafe-wall" role="tabpanel" aria-labelledby="tab-cafe-wall" hidden>
+  <h2 data-i18n="cafe-wall.name">Café-Wand-Täuschung</h2>
+  <p class="intro" data-i18n="cafe-wall.q">Verlaufen die Fugen zwischen den Reihen gerade oder schräg?</p>
+  <div class="il-body">
+    <figure class="il-stage"><svg viewBox="0 0 400 300" role="img"></svg></figure>
+    <div class="il-controls"></div>
+  </div>
+  <details class="sub">
+    <summary data-i18n="explain">Erklärung &amp; Quelle</summary>
+    <div data-lang="de">
+    <p>Alle Fugen sind gerade und liegen parallel. Durch den Versatz der Reihen wirken sie wie Keile, die abwechselnd schräg laufen.</p>
+    <h3>Warum?</h3>
+    <p>Das Sehen verstärkt Helligkeitsunterschiede an Kanten. Wo eine graue Fuge an Schwarz und Weiß grenzt, entstehen so kleine schräge Kantensignale, die sich entlang der Fuge zu einer Neigung zusammensetzen.</p>
+    <h3>Ausprobieren</h3>
+    <p>Bei 0 % oder 100 % Versatz (Schachbrett), ohne Fuge oder mit ganz schwarzen oder weißen Fugen verschwindet der Effekt fast. „Lineal einblenden“ legt gerade Linien auf die Fugen.</p>
+    <p class="src">Richard Gregory und Priscilla Heard, 1979 – benannt nach einer Café-Fassade in Bristol.</p>
+    </div>
+    <div data-lang="en" lang="en" hidden>
+    <p>All mortar lines are straight and parallel. Because the rows are offset they look like wedges sloping in turn.</p>
+    <h3>Why?</h3>
+    <p>Vision enhances differences in brightness at edges. Where a grey mortar line meets black and white, this creates small slanted edge signals that add up to a tilt along the line.</p>
+    <h3>Try it</h3>
+    <p>At 0% or 100% offset (a chessboard), without mortar or with fully black or white mortar the effect almost vanishes. “Show ruler” lays straight lines over the mortar.</p>
+    <p class="src">Richard Gregory and Priscilla Heard, 1979 – named after a café front in Bristol.</p>
+    </div>
+  </details>
+</section>
+
+<section class="card panel" id="contrast" role="tabpanel" aria-labelledby="tab-contrast" hidden>
+  <h2 data-i18n="contrast.name">Simultankontrast</h2>
+  <p class="intro" data-i18n="contrast.q">Welches der beiden grauen Quadrate ist heller?</p>
+  <div class="il-body">
+    <figure class="il-stage"><svg viewBox="0 0 400 300" role="img"></svg></figure>
+    <div class="il-controls"></div>
+  </div>
+  <details class="sub">
+    <summary data-i18n="explain">Erklärung &amp; Quelle</summary>
+    <div data-lang="de">
+    <p>Beide Quadrate haben genau dasselbe Grau. Auf dunklem Grund wirkt es heller, auf hellem dunkler.</p>
+    <h3>Warum?</h3>
+    <p>Helligkeit beurteilt das Sehen im Vergleich mit der Umgebung: Nervenzellen der Netzhaut hemmen ihre Nachbarn, und das Gehirn rechnet die vermutete Beleuchtung heraus. Das hilft, Dinge bei wechselndem Licht wiederzuerkennen – und führt hier in die Irre.</p>
+    <h3>Ausprobieren</h3>
+    <p>Bei 0 % Kontrast ist der Hintergrund einheitlich und der Unterschied verschwindet. „Quadrate verbinden“ legt einen Steg in derselben Farbe zwischen beide.</p>
+    <p class="src">Beschrieben von Michel Eugène Chevreul, 1839.</p>
+    </div>
+    <div data-lang="en" lang="en" hidden>
+    <p>Both squares have exactly the same grey. On a dark background it looks lighter, on a light one darker.</p>
+    <h3>Why?</h3>
+    <p>Vision judges brightness in comparison with the surroundings: nerve cells in the retina inhibit their neighbours, and the brain discounts the lighting it assumes. This helps us recognise things in changing light – and misleads us here.</p>
+    <h3>Try it</h3>
+    <p>At 0% contrast the background is even and the difference disappears. “Connect the squares” lays a bar of the same colour between them.</p>
+    <p class="src">Described by Michel Eugène Chevreul, 1839.</p>
+    </div>
+  </details>
+</section>
+
+<section class="card panel" id="hermann" role="tabpanel" aria-labelledby="tab-hermann" hidden>
+  <h2 data-i18n="hermann.name">Hermann-Gitter</h2>
+  <p class="intro" data-i18n="hermann.q">Siehst du graue Flecken an den Kreuzungen der weißen Linien?</p>
+  <div class="il-body">
+    <figure class="il-stage"><svg viewBox="0 0 400 300" role="img"></svg></figure>
+    <div class="il-controls"></div>
+  </div>
+  <details class="sub">
+    <summary data-i18n="explain">Erklärung &amp; Quelle</summary>
+    <div data-lang="de">
+    <p>An den Kreuzungen ist nichts Graues. Die Flecken erscheinen nur dort, wo du gerade nicht hinschaust – die Kreuzung in der Blickmitte bleibt weiß.</p>
+    <h3>Warum?</h3>
+    <p>Die klassische Erklärung ist die gegenseitige Hemmung benachbarter Zellen in der Netzhaut: An einer Kreuzung ist mehr Weiß in der Umgebung als auf einer Linie, also wird sie dunkler gemeldet. Heute gilt das als unvollständig, denn bei leicht gewellten Linien verschwindet der Effekt.</p>
+    <h3>Ausprobieren</h3>
+    <p>Mit schmalen Linien ist er meist deutlicher. Beim funkelnden Gitter (graue Linien, weiße Punkte) blitzen in den weißen Punkten dunkle Punkte auf, sobald der Blick wandert.</p>
+    <p class="src">Ludimar Hermann, 1870; funkelndes Gitter: Elke Lingelbach, 1994 (Schrauf, Lingelbach und Wist, 1997).</p>
+    </div>
+    <div data-lang="en" lang="en" hidden>
+    <p>There is nothing grey at the crossings. The spots only appear where you are not looking – the crossing in the centre of your gaze stays white.</p>
+    <h3>Why?</h3>
+    <p>The classic explanation is lateral inhibition between neighbouring cells in the retina: a crossing has more white around it than a line, so it is reported darker. Today this is seen as incomplete, because the effect vanishes with slightly wavy lines.</p>
+    <h3>Try it</h3>
+    <p>With narrow lines it is usually more distinct. In the scintillating grid (grey lines, white dots) dark dots flash inside the white ones as your gaze moves.</p>
+    <p class="src">Ludimar Hermann, 1870; scintillating grid: Elke Lingelbach, 1994 (Schrauf, Lingelbach and Wist, 1997).</p>
+    </div>
+  </details>
+</section>
+
+<section class="card panel" id="afterimage" role="tabpanel" aria-labelledby="tab-afterimage" hidden>
+  <h2 data-i18n="afterimage.name">Nachbild in Gegenfarben</h2>
+  <p class="intro" data-i18n="afterimage.q">Tippe auf Start und schau auf das Kreuz in der Mitte, ohne die Augen zu bewegen. Danach verschwinden die Formen – was siehst du auf der weißen Fläche?</p>
+  <div class="il-body">
+    <figure class="il-stage"><svg viewBox="0 0 400 300" role="img"></svg></figure>
+    <div class="il-controls">
+      <div class="il-run">
+        <button type="button" class="btn primary block" id="afterStart"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-play"/></svg><span data-i18n="afterimage.start">Start</span></button>
+        <progress id="afterProgress" max="100" value="0" hidden aria-label="Verbleibende Zeit" data-i18n-attr="aria-label:afterimage.left"></progress>
+        <p id="afterStatus" role="status"></p>
+      </div>
+    </div>
+  </div>
+  <details class="sub">
+    <summary data-i18n="explain">Erklärung &amp; Quelle</summary>
+    <div data-lang="de">
+    <p>Auf der weißen Fläche erscheinen die Formen für einige Sekunden in den Gegenfarben – mit den Startfarben wird aus Türkis Rot, aus Magenta Grün und aus Gelbgrün Violett.</p>
+    <h3>Warum?</h3>
+    <p>Die Sinneszellen, die lange dieselbe Farbe gesehen haben, ermüden und antworten schwächer. Auf Weiß überwiegen dann die übrigen – das Gehirn sieht die Gegenfarbe. Blinzeln frischt das Nachbild kurz auf, dann verblasst es.</p>
+    <h3>Ausprobieren</h3>
+    <p>Wähle eine Farbe für die Figur (die anderen beiden Formen bekommen verwandte Farben) und die Dauer. Je länger du schaust, desto deutlicher das Nachbild. Die Seite flackert dabei nicht.</p>
+    <p class="src">Bekannt seit langem, beschrieben z. B. von Johann Wolfgang von Goethe (Farbenlehre, 1810); Gegenfarbentheorie: Ewald Hering, 1878.</p>
+    </div>
+    <div data-lang="en" lang="en" hidden>
+    <p>On the white field the shapes appear for a few seconds in the opposite colours – with the starting colours turquoise turns red, magenta green and yellow-green purple.</p>
+    <h3>Why?</h3>
+    <p>The sensory cells that saw the same colour for a long time tire and respond more weakly. On white the others then prevail – the brain sees the opposite colour. Blinking refreshes the afterimage briefly, then it fades.</p>
+    <h3>Try it</h3>
+    <p>Choose a colour for the figure (the other two shapes get related colours) and the duration. The longer you look, the clearer the afterimage. The page does not flicker.</p>
+    <p class="src">Known for a long time, described e.g. by Johann Wolfgang von Goethe (Theory of Colours, 1810); opponent-process theory: Ewald Hering, 1878.</p>
+    </div>
+  </details>
+</section>
+
+<section class="card panel" id="kanizsa" role="tabpanel" aria-labelledby="tab-kanizsa" hidden>
+  <h2 data-i18n="kanizsa.name">Kanizsa-Dreieck</h2>
+  <p class="intro" data-i18n="kanizsa.q">Siehst du ein Dreieck, das heller ist als der Hintergrund?</p>
+  <div class="il-body">
+    <figure class="il-stage"><svg viewBox="0 0 400 300" role="img"></svg></figure>
+    <div class="il-controls"></div>
+  </div>
+  <details class="sub">
+    <summary data-i18n="explain">Erklärung &amp; Quelle</summary>
+    <div data-lang="de">
+    <p>Es gibt kein Dreieck – nur drei Scheiben mit einem ausgeschnittenen Stück. Die Kanten dazwischen ergänzt das Gehirn selbst (Scheinkonturen), und das Dreieck wirkt sogar heller als der Hintergrund.</p>
+    <h3>Warum?</h3>
+    <p>Das Sehen sucht die wahrscheinlichste Erklärung: Dass drei Ausschnitte zufällig genau zueinander passen, ist unwahrscheinlicher als ein Dreieck, das die Scheiben verdeckt.</p>
+    <h3>Ausprobieren</h3>
+    <p>„Scheiben umdrehen“ dreht die Ausschnitte nach außen – das Dreieck verschwindet. Große Scheiben auf kleinem Dreieck verstärken den Effekt. „Kanten einzeichnen“ zeigt, wo die gesehenen Kanten liegen.</p>
+    <p class="src">Gaetano Kanizsa, 1955.</p>
+    </div>
+    <div data-lang="en" lang="en" hidden>
+    <p>There is no triangle – just three discs with a piece cut out. The brain fills in the edges in between (illusory contours), and the triangle even looks brighter than the background.</p>
+    <h3>Why?</h3>
+    <p>Vision looks for the most likely explanation: three cut-outs lining up exactly by chance is less likely than a triangle covering the discs.</p>
+    <h3>Try it</h3>
+    <p>“Turn the discs around” points the cut-outs outwards – the triangle disappears. Big discs on a small triangle strengthen the effect. “Draw the edges” shows where the edges you see are.</p>
+    <p class="src">Gaetano Kanizsa, 1955.</p>
+    </div>
+  </details>
+</section>
+
+<section class="card panel" id="necker" role="tabpanel" aria-labelledby="tab-necker" hidden>
+  <h2 data-i18n="necker.name">Necker-Würfel</h2>
+  <p class="intro" data-i18n="necker.q">Welche Fläche des Würfels ist vorne – die untere linke oder die obere rechte?</p>
+  <div class="il-body">
+    <figure class="il-stage"><svg viewBox="0 0 400 300" role="img"></svg></figure>
+    <div class="il-controls"></div>
+  </div>
+  <details class="sub">
+    <summary data-i18n="explain">Erklärung &amp; Quelle</summary>
+    <div data-lang="de">
+    <p>Beides stimmt: Die Zeichnung passt zu zwei Würfeln. Die Wahrnehmung springt zwischen beiden Deutungen hin und her, sieht aber nie beide zugleich.</p>
+    <h3>Warum?</h3>
+    <p>Einer flachen Strichzeichnung fehlen Hinweise auf die Tiefe (Verdeckung, Schatten). Das Gehirn legt sich auf eine Deutung fest; ermüdet diese, kippt das Bild zur anderen.</p>
+    <h3>Ausprobieren</h3>
+    <p>Schau auf eine Ecke – oft kippt der Würfel dann. Die Ansicht „Links unten vorn“ oder „Rechts oben vorn“ färbt eine Fläche ein und legt eine Deutung nahe; „Offen“ zeigt den mehrdeutigen Würfel.</p>
+    <p class="src">Louis Albert Necker, 1832.</p>
+    </div>
+    <div data-lang="en" lang="en" hidden>
+    <p>Both are right: the drawing fits two cubes. Perception flips between the two readings but never sees both at once.</p>
+    <h3>Why?</h3>
+    <p>A flat line drawing lacks depth cues (occlusion, shading). The brain settles on one reading; when it tires, the picture flips to the other.</p>
+    <h3>Try it</h3>
+    <p>Look at one corner – the cube often flips then. The view “Lower left in front” or “Upper right in front” tints one face and suggests one reading; “Open” shows the ambiguous cube.</p>
+    <p class="src">Louis Albert Necker, 1832.</p>
+    </div>
+  </details>
+</section>
+
+<section class="card panel" id="stepping-feet" role="tabpanel" aria-labelledby="tab-stepping-feet" hidden>
+  <h2 data-i18n="stepping-feet.name">Laufende Füße</h2>
+  <p class="intro" data-i18n="stepping-feet.q">Starte die Bewegung: Fahren die beiden Balken gleichmäßig – oder machen sie abwechselnd Schritte?</p>
+  <div class="il-body">
+    <figure class="il-stage"><svg viewBox="0 0 400 300" role="img"></svg></figure>
+    <div class="il-controls">
+      <button type="button" class="btn primary block" id="feetPlay"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-play"/></svg><span data-i18n="stepping-feet.play">Bewegung starten</span></button>
+      <p class="notice info" id="feetCalm" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#info-circle"/></svg><span data-i18n="stepping-feet.calm">Dein Gerät ist auf „weniger Bewegung“ gestellt. Die Animation läuft deshalb nur, solange du sie selbst startest, und beginnt langsam.</span></p>
+    </div>
+  </div>
+  <details class="sub">
+    <summary data-i18n="explain">Erklärung &amp; Quelle</summary>
+    <div data-lang="de">
+    <p>Beide Balken fahren immer gleich schnell nebeneinander. Über den Streifen scheinen sie abwechselnd zu stocken und vorzurücken wie zwei Füße.</p>
+    <h3>Warum?</h3>
+    <p>Bewegung mit wenig Kontrast wirkt langsamer. Der gelbe Balken hebt sich von Schwarz stark ab und von Weiß kaum, beim dunkelblauen ist es umgekehrt. Je nach Streifen darunter „bremst“ also mal der eine, mal der andere.</p>
+    <h3>Ausprobieren</h3>
+    <p>Aus dem Augenwinkel ist der Effekt am stärksten – schau z. B. knapp neben die Balken. „Streifen ausblenden“ zeigt die gleichmäßige Bewegung auf grauem Grund. Die Bewegung läuft nur, wenn du sie startest, und hält beim Verlassen an.</p>
+    <p class="src">Stuart Anstis, 2001.</p>
+    </div>
+    <div data-lang="en" lang="en" hidden>
+    <p>Both bars always move side by side at the same speed. Over the stripes they seem to stop and step forward in turn like two feet.</p>
+    <h3>Why?</h3>
+    <p>Motion with little contrast looks slower. The yellow bar stands out strongly against black and hardly against white; for the dark blue one it is the other way round. Depending on the stripe below, one or the other seems to “brake”.</p>
+    <h3>Try it</h3>
+    <p>The effect is strongest from the corner of your eye – look just beside the bars, for example. “Hide stripes” shows the even motion on a grey background. The motion only runs when you start it and stops when you leave.</p>
+    <p class="src">Stuart Anstis, 2001.</p>
+    </div>
+  </details>
+</section>
+</main>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+  <div data-lang="de">
+  <p>Zehn bekannte optische Täuschungen zum Anschauen und Verstellen. Jede zeigt eine Frage, das Bild, Regler zum Verändern und unter „Erklärung &amp; Quelle“, was dahintersteckt.</p>
+  <h3>Bedienung</h3>
+  <ul>
+    <li>In der Übersicht eine Täuschung wählen; oben wechselt die Leiste zwischen ihnen, „‹ Übersicht“ (oder die Zurück-Taste) führt zurück.</li>
+    <li>Regler und Ankreuzfelder verändern das Bild sofort. Die meisten Täuschungen haben ein Feld, das die Auflösung zeigt (Hilfslinien, Umgebung ausblenden …). „Werte zurücksetzen“ stellt die Ausgangswerte wieder her.</li>
+    <li>Alles geht auch mit der Tastatur: Tab zum nächsten Element, Pfeiltasten bewegen Regler und wechseln in der Leiste oben, Leertaste schaltet Ankreuzfelder.</li>
+    <li>Wie stark eine Täuschung wirkt, ist von Mensch zu Mensch und je nach Bildschirmgröße verschieden – manche sieht man auf dem großen Bildschirm besser, manche aus etwas Abstand.</li>
+  </ul>
+  <h3>Bewegung &amp; Licht</h3>
+  <p>Nur „Laufende Füße“ bewegt sich, und nur nach dem Tippen auf „Bewegung starten“; beim Wechseln der Täuschung hält sie an. Ist dein Gerät auf „weniger Bewegung“ gestellt, beginnt sie langsam. Keine Täuschung blinkt oder flackert. Wer auf Muster empfindlich reagiert (z. B. Kopfschmerzen bei Streifen), sollte die Café-Wand, das Gitter und die Streifen nicht lange anschauen.</p>
+  <h3>Bilder &amp; Quellen</h3>
+  <p>Alle Bilder zeichnet die App selbst aus einfachen Formen (Linien, Kreise, Rechtecke) – es werden keine fremden Bilder verwendet. Die Täuschungen selbst sind seit langem wissenschaftlich beschrieben; die Erstbeschreibung steht jeweils unter „Erklärung &amp; Quelle“.</p>
+  <h3>Gespeichert</h3>
+  <p>Nur die eingestellten Werte und welche Täuschung zuletzt offen war – in diesem Browser (sichern und übertragen unter „Daten sichern“). Nichts wird an einen Server geschickt; die App läuft auch offline.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>Ten well-known optical illusions to look at and adjust. Each shows a question, the picture, controls to change it and, under “Explanation &amp; source”, what is behind it.</p>
+  <h3>How to use</h3>
+  <ul>
+    <li>Choose an illusion in the overview; the bar at the top switches between them, “‹ Overview” (or the back key) returns.</li>
+    <li>Sliders and checkboxes change the picture right away. Most illusions have a box that shows the solution (guide lines, hide surroundings …). “Reset values” restores the starting values.</li>
+    <li>Everything works with the keyboard: Tab to the next element, arrow keys move sliders and switch in the bar at the top, Space toggles checkboxes.</li>
+    <li>How strong an illusion is varies from person to person and with the screen size – some are better on a big screen, some from a little distance.</li>
+  </ul>
+  <h3>Motion &amp; light</h3>
+  <p>Only “Stepping feet” moves, and only after tapping “Start motion”; it stops when you switch illusions. If your device is set to “reduce motion”, it starts slowly. No illusion blinks or flickers. If you are sensitive to patterns (e.g. headaches from stripes), do not look at the café wall, the grid and the stripes for long.</p>
+  <h3>Pictures &amp; sources</h3>
+  <p>The app draws all pictures itself from simple shapes (lines, circles, rectangles) – no pictures from elsewhere are used. The illusions themselves have long been described scientifically; the first description is given under “Explanation &amp; source”.</p>
+  <h3>Stored</h3>
+  <p>Only the values you set and which illusion was open last – in this browser (back them up or move them under “Back up data”). Nothing is sent to a server; the app also works offline.</p>
+  </div>
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann die Täuschungen auflisten (mit den eingestellten Werten) und eine davon öffnen, auf Wunsch gleich mit eingeblendeter Auflösung. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can list the illusions (with the values set) and open one of them, if asked with the solution shown right away. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version 3f0ad3173967</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script src="../assets/shared/toolbox.js"></script>
+<script src="illusions.js"></script>
+<script>
+(function(){
+'use strict';
+const IL=window.Illusions;
+Tools.i18n({
+  de:{
+    reset:'Werte zurücksetzen',resetDone:'Ausgangswerte wiederhergestellt',on:'an',off:'aus',
+    'mueller-lyer.angle':'Winkel der Spitzen','mueller-lyer.fin':'Länge der Spitzen','mueller-lyer.reveal':'Hilfslinien zeigen',
+    'mueller-lyer.alt':'Zwei gleich lange waagrechte Linien untereinander, oben mit Pfeilspitzen, unten mit nach außen offenen Enden.',
+    'ebbinghaus.big':'Größe der grauen Kreise','ebbinghaus.gap':'Abstand zum orangen Kreis','ebbinghaus.reveal':'Umgebung ausblenden',
+    'ebbinghaus.alt':'Zwei gleich große orange Kreise, links umgeben von großen grauen Kreisen, rechts von kleinen.',
+    'poggendorff.width':'Breite des Balkens','poggendorff.angle':'Neigung der Linie','poggendorff.reveal':'Balken durchsichtig machen',
+    'poggendorff.alt':'Eine schräge gerade Linie, deren Mitte von einem senkrechten grauen Balken verdeckt ist.',
+    'cafe-wall.shift':'Versatz der Reihen','cafe-wall.mortar':'Breite der Fugen','cafe-wall.grey':'Helligkeit der Fugen','cafe-wall.reveal':'Lineal einblenden',
+    'cafe-wall.alt':'Reihen aus schwarzen und weißen Kacheln, abwechselnd versetzt, getrennt durch gerade graue Fugen.',
+    'contrast.grey':'Grau der Quadrate','contrast.range':'Kontrast des Hintergrunds','contrast.reveal':'Quadrate verbinden',
+    'contrast.alt':'Zwei gleich graue Quadrate auf einem Hintergrund, der von dunkel nach hell verläuft.',
+    'hermann.size':'Größe der Quadrate','hermann.line':'Breite der Linien','hermann.sparkle':'Funkelndes Gitter (graue Linien, weiße Punkte)',
+    'hermann.alt':'Ein Gitter aus schwarzen Quadraten, getrennt durch helle Linien.',
+    'afterimage.color':'Farbe der Figur','afterimage.seconds':'Dauer','afterimage.alt':'Ein Kreis, ein Rechteck und ein Dreieck in kräftigen Farben auf Weiß, in der Mitte ein schwarzes Kreuz.',
+    'afterimage.altAfter':'Eine weiße Fläche mit einem schwarzen Kreuz in der Mitte.',
+    'afterimage.left':'Verbleibende Zeit','afterimage.running':'Schau auf das Kreuz, ohne die Augen zu bewegen …','afterimage.now':'Jetzt: Was siehst du auf der weißen Fläche?',
+    'afterimage.stop':'Abbrechen','afterimage.again':'Nochmal',
+    'kanizsa.side':'Größe des Dreiecks','kanizsa.radius':'Größe der Scheiben','kanizsa.rotate':'Scheiben umdrehen','kanizsa.reveal':'Kanten einzeichnen',
+    'kanizsa.alt':'Drei Scheiben mit je einem keilförmigen Ausschnitt, angeordnet an den Ecken eines Dreiecks.',
+    'necker.view':'Ansicht','necker.view.both':'Offen','necker.view.a':'Links unten vorn','necker.view.b':'Rechts oben vorn','necker.size':'Größe','necker.depth':'Tiefe',
+    'necker.alt':'Ein durchsichtiger Würfel aus Linien, alle Kanten sichtbar.',
+    'stepping-feet.speed':'Tempo','stepping-feet.stripe':'Breite der Streifen','stepping-feet.reveal':'Streifen ausblenden','stepping-feet.pause':'Bewegung anhalten',
+    'stepping-feet.alt':'Ein gelber und ein dunkelblauer Balken übereinander auf schwarz-weißen senkrechten Streifen.',
+    'mcp.show':'Täuschung geöffnet'
+  },
+  en:{
+    title:'Optical Illusions',sub:'Seeing what is not there – to try out and adjust.',ov:'Overview',nav:'Choose an illusion',explain:'Explanation & source',
+    'g.geometry':'Lengths, sizes & lines','g.light':'Brightness & colour','g.figures':'Figures','g.motion':'Motion',
+    reset:'Reset values',resetDone:'Starting values restored',on:'on',off:'off',
+    'mueller-lyer.tab':'Müller-Lyer','mueller-lyer.name':'Müller-Lyer illusion','mueller-lyer.q':'Which of the two horizontal lines is longer?',
+    'mueller-lyer.angle':'Angle of the fins','mueller-lyer.fin':'Length of the fins','mueller-lyer.reveal':'Show guide lines',
+    'mueller-lyer.alt':'Two horizontal lines of equal length, one above the other: the top one with arrow heads, the bottom one with open ends.',
+    'ebbinghaus.tab':'Ebbinghaus','ebbinghaus.name':'Ebbinghaus illusion','ebbinghaus.q':'Which orange circle is bigger?',
+    'ebbinghaus.big':'Size of the grey circles','ebbinghaus.gap':'Distance to the orange circle','ebbinghaus.reveal':'Hide surroundings',
+    'ebbinghaus.alt':'Two orange circles of equal size, the left one surrounded by big grey circles, the right one by small ones.',
+    'poggendorff.tab':'Poggendorff','poggendorff.name':'Poggendorff illusion','poggendorff.q':'Does the slanted line continue exactly behind the bar – or is the right piece too high or too low?',
+    'poggendorff.width':'Width of the bar','poggendorff.angle':'Slope of the line','poggendorff.reveal':'Make the bar see-through',
+    'poggendorff.alt':'A slanted straight line whose middle is hidden by a vertical grey bar.',
+    'cafe-wall.tab':'Café wall','cafe-wall.name':'Café wall illusion','cafe-wall.q':'Do the mortar lines between the rows run straight or slanted?',
+    'cafe-wall.shift':'Offset of the rows','cafe-wall.mortar':'Width of the mortar','cafe-wall.grey':'Brightness of the mortar','cafe-wall.reveal':'Show ruler',
+    'cafe-wall.alt':'Rows of black and white tiles, offset in turn, separated by straight grey mortar lines.',
+    'contrast.tab':'Contrast','contrast.name':'Simultaneous contrast','contrast.q':'Which of the two grey squares is lighter?',
+    'contrast.grey':'Grey of the squares','contrast.range':'Contrast of the background','contrast.reveal':'Connect the squares',
+    'contrast.alt':'Two squares of the same grey on a background running from dark to light.',
+    'hermann.tab':'Hermann grid','hermann.name':'Hermann grid','hermann.q':'Do you see grey spots at the crossings of the white lines?',
+    'hermann.size':'Size of the squares','hermann.line':'Width of the lines','hermann.sparkle':'Scintillating grid (grey lines, white dots)',
+    'hermann.alt':'A grid of black squares separated by light lines.',
+    'afterimage.tab':'Afterimage','afterimage.name':'Afterimage in opposite colours','afterimage.q':'Tap Start and look at the cross in the middle without moving your eyes. Then the shapes disappear – what do you see on the white field?',
+    'afterimage.color':'Colour of the figure','afterimage.seconds':'Duration','afterimage.alt':'A circle, a rectangle and a triangle in strong colours on white, with a black cross in the middle.',
+    'afterimage.altAfter':'A white field with a black cross in the middle.',
+    'afterimage.start':'Start','afterimage.left':'Time left','afterimage.running':'Look at the cross without moving your eyes …','afterimage.now':'Now: what do you see on the white field?',
+    'afterimage.stop':'Cancel','afterimage.again':'Again',
+    'kanizsa.tab':'Kanizsa triangle','kanizsa.name':'Kanizsa triangle','kanizsa.q':'Do you see a triangle that is brighter than the background?',
+    'kanizsa.side':'Size of the triangle','kanizsa.radius':'Size of the discs','kanizsa.rotate':'Turn the discs around','kanizsa.reveal':'Draw the edges',
+    'kanizsa.alt':'Three discs, each with a wedge cut out, placed at the corners of a triangle.',
+    'necker.tab':'Necker cube','necker.name':'Necker cube','necker.q':'Which face of the cube is in front – the lower left or the upper right one?',
+    'necker.view':'View','necker.view.both':'Open','necker.view.a':'Lower left in front','necker.view.b':'Upper right in front','necker.size':'Size','necker.depth':'Depth',
+    'necker.alt':'A see-through cube made of lines, all edges visible.',
+    'stepping-feet.tab':'Stepping feet','stepping-feet.name':'Stepping feet','stepping-feet.q':'Start the motion: do the two bars move evenly – or do they take steps in turn?',
+    'stepping-feet.speed':'Speed','stepping-feet.stripe':'Width of the stripes','stepping-feet.reveal':'Hide stripes','stepping-feet.play':'Start motion','stepping-feet.pause':'Stop motion',
+    'stepping-feet.calm':'Your device is set to “reduce motion”. The animation therefore only runs while you start it yourself, and begins slowly.',
+    'stepping-feet.alt':'A yellow and a dark blue bar one above the other on black and white vertical stripes.',
+    'mcp.show':'illusion opened'
+  }
+});
+const t=Tools.t;
+
+/* ---------- State: which illusion is open (toolbox) and the values of each one ---------- */
+const LS='optical-illusions.state.v1';
+const stored=Tools.load(LS,{})||{};
+const state={view:stored.view==='tool'?'tool':'overview',tab:IL.byId(stored.tab)?stored.tab:IL.LIST[0].id,values:{}};
+for(const il of IL.LIST)state.values[il.id]=IL.sanitize(il,(stored.values||{})[il.id]);
+const save=()=>Tools.save(LS,state);
+
+const panel=id=>Tools.$(id);
+const svgOf=id=>panel(id).querySelector('.il-stage svg');
+const unitText=(v,unit)=>unit==='°'?Tools.fmt(v,0)+'°':Tools.fmt(v,0)+' '+unit;
+
+/* ---------- Drawing ---------- */
+let after={phase:'idle',timer:0,end:0};          // afterimage: idle | stare | after
+let feet={on:false,t:0,last:0,raf:0};             // stepping feet animation
+function draw(id){
+  const il=IL.byId(id), p=state.values[id], svg=svgOf(id);
+  let out;
+  if(id==='afterimage')out=il.draw(p,after.phase);
+  else if(id==='stepping-feet')out=il.draw(p,feet.t);
+  else out=il.draw(p);
+  if(typeof out==='object'){ svg.setAttribute('viewBox',`0 0 400 ${Math.round(out.height)}`); out=out.markup; }
+  svg.innerHTML=out;
+  svg.setAttribute('aria-label',t(id==='afterimage'&&after.phase==='after'?'afterimage.altAfter':id+'.alt'));
+}
+
+/* ---------- Controls, built from the parameter list of each illusion ---------- */
+function controlsHtml(il){
+  const v=state.values[il.id];
+  let h='';
+  for(const [k,d] of Object.entries(il.params)){
+    const fid=`${il.id}-${k}`, label=Tools.esc(t(`${il.id}.${k}`));
+    if(d.type==='range')h+=`<div class="form-field range"><label for="${fid}">${label} <output for="${fid}">${unitText(v[k],d.unit)}</output></label><input type="range" id="${fid}" data-k="${k}" min="${d.min}" max="${d.max}" step="${d.step}" value="${v[k]}"></div>`;
+    else if(d.type==='check')h+=`<label class="check"><input type="checkbox" id="${fid}" data-k="${k}"${v[k]?' checked':''}><span>${label}</span></label>`;
+    else if(d.type==='color')h+=`<div class="form-field"><label for="${fid}">${label}</label><input type="color" id="${fid}" data-k="${k}" value="${v[k]}"></div>`;
+    else if(d.type==='seg')h+=`<div class="form-field"><span id="${fid}-l">${label}</span><div class="seg" role="group" aria-labelledby="${fid}-l" data-k="${k}">${d.options.map(o=>`<button type="button" data-v="${o}" aria-pressed="${v[k]===o}">${Tools.esc(t(`${il.id}.${k}.${o}`))}</button>`).join('')}</div></div>`;
+  }
+  h+=`<div class="row"><button type="button" class="btn" data-reset><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#restore"/></svg><span>${Tools.esc(t('reset'))}</span></button></div>`;
+  return h;
+}
+function buildControls(il){
+  const box=panel(il.id).querySelector('.il-controls');
+  box.querySelectorAll('.il-gen').forEach(n=>n.remove());
+  const wrap=document.createElement('div');
+  wrap.className='il-gen';
+  wrap.innerHTML=controlsHtml(il);
+  box.appendChild(wrap);
+}
+function setValue(id,k,val){
+  const il=IL.byId(id);
+  state.values[id]=IL.sanitize(il,Object.assign({},state.values[id],{[k]:val}));
+  save();
+  syncControls(il);
+  draw(id);
+}
+// Reflect the values in the controls without rebuilding them (keeps focus while dragging)
+function syncControls(il){
+  const v=state.values[il.id], box=panel(il.id);
+  for(const [k,d] of Object.entries(il.params)){
+    const el=box.querySelector(`[data-k="${k}"]`);
+    if(!el)continue;
+    if(d.type==='range'){ if(Number(el.value)!==v[k])el.value=v[k]; el.closest('.form-field').querySelector('output').textContent=unitText(v[k],d.unit); }
+    else if(d.type==='check')el.checked=v[k];
+    else if(d.type==='color'){ if(el.value.toLowerCase()!==v[k])el.value=v[k]; }
+    else if(d.type==='seg')for(const b of el.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.v===v[k]));
+  }
+}
+for(const il of IL.LIST){
+  const box=panel(il.id).querySelector('.il-controls');
+  box.addEventListener('input',e=>{
+    const k=e.target.dataset.k; if(!k)return;
+    const d=il.params[k];
+    if(d.type==='range')setValue(il.id,k,Number(e.target.value));
+    else if(d.type==='color')setValue(il.id,k,e.target.value);
+  });
+  box.addEventListener('change',e=>{
+    const k=e.target.dataset.k; if(!k)return;
+    if(il.params[k].type==='check'){ setValue(il.id,k,e.target.checked); Tools.diag.log('toggle',{illusion:il.id,key:k,on:e.target.checked}); }
+  });
+  box.addEventListener('click',e=>{
+    const seg=e.target.closest('.seg[data-k] button');
+    if(seg){ setValue(il.id,seg.parentElement.dataset.k,seg.dataset.v); return; }
+    if(e.target.closest('[data-reset]')){
+      state.values[il.id]=IL.defaults(il); save(); syncControls(il); draw(il.id);
+      Tools.toast(t('resetDone'));
+      Tools.diag.log('reset values',{illusion:il.id});
+    }
+  });
+}
+
+/* ---------- Afterimage: stare at the figure for some seconds, then an empty white field ---------- */
+const afterBtn=Tools.$('afterStart'), afterBar=Tools.$('afterProgress'), afterStatus=Tools.$('afterStatus');
+function renderAfterUi(){
+  const running=after.phase==='stare';
+  afterBtn.innerHTML=(running?Tools.icon('player-stop'):Tools.icon('player-play'))+'<span></span>';
+  afterBtn.querySelector('span').textContent=t(running?'afterimage.stop':after.phase==='after'?'afterimage.again':'afterimage.start');
+  afterBar.hidden=!running;
+  afterStatus.textContent=running?t('afterimage.running'):after.phase==='after'?t('afterimage.now'):'';
+  // While staring nothing else should change the picture
+  panel('afterimage').querySelectorAll('.il-gen input,.il-gen button').forEach(el=>{ el.disabled=running; });
+}
+function stopAfter(phase='idle'){
+  clearInterval(after.timer); after.timer=0; after.phase=phase;
+  renderAfterUi(); draw('afterimage');
+}
+function startAfter(){
+  const secs=state.values.afterimage.seconds;
+  after.phase='stare'; after.end=Date.now()+secs*1000;
+  afterBar.max=secs*1000; afterBar.value=secs*1000;
+  renderAfterUi(); draw('afterimage');
+  Tools.diag.log('afterimage start',{seconds:secs});
+  after.timer=setInterval(()=>{
+    const left=after.end-Date.now();
+    afterBar.value=Math.max(0,left);
+    if(left<=0){ stopAfter('after'); Tools.diag.log('afterimage done'); }
+  },100);
+}
+afterBtn.addEventListener('click',()=>{
+  if(after.phase==='stare')stopAfter('idle');
+  else if(after.phase==='after')stopAfter('idle');
+  else startAfter();
+});
+
+/* ---------- Stepping feet: runs only after the user starts it; stops on leaving ---------- */
+const feetBtn=Tools.$('feetPlay');
+Tools.$('feetCalm').hidden=!Tools.reducedMotion();
+function renderFeetUi(){
+  feetBtn.innerHTML=(feet.on?Tools.icon('player-pause'):Tools.icon('player-play'))+'<span></span>';
+  feetBtn.querySelector('span').textContent=t(feet.on?'stepping-feet.pause':'stepping-feet.play');
+}
+function feetFrame(now){
+  if(!feet.on)return;
+  if(feet.last)feet.t+=Math.min(0.1,(now-feet.last)/1000);
+  feet.last=now;
+  draw('stepping-feet');
+  feet.raf=requestAnimationFrame(feetFrame);
+}
+function feetStart(){
+  if(feet.on)return;
+  // "Reduce motion": begin at the slowest speed; the user can raise it
+  if(Tools.reducedMotion()&&state.values['stepping-feet'].speed>IL.byId('stepping-feet').params.speed.min){
+    setValue('stepping-feet','speed',IL.byId('stepping-feet').params.speed.min);
+  }
+  feet.on=true; feet.last=0; renderFeetUi();
+  feet.raf=requestAnimationFrame(feetFrame);
+  Tools.diag.log('motion start');
+}
+function feetStop(){
+  if(!feet.on)return;
+  feet.on=false; cancelAnimationFrame(feet.raf); renderFeetUi();
+  Tools.diag.log('motion stop');
+}
+feetBtn.addEventListener('click',()=>{ if(feet.on)feetStop(); else feetStart(); });
+document.addEventListener('visibilitychange',()=>{ if(document.hidden){ feetStop(); if(after.phase==='stare')stopAfter('idle'); } });
+
+/* ---------- Toolbox: overview of tiles → tab bar; the open illusion is remembered ---------- */
+function leave(){ feetStop(); if(after.phase==='stare')stopAfter('idle'); }
+const box=Toolbox.init({
+  state:{view:state.view,tab:state.tab},
+  onChange:st=>{ state.view=st.view; state.tab=st.tab; save(); },
+  onSelect:(name,{same})=>{ if(!same)leave(); draw(name); Tools.diag.log('open',{illusion:name}); },
+  onOverview:leave
+});
+
+function renderAll(){
+  for(const il of IL.LIST){ buildControls(il); draw(il.id); }
+  renderAfterUi(); renderFeetUi();
+}
+renderAll();
+Tools.onLang(renderAll);
+Tools.diag.info(()=>({open:box.current(),motion:feet.on,afterimage:after.phase,reducedMotion:Tools.reducedMotion()}));
+
+/* ---------- WebMCP: tools for AI agents (see AGENTS.md "WebMCP") ---------- */
+const describe=il=>({id:il.id,group:il.group,open:box.current()===il.id,
+  values:Object.assign({},state.values[il.id]),solution:il.reveal?state.values[il.id][il.reveal]:null});
+Tools.mcp.register({
+  name:'list_illusions',title:'List the illusions',readOnly:true,
+  description:'Lists the optical illusions of the app with their id, group (geometry, light, figures, motion), whether it is open, the values set (sliders, checkboxes) and whether its solution is shown (null if it has no solution switch).',
+  execute:()=>({illusions:IL.LIST.map(describe)})
+});
+Tools.mcp.register({
+  name:'show_illusion',title:'Show an illusion',label:'mcp.show',
+  description:'Opens one optical illusion in the app so the user sees it. Optionally shows or hides its solution (guide lines, hidden surroundings and the like) – only for illusions that have one (see list_illusions). Returns the illusion with its values.',
+  inputSchema:{type:'object',properties:{
+    illusion:{type:'string',enum:IL.LIST.map(il=>il.id),description:'Id of the illusion.'},
+    solution:{type:'boolean',description:'true shows the solution, false hides it. Leave out to keep it as it is.'}
+  },required:['illusion'],additionalProperties:false},
+  execute:({illusion,solution})=>{
+    const il=IL.byId(illusion);
+    if(!il)throw new Error('Unknown illusion: '+illusion);
+    if(typeof solution==='boolean'&&!il.reveal)throw new Error('This illusion has no solution switch: '+illusion);
+    box.open(illusion);
+    if(typeof solution==='boolean')setValue(illusion,il.reveal,solution);
+    return describe(il);
+  }
+});
+})();
+</script>
+</body>
+</html>
