@@ -3961,6 +3961,21 @@ test.describe('code-breaker tools', () => {
     await expect(page.locator('#board')).toBeVisible();
     await expect(page.locator('#secretLine')).toHaveAttribute('aria-label', 'Geheimer Code mit 4 Farben');
   });
+
+  test("kids' mode: guesses carry the exactly right places, only then", async ({ page }) => {
+    await seed(page, { secret: [0, 1, 2, 3] }, { kids: true });
+    await open(page, '/code-breaker/');
+    let r = await call(page, 'code_breaker_make_guess', { code: ['red', 'green', 'blue', 'yellow'] });
+    expect(r.result).toMatchObject({ kids_mode: true, right_place: 2 });
+    expect(r.result.guesses[0].right_places).toEqual([1, 4]);
+    await expect(page.locator('#board li .peg.hit')).toHaveCount(2);
+    await page.evaluate(() => { localStorage.clear(); });
+    await seed(page, { secret: [0, 1, 2, 3], guesses: [{ code: [0, 2, 1, 3] }] });
+    await page.reload();
+    r = await call(page, 'code_breaker_get_game', {});
+    expect(r.result.kids_mode).toBe(false);
+    expect(r.result.guesses[0]).not.toHaveProperty('right_places');
+  });
 });
 
 test.describe('dots-and-boxes tools', () => {
