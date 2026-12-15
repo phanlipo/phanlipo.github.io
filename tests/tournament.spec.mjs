@@ -132,7 +132,11 @@ test('balanceTeams: same seed same teams, uneven sizes, best position split', as
       same: JSON.stringify(T.balanceTeams(players, 2, 7, ratings, false)) === JSON.stringify(T.balanceTeams(players, 2, 7, ratings, false)),
       sizes: T.balanceTeams(players, 2, 7, ratings, false).map(t => t.members.length).sort(),
       all: T.balanceTeams(players, 2, 7, ratings, false).flatMap(t => t.members).sort(),
-      split: T.teamStrength(['x', 'y', 'z'], { x: { d: 1, a: 4 }, y: { d: 5, a: 5 }, z: { d: 4, a: 1 } }, true),
+      split: T.teamStrength(['x', 'y', 'z'], { x: { d: 1, a: 4 }, y: { d: 5, a: 5 }, z: { d: 4, a: 1 } }, 'da'),
+      // y is the best goalkeeper; then z defends (d4) and x attacks (a4) → (5 + 4 + 4) / 3
+      keeper: T.teamStrength(['x', 'y', 'z'], { x: { g: 1, d: 1, a: 4 }, y: { g: 5, d: 5, a: 5 }, z: { g: 1, d: 4, a: 1 } }, 'gda'),
+      // Fixed number of teams: 13 → 7 and 6
+      count: T.makeTeams(Array.from({ length: 13 }, (_, i) => 'p' + i), 2, 1, 2).map(t => t.members.length),
     };
   });
   expect(r.same).toBe(true);
@@ -142,6 +146,109 @@ test('balanceTeams: same seed same teams, uneven sizes, best position split', as
   expect(r.split.pos).toEqual(['d', 'd', 'a']);
   expect(r.split.members).toEqual(['z', 'y', 'x']);
   expect(r.split.avg).toBeCloseTo(13 / 3);
+  expect(r.keeper.members).toEqual(['y', 'z', 'x']);
+  expect(r.keeper.pos).toEqual(['g', 'd', 'a']);
+  expect(r.keeper.avg).toBeCloseTo(13 / 3);
+  expect(r.count).toEqual([7, 6]);
+});
+
+test('fixed number of teams with goalkeeper: two sides, one keeper each, named by number', async ({ page }) => {
+  const players = { Kai: [5, 1, 1], Kim: [5, 1, 1], Dirk: [1, 5, 1], Dana: [1, 5, 1], Sven: [1, 1, 5], Sara: [1, 1, 5] };
+  await addPlayers(page, Object.keys(players).join(','));
+  await page.getByRole('button', { name: 'Anzahl Teams' }).click();
+  await expect(page.locator('#size')).toBeHidden();
+  await expect(page.locator('#count [data-count="2"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.check('#optBalance');
+  await page.check('#optPositions');
+  await expect(page.locator('#keeperWrap')).toBeVisible();
+  await page.check('#optKeeper');
+  for (const [n, [g, d, a]] of Object.entries(players)) { await rate(page, 'Tor', n, g); await rate(page, 'Abwehr', n, d); await rate(page, 'Sturm', n, a); }
+  // Only keeper + defender + striker in each team gives 5 and 5
+  await expect(page.locator('#teamPreview .badge')).toHaveText(['Stärke 5,0', 'Stärke 5,0']);
+  for (const l of await page.locator('#teamPreview small').allTextContents()) expect(l).toMatch(/^Tor: (Kai|Kim) · Abwehr: (Dirk|Dana) · Sturm: (Sven|Sara)$/);
+  // More than 4 per team: named by number
+  await page.locator('#players input[data-present]').first().focus();
+  await addPlayers(page, 'Ute, Udo, Uwe, Ulf, Ulla');
+  await expect(page.locator('#teamPreview .name')).toHaveText(['Team 1', 'Team 2']);
+  await expect(page.locator('#teamNote')).toHaveText('11 Personen ergeben 2 Teams – 1 davon mit einer Person mehr.');
+  await page.locator('input[name=mode][value="ko"]').check();
+  await page.click('#btnStart');
+  await expect(page.locator('#games button.game .who')).toHaveText(['Team 1 – Team 2']);
+  await openMenuAt(page, '#teamList small');
+  await expect(page.locator('#teamList .name')).toHaveText(['Team 1', 'Team 2']);
+  await expect(page.locator('#teamList small').first()).toContainText('Tor: ');
+});
+
+test('squad: who is not ticked is not drawn, stays saved with the strengths', async ({ page }) => {
+  await addPlayers(page, 'Anna, Ben, Cem, Dora, Emil');
+  await page.check('#optBalance');
+  await rate(page, 'Stärke', 'Cem', 5);
+  await expect(page.locator('#allInRow')).toBeHidden();
+  await page.getByRole('checkbox', { name: 'Cem' }).uncheck();
+  await expect(page.locator('#playerCount')).toHaveText('4 von 5');
+  await expect(page.locator('#players li.out .name')).toHaveText('Cem');
+  await expect(page.getByRole('combobox', { name: 'Stärke: Cem' })).toHaveCount(0);
+  const drawn = (await page.locator('#teamPreview .name').allTextContents()).flatMap(t => t.split(/, | & /)).sort();
+  expect(drawn).toEqual(['Anna', 'Ben', 'Dora', 'Emil']);
+  await page.reload();
+  await expect(page.locator('#playerCount')).toHaveText('4 von 5');
+  await expect(page.getByRole('checkbox', { name: 'Cem' })).not.toBeChecked();
+  await page.click('#btnAllIn');
+  await expect(page.locator('#playerCount')).toHaveText('5');
+  await expect(page.getByRole('combobox', { name: 'Stärke: Cem' })).toHaveValue('5');
+  await expect(page.locator('#allInRow')).toBeHidden();
+});
+
+test('profiles: own players, settings and tournament each; switch, rename, delete with undo', async ({ page }) => {
+  // Data from before profiles: becomes the default profile
+  await addPlayers(page, 'Anna, Ben, Cem');
+  await page.locator('#size [data-size="1"]').click();
+  await page.uncheck('#optRandom');
+  await page.click('#btnStart');
+  await expect(page.locator('#profileRow')).toBeHidden();
+
+  await openMenuAt(page, '#btnNewProfile');
+  await expect(page.locator('#profileList .name')).toHaveText(['Standard']);
+  await onDialog(page, d => d.accept('Fußball Montag'), { once: true });
+  await page.click('#btnNewProfile');
+  await expect(page.locator('#setup')).toBeVisible();
+  await expect(page.locator('#players .name')).toHaveCount(0);
+  await expect(page.locator('#btnProfile')).toHaveText('Profil: Fußball Montag');
+  await addPlayers(page, 'Kai, Kim, Uwe, Ute');
+  await page.getByRole('button', { name: 'Anzahl Teams' }).click();
+
+  // Back to the default profile: its tournament is still running
+  await page.click('#btnProfile');
+  await expect(page.locator('#profileList .name')).toHaveText(['Standard', 'Fußball Montag']);
+  await expect(page.locator('#profileList .meta')).toHaveText(['3 Mitspieler · Turnier läuft', '4 Mitspieler · gewählt']);
+  await page.locator('#profileList button.open', { hasText: 'Standard' }).click();
+  await expect(page.locator('#play')).toBeVisible();
+  await expect(page.locator('#btnProfile')).toHaveText('Profil: Standard');
+  await page.reload();
+  await expect(page.locator('#play')).toBeVisible();
+
+  // Rename, then switch: players and settings come back
+  await page.click('#btnProfile');
+  await onDialog(page, d => d.accept('Kicker Büro'), { once: true });
+  await page.getByRole('button', { name: 'Umbenennen: Standard' }).click();
+  await expect(page.locator('#profileList .name')).toHaveText(['Kicker Büro', 'Fußball Montag']);
+  await onDialog(page, d => d.accept('fußball montag'), { once: true });
+  await page.click('#btnNewProfile');
+  await expect(page.locator('#toast')).toHaveText('„fußball montag“ gibt es schon.');
+  await page.locator('#profileList button.open', { hasText: 'Fußball Montag' }).click();
+  await expect(page.locator('#players .name')).toHaveText(['Kai', 'Kim', 'Uwe', 'Ute']);
+  await expect(page.locator('#split [data-split="count"]')).toHaveAttribute('aria-pressed', 'true');
+
+  // Deleting the selected profile switches to the other one; undo brings it back
+  await page.click('#btnProfile');
+  await page.getByRole('button', { name: 'Löschen: Fußball Montag' }).click();
+  await expect(page.locator('#profileRow')).toBeHidden();
+  await expect(page.locator('#play')).toBeVisible();
+  await page.locator('#toast button').click();
+  await expect(page.locator('#btnProfile')).toHaveText('Profil: Fußball Montag');
+  await expect(page.locator('#players .name')).toHaveText(['Kai', 'Kim', 'Uwe', 'Ute']);
+  await page.reload();
+  await expect(page.locator('#players .name')).toHaveText(['Kai', 'Kim', 'Uwe', 'Ute']);
 });
 
 test('round robin: everyone meets everyone once, results make the table and the winner', async ({ page }) => {

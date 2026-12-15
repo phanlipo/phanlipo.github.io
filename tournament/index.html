@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="tournament.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-/GASWGODMuHuIxm8aUQSu9GDUQDUO6rENnbtIy2bI/Q='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-HU3oTb3N0Q/wACymRxXqkCcKEV2qqKotkMdCOAt+XDE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -43,7 +43,11 @@ main>div{display:grid;gap:12px;min-width:0}
 .team-list .who{flex:1;min-width:0;display:grid;gap:2px}
 .team-list .name{overflow-wrap:anywhere}
 .team-list small{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
-#players li{flex-wrap:wrap}
+#players li{flex-wrap:wrap;gap:4px 8px}
+#players .check{flex:1;min-width:0}
+#players .name{overflow-wrap:anywhere}
+#players li.out .name{color:var(--muted);text-decoration:line-through}
+#players .rates{flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px;padding-inline-start:34px}
 .rate{display:grid;gap:2px;font-size:12px;color:var(--muted)}
 .rate select{min-height:44px;min-width:56px;padding:0 6px;color:var(--text)}
 .games h3{margin:14px 0 4px;font-size:15px}
@@ -86,6 +90,7 @@ table.standings{border-collapse:collapse;width:100%;font-size:14px;font-variant-
 </header>
 
 <main>
+  <div class="row" id="profileRow" hidden><button type="button" class="btn" id="btnProfile"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#users-group"/></svg><span></span></button></div>
   <!-- Setup: only shown while no tournament is running -->
   <div id="setup">
     <section class="card" aria-labelledby="h-players">
@@ -98,20 +103,36 @@ table.standings{border-collapse:collapse;width:100%;font-size:14px;font-variant-
         <button type="submit" class="btn primary"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#plus"/></svg><span data-i18n="add">Hinzufügen</span></button>
       </form>
       <p class="form-error" id="addError" role="alert" hidden></p>
+      <p class="muted" id="presentInfo" data-i18n="presentInfo" hidden>Haken weg = spielt diesmal nicht mit. Die Person bleibt mit ihren Stärken gespeichert.</p>
       <ul class="list-rows wrap" id="players"></ul>
+      <div class="row" id="allInRow" hidden>
+        <button type="button" class="btn" id="btnAllIn"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#checks"/></svg><span data-i18n="allIn">Alle dabei</span></button>
+      </div>
     </section>
 
     <section class="card" aria-labelledby="h-teams">
       <h2 id="h-teams"><span class="step">2</span><span data-i18n="teams">Teams</span></h2>
+      <div class="seg" role="group" aria-label="Einteilung" data-i18n-attr="aria-label:splitLabel" id="split">
+        <button type="button" aria-pressed="true" data-split="size"><span data-i18n="splitSize">Personen je Team</span></button>
+        <button type="button" aria-pressed="false" data-split="count"><span data-i18n="splitCount">Anzahl Teams</span></button>
+      </div>
       <div class="seg" role="group" aria-label="Personen je Team" data-i18n-attr="aria-label:sizeLabel" id="size">
         <button type="button" aria-pressed="false" data-size="1"><span data-i18n="size1">Einzeln</span></button>
         <button type="button" aria-pressed="true" data-size="2"><span data-i18n="size2">2er</span></button>
         <button type="button" aria-pressed="false" data-size="3"><span data-i18n="size3">3er</span></button>
         <button type="button" aria-pressed="false" data-size="4"><span data-i18n="size4">4er</span></button>
       </div>
+      <div class="seg" role="group" aria-label="Anzahl Teams" data-i18n-attr="aria-label:countLabel" id="count" hidden>
+        <button type="button" aria-pressed="true" data-count="2"><span>2</span></button>
+        <button type="button" aria-pressed="false" data-count="3"><span>3</span></button>
+        <button type="button" aria-pressed="false" data-count="4"><span>4</span></button>
+        <button type="button" aria-pressed="false" data-count="5"><span>5</span></button>
+        <button type="button" aria-pressed="false" data-count="6"><span>6</span></button>
+      </div>
       <label class="check"><input type="checkbox" id="optRandom" checked><span><span data-i18n="random">Teams zufällig auslosen</span><small data-i18n="randomInfo">Sonst bilden die Mitspieler in der eingetragenen Reihenfolge die Teams.</small></span></label>
       <label class="check" id="balanceWrap"><input type="checkbox" id="optBalance"><span><span data-i18n="balance">Nach Stärke ausgleichen</span><small data-i18n="balanceInfo">Bei den Mitspielern je Person eine Stärke wählen (1 = Anfänger, 5 = Profi). Die Teams werden möglichst gleich stark, „Neu auslosen“ mischt trotzdem neu.</small></span></label>
       <label class="check" id="positionsWrap"><input type="checkbox" id="optPositions"><span><span data-i18n="positions">Stärke je Position (Abwehr / Sturm)</span><small data-i18n="positionsInfo">Z. B. für Kicker: je Person eine Stärke in der Abwehr und im Sturm. Im Team spielt jede Person dort, wo sie dem Team am meisten bringt.</small></span></label>
+      <label class="check" id="keeperWrap"><input type="checkbox" id="optKeeper"><span><span data-i18n="keeper">Mit Torwart</span><small data-i18n="keeperInfo">Z. B. für Fußball: jedes Team bekommt genau einen Torwart, dafür hat jede Person zusätzlich eine Torwart-Stärke.</small></span></label>
       <p class="notice info" id="teamNote" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#info-circle"/></svg><span></span></p>
       <ul class="list-rows wrap team-list" id="teamPreview"></ul>
       <div class="row" id="shuffleRow">
@@ -211,6 +232,13 @@ table.standings{border-collapse:collapse;width:100%;font-size:14px;font-variant-
   <ul class="list-rows wrap team-list" id="teamList"></ul>
 </details>
 
+<section class="card" data-menu data-icon="users-group" id="profilesPage" aria-labelledby="h-profiles">
+  <h2 id="h-profiles" data-i18n="profiles">Profile</h2>
+  <p class="muted" data-i18n="profilesInfo">Jedes Profil hat eigene Mitspieler, Stärken, Einstellungen und ein eigenes laufendes Turnier – z. B. „Fußball Montag“ und „Kicker Büro“.</p>
+  <ul class="list-rows wrap" id="profileList"></ul>
+  <div class="row"><button type="button" class="btn" id="btnNewProfile"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#plus"/></svg><span data-i18n="newProfile">Neues Profil</span></button></div>
+</section>
+
 <div class="menu-list" data-menu id="playMenu" hidden>
   <button type="button" id="btnCopy"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#copy"/></svg><span data-i18n="copy">Spielplan &amp; Tabelle kopieren</span></button>
   <button type="button" id="btnNew" class="danger"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#restore"/></svg><span data-i18n="newT">Neues Turnier</span></button>
@@ -236,9 +264,13 @@ table.standings{border-collapse:collapse;width:100%;font-size:14px;font-variant-
   <h3>Bedienung</h3>
   <ul>
     <li><b>Mitspieler</b> eintragen – mehrere auf einmal mit Komma getrennt. Einzelne Namen entfernt der Papierkorb (rückgängig möglich).</li>
+    <li><b>Profile</b> (im Menü): Für verschiedene Runden je ein Profil mit eigenen Mitspielern, Stärken, Einstellungen und eigenem laufendem Turnier. Sobald es mehr als eins gibt, zeigt ein Knopf oben, welches gewählt ist.</li>
+    <li><b>Fester Kader:</b> Alle Eingetragenen bleiben mit ihren Stärken gespeichert. Wer diesmal nicht mitspielt, bekommt keinen Haken und wird nicht ausgelost; „Alle dabei“ setzt alle Haken wieder.</li>
+    <li><b>Anzahl Teams:</b> Statt „Personen je Team“ lässt sich eine feste Zahl von Teams wählen, z. B. 2 Mannschaften – alle Anwesenden werden möglichst gleichmäßig verteilt. Teams mit mehr als 4 Personen heißen „Team 1“, „Team 2“ …; die Mitglieder stehen darunter und auf der Seite „Teams“ im Menü.</li>
     <li><b>Teams:</b> Einzeln oder 2er-, 3er-, 4er-Teams. Die App lost zufällig aus; „Neu auslosen“ mischt noch einmal. Geht es nicht auf, bekommen einzelne Teams eine Person mehr (die wechseln sich z. B. ab).</li>
     <li><b>Nach Stärke ausgleichen:</b> Bei jedem Mitspieler eine Stärke von 1 (Anfänger) bis 5 (Profi) wählen, ohne Wahl zählt 3. Die App sucht unter vielen Auslosungen eine, bei der die Teams möglichst gleich stark sind; neben jedem Team steht seine durchschnittliche Stärke. „Neu auslosen“ ergibt andere, ebenso ausgeglichene Teams.</li>
     <li><b>Stärke je Position:</b> Für Spiele mit Abwehr und Sturm (z. B. Kicker) bekommt jede Person zwei Werte. Im Team spielt die erste Hälfte in der Abwehr, der Rest im Sturm – verteilt so, dass das Team am meisten herausholt. Ausgeglichen werden die Gesamtstärke und Abwehr und Sturm für sich. Wer wo spielt, steht unter dem Team.</li>
+    <li><b>Mit Torwart:</b> Z. B. für Fußball bekommt jedes Team genau einen Torwart, die übrigen teilen sich Abwehr und Sturm. Jede Person hat dann zusätzlich eine Torwart-Stärke; ausgeglichen werden auch die Torhüter. Wer nie ins Tor will, bekommt dort eine 1.</li>
     <li><b>Jeder gegen jeden:</b> Jedes Team spielt einmal gegen jedes andere, bei „Hin- und Rückspiel“ zweimal. Bei ungerader Teamzahl hat in jeder Runde ein Team spielfrei. Die Runden sind so verteilt, dass niemand lange warten muss.</li>
     <li><b>K.-o.-System:</b> Wer verliert, scheidet aus. Bei einer Teamzahl, die keine Zweierpotenz ist (z. B. 6), kommen einige Teams per Freilos direkt in die zweite Runde. Unentschieden gibt es hier nicht.</li>
     <li><b>Ergebnisse:</b> „Ergebnis eintragen“ beim nächsten Spiel oder ein Spiel im Spielplan antippen. Ein eingetragenes Ergebnis lässt sich jederzeit ändern oder löschen; im K.-o.-System werden dann spätere Spiele des betroffenen Zweigs zurückgesetzt.</li>
@@ -253,9 +285,13 @@ table.standings{border-collapse:collapse;width:100%;font-size:14px;font-variant-
   <h3>How to use</h3>
   <ul>
     <li>Enter the <b>players</b> – several at once separated by commas. The bin removes a single name (can be undone).</li>
+    <li><b>Profiles</b> (in the menu): one profile per group, each with its own players, strengths, settings and running tournament. As soon as there is more than one, a button at the top shows which one is selected.</li>
+    <li><b>Fixed squad:</b> everyone entered stays saved with their strengths. Untick whoever is not playing this time and they are left out of the draw; “Everyone plays” ticks everyone again.</li>
+    <li><b>Number of teams:</b> instead of “People per team” you can pick a fixed number of teams, e.g. 2 sides – everyone present is spread as evenly as possible. Teams of more than 4 are called “Team 1”, “Team 2” …; their members are listed below and on the “Teams” page in the menu.</li>
     <li><b>Teams:</b> singles or teams of 2, 3 or 4. The app draws them at random; “Draw again” shuffles once more. If it does not add up, some teams get one person more (who take turns, for example).</li>
     <li><b>Balance by strength:</b> choose a strength from 1 (beginner) to 5 (pro) for each player; without a choice it counts as 3. Out of many draws the app picks one where the teams are as equal as possible; each team shows its average strength. “Draw again” gives other, equally balanced teams.</li>
     <li><b>Strength per position:</b> for games with defence and attack (e.g. table football) each person gets two values. In a team the first half plays defence, the rest attack – split so the team gets the most out of it. Overall strength as well as defence and attack on their own are balanced. Who plays where is shown below the team.</li>
+    <li><b>With goalkeeper:</b> e.g. for football every team gets exactly one goalkeeper, the others share defence and attack. Each person then also has a goalkeeper strength; goalkeepers are balanced too. Whoever never wants to go in goal gets a 1 there.</li>
     <li><b>Round robin:</b> every team plays every other team once, with “Home and away” twice. With an odd number of teams one team sits out each round. Rounds are spread so nobody waits long.</li>
     <li><b>Knockout:</b> whoever loses is out. If the number of teams is not a power of two (e.g. 6), some teams get a bye straight into the second round. There are no draws here.</li>
     <li><b>Results:</b> “Enter result” for the next match, or tap any match in the schedule. A result can be changed or deleted at any time; in a knockout, later matches of that branch are reset.</li>
@@ -284,7 +320,7 @@ table.standings{border-collapse:collapse;width:100%;font-size:14px;font-variant-
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 5a5a5db16f32</p>
+  <p class="footer-version">Version 1ede5abc3257</p>
   <!-- footer:end -->
 </footer>
 
@@ -295,7 +331,7 @@ table.standings{border-collapse:collapse;width:100%;font-size:14px;font-variant-
 'use strict';
 Tools.i18n({
   de:{nTeams:'{n} Teams',teamNote:'{p} Personen ergeben {n} Teams – {x} davon mit einer Person mehr.',
-    infoRr:'{g} Spiele in {r} Runden',infoKo:'{g} Spiele, wer verliert, scheidet aus',
+    infoRr:'{g} Spiele in {r} Runden',infoKo:'{g} Spiele, wer verliert, scheidet aus',infoRr1:'1 Spiel',infoKo1:'1 Spiel, wer gewinnt, ist Sieger',
     round:'Runde {n}',final:'Finale',semi:'Halbfinale',quarter:'Viertelfinale',r16:'Achtelfinale',
     gameNo:'Spiel {n}',winnerOf:'Sieger Spiel {n}',bye:'Spielfrei: {t}',koBye:'Freilos: {t}',
     open:'offen',done:'{d} von {n}',laterGame:'Danach: {a} gegen {b}',vs:'{a} gegen {b}',
@@ -304,7 +340,10 @@ Tools.i18n({
     noDraw:'Im K.-o.-System braucht es einen Sieger – kein Unentschieden.',resultCleared:'Ergebnis von Spiel {n} gelöscht',
     reset:'Spätere Spiele dieses Zweigs zurückgesetzt.',newQ:'Neues Turnier anfangen? Spielplan und Ergebnisse dieses Turniers gehen verloren; die Mitspieler bleiben.',
     newOk:'Neues Turnier',copied:'Kopiert',copyFail:'Kopieren nicht möglich',scheduleH:'Spielplan',
-    rateS:'Stärke',rateD:'Abwehr',rateA:'Sturm',strength:'Stärke {n}',posLine:'Abwehr: {d} · Sturm: {a}',
+    rateS:'Stärke',rateG:'Tor',rateD:'Abwehr',rateA:'Sturm',strength:'Stärke {n}',posG:'Tor: {n}',posD:'Abwehr: {n}',posA:'Sturm: {n}',
+    countBadge:'{p} von {n}',defaultProfile:'Standard',profileBtn:'Profil: {name}',profileMeta:'{n} Mitspieler',profileRunning:'Turnier läuft',
+    profileActive:'gewählt',rename:'Umbenennen',profileQ:'Name des Profils, z. B. „Fußball Montag“:',profileDup:'„{name}“ gibt es schon.',
+    profileRemoved:'Profil „{name}“ gelöscht',
     'mcp.result':'Ergebnis eingetragen'},
   en:{title:'Tournament',sub:'Draw teams, schedule, table',players:'Players',nameLabel:'Name',namePh:'e.g. Anna, Ben',add:'Add',
     teams:'Teams',sizeLabel:'People per team',size1:'Singles',size2:'Pairs',size3:'Threes',size4:'Fours',
@@ -319,9 +358,16 @@ Tools.i18n({
     teamsPage:'Teams',copy:'Copy schedule & table',newT:'New tournament',
     balance:'Balance by strength',balanceInfo:'Choose a strength for each player (1 = beginner, 5 = pro). Teams come out as equal as possible; “Draw again” still shuffles.',
     positions:'Strength per position (defence / attack)',positionsInfo:'E.g. for table football: a strength in defence and in attack for each player. In a team everyone plays where they help the team most.',
-    rateS:'Strength',rateD:'Defence',rateA:'Attack',strength:'Strength {n}',posLine:'Defence: {d} · Attack: {a}',
+    rateS:'Strength',rateG:'Goal',rateD:'Defence',rateA:'Attack',strength:'Strength {n}',posG:'Goal: {n}',posD:'Defence: {n}',posA:'Attack: {n}',
+    splitLabel:'Split',splitSize:'People per team',splitCount:'Number of teams',countLabel:'Number of teams',
+    keeper:'With goalkeeper',keeperInfo:'E.g. for football: every team gets exactly one goalkeeper; each person also has a goalkeeper strength.',
+    presentInfo:'Untick = not playing this time. The person stays saved with their strengths.',allIn:'Everyone plays',
+    countBadge:'{p} of {n}',defaultProfile:'Default',profileBtn:'Profile: {name}',profileMeta:'{n} players',profileRunning:'tournament running',
+    profileActive:'selected',rename:'Rename',profileQ:'Name of the profile, e.g. “Football Monday”:',profileDup:'“{name}” already exists.',
+    profileRemoved:'Profile “{name}” deleted',profiles:'Profiles',newProfile:'New profile',
+    profilesInfo:'Each profile has its own players, strengths, settings and its own running tournament – e.g. “Football Monday” and “Office table football”.',
     nTeams:'{n} teams',teamNote:'{p} people make {n} teams – {x} of them with one person more.',
-    infoRr:'{g} matches in {r} rounds',infoKo:'{g} matches, whoever loses is out',
+    infoRr:'{g} matches in {r} rounds',infoKo:'{g} matches, whoever loses is out',infoRr1:'1 match',infoKo1:'1 match, the winner takes it',
     round:'Round {n}',final:'Final',semi:'Semi-finals',quarter:'Quarter-finals',r16:'Round of 16',
     gameNo:'Match {n}',winnerOf:'Winner match {n}',bye:'Sits out: {t}',koBye:'Bye: {t}',
     open:'open',done:'{d} of {n}',laterGame:'After that: {a} vs {b}',vs:'{a} vs {b}',
@@ -336,77 +382,132 @@ const t=Tools.t, T=window.Tournament, $=Tools.$;
 const MAX_PLAYERS=64;
 // Keys: tournament.setup.v1 (players and choices), tournament.current.v1 (the running tournament)
 const LS_SETUP='tournament.setup.v1', LS_CUR='tournament.current.v1';
-const setup=Object.assign({players:[],size:2,random:true,seed:T.newSeed(),mode:'rr',balance:false,positions:false,ratings:{}},Tools.load(LS_SETUP,{}));
-if(!setup.ratings||typeof setup.ratings!=='object'||Array.isArray(setup.ratings))setup.ratings={};
+const isObj=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+function normSetup(raw){
+  const s=Object.assign({players:[],size:2,random:true,seed:T.newSeed(),mode:'rr',split:'size',count:2,balance:false,positions:false,keeper:false,ratings:{},absent:[]},isObj(raw)?raw:{});
+  if(!Array.isArray(s.players))s.players=[];
+  s.players=s.players.filter(p=>typeof p==='string');
+  if(!isObj(s.ratings))s.ratings={};
+  if(!Array.isArray(s.absent))s.absent=[];
+  if(!['size','count'].includes(s.split))s.split='size';
+  if(!(Number.isInteger(s.count)&&s.count>=2&&s.count<=6))s.count=2;
+  return s;
+}
+const setup=normSetup(Tools.load(LS_SETUP,{}));
+// Swaps the content of the setup object (other code keeps its reference)
+function replaceSetup(raw){ const n=normSetup(raw); for(const k of Object.keys(setup))delete setup[k]; Object.assign(setup,n); }
 let cur=Tools.load(LS_CUR,null);
 if(cur&&!T.valid(cur)){ Tools.diag.log('stored tournament invalid – discarded'); cur=null; }
 const saveSetup=()=>Tools.save(LS_SETUP,setup);
 const saveCur=()=>{ if(cur)Tools.save(LS_CUR,cur); else Tools.remove(LS_CUR); };
+
+/* ---------- Profiles: several squads with their own settings and tournament ----------
+   tournament.profiles.v1: { active: name ('' = the first, default profile), order: [names],
+   saved: { name: { setup, current } } } – the active profile itself lives in setup.v1 / current.v1,
+   so older data and backups without profiles simply are the default profile. */
+const LS_PROF='tournament.profiles.v1';
+const prof=(()=>{
+  const p=Tools.load(LS_PROF,null), out={active:'',order:[],saved:{}};
+  if(isObj(p)){
+    if(typeof p.active==='string')out.active=p.active;
+    if(isObj(p.saved))for(const [k,v] of Object.entries(p.saved))if(isObj(v)&&k!==out.active)out.saved[k]=v;
+    if(Array.isArray(p.order))out.order=p.order.filter((n,i,a)=>typeof n==='string'&&a.indexOf(n)===i&&(n===out.active||n in out.saved));
+  }
+  for(const n of [out.active,...Object.keys(out.saved)])if(!out.order.includes(n))out.order.push(n);
+  return out;
+})();
+const saveProf=()=>Tools.save(LS_PROF,prof);
+const profLabel=n=>n||t('defaultProfile');
 const fmtN=n=>Tools.fmt(n,0);
 
+// The squad stays saved; only who is ticked plays this time
+const present=()=>setup.players.filter(p=>!setup.absent.includes(p));
+const countMode=()=>setup.split==='count';
 // Balancing: only when drawing at random and with teams of 2 or more
-const balanced=()=>setup.random&&setup.balance&&setup.size>1;
+const balanced=()=>setup.random&&setup.balance&&(countMode()||setup.size>1);
+const posMode=()=>setup.positions?(setup.keeper?'gda':'da'):null;
+const rateKeys=()=>({gda:['g','d','a'],da:['d','a']})[posMode()]||['s'];
 let previewCache={key:'',teams:[]};
 function previewTeams(){
-  if(!balanced())return T.makeTeams(setup.players,setup.size,setup.random?setup.seed:null);
-  const key=JSON.stringify([setup.players,setup.size,setup.seed,setup.positions,setup.players.map(p=>setup.ratings[p]||null)]);
-  if(previewCache.key!==key)previewCache={key,teams:T.balanceTeams(setup.players,setup.size,setup.seed,setup.ratings,setup.positions)};
+  const players=present(), count=countMode()?setup.count:null;
+  if(!balanced())return T.makeTeams(players,setup.size,setup.random?setup.seed:null,count);
+  const key=JSON.stringify([players,setup.size,count,setup.seed,posMode(),players.map(p=>setup.ratings[p]||null)]);
+  if(previewCache.key!==key)previewCache={key,teams:T.balanceTeams(players,setup.size,setup.seed,setup.ratings,posMode(),count)};
   return previewCache.teams;
 }
 const fmtStrength=n=>Tools.fmt(n,1);
-const teamName=team=>T.teamName(team);
+const teamName=(team,i)=>T.teamName(team,i);
 
 function modeInfo(mode,n){
   if(n<2)return '';
   const s=T.stats(mode,n);
+  if(s.games===1)return t(mode==='ko'?'infoKo1':'infoRr1');
   return mode==='ko'?t('infoKo',{g:fmtN(s.games)}):t('infoRr',{g:fmtN(s.games),r:fmtN(s.rounds)});
 }
 
 /* ---------- Setup ---------- */
 function renderSetup(){
-  $('playerCount').textContent=fmtN(setup.players.length);
+  renderProfiles();
+  const here=present().length, all=setup.players.length;
+  $('playerCount').textContent=here===all?fmtN(all):t('countBadge',{p:fmtN(here),n:fmtN(all)});
+  $('presentInfo').hidden=!all;
+  $('allInRow').hidden=here===all;
   const ul=$('players'); ul.textContent='';
   if(!setup.players.length){
     const li=document.createElement('li'); li.className='muted'; li.textContent=t('noPlayers'); ul.append(li);
   }
   setup.players.forEach((name,i)=>{
-    const li=document.createElement('li');
-    const s=document.createElement('span'); s.className='name'; s.textContent=name; s.style.flex='1';
-    li.append(s);
-    if(balanced())for(const key of setup.positions?['d','a']:['s'])li.append(rateField(name,key));
+    const li=document.createElement('li'), out=setup.absent.includes(name);
+    if(out)li.className='out';
+    const lab=document.createElement('label'); lab.className='check';
+    const cb=document.createElement('input'); cb.type='checkbox'; cb.checked=!out; cb.dataset.present=name;
+    const s=document.createElement('span'); s.className='name'; s.textContent=name;
+    lab.append(cb,s); li.append(lab);
     const b=document.createElement('button'); b.type='button'; b.className='btn icon'; b.innerHTML=Tools.icon('trash');
     b.setAttribute('aria-label',Tools.t('ask.delete')+': '+name); b.title=Tools.t('ask.delete');
     b.addEventListener('click',()=>removePlayer(i));
-    li.append(b); ul.append(li);
+    li.append(b);
+    if(balanced()&&!out){ const r=document.createElement('div'); r.className='rates'; for(const key of rateKeys())r.append(rateField(name,key)); li.append(r); }
+    ul.append(li);
   });
+  for(const b of document.querySelectorAll('#split button'))b.setAttribute('aria-pressed',String(b.dataset.split===setup.split));
   for(const b of document.querySelectorAll('#size button'))b.setAttribute('aria-pressed',String(+b.dataset.size===setup.size));
+  for(const b of document.querySelectorAll('#count button'))b.setAttribute('aria-pressed',String(+b.dataset.count===setup.count));
+  $('size').hidden=countMode(); $('count').hidden=!countMode();
   $('optRandom').checked=setup.random;
-  $('balanceWrap').hidden=!setup.random||setup.size<2;
+  $('balanceWrap').hidden=!setup.random||(!countMode()&&setup.size<2);
   $('optBalance').checked=setup.balance;
   $('positionsWrap').hidden=!balanced();
   $('optPositions').checked=setup.positions;
+  $('keeperWrap').hidden=!balanced()||!setup.positions;
+  $('optKeeper').checked=setup.keeper;
   const teams=previewTeams();
   const pv=$('teamPreview'); pv.textContent='';
-  if(setup.size>1||setup.random)for(const team of teams)pv.append(teamRow(team));
+  if(countMode()||setup.size>1||setup.random)teams.forEach((team,i)=>pv.append(teamRow(team,i)));
   pv.hidden=!pv.children.length;
   $('shuffleRow').hidden=!setup.random||teams.length<2;
-  const big=teams.filter(x=>x.members.length>setup.size).length;
+  const min=Math.min(...teams.map(x=>x.members.length));
+  const big=teams.length>1?teams.filter(x=>x.members.length>min).length:0;
   $('teamNote').hidden=!big;
-  $('teamNote').lastChild.textContent=big?t('teamNote',{p:fmtN(setup.players.length),n:fmtN(teams.length),x:fmtN(big)}):'';
+  $('teamNote').lastChild.textContent=big?t('teamNote',{p:fmtN(present().length),n:fmtN(teams.length),x:fmtN(big)}):'';
   for(const r of document.querySelectorAll('input[name=mode]'))r.checked=r.value===setup.mode;
   for(const s of document.querySelectorAll('[data-mode-info]'))s.textContent=modeInfo(s.dataset.modeInfo,teams.length);
   const ok=teams.length>=2;
   $('btnStart').disabled=!ok; $('startNote').hidden=ok;
 }
-function teamRow(team){
+function teamRow(team,i){
   const li=document.createElement('li');
   const who=document.createElement('span'); who.className='who';
-  const s=document.createElement('span'); s.className='name'; s.textContent=teamName(team);
+  const name=teamName(team,i);
+  const s=document.createElement('span'); s.className='name'; s.textContent=name;
   who.append(s);
+  // Who plays where; a team named by number lists its members
+  let line='';
   if(Array.isArray(team.pos)){
-    const by=p=>team.members.filter((_,i)=>team.pos[i]===p).join(', ')||'–';
-    const sm=document.createElement('small'); sm.textContent=t('posLine',{d:by('d'),a:by('a')}); who.append(sm);
-  }
+    const by=p=>team.members.filter((_,j)=>team.pos[j]===p).join(', ');
+    line=[['g','posG'],['d','posD'],['a','posA']].filter(([p])=>team.pos.includes(p)).map(([p,k])=>t(k,{n:by(p)})).join(' · ');
+  } else if(name!==teamName(team))line=teamName(team);
+  if(line){ const sm=document.createElement('small'); sm.textContent=line; who.append(sm); }
   li.append(who);
   if(typeof team.strength==='number'){ const b=document.createElement('span'); b.className='badge'; b.textContent=t('strength',{n:fmtStrength(team.strength)}); li.append(b); }
   return li;
@@ -414,7 +515,7 @@ function teamRow(team){
 // Strength 1–5 of one player (s = overall, d = defence, a = attack)
 function rateField(name,key){
   const lab=document.createElement('label'); lab.className='rate';
-  const cap=document.createElement('span'); cap.textContent=t({s:'rateS',d:'rateD',a:'rateA'}[key]);
+  const cap=document.createElement('span'); cap.textContent=t({s:'rateS',g:'rateG',d:'rateD',a:'rateA'}[key]);
   const sel=document.createElement('select');
   sel.setAttribute('aria-label',cap.textContent+': '+name);
   for(let v=T.RATING_MIN;v<=T.RATING_MAX;v++){ const o=document.createElement('option'); o.value=String(v); o.textContent=fmtN(v); sel.append(o); }
@@ -423,6 +524,17 @@ function rateField(name,key){
   lab.append(cap,sel); return lab;
 }
 $('players').addEventListener('change',e=>{
+  const cb=e.target.closest('input[data-present]');
+  if(cb){
+    const name=cb.dataset.present;
+    setup.absent=setup.absent.filter(p=>p!==name);
+    if(!cb.checked)setup.absent.push(name);
+    saveSetup(); renderSetup();
+    const again=[...document.querySelectorAll('#players input[data-present]')].find(x=>x.dataset.present===name);
+    if(again)again.focus();
+    Tools.diag.log('presence',{present:present().length,all:setup.players.length});
+    return;
+  }
   const sel=e.target.closest('select[data-player]'); if(!sel)return;
   const r=setup.ratings[sel.dataset.player]=Object.assign({},setup.ratings[sel.dataset.player]);
   r[sel.dataset.key]=+sel.value;
@@ -445,12 +557,14 @@ function addPlayers(text){
   return err.hidden;
 }
 function removePlayer(i){
-  const [name]=setup.players.splice(i,1), rating=setup.ratings[name];
+  const [name]=setup.players.splice(i,1), rating=setup.ratings[name], wasOut=setup.absent.includes(name);
   delete setup.ratings[name];
+  setup.absent=setup.absent.filter(p=>p!==name);
   saveSetup(); renderSetup();
   Tools.undo(t('removed',{name}),()=>{
     setup.players.splice(Math.min(i,setup.players.length),0,name);
     if(rating)setup.ratings[name]=rating;
+    if(wasOut)setup.absent.push(name);
     saveSetup(); renderSetup();
   });
 }
@@ -463,6 +577,10 @@ $('addForm').addEventListener('submit',e=>{
 for(const b of document.querySelectorAll('#size button'))b.addEventListener('click',()=>{ setup.size=+b.dataset.size; saveSetup(); renderSetup(); });
 $('optRandom').addEventListener('change',e=>{ setup.random=e.target.checked; saveSetup(); renderSetup(); });
 $('optBalance').addEventListener('change',e=>{ setup.balance=e.target.checked; saveSetup(); renderSetup(); Tools.diag.log('balance',{on:setup.balance}); });
+$('optKeeper').addEventListener('change',e=>{ setup.keeper=e.target.checked; saveSetup(); renderSetup(); Tools.diag.log('keeper',{on:setup.keeper}); });
+$('btnAllIn').addEventListener('click',()=>{ setup.absent=[]; saveSetup(); renderSetup(); });
+for(const b of document.querySelectorAll('#split button'))b.addEventListener('click',()=>{ setup.split=b.dataset.split; saveSetup(); renderSetup(); });
+for(const b of document.querySelectorAll('#count button'))b.addEventListener('click',()=>{ setup.count=+b.dataset.count; saveSetup(); renderSetup(); });
 $('optPositions').addEventListener('change',e=>{ setup.positions=e.target.checked; saveSetup(); renderSetup(); Tools.diag.log('positions',{on:setup.positions}); });
 $('btnShuffle').addEventListener('click',()=>{ setup.seed=T.newSeed(); saveSetup(); renderSetup(); Tools.diag.log('teams shuffled'); });
 for(const r of document.querySelectorAll('input[name=mode]'))r.addEventListener('change',()=>{ if(r.checked){ setup.mode=r.value; saveSetup(); renderSetup(); } });
@@ -482,15 +600,94 @@ function roundTitle(r){
   const left=T.koRounds(cur)-r;
   return [t('final'),t('semi'),t('quarter'),t('r16')][left]||t('round',{n:fmtN(r)});
 }
-const nameOf=i=>teamName(cur.teams[i]);
+const nameOf=i=>teamName(cur.teams[i],i);
 function sideText(g,side){
   const ti=g[side];
   if(ti!=null)return nameOf(ti);
   const from=g[side==='a'?'fromA':'fromB'];
   return t('winnerOf',{n:fmtN(from)});
 }
+function renderProfiles(){
+  const many=prof.order.length>1;
+  $('profileRow').hidden=!many;
+  $('btnProfile').lastChild.textContent=t('profileBtn',{name:profLabel(prof.active)});
+  const ul=$('profileList'); ul.textContent='';
+  for(const name of prof.order){
+    const active=name===prof.active, d=active?{setup,current:cur}:prof.saved[name]||{};
+    const li=document.createElement('li'); if(active)li.className='current';
+    const open=document.createElement('button'); open.type='button'; open.className='open'; open.dataset.profile=name;
+    if(active)open.setAttribute('aria-current','true');
+    const nm=document.createElement('span'); nm.className='name'; nm.textContent=profLabel(name);
+    const meta=document.createElement('span'); meta.className='meta';
+    const players=Array.isArray(d.setup?.players)?d.setup.players.length:0;
+    meta.textContent=[t('profileMeta',{n:fmtN(players)}),d.current?t('profileRunning'):'',active?t('profileActive'):''].filter(Boolean).join(' · ');
+    open.append(nm,meta); open.addEventListener('click',()=>switchProfile(name));
+    const ren=document.createElement('button'); ren.type='button'; ren.className='btn icon'; ren.innerHTML=Tools.icon('pencil');
+    ren.setAttribute('aria-label',t('rename')+': '+profLabel(name)); ren.title=t('rename');
+    ren.addEventListener('click',()=>renameProfile(name));
+    li.append(open,ren);
+    if(many){
+      const del=document.createElement('button'); del.type='button'; del.className='btn icon'; del.innerHTML=Tools.icon('trash');
+      del.setAttribute('aria-label',Tools.t('ask.delete')+': '+profLabel(name)); del.title=Tools.t('ask.delete');
+      del.addEventListener('click',()=>deleteProfile(name));
+      li.append(del);
+    }
+    ul.append(li);
+  }
+}
+// Puts the active profile away and loads another one
+function stash(){ prof.saved[prof.active]={setup:JSON.parse(JSON.stringify(setup)),current:cur}; }
+function activate(name){
+  const d=prof.saved[name]||{};
+  delete prof.saved[name];
+  prof.active=name;
+  replaceSetup(d.setup);
+  cur=d.current&&T.valid(d.current)?d.current:null;
+  saveSetup(); saveCur(); saveProf(); render();
+  Tools.diag.log('profile switched',{profiles:prof.order.length});
+}
+function switchProfile(name){
+  if(name!==prof.active){ stash(); activate(name); window.scrollTo(0,0); }
+  Tools.menu.close();
+}
+async function askName(value,except){
+  const v=await Tools.prompt(t('profileQ'),{value});
+  if(v==null)return null;
+  const n=v.trim().replace(/\s+/g,' ').slice(0,40);
+  if(!n)return null;
+  if(prof.order.some(x=>x!==except&&profLabel(x).toLowerCase()===n.toLowerCase())){ Tools.toast(t('profileDup',{name:n})); return null; }
+  return n;
+}
+$('btnNewProfile').addEventListener('click',async()=>{
+  const name=await askName('',null);
+  if(name==null)return;
+  stash(); prof.order.push(name); activate(name);
+  Tools.menu.close(); window.scrollTo(0,0);
+});
+async function renameProfile(name){
+  const n=await askName(profLabel(name),name);
+  if(n==null||n===name)return;
+  prof.order[prof.order.indexOf(name)]=n;
+  if(name===prof.active)prof.active=n; else { prof.saved[n]=prof.saved[name]; delete prof.saved[name]; }
+  saveProf(); renderProfiles();
+}
+function deleteProfile(name){
+  if(prof.order.length<2)return;
+  const i=prof.order.indexOf(name), wasActive=name===prof.active;
+  const d=wasActive?{setup:JSON.parse(JSON.stringify(setup)),current:cur}:prof.saved[name];
+  prof.order.splice(i,1);
+  if(wasActive)activate(prof.order[0]); else { delete prof.saved[name]; saveProf(); renderProfiles(); }
+  Tools.undo(t('profileRemoved',{name:profLabel(name)}),()=>{
+    prof.order.splice(Math.min(i,prof.order.length),0,name);
+    prof.saved[name]=d;
+    if(wasActive){ stash(); activate(name); } else { saveProf(); renderProfiles(); }
+  });
+}
+$('btnProfile').addEventListener('click',()=>Tools.menu.open('profilesPage'));
+
 function render(){
   const playing=!!cur;
+  if(playing)renderProfiles();
   $('setup').hidden=playing; $('play').hidden=!playing;
   $('teamsPage').hidden=!playing; $('playMenu').hidden=!playing;
   if(!playing){ renderSetup(); return; }
@@ -522,7 +719,7 @@ function render(){
   if(rr)renderTable();
   // Teams page in the menu
   const tl=$('teamList'); tl.textContent='';
-  for(const team of cur.teams)tl.append(teamRow(team));
+  cur.teams.forEach((team,i)=>tl.append(teamRow(team,i)));
 }
 function renderGames(games,next){
   const box=$('games'); box.textContent='';
@@ -644,24 +841,32 @@ $('btnNew').addEventListener('click',async()=>{
 
 render();
 Tools.onLang(render);
-Tools.diag.info(()=>({players:setup.players.length,size:setup.size,random:setup.random,balance:setup.balance,positions:setup.positions,mode:cur?cur.mode:setup.mode,
+Tools.diag.info(()=>({profiles:prof.order.length,players:setup.players.length,present:present().length,split:setup.split,count:setup.count,keeper:setup.keeper,size:setup.size,random:setup.random,balance:setup.balance,positions:setup.positions,mode:cur?cur.mode:setup.mode,
   running:!!cur,teams:cur?cur.teams.length:0,games:cur?T.games(cur).length:0,results:cur?Object.keys(cur.results).length:0}));
 
 /* ---------- WebMCP ---------- */
 function stateForAgent(){
   if(!cur){
-    const out={running:false,players:setup.players.slice(),teamSize:setup.size,format:setup.mode};
-    if(balanced())out.balancedByStrength={perPosition:!!setup.positions};
+    const out={running:false,players:present()};
+    if(prof.order.length>1)out.profile=profLabel(prof.active);
+    if(setup.absent.length)out.notPlaying=setup.players.filter(p=>setup.absent.includes(p));
+    if(countMode())out.numberOfTeams=setup.count; else out.teamSize=setup.size;
+    out.format=setup.mode;
+    if(balanced())out.balancedByStrength={perPosition:!!setup.positions,goalkeeper:!!(setup.positions&&setup.keeper)};
     return out;
   }
   const name=i=>i==null?null:nameOf(i);
-  const team=x=>{
-    const o={name:teamName(x),members:x.members.slice()};
-    if(Array.isArray(x.pos)){ o.defence=x.members.filter((_,i)=>x.pos[i]==='d'); o.attack=x.members.filter((_,i)=>x.pos[i]==='a'); }
+  const team=(x,i)=>{
+    const o={name:teamName(x,i),members:x.members.slice()};
+    if(Array.isArray(x.pos)){
+      const by=p=>x.members.filter((_,j)=>x.pos[j]===p);
+      if(x.pos.includes('g'))o.goalkeeper=by('g')[0];
+      o.defence=by('d'); o.attack=by('a');
+    }
     if(typeof x.strength==='number')o.strength=x.strength;
     return o;
   };
-  const out={running:true,format:{rr:'round_robin',rr2:'home_and_away',ko:'knockout'}[cur.mode],
+  const out={running:true,...(prof.order.length>1?{profile:profLabel(prof.active)}:{}),format:{rr:'round_robin',rr2:'home_and_away',ko:'knockout'}[cur.mode],
     teams:cur.teams.map(team),
     matches:T.games(cur).map(g=>({match:g.no,round:g.round,teamA:name(g.a),teamB:name(g.b),
       score:g.score?{teamA:g.score[0],teamB:g.score[1]}:null})),
@@ -672,7 +877,7 @@ function stateForAgent(){
 }
 Tools.mcp.register({
   name:'get_tournament',title:'Read tournament',readOnly:true,
-  description:'Reads the tournament: whether one is running, the teams with their members (and, if balanced by strength, the average strength 1–5 and who plays defence or attack), every match with its number, round, teams and score (null while open), the winner once decided and, for round robin, the table. Without a running tournament it returns the entered players and the chosen format.',
+  description:'Reads the tournament: whether one is running, the teams with their members (and, if balanced by strength, the average strength 1–5 and who plays goal, defence or attack), every match with its number, round, teams and score (null while open), the winner once decided and, for round robin, the table. Without a running tournament it returns the entered players and the chosen format.',
   execute:stateForAgent
 });
 Tools.mcp.register({
