@@ -56,9 +56,7 @@ label.lbl{display:block;font-weight:600;margin-bottom:6px}
 .swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
 .swatches button{min-height:48px;border:2px solid var(--border);border-radius:10px;cursor:pointer;font-size:20px;font-weight:700;padding:0}
 .swatches button[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
-.colors{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px}
-.colors label{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}
-.colors input{width:48px;height:40px;border:1px solid var(--border);border-radius:8px;background:var(--surface);padding:2px;cursor:pointer}
+.swatches+.color-fields{margin-top:12px}
 
 /* ---------- History (in the menu) ---------- */
 .hist{list-style:none;margin:0;padding:0;display:grid;gap:6px}
@@ -99,9 +97,9 @@ body.showing{overflow:hidden}
     <label class="check" style="margin-top:6px"><input type="checkbox" id="bold"> <span data-i18n="bold">Fett</span></label>
     <h3 id="h-colors" data-i18n="colors">Farben</h3>
     <div class="swatches" id="swatches" role="group" aria-labelledby="h-colors"></div>
-    <div class="colors">
-      <label><input type="color" id="fg"> <span data-i18n="fg">Schrift</span></label>
-      <label><input type="color" id="bg"> <span data-i18n="bg">Hintergrund</span></label>
+    <div class="color-fields">
+      <div class="form-field"><label for="fg" data-i18n="fg">Schrift</label><input type="color" id="fg"></div>
+      <div class="form-field"><label for="bg" data-i18n="bg">Hintergrund</label><input type="color" id="bg"></div>
     </div>
   </section>
 
@@ -204,7 +202,7 @@ body.showing{overflow:hidden}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 74936998bdad</p>
+  <p class="footer-version">Version 4bf9b0403c68</p>
   <!-- footer:end -->
 </footer>
 

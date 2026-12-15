@@ -219,7 +219,17 @@ textarea.mono{font-family:var(--mono);line-height:1.35;overflow-wrap:anywhere}
   min-height:44px;padding-inline:10px;width:100%;min-width:0;box-sizing:border-box;
   background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;font:inherit}
 .form-field textarea{min-height:64px}
-.form-field input[type=color]{width:64px;height:44px;padding:2px;background:var(--surface);border:1px solid var(--border);border-radius:8px}
+/* Colour: only the native picker (no own picker, no hex field), the same in every app. In a .form-field it fills the
+   field like any input; several side by side in .color-fields; alone in a list row (with aria-label) a 44 px square. */
+input[type=color]{inline-size:44px;block-size:44px;min-width:44px;padding:3px;box-sizing:border-box;flex:none;cursor:pointer;
+  background:var(--surface);border:1px solid var(--border);border-radius:8px}
+input[type=color]::-webkit-color-swatch-wrapper{padding:0}
+input[type=color]::-webkit-color-swatch{border:1px solid var(--border);border-radius:5px}
+input[type=color]::-moz-color-swatch{border:1px solid var(--border);border-radius:5px}
+input[type=color]:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+input[type=color]:disabled{opacity:.5;cursor:default}
+.form-field input[type=color]{inline-size:100%}
+.color-fields{display:grid;gap:0 12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr))}
 .form-field output{color:var(--text)}
 .form-field :is(input,select,textarea):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .form-hint{margin:0;font-size:13px;color:var(--muted)}

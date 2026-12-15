@@ -405,17 +405,13 @@ test('white paints white over other paint', async ({ page }) => {
 });
 
 test.describe('own colours', () => {
-  test('a colour code adds a colour, paints with it and is kept after reload', async ({ page }) => {
+  test('the native colour picker adds a colour, paints with it and is kept after reload', async ({ page }) => {
     await page.click('#btnAddColor');
     await expect(page.locator('#colorDlg')).toBeVisible();
-    // Invalid code: message, nothing added
-    await page.fill('#colorCode', 'xyz');
-    await page.click('#colorForm [type="submit"]');
-    await expect(page.locator('#colorErr')).not.toBeEmpty();
-    await expect(page.locator('#colors [data-color]')).toHaveCount(7);
-    // Short form is expanded; the picker follows the code
-    await page.fill('#colorCode', '#F80');
-    await expect(page.locator('#colorPick')).toHaveValue('#ff8800');
+    // Only the native picker, no own hex field
+    await expect(page.locator('#colorDlg input')).toHaveCount(1);
+    await expect(page.locator('#colorDlg input[type="color"]')).toHaveCount(1);
+    await page.locator('#colorPick').fill('#ff8800');
     await page.click('#colorForm [type="submit"]');
     await expect(page.locator('#colorDlg')).toBeHidden();
     const sw = page.locator('[data-color="#ff8800"]');
@@ -424,22 +420,14 @@ test.describe('own colours', () => {
     await stroke(page, 20, 40, 220, 40);
     expect(near(await pixel(page, 120, 40), [0xff, 0x88, 0x00])).toBe(true);
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('paint.colors.v1')))).toEqual(['#ff8800']);
-    // Adding the same colour again does not duplicate it
+    // Adding the same colour again does not duplicate it; the picker starts at the chosen own colour
     await page.click('#btnAddColor');
-    await page.fill('#colorCode', 'ff8800');
+    await expect(page.locator('#colorPick')).toHaveValue('#ff8800');
     await page.click('#colorForm [type="submit"]');
     await expect(page.locator('#colors [data-color]')).toHaveCount(8);
 
     await page.reload();
     await expect(page.locator('[data-color="#ff8800"]')).toHaveAttribute('aria-pressed', 'true');
-  });
-
-  test('the colour picker adds a colour', async ({ page }) => {
-    await page.click('#btnAddColor');
-    await page.locator('#colorPick').fill('#336699');
-    await expect(page.locator('#colorCode')).toHaveValue('#336699');
-    await page.click('#colorForm [type="submit"]');
-    await expect(page.locator('[data-color="#336699"]')).toHaveAttribute('aria-pressed', 'true');
   });
 
   test('removing an own colour in the menu can be undone', async ({ page }) => {
