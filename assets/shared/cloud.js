@@ -60,6 +60,17 @@
       'st.syncing': 'Geteilt · wird abgeglichen …', 'st.synced': 'Geteilt · abgeglichen {time}', 'st.offline': 'Geteilt · offline, wird später abgeglichen',
       'st.error': 'Geteilt · Abgleich gestört', 'st.viewer': 'nur ansehen', denied: 'Keine Berechtigung – Änderung zurückgenommen.',
       'role.admin': 'Admin', 'role.editor': 'Bearbeiten', 'role.viewer': 'Ansehen',
+      manage: 'Verwalten', yourRole: 'Deine Rolle: {role}', create: 'Geteiltes Profil anlegen', createQ: 'Name des geteilten Profils',
+      created: '„{name}“ angelegt', members: 'Mitglieder', you: '{name} (du)', addH: 'Mitglied aufnehmen', email: 'E-Mail-Adresse',
+      roleL: 'Rolle', add: 'Aufnehmen', added: '{name} aufgenommen', removed: '{name} entfernt', roleOf: 'Rolle von {name}', removeL: '{name} entfernen',
+      notFound: 'Kein Konto mit dieser Adresse. Neue Konten lädt der Betreiber ein.', already: '{name} ist schon dabei.',
+      lastAdmin: 'Ein Profil braucht mindestens einen Admin.', denied2: 'Keine Berechtigung.',
+      shareH: 'In dieser App teilen', shareL: '{topic} teilen', scopeL: 'Ändern dürfen', 'scope.all': 'alle Einträge (Editoren)',
+      'scope.own': 'nur eigene Einträge (Admins alle)', sharedYes: '{topic}: geteilt', sharedNo: '{topic}: nicht geteilt',
+      unshareQ: '{topic} in „{name}“ nicht mehr teilen?\nDie geteilten Einträge werden auf dem Server gelöscht; auf den Geräten bleibt die letzte Fassung.',
+      rename: 'Umbenennen', renameQ: 'Neuer Name für „{name}“', leave: 'Verlassen', leaveQ: '„{name}“ verlassen?\nDie geteilten Daten verschwinden von deinen Geräten.',
+      left: '„{name}“ verlassen', del: 'Profil löschen', delQ: 'Geteiltes Profil „{name}“ löschen?\nAlle Mitgliedschaften und geteilten Einträge werden auf dem Server gelöscht.',
+      deleted: '„{name}“ gelöscht', close: 'Schließen', loading: 'Wird geladen …',
     },
     en: {
       h: 'Account & shared profiles', info: 'With an account you share profiles like “Family” with others – accounts are by invitation only.',
@@ -75,6 +86,17 @@
       'st.syncing': 'Shared · matching …', 'st.synced': 'Shared · matched {time}', 'st.offline': 'Shared · offline, will match later',
       'st.error': 'Shared · matching failed', 'st.viewer': 'view only', denied: 'Not allowed – change taken back.',
       'role.admin': 'Admin', 'role.editor': 'Edit', 'role.viewer': 'View',
+      manage: 'Manage', yourRole: 'Your role: {role}', create: 'Create shared profile', createQ: 'Name of the shared profile',
+      created: '“{name}” created', members: 'Members', you: '{name} (you)', addH: 'Add member', email: 'E-mail address',
+      roleL: 'Role', add: 'Add', added: '{name} added', removed: '{name} removed', roleOf: 'Role of {name}', removeL: 'Remove {name}',
+      notFound: 'No account with this address. New accounts are invited by the operator.', already: '{name} is already in.',
+      lastAdmin: 'A profile needs at least one admin.', denied2: 'Not allowed.',
+      shareH: 'Share in this app', shareL: 'Share {topic}', scopeL: 'Who may change', 'scope.all': 'all entries (editors)',
+      'scope.own': 'own entries only (admins all)', sharedYes: '{topic}: shared', sharedNo: '{topic}: not shared',
+      unshareQ: 'Stop sharing {topic} in “{name}”?\nThe shared entries are deleted on the server; the devices keep the last version.',
+      rename: 'Rename', renameQ: 'New name for “{name}”', leave: 'Leave', leaveQ: 'Leave “{name}”?\nThe shared data disappears from your devices.',
+      left: 'Left “{name}”', del: 'Delete profile', delQ: 'Delete the shared profile “{name}”?\nAll memberships and shared entries are deleted on the server.',
+      deleted: '“{name}” deleted', close: 'Close', loading: 'Loading …',
     },
   };
   const tr = (k, v) => {
@@ -238,17 +260,203 @@
     slot.innerHTML = `<h3>${T.esc(tr('h'))}</h3>` + (a
       ? `<p>${T.esc(tr('as', { email: a.user.email || '' }))}</p>`
         + (n == null ? '' : `<p class="muted">${T.esc(n === 0 ? tr('profiles0') : n === 1 ? tr('profiles1') : tr('profiles', { n }))}</p>`)
-        + `<div class="row">${btn('cloudRefresh', T.icon('cloud-download'), tr('refresh'))}${btn('cloudLogout', T.icon('logout'), tr('logout'))}</div>`
+        + (n ? `<ul class="list-rows" id="cloudProfiles">${lastProfiles.map(p => `<li><button type="button" class="open" data-manage="${T.esc(p.id)}"`
+          + ` aria-label="${T.esc(tr('manage') + ': ' + p.name)}"><span class="name">${T.esc(p.name)}</span>`
+          + `<span class="meta">${T.esc(tr('role.' + p.role))} · ${T.esc(tr('manage'))}</span></button></li>`).join('')}</ul>` : '')
+        + `<div class="row">${isOwner(a) ? btn('cloudCreate', T.icon('users-plus'), tr('create')) : ''}`
+        + `${btn('cloudRefresh', T.icon('cloud-download'), tr('refresh'))}${btn('cloudLogout', T.icon('logout'), tr('logout'))}</div>`
       : `<p class="muted">${T.esc(tr('info'))}</p><div class="row">${btn('cloudLogin', T.icon('login'), tr('login'))}</div>`);
     const on = (id, fn) => { const b = slot.querySelector('#' + id); if (b) b.addEventListener('click', fn); };
     on('cloudLogin', () => signIn());
     on('cloudLogout', () => signOut());
+    on('cloudCreate', () => createProfile());
+    for (const b of slot.querySelectorAll('[data-manage]')) b.addEventListener('click', () => manage(b.dataset.manage));
     on('cloudRefresh', async () => {
       try { await loadProfiles(); renderAccount(); for (const tp of topics) tp.sync(); } catch (e) { T.toast(errorText(e)); }
     });
   }
   // The list re-renders (language, other tab …) – draw the account part again
   T.profiles.onRender(el => renderAccount(el));
+
+  /* ---------- Managing shared profiles (phase 4) ----------
+     What a button does is checked by the database (RLS, supabase/migrations): the operator creates and deletes
+     profiles, admins add members (existing accounts, found by e-mail with find_account), change roles, release
+     topics and rename; everyone may leave. Every change asks the server and shows what it answered. */
+  const refreshAll = async () => { await loadProfiles(); renderAccount(); for (const tp of topics) tp.sync(); };
+  // A write the server refused without an error (RLS leaves the row out): [] back with return=representation
+  const wrote = rows => { if (!rows || !rows.length) throw new CloudError('denied'); return rows; };
+  function actionError(e) {
+    T.diag.log('cloud: manage failed', { code: e.code, status: e.status });
+    if (e.body && /last_admin/.test(e.body.message || '')) return tr('lastAdmin');
+    if (e.code === 'denied' || e.code === '42501' || e.status === 403) return tr('denied2');
+    return errorText(e);
+  }
+
+  async function createProfile() {
+    const name = ((await T.prompt(tr('createQ'), { maxlength: 60 })) || '').trim().slice(0, 60);
+    if (!name) return;
+    try {
+      const row = wrote(await rest('profiles', { method: 'POST', prefer: 'return=representation', body: { name } }))[0];
+      T.diag.log('cloud: profile created');
+      T.toast(tr('created', { name }));
+      await refreshAll();
+      manage(hex(row.id));
+    } catch (e) { T.toast(actionError(e)); }
+  }
+
+  let dlg = null;
+  function manage(id) {
+    const p = (lastProfiles || []).find(x => x.id === id);
+    const a = account();
+    if (!p || !a) return;
+    const profile = uuid(id), admin = p.role === 'admin' || isOwner(a);
+    if (!dlg) {
+      dlg = document.createElement('dialog');
+      dlg.className = 'dialog'; dlg.id = 'cloudManage'; dlg.setAttribute('aria-labelledby', 'cloudManageH');
+      document.body.append(dlg);
+    }
+    const roleSelect = (cls, value, label) => `<select class="${cls}" aria-label="${T.esc(label)}">`
+      + ['admin', 'editor', 'viewer'].map(r => `<option value="${r}"${r === value ? ' selected' : ''}>${T.esc(tr('role.' + r))}</option>`).join('') + '</select>';
+    dlg.innerHTML = `<div class="dialog-head"><h2 id="cloudManageH">${T.esc(p.name)}</h2>`
+      + `<button type="button" class="head-btn" data-close aria-label="${T.esc(tr('close'))}" title="${T.esc(tr('close'))}">${T.icon('x')}</button></div>`
+      + `<div class="dialog-body"><p class="muted">${T.esc(tr('yourRole', { role: tr('role.' + p.role) }))}</p>`
+      + `<h3>${T.esc(tr('members'))}</h3><ul class="list-rows" id="cmMembers"><li class="muted">${T.esc(tr('loading'))}</li></ul>`
+      + (admin ? `<h3>${T.esc(tr('addH'))}</h3><form id="cmAdd" novalidate>`
+        + `<div class="form-field"><label for="cmEmail">${T.esc(tr('email'))}</label><input id="cmEmail" type="email" autocomplete="off" maxlength="254"></div>`
+        + `<div class="form-field"><label for="cmRole">${T.esc(tr('roleL'))}</label>${roleSelect('', 'editor', tr('roleL')).replace('<select class=""', '<select id="cmRole"')}</div>`
+        + `<p class="form-error" id="cmErr" hidden></p>`
+        + `<div class="row"><button type="submit" class="btn">${T.icon('user-plus')}<span>${T.esc(tr('add'))}</span></button></div></form>` : '')
+      + (Object.keys(TOPICS).length ? `<h3>${T.esc(tr('shareH'))}</h3><div id="cmTopics"></div>` : '')
+      + '</div><div class="dialog-actions">'
+      + (isOwner(a) ? `<button type="button" class="btn danger" id="cmDelete">${T.icon('trash')}<span>${T.esc(tr('del'))}</span></button>` : '')
+      + (admin ? `<button type="button" class="btn" id="cmRename">${T.icon('pencil')}<span>${T.esc(tr('rename'))}</span></button>` : '')
+      + `<button type="button" class="btn" id="cmLeave">${T.icon('logout')}<span>${T.esc(tr('leave'))}</span></button></div>`;
+    const $d = sel => dlg.querySelector(sel);
+
+    async function loadMembers() {
+      const ul = $d('#cmMembers');
+      try {
+        const rows = await rest(`members?select=user_id,role,account:accounts(display_name)&profile_id=eq.${profile}&order=added_at`) || [];
+        ul.innerHTML = rows.map(m => {
+          const name = (m.account && m.account.display_name) || '?', me = m.user_id === a.user.id;
+          const label = me ? tr('you', { name }) : name;
+          return `<li data-user="${T.esc(m.user_id)}" data-role="${m.role}" data-name="${T.esc(name)}"><span class="open"><span class="name">${T.esc(label)}</span>`
+            + (admin ? '' : `<span class="meta">${T.esc(tr('role.' + m.role))}</span>`) + '</span>'
+            + (admin ? roleSelect('cm-role', m.role, tr('roleOf', { name })) : '')
+            + (admin && !me ? `<button type="button" class="btn icon cm-remove" aria-label="${T.esc(tr('removeL', { name }))}" title="${T.esc(tr('removeL', { name }))}">${T.icon('trash')}</button>` : '')
+            + '</li>';
+        }).join('');
+      } catch (e) { ul.innerHTML = `<li class="muted">${T.esc(actionError(e))}</li>`; }
+    }
+    async function loadTopics() {
+      const box = $d('#cmTopics');
+      if (!box) return;
+      let on = [];
+      try { on = await rest(`topics?select=topic,edit_scope&profile_id=eq.${profile}&app=eq.${APP}`) || []; } catch (e) { box.textContent = actionError(e); return; }
+      box.innerHTML = Object.entries(TOPICS).map(([name, def]) => {
+        const label = def[T.lang()] || def.de, cur = on.find(x => x.topic === name);
+        if (!admin) return `<p>${T.esc(tr(cur ? 'sharedYes' : 'sharedNo', { topic: label }))}</p>`;
+        return `<label class="check"><input type="checkbox" class="cm-share" data-topic="${name}"${cur ? ' checked' : ''}><span>${T.esc(tr('shareL', { topic: label }))}</span></label>`
+          + (cur ? `<div class="form-field"><label for="cmScope-${name}">${T.esc(tr('scopeL'))}</label><select id="cmScope-${name}" class="cm-scope" data-topic="${name}">`
+            + ['all', 'own'].map(v => `<option value="${v}"${cur.edit_scope === v ? ' selected' : ''}>${T.esc(tr('scope.' + v))}</option>`).join('') + '</select></div>' : '');
+      }).join('');
+    }
+
+    dlg.onchange = async e => {
+      const t = e.target;
+      try {
+        if (t.matches('.cm-role')) {
+          const li = t.closest('li');
+          await rest(`members?profile_id=eq.${profile}&user_id=eq.${li.dataset.user}`, { method: 'PATCH', prefer: 'return=representation', body: { role: t.value } }).then(wrote);
+          T.diag.log('cloud: role changed');
+          if (li.dataset.user === a.user.id) await refreshAll();
+          await loadMembers();
+        } else if (t.matches('.cm-share')) {
+          const name = t.dataset.topic, label = TOPICS[name][T.lang()] || TOPICS[name].de;
+          if (t.checked) {
+            await rest('topics', { method: 'POST', prefer: 'return=representation', body: { profile_id: profile, app: APP, topic: name, edit_scope: TOPICS[name].scope } }).then(wrote);
+          } else {
+            if (!await T.confirm(tr('unshareQ', { topic: label, name: p.name }), { action: 'delete' })) { t.checked = true; return; }
+            await rest(`topics?profile_id=eq.${profile}&app=eq.${APP}&topic=eq.${name}`, { method: 'DELETE', prefer: 'return=representation' }).then(wrote);
+          }
+          T.diag.log('cloud: topic ' + (t.checked ? 'shared' : 'unshared'));
+          await loadTopics();
+          for (const tp of topics) tp.sync();
+        } else if (t.matches('.cm-scope')) {
+          await rest(`topics?profile_id=eq.${profile}&app=eq.${APP}&topic=eq.${t.dataset.topic}`, { method: 'PATCH', prefer: 'return=representation', body: { edit_scope: t.value } }).then(wrote);
+        }
+      } catch (err) { T.toast(actionError(err)); loadMembers(); loadTopics(); }
+    };
+    dlg.onclick = async e => {
+      const rm = e.target.closest('.cm-remove');
+      if (!rm) return;
+      const li = rm.closest('li'), user = li.dataset.user, role = li.dataset.role, name = li.dataset.name;
+      try {
+        await rest(`members?profile_id=eq.${profile}&user_id=eq.${user}`, { method: 'DELETE', prefer: 'return=representation' }).then(wrote);
+        T.diag.log('cloud: member removed');
+        await loadMembers();
+        T.undo(tr('removed', { name }), async () => {
+          try { await rest('members', { method: 'POST', prefer: 'return=representation', body: { profile_id: profile, user_id: user, role } }).then(wrote); await loadMembers(); }
+          catch (err) { T.toast(actionError(err)); }
+        });
+      } catch (err) { T.toast(actionError(err)); }
+    };
+    const addForm = $d('#cmAdd');
+    if (addForm) addForm.addEventListener('submit', async e => {
+      e.preventDefault();
+      const err = $d('#cmErr'), email = $d('#cmEmail').value.trim();
+      const fail = text => { err.textContent = text; err.hidden = false; };
+      err.hidden = true;
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { fail(tr('badEmail')); return; }
+      try {
+        const found = (await rest('rpc/find_account', { method: 'POST', body: { p_email: email } }) || [])[0];
+        if (!found) { fail(tr('notFound')); return; }
+        try {
+          await rest('members', { method: 'POST', prefer: 'return=representation', body: { profile_id: profile, user_id: found.id, role: $d('#cmRole').value } }).then(wrote);
+        } catch (x) {
+          if (x.status === 409 || x.code === '23505') { fail(tr('already', { name: found.display_name })); return; }
+          throw x;
+        }
+        T.diag.log('cloud: member added');
+        $d('#cmEmail').value = '';
+        T.toast(tr('added', { name: found.display_name }));
+        await loadMembers();
+      } catch (x) { fail(actionError(x)); }
+    });
+    const click = (sel, fn) => { const b = $d(sel); if (b) b.addEventListener('click', fn); };
+    click('#cmRename', async () => {
+      const name = ((await T.prompt(tr('renameQ', { name: p.name }), { value: p.name, maxlength: 60 })) || '').trim().slice(0, 60);
+      if (!name || name === p.name) return;
+      try {
+        await rest(`profiles?id=eq.${profile}`, { method: 'PATCH', prefer: 'return=representation', body: { name } }).then(wrote);
+        await refreshAll();
+        manage(id);
+      } catch (e) { T.toast(actionError(e)); }
+    });
+    click('#cmLeave', async () => {
+      if (!await T.confirm(tr('leaveQ', { name: p.name }), { ok: tr('leave'), action: 'leave' })) return;
+      try {
+        await rest(`members?profile_id=eq.${profile}&user_id=eq.${a.user.id}`, { method: 'DELETE', prefer: 'return=representation' }).then(wrote);
+        T.diag.log('cloud: left profile');
+        dlg.close();
+        T.toast(tr('left', { name: p.name }));
+        await refreshAll();
+      } catch (e) { T.toast(actionError(e)); }
+    });
+    click('#cmDelete', async () => {
+      if (!await T.confirm(tr('delQ', { name: p.name }), { action: 'delete' })) return;
+      try {
+        await rest(`profiles?id=eq.${profile}`, { method: 'DELETE', prefer: 'return=representation' }).then(wrote);
+        T.diag.log('cloud: profile deleted');
+        dlg.close();
+        T.toast(tr('deleted', { name: p.name }));
+        await refreshAll();
+      } catch (e) { T.toast(actionError(e)); }
+    });
+    if (!dlg.open) dlg.showModal();
+    loadMembers();
+    loadTopics();
+  }
 
   /* ---------- Topics ---------- */
   // JSON with sorted keys: the database stores jsonb, which does not keep the order of keys
@@ -300,7 +508,8 @@
       try {
         const q = `profile_id=eq.${profile}&app=eq.${APP}&topic=eq.${name}`;
         const shared = await rest(`topics?select=topic&${q}`);
-        if (!shared || !shared.length) { setInfo({ state: 'notShared', role: null }); return; }
+        // Not (or no longer) released: forget the last match – released again later, the device starts afresh
+        if (!shared || !shared.length) { T.remove(STORE); setInfo({ state: 'notShared', role: null }); return; }
         const role = await rest('rpc/topic_role', { method: 'POST', body: { p_profile: profile, p_app: APP, p_topic: name } });
         info.role = role || null;
 
@@ -357,6 +566,8 @@
             const cur = (await rest(`records?select=id,key,payload,version,deleted,updated_at&${q}&key=eq.${encodeURIComponent(key)}`) || [])[0];
             const nb = cur ? { id: cur.id, v: cur.version, j: cur.deleted ? null : canon(cur.payload) } : null;
             if (cur && (!b || cur.version !== b.v)) { st.base[key] = b = nb; continue; }
+            // Gone on the server altogether (topic released anew): send it as a new record
+            if (!cur && b) { delete st.base[key]; b = undefined; continue; }
             // Same state as before and still refused: the role does not allow it – back to the server's state
             denied++;
             if (nb && nb.j !== null) local.set(key, nb.j); else local.delete(key);
@@ -416,6 +627,6 @@
   T.diag.info(() => ({ cloud: { signedIn: !!account(), sharedProfiles: lastProfiles ? lastProfiles.length : null,
     topics: topics.map(tp => Object.assign({ name: tp.name }, tp.info(), { at: undefined })) } }));
 
-  root.Cloud = { topic, signIn, signOut, account: () => { const a = account(); return a ? { id: a.user.id, email: a.user.email } : null; },
+  root.Cloud = { topic, signIn, signOut, manage, createProfile, account: () => { const a = account(); return a ? { id: a.user.id, email: a.user.email } : null; },
     profiles: () => lastProfiles, reload: loadProfiles, TOPICS, URL: BASE };
 })(window);

@@ -93,10 +93,10 @@ records      (id, profile_id, app, topic, key, payload, version, deleted, create
 
 Geltende Rolle in einem Thema (`topic_role()`): Betreiberin und Profil-Admins → `admin`; sonst `topic_roles` → `topics.default_role` → `members.role`; kein Mitglied oder Thema nicht freigegeben → kein Zugriff. Schreiben (`can_write()`): `admin` immer, `editor` bei `edit_scope = 'all'` alles, bei `'own'` nur eigene Einträge, `viewer` nie.
 
-Server setzt bei Einträgen `created_by`, `updated_by`, Zeiten und `version` (+1 je Änderung, für Konfliktprüfung: `update … where version = <bekannt>`); Profil, App, Thema und Schlüssel eines Eintrags sind fest. Gelöscht wird zum Abgleich weich (`deleted = true`). Der letzte Admin eines Profils kann weder gehen noch herabgestuft werden – deshalb scheitert auch das Löschen seines Kontos, bis es einen anderen Admin gibt.
+Server setzt bei Einträgen `created_by`, `updated_by`, Zeiten und `version` (+1 je Änderung, für Konfliktprüfung: `update … where version = <bekannt>`); Profil, App, Thema und Schlüssel eines Eintrags sind fest. Gelöscht wird zum Abgleich weich (`deleted = true`). `find_account(email)` gibt Betreiberin und Profil-Admins zu einer genau passenden Adresse Konto-ID und Namen (zum Aufnehmen in der App), allen anderen nichts. Der letzte Admin eines Profils kann weder gehen noch herabgestuft werden – deshalb scheitert auch das Löschen seines Kontos, bis es einen anderen Admin gibt.
 
 ## Noch offen
 
 - Wöchentlich Abweichungen zwischen Projekt und Repo prüfen (`supabase db diff`, `config diff --exit-code`).
 - `records` in die Realtime-Veröffentlichung aufnehmen, sobald eine App Echtzeit braucht.
-- Funktion `invite` (Phase 4), Kontingent je Profil.
+- Funktion `invite` (neue Konten aus der App einladen), Kontingent je Profil, Rollen im Thema (`topic_roles`) in der App.

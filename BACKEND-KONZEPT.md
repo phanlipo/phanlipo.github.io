@@ -1,6 +1,6 @@
 # Konzept: Konten, Profile und Teilen über Supabase
 
-Stand 2026-12 · Status: **erste App angebunden** (Datenbank, Rechte, Tests in `supabase/`; lokale Profile in `common.js`; Anmeldung und Abgleich in `assets/shared/cloud.js`; `split-costs`). Wird nicht veröffentlicht (`.md`).
+Stand 2026-12 · Status: **erste App angebunden, Verwaltung in der App** (Datenbank, Rechte, Tests in `supabase/`; lokale Profile in `common.js`; Anmeldung und Abgleich in `assets/shared/cloud.js`; `split-costs`). Wird nicht veröffentlicht (`.md`).
 
 ## Ziel
 
@@ -112,7 +112,7 @@ Workflow `.github/workflows/supabase.yml`: bei PRs lokale Instanz + `supabase te
 | 1b | Workflow `supabase.yml` ✓, Regeln in `AGENTS.md` ✓; Environment `supabase` mit Secrets, AVV, erstes Konto als Betreiber | teils offen |
 | 2 | Lokale Profile (auch ohne Konto) in `common.js`: `tool:profiles`, Menü „Profile“, Schlüssel `<präfix>p.<id>.…`, Liste `tools.profiles.v1`; erste App `split-costs` | ✓ lokal; Profil-ID wird später die Cloud-Profil-ID |
 | 3 | `assets/shared/cloud.js` (nur `fetch`, kein `supabase-js`) + Konto im Menü „Profile“; erste App mit geteiltem Thema: `split-costs` (`expenses`) | ✓ Profile, Mitglieder und Freigaben noch per SQL/Dashboard |
-| 4 | Verwaltung in der App (Profile, Mitglieder, Freigaben, Rollen im Thema); Funktion `invite` | offen |
+| 4 | Verwaltung in der App (`cloud.js`, Menü „Profile“ → geteiltes Profil → Verwalten): Profile anlegen/umbenennen/löschen, Mitglieder per E-Mail (`find_account`), Rollen, Freigaben und `edit_scope`, Verlassen | ✓ ohne Rollen im Thema und `invite` (Einladen weiter im Dashboard) |
 | 5 | weitere Apps (`todo-notes`, `duty-roster`, `reminders` …), Realtime, Fotos (Storage) | offen |
 
 ## Offene Fragen

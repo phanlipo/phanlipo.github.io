@@ -126,6 +126,7 @@ Verbindliche Zuordnung von Bedeutung zu Tabler-Name. Alle Namen sind gegen `@tab
 | Lösung zeigen | `eye` | `plush-puzzle` |
 | Spiel verlassen (Sitzung beenden) | `logout` | `card-games`, `quartet`, `sea-battle` |
 | Anmelden / Abmelden (Konto) | `login` / `logout` | `common.js` + `cloud.js` (Menü „Profile“) |
+| Geteiltes Profil anlegen / Mitglied aufnehmen | `users-plus` / `user-plus` | `cloud.js` |
 | Laufende Runde stoppen | `player-stop` | `move-play` |
 
 ### Status

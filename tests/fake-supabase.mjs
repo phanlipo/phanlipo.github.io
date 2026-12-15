@@ -3,7 +3,7 @@
 // rows a role may not change are silently left out of an update, a refused insert is 403 / 42501).
 // The database rules themselves are tested with pgTAP (supabase/tests); this only lets pages talk to "a server".
 //
-//   const fake = new FakeSupabase({ users: [{ id, email, owner? }], profiles, members, topics });
+//   const fake = new FakeSupabase({ users: [{ id, email, name?, owner? }], profiles, members, topics });
 //   await fake.install(context or page);   // routes https://<ref>.supabase.co/** for that browser context/page
 //   await fake.signIn(page, userId)        // a session in localStorage, as after entering the code
 //   fake.records, fake.requests            // what the "server" holds / was asked
@@ -114,18 +114,82 @@ export class FakeSupabase {
     for (const [k, v] of url.searchParams) q[k] = v;
     const eq = k => (q[k] || '').startsWith('eq.') ? q[k].slice(3) : undefined;
     const table = path.replace('/rest/v1/', '');
-    if (table === 'members' && req.method() === 'GET') {
-      return json(200, this.members.filter(m => m.user_id === eq('user_id') && (m.user_id === u.id || this.isOwner(u)))
-        .map(m => ({ role: m.role, profile: this.profiles.find(p => p.id === m.profile_id) || null })));
+    const admin = p => this.isOwner(u) || this.memberRole(u, p) === 'admin';
+    const sees = p => this.isOwner(u) || !!this.memberRole(u, p);
+    const nameOf = id => { const x = this.users.find(y => y.id === id); return x ? x.name || x.email.split('@')[0] : '?'; };
+    if (table === 'members') {
+      const match = m => (eq('user_id') === undefined || m.user_id === eq('user_id')) && (eq('profile_id') === undefined || m.profile_id === eq('profile_id'));
+      if (req.method() === 'GET') {
+        if (q.select.includes('profile:')) return json(200, this.members.filter(m => match(m) && (m.user_id === u.id || this.isOwner(u)))
+          .map(m => ({ role: m.role, profile: this.profiles.find(p => p.id === m.profile_id) || null })));
+        return json(200, this.members.filter(m => match(m) && sees(m.profile_id))
+          .map(m => ({ user_id: m.user_id, role: m.role, account: { display_name: nameOf(m.user_id) } })));
+      }
+      // keep_one_admin: the last admin can neither leave nor be demoted (while the profile exists)
+      const lastAdmin = m => m.role === 'admin' && !this.members.some(x => x !== m && x.profile_id === m.profile_id && x.role === 'admin');
+      if (req.method() === 'POST') {
+        if (!admin(body.profile_id)) return json(403, { code: '42501' });
+        if (this.members.some(m => m.profile_id === body.profile_id && m.user_id === body.user_id)) return json(409, { code: '23505' });
+        const m = { profile_id: body.profile_id, user_id: body.user_id, role: body.role || 'editor' };
+        this.members.push(m);
+        return json(201, [m]);
+      }
+      if (req.method() === 'PATCH') {
+        const rows = this.members.filter(m => match(m) && admin(m.profile_id));
+        if (rows.some(m => body.role !== 'admin' && lastAdmin(m))) return json(400, { code: 'P0001', message: 'last_admin' });
+        for (const m of rows) m.role = body.role;
+        return json(200, rows);
+      }
+      if (req.method() === 'DELETE') {
+        const rows = this.members.filter(m => match(m) && (admin(m.profile_id) || m.user_id === u.id));
+        if (rows.some(lastAdmin)) return json(400, { code: 'P0001', message: 'last_admin' });
+        this.members = this.members.filter(m => !rows.includes(m));
+        return json(200, rows);
+      }
     }
-    if (table === 'profiles' && req.method() === 'GET') {
-      return json(200, this.profiles.filter(p => this.isOwner(u) || this.memberRole(u, p.id)).map(p => ({ id: p.id, name: p.name })));
+    if (table === 'profiles') {
+      if (req.method() === 'GET') return json(200, this.profiles.filter(p => sees(p.id)).map(p => ({ id: p.id, name: p.name })));
+      if (req.method() === 'POST') {
+        if (!this.isOwner(u)) return json(403, { code: '42501' });
+        const p = { id: `cccccccc-cccc-4ccc-8ccc-${String(++this.n).padStart(12, '0')}`, name: body.name };
+        this.profiles.push(p);
+        this.members.push({ profile_id: p.id, user_id: u.id, role: 'admin' });
+        return json(201, [p]);
+      }
+      const rows = this.profiles.filter(p => p.id === eq('id') && (req.method() === 'DELETE' ? this.isOwner(u) : admin(p.id)));
+      if (req.method() === 'PATCH') { for (const p of rows) p.name = body.name; return json(200, rows); }
+      if (req.method() === 'DELETE') {
+        const ids = rows.map(p => p.id);
+        this.profiles = this.profiles.filter(p => !ids.includes(p.id));
+        this.members = this.members.filter(m => !ids.includes(m.profile_id));
+        this.topics = this.topics.filter(t => !ids.includes(t.profile_id));
+        this.records = this.records.filter(r => !ids.includes(r.profile_id));
+        return json(200, rows);
+      }
     }
-    if (table === 'topics' && req.method() === 'GET') {
-      return json(200, this.topics.filter(t => t.profile_id === eq('profile_id') && t.app === eq('app') && t.topic === eq('topic')
-        && (this.isOwner(u) || this.memberRole(u, t.profile_id))).map(t => ({ topic: t.topic })));
+    if (table === 'topics') {
+      const match = t => t.profile_id === eq('profile_id') && t.app === eq('app') && (eq('topic') === undefined || t.topic === eq('topic'));
+      if (req.method() === 'GET') return json(200, this.topics.filter(t => match(t) && sees(t.profile_id)).map(t => ({ topic: t.topic, edit_scope: t.edit_scope || 'all' })));
+      if (req.method() === 'POST') {
+        if (!admin(body.profile_id)) return json(403, { code: '42501' });
+        const t = { profile_id: body.profile_id, app: body.app, topic: body.topic, edit_scope: body.edit_scope || 'all' };
+        this.topics.push(t);
+        return json(201, [t]);
+      }
+      const rows = this.topics.filter(t => match(t) && admin(t.profile_id));
+      if (req.method() === 'PATCH') { for (const t of rows) t.edit_scope = body.edit_scope; return json(200, rows); }
+      if (req.method() === 'DELETE') {
+        this.topics = this.topics.filter(t => !rows.includes(t));
+        this.records = this.records.filter(r => !rows.some(t => t.profile_id === r.profile_id && t.app === r.app && t.topic === r.topic));
+        return json(200, rows);
+      }
     }
     if (table === 'rpc/topic_role') return json(200, this.topicRole(u, body.p_profile, body.p_app, body.p_topic));
+    if (table === 'rpc/find_account') {
+      const x = this.users.find(y => y.email.toLowerCase() === String(body.p_email).trim().toLowerCase());
+      const may = this.isOwner(u) || this.members.some(m => m.user_id === u.id && m.role === 'admin');
+      return json(200, x && may ? [{ id: x.id, display_name: nameOf(x.id) }] : []);
+    }
     if (table === 'records') {
       const visible = r => this.topicRole(u, r.profile_id, r.app, r.topic) !== null;
       const out = r => ({ id: r.id, key: r.key, payload: shuffle(r.payload), version: r.version, deleted: r.deleted, updated_at: r.updated_at });
