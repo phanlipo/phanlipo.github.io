@@ -1,6 +1,7 @@
 // Code breaker rules (no DOM). Colours are numbers 0…7 (index into COLORS); a code is an array of them.
 // A game is a plain object (stored as is):
-//   { secret: [n, …], level: 'easy'|'medium'|'hard', source: 'random'|'own', guesses: [{ code, black, white }], gaveUp, done }
+//   { secret: [n, …], level: 'easy'|'medium'|'hard', source: 'random'|'own', guesses: [{ code, black, white }], gaveUp, done, kids }
+// kids = the kids' mode marked right places on the board at some point in this game (not counted in the statistics).
 // black = right colour in the right place, white = right colour in another place (each peg counts once).
 (function (root) {
   'use strict';
@@ -25,6 +26,9 @@
     return { black, white };
   }
 
+  // Kids' mode: for every place, whether the guess has the right colour there (says nothing about the other places)
+  const exact = (secret, code) => secret.map((s, i) => code[i] === s);
+
   // Error code for a code in this level, or '' if it can be played
   function check(code, level) {
     const L = levelOf(level);
@@ -34,10 +38,10 @@
     return '';
   }
 
-  function create({ secret, level = 'medium', source = 'random' }) {
+  function create({ secret, level = 'medium', source = 'random', kids = false }) {
     if (!LEVELS[level]) level = 'medium';
     if (check(secret, level)) throw new Error('secret');
-    return { secret: [...secret], level, source: source === 'own' ? 'own' : 'random', guesses: [], gaveUp: false, done: false };
+    return { secret: [...secret], level, source: source === 'own' ? 'own' : 'random', guesses: [], gaveUp: false, done: false, kids: kids === true };
   }
 
   function status(g) {
@@ -81,5 +85,5 @@
     return n;
   }
 
-  root.CodeBreaker = { COLORS, LEVELS, TRIES, levelOf, score, check, create, status, guess, random, possible };
+  root.CodeBreaker = { COLORS, LEVELS, TRIES, levelOf, score, exact, check, create, status, guess, random, possible };
 })(typeof window !== 'undefined' ? window : globalThis);

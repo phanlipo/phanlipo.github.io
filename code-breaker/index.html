@@ -21,7 +21,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can read the game (the secret code only once it is over), make a guess and start a new game – also with a code of its own for you to crack. Every guess shows up on the board right away.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-SOlZSUPjI94yQEdll13zBj5tX7qByF4GOW65T98bcbk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-KAlR/kJEdnnlj6v/BUHjaTBpZX/+HTlVxUUfFwHV3Zs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -49,6 +49,11 @@ main{max-width:560px;margin-inline:auto;padding:8px;display:flex;flex-direction:
 .peg[data-c="4"]{background:var(--p4);color:var(--p4t)}.peg[data-c="5"]{background:var(--p5);color:var(--p5t)}
 .peg[data-c="6"]{background:var(--p6);color:var(--p6t)}.peg[data-c="7"]{background:var(--p7);color:var(--p7t)}
 .peg .ic{width:calc(var(--s) * .5);height:calc(var(--s) * .5)}
+/* Kids' mode: a check badge on every peg in the right place (shape, not only colour) */
+.peg.hit{position:relative}
+.peg .hit-mark{position:absolute;inset-block-end:-4px;inset-inline-end:-4px;width:calc(var(--s) * .5);height:calc(var(--s) * .5);border-radius:50%;
+  display:grid;place-items:center;background:var(--surface);color:var(--text);border:2px solid var(--text);box-sizing:border-box}
+.peg .hit-mark .ic{width:calc(var(--s) * .36);height:calc(var(--s) * .36);stroke-width:3}
 
 /* ---------- Board ---------- */
 .secret-line{flex:none;display:flex;align-items:center;gap:6px;justify-content:center;padding-block-end:6px;border-block-end:1px solid var(--border)}
@@ -139,6 +144,7 @@ main{max-width:560px;margin-inline:auto;padding:8px;display:flex;flex-direction:
     </div>
     <p class="muted-info" id="levelInfo"></p>
     <h3 data-i18n="help">Hilfen</h3>
+    <label class="check"><input type="checkbox" id="optKids"><span><span data-i18n="optKids">Kindermodus: richtige Plätze markieren</span><small data-i18n="kidsHint">Nach jedem Versuch bekommt jede Farbe am richtigen Platz ein Häkchen. Spiele damit zählen nicht in der Statistik.</small></span></label>
     <label class="check"><input type="checkbox" id="optPossible"><span data-i18n="optPossible">Zeigen, wie viele Codes noch möglich sind</span></label>
   </section>
 
@@ -180,7 +186,7 @@ main{max-width:560px;margin-inline:auto;padding:8px;display:flex;flex-direction:
     <li>Farben unten antippen – sie füllen die Plätze von links nach rechts (am Computer auch mit den Zifferntasten). Ein belegter Platz lässt sich antippen, um ihn neu zu wählen; die Rücktaste (Pfeil mit x) entfernt die letzte Farbe.</li>
     <li>Sind alle Plätze belegt, mit <b>Prüfen</b> (oder Enter) den Versuch abgeben.</li>
     <li>Jede Farbe trägt zusätzlich eine Nummer, damit sie sich auch ohne Farbsehen unterscheiden lässt.</li>
-    <li>Im Menü ☰: <b>Aufgeben</b> (zeigt den Code, zählt als nicht geknackt), die <b>Spielart</b>, die <b>Schwierigkeit</b>, eine Hilfe und die <b>Statistik</b>.</li>
+    <li>Im Menü ☰: <b>Aufgeben</b> (zeigt den Code, zählt als nicht geknackt), die <b>Spielart</b>, die <b>Schwierigkeit</b>, Hilfen wie den <b>Kindermodus</b> und die <b>Statistik</b>.</li>
   </ul>
   <h3>Die Stifte</h3>
   <ul>
@@ -199,9 +205,16 @@ main{max-width:560px;margin-inline:auto;padding:8px;display:flex;flex-direction:
     <li><b>Mittel:</b> 4 Plätze, 6 Farben, Farben dürfen sich wiederholen.</li>
     <li><b>Schwer:</b> 5 Plätze, 8 Farben, Farben dürfen sich wiederholen.</li>
   </ul>
+  <h3>Kindermodus</h3>
+  <ul>
+    <li>Im Menü ☰ unter <b>Spiel &amp; Einstellungen → Hilfen</b> lässt er sich jederzeit ein- und ausschalten, auch mitten im Spiel.</li>
+    <li>Nach jedem Versuch bekommt jede Farbe, die genau am richtigen Platz steht, ein <b>Häkchen</b>. Oben in der Code-Zeile erscheinen diese Farben an ihrem Platz; die anderen Plätze bleiben verdeckt.</li>
+    <li>Für Farben ohne Häkchen gelten weiter nur die Stifte: Welche Farbe dort gesucht wird, verrät der Kindermodus nicht.</li>
+    <li>Ein Spiel, in dem der Kindermodus geholfen hat, zählt nicht in der Statistik.</li>
+  </ul>
   <p>Die Hilfe „Wie viele Codes noch möglich sind“ zählt alle Codes, die zu allen bisherigen Stiften passen – bei nur noch einem ist der Code eindeutig.</p>
   <h3>Gespeichert</h3>
-  <p>Das laufende Spiel (auch ein eigener Code), die Einstellungen und die Statistik der Spiele allein bleiben nur in diesem Browser (sichern und übertragen unter „Daten sichern“). Nichts wird an einen Server geschickt; die App läuft auch offline.</p>
+  <p>Das laufende Spiel (auch ein eigener Code), die Einstellungen und die Statistik der Spiele allein (ohne Kindermodus) bleiben nur in diesem Browser (sichern und übertragen unter „Daten sichern“). Nichts wird an einen Server geschickt; die App läuft auch offline.</p>
   </div>
   <div data-lang="en" lang="en" hidden>
   <p>A guessing game for clever minds: there’s a secret code of four or five colours in a certain order. After every guess, small pins tell you how close you are. Crack the code in at most 10 guesses.</p>
@@ -210,7 +223,7 @@ main{max-width:560px;margin-inline:auto;padding:8px;display:flex;flex-direction:
     <li>Tap colours at the bottom – they fill the places from left to right (on a computer also with the number keys). Tap a filled place to choose it again; the backspace key removes the last colour.</li>
     <li>Once every place is filled, <b>Check</b> (or Enter) makes the guess.</li>
     <li>Every colour also carries a number, so they can be told apart without seeing colour.</li>
-    <li>In the menu ☰: <b>Give up</b> (shows the code, counts as not cracked), the <b>mode</b>, the <b>difficulty</b>, a helper and the <b>statistics</b>.</li>
+    <li>In the menu ☰: <b>Give up</b> (shows the code, counts as not cracked), the <b>mode</b>, the <b>difficulty</b>, helpers such as <b>kids’ mode</b> and the <b>statistics</b>.</li>
   </ul>
   <h3>The pins</h3>
   <ul>
@@ -229,9 +242,16 @@ main{max-width:560px;margin-inline:auto;padding:8px;display:flex;flex-direction:
     <li><b>Medium:</b> 4 places, 6 colours, colours may repeat.</li>
     <li><b>Hard:</b> 5 places, 8 colours, colours may repeat.</li>
   </ul>
+  <h3>Kids’ mode</h3>
+  <ul>
+    <li>Switch it on or off at any time in the menu ☰ under <b>Game &amp; settings → Helpers</b>, even during a game.</li>
+    <li>After every guess, each colour that is exactly in the right place gets a <b>check mark</b>. These colours also show up in their place in the code line at the top; the other places stay hidden.</li>
+    <li>For colours without a check mark only the pins count: kids’ mode doesn’t tell which colour is wanted there.</li>
+    <li>A game in which kids’ mode helped doesn’t count in the statistics.</li>
+  </ul>
   <p>The helper “how many codes are still possible” counts every code that fits all pins so far – once only one is left, the code is certain.</p>
   <h3>Stored</h3>
-  <p>The current game (including a code of your own), the settings and the statistics of games alone stay only in this browser (back them up or move them under “Back up data”). Nothing is sent to a server; the app also works offline.</p>
+  <p>The current game (including a code of your own), the settings and the statistics of games alone (without kids’ mode) stay only in this browser (back them up or move them under “Back up data”). Nothing is sent to a server; the app also works offline.</p>
   </div>
   <!-- vibrate:start -->
   <div data-lang="de">
@@ -268,7 +288,7 @@ main{max-width:560px;margin-inline:auto;padding:8px;display:flex;flex-direction:
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version aed53bdd9900</p>
+  <p class="footer-version">Version 01e6947f876b</p>
   <!-- footer:end -->
 </footer>
 
@@ -284,6 +304,8 @@ Tools.i18n({
     try:'Versuch {n} von {m}',lastTry:'Letzter Versuch!',
     won:'Geknackt in {n} Versuchen!',wonOne:'Geknackt im ersten Versuch!',lost:'Nicht geknackt – das war der Code.',
     row:'Versuch {n}: {code} – {b} richtig platziert, {w} richtige Farbe am falschen Platz',
+    rowHits:'{row}. Richtig: Platz {p}',
+    secretKids:'Geheimer Code mit {n} Farben, gefunden: {found}',secretKidsSpot:'Platz {i} {c}',
     secretHidden:'Geheimer Code mit {n} Farben',secretShown:'Der Code: {code}',secretL:'Code',
     possible:'Noch {n} mögliche Codes',possibleOne:'Nur noch ein Code ist möglich!',
     levelInfo:'{p} Plätze, {c} Farben, {r}. Gilt ab dem nächsten Spiel, wenn schon geraten wurde.',repeatYes:'Farben dürfen sich wiederholen',repeatNo:'jede Farbe höchstens einmal',
@@ -298,6 +320,7 @@ Tools.i18n({
     setupH:'Choose a secret code',setupIntro:'Whoever sets the code picks it here while the others don’t look. Then pass the phone on – the others guess.',
     settings:'Game & settings',mode:'Mode','mode.solo':'Alone','mode.duo':'Two players',
     level:'Difficulty','level.easy':'Easy','level.medium':'Medium','level.hard':'Hard',help:'Helpers',optPossible:'Show how many codes are still possible',
+    optKids:'Kids’ mode: mark right places',kidsHint:'After every guess, each colour in the right place gets a check mark. Games with it don’t count in the statistics.',
     stats:'Statistics (alone)','st.won':'Cracked','st.lost':'Not cracked','st.avg':'Avg. guesses','st.best':'Best',resetStats:'Reset statistics',
     giveUp:'Give up and show the code',
     'c.red':'Red','c.blue':'Blue','c.green':'Green','c.yellow':'Yellow','c.purple':'Purple','c.orange':'Orange','c.cyan':'Turquoise','c.pink':'Pink',
@@ -305,6 +328,8 @@ Tools.i18n({
     try:'Guess {n} of {m}',lastTry:'Last guess!',
     won:'Cracked in {n} guesses!',wonOne:'Cracked with the first guess!',lost:'Not cracked – this was the code.',
     row:'Guess {n}: {code} – {b} in the right place, {w} right colour in the wrong place',
+    rowHits:'{row}. Right: place {p}',
+    secretKids:'Secret code of {n} colours, found: {found}',secretKidsSpot:'place {i} {c}',
     secretHidden:'Secret code of {n} colours',secretShown:'The code: {code}',secretL:'Code',
     possible:'{n} possible codes left',possibleOne:'Only one code is possible!',
     levelInfo:'{p} places, {c} colours, {r}. Applies from the next game if a guess was made.',repeatYes:'colours may repeat',repeatNo:'each colour at most once',
@@ -318,7 +343,7 @@ const t=Tools.t,C=window.CodeBreaker;
 const LS='code-breaker.state.v1';
 const MODES=['solo','duo'],LEVELS=Object.keys(C.LEVELS);
 const freshStats=()=>({won:0,lost:0,tries:0,best:0});
-const fresh=()=>({mode:'solo',level:'medium',showPossible:false,game:null,draft:[],stats:freshStats()});
+const fresh=()=>({mode:'solo',level:'medium',showPossible:false,kids:false,game:null,draft:[],stats:freshStats()});
 function saneGame(g){
   if(!g||typeof g!=='object'||!LEVELS.includes(g.level)||C.check(g.secret,g.level))return null;
   const out=C.create({secret:g.secret,level:g.level,source:g.source});
@@ -326,7 +351,7 @@ function saneGame(g){
     if(C.status(out)!=='playing'||!r||C.check(r.code,out.level))break;
     C.guess(out,r.code);
   }
-  out.gaveUp=g.gaveUp===true;out.done=g.done===true;
+  out.gaveUp=g.gaveUp===true;out.done=g.done===true;out.kids=g.kids===true;
   return out;
 }
 function sane(s){
@@ -335,6 +360,7 @@ function sane(s){
   if(MODES.includes(s.mode))d.mode=s.mode;
   if(LEVELS.includes(s.level))d.level=s.level;
   d.showPossible=s.showPossible===true;
+  d.kids=s.kids===true;
   d.game=saneGame(s.game);
   if(Array.isArray(s.draft))d.draft=s.draft.map(c=>Number.isInteger(c)&&c>=0&&c<8?c:null);
   if(s.stats&&typeof s.stats==='object')for(const k of Object.keys(d.stats))if(Number.isInteger(s.stats[k])&&s.stats[k]>=0)d.stats[k]=s.stats[k];
@@ -393,22 +419,24 @@ function next(){
   else{state.game=null;state.draft=[];cursor=0;shown=false;}
   save();render();
 }
+// Kids' mode helped in this game once a guess is on the board while it is on
+function markKids(){const g=G();if(state.kids&&g&&g.guesses.length&&!g.done)g.kids=true;}
 function finish(){
   const g=G();
   if(!g||g.done||C.status(g)==='playing')return;
   g.done=true;
   const won=C.status(g)==='won';
-  if(g.source==='random'){
+  if(g.source==='random'&&!g.kids){
     const s=state.stats;
     if(won){s.won++;s.tries+=g.guesses.length;s.best=s.best?Math.min(s.best,g.guesses.length):g.guesses.length;}
     else s.lost++;
   }
-  Tools.diag.log('game over',{result:won?'won':'lost',guesses:g.guesses.length,gaveUp:g.gaveUp,source:g.source,level:g.level});
+  Tools.diag.log('game over',{result:won?'won':'lost',guesses:g.guesses.length,gaveUp:g.gaveUp,source:g.source,level:g.level,kids:g.kids});
   if(!won&&navigator.vibrate)try{navigator.vibrate([60,60,60]);}catch{/* ignore */}
 }
 function makeGuess(code){
   const r=C.guess(G(),code);
-  state.draft=[];cursor=0;
+  state.draft=[];cursor=0;markKids();
   finish();save();render();
   return r;
 }
@@ -429,6 +457,14 @@ function peg(c,size,cls){
   el.setAttribute('aria-hidden','true');
   return el;
 }
+function hit(el){
+  el.classList.add('hit');
+  const m=document.createElement('span');m.className='hit-mark';m.innerHTML=Tools.icon('check');
+  el.appendChild(m);
+  return el;
+}
+// Places found in kids' mode: right in at least one guess
+const found=g=>g.secret.map((s,i)=>g.guesses.some(r=>r.code[i]===s));
 function pins(r,n){
   const box=document.createElement('span');box.className='pins';box.setAttribute('aria-hidden','true');
   box.style.setProperty('--pc',String(Math.ceil(n/2)));
@@ -445,11 +481,14 @@ function renderBoard(g){
   const n=g.secret.length;
   g.guesses.forEach((r,k)=>{
     const li=document.createElement('li');
-    li.setAttribute('aria-label',t('row',{n:Tools.fmt(k+1,0),code:codeText(r.code),b:Tools.fmt(r.black,0),w:Tools.fmt(r.white,0)}));
+    const ex=state.kids?C.exact(g.secret,r.code):null;
+    const row=t('row',{n:Tools.fmt(k+1,0),code:codeText(r.code),b:Tools.fmt(r.black,0),w:Tools.fmt(r.white,0)});
+    const places=ex?ex.map((x,i)=>x?Tools.fmt(i+1,0):'').filter(Boolean):[];
+    li.setAttribute('aria-label',places.length?t('rowHits',{row,p:places.join(', ')}):row);
     li.dataset.black=String(r.black);li.dataset.white=String(r.white);
     const num=document.createElement('span');num.className='n';num.textContent=String(k+1);num.setAttribute('aria-hidden','true');
     const pegs=document.createElement('span');pegs.className='pegs';pegs.setAttribute('aria-hidden','true');
-    for(const c of r.code)pegs.appendChild(peg(c));
+    r.code.forEach((c,i)=>{const p=peg(c);pegs.appendChild(ex&&ex[i]?hit(p):p);});
     li.append(num,pegs,pins(r,n));
     boardEl.appendChild(li);
   });
@@ -463,11 +502,14 @@ function renderSecret(g){
   const lab=document.createElement('span');lab.className='label';lab.textContent=t('secretL');lab.setAttribute('aria-hidden','true');
   secretEl.appendChild(lab);
   const over=C.status(g)!=='playing';
-  for(const c of g.secret){
+  const known=!over&&state.kids?found(g):null;
+  g.secret.forEach((c,i)=>{
     if(over)secretEl.appendChild(peg(c,28));
+    else if(known&&known[i])secretEl.appendChild(hit(peg(c,28)));
     else{const p=peg(null,28,'hidden-peg');p.classList.remove('empty');p.innerHTML=Tools.icon('lock');secretEl.appendChild(p);}
-  }
-  secretEl.setAttribute('aria-label',over?t('secretShown',{code:codeText(g.secret)}):t('secretHidden',{n:Tools.fmt(g.secret.length,0)}));
+  });
+  const spots=known?g.secret.map((c,i)=>known[i]?t('secretKidsSpot',{i:Tools.fmt(i+1,0),c:colorName(c)}):'').filter(Boolean):[];
+  secretEl.setAttribute('aria-label',over?t('secretShown',{code:codeText(g.secret)}):spots.length?t('secretKids',{n:Tools.fmt(g.secret.length,0),found:spots.join(', ')}):t('secretHidden',{n:Tools.fmt(g.secret.length,0)}));
 }
 function renderEntry(setup){
   fitDraft();
@@ -541,6 +583,7 @@ function render(){
   const lv=C.LEVELS[state.level];
   Tools.$('levelInfo').textContent=t('levelInfo',{p:Tools.fmt(lv.pegs,0),c:Tools.fmt(lv.colors,0),r:t(lv.repeat?'repeatYes':'repeatNo')});
   Tools.$('optPossible').checked=state.showPossible;
+  Tools.$('optKids').checked=state.kids;
   const s=state.stats;
   Tools.$('stWon').textContent=Tools.fmt(s.won,0);Tools.$('stLost').textContent=Tools.fmt(s.lost,0);
   Tools.$('stAvg').textContent=s.won?Tools.fmt(s.tries/s.won,1):'–';
@@ -562,6 +605,7 @@ for(const b of document.querySelectorAll('#levels button'))b.addEventListener('c
   state.level=b.dataset.v;Tools.diag.log('level',{level:state.level});changed();
 });
 Tools.$('optPossible').addEventListener('change',e=>{state.showPossible=e.target.checked;save();render();});
+Tools.$('optKids').addEventListener('change',e=>{state.kids=e.target.checked;markKids();Tools.diag.log('kids mode',{on:state.kids});save();render();});
 
 // ---------- Actions ----------
 Tools.$('btnCheck').addEventListener('click',submit);
@@ -592,7 +636,7 @@ document.addEventListener('keydown',e=>{
 });
 
 Tools.onLang(render);
-Tools.diag.info(()=>{const g=G();return {mode:state.mode,level:state.level,status:g?C.status(g):'setup',source:g?g.source:null,guesses:g?g.guesses.length:null,showPossible:state.showPossible,stats:state.stats};});
+Tools.diag.info(()=>{const g=G();return {mode:state.mode,level:state.level,status:g?C.status(g):'setup',source:g?g.source:null,guesses:g?g.guesses.length:null,showPossible:state.showPossible,kids:state.kids,kidsGame:g?g.kids:null,stats:state.stats};});
 render();
 save(); // keeps the checked state (repaired or dropped game)
 
@@ -600,10 +644,14 @@ save(); // keeps the checked state (repaired or dropped game)
 const COLOR_ENUM=C.COLORS;
 function view(){
   const g=G();
-  if(!g)return {mode:'two_players',status:'waiting_for_code',difficulty:state.level,rules:rules(state.level),statistics:state.stats};
+  if(!g)return {mode:'two_players',status:'waiting_for_code',difficulty:state.level,rules:rules(state.level),kids_mode:state.kids,statistics:state.stats};
   const st=C.status(g);
-  return {mode:state.mode==='solo'?'alone':'two_players',status:st,difficulty:g.level,rules:rules(g.level),own_code:g.source==='own',
-    guesses:g.guesses.map(r=>({code:r.code.map(c=>C.COLORS[c]),right_place:r.black,wrong_place:r.white})),
+  return {mode:state.mode==='solo'?'alone':'two_players',status:st,difficulty:g.level,rules:rules(g.level),own_code:g.source==='own',kids_mode:state.kids,
+    guesses:g.guesses.map(r=>{
+      const o={code:r.code.map(c=>C.COLORS[c]),right_place:r.black,wrong_place:r.white};
+      if(state.kids)o.right_places=C.exact(g.secret,r.code).map((x,i)=>x?i+1:0).filter(Boolean);
+      return o;
+    }),
     guesses_made:g.guesses.length,guesses_left:st==='playing'?C.TRIES-g.guesses.length:0,
     possible_codes_left:st==='playing'?C.possible(g):null,
     secret:st==='playing'?null:g.secret.map(c=>C.COLORS[c]),statistics:state.stats};
@@ -624,7 +672,7 @@ function toCode(names,level){
 const codeSchema=desc=>({type:'array',minItems:4,maxItems:5,items:{type:'string',enum:COLOR_ENUM},description:desc});
 Tools.mcp.register({
   name:'get_game',title:'Read the game',readOnly:true,
-  description:'Reads the current code breaker game: the rules (places, allowed colours, whether colours may repeat, max guesses), every guess so far with its pins (right_place, wrong_place), guesses left, how many codes still fit all pins, the status (playing, won, lost, or waiting_for_code while a player has to pick a secret code) and the statistics. The secret code is only included once the game is over.',
+  description:'Reads the current code breaker game: the rules (places, allowed colours, whether colours may repeat, max guesses), every guess so far with its pins (right_place, wrong_place; in kids mode also right_places, the 1-based places that are exactly right), guesses left, how many codes still fit all pins, the status (playing, won, lost, or waiting_for_code while a player has to pick a secret code) and the statistics. The secret code is only included once the game is over.',
   inputSchema:{type:'object',properties:{},additionalProperties:false},
   execute:()=>view()
 });

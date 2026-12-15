@@ -1,5 +1,5 @@
 // Farbcode: rules (pins counted independently, levels, possible codes), entering guesses by tapping and
-// keyboard, winning and losing, statistics, give up, settings, two players with a hidden code, reload, English.
+// keyboard, winning and losing, statistics, give up, settings, kids' mode, two players with a hidden code, reload, English.
 import { test, expect, openMenuAt, closeMenu, onDialog, switchLang } from './helpers.mjs';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
@@ -57,6 +57,13 @@ test.describe('rules', () => {
     expect(C.possible(g)).toBe(9);
   });
 
+  test("kids' mode: exact() marks only the places with the right colour", () => {
+    expect([...C.exact([0, 1, 2, 3], [0, 2, 1, 3])]).toEqual([true, false, false, true]);
+    expect([...C.exact([5, 5, 1, 1], [1, 1, 5, 5])]).toEqual([false, false, false, false]);
+    expect([...C.exact([0, 1, 2, 3, 4], [0, 1, 2, 3, 4])]).toEqual([true, true, true, true, true]);
+    expect(C.create({ secret: [0, 1, 2, 3] }).kids).toBe(false);
+  });
+
   test('a game ends when cracked or after ten guesses', () => {
     const g = C.create({ secret: [1, 1, 2, 2], level: 'medium' });
     for (let i = 0; i < 9; i++) C.guess(g, [0, 0, 0, 0]);
@@ -88,6 +95,9 @@ test('tapping colours, fixing a place, pins and a win with statistics; survives 
   await expect(row.locator('.pin.black')).toHaveCount(0);
   await play(page, [0, 1, 3, 2]);
   await expect(page.locator('#board li').nth(1).locator('.pin.black')).toHaveCount(2);
+  // Normal mode: no places marked, the code stays hidden
+  await expect(page.locator('#board .hit, #secretLine .hit')).toHaveCount(0);
+  await expect(page.locator('#secretLine .hidden-peg')).toHaveCount(4);
   await page.reload();
   await expect(page.locator('#board li')).toHaveCount(2);
   await expect(page.locator('#status')).toHaveText('Versuch 3 von 10');
@@ -159,6 +169,57 @@ test('helper shows how many codes are still possible', async ({ page }) => {
   await expect(page.locator('#possible')).toHaveText('Noch 9 mögliche Codes');
 });
 
+test("kids' mode marks right places on the board and in the code line, only those; such games don't count", async ({ page }) => {
+  await withSecret(page, [0, 1, 2, 3]);
+  await openMenuAt(page, '#optKids');
+  await expect(page.locator('label.check:has(#optKids)')).toContainText('Spiele damit zählen nicht in der Statistik');
+  await page.check('#optKids');
+  await closeMenu(page);
+  await play(page, [0, 2, 1, 3]); // places 1 and 4 right; blue and green swapped
+  const row = page.locator('#board li').first();
+  await expect(row.locator('.peg.hit')).toHaveCount(2);
+  await expect(row.locator('.peg').nth(0)).toHaveClass(/hit/);
+  await expect(row.locator('.peg').nth(3)).toHaveClass(/hit/);
+  await expect(row.locator('.peg.hit .hit-mark svg')).toHaveCount(2); // a shape, not only colour
+  await expect(row).toHaveAttribute('aria-label', 'Versuch 1: Rot, Grün, Blau, Gelb – 2 richtig platziert, 2 richtige Farbe am falschen Platz. Richtig: Platz 1, 4');
+  // The code line shows found places only; colours in the wrong place are not revealed
+  await expect(page.locator('#secretLine .peg.hit')).toHaveCount(2);
+  await expect(page.locator('#secretLine .peg[data-c="0"]')).toHaveCount(1);
+  await expect(page.locator('#secretLine .peg[data-c="3"]')).toHaveCount(1);
+  await expect(page.locator('#secretLine .peg[data-c="1"], #secretLine .peg[data-c="2"]')).toHaveCount(0);
+  await expect(page.locator('#secretLine .hidden-peg')).toHaveCount(2);
+  await expect(page.locator('#secretLine')).toHaveAttribute('aria-label', 'Geheimer Code mit 4 Farben, gefunden: Platz 1 Rot, Platz 4 Gelb');
+  // Found places stay found
+  await play(page, [4, 4, 4, 4]);
+  await expect(page.locator('#board li').nth(1).locator('.hit')).toHaveCount(0);
+  await expect(page.locator('#secretLine .peg.hit')).toHaveCount(2);
+  expect(await stored(page)).toMatchObject({ kids: true, game: { kids: true } });
+  await page.reload();
+  await expect(page.locator('#board li').first().locator('.peg.hit')).toHaveCount(2);
+  // Switched off: the normal board again, but the game still doesn't count
+  await openMenuAt(page, '#optKids');
+  await page.uncheck('#optKids');
+  await closeMenu(page);
+  await expect(page.locator('#board .hit, #secretLine .hit')).toHaveCount(0);
+  await expect(page.locator('#secretLine .hidden-peg')).toHaveCount(4);
+  await play(page, [0, 1, 2, 3]);
+  await expect(page.locator('#status')).toHaveText('Geknackt in 3 Versuchen!');
+  expect((await stored(page)).stats).toEqual({ won: 0, lost: 0, tries: 0, best: 0 });
+  // The next game without kids' mode counts again
+  await page.click('#btnNext');
+  expect((await stored(page)).game.kids).toBe(false);
+});
+
+test("kids' mode switched on mid-game marks the guesses so far and the game no longer counts", async ({ page }) => {
+  await withSecret(page, [0, 1, 2, 3], { game: { guesses: [{ code: [0, 0, 0, 0] }] } });
+  await expect(page.locator('#board .hit')).toHaveCount(0);
+  await openMenuAt(page, '#optKids');
+  await page.check('#optKids');
+  await closeMenu(page);
+  await expect(page.locator('#board li').first().locator('.peg.hit')).toHaveCount(1);
+  expect((await stored(page)).game.kids).toBe(true);
+});
+
 test('two players: the code is picked hidden, can be shown, then guessed', async ({ page }) => {
   await page.goto('/code-breaker/');
   await openMenuAt(page, '#mode [data-v="duo"]');
@@ -193,6 +254,15 @@ test.describe('English', () => {
     await switchLang(page, 'de');
     await expect(page.locator('#status')).toHaveText('Versuch 2 von 10');
     await expect(color(page, 1)).toHaveAttribute('aria-label', '2 Blau');
+  });
+
+  test("kids' mode texts in English", async ({ page }) => {
+    await withSecret(page, [0, 1, 2, 3], { kids: true });
+    await play(page, [0, 0, 0, 3]);
+    await expect(page.locator('#board li').first()).toHaveAttribute('aria-label', 'Guess 1: Red, Red, Red, Yellow – 2 in the right place, 0 right colour in the wrong place. Right: place 1, 4');
+    await expect(page.locator('#secretLine')).toHaveAttribute('aria-label', 'Secret code of 4 colours, found: place 1 Red, place 4 Yellow');
+    await openMenuAt(page, '#optKids');
+    await expect(page.locator('label.check:has(#optKids)')).toContainText('Kids’ mode: mark right places');
   });
 });
 
