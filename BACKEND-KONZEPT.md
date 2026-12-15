@@ -89,7 +89,7 @@ Geprüft wird **in der Datenbank** (RLS, `topic_role()`/`can_write()`); die App 
 
 Alles in `supabase/` (Details: `supabase/README.md`): `config.jsonc` (Auth/API), `migrations/` (Tabellen, RLS, Rechte), `tests/database/` (pgTAP), `templates/` (E-Mails), `seed.sql` (nur lokal). Von Hand bleiben: Projekt anlegen, AVV, Secrets, erstes Konto zum Betreiber machen.
 
-Geplanter Workflow `supabase.yml`: bei PRs lokale Instanz + `supabase test db` (ohne Secrets); nach Merge auf `main` `db push` und `config push` in der GitHub-Environment `supabase-prod`; wöchentlich Abweichungen prüfen. Bis dahin von Hand, immer erst mit `--dry-run`.
+Workflow `.github/workflows/supabase.yml`: bei PRs lokale Instanz + `supabase test db` (ohne Secrets); nach Merge auf `main` Vorschau (`--dry-run`, `config diff`), dann `db push` und `config push` in der GitHub-Environment `supabase-prod` (Secrets nur dort, nur `main`, optional Freigabe per Tippen). Später: wöchentlich Abweichungen prüfen.
 
 ## Risiken
 
@@ -108,7 +108,7 @@ Geplanter Workflow `supabase.yml`: bei PRs lokale Instanz + `supabase test db` (
 |---|---|---|
 | 0 | Konzept, Projekt (EU), Registrierung aus | ✓ Projekt angelegt |
 | 1 | `supabase/`: Migration (Tabellen, Rollen, RLS), pgTAP-Tests, `config.jsonc`, Vorlagen | ✓ Grundgerüst; **noch nicht eingespielt** |
-| 1b | Workflow `supabase.yml`, Regeln in `AGENTS.md` ergänzen, AVV, erstes Konto als Betreiber | offen |
+| 1b | Workflow `supabase.yml` ✓, Regeln in `AGENTS.md` ✓; Environment `supabase-prod` mit Secrets, AVV, erstes Konto als Betreiber | teils offen |
 | 2 | `assets/shared/profiles.js`: lokale Profile (auch ohne Konto), Umschalter, Speicher-Schema | offen |
 | 3 | `assets/shared/cloud.js` + „Konto & Profile“ im Menü; erste App mit geteiltem Thema: `split-costs` | offen |
 | 4 | Verwaltung in der App (Profile, Mitglieder, Freigaben, Rollen im Thema); Funktion `invite` | offen |

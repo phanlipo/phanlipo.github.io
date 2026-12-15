@@ -9,6 +9,8 @@ Datenbank und Anmeldung für geteilte Profile (Familie, Fußball …) als Code. 
 | `tests/database/*.test.sql` | pgTAP-Tests: wer sieht und darf was (jede RLS-Regel hat einen Test) |
 | `templates/*.html` | E-Mails (Anmelde-Code, Einladung), zweisprachig |
 | `seed.sql` | Testkonten und ein Testprofil, **nur lokal** |
+| `package.json`, `package-lock.json` | feste Version der Supabase-CLI (für den Workflow, Updates per Dependabot) |
+| `../.github/workflows/supabase.yml` | testet bei PRs, spielt nach dem Merge auf `main` ein |
 
 ## Regeln
 
@@ -20,9 +22,11 @@ Datenbank und Anmeldung für geteilte Profile (Familie, Fußball …) als Code. 
 
 ## Lokal arbeiten
 
-Braucht Docker und die [Supabase-CLI](https://supabase.com/docs/guides/local-development) (Version 3 oder neuer – liest `config.jsonc`).
+Braucht Docker und Node. Die CLI kommt aus `package.json` in diesem Ordner (Version 3 oder neuer – liest `config.jsonc`):
 
 ```sh
+cd supabase && npm ci --ignore-scripts && cd ..
+export PATH="$PWD/supabase/node_modules/.bin:$PATH"
 supabase start            # lokale Instanz mit allen Migrationen und seed.sql
 supabase test db          # pgTAP-Tests
 supabase db reset         # alles neu aus Migrationen + seed.sql
@@ -56,14 +60,21 @@ Geheim und **nie im Repo**: geheimer Schlüssel (`sb_secret_…`, umgeht RLS) un
    ```
    (Wirkt mit der nächsten Anmeldung. Nutzer können `app_metadata` nicht selbst ändern.)
 
-**Einspielen** (bis der Workflow kommt, von Hand; danach nur über GitHub Actions nach dem Merge auf `main`):
+**Secrets für den Workflow** – GitHub → *Settings → Environments* → `supabase-prod`:
+
+- *Deployment branches*: nur `main`; optional *Required reviewers*: Betreiberin (jedes Einspielen wartet dann auf „Approve“).
+- *Environment secrets*: `SUPABASE_DB_PASSWORD` (Datenbank-Passwort, neu setzbar unter *Project Settings → Database*) und `SUPABASE_ACCESS_TOKEN` (https://supabase.com/dashboard/account/tokens).
+- Nicht als Repository-Secret (sonst lesbar für alle Workflows und Branches), nie in Chat, Repo oder `config.jsonc`.
+
+**Einspielen** nur über den Workflow `supabase.yml`: nach dem Merge eines PRs, der `supabase/` ändert (oder per *Run workflow* auf `main`), laufen erst die Tests, dann in `supabase-prod` die Vorschau (`db push --dry-run`, `config diff`, in der Job-Zusammenfassung), dann `db push` und `config push`. Deshalb **PRs mit Änderungen in `supabase/` nie ohne Rückfrage mergen** – der Merge ist das Einspielen.
+
+Notfalls von Hand (eigener Rechner, Passwort aus dem Passwort-Manager):
 
 ```sh
 supabase login
-supabase link --project-ref tysoyarvdaqlgpxkiixs
-supabase db push --dry-run   # erst ansehen, was sich ändert
-supabase db push          # neue Migrationen
-supabase config push      # Auth-/API-Einstellungen aus config.jsonc
+supabase db push --remote=tysoyarvdaqlgpxkiixs --dry-run   # erst ansehen, was sich ändert
+supabase db push --remote=tysoyarvdaqlgpxkiixs
+supabase config diff --remote=tysoyarvdaqlgpxkiixs && supabase config push --remote=tysoyarvdaqlgpxkiixs
 ```
 
 **Weitere Konten:** nur die Betreiberin, über *Invite user* im Dashboard (später Funktion `invite`). Profile, Mitglieder und Rollen danach in der App bzw. per SQL als Betreiberin.
@@ -85,6 +96,6 @@ Server setzt bei Einträgen `created_by`, `updated_by`, Zeiten und `version` (+1
 
 ## Noch offen
 
-- Workflow `supabase.yml`: bei PRs `supabase start` + `supabase test db`, nach Merge auf `main` `db push`/`config push` in der Environment `supabase-prod`; wöchentlich Abweichungen prüfen (`supabase db diff`). Actions auf Commit-SHA, zizmor grün.
+- Wöchentlich Abweichungen zwischen Projekt und Repo prüfen (`supabase db diff`, `config diff --exit-code`).
 - `records` in die Realtime-Veröffentlichung aufnehmen, sobald eine App Echtzeit braucht.
 - Funktion `invite` (Phase 4), eigener SMTP-Versand, Kontingent je Profil.

@@ -139,5 +139,6 @@ Ziel: keine ungepflegte oder verwundbare Bibliothek ausliefern. Einzige von Hand
 
 - Änderungen per Pull Request auf `main`, Squash-Merge. `main` ist geschützt.
 - **Mergen ohne Rückfrage**, wenn die Checks **test**, **Bibliotheken prüfen** und **Workflows prüfen** auf dem aktuellen Stand grün sind und es keine Konflikte gibt – auch Dependabot-PRs (vorher auf aktuellen `main` bringen).
+- **Ausnahme `supabase/`:** Ein Merge, der `supabase/` ändert, spielt per `supabase.yml` ins echte Projekt ein – solche PRs (auch Dependabot) nur nach Rückfrage beim Betreiber mergen, und nur mit grünem **Supabase testen**.
 - Nach dem Merge testet „Live-Seite testen“ die veröffentlichte Seite; ist sie rot, die Ursache beheben.
 - **CodeQL rot:** Die Funde stehen als Klartext (Regel, Datei:Zeile, Meldung) im Protokoll der Jobs `analyze (…)`, Schritt „CodeQL-Funde“, und in deren Job-Zusammenfassung – lesbar auch ohne Zugriff auf Code Scanning (z. B. per Job-Log). Die Liste enthält alle Funde des Laufs, auch schon bekannte; neu ist, was in den geänderten Dateien steht.
