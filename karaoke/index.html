@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="karaoke.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-yzI8Wu0bZYQCsIeqGPyqiAklXgDxAVITb0bKS1f867A='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-yTpsqRkNOy+P4nzNPZJrctkd6omZaBV85R59ItxLHvY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -283,7 +283,7 @@ main{display:flex;flex-direction:column}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 7505fc77902e</p>
+  <p class="footer-version">Version 6895c596b5b6</p>
   <!-- footer:end -->
 </footer>
 
@@ -834,13 +834,13 @@ const songInfo=s=>({id:s.id,title:s.title.en,title_de:s.title.de,category:s.grou
 const pickState=()=>({source:settings.source==='own'?'own file':'songbook',song:settings.song,verse:settings.verse==='all'?'all':Number(settings.verse)+1,level:settings.level,singing:!!round});
 Tools.mcp.register({
   name:'list_songs',title:'List the songs',label:'mcp.list',readOnly:true,
-  description:'Lists the songs that can be sung (public domain songs with lyrics from the songbook): id, English and German title, category (kids, lantern, christmas, church, classical), number of verses and the best score so far (0–10000, null if never sung to the end). Also returns what is picked: song id, verse (1-based or "all"), level and whether a round is running.',
+  description:'Lists the songs that can be sung (public domain songs with lyrics from the songbook): id, English and German title, category (kids, lantern, christmas, church, classical), number of verses and the best score so far (0–10000, null if never sung to the end). Also returns what is picked: source ("songbook" or "own file" – a notes file the user loaded, not listed here), song id, verse (1-based or "all"), level and whether a round is running.',
   inputSchema:{type:'object',properties:{},additionalProperties:false},
   execute:()=>({picked:pickState(),songs:SONGS.map(songInfo)})
 });
 Tools.mcp.register({
   name:'open_song',title:'Pick a song',label:'mcp.open',
-  description:'Picks a song (and optionally a verse and the level) on the start screen, ready to sing. It does not start singing – the user switches on the microphone by tapping Sing. Not possible while a round is running. Returns what is picked.',
+  description:'Picks a song of the songbook (and optionally a verse and the level) on the start screen, ready to sing; switches the source to the songbook. It does not start singing – the user switches on the microphone by tapping Sing. Not possible while a round is running. Returns what is picked.',
   inputSchema:{type:'object',properties:{
     id:{type:'string',maxLength:40,description:'Song id from list_songs, e.g. "entchen".'},
     verse:{type:'integer',minimum:1,maximum:10,description:'Optional verse (1-based). Default 1.'},

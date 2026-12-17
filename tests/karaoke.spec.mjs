@@ -111,7 +111,8 @@ test('UltraStar: times, pitches, golden and free notes, held syllables, lines, e
     return {
       title: u.title, artist: u.artist, media: u.media,
       notes: u.tl.notes.map(n => [+n.t0.toFixed(3), +n.t1.toFixed(3), n.midi, n.text, n.hold, n.gold, n.free]),
-      lines: u.tl.lines.map(words), end: u.tl.end, all, goldOnly: sc2.points(),
+      lines: u.tl.lines.map(words), end: u.tl.end,
+      shown: u.tl.notes.slice(u.tl.lines[1].from, u.tl.lines[1].to + 1).filter(n => !n.hold).map(n => n.text + (n.wordEnd ? ' ' : '')).join('').trim(), all, goldOnly: sc2.points(),
       goldShare: 2 * 0.4 / (0.4 + 0.4 + 0.8 + 0.4 + 0.3 + 0.3 + 0.8),
       errors: [err('#TITLE:x\n: 0 4 0 a'), err('#BPM:120\n#GAP:0\nE'), err('#BPM:120\n#RELATIVE:YES\n: 0 4 0 a')],
       cp1252: new TextDecoder('windows-1252').decode(cp)
@@ -125,7 +126,8 @@ test('UltraStar: times, pitches, golden and free notes, held syllables, lines, e
     [1, 1.4, 60, 'La', false, false, false], [1.5, 1.9, 62, 'la', false, false, false], [2, 2.4, 64, 'la', false, true, false],
     [2.6, 3, 65, 'Sing', false, false, false], [3.1, 3.4, 67, 'mit', false, false, false], [3.4, 3.7, 67, '', true, false, false],
     [3.8, 4.1, 64, 'frei', false, false, true], [4.2, 5, 60, 'Ende', false, false, false]]);
-  expect(r.lines).toEqual(['Lalala', 'Sing mit~ frei Ende']);
+  expect(r.lines).toEqual(['Lalala', 'Sing mit ~ frei Ende']);
+  expect(r.shown).toBe('Sing mit frei Ende');   // as the lyrics show it: the word ends before the held note
   expect(r.end).toBe(5);
   expect(r.all).toBe(10000);                                  // the free note is not needed for full points
   expect(r.goldOnly).toBe(Math.round(10000 * r.goldShare));   // golden note counts twice, octave does not matter

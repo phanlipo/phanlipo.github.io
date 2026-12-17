@@ -2491,11 +2491,11 @@ test.describe('karaoke tools', () => {
     });
     await page.goto('/karaoke/');
     let r = await call(page, 'karaoke_list_songs', {});
-    expect(r.result.picked).toEqual({ song: 'entchen', verse: 1, level: 'medium', singing: false });
+    expect(r.result.picked).toEqual({ source: 'songbook', song: 'entchen', verse: 1, level: 'medium', singing: false });
     expect(r.result.songs.map(s => s.id)).toEqual(await page.evaluate(() => Songs.list.filter(s => s.lyrics.length).map(s => s.id)));
     expect(r.result.songs.find(s => s.id === 'jakob')).toEqual({ id: 'jakob', title: 'Brother John', title_de: 'Bruder Jakob', category: 'kids', verses: 1, best_points: 6120 });
     r = await call(page, 'karaoke_open_song', { id: 'alle-voegel', verse: 2, level: 'easy' });
-    expect(r.result).toEqual({ song: 'alle-voegel', verse: 2, level: 'easy', singing: false });
+    expect(r.result).toEqual({ source: 'songbook', song: 'alle-voegel', verse: 2, level: 'easy', singing: false });
     await expect(page.locator('#song')).toHaveValue('alle-voegel');
     await expect(page.locator('#verse')).toHaveValue('1');
     await expect(page.locator('#level [data-level="easy"]')).toHaveAttribute('aria-pressed', 'true');

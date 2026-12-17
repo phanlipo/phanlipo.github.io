@@ -215,9 +215,12 @@ function ultrastar(text) {
   const out = notes.map((n, i) => {
     const txt = n.raw.replace(/\s+$/, '');
     const hold = /^\s*~\s*$/.test(txt) || txt.trim() === '';
-    const next = notes[i + 1];
-    const lastInLine = lines.some(l => l.to === i);
-    const wordEnd = /\s$/.test(n.raw) || lastInLine || !next || /^\s/.test(next.raw);
+    // The word ends before the next syllable with a leading space – held notes ("~") in between do not count
+    let j = i + 1;
+    while (j < notes.length && /^\s*~\s*$/.test(notes[j].raw) && !lines.some(l => l.from === j)) j++;
+    const next = notes[j];
+    const lastInLine = lines.some(l => l.to === j - 1);
+    const wordEnd = /\s$/.test(n.raw) || lastInLine || !next || /^\s/.test(next.raw) || lines.some(l => l.from === j);
     return { t0: gap + n.beat * spb, t1: gap + (n.beat + Math.max(1, n.len)) * spb, midi: n.midi,
       text: hold ? '' : txt.trim().replace(/^~/, ''), hold: hold && i > 0, wordEnd, gold: n.gold, free: n.free };
   });
