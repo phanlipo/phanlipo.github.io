@@ -10,6 +10,10 @@
      lines: { t0, t1, from, to } (index range into notes). Tied notes are joined; "_" holds the previous
      syllable over a new note (hold: true, no text of its own). The format is independent of the songbook,
      so other sources (UltraStar files, see README) can produce the same timeline.
+   - ultrastar(text) → { title, artist, media: { mp3, video, videogap }, start, tl } from an UltraStar .txt
+     (the common karaoke format: "#BPM", "#GAP", note lines ": start length pitch syllable", "*" golden =
+     double points, "F"/"R"/"G" free = not scored, "- start" line break, "E" end; duets: first singer only).
+     Throws KaraokeError with a code (missing-bpm, no-notes, relative) for the page to translate.
    - new Scorer(timeline, { tolerance }) – feed(t, dt, midi|null) every frame; points() 0…MAX;
      lineResult(i) 0…1; noteHit(i) seconds sung right */
 (function () {
@@ -129,13 +133,15 @@ function timeline(song, opts) {
 function syllable(notes, i, first) { while (i > first && notes[i].hold) i--; return notes[i]; }
 
 // Scoring: per note the time sung within the tolerance; a note counts full at 80 % of its length
-// (the voice needs a moment to start and to be detected). Points are weighted by note length.
+// (the voice needs a moment to start and to be detected). Points are weighted by note length; golden notes
+// (UltraStar) count twice, free notes not at all. lineResult is -1 for a line without scored notes.
 class Scorer {
   constructor(tl, opts) {
     this.tl = tl;
     this.tol = (opts && opts.tolerance) || 1;
     this.hit = new Float32Array(tl.notes.length);
-    this.total = tl.notes.reduce((m, n) => m + (n.t1 - n.t0), 0) || 1;
+    this.w = tl.notes.map(n => n.free ? 0 : (n.t1 - n.t0) * (n.gold ? 2 : 1));
+    this.total = this.w.reduce((m, x) => m + x, 0) || 1;
     this.i = 0;
   }
   // The note sounding at time t (index) or -1
@@ -147,7 +153,7 @@ class Scorer {
   }
   feed(t, dt, midi) {
     const i = this.at(t);
-    if (i < 0 || midi == null) return false;
+    if (i < 0 || midi == null || this.tl.notes[i].free) return false;
     const target = this.tl.notes[i].midi;
     if (Math.abs(fold(midi, target) - target) > this.tol) return false;
     this.hit[i] += dt;
@@ -157,19 +163,73 @@ class Scorer {
   noteHit(i) { return this.hit[i]; }
   points() {
     let s = 0;
-    this.tl.notes.forEach((n, i) => { s += this.credit(i) * (n.t1 - n.t0); });
+    this.w.forEach((w, i) => { s += this.credit(i) * w; });
     return Math.round(MAX * s / this.total);
   }
   lineResult(li) {
     const l = this.tl.lines[li];
     let s = 0, d = 0;
-    for (let i = l.from; i <= l.to; i++) { const n = this.tl.notes[i]; s += this.credit(i) * (n.t1 - n.t0); d += n.t1 - n.t0; }
-    return d ? s / d : 0;
+    for (let i = l.from; i <= l.to; i++) { s += this.credit(i) * this.w[i]; d += this.w[i]; }
+    return d ? s / d : -1;
   }
 }
 
 // Rating of the points (0 = keep practising … 4 = superstar)
 const rating = p => p >= 8000 ? 4 : p >= 6000 ? 3 : p >= 4000 ? 2 : p >= 2000 ? 1 : 0;
 
-window.Karaoke = { detect, toMidi, fold, timeline, units, Scorer, rating, MAX };
+// ---------- UltraStar .txt ----------
+class KaraokeError extends Error { constructor(code, text) { super(text); this.code = code; } }
+const num = v => Number(String(v).trim().replace(',', '.'));
+function ultrastar(text) {
+  const head = {}, notes = [], lines = [];
+  let player = 0, lineFrom = 0;
+  const raw = String(text).replace(/^\uFEFF/, '').split(/\r?\n/);
+  for (const ln of raw) {
+    if (!ln.trim()) continue;
+    if (ln[0] === '#') {
+      const m = /^#([^:]+):(.*)$/.exec(ln);
+      if (m) head[m[1].trim().toUpperCase()] = m[2].trim();
+      continue;
+    }
+    const kind = ln[0];
+    if (kind === 'E') break;
+    if (kind === 'P') { player = Number(ln.slice(1).trim()) || 0; continue; }
+    if (player > 1) continue;                       // duets: first singer
+    if (kind === '-') {
+      if (notes.length > lineFrom) { lines.push({ from: lineFrom, to: notes.length - 1 }); lineFrom = notes.length; }
+      continue;
+    }
+    const m = /^([:*FRG])\s+(-?\d+)\s+(\d+)\s+(-?\d+)\s?(.*)$/.exec(ln);
+    if (!m) continue;
+    const syl = m[5];
+    notes.push({ beat: Number(m[2]), len: Number(m[3]), midi: 60 + Number(m[4]), raw: syl,
+      gold: m[1] === '*', free: m[1] === 'F' || m[1] === 'R' || m[1] === 'G' });
+  }
+  if (notes.length > lineFrom) lines.push({ from: lineFrom, to: notes.length - 1 });
+  if (/^yes$/i.test(head.RELATIVE || '')) throw new KaraokeError('relative', 'Relative UltraStar files are not supported');
+  const bpm = num(head.BPM || '');
+  if (!(bpm > 0)) throw new KaraokeError('missing-bpm', 'No #BPM');
+  if (!notes.length) throw new KaraokeError('no-notes', 'No notes');
+  // UltraStar beats are quarters of a beat: one beat lasts 60 / (BPM × 4) seconds, from #GAP (ms) on
+  const spb = 60 / (bpm * 4), gap = (num(head.GAP || '0') || 0) / 1000;
+  const out = notes.map((n, i) => {
+    const txt = n.raw.replace(/\s+$/, '');
+    const hold = /^\s*~\s*$/.test(txt) || txt.trim() === '';
+    const next = notes[i + 1];
+    const lastInLine = lines.some(l => l.to === i);
+    const wordEnd = /\s$/.test(n.raw) || lastInLine || !next || /^\s/.test(next.raw);
+    return { t0: gap + n.beat * spb, t1: gap + (n.beat + Math.max(1, n.len)) * spb, midi: n.midi,
+      text: hold ? '' : txt.trim().replace(/^~/, ''), hold: hold && i > 0, wordEnd, gold: n.gold, free: n.free };
+  });
+  const tlLines = lines.map(l => ({ t0: out[l.from].t0, t1: out[l.to].t1, from: l.from, to: l.to }));
+  out.forEach((n, i) => { n.line = tlLines.findIndex(l => i >= l.from && i <= l.to); });
+  return {
+    title: head.TITLE || '', artist: head.ARTIST || '',
+    media: { mp3: head.MP3 || head.AUDIO || '', video: head.VIDEO || '', videogap: num(head.VIDEOGAP || '0') || 0 },
+    start: num(head.START || '0') || 0,
+    tl: { notes: out, lines: tlLines, end: out[out.length - 1].t1, spb }
+  };
+}
+
+window.Karaoke = { detect, toMidi, fold, timeline, units, ultrastar, KaraokeError, Scorer, rating, MAX };
 })();

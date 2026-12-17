@@ -27,6 +27,19 @@ async function fakeMic(page) {
     };
   });
 }
+// A small UltraStar file (own words) and a WAV with its melody as sine tones: 300 BPM → 0.05 s per beat, gap 1 s
+const US = ['#TITLE:Testlied', '#ARTIST:Niemand', '#MP3:test.wav', '#BPM:300', '#GAP:1000',
+  ': 0 8 0 La', ': 10 8 2 la', '* 20 8 4 la', '- 30', ': 32 8 5 Sing', ': 42 6 7  mit', ': 48 6 7 ~', 'F 56 6 4  frei', ': 64 16 0  Ende', 'E', ''].join('\n');
+function wav(seconds = 6) {
+  const rate = 22050, n = rate * seconds, buf = Buffer.alloc(44 + n * 2);
+  buf.write('RIFF', 0); buf.writeUInt32LE(36 + n * 2, 4); buf.write('WAVEfmt ', 8); buf.writeUInt32LE(16, 16);
+  buf.writeUInt16LE(1, 20); buf.writeUInt16LE(1, 22); buf.writeUInt32LE(rate, 24); buf.writeUInt32LE(rate * 2, 28);
+  buf.writeUInt16LE(2, 32); buf.writeUInt16LE(16, 34); buf.write('data', 36); buf.writeUInt32LE(n * 2, 40);
+  for (let i = 0; i < n; i++) buf.writeInt16LE(Math.round(Math.sin(2 * Math.PI * 330 * i / rate) * 3000), 44 + i * 2);
+  return buf;
+}
+const usFile = (text = US, name = 'test.txt') => ({ name, mimeType: 'text/plain', buffer: Buffer.from(text, 'utf8') });
+const wavFile = () => ({ name: 'test.wav', mimeType: 'audio/wav', buffer: wav() });
 const settings = page => page.evaluate(() => JSON.parse(localStorage.getItem('karaoke.settings.v1') || '{}'));
 const setSettings = (page, s) => page.addInitScript(s => localStorage.setItem('karaoke.settings.v1', JSON.stringify(s)), s);
 
@@ -80,6 +93,94 @@ test('timeline: syllables on notes, ties joined, held syllables, lines, verses a
   // Two verses: the melody twice with one bar of rest between; 200 % tempo
   expect(r.twoNotes).toBe(2 * r.oneNotes);
   expect(r.twoStart).toBeCloseTo((r.len + r.bar) * 60 / (r.bpm * 2), 6);
+});
+
+test('UltraStar: times, pitches, golden and free notes, held syllables, lines, encodings and errors', async ({ page }) => {
+  await page.goto('/karaoke/');
+  const r = await page.evaluate(us => {
+    const u = Karaoke.ultrastar(us);
+    const words = l => u.tl.notes.slice(l.from, l.to + 1).map(n => (n.hold ? '~' : n.text) + (n.wordEnd ? ' ' : '')).join('').trim();
+    const err = txt => { try { Karaoke.ultrastar(txt); return null; } catch (e) { return e.code; } };
+    const sc = new Karaoke.Scorer(u.tl, { tolerance: 1 });
+    // Sing every note fully and right, except the free one
+    u.tl.notes.forEach((n, i) => { if (!n.free) for (let t = n.t0 + 0.005; t < n.t1; t += 0.01) sc.feed(t, 0.01, n.midi); });
+    const all = sc.points();
+    const sc2 = new Karaoke.Scorer(u.tl, { tolerance: 1 });
+    const gold = u.tl.notes[2]; for (let t = gold.t0 + 0.005; t < gold.t1; t += 0.01) sc2.feed(t, 0.01, gold.midi + 12);
+    const cp = Uint8Array.from([...'#TITLE:Gr', 0xfc, ...'n\n#BPM:100\n: 0 4 0 Gr', 0xfc, ...'n\nE'].map(c => typeof c === 'string' ? c.charCodeAt(0) : c));
+    return {
+      title: u.title, artist: u.artist, media: u.media,
+      notes: u.tl.notes.map(n => [+n.t0.toFixed(3), +n.t1.toFixed(3), n.midi, n.text, n.hold, n.gold, n.free]),
+      lines: u.tl.lines.map(words), end: u.tl.end, all, goldOnly: sc2.points(),
+      goldShare: 2 * 0.4 / (0.4 + 0.4 + 0.8 + 0.4 + 0.3 + 0.3 + 0.8),
+      errors: [err('#TITLE:x\n: 0 4 0 a'), err('#BPM:120\n#GAP:0\nE'), err('#BPM:120\n#RELATIVE:YES\n: 0 4 0 a')],
+      cp1252: new TextDecoder('windows-1252').decode(cp)
+    };
+  }, US);
+  expect(r.title).toBe('Testlied');
+  expect(r.artist).toBe('Niemand');
+  expect(r.media).toEqual({ mp3: 'test.wav', video: '', videogap: 0 });
+  // t = GAP + beat × 60 / (BPM × 4); pitch 0 = C4 (MIDI 60)
+  expect(r.notes).toEqual([
+    [1, 1.4, 60, 'La', false, false, false], [1.5, 1.9, 62, 'la', false, false, false], [2, 2.4, 64, 'la', false, true, false],
+    [2.6, 3, 65, 'Sing', false, false, false], [3.1, 3.4, 67, 'mit', false, false, false], [3.4, 3.7, 67, '', true, false, false],
+    [3.8, 4.1, 64, 'frei', false, false, true], [4.2, 5, 60, 'Ende', false, false, false]]);
+  expect(r.lines).toEqual(['Lalala', 'Sing mit~ frei Ende']);
+  expect(r.end).toBe(5);
+  expect(r.all).toBe(10000);                                  // the free note is not needed for full points
+  expect(r.goldOnly).toBe(Math.round(10000 * r.goldShare));   // golden note counts twice, octave does not matter
+  expect(r.errors).toEqual(['missing-bpm', 'no-notes', 'relative']);
+  expect(r.cp1252).toContain('Grün');
+});
+
+test('own song: UltraStar file and music, kept over a reload, sung to the end, closed again', async ({ page }) => {
+  await fakeMic(page);
+  await setSettings(page, { delay: 0, record: false });
+  await page.goto('/karaoke/');
+  await page.click('#source [data-source="own"]');
+  await expect(page.locator('#ownDrop')).toBeVisible();
+  await expect(page.locator('#btnStart')).toBeDisabled();
+  await page.setInputFiles('#ownFile', [wavFile()]);
+  await expect(page.locator('#ownErr')).toHaveText(/Keine Notendatei/);
+  await page.setInputFiles('#ownFile', [usFile(), wavFile()]);
+  await expect(page.locator('#ownTitle')).toHaveText('Testlied – Niemand');
+  await expect(page.locator('#ownInfo')).toHaveText('8 Noten · 2 Zeilen · mit Musik');
+  await expect(page.locator('#ownErr')).toHaveText('');
+  await page.reload();
+  await expect(page.locator('#ownTitle')).toHaveText('Testlied – Niemand');
+  await expect(page.locator('#ownInfo')).toHaveText('8 Noten · 2 Zeilen · mit Musik');
+  await expect(page.locator('#source [data-source="own"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.click('#btnStart');
+  await expect(page.locator('#sing')).toBeVisible();
+  await page.evaluate(() => window.__mic.follow(0));
+  await expect(page.locator('#singTitle')).toHaveText('Testlied – Niemand');
+  await expect(page.locator('#lyCur')).toHaveText('Lalala ');
+  await expect(page.locator('#result')).toBeVisible({ timeout: 15000 });
+  const points = Number((await page.locator('#resPoints').textContent()).replace(/\./g, ''));
+  expect(points).toBeGreaterThan(6000);
+  expect(await page.evaluate(() => Tools.diag.text())).toContain('own song loaded');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('karaoke.scores.v1'))['own:Testlied – Niemand'].best)).toBe(points);
+  await page.click('#btnOther');
+  await page.click('#btnOwnClose');
+  await expect(page.locator('#ownDrop')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => Tools.keep.names())).toEqual([]);
+  await page.reload();                                       // (the init script sets the settings again: songbook)
+  await page.click('#source [data-source="own"]');
+  await expect(page.locator('#ownDrop')).toBeVisible();
+  await expect(page.locator('#ownLoaded')).toBeHidden();
+});
+
+test('own song without music plays the melody; a broken notes file says what is wrong', async ({ page }) => {
+  await page.goto('/karaoke/');
+  await page.click('#source [data-source="own"]');
+  await page.setInputFiles('#ownFile', [usFile('#TITLE:Kaputt\n: 0 4 0 a\nE')]);
+  await expect(page.locator('#ownErr')).toHaveText('In der Notendatei fehlt #BPM.');
+  await expect(page.locator('#ownLoaded')).toBeHidden();
+  await page.setInputFiles('#ownFile', [usFile()]);
+  await expect(page.locator('#ownInfo')).toHaveText('8 Noten · 2 Zeilen · ohne Musik – die Melodie wird vorgespielt');
+  await page.click('#source [data-source="book"]');
+  await expect(page.locator('#song')).toBeVisible();
+  await expect(page.locator('#btnStart')).toBeEnabled();
 });
 
 test('choosing song, verse and level is saved; only songs with lyrics are listed', async ({ page }) => {

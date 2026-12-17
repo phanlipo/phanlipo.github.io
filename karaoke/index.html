@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="karaoke.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GWSqtrf4FCsJYmDvDobNF3KlZErFpo2NC5yWi0UHurs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-yzI8Wu0bZYQCsIeqGPyqiAklXgDxAVITb0bKS1f867A='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -31,8 +31,8 @@
 <link rel="stylesheet" href="../assets/base.css">
 <style>
 /* Accent = tool:color (light); a lighter shade of it for dark mode */
-:root{--accent:#9c2a6e;--accent-text:#ffffff;--lane-bg:#f7eef3;--note:#ffffff;--note-edge:#b78ba5;--voice:#1f2933;--grid:#eadbe4}
-@media (prefers-color-scheme: dark){:root{--accent:#f29ccb;--accent-text:#2a0b1d;--lane-bg:#1c1419;--note:#3b2b35;--note-edge:#8d6a7f;--voice:#f2f4f7;--grid:#2a1f26}}
+:root{--accent:#9c2a6e;--accent-text:#ffffff;--lane-bg:#f7eef3;--note:#ffffff;--note-edge:#b78ba5;--voice:#1f2933;--grid:#eadbe4;--gold:#b7791f}
+@media (prefers-color-scheme: dark){:root{--accent:#f29ccb;--accent-text:#2a0b1d;--lane-bg:#1c1419;--note:#3b2b35;--note-edge:#8d6a7f;--voice:#f2f4f7;--grid:#2a1f26;--gold:#f6c453}}
 /* Stage: three views – choose a song, sing (lane, lyrics, controls at the bottom), result */
 main{display:flex;flex-direction:column}
 .view{flex:1;min-height:0}
@@ -45,7 +45,13 @@ main{display:flex;flex-direction:column}
 .best .ic{width:20px;height:20px;flex:none}
 .sing{display:flex;flex-direction:column}
 .lane{position:relative;flex:1;min-height:120px;background:var(--lane-bg);overflow:hidden}
-.lane canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.lane canvas,.lane video{position:absolute;inset:0;width:100%;height:100%;display:block}
+.lane video{object-fit:cover;opacity:.45}
+.book-fields,.own-fields{display:grid;gap:12px}
+.book-fields[hidden],.own-fields[hidden],.own-loaded[hidden]{display:none}
+.own-loaded{display:grid;gap:4px;justify-items:start}
+.own-title{margin:0;font-weight:700;font-size:18px;overflow-wrap:anywhere}
+.own-info{margin:0 0 8px;color:var(--muted);font-size:14px}
 .hud{position:absolute;inset-block-start:6px;inset-inline:10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px;pointer-events:none}
 .hud .title{font-size:14px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .hud .points{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--text)}
@@ -85,8 +91,28 @@ main{display:flex;flex-direction:column}
   <div class="view pick scroll" id="pick">
     <section class="card" aria-labelledby="h-pick">
       <h2 id="h-pick" data-i18n="pickH">Lied wählen</h2>
-      <div class="form-field"><label for="song" data-i18n="song">Lied</label><select id="song"></select></div>
-      <div class="form-field" id="verseField"><label for="verse" data-i18n="verse">Strophe</label><select id="verse"></select></div>
+      <div class="seg" id="source" role="group" aria-label="Quelle" data-i18n-attr="aria-label:sourceLabel">
+        <button type="button" data-source="book" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#music"/></svg><span data-i18n="src.book">Liederbuch</span></button>
+        <button type="button" data-source="own" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#file-music"/></svg><span data-i18n="src.own">Eigenes Lied</span></button>
+      </div>
+      <div class="book-fields" id="bookFields">
+        <div class="form-field"><label for="song" data-i18n="song">Lied</label><select id="song"></select></div>
+        <div class="form-field" id="verseField"><label for="verse" data-i18n="verse">Strophe</label><select id="verse"></select></div>
+      </div>
+      <div class="own-fields" id="ownFields" hidden>
+        <label class="dropzone" id="ownDrop">
+          <input type="file" class="sr-only" id="ownFile" multiple accept=".txt,text/plain,audio/*,video/*">
+          <svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#file-upload"/></svg>
+          <strong data-i18n="own.pick">Noten (.txt) und Musik wählen</strong>
+          <span class="dz-hint" data-i18n="own.hint">UltraStar-Datei, dazu MP3, M4A oder Video – oder hierher ziehen</span>
+        </label>
+        <div class="own-loaded" id="ownLoaded" hidden>
+          <p class="own-title" id="ownTitle"></p>
+          <p class="own-info" id="ownInfo"></p>
+          <button type="button" class="btn" id="btnOwnClose"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg><span data-i18n="own.close">Lied schließen</span></button>
+        </div>
+        <p class="form-error" id="ownErr" role="alert"></p>
+      </div>
       <div class="form-field">
         <span class="label" id="h-level" data-i18n="level">Schwierigkeit</span>
         <div class="seg" id="level" role="group" aria-labelledby="h-level">
@@ -105,6 +131,7 @@ main{display:flex;flex-direction:column}
   <!-- 2 · Singing -->
   <div class="view sing" id="sing" hidden>
     <div class="lane" id="lane">
+      <video id="media" playsinline preload="auto" hidden></video>
       <canvas id="canvas" aria-hidden="true"></canvas>
       <div class="hud"><span class="title" id="singTitle"></span><span class="points" id="points">0</span></div>
       <div class="count-in" id="countIn" aria-hidden="true"></div>
@@ -173,6 +200,13 @@ main{display:flex;flex-direction:column}
     <li>Die Silbe, die gerade dran ist, ist im Text farbig unterstrichen.</li>
     <li>Pause hält alles an, Stopp beendet die Runde.</li>
   </ul>
+  <h3>Eigenes Lied</h3>
+  <ul>
+    <li>Unter <b>Eigenes Lied</b> die Notendatei im <b>UltraStar-Format</b> (<code>.txt</code>) zusammen mit der Musik (MP3, M4A, OGG …) oder einem Video wählen – mehrere Dateien auf einmal markieren oder hierher ziehen. Ein Video läuft hinter den Balken.</li>
+    <li>Ohne Musikdatei spielt die App die Melodie aus der Notendatei vor.</li>
+    <li>Goldene Noten zählen doppelt, freie Noten (gestrichelt) gar nicht. Duette: Es wird die erste Stimme gesungen.</li>
+    <li>Das Lied bleibt nach dem Neuladen geladen, bis du es schließt. Die Dateien verlassen das Gerät nicht.</li>
+  </ul>
   <h3>Punkte</h3>
   <ul>
     <li>Höchstens 10.000 Punkte je Lied. Lange Töne zählen mehr als kurze; ein Ton zählt voll, wenn du ihn vier Fünftel seiner Länge triffst.</li>
@@ -191,7 +225,7 @@ main{display:flex;flex-direction:column}
     <li>Ist <b>Gesang aufnehmen</b> an, kannst du dir die Runde danach anhören oder als Audiodatei speichern. Die Aufnahme bleibt nur bis zur nächsten Runde im Speicher.</li>
   </ul>
   <h3>Gespeichert</h3>
-  <p>Einstellungen und Bestwerte bleiben nur in diesem Browser (sichern und übertragen unter „Daten sichern“). Das Mikrofon wird nur während einer Runde benutzt; Ton und Aufnahme verlassen das Gerät nicht. Die App läuft auch offline.</p>
+  <p>Einstellungen, Bestwerte und ein eigenes Lied bleiben nur in diesem Browser (sichern und übertragen unter „Daten sichern“). Das Mikrofon wird nur während einer Runde benutzt; Ton und Aufnahme verlassen das Gerät nicht. Die App läuft auch offline.</p>
   </div>
   <div data-lang="en" lang="en" hidden>
   <p>Karaoke with the public domain songs from the <a href="../songbook/">Songbook</a>: the notes scroll from right to left as bars, the lyrics are below them. The app listens through the microphone to the note you sing and awards points.</p>
@@ -202,6 +236,13 @@ main{display:flex;flex-direction:column}
     <li>When you hit the note, the bar fills with colour. The octave does not matter – children, women and men sing the same bars.</li>
     <li>The syllable to sing now is underlined in colour in the lyrics.</li>
     <li>Pause stops everything, Stop ends the round.</li>
+  </ul>
+  <h3>Own song</h3>
+  <ul>
+    <li>Under <b>Own song</b> choose the notes file in <b>UltraStar format</b> (<code>.txt</code>) together with the music (MP3, M4A, OGG …) or a video – select several files at once or drop them here. A video plays behind the bars.</li>
+    <li>Without a music file the app plays the melody from the notes file.</li>
+    <li>Golden notes count double, free notes (dashed) not at all. Duets: the first part is sung.</li>
+    <li>The song stays loaded after a reload until you close it. The files never leave the device.</li>
   </ul>
   <h3>Points</h3>
   <ul>
@@ -221,7 +262,7 @@ main{display:flex;flex-direction:column}
     <li>With <b>Record singing</b> on, you can listen to the round afterwards or save it as an audio file. The recording is only kept in memory until the next round.</li>
   </ul>
   <h3>Stored</h3>
-  <p>Settings and best scores stay only in this browser (back them up or move them under “Back up data”). The microphone is only used during a round; sound and recording never leave the device. The app also works offline.</p>
+  <p>Settings, best scores and an own song stay only in this browser (back them up or move them under “Back up data”). The microphone is only used during a round; sound and recording never leave the device. The app also works offline.</p>
   </div>
   <!-- agent:start -->
   <div data-lang="de">
@@ -242,7 +283,7 @@ main{display:flex;flex-direction:column}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version fad908156075</p>
+  <p class="footer-version">Version 7505fc77902e</p>
   <!-- footer:end -->
 </footer>
 
@@ -261,7 +302,11 @@ Tools.i18n({
     'err.audio':'Dieser Browser kann keinen Ton abspielen.','err.api':'Dieser Browser kann nicht auf das Mikrofon zugreifen.',
     'err.denied':'Kein Zugriff auf das Mikrofon. Erlaube es in den Einstellungen des Browsers und tippe nochmal auf „Singen“.',
     'err.none':'Kein Mikrofon gefunden.','err.mic':'Mikrofon lässt sich nicht starten: {m}',
-    takeFile:'Karaoke - {t}','mcp.list':'Lieder gelesen','mcp.open':'Lied gewählt','mcp.results':'Ergebnis gelesen'},
+    takeFile:'Karaoke - {t}','mcp.list':'Lieder gelesen','mcp.open':'Lied gewählt','mcp.results':'Ergebnis gelesen',
+    'own.info':'{n} Noten · {l} Zeilen · {m}','own.media.audio':'mit Musik','own.media.video':'mit Video','own.media.none':'ohne Musik – die Melodie wird vorgespielt',
+    'own.noTxt':'Keine Notendatei (.txt) dabei. Wähle die UltraStar-Datei zusammen mit der Musik.','own.badTxt':'Die Notendatei lässt sich nicht lesen.',
+    'us.missing-bpm':'In der Notendatei fehlt #BPM.','us.no-notes':'Die Notendatei enthält keine Noten.','us.relative':'Notendateien mit #RELATIVE werden nicht unterstützt.',
+    'own.mediaErr':'Die Musikdatei lässt sich in diesem Browser nicht abspielen.','own.loading':'Lädt …',ownUntitled:'Eigenes Lied'},
   en:{title:'Karaoke',pickH:'Choose a song',song:'Song',verse:'Verse',level:'Level','lv.easy':'Easy','lv.medium':'Medium','lv.hard':'Hard',
     hintPhones:'With headphones the microphone only hears you, not the melody. Which octave you sing does not matter.',
     start:'Sing',pause:'Pause',resume:'Resume',stop:'End round',levelLabel:'Microphone level',pointsOf:'of 10,000 points',
@@ -275,13 +320,19 @@ Tools.i18n({
     'err.audio':'This browser cannot play sound.','err.api':'This browser cannot access the microphone.',
     'err.denied':'No access to the microphone. Allow it in the browser settings and tap “Sing” again.',
     'err.none':'No microphone found.','err.mic':'The microphone cannot be started: {m}',
-    takeFile:'Karaoke - {t}','mcp.list':'songs read','mcp.open':'song picked','mcp.results':'result read'}
+    takeFile:'Karaoke - {t}','mcp.list':'songs read','mcp.open':'song picked','mcp.results':'result read',
+    sourceLabel:'Source','src.book':'Songbook','src.own':'Own song','own.pick':'Choose notes (.txt) and music',
+    'own.hint':'UltraStar file plus MP3, M4A or video – or drop them here','own.close':'Close song',
+    'own.info':'{n} notes · {l} lines · {m}','own.media.audio':'with music','own.media.video':'with video','own.media.none':'without music – the melody is played',
+    'own.noTxt':'No notes file (.txt) among them. Choose the UltraStar file together with the music.','own.badTxt':'The notes file cannot be read.',
+    'us.missing-bpm':'#BPM is missing in the notes file.','us.no-notes':'The notes file contains no notes.','us.relative':'Notes files with #RELATIVE are not supported.',
+    'own.mediaErr':'This browser cannot play the music file.','own.loading':'Loading …',ownUntitled:'Own song'}
 });
 const t=Tools.t,$=Tools.$,lang=()=>Tools.lang();
 const LS='karaoke.settings.v1',LS_SCORES='karaoke.scores.v1';
 const LEVELS={easy:2,medium:1,hard:0.5};
 const LEAD=3;  // seconds before the first note
-const settings=Object.assign({song:null,verse:0,level:'medium',melody:true,accomp:true,volume:70,speed:100,delay:100,record:true},Tools.load(LS,{}));
+const settings=Object.assign({source:'book',song:null,verse:0,level:'medium',melody:true,accomp:true,volume:70,speed:100,delay:100,record:true},Tools.load(LS,{}));
 const scores=Tools.load(LS_SCORES,{});
 const save=()=>Tools.save(LS,settings);
 // Only songs with lyrics can be sung
@@ -295,6 +346,10 @@ const snd=PianoSound({sound:()=>'piano',volume:()=>settings.volume,log:(m,d)=>To
 /* ---------- View 1: choose a song ---------- */
 function verseCount(){return songOf(settings.song).lyrics.length;}
 function renderPick(){
+  if(settings.source!=='own')settings.source='book';
+  for(const b of document.querySelectorAll('#source button'))b.setAttribute('aria-pressed',String(b.dataset.source===settings.source));
+  $('bookFields').hidden=settings.source!=='book';$('ownFields').hidden=settings.source!=='own';
+  renderOwn();
   const sel=$('song');sel.textContent='';
   for(const g of Songs.groups){
     const list=SONGS.filter(s=>s.group===g.id);
@@ -312,7 +367,9 @@ function renderPick(){
   vs.value=String(settings.verse);
   $('verseField').hidden=n<2;
   for(const b of document.querySelectorAll('#level button'))b.setAttribute('aria-pressed',String(b.dataset.level===settings.level));
-  const sc=scores[settings.song];
+  const cur=pickedSong(),sc=cur&&scores[cur.id];
+  $('best').hidden=!cur;
+  $('btnStart').disabled=!cur;
   $('best').innerHTML=Tools.icon('trophy')+'<span></span>';
   $('best').lastChild.textContent=sc?t('best',{p:Tools.fmt(sc.best,0)}):t('bestNone');
 }
@@ -320,7 +377,71 @@ $('song').addEventListener('change',e=>{settings.song=e.target.value;settings.ve
 $('verse').addEventListener('change',e=>{settings.verse=e.target.value==='all'?'all':Number(e.target.value);save();});
 for(const b of document.querySelectorAll('#level button'))b.addEventListener('click',()=>{settings.level=b.dataset.level;save();renderPick();});
 function selectSong(id,verse){
-  settings.song=id;settings.verse=verse==null?0:verse;save();renderPick();
+  settings.source='book';settings.song=id;settings.verse=verse==null?0:verse;save();renderPick();
+}
+for(const b of document.querySelectorAll('#source button'))b.addEventListener('click',()=>{settings.source=b.dataset.source;save();renderPick();});
+
+/* ---------- Own song: UltraStar .txt plus music or video (stays on the device, kept over a reload) ---------- */
+let own=null;   // { us, song, media: File|null, url, video }
+const KEEP_TXT='song.txt',KEEP_MEDIA='song.media';
+const ownSong=us=>{const tt=[us.title,us.artist].filter(Boolean).join(' – ')||t('ownUntitled');return {id:'own:'+tt.slice(0,80),own:true,title:{de:tt,en:tt}};};
+function pickedSong(){return settings.source==='own'?(own&&own.song):songOf(settings.song);}
+// UltraStar files are UTF-8 or (older ones) Windows-1252
+async function readText(f){
+  const buf=await f.arrayBuffer();
+  try{return new TextDecoder('utf-8',{fatal:true}).decode(buf);}catch(_){return new TextDecoder('windows-1252').decode(buf);}
+}
+const isMedia=f=>/^(audio|video)\//.test(f.type)||/\.(mp3|m4a|aac|ogg|oga|opus|wav|flac|mp4|m4v|webm|mov|mkv)$/i.test(f.name);
+const isVideo=f=>/^video\//.test(f.type)||/\.(mp4|m4v|webm|mov|mkv)$/i.test(f.name);
+async function openOwn(files,keep){
+  $('ownErr').textContent='';
+  const txt=files.find(f=>/\.txt$/i.test(f.name)||f.type==='text/plain');
+  if(!txt){$('ownErr').textContent=t('own.noTxt');Tools.diag.log('own: no txt',{files:files.length});return false;}
+  let us;
+  try{us=Karaoke.ultrastar(await readText(txt));}
+  catch(e){$('ownErr').textContent=e.code?t('us.'+e.code):t('own.badTxt');Tools.diag.log('own: bad txt',{code:e.code||String(e)});return false;}
+  const medias=files.filter(isMedia),want=[us.media.mp3,us.media.video].filter(Boolean).map(x=>x.toLowerCase());
+  // The music named in the file, else audio before video
+  const media=medias.find(f=>want.includes(f.name.toLowerCase()))||medias.find(f=>!isVideo(f))||medias[0]||null;
+  closeOwn(false);
+  own={us,song:ownSong(us),media,url:media?URL.createObjectURL(media):null,video:!!media&&isVideo(media)};
+  Tools.diag.log('own song loaded',{notes:us.tl.notes.length,lines:us.tl.lines.length,golden:us.tl.notes.filter(n=>n.gold).length,
+    media:media?(own.video?'video':'audio'):'none',type:media&&media.type,mb:media?+(media.size/1048576).toFixed(1):0});
+  if(keep){
+    await Tools.keep.put(KEEP_TXT,txt);
+    if(media)await Tools.keep.put(KEEP_MEDIA,media);else await Tools.keep.remove(KEEP_MEDIA);
+  }
+  settings.source='own';save();renderPick();
+  return true;
+}
+function closeOwn(forget){
+  if(own&&own.url)URL.revokeObjectURL(own.url);
+  own=null;
+  const m=$('media');m.removeAttribute('src');m.load();
+  if(forget){Tools.diag.log('own song closed');return Promise.all([Tools.keep.remove(KEEP_TXT),Tools.keep.remove(KEEP_MEDIA)]);}
+  return Promise.resolve();
+}
+function renderOwn(){
+  $('ownDrop').hidden=!!own;$('ownLoaded').hidden=!own;
+  if(!own)return;
+  $('ownTitle').textContent=own.song.title.de;
+  $('ownInfo').textContent=t('own.info',{n:Tools.fmt(own.us.tl.notes.length,0),l:Tools.fmt(own.us.tl.lines.length,0),
+    m:t('own.media.'+(own.media?(own.video?'video':'audio'):'none'))});
+}
+$('ownFile').addEventListener('change',async e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)await openOwn(fs,true);});
+const drop=$('ownDrop');
+drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over');});
+drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
+drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');const fs=[...e.dataTransfer.files];if(fs.length)openOwn(fs,true);});
+$('btnOwnClose').addEventListener('click',async()=>{const p=closeOwn(true);renderPick();await p;});
+// Kept work first: the song of the last visit
+async function restoreOwn(){
+  if(!Tools.keep.supported())return;
+  const txt=await Tools.keep.get(KEEP_TXT);
+  if(!txt)return;
+  const media=await Tools.keep.get(KEEP_MEDIA);
+  if(!await openOwn([txt,...(media?[media]:[])],false)){closeOwn(true);$('ownErr').textContent='';}
+  Tools.diag.log('own song restored');
 }
 
 /* ---------- Settings ---------- */
@@ -338,7 +459,8 @@ $('speed').addEventListener('input',e=>{settings.speed=Number(e.target.value);sa
 $('delay').addEventListener('input',e=>{settings.delay=Number(e.target.value);save();renderSettings();});
 
 /* ---------- Round: timeline, microphone, guide melody, recording ---------- */
-let round=null;      // { song, tl, scorer, t0, mic, an, buf, rec, guide, gi, voices, segs, trail, lineDone, … }
+let round=null;      // { song, tl, scorer, clock ('ctx'|'media'), t0, mic, an, buf, rec, guide, gi, voices, segs, trail, lineDone, … }
+let mediaNode=null;  // MediaElementSource of #media (only one per element)
 let lastResult=null; // { song, points, rating, completed, best, newBest }
 let take=null;       // { blob, url, ext }
 const view=v=>{for(const id of ['pick','sing','result'])$(id).hidden=id!==v;};
@@ -355,13 +477,24 @@ function guideEvents(song,tl,verses){
   return out.sort((a,b)=>a.t-b.t);
 }
 
+// Browsers only start media after a tap: play muted once right in the tap, the round unmutes it later
+function primeMedia(song){
+  if(!song.own||!own.media)return;
+  const m=$('media');
+  if(m.getAttribute('src')!==own.url)m.src=own.url;
+  m.muted=true;
+  const p=m.play();
+  if(p&&p.then)p.then(()=>{if(!round||round.clock!=='media')m.pause();},()=>{});
+}
 async function start(){
   $('err').textContent='';
   if(round)return;
-  const song=songOf(settings.song);
+  const song=pickedSong();
+  if(!song)return;
   const c=snd.ctx();
   if(!c){$('err').textContent=t('err.audio');return;}
   snd.unlock();
+  primeMedia(song);
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('err').textContent=t('err.api');Tools.diag.log('microphone api missing');return;}
   let stream;
   $('btnStart').disabled=true;
@@ -376,14 +509,33 @@ async function start(){
   if(c.state!=='running'){try{await c.resume();}catch(e){Tools.diag.log('audio resume failed',{error:String(e)});}}
   const tr=stream.getAudioTracks()[0],st=tr&&tr.getSettings?tr.getSettings():{};
   Tools.diag.log('microphone on',{echoCancellation:st.echoCancellation,noiseSuppression:st.noiseSuppression,autoGainControl:st.autoGainControl,rate:c.sampleRate});
-  const verses=settings.verse==='all'?song.lyrics.map((_,i)=>i):[Math.min(Number(settings.verse)||0,song.lyrics.length-1)];
-  const tl=Karaoke.timeline(song,{Songs,verses,speed:settings.speed});
+  let verses=[],tl,guide,clock='ctx',lead=LEAD;
+  const media=$('media');
+  if(song.own){
+    tl=own.us.tl;
+    guide=settings.melody&&!own.media?tl.notes.filter(n=>!n.free).map(n=>({t:n.t0,d:n.t1-n.t0,n:n.midi,v:.75})):[];
+    if(own.media){
+      clock='media';
+      if(media.getAttribute('src')!==own.url){media.src=own.url;}
+      media.hidden=!own.video;
+      // The music goes through the audio context, so that the recording hears it too
+      if(!mediaNode){try{mediaNode=c.createMediaElementSource(media);mediaNode.connect(c.destination);}catch(e){Tools.diag.log('media source failed',{error:String(e)});}}
+      try{media.pause();media.muted=false;media.currentTime=own.us.start||0;await media.play();}
+      catch(e){Tools.diag.log('media play failed',{name:e.name,error:e.message});stream.getTracks().forEach(tr=>tr.stop());$('err').textContent=t('own.mediaErr');return;}
+      lead=0;
+    }
+  }else{
+    verses=settings.verse==='all'?song.lyrics.map((_,i)=>i):[Math.min(Number(settings.verse)||0,song.lyrics.length-1)];
+    tl=Karaoke.timeline(song,{Songs,verses,speed:settings.speed});
+    guide=guideEvents(song,tl,verses);
+  }
+  if(clock==='ctx')media.hidden=true;
   const src=c.createMediaStreamSource(stream),an=c.createAnalyser();
   an.fftSize=2048;src.connect(an);
   let lo=Infinity,hi=-Infinity;for(const n of tl.notes){lo=Math.min(lo,n.midi);hi=Math.max(hi,n.midi);}
   round={song,verses,tl,scorer:new Karaoke.Scorer(tl,{tolerance:LEVELS[settings.level]}),stream,src,an,buf:new Float32Array(an.fftSize),
-    t0:c.currentTime+LEAD,guide:guideEvents(song,tl,verses),gi:0,voices:[],segs:[],trail:[],recent:[],
-    lineDone:-1,lo:lo-2,hi:hi+2,paused:false,last:c.currentTime,heard:0,frames:0,level:settings.level,cur:-1};
+    t0:c.currentTime+lead,clock,guide,gi:0,voices:[],segs:[],trail:[],recent:[],
+    lineDone:-1,lo:lo-2,hi:hi+2,paused:false,last:clock==='media'?media.currentTime:-lead,heard:0,frames:0,level:settings.level,cur:-1};
   startRecording(c);
   Tools.wakeLock.hold('singing');
   $('singTitle').textContent=title(song);
@@ -398,11 +550,13 @@ function startRecording(c){
     const dest=c.createMediaStreamDestination();
     round.src.connect(dest);
     const out=snd.output();if(out)out.connect(dest);
+    if(round.clock==='media'&&mediaNode)mediaNode.connect(dest);
     const type=['audio/webm;codecs=opus','audio/mp4','audio/ogg;codecs=opus'].find(m=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(m));
     const rec=new MediaRecorder(dest.stream,type?{mimeType:type}:undefined),chunks=[];
     rec.addEventListener('dataavailable',e=>{if(e.data&&e.data.size)chunks.push(e.data);});
     rec.addEventListener('stop',()=>{
       try{out&&out.disconnect(dest);}catch(_){}
+      try{mediaNode&&mediaNode.disconnect(dest);}catch(_){}
       const mime=(rec.mimeType||type||'audio/webm').split(';')[0];
       if(!chunks.length){Tools.diag.log('recording empty');return;}
       const blob=new Blob(chunks,{type:mime});
@@ -416,7 +570,7 @@ function startRecording(c){
   }catch(e){Tools.diag.log('recording failed',{error:String(e)});}
 }
 
-const songTime=()=>round?snd.now()-round.t0:0;
+const songTime=()=>!round?0:round.clock==='media'?$('media').currentTime:snd.now()-round.t0;
 // Guide melody/accompaniment: schedule what starts within the next half second
 function scheduleGuide(){
   const now=songTime();
@@ -437,13 +591,15 @@ async function togglePause(){
   if(!round.paused){
     round.paused=true;
     try{if(round.rec&&round.rec.state==='recording')round.rec.pause();}catch(_){}
-    try{await c.suspend();}catch(e){Tools.diag.log('suspend failed',{error:String(e)});}
+    if(round.clock==='media')$('media').pause();
+    else try{await c.suspend();}catch(e){Tools.diag.log('suspend failed',{error:String(e)});}
     Tools.wakeLock.release('singing');
   }else{
     snd.unlock();
     try{await c.resume();}catch(e){Tools.diag.log('resume failed',{error:String(e)});}
+    if(round.clock==='media')try{await $('media').play();}catch(e){Tools.diag.log('media play failed',{name:e.name});}
     try{if(round.rec&&round.rec.state==='paused')round.rec.resume();}catch(_){}
-    round.paused=false;round.last=c.currentTime;
+    round.paused=false;round.last=songTime();
     Tools.wakeLock.hold('singing');
   }
   Tools.diag.log(round.paused?'paused':'resumed');
@@ -460,6 +616,7 @@ async function finish(completed){
   if(!round)return;
   const r=round;round=null;
   stopVoices(r);
+  if(r.clock==='media')$('media').pause();
   r.stream.getTracks().forEach(tr=>tr.stop());
   try{r.src.disconnect();}catch(_){}
   if(r.rec&&r.rec.state!=='inactive')try{r.rec.stop();}catch(_){}
@@ -470,7 +627,7 @@ async function finish(completed){
   let newBest=false;
   if(completed&&(!prev||points>prev.best)){scores[r.song.id]={best:points,date:new Date().toISOString().slice(0,10)};Tools.save(LS_SCORES,scores);newBest=!!points;}
   lastResult={song:r.song,points,rating:Karaoke.rating(points),completed,best:scores[r.song.id]?scores[r.song.id].best:null,newBest,level:r.level,
-    lines:r.tl.lines.map((_,i)=>Math.round(r.scorer.lineResult(i)*100))};
+    lines:r.tl.lines.map((_,i)=>{const q=r.scorer.lineResult(i);return q<0?null:Math.round(q*100);})};
   Tools.diag.log('round ended',{completed,points,heard:r.heard,frames:r.frames});
   renderResult();view('result');renderTake();
   $('resTitle').focus();
@@ -588,8 +745,7 @@ const fmtTime=s=>{s=Math.max(0,Math.round(s));return Math.floor(s/60)+':'+String
 function frame(){
   requestAnimationFrame(frame);
   if(!round)return;
-  const r=round,c=snd.peek(),ct=c.currentTime,dt=Math.min(0.1,Math.max(0,ct-r.last));r.last=ct;
-  const ts=songTime();
+  const r=round,ts=songTime(),dt=Math.min(0.1,Math.max(0,ts-r.last));r.last=ts;
   if(!r.paused){
     scheduleGuide();
     listenFrame(ts,dt);
@@ -601,7 +757,7 @@ function frame(){
   $('time').textContent=fmtTime(ts)+' / '+fmtTime(r.tl.end);
   $('sing').dataset.target=String((r.tl.notes[r.scorer.at(ts)]||{}).midi||'');
   draw(ts);
-  if(!r.paused&&ts>r.tl.end+1)finish(true);
+  if(!r.paused&&(ts>r.tl.end+(r.clock==='media'?2:1)||(r.clock==='media'&&$('media').ended)))finish(true);
 }
 
 /* ---------- Drawing the lane ---------- */
@@ -609,7 +765,7 @@ const cv=$('canvas'),g=cv.getContext('2d');
 let W=0,H=0,colors={};
 function readColors(){
   const cs=getComputedStyle(document.documentElement),v=n=>cs.getPropertyValue(n).trim();
-  colors={note:v('--note'),edge:v('--note-edge'),hit:v('--accent'),voice:v('--voice'),grid:v('--grid'),muted:v('--muted')};
+  colors={note:v('--note'),edge:v('--note-edge'),hit:v('--accent'),voice:v('--voice'),grid:v('--grid'),muted:v('--muted'),gold:v('--gold')};
 }
 function resize(){
   const b=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
@@ -637,8 +793,10 @@ function draw(ts){
   for(const n of r.tl.notes){
     if(n.t1<from||n.t0>to)continue;
     const xa=tx(n.t0),w=Math.max(4,(n.t1-n.t0)*pps-3);
-    rr(xa,y(n.midi)-bh/2,w,bh,bh/2);g.fillStyle=colors.note;g.fill();g.strokeStyle=colors.edge;g.stroke();
+    rr(xa,y(n.midi)-bh/2,w,bh,bh/2);g.fillStyle=colors.note;g.fill();
+    g.setLineDash(n.free?[4,4]:[]);g.strokeStyle=n.gold?colors.gold:colors.edge;g.lineWidth=n.gold?3:1.5;g.stroke();
   }
+  g.setLineDash([]);
   g.fillStyle=colors.hit;
   for(const s of r.segs){
     if(s.b<from||s.a>to)continue;
@@ -663,16 +821,17 @@ function draw(ts){
 
 /* ---------- Start ---------- */
 renderPick();renderSettings();view('pick');
+restoreOwn();
 requestAnimationFrame(frame);
 Tools.onLang(()=>{renderPick();renderSettings();renderResult();renderPause();if(round){$('singTitle').textContent=title(round.song);round.cur=-1;}});
-Tools.diag.info(()=>({song:settings.song,verse:settings.verse,level:settings.level,speed:settings.speed,delay:settings.delay,melody:settings.melody,
-  accomp:settings.accomp,record:settings.record,round:round?{paused:round.paused,time:+songTime().toFixed(1),heard:round.heard,frames:round.frames,points:round.scorer.points()}:null,
+Tools.diag.info(()=>({source:settings.source,own:own?{notes:own.us.tl.notes.length,media:own.media?(own.video?'video':'audio'):'none'}:null,song:settings.song,verse:settings.verse,level:settings.level,speed:settings.speed,delay:settings.delay,melody:settings.melody,
+  accomp:settings.accomp,record:settings.record,round:round?{clock:round.clock,paused:round.paused,time:+songTime().toFixed(1),heard:round.heard,frames:round.frames,points:round.scorer.points()}:null,
   audio:snd.state(),mediaRecorder:'MediaRecorder' in window,take:!!take,scores:Object.keys(scores).length}));
 
 /* ---------- WebMCP: tools for AI agents in the browser (see AGENTS.md "WebMCP") ---------- */
 const songInfo=s=>({id:s.id,title:s.title.en,title_de:s.title.de,category:s.group,verses:s.lyrics.length,
   best_points:scores[s.id]?scores[s.id].best:null});
-const pickState=()=>({song:settings.song,verse:settings.verse==='all'?'all':Number(settings.verse)+1,level:settings.level,singing:!!round});
+const pickState=()=>({source:settings.source==='own'?'own file':'songbook',song:settings.song,verse:settings.verse==='all'?'all':Number(settings.verse)+1,level:settings.level,singing:!!round});
 Tools.mcp.register({
   name:'list_songs',title:'List the songs',label:'mcp.list',readOnly:true,
   description:'Lists the songs that can be sung (public domain songs with lyrics from the songbook): id, English and German title, category (kids, lantern, christmas, church, classical), number of verses and the best score so far (0–10000, null if never sung to the end). Also returns what is picked: song id, verse (1-based or "all"), level and whether a round is running.',
