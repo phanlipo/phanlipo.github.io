@@ -1109,6 +1109,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "storyboard",
+   "title": "Storyboard",
+   "titleEn": "Storyboard",
+   "color": "#3d4fc4",
+   "storage": [
+    "storyboard."
+   ]
+  },
+  {
    "id": "sudoku",
    "title": "Sudoku",
    "titleEn": "Sudoku",
@@ -1629,6 +1638,7 @@ window.STORAGE_CATALOG = {
     "voice-memo",
     "voice-transcriber",
     "voice-clone",
+    "storyboard",
     "text-to-image",
     "text-to-speech",
     "translator",
@@ -1681,6 +1691,7 @@ window.STORAGE_CATALOG = {
    "apps": [
     "poems",
     "treasure-hunt",
+    "storyboard",
     "text-to-speech",
     "translator",
     "weather"
