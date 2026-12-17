@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Zauberwürfel</title>
+<meta name="description" content="Zauberwürfel in 3D drehen: fünf Stufen vom Einstieg über 2×2 und 3×3 bis 5×5, jede in eigenem Look – mit Tipps, Lösungsweg zum Nachdrehen und Bestzeiten.">
+<meta name="tool:tags" content="Freizeit, Spiele">
+<meta name="tool:features" content="KI-Agent">
+<meta name="tool:webmcp" content="get_cube, turn, hint, new_game">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann den Würfel lesen, Schichten in üblicher Notation drehen, sich den nächsten Zug zeigen lassen und – solange du noch nicht gedreht hast oder der Würfel gelöst ist – neu mischen; jede Drehung siehst du am Würfel.">
+<meta name="tool:webmcp-help-en" content="An AI agent can read the cube, turn layers in the usual notation, have the next move shown and – while you have not turned yet or the cube is solved – scramble a new one; every turn shows up on the cube.">
+<meta name="tool:icon" content="cube">
+<meta name="tool:color" content="#c2410c">
+<meta name="tool:short-name" content="Würfel 3D">
+<meta name="tool:title-en" content="Puzzle Cube">
+<meta name="tool:description-en" content="Turn a twisty puzzle cube in 3D: five levels from a gentle start via 2×2 and 3×3 up to 5×5, each with its own look – with hints, a solution to follow and best times.">
+<meta name="tool:short-name-en" content="Cube 3D">
+<meta name="tool:storage" content="puzzle-cube.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Würfel 3D">
+<meta name="theme-color" content="#c2410c">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+:root{--accent:#c2410c;--accent-text:#ffffff}
+@media (prefers-color-scheme: dark){:root{--accent:#fb923c;--accent-text:#1c0d02}}
+main{max-width:760px;margin-inline:auto;padding:8px;display:flex;flex-direction:column}
+.play{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:10px}
+.info{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}
+.info .lvl-btn{min-height:44px;padding-inline:12px;gap:6px;font-weight:600}
+.info .stats{display:flex;gap:12px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--muted)}
+.info .stats span{display:inline-flex;align-items:center;gap:4px}
+.info .ic{width:18px;height:18px}
+.cube-wrap{flex:1;min-height:140px;position:relative;border-radius:var(--radius);
+  background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--accent) 10%,var(--surface)),var(--surface) 70%)}
+.cube-wrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
+.cube-wrap canvas:focus-visible{outline:3px solid var(--accent);outline-offset:-3px;border-radius:var(--radius)}
+.cube-wrap .notice{position:absolute;inset:auto 8px 8px}
+.status{flex:none;text-align:center;margin:0;font-weight:600;min-height:22px;overflow-wrap:anywhere}
+.status[data-state="solved"]{font-size:18px;color:var(--accent)}
+.status .mv{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:1.1em}
+.toolbar{flex:none;border:1px solid var(--border);border-radius:var(--radius)}
+/* Solution */
+.solution{flex:none;display:grid;gap:8px;border:1px solid var(--border);border-radius:var(--radius);padding:8px}
+.sol-moves{margin:0;display:flex;flex-wrap:wrap;gap:4px;max-height:62px;overflow-y:auto;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:600}
+.sol-moves span{padding:2px 6px;border-radius:6px;background:var(--surface-2)}
+.sol-moves span.next{background:var(--accent);color:var(--accent-text)}
+.solution .row{display:flex;gap:8px}
+.solution .row .btn{flex:1}
+/* Move pad */
+.pad{flex:none;display:grid;gap:6px}
+.pad-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.pad-grid button{min-height:44px;min-width:0;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface-2);color:var(--text);
+  font:inherit;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:17px;font-weight:700;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.pad-grid button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.actions{flex:none;display:grid}
+.actions .btn{min-height:52px;font-size:17px;font-weight:600}
+/* Level dialog */
+.levels{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+.levels>button{min-height:150px;padding:8px}
+.levels svg.prev{width:72px;height:72px}
+.levels b{font-size:16px}
+.levels small{font-weight:400;opacity:.85}
+.best{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.best .stat-box b{font-size:20px}
+.muted{color:var(--muted)}
+@media (min-width:861px){.pad-grid{grid-template-columns:repeat(12,minmax(0,1fr))}}
+</style>
+</head>
+<body class="stage">
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Zauberwürfel</span></h1>
+  <p class="sub" data-i18n="sub">Drehen, mischen, lösen</p>
+  <div class="stage-actions">
+    <button type="button" class="head-btn" id="btnUndo" aria-label="Rückgängig" title="Rückgängig" data-i18n-attr="aria-label:undo; title:undo"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrow-back-up"/></svg></button>
+    <button type="button" class="head-btn" id="btnRedo" aria-label="Wiederholen" title="Wiederholen" data-i18n-attr="aria-label:redo; title:redo"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrow-forward-up"/></svg></button>
+  </div>
+</header>
+
+<main>
+  <section class="card play" id="play" aria-label="Würfel" data-i18n-attr="aria-label:playLabel">
+    <div class="info">
+      <button type="button" class="btn lvl-btn" id="btnLevel" aria-haspopup="dialog"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#cube"/></svg><span id="lvlName"></span></button>
+      <div class="stats">
+        <span><span id="moveCount">0</span></span>
+        <span><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#stopwatch"/></svg><span id="time">0:00</span></span>
+      </div>
+    </div>
+    <div class="cube-wrap" id="cubeWrap">
+      <canvas id="cv" tabindex="0" role="img" aria-label="Würfel. Eine Reihe ziehen dreht sie, daneben ziehen dreht den ganzen Würfel." data-i18n-attr="aria-label:cubeLabel" aria-describedby="status"></canvas>
+      <p class="notice warn" id="noGl" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#alert-triangle"/></svg><span data-i18n="noGl">Dein Browser kann keine 3D-Grafik (WebGL) anzeigen. Drehen geht trotzdem mit den Zug-Knöpfen.</span></p>
+    </div>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+    <div class="solution" id="solPanel" hidden>
+      <p class="sol-moves" id="solMoves" aria-label="Lösungsweg" data-i18n-attr="aria-label:solLabel"></p>
+      <div class="row">
+        <button type="button" class="btn" id="btnStep"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-skip-forward"/></svg><span data-i18n="step">Nächster Zug</span></button>
+        <button type="button" class="btn primary" id="btnPlay"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-play"/></svg><span data-i18n="play">Abspielen</span></button>
+      </div>
+    </div>
+    <div class="pad" id="pad" hidden>
+      <div class="seg" id="layerSeg" role="group" aria-label="Schicht" data-i18n-attr="aria-label:layer"></div>
+      <div class="pad-grid" id="padGrid" role="group" aria-label="Züge" data-i18n-attr="aria-label:padLabel"></div>
+    </div>
+    <div class="toolbar" id="tools">
+      <button type="button" id="btnHint"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#bulb"/></svg><span class="tb-label" data-i18n="hint">Tipp</span></button>
+      <button type="button" id="btnSolution" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#eye"/></svg><span class="tb-label" data-i18n="solution">Lösung</span></button>
+      <button type="button" id="btnPad" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#keyboard"/></svg><span class="tb-label" data-i18n="pad">Züge</span></button>
+      <button type="button" id="btnView" aria-label="Ansicht zurücksetzen" data-i18n-attr="aria-label:viewLong"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#focus-centered"/></svg><span class="tb-label" data-i18n="view">Ansicht</span></button>
+      <button type="button" id="btnScramble"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrows-shuffle"/></svg><span class="tb-label" data-i18n="scramble">Mischen</span></button>
+    </div>
+    <div class="actions" id="doneActions" hidden>
+      <button type="button" class="btn primary" id="btnAgain"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrows-shuffle"/></svg><span data-i18n="again">Neu mischen</span></button>
+    </div>
+  </section>
+
+  <div class="menu-list" data-menu>
+    <button type="button" id="btnLevelMenu"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#cube"/></svg><span data-i18n="chooseLevel">Stufe wählen</span></button>
+    <button type="button" id="btnRestart" class="danger"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#restore"/></svg><span data-i18n="restart">Von vorn (gleiche Mischung)</span></button>
+  </div>
+
+  <section class="card" aria-labelledby="h-best" data-menu data-icon="trophy">
+    <h2 id="h-best" data-i18n="bestH">Bestzeiten</h2>
+    <div class="best" id="best"></div>
+    <p class="muted" data-i18n="bestInfo">Würfel, bei denen ein Tipp oder die Lösung genutzt wurde, zählen nicht als Bestzeit.</p>
+  </section>
+
+  <section class="card" aria-labelledby="h-settings" data-menu data-icon="settings">
+    <h2 id="h-settings" data-i18n="settings">Einstellungen</h2>
+    <div class="form-field">
+      <span id="speedLbl" data-i18n="speed">Tempo der Drehungen</span>
+      <div class="seg" id="speedSeg" role="group" aria-labelledby="speedLbl">
+        <button type="button" data-speed="slow" aria-pressed="false" data-i18n="speed.slow">Langsam</button>
+        <button type="button" data-speed="normal" aria-pressed="true" data-i18n="speed.normal">Normal</button>
+        <button type="button" data-speed="fast" aria-pressed="false" data-i18n="speed.fast">Schnell</button>
+      </div>
+    </div>
+    <label class="check"><input type="checkbox" id="optVibrate"><span data-i18n="optVibrate">Vibration beim Lösen (Handy)</span></label>
+  </section>
+</main>
+
+<dialog class="dialog" id="lvlDlg" aria-labelledby="lvlH">
+  <div class="dialog-head"><h2 id="lvlH" data-i18n="chooseLevel">Stufe wählen</h2><button type="button" class="head-btn" data-close aria-label="Schließen" title="Schließen" data-i18n-attr="aria-label:close; title:close"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg></button></div>
+  <div class="dialog-body">
+    <div class="tiles levels" id="levels" role="group" aria-labelledby="lvlH"></div>
+    <p class="muted" data-i18n="lvlInfo">Jede Stufe hat ihren eigenen Würfel und Look. Ein Wechsel mischt neu.</p>
+  </div>
+</dialog>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+  <div data-lang="de">
+  <p>Ein Zauberwürfel ist gelöst, wenn jede Seite nur noch eine Farbe zeigt. Die App mischt ihn, du drehst ihn zurück – mit Tipps, wenn du nicht weiterkommst.</p>
+  <h3>Bedienung</h3>
+  <ul>
+    <li><b>Eine Reihe drehen:</b> auf dem Würfel antippen und in die Richtung ziehen, in die sich die Reihe drehen soll. Die Reihe folgt dem Finger und rastet beim Loslassen ein; ein kurzes Wischen dreht eine Vierteldrehung.</li>
+    <li><b>Den ganzen Würfel drehen:</b> neben dem Würfel ziehen. <b>Ansicht</b> stellt die Startansicht wieder her (vorn grün, oben weiß, rechts rot).</li>
+    <li><b>Tipp</b> (Glühbirne) zeigt den nächsten Zug als Pfeil am Würfel und als Zeichen (z. B. R′).</li>
+    <li><b>Lösung</b> (Auge) zeigt den ganzen Lösungsweg. <b>Nächster Zug</b> dreht ihn Schritt für Schritt, <b>Abspielen</b> am Stück.</li>
+    <li><b>Züge</b> (Tastatur) zeigt Knöpfe für jede Seite; bei großen Würfeln wählst du darüber die Schicht.</li>
+    <li><b>Rückgängig</b> und <b>Wiederholen</b> oben nehmen Züge zurück bzw. drehen sie wieder.</li>
+    <li>Mit der Tastatur: R, L, U, D, F, B drehen die Seiten im Uhrzeigersinn, mit Umschalt dagegen; auf 3×3 auch M, E, S. Eine Ziffer davor wählt die Schicht (2 R = zweite Schicht von rechts). Pfeiltasten drehen den ganzen Würfel.</li>
+  </ul>
+  <h3>Die Stufen</h3>
+  <ul>
+    <li><b>Einstieg</b> – 3×3 im Pastell-Look, nur 4 Züge gemischt: gut zum Ausprobieren.</li>
+    <li><b>Leicht</b> – 2×2 in Bonbonfarben ohne Aufkleber: nur Ecken, nie mehr als 11 Züge vom Ziel.</li>
+    <li><b>Mittel</b> – der klassische 3×3 mit schwarzem Körper, richtig gemischt.</li>
+    <li><b>Schwer</b> – 4×4 im Carbon-Look: ohne feste Mitte, die Mittelsteine musst du selbst zusammensetzen.</li>
+    <li><b>Profi</b> – 5×5 im Metall-Look.</li>
+  </ul>
+  <h3>Notation</h3>
+  <ul>
+    <li>R rechts, L links, U oben, D unten, F vorn, B hinten – bezogen auf die Startansicht. Ohne Zeichen: im Uhrzeigersinn, wenn man auf diese Seite schaut; ′ dagegen; 2 halbe Drehung.</li>
+    <li>M, E, S sind auf 3×3 die mittleren Schichten (M dreht wie L, E wie D, S wie F). Eine Zahl davor ist die Schicht von dieser Seite aus (3R auf 5×5 = mittlere Schicht).</li>
+    <li>Hast du die Ansicht gedreht, gilt der Pfeil am Würfel.</li>
+  </ul>
+  <h3>Wie die Lösung entsteht</h3>
+  <ul>
+    <li><b>2×2:</b> Die App sucht den kürzesten Weg (höchstens 11 Züge).</li>
+    <li><b>3×3:</b> Zwei-Phasen-Verfahren nach Herbert Kociemba – meist 19 bis 22 Züge, nicht immer der kürzeste. Beim ersten Tipp baut die App dafür ihre Tabellen auf (etwa eine Sekunde).</li>
+    <li><b>4×4 und 5×5:</b> Die App dreht die Mischung und deine Züge zurück (gekürzt, wo sich Züge aufheben). Das ist immer richtig, aber kein kurzer Weg.</li>
+    <li>Alles wird auf dem Gerät berechnet.</li>
+  </ul>
+  <h3>Gespeichert</h3>
+  <p>Der laufende Würfel samt Zügen, die Bestzeiten und die Einstellungen – nur in diesem Browser (sichern und übertragen unter „Daten sichern“). Nichts wird an einen Server geschickt; die App läuft auch offline. Die Uhr läuft ab deinem ersten Zug und nur, solange die App im Vordergrund ist.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>A puzzle cube is solved when every side shows only one colour. The app scrambles it and you turn it back – with hints when you get stuck.</p>
+  <h3>How to play</h3>
+  <ul>
+    <li><b>Turn a layer:</b> touch the cube and drag in the direction the layer should turn. The layer follows your finger and snaps into place when you let go; a quick swipe turns a quarter.</li>
+    <li><b>Turn the whole cube:</b> drag next to the cube. <b>View</b> brings back the starting view (green in front, white on top, red on the right).</li>
+    <li><b>Hint</b> (light bulb) shows the next move as an arrow on the cube and as a symbol (e.g. R′).</li>
+    <li><b>Solution</b> (eye) shows the whole way to the solution. <b>Next move</b> turns it step by step, <b>Play</b> in one go.</li>
+    <li><b>Moves</b> (keyboard) shows buttons for every side; on big cubes you choose the layer there.</li>
+    <li><b>Undo</b> and <b>Redo</b> at the top take moves back or turn them again.</li>
+    <li>With a keyboard: R, L, U, D, F, B turn the sides clockwise, with Shift the other way; on 3×3 also M, E, S. A digit before picks the layer (2 R = second layer from the right). Arrow keys turn the whole cube.</li>
+  </ul>
+  <h3>The levels</h3>
+  <ul>
+    <li><b>Start</b> – 3×3 in pastel, scrambled with only 4 moves: good for trying things out.</li>
+    <li><b>Easy</b> – 2×2 in candy colours without stickers: corners only, never more than 11 moves from the goal.</li>
+    <li><b>Medium</b> – the classic 3×3 with a black body, fully scrambled.</li>
+    <li><b>Hard</b> – 4×4 in a carbon look: no fixed centres, you build them yourself.</li>
+    <li><b>Expert</b> – 5×5 in a metal look.</li>
+  </ul>
+  <h3>Notation</h3>
+  <ul>
+    <li>R right, L left, U up, D down, F front, B back – as in the starting view. No mark: clockwise when looking at that side; ′ the other way; 2 a half turn.</li>
+    <li>M, E, S are the middle layers of a 3×3 (M turns like L, E like D, S like F). A number in front is the layer counted from that side (3R on 5×5 = the middle layer).</li>
+    <li>If you have turned the view, follow the arrow on the cube.</li>
+  </ul>
+  <h3>How the solution is found</h3>
+  <ul>
+    <li><b>2×2:</b> the app searches the shortest way (at most 11 moves).</li>
+    <li><b>3×3:</b> Herbert Kociemba’s two-phase method – usually 19 to 22 moves, not always the shortest. On the first hint the app builds its tables for it (about a second).</li>
+    <li><b>4×4 and 5×5:</b> the app turns the scramble and your moves back (shortened where moves cancel). That is always right, but not a short way.</li>
+    <li>Everything is computed on the device.</li>
+  </ul>
+  <h3>Stored</h3>
+  <p>The current cube with its moves, the best times and the settings – only in this browser (back them up or move them under “Back up data”). Nothing is sent to a server; the app also works offline. The clock starts with your first move and only runs while the app is in the foreground.</p>
+  </div>
+  <!-- vibrate:start -->
+  <div data-lang="de">
+  <h3>Vibration</h3>
+  <ul>
+    <li>Android zählt kurze Vibrationen (bis 1 Sekunde), wie diese App sie nutzt, zum haptischen Feedback. Spürst du nichts, in den Einstellungen unter <em>Ton &amp; Vibration → Vibration &amp; haptisches Feedback</em> den Regler <em>Haptisches Feedback</em> (je nach Handy „Berührungsfeedback“) über null stellen. Auch Lautlos-, Nicht-stören- und Energiesparmodus können Vibration abschalten.</li>
+    <li>Ausprobieren lässt es sich mit <a href="../sensors/?shortcut=vibe">Handy-Sensoren → Vibration testen</a>. iPhone und iPad können im Browser nicht vibrieren.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Vibration</h3>
+  <ul>
+    <li>Android counts short vibrations (up to 1 second), as this app uses them, as haptic feedback. If you feel nothing, open the settings under <em>Sound &amp; vibration → Vibration &amp; haptics</em> and move the <em>Haptic feedback</em> slider (on some phones “Touch feedback”) above zero. Silent, do-not-disturb and battery saver mode can switch vibration off too.</li>
+    <li>You can try it with <a href="../sensors/?shortcut=vibe">Phone Sensors → Vibration test</a>. iPhone and iPad cannot vibrate in the browser.</li>
+  </ul>
+  </div>
+  <!-- vibrate:end -->
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann den Würfel lesen, Schichten in üblicher Notation drehen, sich den nächsten Zug zeigen lassen und – solange du noch nicht gedreht hast oder der Würfel gelöst ist – neu mischen; jede Drehung siehst du am Würfel. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can read the cube, turn layers in the usual notation, have the next move shown and – while you have not turned yet or the cube is solved – scramble a new one; every turn shows up on the cube. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version 7dbb2f18bc21</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script src="cube.js"></script>
+<script type="module" src="app.mjs"></script>
+</body>
+</html>
