@@ -5223,6 +5223,34 @@ test.describe('table-tennis tools', () => {
   });
 });
 
+test.describe('pool-billiards tools', () => {
+  test('get_state, set_game and new_game; a running game keeps its settings', async ({ page }) => {
+    await page.clock.install({ time: 0 });
+    await page.addInitScript(() => localStorage.setItem('pool-billiards.settings.v1', JSON.stringify({ mode: 'cpu', level: 'easy', sound: false, vibrate: false, record: { easy: { w: 2, l: 1 } } })));
+    await open(page, '/pool-billiards/');
+    const record = { easy: { wins: 2, losses: 1 }, medium: { wins: 0, losses: 0 }, hard: { wins: 0, losses: 0 } };
+    let r = await call(page, 'pool_billiards_get_state', {});
+    expect(r).toEqual({ ok: true, result: { phase: 'idle', mode: 'computer', level: 'easy', turn: null, players: null, table_open: null, break_shot: null,
+      ball_in_hand: false, balls_on_table: null, winner: null, win_reason: null, message: '',
+      next_game: { mode: 'computer', level: 'easy' }, record_against_computer: record } });
+    r = await call(page, 'pool_billiards_set_game', { mode: 'two_players' });
+    expect(r.result).toMatchObject({ phase: 'idle', mode: 'two_players' });
+    await expect(page.locator('#modes [data-mode="two"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#toast')).toHaveText('KI-Agent: Spiel eingestellt');
+    expect(await call(page, 'pool_billiards_set_game', { level: 'pro' })).toMatchObject({ ok: false });
+    expect(await call(page, 'pool_billiards_set_game', { points_to_win: 5 })).toMatchObject({ ok: false });
+    r = await call(page, 'pool_billiards_new_game', {});
+    expect(r.result).toMatchObject({ phase: 'play', mode: 'two_players', turn: 'player_1', table_open: true, break_shot: true, ball_in_hand: true,
+      players: [{ name: 'player_1', group: null, balls_left: null }, { name: 'player_2', group: null, balls_left: null }],
+      balls_on_table: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] });
+    await expect(page.locator('#panel')).toBeHidden();
+    // During the game: the next game changes, the running one doesn't
+    r = await call(page, 'pool_billiards_set_game', { mode: 'computer', level: 'hard' });
+    expect(r.result).toMatchObject({ phase: 'play', mode: 'two_players', next_game: { mode: 'computer', level: 'hard' } });
+    expect(JSON.parse(await page.evaluate(() => localStorage.getItem('pool-billiards.settings.v1')))).toMatchObject({ mode: 'cpu', level: 'hard' });
+  });
+});
+
 test.describe('anatomy tools', () => {
   const index = JSON.parse(readFileSync(new URL('../anatomy/models/index.json', import.meta.url), 'utf8'));
   const id = (en, side) => index.parts.findIndex(p => p[1] === en && p[2] === side);
