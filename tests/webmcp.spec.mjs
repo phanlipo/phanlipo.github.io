@@ -2482,6 +2482,36 @@ test.describe('songbook tools', () => {
   });
 });
 
+test.describe('karaoke tools', () => {
+  test('list_songs, open_song and get_results – never the microphone', async ({ page }) => {
+    await fakeModelContext(page);
+    await page.addInitScript(() => {
+      localStorage.setItem('karaoke.scores.v1', JSON.stringify({ jakob: { best: 6120, date: '2026-12-01' } }));
+      navigator.mediaDevices.getUserMedia = async () => { window.__micAsked = true; throw new DOMException('no', 'NotAllowedError'); };
+    });
+    await page.goto('/karaoke/');
+    let r = await call(page, 'karaoke_list_songs', {});
+    expect(r.result.picked).toEqual({ source: 'songbook', song: 'entchen', verse: 1, level: 'medium', singing: false });
+    expect(r.result.songs.map(s => s.id)).toEqual(await page.evaluate(() => Songs.list.filter(s => s.lyrics.length).map(s => s.id)));
+    expect(r.result.songs.find(s => s.id === 'jakob')).toEqual({ id: 'jakob', title: 'Brother John', title_de: 'Bruder Jakob', category: 'kids', verses: 1, best_points: 6120 });
+    r = await call(page, 'karaoke_open_song', { id: 'alle-voegel', verse: 2, level: 'easy' });
+    expect(r.result).toEqual({ source: 'songbook', song: 'alle-voegel', verse: 2, level: 'easy', singing: false });
+    await expect(page.locator('#song')).toHaveValue('alle-voegel');
+    await expect(page.locator('#verse')).toHaveValue('1');
+    await expect(page.locator('#level [data-level="easy"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#toast')).toHaveText('KI-Agent: Lied gewählt');
+    r = await call(page, 'karaoke_open_song', { id: 'alle-voegel', all_verses: true });
+    expect(r.result.verse).toBe('all');
+    expect((await call(page, 'karaoke_open_song', { id: 'nope' })).error).toMatch(/Unknown song/);
+    expect((await call(page, 'karaoke_open_song', { id: 'jakob', verse: 2 })).error).toMatch(/1 verse/);
+    expect((await call(page, 'karaoke_open_song', { id: 'jakob', level: 'expert' })).ok).toBe(false);
+    r = await call(page, 'karaoke_get_results', {});
+    expect(r.result).toEqual({ last: null, best: { jakob: 6120 }, singing: false });
+    await expect(page.locator('#pick')).toBeVisible();
+    expect(await page.evaluate(() => !!window.__micAsked)).toBe(false);
+  });
+});
+
 test.describe('poems tools', () => {
   test('list_poems, open_poem, set_favorite and read_aloud', async ({ page }) => {
     await fakeModelContext(page);

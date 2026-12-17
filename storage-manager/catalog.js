@@ -506,6 +506,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "karaoke",
+   "title": "Karaoke",
+   "titleEn": "Karaoke",
+   "color": "#9c2a6e",
+   "storage": [
+    "karaoke."
+   ]
+  },
+  {
    "id": "map-measure",
    "title": "Karte",
    "titleEn": "Map",
