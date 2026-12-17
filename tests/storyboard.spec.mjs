@@ -344,3 +344,57 @@ test.describe('storyboard · AI voice', () => {
     expect(await page.evaluate(() => Tools.diag.text())).toMatch(/video saved \{"sound":true/);
   });
 });
+
+// Presenting on a tablet: touch taps (a mouse move alone shows the bars too)
+test.describe('storyboard · presentation', () => {
+  test.use({ hasTouch: true, viewport: { width: 800, height: 600 } });
+
+  test('presentation mode: the header button shows only the slide; the bars hide and come back with a tap', async ({ page }) => {
+    // full screen as in a browser that allows it (headless has none)
+    await page.addInitScript(() => {
+      let el = null;
+      const set = v => { el = v; document.dispatchEvent(new Event('fullscreenchange')); };
+      Object.defineProperty(document, 'fullscreenElement', { get: () => el, configurable: true });
+      Object.defineProperty(document, 'fullscreenEnabled', { get: () => true, configurable: true });
+      Element.prototype.requestFullscreen = function () { set(this); return Promise.resolve(); };
+      document.exitFullscreen = () => { set(null); return Promise.resolve(); };
+    });
+    await page.goto('/storyboard/');
+    // without a storyboard the full screen is only full screen
+    await page.click('body > header .fs-btn');
+    await expect(page.locator('body')).not.toHaveClass(/presenting/);
+    await page.click('body > header .fs-btn');
+    await load(page);
+    await page.click('#btnNext');
+    await page.click('body > header .fs-btn');
+    await expect(page.locator('body')).toHaveClass(/presenting/);
+    await expect(page.locator('#export')).toBeHidden();
+    await expect(page.locator('#narration')).toBeHidden();
+    // 16:9 in 800 × 600: as wide as the window, centred
+    const box = await page.locator('#canvas').boundingBox();
+    expect(box.width).toBeCloseTo(800, 0);
+    expect(box.height).toBeCloseTo(450, 0);
+    expect(box.y).toBeCloseTo(75, 0);
+    // the canvas draws at the new size (sharp)
+    await expect.poll(() => page.evaluate(() => document.getElementById('canvas').width)).toBeGreaterThanOrEqual(800);
+    await expect(page.locator('body')).toHaveClass(/bars-hidden/, { timeout: 6000 });
+    // a tap brings the bars back without turning the page; the next one turns it
+    await page.locator('#canvas').tap();
+    await expect(page.locator('body')).not.toHaveClass(/bars-hidden/);
+    await expect(page.locator('#counter')).toHaveText('2 / 3');
+    await page.locator('#canvas').tap();
+    await expect(page.locator('#counter')).toHaveText('3 / 3');
+    // keys turn pages while the bars stay hidden
+    await expect(page.locator('body')).toHaveClass(/bars-hidden/, { timeout: 6000 });
+    await page.keyboard.press('ArrowLeft');
+    await expect(page.locator('#counter')).toHaveText('2 / 3');
+    await expect(page.locator('body')).toHaveClass(/bars-hidden/);
+    // a mouse move shows them; the header button ends the presentation
+    await page.mouse.move(400, 300); await page.mouse.move(420, 310);
+    await expect(page.locator('body')).not.toHaveClass(/bars-hidden/);
+    await page.click('body > header .fs-btn');
+    await expect(page.locator('body')).not.toHaveClass(/presenting/);
+    await expect(page.locator('#export')).toBeVisible();
+    expect(await page.evaluate(() => Tools.diag.text())).toContain('presentation mode {"on":false}');
+  });
+});
