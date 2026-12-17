@@ -75,6 +75,8 @@ function loadStats() {
 const stats = loadStats();
 const saveStats = () => Tools.save(LS_STATS, stats);
 
+// Prime as a typographic mark (′) for display; the notation itself keeps the apostrophe
+const pretty = nm => nm.replaceAll("'", '′');
 const names = (list, n) => list.map(m => P.name(m, n)).join(' ');
 const parseStored = (s, n) => { if (typeof s !== 'string') return null; if (!s.trim()) return []; const r = P.parseList(s, n); return r.moves || null; };
 // A stored game is only taken over if its moves can be read; anything else scrambles a new cube
@@ -291,14 +293,14 @@ function buildPad() {
   const prefix = padLayer > 1 && !(isMid && n === 3) ? String(padLayer) : '';
   const items = [];
   for (const f of faces) for (const s of ['', "'"]) items.push(prefix + f + s);
-  $('padGrid').innerHTML = items.map(nm => { const m = P.parse(nm, n); return `<button type="button" data-mv="${nm}" aria-label="${describe(m, n)}" title="${describe(m, n)}">${nm.replace("'", '′')}</button>`; }).join('');
+  $('padGrid').innerHTML = items.map(nm => { const m = P.parse(nm, n); return `<button type="button" data-mv="${nm}" aria-label="${describe(m, n)}" title="${describe(m, n)}">${pretty(nm)}</button>`; }).join('');
   for (const b of $('padGrid').querySelectorAll('button')) b.addEventListener('click', () => { stopPlay(); enqueue(P.parse(b.dataset.mv, game.n), 'user'); });
 }
 
 /* ---------- Render ---------- */
 const fmtTime = s => { const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
 const movesText = n => n === 1 ? t('moves1') : t('moves', { n: Tools.fmt(n, 0) });
-const mvHtml = m => `<span class="mv">${P.name(m, game.n).replace("'", '′')}</span>`;
+const mvHtml = m => `<span class="mv">${pretty(P.name(m, game.n))}</span>`;
 let statusOverride = '';
 function setStatus(text) { statusOverride = text; const st = $('status'); st.textContent = text; st.dataset.state = 'playing'; }
 function render() {
@@ -323,7 +325,7 @@ function render() {
   if (showSol) {
     const left = sol.moves.length;
     $('solMoves').innerHTML = `<span class="sr-only">${left === 1 ? t('solLeft1') : t('solLeft', { n: Tools.fmt(left, 0) })}</span>` +
-      sol.moves.map((m, i) => `<span class="${i === 0 ? 'next' : ''}" title="${describe(m, game.n)}">${P.name(m, game.n).replace("'", '′')}</span>`).join('');
+      sol.moves.map((m, i) => `<span class="${i === 0 ? 'next' : ''}" title="${describe(m, game.n)}">${pretty(P.name(m, game.n))}</span>`).join('');
     $('btnPlay').innerHTML = Tools.icon(playing ? 'player-pause' : 'player-play') + `<span>${t(playing ? 'pause' : 'play')}</span>`;
   }
   $('pad').hidden = !padOpen || game.done;
