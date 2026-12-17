@@ -14,7 +14,7 @@ Tools.i18n({
     'err.onSlide': ' auf Folie {n}', 'err.file': 'Die Datei ließ sich nicht lesen.',
     'err.imgDecode': 'Ein Bild ließ sich nicht anzeigen und fehlt auf den Folien.',
     pause: 'Pause', play: 'Abspielen', again: 'Von vorn', counter: '{i} / {n}', noNarration: 'Kein Sprechertext auf dieser Folie.',
-    canvasLabel: 'Folie {i} von {n}: {title}', exitFull: 'Vollbild beenden',
+    canvasLabel: 'Folie {i} von {n}: {title}',
     'note.ai': 'Ton im Video mit der KI-Stimme {name}.', 'note.device': 'Für Ton im Video unter Einstellungen → Sprachausgabe eine KI-Stimme wählen – die Stimmen des Geräts lassen sich nicht aufnehmen.',
     'note.lang': 'KI-Stimmen gibt es nur für Deutsch und Englisch – das Video bleibt ohne Ton.',
     'note.unsupported': 'Die KI-Stimme {name} kann hier nicht aufnehmen – für Ton im Video Piper, Kerstin oder Supertonic wählen.',
@@ -38,7 +38,7 @@ Tools.i18n({
     'design.h': 'Corporate design', optional: '(optional)', 'design.label': 'Design as JSON', openFile: 'Open file',
     'board.h': 'Storyboard', 'board.label': 'Storyboard as JSON', example: 'Insert example', start: 'Show slides',
     promptHint: 'Tip: with “Copy instructions for AI” a chatbot gets the format and writes a storyboard for you.', prompt: 'Copy instructions for AI',
-    prev: 'Previous slide', next: 'Next slide', full: 'Full screen', exitFull: 'Exit full screen',
+    prev: 'Previous slide', next: 'Next slide',
     'export.h': 'Save', 'pdf.h': 'PDF', 'pdf.slides': 'Slides only', 'pdf.notes': 'With speaker text', 'pdf.save': 'Save PDF',
     'video.h': 'Video (MP4)', captions: 'Show the speaker text as subtitles', 'video.save': 'Save video', cancel: 'Cancel',
     'manage.h': 'Storyboard & design', apply: 'Apply', settings: 'Settings', close: 'Close storyboard',
@@ -229,6 +229,7 @@ function render() {
   for (const b of document.querySelectorAll('#pdfMode button')) b.setAttribute('aria-pressed', String(b.dataset.mode === settings.pdf));
   for (const b of document.querySelectorAll('#res button')) b.setAttribute('aria-pressed', String(+b.dataset.res === settings.res));
   $('optCaptions').checked = settings.captions;
+  setPresenting();
   if (!has) { $('designText').value = designText; $('boardText').value = boardText; return; }
   const [fw, fh] = SB.FORMATS[board.format];
   $('screen').style.setProperty('--ar', String(fw / fh));
@@ -306,7 +307,8 @@ function go(i) {
 $('btnPlay').addEventListener('click', () => { if (playing) stopPlay(); else { Speech.audioContext(); play(); } });
 $('btnPrev').addEventListener('click', () => go(idx - 1));
 $('btnNext').addEventListener('click', () => go(idx + 1));
-$('canvas').addEventListener('click', () => { if (!playing) go(idx + 1); });
+// a tap on the slide turns the page – in the presentation with hidden bars it only brings the bars back
+$('canvas').addEventListener('click', () => { if (tapShows) { tapShows = false; return; } if (!playing) go(idx + 1); });
 document.addEventListener('keydown', e => {
   if (!board || $('player').hidden || e.altKey || e.ctrlKey || e.metaKey) return;
   if (e.target.closest('input, textarea, select, [contenteditable], dialog, .menu, nav')) return;
@@ -317,20 +319,39 @@ document.addEventListener('keydown', e => {
 document.addEventListener('visibilitychange', () => { if (document.hidden) stopPlay(); });
 new ResizeObserver(() => { if (board && !playing) draw(); }).observe($('screen'));
 
-// Full screen of the player (own button: it belongs to this element, with the bar inside)
-function renderFull() {
-  const on = document.fullscreenElement === $('screenWrap') || document.webkitFullscreenElement === $('screenWrap');
-  const b = $('btnFull'), label = t(on ? 'exitFull' : 'full');
-  b.setAttribute('aria-label', label); b.title = label;
-  b.querySelector('use').setAttribute('href', '../assets/icons.svg#' + (on ? 'minimize' : 'maximize'));
-  setTimeout(() => draw(), 50);
+/* ---------- Presentation mode: the page in full screen (header button of common.js) with a storyboard ----------
+   Only the slide on black; header and bar slide away after 3 s and come back with a tap or a mouse move.
+   Not in the installed app's own full screen (display mode): there the page stays as it is. */
+const pageFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+const presenting = () => document.body.classList.contains('presenting');
+const barsHidden = () => document.body.classList.contains('bars-hidden');
+let hideTimer = 0;
+function armHide() {
+  clearTimeout(hideTimer);
+  if (!presenting()) return;
+  hideTimer = setTimeout(() => {
+    const m = Tools.menu.element(), a = document.activeElement;
+    // keep the bars while the menu is open or a keyboard user is in them
+    if ((m && m.open) || (a && a.closest('body>header, .player-bar') && a.matches(':focus-visible'))) { armHide(); return; }
+    document.body.classList.add('bars-hidden');
+    if (a && a.closest('body>header, .player-bar')) a.blur();
+  }, 3000);
 }
-$('btnFull').addEventListener('click', async () => {
-  if (document.fullscreenElement || document.webkitFullscreenElement) await Tools.fullscreen.exit();
-  else await Tools.fullscreen.enter($('screenWrap'));
-});
-Tools.fullscreen.onChange(renderFull);
-if (!Tools.fullscreen.supported()) $('btnFull').hidden = true;
+function showBars() { document.body.classList.remove('bars-hidden'); armHide(); }
+function setPresenting() {
+  const on = pageFull() && !!board;
+  if (on === presenting()) return;
+  document.body.classList.toggle('presenting', on);
+  if (on) armHide(); else { clearTimeout(hideTimer); document.body.classList.remove('bars-hidden'); }
+  log('presentation mode', { on });
+  requestAnimationFrame(() => { if (!playing) draw(); });
+}
+Tools.fullscreen.onChange(setPresenting);
+let tapShows = false;
+$('canvas').addEventListener('pointerdown', () => { tapShows = barsHidden(); });
+document.addEventListener('pointerdown', () => { if (presenting()) showBars(); });
+document.addEventListener('pointermove', e => { if (presenting() && e.pointerType === 'mouse') showBars(); });
+document.addEventListener('keydown', e => { if (presenting() && !/^(Arrow(Left|Right)|Page(Up|Down)| )$/.test(e.key)) showBars(); });
 
 /* ---------- Loading: setup form and the editor in the menu ---------- */
 let openTarget = null;
