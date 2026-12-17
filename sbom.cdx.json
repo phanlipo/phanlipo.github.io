@@ -2,7 +2,7 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:d67e8e20-42db-8a3e-94a4-df53249db241",
+  "serialNumber": "urn:uuid:1c806709-d344-8d2c-93c5-5fcedd5c1f82",
   "version": 1,
   "metadata": {
     "lifecycles": [
@@ -1443,6 +1443,18 @@
         {
           "type": "website",
           "url": "https://phanlipo.github.io/storage-manager/"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "app:storyboard",
+      "name": "storyboard",
+      "description": "Storyboard",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://phanlipo.github.io/storyboard/"
         }
       ]
     },
@@ -5469,7 +5481,7 @@
         },
         {
           "name": "phanlipo:used-by",
-          "value": "age-gender, ai-chat, face-aging, music-generator, photo-editor, poems, text-to-image, text-to-speech, translator, treasure-hunt, voice-clone, voice-memo, voice-transcriber, weather"
+          "value": "age-gender, ai-chat, face-aging, music-generator, photo-editor, poems, storyboard, text-to-image, text-to-speech, translator, treasure-hunt, voice-clone, voice-memo, voice-transcriber, weather"
         },
         {
           "name": "phanlipo:offline-cache",
@@ -6479,7 +6491,7 @@
       "bom-ref": "vendor:mediabunny",
       "name": "mediabunny",
       "version": "1.66.5",
-      "description": "Video-Container lesen (MP4, MOV, WebM, MKV …) und die Tonspur ohne Neukodierung bzw. als WAV speichern in Video zu Audio; Audio lesen, dekodieren und als Opus/AAC speichern im Audio Studio; Video aus Bildern (MP4/WebM) im Gesichter-Zeitraffer",
+      "description": "Video-Container lesen (MP4, MOV, WebM, MKV …) und die Tonspur ohne Neukodierung bzw. als WAV speichern in Video zu Audio; Audio lesen, dekodieren und als Opus/AAC speichern im Audio Studio; Video aus Bildern (MP4/WebM) im Gesichter-Zeitraffer; animierte Folien mit Sprechertext als MP4/WebM im Storyboard",
       "licenses": [
         {
           "license": {
@@ -6511,7 +6523,7 @@
         },
         {
           "name": "phanlipo:used-by",
-          "value": "audio-studio, face-timelapse, video-to-audio"
+          "value": "audio-studio, face-timelapse, storyboard, video-to-audio"
         },
         {
           "name": "phanlipo:offline-cache",
@@ -6641,7 +6653,7 @@
       "group": "@cantoo",
       "name": "pdf-lib",
       "version": "2.11.1",
-      "description": "PDF-Seiten kopieren, drehen, zusammenführen und passwortgeschützte PDFs öffnen in PDF bearbeiten – gepflegter Fork von pdf-lib",
+      "description": "PDF-Seiten kopieren, drehen, zusammenführen und passwortgeschützte PDFs öffnen in PDF bearbeiten; Folien und Handouts als PDF im Storyboard – gepflegter Fork von pdf-lib",
       "licenses": [
         {
           "license": {
@@ -6673,7 +6685,7 @@
         },
         {
           "name": "phanlipo:used-by",
-          "value": "appointment-card, baby-card, business-card, font-creator, game-sheets, markdown-editor, pdf-edit, pdf-viewer"
+          "value": "appointment-card, baby-card, business-card, font-creator, game-sheets, markdown-editor, pdf-edit, pdf-viewer, storyboard"
         },
         {
           "name": "phanlipo:offline-cache",
@@ -6881,7 +6893,7 @@
         },
         {
           "name": "phanlipo:used-by",
-          "value": "poems, text-to-speech, translator, treasure-hunt, weather"
+          "value": "poems, storyboard, text-to-speech, translator, treasure-hunt, weather"
         },
         {
           "name": "phanlipo:offline-cache",
@@ -8569,6 +8581,7 @@
         "app:spin-the-bottle",
         "app:split-costs",
         "app:storage-manager",
+        "app:storyboard",
         "app:sudoku",
         "app:table-tennis",
         "app:talking-animal",
@@ -9208,6 +9221,15 @@
     {
       "ref": "app:storage-manager",
       "dependsOn": []
+    },
+    {
+      "ref": "app:storyboard",
+      "dependsOn": [
+        "vendor:mediabunny",
+        "vendor:onnxruntime-web",
+        "vendor:pdf-lib",
+        "vendor:piper-wasm"
+      ]
     },
     {
       "ref": "app:sudoku",

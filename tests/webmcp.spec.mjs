@@ -6663,3 +6663,58 @@ test.describe('optical-illusions tools', () => {
     expect((await call(page, 'optical_illusions_show_illusion', { illusion: 'nope' })).ok).toBe(false);
   });
 });
+
+test.describe('storyboard tools', () => {
+  test.beforeEach(async ({ page }) => { await open(page, '/storyboard/'); });
+  const BOARD = { title: 'Agent', lang: 'en', format: '4:3', slides: [
+    { layout: 'title', title: 'Hi', narration: 'Hello there.' },
+    { layout: 'bullets', title: 'Points', bullets: ['A', 'B'], narration: 'Two points.' },
+  ] };
+
+  test('set_storyboard puts one in (with undo), get_storyboard reads it, show_slide and set_design change the view', async ({ page }) => {
+    expect(await call(page, 'storyboard_get_storyboard', {})).toEqual({ ok: true, result: { loaded: false } });
+    expect(await call(page, 'storyboard_set_design', { colors: { primary: '#ff0000' } })).toEqual({ ok: false, error: 'No storyboard is loaded.' });
+    let r = await call(page, 'storyboard_set_storyboard', { storyboard: BOARD });
+    expect(r.ok).toBe(true);
+    expect(r.result.slides).toBe(2);
+    await expect(page.locator('#boardTitle')).toHaveText('Agent');
+    await expect(page.locator('#counter')).toHaveText('1 / 2');
+    await expect(page.locator('#setup')).toBeHidden();
+
+    r = await call(page, 'storyboard_get_storyboard', {});
+    expect(r.result).toMatchObject({ title: 'Agent', lang: 'en', format: '4:3', current: 1, design: null });
+    expect(r.result.slides[1]).toEqual({ number: 2, layout: 'bullets', title: 'Points', bullets: ['A', 'B'], narration: 'Two points.' });
+
+    r = await call(page, 'storyboard_show_slide', { number: 2 });
+    expect(r.result).toMatchObject({ number: 2, title: 'Points' });
+    await expect(page.locator('#counter')).toHaveText('2 / 2');
+    expect((await call(page, 'storyboard_show_slide', { number: 3 })).error).toBe('There are only 2 slides.');
+
+    r = await call(page, 'storyboard_set_design', { name: 'Red', colors: { primary: '#ff0000', background: '#00f' }, footer: 'Footer' });
+    expect(r.result).toMatchObject({ name: 'Red', hasLogo: false, footer: 'Footer' });
+    expect(r.result.colors).toMatchObject({ primary: '#ff0000', background: '#0000ff' });
+    await expect(page.locator('#counter')).toHaveText('2 / 2');
+    // the content slide now has the blue background
+    const px = await page.evaluate(() => { const c = document.getElementById('canvas'); return [...c.getContext('2d').getImageData(c.width >> 1, c.height - 3, 1, 1).data.slice(0, 3)]; });
+    expect(px).toEqual([0, 0, 255]);
+    // a second change keeps the first
+    r = await call(page, 'storyboard_set_design', { colors: { accent: '#00ff00' } });
+    expect(r.result.colors).toMatchObject({ primary: '#ff0000', background: '#0000ff', accent: '#00ff00' });
+
+    // wrong input: English errors, nothing changes
+    r = await call(page, 'storyboard_set_storyboard', { storyboard: { slides: [{ layout: 'chart' }] } });
+    expect(r).toEqual({ ok: false, error: 'Invalid JSON (layout), slide 1, value "chart"' });
+    r = await call(page, 'storyboard_set_design', { colors: { primary: 'red' } });
+    expect(r).toEqual({ ok: false, error: 'Invalid JSON (color), field "colors.primary"' });
+    r = await call(page, 'storyboard_set_design', { logo: 'https://example.com/x.png' });
+    expect(r.ok).toBe(false);
+    expect((await call(page, 'storyboard_set_storyboard', { storyboard: BOARD, play: true })).error).toBe('input.play is not allowed');
+    await expect(page.locator('#boardTitle')).toHaveText('Agent');
+
+    // the user can take a replaced storyboard back
+    await call(page, 'storyboard_set_storyboard', { storyboard: { ...BOARD, title: 'Second' } });
+    await expect(page.locator('#boardTitle')).toHaveText('Second');
+    await page.locator('#toast button').click();
+    await expect(page.locator('#boardTitle')).toHaveText('Agent');
+  });
+});
