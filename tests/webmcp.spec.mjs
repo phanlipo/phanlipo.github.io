@@ -6776,3 +6776,39 @@ test.describe('storyboard tools', () => {
     await expect(page.locator('#boardTitle')).toHaveText('Agent');
   });
 });
+
+test.describe('puzzle-cube tools', () => {
+  test('read, turn, hint and scramble; solving by turning the scramble back', async ({ page }) => {
+    await open(page, '/puzzle-cube/');
+    let r = await call(page, 'puzzle_cube_get_cube', {});
+    expect(r.result).toMatchObject({ difficulty: 'medium', size: 3, status: 'playing', moves_made: 0 });
+    expect(Object.keys(r.result.faces)).toEqual(['U', 'R', 'F', 'D', 'L', 'B']);
+    expect(r.result.faces.U.every(row => /^[WRGYOB]{3}$/.test(row))).toBe(true);
+    r = await call(page, 'puzzle_cube_new_game', { difficulty: 'easy' });
+    expect(r.result).toMatchObject({ difficulty: 'easy', size: 2, style: 'candy', moves_made: 0 });
+    await expect(page.locator('#lvlName')).toHaveText('Leicht · 2×2');
+    expect((await call(page, 'puzzle_cube_turn', { moves: 'M' })).error).toMatch(/not a move on a 2x2/);
+    expect((await call(page, 'puzzle_cube_new_game', { difficulty: 'giant' })).ok).toBe(false);
+    r = await call(page, 'puzzle_cube_hint', {});
+    expect(r.result.move).toMatch(/^[RUF]['2]?$/);
+    expect(r.result.method).toBe('solver');
+    await expect(page.locator('#status')).toContainText('Tipp:');
+    r = await call(page, 'puzzle_cube_turn', { moves: "R U R' U'" });
+    expect(r.result.moves_made).toBe(4);
+    await expect(page.locator('#moveCount')).toHaveText('4 Züge');
+    expect((await call(page, 'puzzle_cube_new_game', {})).error).toMatch(/only the user can discard/);
+    // turn everything back: the user's moves, then the scramble, each reversed and inverted
+    const g = await page.evaluate(() => JSON.parse(localStorage.getItem('puzzle-cube.game.v1')));
+    const inv = s => s.split(' ').reverse().map(m => m.endsWith('2') ? m : m.endsWith("'") ? m.slice(0, -1) : m + "'");
+    r = await call(page, 'puzzle_cube_turn', { moves: [...inv(g.moves), ...inv(g.scramble)].join(' ') });
+    expect(r.result.status).toBe('solved');
+    await expect(page.locator('#status')).toHaveText(/^Gelöst in .*mit Hilfe/);
+    expect((await call(page, 'puzzle_cube_turn', { moves: 'R' })).error).toMatch(/solved/);
+    r = await call(page, 'puzzle_cube_new_game', { difficulty: 'expert' });
+    expect(r.result).toMatchObject({ size: 5, status: 'playing' });
+    expect(r.result.faces.F).toHaveLength(5);
+    const tools = await listTools(page);
+    expect(tools.find(t => t.name === 'puzzle_cube_get_cube').annotations.readOnlyHint).toBe(true);
+    expect(tools.find(t => t.name === 'puzzle_cube_hint').annotations.readOnlyHint).toBe(false);
+  });
+});

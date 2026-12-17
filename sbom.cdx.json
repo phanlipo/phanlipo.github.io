@@ -2,7 +2,7 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:29a4f5a8-4c06-8491-a88b-5edb8fb92202",
+  "serialNumber": "urn:uuid:8c440df3-eb75-8749-bb5e-6c5269b4251f",
   "version": 1,
   "metadata": {
     "lifecycles": [
@@ -1191,6 +1191,18 @@
         {
           "type": "website",
           "url": "https://phanlipo.github.io/profiles/"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "app:puzzle-cube",
+      "name": "puzzle-cube",
+      "description": "Zauberwürfel",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://phanlipo.github.io/puzzle-cube/"
         }
       ]
     },
@@ -8098,7 +8110,7 @@
       "bom-ref": "vendor:three",
       "name": "three",
       "version": "0.187.0",
-      "description": "3D-Darstellung (WebGL) des Körpers in der Anatomie-App",
+      "description": "3D-Darstellung (WebGL) des Körpers in der Anatomie-App, der Moleküle im Molekül-Viewer und des Zauberwürfels",
       "licenses": [
         {
           "license": {
@@ -8130,7 +8142,7 @@
         },
         {
           "name": "phanlipo:used-by",
-          "value": "anatomy, molecule-viewer"
+          "value": "anatomy, molecule-viewer, puzzle-cube"
         },
         {
           "name": "phanlipo:offline-cache",
@@ -8584,6 +8596,7 @@
         "app:poems",
         "app:pool-billiards",
         "app:profiles",
+        "app:puzzle-cube",
         "app:qr-code",
         "app:quantum-magnetism",
         "app:quantum-putt",
@@ -9142,6 +9155,12 @@
     {
       "ref": "app:profiles",
       "dependsOn": []
+    },
+    {
+      "ref": "app:puzzle-cube",
+      "dependsOn": [
+        "vendor:three"
+      ]
     },
     {
       "ref": "app:qr-code",

@@ -1296,6 +1296,15 @@ window.STORAGE_CATALOG = {
    "storage": [
     "wuerfelMuenze."
    ]
+  },
+  {
+   "id": "puzzle-cube",
+   "title": "Zauberwürfel",
+   "titleEn": "Puzzle Cube",
+   "color": "#c2410c",
+   "storage": [
+    "puzzle-cube."
+   ]
   }
  ],
  "models": [
