@@ -53,11 +53,22 @@ textarea.json{min-height:120px}
 .narration .part{border-radius:4px;padding:1px 2px}
 .narration .part.now{background:var(--accent);color:var(--accent-text)}
 .narration.empty{color:var(--muted);font-style:italic}
-/* Full screen of the player: the slide as large as possible, the bar below */
-.screen-wrap:fullscreen{background:#000;align-content:center;justify-items:center;padding:12px;gap:12px}
-.screen-wrap:fullscreen .screen{width:min(calc(100vw - 24px),calc((100vh - 96px) * var(--ar,1.7778)));box-shadow:none}
-.screen-wrap:fullscreen .narration{display:none}
-.screen-wrap:fullscreen .btn:not(.primary){background:#232c38;color:#e6ebf1;border-color:#3a4554}
+/* Presentation mode (page in full screen with a storyboard): only the slide on black; header and bar float over it
+   and slide away after a few seconds (body.bars-hidden), a tap or a mouse move brings them back */
+body.presenting{background:#000;overflow:hidden}
+body.presenting>header{position:fixed;inset:0 0 auto;z-index:5;transition:transform .3s,opacity .3s}
+body.presenting main{display:block;max-width:none;padding:0}
+body.presenting :is(#setup,#export,.player-head,.narration),body.presenting>footer{display:none}
+body.presenting #player{position:fixed;inset:0;margin:0;padding:0;border:0;border-radius:0;background:#000;box-shadow:none;display:grid;place-items:center}
+body.presenting .screen-wrap{width:100%;justify-items:center}
+body.presenting .screen{width:min(100vw,calc(100dvh * var(--ar,1.7778)));border-radius:0;box-shadow:none}
+body.presenting .player-bar{position:fixed;inset-inline-start:50%;inset-block-end:16px;transform:translateX(-50%);z-index:5;
+  padding:8px;border-radius:14px;background:rgba(17,22,29,.85);transition:transform .3s,opacity .3s}
+body.presenting .player-bar .btn:not(.primary){background:#232c38;color:#e6ebf1;border-color:#3a4554}
+body.bars-hidden>header{transform:translateY(-110%);opacity:0;pointer-events:none}
+body.bars-hidden .player-bar{transform:translate(-50%,150%);opacity:0;pointer-events:none}
+body.bars-hidden .screen canvas{cursor:none}
+@media (prefers-reduced-motion: reduce){body.presenting>header,body.presenting .player-bar{transition:none}}
 .design-info{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px}
 .design-info img{width:44px;height:44px;object-fit:contain;border-radius:6px;background:var(--surface-2)}
 .swatches{display:flex;gap:4px}
@@ -67,10 +78,12 @@ textarea.json{min-height:120px}
 #status.err{color:var(--err)}
 </style>
 </head>
-<body>
+<body data-fullscreen-button>
 <header>
   <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Storyboard</span></h1>
   <p class="sub" data-i18n="sub">Folien aus JSON – animiert, vorgelesen, als PDF oder Video</p>
+  <!-- the full screen button (common.js, data-fullscreen-button) starts the presentation mode -->
+  <div class="stage-actions"></div>
 </header>
 
 <main class="cols">
@@ -112,7 +125,6 @@ textarea.json{min-height:120px}
         <button type="button" class="btn icon" id="btnPrev" aria-label="Vorherige Folie" title="Vorherige Folie" data-i18n-attr="aria-label:prev;title:prev"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-left"/></svg></button>
         <button type="button" class="btn primary" id="btnPlay"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-play"/></svg><span id="playLabel" data-i18n="play">Abspielen</span></button>
         <button type="button" class="btn icon" id="btnNext" aria-label="Nächste Folie" title="Nächste Folie" data-i18n-attr="aria-label:next;title:next"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-right"/></svg></button>
-        <button type="button" class="btn icon" id="btnFull" aria-label="Vollbild" title="Vollbild" data-i18n-attr="aria-label:full;title:full"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#maximize"/></svg></button>
       </div>
       <p class="narration" id="narration"></p>
     </div>
@@ -200,7 +212,8 @@ textarea.json{min-height:120px}
   <h3>Bedienung</h3>
   <ul>
     <li><strong>Laden:</strong> JSON einfügen oder als Datei öffnen, dann <em>Folien zeigen</em>. Das Design ist freiwillig – ohne nimmt die App neutrale Farben. <em>Beispiel einsetzen</em> zeigt beide Formate.</li>
-    <li><strong>Abspielen:</strong> Die Folien laufen nacheinander, der Sprechertext wird vorgelesen und darunter mitgelesen. Mit den Pfeilen (auch Pfeiltasten) blätterst du, die Leertaste startet und hält an. Vollbild zum Präsentieren.</li>
+    <li><strong>Abspielen:</strong> Die Folien laufen nacheinander, der Sprechertext wird vorgelesen und darunter mitgelesen. Mit den Pfeilen (auch Pfeiltasten, Bild auf/ab eines Präsentations-Klickers) blätterst du, die Leertaste startet und hält an.</li>
+    <li><strong>Präsentieren:</strong> Das Vollbild-Symbol oben in der Kopfleiste zeigt nur noch die Folie auf schwarzem Grund. Kopfleiste und Bedienleiste blenden sich nach drei Sekunden aus; Tippen oder die Maus bewegen holt sie zurück. Blättern geht weiter mit Tasten und Pfeilen.</li>
     <li><strong>Ändern:</strong> Im Menü unter <em>Storyboard &amp; Design</em> lässt sich das JSON bearbeiten oder austauschen.</li>
     <li><strong>KI hilft:</strong> <em>Anleitung für KI kopieren</em> legt eine Beschreibung des Formats in die Zwischenablage. Füge sie in einen Chatbot ein, dazu dein Thema – das Ergebnis hier einfügen.</li>
   </ul>
@@ -231,7 +244,8 @@ textarea.json{min-height:120px}
   <h3>How to use</h3>
   <ul>
     <li><strong>Load:</strong> paste the JSON or open it as a file, then <em>Show slides</em>. The design is optional – without it the app uses neutral colours. <em>Insert example</em> shows both formats.</li>
-    <li><strong>Play:</strong> the slides run one after another, the speaker text is read aloud and shown below to follow along. Use the arrows (or arrow keys) to move between slides; the space bar plays and pauses. Full screen for presenting.</li>
+    <li><strong>Play:</strong> the slides run one after another, the speaker text is read aloud and shown below to follow along. Use the arrows (or arrow keys, page up/down of a presentation clicker) to move between slides; the space bar plays and pauses.</li>
+    <li><strong>Present:</strong> the full screen icon at the top of the header shows only the slide on a black background. Header and control bar hide after three seconds; a tap or moving the mouse brings them back. Keys and arrows still turn the slides.</li>
     <li><strong>Change:</strong> in the menu under <em>Storyboard &amp; design</em> you can edit or replace the JSON.</li>
     <li><strong>Let AI help:</strong> <em>Copy instructions for AI</em> puts a description of the format on the clipboard. Paste it into a chatbot together with your topic, then paste the result here.</li>
   </ul>
@@ -275,6 +289,24 @@ textarea.json{min-height:120px}
   </ul>
   </div>
   <!-- speech:end -->
+  <!-- fullscreen:start -->
+  <div data-lang="de">
+  <h3>Vollbild</h3>
+  <ul>
+    <li>Das Symbol oben in der Kopfleiste schaltet das Vollbild ein und wieder aus – dann verschwinden Status-, Navigations- und Adressleiste. Das funktioniert auch auf Tablets ohne Zurück-Geste. Ist die Kopfleiste ausgeblendet (etwa während eines Spiels), erst pausieren bzw. auf den Bildschirm tippen.</li>
+    <li>Außerdem beenden die Zurück-Geste und am Computer die Escape-Taste das Vollbild. Als App installiert startet sie gleich ohne Leisten; dann gibt es nichts umzuschalten.</li>
+    <li>iPhone: Safari erlaubt Webseiten kein Vollbild. Zum Home-Bildschirm hinzugefügt zeigt die App aber keine Safari-Leisten.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Full screen</h3>
+  <ul>
+    <li>The icon at the top of the header turns full screen on and off again – status, navigation and address bar disappear. This also works on tablets without a back gesture. If the header is hidden (during a game, say), pause first or tap the screen.</li>
+    <li>The back gesture and, on a computer, the Escape key end full screen too. Installed as an app, it starts without bars right away; then there is nothing to switch.</li>
+    <li>iPhone: Safari does not allow full screen for web pages. Added to the home screen, the app shows no Safari bars, though.</li>
+  </ul>
+  </div>
+  <!-- fullscreen:end -->
   <!-- agent:start -->
   <div data-lang="de">
   <h3>KI-Agenten (WebMCP)</h3>
@@ -294,7 +326,7 @@ textarea.json{min-height:120px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 74aab6f0e50b</p>
+  <p class="footer-version">Version d7a845a7b403</p>
   <!-- footer:end -->
 </footer>
 

@@ -12,6 +12,10 @@ Zwei JSON-Dateien – Corporate Design und Storyboard – werden zu animierten F
 | `app.js` | Seite: Laden (Formular beim ersten Start, Bearbeiten im Menü), Abspielen mit `SpeechUI.reader`, Export-Knöpfe, WebMCP. |
 | `tts-worker.js` | KI-Stimmen (gemeinsame Engine `assets/shared/onnx-tts.js`). |
 
+## Präsentationsmodus
+
+Der Vollbild-Knopf der Kopfleiste (`data-fullscreen-button`, `common.js`) schaltet die ganze Seite ins Vollbild; mit geladenem Storyboard setzt `app.js` dann `body.presenting`: nur die Folie auf Schwarz, Kopf- und Bedienleiste schweben darüber und gleiten nach 3 s weg (`body.bars-hidden`). Tippen oder Maus holt sie zurück (dieser Tipp blättert nicht), Pfeil-/Bild-Tasten blättern ohne sie. Das Feature „Vollbild“ (Manifest `fullscreen`) ist bewusst nicht gesetzt: sonst hätte die installierte App kein Umschalten und damit keinen Präsentationsmodus.
+
 ## Zeit
 
 - Jede Folie: 0,5 s Vorlauf, dann der Sprechertext, 0,8 s Nachlauf; mindestens `duration`, die Aufbau-Animationen + 1,5 s, ohne Sprechertext 4 s (`SB.slideDuration`).
