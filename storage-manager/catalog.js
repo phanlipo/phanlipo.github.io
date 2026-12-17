@@ -875,6 +875,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "pool-billiards",
+   "title": "Poolbillard",
+   "titleEn": "Pool Billiards",
+   "color": "#0b6b53",
+   "storage": [
+    "pool-billiards."
+   ]
+  },
+  {
    "id": "profiles",
    "title": "Profile & Konto",
    "titleEn": "Profiles & Account",

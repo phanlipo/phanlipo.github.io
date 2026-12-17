@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Poolbillard</title>
+<meta name="description" content="8-Ball-Poolbillard von oben auf dem Handy oder Tablet: zielen, Queue zurückziehen und stoßen – allein gegen den Computer in drei Stärken oder zu zweit abwechselnd an einem Gerät.">
+<meta name="tool:tags" content="Freizeit, Spiele, Sport">
+<meta name="tool:features" content="Vollbild, KI-Agent">
+<meta name="tool:webmcp" content="get_state, set_game, new_game">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann den Spielstand (Kugeln auf dem Tisch, Gruppen, wer dran ist) und die Bilanz lesen, Spielart und Stärke des Computers einstellen und ein neues Spiel beginnen. Stoßen musst du selbst.">
+<meta name="tool:webmcp-help-en" content="An AI agent can read the game (balls on the table, groups, whose turn it is) and the record, set the mode and the computer's strength and start a new game. The shots are up to you.">
+<meta name="tool:icon" content="sport-billiard">
+<meta name="tool:color" content="#0b6b53">
+<meta name="tool:short-name" content="Billard">
+<meta name="tool:title-en" content="Pool Billiards">
+<meta name="tool:description-en" content="8-ball pool seen from above on your phone or tablet: aim, pull back the cue and shoot – alone against the computer at three strengths or two of you taking turns on one device.">
+<meta name="tool:short-name-en" content="Pool">
+<meta name="tool:storage" content="pool-billiards.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Billard">
+<meta name="theme-color" content="#0b6b53">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+:root{--accent:#0b6b53;--accent-text:#ffffff;
+  --felt:#17825f;--felt-line:rgba(255,255,255,.22);--cushion:#0f6449;--rail:#6b3f22;--rail-edge:#4a2a15;--pocket:#0c0f0e;--diamond:#efe3c5;
+  --cue:#c99a5b;--cue-tip:#3b6fb3;--aim:rgba(255,255,255,.8);--ghost:rgba(255,255,255,.85);--warn:#ff6b5e;--shadow:rgba(0,0,0,.3);
+  --b0:#f7f4ea;--b1:#f2bd14;--b2:#1f4fc4;--b3:#d4261c;--b4:#5d2c92;--b5:#ef7512;--b6:#1b8a3a;--b7:#8b1d24;--b8:#141414}
+@media (prefers-color-scheme: dark){:root{--accent:#5fd1ae;--accent-text:#062219;
+  --felt:#11654a;--felt-line:rgba(255,255,255,.16);--cushion:#0b4d38;--rail:#4d2d18;--rail-edge:#2e1a0d;--pocket:#000;--diamond:#cbbf9f;
+  --cue:#a9814b;--shadow:rgba(0,0,0,.5)}}
+main{display:flex;flex-direction:column}
+/* Players: name, group and the balls still to pot; the one whose turn it is in the accent colour */
+.players{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px 8px 0}
+.pl{min-width:0;display:grid;gap:1px;padding:3px 8px;border:2px solid transparent;border-radius:10px;background:var(--surface)}
+.pl[aria-current="true"]{border-color:var(--accent)}
+.pl-head{display:flex;align-items:baseline;gap:6px;min-width:0}
+.pl-name{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl-group{font-size:13px;color:var(--muted);white-space:nowrap}
+.pl-balls{display:flex;flex-wrap:wrap;gap:2px;min-height:14px}
+.mb{width:13px;height:13px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+.mb.stripe{background:linear-gradient(var(--b0) 0 28%,var(--c) 28% 72%,var(--b0) 72%)}
+.msg{margin:0;padding:2px 10px 0;height:2.7em;font-size:14px;line-height:1.35;text-align:center;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+/* The table fills the stage; drawn into the canvas as large as fits (sideways on a wide screen) */
+.table{position:relative;flex:1;min-height:220px}
+.table canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;
+  -webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.table canvas:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.panel{position:absolute;inset:0;margin:auto;width:min(340px,calc(100% - 32px));height:fit-content;max-height:calc(100% - 24px);overflow:auto;
+  display:grid;gap:12px;padding:16px;border-radius:14px;background:color-mix(in srgb,var(--surface) 96%,transparent);
+  border:1px solid var(--border);box-shadow:0 6px 24px rgba(0,0,0,.18);text-align:center}
+.panel[hidden]{display:none}
+.panel h2{margin:0;font-size:22px}
+.panel p{margin:0}
+.panel .record{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+.panel .seg{width:100%}
+.panel .seg button{flex:1}
+.panel .btn.primary{min-height:52px;font-size:17px;font-weight:600}
+/* Cue control at the bottom (thumb): turn finely – pull back the cue on the power bar and let go – turn finely */
+.cue-bar{display:flex;align-items:center;gap:8px;padding:8px;padding-block-end:max(8px,env(safe-area-inset-bottom));max-width:640px;width:100%;margin-inline:auto}
+.power{position:relative;flex:1;height:52px;border-radius:12px;border:1px solid var(--border);background:var(--surface);overflow:hidden;
+  touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.power:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.power-fill{position:absolute;inset-block:0;inset-inline-start:0;width:0;background:color-mix(in srgb,var(--accent) 40%,transparent)}
+.power-label{position:absolute;inset:0;display:grid;place-items:center;font-size:15px;font-weight:600;pointer-events:none;padding-inline:8px;text-align:center;line-height:1.2}
+.cue-bar[aria-disabled="true"] .power,.cue-bar[aria-disabled="true"] .btn{opacity:.45;pointer-events:none}
+</style>
+</head>
+<body class="stage" data-fullscreen-button>
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Poolbillard</span></h1>
+  <div class="stage-actions">
+    <button type="button" class="head-btn" id="btnNew" aria-label="Neues Spiel" title="Neues Spiel" data-i18n-attr="aria-label:newGame; title:newGame"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#restore"/></svg></button>
+  </div>
+</header>
+<main>
+  <div class="players">
+    <div class="pl" id="pl0" aria-current="false"><div class="pl-head"><span class="pl-name"></span><span class="pl-group"></span></div><div class="pl-balls" aria-hidden="true"></div></div>
+    <div class="pl" id="pl1" aria-current="false"><div class="pl-head"><span class="pl-name"></span><span class="pl-group"></span></div><div class="pl-balls" aria-hidden="true"></div></div>
+  </div>
+  <p class="msg" id="msg" role="status"></p>
+  <section class="table" id="table" aria-label="Billardtisch" data-i18n-attr="aria-label:tableL" data-phase="idle">
+    <canvas id="cv" tabindex="0" role="img" aria-label="Billardtisch von oben – tippen zum Zielen, Pfeiltasten drehen den Queue" data-i18n-attr="aria-label:cvLabel"></canvas>
+    <div class="panel" id="panel">
+      <h2 id="panelTitle" data-i18n="title">Poolbillard</h2>
+      <p id="panelText"></p>
+      <div class="seg" role="group" aria-label="Spielart" data-i18n-attr="aria-label:modeL" id="modes">
+        <button type="button" data-mode="cpu" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#device-desktop"/></svg><span data-i18n="cpu">Gegen Computer</span></button>
+        <button type="button" data-mode="two" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#users"/></svg><span data-i18n="two">Zu zweit</span></button>
+      </div>
+      <div class="seg" role="group" aria-label="Stärke des Computers" data-i18n-attr="aria-label:levelL" id="levels">
+        <button type="button" data-level="easy" aria-pressed="false"><span data-i18n="easy">Leicht</span></button>
+        <button type="button" data-level="medium" aria-pressed="true"><span data-i18n="medium">Mittel</span></button>
+        <button type="button" data-level="hard" aria-pressed="false"><span data-i18n="hard">Schwer</span></button>
+      </div>
+      <p class="record" id="record"></p>
+      <button type="button" class="btn primary block" id="btnStart"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-play"/></svg><span id="startLabel" data-i18n="play">Spielen</span></button>
+    </div>
+  </section>
+  <div class="cue-bar" id="cueBar" aria-disabled="true">
+    <button type="button" class="btn icon" id="btnLeft" aria-label="Queue fein gegen den Uhrzeigersinn drehen" title="Queue fein gegen den Uhrzeigersinn drehen" data-i18n-attr="aria-label:fineL; title:fineL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#rotate"/></svg></button>
+    <div class="power" id="power" role="slider" tabindex="0" aria-label="Stoßkraft: ziehen und loslassen" data-i18n-attr="aria-label:powerL" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-valuetext="0 %">
+      <div class="power-fill" id="powerFill"></div>
+      <span class="power-label" id="powerLabel" data-i18n="pull">Ziehen und loslassen</span>
+    </div>
+    <button type="button" class="btn icon" id="btnRight" aria-label="Queue fein im Uhrzeigersinn drehen" title="Queue fein im Uhrzeigersinn drehen" data-i18n-attr="aria-label:fineR; title:fineR"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#rotate-clockwise"/></svg></button>
+  </div>
+</main>
+
+<section class="card" data-menu data-icon="settings" aria-labelledby="h-settings">
+  <h2 id="h-settings" data-i18n="settingsH">Einstellungen</h2>
+  <fieldset class="seg-group"><legend data-i18n="aimL">Ziellinie</legend>
+    <div class="seg" id="optAim">
+      <button type="button" aria-pressed="false" data-v="short" data-i18n="aimShort">Kurz</button>
+      <button type="button" aria-pressed="true" data-v="long" data-i18n="aimLong">Lang</button>
+    </div>
+  </fieldset>
+  <label class="check"><input type="checkbox" id="optSound"><span data-i18n="sound">Töne</span></label>
+  <label class="check"><input type="checkbox" id="optVibrate"><span data-i18n="vibrate">Vibrieren beim Versenken</span></label>
+</section>
+<div class="menu-list" data-menu>
+  <button type="button" id="btnClearRecord" class="danger"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="clearRecord">Bilanz löschen</span></button>
+</div>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+  <div data-lang="de">
+  <p>Poolbillard (8-Ball) von oben gesehen – allein gegen den Computer oder zu zweit abwechselnd an einem Handy oder Tablet.</p>
+  <h3>Stoßen</h3>
+  <ul>
+    <li><b>Zielen:</b> Auf den Tisch tippen oder den Finger darüber ziehen – der Queue zeigt von der weißen Kugel dorthin. Die gestrichelte Linie zeigt, wo die Weiße auf die erste Kugel trifft (Kreis), wohin diese Kugel läuft und wohin die Weiße abprallt. Ein roter Kreis heißt: Diese Kugel darfst du nicht zuerst treffen.</li>
+    <li><b>Fein zielen:</b> die beiden Dreh-Knöpfe links und rechts unten (gedrückt halten dreht weiter) oder die Pfeiltasten (mit Umschalt feiner).</li>
+    <li><b>Stoßen:</b> Auf der Leiste unten den Finger aufsetzen und zur Seite ziehen – je weiter, desto fester. Loslassen stößt. Zurück zum Anfang ziehen und loslassen bricht ab. Mit der Tastatur: Pfeiltasten auf der Leiste stellen die Kraft ein, Eingabe stößt.</li>
+    <li><b>Ball in der Hand:</b> Nach einem Foul des Gegners (und beim Anstoß) darfst du die Weiße hinlegen: auf die Weiße tippen und ziehen. Beim Anstoß nur hinter die Kopflinie (unteres Viertel), sonst überall.</li>
+    <li><b>Quer halten:</b> Auf einem breiten Bildschirm liegt der Tisch quer, angestoßen wird von rechts.</li>
+  </ul>
+  <h3>Regeln (8-Ball, vereinfacht)</h3>
+  <ul>
+    <li>Es gibt Volle (1–7), Halbe (9–15) und die schwarze Acht. Nach dem Anstoß ist der Tisch offen: Wer zuerst ohne Foul eine Kugel versenkt, spielt diese Gruppe, der andere die andere.</li>
+    <li>Versenkst du eine eigene Kugel (bei offenem Tisch: irgendeine außer der Acht), bist du weiter dran, sonst der andere.</li>
+    <li><b>Foul:</b> die Weiße fällt in eine Tasche, keine Kugel getroffen oder zuerst eine fremde Kugel (bzw. die Acht) getroffen. Dann hat der andere Ball in der Hand.</li>
+    <li><b>Acht:</b> Wer alle eigenen Kugeln versenkt hat, spielt auf die Acht und gewinnt, wenn sie ohne Foul fällt. Fällt sie früher oder mit Foul, ist das Spiel verloren. Fällt sie beim Anstoß, wird sie wieder aufgesetzt.</li>
+    <li>Anders als im Verein: keine Tasche ansagen, keine Bande nach dem Treffen nötig, keine Effet-Stöße.</li>
+    <li><b>Gegen den Computer:</b> Du stößt zuerst an. Leicht, Mittel und Schwer unterscheiden sich darin, wie genau der Computer zielt, ob er Stöße vorher durchrechnet und ob er die Weiße für den nächsten Stoß gut hinlegt. Siege und Niederlagen je Stärke stehen auf der Startkarte.</li>
+    <li><b>Zu zweit:</b> Ihr stoßt abwechselnd am selben Gerät; oben steht, wer dran ist.</li>
+  </ul>
+  <h3>Gespeichert</h3>
+  <p>Einstellungen (Spielart, Stärke, Ziellinie, Töne, Vibrieren), die Bilanz gegen den Computer und das laufende Spiel (nach jedem Stoß, so geht es nach dem Schließen weiter) bleiben nur in diesem Browser (sichern und übertragen unter „Daten sichern“). Nichts wird an einen Server geschickt; die App läuft auch offline.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>Pool (8-ball) seen from above – alone against the computer or two of you taking turns on one phone or tablet.</p>
+  <h3>Shooting</h3>
+  <ul>
+    <li><b>Aiming:</b> tap the table or drag your finger over it – the cue points from the white ball to there. The dashed line shows where the cue ball meets the first ball (circle), where that ball goes and where the cue ball goes off to. A red circle means: you must not hit this ball first.</li>
+    <li><b>Fine aiming:</b> the two turn buttons at the bottom left and right (hold to keep turning) or the arrow keys (finer with Shift).</li>
+    <li><b>Shooting:</b> put your finger on the bar at the bottom and drag it sideways – the further, the harder. Letting go shoots. Drag back to the start and let go to cancel. With the keyboard: the arrow keys on the bar set the power, Enter shoots.</li>
+    <li><b>Ball in hand:</b> after a foul by the other player (and for the break) you may place the cue ball: touch it and drag. For the break only behind the head string (bottom quarter), otherwise anywhere.</li>
+    <li><b>Holding it sideways:</b> on a wide screen the table lies sideways, the break is played from the right.</li>
+  </ul>
+  <h3>Rules (8-ball, simplified)</h3>
+  <ul>
+    <li>There are solids (1–7), stripes (9–15) and the black 8. After the break the table is open: whoever first pockets a ball without a foul plays that group, the other player the other one.</li>
+    <li>If you pocket one of your balls (on an open table: any except the 8), you go on, otherwise it's the other player's turn.</li>
+    <li><b>Foul:</b> the cue ball falls into a pocket, no ball is hit, or another player's ball (or the 8) is hit first. Then the other player has ball in hand.</li>
+    <li><b>The 8:</b> once all your balls are pocketed, you play the 8 and win when it drops without a foul. If it drops earlier or with a foul, you lose the game. If it drops on the break, it is put back on its spot.</li>
+    <li>Unlike in a club: no calling the pocket, no cushion needed after the hit, no spin shots.</li>
+    <li><b>Against the computer:</b> you break first. Easy, medium and hard differ in how exactly the computer aims, whether it works shots out in advance and whether it leaves the cue ball well for the next shot. Wins and losses per strength are shown on the start card.</li>
+    <li><b>Two of you:</b> you take turns on the same device; the top shows whose turn it is.</li>
+  </ul>
+  <h3>Stored</h3>
+  <p>Settings (mode, strength, aiming line, sounds, vibration), your record against the computer and the running game (after every shot, so you can carry on after closing the app) stay only in this browser (back them up or move them under “Back up data”). Nothing is sent to a server; the app also works offline.</p>
+  </div>
+  <!-- vibrate:start -->
+  <div data-lang="de">
+  <h3>Vibration</h3>
+  <ul>
+    <li>Android zählt kurze Vibrationen (bis 1 Sekunde), wie diese App sie nutzt, zum haptischen Feedback. Spürst du nichts, in den Einstellungen unter <em>Ton &amp; Vibration → Vibration &amp; haptisches Feedback</em> den Regler <em>Haptisches Feedback</em> (je nach Handy „Berührungsfeedback“) über null stellen. Auch Lautlos-, Nicht-stören- und Energiesparmodus können Vibration abschalten.</li>
+    <li>Ausprobieren lässt es sich mit <a href="../sensors/?shortcut=vibe">Handy-Sensoren → Vibration testen</a>. iPhone und iPad können im Browser nicht vibrieren.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Vibration</h3>
+  <ul>
+    <li>Android counts short vibrations (up to 1 second), as this app uses them, as haptic feedback. If you feel nothing, open the settings under <em>Sound &amp; vibration → Vibration &amp; haptics</em> and move the <em>Haptic feedback</em> slider (on some phones “Touch feedback”) above zero. Silent, do-not-disturb and battery saver mode can switch vibration off too.</li>
+    <li>You can try it with <a href="../sensors/?shortcut=vibe">Phone Sensors → Vibration test</a>. iPhone and iPad cannot vibrate in the browser.</li>
+  </ul>
+  </div>
+  <!-- vibrate:end -->
+  <!-- fullscreen:start -->
+  <div data-lang="de">
+  <h3>Vollbild</h3>
+  <ul>
+    <li>Das Symbol oben in der Kopfleiste schaltet das Vollbild ein und wieder aus – dann verschwinden Status-, Navigations- und Adressleiste. Das funktioniert auch auf Tablets ohne Zurück-Geste. Ist die Kopfleiste ausgeblendet (etwa während eines Spiels), erst pausieren bzw. auf den Bildschirm tippen.</li>
+    <li>Außerdem beenden die Zurück-Geste und am Computer die Escape-Taste das Vollbild. Als App installiert startet sie gleich ohne Leisten; dann gibt es nichts umzuschalten.</li>
+    <li>iPhone: Safari erlaubt Webseiten kein Vollbild. Zum Home-Bildschirm hinzugefügt zeigt die App aber keine Safari-Leisten.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Full screen</h3>
+  <ul>
+    <li>The icon at the top of the header turns full screen on and off again – status, navigation and address bar disappear. This also works on tablets without a back gesture. If the header is hidden (during a game, say), pause first or tap the screen.</li>
+    <li>The back gesture and, on a computer, the Escape key end full screen too. Installed as an app, it starts without bars right away; then there is nothing to switch.</li>
+    <li>iPhone: Safari does not allow full screen for web pages. Added to the home screen, the app shows no Safari bars, though.</li>
+  </ul>
+  </div>
+  <!-- fullscreen:end -->
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann den Spielstand (Kugeln auf dem Tisch, Gruppen, wer dran ist) und die Bilanz lesen, Spielart und Stärke des Computers einstellen und ein neues Spiel beginnen. Stoßen musst du selbst. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can read the game (balls on the table, groups, whose turn it is) and the record, set the mode and the computer's strength and start a new game. The shots are up to you. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version 4094236c1dc2</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
