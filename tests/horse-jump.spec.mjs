@@ -3,7 +3,8 @@
 // between two jumps), a player who steers and jumps on time clears 80 fences at every tempo; knock-downs (no jump,
 // too early), riding past, water, three faults end the round. In the page: start card, steering with keys and
 // buttons, jumping by key, button and tap, a clear jump scores, faults cost hearts, round over with best score that
-// survives a reload, pause, tempo choice, deleting best scores, English.
+// survives a reload, the fences drawn where the game has them (also in the next round), pause, tempo choice, deleting
+// best scores, English. The page tests stop the page's clock and fix its random numbers: the same courses every run.
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { test, expect, openMenuAt, onDialog, switchLang } from './helpers.mjs';
@@ -153,7 +154,7 @@ test.describe('engine', () => {
 const diag = async page => {
   const txt = await page.evaluate(() => Tools.diag.text());
   const get = k => { const m = txt.match(new RegExp(`^${k}: (.*)$`, 'm')); if (!m) return undefined; try { return JSON.parse(m[1]); } catch { return m[1]; } };
-  return Object.fromEntries(['phase', 'webgl', 'score', 'clears', 'lives', 'pos', 'air', 'steer', 'next', 'tempo', 'speed'].map(k => [k, get(k)]));
+  return Object.fromEntries(['phase', 'webgl', 'score', 'clears', 'lives', 'pos', 'air', 'steer', 'next', 'tempo', 'speed', 'fencesOff'].map(k => [k, get(k)]));
 };
 // Rides with the keyboard in the page: steers to the next fence and jumps at the best take-off (or not)
 async function rideKeys(page, { jump = true, until }) {
@@ -174,14 +175,26 @@ async function rideKeys(page, { jump = true, until }) {
 
 test.describe('page', () => {
   test.beforeEach(async ({ page }) => {
+    // The page's clock stands still; only the test moves it on (otherwise the horse gallops on in real time between
+    // two looks of the test, and on a busy machine a take-off comes too late)
     await page.clock.install({ time: 0 });
+    await page.clock.pauseAt(1000);
     await page.setViewportSize({ width: 375, height: 740 });
+    // Fixed random numbers: every run rides the same courses
+    await page.addInitScript(() => {
+      let a = 1;
+      Math.random = () => { a = (Math.imul(a, 1664525) + 1013904223) >>> 0; return a / 4294967296; };
+    });
   });
+  // Tests that ride whole rounds draw the course small: the 3D view in the test browser is drawn by the CPU, and full
+  // size frames for a round made these tests slow on a busy runner. Nothing they check depends on the size.
+  const smallView = page => page.addStyleTag({ content: '.field{flex:none!important;min-height:0!important;height:140px!important}' });
   const seed = (page, s) => page.addInitScript(s => { if (!localStorage.getItem('horse-jump.settings.v1')) localStorage.setItem('horse-jump.settings.v1', JSON.stringify(s)); }, s);
 
-  test('start card; riding off hides the header and shows the buttons; keys and buttons steer; a clear jump scores', async ({ page }) => {
+  test('start card; keys and buttons steer; a clear jump scores; faults cost hearts; after three the round is over with a best score that survives a reload', async ({ page }) => {
     await seed(page, { sound: false });
     await page.goto('/horse-jump/');
+    await smallView(page);
     await expect(page.locator('#panel')).toBeVisible();
     await expect(page.locator('#best')).toHaveText('Noch kein Bestwert (Normal).');
     await expect(page.locator('#pad')).toBeHidden();
@@ -217,7 +230,53 @@ test.describe('page', () => {
     expect(d.lives).toBe(3);
     expect(d.score).toBe(100);
     await expect(page.locator('#hudScore')).toHaveText('100');
-    await expect(page.locator('#hudClears')).toHaveText('1 Sprünge');
+    await expect(page.locator('#hudClears')).toHaveText('1 Sprung');
+    // Then no more jumps: every fault costs a heart, after three the round is over
+    d = await rideKeys(page, { jump: false, until: d => d.lives < 3 });
+    await expect(page.locator('#hudHearts .ic.on')).toHaveCount(2);
+    await expect(page.locator('#status')).toContainText('Noch 2 Herzen');
+    d = await rideKeys(page, { jump: false, until: d => d.phase === 'over' });
+    expect(d.lives).toBe(0);
+    await expect(page.locator('#panel')).toBeVisible();
+    await expect(page.locator('header')).toBeVisible();
+    await expect(page.locator('#pad')).toBeHidden();
+    await expect(page.locator('#panelTitle')).toHaveText('Runde vorbei');
+    await expect(page.locator('#panelScore')).toHaveText('100 Punkte');
+    await expect(page.locator('#panelStats')).toHaveText('1 fehlerfreier Sprung · beste Serie 1');
+    await expect(page.locator('#best')).toHaveText('Bestwert (Normal): 100 Punkte, 1 Sprung');
+    await expect(page.locator('#startLabel')).toHaveText('Nochmal');
+    expect(await page.evaluate(k => JSON.parse(localStorage.getItem(k)).best, LS)).toEqual({ normal: { score: 100, clears: 1 } });
+    await page.reload();
+    await expect(page.locator('#best')).toHaveText('Bestwert (Normal): 100 Punkte, 1 Sprung');
+  });
+
+  test('the fences are drawn where the game has them: on the start card, in a round, in the next round, after a tempo change', async ({ page }) => {
+    await seed(page, { sound: false });
+    await page.goto('/horse-jump/');
+    await page.clock.runFor(100);
+    expect((await diag(page)).fencesOff).toBe(0);
+    await page.click('#btnStart');
+    await page.clock.runFor(100);
+    expect((await diag(page)).fencesOff).toBe(0);
+    // A new round (pause, "new round", ride off again) – the course is a new one
+    await page.click('#btnPause');
+    await onDialog(page, dl => dl.accept(), { once: true });
+    await page.click('#btnNew');
+    expect((await diag(page)).fencesOff).toBe(0);
+    await page.click('#btnStart');
+    await page.clock.runFor(100);
+    expect((await diag(page)).fencesOff).toBe(0);
+    await page.keyboard.press('p');
+    await onDialog(page, dl => dl.accept(), { once: true });
+    await page.click('#btnNew');
+    await openMenuAt(page, '#optTempo');
+    await page.click('#optTempo [data-v="calm"]');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    expect((await diag(page)).fencesOff).toBe(0);
+    await page.click('#btnStart');
+    await page.clock.runFor(100);
+    expect((await diag(page)).fencesOff).toBe(0);
   });
 
   test('jump button and a short tap on the course jump; dragging on the course steers', async ({ page }) => {
@@ -254,37 +313,15 @@ test.describe('page', () => {
     await page.mouse.up();
   });
 
-  test('faults cost hearts; after three the round is over with a best score that survives a reload', async ({ page }) => {
-    await seed(page, { sound: false });
-    await page.goto('/horse-jump/');
-    await page.click('#btnStart');
-    await rideKeys(page, { until: d => d.clears >= 2 });
-    let d = await rideKeys(page, { jump: false, until: d => d.lives < 3 });
-    await expect(page.locator('#hudHearts .ic.on')).toHaveCount(2);
-    await expect(page.locator('#status')).toContainText('Noch 2 Herzen');
-    d = await rideKeys(page, { jump: false, until: d => d.phase === 'over' });
-    expect(d.lives).toBe(0);
-    await expect(page.locator('#panel')).toBeVisible();
-    await expect(page.locator('header')).toBeVisible();
-    await expect(page.locator('#pad')).toBeHidden();
-    // 2 clear jumps: 100 + 120
-    await expect(page.locator('#panelTitle')).toHaveText('Runde vorbei');
-    await expect(page.locator('#panelScore')).toHaveText('220 Punkte');
-    await expect(page.locator('#panelStats')).toHaveText('2 fehlerfreie Sprünge · beste Serie 2');
-    await expect(page.locator('#best')).toHaveText('Bestwert (Normal): 220 Punkte, 2 Sprünge');
-    await expect(page.locator('#startLabel')).toHaveText('Nochmal');
-    expect(await page.evaluate(k => JSON.parse(localStorage.getItem(k)).best, LS)).toEqual({ normal: { score: 220, clears: 2 } });
-    await page.reload();
-    await expect(page.locator('#best')).toHaveText('Bestwert (Normal): 220 Punkte, 2 Sprünge');
-  });
-
   test('a worse round keeps the best score', async ({ page }) => {
-    await seed(page, { sound: false, best: { normal: { score: 220, clears: 2 } } });
+    await seed(page, { sound: false, tempo: 'fast', best: { fast: { score: 220, clears: 2 } } });
     await page.goto('/horse-jump/');
+    await smallView(page);
     await page.click('#btnStart');
     await rideKeys(page, { jump: false, until: d => d.phase === 'over' });
     await expect(page.locator('#panelTitle')).toHaveText('Runde vorbei');
-    await expect(page.locator('#best')).toHaveText('Bestwert (Normal): 220 Punkte, 2 Sprünge');
+    await expect(page.locator('#best')).toHaveText('Bestwert (Schnell): 220 Punkte, 2 Sprünge');
+    expect(await page.evaluate(k => JSON.parse(localStorage.getItem(k)).best, LS)).toEqual({ fast: { score: 220, clears: 2 } });
   });
 
   test('pause by key and button, resume; leaving the app pauses; a new round only after asking', async ({ page }) => {
@@ -344,12 +381,13 @@ test.describe('page', () => {
   test.describe('English', () => {
     test.use({ locale: 'en-US' });
     test('texts, hearts and the end of a round in English', async ({ page }) => {
-      await seed(page, { sound: false });
+      await seed(page, { sound: false, tempo: 'fast' });
       await page.goto('/horse-jump/');
+      await smallView(page);
       await switchLang(page, 'en');
       await expect(page.locator('#panelTitle')).toHaveText('Show Jumping');
       await expect(page.locator('#startLabel')).toHaveText('Ride off');
-      await expect(page.locator('#best')).toHaveText('No best score yet (Normal).');
+      await expect(page.locator('#best')).toHaveText('No best score yet (Fast).');
       await page.click('#btnStart');
       await expect(page.locator('#btnJump')).toHaveText('Jump');
       await expect(page.locator('#hudHearts')).toHaveAttribute('aria-label', '3 of 3 hearts');
