@@ -9,7 +9,7 @@
   const STEER_SPEED = 5;              // m/s sideways at full steering
   const AIR_STEER = 0.5;              // steering share while in the air
   const JUMP_TIME = 0.8;              // s from take-off to landing
-  const JUMP_HEIGHT = 1.75;           // m hoof height at the top of the arc
+  const JUMP_HEIGHT = 1.6;            // m hoof height at the top of the arc
   const REACH = 0.55;                 // m in front of and behind the hoof point that has to be over a fence
   const SIDE_GRACE = 0.25;            // m beside a fence that still counts as "over it"
   const BUFFER = 0.15;                // s a jump press is kept until the horse is back on the ground
@@ -46,6 +46,10 @@
 
   // Speed of the horse in m/s: tempo at the start, up to 40 % faster after 40 clear fences
   const speedFor = (tempo, clears) => (TEMPO[tempo] || TEMPO.normal) * (1 + Math.min(0.4, clears * 0.01));
+
+  // Distance in metres from the first to the second fence of a combination
+  const COMBO_GROUND = 0.35;
+  const comboDistance = (tempo, n) => Math.max(11, speedFor(tempo, n) * (JUMP_TIME + COMBO_GROUND));
 
   function createGame(opts = {}) {
     const tempo = TEMPO[opts.tempo] ? opts.tempo : 'normal';
@@ -86,12 +90,13 @@
       g.fences.push({ id: g.nextId++, n, kind, x, z: g.planned, w, h, depth: k.depth, color: COLORS[n % COLORS.length],
         state: 'ahead', over: false, low: false });
       g.planned += gap;
-      // From the 12th fence on, sometimes a combination: a second fence 11 m behind, in line
+      // From the 12th fence on, sometimes a combination: a second fence shortly behind, in line – at least 11 m, and far
+      // enough that at the fastest possible speed there the horse is on the ground for COMBO_GROUND s between the jumps
       if (n >= 12 && kind !== 'water' && r() < 0.3) {
-        const n2 = g.nextId - 1;
-        g.fences.push({ id: g.nextId++, n: n2, kind: 'vertical', x, z: g.fences[g.fences.length - 1].z + 11, w, h: heightFor(n2, r()),
+        const n2 = g.nextId - 1, dist = comboDistance(g.tempo, n2);
+        g.fences.push({ id: g.nextId++, n: n2, kind: 'vertical', x, z: g.fences[g.fences.length - 1].z + dist, w, h: heightFor(n2, r()),
           depth: KINDS.vertical.depth, color: COLORS[n2 % COLORS.length], state: 'ahead', over: false, low: false, combo: true });
-        g.planned += 11; g.lastZ += 11;
+        g.planned += dist; g.lastZ += dist;
       }
     }
   }
@@ -176,5 +181,5 @@
   const nextFence = g => g.fences.find(f => f.state === 'ahead') || null;
 
   root.HorseEngine = { DT, TRACK_HALF, HORSE_HALF, STEER_SPEED, AIR_STEER, JUMP_TIME, JUMP_HEIGHT, REACH, SIDE_GRACE, BUFFER,
-    STUMBLE, LIVES, TEMPO, KINDS, createGame, step, arc, speedFor, takeoffZ, nextFence, rng };
+    STUMBLE, LIVES, TEMPO, KINDS, COMBO_GROUND, comboDistance, createGame, step, arc, speedFor, takeoffZ, nextFence, rng };
 })(typeof self !== 'undefined' ? self : this);

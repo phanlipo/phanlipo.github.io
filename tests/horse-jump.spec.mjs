@@ -28,12 +28,12 @@ function ride(g, { early = 0, jump = true, steerTo = f => f.x, until = () => fal
 const types = evs => evs.map(e => e.type).filter(t => t !== 'jump' && t !== 'land');
 
 test.describe('engine', () => {
-  test('jump arc: 0 at take-off and landing, 1.75 m in the middle; best take-off half a jump before the fence', () => {
+  test('jump arc: 0 at take-off and landing, 1.6 m in the middle; best take-off half a jump before the fence', () => {
     expect(E.arc(0)).toBe(0);
     expect(E.arc(E.JUMP_TIME)).toBe(0);
-    expect(E.arc(E.JUMP_TIME / 2)).toBeCloseTo(1.75, 6);
+    expect(E.arc(E.JUMP_TIME / 2)).toBeCloseTo(1.6, 6);
     // a quarter of the time: 4 · ¼ · ¾ = ¾ of the height
-    expect(E.arc(E.JUMP_TIME / 4)).toBeCloseTo(1.75 * 0.75, 6);
+    expect(E.arc(E.JUMP_TIME / 4)).toBeCloseTo(1.6 * 0.75, 6);
     const g = E.createGame({ seed: 1, tempo: 'normal' }), f = g.fences[0];
     expect(E.takeoffZ(g, f)).toBeCloseTo(f.z - 10 * 0.8 / 2, 6);
   });
@@ -56,12 +56,17 @@ test.describe('engine', () => {
       const first = { vertical: 0, oxer: 3, wall: 6, water: 9 }[f.kind];
       expect(f.n, `${f.kind} not before fence ${first + 1}`).toBeGreaterThanOrEqual(first);
       expect(f.h).toBeLessThan(1.3);
-      if (i && !f.combo) {
+      if (i) {
         // Ground time between landing behind the previous fence and the best take-off here, at the fastest speed
         // the horse can have there (every fence before clear: 1 % each)
         const p = all[i - 1], v = 12 * (1 + Math.min(0.4, f.n * 0.01));
         const ground = (f.z - p.z - v * E.JUMP_TIME) / v;
-        expect(Math.abs(f.x - p.x), `side step to fence ${f.id}`).toBeLessThanOrEqual(Math.max(0.4, ground) * E.STEER_SPEED * 0.55 + 1e-9);
+        if (!f.combo) expect(Math.abs(f.x - p.x), `side step to fence ${f.id}`).toBeLessThanOrEqual(Math.max(0.4, ground) * E.STEER_SPEED * 0.55 + 1e-9);
+        // A combination: in line, and still a moment on the ground between the two jumps
+        else {
+          expect(f.x).toBe(p.x);
+          expect(ground, `ground time before combination fence ${f.id}`).toBeGreaterThanOrEqual(0.35 - 1e-9);
+        }
       }
     }
     for (const k of ['vertical', 'oxer', 'wall', 'water']) expect(all.some(f => f.kind === k), k).toBe(true);
@@ -159,7 +164,9 @@ async function rideKeys(page, { jump = true, until }) {
     const dx = d.next.x - d.pos[0], want = Math.abs(dx) > 0.15 ? (dx > 0 ? 'ArrowRight' : 'ArrowLeft') : null;
     if (want !== held) { if (held) await page.keyboard.up(held); if (want) await page.keyboard.down(want); held = want; }
     if (jump && !d.air && d.pos[1] >= d.next.takeoff - 0.15) await page.keyboard.press('Space');
-    await page.clock.runFor(16);
+    // Small steps only shortly before a take-off; elsewhere 50 ms is fine for steering (the fences are ≥ 2.6 m wide)
+    const near = jump && d.pos[1] > d.next.takeoff - d.speed * 0.2;
+    await page.clock.runFor(near && Math.abs(dx) < 0.3 ? 16 : 50);
   }
   if (held) await page.keyboard.up(held);
   return diag(page);
@@ -269,7 +276,11 @@ test.describe('page', () => {
     expect(await page.evaluate(k => JSON.parse(localStorage.getItem(k)).best, LS)).toEqual({ normal: { score: 220, clears: 2 } });
     await page.reload();
     await expect(page.locator('#best')).toHaveText('Bestwert (Normal): 220 Punkte, 2 Sprünge');
-    // A worse round keeps the best score; the title says so only for a new one
+  });
+
+  test('a worse round keeps the best score', async ({ page }) => {
+    await seed(page, { sound: false, best: { normal: { score: 220, clears: 2 } } });
+    await page.goto('/horse-jump/');
     await page.click('#btnStart');
     await rideKeys(page, { jump: false, until: d => d.phase === 'over' });
     await expect(page.locator('#panelTitle')).toHaveText('Runde vorbei');
