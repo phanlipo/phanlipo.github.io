@@ -210,6 +210,7 @@ test.describe('English', () => {
     await openMenuAt(page, '#menuProfiles');
     await expect(rows(page).first()).toContainText('Private');
     await expect(page.locator('#menuProfileManage')).toContainText('Manage profiles');
+    await expect(page.locator('#menuProfileLogin')).toContainText('Sign in');
     await page.goto('/profiles/');
     await expect(local(page).first()).toContainText('Private');
     await expect(page.locator('#btnNew')).toContainText('New profile');

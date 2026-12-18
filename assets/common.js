@@ -29,8 +29,9 @@ window.Tools = (function () {
      event) asks Tools.profiles.key(key). The profile is fixed when the page loads – switching reloads the page,
      so an open tab never writes into another profile. Backups contain all profiles of the app and their names.
      Not per profile: files kept with Tools.keep. Menu page "Profile" (setupProfiles: only choosing the profile
-     of this app, and a link to the page "Profile & Konto" in profiles/, which creates, renames and deletes with
-     Tools.profiles.create/rename/remove and holds the account), and a button "Profil: <name>" in every element
+     of this app; links to the page "Profile & Konto" in profiles/, which creates, renames and deletes with
+     Tools.profiles.create/rename/remove and holds the account – "Anmelden" while signed out opens it with
+     ?login=1), and a button "Profil: <name>" in every element
      with data-profile-switch (hidden while only the default exists).
      Shared profiles (assets/shared/cloud.js, phase 3) are list entries with cloud: true – id = the server's uuid
      without dashes, name and membership come from the server (Tools.profiles.setShared), so they are not renamed
@@ -261,7 +262,7 @@ window.Tools = (function () {
     'lang.label': 'Sprache', 'settings.h': 'Einstellungen', 'settings.general': 'Allgemein',
     'theme.label': 'Darstellung', 'theme.light': 'Hell', 'theme.dark': 'Dunkel', 'theme.system': 'System',
     'layout.label': 'Ansicht', 'layout.auto': 'Auto', 'layout.mobile': 'Mobil', 'layout.desktop': 'Desktop',
-    'prof.h': 'Profile', 'prof.default': 'Privat', 'prof.btn': 'Profil: {name}', 'prof.manage': 'Profile verwalten',
+    'prof.h': 'Profile', 'prof.default': 'Privat', 'prof.btn': 'Profil: {name}', 'prof.manage': 'Profile verwalten', 'prof.login': 'Anmelden', 'prof.as': 'Angemeldet als {email}',
     'prof.info': 'Welches Profil gilt in dieser App? Jedes Profil hat hier eigene Daten, z. B. „Familie“ und „Fußball“.',
     'prof.active': 'aktiv', 'prof.shared': 'geteilt',
   });
@@ -298,7 +299,7 @@ window.Tools = (function () {
     'settings.h': 'Settings', 'settings.general': 'General',
     'theme.label': 'Appearance', 'theme.light': 'Light', 'theme.dark': 'Dark', 'theme.system': 'System',
     'layout.label': 'View', 'layout.auto': 'Auto', 'layout.mobile': 'Mobile', 'layout.desktop': 'Desktop',
-    'prof.h': 'Profiles', 'prof.default': 'Private', 'prof.btn': 'Profile: {name}', 'prof.manage': 'Manage profiles',
+    'prof.h': 'Profiles', 'prof.default': 'Private', 'prof.btn': 'Profile: {name}', 'prof.manage': 'Manage profiles', 'prof.login': 'Sign in', 'prof.as': 'Signed in as {email}',
     'prof.info': 'Which profile applies in this app? Each profile has its own data here, e.g. “Family” and “Football”.',
     'prof.active': 'active', 'prof.shared': 'shared',
   });
@@ -1407,10 +1408,21 @@ window.Tools = (function () {
     const manage = '../profiles/?from=' + encodeURIComponent(appId());
     el.innerHTML = `<summary data-i18n="prof.h">${esc(t('prof.h'))}</summary>`
       + `<p class="muted" data-i18n="prof.info">${esc(t('prof.info'))}</p><ul class="list-rows wrap" id="menuProfileList"></ul>`
-      + `<div class="row"><a class="btn" id="menuProfileManage" href="${esc(manage)}">${icon('users-group')}<span data-i18n="prof.manage">${esc(t('prof.manage'))}</span></a></div>`;
+      + `<p class="muted" id="menuProfileAccount" hidden></p>`
+      + `<div class="row"><a class="btn" id="menuProfileLogin" href="${esc(manage + '&login=1')}">${icon('login')}<span data-i18n="prof.login">${esc(t('prof.login'))}</span></a>`
+      + `<a class="btn" id="menuProfileManage" href="${esc(manage)}">${icon('users-group')}<span data-i18n="prof.manage">${esc(t('prof.manage'))}</span></a></div>`;
     const ul = el.querySelector('ul');
+    const login = el.querySelector('#menuProfileLogin'), acct = el.querySelector('#menuProfileAccount');
     renderProfiles = () => {
       const s = profilesState();
+      // Account for shared profiles (cloud.js, "tools.account.v1"): signing in itself happens on the page
+      // "Profile & Konto" – the button only leads there (?login=1 starts it after the usual question)
+      let a = null;
+      try { a = JSON.parse(localStorage.getItem('tools.account.v1')); } catch (_) {}
+      const email = a && a.refresh_token && a.user && a.user.id ? String(a.user.email || '') : null;
+      login.hidden = email != null;
+      acct.hidden = email == null;
+      if (email != null) acct.textContent = t('prof.as', { email });
       ul.textContent = '';
       for (const id of ['', ...s.list.map(p => p.id)]) {
         const name = profileName(s, id), current = id === profileId;
@@ -1443,7 +1455,7 @@ window.Tools = (function () {
     };
     // Another tab (or the page "Profile & Konto") changed the list: show it, and leave a profile deleted there
     window.addEventListener('storage', e => {
-      if (e.key !== PROFILES_KEY && e.key !== null) return;
+      if (e.key !== PROFILES_KEY && e.key !== 'tools.account.v1' && e.key !== null) return;
       if (profileId && !profilesState().list.some(p => p.id === profileId)) { layoutReload(); return; }
       renderProfiles();
     });

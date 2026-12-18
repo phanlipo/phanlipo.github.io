@@ -105,6 +105,40 @@ test('sign in with a code: only invited addresses, then the shared profiles join
   await expect(page.locator('#menuProfileList li', { hasText: 'Verein' })).toBeVisible();
 });
 
+test('"Anmelden" in the app\'s menu page "Profile" leads to signing in on "Profile & Konto", then back', async ({ page }) => {
+  const fake = server();
+  await fake.install(page);
+  await page.goto('/split-costs/');
+  await openMenuAt(page, '#menuProfiles');
+  await expect(page.locator('#menuProfileLogin')).toHaveAttribute('href', '../profiles/?from=split-costs&login=1');
+  await expect(page.locator('#menuProfileAccount')).toBeHidden();
+  // Signing in starts on its own there, with the usual question first – and the address only after it
+  const queue = [null, 'anna@example.org', CODE];
+  await onDialog(page, d => { const v = queue.shift(); if (v === null) d.accept(); else d.accept(v); });
+  await page.click('#menuProfileLogin');
+  await expect(page.locator('#accountSlot')).toContainText('Angemeldet als anna@example.org');
+  expect(fake.requests.slice(0, 2)).toEqual(['POST /auth/v1/otp', 'POST /auth/v1/verify']);
+  // The parameter is gone, so reloading does not ask again
+  await expect(page).toHaveURL(/\/profiles\/\?from=split-costs$/);
+  await expect(page.locator('#btnBack')).toBeFocused();
+  // Back in the app: signed in, no button any more
+  await page.click('#btnBack');
+  await openMenuAt(page, '#menuProfiles');
+  await expect(page.locator('#menuProfileLogin')).toBeHidden();
+  await expect(page.locator('#menuProfileAccount')).toHaveText('Angemeldet als anna@example.org');
+  await expect(page.locator('#menuProfileList li', { hasText: 'Familie' })).toContainText('geteilt');
+});
+
+test('declining the question after "Anmelden" in the app sends nothing', async ({ page }) => {
+  const fake = server();
+  await fake.install(page);
+  await onDialog(page, d => d.dismiss());
+  await page.goto('/profiles/?from=split-costs&login=1');
+  await expect(page).toHaveURL(/\/profiles\/\?from=split-costs$/);
+  await expect(page.locator('#cloudLogin')).toBeVisible();
+  expect(fake.requests).toEqual([]);
+});
+
 test('a wrong code does not sign in', async ({ page }) => {
   const fake = server();
   await fake.install(page);

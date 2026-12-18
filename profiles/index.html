@@ -21,7 +21,7 @@
 <meta name="tool:cloud" content="*">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-IgFnHI3F6V1D4PWYmNyNwBU3F9j+jCYI5VKnz3ExENw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tysoyarvdaqlgpxkiixs.supabase.co wss://tysoyarvdaqlgpxkiixs.supabase.co; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Ipy4X203z07pHBKtSuJ7Yh7L3D3KU6l8/4J4xj8yDLQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tysoyarvdaqlgpxkiixs.supabase.co wss://tysoyarvdaqlgpxkiixs.supabase.co; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -144,7 +144,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 8dd690c36f47</p>
+  <p class="footer-version">Version 021d5fd1017a</p>
   <!-- footer:end -->
 </footer>
 
@@ -262,6 +262,13 @@ render();
 Tools.onLang(render);
 // The account part (cloud.js): signing in, shared profiles, members, what each app shares
 Cloud.mount(Tools.$('accountSlot'),render);
+// Opened with "Anmelden" from an app's menu (?login=1): start signing in – Cloud.signIn asks first, as the button here
+const params=new URLSearchParams(location.search);
+if(params.has('login')){
+  params.delete('login');
+  history.replaceState(null,'',location.pathname+(params.toString()?'?'+params:'')+location.hash);
+  if(!Cloud.account())Cloud.signIn().then(ok=>{ if(ok&&from)Tools.$('btnBack').focus(); });
+}
 
 Tools.diag.info(()=>({apps:APPS.length,from:from?from.id:null}));
 
