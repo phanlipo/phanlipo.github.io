@@ -11,8 +11,8 @@ app.js       Spielablauf (idle → play ⇄ paused → over), Tippen/Tastatur, Z
 
 ## Regeln (engine.js)
 
-- Feld hochkant 9 × 13. Wege als Wegpunkte (erster und letzter knapp außerhalb), Länge in Zellen; Angreifer haben nur ihre Strecke `d`.
-- Türme: Bogen (schnell, ein Ziel), Kanone (langsam, Flächenschaden, Rüstung zählt weniger), Frost (wenig Schaden, bremst in der Fläche). Bis Stufe 3; Werte und Preise in `TOWERS`.
+- Feld hochkant 9 × 13. Eine Karte hat einen oder mehrere Wege als Wegpunkte (erster und letzter knapp außerhalb, Wege dürfen sich Zellen teilen – „Gabelung“: zwei Eingänge, die sich treffen). Angreifer haben ihren Weg `p` und ihre Strecke `d`; sie kommen abwechselnd auf die Wege.
+- Türme: Bogen (schnell, ein Ziel), Kanone (langsam, Flächenschaden, Rüstung zählt weniger), Frost (wenig Schaden, bremst in der Fläche), Blitz (sofort, springt bis `jump` Zellen weiter, `chain` Treffer, ohne Rüstung), Feuer (kurze Reichweite, setzt in der Fläche in Brand; Brennen ohne Rüstung). Bis Stufe 3; Werte und Preise in `TOWERS`.
 - Ziel ist immer der Angreifer, der in Reichweite am weitesten gekommen ist. Pfeil und Frost folgen dem Ziel, die Kanonenkugel fliegt dorthin, wo es beim Schuss stand.
 - Rüstung wird von jedem Treffer abgezogen, mindestens 1 Schaden bleibt.
 - Wellen aus `waveList(w)`: Krieger, ab Welle 3 in ungeraden Wellen Späher, ab 5 Kolosse, in 10 und 20 Riesen. Lebenspunkte × 1,13 je Welle × Schwierigkeit.
@@ -23,6 +23,8 @@ app.js       Spielablauf (idle → play ⇄ paused → over), Tippen/Tastatur, Z
 ## Oberfläche (app.js)
 
 - Breiter als hoch: das Feld wird gedreht gezeichnet (Zelle x → Bildschirmzeile), die Regeln bleiben hochkant.
+- Tempo 1×/2×/4× als Text auf dem Knopf; „Auto“ daneben startet die nächste Welle 5 s nach der letzten (dieselbe Einstellung wie im Menü).
+- Nach dem Bauen „Rückgängig“ (`Tools.undo`): Turm weg, ganzes Gold zurück (nur solange er keine Welle gesehen hat).
 - Tippen: Turm → auswählen (Reichweite, Verbessern/Verkaufen); freies Feld → gewählten Turm bauen; bei ausgewähltem Turm hebt ein Tippen daneben nur die Auswahl auf.
-- Gespeichert: `tower-defense.settings.v1` (Karte, Schwierigkeit, Turmart, Töne, Vibrieren, Vollbild, automatische Welle, Tempo, Bestwert = überstandene Wellen je Karte und Schwierigkeit) und `tower-defense.game.v1` (Spielstand nach jeder überstandenen Welle und jedem Bau; nach Neuladen pausiert).
+- Gespeichert: `tower-defense.settings.v1` (Karte, Schwierigkeit, Turmart, Töne, Vibrieren, Vollbild, automatische Welle, Tempo `speed` 1/2/4 – früher `fast: true` = 2, Bestwert = überstandene Wellen je Karte und Schwierigkeit) und `tower-defense.game.v1` (Spielstand nach jeder überstandenen Welle und jedem Bau; nach Neuladen pausiert).
 - Balance grob mit einem einfachen Bot nachgeprüft: Leicht und Mittel auf beiden Karten zu schaffen, Schwer in der Schlucht nicht mit einfachen Mitteln.

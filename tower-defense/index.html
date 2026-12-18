@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
 <title>Turmverteidigung</title>
-<meta name="description" content="Halte die Angreifer auf, bevor sie das Tor erreichen: Bogen-, Kanonen- und Frosttürme bauen, verbessern und klug verteilen. 20 Wellen, zwei Karten, drei Schwierigkeiten.">
+<meta name="description" content="Halte die Angreifer auf, bevor sie das Tor erreichen: Bogen-, Kanonen-, Frost-, Blitz- und Feuertürme bauen, verbessern und klug verteilen. 20 Wellen, drei Karten, drei Schwierigkeiten.">
 <meta name="tool:tags" content="Freizeit, Spiele">
 <meta name="tool:features" content="Vollbild, KI-Agent">
 <meta name="tool:webmcp" content="get_state, set_game, new_game">
@@ -16,7 +16,7 @@
 <meta name="tool:color" content="#8a4b12">
 <meta name="tool:short-name" content="Türme">
 <meta name="tool:title-en" content="Tower Defense">
-<meta name="tool:description-en" content="Stop the attackers before they reach the gate: build, upgrade and place archer, cannon and frost towers wisely. 20 waves, two maps, three difficulties.">
+<meta name="tool:description-en" content="Stop the attackers before they reach the gate: build, upgrade and place archer, cannon, frost, lightning and fire towers wisely. 20 waves, three maps, three difficulties.">
 <meta name="tool:short-name-en" content="Towers">
 <meta name="tool:storage" content="tower-defense.">
 <!-- head:start -->
@@ -32,12 +32,12 @@
 <style>
 :root{--accent:#8a4b12;--accent-text:#ffffff;
   --grass:#e3efd2;--grass-2:#d8e8c4;--path:#e6d3ab;--path-edge:#c9ae7c;--gate:#8a4b12;--spawn:#6d7f5a;
-  --t-arrow:#2f6fae;--t-cannon:#4b4f57;--t-frost:#2a9bb8;--t-base:#f7f2e8;--t-line:#3a2a14;
+  --t-arrow:#2f6fae;--t-cannon:#4b4f57;--t-frost:#2a9bb8;--t-lightning:#b8860b;--t-fire:#d4481e;--t-base:#f7f2e8;--t-line:#3a2a14;
   --e-soldier:#c0392b;--e-scout:#d97a00;--e-brute:#6b3fa0;--e-giant:#7b1f1f;--hp:#2e9d3a;--hp-bg:rgba(0,0,0,.25);
   --range:rgba(138,75,18,.14);--range-line:rgba(138,75,18,.55);--bad:rgba(200,40,30,.28)}
 @media (prefers-color-scheme: dark){:root{--accent:#e6a25e;--accent-text:#2a1602;
   --grass:#16210f;--grass-2:#1b2813;--path:#4a3e2a;--path-edge:#6b5a3c;--gate:#e6a25e;--spawn:#8aa070;
-  --t-arrow:#6fa8e6;--t-cannon:#a3a9b3;--t-frost:#6fd3ea;--t-base:#2b2a27;--t-line:#f0e6d4;
+  --t-arrow:#6fa8e6;--t-cannon:#a3a9b3;--t-frost:#6fd3ea;--t-lightning:#ffd84a;--t-fire:#ff8a4a;--t-base:#2b2a27;--t-line:#f0e6d4;
   --e-soldier:#ff6f5e;--e-scout:#ffb547;--e-brute:#b78af0;--e-giant:#ff8a8a;--hp:#5fd36a;--hp-bg:rgba(255,255,255,.2);
   --range:rgba(230,162,94,.14);--range-line:rgba(230,162,94,.6);--bad:rgba(255,90,80,.3)}}
 main{display:flex;flex-direction:column}
@@ -65,10 +65,13 @@ main{display:flex;flex-direction:column}
 .panel .btn.primary{min-height:52px;font-size:17px;font-weight:600}
 .controls{display:grid;gap:4px;padding:4px max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
 .controls[hidden]{display:none}
+.controls .info{margin:0;font-size:14px;line-height:1.3;height:2.6em;overflow:hidden;color:var(--muted)}
+.controls .info b{color:var(--text)}
 .wave-row{display:flex;align-items:center;gap:8px;min-height:48px}
-.wave-row .info{flex:1;margin:0;font-size:14px;line-height:1.3;color:var(--muted);min-width:0}
-.wave-row .info b{color:var(--text)}
-.wave-row .btn.primary{flex:none}
+.wave-row .btn{flex:none}
+.wave-row .btn.primary{flex:1;min-width:0;white-space:nowrap}
+.wave-row #speedLabel{min-width:2ch;font-variant-numeric:tabular-nums;font-weight:700}
+.wave-row #btnSpeed.on,.wave-row #btnAuto[aria-pressed="true"]{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
 .toolbar .cost{font-variant-numeric:tabular-nums}
 .toolbar>button.poor:not([aria-pressed="true"]){color:var(--muted)}
 body.stage.playing>header{display:none}
@@ -98,8 +101,9 @@ body.stage.playing .hud{padding-top:max(4px,env(safe-area-inset-top))}
       <p class="big" id="panelBig" hidden></p>
       <p id="panelText"></p>
       <div class="seg" role="group" aria-label="Karte" data-i18n-attr="aria-label:mapL" id="maps">
-        <button type="button" data-map="meadow" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#route"/></svg><span data-i18n="map_meadow">Wiese</span></button>
-        <button type="button" data-map="canyon" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#mountain"/></svg><span data-i18n="map_canyon">Schlucht</span></button>
+        <button type="button" data-map="meadow" aria-pressed="true"><span data-i18n="map_meadow">Wiese</span></button>
+        <button type="button" data-map="canyon" aria-pressed="false"><span data-i18n="map_canyon">Schlucht</span></button>
+        <button type="button" data-map="fork" aria-pressed="false"><span data-i18n="map_fork">Gabelung</span></button>
       </div>
       <div class="seg" role="group" aria-label="Schwierigkeit" data-i18n-attr="aria-label:diffL" id="diffs">
         <button type="button" data-diff="easy" aria-pressed="false"><span data-i18n="diff_easy">Leicht</span></button>
@@ -111,15 +115,18 @@ body.stage.playing .hud{padding-top:max(4px,env(safe-area-inset-top))}
     </div>
   </section>
   <div class="controls" id="controls" hidden>
+    <p class="info" id="info" aria-live="polite"></p>
     <div class="wave-row">
-      <p class="info" id="info" aria-live="polite"></p>
-      <button type="button" class="btn icon" id="btnSpeed" aria-pressed="false" aria-label="Doppelt so schnell" title="Doppelt so schnell" data-i18n-attr="aria-label:speedL; title:speedL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevrons-right"/></svg></button>
+      <button type="button" class="btn" id="btnSpeed" aria-label="Tempo 1×" title="Tempo: 1×, 2× oder 4×" data-i18n-attr="title:speedT"><span id="speedLabel">1×</span></button>
+      <button type="button" class="btn" id="btnAuto" aria-pressed="false" aria-label="Auto: nächste Welle von selbst starten" title="Auto: nächste Welle von selbst starten" data-i18n-attr="aria-label:autoL; title:autoL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#repeat"/></svg><span>Auto</span></button>
       <button type="button" class="btn primary" id="btnWave"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#flag"/></svg><span id="waveLabel"></span></button>
     </div>
     <div class="toolbar" id="buildBar" role="group" aria-label="Turm wählen" data-i18n-attr="aria-label:buildL">
       <button type="button" data-tower="arrow" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#crosshair"/></svg><span class="tb-label"><span data-i18n="tower_arrow">Bogen</span> <span class="cost" data-cost="arrow"></span></span></button>
       <button type="button" data-tower="cannon" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#bomb"/></svg><span class="tb-label"><span data-i18n="tower_cannon">Kanone</span> <span class="cost" data-cost="cannon"></span></span></button>
       <button type="button" data-tower="frost" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#snowflake"/></svg><span class="tb-label"><span data-i18n="tower_frost">Frost</span> <span class="cost" data-cost="frost"></span></span></button>
+      <button type="button" data-tower="lightning" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#bolt"/></svg><span class="tb-label"><span data-i18n="tower_lightning">Blitz</span> <span class="cost" data-cost="lightning"></span></span></button>
+      <button type="button" data-tower="fire" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#flame"/></svg><span class="tb-label"><span data-i18n="tower_fire">Feuer</span> <span class="cost" data-cost="fire"></span></span></button>
     </div>
     <div class="toolbar" id="towerBar" role="group" aria-label="Gewählter Turm" data-i18n-attr="aria-label:towerL" hidden>
       <button type="button" id="btnUpgrade"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrow-big-up"/></svg><span class="tb-label" id="upgradeLabel"></span></button>
@@ -131,7 +138,7 @@ body.stage.playing .hud{padding-top:max(4px,env(safe-area-inset-top))}
 
 <section class="card" data-menu data-icon="settings" aria-labelledby="h-settings">
   <h2 id="h-settings" data-i18n="settingsH">Einstellungen</h2>
-  <label class="check"><input type="checkbox" id="optAuto"><span data-i18n="autoOpt">Nächste Welle von selbst starten (nach 5 Sekunden)</span></label>
+  <label class="check"><input type="checkbox" id="optAuto"><span data-i18n="autoOpt">Nächste Welle von selbst starten (nach 5 Sekunden; auch mit „Auto“ neben „Welle starten“)</span></label>
   <label class="check"><input type="checkbox" id="optSound"><span data-i18n="sound">Töne</span></label>
   <label class="check" id="fsRow"><input type="checkbox" id="optFullscreen"><span data-i18n="fsOpt">Beim Spielen Vollbild (ohne Status- und Navigationsleiste)</span></label>
   <label class="check"><input type="checkbox" id="optVibrate"><span data-i18n="vibrate">Vibrieren, wenn ein Angreifer durchkommt</span></label>
@@ -159,14 +166,14 @@ body.stage.playing .hud{padding-top:max(4px,env(safe-area-inset-top))}
   <p>Angreifer laufen in Wellen den Weg entlang zum Tor. Baue Türme neben den Weg, damit keiner durchkommt. Jeder, der das Tor erreicht, kostet Leben (die großen mehr als eines); sind alle Leben weg, ist das Spiel verloren. Hältst du 20 Wellen stand, hast du gewonnen.</p>
   <h3>Spielen</h3>
   <ul>
-    <li><b>Bauen:</b> unten einen Turm wählen und auf ein freies Feld neben dem Weg tippen. Auf dem Weg kann man nicht bauen. Die Zahl hinter dem Namen ist der Preis in Gold.</li>
-    <li><b>Bogen</b> schießt schnell auf einen Angreifer. <b>Kanone</b> ist langsam, trifft aber alle in der Nähe des Einschlags und kommt besser durch Rüstung. <b>Frost</b> macht wenig Schaden, bremst aber alle in der Nähe für kurze Zeit.</li>
+    <li><b>Bauen:</b> unten einen Turm wählen und auf ein freies Feld neben dem Weg tippen. Auf dem Weg kann man nicht bauen. Die Zahl hinter dem Namen ist der Preis in Gold. Falsch getippt? Nach dem Bauen erscheint kurz „Rückgängig“ – das nimmt den Turm wieder weg und gibt das ganze Gold zurück.</li>
+    <li><b>Bogen</b> schießt schnell auf einen Angreifer. <b>Kanone</b> ist langsam, trifft aber alle in der Nähe des Einschlags und kommt besser durch Rüstung. <b>Frost</b> macht wenig Schaden, bremst aber alle in der Nähe für kurze Zeit. <b>Blitz</b> trifft sofort und springt auf bis zu zwei weitere Angreifer in der Nähe über (je Stufe einen mehr); Rüstung hilft nicht dagegen. <b>Feuer</b> hat wenig Reichweite, setzt aber alle in der Nähe des Ziels in Brand – Brennen geht durch jede Rüstung.</li>
     <li><b>Verbessern und verkaufen:</b> auf einen Turm tippen. Der Kreis zeigt seine Reichweite; unten stehen „Stufe 2/3“ (bis Stufe 3) und „Verkaufen“. Ein Turm, der noch keine Welle erlebt hat, bringt beim Verkaufen sein Gold ganz zurück – falsch gesetzt kostet also nichts. Danach gibt es 70 Prozent zurück.</li>
-    <li><b>Wellen:</b> „Welle starten“ schickt die nächste Welle los. Zwischen den Wellen ist Zeit zum Bauen. Für jeden besiegten Angreifer und jede überstandene Welle gibt es Gold. In den Einstellungen lässt sich einstellen, dass die nächste Welle nach 5 Sekunden von selbst kommt.</li>
+    <li><b>Wellen:</b> „Welle starten“ schickt die nächste Welle los. Zwischen den Wellen ist Zeit zum Bauen. Für jeden besiegten Angreifer und jede überstandene Welle gibt es Gold. Ist <b>Auto</b> (neben „Welle starten“) eingeschaltet, kommt die nächste Welle 5 Sekunden nach der letzten von selbst; „Welle starten“ schickt sie auch früher los.</li>
     <li><b>Angreifer:</b> rote Krieger, schnelle orange Späher, violette Kolosse mit Rüstung (sie kosten 2 Leben) und in Welle 10 und 20 dunkelrote Riesen (5 Leben). Mit jeder Welle halten alle mehr aus.</li>
-    <li><b>Doppelt so schnell:</b> der Knopf mit den zwei Pfeilen neben „Welle starten“.</li>
-    <li><b>Karten:</b> „Wiese“ hat einen langen, gewundenen Weg; in der „Schlucht“ ist er kürzer – das ist schwerer. Die Schwierigkeit bestimmt Startgold, Leben und wie viel die Angreifer aushalten. Bestwerte (überstandene Wellen) gibt es je Karte und Schwierigkeit.</li>
-    <li><b>Tastatur:</b> Pfeiltasten bewegen eine Markierung über das Feld, <kbd>Enter</kbd> baut bzw. wählt einen Turm, <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> wählen die Turmart, <kbd>U</kbd> verbessert, <kbd>V</kbd> verkauft, <kbd>N</kbd> startet die Welle, <kbd>F</kbd> schaltet doppeltes Tempo, <kbd>P</kbd> bzw. <kbd>Esc</kbd> pausiert.</li>
+    <li><b>Tempo:</b> der Knopf links neben „Auto“ zeigt das Tempo (1×, 2× oder 4×) und schaltet bei jedem Tippen eins weiter; schneller als 1× ist er farbig.</li>
+    <li><b>Karten:</b> „Wiese“ hat einen langen, gewundenen Weg; in der „Schlucht“ ist er kürzer – das ist schwerer. Bei der „Gabelung“ kommen die Angreifer abwechselnd aus zwei Eingängen, deren Wege sich in der Mitte treffen. Die Schwierigkeit bestimmt Startgold, Leben und wie viel die Angreifer aushalten. Bestwerte (überstandene Wellen) gibt es je Karte und Schwierigkeit.</li>
+    <li><b>Tastatur:</b> Pfeiltasten bewegen eine Markierung über das Feld, <kbd>Enter</kbd> baut bzw. wählt einen Turm, <kbd>1</kbd> bis <kbd>5</kbd> wählen die Turmart, <kbd>U</kbd> verbessert, <kbd>V</kbd> verkauft, <kbd>N</kbd> startet die Welle, <kbd>F</kbd> schaltet das Tempo weiter, <kbd>A</kbd> schaltet Auto, <kbd>P</kbd> bzw. <kbd>Esc</kbd> pausiert.</li>
     <li><b>Pause:</b> der runde Knopf oben links. Verlässt du die App, hält das Spiel von selbst an. Während des Spiels ist die Kopfleiste ausgeblendet; auf Android und am Computer schaltet „Spielen“ das Vollbild ein (abschaltbar).</li>
   </ul>
   <h3>Gespeichert</h3>
@@ -176,14 +183,14 @@ body.stage.playing .hud{padding-top:max(4px,env(safe-area-inset-top))}
   <p>Attackers walk along the path to the gate in waves. Build towers next to the path so that none get through. Each one that reaches the gate costs lives (the big ones more than one); when all lives are gone, the game is lost. Hold out for 20 waves and you win.</p>
   <h3>How to play</h3>
   <ul>
-    <li><b>Building:</b> choose a tower at the bottom and tap a free cell next to the path. You cannot build on the path. The number after the name is the price in gold.</li>
-    <li><b>Archer</b> shoots one attacker quickly. <b>Cannon</b> is slow but hits everyone near the impact and gets through armour better. <b>Frost</b> does little damage but slows everyone nearby for a short time.</li>
+    <li><b>Building:</b> choose a tower at the bottom and tap a free cell next to the path. You cannot build on the path. The number after the name is the price in gold. Wrong tap? After building, “Undo” shows for a moment – it takes the tower away again and gives all the gold back.</li>
+    <li><b>Archer</b> shoots one attacker quickly. <b>Cannon</b> is slow but hits everyone near the impact and gets through armour better. <b>Frost</b> does little damage but slows everyone nearby for a short time. <b>Lightning</b> strikes at once and jumps on to up to two more attackers nearby (one more per level); armour does not help against it. <b>Fire</b> has a short range but sets everyone near the target alight – burning gets through any armour.</li>
     <li><b>Upgrading and selling:</b> tap a tower. The circle shows its range; at the bottom are “Level 2/3” (up to level 3) and “Sell”. A tower that has not seen a wave yet gives all its gold back when sold – a wrong tap costs nothing. After that you get 70 percent back.</li>
-    <li><b>Waves:</b> “Start wave” sends the next wave. Between waves there is time to build. Every attacker defeated and every wave survived earns gold. In the settings the next wave can be set to come by itself after 5 seconds.</li>
+    <li><b>Waves:</b> “Start wave” sends the next wave. Between waves there is time to build. Every attacker defeated and every wave survived earns gold. With <b>Auto</b> (next to “Start wave”) on, the next wave comes by itself 5 seconds after the last one; “Start wave” sends it earlier.</li>
     <li><b>Attackers:</b> red warriors, fast orange scouts, purple brutes with armour (they cost 2 lives) and, in waves 10 and 20, dark red giants (5 lives). With every wave they all take more.</li>
-    <li><b>Twice as fast:</b> the button with the two arrows next to “Start wave”.</li>
-    <li><b>Maps:</b> “Meadow” has a long winding path; in the “Canyon” it is shorter – that is harder. The difficulty sets the starting gold, the lives and how much the attackers take. Best results (waves survived) are kept per map and difficulty.</li>
-    <li><b>Keyboard:</b> the arrow keys move a marker over the field, <kbd>Enter</kbd> builds or selects a tower, <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> choose the kind of tower, <kbd>U</kbd> upgrades, <kbd>V</kbd> sells, <kbd>N</kbd> starts the wave, <kbd>F</kbd> toggles double speed, <kbd>P</kbd> or <kbd>Esc</kbd> pauses.</li>
+    <li><b>Speed:</b> the button to the left of “Auto” shows the speed (1×, 2× or 4×) and moves on one step with every tap; faster than 1× it is coloured.</li>
+    <li><b>Maps:</b> “Meadow” has a long winding path; in the “Canyon” it is shorter – that is harder. At the “Fork” the attackers come in turns from two entries whose paths meet in the middle. The difficulty sets the starting gold, the lives and how much the attackers take. Best results (waves survived) are kept per map and difficulty.</li>
+    <li><b>Keyboard:</b> the arrow keys move a marker over the field, <kbd>Enter</kbd> builds or selects a tower, <kbd>1</kbd> to <kbd>5</kbd> choose the kind of tower, <kbd>U</kbd> upgrades, <kbd>V</kbd> sells, <kbd>N</kbd> starts the wave, <kbd>F</kbd> moves the speed on, <kbd>A</kbd> toggles Auto, <kbd>P</kbd> or <kbd>Esc</kbd> pauses.</li>
     <li><b>Pause:</b> the round button at the top left. If you leave the app, the game pauses by itself. While you play, the header is hidden; on Android and on a computer “Play” switches to full screen (can be turned off).</li>
   </ul>
   <h3>Stored</h3>
@@ -242,7 +249,7 @@ body.stage.playing .hud{padding-top:max(4px,env(safe-area-inset-top))}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version eeb7ae9c92a2</p>
+  <p class="footer-version">Version 53b77d8c036b</p>
   <!-- footer:end -->
 </footer>
 

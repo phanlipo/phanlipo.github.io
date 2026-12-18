@@ -2,17 +2,20 @@
    Architecture: tower-defense/README.md
 
    Field: COLS × ROWS cells, x to the right, y down (portrait; the page may draw it turned for wide screens).
-   Enemies walk along a path of cell centres from the first to the last waypoint; their place is the distance d
-   walked so far (cells). Positions are in cell units: the centre of cell (x, y) is (x + 0.5, y + 0.5).
+   A map has one or more paths (they may share cells, e.g. two entries that join); an enemy walks along one of
+   them (index p) from the first to the last waypoint; its place is the distance d walked so far (cells). Positions are in cell units: the centre of cell (x, y) is (x + 0.5, y + 0.5).
    Time in seconds; step() splits long frames into short slices, so a slow frame does not let shots skip. */
 (function (root) {
   'use strict';
   const COLS = 9, ROWS = 13, WAVES = 20, MAX_LEVEL = 3, SLICE = 1 / 30;
 
-  // Waypoints in cells; the first and the last lie just outside the field (enemies walk in and out)
+  // Paths as waypoints in cells; the first and the last lie just outside the field (enemies walk in and out).
+  // fork: two entries that meet in row 4 and go on together to one gate.
+  const FORK_TAIL = [[4, 7], [7, 7], [7, 10], [4, 10], [4, 13]];
   const MAPS = {
-    meadow: [[1, -1], [1, 2], [7, 2], [7, 5], [1, 5], [1, 8], [7, 8], [7, 11], [4, 11], [4, 13]],
-    canyon: [[4, -1], [4, 3], [1, 3], [1, 7], [7, 7], [7, 13]],
+    meadow: [[[1, -1], [1, 2], [7, 2], [7, 5], [1, 5], [1, 8], [7, 8], [7, 11], [4, 11], [4, 13]]],
+    canyon: [[[4, -1], [4, 3], [1, 3], [1, 7], [7, 7], [7, 13]]],
+    fork: [[[1, -1], [1, 4], [4, 4], ...FORK_TAIL], [[7, -1], [7, 4], [4, 4], ...FORK_TAIL]],
   };
   const DIFFICULTIES = {
     easy: { gold: 160, lives: 20, hp: 0.8 },
@@ -26,6 +29,11 @@
     cannon: { cost: 80, range: 2.3, dmg: 26, cd: 1.4, speed: 6, splash: 1, up: { dmg: 1.6, range: 0.25, cd: 0.92, cost: [60, 110] } },
     frost: { cost: 60, range: 2.1, dmg: 4, cd: 0.9, speed: 8, splash: 0.75, slow: 0.55, slowTime: 1.6,
       up: { dmg: 1.5, range: 0.3, cd: 0.9, cost: [45, 80], slow: -0.08, slowTime: 0.4 } },
+    // Lightning strikes at once and jumps on to the nearest attacker not hit yet (up to `chain` in all); armour does not help
+    lightning: { cost: 100, range: 2.5, dmg: 18, cd: 1, chain: 3, jump: 1.6, pierce: true, up: { dmg: 1.5, range: 0.2, cd: 0.92, cost: [80, 130], chain: 1 } },
+    // Fire: short range, quick small hits that set everyone near the target alight; burning ignores armour
+    fire: { cost: 70, range: 1.8, dmg: 4, cd: 0.3, speed: 7, splash: 0.6, burn: 7, burnTime: 2,
+      up: { dmg: 1.5, range: 0.2, cd: 0.92, cost: [55, 90], burn: 1.6 } },
   };
   // hp at wave 1, speed in cells/s, armor = taken off every hit (at least 1 damage stays), gold per kill, lives lost
   const ENEMIES = {
@@ -49,7 +57,7 @@
   const waveBonus = w => 20 + 2 * w;
   const killGold = (type, w) => ENEMIES[type].gold + Math.floor(w / 4);
 
-  function buildPath(points) {
+  function onePath(points) {
     const pts = points.map(([x, y]) => [x + 0.5, y + 0.5]);
     const seg = [];
     let len = 0;
@@ -69,7 +77,12 @@
     }
     return { pts, seg, len, cells };
   }
-  const PATHS = Object.fromEntries(Object.entries(MAPS).map(([k, v]) => [k, buildPath(v)]));
+  // A map: its paths and the cells of all of them together; len of the map = its longest path
+  function buildMap(paths) {
+    const list = paths.map(onePath), cells = new Set(list.flatMap(p => [...p.cells]));
+    return { paths: list, cells, len: Math.max(...list.map(p => p.len)) };
+  }
+  const PATHS = Object.fromEntries(Object.entries(MAPS).map(([k, v]) => [k, buildMap(v)]));
 
   function createGame({ map = 'meadow', difficulty = 'normal' } = {}) {
     if (!MAPS[map]) map = 'meadow';
@@ -77,13 +90,13 @@
     const D = DIFFICULTIES[difficulty];
     return {
       map, difficulty, gold: D.gold, lives: D.lives, maxLives: D.lives, wave: 0, inWave: false, queue: [], spawnT: 0,
-      towers: [], enemies: [], shots: [], time: 0, over: false, won: false, kills: 0, leaked: 0, nextId: 1,
+      towers: [], enemies: [], shots: [], time: 0, over: false, won: false, kills: 0, leaked: 0, nextId: 1, spawned: 0,
     };
   }
   const path = g => PATHS[g.map];
-  // Position after d cells along the path
-  function pos(g, d) {
-    const p = path(g);
+  // Position after d cells along path p of the map
+  function pos(g, d, pi = 0) {
+    const p = path(g).paths[pi] || path(g).paths[0];
     for (const s of p.seg) {
       if (d <= s.from + s.len) {
         const k = s.len ? (d - s.from) / s.len : 0;
@@ -100,8 +113,10 @@
   function stats(type, level = 1) {
     const T = TOWERS[type], u = T.up, n = level - 1;
     return {
-      range: T.range + u.range * n, dmg: T.dmg * Math.pow(u.dmg, n), cd: T.cd * Math.pow(u.cd, n), speed: T.speed,
+      range: T.range + u.range * n, dmg: T.dmg * Math.pow(u.dmg, n), cd: T.cd * Math.pow(u.cd, n), speed: T.speed || 0,
       splash: T.splash || 0, slow: T.slow ? T.slow + (u.slow || 0) * n : 0, slowTime: T.slowTime ? T.slowTime + (u.slowTime || 0) * n : 0,
+      chain: T.chain ? T.chain + (u.chain || 0) * n : 0, jump: T.jump || 0, pierce: !!T.pierce,
+      burn: T.burn ? T.burn * Math.pow(u.burn || 1, n) : 0, burnTime: T.burnTime || 0,
     };
   }
   const upgradeCost = t => t.level < MAX_LEVEL ? TOWERS[t.type].up.cost[t.level - 1] : null;
@@ -151,15 +166,19 @@
     return true;
   }
 
+  // Attackers take turns on the paths of a map
   function spawn(g, type) {
     const E = ENEMIES[type], hp = Math.round(E.hp * hpScale(g.wave) * DIFFICULTIES[g.difficulty].hp);
-    g.enemies.push({ id: g.nextId++, type, hp, max: hp, d: 0, speed: E.speed, armor: E.armor, slowT: 0, slowF: 1 });
+    const p = g.spawned++ % path(g).paths.length;
+    g.enemies.push({ id: g.nextId++, type, hp, max: hp, d: 0, p, speed: E.speed, armor: E.armor, slowT: 0, slowF: 1, burnT: 0, burnDps: 0 });
   }
-  function hurt(g, e, dmg, ev) {
+  const at = (g, e) => pos(g, e.d, e.p);
+  // pierce: armour does not count (lightning, burning)
+  function hurt(g, e, dmg, ev, pierce = false) {
     if (e.hp <= 0) return;
-    e.hp -= Math.max(1, dmg - e.armor);
+    e.hp -= pierce ? dmg : Math.max(1, dmg - e.armor);
     if (e.hp <= 0) {
-      const gold = killGold(e.type, g.wave), [x, y] = pos(g, e.d);
+      const gold = killGold(e.type, g.wave), [x, y] = at(g, e);
       g.gold += gold; g.kills++;
       ev.push({ type: 'kill', enemy: e.type, x, y, gold });
     }
@@ -176,13 +195,18 @@
         g.spawnT += g.queue.length ? g.queue[0].gap : 0;
       }
     }
-    // Walking; at the end of the path an enemy costs lives
-    const len = path(g).len;
+    // Walking and burning; at the end of the path an enemy costs lives
     for (const e of g.enemies) {
       if (e.hp <= 0) continue;
+      if (e.burnT > 0) {
+        hurt(g, e, e.burnDps * Math.min(dt, e.burnT), ev, true);
+        e.burnT = Math.max(0, e.burnT - dt);
+        if (!e.burnT) e.burnDps = 0;
+        if (e.hp <= 0) continue;
+      }
       if (e.slowT > 0) { e.slowT -= dt; if (e.slowT <= 0) { e.slowT = 0; e.slowF = 1; } }
       e.d += e.speed * e.slowF * dt;
-      if (e.d >= len) {
+      if (e.d >= path(g).paths[e.p].len) {
         e.hp = 0; e.leaked = true;
         const lost = Math.min(g.lives, ENEMIES[e.type].lives);
         g.lives -= lost; g.leaked++;
@@ -197,32 +221,34 @@
       let target = null, tx = 0, ty = 0;
       for (const e of g.enemies) {
         if (e.hp <= 0 || (target && e.d <= target.d)) continue;
-        const [x, y] = pos(g, e.d);
+        const [x, y] = at(g, e);
         if (dist2(cx, cy, x, y) <= s.range * s.range) { target = e; tx = x; ty = y; }
       }
       if (!target) continue;
       t.cd = s.cd;
       t.angle = Math.atan2(ty - cy, tx - cx);
+      if (t.type === 'lightning') { zap(g, t, s, target, cx, cy, ev); continue; }
       g.shots.push({ type: t.type, tower: t.id, x: cx, y: cy, tx, ty, target: t.type === 'cannon' ? 0 : target.id,
-        speed: s.speed, dmg: s.dmg, splash: s.splash, slow: s.slow, slowTime: s.slowTime });
+        speed: s.speed, dmg: s.dmg, splash: s.splash, slow: s.slow, slowTime: s.slowTime, burn: s.burn, burnTime: s.burnTime });
       ev.push({ type: 'fire', tower: t.type });
     }
     // Shots: arrows and frost follow their target, cannon balls fly to where it stood and burst there
     for (const sh of g.shots) {
       if (sh.target) {
         const e = g.enemies.find(e => e.id === sh.target && e.hp > 0);
-        if (e) [sh.tx, sh.ty] = pos(g, e.d); else sh.target = -1;   // gone: fly on to the last place and vanish
+        if (e) [sh.tx, sh.ty] = at(g, e); else sh.target = -1;   // gone: fly on to the last place and vanish
       }
       const dx = sh.tx - sh.x, dy = sh.ty - sh.y, l = Math.hypot(dx, dy), m = sh.speed * dt;
       if (l > m) { sh.x += dx / l * m; sh.y += dy / l * m; continue; }
       sh.x = sh.tx; sh.y = sh.ty; sh.done = true;
       const tower = g.towers.find(t => t.id === sh.tower), before = g.kills;
-      if (sh.type === 'cannon' || sh.type === 'frost') {
+      if (sh.splash) {
         for (const e of g.enemies) {
           if (e.hp <= 0) continue;
-          const [x, y] = pos(g, e.d);
+          const [x, y] = at(g, e);
           if (dist2(sh.x, sh.y, x, y) > sh.splash * sh.splash) continue;
           if (sh.slow) { const f = 1 - sh.slow; if (f <= e.slowF || e.slowT <= 0) { e.slowF = f; } e.slowT = Math.max(e.slowT, sh.slowTime); }
+          if (sh.burn) { e.burnDps = Math.max(e.burnDps, sh.burn); e.burnT = Math.max(e.burnT, sh.burnTime); }
           if (sh.type === 'cannon' || e.id === sh.target) hurt(g, e, sh.dmg, ev);
         }
         ev.push({ type: 'burst', tower: sh.type, x: sh.x, y: sh.y, r: sh.splash });
@@ -243,6 +269,26 @@
       g.gold += bonus;
       ev.push({ type: 'waveDone', wave: g.wave, bonus });
     }
+  }
+  // Lightning: hits the target at once, then jumps to the nearest attacker not hit yet within `jump` cells
+  function zap(g, t, s, first, cx, cy, ev) {
+    const hit = new Set(), points = [[cx, cy]], before = g.kills;
+    let e = first;
+    while (e && hit.size < s.chain) {
+      hit.add(e.id);
+      const [x, y] = at(g, e);
+      points.push([x, y]);
+      hurt(g, e, s.dmg, ev, true);
+      let next = null, nd = s.jump * s.jump;
+      for (const o of g.enemies) {
+        if (o.hp <= 0 || hit.has(o.id)) continue;
+        const [ox, oy] = at(g, o), d = dist2(x, y, ox, oy);
+        if (d <= nd) { nd = d; next = o; }
+      }
+      e = next;
+    }
+    t.kills += g.kills - before;
+    ev.push({ type: 'zap', points });
   }
   // Advances the game by dt seconds; returns the events in order
   function step(g, dt) {

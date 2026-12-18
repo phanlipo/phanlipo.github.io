@@ -9,12 +9,14 @@ import { test, expect, openMenuAt, closeMenu } from './helpers.mjs';
 
 const E = (() => { const c = {}; vm.runInNewContext(readFileSync('tower-defense/engine.js', 'utf8'), { self: c, Math }); return c.TowerEngine; })();
 const run = (g, s) => { const ev = []; for (let k = 0; k < s * 10 && !g.over; k++) ev.push(...E.step(g, 0.1)); return ev; };
-const enemy = (g, type, d) => { g.enemies.push({ id: g.nextId++, type, hp: E.ENEMIES[type].hp, max: E.ENEMIES[type].hp, d, speed: 0, armor: E.ENEMIES[type].armor, slowT: 0, slowF: 1 }); return g.enemies.at(-1); };
+const enemy = (g, type, d, p = 0) => { g.enemies.push({ id: g.nextId++, type, hp: E.ENEMIES[type].hp, max: E.ENEMIES[type].hp, d, p, speed: 0, armor: E.ENEMIES[type].armor, slowT: 0, slowF: 1, burnT: 0, burnDps: 0 }); return g.enemies.at(-1); };
 
 test.describe('engine', () => {
   test('paths: length along the waypoints, path cells are not buildable', () => {
-    expect(E.PATHS.meadow.len).toBe(3 + 6 + 3 + 6 + 3 + 6 + 3 + 3 + 2);
-    expect(E.PATHS.canyon.len).toBe(4 + 3 + 4 + 6 + 6);
+    expect(E.PATHS.meadow.paths[0].len).toBe(3 + 6 + 3 + 6 + 3 + 6 + 3 + 3 + 2);
+    expect(E.PATHS.canyon.paths[0].len).toBe(4 + 3 + 4 + 6 + 6);
+    // fork: 5 down and 3 across to the meeting point (4, 4), then 3 + 3 + 3 + 3 + 3 together
+    expect(E.PATHS.fork.paths.map(p => p.len)).toEqual([8 + 15, 8 + 15]);
     const g = E.createGame();
     expect(E.pos(g, 0)).toEqual([1.5, -0.5]);
     expect(E.pos(g, 4.5)).toEqual([3, 2.5]);   // 3 cells down to (1.5, 2.5), then 1.5 to the right
@@ -68,6 +70,49 @@ test.describe('engine', () => {
     expect(E.sellValue(tw)).toBe(63);
     expect(E.sell(g, tw)).toBe(63);
     expect(g.towers).toHaveLength(0);
+  });
+
+  test('fork: attackers take turns on the two entries and leave through the same gate', () => {
+    const g = E.createGame({ map: 'fork' });
+    for (const [x, y] of [[1, 0], [7, 0], [2, 4], [6, 4], [4, 12]]) expect(E.onPath(g, x, y), `${x},${y}`).toBe(true);
+    expect(E.onPath(g, 4, 0)).toBe(false);
+    expect(E.pos(g, 0, 0)).toEqual([1.5, -0.5]);
+    expect(E.pos(g, 0, 1)).toEqual([7.5, -0.5]);
+    expect(E.pos(g, 8, 0)).toEqual([4.5, 4.5]);
+    expect(E.pos(g, 8, 1)).toEqual([4.5, 4.5]);
+    E.startWave(g);
+    run(g, 1.5);
+    expect(g.enemies.map(e => e.p)).toEqual([0, 1]);
+    const ev = run(g, 60);
+    expect(ev.filter(e => e.type === 'leak')).toHaveLength(7);
+  });
+
+  test('lightning jumps from attacker to attacker; armour does not help', () => {
+    const g = E.createGame();
+    g.wave = 1; g.inWave = true;
+    E.build(g, 'lightning', 4, 3);                  // centre (4.5, 3.5), range 2.5
+    // a (6, 2.5) is the one furthest along within range; the bolt jumps 1.5 to b (7.5, 2.5) and 1.5 on to c (7.5, 4);
+    // d (7.5, 5.5) is close enough but the chain ends after three; e (3.5, 2.5) is 2.5 from a, too far for a jump
+    const a = enemy(g, 'brute', 7.5), b = enemy(g, 'brute', 9), c = enemy(g, 'brute', 10.5), d = enemy(g, 'brute', 12), e = enemy(g, 'brute', 5);
+    const ev = run(g, 0.05);
+    expect(ev.find(x => x.type === 'zap').points).toEqual([[4.5, 3.5], [6, 2.5], [7.5, 2.5], [7.5, 4]]);
+    expect([a.hp, b.hp, c.hp, d.hp, e.hp]).toEqual([190 - 18, 190 - 18, 190 - 18, 190, 190]);
+    expect(E.stats('lightning', 3).chain).toBe(5);
+  });
+
+  test('fire sets attackers near the target alight; burning ignores armour', () => {
+    const g = E.createGame();
+    g.wave = 1; g.inWave = true;
+    E.build(g, 'fire', 4, 3);                       // range 1.8
+    const a = enemy(g, 'brute', 6), b = enemy(g, 'brute', 5.5);
+    run(g, 0.2);                                    // the first flame has landed on a (furthest along)
+    expect(a.burnT).toBeGreaterThan(1.5);
+    expect(b.burnT).toBeGreaterThan(1.5);           // 0.5 away from a: within the splash
+    expect(a.burnDps).toBe(7);
+    g.towers = [];
+    const hb = b.hp;
+    run(g, 1);
+    expect(hb - b.hp).toBeCloseTo(7, 5);            // 7 per second, the armour of 4 makes no difference
   });
 
   test('waves: the attackers of a wave', () => {
@@ -288,6 +333,59 @@ test.describe('page', () => {
     await page.click('#btnWave');
     await page.clock.runFor(60000);
     expect(await info(page)).toMatchObject({ wave: 2, inWave: true });
+  });
+
+  test('speed: the button shows 1×, 2× or 4× and goes round; the first version’s double speed is kept', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('tower-defense.settings.v1', JSON.stringify({ sound: false, vibrate: false, fast: true })));
+    await page.goto('/tower-defense/');
+    await page.click('#btnStart');
+    await expect(page.locator('#speedLabel')).toHaveText('2×');
+    await expect(page.locator('#btnSpeed')).toHaveAttribute('aria-label', 'Tempo 2×');
+    await expect(page.locator('#btnSpeed')).toHaveClass(/\bon\b/);
+    await page.click('#btnSpeed');
+    await expect(page.locator('#speedLabel')).toHaveText('4×');
+    await page.click('#btnSpeed');
+    await expect(page.locator('#speedLabel')).toHaveText('1×');
+    await expect(page.locator('#btnSpeed')).not.toHaveClass(/\bon\b/);
+    let saved = await page.evaluate(() => JSON.parse(localStorage.getItem('tower-defense.settings.v1')));
+    expect(saved.speed).toBe(1);
+    expect(saved.fast).toBeUndefined();
+    await page.click('#btnSpeed'); await page.click('#btnSpeed');   // 4×: the wave of 7 is through in about a quarter of the time
+    await page.click('#btnWave');
+    await page.clock.runFor(14000);
+    expect((await info(page)).inWave).toBe(false);
+  });
+
+  test('Auto next to the wave button: on, the next wave comes 5 seconds after the last', async ({ page }) => {
+    await page.goto('/tower-defense/');
+    await page.click('#btnStart');
+    await expect(page.locator('#btnAuto')).toHaveAttribute('aria-pressed', 'false');
+    await page.click('#btnWave');
+    await page.click('#btnAuto');
+    await expect(page.locator('#btnAuto')).toHaveAttribute('aria-pressed', 'true');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tower-defense.settings.v1')).auto)).toBe(true);
+    await page.clock.runFor(52000);
+    expect(await info(page)).toMatchObject({ wave: 2, inWave: true });
+    await page.click('#btnAuto');
+    await expect(page.locator('#btnAuto')).toHaveAttribute('aria-pressed', 'false');
+    await page.click('#btnPause');   // the header with the menu is hidden while playing
+    await openMenuAt(page, '#optAuto');
+    await expect(page.locator('#optAuto')).not.toBeChecked();
+  });
+
+  test('a mistap is undone: the tower goes and all the gold comes back', async ({ page }) => {
+    await page.goto('/tower-defense/');
+    await page.click('#btnStart');
+    await tapCell(page, 4, 3);
+    await expect(page.locator('#hudGold')).toHaveText('80');
+    await expect(page.locator('#toast')).toContainText('Bogen gebaut.');
+    await page.locator('#toast button').click();
+    await expect(page.locator('#hudGold')).toHaveText('130');
+    expect((await info(page)).towers).toBe(0);
+    expect(JSON.parse(await page.evaluate(() => localStorage.getItem('tower-defense.game.v1'))).towers).toEqual([]);
+    await page.click('#buildBar [data-tower="lightning"]');
+    await tapCell(page, 2, 3);
+    await expect(page.locator('#hudGold')).toHaveText('30');
   });
 
   test.describe('English', () => {
