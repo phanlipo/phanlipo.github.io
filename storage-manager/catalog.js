@@ -83,6 +83,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "uphill-rally",
+   "title": "Bergauf-Rallye",
+   "titleEn": "Uphill Rally",
+   "color": "#1f6f8b",
+   "storage": [
+    "uphill-rally."
+   ]
+  },
+  {
    "id": "beer-tally",
    "title": "Bierstrichliste",
    "titleEn": "Beer Tally",

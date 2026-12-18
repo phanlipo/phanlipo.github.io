@@ -5226,6 +5226,34 @@ test.describe('marble-maze tools', () => {
   });
 });
 
+test.describe('uphill-rally tools', () => {
+  test('get_state, choose_stage only among unlocked stages and not during a run, start_run', async ({ page }) => {
+    await page.clock.install({ time: 0 });
+    await page.addInitScript(() => localStorage.setItem('uphill-rally.settings.v1', JSON.stringify({ sound: false, fullscreen: false, coins: 320, unlocked: [0, 2], up: { tires: 2 }, best: { 0: 640 } })));
+    await open(page, '/uphill-rally/');
+    let r = await call(page, 'uphill_rally_get_state', {});
+    expect(r.result).toMatchObject({ phase: 'garage', stage: 'meadow', coins: 320, run: null,
+      upgrades: { engine: { level: 0, max: 5, next_price: 150 }, tires: { level: 2, max: 5, next_price: 900 } } });
+    expect(r.result.stages).toEqual([
+      { id: 'meadow', unlocked: true, cost: 0, best_distance_m: 640 }, { id: 'desert', unlocked: false, cost: 1000, best_distance_m: null },
+      { id: 'snow', unlocked: true, cost: 2500, best_distance_m: null }, { id: 'moon', unlocked: false, cost: 5000, best_distance_m: null },
+      { id: 'quarry', unlocked: false, cost: 8000, best_distance_m: null }]);
+    r = await call(page, 'uphill_rally_choose_stage', { stage: 'snow' });
+    expect(r.result).toMatchObject({ phase: 'garage', stage: 'snow' });
+    await expect(page.locator('#stageName')).toHaveText('Schneepass (3/5)');
+    await expect(page.locator('#toast')).toHaveText('KI-Agent: Strecke gewählt');
+    expect(await call(page, 'uphill_rally_choose_stage', { stage: 'moon' })).toMatchObject({ ok: false, error: 'Stage moon is locked; the user can unlock it with coins in the garage.' });
+    expect(await call(page, 'uphill_rally_choose_stage', { stage: 'mars' })).toMatchObject({ ok: false });
+    expect(await call(page, 'uphill_rally_choose_stage', {})).toMatchObject({ ok: false });
+    r = await call(page, 'uphill_rally_start_run', {});
+    expect(r.result).toMatchObject({ phase: 'play', stage: 'snow', run: { distance_m: 0, coins: 0, bonus: 0, fuel_percent: 100, flips: 0, ended: null } });
+    await expect(page.locator('#panel')).toBeHidden();
+    expect(await call(page, 'uphill_rally_start_run', {})).toMatchObject({ ok: false, error: 'A run is going on already.' });
+    expect(await call(page, 'uphill_rally_choose_stage', { stage: 'meadow' })).toMatchObject({ ok: false });
+    expect(JSON.parse(await page.evaluate(() => localStorage.getItem('uphill-rally.settings.v1')))).toMatchObject({ stage: 2, coins: 320 });
+  });
+});
+
 test.describe('table-tennis tools', () => {
   test('get_state, set_game and new_game; a running game keeps its settings', async ({ page }) => {
     await page.clock.install({ time: 0 });
