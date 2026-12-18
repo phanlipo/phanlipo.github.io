@@ -10,6 +10,7 @@ import { ORIGIN, API_PROBLEMS, mockApi, addYamlConfig } from './api-mock.mjs';
 import { testSong } from './midi-files.mjs';
 import { fakeCamera, fakeWorker } from './camera-fakes.mjs';
 import * as Objects from './object-finder-fakes.mjs';
+import { STORY_ZIP, zipFile } from './kamishibai-files.mjs';
 import { fakeWorker as fakeFaceWorker, photo as facePhoto, withExifDate } from './face-timelapse-fakes.mjs';
 import * as Aging from './face-aging-fakes.mjs';
 import * as AgeG from './age-gender-fakes.mjs';
@@ -6747,6 +6748,38 @@ test.describe('optical-illusions tools', () => {
     await expect(page.locator('#hermann')).toBeVisible();
     expect((await call(page, 'optical_illusions_show_illusion', { illusion: 'necker', solution: true })).ok).toBe(false);
     expect((await call(page, 'optical_illusions_show_illusion', { illusion: 'nope' })).ok).toBe(false);
+  });
+});
+
+test.describe('kamishibai tools', () => {
+  test.beforeEach(async ({ page }) => { await open(page, '/kamishibai/'); });
+
+  test('get_story reads the texts, show_page turns, set_page_text changes a text with undo', async ({ page }) => {
+    expect(await call(page, 'kamishibai_get_story', {})).toEqual({ ok: true, result: { loaded: false } });
+    expect(await call(page, 'kamishibai_show_page', { page: 1 })).toEqual({ ok: false, error: 'No story is open.' });
+    await page.setInputFiles('#file', zipFile('baer.zip', STORY_ZIP));
+    await expect(page.locator('#show')).toBeVisible();
+    let r = await call(page, 'kamishibai_get_story', {});
+    expect(r.result).toEqual({ loaded: true, title: 'Der Bär im Wald', credit: 'Bilder: Anna Muster', lang: 'de', page: 1, pages: 3, texts: [
+      { page: 1, text: 'Es war einmal ein Bär. Er hatte Hunger.' },
+      { page: 2, text: 'Der Bär fand Honig.\n\nDann schlief er.' },
+      { page: 3, text: '' },
+    ] });
+    r = await call(page, 'kamishibai_show_page', { page: 2 });
+    expect(r.result).toEqual({ page: 2, pages: 3, text: 'Der Bär fand Honig.\n\nDann schlief er.' });
+    await expect(page.locator('#pageNo')).toHaveText('2');
+    expect((await call(page, 'kamishibai_show_page', { page: 4 })).error).toBe('The story has only 3 pictures.');
+    expect((await call(page, 'kamishibai_show_page', { page: 0 })).ok).toBe(false);
+
+    r = await call(page, 'kamishibai_set_page_text', { page: 3, text: 'Und dann war Winter.' });
+    expect(r.result).toEqual({ page: 3, text: 'Und dann war Winter.' });
+    await expect(page.locator('#pageNo')).toHaveText('3');
+    await expect(page.locator('#txt')).toHaveText('Und dann war Winter.');
+    expect((await call(page, 'kamishibai_set_page_text', { page: 1, text: 'x', read: true })).error).toBe('input.read is not allowed');
+    // the user can take it back
+    await page.locator('#toast').getByRole('button', { name: 'Rückgängig' }).click();
+    await expect(page.locator('#txt')).toHaveText('Zu diesem Bild gibt es keinen Text.');
+    expect((await call(page, 'kamishibai_get_story', {})).result.texts[2].text).toBe('');
   });
 });
 

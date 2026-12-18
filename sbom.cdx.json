@@ -2,7 +2,7 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:13cf6059-8aa9-871e-a3d5-7f747298e5b1",
+  "serialNumber": "urn:uuid:bf906efa-4a40-8c04-8058-aa83cfbdd7f2",
   "version": 1,
   "metadata": {
     "lifecycles": [
@@ -747,6 +747,18 @@
         {
           "type": "website",
           "url": "https://phanlipo.github.io/jelly-volleyball/"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "app:kamishibai",
+      "name": "kamishibai",
+      "description": "Kamishibai",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://phanlipo.github.io/kamishibai/"
         }
       ]
     },
@@ -5541,7 +5553,7 @@
         },
         {
           "name": "phanlipo:used-by",
-          "value": "age-gender, ai-chat, face-aging, music-generator, photo-editor, poems, storyboard, text-to-image, text-to-speech, translator, treasure-hunt, voice-clone, voice-memo, voice-transcriber, weather"
+          "value": "age-gender, ai-chat, face-aging, kamishibai, music-generator, photo-editor, poems, storyboard, text-to-image, text-to-speech, translator, treasure-hunt, voice-clone, voice-memo, voice-transcriber, weather"
         },
         {
           "name": "phanlipo:offline-cache",
@@ -6745,7 +6757,7 @@
         },
         {
           "name": "phanlipo:used-by",
-          "value": "appointment-card, baby-card, business-card, font-creator, game-sheets, markdown-editor, pdf-edit, pdf-viewer, storyboard"
+          "value": "appointment-card, baby-card, business-card, font-creator, game-sheets, kamishibai, markdown-editor, pdf-edit, pdf-viewer, storyboard"
         },
         {
           "name": "phanlipo:offline-cache",
@@ -6953,7 +6965,7 @@
         },
         {
           "name": "phanlipo:used-by",
-          "value": "poems, storyboard, text-to-speech, translator, treasure-hunt, weather"
+          "value": "kamishibai, poems, storyboard, text-to-speech, translator, treasure-hunt, weather"
         },
         {
           "name": "phanlipo:offline-cache",
@@ -8583,6 +8595,7 @@
         "app:intercom",
         "app:iptv-player",
         "app:jelly-volleyball",
+        "app:kamishibai",
         "app:karaoke",
         "app:keepass-viewer",
         "app:laser-mirrors",
@@ -8982,6 +8995,14 @@
     {
       "ref": "app:jelly-volleyball",
       "dependsOn": []
+    },
+    {
+      "ref": "app:kamishibai",
+      "dependsOn": [
+        "vendor:onnxruntime-web",
+        "vendor:pdf-lib",
+        "vendor:piper-wasm"
+      ]
     },
     {
       "ref": "app:karaoke",

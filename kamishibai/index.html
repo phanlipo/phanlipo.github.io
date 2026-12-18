@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Kamishibai</title>
+<meta name="description" content="Erzähltheater mit eigenen Bildern: Geschichte als ZIP mit Bildern und Texten laden, Bild für Bild vorführen und vorlesen lassen, als PDF zum Drucken speichern.">
+<meta name="tool:tags" content="Freizeit, Kinder, Sprache">
+<meta name="tool:features" content="Datei öffnen, Teilen an App, KI-Agent">
+<meta name="tool:share-target" content="application/zip, .zip">
+<meta name="tool:webmcp" content="get_story, show_page, set_page_text">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann die gezeigte Geschichte mit allen Seitentexten lesen, zu einer Seite blättern und den Text einer Seite ändern (mit Rückgängig). Geschichten öffnen, Vorlesen, Downloads und Exporte startest nur du.">
+<meta name="tool:webmcp-help-en" content="An AI agent can read the story shown with all page texts, turn to a page and change the text of a page (with undo). Only you open stories, start reading aloud, downloads and exports.">
+<meta name="tool:icon" content="masks-theater">
+<meta name="tool:color" content="#b5432e">
+<meta name="tool:short-name" content="Kamishibai">
+<meta name="tool:title-en" content="Kamishibai">
+<meta name="tool:description-en" content="Picture-card theatre with your own pictures: load a story as a ZIP with pictures and texts, show it picture by picture and have it read aloud, save it as a PDF for printing.">
+<meta name="tool:short-name-en" content="Kamishibai">
+<meta name="tool:storage" content="kamishibai.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Kamishibai">
+<meta name="theme-color" content="#b5432e">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+:root{--accent:#b5432e;--accent-text:#ffffff;--page-width:760px}
+@media (prefers-color-scheme: dark){:root{--accent:#f08f78;--accent-text:#2a0d06}}
+body.stage>main{display:flex;flex-direction:column}
+/* First start: only the form (AGENTS.md "Einrichtung vs. Inhalt") */
+#setup{width:calc(100% - 24px);max-width:var(--page-width);margin:12px auto}
+#setup .formats{margin:8px 0 0;padding-inline-start:20px;color:var(--muted);font-size:14px}
+#setup .formats li+li{margin-top:2px}
+.busy{display:grid;gap:6px;margin-top:10px}
+.busy[hidden]{display:none}
+.busy progress{width:100%}
+/* The show: picture (black screen like a stage), the text to read, the bar */
+#show{flex:1;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto auto;grid-template-columns:minmax(0,1fr)}
+#show[hidden]{display:none}
+.theater{position:relative;grid-row:1;overflow:hidden;background:#000;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:pointer}
+.theater img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.page-no{position:absolute;inset-block-end:10px;inset-inline-end:10px;min-width:36px;height:36px;padding:0 8px;box-sizing:border-box;border-radius:18px;
+  display:grid;place-items:center;background:#ffffff;color:#14161a;border:1.5px solid #14161a;font-weight:700;font-variant-numeric:tabular-nums;pointer-events:none}
+.story-text{grid-row:2;max-height:38vh;overflow:auto;padding:10px 16px 12px;background:var(--surface);border-block-start:1px solid var(--border)}
+.story-text[hidden]{display:none}
+.story-text .meta{margin:0 0 4px;font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.story-text .txt{margin:0;line-height:1.5;overflow-wrap:anywhere}
+.story-text .txt p{margin:0}
+.story-text .txt p+p{margin-top:.6em}
+.story-text .txt.empty{color:var(--muted);font-style:italic}
+.story-text .part{border-radius:4px;padding:1px 0}
+.story-text .part.now{background:var(--accent);color:var(--accent-text)}
+body[data-size="s"] .story-text .txt{font-size:16px}
+body[data-size="m"] .story-text .txt{font-size:19px}
+body[data-size="l"] .story-text .txt{font-size:24px}
+#bar{grid-row:3;background:var(--surface);border-block-start:1px solid var(--border);padding:2px 4px calc(2px + env(safe-area-inset-bottom))}
+/* Wide (landscape): the text next to the picture */
+@media (orientation: landscape) and (min-width:600px){
+  #show{grid-template-columns:minmax(0,1fr) minmax(260px,34%);grid-template-rows:minmax(0,1fr) auto}
+  .theater{grid-column:1;grid-row:1}
+  .story-text{grid-column:2;grid-row:1;max-height:none;border-block-start:0;border-inline-start:1px solid var(--border)}
+  .story-text[hidden]+#bar,#bar{grid-column:1/-1;grid-row:2}
+  #show:has(.story-text[hidden]) .theater{grid-column:1/-1}
+}
+/* Presentation (full screen): header and bar float and slide away after 3 s, a tap brings them back */
+body.presenting>header{position:fixed;inset:0 0 auto;z-index:5;transition:transform .3s,opacity .3s}
+body.presenting #bar{position:fixed;inset:auto 0 0;z-index:5;transition:transform .3s,opacity .3s}
+body.presenting #show{grid-template-rows:minmax(0,1fr) auto}
+body.bars-hidden>header{transform:translateY(-110%);opacity:0;pointer-events:none}
+body.bars-hidden #bar{transform:translateY(110%);opacity:0;pointer-events:none}
+body.bars-hidden .theater{cursor:none}
+@media (prefers-reduced-motion: reduce){body.presenting>header,body.presenting #bar{transition:none}}
+/* Editing (menu) */
+.edit-pages{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.edit-pages>li{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px 10px;padding:8px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2)}
+.edit-pages img{width:96px;height:72px;object-fit:contain;background:#000;border-radius:6px}
+.edit-pages .form-field{grid-column:1/-1;margin:0}
+.edit-pages textarea{min-height:96px}
+.edit-pages .ep-head{display:flex;align-items:center;justify-content:space-between;gap:4px;min-width:0}
+.edit-pages .ep-head strong{font-variant-numeric:tabular-nums}
+.edit-pages .ep-actions{display:flex;gap:2px}
+.story-list .thumb{width:52px;height:40px;flex:none;object-fit:cover;border-radius:6px;background:#000}
+</style>
+</head>
+<body class="stage" data-fullscreen-button data-size="m">
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Kamishibai</span></h1>
+  <div class="stage-actions"></div>
+</header>
+
+<main>
+  <section class="card" id="setup" aria-labelledby="h-setup" hidden>
+    <h2 id="h-setup" data-i18n="setup.h">Geschichte öffnen</h2>
+    <p data-i18n="setup.intro">Kamishibai ist japanisches Papiertheater: Bild für Bild wird eine Geschichte gezeigt und dazu erzählt. Öffne eine ZIP-Datei mit deinen Bildern und Texten – oder wähle einfach mehrere Bilder und schreib die Texte danach.</p>
+    <label class="dropzone" id="drop">
+      <input type="file" class="sr-only" id="file" accept=".zip,application/zip,application/x-zip-compressed,image/*,.txt,.json" multiple>
+      <svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#file-upload"/></svg>
+      <strong data-i18n="drop">ZIP oder Bilder wählen</strong>
+      <span class="dz-hint" data-i18n="dropHint">oder hierher ziehen</span>
+    </label>
+    <ul class="formats">
+      <li data-i18n-html="fmt1">Bilder (JPG, PNG, WebP, GIF, AVIF) in der Reihenfolge ihrer Namen: <code>01.jpg</code>, <code>02.jpg</code> …</li>
+      <li data-i18n-html="fmt2">Text zu einem Bild in einer Textdatei gleichen Namens: <code>01.txt</code></li>
+      <li data-i18n-html="fmt3">Titel in <code>titel.txt</code> (erste Zeile, darunter z. B. der Bildnachweis) – mehr in der Hilfe.</li>
+    </ul>
+    <p class="form-error" id="err" role="alert"></p>
+    <div class="busy" id="busy" hidden>
+      <progress id="prog" max="100" aria-labelledby="busyText"></progress>
+      <p class="muted" id="busyText" role="status"></p>
+    </div>
+  </section>
+
+  <div id="show" hidden>
+    <div class="theater" id="theater" role="img" aria-label="">
+      <img id="pic" alt="">
+      <span class="page-no" id="pageNo" aria-hidden="true"></span>
+    </div>
+    <div class="story-text" id="textBox">
+      <p class="meta" id="meta" aria-live="polite"></p>
+      <div class="txt" id="txt"></div>
+    </div>
+    <div class="toolbar" id="bar">
+      <button type="button" id="btnPrev" aria-label="Zurück zum vorigen Bild" title="Zurück zum vorigen Bild" data-i18n-attr="aria-label:prevL;title:prevL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-left"/></svg><span class="tb-label" data-i18n="prev">Zurück</span></button>
+      <button type="button" id="btnRead" aria-label="Seite vorlesen" title="Seite vorlesen" data-i18n-attr="aria-label:readL;title:readL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#volume"/></svg><span class="tb-label" id="readLabel" data-i18n="read">Vorlesen</span></button>
+      <button type="button" id="btnText" aria-pressed="true" aria-label="Text zeigen" title="Text zeigen" data-i18n-attr="aria-label:textL;title:textL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#align-left"/></svg><span class="tb-label" data-i18n="text">Text</span></button>
+      <button type="button" id="btnNext" aria-label="Weiter zum nächsten Bild" title="Weiter zum nächsten Bild" data-i18n-attr="aria-label:nextL;title:nextL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-right"/></svg><span class="tb-label" data-i18n="next">Weiter</span></button>
+    </div>
+  </div>
+</main>
+
+<!-- Menu: the stories, editing, saving, settings -->
+<section class="card" id="library" data-menu data-icon="books" aria-labelledby="h-lib">
+  <h2 id="h-lib" data-i18n="lib.h">Geschichten</h2>
+  <ul class="list-rows story-list" id="storyList"></ul>
+  <div class="row">
+    <button type="button" class="btn" id="btnOpen"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#folder-open"/></svg><span data-i18n="openMore">Weitere Geschichte öffnen</span></button>
+  </div>
+</section>
+<section class="card" id="edit" data-menu data-icon="pencil" aria-labelledby="h-edit">
+  <h2 id="h-edit" data-i18n="edit.h">Geschichte bearbeiten</h2>
+  <div class="form-field">
+    <label for="edTitle" data-i18n="edTitle">Titel</label>
+    <input type="text" id="edTitle" maxlength="200" autocomplete="off">
+  </div>
+  <div class="form-field">
+    <label for="edCredit" data-i18n="edCredit">Bildnachweis, Quelle</label>
+    <textarea id="edCredit" maxlength="1000" autocomplete="off"></textarea>
+  </div>
+  <fieldset class="seg-group">
+    <legend data-i18n="edLang">Sprache beim Vorlesen</legend>
+    <div class="seg" id="edLang">
+      <button type="button" data-lang-v="de" aria-pressed="true" data-i18n="langDe">Deutsch</button>
+      <button type="button" data-lang-v="en" aria-pressed="false" data-i18n="langEn">Englisch</button>
+    </div>
+  </fieldset>
+  <h3 data-i18n="edPages">Bilder und Texte</h3>
+  <ol class="edit-pages" id="edPages"></ol>
+  <div class="row">
+    <button type="button" class="btn" id="btnAddPics"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#photo-plus"/></svg><span data-i18n="addPics">Bilder hinzufügen</span></button>
+  </div>
+</section>
+<div class="menu-list" data-menu id="saveMenu">
+  <button type="button" id="btnPdf"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#file-type-pdf"/></svg><span data-i18n="pdf">Als PDF speichern</span></button>
+  <button type="button" id="btnZip"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#file-zip"/></svg><span data-i18n="zip">Als ZIP speichern</span></button>
+</div>
+<section class="card" id="settings" data-menu data-icon="settings" aria-labelledby="h-settings">
+  <h2 id="h-settings" data-i18n="settings">Einstellungen</h2>
+  <fieldset class="seg-group">
+    <legend data-i18n="size">Textgröße</legend>
+    <div class="seg" id="sizeSeg">
+      <button type="button" data-size="s" aria-pressed="false" data-i18n="sizeS">Klein</button>
+      <button type="button" data-size="m" aria-pressed="true" data-i18n="sizeM">Mittel</button>
+      <button type="button" data-size="l" aria-pressed="false" data-i18n="sizeL">Groß</button>
+    </div>
+  </fieldset>
+  <label class="check"><input type="checkbox" id="optAuto"><span data-i18n="auto">Beim Vorlesen automatisch weiterblättern</span></label>
+  <div id="speechSet"></div>
+</section>
+<input type="file" id="addFile" accept="image/*" multiple hidden>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+  <div data-lang="de">
+  <p>Kamishibai (japanisch „Papiertheater“) ist eine Erzählform mit großen Bildkarten: Die Karten stecken in einem kleinen Holzrahmen, die erzählende Person zieht eine nach der anderen heraus und liest dazu den Text. Diese App zeigt deine eigene Geschichte auf dem Handy, Tablet oder an einem großen Bildschirm, liest sie auf Wunsch vor und macht daraus ein PDF zum Ausdrucken.</p>
+  <h3>Vorführen</h3>
+  <ul>
+    <li><strong>Blättern:</strong> „Weiter“ und „Zurück“ unten, auf dem Bild wischen oder tippen (linker Rand zurück, sonst weiter), am Computer die Pfeiltasten oder ein Präsentations-Klicker (Bild auf/ab).</li>
+    <li><strong>Text:</strong> Unter dem Bild (im Querformat daneben) steht der Text zum Vorlesen. „Text“ blendet ihn aus, wenn nur das Bild zu sehen sein soll; die Größe stellst du in den Einstellungen ein.</li>
+    <li><strong>Vorlesen:</strong> liest den Text der Seite mit der Stimme des Geräts oder einer KI-Stimme (Einstellungen › Sprachausgabe). Mit „automatisch weiterblättern“ läuft die ganze Geschichte von allein. Die Leertaste startet und stoppt.</li>
+    <li><strong>Vollbild</strong> (Knopf oben): Kopfzeile und Leiste verschwinden nach drei Sekunden, ein Tipp holt sie zurück. Ideal für ein Tablet oder einen Bildschirm vor den Kindern.</li>
+  </ul>
+  <h3>Eine Geschichte als ZIP</h3>
+  <ul>
+    <li>Pack die Bilder (JPG, PNG, WebP, GIF oder AVIF) in eine ZIP-Datei. Die Reihenfolge ergibt sich aus den Dateinamen – Zahlen werden richtig sortiert (<code>2.jpg</code> vor <code>10.jpg</code>).</li>
+    <li>Der Text zu einem Bild steht in einer Textdatei mit gleichem Namen: <code>01.jpg</code> und <code>01.txt</code>. Fehlt sie, bleibt die Seite ohne Text.</li>
+    <li>Titel: Datei <code>titel.txt</code> (oder <code>title.txt</code>) – die erste Zeile ist der Titel, die Zeilen darunter der Bildnachweis oder die Quelle. Ohne diese Datei gilt der Name der ZIP-Datei.</li>
+    <li>Statt einzelner Textdateien geht auch eine <code>story.json</code>, die Reihenfolge und Texte festlegt:<br><code>{ "title": "…", "credit": "…", "lang": "de", "pages": [ { "image": "01.jpg", "text": "…" } ] }</code></li>
+    <li>Ein Ordner rund um alles (gezippter Ordner) und Reste wie <code>__MACOSX</code> stören nicht. Texte als UTF-8 oder Windows-Text.</li>
+    <li>Ohne ZIP: mehrere Bilder (und Textdateien) auf einmal wählen. Texte, Titel und Reihenfolge lassen sich im Menü unter „Geschichte bearbeiten“ ändern; „Als ZIP speichern“ packt das Ergebnis zum Weitergeben in eine ZIP-Datei mit <code>story.json</code>.</li>
+  </ul>
+  <h3>PDF zum Ausdrucken</h3>
+  <p>„Als PDF speichern“ (Menü) legt eine Datei im A4-Format an: vorne eine Seite mit dem Titel, dem Bildnachweis und allen Texten, nummeriert wie die Bilder – die hältst du beim Vorführen in der Hand. Danach jedes Bild so groß wie möglich auf einer eigenen Seite (Querformat für breite Bilder) mit seiner Nummer unten rechts. Werden die Texte lang, wird die Schrift kleiner und reicht es trotzdem nicht, geht es auf einer zweiten Textseite weiter. Zeichen, die die Standardschrift nicht kennt (etwa Emoji), erscheinen als „?“.</p>
+  <h3>Bilder und Rechte</h3>
+  <p>Nutze nur Bilder und Texte, die du verwenden darfst – eigene Zeichnungen, freie Bilder oder Material, das der Verlag für die Arbeit mit Kindern freigibt. Den Bildnachweis zeigt die App unter dem Titel und druckt ihn ins PDF.</p>
+  <h3>Gespeichert</h3>
+  <p>Geschichten (Bilder und Texte) bleiben nur auf diesem Gerät, im Speicher des Browsers; nichts wird an einen Server geschickt und die App läuft offline. Die Sicherung unter „Daten sichern“ enthält nur die Einstellungen – um eine Geschichte auf ein anderes Gerät zu bringen, nimm „Als ZIP speichern“. „Alle Daten löschen“ entfernt auch die Geschichten.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>Kamishibai (Japanese for “paper theatre”) is a way of storytelling with large picture cards: the cards sit in a small wooden frame, and the storyteller pulls out one after the other while reading the text. This app shows your own story on a phone, tablet or a large screen, reads it aloud if you like and turns it into a PDF for printing.</p>
+  <h3>Showing</h3>
+  <ul>
+    <li><strong>Turning:</strong> “Next” and “Back” at the bottom, swipe or tap on the picture (left edge back, elsewhere next), on a computer the arrow keys or a presentation clicker (page up/down).</li>
+    <li><strong>Text:</strong> The text to read is below the picture (beside it in landscape). “Text” hides it when only the picture should show; set its size in the settings.</li>
+    <li><strong>Read aloud:</strong> reads the text of the page with the device voice or an AI voice (Settings › Speech output). With “turn pages automatically” the whole story runs by itself. The space bar starts and stops.</li>
+    <li><strong>Full screen</strong> (button at the top): header and bar disappear after three seconds, a tap brings them back. Ideal for a tablet or a screen in front of the children.</li>
+  </ul>
+  <h3>A story as a ZIP</h3>
+  <ul>
+    <li>Put the pictures (JPG, PNG, WebP, GIF or AVIF) in a ZIP file. The order comes from the file names – numbers sort correctly (<code>2.jpg</code> before <code>10.jpg</code>).</li>
+    <li>The text of a picture is in a text file with the same name: <code>01.jpg</code> and <code>01.txt</code>. Without one the page has no text.</li>
+    <li>Title: a file <code>title.txt</code> (or <code>titel.txt</code>) – the first line is the title, the lines below it the picture credit or source. Without that file the name of the ZIP file is used.</li>
+    <li>Instead of separate text files a <code>story.json</code> can set the order and texts:<br><code>{ "title": "…", "credit": "…", "lang": "en", "pages": [ { "image": "01.jpg", "text": "…" } ] }</code></li>
+    <li>One folder around everything (a zipped folder) and leftovers like <code>__MACOSX</code> do no harm. Texts in UTF-8 or Windows text.</li>
+    <li>Without a ZIP: pick several pictures (and text files) at once. Texts, title and order can be changed in the menu under “Edit story”; “Save as ZIP” packs the result into a ZIP file with a <code>story.json</code> to pass on.</li>
+  </ul>
+  <h3>PDF for printing</h3>
+  <p>“Save as PDF” (menu) creates an A4 file: first a page with the title, the picture credit and all texts, numbered like the pictures – hold it while you show the story. Then every picture as large as possible on its own page (landscape for wide pictures) with its number at the bottom right. If the texts are long, the font gets smaller, and if that is not enough they go on on a second text page. Characters the standard font does not know (such as emoji) show as “?”.</p>
+  <h3>Pictures and rights</h3>
+  <p>Only use pictures and texts you are allowed to use – your own drawings, free pictures or material a publisher releases for work with children. The app shows the picture credit under the title and prints it in the PDF.</p>
+  <h3>Stored</h3>
+  <p>Stories (pictures and texts) stay only on this device, in the browser’s storage; nothing is sent to a server and the app works offline. The backup under “Back up data” holds only the settings – to bring a story to another device, use “Save as ZIP”. “Delete all data” removes the stories too.</p>
+  </div>
+  <!-- speech:start -->
+  <div data-lang="de">
+  <h3>Sprachausgabe</h3>
+  <ul>
+    <li>Stimme und Tempo stellst du im Menü unter <em>Einstellungen › Sprachausgabe</em> ein. Die Wahl gilt für alle Apps auf dieser Seite, die vorlesen (Gedichte, Schatzsuche, Wetter, Übersetzer, Text zu Sprache, Reflex-Party, Move &amp; Play).</li>
+    <li><b>Stimmen des Geräts</b> brauchen keinen Download. Bessere Stimmen lassen sich im Gerät nachladen: Android unter <em>Einstellungen › Text-in-Sprache</em> (dort auch die Sprachdaten für Deutsch installieren), iPhone unter <em>Einstellungen › Bedienungshilfen › Gesprochene Inhalte › Stimmen</em>. Stimmen mit „online“ schicken den Text an den Anbieter der Stimme. Klappt das Vorlesen nicht, liegt es meist an dieser Einstellung.</li>
+    <li><b>KI-Stimmen</b> (Piper, Kokoro, Supertonic) klingen natürlicher und rechnen direkt im Browser – der Text verlässt das Gerät nicht. Das Modell (20–400 MB) kommt einmalig von huggingface.co, erst nachdem du zugestimmt hast; der Dienst erfährt dabei nur, welche Stimme geladen wird. Danach geht sie offline und in allen Apps. Geladene Stimmen löschst du unter <em>Sprachausgabe</em>.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Speech output</h3>
+  <ul>
+    <li>Choose voice and speed in the menu under <em>Settings › Speech output</em>. The choice applies to every app on this site that reads aloud (Poems, Treasure Hunt, Weather, Translator, Text to Speech, Reflex Party, Move &amp; Play).</li>
+    <li><b>Voices of the device</b> need no download. Better voices can be added on the device: Android under <em>Settings › Text-to-speech</em> (install the language data there too), iPhone under <em>Settings › Accessibility › Spoken Content › Voices</em>. Voices marked “online” send the text to the provider of the voice. If reading aloud does not work, this setting is usually the cause.</li>
+    <li><b>AI voices</b> (Piper, Kokoro, Supertonic) sound more natural and run right in the browser – the text does not leave the device. The model (20–400 MB) comes once from huggingface.co, only after you agreed; the service only learns which voice is downloaded. After that it works offline and in every app. Delete downloaded voices under <em>Speech output</em>.</li>
+  </ul>
+  </div>
+  <!-- speech:end -->
+  <!-- fullscreen:start -->
+  <div data-lang="de">
+  <h3>Vollbild</h3>
+  <ul>
+    <li>Das Symbol oben in der Kopfleiste schaltet das Vollbild ein und wieder aus – dann verschwinden Status-, Navigations- und Adressleiste. Das funktioniert auch auf Tablets ohne Zurück-Geste. Ist die Kopfleiste ausgeblendet (etwa während eines Spiels), erst pausieren bzw. auf den Bildschirm tippen.</li>
+    <li>Außerdem beenden die Zurück-Geste und am Computer die Escape-Taste das Vollbild. Als App installiert startet sie gleich ohne Leisten; dann gibt es nichts umzuschalten.</li>
+    <li>iPhone: Safari erlaubt Webseiten kein Vollbild. Zum Home-Bildschirm hinzugefügt zeigt die App aber keine Safari-Leisten.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Full screen</h3>
+  <ul>
+    <li>The icon at the top of the header turns full screen on and off again – status, navigation and address bar disappear. This also works on tablets without a back gesture. If the header is hidden (during a game, say), pause first or tap the screen.</li>
+    <li>The back gesture and, on a computer, the Escape key end full screen too. Installed as an app, it starts without bars right away; then there is nothing to switch.</li>
+    <li>iPhone: Safari does not allow full screen for web pages. Added to the home screen, the app shows no Safari bars, though.</li>
+  </ul>
+  </div>
+  <!-- fullscreen:end -->
+  <!-- files:start -->
+  <div data-lang="de">
+  <h3>Dateien an die App geben</h3>
+  <ul>
+    <li><b>Android:</b> App installieren (☰ → <i>Als App installieren</i>). Dann die Datei in Galerie, Dateien-, Mail- oder Messenger-App <i>teilen</i> und „Kamishibai“ wählen – das klappt auch offline.</li>
+    <li><b>Windows/Computer:</b> Als installierte App (Chrome oder Edge) steht sie unter <i>Öffnen mit</i> (Rechtsklick auf die Datei); als Standard-App öffnet sie Dateien per Doppelklick. Mit Edge erscheint sie auch im Teilen-Menü von Windows.</li>
+    <li><b>iPhone/iPad:</b> Teilen an Web-Apps und <i>Öffnen mit</i> gibt es dort nicht – die Datei hier in der App auswählen.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Giving files to the app</h3>
+  <ul>
+    <li><b>Android:</b> install the app (☰ → <i>Install as an app</i>). Then <i>share</i> the file from the gallery, files, mail or messenger app and pick “Kamishibai” – this works offline too.</li>
+    <li><b>Windows/computer:</b> as an installed app (Chrome or Edge) it is listed under <i>Open with</i> (right-click the file); set as default app, it opens files with a double-click. With Edge it also appears in the Windows share menu.</li>
+    <li><b>iPhone/iPad:</b> sharing to web apps and <i>Open with</i> do not exist there – choose the file here in the app.</li>
+  </ul>
+  </div>
+  <!-- files:end -->
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann die gezeigte Geschichte mit allen Seitentexten lesen, zu einer Seite blättern und den Text einer Seite ändern (mit Rückgängig). Geschichten öffnen, Vorlesen, Downloads und Exporte startest nur du. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can read the story shown with all page texts, turn to a page and change the text of a page (with undo). Only you open stories, start reading aloud, downloads and exports. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version c3e66188f1ea</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script src="../assets/shared/speech.js"></script>
+<script src="../assets/shared/speech-ui.js"></script>
+<script src="story.js"></script>
+<script src="export.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
