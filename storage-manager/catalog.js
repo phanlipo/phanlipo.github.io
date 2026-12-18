@@ -506,6 +506,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "kamishibai",
+   "title": "Kamishibai",
+   "titleEn": "Kamishibai",
+   "color": "#b5432e",
+   "storage": [
+    "kamishibai."
+   ]
+  },
+  {
    "id": "karaoke",
    "title": "Karaoke",
    "titleEn": "Karaoke",
@@ -1677,6 +1686,7 @@ window.STORAGE_CATALOG = {
     "photo-editor",
     "poems",
     "face-aging",
+    "kamishibai",
     "ai-chat",
     "music-generator",
     "treasure-hunt",
@@ -1735,6 +1745,7 @@ window.STORAGE_CATALOG = {
    "version": "1.0.0",
    "apps": [
     "poems",
+    "kamishibai",
     "treasure-hunt",
     "storyboard",
     "text-to-speech",
