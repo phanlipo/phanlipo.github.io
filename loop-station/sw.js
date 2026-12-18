@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "loop-station";
-const VERSION = '7b09bc04f9a0';
+const VERSION = 'aa68707abe96';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",
