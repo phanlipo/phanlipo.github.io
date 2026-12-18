@@ -1100,6 +1100,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "horse-jump",
+   "title": "Springreiten",
+   "titleEn": "Show Jumping",
+   "color": "#2e7d5b",
+   "storage": [
+    "horse-jump."
+   ]
+  },
+  {
    "id": "fuel-prices",
    "title": "Spritpreise",
    "titleEn": "Fuel Prices",
