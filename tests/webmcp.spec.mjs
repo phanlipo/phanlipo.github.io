@@ -5093,6 +5093,33 @@ test.describe('snake tools', () => {
   });
 });
 
+test.describe('tower-defense tools', () => {
+  test('get_state, set_game and new_game; a game in progress is not abandoned', async ({ page }) => {
+    await page.clock.install({ time: 0 });
+    await page.addInitScript(() => localStorage.setItem('tower-defense.settings.v1', JSON.stringify({ map: 'meadow', difficulty: 'easy', sound: false, vibrate: false, best: { 'canyon-hard': 7 } })));
+    await open(page, '/tower-defense/');
+    let r = await call(page, 'tower_defense_get_state', {});
+    expect(r.result).toMatchObject({ phase: 'idle', map: 'meadow', difficulty: 'easy', wave: null, waves_total: 20, lives: null, towers: [], result: null });
+    expect(r.result.best_results).toHaveLength(6);
+    expect(r.result.best_results).toContainEqual({ map: 'canyon', difficulty: 'hard', waves_survived: 7 });
+    expect(r.result.best_results).toContainEqual({ map: 'meadow', difficulty: 'easy', waves_survived: null });
+    r = await call(page, 'tower_defense_set_game', { map: 'canyon', difficulty: 'hard' });
+    expect(r.result).toMatchObject({ phase: 'idle', map: 'canyon', difficulty: 'hard' });
+    await expect(page.locator('#maps [data-map="canyon"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#toast')).toHaveText('KI-Agent: Spiel eingestellt');
+    expect(await call(page, 'tower_defense_set_game', { map: 'moon' })).toMatchObject({ ok: false });
+    r = await call(page, 'tower_defense_new_game', {});
+    expect(r.result).toMatchObject({ phase: 'play', map: 'canyon', difficulty: 'hard', wave: 0, lives: 10, gold: 110, wave_running: false });
+    await page.click('#btnWave');
+    r = await call(page, 'tower_defense_get_state', {});
+    expect(r.result).toMatchObject({ wave: 1, wave_running: true });
+    expect(r.result.attackers_left).toBe(7);
+    expect(await call(page, 'tower_defense_new_game', {})).toMatchObject({ ok: false });
+    r = await call(page, 'tower_defense_set_game', { map: 'meadow' });
+    expect(r.result).toMatchObject({ map: 'canyon', next_game: { map: 'meadow', difficulty: 'hard' } });
+  });
+});
+
 test.describe('retro-handheld tools', () => {
   test('get_state, start_game and set_palette', async ({ page }) => {
     await page.clock.install({ time: 0 });

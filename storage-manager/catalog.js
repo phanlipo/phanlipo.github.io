@@ -1217,6 +1217,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "tower-defense",
+   "title": "Turmverteidigung",
+   "titleEn": "Tower Defense",
+   "color": "#8a4b12",
+   "storage": [
+    "tower-defense."
+   ]
+  },
+  {
    "id": "tournament",
    "title": "Turnier",
    "titleEn": "Tournament",
