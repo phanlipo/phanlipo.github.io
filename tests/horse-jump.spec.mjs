@@ -162,6 +162,10 @@ async function rideKeys(page, { jump = true, until }) {
   for (let i = 0; i < 2000; i++) {
     const d = await diag(page);
     if (await until(d)) break;
+    // Without jumping every fence is a fault, knocked or passed by: no steering needed, and big steps of time are fine
+    // (the game counts in fixed 1/120 s steps however long a frame is). fastForward draws one frame per step instead
+    // of one per 16 ms – the 3D view in the test browser is drawn by the CPU and frames are what makes a ride slow.
+    if (!jump) { await page.clock.fastForward(250); continue; }
     const dx = d.next.x - d.pos[0], want = Math.abs(dx) > 0.15 ? (dx > 0 ? 'ArrowRight' : 'ArrowLeft') : null;
     if (want !== held) { if (held) await page.keyboard.up(held); if (want) await page.keyboard.down(want); held = want; }
     if (jump && !d.air && d.pos[1] >= d.next.takeoff - 0.15) await page.keyboard.press('Space');
