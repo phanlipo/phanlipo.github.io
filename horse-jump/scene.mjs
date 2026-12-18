@@ -110,16 +110,16 @@ function buildHorse() {
   reins.frustumCulled = false;
   body.add(reins);
   // Soft shadow on the ground
-  const shadow = new THREE.Mesh(new THREE.CircleGeometry(1, 24), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25, depthWrite: false }));
+  const shadow = new THREE.Mesh(new THREE.CircleGeometry(1, 24), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false }));
   shadow.rotation.x = -Math.PI / 2; shadow.scale.set(0.55, 1.3, 1); shadow.position.y = 0.03;
   return { horse, body, legs, neckPivot, head, tailPivot, rider, torsoPivot, tailHair, reins, shadow };
 }
 
 /* ---------- Fences ---------- */
-function stripedPole(len, color) {
+function stripedPole(len, color, white) {
   const g = new THREE.Group(), parts = 5, l = len / parts;
   for (let i = 0; i < parts; i++) {
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, l, 10), i % 2 ? POLE.white : color);
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, l, 10), i % 2 ? white : color);
     m.rotation.z = Math.PI / 2; m.position.x = -len / 2 + l * (i + 0.5); g.add(m);
   }
   return g;
@@ -139,7 +139,7 @@ function buildFence(f, mats) {
   const rails = (z, h) => {
     standards(z, h);
     for (const [k, y] of [h * 0.45, h].entries()) {
-      const p = stripedPole(f.w, color); p.position.set(0, y, z); g.add(p);
+      const p = stripedPole(f.w, color, mats.pole.white); p.position.set(0, y, z); g.add(p);
       if (k === 1) tops.push(p);
     }
   };
@@ -210,7 +210,11 @@ export class HorseView {
     // Take-off help: a light band on the sand
     this.help = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.mats.help);
     this.help.rotation.x = -Math.PI / 2; this.help.position.y = 0.02; this.help.visible = false;
-    this.scene.add(this.help);
+    // …and a fainter lane from there to the fence, so the band reads as belonging to that fence
+    this.mats.lane = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.18, depthWrite: false });
+    this.lane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.mats.lane);
+    this.lane.rotation.x = -Math.PI / 2; this.lane.visible = false;
+    this.scene.add(this.help, this.lane);
     this.h = buildHorse();
     this.scene.add(this.h.horse, this.h.shadow);
     this.fenceMeshes = new Map();
@@ -308,7 +312,7 @@ export class HorseView {
     h.horse.position.set(-g.x, g.y, g.z);
     h.horse.rotation.y = -g.vx * 0.06;   // turns a little into the steering direction
     h.shadow.position.set(-g.x, 0.03, g.z);
-    const sh = 1 / (1 + g.y * 0.5); h.shadow.scale.set(0.55 * sh, 1.3 * sh, 1); h.shadow.material.opacity = 0.25 * sh;
+    const sh = 1 / (1 + g.y * 0.5); h.shadow.scale.set(0.55 * sh, 1.3 * sh, 1); h.shadow.material.opacity = 0.35 * sh;
     const T = Math.PI * 2, p = g.stride;
     if (air < 0) {
       h.body.position.y = 1.32 + 0.05 * Math.sin(p * T * 2);
@@ -365,14 +369,18 @@ export class HorseView {
       this.help.visible = true;
       this.help.scale.set(f.w, len, 1);
       this.help.position.set(-f.x, 0.02, tz);
-    } else this.help.visible = false;
+      const from = tz + len / 2, to = f.z - f.depth / 2;
+      this.lane.visible = to > from;
+      this.lane.scale.set(f.w, Math.max(0.01, to - from), 1);
+      this.lane.position.set(-f.x, 0.02, (from + to) / 2);
+    } else { this.help.visible = false; this.lane.visible = false; }
     // Camera: behind and above, follows smoothly; looks a bit ahead
-    const want = this.v3.set(-g.x * 0.6, 3.3 + g.y * 0.3, g.z - 6.5);
+    const want = this.v3.set(-g.x * 0.6, 6.2, g.z - 6);
     if (!this.camPos || opts.snap) this.camPos = want.clone();
     else this.camPos.lerp(want, Math.min(1, dt * 6));
-    this.camPos.z = g.z - 6.5;
+    this.camPos.z = g.z - 6;
     this.camera.position.copy(this.camPos);
-    this.camera.lookAt(-g.x * 0.85, 0.9 + g.y * 0.4, g.z + 9);
+    this.camera.lookAt(-g.x * 0.85, 0, g.z + 6.5);
     this.renderer.render(this.scene, this.camera);
   }
 
