@@ -2,7 +2,7 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:be35ff44-a7f4-88c1-b30a-a069d4142cec",
+  "serialNumber": "urn:uuid:13cf6059-8aa9-871e-a3d5-7f747298e5b1",
   "version": 1,
   "metadata": {
     "lifecycles": [
@@ -675,6 +675,18 @@
         {
           "type": "website",
           "url": "https://phanlipo.github.io/hangman/"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "app:horse-jump",
+      "name": "horse-jump",
+      "description": "Springreiten",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://phanlipo.github.io/horse-jump/"
         }
       ]
     },
@@ -8122,7 +8134,7 @@
       "bom-ref": "vendor:three",
       "name": "three",
       "version": "0.187.0",
-      "description": "3D-Darstellung (WebGL) des Körpers in der Anatomie-App, der Moleküle im Molekül-Viewer und des Zauberwürfels",
+      "description": "3D-Darstellung (WebGL) des Körpers in der Anatomie-App, der Moleküle im Molekül-Viewer, des Zauberwürfels und des Springparcours",
       "licenses": [
         {
           "license": {
@@ -8154,7 +8166,7 @@
         },
         {
           "name": "phanlipo:used-by",
-          "value": "anatomy, molecule-viewer, puzzle-cube"
+          "value": "anatomy, horse-jump, molecule-viewer, puzzle-cube"
         },
         {
           "name": "phanlipo:offline-cache",
@@ -8565,6 +8577,7 @@
         "app:function-plotter",
         "app:game-sheets",
         "app:hangman",
+        "app:horse-jump",
         "app:image-converter",
         "app:image-swipe",
         "app:intercom",
@@ -8936,6 +8949,12 @@
     {
       "ref": "app:hangman",
       "dependsOn": []
+    },
+    {
+      "ref": "app:horse-jump",
+      "dependsOn": [
+        "vendor:three"
+      ]
     },
     {
       "ref": "app:image-converter",
