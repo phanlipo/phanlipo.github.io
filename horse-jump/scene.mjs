@@ -10,10 +10,8 @@ export function webglOk() {
   } catch (_) { return false; }
 }
 
-const LOOKS = {
-  day: { sky: 0x9fd3f2, fog: 0xcfe8f5, grass: 0x6fae4f, sand: 0xdcc59a, hemiSky: 0xdff1ff, hemiGround: 0x5d7f3c, hemi: 1.15, sun: 1.6, sunColor: 0xfff4dc },
-  dusk: { sky: 0x1d2a45, fog: 0x2c3856, grass: 0x3b6236, sand: 0x9c8a68, hemiSky: 0x8fa3d6, hemiGround: 0x2c3a22, hemi: 0.75, sun: 0.9, sunColor: 0xffc58a },
-};
+// The course is always ridden by day, also in dark mode: header, panels and buttons follow the theme, the 3D view does not
+const DAY = { sky: 0x9fd3f2, fog: 0xcfe8f5, grass: 0x6fae4f, sand: 0xdcc59a, hemiSky: 0xdff1ff, hemiGround: 0x5d7f3c, hemi: 1.15, sun: 1.6, sunColor: 0xfff4dc };
 const POLE = { red: 0xd2353b, blue: 0x2b66c4, yellow: 0xf2c230, green: 0x2f9a57, white: 0xe7e2d8 };
 
 const lam = c => new THREE.MeshLambertMaterial({ color: c });
@@ -222,11 +220,11 @@ export class HorseView {
     this.camPos = null; this.mouth = new THREE.Vector3();
     this.lost = false;
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; });
-    this.setLook(false);
+    this.setLook();
   }
 
-  setLook(dark) {
-    const L = dark ? LOOKS.dusk : LOOKS.day;
+  setLook() {
+    const L = DAY;
     this.scene.background = new THREE.Color(L.sky);
     this.scene.fog = new THREE.Fog(L.fog, 70, 190);
     this.mats.grass.color.setHex(L.grass); this.mats.sand.color.setHex(L.sand);

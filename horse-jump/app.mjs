@@ -284,7 +284,6 @@ function resize() {
 }
 function draw(dt, snap) { if (view) view.render(game, E, dt, { help: settings.help, snap }); }
 if ('ResizeObserver' in window) new ResizeObserver(resize).observe(field); else window.addEventListener('resize', resize);
-if (view) { view.setLook(Tools.theme.dark()); Tools.theme.onChange(() => { view.setLook(Tools.theme.dark()); draw(0); }); }
 Tools.onLang(() => { heartsShown = -1; renderPanel(); renderHud(); });
 renderSettings(); renderPanel(); renderHud(); resize();
 
