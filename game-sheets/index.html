@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="game-sheets.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-97XH7gXCochhoPUyMIqlAXcgfhGYmzRC0VFIUAcoxIs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-oHOANYvTqiwU68g5gmKqHQMN7daJqCVFuzdYhNZvgdA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -51,6 +51,8 @@ table.gs input{width:100%;min-width:5.5em;height:44px;box-sizing:border-box;bord
 table.gs input.num{min-width:3.2em;text-align:center}
 table.gs input.num.wide{min-width:4.6em}
 table.gs input.num.narrow{min-width:2.6em}
+/* Narrow columns (e.g. the bid) keep their least width; room left over goes to the wide points columns */
+table.gs td:has(> input.num.narrow){width:1px}
 table.gs th input{font-weight:600;text-align:center;min-width:4.5em}
 table.gs input:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 table.gs td.calc{font-weight:600;min-width:3.2em;padding-inline:6px}
@@ -124,7 +126,7 @@ button.box:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
     <fieldset class="seg-group">
       <legend data-i18n="print.orient">Seite</legend>
       <div class="seg">
-        <label><input type="radio" name="orient" value="auto"><span data-i18n="print.auto">Automatisch</span></label>
+        <label><input type="radio" name="orient" value="auto"><span data-i18n="print.auto">Auto</span></label>
         <label><input type="radio" name="orient" value="portrait"><span data-i18n="print.portrait">Hoch</span></label>
         <label><input type="radio" name="orient" value="landscape"><span data-i18n="print.landscape">Quer</span></label>
       </div>
@@ -243,7 +245,7 @@ button.box:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 7298f919c1af</p>
+  <p class="footer-version">Version 1c74665f1e81</p>
   <!-- footer:end -->
 </footer>
 
@@ -282,7 +284,7 @@ Tools.i18n({
   en:{
     title:'Game Sheets',sub:'Fill in and print as an A4 PDF.','sheet.h':'Game sheet','tpl.legend':'Template',players:'Players',
     clear:'Clear',clearLong:'Clear all entries',edit:'Edit',editLong:'Edit template',
-    'print.h':'Print','print.per':'Sheets per A4 page','print.orient':'Page','print.auto':'Automatic','print.portrait':'Portrait','print.landscape':'Landscape',
+    'print.h':'Print','print.per':'Sheets per A4 page','print.orient':'Page','print.auto':'Auto','print.portrait':'Portrait','print.landscape':'Landscape',
     'print.copies':'Copies','print.filled':'Print entries','print.cv':'Preview of the first A4 page','out.share':'Share','out.shareLong':'Share PDF',
     'ed.h':'Edit template','ed.builtin':'Included template: changes are saved as an own template.','ed.title':'Title','ed.note':'Note at the bottom',
     'ed.jsonH':'JSON','ed.json':'Template as JSON (everything)','ed.jsonHint':'Colours, bonus rules and rounds per number of players can be changed here, too. See the help for the structure.',

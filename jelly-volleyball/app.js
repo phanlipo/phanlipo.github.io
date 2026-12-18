@@ -155,6 +155,7 @@
   });
   $('btnPause').addEventListener('click', pause);
   $('btnNew').addEventListener('click', async () => {
+    Tools.menu.close();
     if ((phase === 'play' || phase === 'paused') && game.score[0] + game.score[1] > 0) {
       pause();
       if (!await Tools.confirm(t('newQ'), { action: 'reset' })) return;
