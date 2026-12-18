@@ -5100,8 +5100,9 @@ test.describe('tower-defense tools', () => {
     await open(page, '/tower-defense/');
     let r = await call(page, 'tower_defense_get_state', {});
     expect(r.result).toMatchObject({ phase: 'idle', map: 'meadow', difficulty: 'easy', wave: null, waves_total: 20, lives: null, towers: [], result: null });
-    expect(r.result.best_results).toHaveLength(6);
+    expect(r.result.best_results).toHaveLength(9);
     expect(r.result.best_results).toContainEqual({ map: 'canyon', difficulty: 'hard', waves_survived: 7 });
+    expect(r.result.best_results).toContainEqual({ map: 'fork', difficulty: 'normal', waves_survived: null });
     expect(r.result.best_results).toContainEqual({ map: 'meadow', difficulty: 'easy', waves_survived: null });
     r = await call(page, 'tower_defense_set_game', { map: 'canyon', difficulty: 'hard' });
     expect(r.result).toMatchObject({ phase: 'idle', map: 'canyon', difficulty: 'hard' });

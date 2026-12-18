@@ -11,7 +11,7 @@
       bigWaves: '{w} von {n} Wellen',
       best: 'Bestwert ({map}, {diff}): {w} von {n} Wellen', bestWon: 'Bestwert ({map}, {diff}): alle {n} Wellen geschafft',
       bestNone: 'Noch kein Bestwert ({map}, {diff}).',
-      map_meadow: 'Wiese', map_canyon: 'Schlucht', diff_easy: 'Leicht', diff_normal: 'Mittel', diff_hard: 'Schwer',
+      map_meadow: 'Wiese', map_canyon: 'Schlucht', map_fork: 'Gabelung', diff_easy: 'Leicht', diff_normal: 'Mittel', diff_hard: 'Schwer',
       waveHud: 'Welle {w}/{n}', startWave: 'Welle {w} starten',
       infoFirst: 'Turm wählen und auf ein freies Feld neben dem Weg tippen.',
       infoNext: 'Als Nächstes: {list}.', infoAuto: 'Welle {w} kommt in {s} s.',
@@ -20,18 +20,19 @@
       enemy_soldier: '{n} Krieger', enemy_scout: '{n} Späher', enemy_brute: '{n} Koloss|{n} Kolosse', enemy_giant: '{n} Riese|{n} Riesen',
       upgrade: 'Stufe {lvl} · {cost}', maxLevel: 'Höchste Stufe', sell: 'Verkaufen +{v}',
       noGold: 'Zu wenig Gold – es fehlen {n}.', noPath: 'Auf dem Weg kann man nicht bauen.',
-      built: '{name} gebaut.', upgraded: '{name} auf Stufe {lvl}.', sold: '{name} verkauft: +{v} Gold.',
+      built: '{name} gebaut.', undone: '{name} zurückgenommen, Gold zurück.', upgraded: '{name} auf Stufe {lvl}.', sold: '{name} verkauft: +{v} Gold.',
       waveSay: 'Welle {w} beginnt.', waveDoneSay: 'Welle {w} überstanden: +{b} Gold.', leakSay: 'Ein Angreifer ist durchgekommen. Noch {n} Leben.',
       overSay: 'Spiel vorbei nach {w} Wellen.', wonSay: 'Gewonnen: alle {n} Wellen überstanden.',
       clearQ: 'Alle Bestwerte löschen?', cleared: 'Bestwerte gelöscht', newQ: 'Laufendes Spiel abbrechen und neu beginnen?',
-      speedOn: 'Doppeltes Tempo', speedOff: 'Normales Tempo',
+      speedA: 'Tempo {s}', speedSay: 'Tempo {s}.', autoOn: 'Auto an: die nächste Welle kommt von selbst.', autoOff: 'Auto aus',
       'mcp.set': 'Spiel eingestellt', 'mcp.new': 'Neues Spiel'
     },
     en: {
       title: 'Tower Defense', pause: 'Pause', newGame: 'New game', fieldL: 'Field', cvLabel: 'Field with path, towers and attackers',
-      livesL: 'Lives', goldL: 'Gold', waveL: 'Wave', mapL: 'Map', diffL: 'Difficulty', play: 'Play', speedL: 'Twice as fast',
-      buildL: 'Choose a tower', towerL: 'Selected tower', tower_arrow: 'Archer', tower_cannon: 'Cannon', tower_frost: 'Frost', done: 'Done',
-      settingsH: 'Settings', autoOpt: 'Start the next wave by itself (after 5 seconds)', sound: 'Sounds',
+      livesL: 'Lives', goldL: 'Gold', waveL: 'Wave', mapL: 'Map', diffL: 'Difficulty', play: 'Play', speedT: 'Speed: 1×, 2× or 4×', autoL: 'Auto: start the next wave by itself',
+      buildL: 'Choose a tower', towerL: 'Selected tower', tower_arrow: 'Archer', tower_cannon: 'Cannon', tower_frost: 'Frost',
+      tower_lightning: 'Lightning', tower_fire: 'Fire', done: 'Done',
+      settingsH: 'Settings', autoOpt: 'Start the next wave by itself (after 5 seconds; also with “Auto” next to “Start wave”)', sound: 'Sounds',
       fsOpt: 'Full screen while playing (no status and navigation bar)', vibrate: 'Vibrate when an attacker gets through', clearBest: 'Delete best results',
       paused: 'Paused', resume: 'Resume', again: 'Play again', lost: 'The gate has fallen', won: 'You won!', newBest: 'New best result!',
       intro: 'Build towers next to the path and keep all attackers away from the gate for 20 waves.',
@@ -40,7 +41,7 @@
       bigWaves: '{w} of {n} waves',
       best: 'Best ({map}, {diff}): {w} of {n} waves', bestWon: 'Best ({map}, {diff}): all {n} waves made',
       bestNone: 'No best result yet ({map}, {diff}).',
-      map_meadow: 'Meadow', map_canyon: 'Canyon', diff_easy: 'Easy', diff_normal: 'Medium', diff_hard: 'Hard',
+      map_meadow: 'Meadow', map_canyon: 'Canyon', map_fork: 'Fork', diff_easy: 'Easy', diff_normal: 'Medium', diff_hard: 'Hard',
       waveHud: 'Wave {w}/{n}', startWave: 'Start wave {w}',
       infoFirst: 'Choose a tower and tap a free cell next to the path.',
       infoNext: 'Next: {list}.', infoAuto: 'Wave {w} comes in {s} s.',
@@ -49,11 +50,11 @@
       enemy_soldier: '{n} warrior|{n} warriors', enemy_scout: '{n} scout|{n} scouts', enemy_brute: '{n} brute|{n} brutes', enemy_giant: '{n} giant|{n} giants',
       upgrade: 'Level {lvl} · {cost}', maxLevel: 'Top level', sell: 'Sell +{v}',
       noGold: 'Not enough gold – {n} missing.', noPath: 'You cannot build on the path.',
-      built: '{name} built.', upgraded: '{name} at level {lvl}.', sold: '{name} sold: +{v} gold.',
+      built: '{name} built.', undone: '{name} taken back, gold returned.', upgraded: '{name} at level {lvl}.', sold: '{name} sold: +{v} gold.',
       waveSay: 'Wave {w} begins.', waveDoneSay: 'Wave {w} survived: +{b} gold.', leakSay: 'An attacker got through. {n} lives left.',
       overSay: 'Game over after {w} waves.', wonSay: 'You won: all {n} waves survived.',
       clearQ: 'Delete all best results?', cleared: 'Best results deleted', newQ: 'Abandon the running game and start again?',
-      speedOn: 'Double speed', speedOff: 'Normal speed',
+      speedA: 'Speed {s}', speedSay: 'Speed {s}.', autoOn: 'Auto on: the next wave comes by itself.', autoOff: 'Auto off',
       'mcp.set': 'game set up', 'mcp.new': 'new game'
     }
   });
@@ -67,8 +68,13 @@
 
   /* ---------- Stored settings, best results (waves survived per map and difficulty) and the game between waves ---------- */
   const LS = 'tower-defense.settings.v1', LS_GAME = 'tower-defense.game.v1';
-  const settings = Object.assign({ map: 'meadow', difficulty: 'normal', tower: 'arrow', sound: true, vibrate: true, fullscreen: true, auto: false, fast: false, best: {} },
-    Tools.load(LS, {}));
+  const SPEEDS = [1, 2, 4];
+  const stored = Tools.load(LS, {}) || {};
+  const settings = Object.assign({ map: 'meadow', difficulty: 'normal', tower: 'arrow', sound: true, vibrate: true, fullscreen: true, auto: false, speed: 1, best: {} },
+    stored);
+  if (stored.fast === true && stored.speed == null) settings.speed = 2;   // first version: fast = double speed
+  delete settings.fast;
+  if (!SPEEDS.includes(settings.speed)) settings.speed = 1;
   if (!MAPS.includes(settings.map)) settings.map = 'meadow';
   if (!DIFFS.includes(settings.difficulty)) settings.difficulty = 'normal';
   if (!TYPES.includes(settings.tower)) settings.tower = 'arrow';
@@ -165,7 +171,7 @@
     if (html !== lastInfo) { $('info').innerHTML = html; lastInfo = html; }
     $('btnWave').hidden = game.inWave || !!selected;
     $('waveLabel').textContent = t('startWave', { w: num(game.wave + 1) });
-    $('btnSpeed').setAttribute('aria-pressed', String(settings.fast));
+    renderSpeed();
     $('buildBar').hidden = !!selected; $('towerBar').hidden = !selected;
     for (const b of document.querySelectorAll('#buildBar button')) {
       const type = b.dataset.tower;
@@ -180,6 +186,14 @@
       $('sellLabel').textContent = t('sell', { v: num(E.sellValue(selected)) });
     }
   }
+  // The speed is always visible as text on its button; coloured when faster than normal
+  function renderSpeed() {
+    const s = num(settings.speed) + '×';
+    $('speedLabel').textContent = s;
+    $('btnSpeed').setAttribute('aria-label', t('speedA', { s }));
+    $('btnSpeed').classList.toggle('on', settings.speed > 1);
+    $('btnAuto').setAttribute('aria-pressed', String(settings.auto));
+  }
   function renderSettings() {
     $('optAuto').checked = settings.auto;
     $('optSound').checked = settings.sound;
@@ -190,7 +204,14 @@
   function idleGame() { if (phase === 'idle') game = E.createGame({ map: settings.map, difficulty: settings.difficulty }); }
   for (const b of document.querySelectorAll('#maps button')) b.addEventListener('click', () => { settings.map = b.dataset.map; save(); idleGame(); render(); });
   for (const b of document.querySelectorAll('#diffs button')) b.addEventListener('click', () => { settings.difficulty = b.dataset.diff; save(); idleGame(); render(); });
-  $('optAuto').addEventListener('change', e => { settings.auto = e.target.checked; save(); if (!settings.auto) autoT = 0; });
+  function setAuto(on) {
+    settings.auto = on; save();
+    $('optAuto').checked = on;
+    // Turned on between waves: the next one comes after the usual 5 seconds
+    autoT = on && phase === 'play' && !game.inWave && (game.wave > 0 || game.towers.length) ? 5 : 0;
+    renderSpeed(); renderControls();
+  }
+  $('optAuto').addEventListener('change', e => setAuto(e.target.checked));
   $('optSound').addEventListener('change', e => { settings.sound = e.target.checked; save(); unlockAudio(); });
   $('optVibrate').addEventListener('change', e => { settings.vibrate = e.target.checked; save(); });
   $('optFullscreen').addEventListener('change', e => { settings.fullscreen = e.target.checked; save(); });
@@ -241,9 +262,13 @@
   }
   $('btnWave').addEventListener('click', () => { unlockAudio(); startWave(); });
   $('btnSpeed').addEventListener('click', () => {
-    settings.fast = !settings.fast; save();
-    Tools.toast(t(settings.fast ? 'speedOn' : 'speedOff'));
+    settings.speed = SPEEDS[(SPEEDS.indexOf(settings.speed) + 1) % SPEEDS.length]; save();
+    say(t('speedSay', { s: num(settings.speed) + '×' }));
     renderControls();
+  });
+  $('btnAuto').addEventListener('click', () => {
+    setAuto(!settings.auto);
+    Tools.toast(t(settings.auto ? 'autoOn' : 'autoOff'));
   });
   function upgradeSelected() {
     if (!selected || !E.upgrade(game, selected)) return;
@@ -274,10 +299,19 @@
     if (problem === 'gold') { Tools.toast(t('noGold', { n: num(E.TOWERS[type].cost - game.gold) })); beep(180, 0.08, 0.06); return; }
     if (problem === 'path') { Tools.toast(t('noPath')); return; }
     if (problem) return;
-    E.build(game, type, x, y);
+    const tw = E.build(game, type, x, y);
     say(t('built', { name: name(type) }));
     beep(440, 0.05, 0.07); beep(660, 0.07, 0.07, 0.05);
     keepGame(); renderHud(); renderControls(); draw();
+    // A mistap is undone at once: the tower goes and all its gold comes back (as long as it has not seen a wave)
+    Tools.undo(t('built', { name: name(type) }), () => {
+      if (!game.towers.includes(tw) || !tw.fresh || game.over) return;
+      E.sell(game, tw);
+      if (selected === tw) selected = null;
+      say(t('undone', { name: name(type) }));
+      Tools.diag.log('build undone', { type });
+      keepGame(); renderHud(); renderControls(); draw();
+    });
   }
 
   /* ---------- Pointer and keyboard ---------- */
@@ -318,6 +352,7 @@
     else if (k === 'v') sellSelected();
     else if (k === 'n') startWave();
     else if (k === 'f') $('btnSpeed').click();
+    else if (k === 'a') $('btnAuto').click();
   });
 
   /* ---------- Loop ---------- */
@@ -327,7 +362,7 @@
   function frame(now) {
     raf = 0;
     if (phase !== 'play') return;
-    const real = last ? Math.min(0.1, (now - last) / 1000) : 0, dt = real * (settings.fast ? 2 : 1);
+    const real = last ? Math.min(0.1, (now - last) / 1000) : 0, dt = real * settings.speed;
     last = now;
     for (const f of fx) f.t += real;
     for (let i = fx.length - 1; i >= 0; i--) if (fx[i].t >= fx[i].life) fx.splice(i, 1);
@@ -340,6 +375,10 @@
       } else if (ev.type === 'burst') {
         fx.push({ kind: 'burst', tower: ev.tower, x: ev.x, y: ev.y, r: ev.r, t: 0, life: 0.35 });
         if (ev.tower === 'cannon') beep(90, 0.12, 0.08);
+        else if (ev.tower === 'fire') fx.at(-1).life = 0.25;
+      } else if (ev.type === 'zap') {
+        fx.push({ kind: 'zap', points: ev.points, t: 0, life: 0.25 });
+        beep(1800, 0.05, 0.04); beep(900, 0.06, 0.04, 0.03);
       } else if (ev.type === 'kill') {
         fx.push({ kind: 'gold', x: ev.x, y: ev.y, v: ev.gold, t: 0, life: 0.8 });
         changed = true;
@@ -374,7 +413,7 @@
   function palette() {
     const cs = getComputedStyle(document.documentElement), v = n => cs.getPropertyValue(n).trim();
     P = {};
-    for (const k of ['grass', 'grass-2', 'path', 'path-edge', 'gate', 'spawn', 't-arrow', 't-cannon', 't-frost', 't-base', 't-line',
+    for (const k of ['grass', 'grass-2', 'path', 'path-edge', 'gate', 'spawn', 't-arrow', 't-cannon', 't-frost', 't-lightning', 't-fire', 't-base', 't-line',
       'e-soldier', 'e-scout', 'e-brute', 'e-giant', 'hp', 'hp-bg', 'range', 'range-line', 'bad', 'accent', 'text']) P[k] = v('--' + k);
   }
   function resize() {
@@ -414,6 +453,19 @@
       ctx.fillStyle = color; ctx.fillRect(0, -c * 0.09, c * 0.4, c * 0.18);
       ctx.beginPath(); ctx.arc(0, 0, c * 0.25, 0, 2 * Math.PI); ctx.fill();
       ctx.fillStyle = P['t-base']; ctx.beginPath(); ctx.arc(0, 0, c * 0.08, 0, 2 * Math.PI); ctx.fill();
+    } else if (tw.type === 'lightning') {
+      // A rod with a zigzag bolt
+      ctx.fillStyle = color; ctx.beginPath(); ctx.arc(0, 0, c * 0.24, 0, 2 * Math.PI); ctx.fill();
+      ctx.strokeStyle = P['t-line']; ctx.lineWidth = Math.max(1.5, c * 0.06); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(c * 0.05, -c * 0.2); ctx.lineTo(-c * 0.08, c * 0.02); ctx.lineTo(c * 0.08, c * 0.0); ctx.lineTo(-c * 0.05, c * 0.2); ctx.stroke();
+    } else if (tw.type === 'fire') {
+      // A flame: two pointed drops
+      ctx.rotate(a + Math.PI / 2);
+      for (const [k, col] of [[1, color], [0.55, P['t-lightning']]]) {
+        ctx.fillStyle = col; ctx.beginPath();
+        ctx.moveTo(0, -c * 0.3 * k); ctx.quadraticCurveTo(c * 0.22 * k, c * 0.02, 0, c * 0.2 * k); ctx.quadraticCurveTo(-c * 0.22 * k, c * 0.02, 0, -c * 0.3 * k);
+        ctx.fill();
+      }
     } else {
       ctx.strokeStyle = color; ctx.lineWidth = Math.max(1.5, c * 0.08); ctx.lineCap = 'round';
       for (let i = 0; i < 3; i++) {
@@ -441,24 +493,29 @@
     for (let y = 0; y < ROWS; y++) for (let x = y % 2; x < COLS; x += 2) ctx.fillRect(sx(x, y), sy(x, y), c, c);
     // Path, clipped to the field
     ctx.save(); ctx.beginPath(); ctx.rect(ox, oy, W, H); ctx.clip();
-    const pts = E.PATHS[g.map].pts;
+    const paths = E.PATHS[g.map].paths;
     ctx.lineJoin = 'round'; ctx.lineCap = 'butt';
     for (const [w, col] of [[0.9, P['path-edge']], [0.76, P.path]]) {
       ctx.strokeStyle = col; ctx.lineWidth = c * w;
-      ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, sx(x, y), sy(x, y))); ctx.stroke();
+      for (const { pts } of paths) { ctx.beginPath(); pts.forEach(([x, y], i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, sx(x, y), sy(x, y))); ctx.stroke(); }
     }
     ctx.restore();
-    // Gate in the path's last cell in the field: a wall with battlements across the path and a door in it
-    const p = E.PATHS[g.map], last = p.pts[p.pts.length - 1], prev = p.pts[p.pts.length - 2];
-    const ddx = Math.sign(last[0] - prev[0]), ddy = Math.sign(last[1] - prev[1]);
-    const gx = last[0] - ddx * 0.75, gy = last[1] - ddy * 0.75, gw = c * 0.95, gh = c * 0.42;
-    const [sdx, sdy] = geo.flip ? [ddy, ddx] : [ddx, ddy];   // direction of travel on screen; drawn for "down", battlements facing the attackers
-    ctx.save(); ctx.translate(sx(gx, gy), sy(gx, gy)); ctx.rotate(Math.atan2(sdy, sdx) - Math.PI / 2);
-    ctx.fillStyle = P.gate;
-    ctx.fillRect(-gw / 2, -gh / 2, gw, gh);
-    for (let i = 0; i < 3; i++) ctx.fillRect(-gw / 2 + i * gw * 0.4, -gh / 2 - gh * 0.4, gw * 0.2, gh * 0.45);
-    ctx.fillStyle = P.path; ctx.beginPath(); ctx.arc(0, gh / 2, gh * 0.55, Math.PI, 0); ctx.fill();
-    ctx.restore();
+    // Gate in the path's last cell in the field (once for paths that end together): a wall with battlements across the path and a door in it
+    const gates = new Set();
+    for (const { pts } of paths) {
+      const last = pts[pts.length - 1], prev = pts[pts.length - 2], key = last.join();
+      if (gates.has(key)) continue;
+      gates.add(key);
+      const ddx = Math.sign(last[0] - prev[0]), ddy = Math.sign(last[1] - prev[1]);
+      const gx = last[0] - ddx * 0.75, gy = last[1] - ddy * 0.75, gw = c * 0.95, gh = c * 0.42;
+      const [sdx, sdy] = geo.flip ? [ddy, ddx] : [ddx, ddy];   // direction of travel on screen; drawn for "down", battlements facing the attackers
+      ctx.save(); ctx.translate(sx(gx, gy), sy(gx, gy)); ctx.rotate(Math.atan2(sdy, sdx) - Math.PI / 2);
+      ctx.fillStyle = P.gate;
+      ctx.fillRect(-gw / 2, -gh / 2, gw, gh);
+      for (let i = 0; i < 3; i++) ctx.fillRect(-gw / 2 + i * gw * 0.4, -gh / 2 - gh * 0.4, gw * 0.2, gh * 0.45);
+      ctx.fillStyle = P.path; ctx.beginPath(); ctx.arc(0, gh / 2, gh * 0.55, Math.PI, 0); ctx.fill();
+      ctx.restore();
+    }
     // Range of the selected tower, or of the chosen type under the keyboard cursor
     const show = selected ? { type: selected.type, level: selected.level, x: selected.x, y: selected.y } : cursor && phase === 'play' ? { type: settings.tower, level: 1, x: cursor[0], y: cursor[1] } : null;
     if (show) {
@@ -476,10 +533,11 @@
     if (selected) { ctx.strokeStyle = P.accent; ctx.lineWidth = 3; ctx.strokeRect(sx(selected.x, selected.y) + 1.5, sy(selected.x, selected.y) + 1.5, c - 3, c - 3); }
     // Enemies with a health bar; slowed ones with a frost ring
     for (const e of g.enemies) {
-      const [x, y] = E.pos(g, e.d), r = ENEMY_R[e.type];
+      const [x, y] = E.pos(g, e.d, e.p), r = ENEMY_R[e.type];
       ctx.fillStyle = P['e-' + e.type]; circle(x, y, r); ctx.fill();
       ctx.strokeStyle = P['t-line']; ctx.lineWidth = Math.max(1, c * 0.04); ctx.stroke();
       if (e.armor) { ctx.fillStyle = P['t-base']; circle(x, y, r * 0.4); ctx.fill(); }
+      if (e.burnT > 0) { ctx.strokeStyle = P['t-fire']; ctx.setLineDash([c * 0.08, c * 0.08]); ctx.lineWidth = Math.max(1.5, c * 0.06); circle(x, y, r + 0.12); ctx.stroke(); ctx.setLineDash([]); }
       if (e.slowT > 0) { ctx.strokeStyle = P['t-frost']; ctx.lineWidth = Math.max(1.5, c * 0.07); circle(x, y, r + 0.07); ctx.stroke(); }
       if (e.hp < e.max) {
         const bw = c * Math.max(0.5, r * 2), bx = sx(x, y) - bw / 2, by = sy(x, y) - (r + 0.16) * c;
@@ -493,14 +551,28 @@
         const a = Math.atan2(sy(s.tx, s.ty) - sy(s.x, s.y), sx(s.tx, s.ty) - sx(s.x, s.y)), l = c * 0.3;
         ctx.strokeStyle = P['t-line']; ctx.lineWidth = Math.max(1.5, c * 0.05);
         ctx.beginPath(); ctx.moveTo(sx(s.x, s.y) - Math.cos(a) * l, sy(s.x, s.y) - Math.sin(a) * l); ctx.lineTo(sx(s.x, s.y), sy(s.x, s.y)); ctx.stroke();
-      } else { ctx.fillStyle = s.type === 'cannon' ? P['t-cannon'] : P['t-frost']; circle(s.x, s.y, s.type === 'cannon' ? 0.11 : 0.09); ctx.fill(); }
+      } else { ctx.fillStyle = P['t-' + s.type]; circle(s.x, s.y, s.type === 'cannon' ? 0.11 : 0.09); ctx.fill(); }
     }
     // Effects: bursts, gold for a kill, a red edge when someone gets through
     for (const f of fx) {
       const k = f.t / f.life;
       if (f.kind === 'burst') {
-        ctx.globalAlpha = 1 - k; ctx.strokeStyle = f.tower === 'cannon' ? P['e-scout'] : P['t-frost']; ctx.lineWidth = Math.max(2, c * 0.08);
+        ctx.globalAlpha = 1 - k; ctx.strokeStyle = f.tower === 'cannon' ? P['e-scout'] : P['t-' + f.tower]; ctx.lineWidth = Math.max(2, c * 0.08);
         circle(f.x, f.y, f.r * (0.4 + 0.6 * k)); ctx.stroke(); ctx.globalAlpha = 1;
+      } else if (f.kind === 'zap') {
+        // A jagged line from point to point, a little different every frame
+        ctx.globalAlpha = 1 - k; ctx.strokeStyle = P['t-lightning']; ctx.lineWidth = Math.max(2, c * 0.07); ctx.lineJoin = 'round';
+        ctx.beginPath();
+        f.points.forEach(([x, y], i) => {
+          if (!i) { ctx.moveTo(sx(x, y), sy(x, y)); return; }
+          const [px, py] = f.points[i - 1];
+          for (let j = 1; j <= 3; j++) {
+            const q = j / 4, jx = (Math.random() - 0.5) * 0.25, jy = (Math.random() - 0.5) * 0.25;
+            ctx.lineTo(sx(px + (x - px) * q + jx, py + (y - py) * q + jy), sy(px + (x - px) * q + jx, py + (y - py) * q + jy));
+          }
+          ctx.lineTo(sx(x, y), sy(x, y));
+        });
+        ctx.stroke(); ctx.globalAlpha = 1;
       } else if (f.kind === 'gold') {
         ctx.globalAlpha = 1 - k; ctx.fillStyle = P.accent; ctx.font = `700 ${Math.round(c * 0.36)}px system-ui, sans-serif`; ctx.textAlign = 'center';
         ctx.fillText('+' + num(f.v), sx(f.x, f.y), sy(f.x, f.y) - k * c * 0.6); ctx.globalAlpha = 1;
@@ -519,7 +591,7 @@
   renderSettings(); render(); resize();
 
   Tools.diag.info(() => ({ phase, map: game.map, difficulty: game.difficulty, wave: game.wave, inWave: game.inWave, gold: game.gold, lives: game.lives,
-    towers: game.towers.length, enemies: game.enemies.length, fast: settings.fast, auto: settings.auto, flip: geo.flip, cell: geo.cell, origin: [geo.ox, geo.oy] }));
+    towers: game.towers.length, enemies: game.enemies.length, speed: settings.speed, auto: settings.auto, flip: geo.flip, cell: geo.cell, origin: [geo.ox, geo.oy] }));
 
   /* ---------- WebMCP ---------- */
   const state = () => ({
@@ -534,14 +606,14 @@
   });
   Tools.mcp.register({
     name: 'get_state', title: 'Read game state', readOnly: true,
-    description: 'Reads the tower defense game: phase (idle, play, paused, over), map (meadow = long path, canyon = short path), difficulty (easy, normal, hard), the current wave of 20 and whether it is running, lives, gold, the towers (type arrow, cannon or frost; column 1–9 and row 1–13 of the portrait field; level 1–3), attackers left, the result of a finished game (won or lost), the settings for the next game and the best result (waves survived) per map and difficulty.',
+    description: 'Reads the tower defense game: phase (idle, play, paused, over), map (meadow = long path, canyon = short path, fork = two entries whose paths join), difficulty (easy, normal, hard), the current wave of 20 and whether it is running, lives, gold, the towers (type arrow, cannon, frost, lightning or fire; column 1–9 and row 1–13 of the portrait field; level 1–3), attackers left, the result of a finished game (won or lost), the settings for the next game and the best result (waves survived) per map and difficulty.',
     execute: state
   });
   Tools.mcp.register({
     name: 'set_game', title: 'Set up the next game', label: 'mcp.set',
     description: 'Sets map and/or difficulty for the next game, as on the start card. A running game is not changed. Returns the game state.',
     inputSchema: { type: 'object', properties: {
-      map: { type: 'string', enum: MAPS, description: 'meadow: long winding path; canyon: shorter path, harder.' },
+      map: { type: 'string', enum: MAPS, description: 'meadow: long winding path; canyon: shorter path, harder; fork: attackers come in turns from two entries whose paths join.' },
       difficulty: { type: 'string', enum: DIFFS, description: 'Starting gold, lives and how much the attackers take.' }
     }, additionalProperties: false },
     execute: ({ map, difficulty } = {}) => {
