@@ -1,6 +1,7 @@
 // Split of the Chromium tests over the CI runners by expected duration (tests/shard.mjs).
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { parseLog, durationTable, parseList, weigher, split } from './shard.mjs';
 import { select } from './select.mjs';
 
@@ -21,6 +22,18 @@ test('durations come from the CI log, retries do not count', () => {
 test('the list of Playwright keeps exactly the test lines', () => {
   expect(parseList('Listing tests:\n  [chromium] › a11y.spec.mjs:10:5 › start page (light)\n  [webkit] › browsers.spec.mjs:9:3 › x\nTotal: 2 tests in 2 files\n'))
     .toEqual(['[chromium] › a11y.spec.mjs:10:5 › start page (light)']);
+});
+
+test('the split lists the tests also with the CI reporter (CI=1), and fails instead of listing none', () => {
+  const run = env => spawnSync('node', ['tests/shard.mjs', '1/1', '--grep', 'durations come from the CI log'],
+    { encoding: 'utf8', env: { ...process.env, ...env } });
+  for (const env of [{ CI: '' }, { CI: '1' }]) {
+    const r = run(env);
+    expect(r.status, r.stderr).toBe(0);
+    const lines = r.stdout.trim().split('\n');
+    expect(lines, `CI=${env.CI}`).toHaveLength(1);
+    expect(lines[0]).toMatch(/^\[chromium\] › shard\.spec\.mjs:\d+:1 › durations come from the CI log, retries do not count$/);
+  }
 });
 
 test('weights: the line, else the mean of the file, else 1 s', () => {

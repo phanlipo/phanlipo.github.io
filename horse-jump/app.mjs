@@ -5,8 +5,9 @@ import { HorseView, webglOk } from './scene.mjs';
 Tools.i18n({
   de: {
     paused: 'Pause', resume: 'Weiterreiten', over: 'Runde vorbei', newBest: 'Neuer Bestwert!', again: 'Nochmal',
-    points: '{n} Punkte', clearsN: '{n} Sprünge', statsLine: '{c} fehlerfreie Sprünge · beste Serie {s}',
-    best: 'Bestwert ({tempo}): {p} Punkte, {c} Sprünge', bestNone: 'Noch kein Bestwert ({tempo}).',
+    points: '{n} Punkte', clearsN: '{n} Sprünge', clears1: '1 Sprung', statsLine: '{c} fehlerfreie Sprünge · beste Serie {s}',
+    statsLine1: '1 fehlerfreier Sprung · beste Serie {s}',
+    best: 'Bestwert ({tempo}): {p} Punkte, {c} Sprünge', best1: 'Bestwert ({tempo}): {p} Punkte, 1 Sprung', bestNone: 'Noch kein Bestwert ({tempo}).',
     hearts: '{n} von {of} Herzen', clearPop: '+{n}', knockPop: 'Abwurf!', waterPop: 'Ins Wasser!', missPop: 'Vorbei!',
     sayStart: 'Los geht’s. Lenke vor das Hindernis und springe kurz davor ab.', sayKnock: 'Stange gerissen. Noch {n} Herzen.',
     sayWater: 'Im Wasser gelandet. Noch {n} Herzen.', sayMiss: 'Am Hindernis vorbeigeritten. Noch {n} Herzen.',
@@ -23,8 +24,9 @@ Tools.i18n({
     helpOpt: 'Take-off help: a light mark where the horse should take off', sound: 'Sounds', vibrate: 'Vibrate on faults',
     fsOpt: 'Full screen while playing (no status and navigation bar)', clearBest: 'Delete best scores',
     paused: 'Paused', resume: 'Ride on', over: 'Round over', newBest: 'New best score!', again: 'Again',
-    points: '{n} points', clearsN: '{n} jumps', statsLine: '{c} clear jumps · best run {s}',
-    best: 'Best score ({tempo}): {p} points, {c} jumps', bestNone: 'No best score yet ({tempo}).',
+    points: '{n} points', clearsN: '{n} jumps', clears1: '1 jump', statsLine: '{c} clear jumps · best run {s}',
+    statsLine1: '1 clear jump · best run {s}',
+    best: 'Best score ({tempo}): {p} points, {c} jumps', best1: 'Best score ({tempo}): {p} points, 1 jump', bestNone: 'No best score yet ({tempo}).',
     hearts: '{n} of {of} hearts', clearPop: '+{n}', knockPop: 'Knock-down!', waterPop: 'Splash!', missPop: 'Missed!',
     sayStart: 'Off you go. Steer in front of the fence and take off just before it.', sayKnock: 'Pole down. {n} hearts left.',
     sayWater: 'Landed in the water. {n} hearts left.', sayMiss: 'Rode past the fence. {n} hearts left.',
@@ -99,19 +101,19 @@ function renderPanel() {
   $('panelScore').hidden = idle;
   $('panelScore').textContent = t('points', { n: Tools.fmt(game.score, 0) });
   $('panelStats').hidden = idle;
-  $('panelStats').textContent = t('statsLine', { c: Tools.fmt(game.clears, 0), s: Tools.fmt(game.bestStreak, 0) });
+  $('panelStats').textContent = t(game.clears === 1 ? 'statsLine1' : 'statsLine', { c: Tools.fmt(game.clears, 0), s: Tools.fmt(game.bestStreak, 0) });
   $('panelText').hidden = !idle;
   $('keysText').hidden = !idle;
   const k = idle ? settings.tempo : game.tempo, b = bestOf(k);
   $('best').textContent = b.score || b.clears
-    ? t('best', { tempo: tempoName(k), p: Tools.fmt(b.score, 0), c: Tools.fmt(b.clears, 0) })
+    ? t(b.clears === 1 ? 'best1' : 'best', { tempo: tempoName(k), p: Tools.fmt(b.score, 0), c: Tools.fmt(b.clears, 0) })
     : t('bestNone', { tempo: tempoName(k) });
   $('startLabel').textContent = phase === 'paused' ? t('resume') : over ? t('again') : t('play');
 }
 let heartsShown = -1;
 function renderHud() {
   $('hudScore').textContent = Tools.fmt(game.score, 0);
-  $('hudClears').textContent = t('clearsN', { n: Tools.fmt(game.clears, 0) });
+  $('hudClears').textContent = t(game.clears === 1 ? 'clears1' : 'clearsN', { n: Tools.fmt(game.clears, 0) });
   const hh = $('hudHearts');
   hh.setAttribute('aria-label', t('hearts', { n: game.lives, of: E.LIVES }));
   if (heartsShown !== game.lives) {
@@ -293,6 +295,7 @@ Tools.diag.info(() => {
     phase, webgl: !!view, tempo: game.tempo, score: game.score, clears: game.clears, lives: game.lives, faults: game.faults,
     pos: [r2(game.x), r2(game.z), r2(game.y)], speed: r2(game.v), air: !!game.air, steer: r2(steerNow()),
     next: f ? { kind: f.kind, x: r2(f.x), z: r2(f.z), w: r2(f.w), h: r2(f.h), takeoff: r2(E.takeoffZ(game, f)) } : null,
+    fencesOff: view ? view.mismatch(game) : null,
     help: settings.help, fullscreen: settings.fullscreen
   };
 });

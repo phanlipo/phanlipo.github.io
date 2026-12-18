@@ -246,6 +246,8 @@ export class HorseView {
 
   // Drops meshes of fences that are gone and adds meshes for new ones; knocked fences let their top pole fall
   syncFences(g, dt) {
+    // A new game numbers its fences from 1 again: drop every mesh of the previous one first
+    if (this.shown !== g) { this.shown = g; this.dropFences(() => true); }
     const alive = new Set();
     for (const f of g.fences) {
       alive.add(f.id);
@@ -271,13 +273,27 @@ export class HorseView {
         u.splash.scale.setScalar(0.5 + u.splashT * 1.6); u.splash.material.opacity = 0.8 * (1 - u.splashT);
       }
     }
+    this.dropFences(id => !alive.has(id));
+  }
+
+  dropFences(which) {
     for (const [id, m] of this.fenceMeshes) {
-      if (alive.has(id)) continue;
+      if (!which(id)) continue;
       this.scene.remove(m);
       m.traverse(o => { if (o.isMesh) o.geometry.dispose(); });   // materials are shared, kept
       if (m.userData.splash) m.userData.splash.material.dispose();
       this.fenceMeshes.delete(id);
     }
+  }
+
+  // How many fences of the game are drawn somewhere else than the engine has them, or not at all (diagnostics, tests)
+  mismatch(g) {
+    let n = 0;
+    for (const f of g.fences) {
+      const m = this.fenceMeshes.get(f.id);
+      if (!m || Math.abs(m.position.x + f.x) > 1e-6 || Math.abs(m.position.z - f.z) > 1e-6) n++;
+    }
+    return n;
   }
 
   // Posts every 4 m and trees on both sides, re-placed around the horse each frame (positions fixed per index)
