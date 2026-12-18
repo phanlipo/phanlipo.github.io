@@ -229,6 +229,7 @@
   });
   $('btnPause').addEventListener('click', pause);
   $('btnNew').addEventListener('click', async () => {
+    Tools.menu.close();
     if ((phase === 'play' || phase === 'paused') && (game.wave > 0 || game.towers.length)) {
       pause();
       if (!await Tools.confirm(t('newQ'), { action: 'reset' })) return;

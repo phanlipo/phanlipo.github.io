@@ -376,9 +376,12 @@ test.describe('page', () => {
     await page.clock.runFor(300);
     await onDialog(page, d => d.dismiss(), { once: true });
     await page.click('#btnPause');
+    await openMenuAt(page, '#btnNew');
     await page.click('#btnNew');
+    await expect(page.locator('#appMenu')).not.toBeVisible();
     await expect(page.locator('#panelTitle')).toHaveText('Pause');
     await onDialog(page, d => d.accept(), { once: true });
+    await openMenuAt(page, '#btnNew');
     await page.click('#btnNew');
     await expect(page.locator('#lvLabel')).toHaveText('Level 5 von 30');
     await page.click('#btnPrev');

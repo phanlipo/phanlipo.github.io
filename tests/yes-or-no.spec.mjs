@@ -159,7 +159,8 @@ test('a shared link asks its question without changing the own settings; the lin
   expect(Object.fromEntries(new URLSearchParams(link.hash.slice(1)))).toEqual({ q: 'Willst du mich heiraten?', y: 'Ja, ich will', m: 'Hurra' });
   // Editing turns it into the own question and drops the link part
   await page.fill('#fQuestion', 'Eigene Frage');
-  expect(new URL(page.url()).hash).toBe('');
+  // location itself: page.url() follows history.replaceState only a little later
+  expect(await page.evaluate(() => location.hash)).toBe('');
   expect((await stored(page)).question).toBe('Eigene Frage');
   await closeMenu(page);
   await expect(page.locator('#question')).toHaveText('Eigene Frage');
