@@ -2547,6 +2547,33 @@ test.describe('poems tools', () => {
   });
 });
 
+test.describe('cookbook tools', () => {
+  test('list_recipes, open_recipe with servings and add_recipe', async ({ page }) => {
+    await fakeModelContext(page);
+    await page.goto('/cookbook/');
+    let r = await call(page, 'cookbook_list_recipes', { category: 'kekse' });
+    expect(r.result.recipes.map(x => x.id)).toEqual(['double-chocolate-cookies', 'haferflocken-kekse', 'vanilleschiffchen']);
+    r = await call(page, 'cookbook_list_recipes', { query: 'apfel' });     // title or ingredient ("Äpfel" too)
+    expect(r.result.recipes.map(x => x.id)).toEqual(['bratapfelmarmelade', 'apfelkuchen', 'schoko-frucht-kuchen']);
+    expect((await call(page, 'cookbook_list_recipes', { category: 'xmas' })).ok).toBe(false);
+    r = await call(page, 'cookbook_open_recipe', { id: 'crepes', servings: 5 });
+    expect(r.result).toMatchObject({ id: 'crepes', title: 'Crêpes', servings: 5, unit: 'Stück' });
+    // Half of 250 g Mehl, 500 ml Milch, 4 Eier, 50 g Margarine, 1 Pck. Vanillezucker
+    expect(r.result.ingredients.slice(0, 5)).toEqual([{ amount: '125 g', name: 'Mehl' }, { amount: '250 ml', name: 'Milch' },
+      { amount: '2', name: 'Eier' }, { amount: '25 g', name: 'Margarine oder Butter' }, { amount: '½ Pck.', name: 'Vanillezucker' }]);
+    await expect(page.locator('#rTitle')).toHaveText('Crêpes');
+    await expect(page.locator('#servings')).toHaveText('5 Stück');
+    await expect(page.locator('#toast')).toHaveText('KI-Agent: Rezept geöffnet');
+    expect((await call(page, 'cookbook_open_recipe', { id: 'nope' })).error).toMatch(/Unknown recipe/);
+    r = await call(page, 'cookbook_add_recipe', { title: 'Obstsalat', category: 'sonst', servings: 2, kids: true,
+      ingredients: ['1 Apfel', '2 Bananen'], steps: ['Obst schneiden.', 'Mischen.'] });
+    expect(r.result).toMatchObject({ title: 'Obstsalat', category: 'sonst', kids: true, own: true, servings: 2, unit: 'Portionen' });
+    await expect(page.locator('#rTitle')).toHaveText('Obstsalat');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('cookbook.recipes.v1')).map(x => x.title))).toEqual(['Obstsalat']);
+    expect((await call(page, 'cookbook_add_recipe', { title: 'Leer', ingredients: ['Teig:'], steps: ['x'] })).error).toBe('no ingredient');
+  });
+});
+
 test.describe('text-to-speech tools', () => {
   test.beforeEach(async ({ page }) => open(page, '/text-to-speech/'));
 

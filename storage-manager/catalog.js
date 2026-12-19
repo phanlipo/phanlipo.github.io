@@ -596,6 +596,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "cookbook",
+   "title": "Kochbuch",
+   "titleEn": "Cookbook",
+   "color": "#b4441f",
+   "storage": [
+    "cookbook."
+   ]
+  },
+  {
    "id": "medical-codes",
    "title": "Kodiersysteme",
    "titleEn": "Medical Codes",
