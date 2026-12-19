@@ -401,8 +401,10 @@
     for (const [par, col, amp, base] of [[0.15, C.far, 0.22, 0.55], [0.35, C.near, 0.16, 0.66]]) {
       ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(0, H);
       for (let px = 0; px <= W + 8; px += 8) {
-        const wx = (px + cam.x * s * par) / 90;
-        ctx.lineTo(px, H * base - H * amp * (0.5 + 0.5 * E.noise(wx, 31 + par * 100)) + (cam.y * s * par * 0.3));
+        // Parallax with the fixed scale ppm0, not the zoom s: with s, zooming in or out shifts the hills by
+        // cam.x · Δs · par – hundreds of pixels far along the track, so they raced past when rolling back.
+        const wx = (px + cam.x * ppm0 * par) / 90;
+        ctx.lineTo(px, H * base - H * amp * (0.5 + 0.5 * E.noise(wx, 31 + par * 100)) + (cam.y * ppm0 * par * 0.3));
       }
       ctx.lineTo(W, H); ctx.closePath(); ctx.fill();
     }
