@@ -90,7 +90,7 @@ const FEATURES = ['Kamera', 'Mikrofon', 'Bewegungssensor', 'Standort', 'NFC', 'D
 const TAGS_EN = {
   Alltag: 'Everyday', Arbeit: 'Work', Freizeit: 'Leisure',
   Apotheke: 'Pharmacy', Barcode: 'Barcode', Bierbrauen: 'Homebrewing', Chemie: 'Chemistry', Dokumente: 'Documents', KI: 'AI',
-  Kinder: 'Kids', Lernen: 'Learning', Medizin: 'Medicine', Messen: 'Measuring', Musik: 'Music', Physik: 'Physics', Rechner: 'Calculators', Spiele: 'Games', Sport: 'Sports', Sprache: 'Speech',
+  Kinder: 'Kids', Kochen: 'Cooking', Lernen: 'Learning', Medizin: 'Medicine', Messen: 'Measuring', Musik: 'Music', Physik: 'Physics', Rechner: 'Calculators', Spiele: 'Games', Sport: 'Sports', Sprache: 'Speech',
   Werkzeug: 'Tools', Wetter: 'Weather', Fernsehen: 'TV', Zufall: 'Random', Finanzen: 'Finance', Kommunikation: 'Communication',
   Kamera: 'Camera', Mikrofon: 'Microphone', Bewegungssensor: 'Motion sensor', Standort: 'Location', NFC: 'NFC',
   'Datei öffnen': 'Open file', 'Teilen an App': 'Share to app', Vollbild: 'Full screen', Benachrichtigung: 'Notifications', Kopieren: 'Copy', Verlauf: 'History',
