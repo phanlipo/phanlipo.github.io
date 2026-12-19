@@ -12,7 +12,10 @@ const LINE = new RegExp(`^(${NUM})(?:\\s*[-–]\\s*(${NUM}))?\\s*(.*)$`);
 const UNITS = {
   g: '', kg: '', mg: '', ml: '', cl: '', l: '', EL: '', TL: '', 'Pck.': '', Bund: '', Becher: '', Stück: '', Würfel: '', Handvoll: '', cm: '',
   Packung: 'Packungen', Prise: 'Prisen', Tasse: 'Tassen', Zehe: 'Zehen', Dose: 'Dosen', Glas: 'Gläser', Tüte: 'Tüten',
-  Messerspitze: 'Messerspitzen', Scheibe: 'Scheiben', Liter: '', Päckchen: '', Kugel: 'Kugeln', Blatt: 'Blätter'
+  Messerspitze: 'Messerspitzen', Scheibe: 'Scheiben', Liter: '', Päckchen: '', Kugel: 'Kugeln', Blatt: 'Blätter',
+  // English (recipes-en.js and own recipes written in English)
+  tbsp: '', tsp: '', pack: 'packs', pinch: 'pinches', cup: 'cups', clove: 'cloves', bunch: 'bunches', jar: 'jars', can: 'cans',
+  tub: 'tubs', piece: 'pieces', cube: 'cubes', handful: 'handfuls', slice: 'slices', sachet: 'sachets'
 };
 const UNIT_OF = new Map();
 for(const [u, pl] of Object.entries(UNITS)){ UNIT_OF.set(u, u); if(pl) UNIT_OF.set(pl, u); }
@@ -20,7 +23,12 @@ for(const [u, pl] of Object.entries(UNITS)){ UNIT_OF.set(u, u); if(pl) UNIT_OF.s
 const NOUNS = [['Ei', 'Eier'], ['Zwiebel', 'Zwiebeln'], ['Tomate', 'Tomaten'], ['Avocado', 'Avocados'], ['Limette', 'Limetten'],
   ['Zitrone', 'Zitronen'], ['Vanilleschote', 'Vanilleschoten'], ['Kartoffel', 'Kartoffeln'], ['Apfel', 'Äpfel'],
   ['Portion', 'Portionen'], ['Schale', 'Schalen'], ['Waffel', 'Waffeln'], ['Blech', 'Bleche'], ['Zopf', 'Zöpfe'], ['Brot', 'Brote'],
-  ['Form', 'Formen'], ['Cookie', 'Cookies'], ['Glas', 'Gläser'], ['Pancake', 'Pancakes'], ['Crêpe', 'Crêpes'], ['Keks', 'Kekse'], ['Tasse', 'Tassen'], ['Banane', 'Bananen']];
+  ['Form', 'Formen'], ['Cookie', 'Cookies'], ['Glas', 'Gläser'], ['Pancake', 'Pancakes'], ['Crêpe', 'Crêpes'], ['Keks', 'Kekse'], ['Tasse', 'Tassen'], ['Banane', 'Bananen'],
+  ['egg', 'eggs'], ['onion', 'onions'], ['tomato', 'tomatoes'], ['avocado', 'avocados'], ['lime', 'limes'], ['lemon', 'lemons'],
+  ['pod', 'pods'], ['potato', 'potatoes'], ['apple', 'apples'], ['banana', 'bananas'], ['serving', 'servings'], ['bowl', 'bowls'],
+  ['waffle', 'waffles'], ['tray', 'trays'], ['loaf', 'loaves'], ['plait', 'plaits'], ['tin', 'tins'], ['cookie', 'cookies'],
+  ['glass', 'glasses'], ['pancake', 'pancakes'], ['crêpe', 'crêpes'], ['roll', 'rolls'], ['flatbread', 'flatbreads'],
+  ['biscuit', 'biscuits'], ['cup', 'cups'], ['piece', 'pieces']];
 const SING = new Map(NOUNS.map(([s, p]) => [p, s])), PLUR = new Map(NOUNS);
 
 function num(s){
@@ -53,7 +61,8 @@ function scale(item, factor){
 }
 // Spoons, packs and pieces read better as fractions; weights and volumes as numbers
 const FRACTION_UNITS = new Set(['', 'EL', 'TL', 'Pck.', 'Päckchen', 'Packung', 'Prise', 'Tasse', 'Zehe', 'Dose', 'Glas', 'Tüte', 'Messerspitze',
-  'Scheibe', 'Bund', 'Becher', 'Stück', 'Würfel', 'Handvoll', 'Kugel', 'Blatt']);
+  'Scheibe', 'Bund', 'Becher', 'Stück', 'Würfel', 'Handvoll', 'Kugel', 'Blatt',
+  'tbsp', 'tsp', 'pack', 'pinch', 'cup', 'clove', 'bunch', 'jar', 'can', 'tub', 'piece', 'cube', 'handful', 'slice', 'sachet']);
 function round(q, unit, fmt){
   if(FRACTION_UNITS.has(unit)){
     const whole = Math.floor(q), rest = q - whole;
@@ -101,49 +110,50 @@ const singular = w => SING.get(w) || w;
 /* ---------- Pictures: first match wins (more specific words first: Buttermilch before Butter, Olivenöl before Olive …) ---------- */
 const W = '(?:^|[^a-zäöüß])', E = '(?:$|[^a-zäöüß])';
 const PICS = [
-  ['chocolate', /schoko|nougat|nutella/],
-  ['cocoa', /kakao/],
-  ['cheese', /käse|feta|mozzarella|parmesan|gouda/],
-  ['yogurt', /joghurt|quark|schmand|sahne|crème|creme|skyr/],
-  ['milk', /milch|kefir/],
+  ['chocolate', /schoko|nougat|nutella|chocolate/],
+  ['cocoa', /kakao|cocoa/],
+  ['cheese', /käse|feta|mozzarella|parmesan|gouda|cheese/],
+  ['yogurt', /joghurt|quark|schmand|sahne|crème|creme|skyr|yoghurt|yogurt|cream/],
+  ['milk', /milch|kefir|milk/],
   ['butter', /butter|margarine/],
-  ['honey', /sirup|honig/],
-  ['vanilla', /vanille/],
-  ['sugar', /zucker/],
-  ['baking', /backpulver|natron|gelatine|puddingpulver|wackelpudding/],
-  ['yeast', /hefe/],
-  ['cinnamon', /zimt/],
-  ['mustard', /senf/],
-  ['spice', /curry|paprika|muskat|gewürz|chili|peperoni|ingwer/],
-  ['salt', /salz/],
-  ['pepper', /pfeffer/],
-  ['broth', /brühe|fond|bouillon/],
-  ['tomato', /tomate/],
-  ['olive', /olive(?!nöl)/],
-  ['oil', /öl|balsamico|essig|fett/],
-  ['egg', new RegExp(`${W}(ei|eier|eigelb|eiweiß|eiklar)${E}`)],
-  ['potato', /kartoffel/],
-  ['flour', /mehl|grieß|stärke/],
-  ['garlic', /knoblauch/],
-  ['onion', /zwiebel|lauch|schalotte/],
+  ['honey', /sirup|honig|syrup|honey/],
+  ['vanilla', /vanille|vanilla/],
+  ['sugar', /zucker|sugar/],
+  ['baking', /backpulver|natron|gelatine|puddingpulver|wackelpudding|baking powder|baking soda|bicarbonate|jelly/],
+  ['yeast', /hefe|yeast/],
+  ['cinnamon', /zimt|cinnamon/],
+  ['mustard', /senf|mustard/],
+  ['soda', /ginger ale/],
+  ['spice', /curry|paprika|muskat|gewürz|chili|peperoni|ingwer|nutmeg|spice|ginger/],
+  ['salt', /salz|salt/],
+  ['pepper', /pfeffer|pepper/],
+  ['broth', /brühe|fond|bouillon|stock|broth/],
+  ['tomato', /tomate|tomato/],
+  ['olive', /olive(?!nöl| oil)/],
+  ['oil', /öl|balsamico|essig|fett|oil|vinegar|balsamic|fat/],
+  ['egg', new RegExp(`${W}(ei|eier|eigelb|eiweiß|eiklar|eggs?|egg yolks?|egg whites?)${E}`)],
+  ['potato', /kartoffel|potato/],
+  ['flour', /mehl|grieß|stärke|flour|semolina|starch|locust bean/],
+  ['garlic', /knoblauch|garlic/],
+  ['onion', /zwiebel|lauch|schalotte|onion|leek|shallot/],
   ['avocado', /avocado/],
-  ['apple', /apfel|äpfel/],
-  ['lemon', /zitrone|limette|orange/],
-  ['berry', /kirsch|beere|früchte|obst/],
-  ['raisins', /rosine|traube/],
-  ['nut', /nuss|nüsse|mandel|pinienkern/],
-  ['seeds', /kern|samen|sesam/],
-  ['oats', /hafer|quinoa|müsli|reis|treber/],
-  ['pasta', /nudel|penne|spaghetti|pasta|lasagne|maccheroni/],
-  ['bread', /brot|baguette|crouton|brötchen|toast/],
-  ['cabbage', /kohl|brokkoli/],
-  ['herb', /rucola|salat|petersilie|basilikum|oregano|thymian|rosmarin|salbei|liebstöckel|schnittlauch|dill|kräuter|minze|spinat/],
-  ['ham', /schinken|speck|salami|wurst/],
-  ['meat', /hack|gehacktes|fleisch|hähnchen|huhn|rind|schwein/],
-  ['mushroom', /champignon|pilz/],
-  ['soda', /ginger ale|limonade|cola|sprudel|saft|bier/],
-  ['water', /wasser/],
-  ['ice', new RegExp(`crushed ice|eiswürfel|${W}eis${E}`)],
+  ['apple', /apfel|äpfel|apple/],
+  ['lemon', /zitrone|limette|orange|lemon|lime/],
+  ['berry', /kirsch|beere|früchte|obst|cherr|berr|fruit/],
+  ['raisins', /rosine|traube|raisin|grape/],
+  ['nut', /nuss|nüsse|mandel|pinienkern|almond|nuts?\b/],
+  ['seeds', /kern|samen|sesam|seed/],
+  ['oats', /hafer|quinoa|müsli|reis|treber|oat|muesli|rice|spent grain/],
+  ['pasta', /nudel|penne|spaghetti|pasta|lasagne|maccheroni|macaroni|noodle/],
+  ['bread', /brot|baguette|crouton|brötchen|toast|bread|rolls?\b/],
+  ['cabbage', /kohl|brokkoli|cabbage|broccoli|kale/],
+  ['herb', /rucola|salat|petersilie|basilikum|oregano|thymian|rosmarin|salbei|liebstöckel|schnittlauch|dill|kräuter|minze|spinat|rocket|arugula|lettuce|salad|parsley|basil|thyme|rosemary|sage|lovage|chives|herb|mint|spinach/],
+  ['ham', new RegExp(`schinken|speck|salami|wurst|bacon|sausage|${W}ham${E}`)],
+  ['meat', /hack|gehacktes|fleisch|hähnchen|huhn|rind|schwein|mince|meat|beef|pork|chicken/],
+  ['mushroom', /champignon|pilz|mushroom/],
+  ['soda', /ginger ale|limonade|cola|sprudel|saft|bier|lemonade|juice|beer/],
+  ['water', /wasser|water/],
+  ['ice', new RegExp(`crushed ice|eiswürfel|ice cubes?|${W}(eis|ice)${E}`)],
 ];
 /** Picture (symbol id in ingredients.svg) for an ingredient name; 'bowl' when nothing fits */
 function pic(name){
