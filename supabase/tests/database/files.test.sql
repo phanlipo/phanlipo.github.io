@@ -33,6 +33,15 @@ select results_eq($$ select profile_id from file_topic('files', '50000000-0000-0
 select results_eq($$ select profile_id from file_topic('files', '50000000-0000-0000-0000-000000000001/todo-notes/f-abc123') $$,
   $$ values (null::uuid) $$, 'ohne Thema: nichts');
 
+-- Bucket (als Datenbank-Admin: storage.buckets hat RLS, Angemeldete sehen keine Buckets – der Storage-Dienst liest
+-- sie selbst). public und file_size_limit legt erst der Storage-Dienst an (fehlen sie: privat, Grenze des Projekts)
+select * from (select case when to_regclass('storage.buckets') is null
+  then collect_tap(skip('storage.buckets fehlt (nur Datenbank ohne Storage)', 1))
+  else collect_tap(results_eq($$ select (to_jsonb(b) ->> 'public') is distinct from 'true', coalesce((to_jsonb(b) ->> 'file_size_limit')::bigint, 10485760)
+      from storage.buckets b where id = 'files' $$,
+    $$ values (true, 10485760::bigint) $$, 'Bucket „files“: privat, höchstens 10 MB je Datei'))
+  end) x;
+
 -- ---------- Rechte ----------
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"e0000000-0000-0000-0000-000000000002","app_metadata":{}}';
@@ -57,12 +66,8 @@ select ok(can_write_file('files', '50000000-0000-0000-0000-000000000001/split-co
 set local storage.allow_delete_query = 'true';
 set local request.jwt.claims = '{"sub":"e0000000-0000-0000-0000-000000000002","app_metadata":{}}';
 select * from (select case when to_regclass('storage.objects') is null
-  then collect_tap(skip('storage.objects fehlt (nur Datenbank ohne Storage)', 5))
+  then collect_tap(skip('storage.objects fehlt (nur Datenbank ohne Storage)', 4))
   else collect_tap(
-    -- public und file_size_limit legt erst der Storage-Dienst an (fehlen sie, gilt: privat, Grenze des Projekts)
-    results_eq($$ select (to_jsonb(b) ->> 'public') is distinct from 'true', coalesce((to_jsonb(b) ->> 'file_size_limit')::bigint, 10485760)
-        from storage.buckets b where id = 'files' $$,
-      $$ values (true, 10485760::bigint) $$, 'Bucket „files“: privat, höchstens 10 MB je Datei'),
     lives_ok($$ insert into storage.objects (bucket_id, name, owner)
         values ('files', '50000000-0000-0000-0000-000000000001/todo-notes/notes/f-vic1', auth.uid()) $$,
       'Editor lädt eine Datei ins freigegebene Thema'),
