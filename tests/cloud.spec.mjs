@@ -11,6 +11,7 @@ test.use({ allowedProblems: /supabase\.co|Failed to load resource|ERR_INTERNET_D
 
 const ANNA = '11111111-1111-4111-8111-111111111111';
 const BEN = '22222222-2222-4222-8222-222222222222';
+const CARL = '33333333-3333-4333-8333-333333333333';
 const FAM = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const CLUB = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
 const KEY = `split-costs.p.${hex(FAM)}.group.v1`;
@@ -443,32 +444,39 @@ async function notesDevice(page, fake, user, notes, { state = /abgeglichen \d/ }
   await fake.install(page);
   await page.goto('/todo-notes/');
   await fake.signIn(page, user);
-  await page.evaluate(async ([fam, key, d]) => {
+  await page.evaluate(async ([fam, key, d, png]) => {
     localStorage.setItem('tools.profiles.v1', JSON.stringify({ list: [{ id: fam, name: 'Familie', cloud: true }], active: { 'todo-notes': fam } }));
-    if (d) localStorage.setItem(key, JSON.stringify(d));
-    // The pictures the notes name, kept on this device (the app drops references to missing ones)
-    for (const id of (d || []).flatMap(n => n.imgs)) await Tools.keep.put(id, new Blob(['x'], { type: 'image/png' }));
-  }, [hex(FAM), NOTES, notes || null]);
+    if (d) localStorage.setItem(key, JSON.stringify(d.map(n => Object.assign({}, n, { files: (n.files || []).map(({ content, ...f }) => f) }))));
+    // The pictures and files the notes name, kept on this device
+    for (const id of (d || []).flatMap(n => n.imgs)) await Tools.keep.put(id, new Blob([Uint8Array.from(atob(png.split(',')[1]), c => c.charCodeAt(0))], { type: 'image/png' }));
+    for (const f of (d || []).flatMap(n => n.files || [])) await Tools.keep.put(f.id, new Blob([f.content || 'x'], { type: f.type }));
+  }, [hex(FAM), NOTES, notes || null, PNG]);
   await page.reload();
   await expect(page.locator('.cloud-status')).toContainText(state);
 }
+// A 1 × 1 PNG (pictures from the store come without type: the app recognises PNG by its first bytes)
+const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 const tick = (page, item) => page.locator(`#notes input[data-item="${item}"]`);
 
-test('todo-notes: notes match between two devices; pictures and empty notes stay on the device', async ({ page, browser }) => {
+test('todo-notes: notes match between two devices, pictures through the shared store; empty notes stay on the device', async ({ page, browser }) => {
   const fake = notesServer();
   await notesDevice(page, fake, ANNA, [Object.assign({}, LIST, { imgs: ['img-local1'] }),
     { id: 'e1', kind: 'text', title: '', text: '', items: [], imgs: [], pinned: false, created: 2, updated: 2 }]);
-  // One record per note, without the picture names; the empty note is not sent
+  // One record per note with the picture names; the empty note is not sent; the picture goes to the store
   const live = fake.live('todo-notes', 'notes');
   expect(Object.keys(live)).toEqual(['n.l1']);
   expect(live['n.l1'].title).toBe('Einkauf');
-  expect(live['n.l1']).not.toHaveProperty('imgs');
+  expect(live['n.l1'].imgs).toEqual(['img-local1']);
+  await expect.poll(() => fake.files.map(f => [f.profile_id, f.app, f.topic, f.id, f.owner])).toEqual([[FAM, 'todo-notes', 'notes', 'img-local1', ANNA]]);
 
   const ctx = await browser.newContext();
   const ben = await ctx.newPage();
   await notesDevice(ben, fake, BEN);
   await expect(ben.locator('#notes')).toContainText('Einkauf');
   await expect(ben.locator('#notes')).toContainText('Milch');
+  // Ben's device loads the picture from the store and keeps it
+  await expect(ben.locator('#notes .note-pic img')).toBeVisible();
+  expect(await ben.evaluate(() => Tools.keep.get('img-local1').then(b => b.type))).toBe('image/png');
 
   // Ben writes a new note in the app → server → Anna
   await ben.click('#btnNewNote');
@@ -478,7 +486,7 @@ test('todo-notes: notes match between two devices; pictures and empty notes stay
   await expect.poll(() => Object.values(fake.live('todo-notes', 'notes')).map(n => n.title).sort()).toEqual(['Einkauf', 'Ferien']);
   await syncNow(page);
   await expect(page.locator('#notes')).toContainText('Koffer packen');
-  // Anna's picture reference survives the update of her list from the server
+  // Anna's picture survives the update of her list from the server
   await ben.locator('#notes [data-open="l1"]').click();
   await ben.fill('#edTitle', 'Einkauf Samstag');
   await ben.locator('#editor .dialog-head [data-close]').click();
@@ -554,6 +562,60 @@ test('todo-notes: an AI agent only reads notes in a shared profile', async ({ pa
   for (const e of out.errors) expect(e).toContain('shared profile');
   expect(out.list.total).toBe(1);
   expect(Object.keys(fake.live('todo-notes', 'notes'))).toEqual(['n.l1']);
+});
+
+test('todo-notes: an attached log goes through the shared store; viewers only download; files arriving later are fetched', async ({ page, browser }) => {
+  const fake = notesServer();
+  fake.users.push({ id: CARL, email: 'carl@example.org' });
+  fake.members.push({ profile_id: FAM, user_id: CARL, role: 'viewer' });
+  await notesDevice(page, fake, ANNA, [LIST]);
+  await page.locator('#notes [data-open="l1"]').click();
+  await page.setInputFiles('#pickFile', { name: 'backup.log', mimeType: 'text/plain', buffer: Buffer.from('ERROR disk full\n') });
+  await page.locator('#editor .dialog-head [data-close]').click();
+  // The record names the file, the store holds its content (as it is, under a random id)
+  await expect.poll(() => (fake.live('todo-notes', 'notes')['n.l1'].files || []).map(f => f.name)).toEqual(['backup.log']);
+  const id = fake.live('todo-notes', 'notes')['n.l1'].files[0].id;
+  await expect.poll(() => fake.files.map(f => [f.id, f.bytes.toString()])).toEqual([[id, 'ERROR disk full\n']]);
+
+  // Carl (viewer) gets the note and the file and can read it, offline too
+  const ctx = await browser.newContext();
+  const carl = await ctx.newPage();
+  await notesDevice(carl, fake, CARL);
+  await carl.locator('#notes [data-open="l1"]').click();
+  await expect(carl.locator('#edFiles .meta')).not.toContainText('geladen');
+  await carl.locator('#edFiles button.open').click();
+  await expect(carl.locator('#fvText')).toHaveText('ERROR disk full');
+  await carl.locator('#fileView [data-close]').click();
+  // … but uploads nothing (his own files stay on his device)
+  const before = fake.files.length;
+  await carl.setInputFiles('#pickFile', { name: 'carl.txt', mimeType: 'text/plain', buffer: Buffer.from('x') });
+  await syncNow(carl);
+  await expect(status(carl)).toContainText(/abgeglichen/);
+  expect(fake.files.length).toBe(before);
+  expect(fake.requests.some(r => r.startsWith('POST /storage/v1/object/files/'))).toBe(true);   // only Anna's
+  await ctx.close();
+
+  // A file whose record arrives before its content (uploaded later): fetched again after a few seconds
+  const late = { id: 'f-late1', name: 'deploy.sh', type: 'application/x-sh', size: 10 };
+  const r = fake.records.find(x => x.key === 'n.l1');
+  Object.assign(r, { payload: Object.assign({}, r.payload, { files: [...r.payload.files, late] }), version: r.version + 1, updated_at: fake.now() });
+  await syncNow(page);
+  await page.locator('#notes [data-open="l1"]').click();
+  await expect(page.locator('#edFiles .meta').nth(1)).toContainText('noch nicht geladen');
+  fake.files.push({ profile_id: FAM, app: 'todo-notes', topic: 'notes', id: 'f-late1', owner: BEN, bytes: Buffer.from('echo hi\n'), created_at: fake.now() });
+  await expect(page.locator('#edFiles .meta').nth(1)).not.toContainText('geladen', { timeout: 15000 });
+  expect(await page.evaluate(() => Tools.keep.get('f-late1').then(b => b.type))).toBe('application/x-sh');
+});
+
+test('todo-notes: files no note names any more are removed from the store after a week', async ({ page }) => {
+  const fake = notesServer();
+  const old = '2026-11-01T10:00:00+00:00';
+  fake.files.push(
+    { profile_id: FAM, app: 'todo-notes', topic: 'notes', id: 'f-old', owner: BEN, bytes: Buffer.from('a'), created_at: old },
+    { profile_id: FAM, app: 'todo-notes', topic: 'notes', id: 'f-fresh', owner: BEN, bytes: Buffer.from('b'), created_at: new Date().toISOString() },
+    { profile_id: FAM, app: 'todo-notes', topic: 'notes', id: 'f-used', owner: BEN, bytes: Buffer.from('c'), created_at: old });
+  await notesDevice(page, fake, ANNA, [Object.assign({}, LIST, { files: [{ id: 'f-used', name: 'c.txt', type: 'text/plain', size: 1, content: 'c' }] })]);
+  await expect.poll(() => fake.files.map(f => f.id).sort()).toEqual(['f-fresh', 'f-used']);
 });
 
 /* ---------- Realtime: changes of other devices arrive without waiting for the minute's match ---------- */
