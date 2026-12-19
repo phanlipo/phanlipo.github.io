@@ -12,6 +12,8 @@
 //   fake.sockets                           // open Realtime connections: { user, profile, joined } (records),
 //                                          // rooms: { user, room, key, meta } (private channels "room:<app>:<topic>:<profile>")
 //   fake.devices, fake.mailbox, fake.broadcasts // rooms (migration …_rooms.sql): what the server holds / carried
+//   fake.files                             // Storage, bucket "files" (…_files.sql): { profile_id, app, topic, id,
+//                                          // owner, bytes (Buffer), created_at }
 import { readFileSync } from 'node:fs';
 
 const CLOUD = readFileSync(new URL('../assets/shared/cloud.js', import.meta.url), 'utf8');
@@ -30,6 +32,7 @@ export class FakeSupabase {
     Object.assign(this, { users, profiles, members, topics, records });
     this.devices = [];
     this.mailbox = [];
+    this.files = [];
     this.broadcasts = [];   // { room, from (user id), event, payload } – everything a room carried
     this.sessions = new Map();   // access token → { user, expires }
     this.refresh = new Map();    // refresh token → user id
@@ -172,7 +175,8 @@ export class FakeSupabase {
     const path = url.pathname;
     this.requests.push(`${req.method()} ${path}${url.search}`);
     if (this.offline) return route.abort('internetdisconnected');
-    const body = req.postData() ? JSON.parse(req.postData()) : null;
+    const binary = !/json/.test(req.headers()['content-type'] || '') && path.startsWith('/storage/');
+    const body = binary || !req.postData() ? null : JSON.parse(req.postData());
     const json = (status, data) => route.fulfill({ status, contentType: 'application/json',
       headers: { 'access-control-allow-origin': '*' }, body: data === undefined ? '' : JSON.stringify(data) });
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: {
@@ -201,6 +205,9 @@ export class FakeSupabase {
     if (!s || s.expires * 1000 < Date.now()) return json(401, { code: 'PGRST301', message: 'JWT expired' });
     const u = s.user;
     if (path === '/auth/v1/logout') { this.sessions.delete(auth); return json(204); }
+
+    // ---------- Storage, bucket "files" (rules as in …_files.sql: read = topic_role, write = can_write) ----------
+    if (path.startsWith('/storage/v1/')) return this.storage(route, req, path, body, u, json);
 
     // ---------- REST (only what cloud.js asks) ----------
     const q = {};
@@ -372,6 +379,50 @@ export class FakeSupabase {
       }
     }
     return json(404, { code: 'PGRST205', message: `fake: ${req.method()} ${path} not handled` });
+  }
+
+  storage(route, req, path, body, u, json) {
+    // Errors as Supabase Storage gives them: HTTP 400 with the real status in the body
+    const fail = (statusCode, error, message) => json(400, { statusCode: String(statusCode), error, message });
+    const scope = name => {
+      const m = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/([a-z0-9]+(?:-[a-z0-9]+)*)\/([a-z0-9]+(?:-[a-z0-9]+)*)\/([A-Za-z0-9_-]{1,80})$/.exec(name);
+      return m && { profile_id: m[1], app: m[2], topic: m[3], id: m[4] };
+    };
+    const reads = f => this.topicRole(u, f.profile_id, f.app, f.topic) !== null;
+    const at = f => this.files.find(x => x.profile_id === f.profile_id && x.app === f.app && x.topic === f.topic && x.id === f.id);
+    const rest = decodeURIComponent(path.replace(/^\/storage\/v1\/object\//, ''));
+    const m = req.method();
+    if (m === 'POST' && rest.startsWith('files/')) {
+      const f = scope(rest.slice(6));
+      if (!f || !this.canWrite(u, f.profile_id, f.app, f.topic, u.id)) return fail(403, 'Unauthorized', 'new row violates row-level security policy');
+      if (at(f)) return fail(409, 'Duplicate', 'The resource already exists');
+      const bytes = req.postDataBuffer() || Buffer.alloc(0);
+      if (bytes.length > 10 * 1024 * 1024) return fail(413, 'Payload too large', 'The object exceeded the maximum allowed size');
+      this.files.push(Object.assign(f, { owner: u.id, bytes, created_at: this.now() }));
+      return json(200, { Key: 'files/' + rest.slice(6), Id: 'obj-' + (++this.n) });
+    }
+    if (m === 'GET' && rest.startsWith('authenticated/files/')) {
+      const f = scope(rest.slice(20)), x = f && at(f);
+      // What RLS hides looks like a missing file
+      if (!x || !reads(x)) return fail(404, 'not_found', 'Object not found');
+      return route.fulfill({ status: 200, contentType: 'application/octet-stream', headers: { 'access-control-allow-origin': '*' }, body: x.bytes });
+    }
+    if (m === 'POST' && rest === 'list/files') {
+      const p = String(body.prefix || '').replace(/\/$/, '');
+      const rows = this.files.filter(x => reads(x) && `${x.profile_id}/${x.app}/${x.topic}` === p)
+        .sort((a, b) => a.id.localeCompare(b.id)).slice(+body.offset || 0, (+body.offset || 0) + (+body.limit || 100));
+      return json(200, rows.map(x => ({ name: x.id, id: 'obj-' + x.id, created_at: x.created_at, metadata: { size: x.bytes.length } })));
+    }
+    if (m === 'DELETE' && rest === 'files') {
+      const gone = [];
+      for (const name of body.prefixes || []) {
+        const f = scope(name), x = f && at(f);
+        if (x && reads(x) && this.canWrite(u, x.profile_id, x.app, x.topic, x.owner)) gone.push(x);
+      }
+      this.files = this.files.filter(x => !gone.includes(x));
+      return json(200, gone.map(x => ({ name: `${x.profile_id}/${x.app}/${x.topic}/${x.id}`, bucket_id: 'files' })));
+    }
+    return json(404, { message: `fake: ${m} ${path} not handled` });
   }
 
   // Records of a topic as { key: payload } (deleted ones left out)

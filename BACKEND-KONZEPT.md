@@ -116,8 +116,9 @@ Workflow `.github/workflows/supabase.yml`: bei PRs lokale Instanz + `supabase te
 | 2 | Lokale Profile (auch ohne Konto) in `common.js`: `tool:profiles`, Menü „Profile“, Schlüssel `<präfix>p.<id>.…`, Liste `tools.profiles.v1`; erste App `split-costs` | ✓ lokal; Profil-ID wird später die Cloud-Profil-ID |
 | 3 | `assets/shared/cloud.js` (nur `fetch`, kein `supabase-js`) + Konto im Menü „Profile“; erste App mit geteiltem Thema: `split-costs` (`expenses`) | ✓ Profile, Mitglieder und Freigaben noch per SQL/Dashboard |
 | 4 | Verwaltung in der App (`cloud.js`, Menü „Profile“ → geteiltes Profil → Verwalten): Profile anlegen/umbenennen/löschen, Mitglieder per E-Mail (`find_account`), Rollen, Freigaben und `edit_scope`, Verlassen | ✓ ohne Rollen im Thema und `invite` (Einladen weiter im Dashboard); Verwaltung und Konto inzwischen auf der Seite „Profile & Konto“ (`profiles/`), das Menü „Profile“ der Apps wählt nur noch |
-| 5 | weitere Apps (`todo-notes` ✓; weitere erst bei Bedarf), Realtime ✓; Fotos (Storage) zurückgestellt | ✓ `todo-notes` (`notes`, ein Eintrag je Notiz, Bilder bleiben auf dem Gerät), Zusammenführen gleichzeitiger Änderungen (`merge`), Realtime |
+| 5 | weitere Apps (`todo-notes` ✓; weitere erst bei Bedarf), Realtime ✓; Fotos (Storage) in Phase 7 | ✓ `todo-notes` (`notes`, ein Eintrag je Notiz, Bilder und Dateien seit Phase 7 im Bucket `files`), Zusammenführen gleichzeitiger Änderungen (`merge`), Realtime |
 | 6 | Räume (Presence, Broadcast), Geräteschlüssel, Briefkasten, Ende-zu-Ende-Verschlüsselung; erste App `intercom` (`radio`): Geräte verbinden sich ohne QR-Code, Gespräche je Person, Nachrichten an Abwesende | ✓ im Code; Push bewusst nicht |
+| 7 | Dateien zu Einträgen: Supabase Storage, Bucket `files` (privat, ≤ 10 MB je Datei), Pfad `<profil>/<app>/<thema>/<id>`, Rechte wie bei `records` (`file_role`, `can_write_file`); `Cloud.files(thema)` in `cloud.js`; erste App `todo-notes` (Bilder und angehängte Dateien) | ✓ im Code; Löschen beim Entfernen eines Themas/Profils und Kontingent je Profil offen |
 
 ## Offene Fragen
 

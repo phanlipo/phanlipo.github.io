@@ -59,6 +59,7 @@ Verbindliche Zuordnung von Bedeutung zu Tabler-Name. Alle Namen sind gegen `@tab
 | Neue Datei / New file | `file-plus` | `markdown-editor` |
 | Öffnen, Datei wählen / Open | `folder-open` | `piano` (📂 in `treasure-hunt`) |
 | Datei hierher ziehen (Ablagefläche) / Drop file | `file-upload` | – |
+| Datei anhängen / Attach file | `paperclip` | `todo-notes` |
 | Speichern, Herunterladen / Save, Download | `download` | `paint`, `function-plotter`, `loop-station`, `markdown-editor` |
 | Teilen / Share | `share` | `markdown-editor`, `pdf-viewer` (`paint` hat eine abweichende Variante) |
 | Kopieren / Copy | `copy` | `ai-chat`, `calc-pad` |

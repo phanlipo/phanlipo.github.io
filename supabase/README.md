@@ -1,6 +1,6 @@
 # Supabase: Konten, geteilte Profile, Rollen
 
-Datenbank und Anmeldung für geteilte Profile (Familie, Fußball …) als Code. Warum und wie es in die Apps kommt: [`BACKEND-KONZEPT.md`](../BACKEND-KONZEPT.md). Noch nutzt keine App diesen Ordner; er wird nicht veröffentlicht (kein `index.html`, siehe `isPublished` in `scripts/lib.mjs`).
+Datenbank und Anmeldung für geteilte Profile (Familie, Fußball …) als Code. Warum und wie es in die Apps kommt: [`BACKEND-KONZEPT.md`](../BACKEND-KONZEPT.md). Er wird nicht veröffentlicht (kein `index.html`, siehe `isPublished` in `scripts/lib.mjs`).
 
 | Datei | Inhalt |
 |---|---|
@@ -91,6 +91,7 @@ topic_roles  (profile_id, app, topic, user_id, role)    ← abweichende Rolle ei
 records      (id, profile_id, app, topic, key, payload, version, deleted, created_by, updated_by, …)
 devices      (profile_id, app, topic, device_id, user_id, public_key, seen_at)   ← Geräte eines Raums
 mailbox      (id, profile_id, app, topic, sender, sender_device, recipient, recipient_device, ref, body, expires_at)
+storage.objects im Bucket files: <profil>/<app>/<thema>/<datei-id>   ← Dateien zu Einträgen (Bilder, Anhänge)
 ```
 
 Geltende Rolle in einem Thema (`topic_role()`): Betreiberin und Profil-Admins → `admin`; sonst `topic_roles` → `topics.default_role` → `members.role`; kein Mitglied oder Thema nicht freigegeben → kein Zugriff. Schreiben (`can_write()`): `admin` immer, `editor` bei `edit_scope = 'all'` alles, bei `'own'` nur eigene Einträge, `viewer` nie.
@@ -99,7 +100,10 @@ Server setzt bei Einträgen `created_by`, `updated_by`, Zeiten und `version` (+1
 
 **Räume** (`20261218000000_rooms.sql`, Seite: `Cloud.room` in `cloud.js`): private Realtime-Kanäle `room:<app>:<thema>:<profil>` für Presence und Broadcast. Die Regeln auf `realtime.messages` lassen nur zu, wer das Thema sehen darf (`room_role(realtime.topic())`); `postgres_changes` geht darüber nicht. `devices` hält den öffentlichen Schlüssel je Gerät (der Server setzt `user_id`; nur `seen_at` änderbar; höchstens 10 je Person, älteste fallen weg; wer das Profil verlässt, verliert seine Geräte). `mailbox` hält Nachrichten an Geräte, die gerade nicht da sind: nur Ende-zu-Ende-verschlüsselt (`body` muss `E1.…` sein, ≤ 16 000 Zeichen), Absender = eigenes Gerät, Empfänger = Gerät des Raums (der Server setzt `recipient`), schreiben wie `can_write()`, lesen und löschen nur Absender und Empfänger, 30 Tage, höchstens 2000 je Absender. Was die Datenbank sieht: wer, wann, an wen, wie viel – nie Inhalte.
 
+**Dateien** (`20261219000000_files.sql`, Seite: `Cloud.files` in `cloud.js`): Bucket `files`, privat, höchstens 10 MB je Datei. Der Pfad bestimmt Profil, App und Thema (`file_topic`); lesen darf, wer das Thema sehen darf (`file_role`), hochladen und löschen, wer dort schreiben darf (`can_write_file` = `can_write` mit dem hochladenden Konto als Verfasser). Ändern gibt es nicht (neuer Inhalt = neue ID). Name und Typ einer Datei stehen im Eintrag, nicht im Speicher. Ohne Storage-Dienst (`supabase db start`) legt die Migration nur die Funktionen an; die Tests der Regeln werden dann übersprungen.
+
 ## Noch offen
 
 - Wöchentlich Abweichungen zwischen Projekt und Repo prüfen (`supabase db diff`, `config diff --exit-code`).
 - Funktion `invite` (neue Konten aus der App einladen), Kontingent je Profil, Rollen im Thema (`topic_roles`) in der App.
+- Dateien im Bucket `files`, wenn ein Thema nicht mehr geteilt oder ein Profil gelöscht wird (Storage verbietet Löschen per SQL – bräuchte eine Funktion mit Service-Schlüssel); bis dahin bleiben sie liegen.

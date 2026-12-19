@@ -11,6 +11,8 @@
                POST /auth/v1/verify (code → session), POST /auth/v1/token?grant_type=refresh_token, /logout
      Data      /rest/v1/members, /profiles, /topics, /records, /rpc/topic_role – what a person may see or change
                is decided by the database (row level security, supabase/migrations), the app only follows it.
+     Files     /storage/v1/object/files/<profile>/<app>/<topic>/<id> – files that belong to the records of a topic
+               (Cloud.files, rights as for the records: supabase/migrations/…_files.sql)
      Realtime  wss://…/realtime/v1/websocket (Phoenix protocol, postgres_changes of "records" for the active
                profile) – only announces that something changed; the match itself still goes over REST.
    The publishable key below is public on purpose (it only identifies the project); the secret key never
@@ -674,6 +676,96 @@
     return api;
   }
 
+  /* ---------- Files (Supabase Storage, bucket "files") ----------
+     Files that belong to the records of a topic, e.g. the pictures and attachments of a note. Stored under
+     <profile uuid>/<app>/<topic>/<id>; whoever may see the topic may download, whoever may write in it may upload
+     and delete (edit_scope 'own': editors only their own) – checked by the storage rules (…_files.sql). Name, type
+     and which entry a file belongs to are the app's business and go into its records: the store only sees ids
+     and sizes. A file is never changed – new content gets a new id –, so an id that is already there counts as
+     uploaded. Always sent as application/octet-stream (the store never serves anything as a page).
+       const store = Cloud.files('notes');
+       store.ready()           true in a shared profile while signed in (otherwise the calls throw)
+       await store.put(id, blob)   upload, at most 10 MB (CloudError 'too_large')
+       await store.get(id)     → Blob (without type), or null when the server has no such file (yet)
+       await store.list()      → [{ id, size, created (ISO) }] of the topic
+       await store.remove(ids) → how many were deleted (the rest: not allowed or gone already) */
+  const FILE_ID = /^[A-Za-z0-9_-]{1,80}$/, BUCKET = 'files', MAX_FILE = 10 * 1024 * 1024;
+  async function storage(path, { method = 'GET', json, file, blob, retried } = {}) {
+    const headers = { apikey: API_KEY, Authorization: 'Bearer ' + await token() };
+    let body;
+    if (json !== undefined) { headers['Content-Type'] = 'application/json'; body = JSON.stringify(json); }
+    else if (file !== undefined) { headers['Content-Type'] = 'application/octet-stream'; headers['x-upsert'] = 'false'; body = file; }
+    let r;
+    try {
+      r = await fetch(BASE + '/storage/v1/' + path, { method, headers, body, credentials: 'omit', cache: 'no-store' });
+    } catch (_) { throw new CloudError('offline'); }
+    if (r.ok && blob) return r.blob();
+    const text = await r.text();
+    let j = null;
+    try { j = text ? JSON.parse(text) : null; } catch (_) {}
+    // Storage answers errors as { statusCode: "404", error: "not_found", message } – older versions with HTTP 400
+    const status = r.ok ? r.status : Number(j && j.statusCode) || r.status;
+    if ((status === 401 || (j && /jwt/i.test(String(j.error || j.message || '')))) && !r.ok && !retried) {
+      await token(true);
+      return storage(path, { method, json, file, blob, retried: true });
+    }
+    if (!r.ok) throw new CloudError(String((j && (j.error || j.code)) || 'http_' + status), status, j);
+    return j;
+  }
+  function files(name) {
+    if (!TOPICS[name]) throw new Error(`cloud: topic "${name}" is missing in <meta name="tool:cloud">`);
+    const dir = () => {
+      const a = T.profiles.active();
+      if (!a.cloud) throw new CloudError('local');
+      if (!account()) throw new CloudError('signedOut');
+      return `${uuid(a.id)}/${APP}/${name}`;
+    };
+    const path = id => {
+      if (!FILE_ID.test(String(id))) throw new Error('cloud: not a file id');
+      return `${dir()}/${id}`;
+    };
+    const enc = p => p.split('/').map(encodeURIComponent).join('/');
+    return {
+      ready: () => !!T.profiles.active().cloud && !!account(),
+      async put(id, blob) {
+        if (blob.size > MAX_FILE) throw new CloudError('too_large', 413);
+        try {
+          await storage(`object/${BUCKET}/${enc(path(id))}`, { method: 'POST', file: blob });
+        } catch (e) {
+          if (e.status === 409 || /duplicate|already exists/i.test(`${e.code} ${e.body && e.body.message}`)) return true;
+          throw e;
+        }
+        T.diag.log('cloud: file sent', { topic: name, bytes: blob.size });
+        return true;
+      },
+      async get(id) {
+        try {
+          return await storage(`object/authenticated/${BUCKET}/${enc(path(id))}`, { blob: true });
+        } catch (e) {
+          if (e.status === 404 || /not.?found/i.test(e.code)) return null;
+          throw e;
+        }
+      },
+      async list() {
+        const out = [];
+        for (let offset = 0; ; offset += PAGE) {
+          const rows = await storage(`object/list/${BUCKET}`, { method: 'POST',
+            json: { prefix: dir(), limit: PAGE, offset, sortBy: { column: 'name', order: 'asc' } } }) || [];
+          for (const r of rows) if (r && r.id && FILE_ID.test(r.name))
+            out.push({ id: r.name, size: Number(r.metadata && r.metadata.size) || 0, created: r.created_at });
+          if (rows.length < PAGE) break;
+        }
+        return out;
+      },
+      async remove(ids) {
+        if (!ids.length) return 0;
+        const rows = await storage(`object/${BUCKET}`, { method: 'DELETE', json: { prefixes: ids.map(path) } }) || [];
+        T.diag.log('cloud: files removed', { topic: name, asked: ids.length, removed: rows.length });
+        return rows.length;
+      },
+    };
+  }
+
   /* ---------- Realtime ---------- */
   // One WebSocket per channel (Phoenix protocol, as Supabase Realtime speaks it). live({ name, config, wanted,
   // onJoin, onEvent, label }) keeps the channel open while wanted() is true: joins with the access token, sends
@@ -948,6 +1040,6 @@
     topics: topics.map(tp => Object.assign({ name: tp.name }, tp.info(), { at: undefined })), realtime: records.state(),
     rooms: rooms.length ? rooms.map(r => r.ch.state()).join(',') : undefined } }));
 
-  root.Cloud = { topic, room, mount, signIn, signOut, manage, createProfile, account: () => { const a = account(); return a ? { id: a.user.id, email: a.user.email } : null; },
+  root.Cloud = { topic, files, room, mount, signIn, signOut, manage, createProfile, account: () => { const a = account(); return a ? { id: a.user.id, email: a.user.email } : null; },
     profiles: () => lastProfiles, reload: loadProfiles, TOPICS, URL: BASE };
 })(window);

@@ -282,6 +282,94 @@ test('more pictures in the editor; the viewer pages through them', async ({ page
   await expect(page.locator('#notes .note-pic .more')).toHaveText('+1');
 });
 
+/* ---------- Attached files (logs, scripts …) ---------- */
+const LOG = 'Start 10:00\nWARN disk 91%\nERROR backup failed\n';
+const textFile = (name = 'backup.log', text = LOG, mimeType = 'text/plain') => ({ name, mimeType, buffer: Buffer.from(text) });
+const fileRow = page => page.locator('#edFiles button.open');
+const fileView = page => page.locator('#fileView');
+
+test('a file is attached as it is: preview of the text, copy, save, survives a reload, delete with undo', async ({ page }) => {
+  await privateClipboard(page);
+  await newList(page, 'Server', ['Backup prüfen']);
+  await page.setInputFiles('#pickFile', textFile());
+  await expect(fileRow(page)).toHaveCount(1);
+  await expect(fileRow(page).locator('.name')).toHaveText('backup.log');
+  await expect(fileRow(page).locator('.meta')).toHaveText(`${LOG.length} B`);
+  const [n] = await stored(page);
+  expect(n.files).toEqual([{ id: expect.stringMatching(/^f-/), name: 'backup.log', type: 'text/plain', size: LOG.length }]);
+  // Kept unchanged (not in localStorage)
+  expect(await page.evaluate(id => Tools.keep.get(id).then(b => b.text()), n.files[0].id)).toBe(LOG);
+  await done(page);
+  await expect(page.locator('#notes .note-files')).toHaveText('backup.log');
+
+  await page.reload();
+  await page.locator('#notes .note-open').click();
+  await fileRow(page).click();
+  await expect(fileView(page)).toBeVisible();
+  await expect(page.locator('#fvH')).toHaveText('backup.log');
+  await expect(page.locator('#fvText')).toHaveText(LOG);
+  await expect(page.locator('#fvMeta')).toHaveText(`${LOG.length} B · text/plain · 3 Zeilen`);
+  await expect(page.locator('#fvNote')).toBeHidden();
+  await page.click('#fvCopy');
+  await expect(page.locator('#toast')).toHaveText('Kopiert.');
+  expect(await clipboardText(page)).toBe(LOG);
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#fvSave')]);
+  expect(dl.suggestedFilename()).toBe('backup.log');
+  expect((await (await import('node:fs')).promises.readFile(await dl.path())).toString()).toBe(LOG);
+
+  await page.click('#fvDelete');
+  await expect(fileView(page)).toBeHidden();
+  await expect(fileRow(page)).toHaveCount(0);
+  await page.locator('#toast').getByRole('button', { name: 'Rückgängig' }).click();
+  await expect(fileRow(page)).toHaveCount(1);
+  expect((await stored(page))[0].files).toHaveLength(1);
+});
+
+test('a binary file has no preview; too large files are refused; search and filter find files', async ({ page }) => {
+  await page.setInputFiles('#pickNewFile', [{ name: 'dump.bin', mimeType: 'application/octet-stream', buffer: Buffer.from([0, 1, 2, 3, 255, 0, 7]) },
+    { name: 'riesig.log', mimeType: 'text/plain', buffer: Buffer.alloc(10 * 1024 * 1024 + 1, 65) }]);
+  await expect(editor(page)).toBeVisible();
+  await expect(page.locator('#toast')).toContainText('„riesig.log“ ist größer als 10 MB');
+  await expect(fileRow(page)).toHaveCount(1);
+  await fileRow(page).click();
+  await expect(page.locator('#fvText')).toBeHidden();
+  await expect(page.locator('#fvCopy')).toBeHidden();
+  await expect(page.locator('#fvNote')).toHaveText(/Keine Textdatei/);
+  await page.locator('#fileView [data-close]').click();
+  // A script dropped in: attached as file, its picture as picture
+  await page.evaluate(() => {
+    const dt = new DataTransfer();
+    dt.items.add(new File(['#!/bin/sh\necho hallo\n'], 'deploy.sh', { type: 'application/x-sh' }));
+    document.querySelector('#editor').dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }));
+  });
+  await expect(fileRow(page)).toHaveCount(2);
+  await expect(fileRow(page).nth(1).locator('.name')).toHaveText('deploy.sh');
+  await expect(page.locator('#edFiles li').nth(1).locator('use')).toHaveAttribute('href', /#file-code$/);
+  await page.fill('#edTitle', 'Werkzeug');
+  await done(page);
+  await newList(page, 'Einkauf', ['Milch']);
+  await done(page);
+  await page.fill('#q', 'deploy');
+  await expect(page.locator('#notes .note-title')).toHaveText(['Werkzeug']);
+  await page.fill('#q', '');
+  await page.locator('#filter').getByRole('button', { name: 'Mit Datei' }).click();
+  await expect(page.locator('#notes > li')).toHaveCount(1);
+});
+
+test('kept pictures and files of other profiles survive the tidying up at start', async ({ page }) => {
+  // A note of the profile "Privat" with a picture and a file, then the app in another (local) profile
+  await page.evaluate(async () => {
+    localStorage.setItem('todo-notes.notes.v1', JSON.stringify([{ id: 'a', kind: 'text', title: 'Privat', text: '', items: [],
+      imgs: ['img-privat1'], files: [{ id: 'f-privat1', name: 'a.log', type: 'text/plain', size: 1 }], pinned: false, created: 1, updated: 1 }]));
+    await Tools.keep.put('img-privat1', new Blob(['x'], { type: 'image/png' }));
+    await Tools.keep.put('f-privat1', new Blob(['x'], { type: 'text/plain' }));
+    await Tools.keep.put('f-unused', new Blob(['x'], { type: 'text/plain' }));
+    localStorage.setItem('tools.profiles.v1', JSON.stringify({ list: [{ id: 'arbeit1', name: 'Arbeit' }], active: { 'todo-notes': 'arbeit1' } }));
+  });
+  await page.reload();
+  await expect.poll(() => page.evaluate(() => Tools.keep.names().then(n => n.sort()))).toEqual(['f-privat1', 'img-privat1']);
+});
+
 test.describe('shared to the app', () => {
   test.beforeEach(async ({ page }) => {
     await mockLaunchQueue(page, [photo('geteilt.png', 400, 300)]);
@@ -291,6 +379,19 @@ test.describe('shared to the app', () => {
     await expect(editor(page)).toBeVisible();
     await expect(page.locator('#edImgs img')).toHaveCount(1);
     expect((await stored(page))[0].imgs).toHaveLength(1);
+  });
+});
+
+test.describe('a shared log file', () => {
+  test.beforeEach(async ({ page }) => {
+    await mockLaunchQueue(page, [textFile('app.log'), photo('bild.png', 400, 300)]);
+    await page.goto('/todo-notes/?opened=1');
+  });
+  test('becomes a new note with the file and the picture', async ({ page }) => {
+    await expect(editor(page)).toBeVisible();
+    await expect(page.locator('#edImgs img')).toHaveCount(1);
+    await expect(fileRow(page).locator('.name')).toHaveText('app.log');
+    await expect(page.locator('#toast')).toHaveText('Geteilte Dateien als neue Notiz angelegt.');
   });
 });
 
