@@ -138,6 +138,17 @@ test.describe('phone', () => {
   });
 });
 
+test('step headings: Chatschapuri has three parts, numbers count only the steps', async ({ page }) => {
+  await page.goto('/cookbook/?r=chatschapuri');
+  await expect(page.locator('#rSteps li.head')).toHaveText(['Teig', 'Füllung', 'Formen und backen']);
+  await expect(page.locator('#rSteps input')).toHaveCount(10);
+  await expect(page.locator('#rIng .group')).toHaveText(['Teig', 'Füllung', 'Zum Bestreichen']);
+  await page.click('#btnCopy');
+  const text = await clipboardText(page);
+  expect(text).toContain('\nFormen und backen:\n5. Ofen auf die höchste Temperatur');
+  expect(text).toContain('- 600 g Sauermilchkäse');
+});
+
 test.describe('wide screen', () => {
   test.use({ viewport: { width: 1200, height: 900 } });
   test('list and recipe side by side; the last recipe comes back', async ({ page }) => {

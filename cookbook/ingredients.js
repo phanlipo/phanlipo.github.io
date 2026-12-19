@@ -133,7 +133,7 @@ const PICS = [
   ['raisins', /rosine|traube/],
   ['nut', /nuss|nüsse|mandel|pinienkern/],
   ['seeds', /kern|samen|sesam/],
-  ['oats', /hafer|quinoa|müsli|reis/],
+  ['oats', /hafer|quinoa|müsli|reis|treber/],
   ['pasta', /nudel|penne|spaghetti|pasta|lasagne|maccheroni/],
   ['bread', /brot|baguette|crouton|brötchen|toast/],
   ['cabbage', /kohl|brokkoli/],

@@ -165,6 +165,55 @@ window.RECIPES = [
   ]
 },
 {
+  id: 'biertreber-brot', title: 'Biertreber-Brot', cat: 'brot', pic: 'oats', time: 30,
+  yield: { n: 1, unit: 'Brot' },
+  ingredients: ['250 g frischer Biertreber', '500 g Weizenmehl', '250 ml Bier', '7 g Trockenhefe', '3 TL Salz', 'Fett für die Form'],
+  steps: [
+    'Treber ist das ausgelaugte Malz, das beim Bierbrauen im Sieb übrig bleibt. Er sollte frisch und noch feucht sein – übrigen Treber kann man portionsweise einfrieren.',
+    'Bier leicht erwärmen (lauwarm, nicht heiß) und die Hefe darin verrühren.',
+    'Mehl, Salz und Treber in eine Schüssel geben, das Bier dazugießen und alles etwa 10 Minuten gut durchkneten. Klebt der Teig sehr, noch etwas Mehl dazugeben.',
+    'Den Teig mit einem Tuch abdecken und etwa 1 Stunde an einem warmen Ort gehen lassen.',
+    'Ofen auf 220 °C vorheizen und eine Kastenform einfetten.',
+    'Den Teig kurz durchkneten, in die Form geben und backen, bis die Kruste goldbraun ist (etwa 45 Minuten).',
+    'Klopftest: Klingt es hohl, wenn man von unten gegen das Brot klopft, ist es fertig. Auf einem Gitter abkühlen lassen.'
+  ]
+},
+{
+  id: 'treber-broetchen', title: 'Treber-Brötchen', cat: 'brot', kids: true, time: 30,
+  yield: { n: 8, unit: 'Brötchen' },
+  ingredients: ['100 g frischer Biertreber', '300 g Weizenmehl', '200 ml Milch', '30 g Butter', '1 Pck. Trockenhefe', '1 Prise Salz'],
+  steps: [
+    'Milch lauwarm erwärmen, die Butter darin schmelzen lassen und die Hefe einrühren.',
+    'Mehl, Salz und Treber in einer Schüssel mischen, die Milch dazugießen und alles gut durchkneten, bis ein glatter Teig entsteht.',
+    'Mit einem Tuch abdecken und etwa 1 Stunde gehen lassen.',
+    'Ofen auf 225 °C vorheizen.',
+    'Den Teig in 8 Stücke teilen, mit bemehlten Händen zu Brötchen formen und auf ein Blech mit Backpapier setzen. Wer mag, schneidet sie oben kreuzweise ein.',
+    'Etwa 15 Minuten backen, bis sie goldbraun sind.'
+  ]
+},
+{
+  id: 'chatschapuri', title: 'Chatschapuri (georgisches Käsebrot)', cat: 'brot', kids: true, time: 60,
+  yield: { n: 5, unit: 'Fladen' },
+  ingredients: ['Teig:', '1 kg Mehl', '1 Würfel Hefe', '1 TL Salz', '1 EL Zucker', '2 EL Kefir', '1 TL Margarine', '500 ml lauwarmes Wasser',
+    'Füllung:', '600 g Sauermilchkäse', '200 g russischer Käse', '½ TL Salz', '1 Ei',
+    'Zum Bestreichen:', 'Butter'],
+  steps: [
+    'Teig:',
+    'Hefe und Zucker im lauwarmen Wasser auflösen und ein paar Minuten stehen lassen.',
+    'Mehl und Salz in eine große Schüssel geben, Hefewasser, Kefir und Margarine dazu und alles etwa 10 Minuten zu einem weichen, glatten Teig kneten.',
+    'Zugedeckt etwa 1 Stunde gehen lassen, bis er deutlich größer ist.',
+    'Füllung:',
+    'Beide Käsesorten fein reiben oder zerbröseln und mit Ei und Salz zu einer Masse kneten.',
+    'Formen und backen:',
+    'Ofen auf die höchste Temperatur vorheizen (meist 250 °C).',
+    'Teig und Füllung jeweils in 5 Portionen teilen.',
+    'Jede Teigportion rund ausrollen (etwa 25 cm), eine Kugel Füllung in die Mitte legen, den Rand rundherum zur Mitte hochziehen und gut zusammendrücken.',
+    'Den Fladen umdrehen und vorsichtig flach drücken oder ausrollen, bis er etwa 1 cm dick ist. Mit der Gabel ein paar Mal einstechen.',
+    'Auf einem Blech mit Backpapier 10–15 Minuten backen, bis er goldbraun ist.',
+    'Sofort mit Butter bestreichen und warm in Stücke schneiden.'
+  ]
+},
+{
   id: 'schokobrot', title: 'Schokobrot', cat: 'brot', kids: true, time: 45,
   yield: { n: 1, unit: 'Brot' },
   ingredients: ['450 g Mehl', '1/2 TL Salz', '2 EL Butter', '2 EL Zucker', '2 TL Trockenhefe', '2 EL Kakaopulver', '300 ml lauwarmes Wasser', '100 g gehackte Zartbitterschokolade', 'Butter zum Bestreichen'],
