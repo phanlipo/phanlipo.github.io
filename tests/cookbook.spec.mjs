@@ -133,6 +133,8 @@ test.describe('phone', () => {
     await expect(page.locator('#rSteps label')).toHaveCount(12);
     await switchLang(page, 'en');
     await expect(page.locator('#rTags li').first()).toHaveText('Bread & yeast dough');
+    await expect(page.locator('#rTitle')).toHaveText('Plaited sweet bread');
+    await expect(page.locator('#rTitle')).toHaveAttribute('lang', 'en');
     await expect(page.locator('#btnServReset')).toBeHidden();
     await expect(page.locator('[data-i18n="ingredients"]')).toHaveText('Ingredients');
   });
@@ -147,6 +149,76 @@ test('step headings: Chatschapuri has three parts, numbers count only the steps'
   const text = await clipboardText(page);
   expect(text).toContain('\nFormen und backen:\n5. Ofen auf die höchste Temperatur');
   expect(text).toContain('- 600 g Sauermilchkäse');
+});
+
+test.describe('English', () => {
+  test.use({ locale: 'en-US', viewport: { width: 375, height: 800 } });
+
+  test('every recipe has an English version line by line: same headings, amounts and pictures', async ({ page }) => {
+    await page.goto('/cookbook/');
+    const problems = await page.evaluate(() => {
+      const I = Ingredients, out = [];
+      for (const r of window.RECIPES) {
+        const e = window.RECIPES_EN[r.id];
+        if (!e || !e.title || !e.unit) { out.push(`${r.id}: missing`); continue; }
+        if (e.ingredients.length !== r.ingredients.length) out.push(`${r.id}: ingredient lines`);
+        if (e.steps.length !== r.steps.length) out.push(`${r.id}: step lines`);
+        r.steps.forEach((s, i) => { if (/:$/.test(s) !== /:$/.test(e.steps[i] || '')) out.push(`${r.id}: step heading ${i}`); });
+        r.ingredients.forEach((l, i) => {
+          const d = I.parse(l), n = I.parse(e.ingredients[i] || '');
+          if (!n || !!d.head !== !!n.head) { out.push(`${r.id}: heading ${i}`); return; }
+          if (d.head) return;
+          if (d.q !== n.q || d.q2 !== n.q2) out.push(`${r.id}: amount of ${n.name}`);
+          if (I.pic(d.name) !== I.pic(n.name)) out.push(`${r.id}: picture of ${n.name} (${I.pic(n.name)}, German ${I.pic(d.name)})`);
+        });
+      }
+      return out;
+    });
+    expect(problems).toEqual([]);
+  });
+
+  test('recipes in English: title, scaled amounts with English units, search in both languages', async ({ page }) => {
+    await page.goto('/cookbook/');
+    await page.fill('#q', 'flour');
+    await expect(page.locator('#list .name').first()).toHaveAttribute('lang', 'en');
+    await page.fill('#q', 'Zwiebel');
+    await expect(page.locator('#list .name')).toHaveText(['Curry cabbage', 'French onion soup', 'Ham and mushroom sauce', 'Quinoa patties']);
+    await page.fill('#q', '');
+    await page.locator('#list button.open:has(.name:text-is("Pancakes"))').click();
+    await expect(page.locator('#servings')).toHaveText('4 servings');
+    await expect(page.locator('#rIng .ing').nth(0)).toHaveAccessibleName('3 eggs');
+    await page.click('#btnLess');
+    await page.click('#btnLess');
+    await page.click('#btnLess');
+    await expect(page.locator('#servings')).toHaveText('1 serving');
+    await expect(page.locator('#rIng .ing').nth(0)).toHaveAccessibleName('¾ egg');
+    await expect(page.locator('#rIng .ing').nth(1)).toHaveAccessibleName('¼ pinch salt');
+    await expect(page.locator('#rIng .ing').nth(3)).toHaveAccessibleName('½ cup milk');
+    await expect(page.locator('#rSteps label').first()).toContainText('Separate the eggs.');
+    // Ticks stay when switching to German (same lines)
+    await page.locator('#rIng .ing').nth(3).click();
+    await switchLang(page, 'de');
+    await expect(page.locator('#rTitle')).toHaveAttribute('lang', 'de');
+    await expect(page.locator('#rIng .ing').nth(3)).toHaveAccessibleName('½ Becher Milch');
+    await expect(page.locator('#rIng .ing').nth(3)).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  test('an own recipe written in English keeps its language and gets pictures for English names', async ({ page }) => {
+    await page.goto('/cookbook/');
+    await page.click('#btnAdd');
+    await expect(page.locator('#fUnit')).toHaveValue('servings');
+    await page.fill('#fTitle', 'Fruit salad');
+    await page.fill('#fIng', '2 apples\n1 banana\n1 handful raisins\n1 tbsp honey');
+    await page.fill('#fSteps', 'Cut the fruit.\nMix everything.');
+    await page.click('#editDlg button[type="submit"]');
+    await expect(page.locator('#rTitle')).toHaveText('Fruit salad');
+    expect(await page.locator('#rIng .ing use').evaluateAll(u => u.map(x => x.getAttribute('href').split('#')[1])))
+      .toEqual(['apple', 'bowl', 'raisins', 'honey']);
+    await switchLang(page, 'de');
+    await expect(page.locator('#rTitle')).toHaveAttribute('lang', 'en');
+    await expect(page.locator('#rIng .ing').nth(0)).toHaveAccessibleName('2 apples');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('cookbook.recipes.v1'))[0].lang)).toBe('en');
+  });
 });
 
 test.describe('wide screen', () => {

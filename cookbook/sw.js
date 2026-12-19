@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "cookbook";
-const VERSION = '29203c13d254';
+const VERSION = '89556c8dd888';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",
@@ -15,6 +15,7 @@ const FILES = [
   "ingredients.js",
   "ingredients.svg",
   "manifest.webmanifest",
+  "recipes-en.js",
   "recipes.js",
   "../assets/base.css",
   "../assets/common.js",
