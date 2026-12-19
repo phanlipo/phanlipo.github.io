@@ -83,6 +83,19 @@ test('categories, search and random', async ({ page }) => {
   expect(POEMS.filter(p => p.cats.includes('weihnachten')).map(p => p.title)).toContain(title);
 });
 
+test('the list shows the length of every poem in lines', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 740 });
+  await page.goto(URL_);
+  // Advent, Advent: five verses, one stanza
+  await expect(page.locator('#list .open[data-id="advent-advent"] .meta')).toHaveText('Volksgut · 5 Zeilen');
+  for (const p of POEMS) {
+    const verses = p.text.split('\n').filter(l => l.trim() !== '').length;
+    await expect(page.locator(`#list .open[data-id="${p.id}"] .len`), p.id).toHaveText(` · ${verses.toLocaleString('de-DE')} Zeile${verses === 1 ? '' : 'n'}`);
+  }
+  await switchLang(page, 'en');
+  await expect(page.locator('#list .open[data-id="advent-advent"] .meta')).toHaveText('Traditional · 5 lines');
+});
+
 test('favourites: star in the list and on the poem, filter, kept after a reload', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 740 });
   await page.goto(URL_);

@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="poems.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-X7yMrHcln0Kd41Y0tJVNPDD4WH9AkEZPwiD3VqRtZVU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-vgs+pFxRoUGBQx8AofBzLoU4rSH6M4+jGkUAseORsYQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -44,6 +44,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
 .search-row .form-field{flex:1;margin:0}
 .chips{margin-block:4px 8px}
 .list-rows .meta .lang{display:inline-block;margin-inline-start:6px;padding:0 5px;border:1px solid var(--border);border-radius:4px;font-size:11px;font-weight:600;line-height:16px}
+.list-rows .meta .len{white-space:nowrap}
 .fav[aria-pressed="true"] .ic{fill:currentColor;color:var(--accent)}
 .count{margin:4px 0 0;font-size:13px;color:var(--muted)}
 /* Poem */
@@ -233,7 +234,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version c9fa5c3df7fc</p>
+  <p class="footer-version">Version ffcf5e3c9539</p>
   <!-- footer:end -->
 </footer>
 
@@ -253,7 +254,7 @@ Tools.i18n({
     noMatch:'Kein Gedicht passt zur Suche.',excerpt:'Auszug',read:'Vorlesen',stop:'Stopp',by:'von',
     noSpeech:'Dieser Browser kann nicht vorlesen.',reading:'Liest vor … Zeile {i} von {n}',done:'Fertig vorgelesen.',
     favAdded:'Als Favorit gemerkt',favRemoved:'Aus den Favoriten entfernt',copied:'Gedicht kopiert',copyFail:'Kopieren nicht möglich',
-    favOf:'Favorit: {t}',inEnglish:'Englisch',authorAll:'Alle Gedichte von {a}',
+    favOf:'Favorit: {t}',lines:'{n} Zeilen',lines1:'1 Zeile',inEnglish:'Englisch',authorAll:'Alle Gedichte von {a}',
     'mcp.open':'Gedicht geöffnet','mcp.read':'Vorlesen','mcp.fav':'Favorit geändert'
   },
   en:{
@@ -269,7 +270,7 @@ Tools.i18n({
     noMatch:'No poem matches the search.',excerpt:'Excerpt',read:'Read aloud',stop:'Stop',by:'by',
     noSpeech:'This browser cannot read aloud.',reading:'Reading … line {i} of {n}',done:'Finished reading.',
     favAdded:'Kept as a favourite',favRemoved:'Removed from favourites',copied:'Poem copied',copyFail:'Copying is not possible',
-    favOf:'Favourite: {t}',inEnglish:'English',authorAll:'All poems by {a}',
+    favOf:'Favourite: {t}',lines:'{n} lines',lines1:'1 line',inEnglish:'English',authorAll:'All poems by {a}',
     'mcp.open':'Poem opened','mcp.read':'Reading aloud','mcp.fav':'Favourite changed'
   }
 });
@@ -292,6 +293,9 @@ let query='';
 let current=null;          // poem shown
 const wide=()=>matchMedia('(min-width:861px)').matches;
 const author=p=>p.author||t('trad');
+// Length shown in the list: number of verses (empty lines between stanzas do not count)
+const lineCount=new Map(POEMS.map(p=>[p.id,p.text.split('\n').filter(l=>l.trim()).length]));
+const lengthText=p=>{ const n=lineCount.get(p.id); return n===1?t('lines1'):t('lines',{n:Tools.fmt(n,0)}); };
 const norm=s=>s.toLocaleLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/ß/g,'ss');
 const searchText=new Map(POEMS.map(p=>[p.id,norm([p.title,p.author,p.text].join(' '))]));
 
@@ -319,7 +323,7 @@ $('cats').addEventListener('click',e=>{
 function renderList(){
   const list=filtered();
   $('list').innerHTML=list.map(p=>`<li${current&&current.id===p.id?' class="current"':''}>
-    <button type="button" class="open" data-id="${p.id}"${current&&current.id===p.id?' aria-current="true"':''}><span class="name">${Tools.esc(p.title)}</span><span class="meta">${Tools.esc(author(p))}${p.lang==='en'?`<span class="lang" title="${Tools.esc(t('inEnglish'))}">EN</span>`:''}</span></button>
+    <button type="button" class="open" data-id="${p.id}"${current&&current.id===p.id?' aria-current="true"':''}><span class="name">${Tools.esc(p.title)}</span><span class="meta">${Tools.esc(author(p))}<span class="len"> · ${Tools.esc(lengthText(p))}</span>${p.lang==='en'?`<span class="lang" title="${Tools.esc(t('inEnglish'))}">EN</span>`:''}</span></button>
     <button type="button" class="btn icon fav" data-fav="${p.id}" aria-pressed="${favs.has(p.id)}" aria-label="${Tools.esc(t('favOf',{t:p.title}))}" title="${Tools.esc(t('favOf',{t:p.title}))}">${Tools.icon('star')}</button></li>`).join('');
   const empty=!list.length;
   $('empty').hidden=!empty;
