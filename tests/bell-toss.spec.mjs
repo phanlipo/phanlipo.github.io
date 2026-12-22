@@ -1,6 +1,6 @@
 // Glockenwurf: the engine against values worked out here (flight, preview, breaking, ringing, splitting, stars), every
 // level stands still by itself and can be won within par with a stored solution (scripts/bell-solve.mjs). In the page:
-// pull and let go, cancel, keyboard, splitting by tap, won and lost, stars survive a reload, level choice, English.
+// target by tap and drag (real touch), arc slider, shoot button, keyboard, splitting, won and lost, stars survive a reload, level choice, English.
 // The page tests stop the page's clock.
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
@@ -38,6 +38,27 @@ test.describe('engine', () => {
     expect(y).toBeCloseTo(3.6105, 3);
     // Iron leaves 14 % slower
     expect(Math.hypot(...Object.values(E.velocity('iron', 45, 0.5)))).toBeCloseTo(8.6, 6);
+  });
+
+  test('aiming: every arc goes through the target; out of reach it moves to where the ball gets', () => {
+    for (const type of ['clay', 'iron', 'rubber']) for (const [x, y] of [[5, 0], [9, 2], [12, 5], [18, 1]]) {
+      let last = -90;
+      for (const arc of [0, 0.25, 0.5, 0.75, 1]) {
+        const a = E.aim(type, x, y, arc), name = `${type} ${x}/${y} arc ${arc}`;
+        expect([a.x, a.y], name).toEqual([x, expect.closeTo(Math.max(y, E.BALLS[type].r), 9)]);
+        expect(a.angle, name).toBeGreaterThan(last);
+        last = a.angle;
+        // Fly it for real, without anything in the way, and take the smallest distance to the target
+        const g = E.createGame(level({ balls: [type], bells: [[18, 9, 'hang']] }));
+        E.shoot(g, a.angle, a.power);
+        let near = Infinity;
+        while (g.phase === 'fly' && ball(g)) { near = Math.min(near, Math.hypot(ball(g).x - x, ball(g).y - a.y)); E.step(g); }
+        expect(near, name).toBeLessThan(0.12);
+      }
+    }
+    // Highest point at 10 m: v²/2g − g·10²/2v² = 13.06 − 1.91 = 11.15 above the muzzle, 0.15 kept in reserve
+    expect(E.aim('clay', 12, 50, 0.5).y).toBeCloseTo(1.3 + 256 / 19.6 - 980 / 512 - 0.15, 6);
+    expect(E.aim('clay', 0, 1, 0.5).x).toBe(5);
   });
 
   test('glass breaks, stone does not; a gentle touch does not ring a bell, a hard one does', () => {
@@ -108,41 +129,70 @@ const open = async (page, stored) => {
   if (stored) await page.addInitScript(([k, v]) => { if (!localStorage.getItem(k)) localStorage.setItem(k, v); }, [LS, JSON.stringify({ sound: false, vibrate: false, ...stored })]);
   await page.goto('/bell-toss/');
 };
-// From the start values 35° and 70 % to angle and power with the arrow keys, then shoot
-async function keysShoot(page, angle, percent) {
-  await page.focus('#cv');
-  for (let i = 0; i < Math.abs(angle - 35); i++) await page.keyboard.press(angle < 35 ? 'ArrowDown' : 'ArrowUp');
-  for (let i = 0; i < Math.abs(percent - 70); i++) await page.keyboard.press(percent < 70 ? 'ArrowLeft' : 'ArrowRight');
-  await page.keyboard.press(' ');
+// Tap the field at a point in metres (scale and ground as the page lays them out: read back from the diagnostics)
+const targetOf = async page => JSON.parse((await page.evaluate(() => Tools.diag.text())).match(/^target: (.*)$/m)[1]);
+async function tapAt(page, x, y) {
+  const b = await page.locator('#cv').boundingBox(), s = Math.min(b.width / 19.4, b.height / 9.5), h = b.height / s;
+  const ground = Math.min(6, Math.max(1.2, h * 0.2));
+  await page.touchscreen.tap(b.x + (x + Math.max(0, (b.width / s - 20) / 2)) * s, b.y + (h - ground - y) * s);
 }
 test.describe('page', () => {
+  test.use({ hasTouch: true });
   test.beforeEach(async ({ page }) => {
     await page.clock.install({ time: 0 });
     await page.setViewportSize({ width: 375, height: 740 });
   });
 
-  test('pull and let go shoots away from the pull; pulling back cancels', async ({ page }) => {
+  test('by finger: tap sets the target, dragging moves it, nothing is shot before the button', async ({ page }) => {
     await open(page);
-    await expect(page.locator('#tip')).toContainText('Finger aufsetzen');
-    await page.mouse.move(250, 400);
-    await page.mouse.down();
-    await page.mouse.move(190, 460);
-    // 60 px left and 60 px down: 45°, √(60² + 60²) / 130 = 65 %
-    await expect(page.locator('#hudAim')).toHaveText('Ton · 45° · 65 %');
-    await page.mouse.move(251, 401);
-    await page.mouse.up();
+    await expect(page.locator('#tip')).toContainText('Tippe dorthin');
+    await tapAt(page, 12, 2);
+    let [x, y] = await targetOf(page);
+    expect(Math.abs(x - 12)).toBeLessThan(0.15);
+    expect(Math.abs(y - 2)).toBeLessThan(0.15);
+    // A real touch drag far away from the target: 38 px right and 19 px up at 375 / 19.4 = 19.3 px per metre
+    const cdp = await page.context().newCDPSession(page), touch = (type, px, py) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: px, y: py }] });
+    await touch('touchStart', 100, 300); await touch('touchMove', 120, 290); await touch('touchMove', 138, 281); await touch('touchEnd');
+    const before = [x, y];
+    [x, y] = await targetOf(page);
+    expect(Math.abs(x - before[0] - 38 / 19.3)).toBeLessThan(0.15);
+    expect(Math.abs(y - before[1] - 19 / 19.3)).toBeLessThan(0.15);
     expect(await info(page)).toMatchObject({ phase: 'aim', balls: 3 });
-    await page.mouse.move(250, 400);
-    await page.mouse.down();
-    await page.mouse.move(190, 460);
-    await page.mouse.up();
-    expect(await info(page)).toMatchObject({ phase: 'fly', balls: 2, angle: 45, power: 0.65 });
+    await page.locator('#btnShoot').tap();
+    expect(await info(page)).toMatchObject({ phase: 'fly', balls: 2 });
     await expect(page.locator('#hudAim')).toHaveText('Kugeln: 2');
+    await expect(page.locator('#btnShoot')).toBeDisabled();
+    // The target stays for the next ball
+    await page.clock.runFor(10000);
+    expect(await targetOf(page)).toEqual([x, y]);
+  });
+
+  test('the arc slider changes the angle, not the target', async ({ page }) => {
+    await open(page);
+    await tapAt(page, 12, 2);
+    const at = await targetOf(page);
+    await page.locator('#arc').fill('0');
+    const flat = await info(page);
+    await page.locator('#arc').fill('100');
+    const high = await info(page);
+    expect(flat.angle).toBeLessThan(20);
+    expect(high.angle).toBeGreaterThan(75);
+    expect(await targetOf(page)).toEqual(at);
+  });
+
+  test('held sideways the controls stand next to the field', async ({ page }) => {
+    await page.setViewportSize({ width: 740, height: 375 });
+    await open(page);
+    const f = await page.locator('#cv').boundingBox(), b = await page.locator('#btnShoot').boundingBox();
+    expect(b.x).toBeGreaterThanOrEqual(f.x + f.width);
+    expect(b.y + b.height).toBeLessThanOrEqual(375);
+    expect(f.height).toBeGreaterThan(250);
   });
 
   test('won: result with stars, kept over a reload, next level', async ({ page }) => {
     await open(page, { level: 1 });
-    await keysShoot(page, 19, 94);
+    await tapAt(page, 12, 2.2);
+    await page.locator('#btnShoot').tap();
     await page.clock.runFor(4000);
     await expect(page.locator('#panelTitle')).toHaveText('Alle Glocken läuten!');
     await expect(page.locator('#panelText')).toHaveText('Geschafft mit 1 Kugel.');
@@ -164,7 +214,7 @@ test.describe('page', () => {
     await open(page, { level: 1 });
     for (let i = 0; i < 3; i++) {
       await page.evaluate(() => document.querySelector('#cv').focus());
-      if (!i) for (let k = 0; k < 70; k++) await page.keyboard.press('ArrowLeft');
+      if (!i) { await tapAt(page, 18, 3); await page.locator('#arc').fill('100'); await page.focus('#cv'); }   // high over the bell at 12 m
       await page.keyboard.press(' ');
       await page.clock.runFor(10000);
     }
@@ -178,15 +228,18 @@ test.describe('page', () => {
     expect(await info(page)).toMatchObject({ phase: 'aim', balls: 3 });
   });
 
-  test('a tap in flight splits the triplet', async ({ page }) => {
+  test('the button splits the triplet in flight', async ({ page }) => {
     await open(page, { level: 5 });
     await expect(page.locator('#tip')).toContainText('Drilling');
     const { bodies } = await info(page);
-    await keysShoot(page, 60, 70);
+    await tapAt(page, 14, 5);
+    await page.locator('#btnShoot').tap();
     await page.clock.runFor(200);
     expect((await info(page)).bodies).toBe(bodies + 1);
-    await page.locator('#cv').click();
+    await expect(page.locator('#btnShoot')).toHaveText('Aufteilen');
+    await page.locator('#btnShoot').tap();
     expect((await info(page)).bodies).toBe(bodies + 3);
+    await expect(page.locator('#btnShoot')).toBeDisabled();
   });
 
   test('deleting the stars asks first', async ({ page }) => {
@@ -202,7 +255,8 @@ test.describe('page', () => {
     test.use({ locale: 'en-US' });
     test('texts in English', async ({ page }) => {
       await open(page, { level: 6 });
-      await expect(page.locator('#hudAim')).toHaveText('Iron · 35° · 70%');
+      await expect(page.locator('#hudAim')).toHaveText('Iron');
+      await expect(page.locator('#btnShoot')).toHaveText('Shoot');
       await expect(page.locator('#tip')).toHaveText('Iron: heavy, flies less far, clears stones away.');
     });
   });

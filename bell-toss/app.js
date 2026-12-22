@@ -4,10 +4,10 @@
   'use strict';
   Tools.i18n({
     de: {
-      level: 'Level {n}', bells: '{a} von {b} Glocken geläutet', aim: '{a}° · {p} %', ballsLeft: 'Kugeln: {n}',
+      level: 'Level {n}', bells: '{a} von {b} Glocken geläutet', ballsLeft: 'Kugeln: {n}',
       clay: 'Ton', trio: 'Drilling', iron: 'Eisen', rubber: 'Gummi',
-      tipPull: 'Finger aufsetzen, vom Ziel weg ziehen, loslassen. Läute alle Glocken!',
-      tipTrio: 'Drilling: im Flug auf das Spielfeld tippen, dann werden es drei Kugeln.',
+      tipAim: 'Tippe dorthin, wo die Kugel treffen soll, und wähle unten den Bogen.', shoot: 'Schießen', split: 'Aufteilen',
+      tipTrio: 'Drilling: im Flug „Aufteilen“ antippen, dann werden es drei Kugeln.',
       tipIron: 'Eisen: schwer, fliegt kürzer, räumt Steine weg.', tipRubber: 'Gummi: prallt stark ab.',
       par: 'Drei Sterne mit höchstens {n} {w}', ball1: 'Kugel', ballN: 'Kugeln',
       won: 'Alle Glocken läuten!', lost: 'Keine Kugeln mehr', used: 'Geschafft mit {n} {w}.', lostText: '{a} von {b} Glocken haben geläutet.',
@@ -16,12 +16,12 @@
     },
     en: {
       title: 'Bell Toss', restart: 'Start level again', fieldL: 'Playing field', cvLabel: 'Spring catapult and towers with bells', next: 'Next level', again: 'Try again',
-      levelsH: 'Choose a level', close: 'Close', settingsH: 'Settings', guide: 'Aiming help: show the start of the flight path', sound: 'Sounds',
+      levelsH: 'Choose a level', close: 'Close', settingsH: 'Settings', guide: 'Show the whole flight path up to the target', arc: 'Arc', arcLow: 'flat', arcHigh: 'high', padL: 'Aiming', sound: 'Sounds',
       vibrate: 'Vibrate when a bell rings', clearStars: 'Delete stars',
-      level: 'Level {n}', bells: '{a} of {b} bells rung', aim: '{a}° · {p}%', ballsLeft: 'Balls: {n}',
+      level: 'Level {n}', bells: '{a} of {b} bells rung', ballsLeft: 'Balls: {n}',
       clay: 'Clay', trio: 'Triplet', iron: 'Iron', rubber: 'Rubber',
-      tipPull: 'Put a finger down, pull away from the target, let go. Ring all the bells!',
-      tipTrio: 'Triplet: tap the field in flight and it becomes three balls.',
+      tipAim: 'Tap where the ball should hit and choose the arc below.', shoot: 'Shoot', split: 'Split',
+      tipTrio: 'Triplet: tap “Split” in flight and it becomes three balls.',
       tipIron: 'Iron: heavy, flies less far, clears stones away.', tipRubber: 'Rubber: bounces a lot.',
       par: 'Three stars with at most {n} {w}', ball1: 'ball', ballN: 'balls',
       won: 'All bells are ringing!', lost: 'No balls left', used: 'Done with {n} {w}.', lostText: '{a} of {b} bells have rung.',
@@ -41,20 +41,28 @@
   const starsOf = n => Math.max(0, Math.min(3, Math.floor(settings.stars[n]) || 0));
 
   /* ---------- Game ---------- */
-  let game, angle = 35, power = 0.7, drag = null, puffs = [], panelAt = 0;
+  const START = { x: 8, y: 3, arc: 0.3 };
+  // target = where the ball should hit and how high the arc is; angle and power follow from it. trail = path of the last shot
+  let game, target = { ...START }, angle = 0, power = 0, reach = null, drag = null, puffs = [], panelAt = 0, trail = [];
+  function takeAim() {
+    if (!aiming()) return;
+    reach = E.aim(game.balls[0], target.x, target.y, target.arc);
+    angle = reach.angle; power = reach.power;
+  }
   function start(n) {
     settings.level = n; save();
     game = E.createGame(LEVELS[n - 1]);
-    drag = null; puffs = []; panelAt = 0; angle = 35; power = 0.7;
+    drag = null; puffs = []; panelAt = 0; trail = []; target = { ...START };
+    takeAim();
     render(); draw();
     Tools.diag.log('level started', { level: n });
   }
   const aiming = () => game.phase === 'aim';
   function shoot() {
     if (!E.shoot(game, angle, power)) return false;
-    drag = null;
+    drag = null; trail = [];
     tone(140, 0.12, 0.12); tone(420, 0.06, 0.05, 0.02);
-    Tools.diag.log('shot', { angle, power, level: settings.level });
+    Tools.diag.log('shot', { angle: Math.round(angle), power: Math.round(power * 100) / 100, level: settings.level });
     render(); startLoop();
     return true;
   }
@@ -69,7 +77,7 @@
       if (e.mat === 'glass') { tone(2100, 0.08, 0.04); tone(2900, 0.12, 0.03, 0.03); } else tone(180, 0.09, 0.09);
       puff(e.x, e.y, e.mat === 'glass' ? '--glass-2' : '--wood', 12);
     } else if (e.type === 'hit' && e.speed > 2.5) tone(e.mat === 'glass' ? 900 : e.mat === 'wood' ? 240 : 150, 0.04, Math.min(0.08, e.speed / 120));
-    else if (e.type === 'ready') render();
+    else if (e.type === 'ready') { takeAim(); render(); }
     else if (e.type === 'won') {
       if (e.stars > starsOf(settings.level)) { settings.stars[settings.level] = e.stars; save(); }
       panelAt = game.time + 1.2;   // let the last bell and the falling pieces be seen first
@@ -84,7 +92,7 @@
     const c = counts();
     $('hudCount').textContent = c.a + '/' + c.b;
     $('hudBells').setAttribute('aria-label', t('bells', c));
-    $('hudAim').textContent = aiming() ? t(game.balls[0]) + ' · ' + t('aim', { a: n0(angle), p: n0(power * 100) }) : t('ballsLeft', { n: n0(game.balls.length) });
+    $('hudAim').textContent = aiming() ? t(game.balls[0]) : t('ballsLeft', { n: n0(game.balls.length) });
   }
   function fillStars(host, n) {
     host.replaceChildren();
@@ -92,11 +100,12 @@
   }
   function render() {
     renderHud();
+    renderPad();
     const over = game.phase === 'lost' || game.phase === 'won' && !panelAt;
     $('field').dataset.phase = game.phase;
     const next = game.balls[0], special = { trio: 'tipTrio', iron: 'tipIron', rubber: 'tipRubber' }[next];
     $('tip').hidden = !aiming() || !!drag;
-    $('tip').textContent = settings.level === 1 && !game.used ? t('tipPull') : special ? t(special) : game.used ? '' : t('par', balls(game.level.par));
+    $('tip').textContent = settings.level === 1 && !game.used ? t('tipAim') : special ? t(special) : game.used ? '' : t('par', balls(game.level.par));
     if (!$('tip').textContent) $('tip').hidden = true;
     $('panel').hidden = !over;
     if (!over) return;
@@ -108,6 +117,13 @@
     $('btnNext').hidden = !won || last;
     $('btnAgain').classList.toggle('primary', !won || last);
     $('status').textContent = $('panelTitle').textContent + ' ' + $('panelText').textContent;
+  }
+  function renderPad() {
+    const splits = game.phase === 'fly' && game.split;
+    $('btnShoot').disabled = !aiming() && !splits;
+    $('shootLabel').textContent = t(splits ? 'split' : 'shoot');
+    $('arc').disabled = !aiming();
+    $('arc').value = String(Math.round(target.arc * 100));
   }
   function renderTiles() {
     $('levelTiles').replaceChildren(...LEVELS.map((_, i) => {
@@ -136,47 +152,56 @@
     settings.stars = {}; save(); Tools.toast(t('cleared')); Tools.menu.close();
   });
 
-  /* ---------- Input: pull anywhere on the field, tap in flight, keyboard ---------- */
+  /* ---------- Input: target on the field, arc with the slider, shooting only with the button (or Space) ---------- */
   const cv = $('cv'), ctx = cv.getContext('2d'), field = $('field');
-  const PULL = 130, MIN_PULL = 14;   // px for full power, below that nothing is shot
-  function cancelDrag() { if (drag) { drag = null; render(); draw(); } }
+  const TAP = 8;   // px: a shorter movement is a tap
+  function cancelDrag() { drag = null; }
+  function setTarget(x, y) {
+    target.x = Math.max(E.AIM_X, Math.min(E.W, x)); target.y = Math.max(0, Math.min(geo.h - geo.ground, y));
+    takeAim();
+    // Out of reach: the target stays where the ball can get, so that pulling back works at once
+    target.y = reach.y;
+    draw();
+  }
+  // A tap puts the target there. Dragging moves it along from where it is: the finger need not cover it
   cv.addEventListener('pointerdown', e => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     if (settings.sound) Tools.audio.unlock();
     if (game.phase === 'fly') { splitBall(); return; }
     if (!aiming() || drag) return;
     try { cv.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, on: false };
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, tx: target.x, ty: target.y, on: false };
   });
   cv.addEventListener('pointermove', e => {
     if (!drag || e.pointerId !== drag.id) return;
-    const dx = drag.x - e.clientX, dy = e.clientY - drag.y, d = Math.hypot(dx, dy);
-    drag.on = d >= MIN_PULL;
-    if (drag.on) {
-      angle = Math.round(E.clampAngle(Math.atan2(dy, dx) * 180 / Math.PI));
-      power = Math.round(Math.min(1, d / PULL) * 100) / 100;
-    }
-    render(); draw();
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.on && Math.hypot(dx, dy) < TAP) return;
+    if (!drag.on) { drag.on = true; render(); }
+    setTarget(drag.tx + dx / geo.s, drag.ty - dy / geo.s);
   });
   cv.addEventListener('pointerup', e => {
     if (!drag || e.pointerId !== drag.id) return;
-    if (drag.on) shoot(); else cancelDrag();
+    const tap = !drag.on, r = cv.getBoundingClientRect();
+    cancelDrag();
+    if (tap) setTarget((e.clientX - r.left) / geo.s - Math.max(0, (geo.w - E.W) / 2), geo.h - geo.ground - (e.clientY - r.top) / geo.s);
+    render();
   });
-  cv.addEventListener('pointercancel', cancelDrag);
+  cv.addEventListener('pointercancel', () => { cancelDrag(); render(); });
   cv.addEventListener('contextmenu', e => e.preventDefault());
-  function splitBall() { if (E.split(game)) tone(700, 0.08, 0.08); }
+  function splitBall() { if (E.split(game)) { tone(700, 0.08, 0.08); renderPad(); } }
+  function fire() {
+    if (settings.sound) Tools.audio.unlock();
+    if (aiming()) shoot(); else splitBall();
+  }
+  function setArc(v) { target.arc = Math.round(Math.max(0, Math.min(1, v)) * 100) / 100; takeAim(); renderPad(); draw(); }
+  $('arc').addEventListener('input', e => setArc(Number(e.target.value) / 100));
+  $('btnShoot').addEventListener('click', fire);
   cv.addEventListener('keydown', e => {
-    const k = { ArrowUp: [1, 0], ArrowDown: [-1, 0], ArrowRight: [0, 0.01], ArrowLeft: [0, -0.01] }[e.key];
-    if (k && aiming()) {
+    const k = { ArrowUp: [0, 0.1], ArrowDown: [0, -0.1], ArrowRight: [0.1, 0], ArrowLeft: [-0.1, 0] }[e.key], a = { PageUp: 0.02, '+': 0.02, PageDown: -0.02, '-': -0.02 }[e.key];
+    if ((k || a) && aiming()) {
       e.preventDefault();
-      angle = E.clampAngle(angle + k[0]); power = Math.round(Math.max(0, Math.min(1, power + k[1])) * 100) / 100;
-      renderHud(); draw();
-    } else if (e.key === ' ') {
-      e.preventDefault();
-      if (e.repeat) return;
-      if (settings.sound) Tools.audio.unlock();
-      if (aiming()) shoot(); else splitBall();
-    }
+      if (k) setTarget(target.x + k[0], target.y + k[1]); else setArc(target.arc + a);
+    } else if (e.key === ' ') { e.preventDefault(); if (!e.repeat) fire(); }
   });
 
   /* ---------- Loop: runs only while something moves ---------- */
@@ -188,12 +213,13 @@
     last = now;
     while (acc >= E.DT) {
       for (const e of E.step(game)) onEvent(e);
+      if (game.phase === 'fly' && game.used) { const b = game.bodies.find(b => b.kind === 'ball'); if (b && trail.length < 400 && !(b.type === 'piece')) trail.push([b.x, b.y]); }
       for (const p of puffs) { p.t -= E.DT; p.x += p.vx * E.DT; p.y += p.vy * E.DT; p.vy -= 6 * E.DT; }
       acc -= E.DT;
     }
     puffs = puffs.filter(p => p.t > 0);
     if (panelAt && game.time >= panelAt) { panelAt = 0; render(); }
-    draw();
+    renderPad(); draw();
     // After winning the pieces fall for a moment behind the result
     if (game.phase === 'fly' || puffs.length || game.phase === 'won' && game.time < game.wonAt + 4) raf = requestAnimationFrame(frame);
   }
@@ -276,6 +302,17 @@
     shape([[0.5, 0.3], [2.4, 0.3], [1.75, 0.95], [1.1, 0.95]], body, edge);
     for (const wx of [0.85, 2.05]) { disc(wx, 0.3, 0.3, edge); disc(wx, 0.3, 0.1, body); }
   }
+  // Dots along the whole flight up to the target (without the setting only the first third), and the target itself
+  function drawAim() {
+    const n = Math.max(6, Math.round(reach.time / 0.07)), r = Math.max(0.08, 2 / geo.s), c = col('--dots'), hole = col('--sky-2');
+    E.preview(game.balls[0], angle, power, n - 1, reach.time / n).forEach(([x, y], i) => { if (settings.guide || i < n / 3) disc(x, y, r, c, hole, 0.03); });
+    const R = Math.max(0.5, 13 / geo.s), line = Math.max(0.09, 2.5 / geo.s), { x, y } = reach;
+    for (const [color, w] of [[hole, line * 2.2], [col('--aim'), line]]) {
+      ctx.strokeStyle = color; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(x, -y, R, 0, 2 * Math.PI);
+      for (const [p, q] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { ctx.moveTo(x + p * R * 0.55, -y + q * R * 0.55); ctx.lineTo(x + p * R * 1.5, -y + q * R * 1.5); }
+      ctx.stroke();
+    }
+  }
   function draw() {
     if (!game) return;
     const { s, w, h, dpr, ground } = geo, top = h - ground, ox = Math.max(0, (w - E.W) / 2);
@@ -292,9 +329,11 @@
     ctx.fillStyle = col('--ground'); ctx.fillRect(0, 0, w, ground);
     ctx.fillStyle = col('--grass'); ctx.fillRect(0, 0, w, 0.25);
     ctx.translate(ox, 0);
-    if (aiming() && settings.guide && (!drag || drag.on))
-      E.preview(game.balls[0], angle, power).forEach(([x, y], i) => { ctx.globalAlpha = 1 - i * 0.08; disc(x, y, 0.09, col('--dots')); });
-    ctx.globalAlpha = 1;
+    // The last shot stays as a faint line: easy to correct from there
+    if (trail.length > 1) {
+      ctx.globalAlpha = 0.35; ctx.strokeStyle = col('--dots'); ctx.lineWidth = 0.07; ctx.beginPath();
+      trail.forEach(([x, y], i) => i ? ctx.lineTo(x, -y) : ctx.moveTo(x, -y)); ctx.stroke(); ctx.globalAlpha = 1;
+    }
     drawGun();
     // Balls still to come wait in the ground below the catapult
     game.balls.slice(aiming() ? 1 : 0).forEach((b, i) => drawBall(0.6 + i * 0.85, -0.72, 0, b, E.BALLS[b].r));
@@ -303,6 +342,7 @@
       else if (b.kind === 'ball') drawBall(b.x, b.y, b.a, b.type, b.r);
       else if (b.bw) drawBlock(b);
     }
+    if (aiming()) drawAim();
     for (const p of puffs) { ctx.globalAlpha = Math.min(1, p.t * 3); disc(p.x, p.y, 0.08, col(p.color)); }
     ctx.globalAlpha = 1;
   }
@@ -312,7 +352,7 @@
   Tools.theme.onChange(() => { colors = {}; draw(); });
   Tools.onLang(() => { render(); renderTiles(); });
   Tools.diag.info(() => ({ level: settings.level, phase: game.phase, balls: game.balls.length, used: game.used, rung: E.rungCount(game) + '/' + E.bells(game).length,
-    angle, power, bodies: game.bodies.length, scale: Math.round(geo.s * 10) / 10 }));
+    angle: Math.round(angle), power: Math.round(power * 100) / 100, target: [target.x, target.y].map(v => Math.round(v * 10) / 10), arc: target.arc, bodies: game.bodies.length, scale: Math.round(geo.s * 10) / 10 }));
 
   /* ---------- WebMCP ---------- */
   const NAMES = { clay: 'clay', trio: 'triplet', iron: 'iron', rubber: 'rubber' }, r2 = x => Math.round(x * 100) / 100;

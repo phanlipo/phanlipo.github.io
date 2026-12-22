@@ -34,12 +34,12 @@
   --sky:#a9cfe0;--sky-2:#fbe9cf;--disc:#fff6da;--hill:#a9bfa8;--hill-2:#7f9f86;--ground:#6b5a3e;--grass:#5b7d3c;--rock:#7d7a76;--rock-2:#5f5c59;
   --wood:#c08a4e;--wood-2:#7d5225;--glass:rgba(150,215,225,.6);--glass-2:#3f8c9c;--stone:#a7a4a0;--stone-2:#6b6763;
   --bell:#8d8a7c;--bell-2:#4c4a40;--rung:#f2b632;--rung-2:#8f5d00;--gun:#a5562a;--gun-2:#4d2a18;--dots:#3a2a1c;
-  --clay:#c4552d;--trio:#6a4bb0;--iron:#3b434d;--rubber:#c22f6f}
+  --aim:#c0182b;--clay:#c4552d;--trio:#6a4bb0;--iron:#3b434d;--rubber:#c22f6f}
 @media (prefers-color-scheme: dark){:root{--accent:#f0b264;--accent-text:#2a1602;
   --sky:#10182e;--sky-2:#3a2f4e;--disc:#f3ebcf;--hill:#262c49;--hill-2:#1d2a38;--ground:#2b241c;--grass:#3c5a34;--rock:#5d5a63;--rock-2:#403d47;
   --wood:#a87543;--wood-2:#5d3b1b;--glass:rgba(120,200,215,.45);--glass-2:#8fdbe8;--stone:#85828a;--stone-2:#4e4b54;
   --bell:#8a8a94;--bell-2:#c9c9d2;--rung:#ffcb4d;--rung-2:#fff0c2;--gun:#c06a38;--gun-2:#e0a77c;--dots:#f3ebcf;
-  --clay:#e0764c;--trio:#a68bea;--iron:#9aa6b4;--rubber:#f0689f}}
+  --aim:#ff6b6b;--clay:#e0764c;--trio:#a68bea;--iron:#9aa6b4;--rubber:#f0689f}}
 main{display:flex;flex-direction:column}
 .hud{display:flex;align-items:center;gap:12px;padding:4px max(8px,env(safe-area-inset-right)) 4px max(8px,env(safe-area-inset-left))}
 .hud p{margin:0;font-variant-numeric:tabular-nums}
@@ -49,6 +49,19 @@ main{display:flex;flex-direction:column}
 .field canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;
   -webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .field canvas:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+/* Aiming with the thumb: arc slider and shoot button; on a phone held sideways in a column at the right */
+.pad{display:flex;align-items:center;gap:16px;width:100%;max-width:640px;margin-inline:auto;
+  padding:8px max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.pad .arc{flex:1;min-width:0}
+.pad .arc>div{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--muted)}
+.pad .arc label{font-weight:600;color:var(--text)}
+.pad .btn{min-height:56px;min-width:128px;font-size:17px}
+.play{flex:1;min-height:0;display:flex;flex-direction:column}
+@media (orientation:landscape) and (max-height:500px){
+  .play{flex-direction:row}
+  .pad{flex:none;width:176px;flex-direction:column;justify-content:flex-end;align-items:stretch;margin:0}
+  .pad .arc{flex:none}
+}
 .tip{position:absolute;inset-inline:12px;top:12px;margin-inline:auto;width:fit-content;max-width:440px;padding:8px 14px;border-radius:12px;font-size:15px;text-align:center;
   background:color-mix(in srgb,var(--surface) 92%,transparent);pointer-events:none}
 .panel{position:absolute;inset:0;margin:auto;width:min(320px,calc(100% - 32px));height:fit-content;max-height:calc(100% - 16px);overflow:auto;
@@ -77,6 +90,7 @@ main{display:flex;flex-direction:column}
     <p class="rung" id="hudBells" role="img"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#bell"/></svg><span id="hudCount"></span></p>
     <p class="aim" id="hudAim"></p>
   </div>
+  <div class="play">
   <section class="field" id="field" aria-label="Spielfeld" data-i18n-attr="aria-label:fieldL" data-phase="aim">
     <canvas id="cv" tabindex="0" role="img" aria-label="Federkatapult und Türme mit Glocken" data-i18n-attr="aria-label:cvLabel"></canvas>
     <p class="sr-only" id="status" role="status"></p>
@@ -89,6 +103,14 @@ main{display:flex;flex-direction:column}
       <button type="button" class="btn block" id="btnAgain"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#restore"/></svg><span data-i18n="again">Nochmal</span></button>
     </div>
   </section>
+  <div class="pad" role="group" aria-label="Zielen" data-i18n-attr="aria-label:padL">
+    <div class="arc">
+      <div><span data-i18n="arcLow">flach</span><label for="arc" data-i18n="arc">Bogen</label><span data-i18n="arcHigh">hoch</span></div>
+      <input type="range" id="arc" min="0" max="100" step="1" value="30">
+    </div>
+    <button type="button" class="btn primary" id="btnShoot"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#target"/></svg><span id="shootLabel">Schießen</span></button>
+  </div>
+  </div>
 </main>
 <dialog class="dialog" id="levelDialog" aria-labelledby="h-levels">
   <div class="dialog-head"><h2 id="h-levels" data-i18n="levelsH">Level wählen</h2><button type="button" class="head-btn" data-close aria-label="Schließen" title="Schließen" data-i18n-attr="aria-label:close; title:close"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg></button></div>
@@ -97,7 +119,7 @@ main{display:flex;flex-direction:column}
 
 <section class="card" data-menu data-icon="settings" aria-labelledby="h-settings">
   <h2 id="h-settings" data-i18n="settingsH">Einstellungen</h2>
-  <label class="check"><input type="checkbox" id="optGuide"><span data-i18n="guide">Zielhilfe: Anfang der Flugbahn zeigen</span></label>
+  <label class="check"><input type="checkbox" id="optGuide"><span data-i18n="guide">Ganze Flugbahn bis zum Ziel zeigen</span></label>
   <label class="check"><input type="checkbox" id="optSound"><span data-i18n="sound">Töne</span></label>
   <label class="check"><input type="checkbox" id="optVibrate"><span data-i18n="vibrate">Vibrieren, wenn eine Glocke läutet</span></label>
 </section>
@@ -124,9 +146,11 @@ main{display:flex;flex-direction:column}
   <p>In jedem Level stehen oder hängen Glocken zwischen wackligen Bauten. Schieße mit dem Federkatapult, bis jede einmal geläutet hat. Eine Glocke läutet, wenn etwas kräftig genug dagegen stößt – eine Kugel, ein fallender Balken – oder wenn sie selbst herunterfällt. Geläutete Glocken leuchten golden.</p>
   <h3>Spielen</h3>
   <ul>
-    <li><b>Schießen:</b> irgendwo auf dem Spielfeld den Finger aufsetzen, vom Ziel weg ziehen und loslassen. Je weiter du ziehst, desto kräftiger. Zurück zum Anfang ziehen bricht ab.</li>
-    <li><b>Tasten:</b> Pfeile hoch/runter ändern den Winkel, links/rechts die Kraft, die Leertaste schießt.</li>
-    <li><b>Kugeln:</b> <em>Ton</em> ist der Alleskönner. <em>Drilling</em> zerfällt in drei kleine Kugeln, wenn du im Flug auf das Spielfeld tippst (oder die Leertaste drückst). <em>Eisen</em> ist schwer und fliegt kürzer, räumt aber Holz und Stein weg. <em>Gummi</em> prallt stark ab, auch um Ecken.</li>
+    <li><b>Treffpunkt:</b> auf dem Spielfeld dorthin tippen, wo die Kugel treffen soll. Zum Feineinstellen irgendwo auf dem Feld ziehen: Das Zielkreuz wandert mit, ohne dass der Finger es verdeckt. Es bleibt immer dort, wo die Kugel hinkommt.</li>
+    <li><b>Bogen:</b> Der Regler unten bestimmt, ob die Kugel flach und hart oder hoch im Bogen zum selben Treffpunkt fliegt – hoch kommt sie über Mauern. Die Punkte zeigen die Flugbahn; sie rechnen nicht mit Hindernissen auf dem Weg.</li>
+    <li><b>Schießen:</b> erst der Knopf schießt, vorher kannst du beliebig nachstellen. Die Linie des letzten Schusses bleibt zum Vergleichen stehen.</li>
+    <li><b>Tasten:</b> Pfeile verschieben den Treffpunkt, Plus/Minus ändern den Bogen, die Leertaste schießt (vorher einmal das Spielfeld anklicken).</li>
+    <li><b>Kugeln:</b> <em>Ton</em> ist der Alleskönner. <em>Drilling</em> zerfällt in drei kleine Kugeln, wenn du im Flug „Aufteilen“ oder das Spielfeld antippst (oder die Leertaste drückst). <em>Eisen</em> ist schwer und fliegt kürzer, räumt aber Holz und Stein weg. <em>Gummi</em> prallt stark ab, auch um Ecken.</li>
     <li><b>Material:</b> Glas bricht leicht, Holz bei einem kräftigen Treffer, Stein gar nicht – er lässt sich nur umwerfen. Dunkler Fels ist fest.</li>
     <li><b>Sterne:</b> drei, wenn du mit der im Level genannten Zahl an Kugeln auskommst, für jede weitere einen weniger, mindestens einen. Alle Level sind von Anfang an offen.</li>
     <li>Quer gehalten ist auf dem Handy alles größer.</li>
@@ -138,9 +162,11 @@ main{display:flex;flex-direction:column}
   <p>In every level bells stand or hang among rickety buildings. Shoot with the spring catapult until each has rung once. A bell rings when something knocks against it hard enough – a ball, a falling beam – or when it falls down itself. Bells that have rung glow golden.</p>
   <h3>How to play</h3>
   <ul>
-    <li><b>Shooting:</b> put a finger anywhere on the field, pull away from the target and let go. The further you pull, the harder the shot. Pull back to the start to cancel.</li>
-    <li><b>Keys:</b> arrows up/down change the angle, left/right the power, Space shoots.</li>
-    <li><b>Balls:</b> <em>Clay</em> is the all-rounder. <em>Triplet</em> splits into three small balls when you tap the field in flight (or press Space). <em>Iron</em> is heavy and flies less far, but clears wood and stone out of the way. <em>Rubber</em> bounces a lot, around corners too.</li>
+    <li><b>Target:</b> tap the field where the ball should hit. To fine-tune, drag anywhere on the field: the crosshair moves along without your finger covering it. It always stays where the ball can get.</li>
+    <li><b>Arc:</b> the slider at the bottom decides whether the ball flies flat and hard or in a high arc to the same target – high gets it over walls. The dots show the flight path; they ignore obstacles on the way.</li>
+    <li><b>Shooting:</b> only the button shoots, so you can adjust as long as you like. The line of the last shot stays for comparison.</li>
+    <li><b>Keys:</b> arrows move the target, plus/minus change the arc, Space shoots (click the field once first).</li>
+    <li><b>Balls:</b> <em>Clay</em> is the all-rounder. <em>Triplet</em> splits into three small balls when you tap “Split” or the field in flight (or press Space). <em>Iron</em> is heavy and flies less far, but clears wood and stone out of the way. <em>Rubber</em> bounces a lot, around corners too.</li>
     <li><b>Materials:</b> glass breaks easily, wood with a hard hit, stone never – it can only be knocked over. Dark rock is fixed.</li>
     <li><b>Stars:</b> three if you manage with the number of balls named in the level, one less for each further ball, at least one. All levels are open from the start.</li>
     <li>On a phone everything is bigger when you hold it sideways.</li>
@@ -201,7 +227,7 @@ main{display:flex;flex-direction:column}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version d950f24eceaa</p>
+  <p class="footer-version">Version 011757b39668</p>
   <!-- footer:end -->
 </footer>
 

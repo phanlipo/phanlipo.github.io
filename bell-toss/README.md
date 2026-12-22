@@ -18,6 +18,10 @@ app.js       Zielen, Zeichnen, Töne, Sterne, WebMCP
 - Ein Schuss endet, wenn alles 0,4 s ruhig ist, spätestens nach 9 s. Danach verschwinden die Kugeln.
 - Kein Zufall: gleicher Winkel und gleiche Kraft ergeben dasselbe Ergebnis.
 
+## Zielen
+
+Treffpunkt und Bogen sind getrennt: `aim(type, x, y, arc)` rechnet aus einem Treffpunkt und dem Bogen (0 = flachste, 1 = höchste mögliche Bahn) Winkel und Kraft aus. Jede Reglerstellung trifft denselben Punkt; ein unerreichbarer Punkt rückt nach unten, bis er erreichbar ist. Geschossen wird nur per Knopf. Die frühere Steuerung (vom Ziel weg ziehen und loslassen) war per Finger nicht genau genug: Winkel und Kraft in einer Bewegung, Schuss beim Loslassen.
+
 ## Level ändern
 
 Positionen stehen als `x` = Mitte, `y` = Unterkante. Danach `node scripts/bell-solve.mjs <nummer>` ausführen und die Lösung in `SOLUTIONS` in `tests/bell-toss.spec.mjs` eintragen; der Test spielt jede Lösung nach und prüft, dass Bauten von allein stehen bleiben.
