@@ -3,7 +3,7 @@
    with warm starting, fixed time step. Units: metres, seconds, y up, ground at y = 0. See README.md. */
 (function (root) {
   'use strict';
-  const DT = 1 / 120, G = 9.8, W = 20, ITER = 14, SLOP = 0.008, W_MAX = 14;   // W_MAX: fastest spin (rad/s)
+  const DT = 1 / 120, G = 9.8, W = 20, ITER = 14, SLOP = 0.008, W_MAX = 14, AIM_X = 5;   // W_MAX: fastest spin (rad/s); AIM_X: nearest target
   const MUZZLE = { x: 2, y: 1.3 }, V_MIN = 4, V_MAX = 16, ANGLE_MIN = -10, ANGLE_MAX = 85;
   const RING_V = 2.2;          // a bell rings when something hits it at least this fast (m/s)
   const CALM_V = 0.12, CALM_T = 0.4, SHOT_T = 9;   // the shot is over when all is calm, or after 9 s
@@ -167,6 +167,25 @@
     for (let i = 1; i <= n; i++) { const t = i * every; out.push([MUZZLE.x + vx * t, MUZZLE.y + vy * t - G * t * t / 2]); }
     return out;
   }
+  // Angle and power that send a ball through the target (tx, ty). arc 0 = as flat (and hard) as possible, 1 = as high as
+  // possible. A target out of reach is moved down (and kept in front of the catapult); x, y = the point really aimed at
+  // (middle of the ball: on the ground one radius above it, so that a flat shot touches down right there).
+  function aim(type, tx, ty, arc) {
+    const k = BALLS[type].speed, vMax = V_MAX * k, x = Math.max(AIM_X, Math.min(W, tx)), dx = x - MUZZLE.x;
+    const q = G * dx * dx / (2 * vMax * vMax), top = dx * dx / (4 * q) - q;   // highest point in reach at this distance
+    const dy = Math.min(Math.max(BALLS[type].r, ty) - MUZZLE.y, top - 0.15), deg = Math.atan(1) / 45;
+    let angle = 0, v = vMax, drop = 0;
+    // The fixed time step falls a little lower than the exact parabola (G · t · DT / 2): aim that much higher
+    for (let i = 0; i < 4; i++) {
+      const h = Math.min(dy + drop, top - 0.01), root = Math.sqrt(Math.max(0, dx * dx - 4 * q * (q + h)));
+      const lo = Math.max(ANGLE_MIN, Math.atan((dx - root) / (2 * q)) / deg), hi = Math.min(ANGLE_MAX, Math.atan((dx + root) / (2 * q)) / deg);
+      angle = lo + (hi - lo) * Math.max(0, Math.min(1, arc));
+      const c = Math.cos(angle * deg);
+      v = Math.sqrt(G * dx * dx / (2 * c * c * (dx * Math.tan(angle * deg) - h)));
+      drop = G * dx / (v * c) * DT / 2;
+    }
+    return { angle, power: Math.max(0, Math.min(1, (v / k - V_MIN) / (V_MAX - V_MIN))), x, y: dy + MUZZLE.y, time: dx / (v * Math.cos(angle * deg)) };
+  }
   const stars = g => g.phase !== 'won' ? 0 : Math.max(1, 3 - Math.max(0, g.used - g.level.par));
 
   function step(g) {
@@ -272,6 +291,6 @@
     b.vx += b.im * x; b.vy += b.im * y; b.w += b.ii * (p.bx * y - p.by * x);
   }
 
-  root.BellEngine = { DT, G, W, MUZZLE, V_MIN, V_MAX, ANGLE_MIN, ANGLE_MAX, RING_V, SHOT_T, MATERIALS, BALLS, BELL, BELL_CY,
-    createGame, shoot, split, step, preview, velocity, clampAngle, bells, rungCount, stars };
+  root.BellEngine = { DT, G, W, MUZZLE, V_MIN, V_MAX, ANGLE_MIN, ANGLE_MAX, AIM_X, RING_V, SHOT_T, MATERIALS, BALLS, BELL, BELL_CY,
+    createGame, shoot, split, step, preview, aim, velocity, clampAngle, bells, rungCount, stars };
 })(typeof window !== 'undefined' ? window : self);
