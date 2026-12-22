@@ -776,6 +776,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "motocross",
+   "title": "Motocross",
+   "titleEn": "Motocross",
+   "color": "#b4400f",
+   "storage": [
+    "motocross."
+   ]
+  },
+  {
    "id": "move-play",
    "title": "MovePlay",
    "titleEn": "MovePlay",
