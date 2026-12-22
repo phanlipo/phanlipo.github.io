@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Glühwürmchen</title>
+<meta name="description" content="Per Tippen mit den Flügeln schlagen und ein Glühwürmchen durch eine endlose Tropfsteinhöhle steuern: dem Fels ausweichen und Tautropfen sammeln, bevor das Licht erlischt. Drei Schwierigkeiten, Bestwerte.">
+<meta name="tool:tags" content="Freizeit, Spiele, Kinder">
+<meta name="tool:features" content="Vollbild, KI-Agent">
+<meta name="tool:webmcp" content="get_state, set_level, new_game">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann Spielstand und Bestwerte lesen, die Schwierigkeit einstellen und ein neues Spiel beginnen. Fliegen musst du selbst.">
+<meta name="tool:webmcp-help-en" content="An AI agent can read the game and the best scores, set the difficulty and start a new game. Flying is up to you.">
+<meta name="tool:icon" content="bug">
+<meta name="tool:color" content="#8a5a00">
+<meta name="tool:short-name" content="Glühwürmchen">
+<meta name="tool:title-en" content="Firefly Cave">
+<meta name="tool:description-en" content="Tap to beat the wings and steer a firefly through an endless dripstone cave: dodge the rock and collect dewdrops before the light goes out. Three difficulties, best scores.">
+<meta name="tool:short-name-en" content="Firefly Cave">
+<meta name="tool:storage" content="firefly-cave.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Glühwürmchen">
+<meta name="theme-color" content="#8a5a00">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+:root{--accent:#8a5a00;--accent-text:#ffffff;
+  /* The cave looks the same in light and dark mode */
+  --c-air:#1b2350;--c-air-2:#35265c;--c-far:#273064;--c-rock:#0f1230;--c-rock-2:#4a3f78;--c-rim:#8c7fc4;
+  --c-dew:#7fe3ff;--c-glow:#ffd65a;--c-body:#5b3a22;--c-wing:#e4ecff;--c-eye:#ffffff}
+@media (prefers-color-scheme: dark){:root{--accent:#f2c14e;--accent-text:#2a1c00}}
+main{display:flex;flex-direction:column}
+.hud{display:flex;align-items:center;gap:8px;padding:4px max(8px,env(safe-area-inset-right)) 4px max(8px,env(safe-area-inset-left));
+  font-variant-numeric:tabular-nums;min-height:48px}
+.hud .score{flex:1;text-align:center;font-size:22px;font-weight:800;color:var(--accent);margin:0}
+.hud .meta{margin:0;color:var(--muted);font-size:14px;min-width:5em}
+.hud .meta:last-child{text-align:end}
+.light{display:flex;align-items:center;gap:6px;color:var(--accent);min-width:5em}
+.light[hidden]{display:none}
+.light progress{width:clamp(56px,18vw,140px)}
+.light.low{color:var(--danger)}
+.hud .pause-in{border-radius:50%}
+.field{position:relative;flex:1;min-height:220px}
+.field canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;
+  -webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.field canvas:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.panel{position:absolute;inset:0;margin:auto;width:min(340px,calc(100% - 32px));height:fit-content;max-height:calc(100% - 24px);overflow:auto;
+  display:grid;gap:12px;padding:16px;border-radius:14px;background:color-mix(in srgb,var(--surface) 96%,transparent);
+  border:1px solid var(--border);box-shadow:0 6px 24px rgba(0,0,0,.18);text-align:center}
+.panel[hidden]{display:none}
+.panel h2{margin:0;font-size:22px}
+.panel .big{margin:0;font-size:40px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;color:var(--accent)}
+.panel p{margin:0}
+.panel .seg{width:100%}
+.panel .seg button{flex:1}
+.panel .best{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+.panel .btn.primary{min-height:52px;font-size:17px;font-weight:600}
+.tap-hint{position:absolute;inset-inline:0;inset-block-start:16%;margin:0 auto;width:fit-content;padding:8px 16px;border-radius:999px;
+  background:rgba(4,5,14,.8);color:#fff;font-size:17px;font-weight:600;pointer-events:none}
+.tap-hint[hidden]{display:none}
+body.stage.playing>header{display:none}
+body.stage.playing .hud{padding-top:max(4px,env(safe-area-inset-top))}
+</style>
+</head>
+<body class="stage" data-fullscreen-button>
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Glühwürmchen</span></h1>
+  <div class="stage-actions">
+    <button type="button" class="head-btn" id="btnNew" aria-label="Neues Spiel" title="Neues Spiel" data-i18n-attr="aria-label:newGame; title:newGame"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#restore"/></svg></button>
+  </div>
+</header>
+<main>
+  <div class="hud">
+    <button type="button" class="btn icon pause-in" id="btnPause" aria-label="Pause" title="Pause" data-i18n-attr="aria-label:pause; title:pause" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-pause"/></svg></button>
+    <div class="light" id="light" title="Licht" data-i18n-attr="title:lightL" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#bulb"/></svg><progress id="lightBar" max="100" value="100" aria-label="Licht" data-i18n-attr="aria-label:lightL"></progress></div>
+    <p class="score" id="hudScore" title="Punkte" data-i18n-attr="title:scoreLabel"></p>
+    <p class="meta" id="hudBest" title="Bestwert" data-i18n-attr="title:bestLabel"></p>
+  </div>
+  <section class="field" id="field" aria-label="Höhle" data-i18n-attr="aria-label:fieldL" data-phase="idle">
+    <canvas id="cv" tabindex="0" role="img" aria-label="Höhle mit dem Glühwürmchen – tippen für einen Flügelschlag" data-i18n-attr="aria-label:cvLabel"></canvas>
+    <p class="tap-hint" id="tapHint" data-i18n="tapHint" hidden>Tippen zum Fliegen</p>
+    <p class="sr-only" id="status" role="status"></p>
+    <div class="panel" id="panel">
+      <h2 id="panelTitle" data-i18n="title">Glühwürmchen</h2>
+      <p class="big" id="panelScore" hidden></p>
+      <p id="panelText"></p>
+      <div class="seg" role="group" aria-label="Schwierigkeit" data-i18n-attr="aria-label:levelL" id="levels">
+        <button type="button" data-level="calm" aria-pressed="false"><span data-i18n="calm">Ruhig</span></button>
+        <button type="button" data-level="normal" aria-pressed="true"><span data-i18n="normal">Mittel</span></button>
+        <button type="button" data-level="wild" aria-pressed="false"><span data-i18n="wild">Wild</span></button>
+      </div>
+      <p class="best" id="best"></p>
+      <button type="button" class="btn primary block" id="btnStart"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-play"/></svg><span id="startLabel" data-i18n="play">Spielen</span></button>
+    </div>
+  </section>
+</main>
+
+<section class="card" data-menu data-icon="settings" aria-labelledby="h-settings">
+  <h2 id="h-settings" data-i18n="settingsH">Einstellungen</h2>
+  <label class="check"><input type="checkbox" id="optSound"><span data-i18n="sound">Töne</span></label>
+  <label class="check" id="fsRow"><input type="checkbox" id="optFullscreen"><span data-i18n="fsOpt">Beim Spielen Vollbild (ohne Status- und Navigationsleiste)</span></label>
+  <label class="check"><input type="checkbox" id="optVibrate"><span data-i18n="vibrate">Vibrieren bei Tautropfen und beim Anstoßen</span></label>
+</section>
+<div class="menu-list" data-menu>
+  <button type="button" id="btnClearBest" class="danger"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="clearBest">Bestwerte löschen</span></button>
+</div>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+  <div data-lang="de">
+  <p>Ein Glühwürmchen fliegt durch eine endlose Tropfsteinhöhle. Du schlägst für es mit den Flügeln: Jedes Tippen hebt es ein Stück, dazwischen sinkt es.</p>
+  <h3>Spielen</h3>
+  <ul>
+    <li><b>Tippen</b> irgendwo in der Höhle, am Computer klicken oder <kbd>Leertaste</kbd>, <kbd>↑</kbd> bzw. <kbd>W</kbd>: ein Flügelschlag. Das Spiel beginnt erst mit dem ersten.</li>
+    <li><b>Fels:</b> Decke, Boden und Tropfsteine nicht berühren, sonst ist das Spiel vorbei.</li>
+    <li><b>Licht:</b> Es wird ständig schwächer (Balken oben links), und du siehst weniger weit. Tautropfen füllen es wieder auf. Ist es aus, endet das Spiel.</li>
+    <li><b>Punkte:</b> 1 je Meter und 5 je Tautropfen. Bestwerte werden je Schwierigkeit gemerkt.</li>
+    <li><b>Schwierigkeit:</b> „Ruhig“ ist langsam und geräumig, „Wild“ schnell, kurvig und eng. Mit der Strecke wird jede etwas schneller.</li>
+    <li><b>Pause:</b> der runde Knopf oben links (oder <kbd>P</kbd> bzw. <kbd>Esc</kbd>). Verlässt du die App, hält das Spiel von selbst an. Danach schwebt das Glühwürmchen, bis du wieder tippst.</li>
+    <li>Während des Spiels ist die Kopfleiste ausgeblendet; auf Android und am Computer schaltet „Spielen“ das Vollbild ein (abschaltbar in den Einstellungen).</li>
+  </ul>
+  <h3>Gespeichert</h3>
+  <p>Einstellungen und die Bestwerte bleiben nur in diesem Browser (sichern und übertragen unter „Daten sichern“), nicht das laufende Spiel. Nichts wird an einen Server geschickt; die App läuft auch offline.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>A firefly flies through an endless dripstone cave. You beat its wings: every tap lifts it a little, in between it sinks.</p>
+  <h3>How to play</h3>
+  <ul>
+    <li><b>Tap</b> anywhere in the cave, click on a computer, or press <kbd>Space</kbd>, <kbd>↑</kbd> or <kbd>W</kbd>: one wing beat. The game only starts with the first one.</li>
+    <li><b>Rock:</b> don’t touch the ceiling, the floor or the dripstones, or the game is over.</li>
+    <li><b>Light:</b> it keeps fading (bar at the top left) and you see less far. Dewdrops fill it up again. Once it is out, the game ends.</li>
+    <li><b>Points:</b> 1 per metre and 5 per dewdrop. Best scores are kept per difficulty.</li>
+    <li><b>Difficulty:</b> “Calm” is slow and roomy, “Wild” fast, winding and narrow. Each gets a little faster with the distance.</li>
+    <li><b>Pause:</b> the round button at the top left (or <kbd>P</kbd> or <kbd>Esc</kbd>). If you leave the app, the game pauses by itself. Afterwards the firefly hovers until you tap again.</li>
+    <li>While you play, the header is hidden; on Android and on a computer “Play” switches to full screen (can be turned off in the settings).</li>
+  </ul>
+  <h3>Stored</h3>
+  <p>Settings and the best scores stay only in this browser (back them up or move them under “Back up data”), not the running game. Nothing is sent to a server; the app also works offline.</p>
+  </div>
+  <!-- vibrate:start -->
+  <div data-lang="de">
+  <h3>Vibration</h3>
+  <ul>
+    <li>Android zählt kurze Vibrationen (bis 1 Sekunde), wie diese App sie nutzt, zum haptischen Feedback. Spürst du nichts, in den Einstellungen unter <em>Ton &amp; Vibration → Vibration &amp; haptisches Feedback</em> den Regler <em>Haptisches Feedback</em> (je nach Handy „Berührungsfeedback“) über null stellen. Auch Lautlos-, Nicht-stören- und Energiesparmodus können Vibration abschalten.</li>
+    <li>Ausprobieren lässt es sich mit <a href="../sensors/?shortcut=vibe">Handy-Sensoren → Vibration testen</a>. iPhone und iPad können im Browser nicht vibrieren.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Vibration</h3>
+  <ul>
+    <li>Android counts short vibrations (up to 1 second), as this app uses them, as haptic feedback. If you feel nothing, open the settings under <em>Sound &amp; vibration → Vibration &amp; haptics</em> and move the <em>Haptic feedback</em> slider (on some phones “Touch feedback”) above zero. Silent, do-not-disturb and battery saver mode can switch vibration off too.</li>
+    <li>You can try it with <a href="../sensors/?shortcut=vibe">Phone Sensors → Vibration test</a>. iPhone and iPad cannot vibrate in the browser.</li>
+  </ul>
+  </div>
+  <!-- vibrate:end -->
+  <!-- fullscreen:start -->
+  <div data-lang="de">
+  <h3>Vollbild</h3>
+  <ul>
+    <li>Das Symbol oben in der Kopfleiste schaltet das Vollbild ein und wieder aus – dann verschwinden Status-, Navigations- und Adressleiste. Das funktioniert auch auf Tablets ohne Zurück-Geste. Ist die Kopfleiste ausgeblendet (etwa während eines Spiels), erst pausieren bzw. auf den Bildschirm tippen.</li>
+    <li>Außerdem beenden die Zurück-Geste und am Computer die Escape-Taste das Vollbild. Als App installiert startet sie gleich ohne Leisten; dann gibt es nichts umzuschalten.</li>
+    <li>iPhone: Safari erlaubt Webseiten kein Vollbild. Zum Home-Bildschirm hinzugefügt zeigt die App aber keine Safari-Leisten.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Full screen</h3>
+  <ul>
+    <li>The icon at the top of the header turns full screen on and off again – status, navigation and address bar disappear. This also works on tablets without a back gesture. If the header is hidden (during a game, say), pause first or tap the screen.</li>
+    <li>The back gesture and, on a computer, the Escape key end full screen too. Installed as an app, it starts without bars right away; then there is nothing to switch.</li>
+    <li>iPhone: Safari does not allow full screen for web pages. Added to the home screen, the app shows no Safari bars, though.</li>
+  </ul>
+  </div>
+  <!-- fullscreen:end -->
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann Spielstand und Bestwerte lesen, die Schwierigkeit einstellen und ein neues Spiel beginnen. Fliegen musst du selbst. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can read the game and the best scores, set the difficulty and start a new game. Flying is up to you. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version aa142e55605b</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

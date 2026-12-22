@@ -5136,6 +5136,26 @@ test.describe('falling-blocks tools', () => {
   });
 });
 
+test.describe('firefly-cave tools', () => {
+  test('get_state, set_level and new_game; a running game keeps its difficulty', async ({ page }) => {
+    await page.clock.install({ time: 0 });
+    await page.addInitScript(() => localStorage.setItem('firefly-cave.settings.v1', JSON.stringify({ level: 'calm', sound: false, vibrate: false, best: { calm: 31 } })));
+    await open(page, '/firefly-cave/');
+    let r = await call(page, 'firefly_cave_get_state', {});
+    expect(r.result).toMatchObject({ phase: 'idle', score: null, level: 'calm', result: null, next_level: 'calm' });
+    expect(r.result.best_scores).toEqual([{ level: 'calm', score: 31 }, { level: 'normal', score: null }, { level: 'wild', score: null }]);
+    r = await call(page, 'firefly_cave_set_level', { level: 'wild' });
+    expect(r.result).toMatchObject({ phase: 'idle', level: 'wild' });
+    await expect(page.locator('#levels [data-level="wild"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#toast')).toHaveText('KI-Agent: Schwierigkeit eingestellt');
+    expect(await call(page, 'firefly_cave_set_level', { level: 'turbo' })).toMatchObject({ ok: false });
+    r = await call(page, 'firefly_cave_new_game', {});
+    expect(r.result).toMatchObject({ phase: 'play', score: 0, metres: 0, dewdrops: 0, light_percent: 100, level: 'wild' });
+    r = await call(page, 'firefly_cave_set_level', { level: 'normal' });
+    expect(r.result).toMatchObject({ phase: 'play', level: 'wild', next_level: 'normal' });
+  });
+});
+
 test.describe('snake tools', () => {
   test('get_state, set_game and new_game; a running game keeps its speed and edge', async ({ page }) => {
     await page.clock.install({ time: 0 });
