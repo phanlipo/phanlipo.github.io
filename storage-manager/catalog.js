@@ -434,6 +434,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "face-swap",
+   "title": "Gesichtertausch",
+   "titleEn": "Face Swap",
+   "color": "#0e7490",
+   "storage": [
+    "face-swap."
+   ]
+  },
+  {
    "id": "jelly-volleyball",
    "title": "Glibber-Volleyball",
    "titleEn": "Jelly Volleyball",
@@ -1376,6 +1385,7 @@ window.STORAGE_CATALOG = {
    "apps": [
     "camera-effects",
     "face-aging",
+    "face-swap",
     "face-timelapse"
    ],
    "allApps": false,
@@ -1783,6 +1793,7 @@ window.STORAGE_CATALOG = {
     "age-gender",
     "face-aging",
     "face-timelapse",
+    "face-swap",
     "camera-effects",
     "move-play",
     "object-finder"
@@ -1799,6 +1810,7 @@ window.STORAGE_CATALOG = {
     "photo-editor",
     "face-aging",
     "face-timelapse",
+    "face-swap",
     "paint",
     "object-finder",
     "securpharm-scanner",

@@ -2,7 +2,7 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:376c8455-5093-8bda-84af-4ff5f5be71ce",
+  "serialNumber": "urn:uuid:ced22476-f3ca-8ba5-9f10-0400ff2648a8",
   "version": 1,
   "metadata": {
     "lifecycles": [
@@ -507,6 +507,18 @@
         {
           "type": "website",
           "url": "https://phanlipo.github.io/face-aging/"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "app:face-swap",
+      "name": "face-swap",
+      "description": "Gesichtertausch",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://phanlipo.github.io/face-swap/"
         }
       ]
     },
@@ -7329,7 +7341,7 @@
       "group": "@mediapipe",
       "name": "tasks-vision",
       "version": "1.2.3",
-      "description": "Gesichter finden im Gesichter-Zeitraffer; Personen erkennen (Objekterkennung) und vom Hintergrund trennen (Segmentierung) in Kamera-Effekte – läuft im Worker, dessen Netzsperre die eingebaute Nutzungsstatistik der Bibliothek blockiert",
+      "description": "Gesichter finden im Gesichter-Zeitraffer; Personen erkennen (Objekterkennung) und vom Hintergrund trennen (Segmentierung) in Kamera-Effekte; Gesichtspunkte im Gesichtertausch – läuft im Worker, dessen Netzsperre die eingebaute Nutzungsstatistik der Bibliothek blockiert",
       "licenses": [
         {
           "license": {
@@ -7361,7 +7373,7 @@
         },
         {
           "name": "phanlipo:used-by",
-          "value": "age-gender, camera-effects, face-aging, face-timelapse, move-play, object-finder"
+          "value": "age-gender, camera-effects, face-aging, face-swap, face-timelapse, move-play, object-finder"
         },
         {
           "name": "phanlipo:offline-cache",
@@ -7452,7 +7464,7 @@
         },
         {
           "name": "phanlipo:used-by",
-          "value": "appointment-card, baby-card, business-card, code-scanner, collage-maker, doc-scanner, face-aging, face-timelapse, image-converter, object-finder, paint, photo-editor, securpharm-scanner, site-builder, todo-notes, treasure-hunt"
+          "value": "appointment-card, baby-card, business-card, code-scanner, collage-maker, doc-scanner, face-aging, face-swap, face-timelapse, image-converter, object-finder, paint, photo-editor, securpharm-scanner, site-builder, todo-notes, treasure-hunt"
         },
         {
           "name": "phanlipo:offline-cache",
@@ -8599,6 +8611,7 @@
         "app:duty-roster",
         "app:dwg-viewer",
         "app:face-aging",
+        "app:face-swap",
         "app:face-timelapse",
         "app:falling-blocks",
         "app:family-tree",
@@ -8917,6 +8930,13 @@
         "vendor:libheif",
         "vendor:mediapipe",
         "vendor:onnxruntime-web"
+      ]
+    },
+    {
+      "ref": "app:face-swap",
+      "dependsOn": [
+        "vendor:libheif",
+        "vendor:mediapipe"
       ]
     },
     {
