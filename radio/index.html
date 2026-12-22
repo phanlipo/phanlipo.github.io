@@ -24,7 +24,7 @@
 <meta name="referrer" content="no-referrer">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-P47k3MxcJD4cw9caJ7YSXkJlrykd6n4J+MPHWOQd5Gw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream: https:; connect-src 'self' https:; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-davPacBGS3rINtCn2AbIWfdVey87cmrXL9mjQhkFNyg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream: https:; connect-src 'self' https:; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -184,7 +184,7 @@ main>*{min-width:0}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version dbd5dcb8678c</p>
+  <p class="footer-version">Version b2009b04a6b7</p>
   <!-- footer:end -->
 </footer>
 
@@ -231,9 +231,9 @@ const current=()=>stations.find(s=>s.id===set.now)||stations[0]||null;
    Live streams: "stop" drops the connection, "play" opens a new one (a paused stream would go on with old audio and
    keep loading). Streams load only after a tap or a media key; a lost connection is reopened a few times. */
 const audio=$('audio');
-const CONNECT_MS=20000,STALL_MS=12000,STEADY_MS=10000,RETRY_MS=[1000,3000,5000,10000,20000];
+const CONNECT_MS=10000,FIRST_TRIES=3,FIRST_RETRY_MS=500,STALL_MS=12000,STEADY_MS=10000,RETRY_MS=[1000,3000,5000,10000,20000];
 let state='idle',error=null; // state: idle | connecting | playing | retry | error
-let tries=0,wasLive=false,timer=0,steady=0;
+let tries=0,first=0,wasLive=false,timer=0,steady=0,since=0;
 const active=()=>state==='connecting'||state==='playing'||state==='retry';
 function drop(){
   clearTimeout(timer); clearTimeout(steady);
@@ -244,6 +244,8 @@ function connect(){
   const s=current();
   if(!s)return;
   drop();
+  if(!wasLive)first++;
+  since=Date.now();
   const src=s.url;
   audio.src=src;
   timer=setTimeout(()=>lost('timeout'),CONNECT_MS);
@@ -257,7 +259,7 @@ function play(id){
   const s=current();
   if(!s)return;
   set.now=s.id; saveSet();
-  tries=0; wasLive=false;
+  tries=0; first=0; wasLive=false;
   if(navigator.onLine===false){ drop(); setState('error','errOffline'); return; }
   setState('connecting');
   connect();
@@ -265,9 +267,12 @@ function play(id){
 function stop(){ setSleep(0); setState('idle'); drop(); }
 function lost(why){
   if(!active())return;
-  Tools.diag.log('stream lost',{why,code:audio.error&&audio.error.code,tries,wasLive});
+  Tools.diag.log('stream lost',{why,code:audio.error&&audio.error.code,ready:audio.readyState,network:audio.networkState,ms:Date.now()-since,first,tries,wasLive});
   drop();
-  // Never played: wrong address or station down – say so at once. Played before: probably the network, try again
+  // Never played: big stations spread listeners over many servers by redirect, and one of them may hang.
+  // The choice changes every few seconds, so after a timeout a new connection usually gets another one. After FIRST_TRIES the address is wrong or the station down.
+  if(!wasLive&&first<FIRST_TRIES&&navigator.onLine!==false){ timer=setTimeout(connect,FIRST_RETRY_MS); return; }
+  // Played before: probably the network, try again
   if(!wasLive||tries>=RETRY_MS.length){ setState('error',navigator.onLine===false?'errOffline':'playFailed'); return; }
   setState('retry');
   timer=setTimeout(connect,RETRY_MS[tries++]);
@@ -277,8 +282,10 @@ audio.addEventListener('playing',()=>{
   clearTimeout(timer); clearTimeout(steady);
   steady=setTimeout(()=>{ tries=0; },STEADY_MS);
   wasLive=true;
-  if(state!=='playing'){ Tools.diag.log('playing'); setState('playing'); }
+  if(state!=='playing'){ Tools.diag.log('playing',{ms:Date.now()-since,first,tries}); setState('playing'); }
 });
+// Data arrives but slowly (weak mobile network): give it more time instead of starting over
+audio.addEventListener('loadedmetadata',()=>{ if(state==='connecting'||state==='retry'){ clearTimeout(timer); timer=setTimeout(()=>lost('timeout'),2*CONNECT_MS); } });
 audio.addEventListener('waiting',()=>{ if(state==='playing'){ clearTimeout(timer); clearTimeout(steady); timer=setTimeout(()=>lost('stalled'),STALL_MS); } });
 audio.addEventListener('error',()=>{ if(audio.hasAttribute('src'))lost('error'); });
 audio.addEventListener('ended',()=>lost('ended'));

@@ -10,7 +10,7 @@ Internetradio: Sender antippen und hören, eigene Sender per Stream-Adresse, M3U
 - **Direkte Stream-Adresse statt Playlist:** `<audio>` braucht kein CORS, das Lesen einer `.m3u`/`.pls` per `fetch` schon. Darf die App eine Playlist nicht lesen, sagt sie das und nennt die Auswege.
 - **Radio Bollerwagen:** `player.ffn.de/radiobollerwagen.mp3` und `.m3u` leiten beide auf `http://stream.ffn.de/…` um (CSP und Mixed Content blockieren das). Eingetragen ist deshalb derselbe Stream über https; `HTTPS_STREAMS` in `radio.js` setzt die veröffentlichten Adressen um. `stream.ffn.de` verteilt auf wechselnde Server (`*.radiohost.de`), deren Adressen nie fest eintragen.
 - **Stopp statt Pause:** trennt die Verbindung; Abspielen verbindet neu und ist wieder live. Pausen von außen (Anruf, Kopfhörer ab) zählen als Stopp.
-- **Neu verbinden** nur, wenn der Sender schon lief (`RETRY_MS`); eine Adresse, die nie spielte, gibt sofort die Meldung.
+- **Neu verbinden:** Lief der Sender schon, mit wachsenden Pausen (`RETRY_MS`). Spielte er noch nicht, bis zu `FIRST_TRIES` Versuche zu je 10 s: Große Sender verteilen per Umleitung auf viele Server, ein einzelner davon kann hängen (Vermutung nach einer Diagnose vom Handy: 20 s ohne Daten und ohne Fehler). Bei Radio Bollerwagen wechselt die Zuteilung alle paar Sekunden, nach dem Warten kommt also meist ein anderer.
 - `http://` wird zu `https://`: anderes blockiert der Browser auf einer https-Seite.
 - **HLS (`.m3u8`)** spielt nur, wo der Browser es selbst kann (kein hls.js). Titelanzeige (ICY-Metadaten) geht nicht: Der Browser reicht sie nicht an die Seite weiter.
 
