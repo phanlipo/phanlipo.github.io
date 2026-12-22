@@ -1,9 +1,13 @@
 // Radio: stations, player, reconnecting and playlists with stand-in servers (nothing leaves the machine).
 import { test, expect, openMenuAt, switchLang } from './helpers.mjs';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { ROOT } from '../scripts/lib.mjs';
 import { wav } from './podcast-mock.mjs';
 
 const BOLLERWAGEN = 'https://stream.ffn.de/radiobollerwagen/mp3-192/';
 const S = 'https://radio.example.test';
+const MP3 = readFileSync(join(ROOT, 'tests/fixtures/radio.mp3'));
 const M3U = `#EXTM3U\n#EXTINF:-1,Welle Eins\n${S}/eins.mp3\n`;
 
 /** Routes the stream servers; returns the requested addresses. `state.down` lets every stream fail. */
@@ -119,12 +123,9 @@ test.describe('radio', () => {
     // 20 s to start, as seen on a phone: still the same connection
     await page.clock.fastForward(20000);
     await expect(sub(page)).toHaveText('Verbinde … Manche Sender brauchen bis zu 45 Sekunden.');
-    // No data for 12 s: the report measures the steps of the connection (requests by fetch), the audio request stays
+    // Meanwhile the second way (fetch) is tried; it gets no answer either and does not disturb the first
     const audio = () => asked.filter(r => r.request().resourceType() === 'media');
     expect(audio()).toHaveLength(1);
-    await expect.poll(() => asked.length).toBe(2);
-    await asked[1].fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, body: 'x' });
-    await expect.poll(() => page.evaluate(() => window.Tools.diag.text())).toMatch(/probe first answer .*"ms"/);
     await audio()[0].fallback();
     await expect(sub(page)).toHaveText('Live');
     await page.click('#btnPlay');
@@ -140,6 +141,34 @@ test.describe('radio', () => {
     hold = false;
     await page.click('#btnPlay');
     await expect(sub(page)).toHaveText('Live');
+  });
+
+  test('the browser gets stuck loading: the page reads the stream itself, next time at once', async ({ page }) => {
+    await mockRadio(page);
+    const asked = [];
+    let cors = true;
+    await page.context().route(BOLLERWAGEN, route => {
+      const type = route.request().resourceType();
+      asked.push(type);
+      if (type === 'media') return undefined; // stuck, as seen in Chrome on a phone
+      return cors ? route.fulfill({ contentType: 'audio/mpeg', headers: { 'access-control-allow-origin': '*' }, body: MP3 }) : route.abort('failed');
+    });
+    await page.goto('/radio/');
+    await page.click('#btnPlay');
+    await expect(sub(page)).toHaveText('Live', { timeout: 10000 });
+    expect(asked).toEqual(['media', 'fetch']);
+    await expect.poll(() => page.evaluate(() => document.getElementById('audio').currentTime)).toBeGreaterThan(0.3);
+    await page.click('#btnPlay');
+    await expect(sub(page)).toHaveText('Gestoppt');
+    await page.reload();
+    await page.click('#btnPlay');
+    await expect(sub(page)).toHaveText('Live');
+    expect(asked).toEqual(['media', 'fetch', 'fetch']);
+    // The server no longer allows it: back to the browser's own way
+    await page.click('#btnPlay');
+    cors = false;
+    await page.click('#btnPlay');
+    await expect.poll(() => asked).toEqual(['media', 'fetch', 'fetch', 'fetch', 'media']);
   });
 
   test('sleep timer stops the radio after the chosen time', async ({ page }) => {
