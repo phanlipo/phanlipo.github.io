@@ -24,7 +24,7 @@
 <meta name="referrer" content="no-referrer">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ltotaVhHs9SMlKTDxqjdUtqnGpx9zTRYkMDNK0nwppc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream: https:; connect-src 'self' https:; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ixTnRbKMRUPpw0FlCP7ixqE055aGu+W96PPu8kDiBMc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream: https:; connect-src 'self' https:; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -186,7 +186,7 @@ main>*{min-width:0}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version b46ac1ddc072</p>
+  <p class="footer-version">Version 2df5a8e97850</p>
   <!-- footer:end -->
 </footer>
 
@@ -240,7 +240,7 @@ let state='idle',error=null; // state: idle | connecting | playing | retry | err
 let tries=0,first=0,wasLive=false,timer=0,steady=0,since=0,slow=0,gotData=false;
 const active=()=>state==='connecting'||state==='playing'||state==='retry';
 function drop(){
-  clearTimeout(timer); clearTimeout(steady); clearTimeout(slow);
+  clearTimeout(timer); clearTimeout(steady); clearTimeout(slow); clearTimeout(probeTimer);
   if(audio.hasAttribute('src')){ audio.pause(); audio.removeAttribute('src'); audio.load(); }
 }
 function setState(s,err){ state=s; error=err||null; render(); }
@@ -250,8 +250,9 @@ function connect(){
   drop();
   if(!wasLive)first++;
   since=Date.now(); gotData=false;
-  slow=setTimeout(renderStatus,SLOW_MS);
   const src=s.url;
+  slow=setTimeout(renderStatus,SLOW_MS);
+  if(!wasLive)probeTimer=setTimeout(()=>{ if(!gotData)probe(src); },PROBE_MS);
   audio.src=src;
   timer=setTimeout(()=>lost('timeout'),CONNECT_MS);
   audio.play().catch(e=>{
@@ -259,12 +260,31 @@ function connect(){
     if(e.name==='NotAllowedError'&&active()&&audio.getAttribute('src')===src){ Tools.diag.log('play needs a tap'); stop(); }
   });
 }
+/* No data after PROBE_MS: measure for the report where the connection hangs – the first answer of the station's address
+   (usually a redirect), then the headers of the stream itself, with and without the browser's cache. Same address the
+   user tapped, once per tap; only times are logged, the audio is not read. */
+const PROBE_MS=12000,PROBE_MAX=25000;
+let probed=false,probeTimer=0;
+async function probe(url){
+  if(probed)return;
+  probed=true;
+  const step=async(name,opts)=>{
+    const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),PROBE_MAX),t0=Date.now();
+    let result;
+    try{ const r=await fetch(url,{mode:'no-cors',credentials:'omit',signal:ctl.signal,...opts}); result=r.type; }
+    catch(e){ result=e.name; }
+    clearTimeout(tm); ctl.abort();
+    Tools.diag.log('probe '+name,{result,ms:Date.now()-t0});
+  };
+  await step('first answer',{mode:'cors',redirect:'manual',cache:'no-store'}); // no-cors may not stop at a redirect
+  await Promise.all([step('stream, no cache',{cache:'no-store'}),step('stream, cache',{})]);
+}
 function play(id){
   if(id)set.now=id;
   const s=current();
   if(!s)return;
   set.now=s.id; saveSet();
-  tries=0; first=0; wasLive=false;
+  tries=0; first=0; wasLive=false; probed=false;
   if(navigator.onLine===false){ drop(); setState('error','errOffline'); return; }
   since=Date.now();
   setState('connecting');
@@ -465,7 +485,8 @@ function renderSleep(){
 }
 renderSleep(); renderLists();
 Tools.onLang(()=>{ showAddError(null); renderSleep(); renderLists(); });
-Tools.diag.info(()=>({stations:stations.length,state,error,tries,sleep:!!sleepAt,ready:audio.readyState,network:audio.networkState}));
+Tools.diag.info(()=>({stations:stations.length,state,error,tries,sleep:!!sleepAt,ready:audio.readyState,network:audio.networkState,
+  connection:navigator.connection?{type:navigator.connection.type,effective:navigator.connection.effectiveType,saveData:navigator.connection.saveData}:null}));
 
 /* ---------- WebMCP: read only – never play, fetch, add or delete ---------- */
 const info=s=>({name:s.name,url:s.url,selected:s===current()});
