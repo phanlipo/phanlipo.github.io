@@ -1136,6 +1136,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "flag-quiz",
+   "title": "Spaß mit Flaggen",
+   "titleEn": "Fun with Flags",
+   "color": "#a4262c",
+   "storage": [
+    "flag-quiz."
+   ]
+  },
+  {
    "id": "storage-manager",
    "title": "Speicher & Daten",
    "titleEn": "Storage & Data",
@@ -1737,7 +1746,8 @@ window.STORAGE_CATALOG = {
   "flag-icons": {
    "version": "7.6.0",
    "apps": [
-    "quartet"
+    "quartet",
+    "flag-quiz"
    ]
   },
   "transformers": {

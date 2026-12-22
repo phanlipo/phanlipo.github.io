@@ -8,7 +8,7 @@ neben jeder Bibliothek in `assets/vendor/<name>/LICENSE` und wird mit ihr ausgel
 
 | Bibliothek | Version | Lizenz | Copyright | Verwendet für |
 |---|---|---|---|---|
-| [flag-icons](https://flagicons.lipis.dev/) (`flag-icons`) | 7.6.0 | [MIT](assets/vendor/flag-icons/LICENSE) | Copyright (c) 2013 Panayiotis Lipiridis | Flaggen der Länder im Quartett (Kartensatz „Länder der Welt“) |
+| [flag-icons](https://flagicons.lipis.dev/) (`flag-icons`) | 7.6.0 | [MIT](assets/vendor/flag-icons/LICENSE) | Copyright (c) 2013 Panayiotis Lipiridis | Flaggen der Länder im Flaggen-Quiz „Spaß mit Flaggen“ und im Quartett (Kartensatz „Länder der Welt“) |
 | [katex](https://katex.org) (`katex`) | 0.19.1 | [MIT](assets/vendor/katex/LICENSE) | Copyright (c) 2013-2020 Khan Academy and other contributors | Formelsatz (LaTeX) im Brau-Rechner |
 | [zxing-wasm](https://github.com/Sec-ant/zxing-wasm) (`zxing-wasm`) | 3.1.8 | [MIT](assets/vendor/zxing-wasm/LICENSE) | Copyright (c) 2023 Ze-Zheng Wu | Barcode-Leser (WebAssembly) im SecurPharm-Scanner (DataMatrix) und im Lebensmittel-Check (EAN/UPC) |
 | [zxing-wasm-full](https://github.com/Sec-ant/zxing-wasm) (`zxing-wasm`) | 3.1.8 | [MIT](assets/vendor/zxing-wasm-full/LICENSE) | Copyright (c) 2023 Ze-Zheng Wu | Lesen und Erzeugen aller Codearten (WebAssembly, Reader und Writer) im Code-Scanner |

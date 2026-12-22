@@ -2,7 +2,7 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:c8bc9f04-b3c9-8729-8aef-a969622950d8",
+  "serialNumber": "urn:uuid:105a0536-8bc2-8253-a1f6-65c4c9aa8a78",
   "version": 1,
   "metadata": {
     "lifecycles": [
@@ -615,6 +615,18 @@
         {
           "type": "website",
           "url": "https://phanlipo.github.io/fireplace/"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "app:flag-quiz",
+      "name": "flag-quiz",
+      "description": "Spaß mit Flaggen",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://phanlipo.github.io/flag-quiz/"
         }
       ]
     },
@@ -1919,7 +1931,7 @@
       "bom-ref": "vendor:flag-icons",
       "name": "flag-icons",
       "version": "7.6.0",
-      "description": "Flaggen der Länder im Quartett (Kartensatz „Länder der Welt“)",
+      "description": "Flaggen der Länder im Flaggen-Quiz „Spaß mit Flaggen“ und im Quartett (Kartensatz „Länder der Welt“)",
       "licenses": [
         {
           "license": {
@@ -1951,7 +1963,7 @@
         },
         {
           "name": "phanlipo:used-by",
-          "value": "quartet"
+          "value": "flag-quiz, quartet"
         },
         {
           "name": "phanlipo:offline-cache",
@@ -8680,6 +8692,7 @@
         "app:finance-calculator",
         "app:firefly-cave",
         "app:fireplace",
+        "app:flag-quiz",
         "app:flashcards",
         "app:font-creator",
         "app:food-check",
@@ -9042,6 +9055,12 @@
     {
       "ref": "app:fireplace",
       "dependsOn": []
+    },
+    {
+      "ref": "app:flag-quiz",
+      "dependsOn": [
+        "vendor:flag-icons"
+      ]
     },
     {
       "ref": "app:flashcards",
