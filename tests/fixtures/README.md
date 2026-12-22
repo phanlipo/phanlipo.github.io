@@ -112,3 +112,5 @@ Alter & Geschlecht (`age-gender.spec.mjs`):
   Erzeugt mit `tiny-age-gender.py` (`pip install onnx`, dann `python tiny-age-gender.py .`).
 - `blaze_face_short_range.tflite` – MediaPipe Face Detector (float16, 230 KB, Apache-2.0), unverändert von
   `https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite`.
+
+Radio (`radio.spec.mjs`): `radio.mp3` – 30 s leiser Ton, mono, 16 kbit/s, ohne ID3/Xing-Kopf wie ein Live-Stream (`ffmpeg -f lavfi -i sine=frequency=330:duration=30 -af volume=0.05 -ac 1 -ar 22050 -b:a 16k -write_xing 0 -id3v2_version 0 radio.mp3`).

@@ -24,7 +24,7 @@
 <meta name="referrer" content="no-referrer">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ltotaVhHs9SMlKTDxqjdUtqnGpx9zTRYkMDNK0nwppc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream: https:; connect-src 'self' https:; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-evXDRuW8wqVIVC3xGFZfh3aaUa3WAUdzI2CJ0kUIC2I='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream: https:; connect-src 'self' https:; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -186,7 +186,7 @@ main>*{min-width:0}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version b46ac1ddc072</p>
+  <p class="footer-version">Version 966263ad4f6d</p>
   <!-- footer:end -->
 </footer>
 
@@ -216,14 +216,14 @@ Tools.i18n({
 const t=Tools.t,$=Tools.$,R=window.Radio;
 
 /* ---------- Storage (never rename these keys; a new format gets …v2 and still reads …v1)
-   stations.v1  [{ id, name, url }] – missing = first start, then the stations in PRESETS
+   stations.v1  [{ id, name, url, feed? }] (feed: true = plays only by the second way, see playFeed) – missing = first start, then the stations in PRESETS
    settings.v1  { now: station id | null } */
 const LS_ST='radio.stations.v1',LS_SET='radio.settings.v1';
 const PRESETS=[{id:'bollerwagen',name:'Radio Bollerwagen',url:'https://stream.ffn.de/radiobollerwagen/mp3-192/'}];
 const stored=Tools.load(LS_ST,null);
 let stations=(Array.isArray(stored)?stored:PRESETS)
   .filter(s=>s&&typeof s.id==='string'&&typeof s.name==='string'&&typeof s.url==='string'&&/^https:\/\//i.test(s.url))
-  .map(s=>({id:s.id,name:s.name,url:s.url}));
+  .map(s=>({id:s.id,name:s.name,url:s.url,...(s.feed===true&&{feed:true})}));
 const set=Object.assign({now:null},Tools.load(LS_SET,{}));
 const saveStations=()=>Tools.save(LS_ST,stations);
 const saveSet=()=>Tools.save(LS_SET,set);
@@ -237,27 +237,90 @@ const audio=$('audio');
 // earlier only starts the wait again
 const CONNECT_MS=45000,SLOW_MS=6000,FIRST_TRIES=2,FIRST_RETRY_MS=500,STALL_MS=25000,STEADY_MS=10000,RETRY_MS=[1000,3000,5000,10000,20000];
 let state='idle',error=null; // state: idle | connecting | playing | retry | error
-let tries=0,first=0,wasLive=false,timer=0,steady=0,since=0,slow=0,gotData=false;
+let tries=0,first=0,wasLive=false,timer=0,steady=0,since=0,slow=0;
 const active=()=>state==='connecting'||state==='playing'||state==='retry';
 function drop(){
-  clearTimeout(timer); clearTimeout(steady); clearTimeout(slow);
+  clearTimeout(timer); clearTimeout(steady); clearTimeout(slow); clearTimeout(feedTimer);
   if(audio.hasAttribute('src')){ audio.pause(); audio.removeAttribute('src'); audio.load(); }
+  if(feed){ feed.ctl.abort(); if(feed.url)URL.revokeObjectURL(feed.url); feed=null; }
 }
 function setState(s,err){ state=s; error=err||null; render(); }
+function start(src){
+  audio.src=src;
+  audio.play().catch(e=>{
+    // Other failures arrive as "error" event; AbortError = stopped or switched meanwhile
+    if(e.name==='NotAllowedError'&&active()&&audio.getAttribute('src')===src){ Tools.diag.log('play needs a tap'); stop(); }
+  });
+}
 function connect(){
   const s=current();
   if(!s)return;
   drop();
   if(!wasLive)first++;
-  since=Date.now(); gotData=false;
+  since=Date.now();
   slow=setTimeout(renderStatus,SLOW_MS);
-  const src=s.url;
-  audio.src=src;
   timer=setTimeout(()=>lost('timeout'),CONNECT_MS);
-  audio.play().catch(e=>{
-    // Other failures arrive as "error" event; AbortError = stopped or switched meanwhile
-    if(e.name==='NotAllowedError'&&active()&&audio.getAttribute('src')===src){ Tools.diag.log('play needs a tap'); stop(); }
+  const direct=()=>{
+    start(s.url);
+    feedTimer=setTimeout(()=>{ if(audio.readyState===0)playFeed(s); },FEED_MS);
+  };
+  if(!s.feed){ direct(); return; }
+  // The second way was needed for this station before: take it at once
+  playFeed(s).then(ok=>{ if(!ok&&active()&&!feed&&current()===s&&!audio.hasAttribute('src')){ clearTimeout(feedTimer); start(s.url); } });
+}
+/* Second way to play: the page reads the stream itself (fetch) and hands it to the browser piece by piece (MediaSource).
+   Needed where the browser's own loader gets stuck although the server answers (Chrome on an Android phone with Radio
+   Bollerwagen: nothing in 45 s, fetch 0.4 s). The station's server must allow it (CORS); otherwise the first way goes on. */
+const FEED_MS=5000,FEED_CONNECT_MS=15000,AHEAD_S=60,KEEP_S=30;
+let feed=null,feedTimer=0; // feed: { ctl, url }
+const canFeed=type=>'MediaSource' in window&&MediaSource.isTypeSupported(type);
+async function openFeed(url,ctl){
+  const tm=setTimeout(()=>ctl.abort(),FEED_CONNECT_MS);
+  try{
+    const res=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',signal:ctl.signal});
+    const type=(res.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
+    if(!res.ok||!canFeed(type))throw Object.assign(new Error('type'),{name:res.ok?'type '+type:'http '+res.status});
+    const reader=res.body.getReader();
+    const {value,done}=await reader.read();
+    if(done)throw Object.assign(new Error('empty'),{name:'empty'});
+    return {type,reader,chunk:value};
+  }finally{ clearTimeout(tm); }
+}
+const bufferedEnd=()=>audio.buffered.length?audio.buffered.end(audio.buffered.length-1):0;
+async function pump(ms,{type,reader,chunk},ctl){
+  const sb=ms.addSourceBuffer(type);
+  const run=fn=>new Promise((res,rej)=>{
+    sb.addEventListener('updateend',res,{once:true}); sb.addEventListener('error',()=>rej(new Error('append')),{once:true});
+    fn();
   });
+  for(let value=chunk,done=false;!done;){
+    if(ctl.signal.aborted)return;
+    await run(()=>sb.appendBuffer(value));
+    // Hours of radio: drop what was heard; a server that sends faster than real time has to wait
+    if(audio.currentTime>2*KEEP_S&&sb.buffered.length&&sb.buffered.start(0)<audio.currentTime-2*KEEP_S)await run(()=>sb.remove(0,audio.currentTime-KEEP_S));
+    while(!ctl.signal.aborted&&bufferedEnd()-audio.currentTime>AHEAD_S)await new Promise(r=>setTimeout(r,1000));
+    ({value,done}=await reader.read());
+  }
+  if(!ctl.signal.aborted&&ms.readyState==='open')ms.endOfStream();
+}
+// Resolves to false if this way is not possible – the caller decides what happens then
+async function playFeed(s){
+  const ctl=new AbortController(),t0=Date.now();
+  if(feed)feed.ctl.abort();
+  const mine=feed={ctl,url:''};
+  let opened;
+  try{ opened=await openFeed(s.url,ctl); }
+  catch(e){ if(feed===mine){ feed=null; Tools.diag.log('feed not possible',{error:e.name,ms:Date.now()-t0}); } return false; }
+  if(feed!==mine||audio.readyState>0){ ctl.abort(); if(feed===mine)feed=null; return true; } // stopped, switched, or the first way got going after all
+  Tools.diag.log('feed: first data',{type:opened.type,ms:Date.now()-t0});
+  const ms=new MediaSource();
+  mine.url=URL.createObjectURL(ms);
+  ms.addEventListener('sourceopen',()=>{
+    pump(ms,opened,ctl).catch(e=>{ if(feed===mine&&!ctl.signal.aborted){ Tools.diag.log('feed broke off',{error:e.name}); lost('feed'); } });
+  },{once:true});
+  mine.station=s;
+  start(mine.url);
+  return true;
 }
 function play(id){
   if(id)set.now=id;
@@ -288,10 +351,10 @@ audio.addEventListener('playing',()=>{
   clearTimeout(timer); clearTimeout(steady);
   steady=setTimeout(()=>{ tries=0; },STEADY_MS);
   wasLive=true;
-  if(state!=='playing'){ Tools.diag.log('playing',{ms:Date.now()-since,first,tries}); setState('playing'); }
+  if(feed&&feed.station&&!feed.station.feed){ feed.station.feed=true; saveStations(); }
+  if(state!=='playing'){ Tools.diag.log('playing',{ms:Date.now()-since,feed:!!feed,first,tries}); setState('playing'); }
 });
-// For the report: when the first data and the format arrived (slow server or slow decoding?)
-audio.addEventListener('progress',()=>{ if(!gotData&&active()){ gotData=true; Tools.diag.log('first data',{ms:Date.now()-since}); } });
+// For the report
 audio.addEventListener('loadedmetadata',()=>{ if(active())Tools.diag.log('format known',{ms:Date.now()-since}); });
 audio.addEventListener('waiting',()=>{ if(state==='playing'){ clearTimeout(timer); clearTimeout(steady); timer=setTimeout(()=>lost('stalled'),STALL_MS); } });
 audio.addEventListener('error',()=>{ if(audio.hasAttribute('src'))lost('error'); });
@@ -465,7 +528,8 @@ function renderSleep(){
 }
 renderSleep(); renderLists();
 Tools.onLang(()=>{ showAddError(null); renderSleep(); renderLists(); });
-Tools.diag.info(()=>({stations:stations.length,state,error,tries,sleep:!!sleepAt,ready:audio.readyState,network:audio.networkState}));
+Tools.diag.info(()=>({stations:stations.length,state,error,tries,sleep:!!sleepAt,ready:audio.readyState,network:audio.networkState,
+  connection:navigator.connection?{type:navigator.connection.type,effective:navigator.connection.effectiveType,saveData:navigator.connection.saveData}:null}));
 
 /* ---------- WebMCP: read only – never play, fetch, add or delete ---------- */
 const info=s=>({name:s.name,url:s.url,selected:s===current()});
