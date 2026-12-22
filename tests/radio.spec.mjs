@@ -119,19 +119,24 @@ test.describe('radio', () => {
     // 20 s to start, as seen on a phone: still the same connection
     await page.clock.fastForward(20000);
     await expect(sub(page)).toHaveText('Verbinde … Manche Sender brauchen bis zu 45 Sekunden.');
-    expect(asked).toHaveLength(1);
-    await asked[0].fallback();
+    // No data for 12 s: the report measures the steps of the connection (requests by fetch), the audio request stays
+    const audio = () => asked.filter(r => r.request().resourceType() === 'media');
+    expect(audio()).toHaveLength(1);
+    await expect.poll(() => asked.length).toBe(2);
+    await asked[1].fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, body: 'x' });
+    await expect.poll(() => page.evaluate(() => window.Tools.diag.text())).toMatch(/probe first answer .*"ms"/);
+    await audio()[0].fallback();
     await expect(sub(page)).toHaveText('Live');
     await page.click('#btnPlay');
     // Never an answer: one more try after 45 s, then the message
     await page.click('#btnPlay');
-    await expect.poll(() => asked.length).toBe(2);
+    await expect.poll(() => audio().length).toBe(2);
     await page.clock.fastForward(45000);
     await page.clock.fastForward(1000);
-    await expect.poll(() => asked.length).toBe(3);
+    await expect.poll(() => audio().length).toBe(3);
     await page.clock.fastForward(45000);
     await expect(page.locator('#playErr')).toBeVisible();
-    expect(asked).toHaveLength(3);
+    expect(audio()).toHaveLength(3);
     hold = false;
     await page.click('#btnPlay');
     await expect(sub(page)).toHaveText('Live');
