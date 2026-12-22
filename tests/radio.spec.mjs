@@ -82,14 +82,14 @@ test.describe('radio', () => {
     await expect(names(page)).toHaveText(['Radio Bollerwagen', 'Welle Eins', 'Welle Drei']);
   });
 
-  test('a dead address gives a message after three tries; a station that was playing is reconnected', async ({ page }) => {
+  test('a dead address gives a message after two tries; a station that was playing is reconnected', async ({ page }) => {
     const { seen, state } = await mockRadio(page);
     await page.goto('/radio/');
     await add(page, `${S}/tot.mp3`);
     await page.click('#btnPlay');
     await expect(page.locator('#playErr')).toContainText('lässt sich nicht abspielen');
     await expect(sub(page)).toHaveText('Gestoppt');
-    expect(seen.filter(u => u === `${S}/tot.mp3`)).toHaveLength(3);
+    expect(seen.filter(u => u === `${S}/tot.mp3`)).toHaveLength(2);
     // The stream breaks off after a second: connected again on its own
     state.seconds = 1;
     await page.locator('#stations .open').first().click();
@@ -103,35 +103,38 @@ test.describe('radio', () => {
     await expect(sub(page)).toHaveText('Gestoppt');
   });
 
-  test('a server that never answers: connected again on its own, message only after three tries', async ({ page }) => {
-    const { seen } = await mockRadio(page);
-    let hang = 1;
+  test('a slow station gets its time: no new connection while waiting; a server that never answers is given up', async ({ page }) => {
+    await mockRadio(page);
+    let hold = true;
     const asked = [];
-    await page.context().route(BOLLERWAGEN, route => {
-      asked.push(1);
-      return hang-- > 0 ? undefined : route.fallback(); // undefined: the request stays open without an answer
+    await page.context().route(BOLLERWAGEN, async route => {
+      asked.push(route);
+      if (!hold) await route.fallback();
     });
     await page.clock.install();
     await page.goto('/radio/');
     await page.click('#btnPlay');
-    await expect.poll(() => asked.length).toBe(1);
-    await page.clock.fastForward(10000);
     await expect(sub(page)).toHaveText('Verbinde …');
-    await page.clock.fastForward(1000);
+    await expect.poll(() => asked.length).toBe(1);
+    // 20 s to start, as seen on a phone: still the same connection
+    await page.clock.fastForward(20000);
+    await expect(sub(page)).toHaveText('Verbinde … Manche Sender brauchen bis zu 45 Sekunden.');
+    expect(asked).toHaveLength(1);
+    await asked[0].fallback();
     await expect(sub(page)).toHaveText('Live');
-    expect(asked).toHaveLength(2);
-    expect(seen).toHaveLength(1);
     await page.click('#btnPlay');
-    // All servers hang
-    hang = 99;
+    // Never an answer: one more try after 45 s, then the message
     await page.click('#btnPlay');
-    for (let n = 3; n <= 5; n++) {
-      await expect.poll(() => asked.length).toBe(n);
-      await page.clock.fastForward(10000);
-      await page.clock.fastForward(1000);
-    }
+    await expect.poll(() => asked.length).toBe(2);
+    await page.clock.fastForward(45000);
+    await page.clock.fastForward(1000);
+    await expect.poll(() => asked.length).toBe(3);
+    await page.clock.fastForward(45000);
     await expect(page.locator('#playErr')).toBeVisible();
-    expect(asked).toHaveLength(5);
+    expect(asked).toHaveLength(3);
+    hold = false;
+    await page.click('#btnPlay');
+    await expect(sub(page)).toHaveText('Live');
   });
 
   test('sleep timer stops the radio after the chosen time', async ({ page }) => {

@@ -24,7 +24,7 @@
 <meta name="referrer" content="no-referrer">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-davPacBGS3rINtCn2AbIWfdVey87cmrXL9mjQhkFNyg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream: https:; connect-src 'self' https:; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ltotaVhHs9SMlKTDxqjdUtqnGpx9zTRYkMDNK0nwppc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream: https:; connect-src 'self' https:; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -136,6 +136,7 @@ main>*{min-width:0}
     <li>Die Wiedergabe läuft bei gesperrtem Bildschirm weiter, mit Tasten auf dem Sperrbildschirm und am Kopfhörer. Reißt die Verbindung ab, verbindet die App einige Male von selbst neu.</li>
     <li><em>Einschlaf-Timer</em>: stoppt das Radio nach der gewählten Zeit.</li>
     <li>Umbenennen und Löschen: Menü (☰) → <em>Sender verwalten</em>.</li>
+    <li>Manche Sender starten erst nach 20 bis 30 Sekunden. Nicht erneut tippen, das beginnt die Wartezeit von vorn.</li>
   </ul>
   <h3>Sender hinzufügen</h3>
   <ul>
@@ -154,6 +155,7 @@ main>*{min-width:0}
     <li>Playback goes on with the screen locked, with buttons on the lock screen and on headphones. If the connection drops, the app reconnects a few times on its own.</li>
     <li><em>Sleep timer</em>: stops the radio after the chosen time.</li>
     <li>Rename and delete: menu (☰) → <em>Manage stations</em>.</li>
+    <li>Some stations only start after 20 to 30 seconds. Do not tap again, that starts the wait from the beginning.</li>
   </ul>
   <h3>Adding stations</h3>
   <ul>
@@ -184,7 +186,7 @@ main>*{min-width:0}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version b2009b04a6b7</p>
+  <p class="footer-version">Version b46ac1ddc072</p>
   <!-- footer:end -->
 </footer>
 
@@ -194,7 +196,7 @@ main>*{min-width:0}
 (function(){
 'use strict';
 Tools.i18n({
-  de:{play:'Abspielen',stop:'Stopp',stIdle:'Gestoppt',stConnect:'Verbinde …',stLive:'Live',stRetry:'Verbindung unterbrochen – verbinde neu …',
+  de:{play:'Abspielen',stop:'Stopp',stIdle:'Gestoppt',stConnect:'Verbinde …',stSlow:'Verbinde … Manche Sender brauchen bis zu 45 Sekunden.',stLive:'Live',stRetry:'Verbindung unterbrochen – verbinde neu …',
     sleepOff:'Aus',sleepMin:'{n} Minuten',sleepLeft:'noch {n} min',
     errUrl:'Bitte eine Adresse wie https://…/stream.mp3 eintragen.',errDup:'Dieser Sender ist schon in der Liste.',errMax:'Mehr als {n} Sender sind nicht möglich.',
     errList:'Die Playlist lässt sich von hier aus nicht lesen. Trage die direkte Adresse ein (oft dieselbe mit .mp3 statt .m3u) oder lade die Datei herunter und öffne sie.',
@@ -203,7 +205,7 @@ Tools.i18n({
     added:'Hinzugefügt: {name}',addedN:'{n} Sender hinzugefügt',renameL:'Umbenennen: {name}',renameQ:'Name des Senders',delL:'Löschen: {name}',removed:'Gelöscht: {name}',noStations:'Keine Sender.'},
   en:{title:'Radio',sub:'Tap a station and listen.',sleep:'Sleep timer',stations:'Stations',empty:'No station yet. Add one with its stream address.',
     addOpen:'Add station',stUrl:'Address of the stream or playlist (.mp3, .aac, .m3u, .pls)',stName:'Name (optional)',add:'Add',file:'Open playlist file',manage:'Manage stations',
-    play:'Play',stop:'Stop',stIdle:'Stopped',stConnect:'Connecting …',stLive:'Live',stRetry:'Connection lost – reconnecting …',
+    play:'Play',stop:'Stop',stIdle:'Stopped',stConnect:'Connecting …',stSlow:'Connecting … Some stations need up to 45 seconds.',stLive:'Live',stRetry:'Connection lost – reconnecting …',
     sleepOff:'Off',sleepMin:'{n} minutes',sleepLeft:'{n} min left',
     errUrl:'Please enter an address like https://…/stream.mp3.',errDup:'This station is already in the list.',errMax:'No more than {n} stations are possible.',
     errList:'The playlist cannot be read from here. Enter the direct address (often the same one with .mp3 instead of .m3u) or download the file and open it.',
@@ -231,12 +233,14 @@ const current=()=>stations.find(s=>s.id===set.now)||stations[0]||null;
    Live streams: "stop" drops the connection, "play" opens a new one (a paused stream would go on with old audio and
    keep loading). Streams load only after a tap or a media key; a lost connection is reopened a few times. */
 const audio=$('audio');
-const CONNECT_MS=10000,FIRST_TRIES=3,FIRST_RETRY_MS=500,STALL_MS=12000,STEADY_MS=10000,RETRY_MS=[1000,3000,5000,10000,20000];
+// Generous on purpose: on a phone Radio Bollerwagen took 20 s to start (also directly in a browser tab) – giving up
+// earlier only starts the wait again
+const CONNECT_MS=45000,SLOW_MS=6000,FIRST_TRIES=2,FIRST_RETRY_MS=500,STALL_MS=25000,STEADY_MS=10000,RETRY_MS=[1000,3000,5000,10000,20000];
 let state='idle',error=null; // state: idle | connecting | playing | retry | error
-let tries=0,first=0,wasLive=false,timer=0,steady=0,since=0;
+let tries=0,first=0,wasLive=false,timer=0,steady=0,since=0,slow=0,gotData=false;
 const active=()=>state==='connecting'||state==='playing'||state==='retry';
 function drop(){
-  clearTimeout(timer); clearTimeout(steady);
+  clearTimeout(timer); clearTimeout(steady); clearTimeout(slow);
   if(audio.hasAttribute('src')){ audio.pause(); audio.removeAttribute('src'); audio.load(); }
 }
 function setState(s,err){ state=s; error=err||null; render(); }
@@ -245,7 +249,8 @@ function connect(){
   if(!s)return;
   drop();
   if(!wasLive)first++;
-  since=Date.now();
+  since=Date.now(); gotData=false;
+  slow=setTimeout(renderStatus,SLOW_MS);
   const src=s.url;
   audio.src=src;
   timer=setTimeout(()=>lost('timeout'),CONNECT_MS);
@@ -261,6 +266,7 @@ function play(id){
   set.now=s.id; saveSet();
   tries=0; first=0; wasLive=false;
   if(navigator.onLine===false){ drop(); setState('error','errOffline'); return; }
+  since=Date.now();
   setState('connecting');
   connect();
 }
@@ -284,8 +290,9 @@ audio.addEventListener('playing',()=>{
   wasLive=true;
   if(state!=='playing'){ Tools.diag.log('playing',{ms:Date.now()-since,first,tries}); setState('playing'); }
 });
-// Data arrives but slowly (weak mobile network): give it more time instead of starting over
-audio.addEventListener('loadedmetadata',()=>{ if(state==='connecting'||state==='retry'){ clearTimeout(timer); timer=setTimeout(()=>lost('timeout'),2*CONNECT_MS); } });
+// For the report: when the first data and the format arrived (slow server or slow decoding?)
+audio.addEventListener('progress',()=>{ if(!gotData&&active()){ gotData=true; Tools.diag.log('first data',{ms:Date.now()-since}); } });
+audio.addEventListener('loadedmetadata',()=>{ if(active())Tools.diag.log('format known',{ms:Date.now()-since}); });
 audio.addEventListener('waiting',()=>{ if(state==='playing'){ clearTimeout(timer); clearTimeout(steady); timer=setTimeout(()=>lost('stalled'),STALL_MS); } });
 audio.addEventListener('error',()=>{ if(audio.hasAttribute('src'))lost('error'); });
 audio.addEventListener('ended',()=>lost('ended'));
@@ -327,7 +334,7 @@ function renderMedia(){
 
 /* ---------- Rendering ---------- */
 function renderStatus(){
-  const st=t({idle:'stIdle',error:'stIdle',connecting:'stConnect',playing:'stLive',retry:'stRetry'}[state]);
+  const st=t({idle:'stIdle',error:'stIdle',connecting:Date.now()-since>=SLOW_MS?'stSlow':'stConnect',playing:'stLive',retry:'stRetry'}[state]);
   const left=sleepAt?t('sleepLeft',{n:Tools.fmt(Math.max(1,Math.ceil((sleepAt-Date.now())/60000)),0)}):'';
   const text=[st,left].filter(Boolean).join(' · ');
   if($('nowSub').textContent!==text)$('nowSub').textContent=text; // role=status: only real changes
