@@ -82,13 +82,14 @@ test.describe('radio', () => {
     await expect(names(page)).toHaveText(['Radio Bollerwagen', 'Welle Eins', 'Welle Drei']);
   });
 
-  test('a dead address gives a message at once; a station that was playing is reconnected', async ({ page }) => {
+  test('a dead address gives a message after three tries; a station that was playing is reconnected', async ({ page }) => {
     const { seen, state } = await mockRadio(page);
     await page.goto('/radio/');
     await add(page, `${S}/tot.mp3`);
     await page.click('#btnPlay');
     await expect(page.locator('#playErr')).toContainText('lässt sich nicht abspielen');
     await expect(sub(page)).toHaveText('Gestoppt');
+    expect(seen.filter(u => u === `${S}/tot.mp3`)).toHaveLength(3);
     // The stream breaks off after a second: connected again on its own
     state.seconds = 1;
     await page.locator('#stations .open').first().click();
@@ -100,6 +101,37 @@ test.describe('radio', () => {
     // Stop while reconnecting stays stopped
     await page.click('#btnPlay');
     await expect(sub(page)).toHaveText('Gestoppt');
+  });
+
+  test('a server that never answers: connected again on its own, message only after three tries', async ({ page }) => {
+    const { seen } = await mockRadio(page);
+    let hang = 1;
+    const asked = [];
+    await page.context().route(BOLLERWAGEN, route => {
+      asked.push(1);
+      return hang-- > 0 ? undefined : route.fallback(); // undefined: the request stays open without an answer
+    });
+    await page.clock.install();
+    await page.goto('/radio/');
+    await page.click('#btnPlay');
+    await expect.poll(() => asked.length).toBe(1);
+    await page.clock.fastForward(10000);
+    await expect(sub(page)).toHaveText('Verbinde …');
+    await page.clock.fastForward(1000);
+    await expect(sub(page)).toHaveText('Live');
+    expect(asked).toHaveLength(2);
+    expect(seen).toHaveLength(1);
+    await page.click('#btnPlay');
+    // All servers hang
+    hang = 99;
+    await page.click('#btnPlay');
+    for (let n = 3; n <= 5; n++) {
+      await expect.poll(() => asked.length).toBe(n);
+      await page.clock.fastForward(10000);
+      await page.clock.fastForward(1000);
+    }
+    await expect(page.locator('#playErr')).toBeVisible();
+    expect(asked).toHaveLength(5);
   });
 
   test('sleep timer stops the radio after the chosen time', async ({ page }) => {
