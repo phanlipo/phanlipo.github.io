@@ -420,6 +420,7 @@ test.describe('page', () => {
   test('driving: the gas pedal moves the car, pause stops the time, stopping credits the coins and the best distance', async ({ page }) => {
     await seed(page, { coins: 10, sound: false, fullscreen: false, best: { 0: 5 } });
     await page.goto('/uphill-rally/');
+    await page.clock.pauseAt(60000);   // otherwise the car drives on in real time between reading the state and comparing
     await expect(page.locator('#stageBest')).toHaveText('Bestweite: 5 m');
     await expect(page.locator('#pedals')).toBeHidden();
     await page.click('#btnGo');
