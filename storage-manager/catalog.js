@@ -1370,6 +1370,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "number-sequences",
+   "title": "Zahlenreihen",
+   "titleEn": "Number Sequences",
+   "color": "#86198f",
+   "storage": [
+    "number-sequences."
+   ]
+  },
+  {
    "id": "puzzle-cube",
    "title": "Zauberwürfel",
    "titleEn": "Puzzle Cube",

@@ -162,6 +162,7 @@ Alles läuft im Browser, ohne Server und ohne Build-Schritt. Daten bleiben im `l
 | [Wetter & Radar](https://phanlipo.github.io/weather/) | `weather/` | Wetter vom Deutschen Wetterdienst für deine Orte: aktuelle Messwerte, Vorhersage für 48 Stunden und 10 Tage, amtliche Unwetterwarnungen und das Regenradar mit Vorhersage für die nächsten 2 Stunden – „Regen in 20 Minuten“ inklusive, dazu Temperaturen großer Städte und Warnungen auf der Karte. |
 | [Wichteln](https://phanlipo.github.io/secret-santa/) | `secret-santa/` | Wichtel-Partner fair auslosen: Namen eintragen, Paare ausschließen, dann das Handy herumreichen oder jedem einen geheimen Link schicken. |
 | [Würfel & Münze](https://phanlipo.github.io/dice-coin/) | `dice-coin/` | Würfel und Münzwurf für Spiele: Anzahl und Seiten frei wählbar, alle gleichzeitig oder einzeln würfeln, Würfel halten, Vorlagen. Einstellungen werden im Browser gespeichert. |
+| [Zahlenreihen](https://phanlipo.github.io/number-sequences/) | `number-sequences/` | Zahlenreihen vervollständigen: Aufgaben für Kinder in vier Stufen mit Tipps – und die Regel einer eigenen Reihe finden, auf Wunsch mit Formel. |
 | [Zauberwürfel](https://phanlipo.github.io/puzzle-cube/) | `puzzle-cube/` | Zauberwürfel in 3D drehen: fünf Stufen vom Einstieg über 2×2 und 3×3 bis 5×5, jede in eigenem Look – mit Tipps, Lösungsweg zum Nachdrehen und Bestzeiten. |
 <!-- tools:end -->
 

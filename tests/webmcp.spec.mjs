@@ -7018,3 +7018,31 @@ test.describe('bell-toss tools', () => {
     expect((await call(page, 'bell_toss_shoot', { angle_degrees: 19, power: 0.94 })).error).toBe('The level is over; start a level first.');
   });
 });
+
+test.describe('number-sequences tools', () => {
+  test('a task hides its solution until it is solved; find_rule shows the rule in the app', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('number-sequences.state.v1', JSON.stringify({ mode: 'own', level: 1,
+      task: { level: 1, rule: { kind: 'add', a: 2, d: 3 }, gaps: [4], entries: [''], hint: 0, tries: 0, wrong: [], status: 'open' } })));
+    await open(page, '/number-sequences/');
+    let r = await call(page, 'number_sequences_get_task', {});
+    expect(r.result).toMatchObject({ level: 'to_20', status: 'open', sequence: [2, 5, 8, 11, null], missing: 1 });
+    expect(r.result).not.toHaveProperty('solution');
+    expect(r.result).not.toHaveProperty('rule');
+    expect((await call(page, 'number_sequences_answer', { numbers: [14, 17] })).error).toMatch(/1 missing/);
+    r = await call(page, 'number_sequences_answer', { numbers: [13] });
+    expect(r.result).toMatchObject({ right: false, status: 'open', wrong_tries: 1 });
+    await expect(page.locator('#practice')).toBeVisible();
+    r = await call(page, 'number_sequences_answer', { numbers: [14] });
+    expect(r.result).toMatchObject({ right: true, status: 'solved', solution: [14], rule: 'Always plus 3.' });
+    await expect(page.locator('#status')).toHaveAttribute('data-state', 'ok');
+    expect((await call(page, 'number_sequences_answer', { numbers: [14] })).error).toMatch(/over/);
+    r = await call(page, 'number_sequences_new_task', { level: 'expert' });
+    expect(r.result).toMatchObject({ level: 'expert', status: 'open', missing: 2 });
+    expect((await call(page, 'number_sequences_new_task', { level: 'x' })).ok).toBe(false);
+
+    r = await call(page, 'number_sequences_find_rule', { sequence: '1, 4, ?, 16' });
+    expect(r.result.rules[0]).toMatchObject({ formula: 'aₙ = n²', sequence: [1, 4, 9, 16], next: [25, 36, 49] });
+    await expect(page.locator('#ownRule')).toContainText('Quadratzahlen');
+    expect((await call(page, 'number_sequences_find_rule', { sequence: '1, 2' })).error).toMatch(/At least 3/);
+  });
+});
