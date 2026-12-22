@@ -6427,6 +6427,17 @@ test.describe('iptv-player tools', () => {
   });
 });
 
+test.describe('radio tools', () => {
+  test('list_stations and get_player – read only, nothing is played', async ({ page }) => {
+    await fakeModelContext(page);
+    await page.goto('/radio/');
+    expect((await call(page, 'radio_list_stations', {})).result).toEqual({ total: 1,
+      stations: [{ name: 'Radio Bollerwagen', url: 'https://stream.ffn.de/radiobollerwagen/mp3-192/', selected: true }] });
+    await page.selectOption('#sleep', '30');
+    expect((await call(page, 'radio_get_player', {})).result).toEqual({ station: 'Radio Bollerwagen', state: 'idle', sleep_minutes_left: 30 });
+  });
+});
+
 test.describe('fireplace tools', () => {
   test.beforeEach(async ({ page }) => { await open(page, '/fireplace/'); });
 

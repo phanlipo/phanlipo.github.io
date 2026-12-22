@@ -974,6 +974,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "radio",
+   "title": "Radio",
+   "titleEn": "Radio",
+   "color": "#b45309",
+   "storage": [
+    "radio."
+   ]
+  },
+  {
    "id": "reaction-game",
    "title": "Reaktionsspiel",
    "titleEn": "Reaction Game",
