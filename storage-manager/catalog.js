@@ -470,6 +470,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "firefly-cave",
+   "title": "Glühwürmchen",
+   "titleEn": "Firefly Cave",
+   "color": "#8a5a00",
+   "storage": [
+    "firefly-cave."
+   ]
+  },
+  {
    "id": "sensors",
    "title": "Handy-Sensoren",
    "titleEn": "Phone Sensors",
