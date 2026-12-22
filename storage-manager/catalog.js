@@ -1388,6 +1388,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "word-mill",
+   "title": "Wortmühle",
+   "titleEn": "Word Mill",
+   "color": "#7a5a12",
+   "storage": [
+    "word-mill."
+   ]
+  },
+  {
    "id": "dice-coin",
    "title": "Würfel & Münze",
    "titleEn": "Dice & Coin",

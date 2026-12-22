@@ -7123,3 +7123,32 @@ test.describe('flag-quiz tools', () => {
     await expect(page.locator('#play')).toBeVisible();
   });
 });
+
+test.describe('word-mill tools', () => {
+  test.use({ contextOptions: { reducedMotion: 'reduce' } });
+  test('play a round: spin, consonant, vowel, solve; the phrase stays hidden until then', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('word-mill.state.v1', JSON.stringify({ mode: 'solo', rounds: 1, game: {
+      lang: 'de', mode: 'solo', rounds: 1, round: 1, turn: 0, phase: 'spin', text: 'EIN KORB VOLLER PILZE', cat: 'food', guessed: [], field: null, strikes: 0, winner: null, used: [],
+      players: [{ name: '', cpu: false, total: 0, purse: 0, shield: false }] } })));
+    await open(page, '/word-mill/');
+    let r = await call(page, 'word_mill_get_game', {});
+    expect(r.result).toMatchObject({ status: 'spin_buy_or_solve', pattern: '___ ____ ______ _____', phrase: null, can_spin: true, can_buy_vowel: false });
+    expect(JSON.stringify(r.result)).not.toContain('KORB');
+    expect((await call(page, 'word_mill_guess_consonant', { letter: 'L' })).error).toMatch(/Not possible right now/);
+    expect((await call(page, 'word_mill_buy_vowel', { letter: 'E' })).error).toMatch(/Not enough/);
+    expect((await call(page, 'word_mill_new_game', {})).error).toMatch(/still running/);
+    await page.evaluate(() => { Math.random = () => 5.5 / 16; }); // field 5 = 400
+    r = await call(page, 'word_mill_spin', {});
+    expect(r.result).toMatchObject({ field: 400, status: 'choose_consonant' });
+    r = await call(page, 'word_mill_guess_consonant', { letter: 'l' });
+    expect(r.result).toMatchObject({ count: 3, earned: 1200, pattern: '___ ____ __LL__ __L__' });
+    r = await call(page, 'word_mill_buy_vowel', { letter: 'O' });
+    expect(r.result).toMatchObject({ count: 2, players: [{ round_money: 950 }] });
+    await expect(page.locator('#players b')).toHaveText('950');
+    r = await call(page, 'word_mill_solve', { phrase: 'Ein Korb voller Pilze' });
+    expect(r.result).toMatchObject({ solved: true, status: 'game_over', phrase: 'EIN KORB VOLLER PILZE' });
+    expect((await call(page, 'word_mill_next_round', {})).error).toMatch(/Not possible right now/);
+    r = await call(page, 'word_mill_new_game', { mode: 'solo', rounds: 3 });
+    expect(r.result).toMatchObject({ status: 'spin_buy_or_solve', rounds: 3, phrase: null });
+  });
+});
