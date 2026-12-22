@@ -5279,6 +5279,25 @@ test.describe('uphill-rally tools', () => {
     expect(await call(page, 'uphill_rally_choose_stage', { stage: 'meadow' })).toMatchObject({ ok: false });
     expect(JSON.parse(await page.evaluate(() => localStorage.getItem('uphill-rally.settings.v1')))).toMatchObject({ stage: 2, coins: 320 });
   });
+
+  test('choose_vehicle only among owned vehicles, with its own upgrades, and not during a run', async ({ page }) => {
+    await page.clock.install({ time: 0 });
+    await page.addInitScript(() => localStorage.setItem('uphill-rally.settings.v1', JSON.stringify({ sound: false, fullscreen: false, coins: 50, owned: [0, 2], up: { tires: 2 }, ups: { truck: { engine: 4 } } })));
+    await open(page, '/uphill-rally/');
+    let r = await call(page, 'uphill_rally_get_state', {});
+    expect(r.result).toMatchObject({ vehicle: 'jeep', upgrades: { engine: { level: 0 }, tires: { level: 2 } } });
+    expect(r.result.vehicles).toEqual([{ id: 'jeep', owned: true, cost: 0 }, { id: 'moto', owned: false, cost: 1500 }, { id: 'truck', owned: true, cost: 3500 }]);
+    expect(await call(page, 'uphill_rally_choose_vehicle', { vehicle: 'moto' })).toMatchObject({ ok: false, error: 'Vehicle moto is not owned; the user can buy it with coins in the garage.' });
+    expect(await call(page, 'uphill_rally_choose_vehicle', { vehicle: 'tank' })).toMatchObject({ ok: false });
+    r = await call(page, 'uphill_rally_choose_vehicle', { vehicle: 'truck' });
+    expect(r.result).toMatchObject({ phase: 'garage', vehicle: 'truck', upgrades: { engine: { level: 4, next_price: 3200 }, tires: { level: 0 } } });
+    await expect(page.locator('#carName')).toHaveText('Monstertruck (3/3)');
+    await expect(page.locator('#toast')).toHaveText('KI-Agent: Fahrzeug gewählt');
+    r = await call(page, 'uphill_rally_start_run', {});
+    expect(r.result).toMatchObject({ phase: 'play', vehicle: 'truck' });
+    expect(await call(page, 'uphill_rally_choose_vehicle', { vehicle: 'jeep' })).toMatchObject({ ok: false, error: 'A run is going on. The user has to finish it first.' });
+    expect(JSON.parse(await page.evaluate(() => localStorage.getItem('uphill-rally.settings.v1')))).toMatchObject({ vehicle: 2 });
+  });
 });
 
 test.describe('table-tennis tools', () => {

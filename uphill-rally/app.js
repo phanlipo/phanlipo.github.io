@@ -23,7 +23,14 @@
       sayFuel: 'Kein Sprit mehr.', sayEmpty: 'Tank leer!', sayCan: 'Getankt', flip: 'Salto! +{n}', flipN: '{k}× Salto! +{n}',
       air: 'Weiter Sprung +{n}', low: 'Sprit fast leer!',
       clearQ: 'Alle Münzen, Verbesserungen, freigeschalteten Strecken und Bestweiten löschen?', cleared: 'Gelöscht',
-      'mcp.stage': 'Strecke gewählt', 'mcp.start': 'Fahrt gestartet'
+      'mcp.stage': 'Strecke gewählt', 'mcp.start': 'Fahrt gestartet', 'mcp.vehicle': 'Fahrzeug gewählt',
+      'car.jeep': 'Geländewagen', 'car.moto': 'Motorrad', 'car.truck': 'Monstertruck',
+      'cdesc.jeep': 'Allrad, ruhig und gutmütig – der Allrounder.',
+      'cdesc.moto': 'Leicht, schnell und sparsam. Nur Hinterradantrieb: das Vorderrad steigt leicht, in der Luft sehr wendig.',
+      'cdesc.truck': 'Riesige weiche Räder, rollt über Buckel und Stufen. Schwer, langsamer und durstig.',
+      carOf: '{name} ({n}/{of})', carBuyFor: 'Kaufen für {n} Münzen', carBuyQ: '„{name}“ für {n} Münzen kaufen?',
+      carBought: '„{name}“ gekauft', carLockedGo: 'Dieses Fahrzeug gehört dir noch nicht.', carPreviewL: '{name} in der Garage',
+      upsLater: 'Verbesserungen gibt es, sobald du das Fahrzeug gekauft hast.', upsFor: 'Verbesserungen: {name}'
     },
     en: {
       title: 'Uphill Rally', pause: 'Pause', coinsRunL: 'Coins this run', distL: 'Distance', fuel: 'Fuel', worldL: 'Track',
@@ -51,43 +58,64 @@
       sayFuel: 'Out of fuel.', sayEmpty: 'Tank empty!', sayCan: 'Refuelled', flip: 'Flip! +{n}', flipN: '{k}× flip! +{n}',
       air: 'Long jump +{n}', low: 'Fuel almost empty!',
       clearQ: 'Delete all coins, upgrades, unlocked stages and best distances?', cleared: 'Deleted',
-      'mcp.stage': 'stage chosen', 'mcp.start': 'run started'
+      'mcp.stage': 'stage chosen', 'mcp.start': 'run started', 'mcp.vehicle': 'vehicle chosen',
+      carPrev: 'Previous vehicle', carNext: 'Next vehicle',
+      'car.jeep': 'Off-roader', 'car.moto': 'Motorbike', 'car.truck': 'Monster truck',
+      'cdesc.jeep': 'Four-wheel drive, calm and forgiving – the all-rounder.',
+      'cdesc.moto': 'Light, fast and frugal. Rear-wheel drive only: the front wheel lifts easily, very nimble in the air.',
+      'cdesc.truck': 'Huge soft wheels, rolls over humps and steps. Heavy, slower and thirsty.',
+      carOf: '{name} ({n}/{of})', carBuyFor: 'Buy for {n} coins', carBuyQ: 'Buy “{name}” for {n} coins?',
+      carBought: '“{name}” bought', carLockedGo: 'You don\'t own this vehicle yet.', carPreviewL: '{name} in the garage',
+      upsLater: 'Upgrades are available once you have bought the vehicle.', upsFor: 'Upgrades: {name}'
     }
   });
-  const t = Tools.t, $ = Tools.$, E = window.RallyEngine, N = E.STAGES.length;
+  const t = Tools.t, $ = Tools.$, E = window.RallyEngine, N = E.STAGES.length, NV = E.VEHICLES.length;
   const fmt = n => Tools.fmt(n, 0);
 
-  /* ---------- Stored: coins, upgrades, unlocked stages, best distances, settings ---------- */
+  /* ---------- Stored: coins, vehicles, upgrades, unlocked stages, best distances, settings ----------
+     up: the off-roader's upgrade levels (as in the first version), ups.<id>: those of the other vehicles;
+     vehicle: the chosen one, owned: the bought ones (indexes in E.VEHICLES). */
   const LS = 'uphill-rally.settings.v1';
-  const settings = Object.assign({ stage: 0, coins: 0, up: {}, unlocked: [0], best: {}, sound: true, vibrate: true, fullscreen: true },
-    Tools.load(LS, {}));
+  const settings = Object.assign({ stage: 0, vehicle: 0, coins: 0, up: {}, ups: {}, owned: [0], unlocked: [0], best: {},
+    sound: true, vibrate: true, fullscreen: true }, Tools.load(LS, {}));
   settings.coins = Math.max(0, Math.floor(Number(settings.coins)) || 0);
   if (!Array.isArray(settings.unlocked)) settings.unlocked = [0];
   settings.unlocked = [...new Set([0, ...settings.unlocked.filter(i => Number.isInteger(i) && i >= 0 && i < N)])].sort((a, b) => a - b);
-  if (!settings.up || typeof settings.up !== 'object') settings.up = {};
-  for (const k of E.UPGRADES) settings.up[k] = Math.max(0, Math.min(E.MAX_UP, Math.floor(settings.up[k]) || 0));
+  const levels = o => Object.fromEntries(E.UPGRADES.map(k => [k, Math.max(0, Math.min(E.MAX_UP, Math.floor(o && o[k]) || 0))]));
+  settings.up = levels(settings.up);
+  if (!settings.ups || typeof settings.ups !== 'object') settings.ups = {};
+  for (const V of E.VEHICLES.slice(1)) settings.ups[V.id] = levels(settings.ups[V.id]);
+  if (!Array.isArray(settings.owned)) settings.owned = [0];
+  settings.owned = [...new Set([0, ...settings.owned.filter(i => Number.isInteger(i) && i >= 0 && i < NV)])].sort((a, b) => a - b);
+  settings.vehicle = Math.max(0, Math.min(NV - 1, Math.floor(settings.vehicle) || 0));
+  if (!settings.owned.includes(settings.vehicle)) settings.vehicle = 0;
   if (!settings.best || typeof settings.best !== 'object') settings.best = {};
   settings.stage = Math.max(0, Math.min(N - 1, Math.floor(settings.stage) || 0));
   const save = () => Tools.save(LS, settings);
   const isOpen = i => settings.unlocked.includes(i);
   const best = i => Math.max(0, Math.floor(Number(settings.best[i])) || 0);
   const stageName = i => t('stage.' + E.STAGES[i].id);
+  const owns = v => settings.owned.includes(v);
+  const upOf = v => v ? settings.ups[E.VEHICLES[v].id] : settings.up;   // upgrade levels of vehicle v
+  const carName = v => t('car.' + E.VEHICLES[v].id);
+  const newGame = () => E.createGame(settings.stage, upOf(settings.vehicle), settings.vehicle);
 
   /* ---------- Game state ----------
      phase: 'garage' (start card), 'play', 'paused', 'over' (result card). The engine's own phase says whether the
      car still drives, crashed or rolls out without fuel. */
-  let phase = 'garage', game = E.createGame(settings.stage, settings.up), record = false, credited = false;
+  let phase = 'garage', game = newGame(), record = false, credited = false;
   const pedal = { gas: false, brake: false }, keys = new Set();
   const cv = $('cv'), ctx = cv.getContext('2d'), world = $('world');
   let pops = [];          // floating texts: { text, t }
   let lowWarned = false;
 
-  function freshGame() { game = E.createGame(settings.stage, settings.up); cam = null; pops = []; lowWarned = false; draw(); }
+  function freshGame() { game = newGame(); cam = null; pops = []; lowWarned = false; draw(); }
   function startRun() {
     if (!isOpen(settings.stage)) { Tools.toast(t('lockedGo')); return; }
+    if (!owns(settings.vehicle)) { Tools.toast(t('carLockedGo')); return; }
     freshGame(); record = false; credited = false;
     setPhase('play');
-    Tools.diag.log('run start', { stage: E.STAGES[settings.stage].id, up: settings.up });
+    Tools.diag.log('run start', { stage: E.STAGES[settings.stage].id, vehicle: E.VEHICLES[settings.vehicle].id, up: upOf(settings.vehicle) });
     say(t('sayStart', { name: stageName(settings.stage) }));
   }
   function setPhase(p) {
@@ -96,6 +124,7 @@
     if (p === 'play') { last = 0; acc = 0; startLoop(); Tools.wakeLock.hold('game'); engineSound(true); }
     else { stopLoop(); Tools.wakeLock.release('game'); releaseInput(); engineSound(false); }
     document.body.classList.toggle('playing', p === 'play');
+    document.body.classList.toggle('garage', p === 'garage');
     renderPanel(); renderHud(); draw();
   }
   function pause() { if (phase === 'play') { setPhase('paused'); Tools.diag.log('paused'); } }
@@ -128,6 +157,7 @@
     if (!show) return;
     const inGarage = phase === 'garage';
     $('garage').hidden = !inGarage; $('runCard').hidden = inGarage;
+    panel.classList.toggle('full', inGarage);
     if (inGarage) return renderGarage();
     const paused = phase === 'paused', m = E.metres(game);
     $('panelTitle').textContent = paused ? t('paused')
@@ -144,9 +174,21 @@
     $('secondLabel').textContent = paused ? t('stop') : t('garage');
   }
   function renderGarage() {
-    const i = settings.stage, S = E.STAGES[i], open = isOpen(i);
-    $('panelTitle').textContent = t('title');
+    const i = settings.stage, S = E.STAGES[i], open = isOpen(i), v = settings.vehicle, V = E.VEHICLES[v], mine = owns(v);
+    $('panelTitle').textContent = t('garage');
     $('wallet').textContent = fmt(settings.coins);
+    // Vehicle
+    $('carName').textContent = t('carOf', { name: carName(v), n: v + 1, of: NV });
+    $('btnCarPrev').disabled = v <= 0;
+    $('btnCarNext').disabled = v >= NV - 1;
+    $('carDesc').textContent = t('cdesc.' + V.id);
+    $('carPreview').setAttribute('aria-label', t('carPreviewL', { name: carName(v) }));
+    $('carLock').hidden = mine;
+    $('buyCarLabel').textContent = t('carBuyFor', { n: fmt(V.cost) });
+    $('btnBuyCar').disabled = settings.coins < V.cost;
+    $('buyCarWhy').textContent = settings.coins < V.cost ? t('unlockWhy', { n: fmt(V.cost - settings.coins) }) : '';
+    drawPreview();
+    // Stage
     $('stageName').textContent = t('stageOf', { name: stageName(i), n: i + 1, of: N });
     $('btnPrev').disabled = i <= 0;
     $('btnNext').disabled = i >= N - 1;
@@ -156,14 +198,22 @@
     $('unlockLabel').textContent = t('unlockFor', { n: fmt(S.cost) });
     $('btnUnlock').disabled = settings.coins < S.cost;
     $('unlockWhy').textContent = settings.coins < S.cost ? t('unlockWhy', { n: fmt(S.cost - settings.coins) }) : '';
-    $('btnGo').disabled = !open;
+    $('btnGo').disabled = !open || !mine;
+    $('goWhy').textContent = !mine ? t('carLockedGo') : !open ? t('lockedGo') : '';
+    // Upgrades of the chosen vehicle (once it is bought)
+    $('ups').setAttribute('aria-label', t('upsFor', { name: carName(v) }));
+    if (!mine) { $('ups').replaceChildren(Object.assign(document.createElement('li'), { className: 'none', textContent: t('upsLater') })); return; }
+    const up = upOf(v);
     $('ups').replaceChildren(...E.UPGRADES.map(k => {
-      const lvl = settings.up[k], p = E.price(lvl), li = document.createElement('li');
+      const lvl = up[k], p = E.price(lvl), li = document.createElement('li');
       li.innerHTML = Tools.icon(UP_ICON[k].icon);
       li.firstElementChild.classList.add('big');
       const txt = document.createElement('div');
       txt.append(Object.assign(document.createElement('b'), { textContent: t('up.' + k) }),
-        Object.assign(document.createElement('span'), { className: 'lvl', textContent: t('level', { n: lvl, of: E.MAX_UP }) + ' · ' + t('upd.' + k) }));
+        Object.assign(document.createElement('span'), { className: 'lvl', textContent: t('level', { n: lvl, of: E.MAX_UP }) }));
+      // The description only where there is room (CSS), otherwise as a tooltip
+      txt.lastChild.append(Object.assign(document.createElement('span'), { className: 'upd', textContent: ' · ' + t('upd.' + k) }));
+      li.title = t('upd.' + k);
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'btn'; b.dataset.up = k;
       if (p == null) { b.disabled = true; b.textContent = t('maxed'); }
@@ -191,6 +241,22 @@
     settings.stage = Math.max(0, Math.min(N - 1, i)); save();
     freshGame(); renderPanel(); renderHud();
   }
+  function chooseVehicle(v) {
+    settings.vehicle = Math.max(0, Math.min(NV - 1, v));
+    if (owns(settings.vehicle)) save();   // only a bought vehicle is kept as the choice
+    freshGame(); renderPanel(); renderHud();
+  }
+  $('btnCarPrev').addEventListener('click', () => chooseVehicle(settings.vehicle - 1));
+  $('btnCarNext').addEventListener('click', () => chooseVehicle(settings.vehicle + 1));
+  $('btnBuyCar').addEventListener('click', async () => {
+    const v = settings.vehicle, V = E.VEHICLES[v];
+    if (owns(v) || settings.coins < V.cost) return;
+    if (!await Tools.confirm(t('carBuyQ', { name: carName(v), n: fmt(V.cost) }), { action: 'ok' })) return;
+    settings.coins -= V.cost; settings.owned = [...settings.owned, v].sort((a, b) => a - b); save();
+    Tools.toast(t('carBought', { name: carName(v) }));
+    Tools.diag.log('vehicle bought', { vehicle: V.id });
+    renderPanel(); $('btnGo').disabled ? $('btnBuyCar').blur() : $('btnGo').focus();
+  });
   $('btnPrev').addEventListener('click', () => chooseStage(settings.stage - 1));
   $('btnNext').addEventListener('click', () => chooseStage(settings.stage + 1));
   $('btnUnlock').addEventListener('click', async () => {
@@ -205,12 +271,12 @@
   $('ups').addEventListener('click', e => {
     const b = e.target.closest('button[data-up]'), k = b && b.dataset.up;
     if (!k) return;
-    const p = E.price(settings.up[k]);
-    if (p == null || settings.coins < p) return;
-    settings.coins -= p; settings.up[k]++; save();
+    const up = upOf(settings.vehicle), p = E.price(up[k]);
+    if (!owns(settings.vehicle) || p == null || settings.coins < p) return;
+    settings.coins -= p; up[k]++; save();
     beep(660, 0.08, 0.1); beep(990, 0.12, 0.1, 0.08);
-    Tools.toast(t('bought', { name: t('up.' + k), n: settings.up[k] }));
-    Tools.diag.log('upgrade', { k, level: settings.up[k] });
+    Tools.toast(t('bought', { name: t('up.' + k), n: up[k] }));
+    Tools.diag.log('upgrade', { vehicle: E.VEHICLES[settings.vehicle].id, k, level: up[k] });
     freshGame(); renderPanel();
     const again = document.querySelector(`#ups button[data-up="${k}"]`);
     if (again && !again.disabled) again.focus(); else $('btnGo').focus();
@@ -229,7 +295,8 @@
   $('btnClear').addEventListener('click', async () => {
     if (!await Tools.confirm(t('clearQ'), { action: 'delete' })) return;
     if (phase === 'play' || phase === 'paused') { credited = true; setPhase('garage'); }
-    Object.assign(settings, { stage: 0, coins: 0, up: Object.fromEntries(E.UPGRADES.map(k => [k, 0])), unlocked: [0], best: {} }); save();
+    Object.assign(settings, { stage: 0, vehicle: 0, coins: 0, up: levels({}), ups: Object.fromEntries(E.VEHICLES.slice(1).map(V => [V.id, levels({})])),
+      owned: [0], unlocked: [0], best: {} }); save();
     freshGame(); setPhase('garage'); Tools.toast(t('cleared')); Tools.menu.close();
   });
 
@@ -349,7 +416,7 @@
       o.connect(f).connect(g).connect(c.destination); o.start();
       eng = { c, o, g };
     }
-    const rpm = Math.min(1, Math.abs(game.wheels[0].spin) * E.WHEEL_R / game.spec.vmax), driving = game.phase === 'play' && game.fuel > 0;
+    const rpm = Math.min(1, Math.abs(game.wheels[0].spin) * game.car.wheelR / game.spec.vmax), driving = game.phase === 'play' && game.fuel > 0;
     eng.o.frequency.setTargetAtTime(driving ? 45 + 110 * rpm + (input.gas ? 20 : 0) : 30, c.currentTime, 0.08);
     eng.g.gain.setTargetAtTime(driving ? (input.gas || input.brake ? 0.07 : 0.035) : 0, c.currentTime, 0.1);
   }
@@ -368,20 +435,20 @@
     quarry: [['#b8c4cf', '#ece7dd', '#a59d92', '#8c8378', '#7a6e62', '#aa9c89', '#5c5248', '#fff6d8']],
   };
   PAL.quarry.push(['#141619', '#2e2f33', '#3b3631', '#4a433c', '#4d453d', '#73685c', '#3a332d', '#e8e2d6']);
-  const CAR = { body: '#1f6f8b', trim: '#14485a', light: '#7cc6dd', tyre: '#1c1c1e', rim: '#c9ced6', seat: '#2b2b2b', suit: '#e8632b', helmet: '#f4f4f4', visor: '#263238' };
+  const CAR = { tyre: '#1c1c1e', rim: '#c9ced6', seat: '#2b2b2b', helmet: '#f4f4f4', visor: '#263238' };
   let W = 1, H = 1, dpr = 1, cam = null;
   function resize() {
     const r = world.getBoundingClientRect();
     dpr = Math.min(3, window.devicePixelRatio || 1);
     W = Math.max(1, r.width); H = Math.max(1, r.height);
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-    draw();
+    draw(); if (phase === 'garage') drawPreview();
   }
   function colors() { const p = PAL[E.STAGES[game.stage].id][Tools.theme.dark() ? 1 : 0]; return { sky0: p[0], sky1: p[1], far: p[2], near: p[3], ground: p[4], top: p[5], deep: p[6], sun: p[7] }; }
   function draw() {
     const g = game, C = colors();
     // Camera: a little ahead of the car, smoothed; zoom out a bit when fast
-    const ppm0 = Math.max(18, Math.min(64, Math.min(W / 12, H / 7))), spd = E.speed(g);
+    const ppm0 = Math.max(18, Math.min(64, Math.min(W / 12, H / 7))) * g.car.zoom, spd = E.speed(g);
     const target = { x: g.x + Math.max(-2, Math.min(5, g.vx * 0.3)), y: g.y + 0.6, z: ppm0 / (1 + spd / 45) };
     if (!cam || phase !== 'play') cam = { ...target };
     else for (const k of ['x', 'y', 'z']) cam[k] += (target[k] - cam[k]) * (k === 'z' ? 0.03 : 0.12);
@@ -472,78 +539,168 @@
     ctx.beginPath(); ctx.moveTo(-w * 0.28, -h * 0.28); ctx.lineTo(w * 0.28, h * 0.28); ctx.moveTo(w * 0.28, -h * 0.28); ctx.lineTo(-w * 0.28, h * 0.28); ctx.stroke();
     ctx.restore();
   }
-  function drawCar(g, X, Y, s) {
-    // Suspension struts and wheels (world positions from the engine), then the body turned with the car
+  // Colours per vehicle: body, trim, glass, the driver's suit
+  const LOOK = {
+    jeep: { body: '#1f6f8b', trim: '#14485a', light: '#7cc6dd', suit: '#e8632b' },
+    moto: { body: '#c0392b', trim: '#5e1a14', light: '#f5b7b1', suit: '#2c3e70' },
+    truck: { body: '#2f8a3e', trim: '#18461f', light: '#a8dcb2', suit: '#f0b429' },
+  };
+  // A vehicle with its struts and wheels (world positions from the engine), then the body turned with it.
+  // c: the canvas context (the track or the preview in the garage).
+  function drawCar(g, X, Y, s, c = ctx) {
+    const V = g.car, look = LOOK[V.id], R = V.wheelR;
     const L = (lx, ly) => { const [x, y] = E.toWorld(g, lx, ly); return [X(x), Y(y)]; };
-    ctx.lineCap = 'round';
+    c.lineCap = 'round';
     g.wheels.forEach((w, i) => {
-      const [ax, ay] = L(E.ANCHORS[i][0], E.ANCHORS[i][1]);
-      ctx.strokeStyle = CAR.trim; ctx.lineWidth = Math.max(3, 0.14 * s);
-      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(X(w.x), Y(w.y)); ctx.stroke();
+      const [ax, ay] = L(V.anchors[i][0], V.anchors[i][1]);
+      c.strokeStyle = V.id === 'moto' ? CAR.rim : look.trim; c.lineWidth = Math.max(3, (V.id === 'truck' ? 0.2 : 0.14) * s);
+      c.beginPath(); c.moveTo(ax, ay); c.lineTo(X(w.x), Y(w.y)); c.stroke();
     });
+    // Tyres: thin with many spokes on the bike, fat with big tread blocks on the truck
+    const hub = V.id === 'moto' ? 0.78 : V.id === 'truck' ? 0.5 : 0.55, spokes = V.id === 'moto' ? 10 : 5, blocks = V.id === 'truck' ? 12 : 8;
     for (const w of g.wheels) {
-      const cx = X(w.x), cy = Y(w.y), r = E.WHEEL_R * s;
-      ctx.fillStyle = CAR.tyre; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 2 * Math.PI); ctx.fill();
-      ctx.fillStyle = CAR.rim; ctx.beginPath(); ctx.arc(cx, cy, r * 0.55, 0, 2 * Math.PI); ctx.fill();
-      ctx.strokeStyle = CAR.tyre; ctx.lineWidth = Math.max(1.5, 0.05 * s);
-      for (let k = 0; k < 5; k++) {
-        const a = -w.turn + k * 2 * Math.PI / 5;   // screen y is down: turn the other way
-        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(cx + Math.cos(a) * r * 0.55, cy + Math.sin(a) * r * 0.55); ctx.stroke();
+      const cx = X(w.x), cy = Y(w.y), r = R * s;
+      c.fillStyle = CAR.tyre; c.beginPath(); c.arc(cx, cy, r, 0, 2 * Math.PI); c.fill();
+      c.fillStyle = CAR.rim; c.beginPath(); c.arc(cx, cy, r * hub, 0, 2 * Math.PI); c.fill();
+      if (V.id === 'moto') { c.fillStyle = CAR.tyre; c.beginPath(); c.arc(cx, cy, r * (hub - 0.08), 0, 2 * Math.PI); c.fill(); }
+      c.strokeStyle = V.id === 'moto' ? CAR.rim : CAR.tyre; c.lineWidth = Math.max(1, (V.id === 'moto' ? 0.025 : 0.05) * s);
+      for (let k = 0; k < spokes; k++) {
+        const a = -w.turn + k * 2 * Math.PI / spokes;   // screen y is down: turn the other way
+        c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(a) * r * hub, cy + Math.sin(a) * r * hub); c.stroke();
       }
+      if (V.id === 'moto') { c.fillStyle = CAR.rim; c.beginPath(); c.arc(cx, cy, r * 0.14, 0, 2 * Math.PI); c.fill(); }
       // Tread blocks so the turning shows on the tyre too
-      ctx.fillStyle = '#3a3a3e';
-      for (let k = 0; k < 8; k++) { const a = -w.turn + k * Math.PI / 4; ctx.beginPath(); ctx.arc(cx + Math.cos(a) * r * 0.85, cy + Math.sin(a) * r * 0.85, r * 0.1, 0, 2 * Math.PI); ctx.fill(); }
+      c.fillStyle = '#3a3a3e';
+      const br = V.id === 'truck' ? 0.12 : V.id === 'moto' ? 0.06 : 0.1, at = V.id === 'truck' ? 0.9 : V.id === 'moto' ? 0.92 : 0.85;
+      for (let k = 0; k < blocks; k++) { const a = -w.turn + k * 2 * Math.PI / blocks; c.beginPath(); c.arc(cx + Math.cos(a) * r * at, cy + Math.sin(a) * r * at, r * br, 0, 2 * Math.PI); c.fill(); }
     }
-    ctx.save();
-    ctx.translate(X(g.x), Y(g.y)); ctx.rotate(-g.a); ctx.scale(s, -s);   // local metres, y up
-    ctx.lineJoin = 'round';
-    // Driver: seat, body, arm to the wheel, helmet with visor (drawn first, the door covers the legs)
-    ctx.fillStyle = CAR.seat; ctx.beginPath(); ctx.roundRect(-0.62, 0.15, 0.2, 0.62, 0.06); ctx.fill();
-    ctx.fillStyle = CAR.suit; ctx.beginPath(); ctx.roundRect(-0.45, 0.2, 0.42, 0.58, 0.14); ctx.fill();
-    ctx.strokeStyle = CAR.suit; ctx.lineWidth = 0.12;
-    ctx.beginPath(); ctx.moveTo(-0.2, 0.62); ctx.lineTo(0.22, 0.48); ctx.stroke();
-    ctx.strokeStyle = CAR.seat; ctx.lineWidth = 0.06;
-    ctx.beginPath(); ctx.moveTo(0.18, 0.32); ctx.lineTo(0.3, 0.6); ctx.stroke();          // steering column
-    ctx.fillStyle = CAR.helmet; ctx.beginPath(); ctx.arc(E.HEAD[0], E.HEAD[1], E.HEAD_R, 0, 2 * Math.PI); ctx.fill();
-    ctx.strokeStyle = CAR.trim; ctx.lineWidth = 0.035; ctx.stroke();
-    ctx.fillStyle = CAR.visor; ctx.beginPath(); ctx.ellipse(E.HEAD[0] + 0.12, E.HEAD[1] + 0.02, 0.12, 0.09, 0, 0, 2 * Math.PI); ctx.fill();
-    ctx.fillStyle = CAR.body; ctx.fillRect(E.HEAD[0] - 0.24, E.HEAD[1] + 0.06, 0.2, 0.05);   // stripe
-    // Body: low tub with a raised bonnet, bumpers, a roll-over hoop behind the seat
-    ctx.fillStyle = CAR.body; ctx.strokeStyle = CAR.trim; ctx.lineWidth = 0.05;
-    ctx.beginPath();
-    ctx.moveTo(-1.45, -0.22); ctx.lineTo(1.5, -0.22); ctx.lineTo(1.5, 0.08); ctx.lineTo(1.25, 0.22); ctx.lineTo(0.45, 0.3);
-    ctx.lineTo(0.3, 0.32); ctx.lineTo(-0.05, 0.12); ctx.lineTo(-0.85, 0.12); ctx.lineTo(-1.1, 0.34); ctx.lineTo(-1.42, 0.34); ctx.closePath();
-    ctx.fill(); ctx.stroke();
-    ctx.fillStyle = CAR.light; ctx.beginPath(); ctx.moveTo(0.45, 0.3); ctx.lineTo(0.25, 0.62); ctx.lineTo(0.31, 0.63); ctx.lineTo(0.55, 0.3); ctx.closePath(); ctx.fill();   // windscreen
-    ctx.fillStyle = CAR.trim;
-    ctx.fillRect(1.42, -0.3, 0.16, 0.18); ctx.fillRect(-1.52, -0.3, 0.16, 0.18);   // bumpers
-    ctx.fillStyle = '#ffe08a'; ctx.beginPath(); ctx.arc(1.44, 0.12, 0.06, 0, 2 * Math.PI); ctx.fill();   // headlight
-    ctx.strokeStyle = CAR.trim; ctx.lineWidth = 0.07;
-    ctx.beginPath(); ctx.moveTo(-0.95, 0.14); ctx.lineTo(-0.85, 0.62); ctx.lineTo(-0.6, 0.62); ctx.stroke();   // hoop
-    ctx.restore();
+    c.save();
+    c.translate(X(g.x), Y(g.y)); c.rotate(-g.a); c.scale(s, -s);   // local metres, y up
+    c.lineJoin = 'round';
+    BODY[V.id](c, look, V);
+    c.restore();
+  }
+  function helmet(c, look, V, visorDx = 0.12) {
+    c.fillStyle = CAR.helmet; c.beginPath(); c.arc(V.head[0], V.head[1], V.headR, 0, 2 * Math.PI); c.fill();
+    c.strokeStyle = look.trim; c.lineWidth = 0.035; c.stroke();
+    c.fillStyle = CAR.visor; c.beginPath(); c.ellipse(V.head[0] + visorDx, V.head[1] + 0.02, V.headR * 0.48, V.headR * 0.36, 0, 0, 2 * Math.PI); c.fill();
+    c.fillStyle = look.body; c.fillRect(V.head[0] - V.headR * 0.96, V.head[1] + 0.06, V.headR * 0.8, 0.05);   // stripe
+  }
+  const BODY = {
+    jeep(c, look, V) {
+      // Driver: seat, body, arm to the wheel, helmet with visor (drawn first, the door covers the legs)
+      c.fillStyle = CAR.seat; c.beginPath(); c.roundRect(-0.62, 0.15, 0.2, 0.62, 0.06); c.fill();
+      c.fillStyle = look.suit; c.beginPath(); c.roundRect(-0.45, 0.2, 0.42, 0.58, 0.14); c.fill();
+      c.strokeStyle = look.suit; c.lineWidth = 0.12;
+      c.beginPath(); c.moveTo(-0.2, 0.62); c.lineTo(0.22, 0.48); c.stroke();
+      c.strokeStyle = CAR.seat; c.lineWidth = 0.06;
+      c.beginPath(); c.moveTo(0.18, 0.32); c.lineTo(0.3, 0.6); c.stroke();          // steering column
+      helmet(c, look, V);
+      // Body: low tub with a raised bonnet, bumpers, a roll-over hoop behind the seat
+      c.fillStyle = look.body; c.strokeStyle = look.trim; c.lineWidth = 0.05;
+      c.beginPath();
+      c.moveTo(-1.45, -0.22); c.lineTo(1.5, -0.22); c.lineTo(1.5, 0.08); c.lineTo(1.25, 0.22); c.lineTo(0.45, 0.3);
+      c.lineTo(0.3, 0.32); c.lineTo(-0.05, 0.12); c.lineTo(-0.85, 0.12); c.lineTo(-1.1, 0.34); c.lineTo(-1.42, 0.34); c.closePath();
+      c.fill(); c.stroke();
+      c.fillStyle = look.light; c.beginPath(); c.moveTo(0.45, 0.3); c.lineTo(0.25, 0.62); c.lineTo(0.31, 0.63); c.lineTo(0.55, 0.3); c.closePath(); c.fill();   // windscreen
+      c.fillStyle = look.trim;
+      c.fillRect(1.42, -0.3, 0.16, 0.18); c.fillRect(-1.52, -0.3, 0.16, 0.18);   // bumpers
+      c.fillStyle = '#ffe08a'; c.beginPath(); c.arc(1.44, 0.12, 0.06, 0, 2 * Math.PI); c.fill();   // headlight
+      c.strokeStyle = look.trim; c.lineWidth = 0.07;
+      c.beginPath(); c.moveTo(-0.95, 0.14); c.lineTo(-0.85, 0.62); c.lineTo(-0.6, 0.62); c.stroke();   // hoop
+    },
+    moto(c, look, V) {
+      // Frame and engine, tank and seat, then the rider leaning forward with the arms to the handlebar
+      c.strokeStyle = look.trim; c.lineWidth = 0.07;
+      c.beginPath(); c.moveTo(-0.74, -0.05); c.lineTo(-0.2, 0.18); c.lineTo(0.5, 0.3); c.lineTo(0.74, -0.05); c.stroke();
+      c.fillStyle = '#4a4f57'; c.beginPath(); c.roundRect(-0.28, -0.28, 0.5, 0.36, 0.06); c.fill();            // engine
+      c.strokeStyle = '#8a9099'; c.lineWidth = 0.05; c.beginPath(); c.moveTo(-0.1, -0.22); c.lineTo(-0.75, -0.12); c.stroke();   // exhaust
+      c.fillStyle = look.body; c.strokeStyle = look.trim; c.lineWidth = 0.04;
+      c.beginPath(); c.moveTo(-0.85, 0.2); c.lineTo(-0.55, 0.3); c.lineTo(-0.05, 0.3); c.lineTo(0.12, 0.42); c.lineTo(0.5, 0.42);
+      c.lineTo(0.62, 0.28); c.lineTo(0.3, 0.12); c.lineTo(-0.6, 0.12); c.closePath(); c.fill(); c.stroke();   // rear fender, seat line, tank
+      c.fillStyle = CAR.seat; c.beginPath(); c.roundRect(-0.6, 0.3, 0.58, 0.08, 0.04); c.fill();
+      c.fillStyle = look.body; c.beginPath(); c.moveTo(0.55, 0.12); c.lineTo(0.95, 0.12); c.lineTo(0.8, 0.0); c.closePath(); c.fill();   // front fender
+      c.strokeStyle = CAR.rim; c.lineWidth = 0.05; c.beginPath(); c.moveTo(0.48, 0.42); c.lineTo(0.56, 0.66); c.lineTo(0.42, 0.7); c.stroke();   // handlebar
+      // Rider: leg, body, arm, helmet
+      c.strokeStyle = look.suit; c.lineCap = 'round';
+      c.lineWidth = 0.15; c.beginPath(); c.moveTo(-0.3, 0.42); c.lineTo(0.05, 0.28); c.lineTo(0.0, 0.0); c.stroke();
+      c.fillStyle = look.suit; c.beginPath(); c.ellipse(-0.12, 0.66, 0.17, 0.32, -0.55, 0, 2 * Math.PI); c.fill();
+      c.lineWidth = 0.1; c.beginPath(); c.moveTo(0.0, 0.8); c.lineTo(0.28, 0.68); c.lineTo(0.46, 0.68); c.stroke();
+      c.fillStyle = CAR.tyre; c.beginPath(); c.roundRect(-0.06, -0.06, 0.18, 0.1, 0.03); c.fill();   // boot
+      helmet(c, look, V, 0.1);
+      c.fillStyle = '#ffe08a'; c.beginPath(); c.arc(0.66, 0.5, 0.06, 0, 2 * Math.PI); c.fill();   // headlight
+    },
+    truck(c, look, V) {
+      // Frame between the huge wheels, a pickup body high up, an open roll cage with the driver inside
+      // (open on purpose: the helmet has to be able to touch the ground when the truck lands on its back)
+      c.fillStyle = '#3b3f45'; c.fillRect(-1.6, -0.42, 3.2, 0.16);                                        // frame
+      c.strokeStyle = '#3b3f45'; c.lineWidth = 0.08;
+      for (const x of [-1.45, 1.45]) { c.beginPath(); c.moveTo(x - 0.25, -0.3); c.lineTo(x, -0.1); c.lineTo(x + 0.25, -0.3); c.stroke(); }
+      // Driver: seat, body, arm to the wheel, helmet
+      c.fillStyle = CAR.seat; c.beginPath(); c.roundRect(-0.72, 0.4, 0.2, 0.62, 0.06); c.fill();
+      c.fillStyle = look.suit; c.beginPath(); c.roundRect(-0.52, 0.42, 0.44, 0.6, 0.14); c.fill();
+      c.strokeStyle = look.suit; c.lineWidth = 0.12; c.beginPath(); c.moveTo(-0.25, 0.86); c.lineTo(0.2, 0.72); c.stroke();
+      c.strokeStyle = CAR.seat; c.lineWidth = 0.06; c.beginPath(); c.moveTo(0.18, 0.5); c.lineTo(0.28, 0.82); c.stroke();
+      helmet(c, look, V);
+      // Body
+      c.fillStyle = look.body; c.strokeStyle = look.trim; c.lineWidth = 0.05;
+      c.beginPath();
+      c.moveTo(-1.75, -0.28); c.lineTo(1.8, -0.28); c.lineTo(1.8, 0.2); c.lineTo(0.75, 0.32); c.lineTo(0.55, 0.5); c.lineTo(-0.05, 0.5);
+      c.lineTo(-0.15, 0.36); c.lineTo(-0.9, 0.36); c.lineTo(-1.0, 0.5); c.lineTo(-1.75, 0.5); c.closePath(); c.fill(); c.stroke();
+      // Roll cage, windscreen, light bar on top
+      c.strokeStyle = look.trim; c.lineWidth = 0.08;
+      c.beginPath(); c.moveTo(-0.95, 0.5); c.lineTo(-0.85, 1.5); c.lineTo(0.3, 1.5); c.lineTo(0.62, 0.5); c.stroke();
+      c.fillStyle = look.light; c.globalAlpha = 0.7;
+      c.beginPath(); c.moveTo(0.6, 0.52); c.lineTo(0.33, 1.4); c.lineTo(0.42, 1.4); c.lineTo(0.7, 0.52); c.closePath(); c.fill(); c.globalAlpha = 1;
+      c.fillStyle = '#3b3f45'; c.fillRect(-0.7, 1.52, 0.9, 0.08);
+      c.fillStyle = '#ffe08a'; for (const x of [-0.55, -0.25, 0.05]) { c.beginPath(); c.arc(x, 1.63, 0.05, 0, 2 * Math.PI); c.fill(); }
+      // Flames on the side, bumpers, headlight
+      c.fillStyle = '#f0b429';
+      c.beginPath(); c.moveTo(1.6, -0.15); c.lineTo(1.0, -0.05); c.lineTo(1.2, 0.02); c.lineTo(0.7, 0.12); c.lineTo(1.05, 0.15); c.lineTo(0.6, 0.27); c.lineTo(1.65, 0.12); c.closePath(); c.fill();
+      c.fillStyle = look.trim; c.fillRect(1.72, -0.38, 0.18, 0.22); c.fillRect(-1.85, -0.38, 0.18, 0.22);
+      c.fillStyle = '#ffe08a'; c.beginPath(); c.arc(1.74, 0.08, 0.07, 0, 2 * Math.PI); c.fill();
+    },
+  };
+  // The chosen vehicle standing on a line in the garage, as big as the preview allows
+  function drawPreview() {
+    const el = $('carPreview'), r = el.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const d = Math.min(3, window.devicePixelRatio || 1), w = r.width, h = r.height;
+    el.width = Math.round(w * d); el.height = Math.round(h * d);
+    const c = el.getContext('2d'), g = E.createGame(0, upOf(settings.vehicle), settings.vehicle), V = g.car;
+    const xs = V.hull.map(p => p[0]).concat(V.anchors.map(p => p[0] - V.wheelR), V.anchors.map(p => p[0] + V.wheelR));
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), top = g.y + Math.max(V.head[1] + V.headR, V.id === 'truck' ? 1.68 : 0) + 0.1;   // ground at y = 0
+    const s = Math.min((w - 16) / (x1 - x0), (h - 10) / top), ox = w / 2 - (x0 + x1) / 2 * s, oy = h - 4;
+    c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, w, h);
+    c.strokeStyle = getComputedStyle(el).color; c.globalAlpha = 0.35; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(4, oy + 1); c.lineTo(w - 4, oy + 1); c.stroke(); c.globalAlpha = 1;
+    drawCar(g, x => ox + x * s, y => oy - y * s, s, c);
   }
   if (!CanvasRenderingContext2D.prototype.roundRect) CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h) { this.rect(x, y, w, h); };
   if ('ResizeObserver' in window) new ResizeObserver(resize).observe(world); else window.addEventListener('resize', resize);
   Tools.theme.onChange(() => draw());
   Tools.onLang(() => { renderPanel(); renderHud(); draw(); });
+  document.body.classList.add('garage');
   renderSettings(); renderPanel(); renderHud(); resize();
 
   const r2 = v => Math.round(v * 100) / 100;
-  Tools.diag.info(() => ({ phase, game: game.phase, reason: game.reason, stage: E.STAGES[game.stage].id, up: settings.up,
+  Tools.diag.info(() => ({ phase, game: game.phase, reason: game.reason, stage: E.STAGES[game.stage].id, vehicle: game.car.id,
+    owned: settings.owned, up: upOf(settings.vehicle),
     unlocked: settings.unlocked, coins: settings.coins, run: [game.coins, game.bonus], m: E.metres(game), fuel: r2(game.fuel),
     pos: [r2(game.x), r2(game.y)], angle: r2(game.a), v: r2(E.speed(game)), input: [input.gas, input.brake], source,
     grounded: game.grounded, view: [Math.round(W), Math.round(H)] }));
 
   /* ---------- WebMCP ---------- */
   const state = () => ({
-    phase, stage: E.STAGES[settings.stage].id, coins: settings.coins,
+    phase, stage: E.STAGES[settings.stage].id, vehicle: E.VEHICLES[settings.vehicle].id, coins: settings.coins,
+    vehicles: E.VEHICLES.map((V, v) => ({ id: V.id, owned: owns(v), cost: V.cost })),
     stages: E.STAGES.map((S, i) => ({ id: S.id, unlocked: isOpen(i), cost: S.cost, best_distance_m: best(i) || null })),
-    upgrades: Object.fromEntries(E.UPGRADES.map(k => [k, { level: settings.up[k], max: E.MAX_UP, next_price: E.price(settings.up[k]) }])),
+    upgrades: Object.fromEntries(E.UPGRADES.map(k => [k, { level: upOf(settings.vehicle)[k], max: E.MAX_UP, next_price: E.price(upOf(settings.vehicle)[k]) }])),
     run: phase === 'garage' ? null : { distance_m: E.metres(game), coins: game.coins, bonus: game.bonus, fuel_percent: Math.round(game.fuel * 100), flips: game.flips, ended: phase === 'over' ? game.reason : null },
   });
   Tools.mcp.register({
     name: 'get_state', title: 'Read game state', readOnly: true,
-    description: 'Reads the uphill rally: phase (garage, play, paused, over), the chosen stage, the coins in the purse, every stage (unlocked, cost, best distance in metres), the upgrade levels with the price of the next level, and for a running or finished run its distance, coins, bonus, fuel and how it ended (crash, fuel, quit).',
+    description: 'Reads the uphill rally: phase (garage, play, paused, over), the chosen stage and vehicle, the coins in the purse, every vehicle (owned, cost), every stage (unlocked, cost, best distance in metres), the upgrade levels of the chosen vehicle with the price of the next level, and for a running or finished run its distance, coins, bonus, fuel and how it ended (crash, fuel, quit).',
     execute: state
   });
   Tools.mcp.register({
@@ -560,11 +717,25 @@
     }
   });
   Tools.mcp.register({
+    name: 'choose_vehicle', title: 'Choose a vehicle', label: 'mcp.vehicle',
+    description: 'Chooses a vehicle the user owns in the garage, as with the arrows there: jeep (off-roader), moto (motorbike), truck (monster truck). Each has its own upgrades. Not during a run (playing or paused). Returns the game state.',
+    inputSchema: { type: 'object', properties: { vehicle: { type: 'string', enum: E.VEHICLES.map(V => V.id), description: 'Vehicle id; must be owned (see get_state).' } },
+      required: ['vehicle'], additionalProperties: false },
+    execute: ({ vehicle }) => {
+      if (phase === 'play' || phase === 'paused') throw new Error('A run is going on. The user has to finish it first.');
+      const v = E.VEHICLES.findIndex(V => V.id === vehicle);
+      if (v < 0 || !owns(v)) throw new Error(`Vehicle ${vehicle} is not owned; the user can buy it with coins in the garage.`);
+      chooseVehicle(v); if (phase !== 'garage') setPhase('garage');
+      return state();
+    }
+  });
+  Tools.mcp.register({
     name: 'start_run', title: 'Start a run', label: 'mcp.start',
     description: 'Starts a run on the chosen stage, as if the user pressed Drive. Not while a run is going on. The user then drives with the pedals; the agent cannot. Returns the game state.',
     execute: () => {
       if (phase === 'play' || phase === 'paused') throw new Error('A run is going on already.');
       if (!isOpen(settings.stage)) throw new Error('The chosen stage is locked.');
+      if (!owns(settings.vehicle)) throw new Error('The chosen vehicle is not owned.');
       startRun(); return state();
     }
   });
