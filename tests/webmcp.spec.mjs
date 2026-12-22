@@ -7094,3 +7094,32 @@ test.describe('motocross tools', () => {
     expect(await call(page, 'motocross_choose_track', { track: 'meadow' })).toMatchObject({ ok: false, error: 'A race is going on. The user has to finish it first.' });
   });
 });
+
+test.describe('flag-quiz tools', () => {
+  test('a round without giving the flag away; show_country only when no question is open', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('flag-quiz.state.v1', JSON.stringify({ round: { i: 0, qs: [
+      { kind: 'country', code: 'ie', options: ['fr', 'ie', 'ci', 'it'], answer: null },
+      { kind: 'flag', code: 'jp', options: ['bd', 'pw', 'cn', 'jp'], answer: null }] } })));
+    await open(page, '/flag-quiz/');
+    let r = await call(page, 'flag_quiz_get_round', {});
+    expect(r.result).toEqual({ status: 'open', question: 1, questions: 2, right: 0, task: 'guess_country', options: ['France', 'Ireland', 'Ivory Coast', 'Italy'] });
+    expect((await call(page, 'flag_quiz_show_country', { country: 'Ireland' })).error).toMatch(/question is open/);
+    expect((await call(page, 'flag_quiz_answer', { option: 1, next: true })).error).toMatch(/not answered/);
+    r = await call(page, 'flag_quiz_answer', { option: 2 });
+    expect(r.result).toMatchObject({ correct: true, status: 'answered', solution: 2, country: 'Ireland' });
+    await expect(page.locator('#feedback')).toContainText('Richtig!');
+    expect((await call(page, 'flag_quiz_answer', { option: 1 })).error).toMatch(/next=true/);
+    r = await call(page, 'flag_quiz_answer', { next: true });
+    expect(r.result).toMatchObject({ status: 'open', task: 'find_flag', country: 'Japan', options: ['Flag 1', 'Flag 2', 'Flag 3', 'Flag 4'] });
+    expect((await call(page, 'flag_quiz_answer', { option: 1 })).result).toMatchObject({ correct: false, solution: 4 });
+    expect((await call(page, 'flag_quiz_answer', { next: true })).result).toEqual({ status: 'finished', questions: 2, right: 1, missed: ['Japan'] });
+
+    r = await call(page, 'flag_quiz_show_country', { country: 'Rumänien' });
+    expect(r.result).toMatchObject({ name: 'Romania', code: 'ro', capital: 'Bucharest', continent: 'europe' });
+    await expect(page.locator('#dlgH')).toHaveText('Rumänien');
+    expect((await call(page, 'flag_quiz_show_country', { country: 'Atlantis' })).error).toMatch(/No such country/);
+    r = await call(page, 'flag_quiz_start_round', { task: 'find_flag', level: 'hard', region: 'africa' });
+    expect(r.result).toMatchObject({ status: 'open', question: 1, questions: 10, task: 'find_flag' });
+    await expect(page.locator('#play')).toBeVisible();
+  });
+});
