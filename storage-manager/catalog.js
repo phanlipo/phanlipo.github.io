@@ -452,6 +452,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "bell-toss",
+   "title": "Glockenwurf",
+   "titleEn": "Bell Toss",
+   "color": "#8a4a0f",
+   "storage": [
+    "bell-toss."
+   ]
+  },
+  {
    "id": "lucky-wheel",
    "title": "Glücksrad",
    "titleEn": "Lucky Wheel",

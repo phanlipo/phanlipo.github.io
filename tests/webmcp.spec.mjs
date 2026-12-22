@@ -6996,6 +6996,29 @@ test.describe('puzzle-cube tools', () => {
   });
 });
 
+test.describe('bell-toss tools', () => {
+  test('start_level, shoot and get_state; no second shot in flight, limits as in the app', async ({ page }) => {
+    await page.clock.install({ time: 0 });
+    await page.addInitScript(() => localStorage.setItem('bell-toss.settings.v1', JSON.stringify({ level: 3, sound: false, vibrate: false })));
+    await open(page, '/bell-toss/');
+    let r = await call(page, 'bell_toss_start_level', { level: 1 });
+    expect(r.result).toMatchObject({ level: 1, phase: 'aiming', balls_left: ['clay', 'clay', 'clay'], balls_used: 0, balls_for_three_stars: 1,
+      bells: [{ x: 12, hanging: false, rung: false }], muzzle: { x: 2, y: 1.3 } });
+    expect(r.result.obstacles).toHaveLength(3);
+    await expect(page.locator('#levelName')).toHaveText('Level 1');
+    expect((await call(page, 'bell_toss_shoot', { angle_degrees: 90, power: 1 })).ok).toBe(false);
+    expect((await call(page, 'bell_toss_start_level', { level: 16 })).ok).toBe(false);
+    r = await call(page, 'bell_toss_shoot', { angle_degrees: 19, power: 0.94 });
+    expect(r.result).toMatchObject({ phase: 'in_flight', balls_used: 1 });
+    expect((await call(page, 'bell_toss_shoot', { angle_degrees: 19, power: 0.94 })).error).toBe('A ball is still in flight.');
+    await page.clock.runFor(4000);
+    r = await call(page, 'bell_toss_get_state', {});
+    expect(r.result).toMatchObject({ phase: 'won', bells: [{ rung: true }] });
+    expect(r.result.best_stars.slice(0, 2)).toEqual([3, 0]);
+    expect((await call(page, 'bell_toss_shoot', { angle_degrees: 19, power: 0.94 })).error).toBe('The level is over; start a level first.');
+  });
+});
+
 test.describe('number-sequences tools', () => {
   test('a task hides its solution until it is solved; find_rule shows the rule in the app', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('number-sequences.state.v1', JSON.stringify({ mode: 'own', level: 1,
