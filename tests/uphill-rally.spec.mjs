@@ -4,6 +4,8 @@
 // bonuses for flips and long jumps); upgrades and prices; a careful driver gets far on every stage without a wheel
 // sinking through the ground. In the page: the garage (buying, unlocking a stage, survives a reload), driving with the
 // gas pedal and the keys, pause, stopping a run (coins credited, best distance), out of fuel, deleting all, English.
+// Vehicles (off-roader, motorbike, monster truck): their own geometry and physics, each drives, brakes and crashes;
+// in the page buying one, its own upgrades, driving it.
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { test, expect, openMenuAt, onDialog, switchLang } from './helpers.mjs';
@@ -225,6 +227,86 @@ test.describe('engine', () => {
       expect(gap, E.STAGES[st].id).toBeGreaterThan(0);
     }
   });
+
+  test('vehicles: the off-roader keeps its values; the motorbike is short, light and rear-driven, the truck big and heavy', () => {
+    expect(E.VEHICLES.map(V => [V.id, V.cost])).toEqual([['jeep', 0], ['moto', 1500], ['truck', 3500]]);
+    const [J, M, T] = E.VEHICLES;
+    expect([J.mass, J.wheelR, J.rest, J.anchors, J.head, J.headR]).toEqual([MASS, WHEEL_R, REST, ANCHORS, HEAD, HEAD_R]);
+    expect(E.carSpec({ engine: 2 })).toEqual(E.carSpec({ engine: 2 }, 0));
+    const base = (V, v) => ({ wheelbase: V.anchors[1][0] - V.anchors[0][0], spec: E.carSpec({}, v) });
+    const j = base(J, 0), m = base(M, 1), t = base(T, 2);
+    expect(m.wheelbase).toBeLessThan(j.wheelbase); expect(t.wheelbase).toBeGreaterThan(j.wheelbase);
+    expect(M.wheelR).toBeLessThan(J.wheelR); expect(T.wheelR).toBeGreaterThan(1.5 * J.wheelR);
+    expect(M.mass).toBeLessThan(J.mass); expect(T.mass).toBeGreaterThan(2 * J.mass);
+    expect(m.spec.vmax).toBeGreaterThan(j.spec.vmax); expect(t.spec.vmax).toBeLessThan(j.spec.vmax);
+    expect(m.spec.fuel).toBeGreaterThan(j.spec.fuel); expect(t.spec.fuel).toBeLessThan(j.spec.fuel);
+    expect(t.spec.travel).toBeGreaterThan(j.spec.travel); expect(t.spec.grip).toBeGreaterThan(j.spec.grip);
+    expect(M.drive).toEqual([1, 0]);
+    // Every level makes the values of every vehicle better
+    for (let v = 0; v < E.VEHICLES.length; v++) for (const k of E.UPGRADES) {
+      const a = E.carSpec({ [k]: 2 }, v), b = E.carSpec({ [k]: 3 }, v);
+      expect(Object.keys(a).some(x => b[x] > a[x]), `${v} ${k}`).toBe(true);
+      for (const x of Object.keys(a)) expect(b[x]).toBeGreaterThanOrEqual(a[x]);
+    }
+    // At rest each vehicle stands on its springs; the motorbike turns only the rear wheel
+    for (let v = 0; v < E.VEHICLES.length; v++) {
+      const g = E.createGame(0, {}, v), V = E.VEHICLES[v], c0 = V.mass * 9.8 / (2 * g.spec.k), y0 = g.y;
+      expect(g.car).toBe(V);
+      expect(g.y).toBeCloseTo(V.wheelR + V.rest - c0 - V.anchors[0][1], 9);
+      expect(run(g, 2)).toEqual([]);
+      expect(Math.abs(g.y - y0)).toBeLessThan(1e-3);
+      expect(Math.abs(g.a)).toBeLessThan(1e-4);
+    }
+    // In the air (nothing rolls the wheels along): gas spins only the motorbike's rear wheel, both of the off-roader's
+    for (const [v, front] of [[1, false], [0, true]]) {
+      const g = E.createGame(0, {}, v);
+      g.y += 3;
+      run(g, 0.1, true);
+      expect(g.wheels[0].spin).toBeLessThan(-1);
+      if (front) expect(g.wheels[1].spin).toBeCloseTo(g.wheels[0].spin, 9); else expect(g.wheels[1].spin).toBe(0);
+    }
+  });
+
+  test('every vehicle: full gas from the start never flips it, brake stops and reverses, upside down is a crash', () => {
+    for (let v = 1; v < E.VEHICLES.length; v++) {
+      const V = E.VEHICLES[v];
+      for (let st = 0; st < E.STAGES.length; st++) {
+        const g = E.createGame(st, {}, v);
+        let top = 0, vmax = 0;
+        for (let k = 0; k < 6 / DT; k++) { E.step(g, true, false); top = Math.max(top, g.a); vmax = Math.max(vmax, g.vx); }
+        expect(g.phase, `${V.id} ${E.STAGES[st].id}`).toBe('play');
+        expect(top, `${V.id} ${E.STAGES[st].id}`).toBeLessThan(0.6);
+        expect(vmax).toBeLessThanOrEqual(g.spec.vmax);
+        expect(E.metres(g)).toBeGreaterThan(25);
+      }
+      const g = E.createGame(0, {}, v);
+      run(g, 2.5, true);
+      let t = 0;
+      while (g.vx > 0.3 && t < 3) { E.step(g, false, true); t += DT; }
+      expect(t, V.id).toBeLessThan(1.6);
+      let vmin = 0;
+      for (let k = 0; k < 3 / DT; k++) { E.step(g, false, true); vmin = Math.min(vmin, g.vx); }
+      expect(g.vx, V.id).toBeLessThan(-1);
+      expect(vmin).toBeGreaterThanOrEqual(-V.vrev - 0.2);
+      // Lying on its back on the flat: the helmet touches the ground
+      const u = E.createGame(0, {}, v);
+      u.a = Math.PI; u.x = 5; u.y = Math.max(...V.hull.map(p => p[1])) + 0.05;
+      expect(run(u, 0.5), V.id).toContain('crash');
+    }
+  });
+
+  test('a careful driver gets past 300 m on the meadow with every base vehicle and on every stage with a full one', () => {
+    for (let v = 1; v < E.VEHICLES.length; v++) {
+      const id = E.VEHICLES[v].id, base = E.createGame(0, {}, v);
+      expect(drive(base, 60), id).toBeGreaterThan(0);
+      expect(E.metres(base), id).toBeGreaterThan(300);
+      for (let st = 0; st < E.STAGES.length; st++) {
+        const g = E.createGame(st, MAX, v), gap = drive(g, 90);
+        expect(E.metres(g), `${id} ${E.STAGES[st].id}`).toBeGreaterThan(300);
+        expect(gap, `${id} ${E.STAGES[st].id}`).toBeGreaterThan(0);
+      }
+    }
+  });
 });
 
 /* ---------- Page ---------- */
@@ -289,6 +371,50 @@ test.describe('page', () => {
     await expect(page.locator('#stageName')).toHaveText('Dünen (2/5)');
     await expect(page.locator('#wallet')).toHaveText('50');
     await expect(page.locator('#btnGo')).toBeEnabled();
+  });
+
+  test('garage: browsing and buying a vehicle, its own upgrades, driving it; it survives a reload', async ({ page }) => {
+    await seed(page, { coins: 2000, sound: false, fullscreen: false, up: { engine: 3 } });
+    await page.goto('/uphill-rally/');
+    await expect(page.locator('#carName')).toHaveText('Geländewagen (1/3)');
+    await expect(page.locator('#btnCarPrev')).toBeDisabled();
+    await expect(page.locator('#carLock')).toBeHidden();
+    await expect(page.locator('#ups li').first()).toContainText('Stufe 3/5');
+    // The motorbike is not bought yet: no upgrades, no driving
+    await page.click('#btnCarNext');
+    await expect(page.locator('#carName')).toHaveText('Motorrad (2/3)');
+    await expect(page.locator('#carPreview')).toHaveAttribute('aria-label', 'Motorrad in der Garage');
+    await expect(page.locator('#buyCarLabel')).toHaveText('Kaufen für 1.500 Münzen');
+    await expect(page.locator('#btnGo')).toBeDisabled();
+    await expect(page.locator('#goWhy')).toHaveText('Dieses Fahrzeug gehört dir noch nicht.');
+    await expect(page.locator('#ups')).toHaveText('Verbesserungen gibt es, sobald du das Fahrzeug gekauft hast.');
+    await expect(page.locator('#ups button')).toHaveCount(0);
+    await page.click('#btnCarNext');
+    await expect(page.locator('#carName')).toHaveText('Monstertruck (3/3)');
+    await expect(page.locator('#btnBuyCar')).toBeDisabled();
+    await expect(page.locator('#buyCarWhy')).toHaveText('Dir fehlen noch 1.500 Münzen.');
+    await page.click('#btnCarPrev');
+    await onDialog(page, d => d.accept(), { once: true });
+    await page.click('#btnBuyCar');
+    await expect(page.locator('#toast')).toHaveText('„Motorrad“ gekauft');
+    await expect(page.locator('#wallet')).toHaveText('500');
+    await expect(page.locator('#carLock')).toBeHidden();
+    await expect(page.locator('#btnGo')).toBeEnabled();
+    await expect(page.locator('#goWhy')).toHaveText('');
+    // Its own upgrades, starting at 0; the off-roader keeps its own
+    await expect(page.locator('#ups li').first()).toContainText('Stufe 0/5');
+    await page.click('#ups button[data-up="engine"]');
+    await expect(page.locator('#ups li').first()).toContainText('Stufe 1/5');
+    expect(await stored(page)).toMatchObject({ coins: 350, vehicle: 1, owned: [0, 1], up: { engine: 3 }, ups: { moto: { engine: 1, tank: 0 }, truck: { engine: 0 } } });
+    await page.reload();
+    await expect(page.locator('#carName')).toHaveText('Motorrad (2/3)');
+    await page.click('#btnGo');
+    await press(page, '#pedGas', 'pointerdown');
+    await page.clock.runFor(3000);
+    const txt = await page.evaluate(() => Tools.diag.text());
+    expect(txt).toMatch(/^vehicle: moto$/m);
+    expect((await diag(page)).m).toBeGreaterThan(10);
+    await press(page, '#pedGas', 'pointerup');
   });
 
   test('driving: the gas pedal moves the car, pause stops the time, stopping credits the coins and the best distance', async ({ page }) => {

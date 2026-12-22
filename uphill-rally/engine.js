@@ -29,29 +29,60 @@
   const PRICES = [150, 400, 900, 1800, 3200];
   const price = lvl => lvl >= MAX_UP ? null : PRICES[lvl];
 
-  // Car values from the upgrade levels (all between the base value and the value at level 5)
-  function carSpec(up = {}) {
-    const l = k => Math.max(0, Math.min(MAX_UP, Math.floor(up[k]) || 0));
+  /* ---------- Vehicles ----------
+     Each has its own geometry (local: x forward, y up, origin = centre of mass) and base values; the upgrades
+     scale the base values the same way for every vehicle. mass kg, inertia kg·m², wheelR m, wheelI kg·m² per
+     wheel, rest: anchor → wheel centre with the spring relaxed, anchors [rear, front], hull: points of the body that
+     bounce off the ground, head: the driver's helmet (touching the ground ends the run). torque N·m per driven
+     wheel at standstill, vmax m/s where the engine's torque is zero, k N/m and damp N·s/m per wheel, travel m until
+     the spring bottoms out, grip times the stage's mu, fuel: seconds on a full tank, drive: which wheels the engine
+     turns [rear, front], brake N·m per wheel, reverse: share of the torque backwards up to vrev m/s, air: N·m to tilt
+     the vehicle in the air (gas: nose up, brake: nose down), zoom: camera scale, cost: coins to buy.
+     Never change the off-roader (the car of the first version, its upgrades are stored as they are); new vehicles
+     go at the end. */
+  const VEHICLES = [
+    { id: 'jeep', cost: 0, mass: 260, inertia: 210, wheelR: 0.42, wheelI: 1.6, rest: 0.46,
+      anchors: [[-1.05, -0.1], [1.05, -0.1]],            // low centre of mass: no wheelie flip on the flat
+      hull: [[-1.45, -0.25], [1.5, -0.25], [1.42, 0.2], [-1.4, 0.32], [-0.75, 0.55], [0.45, 0.5]],
+      head: [-0.2, 0.98], headR: 0.25,
+      torque: 300, vmax: 15, k: 11500, damp: 1250, travel: 0.26, grip: 1, fuel: 32, drive: [1, 1],
+      brake: 700, reverse: 0.55, vrev: 6, air: 1300, zoom: 1 },
+    // Motorbike: light and short, only the rear wheel driven – fast and nimble in the air, but the front wheel
+    // lifts easily and the rider sits high. Uses little fuel.
+    { id: 'moto', cost: 1500, mass: 170, inertia: 80, wheelR: 0.36, wheelI: 0.7, rest: 0.4,
+      anchors: [[-0.74, -0.05], [0.74, -0.05]],
+      hull: [[-0.9, -0.12], [-0.3, -0.3], [0.3, -0.3], [0.95, -0.05], [0.6, 0.32], [-0.6, 0.3]],
+      head: [0.02, 1.12], headR: 0.21,
+      torque: 310, vmax: 18, k: 7600, damp: 900, travel: 0.34, grip: 1, fuel: 40, drive: [1, 0],
+      brake: 480, reverse: 0.5, vrev: 3, air: 760, zoom: 1.1 },
+    // Monster truck: heavy, huge soft wheels far apart, strong and grippy – rolls over humps and steps, but slow,
+    // high up and thirsty.
+    { id: 'truck', cost: 3500, mass: 650, inertia: 820, wheelR: 0.78, wheelI: 12, rest: 0.7,
+      anchors: [[-1.45, -0.25], [1.45, -0.25]],
+      hull: [[-1.75, -0.35], [1.8, -0.35], [1.7, 0.25], [-1.7, 0.35], [-0.7, 0.78], [0.55, 0.72]],
+      head: [-0.25, 1.2], headR: 0.25,
+      torque: 1080, vmax: 13.5, k: 22000, damp: 2600, travel: 0.5, grip: 1.15, fuel: 28, drive: [1, 1],
+      brake: 2000, reverse: 0.5, vrev: 5, air: 3600, zoom: 0.8 },
+  ];
+  const vehicle = v => VEHICLES[Math.max(0, Math.min(VEHICLES.length - 1, Math.floor(v) || 0))];
+
+  // Vehicle values from the upgrade levels (all between the base value and the value at level 5)
+  function carSpec(up = {}, v = 0) {
+    const V = vehicle(v), l = k => Math.max(0, Math.min(MAX_UP, Math.floor(up[k]) || 0));
     return {
-      torque: 300 * (1 + 0.14 * l('engine')),        // N·m per wheel at standstill
-      vmax: 15 * (1 + 0.09 * l('engine')),           // m/s: the engine's torque is zero at this wheel speed
-      k: 11500 * (1 + 0.08 * l('suspension')),       // N/m per wheel
-      damp: 1250 * (1 + 0.1 * l('suspension')),      // N·s/m
-      travel: 0.26 + 0.03 * l('suspension'),         // m until the spring bottoms out
-      grip: 1 + 0.07 * l('tires'),                   // times the stage's mu
-      fuel: 32 * (1 + 0.2 * l('tank')),              // seconds of driving on a full tank
+      torque: V.torque * (1 + 0.14 * l('engine')),        // N·m per driven wheel at standstill
+      vmax: V.vmax * (1 + 0.09 * l('engine')),             // m/s: the engine's torque is zero at this wheel speed
+      k: V.k * (1 + 0.08 * l('suspension')),               // N/m per wheel
+      damp: V.damp * (1 + 0.1 * l('suspension')),          // N·s/m
+      travel: V.travel + 0.03 * (V.travel / 0.26) * l('suspension'),   // m until the spring bottoms out
+      grip: V.grip + 0.07 * l('tires'),                    // times the stage's mu
+      fuel: V.fuel * (1 + 0.2 * l('tank')),                // seconds of driving on a full tank
     };
   }
 
-  /* ---------- Car geometry (local: x forward, y up, origin = centre of mass) ---------- */
-  const MASS = 260, INERTIA = 210;
-  const WHEEL_R = 0.42, WHEEL_I = 1.6, REST = 0.46;      // rest: anchor → wheel centre with the spring relaxed
-  const ANCHORS = [[-1.05, -0.1], [1.05, -0.1]];         // rear, front (low centre of mass: no wheelie flip on the flat)
-  const HULL = [[-1.45, -0.25], [1.5, -0.25], [1.42, 0.2], [-1.4, 0.32], [-0.75, 0.55], [0.45, 0.5]];
-  const HEAD = [-0.2, 0.98], HEAD_R = 0.25;               // the driver's helmet: touching the ground ends the run
-  const BRAKE = 700, REVERSE = 0.55, VREV = 6;          // brake torque per wheel; reverse: share of torque, top speed
-  const DRAG = 160, ROLL = 25;                          // N·m per wheel against the turning: engine off, rolling
-  const AIR_TORQUE = 1300;                               // N·m to tilt the car in the air (gas: nose up, brake: nose down)
+  /* ---------- Shared physics values ---------- */
+  const J = VEHICLES[0];   // the off-roader, exported under the names of the first version
+  const DRAG = 160, ROLL = 25;                          // N·m per wheel against the turning: engine off, rolling (scaled by mass)
   const HULL_MU = 0.55, HULL_E = 0.15;
   const FLIP_BONUS = 50, AIR_MIN = 1.2, AIR_BONUS = 20;  // coins per flip; air time from AIR_MIN s: coins per second (less with low gravity)
   const OUT_TIME = 1.6;                                  // after a crash, or standing still without fuel, until "over"
@@ -152,19 +183,19 @@
   const pickups = (stage, x0, x1) => fuelCans(stage, x0, x1).concat(coins(stage, x0, x1));
 
   /* ---------- Game ---------- */
-  function createGame(stage = 0, up = {}) {
-    const spec = carSpec(up);
+  function createGame(stage = 0, up = {}, v = 0) {
+    const car = vehicle(v), spec = carSpec(up, v);
     const g = {
-      stage, spec, phase: 'play',          // 'play', 'crashed', 'empty' (no fuel, rolling out), 'over'
+      stage, car, spec, phase: 'play',          // 'play', 'crashed', 'empty' (no fuel, rolling out), 'over'
       reason: null,                        // 'crash', 'fuel', 'quit'
       x: 0, y: 0, a: 0, vx: 0, vy: 0, w: 0,
-      wheels: ANCHORS.map(() => ({ spin: 0, turn: 0, c: 0, contact: false, x: 0, y: 0, fn: 0 })),
+      wheels: car.anchors.map(() => ({ spin: 0, turn: 0, c: 0, contact: false, x: 0, y: 0, fn: 0 })),
       fuel: 1, coins: 0, bonus: 0, dist: 0, time: 0, outT: 0,
       taken: new Set(), airT: 0, airRot: 0, grounded: true, flips: 0, lastBonus: null, hullHit: 0,
     };
     // Put the car on the ground with the springs as they carry its weight
-    const S = STAGES[stage], c0 = MASS * S.g / (2 * spec.k);
-    g.y = WHEEL_R + REST - c0 - ANCHORS[0][1];
+    const S = STAGES[stage], c0 = car.mass * S.g / (2 * spec.k);
+    g.y = car.wheelR + car.rest - c0 - car.anchors[0][1];
     for (const w of g.wheels) w.c = c0;
     placeWheels(g);
     return g;
@@ -174,20 +205,21 @@
   function placeWheels(g) {
     const [dx, dy] = rot(g.a, 0, -1);
     g.wheels.forEach((w, i) => {
-      const [ax, ay] = toWorld(g, ANCHORS[i][0], ANCHORS[i][1]), len = REST - w.c;
+      const [ax, ay] = toWorld(g, g.car.anchors[i][0], g.car.anchors[i][1]), len = g.car.rest - w.c;
       w.x = ax + dx * len; w.y = ay + dy * len;
     });
   }
   const speed = g => Math.hypot(g.vx, g.vy);
 
-  // Engine and brake torque on one wheel (negative spin = rolling forward)
-  function driveTorque(g, w, gas, brake) {
-    const s = g.spec, fwd = -w.spin * WHEEL_R;   // wheel speed along the ground, m/s
+  // Engine and brake torque on wheel i (negative spin = rolling forward). Every wheel brakes; only the driven ones
+  // get the engine's torque, forwards and backwards.
+  function driveTorque(g, w, i, gas, brake) {
+    const s = g.spec, V = g.car, fwd = -w.spin * V.wheelR;   // wheel speed along the ground, m/s
     if (g.phase !== 'play') return 0;
-    if (gas && !brake) return -s.torque * Math.max(0, 1 - Math.max(0, fwd) / s.vmax);
+    if (gas && !brake) return V.drive[i] ? -s.torque * Math.max(0, 1 - Math.max(0, fwd) / s.vmax) : 0;
     if (brake && !gas) {
-      if (fwd > 0.6) return Math.min(BRAKE, fwd * 600);          // braking a forward-turning wheel
-      return s.torque * REVERSE * Math.max(0, 1 - Math.max(0, -fwd) / VREV);   // reverse
+      if (fwd > 0.6) return Math.min(V.brake, fwd * (V.brake * 6 / 7));   // braking a forward-turning wheel
+      return V.drive[i] ? s.torque * V.reverse * Math.max(0, 1 - Math.max(0, -fwd) / V.vrev) : 0;   // reverse
     }
     return 0;
   }
@@ -197,19 +229,20 @@
   function step(g, gas, brake) {
     const ev = [];
     if (g.phase === 'over') return ev;
-    const S = STAGES[g.stage], s = g.spec, mu = S.mu * s.grip, live = g.phase === 'play' && g.fuel > 0;
+    const S = STAGES[g.stage], s = g.spec, V = g.car, M = V.mass, I = V.inertia, R = V.wheelR, WI = V.wheelI;
+    const mu = S.mu * s.grip, live = g.phase === 'play' && g.fuel > 0;
     if (!live) { gas = false; brake = false; }
-    let fx = 0, fy = -MASS * S.g, tq = 0;
+    let fx = 0, fy = -M * S.g, tq = 0;
     const [dx, dy] = rot(g.a, 0, -1);   // spring axis, pointing down from the body
 
     /* Suspension: each wheel at its relaxed place, pushed up along its axis by the ground */
     let contacts = 0;
     g.wheels.forEach((w, i) => {
-      const [ax, ay] = toWorld(g, ANCHORS[i][0], ANCHORS[i][1]);
-      const px = ax + dx * REST, py = ay + dy * REST;
-      const p = probe(g.stage, px, py, WHEEL_R + 0.6), pen = WHEEL_R - p.d;
+      const [ax, ay] = toWorld(g, V.anchors[i][0], V.anchors[i][1]);
+      const px = ax + dx * V.rest, py = ay + dy * V.rest;
+      const p = probe(g.stage, px, py, R + 0.6), pen = R - p.d;
       w.contact = pen > 0;
-      w.c = w.contact ? Math.min(REST, pen / Math.max(0.4, -(p.nx * dx + p.ny * dy))) : 0;
+      w.c = w.contact ? Math.min(V.rest, pen / Math.max(0.4, -(p.nx * dx + p.ny * dy))) : 0;
       w.x = px - dx * w.c; w.y = py - dy * w.c;
       w.fn = 0; w.nx = p.nx; w.ny = p.ny;
       if (!w.contact) return;
@@ -224,47 +257,48 @@
 
     /* Engine and brakes turn the wheels. The body feels them only through the grip below (applied at the contact
        point, that already contains the engine's reaction): that is where wheelies come from. */
-    for (const w of g.wheels) {
-      let T = driveTorque(g, w, gas, brake);
+    const scale = M * R / (J.mass * J.wheelR);   // drag and rolling resistance slow every vehicle down alike
+    g.wheels.forEach((w, i) => {
+      let T = driveTorque(g, w, i, gas, brake);
       // Engine off (no fuel, crashed): it drags, so the car rolls out instead of rolling on for ever.
       // Rolling resistance always, so a coasting car slows down (about 0.5 m/s² on the flat)
-      const drag = (live ? 0 : DRAG) + (w.contact ? ROLL : 0);
-      const next = w.spin + T / WHEEL_I * DT;   // never turned the other way by the drag
-      T -= Math.sign(next) * Math.min(drag, Math.abs(next) * WHEEL_I / DT);
-      w.spin += T / WHEEL_I * DT;
+      const drag = ((live ? 0 : DRAG) + (w.contact ? ROLL : 0)) * scale;
+      const next = w.spin + T / WI * DT;   // never turned the other way by the drag
+      T -= Math.sign(next) * Math.min(drag, Math.abs(next) * WI / DT);
+      w.spin += T / WI * DT;
       w.spin *= Math.exp(-(w.contact ? 0.05 : 0.6) * DT);
-    }
-    if (!contacts && live && gas !== brake) tq += gas ? AIR_TORQUE : -AIR_TORQUE;
+    });
+    if (!contacts && live && gas !== brake) tq += gas ? V.air : -V.air;
 
-    g.vx += fx / MASS * DT; g.vy += fy / MASS * DT; g.w += tq / INERTIA * DT;
+    g.vx += fx / M * DT; g.vy += fy / M * DT; g.w += tq / I * DT;
 
     /* Grip: friction at each contact to stop the tyre slipping, at most mu times the load */
     for (const w of g.wheels) {
       if (!w.contact || w.fn <= 0) continue;
       const nx = w.nx, ny = w.ny, tx = ny, ty = -nx;
-      const cx = w.x - nx * WHEEL_R - g.x, cy = w.y - ny * WHEEL_R - g.y;
-      const vt = (g.vx - g.w * cy) * tx + (g.vy + g.w * cx) * ty + w.spin * WHEEL_R;
-      const rt = cx * ty - cy * tx, k = 1 / MASS + rt * rt / INERTIA + WHEEL_R * WHEEL_R / WHEEL_I;
+      const cx = w.x - nx * R - g.x, cy = w.y - ny * R - g.y;
+      const vt = (g.vx - g.w * cy) * tx + (g.vy + g.w * cx) * ty + w.spin * R;
+      const rt = cx * ty - cy * tx, k = 1 / M + rt * rt / I + R * R / WI;
       const lim = mu * w.fn * DT, j = Math.max(-lim, Math.min(lim, -vt / k));
-      g.vx += j * tx / MASS; g.vy += j * ty / MASS; g.w += rt * j / INERTIA;
-      w.spin += j * WHEEL_R / WHEEL_I;
+      g.vx += j * tx / M; g.vy += j * ty / M; g.w += rt * j / I;
+      w.spin += j * R / WI;
     }
 
     /* Body on the ground (car on its back or nose): impulse with a little bounce and friction */
     let hull = false;
-    for (const [lx, ly] of HULL) {
+    for (const [lx, ly] of V.hull) {
       const [px, py] = toWorld(g, lx, ly), p = probe(g.stage, px, py, 0.5);
       if (p.d >= 0) continue;
       hull = true;
       const rx = px - g.x, ry = py - g.y, vpx = g.vx - g.w * ry, vpy = g.vy + g.w * rx, vn = vpx * p.nx + vpy * p.ny;
       g.x += p.nx * -p.d * 0.6; g.y += p.ny * -p.d * 0.6;
       if (vn >= 0) continue;
-      const rn = rx * p.ny - ry * p.nx, jn = -(1 + HULL_E) * vn / (1 / MASS + rn * rn / INERTIA);
-      g.vx += jn * p.nx / MASS; g.vy += jn * p.ny / MASS; g.w += rn * jn / INERTIA;
+      const rn = rx * p.ny - ry * p.nx, jn = -(1 + HULL_E) * vn / (1 / M + rn * rn / I);
+      g.vx += jn * p.nx / M; g.vy += jn * p.ny / M; g.w += rn * jn / I;
       if (-vn > 4) { g.hullHit = -vn; ev.push('hit'); }
       const tx = p.ny, ty = -p.nx, vt = (g.vx - g.w * ry) * tx + (g.vy + g.w * rx) * ty;
-      const rt = rx * ty - ry * tx, jt = Math.max(-HULL_MU * jn, Math.min(HULL_MU * jn, -vt / (1 / MASS + rt * rt / INERTIA)));
-      g.vx += jt * tx / MASS; g.vy += jt * ty / MASS; g.w += rt * jt / INERTIA;
+      const rt = rx * ty - ry * tx, jt = Math.max(-HULL_MU * jn, Math.min(HULL_MU * jn, -vt / (1 / M + rt * rt / I)));
+      g.vx += jt * tx / M; g.vy += jt * ty / M; g.w += rt * jt / I;
     }
 
     /* Move */
@@ -276,8 +310,8 @@
 
     /* The driver's helmet on the ground: crash */
     if (g.phase === 'play' || g.phase === 'empty') {
-      const [hx, hy] = toWorld(g, HEAD[0], HEAD[1]);
-      if (probe(g.stage, hx, hy, HEAD_R + 0.3).d < HEAD_R) { g.phase = 'crashed'; g.reason = 'crash'; g.outT = 0; ev.push('crash'); }
+      const [hx, hy] = toWorld(g, V.head[0], V.head[1]);
+      if (probe(g.stage, hx, hy, V.headR + 0.3).d < V.headR) { g.phase = 'crashed'; g.reason = 'crash'; g.outT = 0; ev.push('crash'); }
     }
 
     /* Air time and flips: counted from take-off to landing on the wheels */
@@ -305,7 +339,7 @@
 
     /* Pickups within reach of the body, the wheels or the helmet */
     if (g.phase === 'play' || g.phase === 'empty') {
-      const pts = [[g.x, g.y, 1.2], toWorld(g, HEAD[0], HEAD[1]).concat(0.6), ...g.wheels.map(w => [w.x, w.y, 0.75])];
+      const pts = [[g.x, g.y, 1.2], toWorld(g, V.head[0], V.head[1]).concat(0.6), ...g.wheels.map(w => [w.x, w.y, R + 0.33])];
       for (const p of pickups(g.stage, g.x - 3, g.x + 3)) {
         if (g.taken.has(p.id) || !pts.some(([x, y, r]) => Math.hypot(p.x - x, p.y - y) < r + 0.3)) continue;
         g.taken.add(p.id);
@@ -328,9 +362,10 @@
   const metres = g => Math.max(0, Math.floor(g.dist));
 
   root.RallyEngine = {
-    DT, SEG, START_FLAT, BACK_WALL, STAGES, UPGRADES, MAX_UP, PRICES, MASS, INERTIA, WHEEL_R, WHEEL_I, REST, ANCHORS, HULL,
-    HEAD, HEAD_R, FLIP_BONUS, AIR_MIN, AIR_BONUS, OUT_TIME,
-    price, carSpec, noise, sample, height, probe, fuelCans, coins, pickups, coinValue, sumGap,
+    DT, SEG, START_FLAT, BACK_WALL, STAGES, VEHICLES, UPGRADES, MAX_UP, PRICES,
+    MASS: J.mass, INERTIA: J.inertia, WHEEL_R: J.wheelR, WHEEL_I: J.wheelI, REST: J.rest, ANCHORS: J.anchors, HULL: J.hull,
+    HEAD: J.head, HEAD_R: J.headR, FLIP_BONUS, AIR_MIN, AIR_BONUS, OUT_TIME,
+    price, vehicle, carSpec, noise, sample, height, probe, fuelCans, coins, pickups, coinValue, sumGap,
     createGame, step, quit, total, metres, speed, toWorld, placeWheels,
   };
 })(typeof self !== 'undefined' ? self : this);
