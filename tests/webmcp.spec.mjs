@@ -7152,3 +7152,28 @@ test.describe('word-mill tools', () => {
     expect(r.result).toMatchObject({ status: 'spin_buy_or_solve', rounds: 3, phrase: null });
   });
 });
+
+test.describe('timesheet tools', () => {
+  test.use({ timezoneId: 'Europe/Berlin' });
+  test('record days, never overwrite unasked, read day, month and year', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-12-22T15:10:00+01:00'));
+    await open(page, '/timesheet/');
+    let r = await call(page, 'timesheet_record_day', { date: '2026-12-21', start: '08:00', end: '17:15', break_minutes: 45 });
+    expect(r.result).toMatchObject({ status: 'done', type: 'work', work_minutes: 510, planned_minutes: 480, balance_minutes: 30 });
+    await expect(page.locator('#days [data-day="2026-12-21"]')).toContainText('+0:30');
+    expect((await call(page, 'timesheet_record_day', { date: '2026-12-21', type: 'sick' })).error).toMatch(/already is an entry/);
+    r = await call(page, 'timesheet_record_day', { date: '2026-12-21', type: 'time_off_for_overtime', replace: true });
+    expect(r.result).toMatchObject({ credited_minutes: 0, balance_minutes: -480 });
+    expect((await call(page, 'timesheet_record_day', { date: '2026-12-18', start: '08:00' })).error).toMatch(/end is missing/);
+    expect((await call(page, 'timesheet_record_day', { date: '2026-02-30', type: 'sick' })).error).toMatch(/No such date/);
+    expect((await call(page, 'timesheet_record_day', { date: '2026-12-18', type: 'sick', start: '08:00', end: '09:00' })).error).toMatch(/Times are only possible/);
+    await call(page, 'timesheet_record_day', { date: '2026-12-23', type: 'vacation', half_day: true });
+    expect((await call(page, 'timesheet_get_day', {})).result).toMatchObject({ date: '2026-12-22', status: 'no_entry', planned_minutes: 480 });
+    r = await call(page, 'timesheet_get_month', { year: 2026, month: 12 });
+    expect(r.result).toMatchObject({ balance_minutes: -480, days_without_entry: 0 });
+    expect(r.result.days.map(d => d.date)).toEqual(['2026-12-21', '2026-12-23']);
+    r = await call(page, 'timesheet_get_year', {});
+    expect(r.result).toMatchObject({ year: 2026, total_balance_minutes: -480, vacation_days_used_or_planned: 0.5, vacation_days_left: null, absences: { time_off_for_overtime: 1, vacation: 0.5 } });
+    await expect(page.locator('#panel-year')).toBeVisible();
+  });
+});

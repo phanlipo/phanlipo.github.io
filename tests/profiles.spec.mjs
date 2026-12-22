@@ -150,7 +150,7 @@ test('profiles page: an AI agent reads the profiles and where they apply', async
   const r = await page.evaluate(() => Tools.mcp.tools().find(x => x.name.endsWith('get_profiles')).execute({}));
   expect(r.signedIn).toBe(false);
   expect(r.profiles).toEqual([
-    { name: 'Privat', default: true, shared: false, inUse: ['intercom', 'todo-notes'] },
+    { name: 'Privat', default: true, shared: false, inUse: ['intercom', 'timesheet', 'todo-notes'] },
     { name: 'Familie', default: false, shared: false, inUse: ['split-costs'] },
   ]);
 });

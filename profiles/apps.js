@@ -33,6 +33,15 @@ window.PROFILE_APPS = [
   }
  },
  {
+  "id": "timesheet",
+  "title": "Stundenzettel",
+  "titleEn": "Timesheet",
+  "color": "#1a5f7a",
+  "storage": [
+   "timesheet."
+  ]
+ },
+ {
   "id": "todo-notes",
   "title": "To-dos & Notizen",
   "titleEn": "To-dos & Notes",

@@ -1226,6 +1226,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "timesheet",
+   "title": "Stundenzettel",
+   "titleEn": "Timesheet",
+   "color": "#1a5f7a",
+   "storage": [
+    "timesheet."
+   ]
+  },
+  {
    "id": "sudoku",
    "title": "Sudoku",
    "titleEn": "Sudoku",
