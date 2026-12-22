@@ -7046,3 +7046,31 @@ test.describe('number-sequences tools', () => {
     expect((await call(page, 'number_sequences_find_rule', { sequence: '1, 2' })).error).toMatch(/At least 3/);
   });
 });
+
+test.describe('motocross tools', () => {
+  test('get_state, choose_track only among unlocked tracks and not during a race, start_race', async ({ page }) => {
+    await page.clock.install({ time: 0 });
+    await page.addInitScript(() => {
+      localStorage.setItem('motocross.settings.v1', JSON.stringify({ sound: false, fullscreen: false }));
+      localStorage.setItem('motocross.best.v1', JSON.stringify({ meadow: { time: 15.2, faults: 1, flips: 0, splits: [], ghost: [] } }));
+    });
+    await open(page, '/motocross/');
+    let r = await call(page, 'motocross_get_state', {});
+    expect(r.result).toMatchObject({ phase: 'choosing', track: 'meadow', race: null });
+    expect(r.result.tracks).toHaveLength(10);
+    expect(r.result.tracks[0]).toEqual({ id: 'meadow', length_m: 173, unlocked: true, best_time_s: 15.2, medal: 'silver', medal_times_s: { gold: 13.2, silver: 16.5, bronze: 24 } });
+    expect(r.result.tracks.map(x => x.unlocked)).toEqual([true, true, ...Array(8).fill(false)]);
+    r = await call(page, 'motocross_choose_track', { track: 'whoops' });
+    expect(r.result).toMatchObject({ phase: 'choosing', track: 'whoops' });
+    await expect(page.locator('#trackName')).toHaveText('2. Buckelpiste');
+    await expect(page.locator('#toast')).toHaveText('KI-Agent: Strecke gewählt');
+    expect(await call(page, 'motocross_choose_track', { track: 'finale' })).toMatchObject({ ok: false, error: 'Track finale is locked; the user has to finish the track before it.' });
+    expect(await call(page, 'motocross_choose_track', { track: 'moon' })).toMatchObject({ ok: false });
+    expect(await call(page, 'motocross_choose_track', {})).toMatchObject({ ok: false });
+    r = await call(page, 'motocross_start_race', {});
+    expect(r.result).toMatchObject({ phase: 'ready', track: 'whoops', race: { time_s: 0, distance_m: 0, checkpoints: 0, crashes: 0, flips: 0 } });
+    await expect(page.locator('#panel')).toBeHidden();
+    expect(await call(page, 'motocross_start_race', {})).toMatchObject({ ok: false, error: 'A race is going on already.' });
+    expect(await call(page, 'motocross_choose_track', { track: 'meadow' })).toMatchObject({ ok: false, error: 'A race is going on. The user has to finish it first.' });
+  });
+});
