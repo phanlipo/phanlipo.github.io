@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Gesichtertausch</title>
+<meta name="description" content="Live-Face-Swap mit der Kamera: Zwei Personen im Bild tauschen die Gesichter, oder ein gespeichertes Gesicht (aus einem Foto oder der Kamera) liegt auf jedem Gesicht im Bild – mit angeglichener Hautfarbe, als Foto speicherbar. Alles auf dem Gerät.">
+<meta name="tool:tags" content="Freizeit, KI">
+<meta name="tool:features" content="Kamera, Datei öffnen, KI-Agent, Download nötig">
+<meta name="tool:icon" content="masks-theater">
+<meta name="tool:color" content="#0e7490">
+<meta name="tool:short-name" content="Face-Swap">
+<meta name="tool:title-en" content="Face Swap">
+<meta name="tool:description-en" content="Live face swap with the camera: two people in the picture trade faces, or a saved face (from a photo or the camera) is put on every face in view – with matched skin tone, savable as a photo. Everything on the device.">
+<meta name="tool:short-name-en" content="Face Swap">
+<meta name="tool:storage" content="face-swap.">
+<meta name="tool:webmcp" content="list_faces, choose_face, set_options">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann lesen, welche Gesichter gespeichert sind und wie viele im Bild erkannt werden, zwischen Tauschen und einem gespeicherten Gesicht wählen und Mischung, Hautfarbe und weichen Rand einstellen. Die Kamera einschalten, Fotos aufnehmen, Gesichter speichern oder etwas herunterladen kann er nicht.">
+<meta name="tool:webmcp-help-en" content="An AI agent can read which faces are saved and how many are found in the picture, choose between swapping and a saved face, and set the mix, skin tone and soft edge. It cannot turn on the camera, take photos, save faces or download anything.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-hKtuvZW27t2KCL4u2te2uH04hOWSPSGjuIqnM162Yb8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Face-Swap">
+<meta name="theme-color" content="#0e7490">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+:root{--accent:#0e7490;--accent-text:#ffffff}
+@media (prefers-color-scheme: dark){:root{--accent:#67e8f9;--accent-text:#083344}}
+/* Stage layout: camera picture fills the screen, face choice below it (thumb reach); settings in the menu */
+main{max-width:1100px;margin-inline:auto;padding:8px;display:flex;flex-direction:column;gap:8px}
+.view{flex:1;min-height:160px;position:relative;border-radius:var(--radius);overflow:hidden;background:#000}
+.view canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+#video{position:absolute;width:2px;height:2px;opacity:0;pointer-events:none}
+.shutter{position:absolute;z-index:3;inset-block-end:12px;inset-inline-start:50%;transform:translateX(-50%);width:64px;height:64px;border-radius:50%;border:4px solid #fff;background:var(--accent);color:var(--accent-text);display:grid;place-items:center;padding:0;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.5)}
+.shutter .ic{width:28px;height:28px}
+.shutter:disabled{display:none}
+.shutter:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;text-align:center;color:#fff;background:rgba(0,0,0,.55)}
+.overlay[hidden]{display:none}
+.overlay p{margin:0;max-width:34em}
+.overlay .btn{min-height:52px;font-size:17px;font-weight:600}
+.badge{position:absolute;inset-block-start:8px;inset-inline-start:8px;margin:0;padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font-weight:600;font-size:15px}
+.badge[hidden]{display:none}
+.badge .ic{width:18px;height:18px;vertical-align:-3px}
+.busy{position:absolute;inset-block-start:8px;inset-inline:8px;margin:0;padding:6px 10px;border-radius:10px;background:rgba(0,0,0,.7);color:#fff;font-size:14px;text-align:center}
+.busy[hidden]{display:none}
+.controls{flex:none;display:grid;gap:6px}
+/* Faces: one row that scrolls sideways (fade at the edge shows there is more) */
+.src{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-block:2px;scroll-snap-type:x proximity;
+  -webkit-mask-image:linear-gradient(to right,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 24px),transparent)}
+.src::-webkit-scrollbar{display:none}
+.src button{flex:none;scroll-snap-align:start;min-width:76px;min-height:72px;border:2px solid var(--border);border-radius:12px;background:var(--surface-2);color:var(--text);
+  font:inherit;font-size:13px;font-weight:600;line-height:1.15;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:4px 8px;cursor:pointer}
+.src button .ic{width:26px;height:26px}
+.src button img{width:40px;height:40px;border-radius:50%;object-fit:cover;display:block;background:#000}
+.src button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent);color:var(--accent-text)}
+.src button.add{border-style:dashed}
+.hint{margin:0;font-size:14px;color:var(--muted);min-height:1.3em}
+.list-rows img{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none;background:#000}
+dialog#photo img{display:block;width:100%;max-height:60dvh;object-fit:contain;border-radius:8px;background:#000}
+@media (orientation:landscape) and (max-height:500px){
+  main{flex-direction:row}
+  .view{min-height:0}
+  .controls{width:min(280px,40vw);overflow-y:auto;align-content:start}
+  .src{flex-wrap:wrap;overflow:visible;-webkit-mask-image:none;mask-image:none}
+  .src button{flex:1 0 76px;min-height:60px}
+}
+</style>
+</head>
+<body class="stage">
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Gesichtertausch</span></h1>
+  <p class="sub" data-i18n="sub">Gesichter live tauschen</p>
+  <div class="stage-actions">
+    <button type="button" class="head-btn" id="btnFlip" aria-label="Kamera wechseln" data-i18n-attr="aria-label:flip; title:flip" title="Kamera wechseln" disabled>
+      <svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#camera-rotate"/></svg>
+    </button>
+  </div>
+</header>
+
+<main>
+  <div class="view" id="view">
+    <video id="video" playsinline muted autoplay aria-hidden="true" tabindex="-1"></video>
+    <canvas id="out" role="img" aria-label="Kamerabild"></canvas>
+    <p class="badge" id="badge" role="status" hidden></p>
+    <p class="busy" id="busy" role="status" hidden></p>
+    <div class="overlay" id="overlay">
+      <p id="ovText" data-i18n="intro">Tippe auf „Kamera starten“. Zwei Personen tauschen dann die Gesichter – oder wähle unten ein gespeichertes Gesicht.</p>
+      <button type="button" class="btn primary" id="btnStart" data-i18n="start">Kamera starten</button>
+    </div>
+    <button type="button" class="shutter" id="btnPhoto" aria-label="Foto aufnehmen" data-i18n-attr="aria-label:photo; title:photo" title="Foto aufnehmen" disabled>
+      <svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#camera"/></svg>
+    </button>
+  </div>
+
+  <div class="controls">
+    <h2 class="sr-only" id="h-src" data-i18n="source">Gesicht</h2>
+    <div class="src" id="src" role="group" aria-labelledby="h-src"></div>
+    <p class="hint" id="hint" role="status"></p>
+    <input type="file" id="inPick" accept="image/*,.heic,.heif" hidden>
+  </div>
+
+  <section class="card" aria-labelledby="h-faces" data-menu data-icon="users">
+    <h2 id="h-faces" data-i18n="faces.h">Gespeicherte Gesichter</h2>
+    <ul class="list-rows" id="faceList"></ul>
+  </section>
+
+  <section class="card" aria-labelledby="h-settings" data-menu data-icon="settings">
+    <h2 id="h-settings" data-i18n="settings">Einstellungen</h2>
+    <div class="form-field range">
+      <label for="optBlend"><span data-i18n="blend">Mischung mit dem eigenen Gesicht</span> <output id="blendOut" for="optBlend">100 %</output></label>
+      <input type="range" id="optBlend" min="30" max="100" step="5" value="100">
+    </div>
+    <div class="form-field range">
+      <label for="optSoft"><span data-i18n="soft">Weicher Rand</span> <output id="softOut" for="optSoft">3</output></label>
+      <input type="range" id="optSoft" min="0" max="5" step="1" value="3">
+    </div>
+    <label class="check"><input type="checkbox" id="optColor" checked> <span data-i18n="color">Hautfarbe angleichen</span></label>
+    <label class="check"><input type="checkbox" id="optMirror" checked> <span data-i18n="mirror">Selfie-Kamera spiegeln (wie ein Spiegel)</span></label>
+    <h3 data-i18n="models.h">Gesichtserkennung</h3>
+    <p class="muted" id="modelsInfo" data-i18n="models.none">Noch nichts heruntergeladen.</p>
+    <div class="row"><button type="button" class="btn" id="btnDelModels" disabled><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="models.delete">Heruntergeladene Erkennung löschen</span></button></div>
+  </section>
+</main>
+
+<dialog id="photo" class="dialog wide" aria-labelledby="photoTitle">
+  <div class="dialog-body">
+    <h2 id="photoTitle" class="dialog-title" data-i18n="photo.title">Foto</h2>
+    <img id="photoImg" alt="Aufgenommenes Foto" data-i18n-attr="alt:photo.alt">
+  </div>
+  <div class="dialog-actions">
+    <button type="button" class="btn primary" id="btnSave"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg><span data-i18n="photo.save">Speichern</span></button>
+    <button type="button" class="btn" id="btnShare" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#share"/></svg><span data-i18n="photo.share">Teilen …</span></button>
+    <button type="button" class="btn" id="btnClose"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg><span data-i18n="photo.close">Schließen</span></button>
+  </div>
+</dialog>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+  <div data-lang="de">
+  <p>Tauscht live im Kamerabild Gesichter – zwischen zwei Personen oder mit einem gespeicherten Gesicht.</p>
+  <h3>Bedienung</h3>
+  <ul>
+    <li><b>Kamera starten</b> tippen und den Zugriff erlauben. Oben rechts wechselst du zwischen Front- und Rückkamera, unten im Bild nimmst du ein <b>Foto</b> auf (zum Speichern oder Teilen).</li>
+    <li><b>Tauschen:</b> Zwei Personen nebeneinander ins Bild – sie bekommen das Gesicht der anderen. Bei drei Personen wandert jedes Gesicht eins weiter.</li>
+    <li><b>Foto</b> (+): ein Foto mit einem Gesicht wählen. Die App schneidet das größte Gesicht aus, speichert es und legt es ab sofort auf jedes Gesicht im Bild. <b>Aus Kamera</b> merkt sich das größte Gesicht, das gerade im Bild ist – so kannst du z. B. dein Gesicht festhalten und dann mit der Rückkamera einer anderen Person aufsetzen.</li>
+    <li>Gespeicherte Gesichter stehen in der Reihe unten; im Menü ☰ unter <i>Gespeicherte Gesichter</i> lassen sie sich löschen.</li>
+    <li>Im Menü unter <i>Einstellungen</i>: <i>Mischung</i> (unter 100 % scheint das eigene Gesicht durch), <i>Weicher Rand</i>, <i>Hautfarbe angleichen</i> und das Spiegeln der Selfie-Kamera.</li>
+    <li>Augen und Mund bleiben die eigenen – so blinzelt und spricht das getauschte Gesicht mit. Am besten klappt es mit gut beleuchteten Gesichtern, die ungefähr in die Kamera schauen; stark gedrehte Köpfe verzerren.</li>
+  </ul>
+  <h3>Gesichtserkennung</h3>
+  <ul>
+    <li>Beim ersten Start lädt die App nach Rückfrage die Gesichtserkennung herunter: das Rechenprogramm (MediaPipe, ca. 14 MB) von dieser Seite und das Gesichtsmodell (ca. 3,8 MB) von Google (storage.googleapis.com). Danach funktioniert alles offline.</li>
+    <li>Kamerabild und Fotos werden nur auf dem Gerät ausgewertet und nie verschickt. Die Bibliothek MediaPipe würde von sich aus Nutzungsstatistiken an Google senden – die App sperrt das: Außer der Modell-Datei darf die Erkennung nichts aus dem Netz laden.</li>
+  </ul>
+  <h3>Fair bleiben</h3>
+  <ul>
+    <li>Nimm nur Gesichter von Personen, die damit einverstanden sind, und gib getauschte Fotos nicht als echt aus. Für den Spaß zusammen – nicht, um jemanden bloßzustellen oder zu täuschen.</li>
+  </ul>
+  <h3>Gespeichert</h3>
+  <ul>
+    <li>Die Einstellungen liegen in diesem Browser (sichern unter <i>Daten sichern</i>). Gespeicherte Gesichter (Ausschnitt als JPEG und die Gesichtspunkte) bleiben nur auf diesem Gerät und sind nicht Teil der Sicherung. Fotos landen nur dort, wo du sie speicherst oder teilst.</li>
+    <li>Wechselst du in eine andere App oder sperrst das Handy, geht die Kamera aus und beim Zurückkommen wieder an.</li>
+    <li>Kein Bild? Kamera-Zugriff in den Website-Einstellungen des Browsers erlauben, andere Apps mit Kamera schließen. Die App braucht WebGL (alle aktuellen Browser).</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>Swaps faces live in the camera picture – between two people or with a saved face.</p>
+  <h3>How to use</h3>
+  <ul>
+    <li>Tap <b>Start camera</b> and allow access. At the top right you switch between front and rear camera; at the bottom of the picture you take a <b>photo</b> (to save or share).</li>
+    <li><b>Swap:</b> two people side by side in the picture – each gets the other one’s face. With three people every face moves on by one.</li>
+    <li><b>Photo</b> (+): choose a photo with a face. The app cuts out the largest face, saves it and from then on puts it on every face in the picture. <b>From camera</b> keeps the largest face in the picture right now – e.g. capture your own face and then put it on someone else with the rear camera.</li>
+    <li>Saved faces are in the row at the bottom; delete them in the menu ☰ under <i>Saved faces</i>.</li>
+    <li>In the menu under <i>Settings</i>: <i>Mix</i> (below 100 % the own face shows through), <i>Soft edge</i>, <i>Match skin tone</i> and mirroring the selfie camera.</li>
+    <li>Eyes and mouth stay your own – so the swapped face blinks and talks along. It works best with well-lit faces looking roughly into the camera; strongly turned heads get distorted.</li>
+  </ul>
+  <h3>Face detection</h3>
+  <ul>
+    <li>On the first start the app asks and then downloads the face detection: the engine (MediaPipe, about 14 MB) from this site and the face model (about 3.8 MB) from Google (storage.googleapis.com). After that everything works offline.</li>
+    <li>Camera picture and photos are only analysed on the device and never sent anywhere. The MediaPipe library would send usage statistics to Google on its own – the app blocks that: apart from the model file the detection may not load anything from the internet.</li>
+  </ul>
+  <h3>Play fair</h3>
+  <ul>
+    <li>Only use faces of people who agree, and do not pass swapped photos off as real. For fun together – not to embarrass or deceive anyone.</li>
+  </ul>
+  <h3>Stored</h3>
+  <ul>
+    <li>The settings stay in this browser (back them up under <i>Back up data</i>). Saved faces (cut-out as JPEG and the face points) stay on this device only and are not part of the backup. Photos only end up where you save or share them.</li>
+    <li>When you switch to another app or lock the phone, the camera turns off, and on again when you come back.</li>
+    <li>No picture? Allow camera access in the browser’s site settings; close other apps using the camera. The app needs WebGL (all current browsers).</li>
+  </ul>
+  </div>
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann lesen, welche Gesichter gespeichert sind und wie viele im Bild erkannt werden, zwischen Tauschen und einem gespeicherten Gesicht wählen und Mischung, Hautfarbe und weichen Rand einstellen. Die Kamera einschalten, Fotos aufnehmen, Gesichter speichern oder etwas herunterladen kann er nicht. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can read which faces are saved and how many are found in the picture, choose between swapping and a saved face, and set the mix, skin tone and soft edge. It cannot turn on the camera, take photos, save faces or download anything. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <!-- Troubleshooting: keep in every app. The button copies Tools.diag.text() (see assets/common.js). -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version 6ad610ea3ed3</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script src="../assets/shared/heic.js"></script>
+<script src="mesh.js"></script>
+<script src="swap.js"></script>
+<script>
+(function(){
+'use strict';
+Tools.i18n({
+  de:{
+    swap:'Tauschen',addPhoto:'Foto',addCam:'Aus Kamera',faceN:'Gesicht {n}',
+    view:'Kamerabild, {what}',viewSwap:'Gesichter getauscht',viewFace:'mit Gesicht {n}',
+    faces0:'Kein Gesicht',faces1:'1 Gesicht',faces:'{n} Gesichter',
+    'hint.swap1':'Für „Tauschen“ ein zweites Gesicht ins Bild holen.','hint.none':'Kein Gesicht im Bild.',
+    'hint.swap':'{n} Gesichter getauscht.','hint.face':'Gesicht {n} liegt auf allen {m} Gesichtern.','hint.face1':'Gesicht {n} liegt auf deinem Gesicht.',
+    'hint.off':'Kamera starten, dann wird getauscht.','hint.model':'Gesichtserkennung nicht geladen – tippe auf ein Gesicht unten, um sie zu laden.',
+    noCam:'Dieser Browser kann nicht auf die Kamera zugreifen. Die Seite muss über https geöffnet sein.',
+    denied:'Kamera-Zugriff abgelehnt. In den Website-Einstellungen des Browsers erlauben und neu laden.',
+    notFound:'Keine Kamera gefunden.',busyCam:'Die Kamera wird gerade von einer anderen App benutzt.',camErr:'Kamera ließ sich nicht starten ({e}).',
+    noGl:'Dieser Browser kann das Bild nicht zeichnen (WebGL fehlt).',retry:'Nochmal versuchen',starting:'Kamera wird gestartet …',
+    confirmDl:'Für das Tauschen lädt die App einmalig ca. {mb} MB Gesichtserkennung herunter (Rechenprogramm von dieser Seite, Modell von Google). Kamerabild und Fotos bleiben auf dem Gerät. Jetzt laden?',
+    loading:'Lade Gesichtserkennung … {p} %',loadingEngine:'Starte Gesichtserkennung …',
+    dlFail:'Download fehlgeschlagen – Internetverbindung prüfen.',engineFail:'Die Gesichtserkennung ließ sich auf diesem Gerät nicht starten.',
+    'models.have':'Heruntergeladen: Gesichtserkennung ({mb} MB).',
+    confirmDel:'Heruntergeladene Gesichtserkennung löschen? Beim nächsten Start wird sie neu geladen.',deleted:'Gelöscht',
+    reading:'Suche Gesicht …',noFace:'Kein Gesicht gefunden.',badPhoto:'Das Foto lässt sich nicht lesen.',heic:'Lade HEIC-Decoder …',
+    added:'Gesicht {n} gespeichert',full:'Höchstens {n} Gesichter – erst eins im Menü löschen.',camOff:'Erst die Kamera starten.',
+    keepFail:'Das Gesicht ließ sich auf diesem Gerät nicht speichern.',
+    'faces.empty':'Noch keine Gesichter gespeichert. Unten „Foto“ oder „Aus Kamera“ tippen.','faces.del':'Löschen: Gesicht {n}','faces.removed':'Gesicht {n} gelöscht',
+    'faces.meta':'{w} × {h} Pixel',
+    photoName:'gesichtertausch',saved:'Gespeichert',photoFail:'Foto ließ sich nicht erstellen.',
+    'mcp.list':'Gesichter gelesen','mcp.choose':'Gesicht gewählt','mcp.options':'Einstellungen geändert'
+  },
+  en:{
+    title:'Face Swap',sub:'Swap faces live',flip:'Switch camera',photo:'Take photo',start:'Start camera',
+    intro:'Tap “Start camera”. Two people then trade faces – or pick a saved face below.',
+    source:'Face','faces.h':'Saved faces',settings:'Settings',blend:'Mix with the own face',soft:'Soft edge',color:'Match skin tone',
+    mirror:'Mirror the selfie camera (like a mirror)','models.h':'Face detection','models.none':'Nothing downloaded yet.','models.delete':'Delete downloaded detection',
+    'photo.title':'Photo','photo.alt':'Photo taken','photo.save':'Save','photo.share':'Share …','photo.close':'Close',
+    swap:'Swap',addPhoto:'Photo',addCam:'From camera',faceN:'Face {n}',
+    view:'Camera picture, {what}',viewSwap:'faces swapped',viewFace:'with face {n}',
+    faces0:'No face',faces1:'1 face',faces:'{n} faces',
+    'hint.swap1':'For “Swap” get a second face into the picture.','hint.none':'No face in the picture.',
+    'hint.swap':'{n} faces swapped.','hint.face':'Face {n} is on all {m} faces.','hint.face1':'Face {n} is on your face.',
+    'hint.off':'Start the camera to swap.','hint.model':'Face detection not loaded – tap a face below to load it.',
+    noCam:'This browser cannot access the camera. The page has to be opened via https.',
+    denied:'Camera access denied. Allow it in the browser’s site settings and reload.',
+    notFound:'No camera found.',busyCam:'The camera is being used by another app.',camErr:'The camera could not be started ({e}).',
+    noGl:'This browser cannot draw the picture (WebGL missing).',retry:'Try again',starting:'Starting camera …',
+    confirmDl:'To swap, the app downloads about {mb} MB of face detection once (engine from this site, model from Google). Camera picture and photos stay on the device. Download now?',
+    loading:'Loading face detection … {p} %',loadingEngine:'Starting face detection …',
+    dlFail:'Download failed – check the internet connection.',engineFail:'The face detection could not be started on this device.',
+    'models.have':'Downloaded: face detection ({mb} MB).',
+    confirmDel:'Delete the downloaded face detection? It is downloaded again on the next start.',deleted:'Deleted',
+    reading:'Looking for a face …',noFace:'No face found.',badPhoto:'The photo cannot be read.',heic:'Loading HEIC decoder …',
+    added:'Face {n} saved',full:'At most {n} faces – delete one in the menu first.',camOff:'Start the camera first.',
+    keepFail:'The face could not be saved on this device.',
+    'faces.empty':'No faces saved yet. Tap “Photo” or “From camera” below.','faces.del':'Delete: face {n}','faces.removed':'Face {n} deleted',
+    'faces.meta':'{w} × {h} pixels',
+    photoName:'face-swap',saved:'Saved',photoFail:'The photo could not be created.',
+    'mcp.list':'faces read','mcp.choose':'face chosen','mcp.options':'settings changed'
+  }
+});
+const t=Tools.t,$=Tools.$,FS=FaceSwap;
+const LS='face-swap.settings.v1',MAX=12;
+const s=Object.assign({source:'swap',facing:'user',mirror:true,blend:100,soft:3,color:true},Tools.load(LS,{}));
+s.blend=Math.min(100,Math.max(30,Math.round(Number(s.blend)||100)));
+s.soft=Math.min(5,Math.max(0,Math.round(Number(s.soft)||0)));
+const save=()=>Tools.save(LS,s);
+
+/* ---------- Saved faces (Tools.keep: face-<id>.jpg + "faces" = [{ id, w, h, lm }]) ---------- */
+let saved=[];   // { id, w, h, lm: Float32Array, file, url, bitmap, mean, tex }
+const byId=id=>saved.find(f=>'face-'+f.id===id);
+const label=f=>t('faceN',{n:f.id});
+async function restoreFaces(){
+  const list=await Tools.keep.json('faces',[]);
+  const ok=[];
+  for(const e of Array.isArray(list)?list:[]){
+    const lm=FS.unpack(e?.lm),file=Number.isInteger(e?.id)?await Tools.keep.get('face-'+e.id+'.jpg'):null;
+    if(!lm||!file){Tools.diag.log('face dropped (damaged)',{id:e?.id});if(Number.isInteger(e?.id))Tools.keep.remove('face-'+e.id+'.jpg');continue;}
+    try{ok.push(await faceFrom(e.id,file,lm));}
+    catch{Tools.diag.log('face dropped (unreadable)',{id:e.id});Tools.keep.remove('face-'+e.id+'.jpg');}
+  }
+  saved=ok;
+  if(ok.length!==(Array.isArray(list)?list.length:0))await writeList();
+  if(s.source!=='swap'&&!byId(s.source)){s.source='swap';save();}
+  Tools.diag.log('faces restored',{n:saved.length});
+}
+async function faceFrom(id,file,lm){
+  const bitmap=await createImageBitmap(file);
+  const c=OffscreenCanvasOr(bitmap.width,bitmap.height),x=c.getContext('2d',{willReadFrequently:true});
+  x.drawImage(bitmap,0,0);
+  const mean=FS.meanColor(x.getImageData(0,0,c.width,c.height).data,c.width,c.height,lm);
+  return {id,w:bitmap.width,h:bitmap.height,lm,file,url:URL.createObjectURL(file),bitmap,mean,tex:null};
+}
+// A 2D canvas (OffscreenCanvas where there is one)
+function OffscreenCanvasOr(w,h){
+  if(typeof OffscreenCanvas!=='undefined')return new OffscreenCanvas(w,h);
+  const c=document.createElement('canvas');c.width=w;c.height=h;return c;
+}
+const writeList=()=>Tools.keep.putJson('faces',saved.map(f=>({id:f.id,w:f.w,h:f.h,lm:FS.pack(f.lm)})));
+// Cuts the largest face out of a picture and keeps it; returns the new face or null
+async function addFace(bitmap,lm){
+  const c=FS.crop(lm,bitmap.width,bitmap.height);
+  const k=Math.min(1,480/Math.max(c.w,c.h)),w=Math.max(1,Math.round(c.w*k)),h=Math.max(1,Math.round(c.h*k));
+  const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+  cv.getContext('2d').drawImage(bitmap,c.x,c.y,c.w,c.h,0,0,w,h);
+  const blob=await Tools.canvasBlob(cv,'image/jpeg',.9);
+  if(!blob)return null;
+  const id=saved.reduce((m,f)=>Math.max(m,f.id),0)+1;
+  const file=new File([blob],'face-'+id+'.jpg',{type:'image/jpeg'});
+  if(!await Tools.keep.put('face-'+id+'.jpg',file)){Tools.toast(t('keepFail'));return null;}
+  const f=await faceFrom(id,file,c.lm);
+  saved.push(f);await writeList();
+  Tools.diag.log('face saved',{id,w,h});
+  return f;
+}
+const largest=faces=>faces.reduce((b,f)=>{const x=FS.box(f);return !b||x.w*x.h>b.a?{f,a:x.w*x.h}:b;},null)?.f||null;
+async function removeFace(f){
+  saved=saved.filter(x=>x!==f);
+  if(f.tex&&gl)gl.deleteTexture(f.tex);f.tex=null;
+  await Tools.keep.remove('face-'+f.id+'.jpg');await writeList();
+  const was=s.source==='face-'+f.id;
+  if(was){s.source='swap';save();}
+  Tools.diag.log('face deleted',{id:f.id});
+  render();
+  Tools.undo(t('faces.removed',{n:f.id}),async()=>{
+    await Tools.keep.put('face-'+f.id+'.jpg',f.file);
+    saved.push(f);saved.sort((a,b)=>a.id-b.id);await writeList();
+    if(was){s.source='face-'+f.id;save();}
+    render();
+  });
+}
+
+/* ---------- WebGL: camera picture, then every face as a textured mesh ---------- */
+const out=$('out'),video=$('video');
+const VS=`attribute vec2 p;attribute vec2 uv;attribute float a;uniform bool mirror;varying vec2 vu;varying float va;
+void main(){vu=uv;va=a;float x=mirror?1.-p.x:p.x;gl_Position=vec4(x*2.-1.,1.-p.y*2.,0.,1.);}`;
+const FSH=`precision mediump float;varying vec2 vu;varying float va;uniform sampler2D T;uniform vec3 gain;uniform float blend;
+void main(){gl_FragColor=vec4(clamp(texture2D(T,vu).rgb*gain,0.,1.),va*blend);}`;
+let gl=null,U={},A={},videoTex=null,quadBuf=null,meshBuf=null,idxBuf=null,nIdx=0,alpha=null,verts=null;
+function initGl(){
+  gl=out.getContext('webgl',{preserveDrawingBuffer:true,alpha:false,antialias:true});
+  if(!gl)return false;
+  const sh=(type,src)=>{const x=gl.createShader(type);gl.shaderSource(x,src);gl.compileShader(x);
+    if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(x));return x;};
+  const prog=gl.createProgram();
+  gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FSH));gl.linkProgram(prog);
+  if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(prog));
+  gl.useProgram(prog);
+  for(const n of ['mirror','T','gain','blend'])U[n]=gl.getUniformLocation(prog,n);
+  for(const n of ['p','uv','a']){A[n]=gl.getAttribLocation(prog,n);gl.enableVertexAttribArray(A[n]);}
+  quadBuf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,quadBuf);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,0,0,0,1, 1,0,1,0,1, 0,1,0,1,1, 1,1,1,1,1]),gl.STATIC_DRAW);
+  meshBuf=gl.createBuffer();
+  idxBuf=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,idxBuf);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(FaceMesh.TRI),gl.STATIC_DRAW);nIdx=FaceMesh.TRI.length;
+  videoTex=texture();
+  gl.uniform1i(U.T,0);
+  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+  alpha=FS.alphas(s.soft);verts=new Float32Array(FS.N*5);
+  return true;
+}
+function texture(src){
+  const x=gl.createTexture();gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,x);
+  for(const [k,val] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,val);
+  if(src)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,src);
+  return x;
+}
+function attribs(buf){
+  gl.bindBuffer(gl.ARRAY_BUFFER,buf);
+  gl.vertexAttribPointer(A.p,2,gl.FLOAT,false,20,0);gl.vertexAttribPointer(A.uv,2,gl.FLOAT,false,20,8);gl.vertexAttribPointer(A.a,1,gl.FLOAT,false,20,16);
+}
+let drawn={pairs:0};
+function draw(W,H){
+  gl.viewport(0,0,W,H);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,videoTex);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,video);
+  gl.uniform1i(U.mirror,isMirrored()?1:0);
+  gl.uniform3f(U.gain,1,1,1);gl.uniform1f(U.blend,1);
+  attribs(quadBuf);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  const src=s.source==='swap'?null:byId(s.source);
+  const list=ready?FS.pairs(faces.length,src?'face':'swap'):[];
+  if(!list.length){drawn={pairs:0};return;}
+  if(src&&!src.tex){src.tex=texture(src.bitmap);}
+  gl.uniform1f(U.blend,s.blend/100);
+  attribs(meshBuf);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,idxBuf);
+  for(const [ti,si] of list){
+    const target=faces[ti],source=si<0?src.lm:faces[si];
+    FS.vertices(target,source,alpha,verts);
+    gl.bindBuffer(gl.ARRAY_BUFFER,meshBuf);gl.bufferData(gl.ARRAY_BUFFER,verts,gl.DYNAMIC_DRAW);
+    const g=s.color?FS.gain(si<0?src.mean:means[si],means[ti]):[1,1,1];
+    gl.uniform3f(U.gain,g[0],g[1],g[2]);
+    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,si<0?src.tex:videoTex);
+    gl.drawElements(gl.TRIANGLES,nIdx,gl.UNSIGNED_SHORT,0);
+  }
+  drawn={pairs:list.length};
+}
+
+/* ---------- Camera ---------- */
+let stream=null,running=false,starting=false,raf=0,frames=0,fpsT=0,fps=0,resume=false;
+const isMirrored=()=>s.mirror&&s.facing==='user';
+function overlay(text,btn){
+  $('overlay').hidden=!text;
+  if(text){$('ovText').textContent=text;$('btnStart').textContent=btn||t('start');$('btnStart').hidden=btn===false;}
+}
+async function start(){
+  if(starting)return;
+  if(!navigator.mediaDevices?.getUserMedia){overlay(t('noCam'),false);Tools.diag.log('camera: no getUserMedia');return;}
+  if(!gl){
+    try{if(!initGl()){overlay(t('noGl'),false);Tools.diag.log('webgl: missing');return;}}
+    catch(e){gl=null;overlay(t('noGl'),false);Tools.diag.log('webgl: error',{e:String(e.message||e).slice(0,200)});return;}
+  }
+  starting=true;overlay(t('starting'),false);
+  stop();
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:s.facing},width:{ideal:1280},height:{ideal:720}}});
+    video.srcObject=stream;
+    await video.play().catch(()=>{});
+    if(!video.videoWidth)await new Promise(r=>video.addEventListener('loadedmetadata',r,{once:true}));
+    running=true;overlay('');
+    $('btnPhoto').disabled=false;$('btnFlip').disabled=false;
+    const st=stream.getVideoTracks()[0]?.getSettings?.()||{};
+    Tools.diag.log('camera started',{facing:st.facingMode||s.facing,w:video.videoWidth,h:video.videoHeight});
+    loop();render();
+    loadModel();
+  }catch(e){
+    const n=e?.name||'Error';
+    Tools.diag.log('camera error',{name:n});
+    overlay(n==='NotAllowedError'||n==='SecurityError'?t('denied'):n==='NotFoundError'||n==='OverconstrainedError'?t('notFound'):n==='NotReadableError'?t('busyCam'):t('camErr',{e:n}),t('retry'));
+  }finally{starting=false;}
+}
+function stop(){
+  cancelAnimationFrame(raf);raf=0;running=false;faces=[];
+  if(stream){for(const tr of stream.getTracks())tr.stop();stream=null;}
+  video.srcObject=null;
+}
+function loop(){
+  raf=requestAnimationFrame(loop);
+  if(!running||video.readyState<2)return;
+  const W=video.videoWidth,H=video.videoHeight;
+  if(!W||!H)return;
+  if(out.width!==W||out.height!==H){out.width=W;out.height=H;}
+  if(faces.length&&performance.now()-facesAt>1000){faces=[];means=[];status();}
+  draw(W,H);
+  infer();
+  frames++;const now=performance.now();
+  if(now-fpsT>1000){fps=Math.round(frames*1000/(now-fpsT));frames=0;fpsT=now;}
+}
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){if(running){stop();resume=true;Tools.diag.log('camera paused (hidden)');render();}}
+  else if(resume){resume=false;start();}
+});
+
+/* ---------- Face detection: worker (MediaPipe) ---------- */
+const MODEL={url:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',mb:3.8};
+const ENGINE={url:new URL('../assets/vendor/mediapipe/wasm/vision_wasm_module_internal.wasm',location.href).href,mb:14.5};
+const ENGINE_CACHE='vendor:mediapipe@',MODEL_CACHE='face-swap-models';
+let worker=null,busy=false,ready=false,loadP=null,faces=[],means=[],facesAt=0,inferMs=0,imgSeq=0;
+const imgWait=new Map();
+// Small copy of the camera picture for the skin colours
+const sample=OffscreenCanvasOr(96,96),sampleX=sample.getContext('2d',{willReadFrequently:true});
+function getWorker(){
+  if(worker)return worker;
+  worker=new Worker('face-worker.mjs',{type:'module'});
+  worker.onmessage=({data:d})=>{
+    if(d.type==='result'){
+      busy=false;inferMs=d.ms??inferMs;
+      if(d.error)Tools.diag.log('inference error',{e:String(d.error).slice(0,200)});
+      if(!running)return;
+      faces=FS.smooth(faces,FS.sortFaces(d.faces||[]));facesAt=performance.now();
+      measure();status();
+    }else if(d.type==='image'){
+      if(d.error)Tools.diag.log('photo detection error',{e:String(d.error).slice(0,200)});
+      imgWait.get(d.id)?.(d.faces||[]);imgWait.delete(d.id);
+    }else if(d.type==='progress'){
+      busyText(t('loading',{p:Math.round(d.loaded/d.total*100)}));
+    }else if(d.type==='loaded'){
+      ready=true;loadP?.res(true);busyText('');refreshModels();status();
+    }else if(d.type==='error'){
+      Tools.diag.log('model error',{code:d.code,e:String(d.message||'').slice(0,200)});
+      loadP?.res(false);loadP=null;busyText('');Tools.toast(d.code==='download'?t('dlFail'):t('engineFail'));status();
+    }else if(d.type==='log')Tools.diag.log('worker: '+d.msg,d.data);
+  };
+  worker.onerror=e=>{Tools.diag.log('worker error',{e:String(e.message||'').slice(0,200)});e.preventDefault?.();
+    loadP?.res(false);loadP=null;busyText('');};
+  return worker;
+}
+function busyText(x){$('busy').hidden=!x;$('busy').textContent=x||'';}
+async function missingMb(){
+  let mb=0;
+  try{if(!await caches.match(MODEL.url))mb+=MODEL.mb;if(!await caches.match(ENGINE.url))mb+=ENGINE.mb;}
+  catch{mb=MODEL.mb+ENGINE.mb;}
+  return mb;
+}
+// Loads the detection once; asks before the first download. Resolves false if declined or failed.
+async function loadModel(){
+  if(ready)return true;
+  if(!loadP){
+    const mb=await missingMb();
+    if(ready)return true;
+    if(!loadP){
+      if(mb>0.01&&!await Tools.confirm(t('confirmDl',{mb:Tools.fmt(mb,1)}),{action:'download'})){Tools.diag.log('download declined');status();return false;}
+      if(ready)return true;
+      if(!loadP){
+        busyText(t('loadingEngine'));Tools.diag.log('loading model',{mb:Math.round(mb*10)/10});
+        let res;const p=new Promise(r=>{res=r;});loadP={p,res};
+        getWorker().postMessage({type:'load'});
+      }
+    }
+  }
+  return loadP.p;
+}
+async function infer(){
+  if(busy||!ready||!worker)return;
+  busy=true;
+  const W=video.videoWidth,H=video.videoHeight,k=Math.min(1,480/Math.max(W,H));
+  try{
+    const bitmap=await createImageBitmap(video,{resizeWidth:Math.round(W*k),resizeHeight:Math.round(H*k)});
+    worker.postMessage({type:'frame',bitmap},[bitmap]);
+  }catch{busy=false;}
+}
+// Skin colour of every face in the current picture
+function measure(){
+  const W=video.videoWidth,H=video.videoHeight;if(!W||!H)return;
+  const w=sample.width=96,h=sample.height=Math.max(1,Math.round(96*H/W));
+  sampleX.drawImage(video,0,0,w,h);
+  const px=sampleX.getImageData(0,0,w,h).data;
+  means=faces.map(f=>FS.meanColor(px,w,h,f));
+}
+// Faces in a still picture (photo, camera frame) – the worker's IMAGE landmarker
+function detectStill(bitmap){
+  const id=++imgSeq;
+  return new Promise(res=>{imgWait.set(id,res);getWorker().postMessage({type:'image',id,bitmap},[bitmap]);});
+}
+async function faceFromPicture(bitmap){
+  if(saved.length>=MAX){Tools.toast(t('full',{n:MAX}));bitmap.close?.();return;}
+  if(!await loadModel()){bitmap.close?.();return;}
+  busyText(t('reading'));
+  try{
+    // The worker takes the bitmap; a copy stays here for cutting out
+    const k=Math.min(1,1280/Math.max(bitmap.width,bitmap.height));
+    const small=await createImageBitmap(bitmap,{resizeWidth:Math.round(bitmap.width*k),resizeHeight:Math.round(bitmap.height*k)});
+    const found=await detectStill(small);
+    const lm=largest(found);
+    Tools.diag.log('photo faces',{n:found.length});
+    if(!lm){Tools.toast(t('noFace'));return;}
+    const f=await addFace(bitmap,lm);
+    if(!f)return;
+    s.source='face-'+f.id;save();render();
+    Tools.toast(t('added',{n:f.id}));
+    requestAnimationFrame(()=>$('src').querySelector(`[data-src="face-${f.id}"]`)?.scrollIntoView({inline:'nearest',block:'nearest'}));
+  }finally{busyText('');bitmap.close?.();}
+}
+$('inPick').addEventListener('change',async e=>{
+  const file=e.target.files?.[0];e.target.value='';
+  if(!file)return;
+  let bitmap=null;
+  try{
+    if(await Heic.isHeicFile(file)){if(Heic.info().native!==true&&!Heic.info().worker)busyText(t('heic'));bitmap=await Heic.decode(file);}
+    else bitmap=await createImageBitmap(file,{imageOrientation:'from-image'});
+  }catch(err){busyText('');Tools.diag.log('photo unreadable',{name:err?.name});Tools.toast(t('badPhoto'));return;}
+  busyText('');
+  await faceFromPicture(bitmap);
+});
+async function fromCamera(){
+  if(!running){Tools.toast(t('camOff'));return;}
+  await faceFromPicture(await createImageBitmap(video));
+}
+
+/* ---------- Controls ---------- */
+function status(){
+  const on=running&&ready;
+  $('badge').hidden=!on;
+  // Written only when it changes (status() runs for every analysed frame; a new icon would flicker)
+  if(on){const n=faces.length,txt=n===0?t('faces0'):n===1?t('faces1'):t('faces',{n});
+    if($('badge').textContent.trim()!==txt)$('badge').innerHTML=Tools.icon('user-scan')+' '+Tools.esc(txt);}
+  const src=s.source==='swap'?null:byId(s.source),n=faces.length;
+  const hint=!running?t('hint.off'):!ready?(loadP?'':t('hint.model')):n===0?t('hint.none'):
+    src?(n===1?t('hint.face1',{n:src.id}):t('hint.face',{n:src.id,m:n})):n<2?t('hint.swap1'):t('hint.swap',{n});
+  if($('hint').textContent!==hint)$('hint').textContent=hint;   // a live region: only real changes are read out
+  out.setAttribute('aria-label',t('view',{what:src?t('viewFace',{n:src.id}):t('viewSwap')}));
+}
+function render(){
+  const box=$('src');
+  const items=[['swap',Tools.icon('arrows-exchange'),t('swap')],...saved.map(f=>['face-'+f.id,`<img src="${f.url}" alt="">`,label(f)])];
+  box.innerHTML=items.map(([id,pic,l])=>`<button type="button" data-src="${id}" aria-pressed="${id===s.source}">${pic}<span>${Tools.esc(l)}</span></button>`).join('')+
+    `<button type="button" class="add" data-add="photo">${Tools.icon('photo-plus')}<span>${Tools.esc(t('addPhoto'))}</span></button>`+
+    `<button type="button" class="add" data-add="cam">${Tools.icon('user-scan')}<span>${Tools.esc(t('addCam'))}</span></button>`;
+  $('faceList').innerHTML=saved.length?saved.map(f=>`<li${'face-'+f.id===s.source?' class="current"':''}><img src="${f.url}" alt="">
+    <button type="button" class="open" data-pick="face-${f.id}"><span class="name">${Tools.esc(label(f))}</span><span class="meta">${Tools.esc(t('faces.meta',{w:f.w,h:f.h}))}</span></button>
+    <button type="button" class="btn icon" data-del="${f.id}" aria-label="${Tools.esc(t('faces.del',{n:f.id}))}" title="${Tools.esc(t('faces.del',{n:f.id}))}">${Tools.icon('trash')}</button></li>`).join('')
+    :`<li class="muted">${Tools.esc(t('faces.empty'))}</li>`;
+  $('optBlend').value=s.blend;$('blendOut').textContent=Tools.fmt(s.blend,0)+' %';
+  $('optSoft').value=s.soft;$('softOut').textContent=Tools.fmt(s.soft,0);
+  $('optColor').checked=s.color;$('optMirror').checked=s.mirror;
+  status();
+}
+function choose(id){
+  s.source=id;save();render();Tools.diag.log('source',{id:id==='swap'?'swap':'face'});
+  if(running&&!ready)loadModel();
+}
+$('src').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.src)choose(b.dataset.src);
+  else if(b.dataset.add==='photo')$('inPick').click();
+  else if(b.dataset.add==='cam')fromCamera();
+});
+$('faceList').addEventListener('click',e=>{
+  const d=e.target.closest('[data-del]'),p=e.target.closest('[data-pick]');
+  if(d){const f=saved.find(x=>x.id===Number(d.dataset.del));if(f)removeFace(f);}
+  else if(p){choose(p.dataset.pick);Tools.menu.close();}
+});
+$('btnStart').addEventListener('click',start);
+$('btnFlip').addEventListener('click',()=>{s.facing=s.facing==='user'?'environment':'user';save();start();});
+$('optMirror').addEventListener('change',e=>{s.mirror=e.target.checked;save();});
+$('optColor').addEventListener('change',e=>{s.color=e.target.checked;save();});
+$('optBlend').addEventListener('input',e=>{s.blend=Number(e.target.value);$('blendOut').textContent=Tools.fmt(s.blend,0)+' %';save();});
+function setSoft(v){s.soft=v;$('softOut').textContent=Tools.fmt(s.soft,0);save();if(gl)alpha=FS.alphas(s.soft);}
+$('optSoft').addEventListener('input',e=>setSoft(Number(e.target.value)));
+Tools.onLang(()=>{render();refreshModels();});
+
+/* ---------- Photo ---------- */
+let photoBlob=null,photoUrl='';
+function photoName(){
+  const d=new Date(),p=n=>String(n).padStart(2,'0');
+  return `${t('photoName')}-${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}.jpg`;
+}
+$('btnPhoto').addEventListener('click',async()=>{
+  if(!running)return;
+  draw(out.width,out.height);
+  photoBlob=await Tools.canvasBlob(out,'image/jpeg',.92);
+  if(!photoBlob){Tools.toast(t('photoFail'));return;}
+  if(photoUrl)URL.revokeObjectURL(photoUrl);
+  photoUrl=URL.createObjectURL(photoBlob);
+  $('photoImg').src=photoUrl;
+  const f=new File([photoBlob],photoName(),{type:'image/jpeg'});
+  $('btnShare').hidden=!(navigator.canShare&&navigator.canShare({files:[f]}));
+  Tools.diag.log('photo',{w:out.width,h:out.height,kb:Math.round(photoBlob.size/1024),pairs:drawn.pairs});
+  $('photo').showModal();
+});
+$('btnSave').addEventListener('click',()=>{
+  const a=document.createElement('a');a.href=photoUrl;a.download=photoName();document.body.append(a);a.click();a.remove();
+  Tools.toast(t('saved'));
+});
+$('btnShare').addEventListener('click',async()=>{
+  try{await navigator.share({files:[new File([photoBlob],photoName(),{type:'image/jpeg'})]});}
+  catch(e){if(e?.name!=='AbortError')Tools.diag.log('share error',{name:e?.name});}
+});
+$('btnClose').addEventListener('click',()=>$('photo').close());
+
+/* ---------- Downloaded detection (menu) ---------- */
+async function refreshModels(){
+  let mb=0;
+  try{if(await caches.match(MODEL.url))mb+=MODEL.mb;if(await caches.match(ENGINE.url))mb+=ENGINE.mb;}catch{}
+  $('modelsInfo').textContent=mb?t('models.have',{mb:Tools.fmt(mb,1)}):t('models.none');
+  $('btnDelModels').disabled=!mb;
+}
+$('btnDelModels').addEventListener('click',async()=>{
+  if(!await Tools.confirm(t('confirmDel'),{action:'delete'}))return;
+  await caches.delete(MODEL_CACHE);
+  for(const k of await caches.keys())if(k.startsWith(ENGINE_CACHE))await caches.delete(k);
+  if(worker){worker.terminate();worker=null;}
+  ready=false;loadP=null;busy=false;faces=[];means=[];
+  Tools.diag.log('models deleted');Tools.toast(t('deleted'));refreshModels();status();
+});
+
+render();refreshModels();
+restoreFaces().then(render);
+// Starts right away when the camera was allowed before (no extra tap)
+navigator.permissions?.query({name:'camera'}).then(p=>{if(p.state==='granted'&&!running)start();}).catch(()=>{});
+
+Tools.diag.info(()=>({camera:running?'on':'off',facing:s.facing,video:video.videoWidth?video.videoWidth+'x'+video.videoHeight:'-',fps,
+  webgl:gl?'ok':'not started',model:ready?'ready':loadP?'loading':'no',faces:faces.length,pairs:drawn.pairs,saved:saved.length,
+  source:s.source==='swap'?'swap':'face',blend:s.blend,soft:s.soft,color:s.color,inferMs,kept:Tools.keep.supported(),heic:Heic.info()}));
+
+/* ---------- WebMCP ---------- */
+Tools.mcp.register({
+  name:'list_faces',title:'List the faces',label:'mcp.list',readOnly:true,
+  description:'Lists what can be put on the faces in the live camera picture: "swap" (the people in view trade faces) and every saved face ("face-<n>", cut out of a photo or the camera earlier by the user), which one is chosen, how many faces are found in the picture right now and the settings (mix, soft edge, skin tone). Never returns pictures or face points.',
+  inputSchema:{type:'object',properties:{},additionalProperties:false},
+  execute:()=>({sources:[{id:'swap',name:'Swap the faces in view'},...saved.map(f=>({id:'face-'+f.id,name:'Saved face '+f.id}))],
+    chosen:s.source,camera_on:running,face_detection_ready:ready,faces_in_view:running&&ready?faces.length:0,
+    mix_percent:s.blend,soft_edge:s.soft,match_skin_tone:s.color})
+});
+Tools.mcp.register({
+  name:'choose_face',title:'Choose the face',label:'mcp.choose',
+  description:'Chooses what is put on the faces in the live camera picture: "swap" (with two or more faces in view they trade faces) or a saved face id from list_faces ("face-<n>", put on every face in view). Cannot save new faces. Returns the choice now in use.',
+  inputSchema:{type:'object',properties:{source:{type:'string',pattern:'^(swap|face-[0-9]{1,4})$',description:'"swap" or a saved face id, see list_faces.'}},required:['source'],additionalProperties:false},
+  execute:({source})=>{
+    if(source!=='swap'&&!byId(source))throw new Error('Unknown face "'+source+'" – see list_faces for the saved faces.');
+    s.source=source;save();render();
+    return {chosen:s.source,camera_on:running,faces_in_view:running&&ready?faces.length:0};
+  }
+});
+Tools.mcp.register({
+  name:'set_options',title:'Change the settings',label:'mcp.options',
+  description:'Changes how the swapped faces are drawn: mix_percent (30–100, below 100 the own face shows through), soft_edge (0 = hard edge … 5 = very soft) and match_skin_tone (scale the colours to the skin of the target face). Returns the settings now in use.',
+  inputSchema:{type:'object',properties:{
+    mix_percent:{type:'integer',minimum:30,maximum:100},
+    soft_edge:{type:'integer',minimum:0,maximum:5},
+    match_skin_tone:{type:'boolean'}
+  },additionalProperties:false},
+  execute:({mix_percent,soft_edge,match_skin_tone})=>{
+    if(mix_percent!=null)s.blend=mix_percent;
+    if(match_skin_tone!=null)s.color=match_skin_tone;
+    if(soft_edge!=null)setSoft(soft_edge);
+    save();render();
+    return {mix_percent:s.blend,soft_edge:s.soft,match_skin_tone:s.color};
+  }
+});
+})();
+</script>
+</body>
+</html>

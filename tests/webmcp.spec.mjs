@@ -13,6 +13,7 @@ import * as Objects from './object-finder-fakes.mjs';
 import { STORY_ZIP, zipFile } from './kamishibai-files.mjs';
 import { fakeWorker as fakeFaceWorker, photo as facePhoto, withExifDate } from './face-timelapse-fakes.mjs';
 import * as Aging from './face-aging-fakes.mjs';
+import * as Swap from './face-swap-fakes.mjs';
 import * as AgeG from './age-gender-fakes.mjs';
 import * as Painter from './text-to-image-fakes.mjs';
 import * as Music from './music-generator-fakes.mjs';
@@ -1892,6 +1893,42 @@ test.describe('age-gender tools', () => {
     expect(await page.evaluate(k => JSON.parse(localStorage.getItem(k)).gender, AgeG.LS)).toBe(false);
     // Only the download question the user answered by starting the camera
     expect(dialogs).toHaveLength(1);
+  });
+});
+
+test.describe('face-swap tools', () => {
+  test.beforeEach(async ({ page }) => {
+    await fakeCamera(page);
+    await Swap.fakeFaceWorker(page);
+    await onDialog(page, d => d.accept());
+    await open(page, Swap.URL_);
+  });
+
+  test('list_faces, choose_face and set_options show up in the app; unknown faces are refused', async ({ page }) => {
+    expect((await call(page, 'face_swap_list_faces', {})).result).toEqual({
+      sources: [{ id: 'swap', name: 'Swap the faces in view' }], chosen: 'swap', camera_on: false, face_detection_ready: false,
+      faces_in_view: 0, mix_percent: 100, soft_edge: 3, match_skin_tone: true,
+    });
+    await page.click('#btnStart');
+    await expect(page.locator('#badge')).toHaveText('2 Gesichter');
+    await page.locator('#inPick').setInputFiles(await Swap.pngFile(page, [255, 255, 0]));
+    await expect(page.locator('#src [data-src="face-1"]')).toHaveAttribute('aria-pressed', 'true');
+    const l = (await call(page, 'face_swap_list_faces', {})).result;
+    expect(l).toMatchObject({ chosen: 'face-1', camera_on: true, face_detection_ready: true, faces_in_view: 2 });
+    expect(l.sources).toEqual([{ id: 'swap', name: 'Swap the faces in view' }, { id: 'face-1', name: 'Saved face 1' }]);
+    expect((await call(page, 'face_swap_choose_face', { source: 'swap' })).result).toEqual({ chosen: 'swap', camera_on: true, faces_in_view: 2 });
+    await expect(page.locator('#src [data-src="swap"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#toast')).toHaveText('KI-Agent: Gesicht gewählt');
+    const bad = await call(page, 'face_swap_choose_face', { source: 'face-7' });
+    expect(bad.ok).toBe(false);
+    expect(bad.error).toMatch(/Unknown face "face-7"/);
+    expect((await call(page, 'face_swap_set_options', { mix_percent: 60, soft_edge: 0, match_skin_tone: false })).result)
+      .toEqual({ mix_percent: 60, soft_edge: 0, match_skin_tone: false });
+    expect(await page.evaluate(k => JSON.parse(localStorage.getItem(k)), Swap.LS)).toMatchObject({ source: 'swap', blend: 60, soft: 0, color: false });
+    await openMenuAt(page, '#optBlend');
+    await expect(page.locator('#blendOut')).toHaveText('60 %');
+    await expect(page.locator('#optColor')).not.toBeChecked();
+    await closeMenu(page);
   });
 });
 
