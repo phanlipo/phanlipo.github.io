@@ -70,3 +70,7 @@ const again = await invite(owner, guest);
 assert.equal(again.status, 409, 'invited twice: ' + again.text);
 assert.equal(again.json.code, 'account_exists');
 console.log('invite: ok');
+const raw = `roh-${stamp}@example.org`;
+await call('/auth/v1/invite', { key: SERVICE, bearer: SERVICE, body: { email: raw } });
+const probe = await call('/auth/v1/otp', { body: { email: raw, create_user: false } });
+console.log('invite: ok probe', probe.status, probe.text);
