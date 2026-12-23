@@ -61,6 +61,14 @@ jobs:
           supabase stop --no-backup
           supabase start -x studio,postgres-meta,imgproxy,logflare,vector,supavisor,realtime
           node supabase/tests/functions/invite.mjs
+      - name: Protokolle bei Fehler
+        if: failure()
+        run: |
+          docker inspect supabase_auth_phanlipo-tools --format "{{json .Config.Env}}" | tr "," "\n" | grep -E "MAILER_(TEMPL|SUBJ)" || true
+          for c in auth edge_runtime; do
+            echo "== $c"
+            docker logs "supabase_${c}_phanlipo-tools" 2>&1 | tail -n 60 || true
+          done
 
   deploy:
     name: Supabase einspielen
