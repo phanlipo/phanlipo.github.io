@@ -60,11 +60,13 @@ jobs:
         run: |
           supabase stop --no-backup
           supabase start -x studio,postgres-meta,imgproxy,logflare,vector,supavisor,realtime
+          # Auth reads the mail templates from the gateway, which starts after it: once more, now that it is up
+          docker restart supabase_auth_phanlipo-tools
+          timeout 60 sh -c 'until [ "$(docker inspect -f "{{.State.Health.Status}}" supabase_auth_phanlipo-tools)" = healthy ]; do sleep 1; done'
           node supabase/tests/functions/invite.mjs
       - name: Protokolle bei Fehler
         if: failure()
         run: |
-          docker inspect supabase_auth_phanlipo-tools --format "{{json .Config.Env}}" | tr "," "\n" | grep -E "MAILER_(TEMPL|SUBJ)" || true
           for c in auth edge_runtime; do
             echo "== $c"
             docker logs "supabase_${c}_phanlipo-tools" 2>&1 | tail -n 60 || true
