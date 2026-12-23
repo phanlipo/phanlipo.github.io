@@ -74,7 +74,7 @@ Geprüft wird **in der Datenbank** (RLS, `topic_role()`/`can_write()`); die App 
 ## Anmeldung, nur auf Einladung
 
 - Registrierung aus (`enable_signup: false`); unbekannte Adressen bekommen keinen Code.
-- Konten legt der Betreiber an: Dashboard *Invite user*, später Edge Function `invite` (prüft Betreiber-Rolle, geheimer Schlüssel nur in Supabase).
+- Konten legt der Betreiber auf „Profile & Konto“ an („Person einladen“): Edge Function `invite` (prüft die Betreiber-Rolle bei Auth, geheimer Schlüssel nur in Supabase, bestätigt das Konto sofort).
 - Anmelden mit **6-stelligem Code per E-Mail** (`signInWithOtp` mit `shouldCreateUser: false`). Kein Magic Link: Auf dem iPhone öffnet er Safari, nicht die installierte App (getrennter Speicher).
 - **Eigener SMTP-Dienst ist Pflicht** für die Anmeldung per Code: Die Standard-Mail von Supabase enthält nur einen Link, und eigene Vorlagen erlaubt der kostenlose Tarif nur mit eigenem Mailversand (eingerichtet im Dashboard, Zugangsdaten bleiben dort). Weiterer Auftragsverarbeiter → AVV.
 
@@ -91,9 +91,9 @@ Geprüft wird **in der Datenbank** (RLS, `topic_role()`/`can_write()`); die App 
 
 ## Infrastruktur als Code
 
-Alles in `supabase/` (Details: `supabase/README.md`): `config.jsonc` (Auth/API), `migrations/` (Tabellen, RLS, Rechte), `tests/database/` (pgTAP), `templates/` (E-Mails), `seed.sql` (nur lokal). Von Hand bleiben: Projekt anlegen, AVV, Secrets, erstes Konto zum Betreiber machen.
+Alles in `supabase/` (Details: `supabase/README.md`): `config.jsonc` (Auth/API), `migrations/` (Tabellen, RLS, Rechte), `tests/database/` (pgTAP), `templates/` (E-Mails), `functions/` (Edge Function `invite`), `seed.sql` (nur lokal). Von Hand bleiben: Projekt anlegen, AVV, Secrets, erstes Konto zum Betreiber machen.
 
-Workflow `.github/workflows/supabase.yml`: bei PRs lokale Instanz + `supabase test db` (ohne Secrets); nach Merge auf `main` Vorschau (`--dry-run`, `config diff`), dann `db push` und `config push` in der GitHub-Environment `supabase` (Secrets nur dort, nur `main`, optional Freigabe per Tippen). Später: wöchentlich Abweichungen prüfen.
+Workflow `.github/workflows/supabase.yml`: bei PRs lokale Instanz + `supabase test db` (ohne Secrets); nach Merge auf `main` Vorschau (`--dry-run`, `config diff`), dann `db push`, `functions deploy` und `config push` in der GitHub-Environment `supabase` (Secrets nur dort, nur `main`, optional Freigabe per Tippen). Später: wöchentlich Abweichungen prüfen.
 
 ## Risiken
 
@@ -115,7 +115,7 @@ Workflow `.github/workflows/supabase.yml`: bei PRs lokale Instanz + `supabase te
 | 1b | Workflow `supabase.yml` ✓, Regeln in `AGENTS.md` ✓; Environment `supabase` mit Secrets, AVV, erstes Konto als Betreiber | teils offen |
 | 2 | Lokale Profile (auch ohne Konto) in `common.js`: `tool:profiles`, Menü „Profile“, Schlüssel `<präfix>p.<id>.…`, Liste `tools.profiles.v1`; erste App `split-costs` | ✓ lokal; Profil-ID wird später die Cloud-Profil-ID |
 | 3 | `assets/shared/cloud.js` (nur `fetch`, kein `supabase-js`) + Konto im Menü „Profile“; erste App mit geteiltem Thema: `split-costs` (`expenses`) | ✓ Profile, Mitglieder und Freigaben noch per SQL/Dashboard |
-| 4 | Verwaltung in der App (`cloud.js`, Menü „Profile“ → geteiltes Profil → Verwalten): Profile anlegen/umbenennen/löschen, Mitglieder per E-Mail (`find_account`), Rollen, Freigaben und `edit_scope`, Verlassen | ✓ ohne Rollen im Thema und `invite` (Einladen weiter im Dashboard); Verwaltung und Konto inzwischen auf der Seite „Profile & Konto“ (`profiles/`), das Menü „Profile“ der Apps wählt nur noch |
+| 4 | Verwaltung in der App (`cloud.js`, Menü „Profile“ → geteiltes Profil → Verwalten): Profile anlegen/umbenennen/löschen, Mitglieder per E-Mail (`find_account`), Rollen, Freigaben und `edit_scope`, Verlassen | ✓ ohne Rollen im Thema; Einladen per Edge Function `invite`; Verwaltung und Konto inzwischen auf der Seite „Profile & Konto“ (`profiles/`), das Menü „Profile“ der Apps wählt nur noch |
 | 5 | weitere Apps (`todo-notes` ✓; weitere erst bei Bedarf), Realtime ✓; Fotos (Storage) in Phase 7 | ✓ `todo-notes` (`notes`, ein Eintrag je Notiz, Bilder und Dateien seit Phase 7 im Bucket `files`), Zusammenführen gleichzeitiger Änderungen (`merge`), Realtime |
 | 6 | Räume (Presence, Broadcast), Geräteschlüssel, Briefkasten, Ende-zu-Ende-Verschlüsselung; erste App `intercom` (`radio`): Geräte verbinden sich ohne QR-Code, Gespräche je Person, Nachrichten an Abwesende | ✓ im Code; Push bewusst nicht |
 | 7 | Dateien zu Einträgen: Supabase Storage, Bucket `files` (privat, ≤ 10 MB je Datei), Pfad `<profil>/<app>/<thema>/<id>`, Rechte wie bei `records` (`file_role`, `can_write_file`); `Cloud.files(thema)` in `cloud.js`; erste App `todo-notes` (Bilder und angehängte Dateien) | ✓ im Code; Löschen beim Entfernen eines Themas/Profils und Kontingent je Profil offen |

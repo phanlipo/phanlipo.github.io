@@ -11,6 +11,7 @@
                POST /auth/v1/verify (code → session), POST /auth/v1/token?grant_type=refresh_token, /logout
      Data      /rest/v1/members, /profiles, /topics, /records, /rpc/topic_role – what a person may see or change
                is decided by the database (row level security, supabase/migrations), the app only follows it.
+     Accounts  POST /functions/v1/invite (Edge Function, supabase/functions/invite) – only the operator creates accounts
      Files     /storage/v1/object/files/<profile>/<app>/<topic>/<id> – files that belong to the records of a topic
                (Cloud.files, rights as for the records: supabase/migrations/…_files.sql)
      Realtime  wss://…/realtime/v1/websocket (Phoenix protocol, postgres_changes of "records" for the active
@@ -75,7 +76,10 @@
       manage: 'Verwalten', yourRole: 'Deine Rolle: {role}', create: 'Geteiltes Profil anlegen', createQ: 'Name des geteilten Profils',
       created: '„{name}“ angelegt', members: 'Mitglieder', you: '{name} (du)', addH: 'Mitglied aufnehmen', email: 'E-Mail-Adresse',
       roleL: 'Rolle', add: 'Aufnehmen', added: '{name} aufgenommen', removed: '{name} entfernt', roleOf: 'Rolle von {name}', removeL: '{name} entfernen',
-      notFound: 'Kein Konto mit dieser Adresse. Neue Konten lädt der Betreiber ein.', already: '{name} ist schon dabei.',
+      notFound: 'Kein Konto mit dieser Adresse. Neue Konten lädt der Betreiber ein.',
+      invite: 'Person einladen', inviteQ: 'E-Mail-Adresse der Person\nSie bekommt ein Konto und eine Einladung per E-Mail.', inviteOk: 'Einladen',
+      invited: 'Einladung an {email} verschickt', hasAccount: 'Diese Adresse hat schon ein Konto.', inviteFailed: 'Einladen hat nicht geklappt – bitte nochmal versuchen.',
+      inviteAddQ: 'Für {email} gibt es noch kein Konto. Einladen und aufnehmen?\nDie Person bekommt eine Einladung per E-Mail.', already: '{name} ist schon dabei.',
       lastAdmin: 'Ein Profil braucht mindestens einen Admin.', denied2: 'Keine Berechtigung.',
       shareH: 'In den Apps teilen', shareL: '{topic} teilen', scopeL: 'Ändern dürfen', 'scope.all': 'alle Einträge (Editoren)',
       'scope.own': 'nur eigene Einträge (Admins alle)', sharedYes: '{topic}: geteilt', sharedNo: '{topic}: nicht geteilt',
@@ -101,7 +105,10 @@
       manage: 'Manage', yourRole: 'Your role: {role}', create: 'Create shared profile', createQ: 'Name of the shared profile',
       created: '“{name}” created', members: 'Members', you: '{name} (you)', addH: 'Add member', email: 'E-mail address',
       roleL: 'Role', add: 'Add', added: '{name} added', removed: '{name} removed', roleOf: 'Role of {name}', removeL: 'Remove {name}',
-      notFound: 'No account with this address. New accounts are invited by the operator.', already: '{name} is already in.',
+      notFound: 'No account with this address. New accounts are invited by the operator.',
+      invite: 'Invite person', inviteQ: 'E-mail address of the person\nThey get an account and an invitation by e-mail.', inviteOk: 'Invite',
+      invited: 'Invitation sent to {email}', hasAccount: 'This address already has an account.', inviteFailed: 'Inviting did not work – please try again.',
+      inviteAddQ: 'There is no account for {email} yet. Invite and add?\nThe person gets an invitation by e-mail.', already: '{name} is already in.',
       lastAdmin: 'A profile needs at least one admin.', denied2: 'Not allowed.',
       shareH: 'Share in the apps', shareL: 'Share {topic}', scopeL: 'Who may change', 'scope.all': 'all entries (editors)',
       'scope.own': 'own entries only (admins all)', sharedYes: '{topic}: shared', sharedNo: '{topic}: not shared',
@@ -225,7 +232,7 @@
     if (!await T.confirm(tr('consent'), { ok: tr('login') })) return false;
     const email = ((await T.prompt(tr('emailQ'), { type: 'email', autocomplete: 'email', maxlength: 254 })) || '').trim();
     if (!email) return false;
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { T.toast(tr('badEmail')); return false; }
+    if (!validEmail(email)) { T.toast(tr('badEmail')); return false; }
     try {
       await request('/auth/v1/otp', { method: 'POST', body: { email, create_user: false }, auth: false });
     } catch (e) {
@@ -284,13 +291,14 @@
         + (n ? `<ul class="list-rows" id="cloudProfiles">${lastProfiles.map(p => `<li><button type="button" class="open" data-manage="${T.esc(p.id)}"`
           + ` aria-label="${T.esc(tr('manage') + ': ' + p.name)}"><span class="name">${T.esc(p.name)}</span>`
           + `<span class="meta">${T.esc(tr('role.' + p.role))} · ${T.esc(tr('manage'))}</span></button></li>`).join('')}</ul>` : '')
-        + `<div class="row">${isOwner(a) ? btn('cloudCreate', T.icon('users-plus'), tr('create')) : ''}`
+        + `<div class="row">${isOwner(a) ? btn('cloudCreate', T.icon('users-plus'), tr('create')) + btn('cloudInvite', T.icon('user-plus'), tr('invite')) : ''}`
         + `${btn('cloudRefresh', T.icon('cloud-download'), tr('refresh'))}${btn('cloudLogout', T.icon('logout'), tr('logout'))}</div>`
       : `<p class="muted">${T.esc(tr('info'))}</p><div class="row">${btn('cloudLogin', T.icon('login'), tr('login'))}</div>`);
     const on = (id, fn) => { const b = slot.querySelector('#' + id); if (b) b.addEventListener('click', fn); };
     on('cloudLogin', () => signIn());
     on('cloudLogout', () => signOut());
     on('cloudCreate', () => createProfile());
+    on('cloudInvite', () => invitePerson());
     for (const b of slot.querySelectorAll('[data-manage]')) b.addEventListener('click', () => manage(b.dataset.manage));
     on('cloudRefresh', async () => {
       try { await loadProfiles(); renderAccount(); for (const tp of topics) tp.sync(); } catch (e) { T.toast(errorText(e)); }
@@ -304,7 +312,7 @@
 
   /* ---------- Managing shared profiles (phase 4) ----------
      What a button does is checked by the database (RLS, supabase/migrations): the operator creates and deletes
-     profiles, admins add members (existing accounts, found by e-mail with find_account), change roles, release
+     profiles and invites people (new accounts, Edge Function invite), admins add members (existing accounts, found by e-mail with find_account), change roles, release
      topics and rename; everyone may leave. Every change asks the server and shows what it answered. */
   const refreshAll = async () => { await loadProfiles(); renderAccount(); for (const tp of topics) tp.sync(); };
   // A write the server refused without an error (RLS leaves the row out): [] back with return=representation
@@ -312,8 +320,26 @@
   function actionError(e) {
     T.diag.log('cloud: manage failed', { code: e.code, status: e.status });
     if (e.body && /last_admin/.test(e.body.message || '')) return tr('lastAdmin');
+    if (e.code === 'account_exists') return tr('hasAccount');
+    if (e.code === 'bad_email') return tr('badEmail');
+    if (e.code === 'invite_failed' || e.code === 'confirm_failed') return tr('inviteFailed');
+    if (e.status === 429) return tr('tooMany');
     if (e.code === 'denied' || e.code === '42501' || e.status === 403) return tr('denied2');
     return errorText(e);
+  }
+
+  // New account for an address (operator only, checked in supabase/functions/invite); the person gets an e-mail
+  const validEmail = s => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
+  async function inviteAccount(email) {
+    await request('/functions/v1/invite', { method: 'POST', body: { email } });
+    T.diag.log('cloud: person invited');
+    T.toast(tr('invited', { email }));
+  }
+  async function invitePerson() {
+    const email = ((await T.prompt(tr('inviteQ'), { type: 'email', autocomplete: 'off', maxlength: 254, ok: tr('inviteOk') })) || '').trim();
+    if (!email) return;
+    if (!validEmail(email)) { T.toast(tr('badEmail')); return; }
+    try { await inviteAccount(email); } catch (e) { T.toast(actionError(e)); }
   }
 
   async function createProfile() {
@@ -438,9 +464,15 @@
       const err = $d('#cmErr'), email = $d('#cmEmail').value.trim();
       const fail = text => { err.textContent = text; err.hidden = false; };
       err.hidden = true;
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { fail(tr('badEmail')); return; }
+      if (!validEmail(email)) { fail(tr('badEmail')); return; }
       try {
-        const found = (await rest('rpc/find_account', { method: 'POST', body: { p_email: email } }) || [])[0];
+        const find = async () => (await rest('rpc/find_account', { method: 'POST', body: { p_email: email } }) || [])[0];
+        let found = await find();
+        if (!found && isOwner(a)) {
+          if (!await T.confirm(tr('inviteAddQ', { email }), { ok: tr('inviteOk') })) return;
+          await inviteAccount(email);
+          found = await find();
+        }
         if (!found) { fail(tr('notFound')); return; }
         try {
           await rest('members', { method: 'POST', prefer: 'return=representation', body: { profile_id: profile, user_id: found.id, role: $d('#cmRole').value } }).then(wrote);

@@ -35,8 +35,11 @@
   // Dateien zu geteilten Einträgen (Bucket "files", Regeln in migrations/…_files.sql); dieselbe Grenze wie der Bucket
   "storage": { "enabled": true, "file_size_limit": "10MiB" },
   "analytics": { "enabled": false },
-  // Funktion „invite“ kommt in Phase 4
-  "edge_runtime": { "enabled": false },
+  "edge_runtime": { "enabled": true },
+  "functions": {
+    // Konten anlegen, nur Betreiber (functions/invite/handler.mjs prüft das selbst, zusätzlich zum Token hier)
+    "invite": { "enabled": true, "verify_jwt": true, "entrypoint": "./functions/invite/index.ts" }
+  },
 
   "auth": {
     "enabled": true,
@@ -46,7 +49,7 @@
     "jwt_expiry": 3600,
     "enable_refresh_token_rotation": true,
     "refresh_token_reuse_interval": 10,
-    // Nur auf Einladung: Konten legt allein die Betreiberin an (Dashboard „Invite user“, später Funktion invite).
+    // Nur auf Einladung: Konten legt allein die Betreiberin an (Funktion invite, Seite „Profile & Konto“).
     // Bestehende Konten melden sich weiter an.
     "enable_signup": false,
     "enable_anonymous_sign_ins": false,

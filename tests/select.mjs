@@ -17,6 +17,7 @@
 //                    and auth setup with its own pgTAP tests, no page loads it yet), assets/icons.svg
 //                    (build.mjs stops in CI when the sprite does not match the pages), the generated
 //                    NOTICE.md and sbom.cdx.json
+//   - its spec:      supabase/functions/invite/*.mjs → invite-function.spec.mjs (runs it in Node)
 //   - nothing:       what build.mjs generates in an app folder (sw.js, manifest, icons, the marked parts of
 //                    index.html such as the footer with the cache version): it changes in every app at once
 //                    when a cached shared file changes, e.g. a new icon in the sprite
@@ -113,7 +114,9 @@ export function select(files, { baseText = () => null } = {}) {
   for (const f of files) {
     const parts = f.split('/');
     const top = parts[0];
-    if (f.endsWith('.md') || f === 'LICENSE' || f === 'NOTICE.md' || f === 'sbom.cdx.json' || f === 'eslint.config.mjs'
+    if (f.startsWith('supabase/functions/invite/') && f.endsWith('.mjs')) {
+      addSpecs(f, ['invite-function.spec.mjs']);
+    } else if (f.endsWith('.md') || f === 'LICENSE' || f === 'NOTICE.md' || f === 'sbom.cdx.json' || f === 'eslint.config.mjs'
       || f === 'assets/icons.svg' || ['.githooks', '.claude', 'supabase'].includes(top)
       || (top === '.github' && f !== '.github/workflows/test.yml')
       || (top === 'tests' && ['live', 'manual'].includes(parts[1]))) {

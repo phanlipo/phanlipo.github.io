@@ -8,6 +8,7 @@
 //   await fake.signIn(page, userId)        // a session in localStorage, as after entering the code
 //   fake.records, fake.requests            // what the "server" holds / was asked
 //   fake.offline = true                    // every request fails like without network (and Realtime drops)
+//   fake.inviteError = { status, code }   // the Edge Function invite answers with this error
 //   fake.realtime = false                  // Realtime refuses connections (as if blocked)
 //   fake.sockets                           // open Realtime connections: { user, profile, joined } (records),
 //                                          // rooms: { user, room, key, meta } (private channels "room:<app>:<topic>:<profile>")
@@ -205,6 +206,17 @@ export class FakeSupabase {
     if (!s || s.expires * 1000 < Date.now()) return json(401, { code: 'PGRST301', message: 'JWT expired' });
     const u = s.user;
     if (path === '/auth/v1/logout') { this.sessions.delete(auth); return json(204); }
+
+    // ---------- Edge Function invite (answers as in supabase/functions/invite/handler.mjs) ----------
+    if (path === '/functions/v1/invite') {
+      if (!this.isOwner(u)) return json(403, { code: 'denied' });
+      if (this.inviteError) return json(this.inviteError.status, { code: this.inviteError.code });
+      const email = body.email.trim().toLowerCase();
+      if (this.users.some(x => x.email.toLowerCase() === email)) return json(409, { code: 'account_exists' });
+      const id = `55555555-5555-4555-8555-${String(++this.n).padStart(12, '0')}`;
+      this.users.push({ id, email });
+      return json(200, { id });
+    }
 
     // ---------- Storage, bucket "files" (rules as in …_files.sql: read = topic_role, write = can_write) ----------
     if (path.startsWith('/storage/v1/')) return this.storage(route, req, path, body, u, json);
