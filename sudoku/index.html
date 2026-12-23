@@ -6,22 +6,22 @@
 <meta name="color-scheme" content="light dark">
 <!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
 <title>Sudoku</title>
-<meta name="description" content="Zahlenrätsel in drei Stufen – immer neue Rätsel mit genau einer Lösung, mit Notizen, Tipps und Bestzeiten.">
+<meta name="description" content="Zahlenrätsel in drei Stufen und ein Kindermodus mit Bildern (4 × 4 und 6 × 6) – immer neue Rätsel mit genau einer Lösung, mit Notizen, Tipps und Bestzeiten.">
 <meta name="tool:tags" content="Freizeit, Spiele">
 <meta name="tool:features" content="KI-Agent">
 <meta name="tool:webmcp" content="get_game, set_cell, new_game">
-<meta name="tool:webmcp-help" content="Ein KI-Agent kann das Rätsel lesen, Zahlen eintragen oder entfernen und – wenn noch nichts eingetragen oder das Rätsel gelöst ist – ein neues beginnen; jede Zahl erscheint im Spielfeld.">
-<meta name="tool:webmcp-help-en" content="An AI agent can read the puzzle, enter or remove digits and – while nothing is entered yet or once it is solved – start a new one; every digit shows up on the board.">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann das Rätsel lesen, Zahlen (im Kindermodus Bilder) eintragen oder entfernen und – wenn noch nichts eingetragen oder das Rätsel gelöst ist – ein neues beginnen; jeder Eintrag erscheint im Spielfeld.">
+<meta name="tool:webmcp-help-en" content="An AI agent can read the puzzle, enter or remove digits (pictures in kids mode) and – while nothing is entered yet or once it is solved – start a new one; every entry shows up on the board.">
 <meta name="tool:icon" content="grid-3x3">
 <meta name="tool:color" content="#5b4a9e">
 <meta name="tool:short-name" content="Sudoku">
 <meta name="tool:title-en" content="Sudoku">
-<meta name="tool:description-en" content="Number puzzles in three levels – always new puzzles with exactly one solution, with notes, hints and best times.">
+<meta name="tool:description-en" content="Number puzzles in three levels and a kids mode with pictures (4 × 4 and 6 × 6) – always new puzzles with exactly one solution, with notes, hints and best times.">
 <meta name="tool:short-name-en" content="Sudoku">
 <meta name="tool:storage" content="sudoku.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-TBtzFmVtllH4tDKPlYXZnDDBudqgv58wpbYMhuQapfU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-gAaISeS/en3cW2ii88VJL7B47s9EZNTQgpxxaUEfUUA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -42,11 +42,11 @@ main{max-width:560px;margin-inline:auto;padding:8px;display:flex;flex-direction:
 
 /* ---------- Board ---------- */
 .board-wrap{flex:1;min-height:200px;container-type:size;display:grid;place-items:center}
-.board{--size:min(100cqw,100cqh);width:var(--size);aspect-ratio:1;display:grid;grid-template:repeat(9,1fr)/repeat(9,1fr);border:2px solid var(--line);border-radius:6px;overflow:hidden;background:var(--surface);touch-action:manipulation}
+.board{--n:9;--size:min(100cqw,100cqh);width:var(--size);aspect-ratio:1;display:grid;grid-template:repeat(var(--n),minmax(0,1fr))/repeat(var(--n),minmax(0,1fr));border:2px solid var(--line);border-radius:6px;overflow:hidden;background:var(--surface);touch-action:manipulation}
 .cell{position:relative;border:0;border-right:1px solid var(--border);border-bottom:1px solid var(--border);margin:0;padding:0;min-width:0;min-height:0;background:var(--surface);color:var(--text);
-  font:inherit;font-size:calc(var(--size) / 9 * .58);line-height:1;display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.cell.c9{border-right:0}.cell.r9{border-bottom:0}
-.cell.c3{border-right:2px solid var(--line)}.cell.r3{border-bottom:2px solid var(--line)}
+  font:inherit;font-size:calc(var(--size) / var(--n) * .58);line-height:1;display:grid;place-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.cell.c-last{border-right:0}.cell.r-last{border-bottom:0}
+.cell.c-box{border-right:2px solid var(--line)}.cell.r-box{border-bottom:2px solid var(--line)}
 .cell:focus-visible{outline:3px solid var(--accent);outline-offset:-3px;z-index:1}
 .cell.peer{background:color-mix(in srgb,var(--accent) 9%,var(--surface))}
 .cell.same{background:color-mix(in srgb,var(--accent) 20%,var(--surface))}
@@ -59,6 +59,13 @@ main{max-width:560px;margin-inline:auto;padding:8px;display:flex;flex-direction:
 .notes{position:absolute;inset:6%;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);font-size:calc(var(--size) / 9 * .27);color:var(--muted);font-weight:600}
 .notes span{display:grid;place-items:center}
 .notes span.hit{color:var(--accent)}
+/* Kids: pictures instead of digits; given squares are tinted (a picture cannot be bold), mistakes also get a frame */
+.sym{display:block;width:76%;height:76%}
+.kids .cell.given{background:var(--surface-2)}
+.kids .cell.peer{background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
+.kids .cell.same{background:color-mix(in srgb,var(--accent) 24%,var(--surface))}
+.kids .cell.sel{background:color-mix(in srgb,var(--accent) 34%,var(--surface));box-shadow:inset 0 0 0 3px var(--accent)}
+.kids .cell.wrong{background:var(--err-bg);box-shadow:inset 0 0 0 3px var(--err)}
 .board.solved .cell{animation:pop .5s ease-out both;animation-delay:calc(var(--d) * 12ms)}
 @keyframes pop{50%{background:color-mix(in srgb,var(--accent) 30%,var(--surface))}}
 @media (prefers-reduced-motion: reduce){.board.solved .cell{animation:none}}
@@ -75,14 +82,22 @@ main{max-width:560px;margin-inline:auto;padding:8px;display:flex;flex-direction:
 .pad button.full{color:var(--muted)}
 .pad button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .pad .ic{width:24px;height:24px}
+.kids .pad{grid-template-columns:repeat(var(--cols),1fr)}
+.kids .pad button{min-height:64px}
+.kids .pad .sym{width:40px;height:40px}
+.kids .pad button.full .sym{opacity:.35}
+.pad.six #btnErase{grid-column:span 2}
 .notesOn .pad button[data-d]{color:var(--accent)}
-@media (min-width:560px){.pad{grid-template-columns:repeat(10,1fr)}}
+@media (min-width:560px){.pad{grid-template-columns:repeat(10,1fr)}.kids .pad.six{grid-template-columns:repeat(7,1fr)}.pad.six #btnErase{grid-column:auto}}
 .actions{flex:none;display:grid}
 .actions .btn{min-height:52px;font-size:17px;font-weight:600}
+
+.head-btn[aria-pressed="true"]{background:var(--accent);color:var(--accent-text)}
 
 /* ---------- Menu ---------- */
 .best{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .best .stat-box b{font-size:22px}
+.best.two{grid-template-columns:repeat(2,minmax(0,1fr));margin-block:8px}
 .muted{color:var(--muted)}
 </style>
 </head>
@@ -91,6 +106,7 @@ main{max-width:560px;margin-inline:auto;padding:8px;display:flex;flex-direction:
   <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Sudoku</span></h1>
   <p class="sub" data-i18n="sub">Zahlenrätsel</p>
   <div class="stage-actions">
+    <button type="button" class="head-btn" id="btnKids" aria-pressed="false" aria-label="Kindermodus" title="Kindermodus" data-i18n-attr="aria-label:kids; title:kids"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#mood-kid"/></svg></button>
     <button type="button" class="head-btn" id="btnUndo" aria-label="Rückgängig" title="Rückgängig" data-i18n-attr="aria-label:undo; title:undo"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrow-back-up"/></svg></button>
   </div>
 </header>
@@ -99,7 +115,7 @@ main{max-width:560px;margin-inline:auto;padding:8px;display:flex;flex-direction:
   <section class="card play" id="play" aria-label="Spielfeld" data-i18n-attr="aria-label:boardLabel">
     <div class="info">
       <span class="lvl" id="lvl"></span>
-      <span class="time"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#stopwatch"/></svg><span id="time">0:00</span></span>
+      <span class="time" id="clock"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#stopwatch"/></svg><span id="time">0:00</span></span>
     </div>
     <div class="board-wrap">
       <div class="board" id="board" role="grid" aria-label="Sudoku" aria-describedby="status"></div>
@@ -108,8 +124,9 @@ main{max-width:560px;margin-inline:auto;padding:8px;display:flex;flex-direction:
     <div class="toolbar" id="tools">
       <button type="button" id="btnNotes" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#pencil"/></svg><span class="tb-label" data-i18n="notes">Notizen</span></button>
       <button type="button" id="btnHint"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#bulb"/></svg><span class="tb-label" data-i18n="hint">Tipp</span></button>
+      <button type="button" id="btnSymbols" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#photo"/></svg><span class="tb-label" data-i18n="symbols">Bilder</span></button>
     </div>
-    <div class="pad" id="pad" role="group" aria-label="Zahlen" data-i18n-attr="aria-label:padLabel"></div>
+    <div class="pad" id="pad" role="group" aria-label="Zahlen"></div>
     <div class="actions" id="doneActions" hidden>
       <button type="button" class="btn primary" id="btnNext"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#plus"/></svg><span data-i18n="next">Nächstes Rätsel</span></button>
     </div>
@@ -119,13 +136,16 @@ main{max-width:560px;margin-inline:auto;padding:8px;display:flex;flex-direction:
     <button type="button" data-new="easy"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#plus"/></svg><span data-i18n="new.easy">Neues Spiel: Leicht</span></button>
     <button type="button" data-new="medium"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#plus"/></svg><span data-i18n="new.medium">Neues Spiel: Mittel</span></button>
     <button type="button" data-new="hard"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#plus"/></svg><span data-i18n="new.hard">Neues Spiel: Schwer</span></button>
+    <button type="button" data-new="kids4"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#mood-kid"/></svg><span data-i18n="new.kids4">Neues Spiel: Kinder 4 × 4</span></button>
+    <button type="button" data-new="kids6"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#mood-kid"/></svg><span data-i18n="new.kids6">Neues Spiel: Kinder 6 × 6</span></button>
     <button type="button" id="btnRestart" class="danger"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#restore"/></svg><span data-i18n="restart">Von vorn beginnen</span></button>
   </div>
 
   <section class="card" aria-labelledby="h-best" data-menu data-icon="trophy">
     <h2 id="h-best" data-i18n="bestH">Bestzeiten</h2>
     <div class="best" id="best"></div>
-    <p class="muted" data-i18n="bestInfo">Rätsel, bei denen ein Tipp genutzt wurde, zählen nicht als Bestzeit.</p>
+    <p class="muted" data-i18n="bestInfo">Rätsel, bei denen ein Tipp genutzt wurde, zählen nicht als Bestzeit. Im Kindermodus läuft keine Uhr.</p>
+    <div class="best two" id="kidsStats"></div>
   </section>
 
   <section class="card" aria-labelledby="h-settings" data-menu data-icon="settings">
@@ -163,6 +183,14 @@ main{max-width:560px;margin-inline:auto;padding:8px;display:flex;flex-direction:
     <li>Mit der Tastatur: Pfeiltasten wählen das Kästchen, 1–9 trägt ein, Entf, Rücktaste oder 0 radiert, N schaltet die Notizen um.</li>
     <li>Im Menü ☰: <b>Neues Spiel</b> in drei Stufen, <b>Von vorn beginnen</b> (löscht deine Einträge in diesem Rätsel), <b>Bestzeiten</b> und <b>Einstellungen</b>.</li>
   </ul>
+  <h3>Kindermodus</h3>
+  <ul>
+    <li>Das <b>Kindergesicht</b> oben schaltet zwischen dem normalen Sudoku und dem Kindermodus um. Beide Rätsel bleiben getrennt gespeichert – beim Umschalten geht nichts verloren.</li>
+    <li>Statt Zahlen gibt es Bilder: In jeder Zeile, jeder Spalte und jedem dick umrandeten Block kommt <b>jedes Bild genau einmal</b> vor. Leeres Kästchen antippen, dann unten das passende Bild.</li>
+    <li><b>4 × 4</b> hat vier Bilder und Blöcke aus 2 × 2 Kästchen (für den Anfang), <b>6 × 6</b> sechs Bilder und Blöcke aus 2 Zeilen × 3 Spalten. Die Größe wählst du im Menü ☰ unter „Neues Spiel: Kinder …“.</li>
+    <li><b>Bilder</b> wechselt zwischen Tieren, Obst, Formen und Zahlen – auch mitten im Rätsel.</li>
+    <li>Keine Uhr und keine Notizen. Jedes Rätsel lässt sich ohne Raten lösen. Mit der Tastatur stehen die Tasten 1–6 für die Bilder von links nach rechts.</li>
+  </ul>
   <h3>Die Stufen</h3>
   <ul>
     <li><b>Leicht</b>: 40 vorgegebene Zahlen. <b>Mittel</b>: 32. Beide lassen sich ohne Raten lösen, indem man Kästchen sucht, in die nur eine Zahl passt, oder Zahlen, die in einer Zeile, Spalte oder einem Block nur einen Platz haben.</li>
@@ -172,7 +200,7 @@ main{max-width:560px;margin-inline:auto;padding:8px;display:flex;flex-direction:
   <h3>Hinweise</h3>
   <ul>
     <li>Die Uhr läuft nur, solange die App im Vordergrund ist.</li>
-    <li>Gespeichert werden das laufende Rätsel samt Notizen, die Bestzeiten und die Einstellungen – nur in diesem Browser (sichern und übertragen unter „Daten sichern“). Nichts wird an einen Server geschickt; die App läuft auch offline.</li>
+    <li>Gespeichert werden die laufenden Rätsel (normal und Kindermodus) samt Notizen, die Bestzeiten und die Einstellungen – nur in diesem Browser (sichern und übertragen unter „Daten sichern“). Nichts wird an einen Server geschickt; die App läuft auch offline.</li>
   </ul>
   </div>
   <div data-lang="en" lang="en" hidden>
@@ -187,6 +215,14 @@ main{max-width:560px;margin-inline:auto;padding:8px;display:flex;flex-direction:
     <li>With a keyboard: arrow keys pick the square, 1–9 enters, Delete, Backspace or 0 erases, N toggles notes.</li>
     <li>In the menu ☰: <b>New game</b> in three levels, <b>Start over</b> (clears your entries in this puzzle), <b>Best times</b> and <b>Settings</b>.</li>
   </ul>
+  <h3>Kids mode</h3>
+  <ul>
+    <li>The <b>child’s face</b> at the top switches between the normal sudoku and kids mode. Both puzzles are stored separately – switching loses nothing.</li>
+    <li>There are pictures instead of digits: every row, every column and every box with a thick border holds <b>each picture exactly once</b>. Tap an empty square, then the matching picture below.</li>
+    <li><b>4 × 4</b> has four pictures and boxes of 2 × 2 squares (to start with), <b>6 × 6</b> six pictures and boxes of 2 rows × 3 columns. Choose the size in the menu ☰ under “New game: Kids …”.</li>
+    <li><b>Pictures</b> switches between animals, fruit, shapes and digits – even in the middle of a puzzle.</li>
+    <li>No clock and no notes. Every puzzle can be solved without guessing. With a keyboard, the keys 1–6 stand for the pictures from left to right.</li>
+  </ul>
   <h3>The levels</h3>
   <ul>
     <li><b>Easy</b>: 40 given digits. <b>Medium</b>: 32. Both can be solved without guessing, by looking for squares where only one digit fits, or digits that have only one place in a row, column or box.</li>
@@ -196,7 +232,7 @@ main{max-width:560px;margin-inline:auto;padding:8px;display:flex;flex-direction:
   <h3>Notes</h3>
   <ul>
     <li>The clock only runs while the app is in the foreground.</li>
-    <li>Stored are the current puzzle with its notes, the best times and the settings – only in this browser (back them up or move them under “Back up data”). Nothing is sent to a server; the app also works offline.</li>
+    <li>Stored are the current puzzles (normal and kids mode) with their notes, the best times and the settings – only in this browser (back them up or move them under “Back up data”). Nothing is sent to a server; the app also works offline.</li>
   </ul>
   </div>
   <!-- vibrate:start -->
@@ -218,11 +254,11 @@ main{max-width:560px;margin-inline:auto;padding:8px;display:flex;flex-direction:
   <!-- agent:start -->
   <div data-lang="de">
   <h3>KI-Agenten (WebMCP)</h3>
-  <p>Ein KI-Agent kann das Rätsel lesen, Zahlen eintragen oder entfernen und – wenn noch nichts eingetragen oder das Rätsel gelöst ist – ein neues beginnen; jede Zahl erscheint im Spielfeld. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  <p>Ein KI-Agent kann das Rätsel lesen, Zahlen (im Kindermodus Bilder) eintragen oder entfernen und – wenn noch nichts eingetragen oder das Rätsel gelöst ist – ein neues beginnen; jeder Eintrag erscheint im Spielfeld. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
   </div>
   <div data-lang="en" lang="en" hidden>
   <h3>AI agents (WebMCP)</h3>
-  <p>An AI agent can read the puzzle, enter or remove digits and – while nothing is entered yet or once it is solved – start a new one; every digit shows up on the board. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  <p>An AI agent can read the puzzle, enter or remove digits (pictures in kids mode) and – while nothing is entered yet or once it is solved – start a new one; every entry shows up on the board. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
   </div>
   <!-- agent:end -->
   <h3 data-i18n="diag.h">Fehlersuche</h3>
@@ -234,19 +270,26 @@ main{max-width:560px;margin-inline:auto;padding:8px;display:flex;flex-direction:
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 218d0619a407</p>
+  <p class="footer-version">Version 5733366a42e8</p>
   <!-- footer:end -->
 </footer>
 
 <script src="../assets/common.js"></script>
 <script src="game.js"></script>
+<script src="symbols.js"></script>
 <script>
 (function(){
 'use strict';
 Tools.i18n({
   de:{
     padMissing:', fehlt noch {n}×',erase:'Radieren',
-    'lvl.easy':'Leicht','lvl.medium':'Mittel','lvl.hard':'Schwer',
+    'lvl.easy':'Leicht','lvl.medium':'Mittel','lvl.hard':'Schwer','lvl.kids4':'Kinder 4 × 4','lvl.kids6':'Kinder 6 × 6',
+    kidsPick:'Tippe auf ein leeres Kästchen.',kidsChoose:'Welches Bild fehlt hier?',kidsGiven:'Dieses Bild steht schon fest.',kidsWrong:'Hoppla, das passt hier nicht.',kidsNext:'Und das nächste Kästchen?',kidsSolved:'Super, geschafft!',
+    padSymbols:'Bilder',padDigits:'Zahlen',
+    'set.animals':'Tiere','set.fruit':'Obst','set.shapes':'Formen','set.digits':'Zahlen',
+    'sym.cat':'Katze','sym.frog':'Frosch','sym.pig':'Schwein','sym.elephant':'Elefant','sym.chick':'Küken','sym.dog':'Hund',
+    'sym.apple':'Apfel','sym.banana':'Banane','sym.grapes':'Trauben','sym.pear':'Birne','sym.orange':'Orange','sym.blueberry':'Heidelbeere',
+    'sym.star':'Stern','sym.heart':'Herz','sym.circle':'Kreis','sym.square':'Quadrat','sym.triangle':'Dreieck','sym.moon':'Mond',
     cell:'Zeile {r}, Spalte {c}: {v}',empty:'leer',givenMark:'vorgegeben',wrongMark:'falsch',notesMark:'Notizen {list}',
     pick:'Tippe auf ein leeres Kästchen.',givenSel:'Diese Zahl ist vorgegeben.',
     solved:'Gelöst in {time}!',solvedBest:'Gelöst in {time} – neue Bestzeit!',solvedHints:'Gelöst in {time} mit {n} Tipp(s).',
@@ -256,14 +299,21 @@ Tools.i18n({
     'mcp.set':'Zahl eingetragen','mcp.new':'Neues Rätsel'
   },
   en:{
-    title:'Sudoku',sub:'Number puzzle',undo:'Undo',boardLabel:'Game board',notes:'Notes',hint:'Hint',padLabel:'Digits',next:'Next puzzle',
+    title:'Sudoku',sub:'Number puzzle',undo:'Undo',boardLabel:'Game board',notes:'Notes',hint:'Hint',next:'Next puzzle',
     'new.easy':'New game: Easy','new.medium':'New game: Medium','new.hard':'New game: Hard',restart:'Start over',
-    bestH:'Best times',bestInfo:'Puzzles where a hint was used do not count as a best time.',settings:'Settings',
+    bestH:'Best times',bestInfo:'Puzzles where a hint was used do not count as a best time. There is no clock in kids mode.',settings:'Settings',
     optErrors:'Show mistakes right away<small>Digits that don’t match the solution turn red.</small>',
     optAutoNotes:'Strike notes automatically<small>An entered digit is removed from the notes in its row, column and box.</small>',
     optVibrate:'Vibrate when solved (phone)',
     padMissing:', {n}× still missing',erase:'Erase',
-    'lvl.easy':'Easy','lvl.medium':'Medium','lvl.hard':'Hard',
+    'lvl.easy':'Easy','lvl.medium':'Medium','lvl.hard':'Hard','lvl.kids4':'Kids 4 × 4','lvl.kids6':'Kids 6 × 6',
+    kids:'Kids mode',symbols:'Pictures','new.kids4':'New game: Kids 4 × 4','new.kids6':'New game: Kids 6 × 6',
+    kidsPick:'Tap an empty square.',kidsChoose:'Which picture is missing here?',kidsGiven:'This picture is fixed.',kidsWrong:'Oops, that doesn’t fit here.',kidsNext:'And the next square?',kidsSolved:'Great, you did it!',
+    padSymbols:'Pictures',padDigits:'Digits',
+    'set.animals':'Animals','set.fruit':'Fruit','set.shapes':'Shapes','set.digits':'Digits',
+    'sym.cat':'cat','sym.frog':'frog','sym.pig':'pig','sym.elephant':'elephant','sym.chick':'chick','sym.dog':'dog',
+    'sym.apple':'apple','sym.banana':'banana','sym.grapes':'grapes','sym.pear':'pear','sym.orange':'orange','sym.blueberry':'blueberry',
+    'sym.star':'star','sym.heart':'heart','sym.circle':'circle','sym.square':'square','sym.triangle':'triangle','sym.moon':'moon',
     cell:'Row {r}, column {c}: {v}',empty:'empty',givenMark:'given',wrongMark:'wrong',notesMark:'notes {list}',
     pick:'Tap an empty square.',givenSel:'This digit is given.',
     solved:'Solved in {time}!',solvedBest:'Solved in {time} – new best time!',solvedHints:'Solved in {time} with {n} hint(s).',
@@ -273,19 +323,25 @@ Tools.i18n({
     'mcp.set':'Digit entered','mcp.new':'New puzzle'
   }
 });
-const t=Tools.t,S=window.Sudoku;
-const LS_GAME='sudoku.game.v1',LS_SET='sudoku.settings.v1',LS_STATS='sudoku.stats.v1';
+const t=Tools.t,S=window.Sudoku,SYM=window.SudokuSymbols;
+// Two games side by side: the classic one and the one of kids mode, so neither overwrites the other
+const LS_GAMES={classic:'sudoku.game.v1',kids:'sudoku.kids.v1'},LS_SET='sudoku.settings.v1',LS_STATS='sudoku.stats.v1';
 const MAX_HISTORY=500;
 
 // ---------- Stored state ----------
-const settings=Object.assign({level:'easy',showErrors:true,autoNotes:true,vibrate:true},Tools.load(LS_SET,{}));
+const ALL_LEVELS=[...S.LEVELS,...S.KIDS],modeOf=level=>S.KIDS.includes(level)?'kids':'classic';
+const SETS=[...SYM.NAMES,'digits'];
+const settings=Object.assign({mode:'classic',level:'easy',kidsLevel:'kids4',symbols:SETS[0],showErrors:true,autoNotes:true,vibrate:true},Tools.load(LS_SET,{}));
 if(!S.LEVELS.includes(settings.level))settings.level='easy';
+if(!S.KIDS.includes(settings.kidsLevel))settings.kidsLevel='kids4';
+if(settings.mode!=='kids')settings.mode='classic';
+if(!SETS.includes(settings.symbols))settings.symbols=SETS[0];
 for(const k of ['showErrors','autoNotes','vibrate'])settings[k]=settings[k]!==false;
 const saveSettings=()=>Tools.save(LS_SET,settings);
 
 function loadStats(){
   const s=Tools.load(LS_STATS,{}),out={};
-  for(const l of S.LEVELS){const e=s&&s[l]||{};
+  for(const l of ALL_LEVELS){const e=s&&s[l]||{};
     out[l]={solved:Number.isInteger(e.solved)&&e.solved>=0?e.solved:0,best:Number.isInteger(e.best)&&e.best>0?e.best:null};}
   return out;
 }
@@ -294,19 +350,19 @@ const saveStats=()=>Tools.save(LS_STATS,stats);
 
 // A game is only taken over if it is consistent: the solution is a valid grid, it matches the givens,
 // and the entries leave the givens alone. Anything else starts a new puzzle.
-function sane(g){
-  if(!g||typeof g!=='object'||!S.LEVELS.includes(g.level))return null;
-  const puzzle=S.parse(g.puzzle),solution=S.parse(g.solution),values=S.parse(g.values);
-  if(!puzzle||!solution||!values||!S.isComplete(solution))return null;
-  for(let i=0;i<81;i++){if(puzzle[i]&&(puzzle[i]!==solution[i]||values[i]!==puzzle[i]))return null;}
-  const notes=Array.isArray(g.notes)&&g.notes.length===81?g.notes.map(n=>Number.isInteger(n)?n&0x3fe:0):Array(81).fill(0);
-  const history=Array.isArray(g.history)?g.history.filter(e=>Array.isArray(e)&&e.every(c=>Array.isArray(c)&&c.length===3&&Number.isInteger(c[0])&&c[0]>=0&&c[0]<81&&!puzzle[c[0]]&&Number.isInteger(c[1])&&c[1]>=0&&c[1]<=9&&Number.isInteger(c[2]))).slice(-MAX_HISTORY):[];
+function sane(g,mode){
+  if(!g||typeof g!=='object'||!ALL_LEVELS.includes(g.level)||modeOf(g.level)!==mode)return null;
+  const G=S.gridOf(g.level),n=G.CELLS,puzzle=G.parse(g.puzzle),solution=G.parse(g.solution),values=G.parse(g.values);
+  if(!puzzle||!solution||!values||!G.isComplete(solution))return null;
+  for(let i=0;i<n;i++){if(puzzle[i]&&(puzzle[i]!==solution[i]||values[i]!==puzzle[i]))return null;}
+  const notes=Array.isArray(g.notes)&&g.notes.length===n?g.notes.map(x=>Number.isInteger(x)?x&0x3fe:0):Array(n).fill(0);
+  const history=Array.isArray(g.history)?g.history.filter(e=>Array.isArray(e)&&e.every(c=>Array.isArray(c)&&c.length===3&&Number.isInteger(c[0])&&c[0]>=0&&c[0]<n&&!puzzle[c[0]]&&Number.isInteger(c[1])&&c[1]>=0&&c[1]<=G.SIZE&&Number.isInteger(c[2]))).slice(-MAX_HISTORY):[];
   return {level:g.level,puzzle:g.puzzle,solution:g.solution,values,notes,
     elapsed:Number.isFinite(g.elapsed)&&g.elapsed>=0?Math.floor(g.elapsed):0,
     hints:Number.isInteger(g.hints)&&g.hints>=0?g.hints:0,
     done:values.join('')===g.solution,history};
 }
-const saveGame=()=>Tools.save(LS_GAME,{level:game.level,puzzle:game.puzzle,solution:game.solution,values:game.values.join(''),
+const saveGame=()=>Tools.save(LS_GAMES[settings.mode],{level:game.level,puzzle:game.puzzle,solution:game.solution,values:game.values.join(''),
   notes:game.notes,elapsed:game.elapsed,hints:game.hints,history:game.history});
 
 function seed(){
@@ -314,41 +370,72 @@ function seed(){
   return Math.floor(Math.random()*4294967296);
 }
 function fresh(level){
-  const t0=performance.now(),p=S.generate(level,seed());
+  const t0=performance.now(),p=S.generate(level,seed()),G=S.gridOf(level);
   Tools.diag.log('puzzle generated',{level,givens:[...p.puzzle].filter(c=>c!=='0').length,ms:Math.round(performance.now()-t0)});
-  return {level,puzzle:p.puzzle,solution:p.solution,values:S.parse(p.puzzle),notes:Array(81).fill(0),elapsed:0,hints:0,done:false,history:[]};
+  return {level,puzzle:p.puzzle,solution:p.solution,values:G.parse(p.puzzle),notes:Array(G.CELLS).fill(0),elapsed:0,hints:0,done:false,history:[]};
 }
 
-let game=sane(Tools.load(LS_GAME,null));
-if(!game){game=fresh(settings.level);saveGame();}
-let given=S.parse(game.puzzle),solution=S.parse(game.solution);
-let sel=-1,notesMode=false,justSolved=false;
+const isKids=()=>settings.mode==='kids';
+// The grid of the current game (9 × 9, or 4 × 4 / 6 × 6 for children), its givens and solution
+let game,G,given,solution,sel=-1,notesMode=false,justSolved=false;
+const loadGame=mode=>sane(Tools.load(LS_GAMES[mode],null),mode);
+function useGame(g){
+  game=g;G=S.gridOf(g.level);given=G.parse(g.puzzle);solution=G.parse(g.solution);
+  sel=-1;notesMode=false;justSolved=false;
+  buildBoard();
+}
+// Opens the stored game of the current mode, or a new one
+function openGame(){
+  const g=loadGame(settings.mode);
+  useGame(g||fresh(isKids()?settings.kidsLevel:settings.level));
+  if(!g)saveGame();
+}
+function setMode(mode){
+  if(mode===settings.mode)return;
+  saveGame();
+  settings.mode=mode;saveSettings();
+  openGame();render();
+  Tools.diag.log('mode',{mode});
+}
 
-// ---------- Board ----------
-const boardEl=Tools.$('board'),cells=[];
-for(let r=0;r<9;r++){
-  const row=document.createElement('div');row.setAttribute('role','row');row.style.display='contents';
-  for(let c=0;c<9;c++){
-    const i=r*9+c,b=document.createElement('button');
-    b.type='button';b.className='cell'+(c===2||c===5?' c3':'')+(c===8?' c9':'')+(r===2||r===5?' r3':'')+(r===8?' r9':'');
-    b.dataset.i=String(i);b.setAttribute('role','gridcell');b.tabIndex=-1;b.style.setProperty('--d',String(r+c));
-    b.addEventListener('click',()=>select(i));
-    row.appendChild(b);cells.push(b);
-  }
-  boardEl.appendChild(row);
-}
-// Number pad: 1–9 and erase
-const padEl=Tools.$('pad'),padBtns=[];
-for(let d=1;d<=9;d++){
-  const b=document.createElement('button');b.type='button';b.dataset.d=String(d);
-  b.innerHTML=`<span>${d}</span><small aria-hidden="true"></small><span class="sr-only"></span>`;
-  b.addEventListener('click',()=>input(d));
-  padEl.appendChild(b);padBtns.push(b);
-}
+// What stands for digit d: a picture in kids mode, else the digit itself
+const pictures=()=>isKids()&&settings.symbols!=='digits';
+const mark=d=>pictures()?SYM.svg(settings.symbols,d):`<span class="val">${d}</span>`;
+const markName=d=>pictures()?t('sym.'+SYM.name(settings.symbols,d)):String(d);
+
+// ---------- Board and pad: rebuilt when the size changes ----------
+const boardEl=Tools.$('board'),padEl=Tools.$('pad');
+let cells=[],padBtns=[];
 const eraseBtn=document.createElement('button');eraseBtn.type='button';eraseBtn.id='btnErase';
 eraseBtn.innerHTML=Tools.icon('eraser');
 eraseBtn.addEventListener('click',erase);
-padEl.appendChild(eraseBtn);
+function buildBoard(){
+  const n=G.SIZE;
+  if(cells.length===G.CELLS)return;
+  cells=[];padBtns=[];boardEl.textContent='';padEl.textContent='';
+  boardEl.style.setProperty('--n',String(n));
+  for(let r=0;r<n;r++){
+    const row=document.createElement('div');row.setAttribute('role','row');row.style.display='contents';
+    for(let c=0;c<n;c++){
+      const i=r*n+c,b=document.createElement('button'),lastC=c===n-1,lastR=r===n-1;
+      b.type='button';b.className='cell'+(lastC?' c-last':(c+1)%G.boxCols?'':' c-box')+(lastR?' r-last':(r+1)%G.boxRows?'':' r-box');
+      b.dataset.i=String(i);b.setAttribute('role','gridcell');b.tabIndex=-1;b.style.setProperty('--d',String(r+c));
+      b.addEventListener('click',()=>select(i));
+      row.appendChild(b);cells.push(b);
+    }
+    boardEl.appendChild(row);
+  }
+  // Number pad: one button per digit (or picture) and erase
+  for(let d=1;d<=n;d++){
+    const b=document.createElement('button');b.type='button';b.dataset.d=String(d);
+    b.innerHTML='<span class="face"></span><small aria-hidden="true"></small><span class="sr-only"></span>';
+    b.addEventListener('click',()=>input(d));
+    padEl.appendChild(b);padBtns.push(b);
+  }
+  padEl.appendChild(eraseBtn);
+  padEl.classList.toggle('six',n===6);
+  padEl.style.setProperty('--cols',n===4?'5':'4');
+}
 
 const fmtTime=s=>{const h=Math.floor(s/3600),m=Math.floor(s/60)%60,x=String(s%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${x}`:`${m}:${x}`;};
 const isWrong=i=>settings.showErrors&&!given[i]&&game.values[i]&&game.values[i]!==solution[i];
@@ -356,35 +443,42 @@ const isWrong=i=>settings.showErrors&&!given[i]&&game.values[i]&&game.values[i]!
 function render(){
   const v=game.values,sv=sel>=0?v[sel]:0;
   cells.forEach((el,i)=>{
-    const val=v[i],r=S.ROW[i],c=S.COL[i];
-    const key=val?'v'+val:'n'+game.notes[i];
+    const val=v[i],r=G.ROW[i],c=G.COL[i];
+    const key=val?'v'+val+(pictures()?settings.symbols:''):'n'+game.notes[i];
     if(el.dataset.k!==key){
       el.dataset.k=key;
-      if(val)el.innerHTML=`<span class="val">${val}</span>`;
+      if(val)el.innerHTML=mark(val);
       else if(game.notes[i])el.innerHTML='<span class="notes" aria-hidden="true">'+[1,2,3,4,5,6,7,8,9].map(d=>`<span data-n="${d}">${game.notes[i]&(1<<d)?d:''}</span>`).join('')+'</span>';
       else el.innerHTML='';
     }
     el.dataset.v=String(val);
     el.classList.toggle('given',!!given[i]);
     el.classList.toggle('sel',i===sel);
-    el.classList.toggle('peer',sel>=0&&i!==sel&&(S.ROW[sel]===r||S.COL[sel]===c||S.BOX[sel]===S.BOX[i]));
+    el.classList.toggle('peer',sel>=0&&i!==sel&&(G.ROW[sel]===r||G.COL[sel]===c||G.BOX[sel]===G.BOX[i]));
     el.classList.toggle('same',!!sv&&i!==sel&&val===sv);
     el.classList.toggle('wrong',!!isWrong(i));
     for(const n of el.querySelectorAll('.notes span'))n.classList.toggle('hit',!!sv&&Number(n.dataset.n)===sv);
     el.setAttribute('aria-selected',String(i===sel));
     el.tabIndex=i===(sel>=0?sel:0)?0:-1;
-    const parts=[val?String(val):t('empty')];
+    const parts=[val?markName(val):t('empty')];
     if(given[i])parts.push(t('givenMark'));else if(isWrong(i))parts.push(t('wrongMark'));
     if(!val&&game.notes[i])parts.push(t('notesMark',{list:S.bits(game.notes[i]).join(' ')}));
     el.setAttribute('aria-label',t('cell',{r:r+1,c:c+1,v:parts.join(', ')}));
   });
   boardEl.classList.toggle('solved',game.done&&justSolved);
   // Pad: how many of each digit are still missing (counting only what is on the board)
-  const counts=Array(10).fill(0);for(const x of v)counts[x]++;
-  padBtns.forEach((b,k)=>{const d=k+1,left=Math.max(0,9-counts[d]);
+  const counts=Array(G.SIZE+1).fill(0);for(const x of v)counts[x]++;
+  padBtns.forEach((b,k)=>{const d=k+1,left=Math.max(0,G.SIZE-counts[d]),face=pictures()?settings.symbols:'digits';
+    if(b.dataset.face!==face){b.dataset.face=face;b.querySelector('.face').innerHTML=pictures()?mark(d):String(d);}
     b.querySelector('small').textContent=Tools.fmt(left,0);b.classList.toggle('full',left===0);
-    b.querySelector('.sr-only').textContent=t('padMissing',{n:Tools.fmt(left,0)});});
+    b.querySelector('.sr-only').textContent=(pictures()?markName(d):'')+t('padMissing',{n:Tools.fmt(left,0)});});
   eraseBtn.setAttribute('aria-label',t('erase'));eraseBtn.title=t('erase');
+  padEl.setAttribute('aria-label',t(pictures()?'padSymbols':'padDigits'));
+  // Kids mode: no notes and no clock, but a choice of pictures
+  const kids=isKids();
+  Tools.$('play').classList.toggle('kids',kids);
+  Tools.$('btnKids').setAttribute('aria-pressed',String(kids));
+  Tools.$('btnNotes').hidden=kids;Tools.$('btnSymbols').hidden=!kids;Tools.$('clock').hidden=kids;
   Tools.$('btnNotes').setAttribute('aria-pressed',String(notesMode));
   Tools.$('play').classList.toggle('notesOn',notesMode);
   Tools.$('lvl').textContent=t('lvl.'+game.level)+(game.hints?' · '+t('hintsUsed',{n:Tools.fmt(game.hints,0)}):'');
@@ -392,10 +486,10 @@ function render(){
   const st=Tools.$('status');
   if(game.done){
     const time=fmtTime(game.elapsed);
-    st.textContent=game.hints?t('solvedHints',{time,n:Tools.fmt(game.hints,0)}):game.newBest?t('solvedBest',{time}):t('solved',{time});
+    st.textContent=kids?t('kidsSolved'):game.hints?t('solvedHints',{time,n:Tools.fmt(game.hints,0)}):game.newBest?t('solvedBest',{time}):t('solved',{time});
     st.dataset.state='solved';
   }else{
-    st.textContent=sel<0?t('pick'):given[sel]?t('givenSel'):'';
+    st.textContent=kids?t(sel<0?'kidsPick':given[sel]?'kidsGiven':isWrong(sel)?'kidsWrong':game.values[sel]?'kidsNext':'kidsChoose'):sel<0?t('pick'):given[sel]?t('givenSel'):'';
     st.dataset.state='playing';
   }
   for(const id of ['tools','pad'])Tools.$(id).hidden=game.done;
@@ -403,6 +497,7 @@ function render(){
   Tools.$('btnUndo').disabled=game.done||!game.history.length;
   // Menu
   Tools.$('best').innerHTML=S.LEVELS.map(l=>`<div class="stat-box"><b>${stats[l].best?fmtTime(stats[l].best):t('noBest')}</b><span>${t('lvl.'+l)}</span><span>${t('solvedCount',{n:Tools.fmt(stats[l].solved,0)})}</span></div>`).join('');
+  Tools.$('kidsStats').innerHTML=S.KIDS.map(l=>`<div class="stat-box"><b>${t('solvedCount',{n:Tools.fmt(stats[l].solved,0)})}</b><span>${t('lvl.'+l)}</span></div>`).join('');
   Tools.$('optErrors').checked=settings.showErrors;
   Tools.$('optAutoNotes').checked=settings.autoNotes;
   Tools.$('optVibrate').checked=settings.vibrate;
@@ -425,7 +520,7 @@ function setCell(i,d){
   if(game.done||given[i])return false;
   const changes=[[i,game.values[i],game.notes[i]]];
   game.values[i]=d;game.notes[i]=0;
-  if(d&&settings.autoNotes)for(const j of S.PEERS[i])if(!game.values[j]&&game.notes[j]&(1<<d)){changes.push([j,0,game.notes[j]]);game.notes[j]&=~(1<<d);}
+  if(d&&settings.autoNotes)for(const j of G.PEERS[i])if(!game.values[j]&&game.notes[j]&(1<<d)){changes.push([j,0,game.notes[j]]);game.notes[j]&=~(1<<d);}
   apply(changes);
   checkSolved();
   saveGame();render();
@@ -464,7 +559,7 @@ function hintCell(){
   const wrong=game.values.findIndex((x,i)=>x&&x!==solution[i]);
   if(wrong>=0)return wrong;
   let best=-1,bestN=10;
-  for(let i=0;i<81;i++){if(game.values[i])continue;const n=S.count(S.candidates(game.values,i));if(n<bestN){best=i;bestN=n;}}
+  for(let i=0;i<G.CELLS;i++){if(game.values[i])continue;const n=S.count(G.candidates(game.values,i));if(n<bestN){best=i;bestN=n;}}
   return best;
 }
 function hint(){
@@ -480,7 +575,7 @@ function checkSolved(){
   if(game.done||game.values.join('')!==game.solution)return;
   game.done=true;justSolved=true;game.history=[];
   const s=stats[game.level];s.solved++;
-  game.newBest=!game.hints&&(!s.best||game.elapsed<s.best);
+  game.newBest=!isKids()&&!game.hints&&(!s.best||game.elapsed<s.best);
   if(game.newBest)s.best=game.elapsed;
   saveStats();
   Tools.diag.log('solved',{level:game.level,seconds:game.elapsed,hints:game.hints,best:game.newBest});
@@ -488,25 +583,38 @@ function checkSolved(){
 }
 const hasEntries=()=>game.values.some((x,i)=>x&&!given[i])||game.notes.some(Boolean);
 function startNew(level){
-  settings.level=level;saveSettings();
-  game=fresh(level);given=S.parse(game.puzzle);solution=S.parse(game.solution);
-  sel=-1;notesMode=false;justSolved=false;
+  const mode=modeOf(level);
+  if(mode!==settings.mode)saveGame(); // the game of the other mode stays
+  settings.mode=mode;settings[mode==='kids'?'kidsLevel':'level']=level;saveSettings();
+  useGame(fresh(level));
   saveGame();render();
+}
+// Would a new game of this level throw away entries? (the other mode's game is only in storage)
+function losesEntries(level){
+  const mode=modeOf(level);
+  if(mode===settings.mode)return !game.done&&hasEntries();
+  const g=loadGame(mode);
+  return !!g&&!g.done&&(g.values.join('')!==g.puzzle||g.notes.some(Boolean));
 }
 
 // ---------- Controls ----------
 Tools.$('btnNotes').addEventListener('click',()=>{notesMode=!notesMode;render();});
 Tools.$('btnHint').addEventListener('click',hint);
+Tools.$('btnKids').addEventListener('click',()=>setMode(isKids()?'classic':'kids'));
+Tools.$('btnSymbols').addEventListener('click',()=>{
+  settings.symbols=SETS[(SETS.indexOf(settings.symbols)+1)%SETS.length];saveSettings();render();
+  Tools.toast(t('set.'+settings.symbols));
+});
 Tools.$('btnUndo').addEventListener('click',undo);
 Tools.$('btnNext').addEventListener('click',()=>{startNew(game.level);Tools.toast(t('newStarted',{lvl:t('lvl.'+game.level)}));});
 for(const b of document.querySelectorAll('[data-new]'))b.addEventListener('click',async()=>{
-  if(!game.done&&hasEntries()&&!await Tools.confirm(t('newQ'),{action:'ok'}))return;
+  if(losesEntries(b.dataset.new)&&!await Tools.confirm(t('newQ'),{action:'ok'}))return;
   startNew(b.dataset.new);Tools.menu.close();
   Tools.toast(t('newStarted',{lvl:t('lvl.'+game.level)}));
 });
 Tools.$('btnRestart').addEventListener('click',async()=>{
   if(hasEntries()&&!await Tools.confirm(t('restartQ'),{action:'reset'}))return;
-  game.values=S.parse(game.puzzle);game.notes=Array(81).fill(0);game.history=[];game.elapsed=0;game.hints=0;game.done=false;game.newBest=false;
+  game.values=G.parse(game.puzzle);game.notes=Array(G.CELLS).fill(0);game.history=[];game.elapsed=0;game.hints=0;game.done=false;game.newBest=false;
   sel=-1;justSolved=false;saveGame();render();Tools.menu.close();
   Tools.diag.log('restart',{level:game.level});
 });
@@ -523,13 +631,13 @@ document.addEventListener('keydown',e=>{
   if(e.key in moves){
     e.preventDefault();
     if(sel<0){select(0);return;}
-    const r=S.ROW[sel],c=S.COL[sel];
-    const nr=(r+(e.key==='ArrowUp'?-1:e.key==='ArrowDown'?1:0)+9)%9,nc=(c+(e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:0)+9)%9;
-    sel=nr*9+nc;render();cells[sel].focus({preventScroll:true});return;
+    const n=G.SIZE,r=G.ROW[sel],c=G.COL[sel];
+    const nr=(r+(e.key==='ArrowUp'?-1:e.key==='ArrowDown'?1:0)+n)%n,nc=(c+(e.key==='ArrowLeft'?-1:e.key==='ArrowRight'?1:0)+n)%n;
+    sel=nr*n+nc;render();cells[sel].focus({preventScroll:true});return;
   }
-  if(/^[1-9]$/.test(e.key)){e.preventDefault();input(Number(e.key));return;}
+  if(/^[1-9]$/.test(e.key)){e.preventDefault();if(Number(e.key)<=G.SIZE)input(Number(e.key));return;}
   if(e.key==='0'||e.key==='Backspace'||e.key==='Delete'){e.preventDefault();erase();return;}
-  if(e.key==='n'||e.key==='N'){e.preventDefault();notesMode=!notesMode;render();}
+  if((e.key==='n'||e.key==='N')&&!isKids()){e.preventDefault();notesMode=!notesMode;render();}
 });
 
 // ---------- Clock: runs while the page is visible and the puzzle is open ----------
@@ -544,38 +652,41 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState!==
 window.addEventListener('pagehide',flush);
 
 Tools.onLang(render);
-Tools.diag.info(()=>({level:game.level,givens:given.filter(Boolean).length,filled:game.values.filter(Boolean).length,
+Tools.diag.info(()=>({mode:settings.mode,level:game.level,givens:given.filter(Boolean).length,filled:game.values.filter(Boolean).length,
   elapsed:game.elapsed,hints:game.hints,done:game.done,history:game.history.length,notesMode,settings}));
-render();
+openGame();render();
 
 // ---------- WebMCP ----------
-const rowsOf=g=>[0,1,2,3,4,5,6,7,8].map(r=>g.slice(r*9,r*9+9).map(x=>x||'.').join(''));
+const rowsOf=g=>Array.from({length:G.SIZE},(_,r)=>g.slice(r*G.SIZE,(r+1)*G.SIZE).map(x=>x||'.').join(''));
 const view=()=>({
   difficulty:game.level,
   board:rowsOf(game.values),
   givens:rowsOf(given),
-  format:'9 rows from the top, each 9 characters from the left; "." is an empty square',
+  format:`${G.SIZE} rows from the top, each ${G.SIZE} characters from the left; "." is an empty square`,
+  box_rows:G.boxRows,box_columns:G.boxCols,
+  ...(pictures()?{pictures:Object.fromEntries(padBtns.map((_,k)=>[k+1,SYM.name(settings.symbols,k+1)]))}:{}),
   status:game.done?'solved':'playing',
   empty_squares:game.values.filter(x=>!x).length,
-  rule_conflicts:S.conflicts(game.values).map(i=>({row:S.ROW[i]+1,column:S.COL[i]+1})),
+  rule_conflicts:G.conflicts(game.values).map(i=>({row:G.ROW[i]+1,column:G.COL[i]+1})),
   elapsed_seconds:game.elapsed,hints_used:game.hints
 });
 Tools.mcp.register({
   name:'get_game',title:'Read the puzzle',readOnly:true,
-  description:'Reads the current sudoku: the board and the given digits as 9 strings of 9 characters ("." = empty), the difficulty (easy, medium, hard), the status (playing or solved), the number of empty squares, squares that break a rule (same digit twice in a row, column or box), the time so far and the hints used. The solution is not included.',
+  description:'Reads the current sudoku: the board and the given digits as 9 strings of 9 characters ("." = empty; 4 or 6 in kids mode, where each digit stands for a picture named in pictures), the size of a box, the difficulty (easy, medium, hard, kids4, kids6), the status (playing or solved), the number of empty squares, squares that break a rule (same digit twice in a row, column or box), the time so far and the hints used. The solution is not included.',
   inputSchema:{type:'object',properties:{},additionalProperties:false},
   execute:()=>view()
 });
 Tools.mcp.register({
   name:'set_cell',title:'Enter a digit',label:'mcp.set',
-  description:'Enters a digit 1-9 in a square, or clears it with 0, as if the user tapped it on the number pad (undo works the same). Given squares cannot be changed. Rows and columns count 1-9 from the top left. Shows the digit on the board and returns the puzzle afterwards (same as get_game).',
+  description:'Enters a digit 1-9 in a square, or clears it with 0, as if the user tapped it on the number pad (undo works the same). Given squares cannot be changed. Rows and columns count from 1 at the top left. In kids mode the grid is 4 x 4 or 6 x 6 and only digits (pictures) and positions up to 4 or 6 exist. Shows the digit on the board and returns the puzzle afterwards (same as get_game).',
   inputSchema:{type:'object',properties:{
     row:{type:'integer',minimum:1,maximum:9,description:'Row 1-9 from the top.'},
     column:{type:'integer',minimum:1,maximum:9,description:'Column 1-9 from the left.'},
     digit:{type:'integer',minimum:0,maximum:9,description:'Digit 1-9, or 0 to clear the square.'}
   },required:['row','column','digit'],additionalProperties:false},
   execute:({row,column,digit})=>{
-    const i=(row-1)*9+(column-1);
+    if(Math.max(row,column,digit)>G.SIZE)throw new Error(`This puzzle is ${G.SIZE} x ${G.SIZE}: rows, columns and digits go up to ${G.SIZE}.`);
+    const i=(row-1)*G.SIZE+(column-1);
     if(game.done)throw new Error('The puzzle is solved – start a new one with new_game.');
     if(given[i])throw new Error(`Row ${row}, column ${column} is a given digit and cannot be changed.`);
     sel=i;
@@ -585,13 +696,14 @@ Tools.mcp.register({
 });
 Tools.mcp.register({
   name:'new_game',title:'Start a new puzzle',label:'mcp.new',
-  description:'Starts a new sudoku with exactly one solution. Only possible while the current puzzle has no entries of the user yet or is solved, so no progress is lost. Returns the new puzzle (same as get_game).',
+  description:'Starts a new sudoku with exactly one solution. Only possible while the current puzzle has no entries of the user yet or is solved, so no progress is lost. The normal and the kids puzzle are kept separately; choosing a difficulty of the other mode switches to it. Returns the new puzzle (same as get_game).',
   inputSchema:{type:'object',properties:{
-    difficulty:{type:'string',enum:['easy','medium','hard'],description:'easy (40 givens), medium (32) or hard (about 22-27). Default: the last one used.'}
+    difficulty:{type:'string',enum:['easy','medium','hard','kids4','kids6'],description:'easy (40 givens), medium (32), hard (about 22-27), or for children with pictures kids4 (4 x 4) or kids6 (6 x 6). Default: the current one.'}
   },additionalProperties:false},
   execute:({difficulty}={})=>{
-    if(!game.done&&hasEntries())throw new Error('The current puzzle has entries – only the user can discard it (menu, New game).');
-    startNew(difficulty||settings.level);
+    const level=difficulty||game.level;
+    if(losesEntries(level))throw new Error('The current puzzle has entries – only the user can discard it (menu, New game).');
+    startNew(level);
     return view();
   }
 });
