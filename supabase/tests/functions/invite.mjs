@@ -30,16 +30,19 @@ async function person(name, app_metadata) {
 }
 // The newest mail to an address that matches; mails take a moment
 async function mail(to, pattern) {
+  let seen = [];
   for (let i = 0; i < 40; i++) {
     const list = await (await fetch(`${MAIL}/api/v1/search?query=${encodeURIComponent('to:' + to)}`)).json();
+    seen = [];
     for (const m of list.messages || []) {
       const full = await (await fetch(`${MAIL}/api/v1/message/${m.ID}`)).json();
       const hit = pattern.exec(full.HTML || '');
       if (hit) return hit;
+      seen.push(`${full.Subject}: ${full.HTML}`);
     }
     await new Promise(r => setTimeout(r, 250));
   }
-  assert.fail(`no mail to ${to} with ${pattern}`);
+  assert.fail(`no mail to ${to} with ${pattern} at ${MAIL}, found: ${JSON.stringify(seen)}`);
 }
 const invite = (bearer, email) => call('/functions/v1/invite', { bearer, body: { email } });
 const guest = `gast-${stamp}@example.org`;
