@@ -4849,6 +4849,24 @@ test.describe('sudoku tools', () => {
     r = await call(page, 'sudoku_new_game', {});
     expect(r.result).toMatchObject({ difficulty: 'easy', status: 'playing' });
   });
+
+  test('kids mode: small grid with named pictures, limits follow the size, the normal puzzle stays', async ({ page }) => {
+    await open(page, '/sudoku/');
+    const g = await page.evaluate(() => JSON.parse(localStorage.getItem('sudoku.game.v1')));
+    let r = await call(page, 'sudoku_new_game', { difficulty: 'kids4' });
+    expect(r.result).toMatchObject({ difficulty: 'kids4', empty_squares: 8, box_rows: 2, box_columns: 2,
+      pictures: { 1: 'cat', 2: 'frog', 3: 'pig', 4: 'elephant' } });
+    expect(r.result.board.every(row => /^[1-4.]{4}$/.test(row))).toBe(true);
+    await expect(page.locator('#lvl')).toHaveText('Kinder 4 × 4');
+    expect((await call(page, 'sudoku_set_cell', { row: 5, column: 1, digit: 1 })).error).toMatch(/4 x 4/);
+    expect((await call(page, 'sudoku_set_cell', { row: 1, column: 1, digit: 5 })).error).toMatch(/4 x 4/);
+    const k = await page.evaluate(() => JSON.parse(localStorage.getItem('sudoku.kids.v1')));
+    const i = k.puzzle.indexOf('0'), digit = Number(k.solution[i]);
+    r = await call(page, 'sudoku_set_cell', { row: Math.floor(i / 4) + 1, column: (i % 4) + 1, digit });
+    expect(r.result).toMatchObject({ empty_squares: 7, rule_conflicts: [] });
+    expect((await call(page, 'sudoku_new_game', { difficulty: 'kids6' })).error).toMatch(/only the user can discard/);
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('sudoku.game.v1')).puzzle)).toBe(g.puzzle);
+  });
 });
 
 test.describe('beer-tally tools', () => {

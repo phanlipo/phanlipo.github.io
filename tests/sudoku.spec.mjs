@@ -1,5 +1,5 @@
 // Sudoku: the generator (unique solution, levels), entering digits, notes, mistakes, undo, hints,
-// solving with best times, the clock, menu actions, keyboard, persistence and English.
+// solving with best times, the clock, menu actions, keyboard, persistence, kids mode with pictures and English.
 import { test, expect, openMenuAt, closeMenu, onDialog, switchLang } from './helpers.mjs';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
@@ -303,6 +303,153 @@ test('broken storage starts a fresh puzzle', async ({ page }) => {
   const g = await stored(page);
   expect(g.puzzle).not.toBe(P.puzzle);
   expect(validSolution(g.solution)).toBe(true);
+});
+
+// ---------- Kids mode ----------
+const LS_KIDS = 'sudoku.kids.v1';
+const storedKids = page => page.evaluate(k => JSON.parse(localStorage.getItem(k)), LS_KIDS);
+const BOXES = { kids4: [2, 2], kids6: [2, 3] }; // rows × columns of a box
+// Independent check of a small grid: may digit d stand in cell i?
+function fits(g, i, d, n, [br, bc]) {
+  const r = Math.floor(i / n), c = i % n;
+  return g.every((v, j) => {
+    const r2 = Math.floor(j / n), c2 = j % n;
+    const sees = r === r2 || c === c2 || (Math.floor(r / br) === Math.floor(r2 / br) && Math.floor(c / bc) === Math.floor(c2 / bc));
+    return j === i || v !== d || !sees;
+  });
+}
+function countSmall(p, n, box) {
+  const g = [...p].map(Number);
+  let found = 0;
+  (function rec() {
+    const i = g.indexOf(0);
+    if (i < 0) { found++; return; }
+    for (let d = 1; d <= n && found < 2; d++) if (fits(g, i, d, n, box)) { g[i] = d; rec(); g[i] = 0; }
+  })();
+  return found;
+}
+
+test('kids rules: 4 × 4 and 6 × 6 puzzles have one solution and need no guessing', () => {
+  for (const [level, n, count] of [['kids4', 4, 8], ['kids6', 6, 20]]) {
+    for (let seed = 1; seed <= 30; seed++) {
+      const { puzzle, solution } = S.generate(level, seed * 977);
+      expect(solution).toMatch(new RegExp(`^[1-${n}]{${n * n}}$`));
+      const sol = [...solution].map(Number);
+      expect(sol.every((d, i) => fits(sol, i, d, n, BOXES[level])), `${level} ${seed}`).toBe(true);
+      expect([...puzzle].every((c, i) => c === '0' || c === solution[i])).toBe(true);
+      expect(givens(puzzle)).toBe(count);
+      expect(countSmall(puzzle, n, BOXES[level]), `${level} ${seed}: unique`).toBe(1);
+      expect(S.gridOf(level).singlesEnough([...puzzle].map(Number))).toBe(true);
+    }
+  }
+});
+
+test('kids mode: pictures, no clock or notes; the normal puzzle is kept', async ({ page }) => {
+  await load(page);
+  const a = firstEmpty[0];
+  await cell(page, a).click();
+  await pad(page, right(a)).click();
+  await page.click('#btnKids');
+  await expect(page.locator('#btnKids')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#lvl')).toHaveText('Kinder 4 × 4');
+  await expect(page.locator('#board .cell')).toHaveCount(16);
+  await expect(page.locator('#board .cell svg.sym')).toHaveCount(8);
+  await expect(page.locator('#pad [data-d] svg.sym')).toHaveCount(4);
+  await expect(page.locator('#clock')).toBeHidden();
+  await expect(page.locator('#btnNotes')).toBeHidden();
+  // A wrong picture turns red, the right one stays
+  const k = await storedKids(page), i = k.puzzle.indexOf('0'), d = Number(k.solution[i]);
+  await cell(page, i).click();
+  await expect(page.locator('#status')).toHaveText('Welches Bild fehlt hier?');
+  await pad(page, (d % 4) + 1).click();
+  await expect(cell(page, i)).toHaveClass(/wrong/);
+  await expect(page.locator('#status')).toHaveText('Hoppla, das passt hier nicht.');
+  await pad(page, d).click();
+  await expect(page.locator('#status')).toHaveText('Und das nächste Kästchen?');
+  await expect(cell(page, i)).not.toHaveClass(/wrong/);
+  const animal = ['Katze', 'Frosch', 'Schwein', 'Elefant'][d - 1];
+  await expect(cell(page, i)).toHaveAttribute('aria-label', new RegExp(`: ${animal}$`));
+  // Keys above the size and N do nothing
+  await page.keyboard.press('5');
+  await page.keyboard.press('n');
+  await expect(cell(page, i)).toHaveAttribute('data-v', String(d));
+  // Mode and entry survive a reload; back in the normal game the entry is still there, and vice versa
+  await page.reload();
+  await expect(cell(page, i)).toHaveAttribute('aria-label', new RegExp(`: ${animal}$`));
+  await page.click('#btnKids');
+  await expect(page.locator('#lvl')).toHaveText('Leicht');
+  await expect(page.locator('#board .cell')).toHaveCount(81);
+  await expect(cell(page, a)).toHaveAttribute('data-v', String(right(a)));
+  await expect(page.locator('#clock')).toBeVisible();
+  await page.click('#btnKids');
+  await expect(cell(page, i)).toHaveAttribute('data-v', String(d));
+});
+
+test('kids mode: the picture sets change in the middle of a puzzle', async ({ page }) => {
+  await load(page);
+  await page.click('#btnKids');
+  const first = page.locator('#pad [data-d="1"]');
+  await expect(first).toContainText('Katze');
+  const k = await storedKids(page), i = k.puzzle.indexOf('1');
+  for (const name of ['Apfel', 'Stern']) {
+    await page.click('#btnSymbols');
+    await expect(first).toContainText(name);
+    if (i >= 0) await expect(cell(page, i)).toHaveAttribute('aria-label', new RegExp(`: ${name}, vorgegeben$`));
+  }
+  await page.click('#btnSymbols');
+  await expect(page.locator('#play svg.sym')).toHaveCount(0);
+  await expect(first.locator('.face')).toHaveText('1');
+  expect((await storedKids(page)).puzzle).toBe(k.puzzle);
+  await page.reload();
+  await expect(first.locator('.face')).toHaveText('1');
+  await page.click('#btnSymbols');
+  await expect(first).toContainText('Katze');
+});
+
+test('kids mode: 6 × 6 from the menu, solved with a hint, counted without a time', async ({ page }) => {
+  await load(page);
+  await cell(page, firstEmpty[0]).click();
+  await pad(page, right(firstEmpty[0])).click();
+  // The other mode's puzzle is not touched, so there is no question
+  await openMenuAt(page, '[data-new="kids6"]');
+  await page.click('[data-new="kids6"]');
+  await expect(page.locator('#lvl')).toHaveText('Kinder 6 × 6');
+  await expect(page.locator('#board .cell')).toHaveCount(36);
+  const k = await storedKids(page);
+  await page.click('#btnHint');
+  await expect(page.locator('#board .cell[data-v="0"]')).toHaveCount(15);
+  for (let i = 0; i < 36; i++) {
+    if (await cell(page, i).getAttribute('data-v') !== '0') continue;
+    await cell(page, i).click();
+    await pad(page, Number(k.solution[i])).click();
+  }
+  await expect(page.locator('#status')).toHaveText('Super, geschafft!');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('sudoku.stats.v1')).kids6)).toEqual({ solved: 1, best: null });
+  expect((await stored(page)).puzzle).toBe(P.puzzle);
+  await openMenuAt(page, '#kidsStats .stat-box');
+  await expect(page.locator('#kidsStats .stat-box').nth(1)).toContainText('1× gelöst');
+  await closeMenu(page);
+  await page.click('#btnNext');
+  await expect(page.locator('#lvl')).toHaveText('Kinder 6 × 6');
+  expect((await storedKids(page)).puzzle).not.toBe(k.puzzle);
+  // From kids mode, a new normal game would discard the entry made at the start: it asks
+  await onDialog(page, d => d.dismiss(), { once: true });
+  await openMenuAt(page, '[data-new="easy"]');
+  await page.click('[data-new="easy"]');
+  expect((await stored(page)).puzzle).toBe(P.puzzle);
+});
+
+test('kids mode: a 6 × 6 pad fits 375 px, buttons are large', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await load(page);
+  await openMenuAt(page, '[data-new="kids6"]');
+  await page.click('[data-new="kids6"]');
+  for (const b of await page.locator('#pad button').all()) {
+    const box = await b.boundingBox();
+    expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(60);
+    expect(box.x + box.width).toBeLessThanOrEqual(375);
+    expect(box.y + box.height).toBeLessThanOrEqual(667);
+  }
 });
 
 test.describe('English', () => {
