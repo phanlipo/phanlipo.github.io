@@ -697,3 +697,52 @@ test('realtime: a local profile opens no connection, even when signed in', async
   await page.waitForTimeout(500);
   expect(fake.sockets).toEqual([]);   // signed in, but the local profile "Privat" is active
 });
+
+/* ---------- Inviting people (Edge Function invite, only the operator) ---------- */
+test('the operator invites a person by e-mail address', async ({ page }) => {
+  const fake = adminServer();
+  await signedIn(page, fake, OWNER);
+  const inviteAs = async text => {
+    await onDialog(page, d => d.accept(text), { once: true });
+    await page.click('#cloudInvite');
+  };
+  // The browser itself stops addresses without @ in the dialog; this one only our check
+  await inviteAs('a@b');
+  await expect(page.locator('.toast')).toContainText('gültige E-Mail-Adresse');
+  expect(fake.requests.some(r => r.includes('/functions/'))).toBe(false);
+  await inviteAs('neu@example.org');
+  await expect(page.locator('.toast')).toContainText('Einladung an neu@example.org verschickt');
+  expect(fake.users.some(u => u.email === 'neu@example.org')).toBe(true);
+  await inviteAs('anna@example.org');
+  await expect(page.locator('.toast')).toContainText('schon ein Konto');
+  fake.inviteError = { status: 429, code: 'over_email_send_rate_limit' };
+  await inviteAs('zwei@example.org');
+  await expect(page.locator('.toast')).toContainText('Zu viele Versuche');
+  fake.inviteError = { status: 502, code: 'invite_failed' };
+  await inviteAs('zwei@example.org');
+  await expect(page.locator('.toast')).toContainText('Einladen hat nicht geklappt');
+});
+
+test('adding an unknown address to a profile: the operator can invite right there, an admin cannot', async ({ page }) => {
+  const fake = adminServer();
+  await signedIn(page, fake, OWNER);
+  await page.locator('#cloudProfiles [data-manage]').click();
+  const dlg = page.locator('#cloudManage');
+  await dlg.locator('#cmEmail').fill('neu@example.org');
+  // Declined: nothing happens
+  await onDialog(page, d => d.dismiss(), { once: true });
+  await dlg.locator('#cmAdd button[type=submit]').click();
+  await expect(page.locator('.toast')).toHaveCount(0);
+  expect(fake.users).toHaveLength(3);
+  let asked = '';
+  await onDialog(page, d => { asked = d.message(); d.accept(); }, { once: true });
+  await dlg.locator('#cmAdd button[type=submit]').click();
+  await expect(memberRow(page, 'neu')).toBeVisible();
+  expect(asked).toContain('neu@example.org');
+  expect(fake.members.filter(m => m.profile_id === FAM)).toHaveLength(3);
+
+  await fake.signIn(page, ANNA);
+  await page.reload();
+  await expect(page.locator('#cloudProfiles')).toBeVisible();
+  await expect(page.locator('#cloudInvite')).toHaveCount(0);
+});

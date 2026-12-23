@@ -6,6 +6,8 @@ Datenbank und Anmeldung für geteilte Profile (Familie, Fußball …) als Code. 
 |---|---|
 | `config.jsonc` | Einstellungen von Auth und API: **Registrierung aus**, Anmeldung per 6-stelligem Code, erlaubte Adressen, Tabellen nur mit ausdrücklichem `GRANT` |
 | `migrations/*.sql` | Tabellen, Rechte-Funktionen, Trigger, RLS-Regeln, `GRANT`s |
+| `functions/invite/` | Edge Function: Betreiber legt Konten per E-Mail-Adresse an (`handler.mjs` ohne Bibliothek, Test in Node: `tests/invite-function.spec.mjs`) |
+| `tests/functions/invite.mjs` | Einladen und Anmelden gegen die lokale Instanz mit echtem Auth-Server und Postfach (läuft im Workflow) |
 | `tests/database/*.test.sql` | pgTAP-Tests: wer sieht und darf was (jede RLS-Regel hat einen Test) |
 | `templates/*.html` | E-Mails (Anmelde-Code, Einladung), zweisprachig – im kostenlosen Tarif nur mit eigenem SMTP-Versand erlaubt |
 | `seed.sql` | Testkonten und ein Testprofil, **nur lokal** |
@@ -55,7 +57,7 @@ Geheim und **nie im Repo**: geheimer Schlüssel (`sb_secret_…`, umgeht RLS) un
 2. *Authentication → Sign In / Providers*: „Allow new users to sign up“ **aus** (setzt danach auch `config push`).
 3. Auftragsverarbeitungsvertrag (DPA) im Dashboard abschließen – auch mit dem SMTP-Anbieter.
 4. Eigener Mailversand: *Authentication → SMTP Settings* (erledigt). Bleibt im Dashboard, das Passwort nie ins Repo; `config.jsonc` nennt `smtp` deshalb nicht. Ohne ihn lehnt Supabase die eigenen Vorlagen und damit das ganze `config push` ab.
-5. Erstes eigenes Konto: *Authentication → Users → Invite user*, dann im SQL-Editor zur Betreiberin machen:
+5. Erstes eigenes Konto: *Authentication → Users → Add user → Create new user* mit langem Zufallspasswort (wird nicht gebraucht) und **Auto Confirm User**, dann im SQL-Editor zur Betreiberin machen:
    ```sql
    update auth.users set raw_app_meta_data = raw_app_meta_data || '{"role":"owner"}' where email = '<deine Adresse>';
    ```
@@ -67,7 +69,7 @@ Geheim und **nie im Repo**: geheimer Schlüssel (`sb_secret_…`, umgeht RLS) un
 - *Environment secrets*: `SUPABASE_DB_PASSWORD` (Datenbank-Passwort, neu setzbar unter *Project Settings → Database*) und `SUPABASE_ACCESS_TOKEN` (https://supabase.com/dashboard/account/tokens).
 - Nicht als Repository-Secret (sonst lesbar für alle Workflows und Branches), nie in Chat, Repo oder `config.jsonc`.
 
-**Einspielen** nur über den Workflow `supabase.yml`: nach dem Merge eines PRs, der `supabase/` ändert (oder per *Run workflow* auf `main`), laufen erst die Tests, dann in `supabase` die Vorschau (`db push --dry-run`, `config diff`, in der Job-Zusammenfassung), dann `db push` und `config push`. Deshalb **PRs mit Änderungen in `supabase/` nie ohne Rückfrage mergen** – der Merge ist das Einspielen.
+**Einspielen** nur über den Workflow `supabase.yml`: nach dem Merge eines PRs, der `supabase/` ändert (oder per *Run workflow* auf `main`), laufen erst die Tests, dann in `supabase` die Vorschau (`db push --dry-run`, `config diff`, in der Job-Zusammenfassung), dann `db push`, `functions deploy` und `config push`. Ist `SUPABASE_ACCESS_TOKEN` auf einzelne Rechte beschränkt, braucht er dafür auch `edge_functions_write`. Deshalb **PRs mit Änderungen in `supabase/` nie ohne Rückfrage mergen** – der Merge ist das Einspielen.
 
 Notfalls von Hand (eigener Rechner, Passwort aus dem Passwort-Manager):
 
@@ -75,10 +77,11 @@ Notfalls von Hand (eigener Rechner, Passwort aus dem Passwort-Manager):
 supabase login
 supabase db push --remote=tysoyarvdaqlgpxkiixs --dry-run   # erst ansehen, was sich ändert
 supabase db push --remote=tysoyarvdaqlgpxkiixs
+supabase functions deploy --use-api --remote=tysoyarvdaqlgpxkiixs
 supabase config diff --remote=tysoyarvdaqlgpxkiixs && supabase config push --remote=tysoyarvdaqlgpxkiixs
 ```
 
-**Weitere Konten:** nur die Betreiberin, über *Invite user* im Dashboard (später Funktion `invite`). Profile, Mitglieder und Rollen danach in der App bzw. per SQL als Betreiberin.
+**Weitere Konten:** nur die Betreiberin, auf der Seite „Profile & Konto“ mit „Person einladen“ (oder beim Aufnehmen einer unbekannten Adresse in ein Profil). Die Funktion `invite` fragt bei Auth nach, wer sie aufruft (`app_metadata.role = 'owner'`), legt das Konto an, verschickt `templates/invite.html` und bestätigt das Konto sofort: Ein unbestätigtes Konto behandelt Auth beim Anmelden per Code wie eine Neuregistrierung, und die ist aus. Den geheimen Schlüssel gibt Supabase der Funktion selbst, es ist nichts einzutragen. Notfalls im Dashboard: *Add user → Create new user* mit **Auto Confirm User** (ohne E-Mail) – nicht *Send invitation*, das lässt das Konto unbestätigt. Profile, Mitglieder und Rollen danach in der App bzw. per SQL als Betreiberin.
 
 ## Datenmodell
 
@@ -105,5 +108,5 @@ Server setzt bei Einträgen `created_by`, `updated_by`, Zeiten und `version` (+1
 ## Noch offen
 
 - Wöchentlich Abweichungen zwischen Projekt und Repo prüfen (`supabase db diff`, `config diff --exit-code`).
-- Funktion `invite` (neue Konten aus der App einladen), Kontingent je Profil, Rollen im Thema (`topic_roles`) in der App.
+- Kontingent je Profil, Rollen im Thema (`topic_roles`) in der App.
 - Dateien im Bucket `files`, wenn ein Thema nicht mehr geteilt oder ein Profil gelöscht wird (Storage verbietet Löschen per SQL – bräuchte eine Funktion mit Service-Schlüssel); bis dahin bleiben sie liegen.
