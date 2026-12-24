@@ -23,7 +23,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can list your library, open a book from it, ask for the chapters and reading position, go to a chapter, read the text of a chapter, search the book and set a bookmark. It cannot download, delete or share books.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https:; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https:; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -93,6 +93,8 @@ body:not(.reading) .rd-only,body.reading .lib-only{display:none}
 .book-text sup,.book-text sub{line-height:0}
 .book-text mark.hit{background:#ffd54a;color:#000000;border-radius:2px}
 .book-text mark.hit.cur{background:#ff9d2e;box-shadow:0 0 0 2px #b84d00}
+::highlight(reading){background-color:color-mix(in srgb,var(--accent) 24%,var(--bg))}
+.book-text .reading-now{background:color-mix(in srgb,var(--accent) 24%,var(--bg))}
 .sec-nav{display:flex;justify-content:space-between;gap:8px;max-width:36em;margin:24px auto 0;flex-wrap:wrap}
 .sec-nav .btn{flex:1 1 12em}
 #endNote{text-align:center;color:var(--muted);margin:24px 0 0}
@@ -205,6 +207,7 @@ body.bars-hidden #bar{transform:translateY(110%);opacity:0;pointer-events:none}
 </main>
 <div id="pageNo" aria-hidden="true"></div>
 <div id="bar" hidden>
+  <button type="button" class="head-btn" id="btnRead" aria-label="Vorlesen" title="Vorlesen"><svg class="ic" id="icoRead" aria-hidden="true"><use href="../assets/icons.svg#volume"/></svg><svg class="ic" id="icoReadStop" aria-hidden="true" hidden><use href="../assets/icons.svg#player-stop"/></svg></button>
   <button type="button" class="head-btn" id="barPrev" aria-label="Voriges Kapitel" title="Voriges Kapitel" data-i18n-attr="aria-label:prevCh; title:prevCh"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-skip-back"/></svg></button>
   <input type="range" id="posRange" min="0" max="1000" value="0" aria-label="Position im Buch" data-i18n-attr="aria-label:pos">
   <output id="posLabel" for="posRange">0 %</output>
@@ -316,6 +319,7 @@ body.bars-hidden #bar{transform:translateY(110%);opacity:0;pointer-events:none}
   </fieldset>
   <label class="check"><input type="checkbox" id="optJustify"><span data-i18n="justify">Blocksatz</span></label>
   <label class="check"><input type="checkbox" id="optAutoHide"><span data-i18n="autoHide">Leisten beim Lesen ausblenden</span></label>
+  <div id="speechSet"></div>
 </details>
 
 <!-- data:start -->
@@ -350,6 +354,7 @@ body.bars-hidden #bar{transform:translateY(110%);opacity:0;pointer-events:none}
     <li><strong>Inhalt</strong> zeigt die Kapitel und deine Lesezeichen. Das Lesezeichen-Symbol oben merkt sich die aktuelle Stelle. Hat das Inhaltsverzeichnis Unterpunkte, wählst du unter <em>Ebenen</em>, wie tief es aufgeklappt ist (die App merkt sich das je Buch; lange wie bei der Bibel starten mit der ersten Ebene). Der Pfeil neben einem Eintrag klappt nur dessen Unterpunkte auf.</li>
     <li><strong>Suchen</strong> durchsucht das ganze Buch; ein Treffer springt an seine Stelle und wird markiert.</li>
     <li>Schriftgröße, Schrift, Zeilenabstand und Blocksatz stellst du unter <em>Einstellungen</em> ein. Hell oder dunkel folgt der Darstellung der App.</li>
+    <li><strong>Vorlesen:</strong> Der Lautsprecher unten liest ab der Stelle, die du gerade siehst, Satz für Satz und Kapitel für Kapitel. Der Satz ist markiert, die Seite geht mit. Blätterst oder scrollst du weg, bleibt die Ansicht bei dir. Der Bildschirm bleibt dabei an; bei gesperrtem Handy hört das Vorlesen je nach Gerät auf. Fußnoten- und Versnummern werden nicht mitgelesen. Der Stopp-Knopf, ein anderes Kapitel oder die Bibliothek beenden es.</li>
     <li>Die Leseposition merkt sich die App für jedes Buch.</li>
   </ul>
   <h3>Gespeichert</h3>
@@ -372,6 +377,7 @@ body.bars-hidden #bar{transform:translateY(110%);opacity:0;pointer-events:none}
     <li><strong>Contents</strong> shows the chapters and your bookmarks. The bookmark icon at the top remembers the current place. If the contents have sub-entries, choose under <em>Levels</em> how far they are unfolded (remembered per book; long ones like the Bible start with the first level). The arrow next to an entry unfolds just its sub-entries.</li>
     <li><strong>Search</strong> looks through the whole book; a match jumps to its place and is highlighted.</li>
     <li>Set font size, font, line spacing and justification under <em>Settings</em>. Light or dark follows the app's appearance.</li>
+    <li><strong>Reading aloud:</strong> the loudspeaker at the bottom reads from the place you see, sentence by sentence and chapter by chapter. The sentence is highlighted and the page follows. If you turn or scroll away, the view stays with you. The screen stays on; with a locked phone, reading stops on some devices. Footnote and verse numbers are not read. The stop button, another chapter or the library end it.</li>
     <li>The app remembers the reading position of every book.</li>
   </ul>
   <h3>Stored</h3>
@@ -395,6 +401,24 @@ body.bars-hidden #bar{transform:translateY(110%);opacity:0;pointer-events:none}
   </ul>
   </div>
   <!-- files:end -->
+  <!-- speech:start -->
+  <div data-lang="de">
+  <h3>Sprachausgabe</h3>
+  <ul>
+    <li>Stimme und Tempo stellst du im Menü unter <em>Einstellungen › Sprachausgabe</em> ein. Die Wahl gilt für alle Apps auf dieser Seite, die vorlesen (Gedichte, Bücher lesen, Schatzsuche, Wetter, Übersetzer, Text zu Sprache, Reflex-Party, Move &amp; Play).</li>
+    <li><b>Stimmen des Geräts</b> brauchen keinen Download. Bessere Stimmen lassen sich im Gerät nachladen: Android unter <em>Einstellungen › Text-in-Sprache</em> (dort auch die Sprachdaten für Deutsch installieren), iPhone unter <em>Einstellungen › Bedienungshilfen › Gesprochene Inhalte › Stimmen</em>. Stimmen mit „online“ schicken den Text an den Anbieter der Stimme. Klappt das Vorlesen nicht, liegt es meist an dieser Einstellung.</li>
+    <li><b>KI-Stimmen</b> (Piper, Kokoro, Supertonic) klingen natürlicher und rechnen direkt im Browser – der Text verlässt das Gerät nicht. Das Modell (20–400 MB) kommt einmalig von huggingface.co, erst nachdem du zugestimmt hast; der Dienst erfährt dabei nur, welche Stimme geladen wird. Danach geht sie offline und in allen Apps. Geladene Stimmen löschst du unter <em>Sprachausgabe</em>.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Speech output</h3>
+  <ul>
+    <li>Choose voice and speed in the menu under <em>Settings › Speech output</em>. The choice applies to every app on this site that reads aloud (Poems, Book Reader, Treasure Hunt, Weather, Translator, Text to Speech, Reflex Party, Move &amp; Play).</li>
+    <li><b>Voices of the device</b> need no download. Better voices can be added on the device: Android under <em>Settings › Text-to-speech</em> (install the language data there too), iPhone under <em>Settings › Accessibility › Spoken Content › Voices</em>. Voices marked “online” send the text to the provider of the voice. If reading aloud does not work, this setting is usually the cause.</li>
+    <li><b>AI voices</b> (Piper, Kokoro, Supertonic) sound more natural and run right in the browser – the text does not leave the device. The model (20–400 MB) comes once from huggingface.co, only after you agreed; the service only learns which voice is downloaded. After that it works offline and in every app. Delete downloaded voices under <em>Speech output</em>.</li>
+  </ul>
+  </div>
+  <!-- speech:end -->
   <!-- agent:start -->
   <div data-lang="de">
   <h3>KI-Agenten (WebMCP)</h3>
@@ -414,14 +438,17 @@ body.bars-hidden #bar{transform:translateY(110%);opacity:0;pointer-events:none}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 7986b8dc442f</p>
+  <p class="footer-version">Version ff1b9d528d36</p>
   <!-- footer:end -->
 </footer>
 
 <script src="../assets/common.js"></script>
 <script src="../assets/shared/zip.js"></script>
+<script src="../assets/shared/speech.js"></script>
+<script src="../assets/shared/speech-ui.js"></script>
 <script src="epub.js"></script>
 <script src="wikisource.js"></script>
+<script src="read-aloud.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

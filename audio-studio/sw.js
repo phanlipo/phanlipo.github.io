@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "audio-studio";
-const VERSION = '4c3543ffe748';
+const VERSION = '74719ef63f9a';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",

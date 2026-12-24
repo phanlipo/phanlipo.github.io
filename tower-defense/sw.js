@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "tower-defense";
-const VERSION = 'b91f72478d26';
+const VERSION = '926b44c8b95e';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",

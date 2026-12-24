@@ -1,4 +1,4 @@
-// Timesheet: all calculations, without DOM or storage (window.Hours). Times are 'HH:MM' strings of the
+// Timesheet: all calculations, without DOM or storage (window.Hours, needs assets/shared/holidays.js). Times are 'HH:MM' strings of the
 // wall clock, days are 'YYYY-MM-DD', amounts are minutes. index.html shows and saves.
 //
 // Settings: { name, state, law, models: [{ id, name, from, days: [min Mo … So], start, end, pause }],
@@ -10,8 +10,6 @@
   // timed: worked hours count · credit: the planned time counts · flex: planned time stays, nothing counts
   // (time off for overtime) · unpaid: no planned time
   const TYPES = { work: 'timed', training: 'timed', vacation: 'credit', sick: 'credit', child: 'credit', paid: 'credit', flex: 'flex', unpaid: 'unpaid' };
-  const STATES = { BW: 'Baden-Württemberg', BY: 'Bayern', BE: 'Berlin', BB: 'Brandenburg', HB: 'Bremen', HH: 'Hamburg', HE: 'Hessen', MV: 'Mecklenburg-Vorpommern',
-    NI: 'Niedersachsen', NW: 'Nordrhein-Westfalen', RP: 'Rheinland-Pfalz', SL: 'Saarland', SN: 'Sachsen', ST: 'Sachsen-Anhalt', SH: 'Schleswig-Holstein', TH: 'Thüringen' };
   const DAY = 1440;
   const MAX_OPEN = 16 * 60;   // a day clocked in and never out counts as forgotten after this time
   const pad = n => String(n).padStart(2, '0');
@@ -26,40 +24,8 @@
   const clock = s => { const x = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(s || ''); return x ? x[1] * 60 + +x[2] : null; };
   function range(from, to) { const out = []; for (let k = from; k <= to && out.length < 400; k = addDays(k, 1)) out.push(k); return out; }
 
-  /* ---------- Public holidays in Germany (by federal state) ---------- */
-  function easter(y) {   // Gregorian calendar (Meeus/Jones/Butcher)
-    const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = b >> 2, e = b % 4, f = Math.floor((b + 8) / 25);
-    const g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = c >> 2, k = c % 4;
-    const l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), z = h + l - 7 * m + 114;
-    return keyOf(y, Math.floor(z / 31), z % 31 + 1);
-  }
-  const cache = new Map();
-  function holidays(y, state) {   // → { key: holiday id }
-    const id = y + state;
-    if (cache.has(id)) return cache.get(id);
-    const out = {}, E = easter(y);
-    const is = list => list.split(' ').includes(state);
-    const fix = (m, d, name) => { out[keyOf(y, m, d)] = name; };
-    const mov = (n, name) => { out[addDays(E, n)] = name; };
-    if (STATES[state]) {
-      fix(1, 1, 'newYear'); mov(-2, 'goodFriday'); mov(1, 'easterMonday'); fix(5, 1, 'labour'); mov(39, 'ascension'); mov(50, 'whitMonday');
-      fix(10, 3, 'unity'); fix(12, 25, 'xmas1'); fix(12, 26, 'xmas2');
-      if (is('BW BY ST')) fix(1, 6, 'epiphany');
-      if ((state === 'BE' && y >= 2019) || (state === 'MV' && y >= 2023)) fix(3, 8, 'women');
-      if (state === 'BE' && (y === 2020 || y === 2025)) fix(5, 8, 'liberation');
-      if (state === 'BE' && y === 2028) fix(6, 17, 'uprising');
-      if (state === 'BB') { mov(0, 'easterSunday'); mov(49, 'whitSunday'); }
-      if (is('BW BY HE NW RP SL')) mov(60, 'corpus');
-      if (state === 'SL') fix(8, 15, 'assumption');
-      if (state === 'TH' && y >= 2019) fix(9, 20, 'children');
-      if (is('BB MV SN ST TH') || y === 2017 || (is('HB HH NI SH') && y >= 2018)) fix(10, 31, 'reformation');
-      if (is('BW BY NW RP SL')) fix(11, 1, 'allSaints');
-      // Wednesday before 23 November, so always 16–22 November
-      if (state === 'SN') for (let d = 16; d <= 22; d++) if (weekday(keyOf(y, 11, d)) === 2) fix(11, d, 'repentance');
-    }
-    cache.set(id, out);
-    return out;
-  }
+  /* ---------- Public holidays: assets/shared/holidays.js ---------- */
+  const { STATES, easter, of: holidays } = root.Holidays;
   /** Holiday of a day: { id } from the calendar or { name } entered by the user, else null */
   function holiday(s, key) {
     if (s.extra[key]) return { name: s.extra[key] };

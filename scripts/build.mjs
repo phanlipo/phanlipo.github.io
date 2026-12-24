@@ -16,7 +16,9 @@
 //      and on speech output (scripts/partials/help-speech.html)          <!-- speech:start/end -->,
 //      for every app that loads assets/shared/speech-ui.js (the AI part not where SpeechUI.settings gets ai: false),
 //      and on accounts and shared profiles (scripts/partials/help-cloud.html) <!-- cloud:start/end -->,
-//      for every app with <meta name="tool:cloud">; the markers are
+//      for every app with <meta name="tool:cloud">,
+//      and on lost connections (scripts/partials/help-reconnect.html)     <!-- reconnect:start/end -->,
+//      for every game that loads assets/shared/p2p-link.js; the markers are
 //      added by this script before the agent section or "Fehlersuche"
 //   5. Per app (every listed tool + template): manifest.webmanifest and sw.js (offline cache).
 //      The cache version is a hash of all cached files, so every change ships automatically
@@ -725,6 +727,7 @@ const renderSpeech = p => {
   return `\n  ${block.replaceAll('\n', '\n  ')}\n  `;
 };
 const cloudBlock = readFileSync(join(ROOT, 'scripts/partials/help-cloud.html'), 'utf8').trim();
+const reconnectBlock = readFileSync(join(ROOT, 'scripts/partials/help-reconnect.html'), 'utf8').trim();
 const renderAgent = p => `\n  ${agentBlock.replace('{de}', () => escHtml(p.agentHelp)).replace('{en}', () => escHtml(p.agentHelpEn)).replaceAll('\n', '\n  ')}\n  `;
 setBlock('index.html', 'tools', renderCards(), true);
 setBlock('README.md', 'tools', renderTable(), true);
@@ -743,6 +746,9 @@ for (const p of pages) {
   const spk = isApp(p) && speaks(p);
   if (spk) addMarkers(p, 'speech', 'reads aloud (speech-ui.js)');
   setBlock(p.file, 'speech', spk ? renderSpeech(p) : '', false);
+  const rec = isApp(p) && read(p.file).includes('../assets/shared/p2p-link.js');
+  if (rec) addMarkers(p, 'reconnect', 'connects devices (p2p-link.js)');
+  setBlock(p.file, 'reconnect', rec ? `\n  ${reconnectBlock.replaceAll('\n', '\n  ')}\n  ` : '', false);
   const cld = isApp(p) && p.cloud?.length > 0;
   if (cld) addMarkers(p, 'cloud', 'shares topics (tool:cloud)');
   setBlock(p.file, 'cloud', cld ? `\n  ${cloudBlock.replaceAll('\n', '\n  ')}\n  ` : '', false);

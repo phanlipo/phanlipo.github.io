@@ -813,8 +813,12 @@ test.describe('page', () => {
   test('settings are kept, the sound button toggles', async ({ page }) => {
     await page.goto(URL_);
     await expect(page.locator('#btnSound')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#icoSound')).toBeVisible();
+    await expect(page.locator('#icoMute')).toBeHidden();
     await page.click('#btnSound');
     await expect(page.locator('#btnSound')).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.locator('#icoSound')).toBeHidden();
+    await expect(page.locator('#icoMute')).toBeVisible();
     await openMenuAt(page, '#optMirror');
     await expect(page.locator('#optMirror')).toBeChecked();
     await page.locator('#optMirror').uncheck();
