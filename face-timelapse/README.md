@@ -9,7 +9,7 @@ Fotos derselben Person → Gesicht in jedem Bild erkennen, gerade rücken, gleic
 | `index.html` | Oberfläche, Ablauf, Speichern (Tools.keep), Export, WebMCP |
 | `timelapse.js` | Logik ohne DOM: Formate, Augen aus Landmarks, Transformation, Bildfolge (`schedule`), EXIF-Datum, Zeichnen eines Bilds |
 | `gif.js` | eigener GIF89a-Encoder: Palette je Bild (Median Cut auf 15-bit-Histogramm), LZW, Endlosschleife |
-| `face-worker.mjs` | MediaPipe Face Landmarker (IMAGE-Modus, CPU) mit Netzsperre gegen die Nutzungsstatistik (wie `camera-effects`) |
+| `face-worker.mjs` | MediaPipe Face Landmarker (IMAGE-Modus, CPU) mit Netzsperre gegen die Nutzungsstatistik (`assets/shared/mediapipe-worker.mjs`) |
 | `heic-worker.js` | HEIC-Decoder (gemeinsamer Code in `assets/shared/`) |
 
 ## Entscheidungen

@@ -22,7 +22,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can read the current chat and ask the model a question once it has been downloaded; question and answer appear here in the chat.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-KNLbccxUYE2H8T71l1g9nNqOcvT4Dta3dDiGJDSBZ8I='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-lh70/d+PyI9VOIJOXp2pCpKzbelkB1+n3SGDpG/7jcs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -267,7 +267,7 @@ textarea#system{min-height:72px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 42a11579b203</p>
+  <p class="footer-version">Version b2d4599a8e1c</p>
   <!-- footer:end -->
 </footer>
 
@@ -638,7 +638,6 @@ function handle(m) {
     renderChat();
     storeChat();
     status('');
-    try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (_) {}
     c.resolve({ ok: true, text: m.text, stopped: m.stopped });
   } else if (m.type === 'error') {
     Tools.diag.log('error', { stage: m.stage, message: m.message });
@@ -706,8 +705,6 @@ async function ask(text) {
   updateControls();
   status(t('preparing'));
   await Tools.wakeLock.hold('work');   // screen stays on while the model loads and answers
-  // Ask the browser to keep the (large) model files even when storage gets tight
-  try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (_) {}
   runId++;
   const done = new Promise(resolve => { current = { msg, el, key, resolve, loadStart: 0, fromCache: cached.has(key) }; });
   const system = settings.system.trim() || t('defaultSystem');

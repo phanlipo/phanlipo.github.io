@@ -130,11 +130,16 @@ window.Tools = (function () {
        const url = await Tools.prompt(t('linkUrl'), { value: 'https://', type: 'url' });  // null = cancelled
      action names the confirm button: ok (default), delete, reset, leave, replace, load, download – delete, reset
      and leave are red. ok/cancel give own words instead. A bottom sheet on phones, a small window on wide screens;
-     Escape and the back button of the dialog cancel. Fires "tools:ask" on document (tests answer it, helpers.mjs). */
+     Escape and the back button of the dialog cancel. After a confirmed download the browser is asked to keep this site's
+     storage (AI models); keep: false for saving an ordinary file. Fires "tools:ask" on document (tests answer it, helpers.mjs). */
   const ASK = {
     ok: ['check', 'ask.ok'], delete: ['trash', 'ask.delete', 1], reset: ['restore', 'ask.reset', 1], leave: ['logout', 'ask.leave', 1],
     replace: ['replace', 'ask.replace'], load: ['folder-open', 'ask.load'], download: ['download', 'ask.download'],
   };
+  // The user agreed to a download (AI model, engine): ask the browser to keep it even when space gets tight
+  function persistStorage() {
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then(p => diagLog('storage persist', p)).catch(() => {});
+  }
   function ask(type, message, o) {
     o = o || {};
     return new Promise(resolve => {
@@ -169,6 +174,7 @@ window.Tools = (function () {
       d.addEventListener('close', () => {
         const ok = d.returnValue === 'ok';
         d.remove();
+        if (ok && o.action === 'download' && o.keep !== false) persistStorage();
         resolve(type === 'prompt' ? (ok ? input.value : null) : ok);
       }, { once: true });
       d.showModal();

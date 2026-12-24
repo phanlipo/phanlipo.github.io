@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "object-finder";
-const VERSION = 'f8f43e4dbdc8';
+const VERSION = '1ced8ce5a236';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",
@@ -19,7 +19,9 @@ const FILES = [
   "../assets/common.js",
   "../assets/icons.svg",
   "../assets/shared/heic-decode.js",
-  "../assets/shared/heic.js"
+  "../assets/shared/heic.js",
+  "../assets/shared/mediapipe-worker.mjs",
+  "../assets/shared/mediapipe.js"
 ];
 // Large libraries: folder -> cache name (contains the library version, survives app updates)
 const RUNTIME = {

@@ -22,7 +22,7 @@
 <meta name="tool:share-target" content="image/*, .jpg, .jpeg, .png, .webp, .heic, .heif">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-c9pCKWJpkkQyA8q276Ip38wl9lyzABd6fs0r9BZ8Xpo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-lNeZkHdNtKwZS84RUslbdGYhmzy0YlvbK8ccBdpZKfo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -310,11 +310,12 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version b1879693a37a</p>
+  <p class="footer-version">Version 0d22acbe0511</p>
   <!-- footer:end -->
 </footer>
 
 <script src="../assets/common.js"></script>
+<script src="../assets/shared/mediapipe.js"></script>
 <script src="../assets/shared/heic.js"></script>
 <script src="timelapse.js"></script>
 <script src="../assets/shared/gif.js"></script>
@@ -457,9 +458,7 @@ const drawOpts=lbl=>({face:s.face/100,label:lbl});
 const fmtSize=b=>b>=1048576?t('mb',{n:Tools.fmt(b/1048576,1)}):t('kb',{n:Tools.fmt(Math.max(1,b/1024),0)});
 
 /* ---------- Face detection: worker (MediaPipe), model downloaded once after asking ---------- */
-const MODEL={url:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',mb:3.8};
-const ENGINE={url:new URL('../assets/vendor/mediapipe/wasm/vision_wasm_module_internal.wasm',location.href).href,mb:14.5};
-const ENGINE_CACHE='vendor:mediapipe@',MODEL_CACHE='face-timelapse-models';
+const MODELS=['face'];
 let worker=null,modelReady=false,loadWait=null,ensuring=null,reqId=0;
 const waiting=new Map();
 function getWorker(){
@@ -486,31 +485,15 @@ function getWorker(){
   };
   return worker;
 }
-async function neededMb(){
-  let mb=0;
-  try{
-    if(!await caches.match(MODEL.url))mb+=MODEL.mb;
-    if(!await caches.match(ENGINE.url))mb+=ENGINE.mb;
-  }catch{mb=MODEL.mb+ENGINE.mb;}
-  return mb;
-}
-// On the very first visit the service worker may not control the page yet – a worker started now would load the
-// engine past its cache, and it would be missing offline. Wait for it a moment (not forever: no service worker, private mode).
-async function offlineReady(){
-  const sw=navigator.serviceWorker;
-  if(!sw||sw.controller)return;
-  const got=await Promise.race([new Promise(r=>sw.addEventListener('controllerchange',()=>r(true),{once:true})),new Promise(r=>setTimeout(()=>r(false),5000))]);
-  Tools.diag.log('service worker',{controls:got});
-}
 // Loads the detection once; asks before the first download. Resolves false if declined or failed.
 function ensureModel(){return ensuring??=doEnsure().finally(()=>{ensuring=null;});}
 async function doEnsure(){
   if(modelReady)return true;
-  const mb=await neededMb();
+  const mb=await MediaPipe.missing(MODELS);
   if(mb>0.01&&!await Tools.confirm(t('confirmDl',{mb:Tools.fmt(mb,1)}),{action:'download'})){Tools.diag.log('download declined');return false;}
   $('addInfo').textContent=t('loadingEngine');
   Tools.diag.log('loading model',{mb:Math.round(mb*10)/10});
-  await offlineReady();
+  await MediaPipe.controlled();
   try{
     await new Promise((res,rej)=>{loadWait={res,rej};getWorker().postMessage({type:'load'});});
     return true;
@@ -1138,18 +1121,13 @@ async function restore(){
 
 /* ---------- Downloaded detection (menu) ---------- */
 async function refreshModels(){
-  const have=[];let mb=0;
-  try{
-    if(await caches.match(ENGINE.url)){have.push(t('models.engine'));mb+=ENGINE.mb;}
-    if(await caches.match(MODEL.url)){have.push(t('models.model'));mb+=MODEL.mb;}
-  }catch{}
-  $('modelsInfo').textContent=have.length?t('models.have',{list:have.join(', '),mb:Tools.fmt(mb,1)}):t('models.none');
+  const h=await MediaPipe.have(MODELS),have=[h.engine&&t('models.engine'),h.names.length&&t('models.model')].filter(Boolean);
+  $('modelsInfo').textContent=have.length?t('models.have',{list:have.join(', '),mb:Tools.fmt(h.mb,1)}):t('models.none');
   $('btnDelModels').disabled=!have.length;
 }
 $('btnDelModels').addEventListener('click',async()=>{
   if(!await Tools.confirm(t('confirmDel'),{action:'delete'}))return;
-  await caches.delete(MODEL_CACHE);
-  for(const k of await caches.keys())if(k.startsWith(ENGINE_CACHE))await caches.delete(k);
+  await MediaPipe.remove(MODELS);
   if(worker){worker.terminate();worker=null;}
   modelReady=false;
   Tools.diag.log('models deleted');Tools.toast(t('deleted'));refreshModels();

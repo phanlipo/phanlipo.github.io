@@ -22,7 +22,7 @@
 <meta name="tool:share-target" content="audio/*, audio/ogg, audio/opus, .opus, .ogg, .oga, .m4a, .mp3, .wav, .webm">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-dU5Rob5RiskHEbnO98w/ZfDSGEg42W5KpN5bteSvBTg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-HWDK5QhRI68AD9Vs03gXWp59kOskZtr5CwiXRbEPnzA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -237,7 +237,7 @@ textarea#text{min-height:180px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 8371817ec76b</p>
+  <p class="footer-version">Version b247585d40a3</p>
   <!-- footer:end -->
 </footer>
 
@@ -425,7 +425,6 @@ function handle(m) {
     $('resultMeta').textContent = t('resultMeta', { model: modelLabel(), dev: t(m.device === 'webgpu' ? 'gpu' : 'cpu'), s: fmt(m.seconds, 0), d: mmss(audio.duration) });
     status(t(m.text ? 'done' : 'doneEmpty'), m.text ? 'ok' : 'warn');
     if (m.text) addHist({ t: Date.now(), file: audio.name, duration: audio.duration, model: $('model').value, text: m.text, chunks: m.chunks });
-    try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (_) {}
     updateModelInfo();
   } else if (m.type === 'error') {
     Tools.diag.log('transcribe failed', { stage: m.stage, error: String(m.message || '').slice(0, 160), online: navigator.onLine });

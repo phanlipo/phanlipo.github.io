@@ -71,4 +71,3 @@ Die Oberfläche ist allgemein: Karten in der Hand sind antippbar, wenn ein Zug m
 - Weitere Spiele: Schwimmen (31), Ablegespiele mit Sonderkarten (Mau-Mau-Varianten), Elfer raus, Doppelkopf.
 - Skat: Ramsch, Kontra/Re, angesagter Schneider/Schwarz, Skat zu viert. Rommé: Joker austauschen, Hand-Rommé doppelt. Solitaire: drei Karten aufdecken.
 - Wiederverbinden nach Abbruch (heute übernimmt der Computer).
-- `sea-battle` und `rock-paper-scissors` könnten ihre eingebaute Verbindung durch `assets/shared/p2p.js` ersetzen (gleiches Code-Format).

@@ -9,7 +9,7 @@ Live-Kamerabild → Gesichtspunkte (MediaPipe Face Landmarker, 478 Punkte) → j
 | `index.html` | Oberfläche, Kamera, WebGL-Zeichnen, gespeicherte Gesichter (Tools.keep), Foto, WebMCP |
 | `swap.js` | Logik ohne DOM (`FaceSwap`): Deckkraft am Rand, Vertex-Daten, Paare (wer bekommt welches Gesicht), Ausschnitt, Hautfarbe und Farbfaktor, Glätten |
 | `mesh.js` | Dreiecke des Face-Mesh (854) und Umriss in Reihenfolge – einmal aus `@mediapipe/tasks-vision` 1.2.3 erzeugt (siehe Kopf der Datei), kein Build-Schritt |
-| `face-worker.mjs` | MediaPipe mit Netzsperre gegen die Nutzungsstatistik (wie `face-aging`); VIDEO-Landmarker fürs Kamerabild, IMAGE-Landmarker für Fotos und „Aus Kamera“ |
+| `face-worker.mjs` | MediaPipe mit Netzsperre gegen die Nutzungsstatistik (`assets/shared/mediapipe-worker.mjs`); VIDEO-Landmarker fürs Kamerabild, IMAGE-Landmarker für Fotos und „Aus Kamera“ |
 | `heic-worker.js` | HEIC-Decoder (gemeinsamer Code in `assets/shared/`) |
 
 ## Entscheidungen
