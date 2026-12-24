@@ -30,6 +30,12 @@ test.describe('reader', () => {
     expect(G.surnames(m)[0]).toEqual(['Sommer', 12]);
   });
 
+  test('line endings: LF, CRLF and CR give the same family', () => {
+    const lf = SAMPLE.toString('utf8');
+    expect(lf).not.toContain('\r');
+    for (const eol of ['\r\n', '\r']) expect(G.read(Buffer.from(lf.replaceAll('\n', eol)))).toEqual(sample());
+  });
+
   test('CONT and CONC, shared notes, sources, events with type, age and cause', () => {
     const m = sample();
     const fr = m.people.get('@I18@');
