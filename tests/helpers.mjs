@@ -35,8 +35,10 @@ export const test = base.extend({
         const prefixes = m.content.split(',').map(s => s.trim()).filter(Boolean);
         // Speicher & Daten (storage-manager) manages and restores the data of every app – their declared prefixes count there
         if (window.STORAGE_CATALOG) prefixes.push(...window.STORAGE_CATALOG.apps.flatMap(a => a.storage));
-        // Shared by all apps on purpose (language, appearance, view, recently used, favourites and speech output, see AGENTS.md) – not part of any app's backup
-        const shared = ['tools.lang.v1', 'tools.theme.v1', 'tools.layout.v1', 'tools.recent.v1', 'tools.favorites.v1', 'tools.home-view.v1', 'tools.speech.v1'];
+        // Profile & Konto (profiles) deletes a profile with its data in every app with profiles
+        if (window.PROFILE_APPS) prefixes.push(...window.PROFILE_APPS.flatMap(a => a.storage || []));
+        // Shared by all apps on purpose (language, appearance, view, recently used, favourites, speech output, local profiles and the account for shared profiles, see AGENTS.md) – not part of any app's backup
+        const shared = ['tools.lang.v1', 'tools.theme.v1', 'tools.layout.v1', 'tools.recent.v1', 'tools.favorites.v1', 'tools.home-view.v1', 'tools.speech.v1', 'tools.profiles.v1', 'tools.account.v1'];
         return Object.keys(localStorage).filter(k => !shared.includes(k) && !prefixes.some(p => k.startsWith(p)));
       }).catch(() => []);
       problems.push(...undeclared.map(k => `undeclared localStorage key: ${k}`));
@@ -363,3 +365,27 @@ export const axe = page => {
   };
   return builder;
 };
+
+// Speech synthesis that records what is spoken; the test ends each line itself with __endLine()
+export async function mockSpeech(page) {
+  await page.addInitScript(() => {
+    window.__spoken = [];
+    window.__utter = null;
+    const voices = [
+      { name: 'Anna', lang: 'de-DE', voiceURI: 'anna', localService: true, default: true },
+      { name: 'Daniel', lang: 'en-GB', voiceURI: 'daniel', localService: true, default: false },
+    ];
+    const synth = {
+      paused: false,
+      getVoices: () => voices,
+      addEventListener: () => {},
+      speak: u => { window.__spoken.push({ text: u.text, lang: u.lang, rate: u.rate, voice: u.voice && u.voice.name }); window.__utter = u; },
+      cancel: () => { window.__cancelled = (window.__cancelled || 0) + 1; },
+      resume: () => {},
+    };
+    Object.defineProperty(window, 'speechSynthesis', { value: synth, configurable: true });
+    window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; this.lang = ''; } };
+    window.__endLine = () => { const u = window.__utter; window.__utter = null; u.onend(); };
+  });
+}
+export const spoken = page => page.evaluate(() => window.__spoken.map(s => s.text));

@@ -178,6 +178,7 @@
   $('btnPause').addEventListener('click', pause);
   $('btnLevel0').addEventListener('click', () => { sensor.wantRef = true; Tools.toast(t('recalDone')); Tools.diag.log('re-level'); });
   $('btnNew').addEventListener('click', async () => {
+    Tools.menu.close();
     if (phase === 'play' || phase === 'paused') {
       pause();
       if (!await Tools.confirm(t('newQ'), { action: 'reset' })) return;

@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Zahlenreihen</title>
+<meta name="description" content="Zahlenreihen vervollständigen: Aufgaben für Kinder in vier Stufen mit Tipps – und die Regel einer eigenen Reihe finden, auf Wunsch mit Formel.">
+<meta name="tool:tags" content="Freizeit, Kinder, Lernen">
+<meta name="tool:features" content="KI-Agent">  <!-- Liste in scripts/build.mjs (FEATURES); "KI-Agent" gehört zu tool:webmcp -->
+<meta name="tool:webmcp" content="get_task, answer, new_task, find_rule">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann die aktuelle Aufgabe lesen (die Lösung erst danach), eine Antwort prüfen lassen, eine neue Aufgabe stellen und die Regel einer Zahlenreihe finden.">
+<meta name="tool:webmcp-help-en" content="An AI agent can read the current task (the solution only afterwards), check an answer, set a new task and find the rule of a number sequence.">
+<meta name="tool:icon" content="number-123">
+<meta name="tool:color" content="#86198f">
+<meta name="tool:short-name" content="Zahlenreihen">
+<meta name="tool:title-en" content="Number Sequences">
+<meta name="tool:description-en" content="Complete number sequences: tasks for children in four levels with hints – and find the rule of your own sequence, with the formula if you like.">
+<meta name="tool:short-name-en" content="Sequences">
+<meta name="tool:storage" content="number-sequences.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-n7oE98dTYQO1vOyAejD6xxWmE2B5JGbgy6GaUkJy2v8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Zahlenreihen">
+<meta name="theme-color" content="#86198f">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+:root{--accent:#86198f;--accent-text:#ffffff;--page-width:620px}
+@media (prefers-color-scheme: dark){:root{--accent:#f0abfc;--accent-text:#2b0a30}}
+main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;gap:12px}
+main>.card{display:grid;gap:10px;padding:12px}
+main>.card[hidden]{display:none}
+main .card h2{margin:0;font-size:17px}
+.task-head{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:28px}
+.task-head .badge{font-size:14px;white-space:nowrap}
+
+/* ---------- The sequence: numbers with the step to the next one in between ---------- */
+.seq{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px 0}
+.seq li{display:flex;align-items:center}
+.num{min-width:50px;height:52px;padding:0 4px;box-sizing:border-box;display:grid;place-items:center;border:2px solid var(--border);border-radius:12px;
+  background:var(--surface-2);color:var(--text);font:inherit;font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.num.long{font-size:18px}
+/* Two sequences in turn (hint): every other number is round */
+.seq.pairs li:nth-child(even) .num{border-radius:28px;border-style:double;border-width:4px}
+.gap{border:2px dashed var(--accent);background:var(--surface);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.gap[aria-current="true"]{border-style:solid;box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}
+.gap:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.gap.wrong{border-color:var(--err);color:var(--err)}
+.found{border-color:var(--ok);background:var(--ok-bg)}
+.link{min-width:28px;padding:0 3px;box-sizing:border-box;text-align:center;color:var(--muted);font-size:14px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.link .ic{width:18px;height:18px}
+.link.on{color:var(--accent)}
+
+.status{margin:0;min-height:24px;font-weight:600}
+.status[data-state="ok"]{color:var(--ok)}
+.status[data-state="err"]{color:var(--err)}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;touch-action:manipulation}
+.keys button{min-height:48px;font-size:22px;font-weight:600;padding:0}
+.keys button .ic{width:26px;height:26px}
+.rule{margin:0;font-size:17px;font-weight:600}
+.formula{margin:8px 0;font-size:17px;overflow-wrap:anywhere}
+details.sub p{margin:8px 0}
+.form-field{margin:0}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.stats>:last-child{grid-column:1/-1}
+</style>
+</head>
+<body>
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Zahlenreihen</span></h1>
+  <p class="sub" data-i18n="sub">Regel entdecken, Lücke füllen</p>
+</header>
+
+<main>
+  <div class="seg" id="mode" role="group" aria-label="Was möchtest du tun?" data-i18n-attr="aria-label:modeL">
+    <button type="button" data-mode="practice"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#pencil"/></svg><span data-i18n="practice">Üben</span></button>
+    <button type="button" data-mode="own"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg><span data-i18n="own">Eigene Reihe</span></button>
+  </div>
+
+  <section class="card" id="practice" aria-labelledby="h-task">
+    <div class="seg" id="levels" role="group" aria-label="Schwierigkeit" data-i18n-attr="aria-label:levelL">
+      <button type="button" data-level="1" data-i18n="level.1">bis 20</button>
+      <button type="button" data-level="2" data-i18n="level.2">bis 100</button>
+      <button type="button" data-level="3" data-i18n="level.3">bis 1000</button>
+      <button type="button" data-level="4" data-i18n="level.4">Profi</button>
+    </div>
+    <div class="task-head"><h2 id="h-task" data-i18n="taskH">Welche Zahl fehlt?</h2><span class="badge" id="streak" hidden></span></div>
+    <ol class="seq" id="seq" aria-label="Zahlenreihe" data-i18n-attr="aria-label:seqL"></ol>
+    <p class="status" id="status" role="status"></p>
+    <p class="rule" id="hintRule" hidden></p>
+    <div class="keys" id="keys" role="group" aria-label="Zifferntasten" data-i18n-attr="aria-label:keysL">
+      <button type="button" class="btn" data-key="1">1</button>
+      <button type="button" class="btn" data-key="2">2</button>
+      <button type="button" class="btn" data-key="3">3</button>
+      <button type="button" class="btn" data-key="4">4</button>
+      <button type="button" class="btn" data-key="5">5</button>
+      <button type="button" class="btn" data-key="6">6</button>
+      <button type="button" class="btn" data-key="7">7</button>
+      <button type="button" class="btn" data-key="8">8</button>
+      <button type="button" class="btn" data-key="9">9</button>
+      <button type="button" class="btn" id="btnBack" aria-label="Letzte Ziffer löschen" title="Letzte Ziffer löschen" data-i18n-attr="aria-label:back; title:back"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#backspace"/></svg></button>
+      <button type="button" class="btn" data-key="0">0</button>
+      <button type="button" class="btn" id="btnHint" aria-label="Tipp" title="Tipp" data-i18n-attr="aria-label:hint; title:hint"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#bulb"/></svg></button>
+    </div>
+    <button type="button" class="btn primary block" id="btnCheck"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#check"/></svg><span data-i18n="check">Prüfen</span></button>
+    <div id="after" hidden>
+      <details class="sub" id="taskMore">
+        <summary data-i18n="more">Für Mathe-Profis: Formel und Reihe</summary>
+        <p class="formula" id="taskFormula"></p>
+        <p class="muted" data-i18n="legend">aₙ ist die Zahl an Platz n: a₁ ist die erste, a₂ die zweite.</p>
+        <p data-i18n="series">Zählt man die Zahlen zusammen, heißt das in der Mathematik „Reihe“:</p>
+        <p class="formula" id="taskSum"></p>
+        <p id="taskTrick"></p>
+      </details>
+    </div>
+    <button type="button" class="btn primary block" id="btnNext" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-right"/></svg><span data-i18n="next">Nächste Aufgabe</span></button>
+  </section>
+
+  <section class="card" id="own" aria-labelledby="h-own" hidden>
+    <h2 id="h-own" data-i18n="ownH">Wie geht deine Reihe weiter?</h2>
+    <form id="ownForm" novalidate>
+      <div class="form-field">
+        <label for="ownText" data-i18n="ownL">Mindestens 3 Zahlen, ein ? für eine Lücke</label>
+        <input type="text" id="ownText" maxlength="200" autocomplete="off" enterkeyhint="done" placeholder="2, 4, ?, 8" aria-describedby="ownError">
+      </div>
+      <p class="form-error" id="ownError" role="alert"></p>
+      <button type="submit" class="btn primary block" style="margin-top:12px"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg><span data-i18n="find">Regel finden</span></button>
+    </form>
+    <div id="ownResult" hidden>
+      <ol class="seq" id="ownSeq" aria-label="Zahlenreihe" data-i18n-attr="aria-label:seqL"></ol>
+      <p class="rule" id="ownRule" role="status" style="margin-top:12px"></p>
+      <p class="muted" id="ownNote" hidden></p>
+      <details class="sub" id="ownMore">
+        <summary data-i18n="more">Für Mathe-Profis: Formel und Reihe</summary>
+        <p class="formula" id="ownFormula"></p>
+        <p class="muted" data-i18n="legend">aₙ ist die Zahl an Platz n: a₁ ist die erste, a₂ die zweite.</p>
+        <p data-i18n="series">Zählt man die Zahlen zusammen, heißt das in der Mathematik „Reihe“:</p>
+        <p class="formula" id="ownSum"></p>
+        <p id="ownTrick"></p>
+      </details>
+    </div>
+    <div>
+      <p class="muted" id="exL" style="margin:0 0 6px" data-i18n="examples">Zum Ausprobieren:</p>
+      <div class="chips wrap" id="examples" role="group" aria-labelledby="exL"></div>
+    </div>
+  </section>
+</main>
+
+<section class="card" id="statsCard" aria-labelledby="h-stats" data-menu data-icon="trophy">
+  <h2 id="h-stats" data-i18n="stats">Geschafft</h2>
+  <div class="stats" id="stats"></div>
+  <p class="muted" data-i18n="statsHint">Klein darunter: beim ersten Versuch und ohne Tipp gelöst.</p>
+  <button type="button" class="btn" id="btnReset"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#restore"/></svg><span data-i18n="reset">Zurücksetzen</span></button>
+</section>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+  <div data-lang="de">
+  <p>In einer Zahlenreihe folgt jede Zahl einer Regel, zum Beispiel „immer plus 2“. Finde die Regel und fülle die Lücken – oder lass die App die Regel deiner eigenen Reihe finden.</p>
+  <h3>Üben</h3>
+  <ul>
+    <li>Zahl mit den Zifferntasten eingeben (am Computer auch mit der Tastatur) und auf <b>Prüfen</b> tippen. Bei zwei Lücken wechselst du durch Antippen.</li>
+    <li>Die Glühbirne gibt Tipps: erst die Schritte zwischen den Zahlen, dann die Regel in Worten, zuletzt die Lösung.</li>
+    <li>Bei jeder Aufgabe passt nur eine Lösung zu den Regeln, die die App kennt.</li>
+  </ul>
+  <h3>Stufen</h3>
+  <ul>
+    <li><b>bis 20</b> (etwa 1. Klasse): in gleichen Schritten vorwärts und rückwärts.</li>
+    <li><b>bis 100</b> (etwa 2. Klasse): größere Schritte, Verdoppeln, zwei Schritte im Wechsel.</li>
+    <li><b>bis 1000</b> (etwa 3. und 4. Klasse): auch Malnehmen, Teilen und Schritte, die wachsen; zwei Lücken.</li>
+    <li><b>Profi</b> (zum Knobeln): Quadrat-, Kubik-, Dreiecks- und Primzahlen, Fibonacci-Zahlen, gemischte Regeln und zwei Reihen im Wechsel.</li>
+  </ul>
+  <h3>Eigene Reihe</h3>
+  <ul>
+    <li>Ganze Zahlen mit Komma oder Leerzeichen trennen, ein ? steht für eine Lücke. Für schwierigere Regeln braucht die App vier oder fünf Zahlen.</li>
+    <li>Zu wenigen Zahlen passen oft mehrere Regeln. Die App zeigt die einfachste und nennt andere, die sie kennt.</li>
+  </ul>
+  <h3>Formel und Reihe</h3>
+  <p>Unter <b>Für Mathe-Profis</b> steht nach dem Lösen die Formel. Genau genommen heißt die Liste der Zahlen in der Mathematik „Folge“; eine „Reihe“ entsteht, wenn man sie zusammenzählt. Auch das siehst du dort.</p>
+  <h3>Gespeichert</h3>
+  <p>Stufe, laufende Aufgabe, deine eigene Reihe und die Zahl der gelösten Aufgaben bleiben nur in diesem Browser gespeichert (sichern und übertragen unter „Daten sichern“). Nichts wird an einen Server geschickt; die App läuft auch offline.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>In a number sequence every number follows a rule, for example “always plus 2”. Find the rule and fill the gaps – or let the app find the rule of your own sequence.</p>
+  <h3>Practise</h3>
+  <ul>
+    <li>Enter the number with the number keys (on a computer also with the keyboard) and tap <b>Check</b>. With two gaps, tap one to switch.</li>
+    <li>The light bulb gives hints: first the steps between the numbers, then the rule in words, finally the solution.</li>
+    <li>In every task only one solution fits the rules the app knows.</li>
+  </ul>
+  <h3>Levels</h3>
+  <ul>
+    <li><b>to 20</b> (about age 6): equal steps forwards and backwards.</li>
+    <li><b>to 100</b> (about age 7): bigger steps, doubling, two steps in turn.</li>
+    <li><b>to 1000</b> (about age 8 to 10): also multiplying, dividing and growing steps; two gaps.</li>
+    <li><b>Expert</b> (brain-teasers): square, cube, triangular and prime numbers, Fibonacci numbers, mixed rules and two sequences in turn.</li>
+  </ul>
+  <h3>Your own sequence</h3>
+  <ul>
+    <li>Separate whole numbers with commas or spaces; a ? stands for a gap. For harder rules the app needs four or five numbers.</li>
+    <li>Several rules often fit a few numbers. The app shows the simplest one and names others it knows.</li>
+  </ul>
+  <h3>Formula and series</h3>
+  <p>After solving, <b>For maths experts</b> shows the formula. In mathematics the list of numbers is called a “sequence”; adding them up makes a “series”. You can see that there too.</p>
+  <h3>Stored</h3>
+  <p>Level, current task, your own sequence and the number of solved tasks stay only in this browser (back them up or move them under “Back up data”). Nothing is sent to a server; the app also works offline.</p>
+  </div>
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann die aktuelle Aufgabe lesen (die Lösung erst danach), eine Antwort prüfen lassen, eine neue Aufgabe stellen und die Regel einer Zahlenreihe finden. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can read the current task (the solution only afterwards), check an answer, set a new task and find the rule of a number sequence. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <!-- Troubleshooting: keep in every app. The button copies Tools.diag.text() (see assets/common.js). -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version 0ccd7908f4df</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script src="engine.js"></script>
+<script>
+(function(){
+'use strict';
+Tools.i18n({
+  de:{
+    taskH2:'Welche Zahlen fehlen?',streak:'{n} in Folge',
+    gapEmpty:'Lücke {i}: leer',gapFilled:'Lücke {i}: {n}',
+    fill:'Tippe die fehlende Zahl ein.',fill2:'Tippe die fehlenden Zahlen ein.',
+    'right.0':'Richtig!','right.1':'Super, stimmt!','right.2':'Genau!','right.3':'Klasse gemacht!',
+    wrong:'Noch nicht richtig. Schau dir die Schritte zwischen den Zahlen an.',wrongSome:'Eine Zahl stimmt schon. Schau dir die andere noch einmal an.',
+    wrongHint:'Noch nicht richtig. Die Glühbirne hilft dir weiter.',
+    hintSteps:'Tipp: Achte auf die Schritte zwischen den Zahlen.',hintPairs:'Tipp: Hier wechseln sich zwei Reihen ab, eckig und rund.',
+    hintRule:'Tipp: Das ist die Regel.',shown:'So geht die Reihe.',
+    levelUp:'{n} in Folge – probier mal „{level}“!',
+    trick:'Trick zum schnellen Zusammenzählen: (erste + letzte Zahl) · Anzahl : 2, also ({a} + {b}) · {n} : 2 = {s}',
+    'e.empty':'Schreib zuerst deine Zahlen auf.','e.few':'Schreib mindestens 3 Zahlen auf.','e.number':'Bitte nur ganze Zahlen, getrennt mit Komma oder Leerzeichen, und ? für Lücken.',
+    'e.long':'Das sind zu viele Zahlen (höchstens 20).','e.big':'Eine Zahl ist zu groß.',
+    none:'Keine einfache Regel gefunden. Stimmen alle Zahlen? Eine Zahl mehr hilft oft auch.',
+    also:'Es passt auch: {rule} Dann geht es so weiter: {next}',noNext:'Danach geht es nicht mehr mit ganzen Zahlen weiter.',
+    solvedN:'{n} ohne Hilfe',best:'Längste Serie',resetQ:'Alle gezählten Aufgaben und die längste Serie auf null setzen?',
+    'mcp.answer':'Antwort geprüft','mcp.new':'Neue Aufgabe','mcp.rule':'Regel gesucht'
+  },
+  en:{
+    title:'Number Sequences',sub:'Discover the rule, fill the gap',modeL:'What would you like to do?',practice:'Practise',own:'Your own',
+    levelL:'Difficulty','level.1':'to 20','level.2':'to 100','level.3':'to 1000','level.4':'Expert',
+    taskH:'Which number is missing?',taskH2:'Which numbers are missing?',seqL:'Number sequence',keysL:'Number keys',streak:'{n} in a row',
+    back:'Delete last digit',hint:'Hint',check:'Check',next:'Next task',
+    more:'For maths experts: formula and series',legend:'aₙ is the number in place n: a₁ is the first, a₂ the second.',
+    series:'Adding the numbers up is called a “series” in mathematics:',
+    ownH:'How does your sequence go on?',ownL:'At least 3 numbers, a ? for a gap',find:'Find the rule',examples:'Try these:',
+    stats:'Solved',statsHint:'Small print: solved at the first try and without a hint.',reset:'Reset',
+    gapEmpty:'Gap {i}: empty',gapFilled:'Gap {i}: {n}',
+    fill:'Type in the missing number.',fill2:'Type in the missing numbers.',
+    'right.0':'Correct!','right.1':'Great, that’s it!','right.2':'Exactly!','right.3':'Well done!',
+    wrong:'Not right yet. Look at the steps between the numbers.',wrongSome:'One number is right. Have another look at the other one.',
+    wrongHint:'Not right yet. The light bulb can help you.',
+    hintSteps:'Hint: look at the steps between the numbers.',hintPairs:'Hint: two sequences take turns here, square and round.',
+    hintRule:'Hint: this is the rule.',shown:'This is how the sequence goes.',
+    levelUp:'{n} in a row – try “{level}”!',
+    trick:'Trick for adding quickly: (first + last number) · how many ÷ 2, so ({a} + {b}) · {n} ÷ 2 = {s}',
+    'e.empty':'Write down your numbers first.','e.few':'Write down at least 3 numbers.','e.number':'Whole numbers only, separated by commas or spaces, and ? for gaps.',
+    'e.long':'Those are too many numbers (20 at most).','e.big':'One number is too large.',
+    none:'No simple rule found. Are all the numbers right? One more number often helps too.',
+    also:'This fits too: {rule} Then it goes on like this: {next}',noNext:'After that it does not go on with whole numbers.',
+    solvedN:'{n} without help',best:'Longest streak',resetQ:'Set all counted tasks and the longest streak back to zero?',
+    'mcp.answer':'answer checked','mcp.new':'new task','mcp.rule':'rule looked up'
+  }
+});
+const S=Sequences,t=Tools.t,$=Tools.$;
+const LS='number-sequences.state.v1';
+const EXAMPLES=['3, 6, 12, 24','1, 4, ?, 16, 25','1, 1, 2, 3, 5, 8','2, 3, 5, 7, 11','1, 3, 7, 15'];
+const MAX_DIGITS=5;
+// "1.024" / "1,024", with a real minus sign
+const num=n=>Tools.fmt(n,0).replace('-','−');
+
+/* ---------- State ---------- */
+// task: { level, rule, gaps, entries: [text per gap], hint: 0–2, tries, wrong: [gap numbers], status: open|solved|shown };
+// the numbers themselves always come from the rule
+const count=v=>Number.isInteger(v)&&v>=0?v:0;
+const state=(()=>{
+  const s=Tools.load(LS,{})||{},stats={};
+  for(const l of [1,2,3,4]){const x=(s.stats||{})[l]||{};stats[l]={solved:count(x.solved),clean:count(x.clean)};}
+  return {mode:s.mode==='own'?'own':'practice',level:S.LEVELS[s.level]?Number(s.level):1,own:typeof s.own==='string'?s.own.slice(0,200):'',
+    streak:count(s.streak),best:count(s.best),stats,task:validTask(s.task)};
+})();
+let terms=[],active=0;
+const save=()=>Tools.save(LS,state);
+function validTask(k){
+  try{
+    if(!k||!S.LEVELS[k.level]||!['open','solved','shown'].includes(k.status))return null;
+    const n=S.lengthOf(k.level,k.rule),v=S.build(k.rule,n);
+    if(!v.every(x=>Number.isInteger(x)&&x>=0&&x<=S.LEVELS[k.level].max))return null;
+    if(!Array.isArray(k.gaps)||!k.gaps.length||!k.gaps.every(g=>Number.isInteger(g)&&g>=0&&g<n))return null;
+    return {level:k.level,rule:k.rule,gaps:k.gaps,entries:k.gaps.map((_,i)=>/^\d{1,5}$/.test((k.entries||[])[i])?k.entries[i]:''),
+      hint:Math.min(2,count(k.hint)),tries:count(k.tries),wrong:Array.isArray(k.wrong)?k.wrong:[],status:k.status};
+  }catch(_){return null;}
+}
+const open=()=>state.task.status==='open';
+const setTerms=()=>{terms=S.build(state.task.rule,S.lengthOf(state.task.level,state.task.rule));};
+
+function newTask(){
+  const last=terms.join();
+  let k;
+  for(let i=0;i<10;i++){k=S.make(state.level);if(k.terms.join()!==last)break;}
+  state.task={level:k.level,rule:k.rule,gaps:k.gaps,entries:k.gaps.map(()=>''),hint:0,tries:0,wrong:[],status:'open'};
+  setTerms();active=0;save();
+  Tools.diag.log('new task',{level:k.level,kind:k.rule.kind});
+}
+
+/* ---------- Showing a sequence ---------- */
+function cell(cls,n){
+  const el=document.createElement('span');
+  el.className='num'+(cls?' '+cls:'')+(num(n).length>4?' long':'');
+  el.textContent=num(n);
+  return el;
+}
+// cells: elements; labels: text between neighbours (null = arrow)
+function showSeq(ol,cells,labels){
+  ol.replaceChildren(...cells.map((c,i)=>{
+    const li=document.createElement('li');
+    li.append(c);
+    if(i<cells.length-1){
+      const s=document.createElement('span'),l=labels&&labels[i];
+      s.className='link'+(l?' on':'');
+      if(l)s.textContent=l;else s.innerHTML=Tools.icon('chevron-right');
+      li.append(s);
+    }
+    return li;
+  }));
+}
+// Rule for experts: formula, the numbers added up, the quick way for equal steps
+function showMore(p,rule,list){
+  const sum=list.reduce((a,b)=>a+b,0),br=n=>n<0?'('+num(n)+')':num(n);
+  $(p+'Formula').textContent=S.formula(rule,Tools.lang(),num);
+  $(p+'Sum').textContent=list.map(br).join(' + ')+' = '+num(sum);
+  const trick=rule.kind==='add'&&rule.d!==0;
+  $(p+'Trick').hidden=!trick;
+  $(p+'Trick').textContent=trick?t('trick',{a:br(list[0]),b:br(list[list.length-1]),n:num(list.length),s:num(sum)}):'';
+}
+
+/* ---------- Practice ---------- */
+let message=null; // [text key, state] after an action; null = the text that fits the task
+function status(){
+  const k=state.task;
+  if(message)return message;
+  if(k.status==='solved')return [{key:'right.0'},'ok'];
+  if(k.status==='shown')return [{key:'shown'},''];
+  if(k.hint===2)return [{key:'hintRule'},''];
+  if(k.hint===1)return [{key:k.rule.kind==='weave'?'hintPairs':'hintSteps'},''];
+  return [{key:k.gaps.length>1?'fill2':'fill'},''];
+}
+function renderTask(){
+  const k=state.task,isOpen=open(),hadFocus=document.activeElement&&document.activeElement.classList.contains('gap');
+  const labels=k.hint||!isOpen?S.steps(k.rule,terms,Tools.lang(),num):null;
+  showSeq($('seq'),terms.map((v,i)=>{
+    const g=k.gaps.indexOf(i);
+    if(g<0)return cell('',v);
+    if(!isOpen)return cell('found',v);
+    const b=document.createElement('button'),e=k.entries[g];
+    b.type='button';b.className='num gap'+(k.wrong.includes(g)?' wrong':'')+(e.length>3?' long':'');
+    b.dataset.gap=g;b.textContent=e||'?';
+    b.setAttribute('aria-label',t(e?'gapFilled':'gapEmpty',{i:g+1,n:e}));
+    if(g===active)b.setAttribute('aria-current','true');
+    return b;
+  }),labels&&labels.map((l,i)=>isOpen&&(k.gaps.includes(i)||k.gaps.includes(i+1))?'?':l)); // a step next to a gap would give it away
+  $('seq').classList.toggle('pairs',k.rule.kind==='weave'&&(k.hint>0||!isOpen));
+  if(hadFocus&&isOpen)focusGap();
+  $('h-task').textContent=t(k.gaps.length>1?'taskH2':'taskH');
+  const [msg,kind]=status();
+  $('status').textContent=t(msg.key,msg.values&&msg.values());
+  $('status').dataset.state=kind;
+  $('hintRule').hidden=isOpen&&k.hint<2;
+  $('hintRule').textContent=isOpen&&k.hint<2?'':S.describe(k.rule,Tools.lang(),num);
+  $('keys').hidden=$('btnCheck').hidden=!isOpen;
+  $('btnCheck').disabled=k.entries.some(e=>!e);
+  $('after').hidden=$('btnNext').hidden=isOpen;
+  if(!isOpen)showMore('task',k.rule,terms);
+  $('streak').hidden=state.streak<2;
+  $('streak').textContent=t('streak',{n:num(state.streak)});
+  for(const b of document.querySelectorAll('#levels button'))b.setAttribute('aria-pressed',String(Number(b.dataset.level)===state.level));
+}
+const focusGap=()=>{const b=document.querySelector(`#seq [data-gap="${active}"]`);if(b)b.focus({preventScroll:true});};
+function digit(d){
+  const k=state.task;
+  if(!open())return;
+  let e=k.wrong.includes(active)?'':k.entries[active]; // a wrong number is replaced, not continued
+  if(e==='0')e='';
+  if(e.length>=MAX_DIGITS)return;
+  k.entries[active]=e+d;
+  k.wrong=k.wrong.filter(g=>g!==active);
+  message=null;save();renderTask();
+}
+function back(){
+  const k=state.task;
+  if(!open())return;
+  k.entries[active]=k.wrong.includes(active)?'':k.entries[active].slice(0,-1);
+  k.wrong=k.wrong.filter(g=>g!==active);
+  message=null;save();renderTask();
+}
+function finish(how){
+  const k=state.task,clean=how==='solved'&&!k.tries&&!k.hint;
+  k.status=how;k.wrong=[];
+  state.streak=clean?state.streak+1:0;
+  state.best=Math.max(state.best,state.streak);
+  message=null;
+  if(how==='solved'){
+    const st=state.stats[k.level];st.solved++;if(clean)st.clean++;
+    message=[{key:'right.'+st.solved%4},'ok'];
+    if(clean&&state.streak%5===0&&k.level<4){const n=state.streak;message=[{key:'levelUp',values:()=>({n:num(n),level:t('level.'+(k.level+1))})},'ok'];}
+  }
+}
+// Checks the entered numbers; returns true if all are right
+function check(){
+  const k=state.task;
+  if(!open()||k.entries.some(e=>!e))return false;
+  k.wrong=k.gaps.map((_,g)=>g).filter(g=>Number(k.entries[g])!==terms[k.gaps[g]]);
+  const right=!k.wrong.length;
+  if(right)finish('solved');
+  else{
+    k.tries++;active=k.wrong[0];
+    message=[{key:k.wrong.length<k.gaps.length?'wrongSome':k.tries>1&&!k.hint?'wrongHint':'wrong'},'err'];
+  }
+  Tools.diag.log('checked',{level:k.level,kind:k.rule.kind,right,tries:k.tries});
+  save();render();
+  return right;
+}
+// Hints: 1. the steps, 2. the rule in words, then the solution
+function hint(){
+  const k=state.task;
+  if(!open())return;
+  message=null;
+  if(k.hint<2)k.hint++;else finish('shown');
+  Tools.diag.log('hint',{hint:k.hint,status:k.status});
+  save();render();
+  if(!open())$('btnNext').focus({preventScroll:true});
+}
+function next(){message=null;newTask();render();focusGap();}
+
+/* ---------- Your own sequence ---------- */
+let ownFound=null; // { values, rules } of the last search
+function find(text){
+  const p=S.parse(text);
+  ownFound=p.error?{error:p.error}:{values:p.values,rules:S.solve(p.values)};
+  state.own=text.slice(0,200);save();
+  Tools.diag.log('rule search',{error:p.error||null,numbers:p.values?p.values.length:0,rules:ownFound.rules?ownFound.rules.map(r=>r.kind).join():''});
+  return ownFound;
+}
+function renderOwn(){
+  const f=ownFound,rule=f&&f.rules&&f.rules[0];
+  $('ownError').textContent=f&&f.error?t('e.'+f.error):f&&!rule?t('none'):'';
+  $('ownText').setAttribute('aria-invalid',String(!!(f&&f.error)));
+  $('ownResult').hidden=!rule;
+  $('examples').replaceChildren(...EXAMPLES.map(x=>{const b=document.createElement('button');b.type='button';b.textContent=x;b.dataset.example=x;return b;}));
+  if(!rule)return;
+  const n=f.values.length,x=S.extend(rule,n,3),all=[...x.terms,...x.next];
+  const pairs=rule.kind==='weave';
+  showSeq($('ownSeq'),all.map((v,i)=>cell(i>=n||f.values[i]===null?'found':'',v)),S.steps(rule,all,Tools.lang(),num));
+  $('ownSeq').classList.toggle('pairs',pairs);
+  $('ownRule').textContent=S.describe(rule,Tools.lang(),num);
+  const other=f.rules[1];
+  const notes=[];
+  if(x.next.length<3)notes.push(t('noNext'));
+  if(other)notes.push(t('also',{rule:S.describe(other,Tools.lang(),num),next:S.extend(other,n,3).next.map(num).join('; ')}));
+  $('ownNote').hidden=!notes.length;
+  $('ownNote').textContent=notes.join(' ');
+  showMore('own',rule,x.terms);
+}
+
+/* ---------- All ---------- */
+function renderStats(){
+  const box=(b,label,small)=>{
+    const d=document.createElement('div'),v=document.createElement('b'),s=document.createElement('span');
+    d.className='stat-box';v.textContent=b;s.textContent=label;d.append(v,s);
+    if(small){const m=document.createElement('small');m.textContent=small;d.append(m);}
+    return d;
+  };
+  $('stats').replaceChildren(...[1,2,3,4].map(l=>box(num(state.stats[l].solved),t('level.'+l),t('solvedN',{n:num(state.stats[l].clean)}))),box(num(state.best),t('best')));
+}
+function render(){
+  for(const b of document.querySelectorAll('#mode button'))b.setAttribute('aria-pressed',String(b.dataset.mode===state.mode));
+  $('practice').hidden=state.mode!=='practice';
+  $('own').hidden=state.mode!=='own';
+  renderTask();renderOwn();renderStats();
+}
+function setMode(m){state.mode=m;save();}
+function setLevel(l){state.level=l;if(state.task.level!==l||!open()){message=null;newTask();}save();}
+
+for(const b of document.querySelectorAll('#mode button'))b.addEventListener('click',()=>{setMode(b.dataset.mode);render();});
+for(const b of document.querySelectorAll('#levels button'))b.addEventListener('click',()=>{setLevel(Number(b.dataset.level));render();});
+for(const b of document.querySelectorAll('#keys [data-key]'))b.addEventListener('click',()=>digit(b.dataset.key));
+$('btnBack').addEventListener('click',back);
+$('btnHint').addEventListener('click',hint);
+$('btnCheck').addEventListener('click',()=>{if(check())$('btnNext').focus({preventScroll:true});});
+$('btnNext').addEventListener('click',next);
+$('seq').addEventListener('click',e=>{const b=e.target.closest('.gap');if(b){active=Number(b.dataset.gap);renderTask();focusGap();}});
+$('ownForm').addEventListener('submit',e=>{e.preventDefault();find($('ownText').value);renderOwn();if(ownFound.rules&&ownFound.rules.length)$('ownText').blur();});
+$('examples').addEventListener('click',e=>{const b=e.target.closest('[data-example]');if(!b)return;$('ownText').value=b.dataset.example;find(b.dataset.example);renderOwn();$('own').scrollIntoView({block:'start'});});
+$('btnReset').addEventListener('click',async()=>{
+  if(!await Tools.confirm(t('resetQ'),{action:'reset'}))return;
+  for(const l of [1,2,3,4])state.stats[l]={solved:0,clean:0};
+  state.streak=state.best=0;save();render();
+});
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey||e.defaultPrevented||state.mode!=='practice'||!open())return;
+  const el=e.target instanceof Element?e.target:null;
+  if(document.querySelector('dialog[open]')||el&&el.closest('input,textarea,select,[contenteditable]'))return;
+  if(/^\d$/.test(e.key)){e.preventDefault();digit(e.key);}
+  else if(e.key==='Backspace'){e.preventDefault();back();}
+  else if(e.key==='Enter'&&!(el&&el.closest('button:not(.gap),a,summary'))){e.preventDefault();if(check())$('btnNext').focus({preventScroll:true});}
+});
+
+if(state.task&&state.task.level===state.level)setTerms();else newTask();
+active=Math.max(0,state.task.entries.findIndex(e=>!e));
+$('ownText').value=state.own;
+if(state.own)find(state.own);
+render();
+Tools.onLang(render);
+Tools.diag.info(()=>({mode:state.mode,level:state.level,kind:state.task.rule.kind,status:state.task.status,hint:state.task.hint,tries:state.task.tries,streak:state.streak,stats:state.stats}));
+
+/* ---------- WebMCP (see AGENTS.md "WebMCP"): rules in English, the solution only once the task is over ---------- */
+const LEVEL_NAMES={1:'to_20',2:'to_100',3:'to_1000',4:'expert'};
+const viewTask=()=>{
+  const k=state.task,over=!open();
+  return Object.assign({level:LEVEL_NAMES[k.level],status:k.status,sequence:terms.map((v,i)=>k.gaps.includes(i)&&!over?null:v),missing:k.gaps.length,wrong_tries:k.tries,streak:state.streak},
+    k.hint>1||over?{rule:S.describe(k.rule,'en')}:{},over?{solution:k.gaps.map(i=>terms[i]),formula:S.formula(k.rule,'en')}:{});
+};
+Tools.mcp.register({
+  name:'get_task',title:'Read the task',readOnly:true,
+  description:'Reads the current number sequence task: the sequence (null = missing number), level, status (open, solved, shown), number of wrong tries and the streak of tasks solved at the first try. The rule and the solution are only included once the task is over (the rule also after the user took the second hint).',
+  execute:viewTask
+});
+Tools.mcp.register({
+  name:'answer',title:'Check an answer',label:'mcp.answer',
+  description:'Enters the missing numbers of the current task from left to right and checks them, as if the user typed them in and pressed Check. Counts like an answer of the user. Returns whether all are right and the task afterwards (same as get_task).',
+  inputSchema:{type:'object',properties:{numbers:{type:'array',minItems:1,maxItems:2,items:{type:'integer',minimum:0,maximum:99999},description:'One number per gap, from left to right.'}},required:['numbers'],additionalProperties:false},
+  execute:({numbers})=>{
+    const k=state.task;
+    if(!open())throw new Error('This task is over – start the next one with new_task.');
+    if(numbers.length!==k.gaps.length)throw new Error(`This task has ${k.gaps.length} missing number(s).`);
+    setMode('practice');
+    k.entries=numbers.map(String);
+    const right=check();
+    return Object.assign({right},viewTask());
+  }
+});
+Tools.mcp.register({
+  name:'new_task',title:'Set a new task',label:'mcp.new',
+  description:'Shows a new random number sequence task, replacing the current one. Returns it (same as get_task, without the solution).',
+  inputSchema:{type:'object',properties:{level:{type:'string',enum:Object.values(LEVEL_NAMES),description:'Difficulty: numbers to 20, 100 or 1000, or expert (squares, primes, Fibonacci, mixed rules). Default: the current level.'}},additionalProperties:false},
+  execute:({level})=>{
+    if(level)state.level=Number(Object.keys(LEVEL_NAMES).find(l=>LEVEL_NAMES[l]===level));
+    setMode('practice');message=null;newTask();render();
+    return viewTask();
+  }
+});
+Tools.mcp.register({
+  name:'find_rule',title:'Find the rule of a sequence',label:'mcp.rule',
+  description:'Finds the rule of a sequence of whole numbers, fills its gaps and continues it, shown in the app under "Eigene Reihe". Returns every rule the app knows that fits, simplest first, each with a description, a formula, the filled sequence and the next numbers; an empty list if none fits.',
+  inputSchema:{type:'object',properties:{sequence:{type:'string',minLength:1,maxLength:200,description:'At least 3 and at most 20 whole numbers separated by commas or spaces; "?" marks a gap, e.g. "1, 4, ?, 16".'}},required:['sequence'],additionalProperties:false},
+  execute:({sequence})=>{
+    const p=S.parse(sequence);
+    if(p.error)throw new Error({few:'At least 3 numbers are needed.',long:'At most 20 numbers.',big:'Numbers up to 1,000,000,000 only.'}[p.error]||'Only whole numbers separated by commas or spaces, "?" for a gap.');
+    setMode('own');$('ownText').value=sequence;
+    const f=find(sequence);
+    render();
+    return {rules:f.rules.map(r=>{const x=S.extend(r,p.values.length,3);return {rule:S.describe(r,'en'),formula:S.formula(r,'en'),sequence:x.terms,next:x.next};})};
+  }
+});
+})();
+</script>
+</body>
+</html>

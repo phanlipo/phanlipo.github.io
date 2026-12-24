@@ -21,7 +21,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can read the state, play and pause, mute tracks or turn them down and set tempo and metronome. It cannot record.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GOhW0zL4TKrNCHoFQ+gA8jye1oxGpK+EptUQLecQxyU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3RDVrt/cnRxJraVG6pOw+EeO7m9RhZRWHuQ2eFVVtOI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -48,7 +48,6 @@ main{max-width:var(--page-width);margin-inline:auto;padding:8px;display:flex;fle
 .beats i.on{background:var(--accent);border-color:var(--accent)}
 .looper[data-state="countin"] .beats i.on{background:var(--rec);border-color:var(--rec)}
 .status{flex:none;text-align:center;min-height:24px;margin:0;font-weight:600;font-size:15px}
-.status.err{color:var(--err)}
 
 /* ---------- Tracks ---------- */
 .tracks{flex:1;min-height:72px;overflow-y:auto;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;--pos:0}
@@ -244,11 +243,12 @@ main{max-width:var(--page-width);margin-inline:auto;padding:8px;display:flex;fle
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version d3a5d09be2d0</p>
+  <p class="footer-version">Version 9eec16d282e7</p>
   <!-- footer:end -->
 </footer>
 
 <script src="../assets/common.js"></script>
+<script src="../assets/shared/wav.js"></script>
 <script>
 (function(){
 'use strict';
@@ -269,7 +269,7 @@ de:{
   track:'Spur {n}',mute:'Spur {n} stumm',del:'Spur {n} löschen',vol:'Lautstärke Spur {n}',recRow:'Spur {n} – Aufnahme …',
   latAuto:'Verzögerung automatisch ausgleichen ({n} ms)',latAutoUnknown:'Verzögerung automatisch ausgleichen',
   confirmClear:'Alle Spuren löschen? Das lässt sich nicht rückgängig machen.',cleared:'Alle Spuren gelöscht.',
-  saved:'Gespeichert: {name}',shareTitle:'Loop',shareFail:'Teilen hat nicht geklappt.',
+  saved:'Gespeichert: {name}',shareTitle:'Loop',
   'err.api':'Dieser Browser kann nicht auf das Mikrofon zugreifen.','err.denied':'Zugriff auf das Mikrofon wurde abgelehnt.',
   'err.none':'Kein Mikrofon gefunden.','err.mic':'Mikrofon-Fehler: {m}','err.audio':'Dieser Browser kann keine Töne abspielen.',
   'err.worklet':'Dieser Browser kann nicht aufnehmen (AudioWorklet fehlt). Bitte einen aktuellen Browser verwenden.',
@@ -296,7 +296,7 @@ en:{
   track:'Track {n}',mute:'Mute track {n}',del:'Delete track {n}',vol:'Volume track {n}',recRow:'Track {n} – recording …',
   latAuto:'Make up for the delay automatically ({n} ms)',latAutoUnknown:'Make up for the delay automatically',
   confirmClear:'Delete all tracks? This cannot be undone.',cleared:'All tracks deleted.',
-  saved:'Saved: {name}',shareTitle:'Loop',shareFail:'Sharing did not work.',
+  saved:'Saved: {name}',shareTitle:'Loop',
   'err.api':'This browser cannot access the microphone.','err.denied':'Access to the microphone was denied.',
   'err.none':'No microphone found.','err.mic':'Microphone error: {m}','err.audio':'This browser cannot play sound.',
   'err.worklet':'This browser cannot record (AudioWorklet missing). Please use an up-to-date browser.',
@@ -597,19 +597,10 @@ function mixdown(repeats){
   if(peak>.99){const k=.99/peak;for(let i=0;i<out.length;i++)out[i]*=k;}
   return out;
 }
-function wav(d,sr){
-  const n=d.length,b=new ArrayBuffer(44+n*2),v=new DataView(b);
-  const str=(o,x)=>{for(let i=0;i<x.length;i++)v.setUint8(o+i,x.charCodeAt(i));};
-  str(0,'RIFF');v.setUint32(4,36+n*2,true);str(8,'WAVE');str(12,'fmt ');v.setUint32(16,16,true);
-  v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);
-  str(36,'data');v.setUint32(40,n*2,true);
-  for(let i=0;i<n;i++){const x=Math.max(-1,Math.min(1,d[i]));v.setInt16(44+i*2,Math.round(x<0?x*32768:x*32767),true);}
-  return b;
-}
 function exportFile(){
   const p=n=>String(n).padStart(2,'0'),d=new Date();
   const name=`loop-${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.wav`;
-  const f=new File([wav(mixdown(s.repeats),ctx.sampleRate)],name,{type:'audio/wav'});
+  const f=new File([Wav.encode([mixdown(s.repeats)],ctx.sampleRate)],name,{type:'audio/wav'});
   Tools.diag.log('export',{repeats:s.repeats,bytes:f.size,tracks:tracks.filter(tr=>!tr.muted&&tr.vol).length});
   return f;
 }
@@ -623,8 +614,7 @@ const canShareFiles=Tools.canShareFile('x.wav','audio/wav');
 $('btnShare').hidden=!canShareFiles;
 $('btnShare').addEventListener('click',async()=>{
   if(!tracks.length)return;
-  try{await navigator.share({files:[exportFile()],title:t('shareTitle')});}
-  catch(e){if(e.name!=='AbortError'){Tools.diag.log('share failed',{name:e.name});Tools.toast(t('shareFail'));}}
+  await Tools.share({files:[exportFile()],title:t('shareTitle')});
 });
 
 /* ---------- UI ---------- */

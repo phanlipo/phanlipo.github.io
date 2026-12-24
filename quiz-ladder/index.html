@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Quiz-Leiter</title>
+<meta name="description" content="Quizspiel mit 15 Fragen, die immer schwerer werden: Punkte sammeln, Sicherheitsstufen erreichen, drei Joker klug einsetzen – oder rechtzeitig aussteigen.">
+<meta name="tool:tags" content="Freizeit, Spiele, Lernen">
+<meta name="tool:features" content="KI-Agent">
+<meta name="tool:icon" content="stairs-up">
+<meta name="tool:color" content="#0f766e">
+<meta name="tool:short-name" content="Quiz-Leiter">
+<meta name="tool:title-en" content="Quiz Ladder">
+<meta name="tool:description-en" content="Quiz game with 15 questions that get harder and harder: collect points, reach the safe levels, use three jokers wisely – or stop in time.">
+<meta name="tool:short-name-en" content="Quiz Ladder">
+<meta name="tool:storage" content="quiz-ladder.">
+<meta name="tool:webmcp" content="get_game, answer, use_joker, next_question, take_points, new_game">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann mitspielen: die aktuelle Frage mit den Antworten lesen (die richtige erst, wenn geantwortet ist), antworten, Joker einsetzen, zur nächsten Frage gehen, aussteigen und ein neues Spiel starten. Jeder Zug erscheint sofort im Spiel.">
+<meta name="tool:webmcp-help-en" content="An AI agent can play along: read the current question with its answers (the right one only once it has been answered), answer, use jokers, go on to the next question, stop and take the points, and start a new game. Every move shows up in the game right away.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-p5AvW6d8dhFdG08k1Z8OrW+eXm6HAZSJeEXzzzwXp4Q='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Quiz-Leiter">
+<meta name="theme-color" content="#0f766e">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+:root{--accent:#0f766e;--accent-text:#ffffff}
+@media (prefers-color-scheme: dark){:root{--accent:#5fd4c4;--accent-text:#06201d}}
+main{max-width:1100px;margin-inline:auto;padding:8px;display:grid;gap:12px;align-content:start}
+@media (min-width:861px){main{grid-template-columns:minmax(0,1fr) 250px;align-items:start;padding:12px}}
+.play{display:flex;flex-direction:column;gap:12px;padding:12px;min-width:0}
+
+/* ---------- Progress: step and points, compact ladder ---------- */
+.info-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 12px;font-size:15px}
+.info-row>*{white-space:nowrap;font-variant-numeric:tabular-nums}
+.info-row .muted{color:var(--muted);font-size:14px}
+.strip{display:grid;grid-template-columns:repeat(15,minmax(0,1fr));gap:3px;margin:0;padding:0;list-style:none}
+.strip li{height:8px;border-radius:4px;background:var(--surface-2);border:1px solid var(--border)}
+.strip li.safe{height:12px;margin-block-start:-2px;border-color:var(--text)}
+.strip li.done{background:var(--accent);border-color:var(--accent)}
+.strip li.now{background:var(--text);border-color:var(--text)}
+
+/* ---------- Question and answers ---------- */
+.play .question{margin:4px 0 0;font-size:20px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+.answers{display:grid;gap:8px;container-type:inline-size}
+@container (min-width:520px){.answers .ans-grid{grid-template-columns:1fr 1fr}}
+.ans-grid{display:grid;gap:8px}
+.ans{display:flex;align-items:center;gap:10px;min-height:56px;padding:8px 12px;margin:0;border:2px solid var(--border);border-radius:12px;
+  background:var(--surface);color:var(--text);font:inherit;font-size:17px;text-align:start;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.ans:hover:not(:disabled){border-color:var(--accent)}
+.ans:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.ans .letter{flex:none;width:32px;height:32px;display:grid;place-items:center;border-radius:50%;background:var(--surface-2);font-weight:700}
+.ans .txt{min-width:0;overflow-wrap:anywhere}
+.ans[aria-pressed="true"]{border-color:var(--accent);background:var(--accent);color:var(--accent-text)}
+.ans[aria-pressed="true"] .letter{background:var(--accent-text);color:var(--accent)}
+.ans:disabled{cursor:default}
+.ans[data-state="right"]{border-color:var(--ok);background:var(--ok-bg);color:var(--text)}
+.ans[data-state="right"] .letter{background:var(--ok);color:var(--bg)}
+.ans[data-state="wrong"]{border-color:var(--err);background:var(--err-bg);color:var(--text)}
+.ans[data-state="wrong"] .letter{background:var(--err);color:var(--bg)}
+.ans[data-state="cut"]{border-style:dashed;background:transparent;color:var(--muted)}
+.ans[data-state="cut"] .txt{visibility:hidden}
+.ans[data-state="right"],.ans[data-state="wrong"]{animation:flash .5s ease-out}
+@keyframes flash{40%{transform:scale(1.02)}}
+@media (prefers-reduced-motion: reduce){.ans[data-state]{animation:none}}
+
+.status{margin:0;min-height:24px;text-align:center;font-weight:600;font-size:17px}
+.status[data-state="right"],.status[data-state="won"]{color:var(--ok)}
+.status[data-state="lost"]{color:var(--err)}
+.result{display:grid;justify-items:center;gap:4px;text-align:center;padding:8px 0}
+.result .ic{width:44px;height:44px;color:var(--accent)}
+.result .big{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums;margin:0}
+.result p{margin:0}
+.actions{display:grid}
+.actions .btn{min-height:52px;font-size:17px;font-weight:600}
+.jokers{border-top:1px solid var(--border);padding-top:6px}
+.jokers>button[data-armed="true"]{background:var(--accent);color:var(--accent-text);font-weight:600}
+.jokers>button[data-armed="true"]:disabled{color:var(--accent-text)}
+
+/* ---------- Intro ---------- */
+.intro{display:grid;gap:12px}
+.intro h2{margin:0}
+.intro ul{margin:0;padding-inline-start:20px;display:grid;gap:4px}
+
+/* ---------- Full ladder (wide screens) ---------- */
+.ladder{display:none;padding:12px}
+@media (min-width:861px){.ladder{display:block;position:sticky;top:12px}}
+.ladder h2{margin:0 0 8px;font-size:17px}
+.ladder ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column-reverse;gap:2px}
+.ladder li{display:flex;align-items:center;gap:8px;padding:4px 8px;border-radius:8px;font-variant-numeric:tabular-nums}
+.ladder li .n{width:22px;color:var(--muted);text-align:end}
+.ladder li .p{flex:1;text-align:end;font-weight:600}
+.ladder li .ic{width:18px;height:18px}
+.ladder li.safe .p{color:var(--accent)}
+.ladder li.done{color:var(--muted)}
+.ladder li.done .p{color:var(--muted);font-weight:400}
+.ladder li.now{background:var(--accent);color:var(--accent-text)}
+.ladder li.now :is(.n,.p){color:var(--accent-text)}
+
+/* ---------- Menu cards ---------- */
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+@media (min-width:480px){.stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.stats .stat-box span{font-size:13px;color:var(--muted)}
+.muted-info{color:var(--muted);margin:0;font-size:14px;text-align:center}
+</style>
+</head>
+<body class="stage">
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Quiz-Leiter</span></h1>
+  <p class="sub" data-i18n="sub">15 Fragen bis ganz nach oben</p>
+</header>
+
+<main>
+  <section class="card intro" id="intro" aria-labelledby="h-intro" hidden>
+    <h2 id="h-intro" data-i18n="introH">Wie weit kommst du?</h2>
+    <ul>
+      <li data-i18n="intro1">15 Fragen mit je vier Antworten – jede Stufe etwas schwerer.</li>
+      <li data-i18n="intro2">Nach Frage 5 und 10 sind die Punkte sicher.</li>
+      <li data-i18n="intro3">Eine falsche Antwort beendet das Spiel. Du darfst vorher aussteigen und die Punkte mitnehmen.</li>
+      <li data-i18n="intro4">Drei Joker, jeder einmal: zwei falsche Antworten weg, Frage tauschen, zweiter Versuch.</li>
+    </ul>
+    <button type="button" class="btn primary block" id="btnStart"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-play"/></svg><span data-i18n="start">Spiel starten</span></button>
+  </section>
+
+  <section class="card play" id="play" aria-label="Spiel" data-i18n-attr="aria-label:playLabel" hidden>
+    <div class="info-row">
+      <b id="stepText"></b>
+      <span class="muted" id="pointsText"></span>
+    </div>
+    <ol class="strip" id="strip" aria-hidden="true"></ol>
+    <h2 class="question" id="question"></h2>
+    <div class="answers">
+      <div class="ans-grid" id="answers" role="group" aria-labelledby="question">
+        <button type="button" class="ans" data-i="0" aria-pressed="false"><span class="letter">A</span><span class="txt"></span></button>
+        <button type="button" class="ans" data-i="1" aria-pressed="false"><span class="letter">B</span><span class="txt"></span></button>
+        <button type="button" class="ans" data-i="2" aria-pressed="false"><span class="letter">C</span><span class="txt"></span></button>
+        <button type="button" class="ans" data-i="3" aria-pressed="false"><span class="letter">D</span><span class="txt"></span></button>
+      </div>
+    </div>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+    <div class="result" id="result" hidden>
+      <span id="resultIcon"></span>
+      <p class="big" id="resultPoints"></p>
+      <p id="resultText"></p>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn primary" id="btnAnswer" disabled><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#check"/></svg><span data-i18n="answer">Antworten</span></button>
+      <button type="button" class="btn primary" id="btnNext" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-right"/></svg><span data-i18n="next">Nächste Frage</span></button>
+      <button type="button" class="btn primary" id="btnNew" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#plus"/></svg><span data-i18n="newGame">Neues Spiel</span></button>
+    </div>
+    <p class="muted-info" id="answerHint" data-i18n="answerHint" hidden>Erst eine Antwort antippen.</p>
+    <div class="toolbar jokers" id="jokers" role="group" aria-label="Joker und Aussteigen" data-i18n-attr="aria-label:jokersLabel">
+      <button type="button" data-j="cut" aria-label="Joker: zwei falsche Antworten entfernen" title="Joker: zwei falsche Antworten entfernen" data-i18n-attr="aria-label:j.cutT;title:j.cutT"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#scissors"/></svg><span class="tb-label" data-i18n="j.cut">Zwei weg</span></button>
+      <button type="button" data-j="swap" aria-label="Joker: Frage tauschen" title="Joker: Frage tauschen" data-i18n-attr="aria-label:j.swapT;title:j.swapT"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrows-exchange"/></svg><span class="tb-label" data-i18n="j.swap">Tauschen</span></button>
+      <button type="button" data-j="retry" aria-label="Joker: zweiter Versuch" title="Joker: zweiter Versuch bei dieser Frage" data-i18n-attr="aria-label:j.retryT;title:j.retryT"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#repeat"/></svg><span class="tb-label" data-i18n="j.retry">2. Versuch</span></button>
+      <button type="button" id="btnStop" aria-label="Aussteigen und Punkte nehmen" title="Aussteigen und Punkte nehmen" data-i18n-attr="aria-label:stopT;title:stopT"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#coin"/></svg><span class="tb-label" data-i18n="stop">Aussteigen</span></button>
+    </div>
+  </section>
+
+  <aside class="card ladder" aria-labelledby="h-ladder">
+    <h2 id="h-ladder" data-i18n="ladder">Punkteleiter</h2>
+    <ol id="ladder"></ol>
+  </aside>
+
+  <section class="card" id="statsCard" aria-labelledby="h-stats" data-menu data-icon="trophy">
+    <h2 id="h-stats" data-i18n="stats">Statistik</h2>
+    <div class="stats">
+      <div class="stat-box"><b id="stGames">0</b><span data-i18n="st.games">Spiele</span></div>
+      <div class="stat-box"><b id="stWon">0</b><span data-i18n="st.won">Ganz oben</span></div>
+      <div class="stat-box"><b id="stBest">0</b><span data-i18n="st.best">Bestes Ergebnis</span></div>
+      <div class="stat-box"><b id="stAvg">0</b><span data-i18n="st.avg">Durchschnitt</span></div>
+    </div>
+    <div class="row" style="margin-top:10px"><button type="button" class="btn" id="btnResetStats"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#restore"/></svg><span data-i18n="resetStats">Statistik zurücksetzen</span></button></div>
+  </section>
+</main>
+
+<div class="menu-list" data-menu>
+  <button type="button" id="btnRestart"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#plus"/></svg><span data-i18n="newGame">Neues Spiel</span></button>
+</div>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+  <div data-lang="de">
+  <p>Ein Quizspiel für eine Person oder eine Runde, die gemeinsam rät: 15 Fragen mit je vier Antworten, von leicht bis richtig schwer. Wer alle 15 richtig beantwortet, steht mit 100.000 Punkten ganz oben auf der Leiter.</p>
+  <h3>Bedienung</h3>
+  <ul>
+    <li>Eine Antwort antippen (sie wird farbig markiert), dann <b>Antworten</b>. Bis dahin lässt sich die Wahl noch ändern. Am Computer gehen auch die Tasten A–D bzw. 1–4 und Enter.</li>
+    <li>Grün ist richtig, Rot falsch – bei einer falschen Antwort zeigt das Spiel die richtige.</li>
+    <li>Nach einer richtigen Antwort geht es mit <b>Nächste Frage</b> weiter.</li>
+    <li>Oben steht, um wie viele Punkte es geht und was schon sicher ist. Die Leiste darunter zeigt die 15 Stufen, die Sicherheitsstufen sind etwas höher. Auf großen Bildschirmen steht die ganze Punkteleiter daneben.</li>
+    <li>Nach dem Aussteigen zeigt das Spiel, welche Antwort richtig gewesen wäre.</li>
+    <li>Im Menü ☰: <b>Neues Spiel</b> und die <b>Statistik</b>.</li>
+  </ul>
+  <h3>Punkte und Sicherheitsstufen</h3>
+  <ul>
+    <li>Die Leiter: 50, 100, 200, 300, <b>500</b>, 1.000, 2.000, 3.000, 5.000, <b>10.000</b>, 15.000, 25.000, 50.000, 75.000, 100.000 Punkte.</li>
+    <li>Wer Frage 5 (500 Punkte) bzw. Frage 10 (10.000 Punkte) richtig beantwortet hat, behält diese Punkte auch bei einer späteren falschen Antwort.</li>
+    <li><b>Aussteigen</b> beendet das Spiel vor der Antwort und nimmt die Punkte der letzten richtigen Antwort mit. Das lohnt sich, wenn du dir unsicher bist und die nächste Sicherheitsstufe weit weg ist.</li>
+  </ul>
+  <h3>Joker</h3>
+  <ul>
+    <li>Jeder Joker lässt sich einmal pro Spiel einsetzen, nur bevor geantwortet ist; mehrere bei derselben Frage sind erlaubt.</li>
+    <li><b>Zwei weg</b> streicht zwei falsche Antworten.</li>
+    <li><b>Tauschen</b> ersetzt die Frage durch eine andere gleich schwere.</li>
+    <li><b>2. Versuch</b> gilt für die aktuelle Frage: Ist die erste Antwort falsch, wird sie nur markiert und du darfst noch einmal wählen. Ist sie gleich richtig, ist der Joker trotzdem verbraucht.</li>
+  </ul>
+  <h3>Fragen</h3>
+  <p>Die Fragen stehen in der App (rund 100, auf Deutsch und Englisch) und sind in fünf Schwierigkeitsstufen eingeteilt: je drei Fragen pro Stufe. Fragen der letzten Spiele kommen erst wieder, wenn alle anderen ihrer Stufe dran waren. Die Sprache lässt sich auch mitten im Spiel wechseln.</p>
+  <h3>Gespeichert</h3>
+  <p>Das laufende Spiel, die zuletzt gestellten Fragen und die Statistik bleiben nur in diesem Browser gespeichert (sichern und übertragen unter „Daten sichern“) – ein Neuladen setzt das Spiel genau dort fort. Nichts wird an einen Server geschickt; die App läuft auch offline.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>A quiz game for one person or a group guessing together: 15 questions with four answers each, from easy to really hard. Answer all 15 correctly and you stand at the top of the ladder with 100,000 points.</p>
+  <h3>How to use</h3>
+  <ul>
+    <li>Tap an answer (it is highlighted), then <b>Answer</b>. Until then you can still change your choice. On a computer the keys A–D or 1–4 and Enter work too.</li>
+    <li>Green is right, red is wrong – after a wrong answer the game shows the right one.</li>
+    <li>After a right answer, <b>Next question</b> takes you on.</li>
+    <li>The top line shows how many points are at stake and what is already safe. The bar below shows the 15 steps, the safe levels a little taller. On large screens the whole points ladder is shown beside the game.</li>
+    <li>After you stop, the game shows which answer would have been right.</li>
+    <li>In the menu ☰: <b>New game</b> and the <b>statistics</b>.</li>
+  </ul>
+  <h3>Points and safe levels</h3>
+  <ul>
+    <li>The ladder: 50, 100, 200, 300, <b>500</b>, 1,000, 2,000, 3,000, 5,000, <b>10,000</b>, 15,000, 25,000, 50,000, 75,000, 100,000 points.</li>
+    <li>Once you have answered question 5 (500 points) or question 10 (10,000 points) correctly, you keep those points even after a later wrong answer.</li>
+    <li><b>Stop</b> ends the game before you answer and takes the points of your last right answer. Worth it when you are unsure and the next safe level is far away.</li>
+  </ul>
+  <h3>Jokers</h3>
+  <ul>
+    <li>Each joker can be used once per game, only before answering; several on the same question are allowed.</li>
+    <li><b>Two away</b> removes two wrong answers.</li>
+    <li><b>Swap</b> replaces the question with another one of the same difficulty.</li>
+    <li><b>2nd try</b> applies to the current question: if your first answer is wrong, it is only marked and you may choose again. If it is right straight away, the joker is still used up.</li>
+  </ul>
+  <h3>Questions</h3>
+  <p>The questions are built into the app (about 100, in German and English) and sorted into five difficulty levels: three questions per level. Questions from your last games only come back once all others of their level have been asked. You can switch the language in the middle of a game too.</p>
+  <h3>Stored</h3>
+  <p>The running game, the questions asked recently and the statistics stay only in this browser (back them up or move them under “Back up data”) – reloading continues the game exactly where it was. Nothing is sent to a server; the app also works offline.</p>
+  </div>
+  <!-- vibrate:start -->
+  <div data-lang="de">
+  <h3>Vibration</h3>
+  <ul>
+    <li>Android zählt kurze Vibrationen (bis 1 Sekunde), wie diese App sie nutzt, zum haptischen Feedback. Spürst du nichts, in den Einstellungen unter <em>Ton &amp; Vibration → Vibration &amp; haptisches Feedback</em> den Regler <em>Haptisches Feedback</em> (je nach Handy „Berührungsfeedback“) über null stellen. Auch Lautlos-, Nicht-stören- und Energiesparmodus können Vibration abschalten.</li>
+    <li>Ausprobieren lässt es sich mit <a href="../sensors/?shortcut=vibe">Handy-Sensoren → Vibration testen</a>. iPhone und iPad können im Browser nicht vibrieren.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Vibration</h3>
+  <ul>
+    <li>Android counts short vibrations (up to 1 second), as this app uses them, as haptic feedback. If you feel nothing, open the settings under <em>Sound &amp; vibration → Vibration &amp; haptics</em> and move the <em>Haptic feedback</em> slider (on some phones “Touch feedback”) above zero. Silent, do-not-disturb and battery saver mode can switch vibration off too.</li>
+    <li>You can try it with <a href="../sensors/?shortcut=vibe">Phone Sensors → Vibration test</a>. iPhone and iPad cannot vibrate in the browser.</li>
+  </ul>
+  </div>
+  <!-- vibrate:end -->
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann mitspielen: die aktuelle Frage mit den Antworten lesen (die richtige erst, wenn geantwortet ist), antworten, Joker einsetzen, zur nächsten Frage gehen, aussteigen und ein neues Spiel starten. Jeder Zug erscheint sofort im Spiel. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can play along: read the current question with its answers (the right one only once it has been answered), answer, use jokers, go on to the next question, stop and take the points, and start a new game. Every move shows up in the game right away. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version d302ff24be41</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script src="quiz.js"></script>
+<script>
+(function(){
+'use strict';
+Tools.i18n({
+  de:{
+    step:'Frage {n} von {m}',atStake:'Um {p}',safeNow:'sicher {p}',pts:'{p} Punkte',
+    stoppedWas:'Richtig wäre {l} gewesen: {a}.',right:'Richtig!',retry:'Leider falsch – du hast noch einen Versuch.',wrongWas:'Falsch – richtig war {l}: {a}.',
+    picked:'Antwort {l} gewählt',
+    'res.won':'Ganz oben! Alle 15 Fragen richtig.','res.lost':'Das Spiel ist vorbei.','res.stopped':'Ausgestiegen – die Punkte gehören dir.',
+    'res.lostSafe':'Die Sicherheitsstufe bleibt dir.','res.lostNone':'Keine Sicherheitsstufe erreicht.',
+    stopQ:'Jetzt aussteigen und {p} mitnehmen?',stopAction:'Aussteigen',
+    restartQ:'Das laufende Spiel (Frage {n}) beenden und neu anfangen? Es zählt nicht in der Statistik.',restartAction:'Neu anfangen',
+    resetQ:'Statistik ({n} Spiele) auf null setzen?',statsReset:'Statistik zurückgesetzt',
+    'ans.label':'{l}: {a}','ans.cut':'{l}: gestrichen','ans.right':'{l}: {a}, richtig','ans.wrong':'{l}: {a}, falsch',
+    'j.used':'{j} – schon eingesetzt','j.on':'Zweiter Versuch ist an','cutDone':'Zwei falsche Antworten gestrichen','swapDone':'Neue Frage',
+    'mcp.answer':'Antwort {l}','mcp.joker':'Joker','mcp.next':'Nächste Frage','mcp.stop':'Aussteigen','mcp.new':'Neues Spiel'
+  },
+  en:{
+    title:'Quiz Ladder',sub:'15 questions to the very top',playLabel:'Game',
+    introH:'How far will you get?',intro1:'15 questions with four answers each – every level a little harder.',
+    intro2:'After questions 5 and 10 your points are safe.',intro3:'A wrong answer ends the game. You may stop before and take your points.',
+    intro4:'Three jokers, each once: two wrong answers away, swap the question, second try.',start:'Start game',
+    answer:'Answer',next:'Next question',newGame:'New game',answerHint:'Tap an answer first.',
+    jokersLabel:'Jokers and stop','j.cut':'Two away','j.cutT':'Joker: remove two wrong answers','j.swap':'Swap','j.swapT':'Joker: swap the question',
+    'j.retry':'2nd try','j.retryT':'Joker: second try at this question',stop:'Stop',stopT:'Stop and take the points',
+    ladder:'Points ladder',stats:'Statistics','st.games':'Games','st.won':'To the top','st.best':'Best result','st.avg':'Average',resetStats:'Reset statistics',
+    step:'Question {n} of {m}',atStake:'For {p}',safeNow:'safe {p}',pts:'{p} points',
+    stoppedWas:'The answer would have been {l}: {a}.',right:'Right!',retry:'Wrong, sorry – you have one more try.',wrongWas:'Wrong – the answer was {l}: {a}.',
+    picked:'Answer {l} chosen',
+    'res.won':'At the top! All 15 questions right.','res.lost':'The game is over.','res.stopped':'You stopped – the points are yours.',
+    'res.lostSafe':'You keep the safe level.','res.lostNone':'No safe level reached.',
+    stopQ:'Stop now and take {p}?',stopAction:'Stop',
+    restartQ:'End the running game (question {n}) and start again? It does not count in the statistics.',restartAction:'Start again',
+    resetQ:'Set the statistics ({n} games) back to zero?',statsReset:'Statistics reset',
+    'ans.label':'{l}: {a}','ans.cut':'{l}: removed','ans.right':'{l}: {a}, right','ans.wrong':'{l}: {a}, wrong',
+    'j.used':'{j} – already used','j.on':'Second try is on','cutDone':'Two wrong answers removed','swapDone':'New question',
+    'mcp.answer':'Answer {l}','mcp.joker':'Joker','mcp.next':'Next question','mcp.stop':'Stop','mcp.new':'New game'
+  }
+});
+const t=Tools.t,Q=window.QuizLadder;
+const LS='quiz-ladder.state.v1';
+const LETTERS=['A','B','C','D'];
+const fresh=()=>({game:null,stats:{games:0,won:0,best:0,sum:0},recent:[]});
+function sane(s){
+  const d=fresh();
+  if(!s||typeof s!=='object')return d;
+  d.game=Q.sane(s.game);
+  if(s.stats&&typeof s.stats==='object')for(const k of Object.keys(d.stats))if(Number.isInteger(s.stats[k])&&s.stats[k]>=0)d.stats[k]=s.stats[k];
+  if(Array.isArray(s.recent))d.recent=s.recent.filter(id=>typeof id==='string'&&Q.byId(id)).slice(-60);
+  return d;
+}
+const state=sane(Tools.load(LS,null));
+const save=()=>Tools.save(LS,state);
+const G=()=>state.game;
+let pick=-1;            // button chosen but not yet confirmed (not stored)
+let flash='';           // status text for the last move (right/retry/joker), cleared on the next move
+const fmtP=p=>t('pts',{p:Tools.fmt(p,0)});
+const lang=()=>Tools.lang()==='en'?'en':'de';
+
+// ---------- Moves ----------
+function remember(g){ state.recent=[...state.recent.filter(id=>!g.used.includes(id)),...g.used].slice(-60); }
+function newGame(){
+  state.game=Q.create(state.recent);
+  pick=-1;flash='';
+  save();render();
+  Tools.diag.log('new game',{q:state.game.qid});
+}
+function finish(){
+  const g=G();
+  if(!g||g.phase!=='over')return;
+  const s=state.stats;
+  s.games++;s.sum+=g.result.points;s.best=Math.max(s.best,g.result.points);
+  if(g.result.kind==='won')s.won++;
+  remember(g);
+  Tools.diag.log('game over',{result:g.result.kind,step:g.step+1,points:g.result.points});
+  if(g.result.kind==='lost')Tools.vibrate([60,60,60]);
+}
+function doAnswer(i){
+  const g=G();
+  const r=Q.answer(g,i);
+  pick=-1;
+  flash=r==='retry'?t('retry'):'';
+  if(r==='retry')Tools.vibrate(40);
+  finish();save();render();
+  Tools.diag.log('answer',{step:g.step+1,result:r});
+  return r;
+}
+function doNext(){
+  Q.next(G(),state.recent);
+  pick=-1;flash='';save();render();
+  Tools.$('question').focus();
+}
+function doJoker(kind){
+  Q.joker(G(),kind,state.recent);
+  if(kind!=='retry')pick=-1;
+  flash=t(kind==='cut'?'cutDone':kind==='swap'?'swapDone':'j.on');
+  save();render();
+  Tools.diag.log('joker',{kind,step:G().step+1});
+}
+function doStop(){
+  Q.stop(G());
+  pick=-1;flash='';finish();save();render();
+}
+
+// ---------- Rendering ----------
+function renderLadder(){
+  const g=G(),step=g?g.step:-1,over=g&&g.phase!=='ask';
+  const strip=Tools.$('strip'),lad=Tools.$('ladder');
+  strip.replaceChildren();lad.replaceChildren();
+  Q.LADDER.forEach((p,i)=>{
+    const done=i<step||(over&&i===step&&g.result.kind!=='lost'&&g.result.kind!=='stopped');
+    const cls=[Q.SAFE.includes(i)?'safe':'',done?'done':i===step?'now':''].filter(Boolean).join(' ');
+    const s=document.createElement('li');s.className=cls;strip.append(s);
+    const li=document.createElement('li');li.className=cls;
+    if(i===step)li.setAttribute('aria-current','step');
+    li.innerHTML=`<span class="n">${i+1}</span><span class="p">${Tools.fmt(p,0)}</span>`;
+    if(Q.SAFE.includes(i))li.insertAdjacentHTML('beforeend',Tools.icon('shield-check'));
+    else li.insertAdjacentHTML('beforeend','<svg class="ic" aria-hidden="true"></svg>');
+    lad.append(li);
+  });
+}
+function render(){
+  const g=G();
+  Tools.$('intro').hidden=!!g;
+  Tools.$('play').hidden=!g;
+  renderLadder();
+  renderStats();
+  if(!g)return;
+  const q=Q.question(g)[lang()],asking=g.phase==='ask',over=g.phase==='over';
+  const rb=Q.rightButton(g);
+  Tools.$('stepText').textContent=t('step',{n:g.step+1,m:Q.STEPS});
+  Tools.$('pointsText').textContent=over?'':t('atStake',{p:fmtP(Q.LADDER[g.step])})+' · '+t('safeNow',{p:Tools.fmt(asking?Q.safePoints(g.step):Q.safePoints(g.step+1),0)});
+  Tools.$('question').textContent=q.q;
+  for(const b of document.querySelectorAll('#answers .ans')){
+    const i=+b.dataset.i,a=q.a[g.order[i]],l=LETTERS[i];
+    b.querySelector('.txt').textContent=a;
+    let st='',label=t('ans.label',{l,a});
+    if(g.hidden.includes(i)){st='cut';label=t('ans.cut',{l});}
+    else if(g.tried.includes(i)){st='wrong';label=t('ans.wrong',{l,a});}
+    if(!asking&&g.result){
+      if(i===rb){st='right';label=t('ans.right',{l,a});}
+      else if(i===g.result.pick){st='wrong';label=t('ans.wrong',{l,a});}
+    }
+    if(st)b.dataset.state=st;else delete b.dataset.state;
+    b.setAttribute('aria-label',label);
+    b.setAttribute('aria-pressed',String(asking&&i===pick));
+    b.disabled=!asking||st==='cut'||st==='wrong';
+  }
+  // Status line and result
+  const status=Tools.$('status');
+  let msg=flash,state_='';
+  if(g.phase==='right'){msg=t('right');state_='right';}
+  else if(over&&g.result.kind==='lost'){msg=t('wrongWas',{l:LETTERS[rb],a:q.a[0]});state_='lost';}
+  else if(over&&g.result.kind==='won'){msg=t('right');state_='won';}
+  else if(over&&g.result.kind==='stopped')msg=t('stoppedWas',{l:LETTERS[rb],a:q.a[0]});
+  else if(asking&&!flash&&pick>=0)msg=t('picked',{l:LETTERS[pick]});
+  status.textContent=msg;status.dataset.state=state_;
+  Tools.$('result').hidden=!over;
+  if(over){
+    Tools.$('resultPoints').textContent=fmtP(g.result.points);
+    const k=g.result.kind;
+    Tools.$('resultIcon').innerHTML=k==='won'?Tools.icon('trophy'):k==='stopped'?Tools.icon('coin'):g.result.points?Tools.icon('shield-check'):Tools.icon('mood-empty');
+    Tools.$('resultText').textContent=g.result.kind==='lost'
+      ?t('res.lost')+' '+t(g.result.points?'res.lostSafe':'res.lostNone')
+      :t('res.'+g.result.kind);
+  }
+  Tools.$('btnAnswer').hidden=!asking;
+  Tools.$('btnAnswer').disabled=pick<0;
+  Tools.$('answerHint').hidden=!asking||pick>=0;
+  Tools.$('btnNext').hidden=g.phase!=='right';
+  Tools.$('btnNew').hidden=!over;
+  for(const b of document.querySelectorAll('#jokers [data-j]')){
+    const k=b.dataset.j,armed=k==='retry'&&g.armed;
+    b.dataset.armed=String(armed);
+    b.disabled=!asking||!g.jokers[k];
+    const base=t('j.'+k+'T');
+    const label=armed?t('j.on'):g.jokers[k]?base:t('j.used',{j:base});
+    b.setAttribute('aria-label',label);b.title=label;
+  }
+  Tools.$('btnStop').disabled=!asking;
+  Tools.$('jokers').hidden=over;
+}
+function renderStats(){
+  const s=state.stats;
+  Tools.$('stGames').textContent=Tools.fmt(s.games,0);
+  Tools.$('stWon').textContent=Tools.fmt(s.won,0);
+  Tools.$('stBest').textContent=Tools.fmt(s.best,0);
+  Tools.$('stAvg').textContent=Tools.fmt(s.games?Math.round(s.sum/s.games):0,0);
+}
+
+// ---------- Events ----------
+function choose(i){
+  const g=G();
+  if(!g||g.phase!=='ask'||!Q.open(g).includes(i))return;
+  pick=i;flash='';render();
+}
+for(const b of document.querySelectorAll('#answers .ans'))b.addEventListener('click',()=>choose(+b.dataset.i));
+Tools.$('btnAnswer').addEventListener('click',()=>{ if(pick>=0)doAnswer(pick); });
+Tools.$('btnNext').addEventListener('click',doNext);
+Tools.$('btnNew').addEventListener('click',()=>{ newGame(); Tools.$('question').focus(); });
+Tools.$('btnStart').addEventListener('click',()=>{ newGame(); Tools.$('question').focus(); });
+for(const b of document.querySelectorAll('#jokers [data-j]'))b.addEventListener('click',()=>doJoker(b.dataset.j));
+Tools.$('btnStop').addEventListener('click',async()=>{
+  const g=G();
+  if(!g||g.phase!=='ask')return;
+  if(!await Tools.confirm(t('stopQ',{p:fmtP(Q.banked(g.step))}),{ok:t('stopAction')}))return;
+  if(G()===g&&g.phase==='ask')doStop();
+});
+Tools.$('btnRestart').addEventListener('click',async()=>{
+  const g=G();
+  if(g&&g.phase!=='over'&&(g.step>0||g.hidden.length||g.armed||!g.jokers.swap)){
+    if(!await Tools.confirm(t('restartQ',{n:g.step+1}),{ok:t('restartAction')}))return;
+  }
+  if(G())remember(G());
+  newGame();Tools.menu.close();
+});
+Tools.$('btnResetStats').addEventListener('click',async()=>{
+  const s=state.stats;
+  if(s.games&&!await Tools.confirm(t('resetQ',{n:Tools.fmt(s.games,0)}),{action:'reset'}))return;
+  state.stats=fresh().stats;save();render();Tools.toast(t('statsReset'));
+});
+// Keyboard: A–D or 1–4 choose, Enter answers / goes on
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey||e.defaultPrevented)return;
+  if(e.target.closest&&e.target.closest('input,textarea,select,dialog,.menu-sheet'))return;
+  const g=G();if(!g)return;
+  const k=e.key.toUpperCase();
+  let i=LETTERS.indexOf(k);if(i<0&&/^[1-4]$/.test(k))i=+k-1;
+  if(i>=0&&g.phase==='ask'){e.preventDefault();choose(i);return;}
+  if(e.key==='Enter'&&!(e.target.closest&&e.target.closest('button,a'))){
+    if(g.phase==='ask'&&pick>=0){e.preventDefault();doAnswer(pick);}
+    else if(g.phase==='right'){e.preventDefault();doNext();}
+  }
+});
+Tools.$('question').tabIndex=-1;
+render();
+Tools.diag.info(()=>{const g=G();return {game:g?{step:g.step+1,phase:g.phase,jokers:g.jokers,armed:g.armed}:null,stats:state.stats,recent:state.recent.length};});
+Tools.onLang(render);
+
+/* ---------- WebMCP ---------- */
+const OVER='The game is over – call new_game to play again.';
+function view(){
+  const g=G();
+  if(!g)return {status:'not_started',statistics:state.stats};
+  const q=Q.question(g)[lang()],rb=Q.rightButton(g);
+  const out={
+    status:g.phase==='ask'?'question':g.phase==='right'?'answered_right':g.result.kind,
+    question_number:g.step+1,questions_total:Q.STEPS,difficulty:Q.level(g.step),
+    question:q.q,
+    answers:LETTERS.map((l,i)=>({letter:l,text:g.hidden.includes(i)?null:q.a[g.order[i]],removed:g.hidden.includes(i),tried_wrong:g.tried.includes(i)})),
+    points_at_stake:Q.LADDER[g.step],points_safe:Q.safePoints(g.phase==='ask'?g.step:g.step+1),points_if_stopping:Q.banked(g.step),
+    jokers_left:Q.JOKERS.filter(k=>g.jokers[k]).map(k=>({cut:'remove_two',swap:'swap_question',retry:'second_try'})[k]),
+    second_try_active:g.armed,
+    right_answer:g.phase==='ask'?null:LETTERS[rb],
+    statistics:state.stats
+  };
+  if(g.phase==='over')out.points_won=g.result.points;
+  return out;
+}
+const err=e=>{
+  const m=e.message;
+  if(m==='over')return new Error(OVER);
+  if(m==='answered')return new Error('This question is already answered – call next_question.');
+  if(m==='closed')return new Error('That answer was removed or already tried – choose another one.');
+  if(m==='used')return new Error('This joker was already used in this game.');
+  if(m==='pointless')return new Error('There are not two wrong answers left to remove.');
+  return e;
+};
+const need=()=>{ if(!G())throw new Error('No game yet – call new_game first.'); return G(); };
+Tools.mcp.register({
+  name:'get_game',title:'Read the game',readOnly:true,
+  description:'Reads the current quiz game: question number (1-15) and difficulty (1-5), the question and its four answers A-D (removed ones have text null), points at stake, points that are safe, points you would take when stopping, jokers left, whether the second try is active, the status (not_started, question, answered_right, won, lost, stopped) and the statistics. The right answer is only included once the question has been answered.',
+  inputSchema:{type:'object',properties:{},additionalProperties:false},
+  execute:()=>view()
+});
+Tools.mcp.register({
+  name:'answer',title:'Answer the question',label:'mcp.answer',
+  description:'Answers the current question with one letter A-D, as if the user tapped the answer and confirmed it. A wrong answer ends the game (the safe points stay), unless the second-try joker is active. Shows the result in the app and returns whether it was right, plus the game afterwards (same as get_game).',
+  inputSchema:{type:'object',properties:{letter:{type:'string',enum:LETTERS,description:'The answer: A, B, C or D.'}},required:['letter'],additionalProperties:false},
+  execute:({letter})=>{
+    need();
+    const i=LETTERS.indexOf(String(letter).toUpperCase());
+    if(i<0)throw new Error('The letter must be A, B, C or D.');
+    try{const r=doAnswer(i);return Object.assign({result:r==='won'||r==='right'?'right':r==='retry'?'wrong_try_again':'wrong'},view());}
+    catch(e){throw err(e);}
+  }
+});
+Tools.mcp.register({
+  name:'use_joker',title:'Use a joker',label:'mcp.joker',
+  description:'Uses one of the three jokers on the current question, before answering. remove_two removes two wrong answers; swap_question replaces the question with another of the same difficulty; second_try lets the next wrong answer to this question be tried again. Each joker works once per game. Returns the game afterwards.',
+  inputSchema:{type:'object',properties:{joker:{type:'string',enum:['remove_two','swap_question','second_try'],description:'Which joker to use.'}},required:['joker'],additionalProperties:false},
+  execute:({joker})=>{
+    need();
+    const k={remove_two:'cut',swap_question:'swap',second_try:'retry'}[joker];
+    if(!k)throw new Error('Unknown joker – use remove_two, swap_question or second_try.');
+    try{doJoker(k);return view();}catch(e){throw err(e);}
+  }
+});
+Tools.mcp.register({
+  name:'next_question',title:'Next question',label:'mcp.next',
+  description:'Goes on to the next question after a right answer, as the button "Next question" does. Returns the game with the new question.',
+  inputSchema:{type:'object',properties:{},additionalProperties:false},
+  execute:()=>{
+    const g=need();
+    if(g.phase==='over')throw new Error(OVER);
+    if(g.phase!=='right')throw new Error('The current question has not been answered right yet.');
+    doNext();return view();
+  }
+});
+Tools.mcp.register({
+  name:'take_points',title:'Stop and take the points',label:'mcp.stop',
+  description:'Stops the game before answering the current question and takes the points of the last right answer, as the button "Stop" does after the user confirms. Returns the final game.',
+  inputSchema:{type:'object',properties:{},additionalProperties:false},
+  execute:()=>{
+    const g=need();
+    if(g.phase==='over')throw new Error(OVER);
+    if(g.phase!=='ask')throw new Error('The question is already answered right – call next_question, or stop at the next one.');
+    doStop();return view();
+  }
+});
+Tools.mcp.register({
+  name:'new_game',title:'New game',label:'mcp.new',
+  description:'Starts a new game at question 1 with all jokers. Only works when no game is running or the last one is over, so a running game is never thrown away. Returns the new game.',
+  inputSchema:{type:'object',properties:{},additionalProperties:false},
+  execute:()=>{
+    const g=G();
+    if(g&&g.phase!=='over')throw new Error('A game is still running – answer, or take_points to end it first.');
+    if(g)remember(g);
+    newGame();return view();
+  }
+});
+})();
+</script>
+</body>
+</html>

@@ -83,6 +83,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "uphill-rally",
+   "title": "Bergauf-Rallye",
+   "titleEn": "Uphill Rally",
+   "color": "#1f6f8b",
+   "storage": [
+    "uphill-rally."
+   ]
+  },
+  {
    "id": "beer-tally",
    "title": "Bierstrichliste",
    "titleEn": "Beer Tally",
@@ -362,6 +371,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "driving-theory",
+   "title": "Führerschein-Theorie",
+   "titleEn": "Driving Theory",
+   "color": "#1d4ed8",
+   "storage": [
+    "driving-theory."
+   ]
+  },
+  {
    "id": "function-plotter",
    "title": "Funktionsplotter",
    "titleEn": "Function Plotter",
@@ -416,6 +434,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "face-swap",
+   "title": "Gesichtertausch",
+   "titleEn": "Face Swap",
+   "color": "#0e7490",
+   "storage": [
+    "face-swap."
+   ]
+  },
+  {
    "id": "jelly-volleyball",
    "title": "Glibber-Volleyball",
    "titleEn": "Jelly Volleyball",
@@ -425,12 +452,30 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "bell-toss",
+   "title": "Glockenwurf",
+   "titleEn": "Bell Toss",
+   "color": "#8a4a0f",
+   "storage": [
+    "bell-toss."
+   ]
+  },
+  {
    "id": "lucky-wheel",
    "title": "Glücksrad",
    "titleEn": "Lucky Wheel",
    "color": "#9a3412",
    "storage": [
     "lucky-wheel."
+   ]
+  },
+  {
+   "id": "firefly-cave",
+   "title": "Glühwürmchen",
+   "titleEn": "Firefly Cave",
+   "color": "#8a5a00",
+   "storage": [
+    "firefly-cave."
    ]
   },
   {
@@ -497,6 +542,24 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "kamishibai",
+   "title": "Kamishibai",
+   "titleEn": "Kamishibai",
+   "color": "#b5432e",
+   "storage": [
+    "kamishibai."
+   ]
+  },
+  {
+   "id": "karaoke",
+   "title": "Karaoke",
+   "titleEn": "Karaoke",
+   "color": "#9c2a6e",
+   "storage": [
+    "karaoke."
+   ]
+  },
+  {
    "id": "map-measure",
    "title": "Karte",
    "titleEn": "Map",
@@ -557,6 +620,15 @@ window.STORAGE_CATALOG = {
    "color": "#4338ca",
    "storage": [
     "piano."
+   ]
+  },
+  {
+   "id": "cookbook",
+   "title": "Kochbuch",
+   "titleEn": "Cookbook",
+   "color": "#b4441f",
+   "storage": [
+    "cookbook."
    ]
   },
   {
@@ -713,6 +785,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "motocross",
+   "title": "Motocross",
+   "titleEn": "Motocross",
+   "color": "#b4400f",
+   "storage": [
+    "motocross."
+   ]
+  },
+  {
    "id": "move-play",
    "title": "MovePlay",
    "titleEn": "MovePlay",
@@ -857,6 +938,24 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "pool-billiards",
+   "title": "Poolbillard",
+   "titleEn": "Pool Billiards",
+   "color": "#0b6b53",
+   "storage": [
+    "pool-billiards."
+   ]
+  },
+  {
+   "id": "profiles",
+   "title": "Profile & Konto",
+   "titleEn": "Profiles & Account",
+   "color": "#4d5bb3",
+   "storage": [
+    "profiles."
+   ]
+  },
+  {
    "id": "qr-code",
    "title": "QR-Code-Generator",
    "titleEn": "QR Code Generator",
@@ -890,6 +989,24 @@ window.STORAGE_CATALOG = {
    "color": "#1565c0",
    "storage": [
     "quartet."
+   ]
+  },
+  {
+   "id": "quiz-ladder",
+   "title": "Quiz-Leiter",
+   "titleEn": "Quiz Ladder",
+   "color": "#0f766e",
+   "storage": [
+    "quiz-ladder."
+   ]
+  },
+  {
+   "id": "radio",
+   "title": "Radio",
+   "titleEn": "Radio",
+   "color": "#b45309",
+   "storage": [
+    "radio."
    ]
   },
   {
@@ -1019,6 +1136,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "flag-quiz",
+   "title": "Spaß mit Flaggen",
+   "titleEn": "Fun with Flags",
+   "color": "#a4262c",
+   "storage": [
+    "flag-quiz."
+   ]
+  },
+  {
    "id": "storage-manager",
    "title": "Speicher & Daten",
    "titleEn": "Storage & Data",
@@ -1055,6 +1181,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "horse-jump",
+   "title": "Springreiten",
+   "titleEn": "Show Jumping",
+   "color": "#2e7d5b",
+   "storage": [
+    "horse-jump."
+   ]
+  },
+  {
    "id": "fuel-prices",
    "title": "Spritpreise",
    "titleEn": "Fuel Prices",
@@ -1079,6 +1214,24 @@ window.STORAGE_CATALOG = {
    "color": "#7c3aed",
    "storage": [
     "voice-clone."
+   ]
+  },
+  {
+   "id": "storyboard",
+   "title": "Storyboard",
+   "titleEn": "Storyboard",
+   "color": "#3d4fc4",
+   "storage": [
+    "storyboard."
+   ]
+  },
+  {
+   "id": "timesheet",
+   "title": "Stundenzettel",
+   "titleEn": "Timesheet",
+   "color": "#1a5f7a",
+   "storage": [
+    "timesheet."
    ]
   },
   {
@@ -1163,6 +1316,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "tower-defense",
+   "title": "Turmverteidigung",
+   "titleEn": "Tower Defense",
+   "color": "#8a4b12",
+   "storage": [
+    "tower-defense."
+   ]
+  },
+  {
    "id": "tournament",
    "title": "Turnier",
    "titleEn": "Tournament",
@@ -1235,12 +1397,39 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "word-mill",
+   "title": "Wortmühle",
+   "titleEn": "Word Mill",
+   "color": "#7a5a12",
+   "storage": [
+    "word-mill."
+   ]
+  },
+  {
    "id": "dice-coin",
    "title": "Würfel & Münze",
    "titleEn": "Dice & Coin",
    "color": "#7a3fb0",
    "storage": [
     "wuerfelMuenze."
+   ]
+  },
+  {
+   "id": "number-sequences",
+   "title": "Zahlenreihen",
+   "titleEn": "Number Sequences",
+   "color": "#86198f",
+   "storage": [
+    "number-sequences."
+   ]
+  },
+  {
+   "id": "puzzle-cube",
+   "title": "Zauberwürfel",
+   "titleEn": "Puzzle Cube",
+   "color": "#c2410c",
+   "storage": [
+    "puzzle-cube."
    ]
   }
  ],
@@ -1268,6 +1457,7 @@ window.STORAGE_CATALOG = {
    "apps": [
     "camera-effects",
     "face-aging",
+    "face-swap",
     "face-timelapse"
    ],
    "allApps": false,
@@ -1574,7 +1764,8 @@ window.STORAGE_CATALOG = {
   "flag-icons": {
    "version": "7.6.0",
    "apps": [
-    "quartet"
+    "quartet",
+    "flag-quiz"
    ]
   },
   "transformers": {
@@ -1593,15 +1784,18 @@ window.STORAGE_CATALOG = {
    "version": "1.31.0-dev.20260914-8d85527a0",
    "apps": [
     "age-gender",
+    "book-reader",
     "photo-editor",
     "poems",
     "face-aging",
+    "kamishibai",
     "ai-chat",
     "music-generator",
     "treasure-hunt",
     "voice-memo",
     "voice-transcriber",
     "voice-clone",
+    "storyboard",
     "text-to-image",
     "text-to-speech",
     "translator",
@@ -1652,8 +1846,11 @@ window.STORAGE_CATALOG = {
   "piper-wasm": {
    "version": "1.0.0",
    "apps": [
+    "book-reader",
     "poems",
+    "kamishibai",
     "treasure-hunt",
+    "storyboard",
     "text-to-speech",
     "translator",
     "weather"
@@ -1671,6 +1868,7 @@ window.STORAGE_CATALOG = {
     "age-gender",
     "face-aging",
     "face-timelapse",
+    "face-swap",
     "camera-effects",
     "move-play",
     "object-finder"
@@ -1687,6 +1885,7 @@ window.STORAGE_CATALOG = {
     "photo-editor",
     "face-aging",
     "face-timelapse",
+    "face-swap",
     "paint",
     "object-finder",
     "securpharm-scanner",

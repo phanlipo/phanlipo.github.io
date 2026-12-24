@@ -59,6 +59,7 @@ Verbindliche Zuordnung von Bedeutung zu Tabler-Name. Alle Namen sind gegen `@tab
 | Neue Datei / New file | `file-plus` | `markdown-editor` |
 | Öffnen, Datei wählen / Open | `folder-open` | `piano` (📂 in `treasure-hunt`) |
 | Datei hierher ziehen (Ablagefläche) / Drop file | `file-upload` | – |
+| Datei anhängen / Attach file | `paperclip` | `todo-notes` |
 | Speichern, Herunterladen / Save, Download | `download` | `paint`, `function-plotter`, `loop-station`, `markdown-editor` |
 | Teilen / Share | `share` | `markdown-editor`, `pdf-viewer` (`paint` hat eine abweichende Variante) |
 | Kopieren / Copy | `copy` | `ai-chat`, `calc-pad` |
@@ -108,6 +109,8 @@ Verbindliche Zuordnung von Bedeutung zu Tabler-Name. Alle Namen sind gegen `@tab
 | Symbolansicht / Icon view (Raster statt Liste, gedrückt = an) | `layout-grid` | Startseite |
 | Sperren / Entsperren / Lock, Unlock | `lock` / `lock-open` | `keepass-viewer`, `pdf-viewer` |
 | Geheimes zeigen / verbergen / Show, hide | `eye` / `eye-off` | `keepass-viewer`, `mail-account-qr` |
+| Wieder verbinden (über das Konto) / Connect again | `plug-connected` | `intercom` |
+| Ende-zu-Ende verschlüsselt (Zustand, kein Knopf) | `lock` | `intercom` (über das Konto verbundene Geräte) |
 
 ### Spiel & Mitspieler
 
@@ -125,6 +128,8 @@ Verbindliche Zuordnung von Bedeutung zu Tabler-Name. Alle Namen sind gegen `@tab
 | Tipp | `bulb` | `laser-mirrors` |
 | Lösung zeigen | `eye` | `plush-puzzle` |
 | Spiel verlassen (Sitzung beenden) | `logout` | `card-games`, `quartet`, `sea-battle` |
+| Anmelden / Abmelden (Konto) | `login` / `logout` | `cloud.js` (Seite „Profile & Konto“, `profiles/`) |
+| Geteiltes Profil anlegen / Mitglied aufnehmen, Person einladen | `users-plus` / `user-plus` | `cloud.js` |
 | Laufende Runde stoppen | `player-stop` | `move-play` |
 
 ### Status

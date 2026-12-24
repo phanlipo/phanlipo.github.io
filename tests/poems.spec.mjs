@@ -2,7 +2,7 @@
 // phone back gesture, data checks of the poem collection.
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { test, expect, openMenu, openMenuAt, closeMenu, switchLang, clipboardText, onDialog } from './helpers.mjs';
+import { test, expect, openMenu, openMenuAt, closeMenu, switchLang, clipboardText, onDialog, mockSpeech, spoken } from './helpers.mjs';
 
 const URL_ = '/poems/';
 
@@ -11,30 +11,6 @@ const sandbox = { window: {} };
 vm.runInNewContext(readFileSync(new URL('../poems/poems.js', import.meta.url), 'utf8'), sandbox);
 const POEMS = sandbox.window.POEMS;
 const CATS = ['kinder', 'weihnachten', 'winter', 'fruehling', 'ostern', 'sommer', 'herbst', 'abend', 'natur', 'tiere', 'lustig', 'ballade'];
-
-// Speech synthesis that records what is spoken; the test ends each line itself with __endLine()
-async function mockSpeech(page) {
-  await page.addInitScript(() => {
-    window.__spoken = [];
-    window.__utter = null;
-    const voices = [
-      { name: 'Anna', lang: 'de-DE', voiceURI: 'anna', localService: true, default: true },
-      { name: 'Daniel', lang: 'en-GB', voiceURI: 'daniel', localService: true, default: false },
-    ];
-    const synth = {
-      paused: false,
-      getVoices: () => voices,
-      addEventListener: () => {},
-      speak: u => { window.__spoken.push({ text: u.text, lang: u.lang, rate: u.rate, voice: u.voice && u.voice.name }); window.__utter = u; },
-      cancel: () => { window.__cancelled = (window.__cancelled || 0) + 1; },
-      resume: () => {},
-    };
-    Object.defineProperty(window, 'speechSynthesis', { value: synth, configurable: true });
-    window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; this.lang = ''; } };
-    window.__endLine = () => { const u = window.__utter; window.__utter = null; u.onend(); };
-  });
-}
-const spoken = page => page.evaluate(() => window.__spoken.map(s => s.text));
 
 test('the collection: unique ids, known categories, public domain authors, no empty lines at the ends', () => {
   expect(POEMS.length).toBeGreaterThanOrEqual(30);
@@ -81,6 +57,19 @@ test('categories, search and random', async ({ page }) => {
   await expect(page.locator('#poem')).toBeVisible();
   const title = await page.locator('#pTitle').textContent();
   expect(POEMS.filter(p => p.cats.includes('weihnachten')).map(p => p.title)).toContain(title);
+});
+
+test('the list shows the length of every poem in lines', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 740 });
+  await page.goto(URL_);
+  // Advent, Advent: five verses, one stanza
+  await expect(page.locator('#list .open[data-id="advent-advent"] .meta')).toHaveText('Volksgut · 5 Zeilen');
+  for (const p of POEMS) {
+    const verses = p.text.split('\n').filter(l => l.trim() !== '').length;
+    await expect(page.locator(`#list .open[data-id="${p.id}"] .len`), p.id).toHaveText(` · ${verses.toLocaleString('de-DE')} Zeile${verses === 1 ? '' : 'n'}`);
+  }
+  await switchLang(page, 'en');
+  await expect(page.locator('#list .open[data-id="advent-advent"] .meta')).toHaveText('Traditional · 5 lines');
 });
 
 test('favourites: star in the list and on the poem, filter, kept after a reload', async ({ page }) => {

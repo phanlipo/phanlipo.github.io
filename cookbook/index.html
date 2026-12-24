@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Kochbuch</title>
+<meta name="description" content="Rezepte zum Kochen und Backen mit Kindern – jede Zutat mit einem bunten Bild, Mengen für mehr oder weniger Portionen umrechnen, Schritte abhaken und eigene Rezepte dazuschreiben.">
+<meta name="tool:tags" content="Alltag, Kochen, Kinder">
+<meta name="tool:features" content="Kopieren, KI-Agent">
+<meta name="tool:webmcp" content="list_recipes, open_recipe, add_recipe">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann die Rezepte auflisten und durchsuchen, ein Rezept für eine gewünschte Anzahl Portionen öffnen und ein eigenes Rezept hinzufügen.">
+<meta name="tool:webmcp-help-en" content="An AI agent can list and search the recipes, open one for a chosen number of servings and add a recipe of your own.">
+<meta name="tool:icon" content="chef-hat">
+<meta name="tool:color" content="#b4441f">
+<meta name="tool:short-name" content="Kochbuch">
+<meta name="tool:title-en" content="Cookbook">
+<meta name="tool:description-en" content="Recipes to cook and bake with kids – every ingredient with a colourful picture, amounts converted for more or fewer servings, steps to tick off and your own recipes to add.">
+<meta name="tool:short-name-en" content="Cookbook">
+<meta name="tool:storage" content="cookbook.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-4LDZUi/+xgu4MQ9G7IKQ3mWzaH9I5jL2vOzg/rY78IY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Kochbuch">
+<meta name="theme-color" content="#b4441f">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+/* Accent = tool:color (light); a lighter shade of it for dark mode */
+:root{--accent:#b4441f;--accent-text:#ffffff}
+@media (prefers-color-scheme: dark){:root{--accent:#f29a72;--accent-text:#2a1006}}
+main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
+@media (min-width:861px){main.cols{grid-template-columns:minmax(0,4fr) minmax(0,7fr)}
+  #listCard{position:sticky;top:12px;max-height:calc(100dvh - 24px);overflow:auto}}
+/* Phone: either the list or the recipe (the back gesture returns to the list) */
+@media (max-width:860px){body[data-view="list"] #recipeCard{display:none}body[data-view="recipe"] #listCard{display:none}}
+@media (min-width:861px){#btnBack{display:none}}
+.list-head{display:grid;gap:8px}
+.list-head .form-field{margin:0}
+.chips{margin-block:4px 8px}
+/* Pictures of ingredients (ingredients.svg, own drawings) */
+.pic{display:block;flex:none;width:44px;height:44px}
+.list-rows .open{display:flex;align-items:center;gap:10px}
+.list-rows .open>span{min-width:0}
+.list-rows .pic{width:40px;height:40px;padding:2px;border-radius:12px;background:var(--surface-2)}
+.list-rows .meta{display:block;font-size:13px;color:var(--muted)}
+.fav[aria-pressed="true"] .ic{fill:currentColor;color:var(--accent)}
+.count{margin:4px 0 0;font-size:13px;color:var(--muted)}
+/* Recipe */
+.recipe-head{display:flex;align-items:flex-start;gap:8px}
+.recipe-head>div{flex:1;min-width:0}
+.recipe-head h2{margin:0;font-size:24px;line-height:1.25;overflow-wrap:anywhere}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0;padding:0;list-style:none}
+.tags li{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:var(--surface-2);border:1px solid var(--border);font-size:13px}
+.tags .ic{width:15px;height:15px}
+.servings{display:flex;align-items:center;gap:8px;margin:16px 0 4px;flex-wrap:wrap}
+.servings output{min-width:7.5em;text-align:center;font-size:18px;font-weight:700}
+.servings .reset{min-height:44px}
+.card h3{font-size:17px;margin:18px 0 4px}
+.hint{margin:0 0 8px;font-size:13px;color:var(--muted)}
+/* Ingredient tiles: picture, amount, name – tap to tick off what is ready */
+.ing-grid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
+.ing-grid .group{grid-column:1/-1;margin:8px 0 0;font-weight:700;color:var(--muted)}
+.ing{width:100%;height:100%;min-height:64px;display:flex;align-items:center;gap:8px;padding:6px 8px;margin:0;border:1px solid var(--border);border-radius:14px;
+  background:var(--surface);color:var(--text);font:inherit;text-align:start;cursor:pointer}
+.ing .pic{width:48px;height:48px;padding:2px;border-radius:12px;background:var(--surface-2)}
+.ing .txt{min-width:0;display:grid}
+.ing .amt{font-weight:700;font-variant-numeric:tabular-nums}
+.ing .nm{overflow-wrap:break-word;hyphens:auto;line-height:1.3}
+.ing[aria-pressed="true"]{background:var(--surface-2);border-style:dashed}
+.ing[aria-pressed="true"] .txt{text-decoration:line-through;color:var(--muted)}
+.ing[aria-pressed="true"] .pic{opacity:.45}
+.ing:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+/* Steps: big numbers, tick off with the checkbox */
+.steps{list-style:none;margin:0;padding:0;display:grid;gap:8px;counter-reset:step}
+.steps .head{font-weight:700;margin-block-start:6px}
+.steps label{display:flex;align-items:flex-start;gap:10px;min-height:44px;padding:8px 10px;border:1px solid var(--border);border-radius:14px;background:var(--surface);cursor:pointer;line-height:1.45}
+.steps label::before{counter-increment:step;content:counter(step);flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--accent-text);font-weight:700}
+.steps input{flex:none;width:22px;height:22px;margin:4px 0 0;accent-color:var(--accent)}
+.steps span{flex:1;min-width:0;overflow-wrap:break-word;hyphens:auto}
+.steps label:has(input:checked){background:var(--surface-2)}
+.steps label:has(input:checked) span{text-decoration:line-through;color:var(--muted)}
+.steps label:has(input:checked)::before{background:var(--muted)}
+.size-l :is(.ing,.steps label){font-size:19px}
+.size-xl :is(.ing,.steps label){font-size:23px}
+.size-xl .ing-grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+.recipe-tools{margin-block-start:16px}
+.back{margin-block-end:8px}
+.own-note{font-size:13px;color:var(--muted);margin:12px 0 0}
+#editDlg textarea{min-height:140px}
+.yield-row{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:8px}
+.yield-row .form-field{margin:0;min-width:0}
+@media print{
+  header,#listCard,.servings button,.hint,.recipe-tools,.back,.fav,footer,.menu-btn,.update-btn,details,[data-menu],.toast,dialog{display:none!important}
+  body[data-view] #recipeCard{display:block!important}
+  body{background:#fff}
+  main{display:block;padding:0}
+  .card{border:0;box-shadow:none}
+  .ing,.steps label{break-inside:avoid}
+}
+</style>
+</head>
+<body data-view="list">
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Kochbuch</span></h1>
+  <p class="sub" data-i18n="sub">Kochen und Backen mit bunten Zutaten</p>
+</header>
+
+<main class="cols">
+  <section class="card" id="listCard" aria-labelledby="h-list">
+    <h2 id="h-list" class="sr-only" tabindex="-1" data-i18n="listH">Rezepte</h2>
+    <div class="list-head">
+      <div class="form-field">
+        <label for="q" data-i18n="search">Suchen (Rezept oder Zutat)</label>
+        <input type="search" id="q" autocomplete="off" maxlength="100">
+      </div>
+      <div class="chips" id="cats" role="group" aria-label="Kategorie" data-i18n-attr="aria-label:category"></div>
+    </div>
+    <ul class="list-rows" id="list"></ul>
+    <div class="empty-state" id="empty" hidden>
+      <svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chef-hat"/></svg>
+      <p id="emptyText"></p>
+    </div>
+    <p class="count" id="count" role="status"></p>
+    <button type="button" class="btn block" id="btnAdd"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#plus"/></svg><span data-i18n="add">Eigenes Rezept hinzufügen</span></button>
+  </section>
+
+  <section class="card" id="recipeCard" aria-labelledby="rTitle">
+    <button type="button" class="btn back" id="btnBack"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-left"/></svg><span data-i18n="back">Alle Rezepte</span></button>
+    <div class="empty-state" id="noRecipe">
+      <svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chef-hat"/></svg>
+      <p data-i18n="noRecipe">Wähle links ein Rezept.</p>
+    </div>
+    <article id="recipe" hidden>
+      <div class="recipe-head">
+        <div>
+          <h2 id="rTitle" tabindex="-1"></h2>
+          <ul class="tags" id="rTags"></ul>
+        </div>
+        <button type="button" class="btn icon fav" id="btnFav" aria-pressed="false" aria-label="Favorit" title="Favorit" data-i18n-attr="aria-label:fav; title:fav"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#star"/></svg></button>
+      </div>
+      <div class="servings" role="group" aria-labelledby="servLabel">
+        <span id="servLabel" data-i18n="for">Für</span>
+        <button type="button" class="btn icon" id="btnLess" aria-label="Weniger" title="Weniger" data-i18n-attr="aria-label:less; title:less"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#minus"/></svg></button>
+        <output id="servings" aria-live="polite"></output>
+        <button type="button" class="btn icon" id="btnMore" aria-label="Mehr" title="Mehr" data-i18n-attr="aria-label:more; title:more"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#plus"/></svg></button>
+        <button type="button" class="btn reset" id="btnServReset" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#restore"/></svg><span data-i18n="servReset">Wie im Rezept</span></button>
+      </div>
+      <div id="rBody">
+        <h3 data-i18n="ingredients">Zutaten</h3>
+        <p class="hint" data-i18n="ingHint">Tippe auf eine Zutat, wenn sie bereitliegt.</p>
+        <ul class="ing-grid" id="rIng"></ul>
+        <h3 data-i18n="steps">Zubereitung</h3>
+        <p class="hint" data-i18n="stepHint">Hake jeden Schritt ab, wenn er erledigt ist.</p>
+        <ol class="steps" id="rSteps"></ol>
+      </div>
+      <p class="own-note" id="ownNote" hidden data-i18n="ownNote">Eigenes Rezept – nur in diesem Browser gespeichert.</p>
+      <div class="toolbar recipe-tools">
+        <button type="button" id="btnCopy" aria-label="Rezept kopieren" title="Rezept kopieren" data-i18n-attr="aria-label:copyTitle; title:copyTitle"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#copy"/></svg><span class="tb-label" data-i18n="copy">Kopieren</span></button>
+        <button type="button" id="btnShare" aria-label="Rezept teilen" title="Rezept teilen" data-i18n-attr="aria-label:shareTitle; title:shareTitle" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#share"/></svg><span class="tb-label" data-i18n="share">Teilen</span></button>
+        <button type="button" id="btnPrint" aria-label="Rezept drucken" title="Rezept drucken" data-i18n-attr="aria-label:printTitle; title:printTitle"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#printer"/></svg><span class="tb-label" data-i18n="print">Drucken</span></button>
+        <button type="button" id="btnEdit" aria-label="Rezept bearbeiten" title="Rezept bearbeiten" data-i18n-attr="aria-label:editTitle; title:editTitle"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#pencil"/></svg><span class="tb-label" data-i18n="edit">Bearbeiten</span></button>
+        <button type="button" id="btnDelete" aria-label="Rezept löschen" title="Rezept löschen" data-i18n-attr="aria-label:deleteTitle; title:deleteTitle"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span class="tb-label" data-i18n="delete">Löschen</span></button>
+      </div>
+    </article>
+  </section>
+</main>
+
+<section class="card" aria-labelledby="h-settings" data-menu data-icon="settings">
+  <h2 id="h-settings" data-i18n="settings">Einstellungen</h2>
+  <h3 id="h-size" data-i18n="size">Schriftgröße</h3>
+  <div class="seg" id="sizes" role="group" aria-labelledby="h-size">
+    <button type="button" data-size="m" data-i18n="size.m">Normal</button>
+    <button type="button" data-size="l" data-i18n="size.l">Groß</button>
+    <button type="button" data-size="xl" data-i18n="size.xl">Sehr groß</button>
+  </div>
+  <label class="check"><input type="checkbox" id="optAwake"><span data-i18n="awake">Bildschirm beim Kochen anlassen</span></label>
+</section>
+
+<dialog class="dialog wide" id="editDlg" aria-labelledby="editH">
+  <form id="editForm" novalidate>
+    <div class="dialog-head"><h2 id="editH"></h2><button type="button" class="head-btn" data-close aria-label="Schließen" title="Schließen" data-i18n-attr="aria-label:close;title:close"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg></button></div>
+    <div class="dialog-body">
+      <div class="form-field"><label for="fTitle" data-i18n="fTitle">Name des Rezepts</label><input type="text" id="fTitle" maxlength="80" autocomplete="off" required></div>
+      <div class="form-field"><label for="fCat" data-i18n="fCat">Kategorie</label><select id="fCat"></select></div>
+      <div class="yield-row">
+        <div class="form-field"><label for="fN" data-i18n="fN">Menge</label><input type="text" inputmode="decimal" id="fN" autocomplete="off"></div>
+        <div class="form-field"><label for="fUnit" data-i18n="fUnit">Einheit</label><input type="text" id="fUnit" maxlength="20" autocomplete="off" placeholder="Portionen" data-i18n-attr="placeholder:defUnit"></div>
+        <div class="form-field"><label for="fTime" data-i18n="fTime">Minuten</label><input type="text" inputmode="numeric" id="fTime" autocomplete="off"></div>
+      </div>
+      <div class="form-field"><label for="fIng" data-i18n="fIng">Zutaten – eine pro Zeile, z. B. „250 g Mehl“</label><textarea id="fIng" maxlength="4000" spellcheck="true"></textarea></div>
+      <div class="form-field"><label for="fSteps" data-i18n="fSteps">Zubereitung – ein Schritt pro Zeile</label><textarea id="fSteps" maxlength="8000" spellcheck="true"></textarea></div>
+      <p class="hint" data-i18n="fHint">Eine Zeile mit Doppelpunkt am Ende („Teig:“) wird zur Überschrift. Das Bild zu jeder Zutat sucht die App selbst aus.</p>
+      <label class="check"><input type="checkbox" id="fKids"><span data-i18n="fKids">Gut mit Kindern zu machen</span></label>
+      <p class="form-error" role="alert" id="editErr"></p>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" class="btn" data-close><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg><span data-i18n="cancel">Abbrechen</span></button>
+      <button type="submit" class="btn primary"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#device-floppy"/></svg><span data-i18n="save">Speichern</span></button>
+    </div>
+  </form>
+</dialog>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+  <div data-lang="de">
+  <p>Ein kleines Kochbuch zum Kochen und Backen – gemacht, damit auch Kinder mitlesen können: Jede Zutat hat ein buntes Bild, jeder Schritt eine große Nummer. Die Rezepte gibt es auf Deutsch und Englisch.</p>
+  <h3>Bedienung</h3>
+  <ul>
+    <li>Oben eine Kategorie wählen oder nach einem Rezept oder einer Zutat suchen („Äpfel“, „Schoko“ …). <em>Mit Kindern</em> zeigt Rezepte, die sich gut gemeinsam machen lassen; mit dem Stern merkst du ein Rezept als Favorit.</li>
+    <li>Mit <em>−</em> und <em>+</em> rechnest du alle Mengen für mehr oder weniger Portionen um. Löffel und Stückzahlen werden zu Brüchen (½ TL), unter 1 kg oder 1 l steht die Menge in g oder ml.</li>
+    <li>Tippe auf eine Zutat, sobald sie bereitliegt, und hake die Schritte ab, die erledigt sind. Die Häkchen gelten, bis du ein anderes Rezept öffnest.</li>
+    <li>Im Menü unter <em>Einstellungen</em> lässt sich die Schrift vergrößern. Dort steht auch, ob der Bildschirm beim Kochen anbleiben soll (wenn der Browser das kann).</li>
+  </ul>
+  <h3>Eigene Rezepte</h3>
+  <ul>
+    <li><em>Eigenes Rezept hinzufügen</em> öffnet ein Formular: Zutaten eine pro Zeile mit Menge und Einheit vorne („250 g Mehl“, „1 1/2 TL Backpulver“, „2-3 Eier“, „Salz“), Schritte ebenfalls eine pro Zeile. Eine Zeile mit Doppelpunkt am Ende wird zur Überschrift („Teig:“, „Füllung:“).</li>
+    <li>Die Bilder sucht die App anhand des Namens aus (deutsch oder englisch); für Unbekanntes erscheint eine Rührschüssel. Eigene Rezepte bleiben in der Sprache, in der du sie schreibst.</li>
+    <li>Eigene Rezepte lassen sich bearbeiten und löschen (direkt danach mit <em>Rückgängig</em> zurückholen).</li>
+  </ul>
+  <h3>Gespeichert</h3>
+  <p>Eigene Rezepte, Favoriten und Einstellungen bleiben nur in diesem Browser gespeichert (sichern und übertragen unter „Daten sichern“). Nichts wird an einen Server geschickt; die App läuft auch offline. Die Bilder der Zutaten sind eigene Zeichnungen dieser Seite.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>A small cookbook for cooking and baking – made so children can read along too: every ingredient has a colourful picture, every step a big number. The recipes are available in English and German.</p>
+  <h3>How to use</h3>
+  <ul>
+    <li>Pick a category at the top or search for a recipe or an ingredient. <em>With kids</em> shows recipes that are easy to make together; the star keeps a recipe as a favourite.</li>
+    <li><em>−</em> and <em>+</em> convert all amounts for more or fewer servings. Spoons and pieces become fractions (½ TL), below 1 kg or 1 l the amount is shown in g or ml.</li>
+    <li>Tap an ingredient once it is ready and tick off the steps you have done. The ticks stay until you open another recipe.</li>
+    <li>In the menu under <em>Settings</em> you can make the text larger and choose whether the screen stays on while cooking (if the browser can do that).</li>
+  </ul>
+  <h3>Your own recipes</h3>
+  <ul>
+    <li><em>Add your own recipe</em> opens a form: ingredients one per line with amount and unit first (“250 g flour”, “1 1/2 tsp baking powder”, “2-3 eggs”, “salt”; units such as g, ml, tbsp, tsp, pack, pinch, cup), steps one per line too. A line ending in a colon becomes a heading (“Dough:”).</li>
+    <li>The app picks the pictures from the name (English or German); anything unknown gets a mixing bowl. Your own recipes stay in the language you write them in.</li>
+    <li>Your own recipes can be edited and deleted (bring one back with <em>Undo</em> right after).</li>
+  </ul>
+  <h3>Stored</h3>
+  <p>Your own recipes, favourites and settings stay only in this browser (back them up or move them under “Back up data”). Nothing is sent to a server; the app also works offline. The ingredient pictures are this site's own drawings.</p>
+  </div>
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann die Rezepte auflisten und durchsuchen, ein Rezept für eine gewünschte Anzahl Portionen öffnen und ein eigenes Rezept hinzufügen. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can list and search the recipes, open one for a chosen number of servings and add a recipe of your own. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version 207bfe7ee08a</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script src="ingredients.js"></script>
+<script src="recipes.js"></script>
+<script src="recipes-en.js"></script>
+<script>
+(function(){
+'use strict';
+Tools.i18n({
+  de:{
+    'cat.all':'Alle','cat.fav':'Favoriten','cat.kids':'Mit Kindern','cat.own':'Eigene',
+    'cat.suppe':'Suppen','cat.salat':'Salate','cat.haupt':'Hauptgerichte','cat.pfanne':'Pfannkuchen & Waffeln','cat.brot':'Brot & Hefeteig',
+    'cat.sosse':'Soßen','cat.beilage':'Beilagen','cat.kuchen':'Kuchen','cat.kekse':'Kekse','cat.marmelade':'Marmelade','cat.getraenk':'Getränke','cat.sonst':'Sonstiges',
+    count:'{n} Rezepte',count1:'1 Rezept',noFav:'Noch keine Favoriten. Tippe bei einem Rezept auf den Stern.',noOwn:'Noch keine eigenen Rezepte.',
+    noMatch:'Kein Rezept passt zur Suche.',minutes:'ca. {n} Min.',kidsTag:'Mit Kindern',ownTag:'Eigenes',
+    favAdded:'Als Favorit gemerkt',favRemoved:'Aus den Favoriten entfernt',favOf:'Favorit: {t}',copied:'Rezept kopiert',copyFail:'Kopieren nicht möglich',
+    addH:'Eigenes Rezept',editH:'Rezept bearbeiten',errTitle:'Bitte einen Namen eingeben.',errIng:'Bitte mindestens eine Zutat eingeben.',
+    errSteps:'Bitte mindestens einen Schritt eingeben.',errN:'Menge zwischen 1 und 100 eingeben.',errTime:'Minuten zwischen 1 und 1440 eingeben.',
+    saved:'Rezept gespeichert',deleted:'„{t}“ gelöscht',ingFor:'Zutaten für {n}',ingOf:'{a} {n}',stepOf:'Schritt {i}',awakeOn:'Bildschirm bleibt an',
+    defUnit:'Portionen','mcp.open':'Rezept geöffnet','mcp.add':'Rezept hinzugefügt'
+  },
+  en:{
+    title:'Cookbook',sub:'Cooking and baking with colourful ingredients',listH:'Recipes',search:'Search (recipe or ingredient)',category:'Category',
+    add:'Add your own recipe',back:'All recipes',noRecipe:'Pick a recipe on the left.',fav:'Favourite',for:'For',less:'Fewer',more:'More',servReset:'As in the recipe',
+    ingredients:'Ingredients',ingHint:'Tap an ingredient once it is ready.',steps:'Method',stepHint:'Tick off each step once it is done.',
+    ownNote:'Your own recipe – stored only in this browser.',copy:'Copy',copyTitle:'Copy recipe',share:'Share',shareTitle:'Share recipe',
+    print:'Print',printTitle:'Print recipe',edit:'Edit',editTitle:'Edit recipe',delete:'Delete',deleteTitle:'Delete recipe',
+    settings:'Settings',size:'Text size','size.m':'Normal','size.l':'Large','size.xl':'Very large',awake:'Keep the screen on while cooking',
+    close:'Close',fTitle:'Name of the recipe',fCat:'Category',fN:'Amount',fUnit:'Unit',fTime:'Minutes',fIng:'Ingredients – one per line, e.g. “250 g flour”',
+    fSteps:'Method – one step per line',fHint:'A line ending in a colon (“Dough:”) becomes a heading. The app picks the picture for each ingredient itself.',
+    fKids:'Easy to make with kids',cancel:'Cancel',save:'Save',
+    'cat.all':'All','cat.fav':'Favourites','cat.kids':'With kids','cat.own':'My own',
+    'cat.suppe':'Soups','cat.salat':'Salads','cat.haupt':'Main dishes','cat.pfanne':'Pancakes & waffles','cat.brot':'Bread & yeast dough',
+    'cat.sosse':'Sauces','cat.beilage':'Sides','cat.kuchen':'Cakes','cat.kekse':'Biscuits','cat.marmelade':'Jam','cat.getraenk':'Drinks','cat.sonst':'Other',
+    count:'{n} recipes',count1:'1 recipe',noFav:'No favourites yet. Tap the star on a recipe.',noOwn:'No recipes of your own yet.',
+    noMatch:'No recipe matches the search.',minutes:'about {n} min',kidsTag:'With kids',ownTag:'My own',
+    favAdded:'Kept as a favourite',favRemoved:'Removed from favourites',favOf:'Favourite: {t}',copied:'Recipe copied',copyFail:'Copying is not possible',
+    addH:'Your own recipe',editH:'Edit recipe',errTitle:'Please enter a name.',errIng:'Please enter at least one ingredient.',
+    errSteps:'Please enter at least one step.',errN:'Enter an amount from 1 to 100.',errTime:'Enter minutes from 1 to 1440.',
+    saved:'Recipe saved',deleted:'“{t}” deleted',ingFor:'Ingredients for {n}',ingOf:'{a} {n}',stepOf:'Step {i}',awakeOn:'The screen stays on',
+    defUnit:'servings','mcp.open':'Recipe opened','mcp.add':'Recipe added'
+  }
+});
+const t=Tools.t, $=Tools.$, I=window.Ingredients;
+const CATS=['suppe','salat','haupt','pfanne','brot','sosse','beilage','kuchen','kekse','marmelade','getraenk','sonst'];
+const FILTERS=['all','fav','kids','own',...CATS];
+const EN=window.RECIPES_EN||{};
+const BUILTIN=(window.RECIPES||[]).map(r=>Object.assign({own:false,lang:'de',en:EN[r.id]||null},r));
+
+/* ---------- Stored data ---------- */
+const LS_OWN='cookbook.recipes.v1', LS_FAV='cookbook.favorites.v1', LS_SET='cookbook.settings.v1';
+const LIMITS={title:80,unit:20,lines:60,line:300};
+// Own recipes: same shape as recipes.js; anything broken in storage is dropped instead of breaking the page
+function cleanRecipe(r){
+  if(!r||typeof r!=='object'||typeof r.id!=='string'||typeof r.title!=='string'||!r.title.trim()) return null;
+  const lines=a=>(Array.isArray(a)?a:[]).filter(l=>typeof l==='string'&&l.trim()).map(l=>l.trim().slice(0,LIMITS.line)).slice(0,LIMITS.lines);
+  const n=Number(r.yield&&r.yield.n);
+  return {id:r.id,title:r.title.trim().slice(0,LIMITS.title),cat:CATS.includes(r.cat)?r.cat:'sonst',kids:!!r.kids,
+    time:Number.isInteger(r.time)&&r.time>0&&r.time<=1440?r.time:null,
+    yield:{n:n>0&&n<=100?n:4,unit:String(r.yield&&r.yield.unit||'Portionen').slice(0,LIMITS.unit)},
+    ingredients:lines(r.ingredients),steps:lines(r.steps),lang:r.lang==='en'?'en':'de',own:true};
+}
+let own=(Tools.load(LS_OWN,[])||[]).map(cleanRecipe).filter(Boolean);
+const favs=new Set((Tools.load(LS_FAV,[])||[]).filter(id=>typeof id==='string'));
+const settings=Object.assign({cat:'all',size:'m',awake:true,last:''},Tools.load(LS_SET,{}));
+if(!FILTERS.includes(settings.cat)) settings.cat='all';
+const saveOwn=()=>Tools.save(LS_OWN,own.map(({own:_,...r})=>r));
+const saveFavs=()=>Tools.save(LS_FAV,[...favs]);
+const saveSettings=()=>Tools.save(LS_SET,settings);
+const all=()=>[...BUILTIN,...own];
+const byId=id=>all().find(r=>r.id===id)||null;
+// The recipe in the language of the app: built-in recipes have an English version (recipes-en.js); own recipes
+// stay in the language they were written in (lang)
+function L(r){
+  const e=Tools.lang()==='en'&&r.en;
+  return e?{title:e.title,ingredients:e.ingredients,steps:e.steps,unit:e.unit,lang:'en'}
+    :{title:r.title,ingredients:r.ingredients,steps:r.steps,unit:r.yield.unit,lang:r.lang||'de'};
+}
+
+/* ---------- State ---------- */
+let query='', current=null, servings=0;
+let ticked={ing:new Set(),steps:new Set()};
+const wide=()=>matchMedia('(min-width:861px)').matches;
+const norm=s=>String(s).toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss');
+// Numbers with at most d decimals and no trailing zeros ("1,5", not "1,50")
+function fmt(n,d){
+  const p=10**d; n=Math.round(n*p)/p;
+  let k=0; while(k<d&&Math.round(n*10**k)!==n*10**k) k++;
+  return Tools.fmt(n,k);
+}
+const picUse=id=>`<svg class="pic" aria-hidden="true"><use href="ingredients.svg#${id}"/></svg>`;
+// Picture of a recipe in the list: set in recipes.js, else from the title ("Apfelkuchen"), else the first ingredient
+// that is not a basic one (salt, flour …)
+const BASIC=new Set(['salt','pepper','flour','sugar','water','oil','butter','milk','baking','yeast','vanilla','spice','bowl']);
+function recipePic(r){
+  if(r.pic) return r.pic;
+  const fromTitle=I.pic(r.title);
+  if(fromTitle!=='bowl') return fromTitle;
+  const pics=r.ingredients.map(I.parse).filter(x=>x&&!x.head).map(x=>I.pic(x.name));
+  return pics.find(p=>!BASIC.has(p))||pics[0]||'bowl';
+}
+
+function matches(r,words){
+  const s=norm([r.title,...r.ingredients,...(r.en?[r.en.title,...r.en.ingredients]:[])].join(' '));
+  return words.every(w=>s.includes(w));
+}
+function filtered(cat=settings.cat,q=query){
+  const words=norm(q).split(/\s+/).filter(Boolean);
+  return all().filter(r=>{
+    if(cat==='fav'&&!favs.has(r.id)) return false;
+    if(cat==='kids'&&!r.kids) return false;
+    if(cat==='own'&&!r.own) return false;
+    if(CATS.includes(cat)&&r.cat!==cat) return false;
+    return matches(r,words);
+  }).sort((a,b)=>L(a).title.localeCompare(L(b).title,Tools.locale()));
+}
+
+/* ---------- List ---------- */
+function renderCats(){
+  $('cats').innerHTML=FILTERS.map(c=>`<button type="button" data-cat="${c}" aria-pressed="${c===settings.cat}">${c==='fav'?Tools.icon('star'):c==='kids'?Tools.icon('mood-kid'):''}<span>${Tools.esc(t('cat.'+c))}</span></button>`).join('');
+}
+$('cats').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-cat]'); if(!b) return;
+  settings.cat=b.dataset.cat; saveSettings();
+  for(const o of $('cats').querySelectorAll('button'))o.setAttribute('aria-pressed',String(o===b));
+  renderList();
+});
+function metaText(r){
+  return [t('cat.'+r.cat),r.time?t('minutes',{n:fmt(r.time,0)}):'',r.own?t('ownTag'):''].filter(Boolean).join(' · ');
+}
+function renderList(){
+  const list=filtered();
+  const cur=current&&current.id;
+  $('list').innerHTML=list.map(r=>`<li${cur===r.id?' class="current"':''}>
+    <button type="button" class="open" data-id="${Tools.esc(r.id)}"${cur===r.id?' aria-current="true"':''}>${picUse(recipePic(r))}<span><span class="name" lang="${L(r).lang}">${Tools.esc(L(r).title)}</span><span class="meta">${Tools.esc(metaText(r))}</span></span></button>
+    <button type="button" class="btn icon fav" data-fav="${Tools.esc(r.id)}" aria-pressed="${favs.has(r.id)}" aria-label="${Tools.esc(t('favOf',{t:L(r).title}))}" title="${Tools.esc(t('favOf',{t:L(r).title}))}">${Tools.icon('star')}</button></li>`).join('');
+  const empty=!list.length;
+  $('empty').hidden=!empty;
+  $('emptyText').textContent=query?t('noMatch'):settings.cat==='fav'?t('noFav'):settings.cat==='own'?t('noOwn'):t('noMatch');
+  $('count').textContent=empty?'':list.length===1?t('count1'):t('count',{n:fmt(list.length,0)});
+}
+$('list').addEventListener('click',e=>{
+  const f=e.target.closest('button[data-fav]');
+  if(f){ toggleFav(f.dataset.fav); return; }
+  const o=e.target.closest('button.open');
+  if(o) openRecipe(o.dataset.id);
+});
+let qTimer=0;
+$('q').addEventListener('input',e=>{ clearTimeout(qTimer); qTimer=setTimeout(()=>{ query=e.target.value; renderList(); },120); });
+
+/* ---------- Favourites ---------- */
+function toggleFav(id,on){
+  if(!byId(id)) return false;
+  const now=on==null?!favs.has(id):on;
+  if(now) favs.add(id); else favs.delete(id);
+  saveFavs();
+  Tools.diag.log('favourite',{on:now,count:favs.size});
+  renderList(); renderFav();
+  Tools.toast(t(now?'favAdded':'favRemoved'));
+  return now;
+}
+function renderFav(){ if(current) $('btnFav').setAttribute('aria-pressed',String(favs.has(current.id))); }
+$('btnFav').addEventListener('click',()=>{ if(current) toggleFav(current.id); });
+
+/* ---------- Recipe ---------- */
+const factor=()=>current?servings/current.yield.n:1;
+// Ingredients of the current recipe for the chosen servings: [{head}|{item, pic, amount, name}]
+function scaledIngredients(r=current,f=factor()){
+  return L(r).ingredients.map(I.parse).filter(Boolean).map(x=>{
+    if(x.head) return {head:x.head};
+    const it=I.scale(x,f);
+    return {pic:I.pic(x.name),amount:I.amountText(it,fmt),name:I.nameFor(it)};
+  });
+}
+const servingsText=(r=current,n=servings)=>`${fmt(n,2)} ${I.yieldUnit(L(r).unit,n)}`;
+function renderRecipe(){
+  const has=!!current;
+  $('recipe').hidden=!has; $('noRecipe').hidden=has;
+  if(!has){ Tools.wakeLock.release('cooking'); return; }
+  const r=current;
+  const v=L(r);
+  $('rTitle').textContent=v.title;
+  for(const id of ['rTitle','servings','rIng','rSteps']) $(id).lang=v.lang;
+  const tags=[`<li>${Tools.esc(t('cat.'+r.cat))}</li>`];
+  if(r.time) tags.push(`<li>${Tools.icon('clock')}${Tools.esc(t('minutes',{n:fmt(r.time,0)}))}</li>`);
+  if(r.kids) tags.push(`<li>${Tools.icon('mood-kid')}${Tools.esc(t('kidsTag'))}</li>`);
+  if(r.own) tags.push(`<li>${Tools.esc(t('ownTag'))}</li>`);
+  $('rTags').innerHTML=tags.join('');
+  renderServings();
+  let k=0;
+  $('rSteps').innerHTML=v.steps.map(s=>{
+    const head=/:$/.test(s)&&s.length<=60;
+    if(head) return `<li class="head">${Tools.esc(s.slice(0,-1))}</li>`;
+    const i=k++;
+    return `<li><label><input type="checkbox" data-step="${i}"${ticked.steps.has(i)?' checked':''}><span>${Tools.esc(s)}</span></label></li>`;
+  }).join('');
+  $('ownNote').hidden=!r.own;
+  $('btnEdit').hidden=$('btnDelete').hidden=!r.own;
+  renderFav(); renderSize();
+  if(settings.awake) Tools.wakeLock.hold('cooking'); else Tools.wakeLock.release('cooking');
+}
+function renderServings(){
+  const r=current; if(!r) return;
+  $('servings').textContent=servingsText();
+  $('btnLess').disabled=servings<=stepOf(r);
+  $('btnMore').disabled=servings>=100;
+  $('btnServReset').hidden=servings===r.yield.n;
+  let i=0;
+  $('rIng').innerHTML=scaledIngredients().map(x=>{
+    if(x.head) return `<li class="group">${Tools.esc(x.head)}</li>`;
+    const k=i++;
+    const label=x.amount?t('ingOf',{a:x.amount,n:x.name}):x.name;
+    return `<li><button type="button" class="ing" data-ing="${k}" aria-pressed="${ticked.ing.has(k)}" aria-label="${Tools.esc(label)}">${picUse(x.pic)}<span class="txt">${x.amount?`<span class="amt">${Tools.esc(x.amount)}</span>`:''}<span class="nm">${Tools.esc(x.name)}</span></span></button></li>`;
+  }).join('');
+}
+// Servings change in steps of 1 (recipes for one tray or one cake in halves)
+const stepOf=r=>r.yield.n<=2?.5:1;
+function setServings(n){
+  if(!current) return servings;
+  const s=stepOf(current);
+  servings=Tools.clamp(Math.round(n/s)*s,s,100);
+  renderServings();
+  return servings;
+}
+$('btnLess').addEventListener('click',()=>setServings(servings-stepOf(current)));
+$('btnMore').addEventListener('click',()=>setServings(servings+stepOf(current)));
+$('btnServReset').addEventListener('click',()=>{ setServings(current.yield.n); $('btnMore').focus(); });
+$('rIng').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-ing]'); if(!b) return;
+  const k=+b.dataset.ing, on=!ticked.ing.has(k);
+  if(on) ticked.ing.add(k); else ticked.ing.delete(k);
+  b.setAttribute('aria-pressed',String(on));
+});
+$('rSteps').addEventListener('change',e=>{
+  const c=e.target.closest('input[data-step]'); if(!c) return;
+  if(c.checked) ticked.steps.add(+c.dataset.step); else ticked.steps.delete(+c.dataset.step);
+});
+
+function openRecipe(id,{history:hist=true,focus=true,servings:n}={}){
+  const r=byId(id); if(!r) return null;
+  if(!current||current.id!==id) ticked={ing:new Set(),steps:new Set()};
+  current=r; servings=r.yield.n; settings.last=id; saveSettings();
+  if(n) servings=Tools.clamp(n,stepOf(r),100);
+  const wasList=document.body.dataset.view==='list';
+  document.body.dataset.view='recipe';
+  if(hist&&!wide()){
+    try{ if(wasList) history.pushState({recipe:id},''); else history.replaceState({recipe:id},''); }catch(_){}
+  }
+  renderRecipe(); renderList();
+  Tools.diag.log('open recipe',{own:r.own,wide:wide()});
+  if(!wide()) window.scrollTo(0,0);
+  if(focus) $('rTitle').focus({preventScroll:wide()});
+  return r;
+}
+function showList(){
+  document.body.dataset.view='list';
+  const last=current&&current.id;
+  if(!wide()){ current=null; renderRecipe(); renderList(); }
+  const b=(last&&[...$('list').querySelectorAll('button.open')].find(o=>o.dataset.id===last))||$('h-list');
+  b.focus({preventScroll:true});
+}
+$('btnBack').addEventListener('click',()=>{ if(history.state&&history.state.recipe) history.back(); else showList(); });
+window.addEventListener('popstate',()=>{
+  const s=history.state;
+  if(s&&s.recipe&&byId(s.recipe)){ if(!current||current.id!==s.recipe) openRecipe(s.recipe,{history:false,focus:false}); }
+  else if(document.body.dataset.view==='recipe'&&!wide()) showList();
+});
+
+/* ---------- Copy, share, print ---------- */
+function recipeText(r=current){
+  const v=L(r);
+  const out=[v.title,'',t('ingFor',{n:servingsText(r)})];
+  for(const x of scaledIngredients(r)) out.push(x.head?`\n${x.head}:`:`- ${x.amount?x.amount+' ':''}${x.name}`);
+  out.push('');
+  let i=0;
+  for(const s of v.steps) out.push(/:$/.test(s)&&s.length<=60?`\n${s}`:`${++i}. ${s}`);
+  return out.join('\n');
+}
+$('btnCopy').addEventListener('click',async()=>{ if(current) Tools.toast(await Tools.copyText(recipeText())?t('copied'):t('copyFail')); });
+if('share' in navigator) $('btnShare').hidden=false;
+$('btnShare').addEventListener('click',async()=>{
+  if(!current) return;
+  await Tools.share({title:L(current).title,text:recipeText()});
+});
+$('btnPrint').addEventListener('click',()=>window.print());
+
+/* ---------- Own recipes ---------- */
+let editing=null;      // id of the own recipe in the dialog, null for a new one
+function fillCats(){
+  const v=$('fCat').value;
+  $('fCat').innerHTML=CATS.map(c=>`<option value="${c}">${Tools.esc(t('cat.'+c))}</option>`).join('');
+  if(v) $('fCat').value=v;
+}
+function openEditor(r){
+  editing=r?r.id:null;
+  $('editH').textContent=t(r?'editH':'addH');
+  fillCats();
+  $('fTitle').value=r?r.title:'';
+  $('fCat').value=r?r.cat:(CATS.includes(settings.cat)?settings.cat:'sonst');
+  $('fN').value=r?fmt(r.yield.n,2):'4';
+  $('fUnit').value=r?r.yield.unit:t('defUnit');
+  $('fTime').value=r&&r.time?String(r.time):'';
+  $('fIng').value=r?r.ingredients.join('\n'):'';
+  $('fSteps').value=r?r.steps.join('\n'):'';
+  $('fKids').checked=!!(r&&r.kids);
+  $('editErr').textContent='';
+  Tools.menu.close();
+  $('editDlg').showModal();
+  $('fTitle').focus();
+}
+const splitLines=s=>String(s).split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+/** Checks and stores an own recipe (from the form or a WebMCP call); returns the recipe or throws an error code */
+function storeRecipe(d,id){
+  const title=String(d.title||'').trim();
+  if(!title) throw new Error('errTitle');
+  const ingredients=d.ingredients.map(l=>String(l).trim()).filter(Boolean);
+  const steps=d.steps.map(l=>String(l).trim()).filter(Boolean);
+  if(!ingredients.some(l=>!/:$/.test(l))) throw new Error('errIng');
+  if(!steps.some(l=>!/:$/.test(l))) throw new Error('errSteps');
+  if(!(d.n>=1&&d.n<=100)) throw new Error('errN');
+  if(d.time!=null&&!(Number.isInteger(d.time)&&d.time>=1&&d.time<=1440)) throw new Error('errTime');
+  const r=cleanRecipe({id:id||Tools.uid('own-'),title,cat:d.cat,kids:d.kids,time:d.time,yield:{n:d.n,unit:String(d.unit||'').trim()||t('defUnit')},ingredients,steps,
+    lang:(id&&byId(id)||{}).lang||Tools.lang()});
+  const i=own.findIndex(x=>x.id===r.id);
+  if(i>=0) own[i]=r; else own.push(r);
+  saveOwn();
+  Tools.diag.log('recipe saved',{edit:i>=0,count:own.length,ingredients:r.ingredients.length,steps:r.steps.length});
+  return r;
+}
+$('editForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const timeTxt=$('fTime').value.trim();
+  try{
+    const r=storeRecipe({title:$('fTitle').value,cat:$('fCat').value,kids:$('fKids').checked,
+      n:Tools.parseNum($('fN').value),unit:$('fUnit').value,time:timeTxt?Tools.parseNum(timeTxt):null,
+      ingredients:splitLines($('fIng').value),steps:splitLines($('fSteps').value)},editing);
+    $('editDlg').close();
+    Tools.toast(t('saved'));
+    if(editing&&current&&current.id===r.id) current=null;
+    openRecipe(r.id,{history:!editing});
+  }catch(err){
+    $('editErr').textContent=t(err.message);
+  }
+});
+$('btnAdd').addEventListener('click',()=>openEditor(null));
+$('btnEdit').addEventListener('click',()=>{ if(current&&current.own) openEditor(current); });
+$('btnDelete').addEventListener('click',()=>{
+  if(!current||!current.own) return;
+  const r=current, i=own.findIndex(x=>x.id===r.id), wasFav=favs.has(r.id);
+  own.splice(i,1); favs.delete(r.id); saveOwn(); saveFavs();
+  Tools.diag.log('recipe deleted',{count:own.length});
+  current=null;
+  if(history.state&&history.state.recipe&&!wide()) history.back(); else { showList(); renderRecipe(); }
+  renderList();
+  Tools.undo(t('deleted',{t:L(r).title}),()=>{
+    own.splice(Math.min(i,own.length),0,r); if(wasFav) favs.add(r.id);
+    saveOwn(); saveFavs(); openRecipe(r.id);
+  });
+});
+
+/* ---------- Settings ---------- */
+function renderSize(){
+  $('rBody').classList.toggle('size-l',settings.size==='l');
+  $('rBody').classList.toggle('size-xl',settings.size==='xl');
+  for(const b of $('sizes').querySelectorAll('button'))b.setAttribute('aria-pressed',String(b.dataset.size===settings.size));
+}
+$('sizes').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-size]'); if(!b) return;
+  settings.size=b.dataset.size; saveSettings(); renderSize();
+});
+$('optAwake').checked=settings.awake!==false;
+if(!Tools.wakeLock.supported()) $('optAwake').closest('label').hidden=true;
+$('optAwake').addEventListener('change',e=>{
+  settings.awake=e.target.checked; saveSettings();
+  if(settings.awake&&current) Tools.wakeLock.hold('cooking'); else Tools.wakeLock.release('cooking');
+});
+
+/* ---------- Start ---------- */
+function renderAll(){ renderCats(); renderList(); renderRecipe(); fillCats(); }
+renderAll();
+// A link with ?r=<id> opens that recipe; on a wide screen the last one is shown next to the list
+const want=new URLSearchParams(location.search).get('r');
+if(want&&byId(want)) openRecipe(want,{focus:false});
+else if(wide()&&settings.last&&byId(settings.last)) openRecipe(settings.last,{history:false,focus:false});
+Tools.onLang(renderAll);
+Tools.diag.info(()=>({builtin:BUILTIN.length,own:own.length,favorites:favs.size,cat:settings.cat,view:document.body.dataset.view,
+  servings:current?servings:null,wakeLock:Tools.wakeLock.active()}));
+
+/* ---------- WebMCP ---------- */
+const summary=r=>({id:r.id,title:L(r).title,category:r.cat,kids:!!r.kids,minutes:r.time||null,own:!!r.own,favorite:favs.has(r.id),
+  servings:r.yield.n,unit:L(r).unit});
+Tools.mcp.register({
+  name:'list_recipes',title:'List recipes',readOnly:true,
+  description:'Lists the recipes of the cookbook (titles in the language of the app, German or English), optionally filtered by category and/or a search text that matches titles and ingredients. Categories: all, fav (favourites), kids (easy with children), own (added by the user), '+CATS.join(', ')+'.',
+  inputSchema:{type:'object',properties:{
+    category:{type:'string',enum:FILTERS,description:'Filter, default all.'},
+    query:{type:'string',maxLength:100,description:'Words that must appear in the title or the ingredients, e.g. "Mehl".'}
+  },additionalProperties:false},
+  execute:({category='all',query:q=''})=>{
+    if(!FILTERS.includes(category)) throw new Error('Unknown category: '+category);
+    return {recipes:filtered(category,q).map(summary)};
+  }
+});
+Tools.mcp.register({
+  name:'open_recipe',title:'Open a recipe',label:'mcp.open',
+  description:'Opens a recipe in the app, optionally for another number of servings (amounts are converted). Returns the ingredients with converted amounts and the steps, as shown.',
+  inputSchema:{type:'object',properties:{
+    id:{type:'string',maxLength:100,description:'Recipe id from list_recipes.'},
+    servings:{type:'number',minimum:.5,maximum:100,description:'Number of servings (in the unit of the recipe, e.g. Portionen or pieces). Default: as in the recipe.'}
+  },required:['id'],additionalProperties:false},
+  execute:({id,servings:n})=>{
+    const r=openRecipe(id,{focus:false,servings:n});
+    if(!r) throw new Error('Unknown recipe: '+id);
+    const v=L(r);
+    return {id:r.id,title:v.title,language:v.lang,servings,unit:I.yieldUnit(v.unit,servings),
+      ingredients:scaledIngredients().map(x=>x.head?{heading:x.head}:{amount:x.amount,name:x.name}),steps:v.steps};
+  }
+});
+Tools.mcp.register({
+  name:'add_recipe',title:'Add your own recipe',label:'mcp.add',
+  description:'Adds a recipe of the user\'s own to the cookbook and opens it. Ingredients one per entry as "<amount> <unit> <name>" (e.g. "250 g Mehl" or "250 g flour", "1 1/2 tsp baking powder", "salt"); an entry ending in ":" is a heading. Steps one per entry. The recipe keeps the language of the app at the time it is added. Saved in this browser only.',
+  inputSchema:{type:'object',properties:{
+    title:{type:'string',minLength:1,maxLength:LIMITS.title},
+    category:{type:'string',enum:CATS,description:'Default sonst (other).'},
+    servings:{type:'number',minimum:1,maximum:100,description:'What the amounts are for. Default 4.'},
+    unit:{type:'string',maxLength:LIMITS.unit,description:'Unit of the servings, default "Portionen".'},
+    minutes:{type:'integer',minimum:1,maximum:1440},
+    kids:{type:'boolean',description:'Easy to make with children.'},
+    ingredients:{type:'array',minItems:1,maxItems:LIMITS.lines,items:{type:'string',minLength:1,maxLength:LIMITS.line}},
+    steps:{type:'array',minItems:1,maxItems:LIMITS.lines,items:{type:'string',minLength:1,maxLength:LIMITS.line}}
+  },required:['title','ingredients','steps'],additionalProperties:false},
+  execute:d=>{
+    let r;
+    try{ r=storeRecipe({title:d.title,cat:d.category||'sonst',kids:!!d.kids,n:d.servings==null?4:d.servings,unit:d.unit,time:d.minutes==null?null:d.minutes,
+      ingredients:d.ingredients,steps:d.steps}); }
+    catch(e){ throw new Error({errTitle:'title is empty',errIng:'no ingredient',errSteps:'no step',errN:'servings out of range',errTime:'minutes out of range'}[e.message]||e.message); }
+    openRecipe(r.id,{focus:false});
+    return summary(r);
+  }
+});
+})();
+</script>
+</body>
+</html>

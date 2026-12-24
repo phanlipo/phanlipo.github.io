@@ -47,6 +47,24 @@
         });
         room.invite(), room.cancelInvite(), room.inviting(), room.close() (invitation and own guest connection;
         sends {t:'bye'} to the host) and everything of codes()
+
+   Going on after a lost connection (session and room; the games use it). The page also loads p2p-link.js (before this
+   file) and passes "resume"; peers it gets are then links (p2p-link.js) that outlive a WebRTC connection: onLost /
+   'close' come only when someone gives up. A notice says who is missing and offers "Wieder verbinden" (one new pair
+   of codes, the seat stays the same); after a reload "Fortsetzen". With p2p-cloud.js it reconnects by itself in a
+   shared profile.
+        resume: {
+          key: 'card-games',                 // storage prefix of the app
+          save(),                            // → the game as JSON-able data (links by link.id), null = nothing to keep
+          restore(data, find, role),         // after a reload: put it back and show it; find(id) → link (host: listen to it again),
+                                             // find.guest() → the link of a guest
+          screen(), show(id),                // the page's screen now / go back to it and draw it
+          changed(),                         // optional: a link was interrupted, lost or is back
+          inGame(),                          // room: a game runs (giving up a seat means: the computer takes over)
+        }
+        conn.interrupted(), conn.reconnecting(), conn.changed() (something worth saving changed without a message)
+        conn.cancelReconnect()               // first thing in the page's back/cancel buttons: true = that was it
+        conn.holdScreen(id)                  // first thing in the page's show(id): true = not now, a code is shown
 */
 (function () {
   'use strict';
@@ -94,7 +112,20 @@
       scanHint: 'QR-Code in den Rahmen halten.',
       copiedOk: 'Code kopiert',
       copyFail: 'Kopieren nicht möglich',
-      disconnected: 'Verbindung getrennt.'
+      disconnected: 'Verbindung getrennt.',
+      // Going on after a lost connection (option "resume")
+      'link.other': 'dem anderen Handy',
+      'link.hold': 'Verbindung zu {p} unterbrochen. Einen Moment, das Spiel wartet …',
+      'link.lostHost': 'Verbindung zu {p} getrennt. Der Platz bleibt frei.',
+      'link.lostGuest': 'Verbindung zu {p} getrennt. Erst dort, dann hier „Wieder verbinden“ antippen.',
+      'link.auto': 'Verbindung zu {p} getrennt. Sie wird über das geteilte Profil von selbst wiederhergestellt …',
+      'link.again': 'Wieder verbinden',
+      'link.toBot': 'Computer übernimmt',
+      'link.remove': 'Entfernen',
+      'link.end': 'Spiel beenden',
+      'link.offer': 'Ein Spiel mit anderen Handys wurde unterbrochen (Stand {d} Uhr).',
+      'link.continue': 'Fortsetzen',
+      'link.discard': 'Verwerfen',
     },
     en: {
       lead: 'Two phones, one game: the connection is made with two QR codes and then runs directly from device to device.',
@@ -139,7 +170,19 @@
       scanHint: 'Hold the QR code inside the frame.',
       copiedOk: 'Code copied',
       copyFail: 'Copying not possible',
-      disconnected: 'Connection lost.'
+      disconnected: 'Connection lost.',
+      'link.other': 'the other phone',
+      'link.hold': 'Connection to {p} interrupted. One moment, the game waits …',
+      'link.lostHost': 'Connection to {p} lost. The seat is kept.',
+      'link.lostGuest': 'Connection to {p} lost. Tap “Reconnect” there first, then here.',
+      'link.auto': 'Connection to {p} lost. It is being restored by itself through the shared profile …',
+      'link.again': 'Reconnect',
+      'link.toBot': 'Computer takes over',
+      'link.remove': 'Remove',
+      'link.end': 'End the game',
+      'link.offer': 'A game with other phones was interrupted (state of {d}).',
+      'link.continue': 'Continue',
+      'link.discard': 'Discard',
     },
   };
 
@@ -195,33 +238,145 @@
     $('btnCopyAnswer').addEventListener('click', () => copy(o.answerCode()));
     if (navigator.share) for (const [id, get] of [['btnShareOffer', o.offerCode], ['btnShareAnswer', o.answerCode]]) {
       $(id).hidden = false;
-      $(id).addEventListener('click', () => { const c = get(); if (c) navigator.share({ title: t('shareTitle'), text: c }).catch(() => {}); });
+      $(id).addEventListener('click', () => { const c = get(); if (c) Tools.share({ title: t('shareTitle'), text: c }); });
     }
     return { useCode, startScan, stopScan, cancelScan, scanning: () => scanner.active(), scanExpect: () => scanExpect, scanEngine: () => scanner.engine() };
   }
 
-  function session(o) {
-    let peer = null, role = null, myCode = '', connectTimer = null;
-    const connected = () => !!peer && peer.isOpen();
-    const clearQr = id => { $(id).getContext('2d').clearRect(0, 0, 9999, 9999); delete $(id).dataset.text; };
-
-    function close() {
-      clearTimeout(connectTimer);
-      const p = peer; peer = null; role = null; myCode = '';
-      if (p) p.close();
+  /* The part of session() and room() that lets a game go on after a lost connection (option "resume", p2p-link.js).
+     x: { host(link) shows a new game code for this seat, scan() scans the host's, stopScan(), newPeer(),
+          arrived(p, hi, first) host: a device is there, guestOpen(p, old) guest: connected, cancel() pending codes,
+          bind(link) after a reload } */
+  function resuming(o, many, x) {
+    let before = null, showing = false, relay = null;
+    const K = P2PLink.keeper({ resume: o.resume, many, reconnect, bind: x.bind, get relay() { return relay; } });
+    /** A connection screen – while reconnecting, the game stays where it was in the meantime */
+    function show(step) { showing = true; try { o.show(step); } finally { showing = false; } }
+    function begin() { if (before === null) { before = o.resume.screen(); K.hide(true); } }
+    function end() {
+      if (before === null) return;
+      const b = before; before = null;
+      K.hide(false); x.stopScan(); o.resume.show(b);
     }
-    function newPeer(r) {
-      close();
-      const p = P2P.peer({ stun: !!o.stun(), label: o.label });
-      peer = p; role = r;
-      p.on('open', () => { if (p === peer) { clearTimeout(connectTimer); log('channel open', { role }); o.onOpen(); } });
-      p.on('message', m => { if (p === peer) o.onMessage(m); });
-      p.on('binary', b => { if (p === peer && o.onBinary) o.onBinary(b); });
-      p.on('close', () => { if (p === peer) o.onLost('disconnected'); });
+    function reconnect(link) {
+      log('reconnect', { role: link.role });
+      begin();
+      if (link.role === 'host') x.host(link); else x.scan();
+    }
+    if (window.P2PCloud) relay = P2PCloud.create({ keeper: K, label: o.label, newPeer: x.newPeer, arrived: x.arrived, answered: x.guestOpen });
+    return {
+      K, show, begin, end, active: () => before !== null,
+      /** Guest side of a new connection: say who we are, and go on with the old game if the host still has it */
+      hello(p, old, fresh) {
+        if (!old) { p.send(K.hi('', 0)); fresh(null); return; }
+        K.greet(p, hi => {
+          if (hi && hi.resumed && hi.link === old.id) {
+            if (!old.link) K.restore('guest', old.rec);
+            log('game continued', { role: 'guest' });
+            x.cancel();
+            K.find(old.id).attach(p, hi.got);
+            end();
+          } else { log('other game: old one ended'); before = null; K.hide(false); K.forget('guest'); K.clearOffer(); fresh(hi); }
+        });
+        p.send(K.hi(old.id, old.link ? old.link.got() : old.rec.links[0].got));
+      },
+      /** Host side: → the link that goes on, or null (a new device; "seat": the link whose place it takes) */
+      welcome(p, hi, seat) {
+        const l = hi && isText(hi.link) ? K.find(hi.link) : null;
+        if (!l || (!seat && l.phase() === 'on')) return null;
+        p.send(K.hi(l.id, l.got(), true));
+        x.cancel();
+        l.attach(p, hi.got);
+        log('game continued', { role: 'host' });
+        end();
+        return l;
+      },
+      /** Host side: a new link on this connection (not to be continued with an older version of the app) */
+      open(p, hi) {
+        const l = K.add('host');
+        l.resumable = !!hi;
+        if (hi) p.send(K.hi(l.id, 0));
+        return l;
+      },
+      /** For the page */
+      api: {
+        interrupted: () => K.links().some(l => l.phase() === 'hold' || l.phase() === 'lost'),
+        reconnecting: () => before !== null,
+        /** The page wants to show a screen of the game while a connection screen is open: remembered for later */
+        holdScreen(id) { if (before === null || showing) return false; before = id; return true; },
+        cancelReconnect() { if (before === null) return false; x.cancel(); end(); return true; },
+        changed: () => K.touch(),
+      },
+    };
+  }
+  const isText = s => typeof s === 'string' && s !== '';
+  const noResume = { interrupted: () => false, reconnecting: () => false, holdScreen: () => false, cancelReconnect: () => false, changed() {} };
+
+  function session(o) {
+    let peer = null, role = null, myCode = '', connectTimer = null, link = null, seat = null;
+    const connected = () => link ? ['on', 'hold', 'lost'].includes(link.phase()) : !!peer && peer.isOpen();
+    const clearQr = id => { $(id).getContext('2d').clearRect(0, 0, 9999, 9999); delete $(id).dataset.text; };
+    const show = step => { if (re) re.show(step); else o.show(step); };
+    const makePeer = () => P2P.peer({ stun: !!o.stun(), label: o.label });
+
+    function dropPeer() { clearTimeout(connectTimer); const p = peer; peer = null; myCode = ''; if (p) p.close(); }
+    function close() {
+      dropPeer(); role = null; seat = null;
+      const l = link; link = null;
+      if (l) l.close();
+      if (re) re.end();
+    }
+    /** The game talks to the link from now on, the peer below it may change */
+    function bind(l) {
+      link = l; role = l.role;
+      l.on('message', m => { if (l === link) o.onMessage(m); });
+      l.on('close', () => { if (l === link) { link = null; role = null; dropPeer(); if (re.active()) re.api.cancelReconnect(); o.onLost('disconnected'); } });
+    }
+    function begin(l, p) { bind(l); l.attach(p, 0); o.onOpen(); }
+    function arrived(p, hi, first) {
+      const s = seat; seat = null;
+      if (p === peer) peer = null;
+      if (!re.welcome(p, hi, s)) {
+        if (link) link.close();                       // another device than before: a new game
+        re.end();
+        begin(re.open(p, hi), p);
+        if (first && link) link.receive(first);
+      }
+    }
+    function guestOpen(p, old) {
+      if (p === peer) peer = null;
+      re.hello(p, old, hi => {
+        if (link) link.close();
+        const l = re.K.add('guest');
+        if (hi) l.receive(hi);
+        begin(l, p);
+      });
+    }
+    function newPeer(r, old) {
+      if (re && (old || seat)) dropPeer(); else close();
+      const p = makePeer();
+      peer = p; if (!link) role = r;
+      p.on('open', () => {
+        if (p !== peer) return;
+        clearTimeout(connectTimer); log('channel open', { role: r });
+        if (!re) o.onOpen();
+        else if (r === 'host') re.K.greet(p, (hi, first) => { if (p === peer) arrived(p, hi, first); });
+        else guestOpen(p, old);
+      });
+      if (!re) {
+        p.on('message', m => { if (p === peer) o.onMessage(m); });
+        p.on('binary', b => { if (p === peer && o.onBinary) o.onBinary(b); });
+      }
+      p.on('close', () => {
+        if (p !== peer) return;
+        if (re && (old || seat)) o.status(r === 'host' ? 'hostStatus' : 'guestStatus', t('connectFail'), 'err');
+        else o.onLost('disconnected');
+      });
       return p;
     }
-    async function startHost() {
-      o.show('host'); o.status('hostStatus', t('preparing'));
+    async function startHost(l) {
+      if (re) { seat = l || null; if (!seat) re.K.clearOffer(); }
+      show('host'); o.status('hostStatus', t('preparing'));
       clearQr('qrOffer'); $('answerIn').value = '';
       try {
         const p = newPeer('host');
@@ -233,19 +388,21 @@
       } catch (e) { log('host failed', e); o.status('hostStatus', errText(e), 'err'); }
     }
     async function acceptOffer(code) {
-      o.show('guest'); o.status('guestStatus', t('preparing'));
+      const old = re ? re.K.waiting() : null;
+      if (old) re.begin();
+      show('guest'); o.status('guestStatus', t('preparing'));
       clearQr('qrAnswer');
       try {
-        const p = newPeer('guest');
+        const p = newPeer('guest', old);
         const answer = await p.answer(code);
         if (p !== peer) return;
         myCode = answer;
         P2P.drawQr($('qrAnswer'), answer);
-        if (!connected()) o.status('guestStatus', t('waitHost'));
+        if (!p.isOpen()) o.status('guestStatus', t('waitHost'));
       } catch (e) { log('join failed', e); o.status('guestStatus', errText(e), 'err'); }
     }
     async function acceptAnswer(code) {
-      o.show('host');
+      show('host');
       const p = peer;
       if (!p || role !== 'host') { o.status('hostStatus', t('connectFail'), 'err'); return; }
       try {
@@ -253,28 +410,37 @@
         o.status('hostStatus', t('connecting'));
         clearTimeout(connectTimer);
         connectTimer = setTimeout(() => {
-          if (p === peer && !connected()) { log('connect timeout', p.state()); o.status('hostStatus', t('connectFail'), 'err'); }
+          if (p === peer && !p.isOpen()) { log('connect timeout', p.state()); o.status('hostStatus', t('connectFail'), 'err'); }
         }, 20000);
       } catch (e) { log('answer failed', e); o.status('hostStatus', t('connectFail'), 'err'); }
     }
     const c = codes({
-      status: o.status, showScan: () => o.show('scan'), back: expect => o.show(expect === 'answer' && peer ? 'host' : 'lobby'),
+      status: o.status, showScan: () => show('scan'),
+      back(expect) {
+        if (expect === 'answer' && peer) show('host');
+        else if (!re || !re.api.cancelReconnect()) o.show('lobby');
+      },
       onOffer: acceptOffer, onAnswer: acceptAnswer, offerCode: () => myCode, answerCode: () => myCode, answerStatus: 'hostStatus',
     });
-    $('btnHost').addEventListener('click', startHost);
-    return Object.assign(c, { connected, role: () => role, peer: () => peer, close, send: msg => { if (peer) peer.send(msg); } });
+    const re = o.resume ? resuming(o, false, { host: startHost, scan: () => c.startScan('offer'), stopScan: c.stopScan, newPeer: makePeer, arrived, guestOpen, bind,
+      cancel() { seat = null; dropPeer(); if (!link) role = null; } }) : null;
+    $('btnHost').addEventListener('click', () => startHost());
+    return Object.assign(c, re ? re.api : noResume, { connected, role: () => role, peer: () => link || peer, close,
+      send: msg => { const p = link || peer; if (p) p.send(msg); } });
   }
 
   function room(o) {
-    let invite = null, inviteCode = '', guest = null, answerCode = '', connectTimer = null;
+    let invite = null, inviteCode = '', guest = null, joining = null, answerCode = '', connectTimer = null, seat = null;
     const clearQr = id => { $(id).getContext('2d').clearRect(0, 0, 9999, 9999); delete $(id).dataset.text; };
     const newPeer = () => P2P.peer({ stun: !!o.stun(), label: o.label });
+    const show = step => { if (re) re.show(step); else o.show(step); };
 
     /* Host: invite one phone at a time */
-    function cancelInvite() { clearTimeout(connectTimer); if (invite) { invite.close(); invite = null; } }
-    async function startInvite() {
+    function cancelInvite() { clearTimeout(connectTimer); seat = null; if (invite) { invite.close(); invite = null; } }
+    async function startInvite(l) {
       cancelInvite();
-      o.show('invite'); o.status('inviteStatus', t('preparing'));
+      if (re) seat = l || null;
+      show('invite'); o.status('inviteStatus', t('preparing'));
       clearQr('qrOffer'); $('answerIn').value = ''; inviteCode = '';
       let p;
       try { p = newPeer(); } catch (e) { o.status('inviteStatus', errText(e), 'err'); return; }
@@ -290,7 +456,7 @@
       } catch (e) { log('invite failed', e); if (invite === p) o.status('inviteStatus', errText(e), 'err'); }
     }
     async function acceptAnswer(code) {
-      o.show('invite');
+      show('invite');
       if (!invite) { o.status('inviteStatus', t('connectFail'), 'err'); return; }
       const p = invite;
       try {
@@ -304,42 +470,89 @@
     }
     function guestOpen(p) {
       clearTimeout(connectTimer);
+      if (re) { re.K.greet(p, (hi, first) => { if (invite === p) arrived(p, hi, first); }); return; }
       invite = null;
-      if (!o.canJoin()) { p.send({ t: 'bye' }); p.close(); Tools.toast(t('full')); o.onFull(); return; }
+      if (!o.canJoin()) { full(p); return; }
       o.onGuest(p);
+    }
+    function full(p) { p.send({ t: 'bye' }); p.close(); Tools.toast(t('full')); o.onFull(); }
+    function arrived(p, hi, first) {
+      const s = seat;
+      if (invite === p) { invite = null; seat = null; }
+      if (re.welcome(p, hi, s)) return;
+      if (s && s.phase() !== 'closed') {              // the seat goes to another phone (or one that lost its game)
+        s.reset();
+        s.resumable = !!hi;
+        if (hi) p.send(re.K.hi(s.id, 0));
+        s.attach(p, 0);
+        if (first) s.receive(first);
+        re.end();
+        return;
+      }
+      re.end();
+      if (!o.canJoin()) { full(p); return; }
+      const l = re.open(p, hi);
+      l.attach(p, 0);
+      o.onGuest(l);
+      if (first) l.receive(first);
     }
 
     /* Guest: join with a game code */
     function leave() {
-      const p = guest; guest = null;
+      const p = guest; guest = null; joining = null;
       if (p) { p.send({ t: 'bye' }); p.close(); }
     }
+    function bindGuest(g) {
+      guest = g;
+      g.on('message', m => { if (guest === g) o.onHostMessage(m); });
+      g.on('close', () => { if (guest === g) { guest = null; if (re && re.active()) re.api.cancelReconnect(); o.onHostLost('disconnected'); } });
+    }
     async function join(code) {
-      o.beforeJoin();
-      leave();
-      o.show('answer'); o.status('answerStatus', t('preparing'));
+      const old = re ? re.K.waiting() : null;
+      if (old) { re.begin(); if (joining) joining.close(); } else { o.beforeJoin(); leave(); }
+      show('answer'); o.status('answerStatus', t('preparing'));
       clearQr('qrAnswer'); answerCode = '';
       let p;
       try { p = newPeer(); } catch (e) { o.status('answerStatus', errText(e), 'err'); return; }
-      guest = p;
-      o.onGuestPeer(p);
-      p.on('open', () => { if (guest === p) { log('connected to host'); o.onHostOpen(p); } });
-      p.on('message', m => { if (guest === p) o.onHostMessage(m); });
-      p.on('close', () => { if (guest === p) o.onHostLost('disconnected'); });
+      joining = p;
+      if (!re) { bindGuest(p); o.onGuestPeer(p); p.on('open', () => { if (guest === p) { log('connected to host'); o.onHostOpen(p); } }); }
+      else {
+        if (!old) { const l = re.K.add('guest'); bindGuest(l); o.onGuestPeer(l); }
+        p.on('open', () => { if (joining === p) hostOpen(p, old); });
+        p.on('close', () => { if (joining === p) { joining = null; if (old || !guest) o.status('answerStatus', t('connectFail'), 'err'); else guest.abandon(); } });
+      }
       try {
         const ans = await p.answer(code);
-        if (guest !== p) return;
+        if (joining !== p) return;
         answerCode = ans;
         P2P.drawQr($('qrAnswer'), ans);
         if (!p.isOpen()) o.status('answerStatus', t('waitHost'));
-      } catch (e) { log('join failed', e); if (guest === p) o.status('answerStatus', errText(e), 'err'); }
+      } catch (e) { log('join failed', e); if (joining === p) o.status('answerStatus', errText(e), 'err'); }
+    }
+    function hostOpen(p, old) {
+      if (joining === p) joining = null;
+      log('connected to host');
+      re.hello(p, old, hi => {
+        if (old) { o.beforeJoin(); const l = re.K.add('guest'); bindGuest(l); o.onGuestPeer(l); }
+        const g = guest;
+        if (hi) g.receive(hi);
+        g.attach(p, 0);
+        o.onHostOpen(g);
+      });
     }
 
     const c = codes({
-      status: o.status, showScan: () => o.show('scan'), back: o.back,
+      status: o.status, showScan: () => show('scan'),
+      back(expect) {
+        if (re && re.active()) { if (expect === 'answer' && invite) show('invite'); else re.api.cancelReconnect(); } else o.back(expect);
+      },
       onOffer: join, onAnswer: acceptAnswer, offerCode: () => inviteCode, answerCode: () => answerCode, answerStatus: 'inviteStatus',
     });
-    return Object.assign(c, { invite: startInvite, cancelInvite, inviting: () => !!invite, close() { cancelInvite(); leave(); } });
+    const re = o.resume ? resuming(o, true, { host: startInvite, scan: () => c.startScan('offer'), stopScan: c.stopScan, newPeer, arrived, guestOpen: hostOpen,
+      bind(l) { if (l.role === 'guest') bindGuest(l); },
+      cancel() { cancelInvite(); const p = joining; joining = null; if (p) p.close(); } }) : null;
+    return Object.assign(c, re ? re.api : noResume, { invite: () => startInvite(), cancelInvite, inviting: () => !!invite,
+      close() { cancelInvite(); const p = joining; joining = null; if (p && p !== guest) p.close(); leave(); if (re) re.end(); } });
   }
 
   window.P2PConnect = { texts, errText, codes, session, room };

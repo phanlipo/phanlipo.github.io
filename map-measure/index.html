@@ -23,7 +23,7 @@
 <meta name="tool:connect" content="https://tile.openstreetmap.org https://server.arcgisonline.com https://wayback.maptiles.arcgis.com https://metadata.maptiles.arcgis.com https://nominatim.openstreetmap.org">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-u1W0ufRAVl0FwsuzEaMU1WAg8Dph1e5cmYaPPMjPjLw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tile.openstreetmap.org https://server.arcgisonline.com https://wayback.maptiles.arcgis.com https://metadata.maptiles.arcgis.com https://nominatim.openstreetmap.org; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-KFKYM5knOhq0ko7jK5wOGQ7Wr6Jj6Nu+SRFgwXrsX5k='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tile.openstreetmap.org https://server.arcgisonline.com https://wayback.maptiles.arcgis.com https://metadata.maptiles.arcgis.com https://nominatim.openstreetmap.org; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -371,7 +371,7 @@ main{display:flex;flex-direction:column}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version c2eccadf9393</p>
+  <p class="footer-version">Version e2b61028cbfb</p>
   <!-- footer:end -->
 </footer>
 
@@ -412,7 +412,7 @@ Tools.i18n({
     imported:'Geöffnet: {what}',nTracks:'{n} Wege',nTrack:'1 Weg',nPlaces:'{n} Orte',nPlace:'1 Ort',and:'{a} und {b}',
     recStarted:'Aufzeichnung läuft – lass die App offen und den Bildschirm an.',recPaused:'Pause',
     recFew:'Noch keine Strecke aufgezeichnet. Aufzeichnung verwerfen?',recDiscard:'Verwerfen',recNameQ:'Name des Wegs',recSaved:'Gespeichert: {name}',
-    shareFail:'Teilen nicht möglich',nothingItems:'Noch keine Orte oder Wege','mcp.place':'Ort gemerkt',
+    nothingItems:'Noch keine Orte oder Wege','mcp.place':'Ort gemerkt',
     'wb.opt':'Stand {d}','wb.taken':'Aufnahme {d}','wb.noDate':'Aufnahmedatum unbekannt','wb.loading':'Sucht frühere Bilder dieser Gegend …',
     'wb.offline':'Keine Verbindung – frühere Satellitenbilder brauchen Internet.','wb.fail':'Frühere Bilder nicht abrufbar ({e})',
     'wb.early':'früher','wb.today':'heute',
@@ -433,7 +433,7 @@ Tools.i18n({
     imported:'Opened: {what}',nTracks:'{n} tracks',nTrack:'1 track',nPlaces:'{n} places',nPlace:'1 place',and:'{a} and {b}',
     recStarted:'Recording – keep the app open and the screen on.',recPaused:'Paused',
     recFew:'No distance recorded yet. Discard the recording?',recDiscard:'Discard',recNameQ:'Name of the track',recSaved:'Saved: {name}',
-    shareFail:'Sharing not possible',nothingItems:'No places or tracks yet','mcp.place':'Place kept',
+    nothingItems:'No places or tracks yet','mcp.place':'Place kept',
     'layer.map':'Map','layer.sat':'Satellite image today','layer.wb':'Satellite image earlier',
     older:'Older version',newer:'Newer version',wbSel:'Version of the satellite image',compare:'Compare with today',
     split:'Divider: earlier on the left, today on the right',
@@ -1069,13 +1069,10 @@ $('itemCopy').addEventListener('click',async()=>{
 });
 $('itemShare').addEventListener('click',async()=>{
   const s=getSel(); if(!s)return;
-  try{
-    if(s.kind==='place'){
-      const {lat,lon}=s.it;
-      await navigator.share({title:s.it.name,text:s.it.name+'\n'+lat.toFixed(6)+', '+lon.toFixed(6)+'\nhttps://www.openstreetmap.org/?mlat='+lat.toFixed(6)+'&mlon='+lon.toFixed(6)+'#map=17/'+lat.toFixed(5)+'/'+lon.toFixed(5)});
-    } else await navigator.share({files:[itemGpx(s)],title:s.it.name});
-    log('item shared',{kind:s.kind});
-  }catch(e){ if(e.name!=='AbortError'){ log('share failed',{error:e.name}); Tools.toast(t('shareFail')); } }
+  if(s.kind==='place'){
+    const {lat,lon}=s.it;
+    await Tools.share({title:s.it.name,text:s.it.name+'\n'+lat.toFixed(6)+', '+lon.toFixed(6)+'\nhttps://www.openstreetmap.org/?mlat='+lat.toFixed(6)+'&mlon='+lon.toFixed(6)+'#map=17/'+lat.toFixed(5)+'/'+lon.toFixed(5)});
+  } else await Tools.share({files:[itemGpx(s)],title:s.it.name});
 });
 $('itemGpx').addEventListener('click',()=>{ const s=getSel(); if(s){ Tools.download(itemGpx(s)); log('item gpx saved',{kind:s.kind}); } });
 $('itemDel').addEventListener('click',()=>{ const s=getSel(); if(s)removeItem(s.kind,s.it.id); });

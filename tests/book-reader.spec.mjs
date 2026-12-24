@@ -2,7 +2,7 @@
 // app's EPUB writer), the bundled classics, Wikisource with a stand-in API, reading in both modes, contents,
 // bookmarks, search, saving and deleting, errors, reload and offline.
 import { readFileSync } from 'node:fs';
-import { test, expect, openMenuAt, closeMenu, axe, expectNoHorizontalScroll, mockLaunchQueue } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, axe, expectNoHorizontalScroll, mockLaunchQueue, mockSpeech, spoken } from './helpers.mjs';
 
 const FIX = 'tests/fixtures/book-reader/';
 const epub = name => ({ name, mimeType: 'application/epub+zip', buffer: readFileSync(FIX + name) });
@@ -17,6 +17,12 @@ async function showBars(page) {
     await page.mouse.click(Math.round(v.width / 2), Math.round(v.height / 2));
   }
   await expect(page.locator('body')).not.toHaveClass(/bars-hidden/);
+}
+
+// First chapter from the contents; its position is saved once the chapter stands (scrolling earlier would be undone)
+async function openChapter(page) {
+  await page.locator('#tocList button', { hasText: 'Erstes Kapitel' }).click();
+  await expect.poll(() => page.evaluate(() => Object.values(JSON.parse(localStorage.getItem('book-reader.progress.v1') || '{}'))[0]?.s)).toBe(1);
 }
 
 test.beforeEach(async ({ page }) => { await page.goto('/book-reader/'); });
@@ -263,7 +269,7 @@ test('search finds every match (also across formatting) and marks the chosen one
 test('bookmarks: set, list, jump, delete with undo', async ({ page }) => {
   await addFile(page, 'sample.epub');
   await page.click('#btnToc');
-  await page.locator('#tocList button', { hasText: 'Erstes Kapitel' }).click();
+  await openChapter(page);
   await page.locator('#view').evaluate(v => { v.scrollTop = 1500; });
   await showBars(page);
   await page.click('#btnMark');
@@ -302,7 +308,7 @@ test('bookmarks: set, list, jump, delete with undo', async ({ page }) => {
 test('reading position survives a reload; back in the library a reload shows the library', async ({ page }) => {
   await addFile(page, 'sample.epub');
   await page.click('#btnToc');
-  await page.locator('#tocList button', { hasText: 'Erstes Kapitel' }).click();
+  await openChapter(page);
   await page.locator('#view').evaluate(v => { v.scrollTop = 2000; });
   const first = await page.evaluate(() => document.elementFromPoint(150, 300).textContent.slice(0, 12));
   await page.waitForTimeout(600);
@@ -410,7 +416,7 @@ test.describe('touch screen', () => {
 test('font size and font change the text and keep the place', async ({ page }) => {
   await addFile(page, 'sample.epub');
   await page.click('#btnToc');
-  await page.locator('#tocList button', { hasText: 'Erstes Kapitel' }).click();
+  await openChapter(page);
   await page.locator('#view').evaluate(v => { v.scrollTop = 2500; });
   const before = await page.evaluate(() => [...document.querySelectorAll('#text p')].find(p => p.getBoundingClientRect().bottom > 64).textContent.slice(0, 12));
   await showBars(page);
@@ -654,4 +660,111 @@ test('a quick tap toggles the bars even when the page is busy between touching a
   await page.mouse.move(Math.round(h.x + h.width / 2), Math.round(h.y + h.height / 2));
   await Promise.all([page.mouse.down(), page.mouse.up()]);
   await expect(page.locator('body.bars-hidden')).toHaveCount(1);
+});
+
+test.describe('reading aloud', () => {
+  test.beforeEach(async ({ page }) => { await mockSpeech(page); await page.goto('/book-reader/'); await addFile(page, 'sample.epub'); await expect(page.locator('body')).toHaveClass(/reading/); });
+  const end = page => page.evaluate(() => window.__endLine());
+  const marked = page => page.evaluate(() => { const h = CSS.highlights.get('reading'); return h ? [...h].map(r => r.toString()).join('') : null; });
+  const btn = page => page.locator('#btnRead');
+
+  test('sentence by sentence into the next chapter, without footnote numbers, highlighted', async ({ page }) => {
+    await expect(btn(page)).toHaveAccessibleName('Vorlesen');
+    await btn(page).click();
+    await expect(btn(page)).toHaveAccessibleName('Vorlesen beenden');
+    await expect(page.locator('#icoReadStop')).toBeVisible();
+    await expect(page.locator('#icoRead')).toBeHidden();
+    await expect.poll(() => spoken(page)).toEqual(['Das Testbuch']);
+    expect(await marked(page)).toBe('Das Testbuch');
+    await end(page);
+    await expect.poll(() => spoken(page)).toHaveLength(2);
+    await end(page);   // last sentence of the title page → chapter 1
+    await expect.poll(() => spoken(page)).toHaveLength(3);
+    await expect(text(page).locator('h2')).toHaveText('Erstes Kapitel');
+    await end(page);
+    await expect.poll(() => spoken(page)).toHaveLength(4);
+    expect(await spoken(page)).toEqual(['Das Testbuch', 'von Erika Muster', 'Erstes Kapitel', 'Es war einmal ein Leuchtturm am Meer.']);
+    expect(await marked(page)).toBe('Es war einmal ein Leuchtturm am Meer.');
+    expect(await page.evaluate(() => window.__spoken.every(s => s.lang === 'de-DE'))).toBe(true);
+    await showBars(page);
+    await btn(page).click();
+    await expect(btn(page)).toHaveAccessibleName('Vorlesen');
+    expect(await marked(page)).toBe(null);
+    expect(await page.evaluate(() => window.__cancelled)).toBeGreaterThan(0);
+  });
+
+  for (const mode of ['scroll', 'pages']) {
+    test(`starts at the place on the screen; the page follows, but does not pull back (${mode})`, async ({ page }) => {
+      if (mode === 'pages') { await openMenuAt(page, '#setPage summary'); await page.locator('#setPage summary').click(); await page.locator('#optMode [data-v="pages"]').click(); await closeMenu(page); }
+      await page.click('#btnToc');
+      await openChapter(page);
+      const onScreen = () => page.evaluate(() => { const r = [...CSS.highlights.get('reading')][0].getClientRects()[0]; return r.top >= 0 && r.top < innerHeight && r.left >= 0 && r.left < innerWidth; });
+      if (mode === 'scroll') await page.locator('#view').evaluate(v => { v.scrollTop = 2500; });
+      else for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
+      await showBars(page);
+      await btn(page).click();
+      await expect.poll(() => spoken(page)).toHaveLength(1);
+      const first = +/^Absatz (\d+):/.exec((await spoken(page))[0])[1];
+      expect(first).toBeGreaterThan(3);
+      expect(await onScreen()).toBe(true);
+      for (let i = 2; i < 24; i++) { await end(page); await expect.poll(() => spoken(page)).toHaveLength(i); await expect.poll(onScreen).toBe(true); }
+      // back to the start of the chapter: the view stays there
+      if (mode === 'scroll') await page.locator('#view').evaluate(v => { v.scrollTo({ top: 0, behavior: 'instant' }); });
+      else for (let i = 0; i < 12; i++) await page.locator('#text').evaluate(e => { e.scrollLeft = 0; });
+      await expect.poll(onScreen).toBe(false);
+      await end(page);
+      await expect.poll(() => spoken(page)).toHaveLength(24);
+      expect(await onScreen()).toBe(false);
+    });
+  }
+
+  test('another chapter or the library end it', async ({ page }) => {
+    await btn(page).click();
+    await expect.poll(() => spoken(page)).toHaveLength(1);
+    await page.click('#barNext');
+    await expect(btn(page)).toHaveAccessibleName('Vorlesen');
+    await btn(page).click();
+    await expect.poll(() => spoken(page)).toHaveLength(2);
+    await showBars(page);
+    await page.click('#btnLib');
+    expect(await marked(page)).toBe(null);
+    await expect(page.locator('#shelf')).toBeVisible();
+  });
+
+  test('verse lines stay apart, unread numbers do not shift the highlight', async ({ page }) => {
+    const got = await page.evaluate(() => {
+      const el = document.createElement('div');
+      el.innerHTML = '<p><sup>1</sup>Am Anfang  schuf<br>Gott <em>Himmel</em> und Erde, und es war alles sehr gut geraten. <sup>2</sup>Und die Erde war wüst.</p><ul><li>Eins<ul><li>Zwei</li></ul></li></ul><table><tbody><tr><td>A</td><td>B</td></tr></tbody></table>';
+      document.body.append(el);
+      return ReadAloud.items(el, 'p,li,table').map(x => [x.text, x.range().toString()]);
+    });
+    expect(got).toEqual([
+      ['Am Anfang schuf Gott Himmel und Erde, und es war alles sehr gut geraten.', 'Am Anfang  schufGott Himmel und Erde, und es war alles sehr gut geraten.'],
+      ['Und die Erde war wüst.', 'Und die Erde war wüst.'], ['Eins', 'Eins'], ['Zwei', 'Zwei'], ['A', 'A'], ['B', 'B'],
+    ]);
+  });
+
+  test('works offline; a long chapter with an AI voice is computed only a little ahead', async ({ page, context }) => {
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await page.reload();
+    await context.setOffline(true);
+    await page.reload();
+    await expect(page.locator('body')).toHaveClass(/reading/);
+    await btn(page).click();
+    await expect.poll(() => spoken(page)).toHaveLength(1);
+    expect(await page.evaluate(async () => (await fetch('tts-worker.js')).ok)).toBe(true);
+    await context.setOffline(false);
+    // 30 sentences of 10 s each; the reader keeps at most 40 s ahead, so 5 are computed (0, 10 … 40 s), not 30
+    const asked = await page.evaluate(async () => {
+      let n = 0;
+      const client = { supports: () => true, kindFor: () => 'onnx', ask: async (kind, m) => { if (m.type === 'speak') n++; return { samples: new Float32Array(80000), sampleRate: 8000 }; } };
+      const r = Speech.reader({ client });
+      r.speak(Array.from({ length: 30 }, (_, i) => ({ text: 'Satz ' + i, pause: 0 })), { engine: 'piper', voice: 'x', lang: 'de' });
+      await new Promise(res => setTimeout(res, 1200));
+      r.stop();
+      return n;
+    });
+    expect(asked).toBeGreaterThanOrEqual(4);
+    expect(asked).toBeLessThanOrEqual(6);
+  });
 });

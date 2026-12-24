@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Radio</title>
+<meta name="description" content="Internetradio hören: Radio Bollerwagen ist schon dabei, eigene Sender per Stream-Adresse oder M3U-Playlist hinzufügen, weiterhören bei gesperrtem Bildschirm und mit Einschlaf-Timer.">
+<meta name="tool:tags" content="Freizeit, Musik">
+<meta name="tool:features" content="Datei öffnen, KI-Agent">
+<meta name="tool:webmcp" content="list_stations, get_player">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann die Senderliste lesen und sehen, welcher Sender gerade läuft. Abspielen, Sender hinzufügen oder löschen kann er nicht.">
+<meta name="tool:webmcp-help-en" content="An AI agent can read the list of stations and see which one is playing. It cannot play, add or delete stations.">
+<meta name="tool:icon" content="radio">
+<meta name="tool:color" content="#b45309">
+<meta name="tool:short-name" content="Radio">
+<meta name="tool:title-en" content="Radio">
+<meta name="tool:description-en" content="Listen to internet radio: Radio Bollerwagen is included, add your own stations by stream address or M3U playlist, keep listening with the screen locked and use the sleep timer.">
+<meta name="tool:short-name-en" content="Radio">
+<meta name="tool:storage" content="radio.">
+<!-- Audio streams from the station's server, playlists (.m3u/.pls) from the address the user enters – only after a tap, never by an agent -->
+<meta name="tool:connect" content="https:">
+<meta name="tool:media" content="https:">
+<meta name="referrer" content="no-referrer">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-evXDRuW8wqVIVC3xGFZfh3aaUa3WAUdzI2CJ0kUIC2I='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream: https:; connect-src 'self' https:; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Radio">
+<meta name="theme-color" content="#b45309">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+:root{--accent:#b45309;--accent-text:#ffffff;--page-width:760px}
+@media (prefers-color-scheme: dark){:root{--accent:#fcd34d;--accent-text:#2a1a02}}
+main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;gap:12px}
+main>*{min-width:0}
+/* Player */
+.now{display:flex;align-items:center;gap:14px;min-width:0}
+.now-text{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.now-title{font-weight:700;font-size:20px;overflow-wrap:anywhere}
+.now-sub{font-size:14px;color:var(--muted)}
+.ctl{flex:none;width:72px;height:72px;border-radius:50%;border:0;background:var(--accent);color:var(--accent-text);display:grid;place-items:center;cursor:pointer;padding:0}
+.ctl svg{width:34px;height:34px}
+.ctl:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+#playErr{margin:12px 0 0}
+#playerCard .form-field{margin:12px 0 0}
+/* Stations */
+#stations .open{display:flex;align-items:center;gap:12px}
+#stations .open>.ic{flex:none;color:var(--accent)}
+#stations .txt{min-width:0;flex:1}
+#btnAddOpen{margin-block-start:10px}
+</style>
+</head>
+<body>
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Radio</span></h1>
+  <p class="sub" data-i18n="sub">Sender antippen und zuhören.</p>
+</header>
+
+<main>
+  <section class="card" id="playerCard" aria-label="Player" hidden>
+    <div class="now">
+      <button type="button" class="ctl" id="btnPlay"></button>
+      <div class="now-text">
+        <span class="now-title" id="nowTitle"></span>
+        <span class="now-sub" id="nowSub" role="status"></span>
+      </div>
+    </div>
+    <div class="notice err" id="playErr" role="alert" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#alert-circle"/></svg><span id="playErrText"></span></div>
+    <div class="form-field">
+      <label for="sleep" data-i18n="sleep">Einschlaf-Timer</label>
+      <select id="sleep"></select>
+    </div>
+    <audio id="audio" preload="none"></audio>
+  </section>
+
+  <section class="card" aria-labelledby="h-list">
+    <h2 id="h-list" data-i18n="stations">Sender</h2>
+    <ul class="list-rows" id="stations" aria-labelledby="h-list"></ul>
+    <div class="empty-state" id="empty" hidden>
+      <svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#radio"/></svg>
+      <p data-i18n="empty">Noch kein Sender. Füge einen mit seiner Stream-Adresse hinzu.</p>
+    </div>
+    <button type="button" class="btn" id="btnAddOpen"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#plus"/></svg><span data-i18n="addOpen">Sender hinzufügen</span></button>
+  </section>
+
+  <section class="card" data-menu data-icon="plus" aria-labelledby="h-add">
+    <h2 id="h-add" data-i18n="addOpen">Sender hinzufügen</h2>
+    <form id="addForm" novalidate>
+      <div class="form-field">
+        <label for="stUrl" data-i18n="stUrl">Adresse des Streams oder der Playlist (.mp3, .aac, .m3u, .pls)</label>
+        <input type="url" id="stUrl" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://…/stream.mp3">
+      </div>
+      <div class="form-field">
+        <label for="stName" data-i18n="stName">Name (optional)</label>
+        <input type="text" id="stName" autocomplete="off" maxlength="80">
+      </div>
+      <p class="form-error" id="addError" role="alert"></p>
+      <div class="row">
+        <button type="submit" class="btn primary" id="btnAdd"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#plus"/></svg><span data-i18n="add">Hinzufügen</span></button>
+        <button type="button" class="btn" id="btnFile"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#folder-open"/></svg><span data-i18n="file">Playlist-Datei öffnen</span></button>
+        <input type="file" id="fileIn" accept=".m3u,.pls,audio/x-mpegurl,audio/mpegurl,audio/x-scpls" hidden>
+      </div>
+    </form>
+  </section>
+
+  <section class="card" data-menu data-icon="list" aria-labelledby="h-manage">
+    <h2 id="h-manage" data-i18n="manage">Sender verwalten</h2>
+    <ul class="list-rows" id="manageRows"></ul>
+  </section>
+</main>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+  <div data-lang="de">
+  <p>Hört Radiosender über das Internet. Radio Bollerwagen (ein Angebot von radio ffn) ist als Beispiel eingetragen; weitere Sender fügst du selbst hinzu.</p>
+  <h3>Bedienung</h3>
+  <ul>
+    <li>Sender antippen startet ihn, der große Knopf stoppt und startet wieder. Nach einem Stopp geht es live weiter, nicht an der alten Stelle.</li>
+    <li>Die Wiedergabe läuft bei gesperrtem Bildschirm weiter, mit Tasten auf dem Sperrbildschirm und am Kopfhörer. Reißt die Verbindung ab, verbindet die App einige Male von selbst neu.</li>
+    <li><em>Einschlaf-Timer</em>: stoppt das Radio nach der gewählten Zeit.</li>
+    <li>Umbenennen und Löschen: Menü (☰) → <em>Sender verwalten</em>.</li>
+    <li>Manche Sender starten erst nach 20 bis 30 Sekunden. Nicht erneut tippen, das beginnt die Wartezeit von vorn.</li>
+  </ul>
+  <h3>Sender hinzufügen</h3>
+  <ul>
+    <li>Am besten die direkte Adresse des Streams eintragen (endet oft auf <code>.mp3</code> oder <code>.aac</code>). Viele Sender nennen sie auf ihrer Seite unter „Webradio“ oder „Stream-Links“.</li>
+    <li>Eine Playlist (<code>.m3u</code>, <code>.pls</code>) enthält nur diese Adresse. Die App kann sie lesen, wenn der Server das anderen Seiten erlaubt. Sonst die Datei herunterladen und öffnen, oder die direkte Adresse eintragen: oft dieselbe mit <code>.mp3</code> statt <code>.m3u</code>.</li>
+    <li>Der Server muss <code>https</code> können; reine <code>http</code>-Streams und Adressen, die auf <code>http</code> umleiten, blockiert der Browser. Titel und Interpret kann eine Webseite aus dem Stream nicht lesen.</li>
+  </ul>
+  <h3>Datenschutz und Datenverbrauch</h3>
+  <p>Erst beim Antippen verbindet sich der Browser direkt mit dem Server des Senders. Der sieht dabei wie bei jedem Webradio deine IP-Adresse und kann eigene Werbung und Statistik haben. Ein Stream mit 192 kbit/s (Radio Bollerwagen) braucht etwa 86 MB pro Stunde. Senderliste und Einstellungen bleiben nur in diesem Browser. Ohne Internet öffnet sich die App, Radio läuft dann nicht.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>Plays radio stations over the internet. Radio Bollerwagen (run by the German station radio ffn) is included as an example; you add further stations yourself.</p>
+  <h3>How to use</h3>
+  <ul>
+    <li>Tap a station to start it; the large button stops and starts again. After a stop it continues live, not where you left off.</li>
+    <li>Playback goes on with the screen locked, with buttons on the lock screen and on headphones. If the connection drops, the app reconnects a few times on its own.</li>
+    <li><em>Sleep timer</em>: stops the radio after the chosen time.</li>
+    <li>Rename and delete: menu (☰) → <em>Manage stations</em>.</li>
+    <li>Some stations only start after 20 to 30 seconds. Do not tap again, that starts the wait from the beginning.</li>
+  </ul>
+  <h3>Adding stations</h3>
+  <ul>
+    <li>Best enter the direct stream address (often ends in <code>.mp3</code> or <code>.aac</code>). Many stations list it on their site under “web radio” or “stream links”.</li>
+    <li>A playlist (<code>.m3u</code>, <code>.pls</code>) only holds this address. The app can read it if the server allows that to other sites. Otherwise download and open the file, or enter the direct address: often the same one with <code>.mp3</code> instead of <code>.m3u</code>.</li>
+    <li>The server must support <code>https</code>; the browser blocks plain <code>http</code> streams and addresses that redirect to <code>http</code>. A web page cannot read title and artist from the stream.</li>
+  </ul>
+  <h3>Privacy and data use</h3>
+  <p>Only when you tap does the browser connect directly to the station's server. As with any web radio, it sees your IP address and may have its own ads and statistics. A 192 kbit/s stream (Radio Bollerwagen) uses about 86 MB per hour. Stations and settings stay only in this browser. Without internet the app opens, but radio does not play.</p>
+  </div>
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann die Senderliste lesen und sehen, welcher Sender gerade läuft. Abspielen, Sender hinzufügen oder löschen kann er nicht. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can read the list of stations and see which one is playing. It cannot play, add or delete stations. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <!-- Troubleshooting -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version da9b705f2abc</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script src="radio.js"></script>
+<script>
+(function(){
+'use strict';
+Tools.i18n({
+  de:{play:'Abspielen',stop:'Stopp',stIdle:'Gestoppt',stConnect:'Verbinde …',stSlow:'Verbinde … Manche Sender brauchen bis zu 45 Sekunden.',stLive:'Live',stRetry:'Verbindung unterbrochen – verbinde neu …',
+    sleepOff:'Aus',sleepMin:'{n} Minuten',sleepLeft:'noch {n} min',
+    errUrl:'Bitte eine Adresse wie https://…/stream.mp3 eintragen.',errDup:'Dieser Sender ist schon in der Liste.',errMax:'Mehr als {n} Sender sind nicht möglich.',
+    errList:'Die Playlist lässt sich von hier aus nicht lesen. Trage die direkte Adresse ein (oft dieselbe mit .mp3 statt .m3u) oder lade die Datei herunter und öffne sie.',
+    errEmpty:'In der Playlist steht keine Stream-Adresse.',errOffline:'Keine Internetverbindung.',
+    playFailed:'Der Sender lässt sich nicht abspielen. Vielleicht ist er gerade nicht erreichbar, die Adresse stimmt nicht oder er unterstützt kein https.',
+    added:'Hinzugefügt: {name}',addedN:'{n} Sender hinzugefügt',renameL:'Umbenennen: {name}',renameQ:'Name des Senders',delL:'Löschen: {name}',removed:'Gelöscht: {name}',noStations:'Keine Sender.'},
+  en:{title:'Radio',sub:'Tap a station and listen.',sleep:'Sleep timer',stations:'Stations',empty:'No station yet. Add one with its stream address.',
+    addOpen:'Add station',stUrl:'Address of the stream or playlist (.mp3, .aac, .m3u, .pls)',stName:'Name (optional)',add:'Add',file:'Open playlist file',manage:'Manage stations',
+    play:'Play',stop:'Stop',stIdle:'Stopped',stConnect:'Connecting …',stSlow:'Connecting … Some stations need up to 45 seconds.',stLive:'Live',stRetry:'Connection lost – reconnecting …',
+    sleepOff:'Off',sleepMin:'{n} minutes',sleepLeft:'{n} min left',
+    errUrl:'Please enter an address like https://…/stream.mp3.',errDup:'This station is already in the list.',errMax:'No more than {n} stations are possible.',
+    errList:'The playlist cannot be read from here. Enter the direct address (often the same one with .mp3 instead of .m3u) or download the file and open it.',
+    errEmpty:'The playlist holds no stream address.',errOffline:'No internet connection.',
+    playFailed:'The station cannot be played. It may be unavailable right now, the address may be wrong or it does not support https.',
+    added:'Added: {name}',addedN:'{n} stations added',renameL:'Rename: {name}',renameQ:'Name of the station',delL:'Delete: {name}',removed:'Deleted: {name}',noStations:'No stations.'}
+});
+const t=Tools.t,$=Tools.$,R=window.Radio;
+
+/* ---------- Storage (never rename these keys; a new format gets …v2 and still reads …v1)
+   stations.v1  [{ id, name, url, feed? }] (feed: true = plays only by the second way, see playFeed) – missing = first start, then the stations in PRESETS
+   settings.v1  { now: station id | null } */
+const LS_ST='radio.stations.v1',LS_SET='radio.settings.v1';
+const PRESETS=[{id:'bollerwagen',name:'Radio Bollerwagen',url:'https://stream.ffn.de/radiobollerwagen/mp3-192/'}];
+const stored=Tools.load(LS_ST,null);
+let stations=(Array.isArray(stored)?stored:PRESETS)
+  .filter(s=>s&&typeof s.id==='string'&&typeof s.name==='string'&&typeof s.url==='string'&&/^https:\/\//i.test(s.url))
+  .map(s=>({id:s.id,name:s.name,url:s.url,...(s.feed===true&&{feed:true})}));
+const set=Object.assign({now:null},Tools.load(LS_SET,{}));
+const saveStations=()=>Tools.save(LS_ST,stations);
+const saveSet=()=>Tools.save(LS_SET,set);
+const current=()=>stations.find(s=>s.id===set.now)||stations[0]||null;
+
+/* ---------- Player ----------
+   Live streams: "stop" drops the connection, "play" opens a new one (a paused stream would go on with old audio and
+   keep loading). Streams load only after a tap or a media key; a lost connection is reopened a few times. */
+const audio=$('audio');
+// Generous on purpose: on a phone Radio Bollerwagen took 20 s to start (also directly in a browser tab) – giving up
+// earlier only starts the wait again
+const CONNECT_MS=45000,SLOW_MS=6000,FIRST_TRIES=2,FIRST_RETRY_MS=500,STALL_MS=25000,STEADY_MS=10000,RETRY_MS=[1000,3000,5000,10000,20000];
+let state='idle',error=null; // state: idle | connecting | playing | retry | error
+let tries=0,first=0,wasLive=false,timer=0,steady=0,since=0,slow=0;
+const active=()=>state==='connecting'||state==='playing'||state==='retry';
+function drop(){
+  clearTimeout(timer); clearTimeout(steady); clearTimeout(slow); clearTimeout(feedTimer);
+  if(audio.hasAttribute('src')){ audio.pause(); audio.removeAttribute('src'); audio.load(); }
+  if(feed){ feed.ctl.abort(); if(feed.url)URL.revokeObjectURL(feed.url); feed=null; }
+}
+function setState(s,err){ state=s; error=err||null; render(); }
+function start(src){
+  audio.src=src;
+  audio.play().catch(e=>{
+    // Other failures arrive as "error" event; AbortError = stopped or switched meanwhile
+    if(e.name==='NotAllowedError'&&active()&&audio.getAttribute('src')===src){ Tools.diag.log('play needs a tap'); stop(); }
+  });
+}
+function connect(){
+  const s=current();
+  if(!s)return;
+  drop();
+  if(!wasLive)first++;
+  since=Date.now();
+  slow=setTimeout(renderStatus,SLOW_MS);
+  timer=setTimeout(()=>lost('timeout'),CONNECT_MS);
+  const direct=()=>{
+    start(s.url);
+    feedTimer=setTimeout(()=>{ if(audio.readyState===0)playFeed(s); },FEED_MS);
+  };
+  if(!s.feed){ direct(); return; }
+  // The second way was needed for this station before: take it at once
+  playFeed(s).then(ok=>{ if(!ok&&active()&&!feed&&current()===s&&!audio.hasAttribute('src')){ clearTimeout(feedTimer); start(s.url); } });
+}
+/* Second way to play: the page reads the stream itself (fetch) and hands it to the browser piece by piece (MediaSource).
+   Needed where the browser's own loader gets stuck although the server answers (Chrome on an Android phone with Radio
+   Bollerwagen: nothing in 45 s, fetch 0.4 s). The station's server must allow it (CORS); otherwise the first way goes on. */
+const FEED_MS=5000,FEED_CONNECT_MS=15000,AHEAD_S=60,KEEP_S=30;
+let feed=null,feedTimer=0; // feed: { ctl, url }
+const canFeed=type=>'MediaSource' in window&&MediaSource.isTypeSupported(type);
+async function openFeed(url,ctl){
+  const tm=setTimeout(()=>ctl.abort(),FEED_CONNECT_MS);
+  try{
+    const res=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',signal:ctl.signal});
+    const type=(res.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();
+    if(!res.ok||!canFeed(type))throw Object.assign(new Error('type'),{name:res.ok?'type '+type:'http '+res.status});
+    const reader=res.body.getReader();
+    const {value,done}=await reader.read();
+    if(done)throw Object.assign(new Error('empty'),{name:'empty'});
+    return {type,reader,chunk:value};
+  }finally{ clearTimeout(tm); }
+}
+const bufferedEnd=()=>audio.buffered.length?audio.buffered.end(audio.buffered.length-1):0;
+async function pump(ms,{type,reader,chunk},ctl){
+  const sb=ms.addSourceBuffer(type);
+  const run=fn=>new Promise((res,rej)=>{
+    sb.addEventListener('updateend',res,{once:true}); sb.addEventListener('error',()=>rej(new Error('append')),{once:true});
+    fn();
+  });
+  for(let value=chunk,done=false;!done;){
+    if(ctl.signal.aborted)return;
+    await run(()=>sb.appendBuffer(value));
+    // Hours of radio: drop what was heard; a server that sends faster than real time has to wait
+    if(audio.currentTime>2*KEEP_S&&sb.buffered.length&&sb.buffered.start(0)<audio.currentTime-2*KEEP_S)await run(()=>sb.remove(0,audio.currentTime-KEEP_S));
+    while(!ctl.signal.aborted&&bufferedEnd()-audio.currentTime>AHEAD_S)await new Promise(r=>setTimeout(r,1000));
+    ({value,done}=await reader.read());
+  }
+  if(!ctl.signal.aborted&&ms.readyState==='open')ms.endOfStream();
+}
+// Resolves to false if this way is not possible – the caller decides what happens then
+async function playFeed(s){
+  const ctl=new AbortController(),t0=Date.now();
+  if(feed)feed.ctl.abort();
+  const mine=feed={ctl,url:''};
+  let opened;
+  try{ opened=await openFeed(s.url,ctl); }
+  catch(e){ if(feed===mine){ feed=null; Tools.diag.log('feed not possible',{error:e.name,ms:Date.now()-t0}); } return false; }
+  if(feed!==mine||audio.readyState>0){ ctl.abort(); if(feed===mine)feed=null; return true; } // stopped, switched, or the first way got going after all
+  Tools.diag.log('feed: first data',{type:opened.type,ms:Date.now()-t0});
+  const ms=new MediaSource();
+  mine.url=URL.createObjectURL(ms);
+  ms.addEventListener('sourceopen',()=>{
+    pump(ms,opened,ctl).catch(e=>{ if(feed===mine&&!ctl.signal.aborted){ Tools.diag.log('feed broke off',{error:e.name}); lost('feed'); } });
+  },{once:true});
+  mine.station=s;
+  start(mine.url);
+  return true;
+}
+function play(id){
+  if(id)set.now=id;
+  const s=current();
+  if(!s)return;
+  set.now=s.id; saveSet();
+  tries=0; first=0; wasLive=false;
+  if(navigator.onLine===false){ drop(); setState('error','errOffline'); return; }
+  since=Date.now();
+  setState('connecting');
+  connect();
+}
+function stop(){ setSleep(0); setState('idle'); drop(); }
+function lost(why){
+  if(!active())return;
+  Tools.diag.log('stream lost',{why,code:audio.error&&audio.error.code,ready:audio.readyState,network:audio.networkState,ms:Date.now()-since,first,tries,wasLive});
+  drop();
+  // Never played: big stations spread listeners over many servers by redirect, and one of them may hang.
+  // The choice changes every few seconds, so after a timeout a new connection usually gets another one. After FIRST_TRIES the address is wrong or the station down.
+  if(!wasLive&&first<FIRST_TRIES&&navigator.onLine!==false){ timer=setTimeout(connect,FIRST_RETRY_MS); return; }
+  // Played before: probably the network, try again
+  if(!wasLive||tries>=RETRY_MS.length){ setState('error',navigator.onLine===false?'errOffline':'playFailed'); return; }
+  setState('retry');
+  timer=setTimeout(connect,RETRY_MS[tries++]);
+}
+audio.addEventListener('playing',()=>{
+  if(!active())return;
+  clearTimeout(timer); clearTimeout(steady);
+  steady=setTimeout(()=>{ tries=0; },STEADY_MS);
+  wasLive=true;
+  if(feed&&feed.station&&!feed.station.feed){ feed.station.feed=true; saveStations(); }
+  if(state!=='playing'){ Tools.diag.log('playing',{ms:Date.now()-since,feed:!!feed,first,tries}); setState('playing'); }
+});
+// For the report
+audio.addEventListener('loadedmetadata',()=>{ if(active())Tools.diag.log('format known',{ms:Date.now()-since}); });
+audio.addEventListener('waiting',()=>{ if(state==='playing'){ clearTimeout(timer); clearTimeout(steady); timer=setTimeout(()=>lost('stalled'),STALL_MS); } });
+audio.addEventListener('error',()=>{ if(audio.hasAttribute('src'))lost('error'); });
+audio.addEventListener('ended',()=>lost('ended'));
+// Paused from outside (phone call, headphones unplugged, another app): same as stop. "ended" pauses too – handled above
+audio.addEventListener('pause',()=>{ if(state==='playing'&&audio.hasAttribute('src')&&!audio.ended&&!audio.error){ Tools.diag.log('paused from outside'); stop(); } });
+window.addEventListener('online',()=>{ if(state==='retry')connect(); });
+$('btnPlay').addEventListener('click',()=>{ if(active())stop(); else play(); });
+
+/* ---------- Sleep timer: compares the clock (timers are slowed down in the background) ---------- */
+const SLEEP=[0,15,30,45,60,90,120];
+let sleepAt=0;
+function setSleep(min){ sleepAt=min?Date.now()+min*60000:0; $('sleep').value=String(min); }
+function checkSleep(){
+  if(!sleepAt)return;
+  if(Date.now()>=sleepAt){ Tools.diag.log('sleep timer'); stop(); }
+  else renderStatus();
+}
+$('sleep').addEventListener('change',()=>{ setSleep(+$('sleep').value); renderStatus(); });
+setInterval(checkSleep,5000);
+audio.addEventListener('timeupdate',checkSleep);
+
+/* ---------- Lock screen and headphone buttons ---------- */
+const ms='mediaSession' in navigator?navigator.mediaSession:null;
+function step(dir){
+  const i=stations.indexOf(current());
+  if(i>=0)play(stations[(i+dir+stations.length)%stations.length].id);
+}
+if(ms)for(const [a,fn] of Object.entries({play:()=>play(),pause:stop,stop,previoustrack:()=>step(-1),nexttrack:()=>step(1)})){
+  try{ ms.setActionHandler(a,fn); }catch(_){}
+}
+function renderMedia(){
+  if(!ms)return;
+  const s=current();
+  try{
+    ms.metadata=s&&active()?new MediaMetadata({title:s.name,artist:t('title'),artwork:[{src:'icon-512.png',sizes:'512x512',type:'image/png'}]}):ms.metadata;
+    ms.playbackState=active()?'playing':'paused';
+  }catch(_){}
+}
+
+/* ---------- Rendering ---------- */
+function renderStatus(){
+  const st=t({idle:'stIdle',error:'stIdle',connecting:Date.now()-since>=SLOW_MS?'stSlow':'stConnect',playing:'stLive',retry:'stRetry'}[state]);
+  const left=sleepAt?t('sleepLeft',{n:Tools.fmt(Math.max(1,Math.ceil((sleepAt-Date.now())/60000)),0)}):'';
+  const text=[st,left].filter(Boolean).join(' · ');
+  if($('nowSub').textContent!==text)$('nowSub').textContent=text; // role=status: only real changes
+}
+function iconButton(icon,label,fn){
+  const b=document.createElement('button');
+  b.type='button'; b.className='btn icon'; b.setAttribute('aria-label',label); b.title=label; b.innerHTML=Tools.icon(icon);
+  b.addEventListener('click',fn);
+  return b;
+}
+function render(){
+  const s=current(),on=active();
+  $('playerCard').hidden=!s;
+  $('empty').hidden=!!s;
+  if(s){
+    $('nowTitle').textContent=s.name;
+    const label=t(on?'stop':'play');
+    $('btnPlay').innerHTML=on?Tools.icon('player-stop'):Tools.icon('player-play');
+    $('btnPlay').setAttribute('aria-label',label); $('btnPlay').title=label;
+    $('playErr').hidden=!error;
+    $('playErrText').textContent=error?t(error):'';
+    renderStatus();
+  }
+  for(const li of $('stations').children){
+    const cur=!!s&&li.dataset.id===s.id;
+    li.toggleAttribute('aria-current',cur); if(cur)li.setAttribute('aria-current','true');
+    li.querySelector('.ic').outerHTML=cur&&on?Tools.icon('volume'):Tools.icon('player-play');
+  }
+  renderMedia();
+}
+function renderLists(){
+  $('stations').replaceChildren(...stations.map(s=>{
+    const li=document.createElement('li'); li.dataset.id=s.id;
+    const b=document.createElement('button'); b.type='button'; b.className='open';
+    b.innerHTML=Tools.icon('player-play');
+    const x=document.createElement('span'); x.className='txt';
+    const n=document.createElement('span'); n.className='name'; n.textContent=s.name;
+    const m=document.createElement('span'); m.className='meta'; m.textContent=new URL(s.url).hostname;
+    x.append(n,m); b.append(x);
+    b.addEventListener('click',()=>{ if(!(active()&&current()===s))play(s.id); });
+    li.append(b);
+    return li;
+  }));
+  $('manageRows').replaceChildren(...stations.map(s=>{
+    const li=document.createElement('li');
+    const n=document.createElement('span'); n.className='open';
+    const a=document.createElement('span'); a.className='name'; a.textContent=s.name;
+    n.append(a);
+    li.append(n,iconButton('pencil',t('renameL',{name:s.name}),async()=>{
+      const v=await Tools.prompt(t('renameQ'),{value:s.name});
+      if(v==null||!R.clean(v))return;
+      s.name=R.clean(v); saveStations(); renderLists();
+    }),iconButton('trash',t('delL',{name:s.name}),()=>remove(s)));
+    return li;
+  }));
+  if(!stations.length){ const li=document.createElement('li'); li.className='muted'; li.textContent=t('noStations'); $('manageRows').append(li); }
+  render();
+}
+function remove(s){
+  const i=stations.indexOf(s); if(i<0)return;
+  if(current()===s&&active())stop();
+  if(current()===s&&error)setState('idle');
+  stations.splice(i,1); saveStations(); renderLists();
+  Tools.undo(t('removed',{name:s.name}),()=>{ stations.splice(Math.min(i,stations.length),0,s); saveStations(); renderLists(); });
+}
+
+/* ---------- Adding: stream address, playlist address (fetched on submit) or playlist file ---------- */
+function addAll(found,name){
+  const fresh=found.filter(f=>!stations.some(s=>s.url===f.url));
+  if(!found.length)return 'errEmpty';
+  if(!fresh.length)return 'errDup';
+  if(stations.length+fresh.length>R.MAX_STATIONS)return 'errMax';
+  const wasActive=active();
+  const added=fresh.map(f=>({id:Tools.uid(),name:(fresh.length===1&&R.clean(name))||f.name||R.nameFromUrl(f.url),url:f.url}));
+  const keep=current();
+  stations.push(...added); saveStations();
+  // Show the new station, ready to play – unless another one is playing
+  if(wasActive)set.now=keep.id; else{ set.now=added[0].id; error=null; state='idle'; }
+  saveSet();
+  $('stUrl').value=''; $('stName').value='';
+  Tools.diag.log('stations added',{n:added.length});
+  renderLists(); Tools.menu.close();
+  Tools.toast(added.length===1?t('added',{name:added[0].name}):t('addedN',{n:Tools.fmt(added.length,0)}));
+  return null;
+}
+const showAddError=code=>{ $('addError').textContent=code?t(code,{n:Tools.fmt(R.MAX_STATIONS,0)}):''; };
+async function fetchPlaylist(url){
+  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),15000);
+  try{
+    const res=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:ctl.signal});
+    if(!res.ok)throw new Error('http '+res.status);
+    // A server may answer a playlist address with the endless stream itself: never read more than a small file
+    const reader=res.body.getReader(),dec=new TextDecoder();
+    let text='',n=0;
+    for(;;){
+      const {done,value}=await reader.read();
+      if(done)return text+dec.decode();
+      n+=value.length;
+      if(n>1e6){ ctl.abort(); throw new Error('too big'); }
+      text+=dec.decode(value,{stream:true});
+    }
+  }finally{ clearTimeout(tm); }
+}
+$('addForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  if($('btnAdd').disabled)return;
+  showAddError(null);
+  const r=R.parseInput($('stUrl').value),name=$('stName').value;
+  if(r.error){ showAddError(r.error); $('stUrl').focus(); return; }
+  if(!r.playlist){ showAddError(addAll([{name:'',url:r.url}],name)); return; }
+  $('btnAdd').disabled=true;
+  try{ showAddError(addAll(R.parsePlaylist(await fetchPlaylist(r.url),r.url),name)); }
+  catch(x){ Tools.diag.log('playlist not readable',{error:x.name,online:navigator.onLine}); showAddError(navigator.onLine===false?'errOffline':'errList'); }
+  finally{ $('btnAdd').disabled=false; }
+});
+$('btnFile').addEventListener('click',()=>$('fileIn').click());
+$('fileIn').addEventListener('change',async()=>{
+  const f=$('fileIn').files[0]; $('fileIn').value='';
+  if(!f)return;
+  showAddError(f.size>1e6?'errEmpty':addAll(R.parsePlaylist(await f.text()),$('stName').value));
+});
+$('btnAddOpen').addEventListener('click',()=>{ showAddError(null); Tools.menu.open('stUrl'); $('stUrl').focus(); });
+
+function renderSleep(){
+  const v=$('sleep').value||'0';
+  $('sleep').replaceChildren(...SLEEP.map(m=>new Option(m?t('sleepMin',{n:Tools.fmt(m,0)}):t('sleepOff'),String(m))));
+  $('sleep').value=v;
+}
+renderSleep(); renderLists();
+Tools.onLang(()=>{ showAddError(null); renderSleep(); renderLists(); });
+Tools.diag.info(()=>({stations:stations.length,state,error,tries,sleep:!!sleepAt,ready:audio.readyState,network:audio.networkState,
+  connection:navigator.connection?{type:navigator.connection.type,effective:navigator.connection.effectiveType,saveData:navigator.connection.saveData}:null}));
+
+/* ---------- WebMCP: read only – never play, fetch, add or delete ---------- */
+const info=s=>({name:s.name,url:s.url,selected:s===current()});
+Tools.mcp.register({
+  name:'list_stations',title:'List radio stations',readOnly:true,untrusted:true,
+  description:'Lists the radio stations saved in the app with name and stream address, and which one is selected in the player. Does not play anything.',
+  execute:()=>({total:stations.length,stations:stations.map(info)})
+});
+Tools.mcp.register({
+  name:'get_player',title:'Read radio player',readOnly:true,untrusted:true,
+  description:'Reads the player: the selected station, its state (idle, connecting, playing, retry, error) and the minutes left on the sleep timer (null if off). Only the user can start playback.',
+  execute:()=>({station:current()?current().name:null,state,sleep_minutes_left:sleepAt?Math.max(1,Math.ceil((sleepAt-Date.now())/60000)):null})
+});
+})();
+</script>
+</body>
+</html>

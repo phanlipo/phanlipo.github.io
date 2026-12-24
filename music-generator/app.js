@@ -38,7 +38,7 @@ Tools.i18n({
     'crash.download': 'Beim letzten Mal wurde der Download nicht beendet – die Seite wurde geschlossen oder ist abgestürzt. Bereits geladene Dateien bleiben gespeichert; beim nächsten Stück geht es weiter.',
     'crash.run': 'Beim letzten Mal ist die Seite beim Komponieren beendet worden – vermutlich reichte der Arbeitsspeicher nicht. Andere Apps schließen (oder das Gerät neu starten), eine kürzere Länge wählen und noch einmal versuchen.',
     meta: '{p} · {n} s · in {s} s berechnet', fileName: 'musik', 'fileName.sfx': 'geraeusch',
-    saved: 'Gespeichert', shareFail: 'Teilen nicht möglich', reused: 'Beschreibung übernommen',
+    saved: 'Gespeichert', reused: 'Beschreibung übernommen',
     noHist: 'Noch nichts erzeugt.', delEntry: 'Eintrag löschen', deleted: 'Eintrag gelöscht', confirmClear: 'Alle {n} Einträge im Verlauf löschen?',
     confirmModel: 'Die heruntergeladenen Modelle löschen (ca. {size})? Beim nächsten Mal werden sie neu geladen.', modelDeleted: 'Modelle gelöscht',
     busy: 'Bitte warten, bis das Stück fertig ist.', fromHistory: 'Aus dem Verlauf', histMeta: '{n} s · {d}', 'histMeta.sfx': 'Geräusch · {n} s · {d}',
@@ -82,7 +82,7 @@ Tools.i18n({
     'crash.download': 'Last time the download did not finish – the page was closed or crashed. Files already downloaded are kept; it continues with the next piece.',
     'crash.run': 'Last time the page was closed while composing – probably there was not enough memory. Close other apps (or restart the device), choose a shorter length and try again.',
     meta: '{p} · {n} s · computed in {s} s', fileName: 'music', 'fileName.sfx': 'sound',
-    saved: 'Saved', shareFail: 'Sharing not possible', reused: 'Description taken over',
+    saved: 'Saved', reused: 'Description taken over',
     noHist: 'Nothing made yet.', delEntry: 'Delete entry', deleted: 'Entry deleted', confirmClear: 'Delete all {n} entries in the history?',
     confirmModel: 'Delete the downloaded models (approx. {size})? They are downloaded again next time.', modelDeleted: 'Models deleted',
     busy: 'Please wait until the piece is finished.', fromHistory: 'From the history', histMeta: '{n} s · {d}', 'histMeta.sfx': 'Sound · {n} s · {d}',
@@ -307,7 +307,7 @@ async function finish(r) {
     const entry = { id: Date.now(), prompt: p ? p.prompt : '', seconds: p ? p.seconds : Math.round(c.left.length / c.sampleRate), steps: p ? p.steps : settings.steps, took: Math.round(c.seconds * 10) / 10, t: Date.now() };
     if (p && p.kind === 'sfx') entry.kind = 'sfx';   // music entries stay as before (no kind)
     Tools.diag.log('piece done', { kind: p ? p.kind : '?', seconds: entry.seconds, steps: entry.steps, took: Math.round(c.seconds), device: c.device, timings: c.timings });
-    const file = new File([MusicGen.wav(new Float32Array(c.left), new Float32Array(c.right), c.sampleRate)], fileName(entry), { type: 'audio/wav' });
+    const file = new File([Wav.encode([new Float32Array(c.left), new Float32Array(c.right)], c.sampleRate)], fileName(entry), { type: 'audio/wav' });
     showCurrent(entry, file);
     status(t('done', { s: fmt(entry.took, 1) }), 'ok');
     await addHist(entry, file);
@@ -414,7 +414,7 @@ const canShareFiles = () => { try { return !!(navigator.canShare && navigator.ca
 $('btnShare').hidden = !canShareFiles();
 $('btnShare').addEventListener('click', async () => {
   if (!currentFile) return;
-  try { await navigator.share({ files: [currentFile] }); } catch (e) { if (e.name !== 'AbortError') { Tools.diag.log('share failed', { error: e.name }); toast(t('shareFail')); } }
+  await Tools.share({ files: [currentFile] });
 });
 $('btnReuse').addEventListener('click', () => {
   if (!current || busy) return;

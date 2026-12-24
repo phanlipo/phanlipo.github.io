@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "business-card";
-const VERSION = '9efd6f4ea07d';
+const VERSION = '25ea053b9644';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",
@@ -19,6 +19,7 @@ const FILES = [
   "../assets/icons.svg",
   "../assets/shared/heic-decode.js",
   "../assets/shared/heic.js",
+  "../assets/shared/pdf-lib.js",
   "../assets/shared/vcard.js",
   "../assets/vendor/pdf-lib/pdf-lib.min.js",
   "../assets/vendor/qrcode-generator/qrcode.js"

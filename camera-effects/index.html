@@ -21,7 +21,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can choose the effect, what it applies to, its strength, the accessory and the distortion, and read the people found (number and position). It cannot turn on the camera, take photos or download anything.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-8jrVpXmx+KoEgl6jAx3vVq7Kf1mWFqfQxYDF/j69GV0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-WmNTIs42gDNvJsJuRrqR4RgP1dYxvnyBc1robAuhKT4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -255,11 +255,12 @@ dialog#photo img{display:block;width:100%;max-height:60dvh;object-fit:contain;bo
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 860b25d52f38</p>
+  <p class="footer-version">Version 973be165caa7</p>
   <!-- footer:end -->
 </footer>
 
 <script src="../assets/common.js"></script>
+<script src="../assets/shared/mediapipe.js"></script>
 <script src="face.js"></script>
 <script>
 (function(){
@@ -528,13 +529,7 @@ document.addEventListener('visibilitychange',()=>{
 let resume=false;
 
 /* ---------- People: worker (MediaPipe) ---------- */
-const MODEL={
-  detect:{url:'https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/int8/1/efficientdet_lite0.tflite',mb:4.6},
-  segment:{url:'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/1/selfie_segmenter.tflite',mb:0.25},
-  face:{url:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',mb:3.8}
-};
-const ENGINE={url:new URL('../assets/vendor/mediapipe/wasm/vision_wasm_module_internal.wasm',location.href).href,mb:14.5};
-const ENGINE_CACHE='vendor:mediapipe@',MODEL_CACHE='camera-effects-models';
+const MODEL={detect:'objects',segment:'person',face:'face'};   // part → model in mediapipe.js
 let worker=null,busy=false,persons=[],personsAt=0,inferMs=0,faces=[],facesAt=0;
 const ready={detect:false,segment:false,face:false},pending={};
 const needs=()=>({detect:s.detect,segment:s.scope!=='all',face:faceOn()});
@@ -562,19 +557,11 @@ function getWorker(){
   return worker;
 }
 function busyText(x){$('busy').hidden=!x;$('busy').textContent=x||'';}
-async function cachedMb(task){
-  let mb=0;
-  try{
-    if(!await caches.match(MODEL[task].url))mb+=MODEL[task].mb;
-    if(!Object.values(ready).some(Boolean)&&!Object.keys(pending).length&&!await caches.match(ENGINE.url))mb+=ENGINE.mb;
-  }catch{mb=MODEL[task].mb+ENGINE.mb;}
-  return mb;
-}
 // Loads a task once; asks before the first download. Resolves false if declined or failed.
 async function loadTask(task){
   if(ready[task])return true;
   if(!pending[task]){
-    const mb=await cachedMb(task);
+    const mb=await MediaPipe.missing([MODEL[task]],{engine:!Object.values(ready).some(Boolean)&&!Object.keys(pending).length});
     if(mb>0.01&&!await Tools.confirm(t('confirmDl',{what:t('what.'+task),mb:Tools.fmt(Math.max(.3,mb),1)}), { action: 'download' })){Tools.diag.log('download declined',{task});return false;}
     if(ready[task])return true;
     if(!pending[task]){
@@ -582,6 +569,7 @@ async function loadTask(task){
       Tools.diag.log('loading model',{task,mb:Math.round(mb*10)/10});
       const p=new Promise((res,rej)=>{pending[task]={res,rej};});
       pending[task].p=p;
+      await MediaPipe.controlled();
       getWorker().postMessage({type:'load',task});
     }
   }
@@ -715,25 +703,20 @@ $('btnSave').addEventListener('click',()=>{
   Tools.toast(t('saved'));
 });
 $('btnShare').addEventListener('click',async()=>{
-  try{await navigator.share({files:[new File([photoBlob],photoName(),{type:'image/jpeg'})]});}
-  catch(e){if(e?.name!=='AbortError')Tools.diag.log('share error',{name:e?.name});}
+  await Tools.share({files:[new File([photoBlob],photoName(),{type:'image/jpeg'})]});
 });
 $('btnClose').addEventListener('click',()=>$('photo').close());
 
 /* ---------- Downloaded models (menu) ---------- */
 async function refreshModels(){
-  const have=[];let mb=0;
-  try{
-    for(const k of ['detect','segment','face'])if(await caches.match(MODEL[k].url)){have.push(t('models.'+k));mb+=MODEL[k].mb;}
-    if(await caches.match(ENGINE.url)){have.push(t('models.engine'));mb+=ENGINE.mb;}
-  }catch{}
-  $('modelsInfo').textContent=have.length?t('models.have',{list:have.join(', '),mb:Tools.fmt(mb,1)}):t('models.none');
+  const h=await MediaPipe.have(Object.values(MODEL)),have=Object.keys(MODEL).filter(k=>h.names.includes(MODEL[k])).map(k=>t('models.'+k));
+  if(h.engine)have.push(t('models.engine'));
+  $('modelsInfo').textContent=have.length?t('models.have',{list:have.join(', '),mb:Tools.fmt(h.mb,1)}):t('models.none');
   $('btnDelModels').disabled=!have.length;
 }
 $('btnDelModels').addEventListener('click',async()=>{
   if(!await Tools.confirm(t('confirmDel'), { action: 'delete' }))return;
-  await caches.delete(MODEL_CACHE);
-  for(const k of await caches.keys())if(k.startsWith(ENGINE_CACHE))await caches.delete(k);
+  await MediaPipe.remove(Object.values(MODEL));
   if(worker){worker.terminate();worker=null;}
   ready.detect=ready.segment=ready.face=false;busy=false;hasMask=false;persons=[];faces=[];
   if(s.detect||s.scope!=='all'||faceOn()){s.detect=false;s.scope='all';s.accessory=s.warp='none';save();render();}

@@ -37,28 +37,12 @@
   --sky:#0f1824;--sky-2:#1b1a26;--sand:#4a3d26;--sand-2:#5c4b2e;--net:#c7b49c;--mesh:rgba(220,200,170,.3);--ball:#f2f2f2;--seam:#6fa0e6;
   --p0:#45c9ae;--p1:#ef6eae;--eye:#ffffff;--pupil:#111111}}
 main{display:flex;flex-direction:column}
-.hud{display:flex;align-items:center;gap:8px;padding:4px max(8px,env(safe-area-inset-right)) 4px max(8px,env(safe-area-inset-left));
-  font-variant-numeric:tabular-nums;min-height:48px}
-.hud .score{flex:1;text-align:center;font-size:24px;font-weight:800;margin:0}
-.hud .score .s0{color:var(--p0)}.hud .score .s1{color:var(--p1)}
-.hud .meta{margin:0;color:var(--muted);font-size:14px;min-width:5em}
-.hud .meta:last-child{text-align:end}
-.hud .pause-in{border-radius:50%}
+.game-hud .score{font-size:24px;color:inherit}
+.game-hud .score .s0{color:var(--p0)}.game-hud .score .s1{color:var(--p1)}
 .court{position:relative;flex:1;min-height:200px}
 .court canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;
   -webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .court canvas:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-.panel{position:absolute;inset:0;margin:auto;width:min(340px,calc(100% - 32px));height:fit-content;max-height:calc(100% - 24px);overflow:auto;
-  display:grid;gap:12px;padding:16px;border-radius:14px;background:color-mix(in srgb,var(--surface) 96%,transparent);
-  border:1px solid var(--border);box-shadow:0 6px 24px rgba(0,0,0,.18);text-align:center}
-.panel[hidden]{display:none}
-.panel h2{margin:0;font-size:22px}
-.panel .big{margin:0;font-size:40px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;color:var(--accent)}
-.panel p{margin:0}
-.panel .seg{width:100%}
-.panel .seg button{flex:1}
-.panel .record{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
-.panel .btn.primary{min-height:52px;font-size:17px;font-weight:600}
 /* Buttons for the thumbs: run left/right with one thumb, jump with the other; for two, each player has a group */
 .pad{display:flex;justify-content:space-between;gap:12px;
   padding:8px max(8px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
@@ -75,7 +59,6 @@ main{display:flex;flex-direction:column}
 .pad.two .grp{flex:1}
 .pad.two .g1{justify-content:flex-end}
 body.stage.playing>header{display:none}
-body.stage.playing .hud{padding-top:max(4px,env(safe-area-inset-top))}
 .dot{display:inline-block;width:.8em;height:.8em;border-radius:50%;vertical-align:-.05em;margin-inline-end:.3em}
 .dot.p0{background:var(--p0)}.dot.p1{background:var(--p1)}
 </style>
@@ -83,12 +66,10 @@ body.stage.playing .hud{padding-top:max(4px,env(safe-area-inset-top))}
 <body class="stage" data-fullscreen-button>
 <header>
   <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Glibber-Volleyball</span></h1>
-  <div class="stage-actions">
-    <button type="button" class="head-btn" id="btnNew" aria-label="Neues Spiel" title="Neues Spiel" data-i18n-attr="aria-label:newGame; title:newGame"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#restore"/></svg></button>
-  </div>
+  <div class="stage-actions"></div>
 </header>
 <main>
-  <div class="hud">
+  <div class="game-hud">
     <button type="button" class="btn icon pause-in" id="btnPause" aria-label="Pause" title="Pause" data-i18n-attr="aria-label:pause; title:pause" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-pause"/></svg></button>
     <p class="meta" id="hudLeft"></p>
     <p class="score" id="hudScore" title="Spielstand" data-i18n-attr="title:scoreLabel"><span class="s0" id="hudS0"></span><span id="hudSep"></span><span class="s1" id="hudS1"></span></p>
@@ -97,7 +78,7 @@ body.stage.playing .hud{padding-top:max(4px,env(safe-area-inset-top))}
   <section class="court" id="court" aria-label="Spielfeld" data-i18n-attr="aria-label:courtL" data-phase="idle">
     <canvas id="cv" tabindex="0" role="img" aria-label="Volleyballfeld mit zwei Klecksen" data-i18n-attr="aria-label:cvLabel"></canvas>
     <p class="sr-only" id="status" role="status"></p>
-    <div class="panel" id="panel">
+    <div class="game-panel" id="panel">
       <h2 id="panelTitle" data-i18n="title">Glibber-Volleyball</h2>
       <p class="big" id="panelScore" hidden></p>
       <p id="panelText"></p>
@@ -146,6 +127,7 @@ body.stage.playing .hud{padding-top:max(4px,env(safe-area-inset-top))}
   <label class="check"><input type="checkbox" id="optVibrate"><span data-i18n="vibrate">Vibrieren bei Punkten</span></label>
 </section>
 <div class="menu-list" data-menu>
+  <button type="button" id="btnNew"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#restore"/></svg><span data-i18n="newGame">Neues Spiel</span></button>
   <button type="button" id="btnClearRecord" class="danger"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="clearRecord">Bilanz löschen</span></button>
 </div>
 
@@ -253,7 +235,7 @@ body.stage.playing .hud{padding-top:max(4px,env(safe-area-inset-top))}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 7425dbaf5d96</p>
+  <p class="footer-version">Version 1bc2a8a2dd4e</p>
   <!-- footer:end -->
 </footer>
 

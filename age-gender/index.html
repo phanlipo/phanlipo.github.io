@@ -21,7 +21,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can read the faces currently found with their estimated age and gender, pause or resume the picture and show or hide the gender estimate. It cannot turn on the camera or download the AI.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-F1PHrGU3NkrfsAgQ4TGtwGycFFWdinTxSAPWIHzClto='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-sEu7LbpRjqew9XQ1y396on6KO+eej8Ti4yPYh/RVdC4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -205,11 +205,12 @@ main{max-width:1100px;margin-inline:auto;padding:8px;display:flex;flex-direction
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version d4024817d789</p>
+  <p class="footer-version">Version 39b65490d5d6</p>
   <!-- footer:end -->
 </footer>
 
 <script src="../assets/common.js"></script>
+<script src="../assets/shared/mediapipe.js"></script>
 <script src="estimate.js"></script>
 <script>
 (function(){
@@ -417,25 +418,14 @@ document.addEventListener('visibilitychange',()=>{
 });
 
 /* ---------- Downloads ---------- */
-const ENGINES=[
-  {url:new URL('../assets/vendor/onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm',location.href).href,bytes:27*MB},
-  {url:new URL('../assets/vendor/mediapipe/wasm/vision_wasm_module_internal.wasm',location.href).href,bytes:15*MB}
-];
+const ORT_URL=new URL('../assets/vendor/onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm',location.href).href;
 async function cached(url){try{return !!await caches.match(url);}catch(_){return false;}}
 async function missingBytes(){
   let n=0;
   if(!await cached(AgeGender.MODEL.url))n+=AgeGender.MODEL.bytes;
-  if(!await cached(AgeGender.FACE_MODEL.url))n+=AgeGender.FACE_MODEL.bytes;
-  if(n)for(const e of ENGINES)if(!await cached(e.url))n+=e.bytes;
+  n+=await MediaPipe.missing(['faceBox'],{engine:false})*1e6;
+  if(n){if(!await cached(ORT_URL))n+=27*MB;n+=await MediaPipe.missing([])*1e6;}
   return n;
-}
-// On the very first visit the service worker may not control the page yet – workers started now would load the
-// engines past its cache, and they would be missing offline. Wait for it a moment (not forever: no service worker, private mode).
-async function offlineReady(){
-  const sw=navigator.serviceWorker;
-  if(!sw||sw.controller)return;
-  const got=await Promise.race([new Promise(r=>sw.addEventListener('controllerchange',()=>r(true),{once:true})),new Promise(r=>setTimeout(()=>r(false),5000))]);
-  Tools.diag.log('service worker',{controls:got});
 }
 let modelsReady=false,loadingModels=null,consent=false,device='',ageMs=0,faceMs=0;
 function busy(text,p){
@@ -457,10 +447,9 @@ function ensureModels(){
         Tools.diag.log('download declined');return false;
       }
       consent=true;Tools.diag.log('download accepted',{mb:Math.round(n/MB)});
-      if(navigator.storage?.persist)navigator.storage.persist().then(p=>Tools.diag.log('storage persist',p)).catch(()=>{});
     }
     $('dlBox').hidden=true;
-    await offlineReady();
+    await MediaPipe.controlled();
     busy(t('dl.starting'));
     try{
       await Promise.all([loadFace(),loadAge()]);
@@ -482,13 +471,14 @@ $('btnLoad').addEventListener('click',()=>{consent=false;ensureModels();});
 async function refreshModels(){
   let n=0;
   if(await cached(AgeGender.MODEL.url))n+=AgeGender.MODEL.bytes;
-  if(await cached(AgeGender.FACE_MODEL.url))n+=AgeGender.FACE_MODEL.bytes;
+  n+=(await MediaPipe.have(['faceBox'],{engine:false})).mb*1e6;
   $('modelsInfo').textContent=n?t('models.have',{mb:Tools.fmt(Math.max(1,Math.round(n/MB)),0)}):t('models.none');
   $('btnDelModels').disabled=!n;
 }
 $('btnDelModels').addEventListener('click',async()=>{
   if(!await Tools.confirm(t('models.confirmDel'),{action:'delete'}))return;
   try{await caches.delete(AgeGender.CACHE);}catch(_){}
+  await MediaPipe.remove(['faceBox'],{engine:false});
   for(const w of [faceWorker,ageWorker])w?.terminate();
   faceWorker=ageWorker=null;faceReady=ageReady=null;faceBusy=ageBusy=false;
   modelsReady=false;consent=false;tracks=[];listKey='';renderList();

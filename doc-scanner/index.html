@@ -22,7 +22,7 @@
 <meta name="tool:share-target" content="image/*, .jpg, .jpeg, .png, .webp, .heic, .heif">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-L7nJBeknCd7j6HcfX7M7BMCwxvyGTlPtwOQThIlR/0A='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-55vVTuF8l8s7k3wNIypsVQXx394GRGRwXRIBZMlW8Mg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -127,6 +127,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
     <div class="row">
       <button type="button" class="btn primary block" id="btnPdf" disabled><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg><span data-i18n="export.save">PDF speichern</span></button>
       <button type="button" class="btn" id="btnShare" hidden disabled><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#share"/></svg><span data-i18n="export.share">Teilen …</span></button>
+      <button type="button" class="btn" id="btnToEdit" disabled><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#file-pencil"/></svg><span data-i18n="hand.edit">In „PDF bearbeiten“ öffnen</span></button>
     </div>
     <p class="muted" id="status" role="status" aria-live="polite"></p>
   </section>
@@ -284,7 +285,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 84bf3d72ee38</p>
+  <p class="footer-version">Version 4fba4149ca90</p>
   <!-- footer:end -->
 </footer>
 
@@ -302,9 +303,9 @@ Tools.i18n({
     'ed.title':'Seite {n} von {total} zuschneiden','confirm.delete':'Seite {n} löschen?','confirm.clear':'Alle {n} Seiten entfernen? Auch die auf dem Gerät behaltenen sind dann weg.',
     'keep.loading':'Seiten vom letzten Mal werden geladen … ({i}/{n})','keep.restored':'{n} Seite(n) vom letzten Mal wieder da.','cleared':'Alle Seiten entfernt.',
     'export.busy':'PDF wird erstellt: Seite {i} von {n} …','export.done':'PDF gespeichert: {n} Seite(n), {size}.','export.shared':'PDF geteilt: {n} Seite(n), {size}.',
-    'export.fail':'PDF konnte nicht erstellt werden: {msg}','export.shareAgain':'PDF ist fertig – bitte noch einmal auf „Teilen …“ tippen.',
+    'export.fail':'PDF konnte nicht erstellt werden: {msg}',
     'export.shareFail':'Teilen hat nicht geklappt. Bitte „PDF speichern“ verwenden.',
-    'mb':'{n} MB','kb':'{n} KB','leave':'Die gescannten Seiten sind noch nicht gespeichert.',
+    'leave':'Die gescannten Seiten sind noch nicht gespeichert.',
     'mcp.filter':'Filter geändert','mcp.move':'Seite verschoben','mcp.rotate':'Seite gedreht'
   },
   en:{
@@ -316,7 +317,7 @@ Tools.i18n({
     'export.h':'Create PDF','export.name':'File name','export.size':'Page size','export.quality':'Quality',
     'size.a4':'A4','size.letter':'US Letter','size.fit':'Same as image',
     'q.150':'Small (150 dpi)','q.200':'Standard (200 dpi)','q.300':'High (300 dpi)',
-    'export.save':'Save PDF','export.share':'Share …',
+    'export.save':'Save PDF','hand.edit':'Open in “Edit PDF”','export.share':'Share …',
     'ed.hint':'Drag the four points onto the corners of the document.',
     'ed.c0':'Top left corner','ed.c1':'Top right corner','ed.c2':'Bottom right corner','ed.c3':'Bottom left corner',
     'ed.auto':'Automatic','ed.full':'Whole image','ed.rotL':'Rotate left','ed.rotR':'Rotate right',
@@ -328,9 +329,9 @@ Tools.i18n({
     'ed.title':'Crop page {n} of {total}','confirm.delete':'Delete page {n}?','confirm.clear':'Remove all {n} pages? The pages kept on the device are gone then, too.',
     'keep.loading':'Loading the pages from last time … ({i}/{n})','keep.restored':'{n} page(s) from last time are back.','cleared':'All pages removed.','pages.clear':'Remove all pages',
     'export.busy':'Creating PDF: page {i} of {n} …','export.done':'PDF saved: {n} page(s), {size}.','export.shared':'PDF shared: {n} page(s), {size}.',
-    'export.fail':'Could not create the PDF: {msg}','export.shareAgain':'The PDF is ready – please tap “Share …” again.',
+    'export.fail':'Could not create the PDF: {msg}',
     'export.shareFail':'Sharing did not work. Please use “Save PDF”.',
-    'mb':'{n} MB','kb':'{n} KB','leave':'The scanned pages are not saved yet.',
+    'leave':'The scanned pages are not saved yet.',
     'mcp.filter':'Filter changed','mcp.move':'Page moved','mcp.rotate':'Page rotated'
   }
 });
@@ -630,7 +631,6 @@ let nextId=1, editing=null, pdfCache=null, saved=false;
 const pageList=$('pages');
 
 function invalidate(){pdfCache=null;persist();}
-const fmtSize=b=>b>=1024*1024?t('mb',{n:Tools.fmt(b/1048576,1)}):t('kb',{n:Tools.fmt(Math.max(1,b/1024),0)});
 
 async function updateThumb(p){
   const c=renderPage(p.preview,p,THUMB_MAX);
@@ -645,7 +645,7 @@ function render(){
   $('pageCount').textContent=pages.length;
   $('empty').hidden=pages.length>0;
   $('clearRow').hidden=!pages.length;
-  $('btnPdf').disabled=$('btnShare').disabled=!pages.length;
+  $('btnPdf').disabled=$('btnShare').disabled=$('btnToEdit').disabled=!pages.length;
   $('pdfHint').hidden=pages.length>0;
   pageList.textContent='';
   pages.forEach((p,i)=>{
@@ -873,34 +873,28 @@ async function makePdf(){
 }
 async function run(fn){
   if(busy) return; busy=true;
-  $('btnPdf').disabled=$('btnShare').disabled=true;
+  $('btnPdf').disabled=$('btnShare').disabled=$('btnToEdit').disabled=true;
   try{await fn();}
   catch(e){Tools.diag.log('export failed',e);status(t('export.fail',{msg:e.message||String(e)}),true);}
-  finally{busy=false;$('btnPdf').disabled=$('btnShare').disabled=!pages.length;}
+  finally{busy=false;$('btnPdf').disabled=$('btnShare').disabled=$('btnToEdit').disabled=!pages.length;}
 }
 $('btnPdf').addEventListener('click',()=>run(async()=>{
   const file=await makePdf();
   Tools.download(file);
   saved=true;
-  status(t('export.done',{n:pages.length,size:fmtSize(file.size)}));
+  status(t('export.done',{n:pages.length,size:Tools.fmtSize(file.size)}));
 }));
 const canShareFiles=Tools.canShareFile('x.pdf','application/pdf');
 $('btnShare').hidden=!canShareFiles;
 $('btnShare').addEventListener('click',()=>run(async()=>{
   const ready=!!pdfCache&&pdfCache.name===fileName();
   const file=await makePdf();
-  try{
-    await navigator.share({files:[file],title:file.name});
-    saved=true;
-    status(t('export.shared',{n:pages.length,size:fmtSize(file.size)}));
-  }catch(e){
-    Tools.diag.log('share',e);
-    if(e.name==='AbortError') status('');
-    // Building took too long for the browser's "user tapped" window – the second tap shares the ready file
-    else if(e.name==='NotAllowedError'&&!ready) status(t('export.shareAgain'));
-    else status(t('export.shareFail'),true);
-  }
+  if(await Tools.share({files:[file],title:file.name},{status,slow:!ready,fail:t('export.shareFail')})!=='ok') return;
+  saved=true;
+  status(t('export.shared',{n:pages.length,size:Tools.fmtSize(file.size)}));
 }));
+// To sort, number or merge the pages (the scans stay here, Tools.keep)
+$('btnToEdit').addEventListener('click',()=>run(async()=>{ const file=await makePdf(); status(''); clearTimeout(keepTimer); await persistNow(); await Tools.handOff('pdf-edit',file); }));
 
 /* ---------- Settings ---------- */
 const sizeSel=$('pageSize'), qSel=$('quality');

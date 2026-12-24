@@ -9,7 +9,8 @@ Gemeinsame Ausgaben einer Gruppe eintragen und ausrechnen, wer wem wie viel zahl
 
 ## Entscheidungen
 
-- **Eine Abrechnung je Gerät.** „Neue Abrechnung“ löscht die Einträge und behält die Namen. Mehrere Gruppen nebeneinander wären eine Erweiterung (`…groups.v2`, `v1` beim Laden übernehmen).
+- **Eine Abrechnung je Profil.** „Neue Abrechnung“ löscht die Einträge und behält die Namen. Mehrere Gruppen nebeneinander (Urlaub, WG …) über die lokalen Profile aus `common.js` (`tool:profiles`, Menü „Profile“): jedes Profil hat seine eigene Abrechnung, die App selbst kennt nur eine.
+- **Geteilte Abrechnung** (`tool:cloud`, Thema `expenses`, `assets/shared/cloud.js`): In einem geteilten Profil wird die Abrechnung mit den anderen Mitgliedern abgeglichen – ein Eintrag `group` (Währung, Personen) und je Ausgabe/Zahlung ein Eintrag `e.<id>`. KI-Agenten können dort nur lesen.
 - **Zahlung = Ausgabe mit genauen Anteilen:** „Geld gegeben“ wird als `kind: 'transfer'` mit einem Empfänger in `parts` gespeichert; so gilt für alles `Saldo = bezahlt + gegeben − Anteil − erhalten`. „Ausgaben zusammen“ zählt nur echte Ausgaben.
 - **Cent-Reste** bei gleicher Aufteilung bekommen die ersten Beteiligten in der Reihenfolge der Personenliste (fest, damit Anzeige, CSV und Agent dasselbe zeigen).
 - **Ausgleich:** größte Schuld an größtes Guthaben, bis beides aufgebraucht ist – höchstens Personen − 1 Zahlungen. Das ist nicht in jedem Fall die kleinstmögliche Zahl (das Problem ist NP-schwer), im Alltag aber nahe dran und nachvollziehbar.

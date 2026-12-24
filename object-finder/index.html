@@ -22,7 +22,7 @@
 <meta name="tool:share-target" content="image/*, .heic, .heif">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-D06qh38mZmv6imZcc8bFhww181RFgrhiKcCK2h+tAWI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-0P2SDTrtEnDm4CzySVbJRC2pvefF2omXnSYMLKgywqQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -230,11 +230,12 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 8e16ac25584c</p>
+  <p class="footer-version">Version 1ee720f34815</p>
   <!-- footer:end -->
 </footer>
 
 <script src="../assets/common.js"></script>
+<script src="../assets/shared/mediapipe.js"></script>
 <script src="../assets/shared/heic.js"></script>
 <script>
 (function(){
@@ -317,21 +318,10 @@ const save=()=>Tools.save(LS,s);
 const video=$('video'),pic=$('pic'),boxes=$('boxes');
 
 /* ---------- Detection: worker (MediaPipe) ---------- */
-const MODEL={url:'https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/int8/1/efficientdet_lite0.tflite',mb:4.6};
-const ENGINE={url:new URL('../assets/vendor/mediapipe/wasm/vision_wasm_module_internal.wasm',location.href).href,mb:14.5};
-const ENGINE_CACHE='vendor:mediapipe@',MODEL_CACHE='object-finder-models';
+const MODELS=['objects'];
 // state: idle (not loaded) | loading | ready | failed
-let worker=null,state='idle',failCode='',loadP=null,progress=0,seq=0,inferMs=0,needMb=MODEL.mb+ENGINE.mb;
+let worker=null,state='idle',failCode='',loadP=null,progress=0,seq=0,inferMs=0,needMb=MediaPipe.MODELS.objects.mb+MediaPipe.ENGINE.mb;
 const waiting=new Map();
-// A worker is only served by the service worker (and its files only cached for offline use) when the page
-// already was under its control when the worker started – on the very first visit wait for that a moment
-async function swControl(){
-  const sw=navigator.serviceWorker;
-  if(!sw||sw.controller)return;
-  try{if(!await sw.getRegistration())return;}catch{return;}
-  await new Promise(res=>{sw.addEventListener('controllerchange',res,{once:true});setTimeout(res,5000);});
-  Tools.diag.log('service worker control',{ok:!!sw.controller});
-}
 function getWorker(){
   if(worker)return worker;
   worker=new Worker('detect-worker.mjs',{type:'module'});
@@ -349,20 +339,12 @@ function getWorker(){
   };
   return worker;
 }
-async function neededMb(){
-  let mb=0;
-  try{
-    if(!await caches.match(MODEL.url))mb+=MODEL.mb;
-    if(!await caches.match(ENGINE.url))mb+=ENGINE.mb;
-  }catch{mb=MODEL.mb+ENGINE.mb;}
-  return mb;
-}
 // Loads the detection once. ask: may ask before a download (only after a tap of the user).
 // Resolves true when ready.
 async function ensureModel(ask){
   if(state==='ready')return true;
   if(loadP)return loadP;
-  const mb=await neededMb();
+  const mb=await MediaPipe.missing(MODELS);
   needMb=mb;
   if(mb>0.01){
     if(!ask){state='idle';renderStatus();return false;}
@@ -374,7 +356,7 @@ async function ensureModel(ask){
   if(loadP)return loadP;
   Tools.diag.log('loading model',{mb:Math.round(mb*10)/10});
   state='loading';progress=0;renderStatus();
-  loadP=swControl().then(()=>new Promise(res=>{
+  loadP=MediaPipe.controlled().then(()=>new Promise(res=>{
     const w=getWorker();
     const on=({data:d})=>{
       if(d.type!=='loaded'&&d.type!=='error')return;
@@ -677,18 +659,13 @@ function renderKinds(){
 
 /* ---------- Downloaded detection (menu) ---------- */
 async function refreshModels(){
-  const have=[];let mb=0;
-  try{
-    if(await caches.match(MODEL.url)){have.push(t('models.model'));mb+=MODEL.mb;}
-    if(await caches.match(ENGINE.url)){have.push(t('models.engine'));mb+=ENGINE.mb;}
-  }catch{}
-  $('modelsInfo').textContent=have.length?t('models.have',{list:have.join(', '),mb:Tools.fmt(mb,1)}):t('models.none');
+  const h=await MediaPipe.have(MODELS),have=[h.names.length&&t('models.model'),h.engine&&t('models.engine')].filter(Boolean);
+  $('modelsInfo').textContent=have.length?t('models.have',{list:have.join(', '),mb:Tools.fmt(h.mb,1)}):t('models.none');
   $('btnDelModels').disabled=!have.length;
 }
 $('btnDelModels').addEventListener('click',async()=>{
   if(!await Tools.confirm(t('confirmDel'),{action:'delete'}))return;
-  await caches.delete(MODEL_CACHE);
-  for(const k of await caches.keys())if(k.startsWith(ENGINE_CACHE))await caches.delete(k);
+  await MediaPipe.remove(MODELS);
   if(worker){worker.terminate();worker=null;}
   for(const w of waiting.values())w([]);waiting.clear();
   state='idle';loadP=null;raw=[];lastList='';

@@ -12,7 +12,7 @@
 <meta name="tool:short-name-en" content="App Shelf">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-D6Xo18CgH6hfHH6YVfQq1dpppxrzvZxtlQ4hR3pfo/o=' 'sha256-7VuazLdbEXSxtbZlbRflL6jP/sWNHDRCTqOY1JDyEzg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-V5o2VEUyy9+Oj1WM7rThYhjMa5WZUjzdr8sLrNP/HJg=' 'sha256-7VuazLdbEXSxtbZlbRflL6jP/sWNHDRCTqOY1JDyEzg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest" data-no-sw>
@@ -54,6 +54,8 @@ body.searching main{min-height:100vh;min-height:100lvh}
 /* Favourites and recently used: a row of app icons like on a home screen */
 :is(.shelf,.group,.shelf-head)>h2{display:flex;align-items:center;gap:6px;margin:16px 0 6px;font-size:14px;font-weight:600;color:var(--muted)}
 .group .count{font-weight:400}
+/* A line under each shelf separates favourites, recently used and the apps below */
+.shelf{padding-block-end:12px;border-block-end:1px solid var(--border)}
 .shelf-row{list-style:none;margin:0;padding:0 0 2px;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
 .shelf-row::-webkit-scrollbar{display:none}
 :is(.shelf-row,.launcher-grid) a{display:flex;flex-direction:column;align-items:center;gap:6px;width:84px;padding:8px 2px;border-radius:12px;color:var(--text);text-decoration:none;font-size:12px;line-height:1.25;text-align:center}
@@ -172,7 +174,7 @@ body.icon-view .group{display:none}
     <ul class="launcher-grid"></ul>
   </section>
   <section class="group" data-group="Alltag" aria-labelledby="g-Alltag">
-    <h2 id="g-Alltag"><span data-i18n="tag.Alltag">Alltag</span> <span class="count">38</span></h2>
+    <h2 id="g-Alltag"><span data-i18n="tag.Alltag">Alltag</span> <span class="count">41</span></h2>
     <ul class="apps">
       <li class="app" data-folder="atomic-clock" data-tags="[&quot;Alltag&quot;,&quot;Werkzeug&quot;,&quot;KI-Agent&quot;]">
         <img src="atomic-clock/icon.svg" alt="" width="40" height="40">
@@ -234,6 +236,11 @@ body.icon-view .group{display:none}
         <div class="app-text"><a class="open" href="finance-calculator/"><span data-i18n="card.finance-calculator.title">Finanzrechner</span></a>
         <p data-i18n="card.finance-calculator.desc">Zinseszins und Geld über die Zeit: Sparplan für Aktien und ETFs mit Dynamik, Kosten und Inflation, Kredit mit Tilgungsplan und Sondertilgung, Zeitwert-Rechner wie am Finanztaschenrechner (N, Zins, PV, PMT, FV), Kapitalwert und interner Zinsfuß, dazu Zinsumrechnung, Rendite p. a., Marge, Break-even, Abschreibung und Zinstage.</p></div>
       </li>
+      <li class="app" data-folder="driving-theory" data-tags="[&quot;Alltag&quot;,&quot;Lernen&quot;,&quot;Datei öffnen&quot;,&quot;KI-Agent&quot;]">
+        <img src="driving-theory/icon.svg" alt="" width="40" height="40">
+        <div class="app-text"><a class="open" href="driving-theory/"><span data-i18n="card.driving-theory.title">Führerschein-Theorie</span></a>
+        <p data-i18n="card.driving-theory.desc">Für die theoretische Führerscheinprüfung lernen: Fragenkatalog als Datei laden, Fragen nach Themen üben, Fehler wiederholen und die Prüfung mit Fehlerpunkten und Zeit simulieren.</p></div>
+      </li>
       <li class="app" data-folder="sensors" data-tags="[&quot;Alltag&quot;,&quot;Messen&quot;,&quot;Werkzeug&quot;,&quot;Bewegungssensor&quot;,&quot;Mikrofon&quot;,&quot;Kamera&quot;,&quot;Standort&quot;,&quot;KI-Agent&quot;]">
         <img src="sensors/icon.svg" alt="" width="40" height="40">
         <div class="app-text"><a class="open" href="sensors/"><span data-i18n="card.sensors.title">Handy-Sensoren</span></a>
@@ -242,7 +249,7 @@ body.icon-view .group{display:none}
       <li class="app" data-folder="intercom" data-tags="[&quot;Alltag&quot;,&quot;Kommunikation&quot;,&quot;Mikrofon&quot;,&quot;Kamera&quot;,&quot;Datei öffnen&quot;,&quot;Benachrichtigung&quot;,&quot;KI-Agent&quot;]">
         <img src="intercom/icon.svg" alt="" width="40" height="40">
         <div class="app-text"><a class="open" href="intercom/"><span data-i18n="card.intercom.title">Hausfunk</span></a>
-        <p data-i18n="card.intercom.desc">Chat mit Fotos und Dateien, Anrufe mit Video, Sprechfunk und Babyphone für alle Geräte im Haus – einmal per QR-Code verbinden, dann direkt von Gerät zu Gerät, an alle oder an eine Person, ohne Server.</p></div>
+        <p data-i18n="card.intercom.desc">Chat mit Fotos und Dateien, Anrufe mit Video, Sprechfunk und Babyphone für alle Geräte im Haus – per QR-Code oder über ein geteiltes Profil verbinden, dann direkt von Gerät zu Gerät, an alle oder an eine Person; was über den Server geht, ist Ende-zu-Ende-verschlüsselt.</p></div>
       </li>
       <li class="app" data-folder="calendar-events" data-tags="[&quot;Alltag&quot;,&quot;Werkzeug&quot;,&quot;Datei öffnen&quot;,&quot;Teilen an App&quot;,&quot;Kopieren&quot;,&quot;Verlauf&quot;,&quot;KI-Agent&quot;]">
         <img src="calendar-events/icon.svg" alt="" width="40" height="40">
@@ -268,6 +275,11 @@ body.icon-view .group{display:none}
         <img src="ai-chat/icon.svg" alt="" width="40" height="40">
         <div class="app-text"><a class="open" href="ai-chat/"><span data-i18n="card.ai-chat.title">KI-Chat</span></a>
         <p data-i18n="card.ai-chat.desc">Mit Googles Sprachmodell Gemma chatten – es läuft direkt auf dem Gerät, auch offline. Kein Konto, keine Cloud: Die Unterhaltung verlässt das Gerät nicht.</p></div>
+      </li>
+      <li class="app" data-folder="cookbook" data-tags="[&quot;Alltag&quot;,&quot;Kochen&quot;,&quot;Kinder&quot;,&quot;Kopieren&quot;,&quot;KI-Agent&quot;]">
+        <img src="cookbook/icon.svg" alt="" width="40" height="40">
+        <div class="app-text"><a class="open" href="cookbook/"><span data-i18n="card.cookbook.title">Kochbuch</span></a>
+        <p data-i18n="card.cookbook.desc">Rezepte zum Kochen und Backen mit Kindern – jede Zutat mit einem bunten Bild, Mengen für mehr oder weniger Portionen umrechnen, Schritte abhaken und eigene Rezepte dazuschreiben.</p></div>
       </li>
       <li class="app" data-folder="split-costs" data-tags="[&quot;Alltag&quot;,&quot;Finanzen&quot;,&quot;Kopieren&quot;,&quot;KI-Agent&quot;]">
         <img src="split-costs/icon.svg" alt="" width="40" height="40">
@@ -303,6 +315,11 @@ body.icon-view .group{display:none}
         <img src="object-finder/icon.svg" alt="" width="40" height="40">
         <div class="app-text"><a class="open" href="object-finder/"><span data-i18n="card.object-finder.title">Objekte erkennen</span></a>
         <p data-i18n="card.object-finder.desc">Erkennt Gegenstände auf einem Foto oder live im Kamerabild – Person, Tasse, Fahrrad, Hund und 76 weitere – mit Rahmen, Liste und Sicherheit in %. Läuft auf dem Gerät, das Bild bleibt bei dir.</p></div>
+      </li>
+      <li class="app" data-folder="profiles" data-tags="[&quot;Alltag&quot;,&quot;Werkzeug&quot;,&quot;KI-Agent&quot;]">
+        <img src="profiles/icon.svg" alt="" width="40" height="40">
+        <div class="app-text"><a class="open" href="profiles/"><span data-i18n="card.profiles.title">Profile &amp; Konto</span></a>
+        <p data-i18n="card.profiles.desc">Profile wie „Familie“ oder „Fußball“ für alle Apps anlegen, umbenennen und löschen, sehen, welches wo gilt, und mit einem Konto Profile mit anderen teilen.</p></div>
       </li>
       <li class="app" data-folder="qr-code" data-tags="[&quot;Alltag&quot;,&quot;Barcode&quot;,&quot;Teilen an App&quot;,&quot;Kopieren&quot;,&quot;Verlauf&quot;,&quot;KI-Agent&quot;]">
         <img src="qr-code/icon.svg" alt="" width="40" height="40">
@@ -347,7 +364,7 @@ body.icon-view .group{display:none}
       <li class="app" data-folder="todo-notes" data-tags="[&quot;Alltag&quot;,&quot;Werkzeug&quot;,&quot;Teilen an App&quot;,&quot;KI-Agent&quot;]">
         <img src="todo-notes/icon.svg" alt="" width="40" height="40">
         <div class="app-text"><a class="open" href="todo-notes/"><span data-i18n="card.todo-notes.title">To-dos &amp; Notizen</span></a>
-        <p data-i18n="card.todo-notes.desc">Listen zum Abhaken, freie Notizen und Fotos mit Text – mit Suche, Anheften und Teilen. Bleibt nur auf dem Gerät.</p></div>
+        <p data-i18n="card.todo-notes.desc">Listen zum Abhaken, freie Notizen, Fotos und angehängte Dateien wie Logs oder Skripte – mit Suche, Anheften und Teilen. Bleibt auf dem Gerät oder wird in einem geteilten Profil mit anderen abgeglichen.</p></div>
       </li>
       <li class="app" data-folder="translator" data-tags="[&quot;Alltag&quot;,&quot;KI&quot;,&quot;Teilen an App&quot;,&quot;Kopieren&quot;,&quot;Download nötig&quot;,&quot;KI-Agent&quot;]">
         <img src="translator/icon.svg" alt="" width="40" height="40">
@@ -367,7 +384,7 @@ body.icon-view .group{display:none}
     </ul>
   </section>
   <section class="group" data-group="Arbeit" aria-labelledby="g-Arbeit">
-    <h2 id="g-Arbeit"><span data-i18n="tag.Arbeit">Arbeit</span> <span class="count">27</span></h2>
+    <h2 id="g-Arbeit"><span data-i18n="tag.Arbeit">Arbeit</span> <span class="count">29</span></h2>
     <ul class="apps">
       <li class="app" data-folder="api-check" data-tags="[&quot;Arbeit&quot;,&quot;Werkzeug&quot;,&quot;Datei öffnen&quot;,&quot;Kopieren&quot;,&quot;Verlauf&quot;,&quot;KI-Agent&quot;]">
         <img src="api-check/icon.svg" alt="" width="40" height="40">
@@ -484,6 +501,16 @@ body.icon-view .group{display:none}
         <div class="app-text"><a class="open" href="securpharm-scanner/"><span data-i18n="card.securpharm-scanner.title">Scan-Copy-SecurPharm</span></a>
         <p data-i18n="card.securpharm-scanner.desc">securPharm-DataMatrix von Arzneimittel-/Impfstoffpackungen scannen und einzelne Werte (PZN, Charge, Verfall, Seriennummer …) per Klick kopieren. Mit lokalem Verlauf.</p></div>
       </li>
+      <li class="app" data-folder="storyboard" data-tags="[&quot;Arbeit&quot;,&quot;Dokumente&quot;,&quot;Sprache&quot;,&quot;Datei öffnen&quot;,&quot;Kopieren&quot;,&quot;KI-Agent&quot;]">
+        <img src="storyboard/icon.svg" alt="" width="40" height="40">
+        <div class="app-text"><a class="open" href="storyboard/"><span data-i18n="card.storyboard.title">Storyboard</span></a>
+        <p data-i18n="card.storyboard.desc">Aus zwei JSON-Dateien – Corporate Design mit Farben und Logo, Storyboard mit Folien und Sprechertext – werden animierte Folien, die vorgelesen werden. Als PDF oder MP4-Video speichern.</p></div>
+      </li>
+      <li class="app" data-folder="timesheet" data-tags="[&quot;Arbeit&quot;,&quot;Werkzeug&quot;,&quot;KI-Agent&quot;]">
+        <img src="timesheet/icon.svg" alt="" width="40" height="40">
+        <div class="app-text"><a class="open" href="timesheet/"><span data-i18n="card.timesheet.title">Stundenzettel</span></a>
+        <p data-i18n="card.timesheet.desc">Eigene Arbeits- und Pausenzeiten erfassen: per Knopfdruck kommen, Pause machen, gehen oder Tage nachtragen – mit Soll und Überstunden, Urlaubskonto, Feiertagen je Bundesland, Monatsausdruck und CSV. Nur auf deinem Gerät.</p></div>
+      </li>
       <li class="app" data-folder="appointment-card" data-tags="[&quot;Arbeit&quot;,&quot;Dokumente&quot;,&quot;Medizin&quot;,&quot;Datei öffnen&quot;,&quot;Teilen an App&quot;,&quot;KI-Agent&quot;]">
         <img src="appointment-card/icon.svg" alt="" width="40" height="40">
         <div class="app-text"><a class="open" href="appointment-card/"><span data-i18n="card.appointment-card.title">Terminzettel</span></a>
@@ -507,7 +534,7 @@ body.icon-view .group{display:none}
     </ul>
   </section>
   <section class="group" data-group="Freizeit" aria-labelledby="g-Freizeit">
-    <h2 id="g-Freizeit"><span data-i18n="tag.Freizeit">Freizeit</span> <span class="count">36</span></h2>
+    <h2 id="g-Freizeit"><span data-i18n="tag.Freizeit">Freizeit</span> <span class="count">40</span></h2>
     <ul class="apps">
       <li class="app" data-folder="age-gender" data-tags="[&quot;Freizeit&quot;,&quot;KI&quot;,&quot;Kamera&quot;,&quot;KI-Agent&quot;,&quot;Download nötig&quot;]">
         <img src="age-gender/icon.svg" alt="" width="40" height="40">
@@ -584,6 +611,11 @@ body.icon-view .group{display:none}
         <div class="app-text"><a class="open" href="face-timelapse/"><span data-i18n="card.face-timelapse.title">Gesichter-Zeitraffer</span></a>
         <p data-i18n="card.face-timelapse.desc">Fotos wählen – das Gesicht wird in jedem Bild erkannt, gerade gerückt und gleich groß in die Mitte gesetzt. Reihenfolge ändern und als Video oder GIF speichern: ein Zeitraffer, wie jemand über die Jahre wächst.</p></div>
       </li>
+      <li class="app" data-folder="face-swap" data-tags="[&quot;Freizeit&quot;,&quot;KI&quot;,&quot;Kamera&quot;,&quot;Datei öffnen&quot;,&quot;KI-Agent&quot;,&quot;Download nötig&quot;]">
+        <img src="face-swap/icon.svg" alt="" width="40" height="40">
+        <div class="app-text"><a class="open" href="face-swap/"><span data-i18n="card.face-swap.title">Gesichtertausch</span></a>
+        <p data-i18n="card.face-swap.desc">Live-Face-Swap mit der Kamera: Zwei Personen im Bild tauschen die Gesichter, oder ein gespeichertes Gesicht (aus einem Foto oder der Kamera) liegt auf jedem Gesicht im Bild – mit angeglichener Hautfarbe, als Foto speicherbar. Alles auf dem Gerät.</p></div>
+      </li>
       <li class="app" data-folder="iptv-player" data-tags="[&quot;Freizeit&quot;,&quot;Fernsehen&quot;,&quot;Datei öffnen&quot;,&quot;Teilen an App&quot;,&quot;KI-Agent&quot;]">
         <img src="iptv-player/icon.svg" alt="" width="40" height="40">
         <div class="app-text"><a class="open" href="iptv-player/"><span data-i18n="card.iptv-player.title">IPTV-Player</span></a>
@@ -598,6 +630,11 @@ body.icon-view .group{display:none}
         <img src="fireplace/icon.svg" alt="" width="40" height="40">
         <div class="app-text"><a class="open" href="fireplace/"><span data-i18n="card.fireplace.title">Kaminfeuer</span></a>
         <p data-i18n="card.fireplace.desc">Knisterndes Kaminfeuer bildschirmfüllend: lodernde Flammen, Glut und Funken, Holz nachlegen per Tippen, Knistern zum Einschalten und Schlaf-Timer, der das Feuer langsam ausgehen lässt.</p></div>
+      </li>
+      <li class="app" data-folder="kamishibai" data-tags="[&quot;Freizeit&quot;,&quot;Kinder&quot;,&quot;Sprache&quot;,&quot;Datei öffnen&quot;,&quot;Teilen an App&quot;,&quot;KI-Agent&quot;]">
+        <img src="kamishibai/icon.svg" alt="" width="40" height="40">
+        <div class="app-text"><a class="open" href="kamishibai/"><span data-i18n="card.kamishibai.title">Kamishibai</span></a>
+        <p data-i18n="card.kamishibai.desc">Erzähltheater mit eigenen Bildern: Geschichte als ZIP mit Bildern und Texten laden, Bild für Bild vorführen und vorlesen lassen, als PDF zum Drucken speichern.</p></div>
       </li>
       <li class="app" data-folder="piano" data-tags="[&quot;Freizeit&quot;,&quot;Musik&quot;,&quot;Datei öffnen&quot;,&quot;Teilen an App&quot;,&quot;KI-Agent&quot;]">
         <img src="piano/icon.svg" alt="" width="40" height="40">
@@ -654,6 +691,11 @@ body.icon-view .group{display:none}
         <div class="app-text"><a class="open" href="podcast-player/"><span data-i18n="card.podcast-player.title">Podcast-Player</span></a>
         <p data-i18n="card.podcast-player.desc">Podcasts hören: Sendungen aus ARD Audiothek und ARD Sounds per Link oder beliebige Podcast-Feeds abonnieren, Folgen abspielen und weiterhören, Skript mitlesen und als RSS-Feed speichern.</p></div>
       </li>
+      <li class="app" data-folder="radio" data-tags="[&quot;Freizeit&quot;,&quot;Musik&quot;,&quot;Datei öffnen&quot;,&quot;KI-Agent&quot;]">
+        <img src="radio/icon.svg" alt="" width="40" height="40">
+        <div class="app-text"><a class="open" href="radio/"><span data-i18n="card.radio.title">Radio</span></a>
+        <p data-i18n="card.radio.desc">Internetradio hören: Radio Bollerwagen ist schon dabei, eigene Sender per Stream-Adresse oder M3U-Playlist hinzufügen, weiterhören bei gesperrtem Bildschirm und mit Einschlaf-Timer.</p></div>
+      </li>
       <li class="app" data-folder="font-creator" data-tags="[&quot;Freizeit&quot;,&quot;Werkzeug&quot;,&quot;Datei öffnen&quot;,&quot;KI-Agent&quot;]">
         <img src="font-creator/icon.svg" alt="" width="40" height="40">
         <div class="app-text"><a class="open" href="font-creator/"><span data-i18n="card.font-creator.title">Schrift-Baukasten</span></a>
@@ -689,10 +731,15 @@ body.icon-view .group{display:none}
         <div class="app-text"><a class="open" href="secret-santa/"><span data-i18n="card.secret-santa.title">Wichteln</span></a>
         <p data-i18n="card.secret-santa.desc">Wichtel-Partner fair auslosen: Namen eintragen, Paare ausschließen, dann das Handy herumreichen oder jedem einen geheimen Link schicken.</p></div>
       </li>
+      <li class="app" data-folder="number-sequences" data-tags="[&quot;Freizeit&quot;,&quot;Kinder&quot;,&quot;Lernen&quot;,&quot;KI-Agent&quot;]">
+        <img src="number-sequences/icon.svg" alt="" width="40" height="40">
+        <div class="app-text"><a class="open" href="number-sequences/"><span data-i18n="card.number-sequences.title">Zahlenreihen</span></a>
+        <p data-i18n="card.number-sequences.desc">Zahlenreihen vervollständigen: Aufgaben für Kinder in vier Stufen mit Tipps – und die Regel einer eigenen Reihe finden, auf Wunsch mit Formel.</p></div>
+      </li>
     </ul>
   </section>
   <section class="group" data-group="Spiele" aria-labelledby="g-Spiele">
-    <h2 id="g-Spiele"><span data-i18n="tag.Spiele">Spiele</span> <span class="count">37</span></h2>
+    <h2 id="g-Spiele"><span data-i18n="tag.Spiele">Spiele</span> <span class="count">49</span></h2>
     <ul class="apps">
       <li class="app" data-folder="four-in-a-row" data-tags="[&quot;Freizeit&quot;,&quot;Spiele&quot;,&quot;Kinder&quot;,&quot;KI-Agent&quot;]">
         <img src="four-in-a-row/icon.svg" alt="" width="40" height="40">
@@ -703,6 +750,11 @@ body.icon-view .group{display:none}
         <img src="air-hockey/icon.svg" alt="" width="40" height="40">
         <div class="app-text"><a class="open" href="air-hockey/"><span data-i18n="card.air-hockey.title">Airhockey</span></a>
         <p data-i18n="card.air-hockey.desc">Airhockey auf dem Handy oder Tablet: allein gegen den Computer in drei Stärken oder zu zweit an einem Gerät – jeder mit einem Finger auf seiner Hälfte.</p></div>
+      </li>
+      <li class="app" data-folder="uphill-rally" data-tags="[&quot;Freizeit&quot;,&quot;Spiele&quot;,&quot;Vollbild&quot;,&quot;KI-Agent&quot;]">
+        <img src="uphill-rally/icon.svg" alt="" width="40" height="40">
+        <div class="app-text"><a class="open" href="uphill-rally/"><span data-i18n="card.uphill-rally.title">Bergauf-Rallye</span></a>
+        <p data-i18n="card.uphill-rally.desc">Mit Geländewagen, Motorrad oder Monstertruck über Hügel, Dünen, Schnee und Mondkrater: Gas geben, nicht überschlagen, Sprit und Münzen sammeln – mit Münzen Fahrzeuge kaufen und verbessern.</p></div>
       </li>
       <li class="app" data-folder="board-games" data-tags="[&quot;Freizeit&quot;,&quot;Spiele&quot;,&quot;Kinder&quot;,&quot;Kamera&quot;,&quot;KI-Agent&quot;]">
         <img src="board-games/icon.svg" alt="" width="40" height="40">
@@ -744,15 +796,30 @@ body.icon-view .group{display:none}
         <div class="app-text"><a class="open" href="jelly-volleyball/"><span data-i18n="card.jelly-volleyball.title">Glibber-Volleyball</span></a>
         <p data-i18n="card.jelly-volleyball.desc">Zwei Wackelpudding-Kleckse spielen Volleyball: laufen, springen, den Ball mit dem Kopf übers Netz schubsen – gegen den Computer in drei Stärken oder zu zweit an einem Gerät.</p></div>
       </li>
+      <li class="app" data-folder="bell-toss" data-tags="[&quot;Freizeit&quot;,&quot;Spiele&quot;,&quot;Kinder&quot;,&quot;Vollbild&quot;,&quot;KI-Agent&quot;]">
+        <img src="bell-toss/icon.svg" alt="" width="40" height="40">
+        <div class="app-text"><a class="open" href="bell-toss/"><span data-i18n="card.bell-toss.title">Glockenwurf</span></a>
+        <p data-i18n="card.bell-toss.desc">Mit dem Federkatapult Tonkugeln auf wacklige Türme schießen, bis jede Glocke geläutet hat – 15 Level mit Holz, Glas und Stein, vier Kugelarten und bis zu drei Sterne je Level.</p></div>
+      </li>
       <li class="app" data-folder="lucky-wheel" data-tags="[&quot;Freizeit&quot;,&quot;Spiele&quot;,&quot;Zufall&quot;,&quot;Verlauf&quot;,&quot;KI-Agent&quot;]">
         <img src="lucky-wheel/icon.svg" alt="" width="40" height="40">
         <div class="app-text"><a class="open" href="lucky-wheel/"><span data-i18n="card.lucky-wheel.title">Glücksrad</span></a>
         <p data-i18n="card.lucky-wheel.desc">Glücksrad zum Auslosen: eigene Einträge eintragen, Rad drehen, fair per Zufall. Gewinner auf Wunsch entfernen, Verlauf der Ergebnisse.</p></div>
       </li>
+      <li class="app" data-folder="firefly-cave" data-tags="[&quot;Freizeit&quot;,&quot;Spiele&quot;,&quot;Kinder&quot;,&quot;Vollbild&quot;,&quot;KI-Agent&quot;]">
+        <img src="firefly-cave/icon.svg" alt="" width="40" height="40">
+        <div class="app-text"><a class="open" href="firefly-cave/"><span data-i18n="card.firefly-cave.title">Glühwürmchen</span></a>
+        <p data-i18n="card.firefly-cave.desc">Per Tippen mit den Flügeln schlagen und ein Glühwürmchen durch eine endlose Tropfsteinhöhle steuern: dem Fels ausweichen und Tautropfen sammeln, bevor das Licht erlischt. Drei Schwierigkeiten, Bestwerte.</p></div>
+      </li>
       <li class="app" data-folder="yes-or-no" data-tags="[&quot;Freizeit&quot;,&quot;Spiele&quot;,&quot;Kopieren&quot;,&quot;KI-Agent&quot;]">
         <img src="yes-or-no/icon.svg" alt="" width="40" height="40">
         <div class="app-text"><a class="open" href="yes-or-no/"><span data-i18n="card.yes-or-no.title">Ja oder Nein</span></a>
         <p data-i18n="card.yes-or-no.desc">Eine Frage, zwei Knöpfe – aber Nein lässt sich nicht drücken: Der Knopf flieht und schrumpft. Bei Ja gibt es Konfetti. Frage selbst wählen und als Link verschicken.</p></div>
+      </li>
+      <li class="app" data-folder="karaoke" data-tags="[&quot;Freizeit&quot;,&quot;Musik&quot;,&quot;Spiele&quot;,&quot;Mikrofon&quot;,&quot;KI-Agent&quot;]">
+        <img src="karaoke/icon.svg" alt="" width="40" height="40">
+        <div class="app-text"><a class="open" href="karaoke/"><span data-i18n="card.karaoke.title">Karaoke</span></a>
+        <p data-i18n="card.karaoke.desc">Lieder aus dem Liederbuch ins Mikrofon singen: Die Noten laufen als Balken mit, die App hört die Tonhöhe und vergibt Punkte – mit Melodie zum Mitsingen und Aufnahme zum Anhören.</p></div>
       </li>
       <li class="app" data-folder="card-games" data-tags="[&quot;Freizeit&quot;,&quot;Spiele&quot;,&quot;Kamera&quot;,&quot;KI-Agent&quot;]">
         <img src="card-games/icon.svg" alt="" width="40" height="40">
@@ -779,6 +846,11 @@ body.icon-view .group{display:none}
         <div class="app-text"><a class="open" href="minesweeper/"><span data-i18n="card.minesweeper.title">Minensuche</span></a>
         <p data-i18n="card.minesweeper.desc">Felder aufdecken, Minen mit Fahnen markieren – drei Größen fürs Handy, der erste Tipp ist immer sicher, mit Bestzeiten.</p></div>
       </li>
+      <li class="app" data-folder="motocross" data-tags="[&quot;Freizeit&quot;,&quot;Spiele&quot;,&quot;Vollbild&quot;,&quot;KI-Agent&quot;]">
+        <img src="motocross/icon.svg" alt="" width="40" height="40">
+        <div class="app-text"><a class="open" href="motocross/"><span data-i18n="card.motocross.title">Motocross</span></a>
+        <p data-i18n="card.motocross.desc">Motocross von der Seite: über Sprünge, Buckel und Schlamm gegen die Uhr, Gewicht verlagern, Saltos für Zeitgutschrift – 10 Strecken mit Medaillen und Geist deiner Bestfahrt.</p></div>
+      </li>
       <li class="app" data-folder="move-play" data-tags="[&quot;Freizeit&quot;,&quot;Spiele&quot;,&quot;Kinder&quot;,&quot;Kamera&quot;,&quot;KI-Agent&quot;,&quot;Download nötig&quot;]">
         <img src="move-play/icon.svg" alt="" width="40" height="40">
         <div class="app-text"><a class="open" href="move-play/"><span data-i18n="card.move-play.title">MovePlay</span></a>
@@ -799,6 +871,11 @@ body.icon-view .group{display:none}
         <div class="app-text"><a class="open" href="talking-animal/"><span data-i18n="card.talking-animal.title">Plappertier</span></a>
         <p data-i18n="card.talking-animal.desc">Ein Tier, das nachplappert: ins Mikrofon sprechen – es antwortet mit verzerrter Stimme und bewegt den Mund. Piepsig, tief, Roboter, Echo, rückwärts, Alien.</p></div>
       </li>
+      <li class="app" data-folder="pool-billiards" data-tags="[&quot;Freizeit&quot;,&quot;Spiele&quot;,&quot;Sport&quot;,&quot;Vollbild&quot;,&quot;KI-Agent&quot;]">
+        <img src="pool-billiards/icon.svg" alt="" width="40" height="40">
+        <div class="app-text"><a class="open" href="pool-billiards/"><span data-i18n="card.pool-billiards.title">Poolbillard</span></a>
+        <p data-i18n="card.pool-billiards.desc">8-Ball-Poolbillard von oben auf dem Handy oder Tablet: zielen, Queue zurückziehen und stoßen – allein gegen den Computer in drei Stärken oder zu zweit abwechselnd an einem Gerät.</p></div>
+      </li>
       <li class="app" data-folder="quantum-putt" data-tags="[&quot;Freizeit&quot;,&quot;Spiele&quot;,&quot;Physik&quot;,&quot;KI-Agent&quot;]">
         <img src="quantum-putt/icon.svg" alt="" width="40" height="40">
         <div class="app-text"><a class="open" href="quantum-putt/"><span data-i18n="card.quantum-putt.title">Quantenputt</span></a>
@@ -808,6 +885,11 @@ body.icon-view .group{display:none}
         <img src="quartet/icon.svg" alt="" width="40" height="40">
         <div class="app-text"><a class="open" href="quartet/"><span data-i18n="card.quartet.title">Quartett</span></a>
         <p data-i18n="card.quartet.desc">Quartett-Kartenspiel mit 17 Decks (Dinosaurier, Autos, Länder …) gegen den Computer oder mit mehreren Handys – verbunden per QR-Code, direkt von Gerät zu Gerät, ohne Server.</p></div>
+      </li>
+      <li class="app" data-folder="quiz-ladder" data-tags="[&quot;Freizeit&quot;,&quot;Spiele&quot;,&quot;Lernen&quot;,&quot;KI-Agent&quot;]">
+        <img src="quiz-ladder/icon.svg" alt="" width="40" height="40">
+        <div class="app-text"><a class="open" href="quiz-ladder/"><span data-i18n="card.quiz-ladder.title">Quiz-Leiter</span></a>
+        <p data-i18n="card.quiz-ladder.desc">Quizspiel mit 15 Fragen, die immer schwerer werden: Punkte sammeln, Sicherheitsstufen erreichen, drei Joker klug einsetzen – oder rechtzeitig aussteigen.</p></div>
       </li>
       <li class="app" data-folder="reaction-game" data-tags="[&quot;Freizeit&quot;,&quot;Spiele&quot;,&quot;Kinder&quot;,&quot;KI-Agent&quot;]">
         <img src="reaction-game/icon.svg" alt="" width="40" height="40">
@@ -854,15 +936,25 @@ body.icon-view .group{display:none}
         <div class="app-text"><a class="open" href="white-elephant-dice/"><span data-i18n="card.white-elephant-dice.title">Schrottwichteln</span></a>
         <p data-i18n="card.white-elephant-dice.desc">Würfeln beim Schrottwichteln in drei Runden – Verteilen, Tauschen, Auspacken: großer Würfel, die passende Regel zur Zahl, eigene Regeln und die Spielzeit im Blick.</p></div>
       </li>
+      <li class="app" data-folder="flag-quiz" data-tags="[&quot;Freizeit&quot;,&quot;Spiele&quot;,&quot;Lernen&quot;,&quot;KI-Agent&quot;]">
+        <img src="flag-quiz/icon.svg" alt="" width="40" height="40">
+        <div class="app-text"><a class="open" href="flag-quiz/"><span data-i18n="card.flag-quiz.title">Spaß mit Flaggen</span></a>
+        <p data-i18n="card.flag-quiz.desc">Flaggen-Quiz mit allen Ländern der Welt: Land erraten oder Flagge finden, in drei Stufen und nach Kontinent. Dazu alle Flaggen zum Nachschlagen mit Hauptstadt und Merkhilfen.</p></div>
+      </li>
       <li class="app" data-folder="game-sheets" data-tags="[&quot;Freizeit&quot;,&quot;Spiele&quot;,&quot;KI-Agent&quot;]">
         <img src="game-sheets/icon.svg" alt="" width="40" height="40">
         <div class="app-text"><a class="open" href="game-sheets/"><span data-i18n="card.game-sheets.title">Spielzettel</span></a>
         <p data-i18n="card.game-sheets.desc">Spielzettel für Würfel-, Zahlen- und Kategorienspiele: Vorlage wählen oder als JSON laden, anpassen, im Browser ausfüllen mit automatischen Summen und mehrere Zettel auf einer A4-Seite als PDF drucken.</p></div>
       </li>
+      <li class="app" data-folder="horse-jump" data-tags="[&quot;Freizeit&quot;,&quot;Spiele&quot;,&quot;Kinder&quot;,&quot;Vollbild&quot;,&quot;KI-Agent&quot;]">
+        <img src="horse-jump/icon.svg" alt="" width="40" height="40">
+        <div class="app-text"><a class="open" href="horse-jump/"><span data-i18n="card.horse-jump.title">Springreiten</span></a>
+        <p data-i18n="card.horse-jump.desc">Mit Pferd und Reiterin in 3D über Steilsprünge, Oxer, Mauern und Wassergräben springen: lenken, im richtigen Moment abspringen, keine Stange reißen – mit Bestwert.</p></div>
+      </li>
       <li class="app" data-folder="sudoku" data-tags="[&quot;Freizeit&quot;,&quot;Spiele&quot;,&quot;KI-Agent&quot;]">
         <img src="sudoku/icon.svg" alt="" width="40" height="40">
         <div class="app-text"><a class="open" href="sudoku/"><span data-i18n="card.sudoku.title">Sudoku</span></a>
-        <p data-i18n="card.sudoku.desc">Zahlenrätsel in drei Stufen – immer neue Rätsel mit genau einer Lösung, mit Notizen, Tipps und Bestzeiten.</p></div>
+        <p data-i18n="card.sudoku.desc">Zahlenrätsel in drei Stufen und ein Kindermodus mit Bildern (4 × 4 und 6 × 6) – immer neue Rätsel mit genau einer Lösung, mit Notizen, Tipps und Bestzeiten.</p></div>
       </li>
       <li class="app" data-folder="tic-tac-toe" data-tags="[&quot;Freizeit&quot;,&quot;Spiele&quot;,&quot;Kinder&quot;,&quot;KI-Agent&quot;]">
         <img src="tic-tac-toe/icon.svg" alt="" width="40" height="40">
@@ -874,10 +966,25 @@ body.icon-view .group{display:none}
         <div class="app-text"><a class="open" href="table-tennis/"><span data-i18n="card.table-tennis.title">Tischtennis</span></a>
         <p data-i18n="card.table-tennis.desc">Tischtennis von oben auf dem Handy oder Tablet: allein gegen den Computer in drei Stärken oder zu zweit an einem Gerät – je schneller du den Schläger ziehst, desto härter der Schlag.</p></div>
       </li>
+      <li class="app" data-folder="tower-defense" data-tags="[&quot;Freizeit&quot;,&quot;Spiele&quot;,&quot;Vollbild&quot;,&quot;KI-Agent&quot;]">
+        <img src="tower-defense/icon.svg" alt="" width="40" height="40">
+        <div class="app-text"><a class="open" href="tower-defense/"><span data-i18n="card.tower-defense.title">Turmverteidigung</span></a>
+        <p data-i18n="card.tower-defense.desc">Halte die Angreifer auf, bevor sie das Tor erreichen: Bogen-, Kanonen-, Frost-, Blitz- und Feuertürme bauen, verbessern und klug verteilen. 20 Wellen, drei Karten, drei Schwierigkeiten.</p></div>
+      </li>
+      <li class="app" data-folder="word-mill" data-tags="[&quot;Freizeit&quot;,&quot;Spiele&quot;,&quot;KI-Agent&quot;]">
+        <img src="word-mill/icon.svg" alt="" width="40" height="40">
+        <div class="app-text"><a class="open" href="word-mill/"><span data-i18n="card.word-mill.title">Wortmühle</span></a>
+        <p data-i18n="card.word-mill.desc">Mühlrad drehen, Konsonanten für Taler raten, Vokale kaufen und den verdeckten Spruch lösen – allein, gegen den Computer oder zu viert an einem Gerät.</p></div>
+      </li>
       <li class="app" data-folder="dice-coin" data-tags="[&quot;Freizeit&quot;,&quot;Spiele&quot;,&quot;Zufall&quot;,&quot;Verlauf&quot;,&quot;Kopieren&quot;,&quot;Schütteln&quot;,&quot;KI-Agent&quot;]">
         <img src="dice-coin/icon.svg" alt="" width="40" height="40">
         <div class="app-text"><a class="open" href="dice-coin/"><span data-i18n="card.dice-coin.title">Würfel &amp; Münze</span></a>
         <p data-i18n="card.dice-coin.desc">Würfel und Münzwurf für Spiele: Anzahl und Seiten frei wählbar, alle gleichzeitig oder einzeln würfeln, Würfel halten, Vorlagen. Einstellungen werden im Browser gespeichert.</p></div>
+      </li>
+      <li class="app" data-folder="puzzle-cube" data-tags="[&quot;Freizeit&quot;,&quot;Spiele&quot;,&quot;KI-Agent&quot;]">
+        <img src="puzzle-cube/icon.svg" alt="" width="40" height="40">
+        <div class="app-text"><a class="open" href="puzzle-cube/"><span data-i18n="card.puzzle-cube.title">Zauberwürfel</span></a>
+        <p data-i18n="card.puzzle-cube.desc">Zauberwürfel in 3D drehen: fünf Stufen vom Einstieg über 2×2 und 3×3 bis 5×5, jede in eigenem Look – mit Tipps, Lösungsweg zum Nachdrehen und Bestzeiten.</p></div>
       </li>
     </ul>
   </section>
@@ -893,6 +1000,7 @@ body.icon-view .group{display:none}
       "short.atomic-clock": "Atomuhr",
       "short.audio-studio": "Audio Studio",
       "short.baby-card": "Babykarte",
+      "short.uphill-rally": "Rallye",
       "short.beer-tally": "Strichliste",
       "short.image-swipe": "Bild-Swipe",
       "short.image-converter": "Konverter",
@@ -924,14 +1032,18 @@ body.icon-view .group{display:none}
       "short.spin-the-bottle": "Flasche",
       "short.pinball": "Flipper",
       "short.photo-editor": "Foto-Editor",
+      "short.driving-theory": "Theorie",
       "short.function-plotter": "Plotter",
       "short.whoopee-cushion": "Furzkissen",
       "short.hangman": "Galgenmann",
       "short.poems": "Gedichte",
       "short.face-aging": "Altern",
       "short.face-timelapse": "Zeitraffer",
+      "short.face-swap": "Face-Swap",
       "short.jelly-volleyball": "Glibberball",
+      "short.bell-toss": "Glockenwurf",
       "short.lucky-wheel": "Glücksrad",
+      "short.firefly-cave": "Glühwürmchen",
       "short.sensors": "Sensoren",
       "short.intercom": "Hausfunk",
       "short.iptv-player": "IPTV",
@@ -939,6 +1051,8 @@ body.icon-view .group{display:none}
       "short.calendar-events": "Termin",
       "short.camera-effects": "Kamera-FX",
       "short.fireplace": "Kamin",
+      "short.kamishibai": "Kamishibai",
+      "short.karaoke": "Karaoke",
       "short.map-measure": "Karte",
       "short.flashcards": "Karteikarten",
       "short.card-games": "Karten",
@@ -946,6 +1060,7 @@ body.icon-view .group{display:none}
       "short.keepass-viewer": "KeePass",
       "short.ai-chat": "KI-Chat",
       "short.piano": "Klavier",
+      "short.cookbook": "Kochbuch",
       "short.medical-codes": "Kodierung",
       "short.split-costs": "Kosten",
       "short.plush-puzzle": "Kuscheltier",
@@ -963,6 +1078,7 @@ body.icon-view .group{display:none}
       "short.mind-map": "Mindmap",
       "short.minesweeper": "Minensuche",
       "short.molecule-viewer": "Moleküle",
+      "short.motocross": "Motocross",
       "short.move-play": "MovePlay",
       "short.marble-maze": "Labyrinth",
       "short.music-generator": "Musik-KI",
@@ -979,10 +1095,14 @@ body.icon-view .group{display:none}
       "short.talking-animal": "Plappertier",
       "short.playlist-player": "Playlist",
       "short.podcast-player": "Podcasts",
+      "short.pool-billiards": "Billard",
+      "short.profiles": "Profile",
       "short.qr-code": "QR-Code",
       "short.quantum-magnetism": "Magnetismus",
       "short.quantum-putt": "Quantenputt",
       "short.quartet": "Quartett",
+      "short.quiz-ladder": "Quiz-Leiter",
+      "short.radio": "Radio",
       "short.reaction-game": "Reaktion",
       "short.calc-pad": "Rechenzettel",
       "short.reflex-party": "Reflex-Party",
@@ -997,13 +1117,17 @@ body.icon-view .group{display:none}
       "short.snake": "Schlange",
       "short.font-creator": "Schrift",
       "short.white-elephant-dice": "Wichtelspiel",
+      "short.flag-quiz": "Flaggen",
       "short.storage-manager": "Speicher",
       "short.game-sheets": "Spielzettel",
       "short.voice-memo": "Sprach-Memo",
       "short.voice-transcriber": "Transkript",
+      "short.horse-jump": "Springreiten",
       "short.fuel-prices": "Spritpreise",
       "short.family-tree": "Stammbaum",
       "short.voice-clone": "Stimme",
+      "short.storyboard": "Storyboard",
+      "short.timesheet": "Stunden",
       "short.sudoku": "Sudoku",
       "short.appointment-card": "Terminzettel",
       "short.text-to-image": "Text zu Bild",
@@ -1013,6 +1137,7 @@ body.icon-view .group{display:none}
       "short.table-tennis": "Tischtennis",
       "short.todo-notes": "To-dos",
       "short.raffle": "Tombola",
+      "short.tower-defense": "Türme",
       "short.tournament": "Turnier",
       "short.translator": "Übersetzer",
       "short.video-to-audio": "Video→Audio",
@@ -1021,7 +1146,10 @@ body.icon-view .group{display:none}
       "short.site-builder": "Website",
       "short.weather": "Wetter",
       "short.secret-santa": "Wichteln",
-      "short.dice-coin": "Würfel"
+      "short.word-mill": "Wortmühle",
+      "short.dice-coin": "Würfel",
+      "short.number-sequences": "Zahlenreihen",
+      "short.puzzle-cube": "Würfel 3D"
     },
     "en": {
       "f-area": "Area",
@@ -1065,6 +1193,7 @@ body.icon-view .group{display:none}
       "tag.Bewegungssensor": "Motion sensor",
       "tag.Kommunikation": "Communication",
       "tag.Fernsehen": "TV",
+      "tag.Kochen": "Cooking",
       "tag.Chemie": "Chemistry",
       "tag.NFC": "NFC",
       "tag.Schütteln": "Shake",
@@ -1098,6 +1227,9 @@ body.icon-view .group{display:none}
       "card.baby-card.title": "Baby Thank-You Card",
       "card.baby-card.desc": "Design thank-you postcards for a birth: pick a photo, enter name, date of birth, weight, length and a thank-you note, choose a design – save as an image or PDF for printing.",
       "short.baby-card": "Baby Card",
+      "card.uphill-rally.title": "Uphill Rally",
+      "card.uphill-rally.desc": "Drive an off-roader, a motorbike or a monster truck over hills, dunes, snow and moon craters: step on the gas, don't flip over, collect fuel and coins – and spend them on vehicles and upgrades.",
+      "short.uphill-rally": "Rally",
       "card.beer-tally.title": "Beer Tally",
       "card.beer-tally.desc": "A stroke per beer for each person and day, with balance and payments in euros – for clubs, flat shares or parties.",
       "short.beer-tally": "Beer Tally",
@@ -1191,6 +1323,9 @@ body.icon-view .group{display:none}
       "card.photo-editor.title": "Photo Editor",
       "card.photo-editor.desc": "Remove people and things from photos (also with AI on your device) and turn a photo into a colouring page, comic, sketch, watercolour, oil painting, pop art, pixel art and more – save, share or print, without any upload.",
       "short.photo-editor": "Photo Editor",
+      "card.driving-theory.title": "Driving Theory",
+      "card.driving-theory.desc": "Study for the German driving theory test: load the question catalogue as a file, practise by topic, repeat mistakes and simulate the exam with error points and time limit.",
+      "short.driving-theory": "Theory",
       "card.function-plotter.title": "Function Plotter",
       "card.function-plotter.desc": "Plot functions and change them with sliders: every unknown name becomes a parameter, ▶ animates it. Zeros, extrema, derivatives, two-finger zoom, tap to read values.",
       "short.function-plotter": "Plotter",
@@ -1209,17 +1344,26 @@ body.icon-view .group{display:none}
       "card.face-timelapse.title": "Face Timelapse",
       "card.face-timelapse.desc": "Choose photos – the face is found in every picture, straightened and placed in the middle at the same size. Change the order and save as a video or GIF: a timelapse of someone growing up over the years.",
       "short.face-timelapse": "Timelapse",
+      "card.face-swap.title": "Face Swap",
+      "card.face-swap.desc": "Live face swap with the camera: two people in the picture trade faces, or a saved face (from a photo or the camera) is put on every face in view – with matched skin tone, savable as a photo. Everything on the device.",
+      "short.face-swap": "Face Swap",
       "card.jelly-volleyball.title": "Jelly Volleyball",
       "card.jelly-volleyball.desc": "Two wobbly jelly blobs play volleyball: run, jump and bump the ball over the net with your head – against the computer at three strengths or two of you on one device.",
       "short.jelly-volleyball": "Jelly Ball",
+      "card.bell-toss.title": "Bell Toss",
+      "card.bell-toss.desc": "Shoot clay balls from a spring catapult at rickety towers until every bell has rung – 15 levels of wood, glass and stone, four kinds of balls and up to three stars per level.",
+      "short.bell-toss": "Bell Toss",
       "card.lucky-wheel.title": "Lucky Wheel",
       "card.lucky-wheel.desc": "Spinning wheel for drawing lots: enter your own entries, spin the wheel, fair and random. Optionally remove winners, history of results.",
       "short.lucky-wheel": "Spin Wheel",
+      "card.firefly-cave.title": "Firefly Cave",
+      "card.firefly-cave.desc": "Tap to beat the wings and steer a firefly through an endless dripstone cave: dodge the rock and collect dewdrops before the light goes out. Three difficulties, best scores.",
+      "short.firefly-cave": "Firefly Cave",
       "card.sensors.title": "Phone Sensors",
       "card.sensors.desc": "Compass, spirit level, acceleration, vibrometer, sound level, spectrogram, tuner, speedometer, step counter, tone generator, flashlight with Morse, pulse, spectrometer, clap stopwatch, battery, network and vibration test – using the sensors of your phone.",
       "short.sensors": "Sensors",
       "card.intercom.title": "House Radio",
-      "card.intercom.desc": "Chat with photos and files, video calls, walkie-talkie and babyphone for all devices in the house – connect once by QR code, then directly device to device, to everyone or to one person, without a server.",
+      "card.intercom.desc": "Chat with photos and files, video calls, walkie-talkie and babyphone for all devices in the house – connect by QR code or through a shared profile, then directly device to device, to everyone or to one person; whatever goes through the server is end-to-end encrypted.",
       "short.intercom": "House Radio",
       "card.iptv-player.title": "IPTV Player",
       "card.iptv-player.desc": "Watch TV over the internet: play freely available channels from open M3U playlists or your own playlists and streams, keep favourites, keep watching in a picture-in-picture window.",
@@ -1236,6 +1380,12 @@ body.icon-view .group{display:none}
       "card.fireplace.title": "Fireplace",
       "card.fireplace.desc": "A crackling fireplace filling the screen: dancing flames, glowing embers and sparks, add a log with a tap, crackling sound to switch on and a sleep timer that lets the fire die down slowly.",
       "short.fireplace": "Fireplace",
+      "card.kamishibai.title": "Kamishibai",
+      "card.kamishibai.desc": "Picture-card theatre with your own pictures: load a story as a ZIP with pictures and texts, show it picture by picture and have it read aloud, save it as a PDF for printing.",
+      "short.kamishibai": "Kamishibai",
+      "card.karaoke.title": "Karaoke",
+      "card.karaoke.desc": "Sing songs from the songbook into the microphone: the notes scroll by as bars, the app listens to your pitch and awards points – with a melody to sing along to and a recording to listen back.",
+      "short.karaoke": "Karaoke",
       "card.map-measure.title": "Map",
       "card.map-measure.desc": "Map and satellite image, also earlier images since 2014 compared with today: measure distances and areas, keep places, record tracks by GPS, open GPX, KML and GeoJSON files and save as GPX.",
       "short.map-measure": "Map",
@@ -1257,6 +1407,9 @@ body.icon-view .group{display:none}
       "card.piano.title": "Piano",
       "card.piano.desc": "Play the piano with your fingers – load MIDI files and watch the notes fall onto the keys. Mute parts and play along yourself.",
       "short.piano": "Piano",
+      "card.cookbook.title": "Cookbook",
+      "card.cookbook.desc": "Recipes to cook and bake with kids – every ingredient with a colourful picture, amounts converted for more or fewer servings, steps to tick off and your own recipes to add.",
+      "short.cookbook": "Cookbook",
       "card.medical-codes.title": "Medical Codes",
       "card.medical-codes.desc": "Search and view ICD-10-GM, OPS, Alpha-ID-SE and other BfArM downloads – offline, the files stay on the device.",
       "short.medical-codes": "Med Codes",
@@ -1308,6 +1461,9 @@ body.icon-view .group{display:none}
       "card.molecule-viewer.title": "Molecule Viewer",
       "card.molecule-viewer.desc": "Turn molecules in 3D and understand them: over 70 substances from water to caffeine, your own SMILES or files (MOL, SDF, XYZ, PDB), ball-and-stick, space-filling and structural formula, measure distances and angles.",
       "short.molecule-viewer": "Molecules",
+      "card.motocross.title": "Motocross",
+      "card.motocross.desc": "Side-view motocross: over jumps, whoops and mud against the clock, shift your weight, flip for a time bonus – 10 tracks with medals and a ghost of your best run.",
+      "short.motocross": "Motocross",
       "card.move-play.title": "MovePlay",
       "card.move-play.desc": "Movement games in front of the camera for kids and families, alone or for two: Simon Says, jumping jacks, duck & jump, catch the bubbles, freeze dance, copy the pose – the app recognises jumping, ducking, raising arms and clapping.",
       "short.move-play": "MovePlay",
@@ -1356,6 +1512,12 @@ body.icon-view .group{display:none}
       "card.podcast-player.title": "Podcast Player",
       "card.podcast-player.desc": "Listen to podcasts: subscribe to shows from ARD Audiothek and ARD Sounds by link or to any podcast feed, play and resume episodes, follow the transcript and save it as an RSS feed.",
       "short.podcast-player": "Podcasts",
+      "card.pool-billiards.title": "Pool Billiards",
+      "card.pool-billiards.desc": "8-ball pool seen from above on your phone or tablet: aim, pull back the cue and shoot – alone against the computer at three strengths or two of you taking turns on one device.",
+      "short.pool-billiards": "Pool",
+      "card.profiles.title": "Profiles & Account",
+      "card.profiles.desc": "Create, rename and delete profiles like “Family” or “Football” for all apps, see which one applies where, and share profiles with others through an account.",
+      "short.profiles": "Profiles",
       "card.qr-code.title": "QR Code Generator",
       "card.qr-code.desc": "Create QR codes for links, text, Wi-Fi and contacts (vCard) – share links straight from other apps (Android), with history.",
       "short.qr-code": "QR Code",
@@ -1368,6 +1530,12 @@ body.icon-view .group{display:none}
       "card.quartet.title": "Trumps Quartet",
       "card.quartet.desc": "Card comparison game with 17 decks (dinosaurs, cars, countries …) against the computer or with several phones – connected by QR code, directly device to device, without a server.",
       "short.quartet": "Quartet",
+      "card.quiz-ladder.title": "Quiz Ladder",
+      "card.quiz-ladder.desc": "Quiz game with 15 questions that get harder and harder: collect points, reach the safe levels, use three jokers wisely – or stop in time.",
+      "short.quiz-ladder": "Quiz Ladder",
+      "card.radio.title": "Radio",
+      "card.radio.desc": "Listen to internet radio: Radio Bollerwagen is included, add your own stations by stream address or M3U playlist, keep listening with the screen locked and use the sleep timer.",
+      "short.radio": "Radio",
       "card.reaction-game.title": "Reaction Game",
       "card.reaction-game.desc": "Be quick: whack the moles, tap the lamps as they light up or catch the buzzing gnats – with points, reaction time and best scores.",
       "short.reaction-game": "Reaction",
@@ -1410,6 +1578,9 @@ body.icon-view .group{display:none}
       "card.white-elephant-dice.title": "White Elephant Dice",
       "card.white-elephant-dice.desc": "Roll the dice for a white elephant gift swap in three rounds – hand out, swap, unwrap: a big die, the matching rule for each number, your own rules and the playing time at a glance.",
       "short.white-elephant-dice": "Gift Dice",
+      "card.flag-quiz.title": "Fun with Flags",
+      "card.flag-quiz.desc": "Flag quiz with every country in the world: guess the country or find the flag, on three levels and by continent. Plus all flags to look up, with capitals and memory aids.",
+      "short.flag-quiz": "Flags",
       "card.storage-manager.title": "Storage & Data",
       "card.storage-manager.desc": "Shows what the apps of this site store on the device – AI models, files, data – cleans up, backs up all apps in one file and checks which AI apps run here.",
       "short.storage-manager": "Storage",
@@ -1422,6 +1593,9 @@ body.icon-view .group{display:none}
       "card.voice-transcriber.title": "Speech to Text",
       "card.voice-transcriber.desc": "Turn voice messages (e.g. WhatsApp Opus files) into text right in the browser – with the Whisper model, no upload: the audio never leaves the device.",
       "short.voice-transcriber": "Transcript",
+      "card.horse-jump.title": "Show Jumping",
+      "card.horse-jump.desc": "Ride a horse with its rider in 3D over verticals, oxers, walls and water jumps: steer, take off at the right moment, knock no pole down – with a best score.",
+      "short.horse-jump": "Show Jumping",
       "card.fuel-prices.title": "Fuel Prices",
       "card.fuel-prices.desc": "Current prices for petrol E5, E10 and diesel at the stations near you or at saved places in Germany – sorted by price or distance or on the map, with opening hours and directions. Data of the German market transparency unit via Tankerkönig (your own free API key needed).",
       "short.fuel-prices": "Fuel Prices",
@@ -1431,8 +1605,14 @@ body.icon-view .group{display:none}
       "card.voice-clone.title": "Voice Clone",
       "card.voice-clone.desc": "Record your own voice for a few seconds, then turn any text into audio with it – listen, download, share. AI voice (Pocket TTS) right in the browser, nothing leaves the device.",
       "short.voice-clone": "Voice",
+      "card.storyboard.title": "Storyboard",
+      "card.storyboard.desc": "Two JSON files – a corporate design with colours and logo, a storyboard with slides and speaker text – become animated slides that are read aloud. Save them as PDF or MP4 video.",
+      "short.storyboard": "Storyboard",
+      "card.timesheet.title": "Timesheet",
+      "card.timesheet.desc": "Record your own working hours and breaks: clock in, take a break and clock out with a tap, or fill in days later – with planned time and overtime, vacation account, German public holidays, monthly printout and CSV. Only on your device.",
+      "short.timesheet": "Timesheet",
       "card.sudoku.title": "Sudoku",
-      "card.sudoku.desc": "Number puzzles in three levels – always new puzzles with exactly one solution, with notes, hints and best times.",
+      "card.sudoku.desc": "Number puzzles in three levels and a kids mode with pictures (4 × 4 and 6 × 6) – always new puzzles with exactly one solution, with notes, hints and best times.",
       "short.sudoku": "Sudoku",
       "card.appointment-card.title": "Appointment Cards",
       "card.appointment-card.desc": "Design appointment cards for a practice, salon or workshop: logo, address, lines to fill in and tick boxes – print as an A4 PDF with 4 to 9 cards per page and crop marks.",
@@ -1453,11 +1633,14 @@ body.icon-view .group{display:none}
       "card.table-tennis.desc": "Table tennis seen from above on your phone or tablet: alone against the computer at three strengths or two of you on one device – the faster you swing the paddle, the harder the shot.",
       "short.table-tennis": "Ping Pong",
       "card.todo-notes.title": "To-dos & Notes",
-      "card.todo-notes.desc": "Checklists to tick off, free notes and photos with text – with search, pinning and sharing. Stays on your device.",
+      "card.todo-notes.desc": "Checklists to tick off, free notes, photos and attached files such as logs or scripts – with search, pinning and sharing. Stays on your device, or is matched with others in a shared profile.",
       "short.todo-notes": "To-dos",
       "card.raffle.title": "Raffle",
       "card.raffle.desc": "Draw raffle tickets: enter ticket numbers and prizes, leave out unsold tickets, draw winning numbers fair and at random, each number only once. Check tickets, redraw, copy the list.",
       "short.raffle": "Raffle",
+      "card.tower-defense.title": "Tower Defense",
+      "card.tower-defense.desc": "Stop the attackers before they reach the gate: build, upgrade and place archer, cannon, frost, lightning and fire towers wisely. 20 waves, three maps, three difficulties.",
+      "short.tower-defense": "Towers",
       "card.tournament.title": "Tournament",
       "card.tournament.desc": "Plan a tournament, e.g. table football at the office party: draw teams, round robin or knockout schedule, enter results and show the table.",
       "short.tournament": "Tournament",
@@ -1482,9 +1665,18 @@ body.icon-view .group{display:none}
       "card.secret-santa.title": "Secret Santa",
       "card.secret-santa.desc": "Draw Secret Santa partners fairly: enter names, exclude couples, then pass the phone around or send everyone a secret link.",
       "short.secret-santa": "Secret Santa",
+      "card.word-mill.title": "Word Mill",
+      "card.word-mill.desc": "Spin the mill wheel, guess consonants for coins, buy vowels and solve the hidden phrase – alone, against the computer or up to four on one device.",
+      "short.word-mill": "Word Mill",
       "card.dice-coin.title": "Dice & Coin",
       "card.dice-coin.desc": "Dice and coin toss for games: any number of dice and sides, roll all at once or one by one, hold dice, presets. Settings are saved in the browser.",
-      "short.dice-coin": "Dice"
+      "short.dice-coin": "Dice",
+      "card.number-sequences.title": "Number Sequences",
+      "card.number-sequences.desc": "Complete number sequences: tasks for children in four levels with hints – and find the rule of your own sequence, with the formula if you like.",
+      "short.number-sequences": "Sequences",
+      "card.puzzle-cube.title": "Puzzle Cube",
+      "card.puzzle-cube.desc": "Turn a twisty puzzle cube in 3D: five levels from a gentle start via 2×2 and 3×3 up to 5×5, each with its own look – with hints, a solution to follow and best times.",
+      "short.puzzle-cube": "Cube 3D"
     }
   }
   </script>

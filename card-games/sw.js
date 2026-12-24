@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "card-games";
-const VERSION = '02a7345fdd1a';
+const VERSION = '76a1e6a2530f';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",
@@ -23,7 +23,11 @@ const FILES = [
   "../assets/base.css",
   "../assets/common.js",
   "../assets/icons.svg",
+  "../assets/shared/cloud.js",
+  "../assets/shared/e2e.js",
+  "../assets/shared/p2p-cloud.js",
   "../assets/shared/p2p-connect.js",
+  "../assets/shared/p2p-link.js",
   "../assets/shared/p2p.js",
   "../assets/vendor/qrcode-generator/qrcode.js",
   "../assets/vendor/zxing-wasm/iife/reader/index.js",

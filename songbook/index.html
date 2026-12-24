@@ -21,7 +21,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can list the songs, open one and control playback.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-OjuNOChN2tZS4WS+niiBMH2NPR02uquNa4mu7swypcY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-x2mbcEKfDMQm9OAd7oKmgIH5YS7YFCmaRWEtgcpPid4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -311,7 +311,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 97f74796f68b</p>
+  <p class="footer-version">Version 5fb5498f46c7</p>
   <!-- footer:end -->
 </footer>
 
@@ -906,7 +906,8 @@ function fromAbc(text){
   const bpm=Math.min(300,Math.max(20,Math.round((v.getBpm()||100)*(v.getBeatLength()||.25)/.25)));
   const keyAcc={};
   for(const a of (v.getKeySignature()||{}).accidentals||[])keyAcc[String(a.note).toUpperCase()]=a.acc==='sharp'?1:a.acc==='flat'?-1:0;
-  const toks=[],lyr=[];   // lyr[k] = lyric list of the k-th sung note
+  const toks=[],lyr=[],tiedIn=[];   // lyr[k] = lyric list of the k-th sung note; tiedIn[k] = it continues a tie
+  let prevTie=false;
   for(const line of v.lines){
     if(!line.staff)continue;
     if(line.staff.length>1||line.staff[0].voices.length>1)warn.add('abc.voices');
@@ -917,7 +918,7 @@ function fromAbc(text){
       let d=e.duration*4;const r=Math.round(d*4)/4;
       if(Math.abs(r-d)>1e-6)warn.add('abc.round');
       d=Math.max(.25,r);
-      if(e.rest||!e.pitches||!e.pitches.length){toks.push({d});continue;}
+      if(e.rest||!e.pitches||!e.pitches.length){toks.push({d});prevTie=false;continue;}
       if(e.pitches.length>1)warn.add('abc.chords');
       const p=e.pitches.reduce((a,b)=>b.pitch>a.pitch?b:a);
       const step=((p.pitch%7)+7)%7,letter='CDEFGAB'[step],oct=4+Math.floor(p.pitch/7),key=letter+oct;
@@ -927,7 +928,7 @@ function fromAbc(text){
       const midi=(oct+1)*12+[0,2,4,5,7,9,11][step]+acc;
       const name=acc===1?letter+'#'+oct:acc===-1?letter+'b'+oct:acc===0?key:NOTE_NAMES[midi%12]+(Math.floor(midi/12)-1);
       toks.push({name,d,tie:!!p.startTie});
-      lyr.push(e.lyric||[]);
+      lyr.push(e.lyric||[]);tiedIn.push(prevTie);prevTie=!!p.startTie;
     }
   }
   while(toks[0]==='|')toks.shift();
@@ -939,11 +940,12 @@ function fromAbc(text){
   const lyrics=[];
   for(let k=0;k<verses;k++){
     const units=[];let hold=false;
-    for(const l of lyr){
+    lyr.forEach((l,i)=>{
       const y=l[k],syl=y&&String(y.syllable||'').trim();
       if(syl){units.push(syl.replace(/\s+/g,'~')+(y.divider==='-'?'-':' '));hold=y.divider==='_';}
-      else units.push(hold?'_ ':'* ');
-    }
+      // A tied note carries no syllable in ABC: it holds the one before (the same sound)
+      else units.push(hold||tiedIn[i]?'_ ':'* ');
+    });
     let txt=units.join('').replace(/~/g,' ').trim();
     while(/(^|\s)\*$/.test(txt))txt=txt.replace(/\s*\*$/,'');
     if(txt.replace(/[*_\s]/g,''))lyrics.push(txt);
