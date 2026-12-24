@@ -22,7 +22,7 @@
 <meta name="tool:share-target" content="video/*, .mp4, .m4v, .mov, .webm, .mkv, .3gp">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-Z1pVEpOZFMhNX94AnzHhElcKxk/n4udd65Ytcm3kn7U='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-AfzTFff5uLyeU6Z6AopCx+lemtkPfvo+oZecnchOO04='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -105,6 +105,7 @@ audio{display:block;width:100%;margin-block:10px}
     <div class="row">
       <button type="button" class="btn primary" id="btnSave"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg><span data-i18n="save">Audio speichern</span></button>
       <button type="button" class="btn" id="btnShare" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#share"/></svg><span data-i18n="share">Teilen …</span></button>
+      <button type="button" class="btn" id="btnToText"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#file-text"/></svg><span data-i18n="toText">In Text umwandeln</span></button>
     </div>
     <p class="meta-line" id="resultMeta"></p>
     <p class="meta-line" id="resultTags"></p>
@@ -210,7 +211,7 @@ audio{display:block;width:100%;margin-block:10px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 83d85904ae21</p>
+  <p class="footer-version">Version 4c43866c433e</p>
   <!-- footer:end -->
 </footer>
 
@@ -239,7 +240,7 @@ Tools.i18n({
     'f.original': 'Original<small>The sound track is taken over unchanged – no quality loss, fast. Usually .m4a (AAC), .ogg for WebM videos.</small>',
     'f.wav': 'WAV<small>Uncompressed, works in every editing and audio program. Much larger file.</small>',
     'f.mp3': 'MP3<small>Plays on every device. Re-encoded (192 kbit/s) – slightly below the original, takes a little longer.</small>',
-    run: 'Extract audio', 'h.result': 'Audio file', save: 'Save audio', share: 'Share …',
+    run: 'Extract audio', 'h.result': 'Audio file', save: 'Save audio', share: 'Share …', toText: 'Convert to text',
     fileInfo: '“{f}” · {mb} MB', reading: 'Reading the video …', info: 'Sound track: {codec}, {ch}, {rate} kHz · {dur}',
     mono: 'mono', stereo: 'stereo', channels: '{n} channels',
     working: 'Extracting the sound track … {p} %', decoding: 'Decoding the sound …', done: 'Done.',
@@ -595,6 +596,8 @@ $('btnSave').addEventListener('click', () => {
 // Chrome on Android only shares files with MIME types from its own list: .m4a must be "audio/x-m4a",
 // with "audio/mp4" share() fails with NotAllowedError (canShare() does not check this).
 const shareFile = f => f.type === 'audio/mp4' ? new File([f], f.name, { type: 'audio/x-m4a' }) : f;
+// The speech recognition of „Sprache in Text“ takes the audio over (on the device)
+$('btnToText').addEventListener('click', () => { if (result) Tools.handOff('voice-transcriber', result.file); });
 $('btnShare').addEventListener('click', async () => {
   if (!result) return;
   const f = shareFile(result.file);

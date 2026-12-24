@@ -19,6 +19,12 @@ async function showBars(page) {
   await expect(page.locator('body')).not.toHaveClass(/bars-hidden/);
 }
 
+// First chapter from the contents; its position is saved once the chapter stands (scrolling earlier would be undone)
+async function openChapter(page) {
+  await page.locator('#tocList button', { hasText: 'Erstes Kapitel' }).click();
+  await expect.poll(() => page.evaluate(() => Object.values(JSON.parse(localStorage.getItem('book-reader.progress.v1') || '{}'))[0]?.s)).toBe(1);
+}
+
 test.beforeEach(async ({ page }) => { await page.goto('/book-reader/'); });
 
 test('first start: empty library with classics; a classic opens in the reader and stays in the library', async ({ page }) => {
@@ -263,7 +269,7 @@ test('search finds every match (also across formatting) and marks the chosen one
 test('bookmarks: set, list, jump, delete with undo', async ({ page }) => {
   await addFile(page, 'sample.epub');
   await page.click('#btnToc');
-  await page.locator('#tocList button', { hasText: 'Erstes Kapitel' }).click();
+  await openChapter(page);
   await page.locator('#view').evaluate(v => { v.scrollTop = 1500; });
   await showBars(page);
   await page.click('#btnMark');
@@ -302,7 +308,7 @@ test('bookmarks: set, list, jump, delete with undo', async ({ page }) => {
 test('reading position survives a reload; back in the library a reload shows the library', async ({ page }) => {
   await addFile(page, 'sample.epub');
   await page.click('#btnToc');
-  await page.locator('#tocList button', { hasText: 'Erstes Kapitel' }).click();
+  await openChapter(page);
   await page.locator('#view').evaluate(v => { v.scrollTop = 2000; });
   const first = await page.evaluate(() => document.elementFromPoint(150, 300).textContent.slice(0, 12));
   await page.waitForTimeout(600);
@@ -410,7 +416,7 @@ test.describe('touch screen', () => {
 test('font size and font change the text and keep the place', async ({ page }) => {
   await addFile(page, 'sample.epub');
   await page.click('#btnToc');
-  await page.locator('#tocList button', { hasText: 'Erstes Kapitel' }).click();
+  await openChapter(page);
   await page.locator('#view').evaluate(v => { v.scrollTop = 2500; });
   const before = await page.evaluate(() => [...document.querySelectorAll('#text p')].find(p => p.getBoundingClientRect().bottom > 64).textContent.slice(0, 12));
   await showBars(page);

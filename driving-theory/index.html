@@ -20,7 +20,7 @@
 <meta name="tool:storage" content="driving-theory.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rvpXGmjkmOcAJkdm4vEMHA0nOP6i/XBPv3XBgIiQRA4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6Moa+q0DoYH/XMleD2Ui87QefxuijTY3ktHTwe3gl8g='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -265,13 +265,13 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 295b4ae1ec25</p>
+  <p class="footer-version">Version 5d789b31ee62</p>
   <!-- footer:end -->
 </footer>
 
 <script src="../assets/common.js"></script>
+<script src="../assets/shared/zip.js"></script>
 <script src="catalog.js"></script>
-<script src="zip.js"></script>
 <script>
 (function(){
 'use strict';
@@ -335,7 +335,6 @@ let exams=Tools.load(LS_EXAMS,[]); if(!Array.isArray(exams))exams=[];
 const saveSettings=()=>Tools.save(LS_SET,settings);
 const saveProgress=()=>Tools.save(LS_PROG,progress);
 const MAX_JSON=50*1024*1024, MAX_ZIP=2*1024*1024*1024;
-const Z=window.DrivingZip;
 
 let catalog=null;      // { title, version, questions, skipped, missing }
 let session=null;      // { mode: 'learn'|'mistakes'|'exam', items:[{ q, order, given, checked, ok }], i, first, deadline }
@@ -382,10 +381,10 @@ function setProgress(el,text){ el.textContent=text||''; }
 /* ZIP: the catalogue JSON plus the pictures and films it names; each file is copied to the device storage */
 async function readZip(file,statusEl){
   if(file.size>MAX_ZIP)throw new Error('size');
-  const entries=await Z.list(file);
+  const entries=await Zip.list(file);
   const json=entries.find(e=>e.name==='fragenkatalog.json')||entries.find(e=>/^[^/]+\.json$/i.test(e.name));
   if(!json)throw new Error('noJson');
-  const jsonBlob=await Z.read(file,json,'application/json');
+  const jsonBlob=await Zip.read(file,json,'application/json');
   const c=await parseJsonFile(jsonBlob);
   const byName=new Map(entries.map(e=>[e.name,e]));
   const paths=[...new Set(c.questions.flatMap(q=>C.files(q).map(f=>f.path)))];
@@ -394,7 +393,7 @@ async function readZip(file,statusEl){
   for(const path of paths){
     const e=byName.get(path);
     if(!e){ missing++; continue; }
-    const blob=await Z.read(file,e,mimeOf(path));
+    const blob=await Zip.read(file,e,mimeOf(path));
     if(!Tools.keep.supported()||!await Tools.keep.put('m/'+path,blob)){ memMedia.set(path,blob); failed++; }
     if(++done%10===0||done===paths.length)setProgress(statusEl,t('importing',{n:Tools.fmt(done,0),of:Tools.fmt(paths.length,0)}));
   }
@@ -408,7 +407,7 @@ async function importFile(file,errEl,statusEl){
   errEl.textContent=''; importing=true;
   try{
     let c, keepFile=file, failed=0;
-    if(await Z.isZip(file))({c,json:keepFile,failed}=await readZip(file,statusEl));
+    if(await Zip.is(file))({c,json:keepFile,failed}=await readZip(file,statusEl));
     else{ c=await parseJsonFile(file); await clearMedia(); }
     Tools.diag.log('catalog loaded',{questions:c.questions.length,skipped:c.skipped,missing:c.missing||0,bytes:file.size});
     const kept=Tools.keep.supported()&&await Tools.keep.put('catalog',keepFile);
@@ -418,7 +417,8 @@ async function importFile(file,errEl,statusEl){
     endSession(); render(); Tools.menu.close();
     Tools.toast(t('loaded',{n:Tools.fmt(c.questions.filter(q=>C.availability(q)!=='removed').length,0)}));
   }catch(e){
-    const code=['json','format','empty','tooMany','size','noJson','zip','zip64','method'].includes(e.message)?e.message:'json';
+    const zipErr={noZip:'zip',badZip:'zip',zipMethod:'method',encrypted:'method',noInflate:'method'};
+    const code=zipErr[e.message]||(['json','format','empty','tooMany','size','noJson','zip64'].includes(e.message)?e.message:'json');
     Tools.diag.log('catalog rejected',{code});
     errEl.textContent=t('err.'+code);
   }finally{ importing=false; setProgress(statusEl,''); }

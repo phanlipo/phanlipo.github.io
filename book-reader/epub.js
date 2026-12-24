@@ -8,82 +8,9 @@ const err = (code, msg) => Object.assign(new Error(msg || code), { code });
 Epub.err = err;
 
 /* ---------- Limits (protect phones from zip bombs) ---------- */
-Epub.LIMITS = { entry: 80 * 1024 * 1024, total: 300 * 1024 * 1024, entries: 20000 };
+Epub.LIMITS = { entry: 80 * 1024 * 1024, total: 300 * 1024 * 1024 };
 
-/* ---------- ZIP reader (central directory; deflate via DecompressionStream('deflate-raw')) ---------- */
-const u16 = (b, o) => b[o] | (b[o + 1] << 8);
-const u32 = (b, o) => (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0;
-Epub.isZip = b => b.length > 4 && b[0] === 0x50 && b[1] === 0x4B && b[2] === 0x03 && b[3] === 0x04;
-
-async function inflate(data, max) {
-  if (typeof DecompressionStream === 'undefined') throw err('oldBrowser', 'no DecompressionStream');
-  const ds = new DecompressionStream('deflate-raw');
-  const writer = ds.writable.getWriter();
-  writer.write(data).catch(() => {});
-  writer.close().catch(() => {});
-  const reader = ds.readable.getReader();
-  const parts = []; let len = 0;
-  for (;;) {
-    let r;
-    try { r = await reader.read(); } catch (e) { if (len) break; throw err('corrupt', 'inflate: ' + e.message); }
-    if (r.done) break;
-    parts.push(r.value); len += r.value.length;
-    if (len > max) { reader.cancel().catch(() => {}); throw err('tooBig', 'inflated entry too big'); }
-  }
-  return concat(parts, len);
-}
-function concat(parts, len) {
-  const out = new Uint8Array(len ?? parts.reduce((n, p) => n + p.length, 0)); let o = 0;
-  for (const p of parts) { out.set(p, o); o += p.length; }
-  return out;
-}
-
-Epub.openZip = function (b) {
-  let eocd = -1;
-  for (let i = b.length - 22; i >= Math.max(0, b.length - 65557); i--) {
-    if (b[i] === 0x50 && b[i + 1] === 0x4B && b[i + 2] === 0x05 && b[i + 3] === 0x06) { eocd = i; break; }
-  }
-  if (eocd < 0) throw err('corrupt', 'zip: no end of central directory');
-  const count = Math.min(u16(b, eocd + 10), Epub.LIMITS.entries);
-  let p = u32(b, eocd + 16);
-  const entries = new Map();
-  const utf8 = new TextDecoder('utf-8');
-  for (let n = 0; n < count && p + 46 <= b.length; n++) {
-    if (u32(b, p) !== 0x02014b50) break;
-    const method = u16(b, p + 10), csize = u32(b, p + 20), size = u32(b, p + 24);
-    const nlen = u16(b, p + 28), xlen = u16(b, p + 30), clen = u16(b, p + 32), off = u32(b, p + 42);
-    const name = utf8.decode(b.subarray(p + 46, p + 46 + nlen)).replace(/^\/+/, '');
-    entries.set(name, { name, method, csize, size, off });
-    p += 46 + nlen + xlen + clen;
-  }
-  const lower = new Map([...entries.keys()].map(k => [k.toLowerCase(), k]));
-  const find = name => entries.get(name) || entries.get(lower.get(String(name).toLowerCase()));
-  let total = 0;
-  async function bytes(name) {
-    const e = find(name);
-    if (!e) return null;
-    if (e.size > Epub.LIMITS.entry) throw err('tooBig', 'zip entry too big');
-    const lo = e.off;
-    if (u32(b, lo) !== 0x04034b50) throw err('corrupt', 'zip: bad local header');
-    const start = lo + 30 + u16(b, lo + 26) + u16(b, lo + 28);
-    const data = b.subarray(start, start + e.csize);
-    let out;
-    if (e.method === 0) out = data;
-    else if (e.method === 8) out = await inflate(data, Epub.LIMITS.entry);
-    else throw err('corrupt', 'zip: method ' + e.method);
-    total += out.length;
-    if (total > Epub.LIMITS.total) throw err('tooBig', 'zip total too big');
-    return out;
-  }
-  return {
-    names: () => [...entries.keys()],
-    has: name => !!find(name),
-    size: name => (find(name) || {}).size || 0,
-    bytes,
-    async text(name) { const d = await bytes(name); return d ? decodeText(d) : null; },
-  };
-};
-
+/* ---------- ZIP (assets/shared/zip.js) ---------- */
 // UTF-8 unless the XML declaration or a BOM says otherwise (UTF-16 EPUBs exist)
 function decodeText(d) {
   if (d[0] === 0xFF && d[1] === 0xFE) return new TextDecoder('utf-16le').decode(d);
@@ -92,61 +19,6 @@ function decodeText(d) {
   const m = /encoding=["']([\w-]+)["']/i.exec(head);
   try { return new TextDecoder(m ? m[1] : 'utf-8').decode(d); } catch (_) { return new TextDecoder('utf-8').decode(d); }
 }
-
-/* ---------- ZIP writer (EPUB: "mimetype" first and stored) ---------- */
-const CRC = (() => {
-  const t = new Uint32Array(256);
-  for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; }
-  return t;
-})();
-function crc32(d) { let c = 0xFFFFFFFF; for (let i = 0; i < d.length; i++) c = CRC[(c ^ d[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
-Epub.crc32 = crc32;
-
-async function deflate(data) {
-  if (typeof CompressionStream === 'undefined') return null;
-  try {
-    const cs = new CompressionStream('deflate-raw');
-    const w = cs.writable.getWriter();
-    w.write(data).catch(() => {}); w.close().catch(() => {});
-    const parts = []; const r = cs.readable.getReader();
-    for (;;) { const x = await r.read(); if (x.done) break; parts.push(x.value); }
-    return concat(parts);
-  } catch (_) { return null; }
-}
-
-// files: [{ name, data: Uint8Array | string, store?: true }] → Uint8Array of the ZIP
-Epub.writeZip = async function (files) {
-  const enc = new TextEncoder();
-  const locals = [], centrals = []; let offset = 0;
-  // DOS date/time of "now" (readers show it; content does not depend on it)
-  const d = new Date();
-  const dosTime = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
-  const dosDate = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
-  for (const f of files) {
-    const raw = typeof f.data === 'string' ? enc.encode(f.data) : f.data;
-    const name = enc.encode(f.name);
-    const crc = crc32(raw);
-    let body = raw, method = 0;
-    if (!f.store && raw.length > 64) { const z = await deflate(raw); if (z && z.length < raw.length) { body = z; method = 8; } }
-    const lh = new Uint8Array(30 + name.length); const lv = new DataView(lh.buffer);
-    lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true); lv.setUint16(6, 0x0800, true); lv.setUint16(8, method, true);
-    lv.setUint16(10, dosTime, true); lv.setUint16(12, dosDate, true);
-    lv.setUint32(14, crc, true); lv.setUint32(18, body.length, true); lv.setUint32(22, raw.length, true);
-    lv.setUint16(26, name.length, true); lh.set(name, 30);
-    const ch = new Uint8Array(46 + name.length); const cv = new DataView(ch.buffer);
-    cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true); cv.setUint16(8, 0x0800, true); cv.setUint16(10, method, true);
-    cv.setUint16(12, dosTime, true); cv.setUint16(14, dosDate, true);
-    cv.setUint32(16, crc, true); cv.setUint32(20, body.length, true); cv.setUint32(24, raw.length, true);
-    cv.setUint16(28, name.length, true); cv.setUint32(42, offset, true); ch.set(name, 46);
-    locals.push(lh, body); centrals.push(ch);
-    offset += lh.length + body.length;
-  }
-  const cdSize = centrals.reduce((n, c) => n + c.length, 0);
-  const end = new Uint8Array(22); const ev = new DataView(end.buffer);
-  ev.setUint32(0, 0x06054b50, true); ev.setUint16(8, files.length, true); ev.setUint16(10, files.length, true);
-  ev.setUint32(12, cdSize, true); ev.setUint32(16, offset, true);
-  return concat([...locals, ...centrals, end]);
-};
 
 /* ---------- Paths inside the EPUB ---------- */
 // Resolves href (URL-encoded, maybe with #fragment) against the file it appears in → [path, fragment]
@@ -191,8 +63,9 @@ const firstText = (root, name) => { const e = byLocal(root, name)[0]; return e ?
    toc: [{ title, path, frag, level, index }], cover: path | null, zip, opfPath }.
    index in toc = position in the spine (−1 if the target is not in the spine). */
 Epub.open = async function (bytes) {
-  if (!Epub.isZip(bytes)) throw err('notEpub', 'not a zip');
-  const zip = Epub.openZip(bytes);
+  if (!await Zip.is(new Blob([bytes]))) throw err('notEpub', 'not a zip');
+  const zip = await Zip.open(bytes, Epub.LIMITS);
+  zip.text = async name => { const d = await zip.bytes(name); return d && decodeText(d); };
   if (zip.has('META-INF/encryption.xml')) {
     // Font obfuscation is harmless; any other encrypted resource means DRM
     const enc = parseXml(await zip.text('META-INF/encryption.xml') || '');
@@ -447,6 +320,7 @@ Epub.build = async function (book) {
   files.push({ name: 'OEBPS/nav.xhtml', data: `<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE html>\n<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="${lang}" lang="${lang}">\n<head><meta charset="UTF-8"/><title>${title}</title></head>\n<body><nav epub:type="toc" id="toc"><h1>${title}</h1><ol>${navLis.join('')}</ol></nav></body>\n</html>\n` });
   files.push({ name: 'OEBPS/toc.ncx', data: `<?xml version="1.0" encoding="UTF-8"?>\n<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><head><meta name="dtb:uid" content="${id}"/></head><docTitle><text>${title}</text></docTitle><navMap>${ncxPoints.join('')}</navMap></ncx>\n` });
   files.push({ name: 'OEBPS/content.opf', data: `<?xml version="1.0" encoding="UTF-8"?>\n<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid" xml:lang="${lang}">\n<metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="uid">${id}</dc:identifier><dc:title>${title}</dc:title>${authors}<dc:language>${lang}</dc:language>${book.source ? `<dc:source>${xmlEsc(book.source)}</dc:source>` : ''}${book.rights ? `<dc:rights>${xmlEsc(book.rights)}</dc:rights>` : ''}${book.description ? `<dc:description>${xmlEsc(book.description)}</dc:description>` : ''}<meta property="dcterms:modified">${modified}</meta></metadata>\n<manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/><item id="css" href="style.css" media-type="text/css"/>${items.join('')}</manifest>\n<spine toc="ncx">${spine.join('')}</spine>\n</package>\n` });
-  return Epub.writeZip(files);
+  // "mimetype" comes first and stored (EPUB rule)
+  return new Uint8Array(await (await Zip.write(files, { deflate: true })).arrayBuffer());
 };
 })();

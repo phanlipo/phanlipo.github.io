@@ -1,4 +1,4 @@
-/* Office viewer – shared helpers without page DOM (only DOMParser, TextDecoder, DecompressionStream).
+/* Office viewer – shared helpers without page DOM (only DOMParser, TextDecoder).
    window.Office collects the readers (ooxml.js, odf.js, legacy.js) and these helpers; see README.md.
    Errors the page translates are thrown as Error with .code (e.g. 'encrypted', 'unknown', 'oldBrowser'). */
 (function(){
@@ -11,78 +11,16 @@ Office.err = err;
 /* ---------- Limits (protect phones from zip bombs and huge sheets) ---------- */
 Office.LIMITS = { entry: 150 * 1024 * 1024, total: 400 * 1024 * 1024, rows: 5000, cols: 200 };
 
-/* ---------- ZIP (OOXML and ODF are ZIP containers) ----------
-   Reads the central directory; deflate via DecompressionStream('deflate-raw') – no library.
-   Part names are matched case-insensitively (OOXML part names are). */
 function u16(b, o) { return b[o] | (b[o + 1] << 8); }
 function u32(b, o) { return (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0; }
 Office.u16 = u16; Office.u32 = u32;
 
-Office.isZip = b => b.length > 4 && b[0] === 0x50 && b[1] === 0x4B && b[2] === 0x03 && b[3] === 0x04;
-
-Office.openZip = function (bytes) {
-  const b = bytes;
-  let eocd = -1;
-  for (let i = b.length - 22; i >= Math.max(0, b.length - 65557); i--) {
-    if (b[i] === 0x50 && b[i + 1] === 0x4B && b[i + 2] === 0x05 && b[i + 3] === 0x06) { eocd = i; break; }
-  }
-  if (eocd < 0) throw err('corrupt', 'zip: no end of central directory');
-  const count = u16(b, eocd + 10);
-  let p = u32(b, eocd + 16);
-  const entries = new Map();
-  const utf8 = new TextDecoder('utf-8');
-  for (let n = 0; n < count && p + 46 <= b.length; n++) {
-    if (u32(b, p) !== 0x02014b50) break;
-    const method = u16(b, p + 10), csize = u32(b, p + 20), size = u32(b, p + 24);
-    const nlen = u16(b, p + 28), xlen = u16(b, p + 30), clen = u16(b, p + 32), off = u32(b, p + 42);
-    const name = utf8.decode(b.subarray(p + 46, p + 46 + nlen)).replace(/^\/+/, '');
-    entries.set(name.toLowerCase(), { name, method, csize, size, off });
-    p += 46 + nlen + xlen + clen;
-  }
-  let total = 0;
-  async function bytesOf(name) {
-    const e = entries.get(String(name).replace(/^\/+/, '').toLowerCase());
-    if (!e) return null;
-    if (e.size > Office.LIMITS.entry) throw err('tooBig', 'zip entry too big');
-    const lo = e.off;
-    if (u32(b, lo) !== 0x04034b50) throw err('corrupt', 'zip: bad local header');
-    const start = lo + 30 + u16(b, lo + 26) + u16(b, lo + 28);
-    const data = b.subarray(start, start + e.csize);
-    if (e.method === 0) return data;
-    if (e.method !== 8) throw err('corrupt', 'zip: method ' + e.method);
-    if (typeof DecompressionStream === 'undefined') throw err('oldBrowser', 'no DecompressionStream');
-    const out = await inflate(data, Office.LIMITS.entry);
-    total += out.length;
-    if (total > Office.LIMITS.total) throw err('tooBig', 'zip total too big');
-    return out;
-  }
-  return {
-    names: () => [...entries.values()].map(e => e.name),
-    has: name => entries.has(String(name).replace(/^\/+/, '').toLowerCase()),
-    bytes: bytesOf,
-    async text(name) { const d = await bytesOf(name); return d ? new TextDecoder('utf-8').decode(d) : null; },
-    async xml(name) { const s = await this.text(name); return s == null ? null : Office.parseXml(s); },
-  };
+/* ---------- ZIP (OOXML and ODF are ZIP containers; assets/shared/zip.js) ---------- */
+Office.openZip = async function (bytes) {
+  const zip = await Zip.open(bytes, Office.LIMITS);
+  zip.xml = async name => { const s = await zip.text(name); return s == null ? null : Office.parseXml(s); };
+  return zip;
 };
-
-async function inflate(data, max) {
-  const ds = new DecompressionStream('deflate-raw');
-  const writer = ds.writable.getWriter();
-  writer.write(data).catch(() => {});
-  writer.close().catch(() => {});
-  const reader = ds.readable.getReader();
-  const parts = []; let len = 0;
-  for (;;) {
-    let r;
-    try { r = await reader.read(); } catch (e) { if (len) break; throw err('corrupt', 'inflate: ' + e.message); }
-    if (r.done) break;
-    parts.push(r.value); len += r.value.length;
-    if (len > max) { reader.cancel().catch(() => {}); throw err('tooBig', 'inflated entry too big'); }
-  }
-  const out = new Uint8Array(len); let o = 0;
-  for (const part of parts) { out.set(part, o); o += part.length; }
-  return out;
-}
 
 /* ---------- Compound File Binary (old .doc/.xls/.ppt, encrypted OOXML) ---------- */
 Office.isCfb = b => b.length > 512 && u32(b, 0) === 0xE011CFD0 && u32(b, 4) === 0xE11AB1A1;

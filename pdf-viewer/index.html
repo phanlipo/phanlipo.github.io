@@ -22,7 +22,7 @@
 <meta name="tool:share-target" content="application/pdf, .pdf">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-kaK4zKBx7+MYxW2+fUJqPcL6mKkCqtJQLeWWnXo1GAA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-u4RaOrCt5IK1A/DSMo0caCIYzPmqCMA60aEA+RvQpi4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -384,7 +384,7 @@ body.edge-gap #cropBar{padding-block-end:max(28px,env(safe-area-inset-bottom))}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 21ad4e25b07b</p>
+  <p class="footer-version">Version e80624bb767e</p>
   <!-- footer:end -->
 </footer>
 
@@ -406,7 +406,7 @@ Tools.i18n({
     'ocr.start':'Text erkennen','ocr.loading':'Texterkennung wird geladen …','ocr.status':'Seite {page} wird erkannt ({i} von {total})',
     'ocr.done':'Text auf {n} Seite(n) erkannt – die Erkennung kann Fehler enthalten.','ocr.fail':'Texterkennung nicht möglich.',
     'ocr.offline':'Die Texterkennung braucht beim ersten Mal Internet (ca. 5 MB).','ocr.cancelled':'Texterkennung abgebrochen.',
-    'ocr.none':'Alle Seiten haben schon Text.','hand.fail':'Übergeben hat nicht geklappt.',
+    'ocr.none':'Alle Seiten haben schon Text.',
     share:'Teilen …',saveDots:'Speichern …','sh.menu':'Seite oder Ausschnitt teilen …','sh.menuSave':'Seite oder Ausschnitt speichern …',
     'sh.title':'Teilen','sh.titleSave':'Speichern','sh.all':'Ganze PDF ({n} Seite(n))','sh.page':'Diese Seite ({n})','sh.crop':'Ausschnitt von Seite {n} als Bild',
     'sh.hintAll':'Die PDF-Datei, wie sie geöffnet wurde.','sh.hintPages':'Neue PDF nur mit diesen Seiten – Text und Links bleiben erhalten.',
@@ -438,7 +438,7 @@ Tools.i18n({
     'ocr.start':'Recognise text','ocr.loading':'Loading text recognition …','ocr.status':'Recognising page {page} ({i} of {total})',
     'ocr.done':'Text recognised on {n} page(s) – the recognition may contain mistakes.','ocr.fail':'Text recognition is not possible.',
     'ocr.offline':'Text recognition needs the internet the first time (about 5 MB).','ocr.cancelled':'Text recognition cancelled.',
-    'ocr.none':'All pages already have text.','hand.edit':'Open in “Edit PDF”','hand.word':'Convert to Word','hand.fail':'Handing over did not work.','ocr.progress':'Progress of the text recognition','ocr.cancel':'Cancel text recognition',
+    'ocr.none':'All pages already have text.','hand.edit':'Open in “Edit PDF”','hand.word':'Convert to Word','ocr.progress':'Progress of the text recognition','ocr.cancel':'Cancel text recognition',
     'set.ocrLang':'Language of the text recognition','lang.de':'German','lang.en':'English',
     share:'Share …',saveDots:'Save …','sh.menu':'Share a page or excerpt …','sh.menuSave':'Save a page or excerpt …',
     'sh.title':'Share','sh.titleSave':'Save','sh.what':'What?','sh.all':'Whole PDF ({n} page(s))','sh.page':'This page ({n})','sh.range':'Pages …',
@@ -1569,7 +1569,7 @@ $('cropSave').addEventListener('click',()=>cropAction('save'));
 async function handTo(app){
   if(!file) return;
   Tools.menu.close();
-  if(!(await Tools.handOff(app,file))) Tools.toast(t('hand.fail'));
+  await Tools.handOff(app,file);
 }
 $('btnToEdit').addEventListener('click',()=>handTo('pdf-edit'));
 $('btnToWord').addEventListener('click',()=>handTo('pdf2word'));

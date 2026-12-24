@@ -326,7 +326,7 @@ function busy(on, text) {
 const isZip = f => /\.zip$/i.test(f.name) || /zip/.test(f.type);
 async function parseFiles(files) {
   const zip = files.find(isZip);
-  if (zip) return Kami.read(await zip.arrayBuffer(), zip.name);
+  if (zip) return Kami.read(zip, zip.name);
   return Kami.read(files, files.length === 1 ? files[0].name : '');
 }
 async function openFiles(list, how) {

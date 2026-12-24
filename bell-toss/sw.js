@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "bell-toss";
-const VERSION = 'e66f6f4def88';
+const VERSION = '4059135cc8d5';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",

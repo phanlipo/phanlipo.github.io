@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "quartet";
-const VERSION = '9c1b6c9f3061';
+const VERSION = '51cb528974f1';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",
@@ -21,6 +21,7 @@ const FILES = [
   "../assets/icons.svg",
   "../assets/shared/p2p-connect.js",
   "../assets/shared/p2p.js",
+  "../assets/shared/zip.js",
   "../assets/vendor/qrcode-generator/qrcode.js",
   "../assets/vendor/zxing-wasm/iife/reader/index.js",
   "../assets/vendor/zxing-wasm/reader/zxing_reader.wasm"

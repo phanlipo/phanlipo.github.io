@@ -8,8 +8,7 @@
      a-z 0-9 _ - becomes "_").
 
    ZIP: entries "<deck id>/…/<stem>.<ext>" go to that deck, others to the deck picked on the page.
-        Only stored (0) and deflate (8) entries, no encryption, no ZIP64; inflated with
-        DecompressionStream('deflate-raw') – no library needed.
+        Read with assets/shared/zip.js.
    JSON: { "<deck id>": { "<card number | name | stem>": "https://…" | { "url": "https://…", "credit": "…" } } }
         or, for the deck picked on the page, the inner object alone.
 
@@ -35,40 +34,6 @@
   const baseName = path => path.split('/').pop().replace(/\.[^.]+$/, '');
 
   /* ---------- ZIP ---------- */
-  /** Entries of a ZIP file: [{ name, method, size, csize, offset }] – reads only the central directory */
-  function zipEntries(buf) {
-    const dv = new DataView(buf), n = buf.byteLength;
-    let eocd = -1;
-    for (let i = n - 22; i >= Math.max(0, n - 22 - 65535); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
-    if (eocd < 0) throw new Error('noZip');
-    const count = dv.getUint16(eocd + 10, true), start = dv.getUint32(eocd + 16, true);
-    if (start === 0xffffffff || count === 0xffff) throw new Error('zip64');
-    const out = [], dec = new TextDecoder();
-    let p = start;
-    for (let k = 0; k < count; k++) {
-      if (p + 46 > n || dv.getUint32(p, true) !== 0x02014b50) throw new Error('badZip');
-      const flags = dv.getUint16(p + 8, true), method = dv.getUint16(p + 10, true);
-      const csize = dv.getUint32(p + 20, true), size = dv.getUint32(p + 24, true);
-      const nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true);
-      const offset = dv.getUint32(p + 42, true);
-      const name = dec.decode(new Uint8Array(buf, p + 46, nl));
-      if (!name.endsWith('/')) out.push({ name, method, size, csize, offset, encrypted: !!(flags & 1) });
-      p += 46 + nl + xl + cl;
-    }
-    return out;
-  }
-  /** Bytes of one entry (stored or deflate) */
-  async function zipRead(buf, e) {
-    const dv = new DataView(buf);
-    if (dv.getUint32(e.offset, true) !== 0x04034b50) throw new Error('badZip');
-    const start = e.offset + 30 + dv.getUint16(e.offset + 26, true) + dv.getUint16(e.offset + 28, true);
-    const raw = new Uint8Array(buf, start, e.csize);
-    if (e.method === 0) return raw.slice();
-    if (e.method !== 8) throw new Error('zipMethod');
-    if (typeof DecompressionStream !== 'function') throw new Error('noInflate');
-    const stream = new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-    return new Uint8Array(await new Response(stream).arrayBuffer());
-  }
   const MIME = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', avif: 'image/avif' };
 
   /** Pictures of a ZIP for the decks: [{ deck, id, name, read() }] plus files that fit no card */
@@ -185,15 +150,13 @@
   async function importZip(file, decks, fallbackDeck, progress) {
     if (file.size > MAX_ZIP) throw new Error('zipTooBig');
     await load();
-    const buf = await file.arrayBuffer();
-    const { plan, unmatched } = zipPlan(zipEntries(buf), decks, fallbackDeck);
+    const { plan, unmatched } = zipPlan(await Zip.list(file), decks, fallbackDeck);
     let saved = 0, failed = 0;
     for (const [i, p] of plan.entries()) {
       progress && progress(i, plan.length);
       try {
-        if (p.entry.encrypted) throw new Error('encrypted');
         const ext = p.entry.name.split('.').pop().toLowerCase();
-        await store(p.deck, p.id, new Blob([await zipRead(buf, p.entry)], { type: MIME[ext] || '' }), { credit: '', from: 'zip' });
+        await store(p.deck, p.id, await Zip.read(file, p.entry, MIME[ext] || ''), { credit: '', from: 'zip' });
         saved++;
       } catch (e) { failed++; window.Tools && Tools.diag.log('zip picture failed', e && e.message); }
     }
@@ -235,6 +198,6 @@
     try { return JSON.parse(s); } catch (_) { throw new Error('badJson'); }
   }
 
-  window.QuartetImages = { stem, matcher, zipEntries, zipRead, zipPlan, linkPlan, isHttps, shrink,
+  window.QuartetImages = { stem, matcher, zipPlan, linkPlan, isHttps, shrink,
     load, has, credit, counts, url, removeDeck, importZip, importLinks, readLinkList };
 })();

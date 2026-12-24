@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "kamishibai";
-const VERSION = '58a2a3db6efd';
+const VERSION = 'f01d9bb3d6f7';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",
@@ -24,6 +24,7 @@ const FILES = [
   "../assets/shared/pdf-lib.js",
   "../assets/shared/speech-ui.js",
   "../assets/shared/speech.js",
+  "../assets/shared/zip.js",
   "../assets/vendor/pdf-lib/pdf-lib.min.js"
 ];
 // Large libraries: folder -> cache name (contains the library version, survives app updates)

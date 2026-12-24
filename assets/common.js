@@ -250,6 +250,7 @@ window.Tools = (function () {
     'data.saved': 'Sicherung gespeichert', 'data.loaded': 'Sicherung geladen', 'data.cleared': 'Daten gelöscht',
     'data.none': 'Noch keine gespeicherten Daten.', 'data.one': 'gespeicherter Eintrag', 'data.many': 'gespeicherte Einträge',
     'data.lt1kb': 'unter 1 KB', 'data.kb': 'ca. {n} KB', 'data.file': 'sicherung',
+    'handOff.fail': 'Übergeben hat nicht geklappt.',
     'share.fail': 'Teilen hat nicht geklappt.', 'share.again': 'Fertig – zum Teilen bitte noch einmal tippen.',
     'data.shareTitle': 'Sicherung: {title}', 'data.shareFail': 'Teilen nicht möglich – bitte „Sicherung speichern“ verwenden.',
     'data.tooBig': 'Die Datei ist zu groß.', 'data.noJson': 'Die Datei ist keine gültige JSON-Sicherung.',
@@ -286,6 +287,7 @@ window.Tools = (function () {
     'data.saved': 'Backup saved', 'data.loaded': 'Backup loaded', 'data.cleared': 'Data deleted',
     'data.none': 'No saved data yet.', 'data.one': 'saved entry', 'data.many': 'saved entries',
     'data.lt1kb': 'less than 1 KB', 'data.kb': 'approx. {n} KB', 'data.file': 'backup',
+    'handOff.fail': 'Handing over did not work.',
     'share.fail': 'Sharing did not work.', 'share.again': 'Ready – please tap again to share.',
     'data.shareTitle': 'Backup: {title}', 'data.shareFail': 'Sharing is not possible – please use “Save backup”.',
     'data.tooBig': 'The file is too large.', 'data.noJson': 'The file is not a valid JSON backup.',
@@ -617,7 +619,7 @@ window.Tools = (function () {
     const say = status || (msg => { if (msg) toast(msg); });
     try {
       await navigator.share(data);
-      diagLog('shared', data.files ? { files: data.files.length, type: data.files[0] && data.files[0].type } : { text: true });
+      diagLog('shared', { type: data.files ? [...new Set(data.files.map(f => f.type))].join(', ') : 'text' });
       say('');
       return 'ok';
     } catch (e) {
@@ -1023,10 +1025,10 @@ window.Tools = (function () {
   /* Hand files over to another app of this site ("Open in PDF bearbeiten", "Convert to Word" …): parks them the way
      the share target does (cache "share:<app>", the same keys under that app's address) and opens that app with
      ?shared=1 – it takes them with takeSharedFile(s)() like a shared file. Everything stays on the device.
-     handOff('pdf-edit', file | [files]) → false if it is not possible (no Cache Storage), otherwise the page leaves. */
+     handOff('pdf-edit', file | [files]) → false (with a note) if it is not possible, e.g. no Cache Storage, otherwise the page leaves. */
   async function handOff(app, files) {
     files = [].concat(files || []).filter(Boolean).slice(0, SHARE_MAX);
-    if (!/^[a-z0-9-]+$/.test(String(app)) || !files.length || !('caches' in window)) return false;
+    if (!/^[a-z0-9-]+$/.test(String(app)) || !files.length) return false;
     try {
       const name = 'share:' + app;
       await caches.delete(name);                    // leftovers of an earlier hand-over must not mix in
@@ -1041,7 +1043,7 @@ window.Tools = (function () {
       diagLog('hand off', { to: app, files: files.length });
       location.assign(new URL(`../${app}/?shared=1`, location.href).href);
       return true;
-    } catch (e) { diagLog('hand off failed', e); return false; }
+    } catch (e) { diagLog('hand off failed', e); toast(t('handOff.fail')); return false; }
   }
 
   // Link or text shared to the installed app (Android, <meta name="tool:share-text" content="true">):
