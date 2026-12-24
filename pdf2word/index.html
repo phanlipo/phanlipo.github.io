@@ -22,7 +22,7 @@
 <meta name="tool:share-target" content="application/pdf, .pdf">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-BsqQ+u9vs/rtxXgorQDzp/e1LFIlGHrwmvUDIZqWXGA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-oy/D3LdkHFJETqF/wbK2i6HaBVM5GGf9QsQPLZMVnDU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -41,9 +41,6 @@ select{min-height:44px;padding-inline:10px;width:100%;font-size:16px}
 .pw input{min-height:44px;padding-inline:10px;font-size:16px;width:100%}
 .btn.big{width:100%;min-height:54px;font-size:18px}
 .status{font-size:14px;margin-block:8px 0;min-height:1.4em}
-.status.err{color:var(--err)}
-.status.ok{color:var(--ok)}
-.status.warn{color:var(--warn)}
 .preview{border:1px solid var(--border);border-radius:8px;background:var(--surface-2);padding:14px;max-height:70vh;overflow:auto;font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.35;overflow-wrap:anywhere}
 .preview p{margin:0;white-space:pre-wrap;tab-size:6}
 .preview .pb{border-block-start:1px dashed var(--muted);margin-block:10px;font-size:11px;color:var(--muted);text-align:center;font-family:var(--font)}
@@ -226,7 +223,7 @@ select{min-height:44px;padding-inline:10px;width:100%;font-size:16px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 8888644b270b</p>
+  <p class="footer-version">Version d521910b45e9</p>
   <!-- footer:end -->
 </footer>
 
@@ -249,7 +246,7 @@ Tools.i18n({
     pageBreak: 'Seitenumbruch', imgAlt: 'Bild aus der PDF', page1: 'Seite', pages: 'Seiten', paras: 'Absätze', img1: 'Bild', imgs: 'Bilder', shareFail: 'Teilen nicht möglich',
     shareRefused: 'Dieser Browser kann Word-Dateien nicht teilen – die Datei wurde stattdessen gespeichert (Downloads). Von dort kannst du sie teilen.',
     'mcp.convert': 'umgewandelt', 'mcp.text': 'Text gelesen',
-    'hand.fail': 'Übergeben hat nicht geklappt.',
+    
   },
   en: {
     runHint: 'Choose a PDF file above first.', title: 'PDF to Word', sub: 'Convert a PDF into an editable Word file – the file never leaves the device.',
@@ -269,7 +266,7 @@ Tools.i18n({
     pageBreak: 'Page break', imgAlt: 'Image from the PDF', page1: 'page', pages: 'pages', paras: 'paragraphs', img1: 'image', imgs: 'images', shareFail: 'Sharing is not possible',
     shareRefused: 'This browser cannot share Word files – the file was saved instead (Downloads). You can share it from there.',
     'mcp.convert': 'converted', 'mcp.text': 'text read',
-    'hand.view': 'Open the PDF in “PDF Viewer”', 'hand.edit': 'Open the PDF in “Edit PDF”', 'hand.fail': 'Handing over did not work.',
+    'hand.view': 'Open the PDF in “PDF Viewer”', 'hand.edit': 'Open the PDF in “Edit PDF”', 
   },
 });
 const t = Tools.t;
@@ -454,7 +451,7 @@ takeSharedFile().then(f => { if (f) { Tools.diag.log('shared file taken'); takeF
 async function handTo(app) {
   if (!file) return;
   Tools.menu.close();
-  if (!(await Tools.handOff(app, file))) toast(t('hand.fail'));
+  await Tools.handOff(app, file);
 }
 $('btnToView').addEventListener('click', () => handTo('pdf-viewer'));
 $('btnToEdit').addEventListener('click', () => handTo('pdf-edit'));

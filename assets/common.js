@@ -130,11 +130,16 @@ window.Tools = (function () {
        const url = await Tools.prompt(t('linkUrl'), { value: 'https://', type: 'url' });  // null = cancelled
      action names the confirm button: ok (default), delete, reset, leave, replace, load, download – delete, reset
      and leave are red. ok/cancel give own words instead. A bottom sheet on phones, a small window on wide screens;
-     Escape and the back button of the dialog cancel. Fires "tools:ask" on document (tests answer it, helpers.mjs). */
+     Escape and the back button of the dialog cancel. After a confirmed download the browser is asked to keep this site's
+     storage (AI models); keep: false for saving an ordinary file. Fires "tools:ask" on document (tests answer it, helpers.mjs). */
   const ASK = {
     ok: ['check', 'ask.ok'], delete: ['trash', 'ask.delete', 1], reset: ['restore', 'ask.reset', 1], leave: ['logout', 'ask.leave', 1],
     replace: ['replace', 'ask.replace'], load: ['folder-open', 'ask.load'], download: ['download', 'ask.download'],
   };
+  // The user agreed to a download (AI model, engine): ask the browser to keep it even when space gets tight
+  function persistStorage() {
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then(p => diagLog('storage persist', p)).catch(() => {});
+  }
   function ask(type, message, o) {
     o = o || {};
     return new Promise(resolve => {
@@ -169,6 +174,7 @@ window.Tools = (function () {
       d.addEventListener('close', () => {
         const ok = d.returnValue === 'ok';
         d.remove();
+        if (ok && o.action === 'download' && o.keep !== false) persistStorage();
         resolve(type === 'prompt' ? (ok ? input.value : null) : ok);
       }, { once: true });
       d.showModal();
@@ -244,6 +250,8 @@ window.Tools = (function () {
     'data.saved': 'Sicherung gespeichert', 'data.loaded': 'Sicherung geladen', 'data.cleared': 'Daten gelöscht',
     'data.none': 'Noch keine gespeicherten Daten.', 'data.one': 'gespeicherter Eintrag', 'data.many': 'gespeicherte Einträge',
     'data.lt1kb': 'unter 1 KB', 'data.kb': 'ca. {n} KB', 'data.file': 'sicherung',
+    'handOff.fail': 'Übergeben hat nicht geklappt.',
+    'share.fail': 'Teilen hat nicht geklappt.', 'share.again': 'Fertig – zum Teilen bitte noch einmal tippen.',
     'data.shareTitle': 'Sicherung: {title}', 'data.shareFail': 'Teilen nicht möglich – bitte „Sicherung speichern“ verwenden.',
     'data.tooBig': 'Die Datei ist zu groß.', 'data.noJson': 'Die Datei ist keine gültige JSON-Sicherung.',
     'data.unknownDate': 'unbekanntem Datum',
@@ -279,6 +287,8 @@ window.Tools = (function () {
     'data.saved': 'Backup saved', 'data.loaded': 'Backup loaded', 'data.cleared': 'Data deleted',
     'data.none': 'No saved data yet.', 'data.one': 'saved entry', 'data.many': 'saved entries',
     'data.lt1kb': 'less than 1 KB', 'data.kb': 'approx. {n} KB', 'data.file': 'backup',
+    'handOff.fail': 'Handing over did not work.',
+    'share.fail': 'Sharing did not work.', 'share.again': 'Ready – please tap again to share.',
     'data.shareTitle': 'Backup: {title}', 'data.shareFail': 'Sharing is not possible – please use “Save backup”.',
     'data.tooBig': 'The file is too large.', 'data.noJson': 'The file is not a valid JSON backup.',
     'data.unknownDate': 'an unknown date',
@@ -570,6 +580,12 @@ window.Tools = (function () {
        Tools.clamp(v, lo, hi)      v limited to lo … hi
        Tools.reducedMotion()       the user asked for less motion (prefers-reduced-motion) – skip or shorten animations
        Tools.canShareFile(name, type)  the device can share such a file with other apps (Web Share with files)
+       Tools.share(data, { fail, slow, status })  shares text, a link or files with other apps (call it in a tap). Resolves
+                                   to 'ok', 'cancelled', 'again' or 'failed' and tells the user what went wrong: as a
+                                   note, or with status(text, isError) – which also clears the line after sharing.
+                                   fail: own text, false = say nothing (the page has another way). slow: the file was only
+                                   just built, so the browser may no longer count the tap: asks for a second one ('again')
+       Tools.fmtSize(bytes)        "512 B", "34 KB", "1,2 MB", "3,4 GB"
        Tools.download(file, name)  saves a File/Blob under name (default file.name) via a temporary link
        Tools.canvasBlob(canvas, type = 'image/png', quality)  picture of a canvas as a Blob (null if empty) – use it
                                    instead of canvas.toBlob() / OffscreenCanvas.convertToBlob(): Chrome encodes those
@@ -599,6 +615,23 @@ window.Tools = (function () {
     }
     return shareCache.get(key);
   }
+  async function share(data, { fail, slow = false, status = null } = {}) {
+    const say = status || (msg => { if (msg) toast(msg); });
+    try {
+      await navigator.share(data);
+      diagLog('shared', { type: data.files ? [...new Set(data.files.map(f => f.type))].join(', ') : 'text' });
+      say('');
+      return 'ok';
+    } catch (e) {
+      if (e && e.name === 'AbortError') { say(''); return 'cancelled'; }
+      diagLog('share failed', e);
+      if (slow && e && e.name === 'NotAllowedError') { say(t('share.again')); return 'again'; }
+      if (fail !== false) say(fail || t('share.fail'), true);
+      return 'failed';
+    }
+  }
+  const fmtSize = b => b < 1024 ? b + ' B' : b < 1048576 ? fmt(b / 1024, 0) + ' KB'
+    : b < 1073741824 ? fmt(b / 1048576, 1) + ' MB' : fmt(b / 1073741824, 1) + ' GB';
 
   /* ---------- Sound (Web Audio): one context per page ----------
      Browsers only play sound after a tap; iPhones also suspend the context when the app was in the background.
@@ -899,8 +932,7 @@ window.Tools = (function () {
     const share = btn('share');
     try { share.hidden = !(navigator.canShare && navigator.canShare({ files: [backupFile()] })); } catch (_) { share.hidden = true; }
     share.addEventListener('click', async () => {
-      try { await navigator.share({ files: [backupFile()], title: t('data.shareTitle', { title: document.title }) }); }
-      catch (e) { if (e.name !== 'AbortError') showInfo(t('data.shareFail'), 'err'); }
+      if (await Tools.share({ files: [backupFile()], title: t('data.shareTitle', { title: document.title }) }, { fail: false }) === 'failed') showInfo(t('data.shareFail'), 'err');
     });
 
     const input = document.createElement('input');
@@ -993,10 +1025,10 @@ window.Tools = (function () {
   /* Hand files over to another app of this site ("Open in PDF bearbeiten", "Convert to Word" …): parks them the way
      the share target does (cache "share:<app>", the same keys under that app's address) and opens that app with
      ?shared=1 – it takes them with takeSharedFile(s)() like a shared file. Everything stays on the device.
-     handOff('pdf-edit', file | [files]) → false if it is not possible (no Cache Storage), otherwise the page leaves. */
+     handOff('pdf-edit', file | [files]) → false (with a note) if it is not possible, e.g. no Cache Storage, otherwise the page leaves. */
   async function handOff(app, files) {
     files = [].concat(files || []).filter(Boolean).slice(0, SHARE_MAX);
-    if (!/^[a-z0-9-]+$/.test(String(app)) || !files.length || !('caches' in window)) return false;
+    if (!/^[a-z0-9-]+$/.test(String(app)) || !files.length) return false;
     try {
       const name = 'share:' + app;
       await caches.delete(name);                    // leftovers of an earlier hand-over must not mix in
@@ -1011,7 +1043,7 @@ window.Tools = (function () {
       diagLog('hand off', { to: app, files: files.length });
       location.assign(new URL(`../${app}/?shared=1`, location.href).href);
       return true;
-    } catch (e) { diagLog('hand off failed', e); return false; }
+    } catch (e) { diagLog('hand off failed', e); toast(t('handOff.fail')); return false; }
   }
 
   // Link or text shared to the installed app (Android, <meta name="tool:share-text" content="true">):
@@ -1257,8 +1289,7 @@ window.Tools = (function () {
     const render = () => { preview.textContent = appShareText(); };
     shareBtn.hidden = !navigator.share;
     shareBtn.addEventListener('click', async () => {
-      try { await navigator.share({ title: document.title, text: appShareText() }); diagLog('share app: shared'); }
-      catch (e) { if (e.name !== 'AbortError') { diagLog('share app: failed', e); toast(t('appShare.fail')); } }
+      await share({ title: document.title, text: appShareText() });
     });
     el.querySelector('#btnAppShareCopy').addEventListener('click', async () => {
       const ok = await copyText(appShareText());
@@ -1867,7 +1898,7 @@ window.Tools = (function () {
 
   return {
     $, load, save, remove, toast, undo, confirm: confirmAsk, prompt: promptAsk, esc, icon, copyText, fmt, parseNum, takeSharedFile, takeSharedFiles, takeSharedText, handOff, fileHandle, shortcut, badge, vibrate,
-    randomInt, random, uid, clamp, reducedMotion, canShareFile, download: downloadFile, canvasBlob, undoKeys,
+    randomInt, random, uid, clamp, reducedMotion, canShareFile, share, fmtSize, download: downloadFile, canvasBlob, undoKeys,
     audio: { context: audioContext, unlock: audioUnlock, ready: audioReady, tone },
     wakeLock: { hold: wakeHold, release: wakeRelease, active: () => !!wakeSentinel, supported: wakeSupported, reasons: () => [...wakeReasons] },
     i18n, t, lang: () => lang, setLang, locale, onLang, applyI18n, i18nMissing, LANG_KEY,

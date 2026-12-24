@@ -54,16 +54,6 @@ main{display:flex;flex-direction:column}
 .table canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;
   -webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .table canvas:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-.panel{position:absolute;inset:0;margin:auto;width:min(340px,calc(100% - 32px));height:fit-content;max-height:calc(100% - 24px);overflow:auto;
-  display:grid;gap:12px;padding:16px;border-radius:14px;background:color-mix(in srgb,var(--surface) 96%,transparent);
-  border:1px solid var(--border);box-shadow:0 6px 24px rgba(0,0,0,.18);text-align:center}
-.panel[hidden]{display:none}
-.panel h2{margin:0;font-size:22px}
-.panel p{margin:0}
-.panel .record{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
-.panel .seg{width:100%}
-.panel .seg button{flex:1}
-.panel .btn.primary{min-height:52px;font-size:17px;font-weight:600}
 /* Cue control at the bottom (thumb): turn finely – pull back the cue on the power bar and let go – turn finely */
 .cue-bar{display:flex;align-items:center;gap:8px;padding:8px;padding-block-end:max(8px,env(safe-area-inset-bottom));max-width:640px;width:100%;margin-inline:auto}
 .power{position:relative;flex:1;height:52px;border-radius:12px;border:1px solid var(--border);background:var(--surface);overflow:hidden;
@@ -89,7 +79,7 @@ main{display:flex;flex-direction:column}
   <p class="msg" id="msg" role="status"></p>
   <section class="table" id="table" aria-label="Billardtisch" data-i18n-attr="aria-label:tableL" data-phase="idle">
     <canvas id="cv" tabindex="0" role="img" aria-label="Billardtisch von oben – tippen zum Zielen, Pfeiltasten drehen den Queue" data-i18n-attr="aria-label:cvLabel"></canvas>
-    <div class="panel" id="panel">
+    <div class="game-panel" id="panel">
       <h2 id="panelTitle" data-i18n="title">Poolbillard</h2>
       <p id="panelText"></p>
       <div class="seg" role="group" aria-label="Spielart" data-i18n-attr="aria-label:modeL" id="modes">
@@ -244,7 +234,7 @@ main{display:flex;flex-direction:column}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 20794a3b5fa6</p>
+  <p class="footer-version">Version b7f9f22d689e</p>
   <!-- footer:end -->
 </footer>
 

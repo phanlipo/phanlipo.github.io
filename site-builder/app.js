@@ -154,7 +154,6 @@ footer:
   const uploads = new Map();   // Name → { file, url, w, h }
   const remote = new Map();    // https-Adresse → { state: 'loading' | 'ok' | 'failed', url }
   const IMG_MAX = 1600, IMG_BYTES = 25 * 1024 * 1024, IMG_KEEP_AS_IS = 3 * 1024 * 1024;
-  const fmtSize = b => b < 1024 * 1024 ? Tools.fmt(b / 1024, 0) + ' KB' : Tools.fmt(b / 1024 / 1024, 1) + ' MB';
   async function measure(file) {
     try { const bmp = await createImageBitmap(file); const r = { w: bmp.width, h: bmp.height }; bmp.close(); return r; }
     catch (_) {
@@ -236,7 +235,7 @@ footer:
     if (!uploads.size) { list.innerHTML = `<li class="muted">${Tools.esc(t('imgNone'))}</li>`; return; }
     list.innerHTML = [...uploads].map(([name, u]) => `<li><img class="thumb" src="${Tools.esc(u.url)}" alt="">`
       + `<button type="button" class="open" data-insert="${Tools.esc(name)}" aria-label="${Tools.esc(t('imgInsert', { name }))}" title="${Tools.esc(t('imgInsert', { name }))}"><span class="name">${Tools.esc(name)}</span>`
-      + `<span class="meta">${Tools.esc(t('imgMeta', { w: Tools.fmt(u.w, 0), h: Tools.fmt(u.h, 0), size: fmtSize(u.file.size) }))}</span></button>`
+      + `<span class="meta">${Tools.esc(t('imgMeta', { w: Tools.fmt(u.w, 0), h: Tools.fmt(u.h, 0), size: Tools.fmtSize(u.file.size) }))}</span></button>`
       + `<button type="button" class="btn icon" data-del="${Tools.esc(name)}" aria-label="${Tools.esc(t('imgDel', { name }))}" title="${Tools.esc(t('imgDel', { name }))}">${Tools.icon('trash')}</button></li>`).join('');
   }
   async function loadRemote() {
@@ -504,8 +503,7 @@ footer:
   $('btnShare').addEventListener('click', async () => {
     const f = await htmlFile();
     if (!f) return;
-    try { await navigator.share({ files: [f], title: last.result.title }); Tools.diag.log('html shared'); }
-    catch (e) { if (e && e.name !== 'AbortError') Tools.diag.log('share failed', e); }
+    await Tools.share({ files: [f], title: last.result.title });
   });
   $('btnFull').addEventListener('click', () => Tools.fullscreen.toggle($('frame')));
   $('imgFile').addEventListener('change', e => { const fs = [...e.target.files]; e.target.value = ''; if (fs.length) uploadImages(fs); });

@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="cookbook.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zH3lLeqWAw0S+68qQcJ2R2zgWDQojO3366A+3EUF2Os='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-4LDZUi/+xgu4MQ9G7IKQ3mWzaH9I5jL2vOzg/rY78IY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -275,7 +275,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 89556c8dd888</p>
+  <p class="footer-version">Version 65532633674c</p>
   <!-- footer:end -->
 </footer>
 
@@ -560,8 +560,7 @@ $('btnCopy').addEventListener('click',async()=>{ if(current) Tools.toast(await T
 if('share' in navigator) $('btnShare').hidden=false;
 $('btnShare').addEventListener('click',async()=>{
   if(!current) return;
-  try{ await navigator.share({title:L(current).title,text:recipeText()}); }
-  catch(e){ if(e.name!=='AbortError') Tools.diag.log('share failed',e.name); }
+  await Tools.share({title:L(current).title,text:recipeText()});
 });
 $('btnPrint').addEventListener('click',()=>window.print());
 

@@ -22,7 +22,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can read whether a photo with a face is chosen and which ages are already done, set the age, have a picture computed at an age for the chosen face (only once the AI has been downloaded) and show a computed picture. It cannot choose photos, download the AI, save or delete pictures.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-nJhVhN5U73syjGSyczvDkbQfYgt1ht0AR4byD4FyEpE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-r+RCy1Kj04GCm/sSN6wLExHqLVZfe4rm6+druviM+nY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -243,7 +243,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version f8672406febb</p>
+  <p class="footer-version">Version ef26c20ed477</p>
   <!-- footer:end -->
 </footer>
 
@@ -251,6 +251,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
 <script src="../assets/shared/gif.js"></script>
 <script src="aging.js"></script>
 <script src="../assets/common.js"></script>
+<script src="../assets/shared/mediapipe.js"></script>
 <script>
 (function(){
 'use strict';
@@ -271,12 +272,12 @@ Tools.i18n({
     'dl.confirm':'Für das Gesicht braucht die App einmalig KI-Modelle (etwa {mb} MB) von Hugging Face und Google. Das Foto bleibt auf dem Gerät. Jetzt laden?',
     'models.have':'Heruntergeladen: {mb} MB.','models.confirmDel':'Die heruntergeladenen KI-Modelle löschen? Beim nächsten Bild lädt die App sie neu.',
     'models.deleted':'Modelle gelöscht.',
-    'res.saved':'Gespeichert.','res.shareFail':'Teilen hat nicht geklappt.','res.shareAgain':'Bild ist bereit – nochmal auf Teilen tippen.','res.file':'gesicht-{n}-jahre',
+    'res.saved':'Gespeichert.','res.file':'gesicht-{n}-jahre',
     'mcp.age':'Alter eingestellt','mcp.create':'Bild berechnet','mcp.show':'Bild gezeigt',
     'viewer.photo':'Foto','viewer.pos':'{i} / {n}',
     'all.busy':'Bild {i} von {n} …','all.done':'Alle Alter fertig.','all.stopping':'Stoppt nach diesem Bild …','all.stopped':'Gestoppt.',
     'gif.busy':'Erstelle GIF: Bild {i} von {n} …','gif.fail':'Das GIF ließ sich nicht erstellen.','gif.file':'gesicht-altern',
-    'gif.shareAgain':'GIF ist bereit – nochmal auf Teilen tippen.'},
+    },
   en:{title:'Face Aging',sub:'How you might look at 10, 40 or 80 – the AI runs on your device.',
     'photo.h':'Choose a photo','photo.pick':'Choose photo','photo.hint':'A photo with the face clearly visible – best from the front.',
     'photo.camera':'Take photo','photo.camera2':'New photo','zoom.before':'Enlarge photo','zoom.after':'Enlarge created picture',
@@ -302,13 +303,13 @@ Tools.i18n({
     'models.have':'Downloaded: {mb} MB.','models.confirmDel':'Delete the downloaded AI models? The app downloads them again for the next picture.',
     'models.deleted':'Models deleted.',
     'res.save':'Save picture (JPG)','res.share':'Share picture …','tb.save':'Save','tb.share':'Share',
-    'res.saved':'Saved.','res.shareFail':'Sharing did not work.','res.shareAgain':'Picture is ready – tap Share again.','res.file':'face-{n}-years',
+    'res.saved':'Saved.','res.file':'face-{n}-years',
     'mcp.age':'age set','mcp.create':'picture created','mcp.show':'picture shown',
     'run.all':'Create all ages','run.stop':'Stop',
     'all.busy':'Picture {i} of {n} …','all.done':'All ages done.','all.stopping':'Stopping after this picture …','all.stopped':'Stopped.',
     'gif.hint':'All created ages as an animation:','gif.save':'Save GIF','gif.share':'Share GIF …','tb.gif':'GIF',
     'gif.busy':'Creating GIF: picture {i} of {n} …','gif.fail':'The GIF could not be created.','gif.file':'face-aging',
-    'gif.shareAgain':'GIF is ready – tap Share again.'}
+    }
 });
 const t=Tools.t, $=Tools.$;
 const LS='face-aging.settings.v1';
@@ -374,17 +375,9 @@ async function cached(url){try{return !!await caches.match(url);}catch(_){return
 async function missingBytes(){
   let n=0;
   for(const m of Object.values(Aging.MODELS)) if(!await cached(m.url)) n+=m.bytes;
-  if(!await cached(Aging.FACE_MODEL.url)) n+=Aging.FACE_MODEL.bytes;
+  n+=await MediaPipe.missing(['face'],{engine:false})*1e6;
   if(n&&!await cached(ENGINE_URL)) n+=27*MB;
   return n;
-}
-// On the very first visit the service worker may not control the page yet – a worker started now would load the
-// engines past its cache, and they would be missing offline. Wait for it a moment (not forever: no service worker, private mode).
-async function offlineReady(){
-  const sw=navigator.serviceWorker;
-  if(!sw||sw.controller)return;
-  const got=await Promise.race([new Promise(r=>sw.addEventListener('controllerchange',()=>r(true),{once:true})),new Promise(r=>setTimeout(()=>r(false),5000))]);
-  Tools.diag.log('service worker',{controls:got});
 }
 let consent=false;   // asked in this visit (also when the cache could not keep the models)
 async function askDownload(){
@@ -394,13 +387,12 @@ async function askDownload(){
     Tools.diag.log('download declined'); return false;
   }
   consent=true; Tools.diag.log('download accepted',{mb:Math.round(n/MB)});
-  if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().then(p=>Tools.diag.log('storage persist',p)).catch(()=>{});
   return true;
 }
 async function refreshModels(){
   let n=0;
   for(const m of Object.values(Aging.MODELS)) if(await cached(m.url)) n+=m.bytes;
-  if(await cached(Aging.FACE_MODEL.url)) n+=Aging.FACE_MODEL.bytes;
+  n+=(await MediaPipe.have(['face'],{engine:false})).mb*1e6;
   $('modelsInfo').textContent=n?t('models.have',{mb:Tools.fmt(Math.round(n/MB),0)}):t('models.none');
   $('btnDelModels').disabled=!n;
   const miss=await missingBytes();
@@ -409,6 +401,7 @@ async function refreshModels(){
 $('btnDelModels').addEventListener('click',async()=>{
   if(!await Tools.confirm(t('models.confirmDel'),{action:'delete'})) return;
   try{await caches.delete(Aging.CACHE);}catch(_){}
+  await MediaPipe.remove(['face'],{engine:false});
   if(ageWorker&&!busy){ageWorker.terminate();ageWorker=null;}
   if(faceWorker&&!busy){faceWorker.terminate();faceWorker=null;faceReady=null;}
   consent=false;
@@ -445,7 +438,7 @@ function loadFaces(){
   return promise;
 }
 async function detect(bitmap){
-  if(!faceWorker) await offlineReady();
+  if(!faceWorker) await MediaPipe.controlled();
   await loadFaces();
   const b=await createImageBitmap(bitmap);
   const id=++faceSeq;
@@ -570,7 +563,7 @@ async function create(age){
   try{
     const small=canvas(Aging.SIZE,Aging.SIZE); const sg=small.getContext('2d'); sg.imageSmoothingQuality='high'; sg.drawImage(crop,0,0,Aging.SIZE,Aging.SIZE);
     const image=Aging.toInput(sg.getImageData(0,0,Aging.SIZE,Aging.SIZE).data,Aging.SIZE);
-    if(!ageWorker) await offlineReady();
+    if(!ageWorker) await MediaPipe.controlled();
     const id=++ageSeq;
     const res=await new Promise((resolve,reject)=>{
       ageWaiting.set(id,{resolve,reject,
@@ -695,13 +688,7 @@ $('btnShare').addEventListener('click',async()=>{
   const ready=shareReady&&shareReady.age===shown;
   const file=ready?shareReady.file:await resultFile();
   shareReady={age:shown,file};
-  try{await navigator.share({files:[file],title:file.name});runStatus('');}
-  catch(e){
-    Tools.diag.log('share',e);
-    if(e.name==='AbortError') runStatus('');
-    else if(e.name==='NotAllowedError'&&!ready) runStatus(t('res.shareAgain'));
-    else runStatus(t('res.shareFail'),true);
-  }
+  await Tools.share({files:[file],title:file.name},{status:runStatus,slow:!ready});
 });
 
 /* ---------- GIF: every created age in order, with the age written on it (assets/shared/gif.js) ---------- */
@@ -746,13 +733,7 @@ $('btnGif').addEventListener('click',()=>withGif(async file=>{Tools.download(fil
 $('btnGifShare').addEventListener('click',()=>{
   const ready=!!gifCache;
   withGif(async file=>{
-    try{await navigator.share({files:[file],title:file.name});runStatus('');}
-    catch(e){
-      Tools.diag.log('share gif',e);
-      if(e.name==='AbortError') runStatus('');
-      else if(e.name==='NotAllowedError'&&!ready) runStatus(t('gif.shareAgain'));   // building took too long for the tap
-      else runStatus(t('res.shareFail'),true);
-    }
+    await Tools.share({files:[file],title:file.name},{status:runStatus,slow:!ready});
   });
 });
 

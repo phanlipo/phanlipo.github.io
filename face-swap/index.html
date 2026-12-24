@@ -21,7 +21,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can read which faces are saved and how many are found in the picture, choose between swapping and a saved face, and set the mix, skin tone and soft edge. It cannot turn on the camera, take photos, save faces or download anything.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-hKtuvZW27t2KCL4u2te2uH04hOWSPSGjuIqnM162Yb8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-yBgDnwS13JRgOVTcQ7IbcJ2OgiAsbiF8vguXjLPq3LA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -230,11 +230,12 @@ dialog#photo img{display:block;width:100%;max-height:60dvh;object-fit:contain;bo
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 6ad610ea3ed3</p>
+  <p class="footer-version">Version cf26ebbedb9f</p>
   <!-- footer:end -->
 </footer>
 
 <script src="../assets/common.js"></script>
+<script src="../assets/shared/mediapipe.js"></script>
 <script src="../assets/shared/heic.js"></script>
 <script src="mesh.js"></script>
 <script src="swap.js"></script>
@@ -488,9 +489,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 
 /* ---------- Face detection: worker (MediaPipe) ---------- */
-const MODEL={url:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',mb:3.8};
-const ENGINE={url:new URL('../assets/vendor/mediapipe/wasm/vision_wasm_module_internal.wasm',location.href).href,mb:14.5};
-const ENGINE_CACHE='vendor:mediapipe@',MODEL_CACHE='face-swap-models';
+const MODELS=['face'];
 let worker=null,busy=false,ready=false,loadP=null,faces=[],means=[],facesAt=0,inferMs=0,imgSeq=0;
 const imgWait=new Map();
 // Small copy of the camera picture for the skin colours
@@ -522,17 +521,11 @@ function getWorker(){
   return worker;
 }
 function busyText(x){$('busy').hidden=!x;$('busy').textContent=x||'';}
-async function missingMb(){
-  let mb=0;
-  try{if(!await caches.match(MODEL.url))mb+=MODEL.mb;if(!await caches.match(ENGINE.url))mb+=ENGINE.mb;}
-  catch{mb=MODEL.mb+ENGINE.mb;}
-  return mb;
-}
 // Loads the detection once; asks before the first download. Resolves false if declined or failed.
 async function loadModel(){
   if(ready)return true;
   if(!loadP){
-    const mb=await missingMb();
+    const mb=await MediaPipe.missing(MODELS);
     if(ready)return true;
     if(!loadP){
       if(mb>0.01&&!await Tools.confirm(t('confirmDl',{mb:Tools.fmt(mb,1)}),{action:'download'})){Tools.diag.log('download declined');status();return false;}
@@ -540,6 +533,7 @@ async function loadModel(){
       if(!loadP){
         busyText(t('loadingEngine'));Tools.diag.log('loading model',{mb:Math.round(mb*10)/10});
         let res;const p=new Promise(r=>{res=r;});loadP={p,res};
+        await MediaPipe.controlled();
         getWorker().postMessage({type:'load'});
       }
     }
@@ -679,22 +673,19 @@ $('btnSave').addEventListener('click',()=>{
   Tools.toast(t('saved'));
 });
 $('btnShare').addEventListener('click',async()=>{
-  try{await navigator.share({files:[new File([photoBlob],photoName(),{type:'image/jpeg'})]});}
-  catch(e){if(e?.name!=='AbortError')Tools.diag.log('share error',{name:e?.name});}
+  await Tools.share({files:[new File([photoBlob],photoName(),{type:'image/jpeg'})]});
 });
 $('btnClose').addEventListener('click',()=>$('photo').close());
 
 /* ---------- Downloaded detection (menu) ---------- */
 async function refreshModels(){
-  let mb=0;
-  try{if(await caches.match(MODEL.url))mb+=MODEL.mb;if(await caches.match(ENGINE.url))mb+=ENGINE.mb;}catch{}
+  const {mb}=await MediaPipe.have(MODELS);
   $('modelsInfo').textContent=mb?t('models.have',{mb:Tools.fmt(mb,1)}):t('models.none');
   $('btnDelModels').disabled=!mb;
 }
 $('btnDelModels').addEventListener('click',async()=>{
   if(!await Tools.confirm(t('confirmDel'),{action:'delete'}))return;
-  await caches.delete(MODEL_CACHE);
-  for(const k of await caches.keys())if(k.startsWith(ENGINE_CACHE))await caches.delete(k);
+  await MediaPipe.remove(MODELS);
   if(worker){worker.terminate();worker=null;}
   ready=false;loadP=null;busy=false;faces=[];means=[];
   Tools.diag.log('models deleted');Tools.toast(t('deleted'));refreshModels();status();

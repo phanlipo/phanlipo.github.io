@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="voice-memo.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-/x2eCYZfJasnM7Wh4Lp3Tu2KlFd3IPeuvgaLjFkETFU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-rVbS9863DBs8Fc0vyi4r7rs9Jsrn5PXLJHJzvjaMHy0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -243,7 +243,7 @@ body.pip .memo .toolbar>button{min-height:44px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 231e446fdea2</p>
+  <p class="footer-version">Version 97d30c5fd6e7</p>
   <!-- footer:end -->
 </footer>
 
@@ -783,7 +783,6 @@ async function done(s) {
   saveText();
   addHist(said);
   if (s.engine === 'whisper') updateModelInfo();
-  try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (_) {}
   if (!settings.autoCopy) { setStatus('done', 'ok'); return; }
   const text = el.text.value;
   let ok = false;

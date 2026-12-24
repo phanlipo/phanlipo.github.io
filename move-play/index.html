@@ -21,7 +21,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can list the movement games and read the best scores. Playing is up to you.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-84TkWFV0PN0fUHxpfOn2Dt7mtfthb8zX1e7x48LdZOE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-zBa7bzwMTees3Rc3l2CBqeNvTpVzWD4RdoCT44ostRY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -313,11 +313,12 @@ main{max-width:1200px;width:100%;margin-inline:auto;padding:8px;display:flex;fle
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 226df459e627</p>
+  <p class="footer-version">Version a5dd87ef2c08</p>
   <!-- footer:end -->
 </footer>
 
 <script src="../assets/common.js"></script>
+<script src="../assets/shared/mediapipe.js"></script>
 <script src="../assets/shared/speech.js"></script>
 <script src="../assets/shared/speech-ui.js"></script>
 <script src="motion.js"></script>
@@ -487,9 +488,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 
 /* ---------- Body detection: worker (MediaPipe) ---------- */
-const MODEL={url:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',mb:5.8};
-const ENGINE={url:new URL('../assets/vendor/mediapipe/wasm/vision_wasm_module_internal.wasm',location.href).href,mb:14.5};
-const MODEL_CACHE='move-play-models';
+const MODELS=['pose'];
 let worker=null,ready=false,pending=null,busy=false,inferMs=0,results=0,delegate='',workerPoses=1,lastPoses=0;
 function getWorker(){
   if(worker)return worker;
@@ -512,27 +511,11 @@ function getWorker(){
 }
 function resetWorker(){worker?.terminate();worker=null;ready=false;pending=null;busy=false;}
 function busyText(x){$('busy').hidden=!x;$('busy').textContent=x||'';}
-async function missingMb(){
-  let mb=0;
-  try{
-    if(!await caches.match(MODEL.url))mb+=MODEL.mb;
-    if(!await caches.match(ENGINE.url))mb+=ENGINE.mb;
-  }catch{mb=MODEL.mb+ENGINE.mb;}
-  return mb;
-}
-// On the very first visit the service worker takes over the page only shortly after loading. The worker must
-// start under it – otherwise the engine (14.5 MB) bypasses its cache and is missing offline later.
-async function controlled(){
-  const sw=navigator.serviceWorker;
-  if(!sw||sw.controller)return;
-  await Promise.race([new Promise(r=>sw.addEventListener('controllerchange',r,{once:true})),new Promise(r=>setTimeout(r,4000))]);
-  if(!sw.controller)Tools.diag.log('worker starts without service worker');
-}
 // Loads the detection once; asks before the first download. Resolves true when ready.
 async function loadModel(n){
   if(ready){if(workerPoses!==n){workerPoses=n;worker.postMessage({type:'options',parts:n});}return true;}
   if(!pending){
-    const mb=await missingMb();
+    const mb=await MediaPipe.missing(MODELS);
     if(mb>0.01&&!await Tools.confirm(t('confirmDl',{mb:Tools.fmt(mb,1)}), { action: 'download' })){Tools.diag.log('download declined');return 'declined';}
     if(ready)return loadModel(n);
     if(!pending){
@@ -540,7 +523,7 @@ async function loadModel(n){
       Tools.diag.log('loading model',{mb:Math.round(mb*10)/10,gpu:s.gpu});
       const p=new Promise((res,rej)=>{pending={res,rej};});
       pending.p=p;
-      await controlled();
+      await MediaPipe.controlled();
       workerPoses=n;
       getWorker().postMessage({type:'load',gpu:s.gpu,parts:n});
     }
@@ -558,22 +541,13 @@ async function infer(){
   }catch(e){busy=false;}
 }
 async function refreshModels(){
-  let have=[],bytes=0;
-  try{
-    for(const [u,name] of [[ENGINE.url,'models.engine'],[MODEL.url,'models.model']]){
-      const r=await caches.match(u);
-      if(r){have.push(t(name));bytes+=(await r.clone().arrayBuffer()).byteLength;}
-    }
-  }catch{}
-  $('modelsInfo').textContent=have.length?t('models.have',{list:have.join(', '),mb:Tools.fmt(bytes/1048576,1)}):t('models.none');
+  const h=await MediaPipe.have(MODELS),have=[h.engine&&t('models.engine'),h.names.length&&t('models.model')].filter(Boolean);
+  $('modelsInfo').textContent=have.length?t('models.have',{list:have.join(', '),mb:Tools.fmt(h.mb,1)}):t('models.none');
   $('btnDelModels').disabled=!have.length;
 }
 $('btnDelModels').addEventListener('click',async()=>{
   if(!await Tools.confirm(t('models.confirm'), { action: 'delete' }))return;
-  try{
-    await caches.delete(MODEL_CACHE);
-    for(const k of await caches.keys())if(k.startsWith('vendor:mediapipe@'))await caches.delete(k);
-  }catch{}
+  await MediaPipe.remove(MODELS);
   resetWorker();
   Tools.diag.log('models deleted');Tools.toast(t('deleted'));refreshModels();
 });

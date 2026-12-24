@@ -249,6 +249,8 @@ test.describe('with the fake face worker and the tiny models', () => {
     await page.locator('#age').fill('10');
     await page.click('#btnRun');
     await expect(created(page)).toHaveText(['10 Jahre', '70 Jahre']);
+    // The picture is stored in the background (PNG first) – reload only when it is there
+    await expect.poll(() => page.evaluate(() => Tools.keep.names())).toContain('r-10');
 
     const questions = [];
     await onDialog(page, d => { questions.push(d.message()); d.accept(); });

@@ -466,6 +466,17 @@ test.describe('HEIC decoder cannot load', () => {
   });
 });
 
+test('the PDF goes on to “PDF bearbeiten”; the scans stay here', async ({ page }) => {
+  await page.goto(URL_);
+  await expect(page.locator('#btnToEdit')).toBeDisabled();
+  await addPhotos(page, [file((await photo(page)).png)]);
+  await page.click('#btnToEdit');
+  await expect(page).toHaveURL(/\/pdf-edit\//);
+  await expect(page.locator('#pages li')).toHaveCount(1);
+  await page.goto(URL_);
+  await expect(page.locator('#pages li')).toHaveCount(1);
+});
+
 test('works offline: add a photo and save the PDF', async ({ page, context }) => {
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.reload();

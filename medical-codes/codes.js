@@ -8,51 +8,10 @@
 (function (root) {
   'use strict';
 
-  /* ---------- ZIP (central directory; stored and deflate via DecompressionStream) ---------- */
-  const u16 = (v, o) => v.getUint16(o, true);
-  const u32 = (v, o) => v.getUint32(o, true);
   const fail = (code, msg) => Object.assign(new Error(msg || code), { code });
-  const isZip = async blob => {
-    const b = new Uint8Array(await blob.slice(0, 4).arrayBuffer());
-    return b[0] === 0x50 && b[1] === 0x4b && b[2] === 3 && b[3] === 4;
-  };
-  async function zipEntries(blob) {
-    const tail = Math.min(blob.size, 65557);
-    const end = new DataView(await blob.slice(blob.size - tail).arrayBuffer());
-    let eocd = -1;
-    for (let i = end.byteLength - 22; i >= 0; i--) if (u32(end, i) === 0x06054b50) { eocd = i; break; }
-    if (eocd < 0) throw fail('zip');
-    const count = u16(end, eocd + 10), size = u32(end, eocd + 12), offset = u32(end, eocd + 16);
-    if (offset === 0xffffffff || count === 0xffff) throw fail('zip64');
-    const cd = new DataView(await blob.slice(offset, offset + size).arrayBuffer());
-    const entries = [];
-    for (let p = 0, i = 0; i < count && p + 46 <= cd.byteLength; i++) {
-      if (u32(cd, p) !== 0x02014b50) throw fail('zip');
-      const flags = u16(cd, p + 8), method = u16(cd, p + 10);
-      const csize = u32(cd, p + 20), usize = u32(cd, p + 24);
-      const nlen = u16(cd, p + 28), xlen = u16(cd, p + 30), clen = u16(cd, p + 32);
-      const local = u32(cd, p + 42);
-      const raw = new Uint8Array(cd.buffer, cd.byteOffset + p + 46, nlen);
-      // Bit 11: UTF-8 names; otherwise CP437 – umlauts in BfArM names are rare, Latin-1 is close enough
-      const name = new TextDecoder(flags & 0x800 ? 'utf-8' : 'iso-8859-1').decode(raw);
-      if (csize === 0xffffffff || local === 0xffffffff) throw fail('zip64');
-      entries.push({ name, method, csize, usize, local, encrypted: !!(flags & 1) });
-      p += 46 + nlen + xlen + clen;
-    }
-    return entries;
-  }
-  async function zipData(blob, e) {
-    if (e.encrypted) throw fail('encrypted');
-    const h = new DataView(await blob.slice(e.local, e.local + 30).arrayBuffer());
-    if (u32(h, 0) !== 0x04034b50) throw fail('zip');
-    const start = e.local + 30 + u16(h, 26) + u16(h, 28);
-    const part = blob.slice(start, start + e.csize);
-    if (e.method === 0) return part;
-    if (e.method !== 8) throw fail('zip', 'method ' + e.method);
-    if (typeof DecompressionStream === 'undefined') throw fail('deflate');
-    try { return await new Response(part.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob(); }
-    catch (err) { throw fail('zip', err.message); }
-  }
+  // ZIP errors (assets/shared/zip.js) as the page words them
+  const ZIP_ERR = { noZip: 'zip', badZip: 'zip', zipMethod: 'zip', noInflate: 'deflate' };
+  const unzip = p => p.catch(e => { throw fail(ZIP_ERR[e.code] || e.code, e.message); });
 
   /* ---------- Text decoding ---------- */
   async function decodeText(blob, isXml) {
@@ -401,15 +360,15 @@
   /* ---------- Whole files ---------- */
   async function readBlob(blob, name, out, depth, onProgress) {
     const lower = name.toLowerCase();
-    if (depth < 3 && (lower.endsWith('.zip') || await isZip(blob))) {
-      const entries = await zipEntries(blob);
+    if (depth < 3 && (lower.endsWith('.zip') || await Zip.is(blob))) {
+      const entries = await unzip(Zip.list(blob));
       // Biggest first is not needed; the order of the archive keeps related files together
       for (const e of entries) {
         const n = e.name.toLowerCase();
-        if (n.endsWith('/') || /(^|\/)(__macosx|\._)/.test(n)) continue;
+        if (/(^|\/)(__macosx|\._)/.test(n)) continue;
         if (!/\.(xml|txt|zip)$/.test(n) || /liesmich|readme/.test(n)) continue;
         onProgress && onProgress({ step: 'unzip', file: e.name.replace(/^.*\//, '') });
-        await readBlob(await zipData(blob, e), e.name, out, depth + 1, onProgress);
+        await readBlob(await unzip(Zip.read(blob, e)), e.name, out, depth + 1, onProgress);
       }
       return;
     }
@@ -438,5 +397,5 @@
     return out;
   }
 
-  root.MedCodes = { readFile, parseClaML, parseTxt, zipEntries, guessTitle, isCode, textOf };
+  root.MedCodes = { readFile, parseClaML, parseTxt, guessTitle, isCode, textOf };
 })(typeof self !== 'undefined' ? self : this);

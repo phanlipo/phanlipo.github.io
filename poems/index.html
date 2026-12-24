@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="poems.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-vgs+pFxRoUGBQx8AofBzLoU4rSH6M4+jGkUAseORsYQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-rUOTjhKJ5ApR3/AyYOtd/lCFlGT2+8nu817AytUsiG8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -234,7 +234,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version ffcf5e3c9539</p>
+  <p class="footer-version">Version 4c4a42b07a86</p>
   <!-- footer:end -->
 </footer>
 
@@ -426,8 +426,7 @@ $('btnCopy').addEventListener('click',async()=>{ if(current) Tools.toast(await T
 if('share' in navigator) $('btnShare').hidden=false;
 $('btnShare').addEventListener('click',async()=>{
   if(!current) return;
-  try{ await navigator.share({title:current.title,text:poemText(current)}); }
-  catch(e){ if(e.name!=='AbortError') Tools.diag.log('share failed',e.name); }
+  await Tools.share({title:current.title,text:poemText(current)});
 });
 $('btnPrint').addEventListener('click',()=>window.print());
 

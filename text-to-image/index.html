@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="text-to-image.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-DXTiQecdS7XzSuXdQ2jld4lv8qToy+fhWyLOKkepjD0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-nlLu+kA7yA9Dn429ag75w5mwG9jKomfMCkvBJdNl46s='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -39,8 +39,6 @@ textarea#prompt{min-height:110px}
 .examples{margin-block:8px 4px}
 .hint{font-size:14px;color:var(--muted);margin:4px 0 10px}
 .status{font-size:14px;margin-block:8px 0;min-height:1.4em}
-.status.err{color:var(--err)}
-.status.ok{color:var(--ok)}
 progress{width:100%;margin-block-start:8px}
 #needs{margin-block-start:10px}
 .picture{display:grid;place-items:center;margin-block-end:8px}
@@ -205,7 +203,7 @@ progress{width:100%;margin-block-start:8px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version f90ec139f331</p>
+  <p class="footer-version">Version 372399124c29</p>
   <!-- footer:end -->
 </footer>
 
@@ -233,7 +231,7 @@ Tools.i18n({
     'crash.download': 'Beim letzten Mal wurde der Download nicht beendet – die Seite wurde geschlossen oder ist abgestürzt. Bereits geladene Dateien bleiben gespeichert; beim nächsten Bild geht es weiter.',
     'crash.run': 'Beim letzten Mal ist die Seite beim Malen beendet worden – vermutlich reichte der Arbeitsspeicher nicht. Andere Apps schließen (oder das Gerät neu starten) und noch einmal versuchen.',
     picAlt: 'Erzeugtes Bild: {p}', meta: '{p} · {s} s', fileName: 'bild',
-    markText: 'KI-generiert', saved: 'Bild gespeichert', shareFail: 'Teilen nicht möglich', reused: 'Beschreibung übernommen',
+    markText: 'KI-generiert', saved: 'Bild gespeichert', reused: 'Beschreibung übernommen',
     noHist: 'Noch keine Bilder.', delEntry: 'Bild löschen', deleted: 'Bild gelöscht', confirmClear: 'Alle {n} Bilder im Verlauf löschen?',
     confirmModel: 'Das heruntergeladene Modell löschen (ca. {size})? Beim nächsten Bild wird es neu geladen.', modelDeleted: 'Modell gelöscht',
     busy: 'Bitte warten, bis das Bild fertig ist.', fromHistory: 'Aus dem Verlauf',
@@ -267,7 +265,7 @@ Tools.i18n({
     'crash.run': 'Last time the page was closed while painting – probably there was not enough memory. Close other apps (or restart the device) and try again.',
     picAlt: 'Generated picture: {p}', meta: '{p} · {s} s', fileName: 'picture',
     mark: 'AI label in the corner<small>“AI-generated” at the bottom right of the picture – also when saving and sharing. In the history the picture stays without it.</small>',
-    markText: 'AI-generated', saved: 'Picture saved', shareFail: 'Sharing not possible', reused: 'Description taken over',
+    markText: 'AI-generated', saved: 'Picture saved', reused: 'Description taken over',
     noHist: 'No pictures yet.', delEntry: 'Delete picture', deleted: 'Picture deleted', confirmClear: 'Delete all {n} pictures in the history?',
     confirmModel: 'Delete the downloaded model (approx. {size})? It is downloaded again with the next picture.', modelDeleted: 'Model deleted',
     busy: 'Please wait until the picture is finished.', fromHistory: 'From the history',
@@ -569,7 +567,7 @@ $('btnShare').hidden = !canShareFiles();
 $('btnShare').addEventListener('click', async () => {
   const f = await pictureFile();
   if (!f) return;
-  try { await navigator.share({ files: [f] }); } catch (e) { if (e.name !== 'AbortError') { Tools.diag.log('share failed', { error: e.name }); toast(t('shareFail')); } }
+  await Tools.share({ files: [f] });
 });
 $('btnReuse').addEventListener('click', () => {
   if (!current) return;

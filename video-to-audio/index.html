@@ -22,7 +22,7 @@
 <meta name="tool:share-target" content="video/*, .mp4, .m4v, .mov, .webm, .mkv, .3gp">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-HWn1/0kjRfNT4mZfdje0yD6ncIkhePSKfr6bxTSor3Y='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-AfzTFff5uLyeU6Z6AopCx+lemtkPfvo+oZecnchOO04='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -40,9 +40,6 @@ fieldset{border:0;margin:0 0 8px;padding:0;min-width:0}
 legend{font-size:13px;color:var(--muted);font-weight:600;padding:0;margin-block-end:4px}
 .btn.big{width:100%;min-height:54px;font-size:18px}
 .status{font-size:14px;margin-block:8px 0;min-height:1.4em}
-.status.err{color:var(--err)}
-.status.ok{color:var(--ok)}
-.status.warn{color:var(--warn)}
 audio{display:block;width:100%;margin-block:10px}
 .meta-line{font-size:13px;color:var(--muted);margin-block:8px 0;overflow-wrap:anywhere}
 .tags{margin-block:4px 12px}
@@ -108,6 +105,7 @@ audio{display:block;width:100%;margin-block:10px}
     <div class="row">
       <button type="button" class="btn primary" id="btnSave"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg><span data-i18n="save">Audio speichern</span></button>
       <button type="button" class="btn" id="btnShare" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#share"/></svg><span data-i18n="share">Teilen …</span></button>
+      <button type="button" class="btn" id="btnToText"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#file-text"/></svg><span data-i18n="toText">In Text umwandeln</span></button>
     </div>
     <p class="meta-line" id="resultMeta"></p>
     <p class="meta-line" id="resultTags"></p>
@@ -213,14 +211,14 @@ audio{display:block;width:100%;margin-block:10px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 49b58cb8f6df</p>
+  <p class="footer-version">Version c5723856899e</p>
   <!-- footer:end -->
 </footer>
 
 <script src="../assets/common.js"></script>
 <script type="module">
 import * as MB from '../assets/vendor/mediabunny/mediabunny.min.mjs';
-const { $, load, save, toast, fmt, takeSharedFile } = Tools;
+const { $, load, save, fmt, takeSharedFile } = Tools;
 /* ---------- Texts (German in the HTML; dynamic texts here) ---------- */
 Tools.i18n({
   de: {
@@ -230,7 +228,7 @@ Tools.i18n({
     doneFallback: 'Fertig. Die Tonspur ließ sich nicht unverändert übernehmen und wurde als WAV gespeichert.',
     'e.invalid': 'Das ist kein lesbares Video.', 'e.noaudio': 'Dieses Video hat keine Tonspur.',
     'e.decode': 'Dieser Browser kann den Ton dieses Videos ({codec}) nicht dekodieren – bitte „Original“ wählen.',
-    failed: 'Fehlgeschlagen: {m}', shareFail: 'Teilen nicht möglich', saved: 'Gespeichert',
+    failed: 'Fehlgeschlagen: {m}', saved: 'Gespeichert',
     loadingMp3: 'Lade den MP3-Encoder …', 'e.mp3load': 'Der MP3-Encoder ließ sich nicht laden. Bitte einmal mit Internet öffnen – danach geht MP3 auch offline.',
     'mcp.info': 'Video gelesen', 'mcp.extract': 'Tonspur herausgezogen',
     coverFrame: 'Standbild nach {s} s', coverVideo: 'Cover aus dem Video', coverMaking: 'Erstelle das Standbild …', coverNone: 'Kein Bild verfügbar',
@@ -242,14 +240,14 @@ Tools.i18n({
     'f.original': 'Original<small>The sound track is taken over unchanged – no quality loss, fast. Usually .m4a (AAC), .ogg for WebM videos.</small>',
     'f.wav': 'WAV<small>Uncompressed, works in every editing and audio program. Much larger file.</small>',
     'f.mp3': 'MP3<small>Plays on every device. Re-encoded (192 kbit/s) – slightly below the original, takes a little longer.</small>',
-    run: 'Extract audio', 'h.result': 'Audio file', save: 'Save audio', share: 'Share …',
+    run: 'Extract audio', 'h.result': 'Audio file', save: 'Save audio', share: 'Share …', toText: 'Convert to text',
     fileInfo: '“{f}” · {mb} MB', reading: 'Reading the video …', info: 'Sound track: {codec}, {ch}, {rate} kHz · {dur}',
     mono: 'mono', stereo: 'stereo', channels: '{n} channels',
     working: 'Extracting the sound track … {p} %', decoding: 'Decoding the sound …', done: 'Done.',
     doneFallback: 'Done. The sound track could not be taken over unchanged and was saved as WAV.',
     'e.invalid': 'This is not a readable video.', 'e.noaudio': 'This video has no sound track.',
     'e.decode': 'This browser cannot decode the sound of this video ({codec}) – please choose “Original”.',
-    failed: 'Failed: {m}', shareFail: 'Sharing is not possible', saved: 'Saved',
+    failed: 'Failed: {m}', saved: 'Saved',
     loadingMp3: 'Loading the MP3 encoder …', 'e.mp3load': 'The MP3 encoder could not be loaded. Please open it once with internet – after that MP3 works offline too.',
     'mcp.info': 'video read', 'mcp.extract': 'sound track extracted',
     'tags.summary': 'Title, artist & cover', 'tags.title': 'Title', 'tags.artist': 'Artist', 'tags.album': 'Album',
@@ -598,11 +596,12 @@ $('btnSave').addEventListener('click', () => {
 // Chrome on Android only shares files with MIME types from its own list: .m4a must be "audio/x-m4a",
 // with "audio/mp4" share() fails with NotAllowedError (canShare() does not check this).
 const shareFile = f => f.type === 'audio/mp4' ? new File([f], f.name, { type: 'audio/x-m4a' }) : f;
+// The speech recognition of „Sprache in Text“ takes the audio over (on the device)
+$('btnToText').addEventListener('click', () => { if (result) Tools.handOff('voice-transcriber', result.file); });
 $('btnShare').addEventListener('click', async () => {
   if (!result) return;
   const f = shareFile(result.file);
-  try { await navigator.share({ files: [f], title: f.name }); Tools.diag.log('shared', { type: f.type }); }
-  catch (e) { if (e.name !== 'AbortError') { Tools.diag.log('share failed', { name: e.name, type: f.type }); toast(t('shareFail')); } }
+  await Tools.share({ files: [f], title: f.name });
 });
 
 const drop = $('drop');

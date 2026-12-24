@@ -31,17 +31,6 @@ window.SBExport = (() => {
   }
 
   /* ---------- PDF ---------- */
-  let libP = null;
-  function pdfLib() {
-    if (window.PDFLib) return Promise.resolve(window.PDFLib);
-    return libP || (libP = new Promise((resolve, reject) => {
-      const s = document.createElement('script');
-      s.src = '../assets/vendor/pdf-lib/pdf-lib.min.js';
-      s.onload = () => (window.PDFLib ? resolve(window.PDFLib) : reject(Object.assign(new Error('PDFLib missing'), { code: 'pdfLib' })));
-      s.onerror = () => { libP = null; s.remove(); reject(Object.assign(new Error('pdf-lib could not be loaded'), { code: 'pdfLib' })); };
-      document.head.append(s);
-    }));
-  }
   async function slideJpeg(o, i, short) {
     const { w, h } = SBRender.size(o.board.format, short);
     const c = canvas(w, h);
@@ -68,7 +57,7 @@ window.SBExport = (() => {
     return out;
   }
   async function pdf(o) {
-    const lib = await pdfLib();
+    const lib = await PdfLib.load();
     const doc = await lib.PDFDocument.create();
     doc.setTitle(o.board.title || 'Storyboard'); doc.setCreator('phanlipo.github.io'); doc.setProducer('pdf-lib');
     const n = o.board.slides.length;

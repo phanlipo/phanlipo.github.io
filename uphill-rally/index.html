@@ -33,13 +33,9 @@
 :root{--accent:#1f6f8b;--accent-text:#ffffff;--coin:#9a6a00}
 @media (prefers-color-scheme: dark){:root{--accent:#6cc3e0;--accent-text:#06202a;--coin:#f2c14e}}
 main{display:flex;flex-direction:column}
-.hud{display:flex;align-items:center;gap:8px;padding:4px max(8px,env(safe-area-inset-right)) 4px max(8px,env(safe-area-inset-left));
-  font-variant-numeric:tabular-nums}
-.hud p{margin:0}
-.hud .dist{flex:1;text-align:center;font-size:22px;font-weight:800;color:var(--accent)}
-.hud .coins{display:flex;align-items:center;gap:4px;font-weight:700;color:var(--coin);min-width:4.5em}
-.hud .fuel{display:grid;gap:2px;width:min(30vw,120px);font-size:12px;color:var(--muted);text-align:end}
-.hud .btn.icon{border-radius:50%}
+.game-hud .dist{flex:1;text-align:center;font-size:22px;font-weight:800;color:var(--accent)}
+.game-hud .coins{display:flex;align-items:center;gap:4px;font-weight:700;color:var(--coin);min-width:4.5em}
+.game-hud .fuel{display:grid;gap:2px;width:min(30vw,120px);font-size:12px;color:var(--muted);text-align:end}
 .world{position:relative;flex:1;min-height:240px;overflow:hidden}
 .world>canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;
   -webkit-touch-callout:none}
@@ -56,25 +52,17 @@ body:not(.playing) .world>canvas:focus-visible{outline:2px solid var(--accent);o
 .pedal.gas{border-color:var(--accent)}
 @media (max-height:520px){.pedal{min-height:64px;width:min(22%,150px);font-size:14px}.pedal .ic{width:24px;height:24px}}
 .pedal[aria-pressed="true"]{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
-.panel{position:absolute;inset:0;margin:auto;width:min(380px,calc(100% - 24px));height:fit-content;max-height:calc(100% - 20px);overflow:auto;
-  display:grid;gap:10px;padding:16px;border-radius:14px;background:color-mix(in srgb,var(--surface) 96%,transparent);
-  border:1px solid var(--border);box-shadow:0 6px 24px rgba(0,0,0,.18);text-align:center}
-.panel[hidden],.panel [hidden]{display:none}
-.panel h2{margin:0;font-size:22px}
-.panel p{margin:0}
-.panel .part{display:grid;gap:10px}
-.panel .big{font-size:40px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;color:var(--accent)}
-.panel .muted{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
-.panel .btn.primary{min-height:52px;font-size:17px;font-weight:600}
+.game-panel{width:min(380px,calc(100% - 24px));max-height:calc(100% - 20px);gap:10px}
+.game-panel .part{display:grid;gap:10px}
 .wallet{display:flex;align-items:center;justify-content:center;gap:6px;font-size:20px;font-weight:800;color:var(--coin);font-variant-numeric:tabular-nums}
 .stepper{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .stepper .name{margin:0;font-size:18px;font-weight:700;text-align:center}
 .stage-lock{display:grid;gap:6px}
 /* Garage: the panel fills the whole area (scrolls inside if needed), the drive button stays at the bottom */
 .world{container:world/size}
-.panel.full{inset:0;margin:0;width:auto;height:auto;max-height:none;border-radius:0;border:0;box-shadow:none;background:var(--bg);
+.game-panel.full{inset:0;margin:0;width:auto;height:auto;max-height:none;border-radius:0;border:0;box-shadow:none;background:var(--bg);
   align-content:start;padding:10px max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left))}
-.panel.full>h2{display:none}
+.game-panel.full>h2{display:none}
 .garage{grid-template-columns:minmax(0,1fr);gap:10px;align-content:start}
 .g-box{display:grid;gap:6px;padding:8px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
 .preview{width:100%;height:96px;display:block}
@@ -97,23 +85,23 @@ body:not(.playing) .world>canvas:focus-visible{outline:2px solid var(--accent);o
     grid-template-rows:auto auto auto 1fr}
   .garage .wallet{grid-area:wallet}.g-car{grid-area:car}.g-stage{grid-area:stage;align-self:start}.ups{grid-area:ups;align-self:start}.g-go{grid-area:go;align-self:end}
 }
-@container world (max-height:420px) and (min-width:560px){.preview{height:64px}.g-box{gap:4px}.garage{gap:8px}.panel.full{padding-top:6px}
+@container world (max-height:420px) and (min-width:560px){.preview{height:64px}.g-box{gap:4px}.garage{gap:8px}.game-panel.full{padding-top:6px}
   .garage{grid-template-areas:"car stage" "car ups" "wallet go";grid-template-rows:auto auto auto}
   .g-car{align-self:start}.garage .wallet{align-self:center;padding-bottom:6px}.g-stage .muted{font-size:13px;line-height:1.35}
-  .g-go{padding:4px 0 max(6px,env(safe-area-inset-bottom))}.panel .g-go .btn.primary{min-height:46px}
+  .g-go{padding:4px 0 max(6px,env(safe-area-inset-bottom))}.game-panel .g-go .btn.primary{min-height:46px}
   .ups li{grid-template-columns:minmax(0,1fr) auto;padding:6px 8px}.ups li>.ic.big{display:none}.ups .btn{grid-column:auto;width:auto;padding-inline:10px}}
 @container world (max-width:559px) and (max-height:720px){.preview{height:78px}.g-box{gap:4px;padding:6px 8px}.ups li{padding:6px 8px}}
 /* Big screens: a centred card over the hills */
 @container world (min-width:900px) and (min-height:620px){
-  .panel.full{inset:24px;margin:auto;width:min(880px,100%);height:fit-content;max-height:calc(100% - 48px);border-radius:14px;
+  .game-panel.full{inset:24px;margin:auto;width:min(880px,100%);height:fit-content;max-height:calc(100% - 48px);border-radius:14px;
     border:1px solid var(--border);box-shadow:0 6px 24px rgba(0,0,0,.18);padding:16px 16px 0}
   .preview{height:120px}
 }
-body.garage .hud{display:none}
+body.garage .game-hud{display:none}
 .result{display:grid;gap:4px;font-variant-numeric:tabular-nums}
 body.stage.playing>header{display:none}
 /* While playing the HUD is the top edge of the screen: keep pause and fuel gauge away from rounded display corners */
-body.stage.playing .hud{padding:max(10px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) 4px max(24px,env(safe-area-inset-left))}
+body.stage.playing .game-hud{padding:max(10px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) 4px max(24px,env(safe-area-inset-left))}
 </style>
 </head>
 <body class="stage" data-fullscreen-button>
@@ -121,7 +109,7 @@ body.stage.playing .hud{padding:max(10px,env(safe-area-inset-top)) max(24px,env(
   <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Bergauf-Rallye</span></h1>
 </header>
 <main>
-  <div class="hud">
+  <div class="game-hud">
     <button type="button" class="btn icon" id="btnPause" aria-label="Pause" title="Pause" data-i18n-attr="aria-label:pause; title:pause" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-pause"/></svg></button>
     <p class="coins" id="hudCoins" title="Münzen dieser Fahrt" data-i18n-attr="title:coinsRunL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#coin"/></svg><span id="hudCoinsN">0</span></p>
     <p class="dist" id="hudDist" title="Strecke" data-i18n-attr="title:distL">0 m</p>
@@ -134,7 +122,7 @@ body.stage.playing .hud{padding:max(10px,env(safe-area-inset-top)) max(24px,env(
       <button type="button" class="pedal" id="pedBrake" aria-pressed="false" aria-label="Bremse (gedrückt halten, im Stand rückwärts)" title="Bremse – im Stand rückwärts, in der Luft nach vorn kippen" data-i18n-attr="aria-label:brakeL; title:brakeT"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#hand-stop"/></svg><span data-i18n="brake">Bremse</span></button>
       <button type="button" class="pedal gas" id="pedGas" aria-pressed="false" aria-label="Gas (gedrückt halten)" title="Gas – in der Luft nach hinten kippen" data-i18n-attr="aria-label:gasL; title:gasT"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#gauge"/></svg><span data-i18n="gas">Gas</span></button>
     </div>
-    <div class="panel" id="panel">
+    <div class="game-panel" id="panel">
       <h2 id="panelTitle" data-i18n="title">Bergauf-Rallye</h2>
       <!-- Garage: coins, vehicle, stage, upgrades – fills the whole area (one column, side by side when wide) -->
       <div id="garage" class="part garage">
@@ -301,7 +289,7 @@ body.stage.playing .hud{padding:max(10px,env(safe-area-inset-top)) max(24px,env(
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version bd6919403e58</p>
+  <p class="footer-version">Version c40251ef5e3d</p>
   <!-- footer:end -->
 </footer>
 

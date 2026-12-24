@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "storyboard";
-const VERSION = 'f8d5f8cb9b70';
+const VERSION = '37fdd539a21b';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",
@@ -22,6 +22,7 @@ const FILES = [
   "../assets/common.js",
   "../assets/icons.svg",
   "../assets/shared/onnx-tts.js",
+  "../assets/shared/pdf-lib.js",
   "../assets/shared/speech-ui.js",
   "../assets/shared/speech.js",
   "../assets/vendor/mediabunny/mediabunny.min.mjs",

@@ -22,7 +22,7 @@
 <meta name="tool:share-text" content="true">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-/W88p7DWUGFKE1Kk4otzQplcjW/01TMt6AqdQ/dTspg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-Cbi9lwkxJJ2nIUaSkBaZUZ/lPs0z/iLApVq1PRTF0tw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -46,8 +46,6 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
 .detected{font-size:13px;color:var(--muted);margin:2px 0 0;min-height:1.3em}
 .progress{margin-block-start:10px}
 .status{font-size:14px;margin-block:8px 0;min-height:1.4em}
-.status.err{color:var(--err)}
-.status.ok{color:var(--ok)}
 .out-actions{margin-block-start:6px}
 #btnRun{margin-block-start:8px}
 </style>
@@ -203,7 +201,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version de5d7eae6a7f</p>
+  <p class="footer-version">Version 5c871dd8ca6f</p>
   <!-- footer:end -->
 </footer>
 
@@ -233,7 +231,7 @@ Tools.i18n({
     translating: 'Übersetze … {p} %', done: 'Fertig.', meta: 'Fertig · {engine} · {s} s', 'eng.browserName': 'Browser', 'eng.opusName': 'Opus-MT',
     loadFail: 'Das Modell konnte nicht geladen werden. Für den ersten Download ist eine Internetverbindung nötig. ({m})', fail: 'Fehler beim Übersetzen: {m}',
     browserFail: 'Die Übersetzung des Browsers ist fehlgeschlagen: {m}',
-    copied: 'Übersetzung kopiert', noOutput: 'Noch keine Übersetzung', copyFail: 'Kopieren nicht möglich', shareFail: 'Teilen nicht möglich',
+    copied: 'Übersetzung kopiert', noOutput: 'Noch keine Übersetzung', copyFail: 'Kopieren nicht möglich',
     cleared: 'Text geleert', sharedTaken: 'Geteilter Text übernommen', chars: '{n} / {max} Zeichen',
     noModels: 'Noch kein Modell heruntergeladen.', modelList: '{list} · zusammen ca. {mb} MB', confirmDelModels: 'Heruntergeladene Opus-MT-Modelle löschen? Beim nächsten Übersetzen werden sie neu geladen.',
     modelsDeleted: 'Modelle gelöscht', 'mcp.translate': 'Text übersetzt', 'mcp.get': 'Übersetzung gelesen',
@@ -258,7 +256,7 @@ Tools.i18n({
     translating: 'Translating … {p} %', done: 'Done.', meta: 'Done · {engine} · {s} s', 'eng.browserName': 'browser', 'eng.opusName': 'Opus-MT',
     loadFail: 'The model could not be loaded. The first download needs an internet connection. ({m})', fail: 'Translation error: {m}',
     browserFail: 'The browser’s translation failed: {m}',
-    copied: 'Translation copied', noOutput: 'No translation yet', copyFail: 'Copying is not possible', shareFail: 'Sharing is not possible',
+    copied: 'Translation copied', noOutput: 'No translation yet', copyFail: 'Copying is not possible',
     cleared: 'Text cleared', sharedTaken: 'Shared text taken over', chars: '{n} / {max} characters',
     noModels: 'No model downloaded yet.', modelList: '{list} · about {mb} MB together', confirmDelModels: 'Delete the downloaded Opus-MT models? They will be downloaded again the next time you translate.',
     modelsDeleted: 'Models deleted', 'mcp.translate': 'text translated', 'mcp.get': 'translation read',
@@ -595,7 +593,7 @@ if (navigator.share) {
   $('btnShare').addEventListener('click', async () => {
     const v = $('output').value.trim();
     if (!v) { toast(t('noOutput')); return; }
-    try { await navigator.share({ text: v }); } catch (e) { if (e.name !== 'AbortError') { Tools.diag.log('share failed', { error: e.name }); toast(t('shareFail')); } }
+    await Tools.share({ text: v });
   });
 }
 // Reading aloud through the shared speech output (assets/shared/speech-ui.js): German and English with the voice

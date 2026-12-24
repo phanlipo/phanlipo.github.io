@@ -21,7 +21,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can write text into the text field, list the voices and choose a voice. You start the reading yourself.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-r8VkRftElooXqxyqT2tcefg95tFN2X43vLxoosUStp4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-zo4ieWWeSwsXAiBs1fTrBTv2RuyqIeYpqDyCaEYdTto='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -51,8 +51,6 @@ select{min-height:44px;padding-inline:10px;width:100%;font-size:16px}
 .engine-note{margin-block:0 12px}
 .engine-note:empty{display:none}
 .status{font-size:14px;margin-block:6px 0;min-height:1.4em}
-.status.err{color:var(--err)}
-.status.ok{color:var(--ok)}
 .meta-line{font-size:13px;color:var(--muted);margin-block:4px 0}
 .clips .info{flex:1;min-width:0}
 .clips .name{font-weight:600;font-size:14px}
@@ -265,11 +263,12 @@ select{min-height:44px;padding-inline:10px;width:100%;font-size:16px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 5b53d58b8ea9</p>
+  <p class="footer-version">Version fdaba41623c7</p>
   <!-- footer:end -->
 </footer>
 
 <script src="../assets/common.js"></script>
+<script src="../assets/shared/wav.js"></script>
 <script src="../assets/shared/speech.js"></script>
 <script src="../assets/shared/speech-ui.js"></script>
 <script>
@@ -622,15 +621,6 @@ function joinChunks(chunks, sr) {
   return out;
 }
 
-function wav(samples, sampleRate) {
-  const v = new DataView(new ArrayBuffer(44 + samples.length * 2));
-  const str = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
-  str(0, 'RIFF'); v.setUint32(4, 36 + samples.length * 2, true); str(8, 'WAVE'); str(12, 'fmt ');
-  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sampleRate, true);
-  v.setUint32(28, sampleRate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, 'data'); v.setUint32(40, samples.length * 2, true);
-  for (let i = 0; i < samples.length; i++) { const s = Math.max(-1, Math.min(1, samples[i])); v.setInt16(44 + i * 2, s < 0 ? s * 32768 : s * 32767, true); }
-  return new Blob([v.buffer], { type: 'audio/wav' });
-}
 
 /* ---------- Clips for comparing (memory only) ---------- */
 const clips = [];
@@ -660,7 +650,7 @@ $('clips').addEventListener('click', e => {
     stopAudio(); setBusy(false);
     schedule(c.samples, c.sampleRate, 0);
   } else if (b.dataset.act === 'save') {
-    Tools.download(wav(c.samples, c.sampleRate), c.label.replace(/[^\wÀ-ɏ-]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase() + '.wav');
+    Tools.download(Wav.blob([c.samples], c.sampleRate), c.label.replace(/[^\wÀ-ɏ-]+/g, '-').replace(/^-+|-+$/g, '').toLowerCase() + '.wav');
   } else {
     clips.splice(clips.indexOf(c), 1);
     renderClips();

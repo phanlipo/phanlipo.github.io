@@ -195,7 +195,7 @@
     $('btnCopyAnswer').addEventListener('click', () => copy(o.answerCode()));
     if (navigator.share) for (const [id, get] of [['btnShareOffer', o.offerCode], ['btnShareAnswer', o.answerCode]]) {
       $(id).hidden = false;
-      $(id).addEventListener('click', () => { const c = get(); if (c) navigator.share({ title: t('shareTitle'), text: c }).catch(() => {}); });
+      $(id).addEventListener('click', () => { const c = get(); if (c) Tools.share({ title: t('shareTitle'), text: c }); });
     }
     return { useCode, startScan, stopScan, cancelScan, scanning: () => scanner.active(), scanExpect: () => scanExpect, scanEngine: () => scanner.engine() };
   }

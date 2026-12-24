@@ -22,7 +22,7 @@
 <meta name="tool:storage" content="appointment-card.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-QvQKux15ewyAXAEvcK2G+G4qdx3Br/VhEu9mRRvs3zw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-OZ8TWYjLuY+xR8Ox7iFaJJj/KwZdTdN/SLyNcz2gPtA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -234,11 +234,12 @@ textarea{min-height:64px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 4c8225c2c10d</p>
+  <p class="footer-version">Version 98969e317089</p>
   <!-- footer:end -->
 </footer>
 
 <script src="../assets/common.js"></script>
+<script src="../assets/shared/pdf-lib.js"></script>
 <script src="../assets/shared/heic.js"></script>
 <script>
 (function(){
@@ -248,7 +249,7 @@ Tools.i18n({
     pdf:'PDF herunterladen ({n} Zettel)', info:'{w} × {h} mm · {n} Zettel je A4-Seite',
     'out.working':'Wird erstellt …','out.pdfDone':'PDF gespeichert ({n} Zettel auf einer A4-Seite).','out.pngDone':'Bild gespeichert ({w} × {h} Pixel).',
     'out.fail':'Das hat nicht geklappt.','out.libFail':'Die PDF-Bibliothek konnte nicht geladen werden. Einmal mit Internet öffnen, danach geht es auch offline.',
-    'out.shareFail':'Teilen hat nicht geklappt.','out.small':'Hinweis: Die Schrift ist sehr klein geworden – weniger Zettel je Seite wählen oder Texte kürzen.',
+    'out.small':'Hinweis: Die Schrift ist sehr klein geworden – weniger Zettel je Seite wählen oder Texte kürzen.',
     'file.pdf':'terminzettel-a4','file.png':'terminzettel',
     'img.loading':'Bild wird gelesen …','img.heic':'HEIC-Foto: Decoder wird geladen …',
     'img.fail':'„{name}“ konnte nicht als Bild gelesen werden.','img.heicFail':'HEIC-Foto „{name}“ konnte nicht gelesen werden. Der HEIC-Decoder braucht beim ersten Mal Internet.',
@@ -271,7 +272,7 @@ Tools.i18n({
     pdf:'Download PDF ({n} cards)', info:'{w} × {h} mm · {n} cards per A4 page',
     'out.working':'Creating …','out.pdfDone':'PDF saved ({n} cards on one A4 page).','out.pngDone':'Picture saved ({w} × {h} pixels).',
     'out.fail':'That did not work.','out.libFail':'The PDF library could not be loaded. Open the app once with internet, then it works offline too.',
-    'out.shareFail':'Sharing did not work.','out.small':'Note: the text has become very small – choose fewer cards per page or shorten the texts.',
+    'out.small':'Note: the text has become very small – choose fewer cards per page or shorten the texts.',
     'file.pdf':'appointment-cards-a4','file.png':'appointment-card',
     'img.loading':'Reading picture …','img.heic':'HEIC photo: loading the decoder …',
     'img.fail':'Could not read “{name}” as a picture.','img.heicFail':'Could not read the HEIC photo “{name}”. The HEIC decoder needs the internet the first time.',
@@ -643,17 +644,7 @@ $('btnSample').addEventListener('click',async()=>{
 /* ================= Export ================= */
 function setStatus(msg,err){const s=$('status');s.textContent=msg||'';s.className=err?'err':'muted';}
 const toBlob=(c,type)=>Tools.canvasBlob(c,type).then(b=>{if(!b)throw new Error('canvasBlob failed');return b;});
-let libP=null;
-function pdfLib(){
-  if(window.PDFLib) return Promise.resolve(window.PDFLib);
-  return libP||(libP=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');
-    s.src='../assets/vendor/pdf-lib/pdf-lib.min.js';
-    s.onload=()=>window.PDFLib?resolve(window.PDFLib):reject(new Error('PDFLib missing'));
-    s.onerror=()=>{libP=null;s.remove();reject(Object.assign(new Error('pdf-lib could not be loaded'),{msg:t('out.libFail')}));};
-    document.head.append(s);
-  }));
-}
+const pdfLib=()=>PdfLib.load().catch(e=>{throw Object.assign(e,{msg:t('out.libFail')});});
 async function makePdf(){
   const lib=await pdfLib();
   const g=grid(), pt=v=>v*72/25.4, PH=pt(297);
@@ -696,8 +687,7 @@ $('btnPng').addEventListener('click',()=>run(async()=>{
 $('btnShare').hidden=!Tools.canShareFile('x.pdf','application/pdf');
 $('btnShare').addEventListener('click',()=>run(async()=>{
   const f=await makePdf();
-  try{await navigator.share({files:[f],title:document.title});setStatus('');}
-  catch(e){if(e.name==='AbortError') setStatus(''); else{Tools.diag.log('share failed',e.name);setStatus(t('out.shareFail'),true);}}
+  await Tools.share({files:[f],title:document.title},{status:setStatus});
 }));
 
 /* ================= WebMCP ================= */

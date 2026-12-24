@@ -23,7 +23,7 @@
 <meta name="tool:shortcuts" content="start: player-play: Kommen | Clock in; break: coffee: Pause | Break; end: player-stop: Gehen | Clock out">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-koKAW6/iAaGw2yyu/5CEv9mBITXwoV29q/H2G7wPybM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-YUYA0RlSZ5969/gAJNB04VtbxaxyBvlAzlqDf69F/h0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -400,7 +400,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 0520d4d0d804</p>
+  <p class="footer-version">Version 9026ec7b1759</p>
   <!-- footer:end -->
 </footer>
 
@@ -787,7 +787,7 @@ function csvFile(){
   return new File(['\ufeff'+[t('csvHead'),...rows].join('\r\n')+'\r\n'],t('csvFile',{p:period()}),{type:'text/csv'});
 }
 $('btnCsv').addEventListener('click',()=>{ Tools.download(csvFile()); Tools.toast(t('csvSaved')); Tools.diag.log('csv saved'); });
-$('btnShare').addEventListener('click',async()=>{ try{ await navigator.share({files:[csvFile()]}); }catch(e){ if(e.name!=='AbortError'){ Tools.diag.log('share failed:',e.name); Tools.download(csvFile()); } } });
+$('btnShare').addEventListener('click',async()=>{ if(await Tools.share({files:[csvFile()]},{fail:false})==='failed') Tools.download(csvFile()); });
 function fillPrint(){
   const n=now(),r=H.month(S,E,view.y,view.m,n),end=H.keyOf(view.y,view.m,H.monthDays(view.y,view.m)),until=end<n.key?end:n.key;
   // Balance at the end of the printed month, not of today

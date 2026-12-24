@@ -22,7 +22,7 @@
 <meta name="tool:storage" content="business-card.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ZVgH1QAunz4MUVfAVC3XrHgnH+niS+ZiGyuyKdswr1Y='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-GGMDo3fyL2gsY5B/AGoU+N2m8fzmFUVFydp0nNA7pO4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -458,11 +458,12 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 45cdc7e9ea3f</p>
+  <p class="footer-version">Version 8bf27403f650</p>
   <!-- footer:end -->
 </footer>
 
 <script src="../assets/common.js"></script>
+<script src="../assets/shared/pdf-lib.js"></script>
 <script src="../assets/shared/heic.js"></script>
 <script src="../assets/shared/vcard.js"></script>
 <script src="../assets/vendor/qrcode-generator/qrcode.js"></script>
@@ -1230,21 +1231,10 @@ const canShareFiles=Tools.canShareFile('x.png','image/png');
 $('btnShare').hidden=!canShareFiles;
 $('btnShare').addEventListener('click',()=>run(async()=>{
   const {file}=await pngFile();
-  try{await navigator.share({files:[file],title:document.title});setStatus('');}
-  catch(e){if(e.name==='AbortError') setStatus(''); else{Tools.diag.log('share failed',e.name);setStatus(t('out.shareFail'),true);}}
+  await Tools.share({files:[file],title:document.title},{status:setStatus});
 }));
 
-let libP=null;
-function pdfLib(){
-  if(window.PDFLib) return Promise.resolve(window.PDFLib);
-  return libP||(libP=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');
-    s.src='../assets/vendor/pdf-lib/pdf-lib.min.js';
-    s.onload=()=>window.PDFLib?resolve(window.PDFLib):reject(new Error('PDFLib missing'));
-    s.onerror=()=>{libP=null;s.remove();reject(Object.assign(new Error('pdf-lib could not be loaded'),{msg:t('out.libFail')}));};
-    document.head.append(s);
-  }));
-}
+const pdfLib=()=>PdfLib.load().catch(e=>{throw Object.assign(e,{msg:t('out.libFail')});});
 async function makePdf(){
   const lib=await pdfLib();
   const g=grid(), pt=v=>v*72/25.4, PH=pt(297);
@@ -1517,8 +1507,7 @@ $('tplFile').addEventListener('click',()=>tplRun(async()=>{
 $('tplShare').hidden=!canShareFiles;
 $('tplShare').addEventListener('click',()=>tplRun(async()=>{
   const f=await templateFile();
-  try{await navigator.share({files:[f],title:f.name});tplStatus('');}
-  catch(e){if(e.name!=='AbortError'){Tools.diag.log('template share failed',e.name);tplStatus(t('out.shareFail'),true);}}
+  await Tools.share({files:[f],title:f.name},{status:tplStatus});
 }));
 renderTpl();
 
