@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "word-mill";
-const VERSION = '58bbc518c948';
+const VERSION = '3741d0b31f71';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",

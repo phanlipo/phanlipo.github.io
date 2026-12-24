@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "spin-the-bottle";
-const VERSION = '1216ab52515b';
+const VERSION = 'ff2e2a5d1098';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",

@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "food-check";
-const VERSION = '94b8fa10c45d';
+const VERSION = '2c23b97b6c5a';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",
