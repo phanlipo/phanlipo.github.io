@@ -307,6 +307,65 @@ test('fill automatically from the previous week and home rooms, only where a pla
   await expect(sel(page, '2026-11-09', 'Anna', '12:30–16:00').locator('option:checked')).toHaveText('Labor');
 });
 
+// 18.11.2026 (Wednesday) is the Day of Repentance, a public holiday only in Saxony
+test('public holidays: nobody is on duty by default, someone can be added, shown in plan, text and CSV', async ({ page }) => {
+  await page.click('#btnExample');
+  await expect(personRow(page, WED, 'Anna')).toBeVisible();
+  await expect(day(page, WED).locator('.holiday')).toHaveCount(0);
+  await openMenuAt(page, '#stState');
+  await expect(page.locator('#stState option')).toHaveCount(17);
+  await page.selectOption('#stState', 'BY');
+  await expect(day(page, WED).locator('.holiday')).toHaveCount(0);
+  await page.selectOption('#stState', 'SN');
+  await closeMenu(page);
+  await page.click('#btnClearWeek');
+  await page.click('#btnFill');
+  await expect(day(page, WED).locator('.holiday')).toHaveText('Feiertag: Buß- und Bettag');
+  await expect(day(page, WED).locator('.prow')).toHaveCount(0);
+  await expect(personRow(page, TUE, 'Anna')).toBeVisible();
+  await expect(page.locator('#ovTable thead th').nth(3)).toContainText('Buß- und Bettag');
+  await expect(page.locator('#weekStatus')).toHaveClass(/ok/);
+
+  // Someone works anyway – with the regular hours, which are kept as a change of this day
+  await day(page, WED).locator('[data-add]').click();
+  await page.locator('#dfPick').selectOption({ label: 'Anna' });
+  await expect(page.locator('#dfRegular')).toHaveText('Feiertag (Buß- und Bettag) – regulär wäre 07:30–12:00, 12:30–16:00');
+  await page.click('#dfSave');
+  await expect(personRow(page, WED, 'Anna')).toContainText('abweichend');
+  await expect(day(page, WED).locator('.prow')).toHaveCount(1);
+  await page.reload();
+  await expect(personRow(page, WED, 'Anna')).toBeVisible();
+
+  await page.click('#btnCopy');
+  expect(await clipboardText(page)).toContain('Mittwoch, 18.11. – Buß- und Bettag');
+  const [d] = await Promise.all([page.waitForEvent('download'), page.click('#btnCsv')]);
+  expect(readFileSync(await d.path(), 'utf8').split('\r\n')).toContain('2026-11-18;Mi;Feiertag;;;;Buß- und Bettag');
+  await switchLang(page, 'en');
+  await expect(day(page, WED).locator('.holiday')).toHaveText('Public holiday: Day of Repentance');
+
+  // “Off duty today” takes the added person out again
+  await openPerson(page, WED, 'Anna');
+  await page.click('#dfFree');
+  await expect(day(page, WED).locator('.prow')).toHaveCount(0);
+});
+
+test('fill automatically looks back past a public holiday', async ({ page }) => {
+  await page.click('#btnExample');
+  const lab = sel(page, WED, 'Anna', '12:30–16:00');
+  await expect(lab.locator('option:checked')).toHaveText(/^Labor/);
+  await page.click('#btnNext');   // 25 November: filled from the week before
+  await page.click('#btnFill');
+  await expect(sel(page, '2026-11-25', 'Anna', '12:30–16:00').locator('option:checked')).toHaveText(/^Labor/);
+  await page.click('#btnClearWeek');
+  // With Saxony the 18th is a holiday: the 11th counts
+  await openMenuAt(page, '#stState'); await page.selectOption('#stState', 'SN'); await closeMenu(page);
+  await page.click('#btnPrev'); await page.click('#btnPrev');
+  await pick(sel(page, '2026-11-11', 'Anna', '12:30–16:00'), 'Labor');
+  await page.click('#btnNext'); await page.click('#btnClearWeek'); await page.click('#btnNext');
+  await page.click('#btnFill');
+  await expect(sel(page, '2026-11-25', 'Anna', '12:30–16:00').locator('option:checked')).toHaveText(/^Labor/);
+});
+
 test('rooms: places, order, rename, delete removes assignments', async ({ page }) => {
   await setup(page);
   await pick(sel(page, MON, 'Anna', '12:30–16:00'), 'Anmeldung');

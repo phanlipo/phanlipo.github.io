@@ -9,8 +9,8 @@
 <meta name="tool:tags" content="Alltag, Finanzen">
 <meta name="tool:features" content="Kopieren, KI-Agent">
 <meta name="tool:webmcp" content="add_expense, add_payment, get_summary">
-<meta name="tool:webmcp-help" content="Ein KI-Agent kann für eingetragene Personen Ausgaben und Zahlungen eintragen und die Salden mit dem Vorschlag, wer wem zahlt, lesen.">
-<meta name="tool:webmcp-help-en" content="An AI agent can add expenses and payments for people already in the group, and read the balances with the suggestion of who pays whom.">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann für eingetragene Personen Ausgaben und Zahlungen eintragen und die Salden mit dem Vorschlag, wer wem zahlt, lesen. In geteilten Profilen kann er nur lesen.">
+<meta name="tool:webmcp-help-en" content="An AI agent can add expenses and payments for people already in the group, and read the balances with the suggestion of who pays whom. In shared profiles it can only read.">
 <meta name="tool:icon" content="receipt">
 <meta name="tool:color" content="#047857">
 <meta name="tool:short-name" content="Kosten">
@@ -18,9 +18,11 @@
 <meta name="tool:description-en" content="Enter shared expenses for a trip, flat share or party – the app works out who pays whom how much, with as few transfers as possible.">
 <meta name="tool:short-name-en" content="Split Costs">
 <meta name="tool:storage" content="split-costs.">
+<meta name="tool:profiles" content="true">
+<meta name="tool:cloud" content="expenses: Abrechnung | Settlement (all)">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-37o+97YLWDFNJlB0BZFNcVDlCcykGS3xxBUKq4VoSGo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-J9UW38EJc9aNFyFkIoV8eoG/M/QFbZlOt1JF5V1YWlk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tysoyarvdaqlgpxkiixs.supabase.co wss://tysoyarvdaqlgpxkiixs.supabase.co; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -56,6 +58,8 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
 </header>
 
 <main>
+  <!-- Local profiles (common.js): "Profil: …", shown once there is more than the default profile -->
+  <div class="row" data-profile-switch hidden></div>
   <!-- First start: only the names -->
   <section class="card" id="setup" aria-labelledby="h-setup" hidden>
     <h2 id="h-setup"><span class="step">1</span><span data-i18n="setupH">Wer ist dabei?</span></h2>
@@ -188,14 +192,38 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
   <h3>Stored</h3>
   <p>Names, expenses and payments stay only in this browser (back them up or move them to another phone under “Back up data”). Nothing is sent to a server; the app also works offline. Several phones do not sync by themselves – best keep the settlement on one device.</p>
   </div>
+  <!-- cloud:start -->
+  <div data-lang="de">
+  <h3>Konto &amp; geteilte Profile</h3>
+  <ul>
+    <li>Ohne Anmeldung bleibt alles auf dem Gerät. Mit einem Konto lassen sich Profile wie „Familie“ mit anderen teilen. Konten gibt es nur auf Einladung; angemeldet wird mit einem Code per E-Mail auf der Seite <a href="../profiles/">Profile &amp; Konto</a> (in jeder App mit Profilen: Menü → <em>Profile</em> → <em>Profile verwalten</em>).</li>
+    <li>Geteilt wird nur, was die App dafür anbietet und ein Admin des Profils freigegeben hat. Diese Daten, deine E-Mail-Adresse und wer was geändert hat liegen dann bei Supabase (Server in Irland), alles andere bleibt auf dem Gerät – auch alle lokalen Profile.</li>
+    <li>Abgeglichen wird beim Öffnen, wenn die App wieder sichtbar ist und nach Änderungen. Solange die App offen ist, meldet Supabase Änderungen anderer sofort (eine Verbindung nur für das gerade gezeigte geteilte Profil, beendet, sobald die App im Hintergrund ist); klappt das nicht, wird jede Minute abgeglichen. Offline geht es weiter; Änderungen werden später nachgeschickt. Haben zwei Personen denselben Eintrag geändert, gilt die spätere Änderung – manche Apps führen beide zusammen (steht dann oben in der Hilfe).</li>
+    <li>Was du darfst, steht im Profil (Admin, Bearbeiten, Ansehen) und wird auf dem Server geprüft. Eine Änderung ohne Berechtigung wird zurückgenommen.</li>
+    <li>Verwalten: auf <a href="../profiles/">Profile &amp; Konto</a> das geteilte Profil antippen. Admins nehmen dort Mitglieder über ihre E-Mail-Adresse auf (das Konto muss es schon geben; neue Personen lädt der Betreiber dort mit „Person einladen“ ein, sie bekommen dann eine E-Mail), ändern Rollen, benennen um und legen je App fest, was das Profil teilt. Jede Person kann ein Profil verlassen. Welches Profil in einer App gilt, wählst du in der App selbst (Menü → <em>Profile</em>).</li>
+    <li>Abmelden entfernt die geteilten Profile von diesem Gerät, auf dem Server bleiben sie. Das Konto löschen lassen: beim Betreiber, der dich eingeladen hat.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Account &amp; shared profiles</h3>
+  <ul>
+    <li>Without signing in everything stays on the device. With an account you can share profiles like “Family” with others. Accounts are by invitation only; you sign in with a code sent by e-mail on the page <a href="../profiles/">Profiles &amp; Account</a> (in every app with profiles: menu → <em>Profiles</em> → <em>Manage profiles</em>).</li>
+    <li>Only what the app offers for it and an admin of the profile has released is shared. That data, your e-mail address and who changed what are then stored at Supabase (servers in Ireland); everything else stays on the device – including all local profiles.</li>
+    <li>Matching happens when the app opens, when it is shown again and after changes. While the app is open, Supabase reports changes by others right away (one connection, only for the shared profile being shown, ended as soon as the app is in the background); if that does not work, matching runs every minute. Offline you can keep going; changes are sent later. If two people changed the same entry, the later change counts – some apps join both (then said further up in the help).</li>
+    <li>What you may do is set in the profile (admin, edit, view) and checked on the server. A change without permission is taken back.</li>
+    <li>Managing: on <a href="../profiles/">Profiles &amp; Account</a> tap the shared profile. Admins add members there by their e-mail address (the account must exist already; the operator invites new people there with “Invite person”, they then get an e-mail), change roles, rename and choose per app what the profile shares. Anyone can leave a profile. Which profile applies in an app you choose in the app itself (menu → <em>Profiles</em>).</li>
+    <li>Signing out removes the shared profiles from this device; they stay on the server. To have the account deleted, ask the operator who invited you.</li>
+  </ul>
+  </div>
+  <!-- cloud:end -->
   <!-- agent:start -->
   <div data-lang="de">
   <h3>KI-Agenten (WebMCP)</h3>
-  <p>Ein KI-Agent kann für eingetragene Personen Ausgaben und Zahlungen eintragen und die Salden mit dem Vorschlag, wer wem zahlt, lesen. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  <p>Ein KI-Agent kann für eingetragene Personen Ausgaben und Zahlungen eintragen und die Salden mit dem Vorschlag, wer wem zahlt, lesen. In geteilten Profilen kann er nur lesen. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
   </div>
   <div data-lang="en" lang="en" hidden>
   <h3>AI agents (WebMCP)</h3>
-  <p>An AI agent can add expenses and payments for people already in the group, and read the balances with the suggestion of who pays whom. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  <p>An AI agent can add expenses and payments for people already in the group, and read the balances with the suggestion of who pays whom. In shared profiles it can only read. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
   </div>
   <!-- agent:end -->
   <h3 data-i18n="diag.h">Fehlersuche</h3>
@@ -207,11 +235,12 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 6a604c52f6e2</p>
+  <p class="footer-version">Version 92ca2b72e828</p>
   <!-- footer:end -->
 </footer>
 
 <script src="../assets/common.js"></script>
+<script src="../assets/shared/cloud.js"></script>
 <script src="split.js"></script>
 <script>
 (function(){
@@ -262,7 +291,9 @@ const t=Tools.t, $=Tools.$, esc=Tools.esc, S=window.SplitCosts;
 /* ---------- Data (format and arithmetic in split.js, amounts in cents) ---------- */
 const LS='split-costs.group.v1';
 let data=S.normalize(Tools.load(LS,null));
-const save=()=>Tools.save(LS,data);
+// Shared profiles (cloud.js): the group (names, currency) and every entry are records of the topic "expenses"
+let shared=null;
+const save=()=>{ Tools.save(LS,data); if(shared)shared.changed(); };
 
 function today(){
   const d=new Date(), p=n=>String(n).padStart(2,'0');
@@ -578,7 +609,13 @@ $('btnClear').addEventListener('click',async()=>{
 render();
 Tools.onLang(()=>{ render(); if(dlg.open)syncKind(); });
 // Data restored from a backup or changed in another tab
-window.addEventListener('storage',e=>{ if(e.key===LS||e.key===null){ data=S.normalize(Tools.load(LS,null)); render(); } });
+shared=Cloud.topic('expenses',{
+  get:()=>data,
+  set:next=>{ data=next; Tools.save(LS,data); if(data.people.length>=2)setupOpen=false; render(); },
+  toRecords:d=>{ const o={group:{currency:d.currency,people:d.people}}; for(const e of d.entries)o['e.'+e.id]=e; return o; },
+  fromRecords:m=>{ const g=m.group||{}; return S.normalize({currency:g.currency,people:g.people,entries:Object.keys(m).filter(k=>k.startsWith('e.')).map(k=>m[k])}); }
+});
+window.addEventListener('storage',e=>{ if(e.key===Tools.profiles.key(LS)||e.key===null){ data=S.normalize(Tools.load(LS,null)); render(); } });
 Tools.diag.info(()=>({people:data.people.length,entries:data.entries.length,transfers:S.settle(data).length,setup:setupOpen,dialog:dlg.open?kind+'/'+split:null}));
 
 /* ---------- WebMCP ---------- */
@@ -597,6 +634,8 @@ const cents=v=>{
   if(!(c>0&&c<=S.MAX_AMOUNT))throw new Error('amount must be above 0 and at most 1000000');
   return c;
 };
+// Changes in a shared profile would go to the server – never by an AI agent (AGENTS.md)
+const notShared=()=>{ if(Tools.profiles.active().cloud)throw new Error('not available in a shared profile: changes there are sent to the server, which only the user may do in the app'); };
 const balancesOut=()=>{ const acc=S.accounts(data); return data.people.map(p=>({name:p.name,paid:acc[p.id].paid/100,share:acc[p.id].share/100,balance:acc[p.id].balance/100})); };
 Tools.mcp.register({
   name:'add_expense',title:'Add expense',label:'mcp.expense',
@@ -609,6 +648,7 @@ Tools.mcp.register({
     date:{type:'string',minLength:10,maxLength:10,description:'Date as YYYY-MM-DD. Default today.'}
   },required:['title','amount','paidBy'],additionalProperties:false},
   execute:({title,amount,paidBy,splitAmong,date})=>{
+    notShared();
     const payer=findPerson(paidBy), d=checkDate(date), c=cents(amount);
     const name=String(title).trim().replace(/\s+/g,' ').slice(0,40);
     if(!name)throw new Error('title must not be empty');
@@ -629,6 +669,7 @@ Tools.mcp.register({
     date:{type:'string',minLength:10,maxLength:10,description:'Date as YYYY-MM-DD. Default today.'}
   },required:['from','to','amount'],additionalProperties:false},
   execute:({from,to,amount,date})=>{
+    notShared();
     const a=findPerson(from), b=findPerson(to), d=checkDate(date), c=cents(amount);
     if(a===b)throw new Error('from and to must be different people');
     storeEntry({kind:'transfer',title:'',amount:c,payer:a.id,date:d,split:'exact',parts:{[b.id]:c}},null);

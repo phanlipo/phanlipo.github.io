@@ -23,7 +23,7 @@
 <meta name="tool:share-target" content="image/*, .jpg, .jpeg, .png, .webp, .heic, .heif">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-xMqw0ZErsnaR8KR3b+SLvVDlhUPA/T++akFwf63EKiA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-FN72RBaOyibXMv6cXkpj7ch9kzr5R61x87G99qtgN2s='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -330,7 +330,7 @@ h3.sub-h{font-size:15px;margin:16px 0 0}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 8ff57cd10595</p>
+  <p class="footer-version">Version f4165a4cf803</p>
   <!-- footer:end -->
 </footer>
 
@@ -592,7 +592,7 @@ function render(){
   if(p.fields.length&&p.type!=='text'&&p.type!=='binary'){const b=btn('copy',t('a.copyAll'));b.addEventListener('click',()=>copy(plainText(p),'',null,false));ac.append(b);}
   if(navigator.share&&p.type!=='wifi'&&p.type!=='otp'&&p.type!=='binary'){
     const b=btn('share',t('a.share'));
-    b.addEventListener('click',()=>navigator.share({text:res.text}).catch(e=>Tools.diag.log('share text: '+e.name)));ac.append(b);
+    b.addEventListener('click',()=>Tools.share({text:res.text}));ac.append(b);
   }
   ac.hidden=!ac.children.length;
   // details about the code
@@ -690,7 +690,7 @@ async function renderViews(){
   $('btnShareOrig').hidden=!canShare;$('btnShareQr').hidden=!canShare;
 }
 function saveFile(f){Tools.download(f);Tools.toast(t('fileSaved',{n:f.name}));Tools.diag.log('file saved',{type:f.type});}
-function shareFile(f){if(!f)return;navigator.share({files:[f]}).catch(e=>Tools.diag.log('share file: '+e.name));}
+function shareFile(f){if(!f)return;Tools.share({files:[f]});}
 $('btnSaveOrig').addEventListener('click',()=>{if(origFile)saveFile(origFile);});
 $('btnSaveQr').addEventListener('click',()=>{if(qrFile)saveFile(qrFile);});
 $('btnShareOrig').addEventListener('click',()=>shareFile(origFile));

@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="flashcards.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-c7bsknWVKwT8LHEd1DCgkR+9e+t8nP6VzGK61rET9Gc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-+AvoFcS8kZiSFzVbzRHJqwO/3n+P65lMTTxk90bg12U='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -289,7 +289,7 @@ main{max-width:760px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 7cd17cc38f74</p>
+  <p class="footer-version">Version 978b057119a8</p>
   <!-- footer:end -->
 </footer>
 
@@ -310,7 +310,7 @@ Tools.i18n({
     imported:'{decks} Stapel, {cards} Karten geladen',importedSkip:'{decks} Stapel, {cards} Karten geladen ({skip} schon vorhanden)',
     importErr:'Die Datei ist keine passende JSON-Datei mit Karteikarten.',importBig:'Die Datei ist zu groß (höchstens 5 MB).',
     importLimit:'Nicht alles geladen: höchstens 100 Stapel und 5000 Karten je Stapel.',storeFull:'Speicher voll – nicht gespeichert. Bitte Stapel als JSON sichern und alte löschen.',
-    exampleName:'Beispiel: Hauptstädte',shareErr:'Teilen nicht möglich',
+    exampleName:'Beispiel: Hauptstädte',
     'mcp.add':'Karten eingetragen','mcp.list':'Stapel gelesen','mcp.get':'Karten gelesen'},
   en:{title:'Flashcards',sub:'Learning with the learning box.',setupH:'Create your first deck',deckName:'Name of the deck',deckNamePh:'e.g. French vocabulary',
     createDeck:'Create deck',or:'or',pickJson:'Load JSON file',pickJsonHint:'or drop it here – layout in the help',example:'Load example deck',
@@ -333,7 +333,7 @@ Tools.i18n({
     imported:'Loaded {decks} decks, {cards} cards',importedSkip:'Loaded {decks} decks, {cards} cards ({skip} already there)',
     importErr:'The file is not a suitable JSON file with flashcards.',importBig:'The file is too large (at most 5 MB).',
     importLimit:'Not everything loaded: at most 100 decks and 5000 cards per deck.',storeFull:'Storage full – not saved. Please save decks as JSON and delete old ones.',
-    exampleName:'Example: capitals',shareErr:'Sharing not possible',
+    exampleName:'Example: capitals',
     'mcp.add':'cards added','mcp.list':'decks read','mcp.get':'cards read'}
 });
 const t=Tools.t, $=Tools.$;
@@ -769,8 +769,7 @@ $('btnExportAll').addEventListener('click',()=>{
 });
 $('btnShare').addEventListener('click',async()=>{
   const d=deck(); if(!d)return;
-  try{ await navigator.share({files:[deckFile(d)],title:d.name}); Tools.diag.log('deck shared'); }
-  catch(e){ if(e&&e.name!=='AbortError'){Tools.toast(t('shareErr'));Tools.diag.log('share failed',e);} }
+  await Tools.share({files:[deckFile(d)],title:d.name});
 });
 
 /* ---------- Start ---------- */

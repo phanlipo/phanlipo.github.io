@@ -17,7 +17,6 @@
     age: { url: BASE + 'age_int8.onnx', bytes: 267937405 },
     dec: { url: BASE + 'dec.onnx', bytes: 168739633 },
   };
-  const FACE_MODEL = { url: 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task', bytes: 3758596 };
   const CACHE = 'face-aging-models';
   const SIZE = 256;          // model input
   const OUT = 512;           // model output
@@ -83,5 +82,5 @@
   const clampAge = a => Math.min(AGE_MAX, Math.max(AGE_MIN, Math.round(a / AGE_STEP) * AGE_STEP));
   const totalBytes = () => Object.values(MODELS).reduce((n, m) => n + m.bytes, 0);
 
-  root.Aging = { MODELS, FACE_MODEL, CACHE, SIZE, OUT, AGE_MIN, AGE_MAX, AGE_STEP, align, cropTransform, faceSize, toInput, fromOutput, clampAge, totalBytes };
+  root.Aging = { MODELS, CACHE, SIZE, OUT, AGE_MIN, AGE_MAX, AGE_STEP, align, cropTransform, faceSize, toInput, fromOutput, clampAge, totalBytes };
 })(typeof self !== 'undefined' ? self : globalThis);

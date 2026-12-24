@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Wortmühle</title>
+<meta name="description" content="Mühlrad drehen, Konsonanten für Taler raten, Vokale kaufen und den verdeckten Spruch lösen – allein, gegen den Computer oder zu viert an einem Gerät.">
+<meta name="tool:tags" content="Freizeit, Spiele">
+<meta name="tool:features" content="KI-Agent">
+<meta name="tool:icon" content="windmill">
+<meta name="tool:color" content="#7a5a12">
+<meta name="tool:short-name" content="Wortmühle">
+<meta name="tool:title-en" content="Word Mill">
+<meta name="tool:description-en" content="Spin the mill wheel, guess consonants for coins, buy vowels and solve the hidden phrase – alone, against the computer or up to four on one device.">
+<meta name="tool:short-name-en" content="Word Mill">
+<meta name="tool:storage" content="word-mill.">
+<meta name="tool:webmcp" content="get_game, spin, guess_consonant, buy_vowel, solve, next_round, new_game">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann das Spiel lesen (den Spruch erst nach der Runde), für den Spieler am Zug drehen, raten, Vokale kaufen und lösen, die nächste Runde und ein neues Spiel starten. Jeder Zug erscheint sofort im Spiel.">
+<meta name="tool:webmcp-help-en" content="An AI agent can read the game (the phrase only once the round is over), spin, guess, buy vowels and solve for the player whose turn it is, and start the next round or a new game. Every move shows up in the game right away.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5S820m7NlEy1aP6rX+w6c/1RPtVnC3fUj6xC8/Q60nY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Wortmühle">
+<meta name="theme-color" content="#7a5a12">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+:root{--accent:#7a5a12;--accent-text:#ffffff;--shut:#c9a35a;--shut-line:#94712c;--open:#fffaf0;--open-text:#2b2008;--plank:#5a4222}
+@media (prefers-color-scheme: dark){:root{--accent:#e3bf6d;--accent-text:#1e1503;--shut:#8a6a2c;--shut-line:#b8924a;--open:#f3e8d0;--plank:#33260f}}
+main{max-width:560px;margin-inline:auto;padding:8px;display:flex;flex-direction:column}
+.play{flex:1;min-height:0;display:grid;gap:8px;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto minmax(130px,1fr) auto;
+  grid-template-areas:"players" "wall" "status" "wheel" "controls"}
+/* While choosing a letter the wheel gives way to the keys and disappears when there is hardly any room left */
+.play.pick{grid-template-rows:auto auto auto minmax(0,1fr) auto}
+@container (max-height:109.98px){.wheel{display:none}}
+
+/* ---------- Players ---------- */
+.players{grid-area:players;list-style:none;margin:0;padding:0;display:flex;gap:6px}
+.players li{flex:1 1 0;min-width:0;padding:5px 8px;border:2px solid var(--border);border-radius:var(--radius);background:var(--surface);line-height:1.25}
+.players li[aria-current]{border-color:var(--accent)}
+.players .nm{display:flex;align-items:center;gap:4px;font-size:14px;font-weight:600}
+.players .nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.players .nm .ic{flex:none;width:16px;height:16px;color:var(--ok)}
+.players b{font-size:18px;font-variant-numeric:tabular-nums}
+.players small{display:block;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* ---------- Wall: planks with wooden shutters ---------- */
+.wall-box{grid-area:wall;min-width:0;padding:8px;border-radius:var(--radius);background:var(--plank);color:#fff}
+.dialog-body .wall-box{grid-area:auto}
+.wall-head{display:flex;justify-content:space-between;gap:8px;margin:0 0 8px;font-size:14px}
+.wall{margin:0;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:6px calc(var(--w)*.55);--w:clamp(18px,calc((100cqw - 34px)/12),38px);min-height:calc(var(--w)*3.9)}
+.wall-host{container-type:inline-size}
+.wd{display:flex;gap:3px}
+.tile{width:var(--w);height:calc(var(--w)*1.25);display:grid;place-items:center;border-radius:4px;font-size:calc(var(--w)*.8);font-weight:700;line-height:1;background:var(--open);color:var(--open-text)}
+.tile.shut{background:repeating-linear-gradient(var(--shut) 0 5px,var(--shut-line) 5px 6px)}
+.tile.new{animation:open .4s ease-out}
+@keyframes open{from{transform:scaleY(.1)}}
+
+.status{grid-area:status;margin:0;min-height:44px;text-align:center;line-height:1.35}
+.status b{display:block;font-size:17px}
+.status span{display:block;font-size:14px;color:var(--muted)}
+.status[data-tone="ok"] b{color:var(--ok)}
+.status[data-tone="err"] b{color:var(--err)}
+
+/* ---------- Mill wheel ---------- */
+.wheel-wrap{grid-area:wheel;min-height:0;container-type:size;display:grid;place-items:center}
+.wheel{width:min(100cqw,100cqh,500px);aspect-ratio:1;display:block;overflow:hidden;touch-action:manipulation}
+.wheel .rot{transform-origin:0 0}
+.wheel text{font:700 10.5px var(--font);text-anchor:end;dominant-baseline:central}
+.wheel text.word{font-size:9px}
+.wheel .vane{fill:var(--err);stroke:var(--surface);stroke-width:1.5}
+
+.controls{grid-area:controls;display:grid;gap:8px}
+.controls .pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.controls .btn{min-height:46px;padding-inline:8px}
+.controls .btn.primary{min-height:52px;font-size:17px}
+.keys{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:4px}
+.key{min-height:46px;margin:0;padding:0;border:1px solid var(--border);border-radius:8px;background:var(--surface-2);color:var(--text);font:inherit;font-size:19px;font-weight:700;cursor:pointer;touch-action:manipulation}
+.key:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+.key:disabled{color:var(--muted);background:none;border-style:dashed;text-decoration:line-through;cursor:default}
+
+.setup{display:grid;gap:14px;align-content:start}
+.setup :is(h2,h3,p){margin:0}
+.setup h3{font-size:15px;margin-block-end:6px}
+.names{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;margin-block-start:12px}
+.names .form-field{margin-block-end:8px}
+
+@media (min-width:861px){
+  main:has(.play:not([hidden])){max-width:1100px}
+  .play,.play.pick{gap:12px 24px;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);grid-template-rows:auto auto auto minmax(0,1fr);
+    grid-template-areas:"players wheel" "wall wheel" "status wheel" "controls wheel"}
+  .controls{align-content:start}
+}
+@media (prefers-reduced-motion: reduce){.tile.new{animation:none}}
+</style>
+</head>
+<body class="stage">
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Wortmühle</span></h1>
+  <p class="sub" data-i18n="sub">Drehen, raten, lösen</p>
+</header>
+
+<main>
+  <section class="play" id="play" aria-label="Spiel" data-i18n-attr="aria-label:playL" hidden>
+    <ul class="players" id="players" aria-label="Spielstand" data-i18n-attr="aria-label:scoreL"></ul>
+    <div class="wall-box">
+      <p class="wall-head"><span id="cat"></span><span id="round"></span></p>
+      <div class="wall-host"><div class="wall" id="wall" role="img" aria-label=""></div></div>
+    </div>
+    <p class="status" id="status" role="status" aria-live="polite"><b id="event"></b><span id="prompt"></span></p>
+    <div class="wheel-wrap"><svg class="wheel" id="wheel" viewBox="-104 -110 208 214" aria-hidden="true"></svg></div>
+    <div class="controls">
+      <div class="keys" id="keys" role="group" aria-label="Buchstaben" data-i18n-attr="aria-label:keysL" hidden></div>
+      <button type="button" class="btn block" id="btnCancel" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg><span data-i18n="cancel">Doch keinen Vokal</span></button>
+      <button type="button" class="btn primary block" id="btnSpin"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#rotate-clockwise"/></svg><span data-i18n="spin">Rad drehen</span></button>
+      <div class="pair" id="pair">
+        <button type="button" class="btn" id="btnVowel"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#coins"/></svg><span id="vowelText"></span></button>
+        <button type="button" class="btn" id="btnSolve"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#bulb"/></svg><span data-i18n="solve">Lösen</span></button>
+      </div>
+      <button type="button" class="btn primary block" id="btnNext" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-play"/></svg><span id="nextText"></span></button>
+    </div>
+  </section>
+
+  <section class="card setup" id="setup" aria-labelledby="h-setup" hidden>
+    <h2 id="h-setup" data-i18n="setupH">Neues Spiel</h2>
+    <p data-i18n="intro">Dreh das Mühlrad, rate Konsonanten für Taler, kauf Vokale – und löse den verdeckten Spruch, bevor es ein anderer tut.</p>
+    <div>
+      <h3 id="h-mode" data-i18n="mode">Wer spielt?</h3>
+      <div class="seg" id="mode" role="group" aria-labelledby="h-mode">
+        <button type="button" data-v="solo"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#user"/></svg><span data-i18n="mode.solo">Allein</span></button>
+        <button type="button" data-v="computer"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#device-desktop"/></svg><span data-i18n="mode.computer">Computer</span></button>
+        <button type="button" data-v="party"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#users"/></svg><span data-i18n="mode.party">Gruppe</span></button>
+      </div>
+      <p class="muted" id="modeInfo" style="margin-top:6px;font-size:14px"></p>
+    </div>
+    <div id="partyBox">
+      <h3 id="h-count" data-i18n="count">Mitspieler</h3>
+      <div class="seg" id="count" role="group" aria-labelledby="h-count">
+        <button type="button" data-v="2">2</button><button type="button" data-v="3">3</button><button type="button" data-v="4">4</button>
+      </div>
+      <div class="names" id="names"></div>
+    </div>
+    <div>
+      <h3 id="h-rounds" data-i18n="rounds">Runden</h3>
+      <div class="seg" id="rounds" role="group" aria-labelledby="h-rounds">
+        <button type="button" data-v="1">1</button><button type="button" data-v="3">3</button><button type="button" data-v="5">5</button>
+      </div>
+    </div>
+    <p id="best"></p>
+    <button type="button" class="btn primary block" id="btnStart"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-play"/></svg><span data-i18n="start">Los geht’s</span></button>
+  </section>
+</main>
+
+<dialog class="dialog" id="solveDlg" aria-labelledby="h-solve">
+  <div class="dialog-head"><h2 id="h-solve" data-i18n="solveH">Wie heißt der Spruch?</h2><button type="button" class="btn icon" data-close aria-label="Schließen" title="Schließen" data-i18n-attr="aria-label:close; title:close"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg></button></div>
+  <form id="solveForm" novalidate>
+    <div class="dialog-body">
+      <div class="wall-box"><div class="wall-host"><div class="wall" id="wall2" aria-hidden="true"></div></div></div>
+      <div class="form-field"><label for="answer" data-i18n="answer">Lösung</label><input type="text" id="answer" maxlength="80" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
+      <p class="form-error" id="solveErr" role="alert" hidden></p>
+    </div>
+    <div class="dialog-actions"><button type="submit" class="btn primary" id="btnAnswer"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#check"/></svg><span data-i18n="check">Lösung prüfen</span></button></div>
+  </form>
+</dialog>
+
+<div class="menu-list" data-menu>
+  <button type="button" id="btnNew"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#plus"/></svg><span data-i18n="newGame">Neues Spiel</span></button>
+</div>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+  <div data-lang="de">
+  <p>Hinter den Läden der Wand steckt ein Spruch. Wer ihn löst, behält die Taler der Runde.</p>
+  <h3>So geht ein Zug</h3>
+  <ul>
+    <li><strong>Drehen:</strong> Das Rad bestimmt, wie viele Taler jeder getroffene Konsonant bringt. Kommt er zweimal vor, gibt es das Doppelte. Nach einem Treffer bist du weiter am Zug.</li>
+    <li><strong>Vokal kaufen:</strong> Er kostet 250 Taler aus der laufenden Runde, egal wie oft er vorkommt. Ä, Ö und Ü zählen als eigene Vokale, ß steht als SS da.</li>
+    <li><strong>Lösen:</strong> Groß- und Kleinschreibung, Leerzeichen und Satzzeichen sind egal, AE geht auch für Ä. Eine Lösung bringt mindestens 500 Taler.</li>
+    <li>Daneben geraten oder falsch gelöst: Der Nächste ist dran. Allein hast du stattdessen fünf Fehler je Runde.</li>
+  </ul>
+  <h3>Besondere Felder</h3>
+  <ul>
+    <li><strong>Sturm:</strong> Die Taler dieser Runde sind weg, der Zug ist vorbei. Gewonnenes aus früheren Runden bleibt.</li>
+    <li><strong>Flaute:</strong> Der Zug ist vorbei, die Taler bleiben.</li>
+    <li><strong>Rückenwind:</strong> 300 Taler je Buchstabe und ein Schutz, der den nächsten Sturm oder die nächste Flaute dieser Runde abfängt.</li>
+  </ul>
+  <h3>Gut zu wissen</h3>
+  <p>Jedes der 16 Felder ist gleich wahrscheinlich. Der Computer rät nach der Häufigkeit der Buchstaben; ab gut der Hälfte aufgedeckter Buchstaben löst er per Zufall, je mehr offen ist, desto eher. Die Taler sind reines Spielgeld.</p>
+  <h3>Gespeichert</h3>
+  <p>Spielstand, Namen und Bestwerte bleiben nur in diesem Browser. Nichts wird an einen Server geschickt; die App läuft auch offline.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>A phrase hides behind the shutters of the wall. Whoever solves it keeps their coins of the round.</p>
+  <h3>Your turn</h3>
+  <ul>
+    <li><strong>Spin:</strong> The wheel sets how many coins each consonant you hit is worth. If it appears twice, you get double. After a hit it is still your turn.</li>
+    <li><strong>Buy a vowel:</strong> It costs 250 coins of the current round, however often it appears.</li>
+    <li><strong>Solve:</strong> Upper and lower case, spaces and punctuation do not matter. Solving brings at least 500 coins.</li>
+    <li>Wrong letter or wrong solution: the next player’s turn. Alone, you have five mistakes per round instead.</li>
+  </ul>
+  <h3>Special fields</h3>
+  <ul>
+    <li><strong>Storm:</strong> Your coins of this round are gone and your turn ends. Winnings of earlier rounds stay.</li>
+    <li><strong>Calm:</strong> Your turn ends, your coins stay.</li>
+    <li><strong>Tailwind:</strong> 300 coins per letter and a shield that catches the next storm or calm of this round.</li>
+  </ul>
+  <h3>Good to know</h3>
+  <p>Each of the 16 fields is equally likely. The computer guesses by letter frequency; once a good half of the letters is open it solves by chance, the more is open the more likely. The coins are play money only.</p>
+  <h3>Stored</h3>
+  <p>Game, names and best results stay only in this browser. Nothing is sent to a server; the app also works offline.</p>
+  </div>
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann das Spiel lesen (den Spruch erst nach der Runde), für den Spieler am Zug drehen, raten, Vokale kaufen und lösen, die nächste Runde und ein neues Spiel starten. Jeder Zug erscheint sofort im Spiel. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can read the game (the phrase only once the round is over), spin, guess, buy vowels and solve for the player whose turn it is, and start the next round or a new game. Every move shows up in the game right away. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version 3741d0b31f71</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script src="puzzles.js"></script>
+<script src="game.js"></script>
+<script>
+(function(){
+'use strict';
+Tools.i18n({
+  de:{
+    'cat.sayings':'Redensart','cat.food':'Küche','cat.travel':'Unterwegs','cat.everyday':'Alltag','cat.nature':'Natur',
+    you:'Du',computer:'Computer',playerN:'Spieler {n}',nameL:'Name {n}',
+    roundOf:'Runde {a} von {b}',total:'Gesamt {n}',strikes:'Fehler {a}/{b}',shield:'Schutz vor Sturm und Flaute',
+    buy:'Vokal ({n})',buyL:'Einen Vokal für {n} Taler kaufen',next:'Nächste Runde',again:'Neues Spiel',
+    'info.solo':'Fünf Fehler je Runde. Wie viele Taler schaffst du?','info.computer':'Du gegen einen Computer, der auch nur raten kann.','info.party':'Ein Gerät, abwechselnd dran.',
+    best:'Dein Bestwert allein über {r} Runden: {n} Taler',best1:'Dein Bestwert allein über eine Runde: {n} Taler',
+    wall:'Spruch: {p}',gap:'verdeckt',
+    turn:'Am Zug: {p}',spinning:'Das Rad dreht sich …',pickC:'Wähle einen Konsonanten.',pickV:'Wähle einen Vokal.',
+    noC:'Alle Konsonanten sind offen.',noV:'Alle Vokale sind offen.',
+    'f.money':'{n} Taler je Buchstabe','f.storm':'Sturm! Die Taler der Runde sind weg.','f.calm':'Flaute! Der Zug ist vorbei.','f.tailwind':'Rückenwind! 300 je Buchstabe und Schutz',
+    'f.saved':'Der Schutz hat {f} abgefangen.','w.storm':'Sturm','w.calm':'Flaute','w.tailwind':'Rückenwind',
+    hit:'{n} × {l}: +{g} Taler',hitV:'{n} × {l} aufgedeckt',missL:'Kein {l} dabei.',wrong:'Das war nicht der Spruch.',
+    won:'{p}: gelöst! +{n} Taler',lostRound:'Fünf Fehler – die Runde ist verloren.',
+    endSolo:'Spielende mit {n} Talern',endBest:'Neuer Bestwert: {n} Taler!',end:'Sieg: {p} mit {n} Talern',tie:'Unentschieden mit {n} Talern',
+    empty:'Bitte erst etwas eintippen.',quitQ:'Das laufende Spiel beenden?',
+    'mcp.spin':'Rad gedreht','mcp.consonant':'Konsonant geraten','mcp.vowel':'Vokal gekauft','mcp.solve':'Lösungsversuch','mcp.next':'Nächste Runde','mcp.new':'Neues Spiel'
+  },
+  en:{
+    title:'Word Mill',sub:'Spin, guess, solve',playL:'Game',scoreL:'Score',keysL:'Letters',cancel:'No vowel after all',spin:'Spin the wheel',solve:'Solve',
+    setupH:'New game',intro:'Spin the mill wheel, guess consonants for coins, buy vowels – and solve the hidden phrase before someone else does.',
+    mode:'Who is playing?','mode.solo':'Alone','mode.computer':'Computer','mode.party':'Group',count:'Players',rounds:'Rounds',start:'Let’s go',
+    solveH:'What is the phrase?',answer:'Solution',check:'Check solution',close:'Close',newGame:'New game',
+    'cat.sayings':'Saying','cat.food':'Kitchen','cat.travel':'On the road','cat.everyday':'Everyday life','cat.nature':'Nature',
+    you:'You',computer:'Computer',playerN:'Player {n}',nameL:'Name {n}',
+    roundOf:'Round {a} of {b}',total:'Total {n}',strikes:'Mistakes {a}/{b}',shield:'Shield against storm and calm',
+    buy:'Vowel ({n})',buyL:'Buy a vowel for {n} coins',next:'Next round',again:'New game',
+    'info.solo':'Five mistakes per round. How many coins can you get?','info.computer':'You against a computer that can only guess, too.','info.party':'One device, taking turns.',
+    best:'Your best alone over {r} rounds: {n} coins',best1:'Your best alone over one round: {n} coins',
+    wall:'Phrase: {p}',gap:'hidden',
+    turn:'Turn: {p}',spinning:'The wheel is spinning …',pickC:'Choose a consonant.',pickV:'Choose a vowel.',
+    noC:'All consonants are open.',noV:'All vowels are open.',
+    'f.money':'{n} coins per letter','f.storm':'Storm! The coins of this round are gone.','f.calm':'Calm! The turn is over.','f.tailwind':'Tailwind! 300 per letter and a shield',
+    'f.saved':'The shield caught this: {f}.','w.storm':'Storm','w.calm':'Calm','w.tailwind':'Tailwind',
+    hit:'{n} × {l}: +{g} coins',hitV:'{n} × {l} opened',missL:'There is no {l}.',wrong:'That was not the phrase.',
+    won:'{p}: solved! +{n} coins',lostRound:'Five mistakes – the round is lost.',
+    endSolo:'Game over with {n} coins',endBest:'New best: {n} coins!',end:'Winner: {p} with {n} coins',tie:'A tie with {n} coins',
+    empty:'Please type something first.',quitQ:'End the current game?',
+    'mcp.spin':'Wheel spun','mcp.consonant':'Consonant guessed','mcp.vowel':'Vowel bought','mcp.solve':'Solution tried','mcp.next':'Next round','mcp.new':'New game'
+  }
+});
+const t=Tools.t,W=window.WordMill,$=Tools.$,num=n=>Tools.fmt(n,0);
+const LS='word-mill.state.v1';
+const MODES=['solo','computer','party'],ROUNDS=[1,3,5];
+function sane(s){
+  const d={mode:'solo',count:2,rounds:3,names:['','','',''],best:{1:0,3:0,5:0},used:[],game:null};
+  if(!s||typeof s!=='object')return d;
+  if(MODES.includes(s.mode))d.mode=s.mode;
+  if([2,3,4].includes(s.count))d.count=s.count;
+  if(ROUNDS.includes(s.rounds))d.rounds=s.rounds;
+  if(Array.isArray(s.names))d.names=d.names.map((_,i)=>typeof s.names[i]==='string'?s.names[i].slice(0,14):'');
+  if(s.best&&typeof s.best==='object')for(const r of ROUNDS)if(Number.isInteger(s.best[r])&&s.best[r]>0)d.best[r]=s.best[r];
+  if(Array.isArray(s.used))d.used=s.used.filter(x=>typeof x==='string').slice(-60);
+  d.game=W.sane(s.game);
+  return d;
+}
+const state=sane(Tools.load(LS,null));
+const save=()=>Tools.save(LS,state);
+const G=()=>state.game;
+const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+// busy: the wheel is turning (its result is already in the state but not shown yet); run: changes with every new game
+let busy=false,run=0,buying=false,event=null,fresh='',newBest=false,cpuTimer=0;
+
+const nameOf=i=>{const g=G(),p=g.players[i];return p.cpu?t('computer'):g.mode==='party'?p.name||t('playerN',{n:i+1}):t('you');};
+const myTurn=()=>!!G()&&!busy&&!W.over(G())&&!W.player(G()).cpu;
+
+// ---------- Wheel ----------
+const SVG='http://www.w3.org/2000/svg',STEP=360/W.WHEEL.length,wheelEl=$('wheel');
+const FILLS=[['#efd28a','#33260a'],['#2f6c69','#ffffff'],['#f6ecd9','#33260a'],['#a84d31','#ffffff']];
+const SPECIAL={storm:['#28303d','#ffffff'],calm:['#a9bcc8','#17222b'],tailwind:['#8ecba1','#0f2a18']};
+let rot=null,angle=0;
+function el(tag,attrs,parent){const e=document.createElementNS(SVG,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);parent.appendChild(e);return e;}
+function drawWheel(){
+  wheelEl.textContent='';
+  rot=el('g',{class:'rot'},wheelEl);
+  const at=(r,deg)=>{const a=(deg-90)*Math.PI/180;return `${(r*Math.cos(a)).toFixed(2)} ${(r*Math.sin(a)).toFixed(2)}`;};
+  // Paddles of the mill wheel around the rim
+  W.WHEEL.forEach((_,i)=>el('rect',{x:-3,y:-103,width:6,height:14,rx:1.5,fill:'#6d5128',transform:`rotate(${(i+.5)*STEP})`},rot));
+  el('circle',{r:98,fill:'#6d5128'},rot);
+  W.WHEEL.forEach((v,i)=>{
+    const [bg,fg]=SPECIAL[v]||FILLS[i%4];
+    el('path',{d:`M0 0L${at(94,(i-.5)*STEP)}A94 94 0 0 1 ${at(94,(i+.5)*STEP)}Z`,fill:bg,stroke:'#6d5128','stroke-width':1},rot);
+    const tx=el('text',{fill:fg,transform:`rotate(${i*STEP-90}) translate(84 0)`},rot);
+    if(typeof v==='string')tx.setAttribute('class','word');
+    tx.textContent=typeof v==='string'?t('w.'+v):num(v);
+  });
+  // Hub with four sails
+  el('circle',{r:27,fill:'#6d5128'},rot);
+  for(let k=0;k<4;k++)el('path',{d:'M0 0V-23M0 -23H7V-8H0M0 -18H7M0 -13H7',fill:'none',stroke:'#f6ecd9','stroke-width':1.8,'stroke-linejoin':'round',transform:`rotate(${k*90+20})`},rot);
+  el('circle',{r:4,fill:'#f6ecd9'},rot);
+  el('path',{class:'vane',d:'M0 -87L-7 -108H7Z'},wheelEl);
+  rot.style.transform=`rotate(${angle}deg)`;
+}
+async function turnTo(field){
+  const ms=reduced()?0:3200,off=(Math.random()-.5)*STEP*.7;
+  const target=((-field*STEP+off)%360+360)%360,now=((angle%360)+360)%360;
+  angle+=(target-now+360)%360+(ms?1440:0);
+  rot.style.transition=ms?`transform ${ms}ms cubic-bezier(.15,.65,.2,1)`:'none';
+  rot.style.transform=`rotate(${angle}deg)`;
+  await wait(ms?ms+350:0);
+}
+
+// ---------- Moves (used by buttons, keyboard, computer and WebMCP) ----------
+async function spin(){
+  const g=G(),mine=run,r=W.spin(g);
+  busy=true;buying=false;save();render();
+  Tools.diag.log('spin',{field:r.field,value:r.value,saved:r.saved});
+  await turnTo(r.field);
+  if(mine!==run)return null;
+  busy=false;
+  const word=typeof r.value==='string';
+  event=r.saved?{k:'f.saved',word:'w.'+r.value,tone:'ok'}:word?{k:'f.'+r.value,tone:r.value==='tailwind'?'ok':'err'}:{k:'f.money',n:r.value};
+  after();
+  return r;
+}
+function letter(l){
+  const g=G(),v=g.phase==='spin',r=v?W.vowel(g,l):W.consonant(g,l);
+  fresh=r.count?l:'';buying=false;
+  event=r.count?{k:v?'hitV':'hit',n:r.count,l,g:r.gain,tone:'ok'}:{k:'missL',l,tone:'err'};
+  Tools.diag.log(v?'vowel':'consonant',{count:r.count});
+  after();
+  return r;
+}
+function solve(text){
+  const ok=W.solve(G(),text);
+  buying=false;
+  event={k:'wrong',tone:'err'};
+  Tools.diag.log('solve',{ok});
+  after();
+  return ok;
+}
+function after(){
+  const g=G();
+  if(W.over(g)){
+    const w=g.winner;
+    if(g.phase==='gameOver'&&g.mode==='solo'&&g.players[0].total>state.best[g.rounds]){state.best[g.rounds]=g.players[0].total;newBest=true;}
+    state.used=g.used;
+    Tools.diag.log('round over',{round:g.round,solved:w!==null,phase:g.phase});
+  }
+  save();render();cpu();
+}
+function cpu(){
+  clearTimeout(cpuTimer);
+  const g=G();
+  if(!g||busy||W.over(g)||!W.player(g).cpu)return;
+  const mine=run;
+  cpuTimer=setTimeout(()=>{
+    if(mine!==run||busy)return;
+    const m=W.cpuMove(g);
+    if(m.type==='spin')spin();else if(m.type==='solve')solve(m.right?g.text:'?A');else letter(m.letter);
+  },1400);
+}
+function begin(mode,rounds){
+  const players=mode==='party'?state.names.slice(0,state.count).map(n=>({name:n.trim()})):mode==='computer'?[{},{cpu:true}]:[{}];
+  run++;busy=false;buying=false;event=null;fresh='';newBest=false;
+  state.mode=mode;state.rounds=rounds;
+  state.game=W.create({lang:Tools.lang(),mode,rounds,players,used:state.used});
+  Tools.diag.log('new game',{mode,rounds,players:players.length,lang:Tools.lang()});
+  save();render();cpu();
+}
+function nextRound(){
+  W.nextRound(G());
+  buying=false;event=null;fresh='';
+  save();render();cpu();
+}
+function toSetup(){run++;busy=false;clearTimeout(cpuTimer);state.game=null;save();render();}
+
+// ---------- Rendering ----------
+function drawWall(host,mask){
+  host.textContent='';
+  let wd=null;
+  for(const [i,ch] of [...G().text].entries()){
+    if(ch===' '){wd=null;continue;}
+    if(!wd){wd=document.createElement('span');wd.className='wd';host.appendChild(wd);}
+    const s=document.createElement('span');
+    s.className='tile'+(mask[i]===null?' shut':'')+(fresh&&ch===fresh?' new':'');
+    s.textContent=mask[i]||'';wd.appendChild(s);
+  }
+}
+function renderPlayers(g){
+  const ul=$('players');ul.textContent='';
+  g.players.forEach((p,i)=>{
+    const li=document.createElement('li'),nm=document.createElement('div'),s=document.createElement('span'),b=document.createElement('b');
+    if(i===g.turn&&!W.over(g))li.setAttribute('aria-current','true');
+    nm.className='nm';s.textContent=nameOf(i);nm.appendChild(s);
+    if(p.shield){const w=document.createElement('span');w.innerHTML=Tools.icon('shield');w.setAttribute('role','img');w.setAttribute('aria-label',t('shield'));w.title=t('shield');w.style.flex='none';nm.appendChild(w);}
+    b.textContent=num(p.purse);li.append(nm,b);
+    const add=x=>{const m=document.createElement('small');m.textContent=x;li.appendChild(m);};
+    add(t('total',{n:num(p.total)})+(g.mode==='solo'?' · '+t('strikes',{a:num(g.strikes),b:num(W.STRIKES)}):''));
+    ul.appendChild(li);
+  });
+}
+function ending(g){
+  const top=Math.max(...g.players.map(p=>p.total)),who=g.players.map((_,i)=>i).filter(i=>g.players[i].total===top);
+  if(g.mode==='solo')return t(newBest?'endBest':'endSolo',{n:num(top)});
+  return who.length>1?t('tie',{n:num(top)}):t('end',{p:nameOf(who[0]),n:num(top)});
+}
+function renderKeys(g,list){
+  const box=$('keys'),had=box.contains(document.activeElement);
+  box.textContent='';
+  for(const l of list){
+    const b=document.createElement('button');
+    b.type='button';b.className='key';b.textContent=l;b.dataset.l=l;b.disabled=g.guessed.includes(l);
+    b.addEventListener('click',()=>{if(picking())letter(l);});
+    box.appendChild(b);
+  }
+  return had;
+}
+const picking=()=>myTurn()&&(G().phase==='letter'||buying);
+function renderSetup(){
+  for(const id of ['mode','count','rounds'])for(const b of $(id).children)b.setAttribute('aria-pressed',String(b.dataset.v===String(state[id])));
+  $('modeInfo').textContent=t('info.'+state.mode);
+  $('partyBox').hidden=state.mode!=='party';
+  const box=$('names');
+  if(box.children.length!==state.count){
+    box.textContent='';
+    for(let i=0;i<state.count;i++){
+      const f=document.createElement('div'),l=document.createElement('label'),n=document.createElement('input');
+      f.className='form-field';n.type='text';n.id='name'+i;n.maxLength=14;n.autocomplete='off';l.htmlFor=n.id;n.value=state.names[i];
+      n.addEventListener('input',()=>{state.names[i]=n.value;save();});
+      f.append(l,n);box.appendChild(f);
+    }
+  }
+  [...box.children].forEach((f,i)=>{f.firstChild.textContent=t('nameL',{n:i+1});f.lastChild.placeholder=t('playerN',{n:i+1});});
+  const best=state.best[state.rounds];
+  $('best').hidden=state.mode!=='solo'||!best;
+  $('best').textContent=t(state.rounds===1?'best1':'best',{r:num(state.rounds),n:num(best)});
+}
+function render(){
+  const g=G();
+  $('setup').hidden=!!g;$('play').hidden=!g;$('btnNew').parentElement.hidden=!g;
+  if(!g){renderSetup();return;}
+  const over=W.over(g),pick=picking(),mask=W.mask(g);
+  $('play').classList.toggle('pick',pick);
+  $('cat').textContent=t('cat.'+g.cat);
+  $('round').textContent=t('roundOf',{a:num(g.round),b:num(g.rounds)});
+  // While the wheel turns, score and turn still show the state before the spin
+  if(!busy)renderPlayers(g);
+  drawWall($('wall'),mask);
+  $('wall').setAttribute('aria-label',t('wall',{p:[...g.text].map((ch,i)=>ch===' '?' – ':mask[i]===null?t('gap'):ch).join(' ')}));
+  // The result of a round comes from the state, so it is still there after a reload
+  const e=busy?{k:'spinning'}:!over?event:g.winner===null?{k:'lostRound',tone:'err'}:
+    {k:'won',who:g.winner,n:Math.max(W.MIN_PRIZE,g.players[g.winner].purse),tone:'ok'};
+  $('status').dataset.tone=e&&e.tone||'';
+  $('event').textContent=!e?t('turn',{p:nameOf(g.turn)}):t(e.k,{n:num(e.n||0),g:num(e.g||0),l:e.l,p:e.who===undefined?'':nameOf(e.who),f:e.word?t(e.word):''});
+  const no=W.hidden(g),hint=!no.some(c=>!W.isVowel(c))?t('noC'):!no.some(W.isVowel)?t('noV'):'';
+  $('prompt').textContent=busy?'':g.phase==='gameOver'?ending(g):over?'':
+    [e?t('turn',{p:nameOf(g.turn)}):'',pick?t(buying?'pickV':'pickC'):hint].filter(Boolean).join(' · ');
+  const had=renderKeys(g,pick?(buying?W.VOWELS[g.lang]:W.CONSONANTS):[]);
+  $('keys').hidden=!pick;$('btnCancel').hidden=!(pick&&buying);
+  $('btnSpin').hidden=$('pair').hidden=over||pick;
+  const mine=myTurn();
+  $('btnSpin').disabled=!mine||!W.canSpin(g);
+  $('btnVowel').disabled=!mine||!W.canBuy(g);
+  $('btnSolve').disabled=!mine||g.phase!=='spin';
+  $('vowelText').textContent=t('buy',{n:num(W.VOWEL_PRICE)});
+  $('btnVowel').title=t('buyL',{n:num(W.VOWEL_PRICE)});
+  $('btnNext').hidden=!over;$('nextText').textContent=t(g.phase==='gameOver'?'again':'next');
+  if(had&&!pick)(over?$('btnNext'):$('btnSpin')).focus();
+  fresh='';
+}
+
+// ---------- Input ----------
+for(const id of ['mode','count','rounds'])for(const b of $(id).children)b.addEventListener('click',()=>{
+  state[id]=id==='mode'?b.dataset.v:Number(b.dataset.v);save();render();
+});
+$('btnStart').addEventListener('click',()=>begin(state.mode,state.rounds));
+const trySpin=()=>{if(myTurn()&&W.canSpin(G())&&!buying)spin();};
+$('btnSpin').addEventListener('click',trySpin);
+wheelEl.addEventListener('click',trySpin);
+$('btnVowel').addEventListener('click',()=>{if(myTurn()&&W.canBuy(G())){buying=true;render();$('keys').querySelector('button:not(:disabled)').focus();}});
+$('btnCancel').addEventListener('click',()=>{buying=false;render();$('btnVowel').focus();});
+$('btnNext').addEventListener('click',()=>{if(G().phase==='gameOver')toSetup();else nextRound();});
+$('btnNew').addEventListener('click',async()=>{
+  if(G()&&G().phase!=='gameOver'&&!await Tools.confirm(t('quitQ'),{action:'leave'}))return;
+  Tools.menu.close();toSetup();
+});
+$('btnSolve').addEventListener('click',()=>{
+  if(!myTurn()||G().phase!=='spin')return;
+  drawWall($('wall2'),W.mask(G()));
+  $('answer').value='';$('solveErr').hidden=true;
+  $('solveDlg').showModal();$('answer').focus();
+});
+$('solveForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  if(!myTurn()||G().phase!=='spin'){$('solveDlg').close();return;}
+  if(!/\p{L}/u.test($('answer').value)){$('solveErr').textContent=t('empty');$('solveErr').hidden=false;$('answer').focus();return;}
+  $('solveDlg').close();solve($('answer').value);
+});
+// Physical keyboard: letters while a letter is to be chosen
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey||e.defaultPrevented||!picking()||document.querySelector('dialog[open]'))return;
+  if(e.target instanceof Element&&e.target.closest('input,textarea,select'))return;
+  const l=e.key.length===1?e.key.toLocaleUpperCase('de'):'',b=l&&[...$('keys').children].find(k=>k.dataset.l===l);
+  if(b&&!b.disabled){e.preventDefault();letter(l);}
+});
+
+drawWheel();render();save();cpu();
+Tools.onLang(()=>{drawWheel();render();});
+Tools.diag.info(()=>{const g=G();return g?{mode:g.mode,round:g.round,rounds:g.rounds,phase:g.phase,turn:g.turn,players:g.players.length,guessed:g.guessed.length,strikes:g.strikes,lang:g.lang,busy}:{phase:'setup',mode:state.mode};});
+
+// ---------- WebMCP ----------
+function view(){
+  const g=G();
+  if(!g)return {status:'no_game',hint:'Start one with new_game.'};
+  const over=W.over(g),v=g.field===null?null:W.WHEEL[g.field];
+  return {status:{spin:'spin_buy_or_solve',letter:'choose_consonant',roundOver:'round_over',gameOver:'game_over'}[g.phase],
+    pattern:W.mask(g).map(c=>c===null?'_':c).join(''),pattern_info:'"_" is a hidden letter; spaces separate words',
+    language:g.lang,category:g.cat,round:g.round,rounds:g.rounds,wheel_field:v,guessed:[...g.guessed],
+    players:g.players.map((p,i)=>({player:i+1,computer:p.cpu,round_money:p.purse,total:p.total,shield:p.shield})),turn:g.turn+1,
+    can_spin:W.canSpin(g),can_buy_vowel:W.canBuy(g),vowel_price:W.VOWEL_PRICE,
+    mistakes:g.mode==='solo'?g.strikes:null,max_mistakes:g.mode==='solo'?W.STRIKES:null,
+    phrase:over?g.text:null,round_winner:g.winner===null?null:g.winner+1};
+}
+const ERR={phase:'Not possible right now – check "status" with get_game.',letter:'This is not a letter of the right kind for this move.',guessed:'This letter was already guessed.',
+  money:'Not enough round money for a vowel.',noVowels:'All vowels are already open.',noConsonants:'All consonants are already open – buy a vowel or solve.',empty:'The solution has no letters.'};
+function need(){
+  if(!G())throw new Error('There is no game yet – start one with new_game.');
+  if(busy)throw new Error('The wheel is still spinning.');
+  if(!W.over(G())&&W.player(G()).cpu)throw new Error('It is the computer’s turn – try again in a moment.');
+}
+const act=async fn=>{need();try{return await fn();}catch(e){throw new Error(ERR[e.message]||e.message);}};
+const none={type:'object',properties:{},additionalProperties:false};
+const one=description=>({type:'object',properties:{letter:{type:'string',minLength:1,maxLength:1,description}},required:['letter'],additionalProperties:false});
+Tools.mcp.register({
+  name:'get_game',title:'Read the game',readOnly:true,
+  description:'Reads the current word mill game: pattern of the hidden phrase, category, round, wheel field, guessed letters, money of all players, whose turn it is and what is possible now. The phrase itself is only included once the round is over.',
+  inputSchema:none,execute:()=>view()
+});
+Tools.mcp.register({
+  name:'spin',title:'Spin the wheel',label:'mcp.spin',
+  description:'Spins the wheel for the player whose turn it is. The result is random: money per letter (then call guess_consonant), "tailwind" (300 per letter plus a shield), "storm" (round money lost, turn over) or "calm" (turn over). Resolves when the wheel has stopped. Returns the field and the game (same as get_game).',
+  inputSchema:none,
+  execute:()=>act(async()=>{const r=await spin();if(!r)throw new Error('The game was ended while the wheel was spinning.');return {field:r.value,shield_used:r.saved,...view()};})
+});
+Tools.mcp.register({
+  name:'guess_consonant',title:'Guess a consonant',label:'mcp.consonant',
+  description:'Guesses a consonant after a spin (status choose_consonant). Each occurrence earns the money of the wheel field; a miss ends the turn, or costs a mistake when playing alone. Returns the count, the money earned and the game.',
+  inputSchema:one('One consonant A-Z.'),
+  execute:({letter:l})=>act(()=>{if(G().phase!=='letter')throw new Error('phase');const r=letter(l.toLocaleUpperCase('de'));return {count:r.count,earned:r.gain,...view()};})
+});
+Tools.mcp.register({
+  name:'buy_vowel',title:'Buy a vowel',label:'mcp.vowel',
+  description:'Buys a vowel for 250 of the round money of the player whose turn it is (instead of spinning). A vowel that is not in the phrase ends the turn. Returns the count and the game.',
+  inputSchema:one('A, E, I, O or U; German games also have the three umlauts as separate vowels.'),
+  execute:({letter:l})=>act(()=>{if(G().phase!=='spin')throw new Error('phase');const r=letter(l.toLocaleUpperCase('de'));return {count:r.count,...view()};})
+});
+Tools.mcp.register({
+  name:'solve',title:'Solve the phrase',label:'mcp.solve',
+  description:'Tries to solve the whole phrase for the player whose turn it is. Case, spaces and punctuation are ignored. If wrong, the turn is over (alone: one mistake). Returns whether it was right and the game.',
+  inputSchema:{type:'object',properties:{phrase:{type:'string',minLength:1,maxLength:80,description:'The complete phrase.'}},required:['phrase'],additionalProperties:false},
+  execute:({phrase})=>act(()=>({solved:solve(phrase),...view()}))
+});
+Tools.mcp.register({
+  name:'next_round',title:'Start the next round',label:'mcp.next',
+  description:'Starts the next round with a new phrase. Only possible when the status is round_over. Returns the game.',
+  inputSchema:none,execute:()=>act(()=>{nextRound();return view();})
+});
+Tools.mcp.register({
+  name:'new_game',title:'Start a new game',label:'mcp.new',
+  description:'Starts a new game alone, against the computer, or as a group (with the number of players and names set in the app). Not possible while a game is running; the user can end it in the menu. Returns the game.',
+  inputSchema:{type:'object',properties:{
+    mode:{type:'string',enum:MODES,description:'solo, computer or party (group on one device). Default: as last chosen.'},
+    rounds:{type:'integer',enum:ROUNDS,description:'Number of rounds. Default: as last chosen.'}
+  },additionalProperties:false},
+  execute:({mode=state.mode,rounds=state.rounds})=>{
+    if(G()&&G().phase!=='gameOver')throw new Error('A game is still running – finish it or end it in the app menu first.');
+    begin(mode,rounds);return view();
+  }
+});
+})();
+</script>
+</body>
+</html>

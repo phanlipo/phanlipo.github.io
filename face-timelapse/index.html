@@ -22,7 +22,7 @@
 <meta name="tool:share-target" content="image/*, .jpg, .jpeg, .png, .webp, .heic, .heif">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-c9pCKWJpkkQyA8q276Ip38wl9lyzABd6fs0r9BZ8Xpo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-xlSAKaNSTioaJfbLOBF69tUIiSe7tgGr0FxO6cSKKtM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -310,11 +310,12 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 58664de17cd8</p>
+  <p class="footer-version">Version c5cc875d7cfb</p>
   <!-- footer:end -->
 </footer>
 
 <script src="../assets/common.js"></script>
+<script src="../assets/shared/mediapipe.js"></script>
 <script src="../assets/shared/heic.js"></script>
 <script src="timelapse.js"></script>
 <script src="../assets/shared/gif.js"></script>
@@ -339,8 +340,8 @@ Tools.i18n({
     'export.busy':'Bild {i} von {n} …','export.done':'Gespeichert: {name} ({size}).','export.shared':'Geteilt: {name} ({size}).','export.cancelled':'Abgebrochen.',
     'export.fail':'Erstellen fehlgeschlagen: {msg}','export.noCodec':'Ein Video in dieser Größe kann dieser Browser nicht erstellen – kleinere Größe oder GIF wählen.',
     'export.photo':'Foto {n} ließ sich nicht lesen. Bitte entfernen und neu hinzufügen oder eine kleinere Größe wählen.',
-    'export.shareAgain':'Fertig – zum Teilen bitte nochmal tippen.','export.shareFail':'Teilen hat nicht geklappt.',
-    'file':'Zeitraffer','mb':'{n} MB','kb':'{n} KB',
+    
+    'file':'Zeitraffer',
     'ed.title':'Foto {n} von {total}','ed.faces':'Anderes Gesicht ({i}/{n})','ed.found':'{n} Gesicht(er) gefunden.','ed.notFound':'Kein Gesicht gefunden – Augen von Hand setzen.','ed.unchecked':'Noch nicht durchsucht.',
     'ed.manual':'Augen von Hand gesetzt.','ed.zoom':'{n} %',
     confirmDl:'Für die Gesichtserkennung lädt die App einmalig ca. {mb} MB herunter (Rechenprogramm von dieser Seite, Modell von Google). Die Fotos bleiben auf dem Gerät. Jetzt herunterladen? WLAN empfohlen.',
@@ -375,8 +376,8 @@ Tools.i18n({
     'export.busy':'Frame {i} of {n} …','export.done':'Saved: {name} ({size}).','export.shared':'Shared: {name} ({size}).','export.cancelled':'Cancelled.',
     'export.fail':'Creating failed: {msg}','export.noCodec':'This browser cannot create a video of this size – choose a smaller size or GIF.',
     'export.photo':'Photo {n} could not be read. Please remove it and add it again, or choose a smaller size.',
-    'export.shareAgain':'Ready – please tap again to share.','export.shareFail':'Sharing did not work.',
-    'file':'Timelapse','mb':'{n} MB','kb':'{n} KB',
+    
+    'file':'Timelapse',
     'ed.title':'Photo {n} of {total}','ed.faces':'Other face ({i}/{n})','ed.found':'{n} face(s) found.','ed.notFound':'No face found – set the eyes by hand.','ed.unchecked':'Not searched yet.',
     'ed.manual':'Eyes set by hand.',
     confirmDl:'For face detection the app downloads about {mb} MB once (engine from this site, model from Google). The photos stay on the device. Download now? Wi-Fi recommended.',
@@ -454,12 +455,9 @@ async function photoDate(f){
 }
 const label=p=>s.date&&p.date?new Date(p.date).toLocaleDateString(Tools.locale(),{year:'numeric',month:'2-digit',day:'2-digit'}):'';
 const drawOpts=lbl=>({face:s.face/100,label:lbl});
-const fmtSize=b=>b>=1048576?t('mb',{n:Tools.fmt(b/1048576,1)}):t('kb',{n:Tools.fmt(Math.max(1,b/1024),0)});
 
 /* ---------- Face detection: worker (MediaPipe), model downloaded once after asking ---------- */
-const MODEL={url:'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task',mb:3.8};
-const ENGINE={url:new URL('../assets/vendor/mediapipe/wasm/vision_wasm_module_internal.wasm',location.href).href,mb:14.5};
-const ENGINE_CACHE='vendor:mediapipe@',MODEL_CACHE='face-timelapse-models';
+const MODELS=['face'];
 let worker=null,modelReady=false,loadWait=null,ensuring=null,reqId=0;
 const waiting=new Map();
 function getWorker(){
@@ -486,31 +484,15 @@ function getWorker(){
   };
   return worker;
 }
-async function neededMb(){
-  let mb=0;
-  try{
-    if(!await caches.match(MODEL.url))mb+=MODEL.mb;
-    if(!await caches.match(ENGINE.url))mb+=ENGINE.mb;
-  }catch{mb=MODEL.mb+ENGINE.mb;}
-  return mb;
-}
-// On the very first visit the service worker may not control the page yet – a worker started now would load the
-// engine past its cache, and it would be missing offline. Wait for it a moment (not forever: no service worker, private mode).
-async function offlineReady(){
-  const sw=navigator.serviceWorker;
-  if(!sw||sw.controller)return;
-  const got=await Promise.race([new Promise(r=>sw.addEventListener('controllerchange',()=>r(true),{once:true})),new Promise(r=>setTimeout(()=>r(false),5000))]);
-  Tools.diag.log('service worker',{controls:got});
-}
 // Loads the detection once; asks before the first download. Resolves false if declined or failed.
 function ensureModel(){return ensuring??=doEnsure().finally(()=>{ensuring=null;});}
 async function doEnsure(){
   if(modelReady)return true;
-  const mb=await neededMb();
+  const mb=await MediaPipe.missing(MODELS);
   if(mb>0.01&&!await Tools.confirm(t('confirmDl',{mb:Tools.fmt(mb,1)}),{action:'download'})){Tools.diag.log('download declined');return false;}
   $('addInfo').textContent=t('loadingEngine');
   Tools.diag.log('loading model',{mb:Math.round(mb*10)/10});
-  await offlineReady();
+  await MediaPipe.controlled();
   try{
     await new Promise((res,rej)=>{loadWait={res,rej};getWorker().postMessage({type:'load'});});
     return true;
@@ -1080,20 +1062,13 @@ $('btnCancel').addEventListener('click',()=>{cancelled=true;});
 $('btnSave').addEventListener('click',()=>run(async()=>{
   const file=await makeFile();
   Tools.download(file);
-  status(t('export.done',{name:file.name,size:fmtSize(file.size)}));
+  status(t('export.done',{name:file.name,size:Tools.fmtSize(file.size)}));
 }));
 $('btnShare').addEventListener('click',()=>run(async()=>{
   const ready=!!fileCache;
   const file=await makeFile();
-  try{
-    await navigator.share({files:[file],title:file.name});
-    status(t('export.shared',{name:file.name,size:fmtSize(file.size)}));
-  }catch(e){
-    Tools.diag.log('share',e);
-    if(e.name==='AbortError')status('');
-    else if(e.name==='NotAllowedError'&&!ready)status(t('export.shareAgain'));
-    else status(t('export.shareFail'),true);
-  }
+  if(await Tools.share({files:[file],title:file.name},{status,slow:!ready})!=='ok') return;
+  status(t('export.shared',{name:file.name,size:Tools.fmtSize(file.size)}));
 }));
 
 /* ---------- Kept photos (Tools.keep): photos, order and eyes survive a reload ----------
@@ -1138,18 +1113,13 @@ async function restore(){
 
 /* ---------- Downloaded detection (menu) ---------- */
 async function refreshModels(){
-  const have=[];let mb=0;
-  try{
-    if(await caches.match(ENGINE.url)){have.push(t('models.engine'));mb+=ENGINE.mb;}
-    if(await caches.match(MODEL.url)){have.push(t('models.model'));mb+=MODEL.mb;}
-  }catch{}
-  $('modelsInfo').textContent=have.length?t('models.have',{list:have.join(', '),mb:Tools.fmt(mb,1)}):t('models.none');
+  const h=await MediaPipe.have(MODELS),have=[h.engine&&t('models.engine'),h.names.length&&t('models.model')].filter(Boolean);
+  $('modelsInfo').textContent=have.length?t('models.have',{list:have.join(', '),mb:Tools.fmt(h.mb,1)}):t('models.none');
   $('btnDelModels').disabled=!have.length;
 }
 $('btnDelModels').addEventListener('click',async()=>{
   if(!await Tools.confirm(t('confirmDel'),{action:'delete'}))return;
-  await caches.delete(MODEL_CACHE);
-  for(const k of await caches.keys())if(k.startsWith(ENGINE_CACHE))await caches.delete(k);
+  await MediaPipe.remove(MODELS);
   if(worker){worker.terminate();worker=null;}
   modelReady=false;
   Tools.diag.log('models deleted');Tools.toast(t('deleted'));refreshModels();

@@ -22,7 +22,7 @@
 <meta name="tool:share-text" content="true">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-+1pgLuGlig15LjgThDOjYgVM17nWgiyfVm4VvgyzzZE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-iILMNps/3XAJAQv3ctHPnQI5DkxpaVrI9HzvrXrsNlY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -217,7 +217,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version aa3cb93ae689</p>
+  <p class="footer-version">Version c07341dfc604</p>
   <!-- footer:end -->
 </footer>
 
@@ -345,8 +345,7 @@ $('btnCopy').addEventListener('click',async()=>{
 });
 $('btnShare').addEventListener('click',async()=>{
   const s=targetNow(); if(!s.target||s.error)return;
-  try{ await navigator.share({url:s.target}); Tools.diag.log('shared'); }
-  catch(e){ if(e.name!=='AbortError')Tools.diag.log('share failed',{name:e.name}); }
+  await Tools.share({url:s.target});
 });
 
 /* ---------- Managing redirects (same pattern as rss-reader) ----------

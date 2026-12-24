@@ -9,7 +9,7 @@ Foto → Gesicht finden → wie bei den Trainingsfotos zuschneiden → KI (SAM) 
 | `index.html` | Oberfläche, Ablauf, Zuschnitt (Canvas), Speichern (Tools.keep), WebMCP |
 | `aging.js` | Logik ohne DOM: Modell-Adressen und -Größen, Ausrichtung aus den Gesichtspunkten (FFHQ), Canvas-Transformation, Tensoren |
 | `age-worker.js` | ONNX Runtime: lädt die drei Modelle (eine Fortschrittsanzeige, Cache Storage `face-aging-models`), rechnet |
-| `face-worker.mjs` | MediaPipe Face Landmarker (IMAGE-Modus, CPU) mit Netzsperre gegen die Nutzungsstatistik – Kopie aus `face-timelapse` |
+| `face-worker.mjs` | MediaPipe Face Landmarker (IMAGE-Modus, CPU) mit Netzsperre gegen die Nutzungsstatistik (`assets/shared/mediapipe-worker.mjs`) |
 | `heic-worker.js` | HEIC-Decoder (gemeinsamer Code in `assets/shared/`) |
 
 ## Modell

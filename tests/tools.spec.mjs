@@ -57,6 +57,41 @@ test('canShareFile asks navigator.canShare once per kind of file; download saves
   expect(download.suggestedFilename()).toBe('notiz-1.txt');
 });
 
+test('share: result for sharing, cancelling, a tap that came too late and an error; the user hears about it', async ({ page }) => {
+  const share = (name, o = {}, status = false) => page.evaluate(async ([n, opts, line]) => {
+    const said = [];
+    document.querySelectorAll('.toast').forEach(x => { x.textContent = ''; });
+    navigator.share = async () => { if (n) throw new DOMException('x', n); };
+    const res = await Tools.share({ text: 'geheim' }, line ? { ...opts, status: (m, err) => said.push([m, !!err]) } : opts);
+    return { res, said, toast: document.querySelector('.toast')?.textContent || '' };
+  }, [name, o, status]);
+  expect(await share('')).toEqual({ res: 'ok', said: [], toast: '' });
+  expect(await share('AbortError')).toEqual({ res: 'cancelled', said: [], toast: '' });
+  expect(await share('NotAllowedError', { slow: true })).toEqual({ res: 'again', said: [], toast: 'Fertig – zum Teilen bitte noch einmal tippen.' });
+  expect(await share('NotAllowedError')).toEqual({ res: 'failed', said: [], toast: 'Teilen hat nicht geklappt.' });
+  expect(await share('DataError', { fail: false })).toEqual({ res: 'failed', said: [], toast: '' });
+  // Own status line instead of the note; cleared after sharing and cancelling
+  expect(await share('', {}, true)).toEqual({ res: 'ok', said: [['', false]], toast: '' });
+  expect(await share('AbortError', {}, true)).toEqual({ res: 'cancelled', said: [['', false]], toast: '' });
+  expect(await share('DataError', { fail: 'Bitte speichern.' }, true)).toEqual({ res: 'failed', said: [['Bitte speichern.', true]], toast: '' });
+  expect(await page.evaluate(() => Tools.diag.text())).not.toContain('geheim');
+});
+
+test('fmtSize: B, KB, MB, GB', async ({ page }) => {
+  expect(await page.evaluate(() => [0, 1023, 1024, 35000, 1048576, 1300000, 3650722202].map(Tools.fmtSize)))
+    .toEqual(['0 B', '1023 B', '1 KB', '34 KB', '1,0 MB', '1,2 MB', '3,4 GB']);
+});
+
+test('Wav.encode: header and samples of a stereo file', async ({ page }) => {
+  await page.addScriptTag({ url: '/assets/shared/wav.js' });
+  const b = Buffer.from(await page.evaluate(() => [...Wav.encode([new Float32Array([0, 1, 2]), new Float32Array([-1, 0.5, -2])], 44100)]));
+  expect(b.length).toBe(44 + 12);
+  expect([b.toString('latin1', 0, 4), b.toString('latin1', 8, 16), b.toString('latin1', 36, 40)]).toEqual(['RIFF', 'WAVEfmt ', 'data']);
+  expect([b.readUInt32LE(4), b.readUInt16LE(20), b.readUInt16LE(22), b.readUInt32LE(24), b.readUInt32LE(28), b.readUInt16LE(32), b.readUInt16LE(34), b.readUInt32LE(40)])
+    .toEqual([48, 1, 2, 44100, 176400, 4, 16, 12]);
+  expect([0, 1, 2, 3, 4, 5].map(i => b.readInt16LE(44 + 2 * i))).toEqual([0, -32767, 32767, 16384, 32767, -32767]);
+});
+
 test('canvasBlob: PNG/JPEG with the pixels and the real type, OffscreenCanvas, empty canvas; never waits for idle time', async ({ page }) => {
   const r = await page.evaluate(async () => {
     const c = document.createElement('canvas'); c.width = 40; c.height = 20;

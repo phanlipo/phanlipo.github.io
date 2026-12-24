@@ -22,7 +22,7 @@
 <meta name="tool:share-target" content="image/*, .jpg, .jpeg, .png, .webp, .heic, .heif, .avif, .gif, .bmp, .ico, .svg">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-FvrRKCM/oNmM/73scrHPwmtQ2W6vAPlEKIDQbpwZG5M='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-6P8Y7UbLQek2uArPbSK6ty1858a6YeBXXTmc2kueUyg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -251,11 +251,12 @@ main{max-width:900px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 72e963c9dba9</p>
+  <p class="footer-version">Version 9907e665c9ee</p>
   <!-- footer:end -->
 </footer>
 
 <script src="../assets/common.js"></script>
+<script src="../assets/shared/zip.js"></script>
 <script src="../assets/shared/heic.js"></script>
 <script>
 (function(){
@@ -284,8 +285,8 @@ Tools.i18n({
     'conv.run':'Wandle Bild {i} von {n} um …','conv.done':'{n} Bilder umgewandelt.','conv.done1':'1 Bild umgewandelt.',
     'conv.fail':'{n} Bilder ließen sich nicht umwandeln.','conv.none':'Erst Bilder wählen.',
     'res.reduced':'verkleinert (Browser-Grenze)','res.save':'Speichern','res.saveName':'Speichern: {name}',
-    'res.zipDone':'ZIP gespeichert ({size}).','res.shareFail':'Teilen hat nicht geklappt.',
-    'res.shareAgain':'Bitte noch einmal auf „Teilen“ tippen.',
+    'res.zipDone':'ZIP gespeichert ({size}).',
+    
     'mcp.options':'Einstellungen geändert','mcp.convert':'Bilder umgewandelt'
   },
   en:{
@@ -320,8 +321,8 @@ Tools.i18n({
     'conv.run':'Converting image {i} of {n} …','conv.done':'{n} images converted.','conv.done1':'1 image converted.',
     'conv.fail':'{n} images could not be converted.','conv.none':'Choose images first.',
     'res.reduced':'scaled down (browser limit)','res.save':'Save','res.saveName':'Save: {name}',
-    'res.zipDone':'ZIP saved ({size}).','res.shareFail':'Sharing did not work.',
-    'res.shareAgain':'Please tap “Share” once more.',
+    'res.zipDone':'ZIP saved ({size}).',
+    
     'mcp.options':'Settings changed','mcp.convert':'Images converted'
   }
 });
@@ -364,9 +365,6 @@ const saveSettings=()=>Tools.save(LS,settings);
 const clamp=(v,a,b,d)=>Number.isFinite(v)?Math.min(b,Math.max(a,Math.round(v))):d;
 
 /* ---------- Helpers ---------- */
-function fmtSize(b){
-  return b<1024?b+' B':b<1048576?Tools.fmt(b/1024,0)+' KB':Tools.fmt(b/1048576,1)+' MB';
-}
 const baseName=n=>(n||'bild').replace(/\.[a-z0-9]{1,5}$/i,'')||'bild';
 const toBlob=(c,type,q)=>Tools.canvasBlob(c,type,q).then(b=>{if(!b)throw new Error('canvasBlob returned null');return b;});
 function canvas(w,h){
@@ -495,7 +493,7 @@ function renderItems(){
     const txt=document.createElement('div');
     const n=document.createElement('div'); n.className='name'; n.textContent=it.name;
     const m=document.createElement('div'); m.className='meta'+(it.error?' err':'');
-    m.textContent=it.error||`${it.fmt.toUpperCase()} · ${it.w}×${it.h} · ${fmtSize(it.bytes)}`;
+    m.textContent=it.error||`${it.fmt.toUpperCase()} · ${it.w}×${it.h} · ${Tools.fmtSize(it.bytes)}`;
     txt.append(n,m);
     const b=document.createElement('button'); b.type='button'; b.className='btn icon'; b.innerHTML=Tools.icon('x');
     b.setAttribute('aria-label',t('in.remove',{name:it.name}));
@@ -661,7 +659,7 @@ function renderResults(){
     const n=document.createElement('div'); n.className='name'; n.textContent=r.name;
     const m=document.createElement('div'); m.className='meta';
     const pct=Math.round((r.file.size/r.item.bytes-1)*100);
-    m.textContent=`${r.w}×${r.h} · ${fmtSize(r.file.size)} (${pct>0?'+':pct<0?'−':'±'}${Math.abs(pct)}\u00a0%)`+(r.reduced?' · '+t('res.reduced'):'');
+    m.textContent=`${r.w}×${r.h} · ${Tools.fmtSize(r.file.size)} (${pct>0?'+':pct<0?'−':'±'}${Math.abs(pct)}\u00a0%)`+(r.reduced?' · '+t('res.reduced'):'');
     if(r.fits!=null){
       const lim=document.createElement('div'); lim.className='meta '+(r.fits?'ok':'err');
       const kb=Tools.fmt(settings.limitKb,0);
@@ -679,50 +677,20 @@ function renderResults(){
 }
 
 /* ---------- ZIP (stored, no compression – images are compressed already) ---------- */
-const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
-function crc32(u){let c=~0;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return ~c>>>0;}
-async function zip(files){
-  const enc=new TextEncoder(), parts=[], central=[]; let off=0;
-  const d=new Date(), time=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1), date=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate();
-  for(const f of files){
-    const data=new Uint8Array(await f.arrayBuffer()), name=enc.encode(f.name), crc=crc32(data);
-    const h=new DataView(new ArrayBuffer(30));
-    h.setUint32(0,0x04034b50,true); h.setUint16(4,20,true); h.setUint16(6,0x0800,true);
-    h.setUint16(10,time,true); h.setUint16(12,date,true); h.setUint32(14,crc,true);
-    h.setUint32(18,data.length,true); h.setUint32(22,data.length,true); h.setUint16(26,name.length,true);
-    parts.push(h.buffer,name,data);
-    const c=new DataView(new ArrayBuffer(46));
-    c.setUint32(0,0x02014b50,true); c.setUint16(4,20,true); c.setUint16(6,20,true); c.setUint16(8,0x0800,true);
-    c.setUint16(12,time,true); c.setUint16(14,date,true); c.setUint32(16,crc,true);
-    c.setUint32(20,data.length,true); c.setUint32(24,data.length,true); c.setUint16(28,name.length,true); c.setUint32(42,off,true);
-    central.push(c.buffer,name);
-    off+=30+name.length+data.length;
-  }
-  const size=central.reduce((s,b)=>s+b.byteLength,0);
-  const e=new DataView(new ArrayBuffer(22));
-  e.setUint32(0,0x06054b50,true); e.setUint16(8,files.length,true); e.setUint16(10,files.length,true);
-  e.setUint32(12,size,true); e.setUint32(16,off,true);
-  return new Blob([...parts,...central,e.buffer],{type:'application/zip'});
-}
 let zipCache=null;
 function zipName(){const d=new Date(),p=n=>String(n).padStart(2,'0');return `bilder-${settings.format}-${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}.zip`;}
 $('btnZip').addEventListener('click',async()=>{
   if(!results.length) return;
-  zipCache ??= await zip(results.map(r=>r.file));
+  zipCache ??= await Zip.write(results.map(r=>({name:r.file.name,data:r.file})));
   Tools.download(zipCache,zipName());
-  status(t('res.zipDone',{size:fmtSize(zipCache.size)}));
+  status(t('res.zipDone',{size:Tools.fmtSize(zipCache.size)}));
   Tools.diag.log('zip saved',{files:results.length,bytes:zipCache.size});
 });
 
 /* ---------- Share ---------- */
 function canShare(files){try{return !!(navigator.canShare&&navigator.canShare({files}));}catch(_){return false;}}
 $('btnShare').addEventListener('click',async()=>{
-  try{await navigator.share({files:results.map(r=>r.file)});Tools.diag.log('shared',{files:results.length});}
-  catch(e){
-    Tools.diag.log('share',e);
-    if(e.name==='NotAllowedError') status(t('res.shareAgain'));
-    else if(e.name!=='AbortError') status(t('res.shareFail'),true);
-  }
+  await Tools.share({files:results.map(r=>r.file)},{status,slow:true});
 });
 
 /* ---------- Options UI ---------- */

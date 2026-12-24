@@ -82,10 +82,16 @@ if (process.argv[1] === import.meta.filename) {
     const m = /^(\d+)\/(\d+)$/.exec(args[0] || '');
     if (!m || +m[1] < 1 || +m[1] > +m[2]) throw new Error('usage: node tests/shard.mjs <current>/<total> [--grep <re>]');
     const gi = args.indexOf('--grep');
-    const list = execFileSync('npx', ['playwright', 'test', '--project=chromium', '--list', ...(gi > 0 ? ['--grep', args[gi + 1]] : [])],
-      { encoding: 'utf8', maxBuffer: 64 << 20 });
+    // --reporter=list: in CI the config's reporter (progress-reporter.mjs) prints no list – every runner then got
+    // 0 tests and the check was green without running anything
+    const list = execFileSync('npx', ['playwright', 'test', '--project=chromium', '--list', '--reporter=list',
+      ...(gi > 0 ? ['--grep', args[gi + 1]] : [])], { encoding: 'utf8', maxBuffer: 64 << 20 });
+    const ids = parseList(list);
+    // Never green by accident: tests listed, but no line understood
+    const total = /Total: (\d+) tests? in/.exec(list);
+    if (!total || +total[1] !== ids.length) throw new Error(`playwright --list: ${total ? total[1] : 'no total'} tests, ${ids.length} lines understood`);
     const table = existsSync(TABLE) ? JSON.parse(readFileSync(TABLE, 'utf8')) : {};
-    const { parts, load } = split(parseList(list), +m[2], weigher(table));
+    const { parts, load } = split(ids, +m[2], weigher(table));
     console.error(`runner ${m[1]}/${m[2]}: ${parts[+m[1] - 1].length} tests, about ${Math.round(load[+m[1] - 1])} s of test time ` +
       `(all runners: ${load.map(Math.round).join(' / ')} s)`);
     process.stdout.write(parts[+m[1] - 1].map(l => l + '\n').join(''));

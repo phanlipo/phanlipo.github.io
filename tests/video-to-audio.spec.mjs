@@ -66,6 +66,14 @@ test('AAC from an MP4: copied unchanged into an .m4a without the picture', async
   expect(dur).toBeGreaterThan(1.8);
 });
 
+test('the audio file goes on to “Sprache zu Text”', async ({ page }) => {
+  await page.goto(URL_);
+  await extract(page, 'aac', 'original');
+  await page.click('#btnToText');
+  await expect(page).toHaveURL(/\/voice-transcriber\//);
+  await expect(page.locator('#fileInfo')).toContainText('„clip-aac.m4a“');
+});
+
 test('share on Android: .m4a goes out as audio/x-m4a (audio/mp4 is refused), .ogg and .wav unchanged', async ({ page }) => {
   await mockAndroidShare(page);
   await page.goto(URL_);

@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Spaß mit Flaggen</title>
+<meta name="description" content="Flaggen-Quiz mit allen Ländern der Welt: Land erraten oder Flagge finden, in drei Stufen und nach Kontinent. Dazu alle Flaggen zum Nachschlagen mit Hauptstadt und Merkhilfen.">
+<meta name="tool:tags" content="Freizeit, Spiele, Lernen">
+<meta name="tool:features" content="KI-Agent">
+<meta name="tool:webmcp" content="get_round, start_round, answer, show_country">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann eine Runde starten, die aktuelle Frage lesen (die Lösung erst danach), eine Antwort geben und ein Land mit Flagge und Hauptstadt zeigen.">
+<meta name="tool:webmcp-help-en" content="An AI agent can start a round, read the current question (the solution only afterwards), give an answer and show a country with its flag and capital.">
+<meta name="tool:icon" content="flag">
+<meta name="tool:color" content="#a4262c">
+<meta name="tool:short-name" content="Flaggen">
+<meta name="tool:title-en" content="Fun with Flags">
+<meta name="tool:description-en" content="Flag quiz with every country in the world: guess the country or find the flag, on three levels and by continent. Plus all flags to look up, with capitals and memory aids.">
+<meta name="tool:short-name-en" content="Flags">
+<meta name="tool:storage" content="flag-quiz.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ro1S70gABWoIP1j62MK1yXjFWMmupOrpyd+qixqArI4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Flaggen">
+<meta name="theme-color" content="#a4262c">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+:root{--accent:#a4262c;--accent-text:#ffffff;--page-width:760px}
+@media (prefers-color-scheme: dark){:root{--accent:#ffa8a3;--accent-text:#3a0a0c}}
+main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;gap:12px}
+main>[hidden],main>.card>[hidden]{display:none}
+main>.card{display:grid;gap:12px;padding:12px}
+main .card h2{margin:0;font-size:18px}
+.known{display:grid;gap:6px}
+.known p{margin:0}
+
+/* ---------- Flags: 4:3 pictures; the ring keeps white edges visible on every background ---------- */
+.flag{display:block;width:100%;height:auto;aspect-ratio:4/3;border-radius:6px;background:var(--surface-2);box-shadow:0 0 0 1px color-mix(in srgb,var(--text) 35%,transparent)}
+.flag.big{width:min(100%,300px,36vh);margin-inline:auto}
+
+/* ---------- Question ---------- */
+.round-head{display:flex;align-items:center;gap:8px}
+.round-head .pos{flex:1;margin:0;color:var(--muted);font-variant-numeric:tabular-nums}
+#roundBar{margin:0}
+.answers{display:grid;gap:8px}
+.answers.flags{grid-template-columns:1fr 1fr;gap:12px;width:min(100%,440px);margin-inline:auto}
+.answer{position:relative;display:flex;align-items:center;gap:8px;min-height:50px;padding:8px 14px;border:2px solid var(--border);border-radius:10px;background:var(--surface-2);color:var(--text);font:inherit;font-weight:600;text-align:start;cursor:pointer;touch-action:manipulation}
+.answer:hover:not(:disabled){border-color:var(--accent)}
+.answer:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.answer:disabled{cursor:default}
+.answer .txt{flex:1;min-width:0;overflow-wrap:anywhere}
+.answer.right{border-color:var(--ok);background:var(--ok-bg)}
+.answer.wrong{border-color:var(--err);background:var(--err-bg)}
+.answer.right .ic{color:var(--ok)}
+.answer.wrong .ic{color:var(--err)}
+.flags .answer{flex-direction:column;align-items:stretch;padding:8px}
+.flags .answer .txt{display:flex;align-items:center;justify-content:center;gap:4px;font-size:14px;text-align:center}
+.feedback{display:grid;gap:4px}
+.feedback p{margin:0}
+.feedback b[data-state="ok"]{color:var(--ok)}
+.feedback b[data-state="err"]{color:var(--err)}
+
+/* ---------- Lists of flags ---------- */
+.score{margin:0;font-size:32px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
+.center{margin:0;text-align:center}
+.gallery{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:12px 10px}
+.gallery button{display:grid;gap:6px;align-content:start;width:100%;height:100%;padding:4px;border:0;border-radius:8px;background:none;color:var(--text);font:inherit;font-size:14px;line-height:1.25;text-align:center;cursor:pointer}
+.gallery button:hover{background:var(--surface-2)}
+.gallery button:focus-visible{outline:3px solid var(--accent)}
+.gallery span{overflow-wrap:break-word;hyphens:auto;min-width:0}
+.facts{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 14px}
+.facts dt{color:var(--muted)}
+.facts dd{margin:0;font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:10px}
+</style>
+</head>
+<body>
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Spaß mit Flaggen</span></h1>
+  <p class="sub" data-i18n="sub">Alle Länder der Welt erkennen</p>
+</header>
+
+<main>
+  <div class="seg" id="view" role="group" aria-label="Was möchtest du tun?" data-i18n-attr="aria-label:viewL">
+    <button type="button" data-view="quiz"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#flag"/></svg><span data-i18n="quiz">Quiz</span></button>
+    <button type="button" data-view="all"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#world"/></svg><span data-i18n="all">Alle Flaggen</span></button>
+  </div>
+
+  <section class="card" id="setup" aria-labelledby="h-setup" hidden>
+    <h2 id="h-setup" data-i18n="setupH">Neue Runde</h2>
+    <fieldset class="seg-group"><legend data-i18n="kindL">Aufgabe</legend>
+      <div class="seg" id="kind">
+        <button type="button" data-kind="country" data-i18n="k.country">Land erraten</button>
+        <button type="button" data-kind="flag" data-i18n="k.flag">Flagge finden</button>
+        <button type="button" data-kind="mixed" data-i18n="k.mixed">Gemischt</button>
+      </div>
+    </fieldset>
+    <fieldset class="seg-group"><legend data-i18n="levelL">Schwierigkeit</legend>
+      <div class="seg" id="level">
+        <button type="button" data-level="1" data-i18n="l.1">Leicht</button>
+        <button type="button" data-level="2" data-i18n="l.2">Mittel</button>
+        <button type="button" data-level="3" data-i18n="l.3">Schwer</button>
+      </div>
+    </fieldset>
+    <fieldset class="seg-group"><legend data-i18n="regionL">Region</legend>
+      <div class="chips wrap" id="region">
+        <button type="button" data-region="world" data-i18n="r.world">Welt</button>
+        <button type="button" data-region="europe" data-i18n="r.europe">Europa</button>
+        <button type="button" data-region="africa" data-i18n="r.africa">Afrika</button>
+        <button type="button" data-region="asia" data-i18n="r.asia">Asien</button>
+        <button type="button" data-region="america" data-i18n="r.america">Amerika</button>
+        <button type="button" data-region="oceania" data-i18n="r.oceania">Ozeanien</button>
+      </div>
+    </fieldset>
+    <p class="muted" id="setHint" style="margin:0"></p>
+    <button type="button" class="btn primary block" id="btnStart"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-play"/></svg><span data-i18n="start">Runde starten</span></button>
+    <button type="button" class="btn block" id="btnMissed" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#repeat"/></svg><span id="missedText"></span></button>
+    <div class="known"><p id="knownText"></p><div class="meter ok" aria-hidden="true"><i id="knownBar"></i></div></div>
+  </section>
+
+  <section class="card" id="play" aria-labelledby="h-q" hidden>
+    <div class="round-head"><p class="pos" id="pos"></p>
+      <button type="button" class="btn icon" id="btnQuit" aria-label="Runde beenden" title="Runde beenden" data-i18n-attr="aria-label:quit; title:quit"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-stop"/></svg></button></div>
+    <div class="meter" id="roundBar" aria-hidden="true"><i></i></div>
+    <h2 id="h-q" tabindex="-1"></h2>
+    <img class="flag big" id="qFlag" alt="" width="640" height="480">
+    <p class="notice warn" id="loadErr" role="alert" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#alert-triangle"/></svg><span data-i18n="loadErr">Eine Flagge ließ sich nicht laden. Bist du offline? Einmal mit Internet öffnen, danach sind alle Flaggen gespeichert.</span></p>
+    <div class="answers" id="answers" role="group" aria-labelledby="h-q"></div>
+    <div class="feedback" id="feedback" role="status"></div>
+    <button type="button" class="btn primary block" id="btnNext" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-right"/></svg><span id="nextText"></span></button>
+  </section>
+
+  <section class="card" id="result" aria-labelledby="h-result" hidden>
+    <h2 id="h-result" tabindex="-1" data-i18n="resultH">Runde geschafft</h2>
+    <p class="score" id="score"></p>
+    <p class="center" id="praise"></p>
+    <div id="missedBox">
+      <h3 style="margin:0 0 8px;font-size:16px" data-i18n="missedH">Diese Flaggen noch einmal ansehen</h3>
+      <ul class="gallery" id="missedList"></ul>
+    </div>
+    <button type="button" class="btn primary block" id="btnAgain"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-play"/></svg><span data-i18n="again">Nächste Runde</span></button>
+    <button type="button" class="btn block" id="btnRetry"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#repeat"/></svg><span data-i18n="retry">Nur die Fehler üben</span></button>
+    <button type="button" class="btn block" id="btnSetup"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#adjustments"/></svg><span data-i18n="change">Aufgabe ändern</span></button>
+  </section>
+
+  <section class="card" id="all" aria-labelledby="h-all" hidden>
+    <h2 id="h-all" data-i18n="all">Alle Flaggen</h2>
+    <div class="form-field" style="margin:0"><label for="q" data-i18n="searchL">Land oder Hauptstadt suchen</label>
+      <input type="search" id="q" maxlength="60" autocomplete="off" spellcheck="false" enterkeyhint="search"></div>
+    <div class="chips wrap" id="allRegion" role="group" aria-label="Region" data-i18n-attr="aria-label:regionL">
+        <button type="button" data-region="world" data-i18n="r.world">Welt</button>
+        <button type="button" data-region="europe" data-i18n="r.europe">Europa</button>
+        <button type="button" data-region="africa" data-i18n="r.africa">Afrika</button>
+        <button type="button" data-region="asia" data-i18n="r.asia">Asien</button>
+        <button type="button" data-region="america" data-i18n="r.america">Amerika</button>
+        <button type="button" data-region="oceania" data-i18n="r.oceania">Ozeanien</button>
+    </div>
+    <p class="muted" id="count" role="status" style="margin:0"></p>
+    <ul class="gallery" id="gallery"></ul>
+    <div class="empty-state" id="none" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#mood-empty"/></svg><p data-i18n="none">Kein Land gefunden. Schreib nur den Anfang oder wähle „Welt“.</p></div>
+  </section>
+</main>
+
+<dialog class="dialog" id="dlg" aria-labelledby="dlgH">
+  <div class="dialog-head"><h2 id="dlgH"></h2><button type="button" class="head-btn" id="dlgClose" aria-label="Schließen" title="Schließen" data-i18n-attr="aria-label:close; title:close"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg></button></div>
+  <div class="dialog-body">
+    <img class="flag big" id="dlgFlag" alt="" width="640" height="480">
+    <dl class="facts" id="dlgFacts"></dl>
+    <div id="dlgHints" style="display:grid;gap:8px"></div>
+  </div>
+</dialog>
+
+<section class="card" data-menu data-icon="trophy" aria-labelledby="h-stats">
+  <h2 id="h-stats" data-i18n="statsH">Erkannte Flaggen</h2>
+  <div class="stats" id="stats"></div>
+  <p class="muted" data-i18n="statsHint">Eine Flagge zählt als erkannt, wenn deine letzte Antwort dazu richtig war.</p>
+  <button type="button" class="btn danger" id="btnReset"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#restore"/></svg><span data-i18n="reset">Zurücksetzen</span></button>
+</section>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+  <div data-lang="de">
+  <p>Ein Quiz zu den Flaggen aller Länder. Eine Runde hat 10 Fragen mit je 4 Antworten.</p>
+  <h3>Bedienung</h3>
+  <ul>
+    <li><b>Land erraten</b> zeigt eine Flagge, <b>Flagge finden</b> nennt ein Land. „Gemischt“ wechselt ab.</li>
+    <li><b>Leicht:</b> bekannte Flaggen. <b>Mittel:</b> mehr Länder, die falschen Antworten liegen auf demselben Kontinent. <b>Schwer:</b> alle Länder, die falschen Antworten sehen ähnlich aus. Hat eine Region zu wenige Länder für eine Stufe, kommen schwerere dazu.</li>
+    <li>Flaggen, die du verwechselt hast, kommen öfter dran. „Schwierige Flaggen üben“ fragt nur diese ab.</li>
+    <li><b>Alle Flaggen</b> ist zum Nachschlagen: antippen zeigt Hauptstadt, Kontinent und womit man die Flagge leicht verwechselt.</li>
+    <li>Mit Tastatur: 1 bis 4 wählt eine Antwort, Enter geht weiter.</li>
+  </ul>
+  <h3>Welche Länder?</h3>
+  <p>Die 193 Mitglieder der Vereinten Nationen, dazu Vatikanstadt, Palästina, Kosovo und Taiwan. Die Auswahl und die Zuordnung zu Kontinenten sind keine politische Aussage; Länder auf zwei Kontinenten stehen nur bei einem (Russland und Zypern bei Europa, die Türkei bei Asien).</p>
+  <p>Alle Flaggen sind im gleichen Format 4:3 gezeichnet, auch wenn das Original breiter oder schmaler ist. Die Schweizer Flagge ist zum Beispiel eigentlich quadratisch, die von Nepal hat Zacken statt eines Rechtecks. Für Afghanistan ist die Flagge der Republik zu sehen, die auch die Vereinten Nationen verwenden.</p>
+  <h3>Gespeichert</h3>
+  <p>Einstellungen, laufende Runde und erkannte Flaggen bleiben nur in diesem Browser gespeichert (sichern und übertragen unter „Daten sichern“). Nichts wird an einen Server geschickt. Die Flaggen (Paket flag-icons, etwa 2 MB) lädt die App beim ersten Öffnen im Hintergrund, danach läuft sie auch offline. Mit eingeschaltetem Datensparmodus lädt sie jede Flagge erst, wenn sie gebraucht wird.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>A quiz about the flags of every country. A round has 10 questions with 4 answers each.</p>
+  <h3>How to use</h3>
+  <ul>
+    <li><b>Guess the country</b> shows a flag, <b>Find the flag</b> names a country. “Mixed” takes turns.</li>
+    <li><b>Easy:</b> well-known flags. <b>Medium:</b> more countries, wrong answers are from the same continent. <b>Hard:</b> all countries, wrong answers look alike. If a region has too few countries for a level, harder ones join in.</li>
+    <li>Flags you mixed up come up more often. “Practise tricky flags” asks only for those.</li>
+    <li><b>All flags</b> is for looking things up: tap one to see its capital, continent and which flags it is easily confused with.</li>
+    <li>With a keyboard: 1 to 4 picks an answer, Enter goes on.</li>
+  </ul>
+  <h3>Which countries?</h3>
+  <p>The 193 members of the United Nations plus Vatican City, Palestine, Kosovo and Taiwan. The selection and the continents are not a political statement; countries on two continents are listed under one (Russia and Cyprus under Europe, Türkiye under Asia).</p>
+  <p>All flags are drawn in the same 4:3 shape, even if the original is wider or narrower. The Swiss flag, for example, is really square, and Nepal’s has points instead of a rectangle. For Afghanistan you see the flag of the republic, which the United Nations also use.</p>
+  <h3>Stored</h3>
+  <p>Settings, the current round and recognised flags stay only in this browser (back them up or move them under “Back up data”). Nothing is sent to a server. The app loads the flags (package flag-icons, about 2 MB) in the background when first opened; after that it also works offline. With data saver on, it loads each flag only when needed.</p>
+  </div>
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann eine Runde starten, die aktuelle Frage lesen (die Lösung erst danach), eine Antwort geben und ein Land mit Flagge und Hauptstadt zeigen. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can start a round, read the current question (the solution only afterwards), give an answer and show a country with its flag and capital. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <!-- Troubleshooting: keep in every app. The button copies Tools.diag.text() (see assets/common.js). -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version e4f2257ac060</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script src="countries.js"></script>
+<script src="engine.js"></script>
+<script>
+(function(){
+'use strict';
+Tools.i18n({
+  de:{
+    'q.country':'Welches Land ist das?','q.flag':'Welche Flagge gehört zu: {land}?',
+    'h.1':'Bekannte Flaggen, bunt gemischte Antworten.','h.2':'Mehr Länder, die Antworten liegen auf demselben Kontinent.','h.3':'Alle Länder, die Antworten sehen sich ähnlich.',
+    pos:'Frage {i} von {n} · {r} richtig',flagN:'Flagge {n}',wanted:'Gesuchte Flagge',flagOf:'Flagge: {land}',
+    right:'Richtig!',wrong:'Leider falsch.',itIs:'Richtig ist: {land}.',chose:'Gewählt: {land}.',capital:'Hauptstadt: {c}',
+    next:'Nächste Frage',finish:'Zum Ergebnis',
+    score:'{r} von {n}','p.all':'Alles richtig, großartig!','p.allUp':'Alles richtig! Probier mal „{level}“.','p.good':'Sehr gut!','p.ok':'Gut gemacht, da geht noch mehr.','p.low':'Übung macht den Meister. Schau dir die Flaggen unten in Ruhe an.',
+    missed1:'1 schwierige Flagge üben',missedN:'{n} schwierige Flaggen üben',known:'Du erkennst {k} von {n} Flaggen.',ofN:'von {n}',
+    count1:'1 Land',countN:'{n} Länder',dCapital:'Hauptstadt',dRegion:'Kontinent',
+    quitQ:'Runde beenden? Du hast {i} von {n} Fragen beantwortet.',resetQ:'Alle erkannten und schwierigen Flaggen vergessen?',
+    'mcp.start':'Runde gestartet','mcp.answer':'Antwort gegeben','mcp.show':'Land gezeigt'
+  },
+  en:{
+    title:'Fun with Flags',sub:'Recognise every country in the world',viewL:'What would you like to do?',quiz:'Quiz',all:'All flags',
+    setupH:'New round',kindL:'Task','k.country':'Guess country','k.flag':'Find flag','k.mixed':'Mixed',
+    levelL:'Difficulty','l.1':'Easy','l.2':'Medium','l.3':'Hard',regionL:'Region',
+    'r.world':'World','r.europe':'Europe','r.africa':'Africa','r.asia':'Asia','r.america':'Americas','r.oceania':'Oceania',
+    start:'Start round',quit:'End round',loadErr:'A flag could not be loaded. Are you offline? Open the app once with internet, then all flags are stored.',
+    resultH:'Round finished',missedH:'Have another look at these flags',again:'Next round',retry:'Practise only the mistakes',change:'Change task',
+    searchL:'Search country or capital',none:'No country found. Type just the beginning or choose “World”.',close:'Close',
+    statsH:'Recognised flags',statsHint:'A flag counts as recognised if your last answer about it was right.',reset:'Reset',
+    'q.country':'Which country is this?','q.flag':'Which flag belongs to: {land}?',
+    'h.1':'Well-known flags, answers from all over the world.','h.2':'More countries, the answers are on the same continent.','h.3':'All countries, the answers look alike.',
+    pos:'Question {i} of {n} · {r} right',flagN:'Flag {n}',wanted:'Wanted flag',flagOf:'Flag: {land}',
+    right:'Correct!',wrong:'Sorry, that’s wrong.',itIs:'The answer is: {land}.',chose:'You chose: {land}.',capital:'Capital: {c}',
+    next:'Next question',finish:'See result',
+    score:'{r} of {n}','p.all':'All correct, brilliant!','p.allUp':'All correct! Try “{level}”.','p.good':'Very good!','p.ok':'Well done, there is more to come.','p.low':'Practice makes perfect. Take your time with the flags below.',
+    missed1:'Practise 1 tricky flag',missedN:'Practise {n} tricky flags',known:'You recognise {k} of {n} flags.',ofN:'of {n}',
+    count1:'1 country',countN:'{n} countries',dCapital:'Capital',dRegion:'Continent',
+    quitQ:'End the round? You have answered {i} of {n} questions.',resetQ:'Forget all recognised and tricky flags?',
+    'mcp.start':'round started','mcp.answer':'answer given','mcp.show':'country shown'
+  }
+});
+const t=Tools.t,$=Tools.$,Q=FlagQuiz,D=FlagData;
+const LS='flag-quiz.state.v1',KINDS=['country','flag','mixed'],REGIONS=['world',...D.regions];
+const FLAGS='../assets/vendor/flag-icons/';
+const num=n=>Tools.fmt(n,0);
+const name=code=>Q.byCode.get(code)[Tools.lang()];
+
+/* ---------- State ---------- */
+// known: code → { right, wrong, last } (last: was the latest answer right); round: see engine.js, null = choose a new one
+const count=v=>Number.isInteger(v)&&v>=0?v:0;
+const state=(()=>{
+  const s=Tools.load(LS,{})||{},known={};
+  for(const [c,k] of Object.entries(s.known||{}))if(Q.byCode.has(c)&&k)known[c]={right:count(k.right),wrong:count(k.wrong),last:!!k.last};
+  return {view:s.view==='all'?'all':'quiz',kind:KINDS.includes(s.kind)?s.kind:'country',level:[1,2,3].includes(s.level)?s.level:1,
+    region:REGIONS.includes(s.region)?s.region:'world',allRegion:REGIONS.includes(s.allRegion)?s.allRegion:'world',known,round:Q.validRound(s.round)};
+})();
+const save=()=>Tools.save(LS,state);
+const missed=()=>Object.keys(state.known).filter(c=>!state.known[c].last);
+const rightIn=r=>r.qs.filter(q=>q.answer===q.code).length;
+const over=()=>state.round&&state.round.i>=state.round.qs.length;
+
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!==undefined)e.textContent=text;return e;};
+function setFlag(img,code,alt){
+  const src=FLAGS+code+'.svg';
+  img.alt=alt;
+  if(img.getAttribute('src')!==src)img.src=src;
+}
+function flagImg(code,alt,lazy){
+  const i=el('img','flag');i.width=640;i.height=480;i.decoding='async';
+  if(lazy)i.loading='lazy';
+  setFlag(i,code,alt);
+  return i;
+}
+const press=(id,key,value)=>{for(const b of document.querySelectorAll(`#${id} button`))b.setAttribute('aria-pressed',String(b.dataset[key]===String(value)));};
+
+/* ---------- Quiz ---------- */
+function start(only){
+  state.view='quiz';
+  state.round=Q.makeRound(state,state.known,only);
+  Tools.diag.log('round started',{kind:state.kind,level:state.level,region:state.region,questions:state.round.qs.length,practice:!!only});
+  save();render();window.scrollTo(0,0);
+}
+function answer(code){
+  const r=state.round,q=r&&r.qs[r.i];
+  if(!q||q.answer!==null||!q.options.includes(code))return;
+  q.answer=code;
+  const ok=code===q.code,k=state.known[q.code]||(state.known[q.code]={right:0,wrong:0,last:false});
+  k[ok?'right':'wrong']++;k.last=ok;
+  Tools.diag.log('answered',{question:r.i+1,kind:q.kind,right:ok});
+  save();render();
+}
+function next(){
+  const r=state.round;
+  if(!r||over()||r.qs[r.i].answer===null)return;
+  r.i++;save();render();window.scrollTo(0,0);
+  $(over()?'h-result':'h-q').focus({preventScroll:true});
+}
+function renderSetup(){
+  press('kind','kind',state.kind);press('level','level',state.level);press('region','region',state.region);
+  $('setHint').textContent=t('h.'+state.level);
+  const m=missed().length,k=Object.values(state.known).filter(x=>x.last).length,n=D.countries.length;
+  $('btnMissed').hidden=!m;
+  $('missedText').textContent=m===1?t('missed1'):t('missedN',{n:num(m)});
+  $('knownText').textContent=t('known',{k:num(k),n:num(n)});
+  $('knownBar').style.width=100*k/n+'%';
+}
+function renderQuestion(){
+  const r=state.round,q=r.qs[r.i],done=q.answer!==null,byFlag=q.kind==='flag';
+  $('pos').textContent=t('pos',{i:num(r.i+1),n:num(r.qs.length),r:num(rightIn(r))});
+  $('roundBar').firstElementChild.style.width=100*(r.i+(done?1:0))/r.qs.length+'%';
+  $('h-q').textContent=byFlag?t('q.flag',{land:name(q.code)}):t('q.country');
+  $('loadErr').hidden=true;
+  $('qFlag').hidden=byFlag;
+  if(!byFlag)setFlag($('qFlag'),q.code,done?t('flagOf',{land:name(q.code)}):t('wanted'));
+  $('answers').className='answers'+(byFlag?' flags':'');
+  $('answers').replaceChildren(...q.options.map((c,i)=>{
+    const b=el('button','answer');
+    b.type='button';b.dataset.code=c;b.disabled=done;
+    const txt=el('span','txt',byFlag&&!done?t('flagN',{n:i+1}):name(c));
+    if(byFlag)b.append(flagImg(c,''));
+    b.append(txt);
+    if(done&&(c===q.code||c===q.answer)){
+      const ok=c===q.code;
+      b.classList.add(ok?'right':'wrong');
+      (byFlag?txt:b).insertAdjacentHTML('beforeend',ok?Tools.icon('check'):Tools.icon('x'));
+    }
+    return b;
+  }));
+  $('feedback').replaceChildren(...(done?feedback(q):[]));
+  $('btnNext').hidden=!done;
+  $('nextText').textContent=t(r.i+1<r.qs.length?'next':'finish');
+}
+function feedback(q){
+  const ok=q.answer===q.code,c=Q.byCode.get(q.code),lang=Tools.lang(),head=el('p');
+  const b=el('b','',t(ok?'right':'wrong'));b.dataset.state=ok?'ok':'err';
+  head.append(b);
+  if(!ok)head.append(' '+(q.kind==='flag'?t('chose',{land:name(q.answer)}):t('itIs',{land:name(q.code)})));
+  const out=[head,el('p','muted',t('capital',{c:c.capital[lang]}))];
+  const hint=!ok&&Q.hintsFor(q.code,q.answer)[0];
+  if(hint)out.push(el('p','',hint[lang]));
+  return out;
+}
+function renderResult(){
+  const r=state.round,n=r.qs.length,k=rightIn(r),bad=r.qs.filter(q=>q.answer!==q.code).map(q=>q.code);
+  $('score').textContent=t('score',{r:num(k),n:num(n)});
+  $('praise').textContent=k===n?(state.level<3?t('p.allUp',{level:t('l.'+(state.level+1))}):t('p.all')):t(k>=.8*n?'p.good':k>=.5*n?'p.ok':'p.low');
+  $('missedBox').hidden=$('btnRetry').hidden=!bad.length;
+  $('missedList').replaceChildren(...bad.map(c=>tile(c)));
+}
+
+/* ---------- All flags ---------- */
+function tile(code,lazy){
+  const li=el('li'),b=el('button');
+  b.type='button';b.dataset.show=code;
+  b.append(flagImg(code,'',lazy),el('span','',name(code)));
+  li.append(b);
+  return li;
+}
+function renderAll(){
+  press('allRegion','region',state.allRegion);
+  const list=Q.search($('q').value,state.allRegion,Tools.lang());
+  $('count').textContent=list.length===1?t('count1'):t('countN',{n:num(list.length)});
+  $('none').hidden=!!list.length;
+  $('gallery').replaceChildren(...list.map(c=>tile(c.code,true)));
+}
+let shown=null;
+function show(code){
+  shown=code;
+  const c=Q.byCode.get(code),lang=Tools.lang();
+  $('dlgH').textContent=name(code);
+  setFlag($('dlgFlag'),code,t('flagOf',{land:name(code)}));
+  $('dlgFacts').replaceChildren(...[[t('dCapital'),c.capital[lang]],[t('dRegion'),t('r.'+c.region)]].flatMap(([a,b])=>[el('dt','',a),el('dd','',b)]));
+  $('dlgHints').replaceChildren(...Q.hintsFor(code).map(h=>{
+    const p=el('p','notice info');p.innerHTML=Tools.icon('bulb');p.append(el('span','',h[lang]));return p;
+  }));
+  if(!$('dlg').open)$('dlg').showModal();
+}
+
+/* ---------- All ---------- */
+function renderStats(){
+  $('stats').replaceChildren(...REGIONS.map(r=>{
+    const list=D.countries.filter(c=>r==='world'||c.region===r),d=el('div','stat-box');
+    d.append(el('b','',num(list.filter(c=>(state.known[c.code]||{}).last).length)),el('span','',t('r.'+r)),el('small','',t('ofN',{n:num(list.length)})));
+    return d;
+  }));
+}
+function render(){
+  const quiz=state.view==='quiz',r=state.round;
+  press('view','view',state.view);
+  $('view').hidden=quiz&&!!r&&!over(); // room for the question; the button in the round leads out
+  $('setup').hidden=!quiz||!!r;
+  $('play').hidden=!quiz||!r||over();
+  $('result').hidden=!quiz||!over();
+  $('all').hidden=quiz;
+  if(!quiz)renderAll();
+  else if(!r)renderSetup();
+  else if(over())renderResult();
+  else renderQuestion();
+  renderStats();
+}
+
+const pick=(id,fn)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;fn(b.dataset);save();render();});
+pick('view',d=>{state.view=d.view;});
+pick('kind',d=>{state.kind=d.kind;});
+pick('level',d=>{state.level=Number(d.level);});
+pick('region',d=>{state.region=d.region;});
+pick('allRegion',d=>{state.allRegion=d.region;});
+$('btnStart').addEventListener('click',()=>start());
+$('btnAgain').addEventListener('click',()=>start());
+$('btnMissed').addEventListener('click',()=>start(missed()));
+$('btnRetry').addEventListener('click',()=>start(state.round.qs.filter(q=>q.answer!==q.code).map(q=>q.code)));
+$('btnSetup').addEventListener('click',()=>{state.round=null;save();render();window.scrollTo(0,0);});
+$('btnQuit').addEventListener('click',async()=>{
+  const r=state.round,done=r.qs.filter(q=>q.answer!==null).length;
+  if(done&&!await Tools.confirm(t('quitQ',{i:num(done),n:num(r.qs.length)}),{action:'leave'}))return;
+  state.round=null;save();render();
+});
+$('answers').addEventListener('click',e=>{const b=e.target.closest('.answer');if(b){answer(b.dataset.code);$('btnNext').focus({preventScroll:true});$('btnNext').scrollIntoView({block:'nearest'});}});
+$('btnNext').addEventListener('click',next);
+$('q').addEventListener('input',renderAll);
+for(const id of ['gallery','missedList'])$(id).addEventListener('click',e=>{const b=e.target.closest('[data-show]');if(b)show(b.dataset.show);});
+$('dlgClose').addEventListener('click',()=>$('dlg').close());
+$('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlg').close();});
+$('dlg').addEventListener('close',()=>{shown=null;});
+$('play').addEventListener('error',e=>{if(e.target.matches&&e.target.matches('img.flag')){$('loadErr').hidden=false;Tools.diag.log('flag failed to load',{online:navigator.onLine});}},true);
+$('btnReset').addEventListener('click',async()=>{
+  if(!await Tools.confirm(t('resetQ'),{action:'reset'}))return;
+  state.known={};save();render();
+});
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey||e.metaKey||e.altKey||e.defaultPrevented||e.repeat||$('play').hidden||document.querySelector('dialog[open]'))return;
+  if(e.target instanceof Element&&e.target.closest('input,textarea,select,.menu-sheet'))return;
+  const q=state.round.qs[state.round.i];
+  if(/^[1-4]$/.test(e.key)&&q.answer===null){e.preventDefault();answer(q.options[e.key-1]);$('btnNext').focus({preventScroll:true});}
+  else if(e.key==='Enter'&&q.answer!==null&&!(e.target instanceof Element&&e.target.closest('button,a,summary'))){e.preventDefault();next();}
+});
+
+/* ---------- Offline: the service worker (sw-app.js) puts all flags into its cache ---------- */
+let stored='no';
+if('serviceWorker' in navigator){
+  const sw=navigator.serviceWorker;
+  sw.addEventListener('message',e=>{
+    if(!e.data||e.data.type!=='flags-stored')return;
+    stored=e.data.missing?'incomplete':'yes';
+    Tools.diag.log('flags stored for offline use',{loaded:e.data.loaded,missing:e.data.missing});
+  });
+  sw.startMessages();
+  if(navigator.connection&&navigator.connection.saveData)stored='data saver';
+  else sw.ready.then(reg=>reg.active.postMessage({type:'store-flags',codes:D.countries.map(c=>c.code)}));
+}
+
+render();
+Tools.onLang(()=>{render();if(shown)show(shown);});
+Tools.diag.info(()=>({view:state.view,kind:state.kind,level:state.level,region:state.region,question:state.round?state.round.i+1:null,recognised:Object.values(state.known).filter(k=>k.last).length,missed:missed().length,offlineFlags:stored}));
+
+/* ---------- WebMCP (see AGENTS.md "WebMCP"): the solution only once the question is answered ---------- */
+const LEVELS={easy:1,medium:2,hard:3},TASKS={guess_country:'country',find_flag:'flag',mixed:'mixed'};
+const keyOf=(o,v)=>Object.keys(o).find(k=>o[k]===v),en=c=>Q.byCode.get(c).en;
+const viewRound=()=>{
+  const r=state.round;
+  if(!r)return {status:'no_round'};
+  const base={questions:r.qs.length,right:rightIn(r)};
+  if(over())return Object.assign({status:'finished'},base,{missed:r.qs.filter(q=>q.answer!==q.code).map(q=>en(q.code))});
+  const q=r.qs[r.i],done=q.answer!==null;
+  return Object.assign({status:done?'answered':'open',question:r.i+1},base,{task:keyOf(TASKS,q.kind)},
+    q.kind==='country'?{options:q.options.map(en)}:{country:en(q.code),options:q.options.map((c,i)=>done?en(c):'Flag '+(i+1))},
+    done?{solution:q.options.indexOf(q.code)+1,country:en(q.code)}:{});
+};
+Tools.mcp.register({
+  name:'get_round',title:'Read the round',readOnly:true,
+  description:'Reads the current flag quiz round: status (no_round, open, answered, finished), question number, right answers so far, the task (guess_country: a flag is shown in the app, options are country names; find_flag: a country is named, options are four flags shown in the app) and the four options. Which flag is shown is only visible on the screen; the solution (option number 1-4) is included once the question is answered.',
+  execute:viewRound
+});
+Tools.mcp.register({
+  name:'start_round',title:'Start a round',label:'mcp.start',
+  description:'Starts a new round of up to 10 questions, replacing the current one. The chosen task, level and region are kept as the user\'s settings. Returns the first question (same as get_round).',
+  inputSchema:{type:'object',properties:{
+    task:{type:'string',enum:Object.keys(TASKS),description:'Default: the current setting.'},
+    level:{type:'string',enum:Object.keys(LEVELS),description:'Default: the current setting.'},
+    region:{type:'string',enum:REGIONS,description:'Default: the current setting.'}
+  },additionalProperties:false},
+  execute:({task,level,region})=>{
+    if(task)state.kind=TASKS[task];
+    if(level)state.level=LEVELS[level];
+    if(region)state.region=region;
+    start();
+    return viewRound();
+  }
+});
+Tools.mcp.register({
+  name:'answer',title:'Answer the question',label:'mcp.answer',
+  description:'Picks one of the four options of the open question, as if the user tapped it; it counts like an answer of the user. If the current question is already answered, first moves on to the next one with next=true. Returns whether it was right and the round afterwards (same as get_round).',
+  inputSchema:{type:'object',properties:{
+    option:{type:'integer',minimum:1,maximum:4,description:'Number of the option, 1-4. Leave it out to only move on.'},
+    next:{type:'boolean',description:'Move on from an answered question first. Default false.'}
+  },additionalProperties:false},
+  execute:({option,next:go=false})=>{
+    if(!state.round||over())throw new Error('No question is open – start a round with start_round.');
+    state.view='quiz';
+    if(go){if(state.round.qs[state.round.i].answer===null)throw new Error('This question is not answered yet.');next();}
+    if(option===undefined){render();return viewRound();}
+    if(over())throw new Error('That was the last question – start a round with start_round.');
+    const q=state.round.qs[state.round.i];
+    if(q.answer!==null)throw new Error('This question is already answered – pass next=true to move on.');
+    answer(q.options[option-1]);
+    return Object.assign({correct:q.answer===q.code},viewRound());
+  }
+});
+Tools.mcp.register({
+  name:'show_country',title:'Show a country',label:'mcp.show',
+  description:'Shows a country with its flag in the app and returns its name, ISO code, capital, continent and how to tell its flag from similar ones. Not possible while a quiz question is open, so that it gives nothing away.',
+  inputSchema:{type:'object',properties:{country:{type:'string',minLength:2,maxLength:60,description:'Name in English or German, or the two-letter code, e.g. "Japan" or "jp".'}},required:['country'],additionalProperties:false},
+  execute:({country})=>{
+    if(state.round&&!over()&&state.round.qs[state.round.i].answer===null)throw new Error('A quiz question is open. Finish the round first.');
+    const f=Q.fold(country.trim()),hits=Q.search(country,'world','en');
+    const c=D.countries.find(x=>x.code===f||Q.fold(x.en)===f||Q.fold(x.de)===f)||(hits.length===1?hits[0]:null);
+    if(!c)throw new Error(hits.length?`Several countries match: ${hits.slice(0,10).map(x=>x.en).join(', ')}.`:'No such country.');
+    state.view='all';$('q').value='';state.allRegion='world';save();render();show(c.code);
+    return {name:c.en,code:c.code,capital:c.capital.en,continent:c.region,similar_flags:Q.hintsFor(c.code).map(h=>h.en)};
+  }
+});
+})();
+</script>
+</body>
+</html>

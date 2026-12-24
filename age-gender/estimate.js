@@ -13,11 +13,6 @@
     url: 'https://huggingface.co/onnx-community/age-gender-prediction-ONNX/resolve/6c138f6454d37dd55e5d4648e23e1ec23844e705/onnx/model.onnx',
     bytes: 344969849,
   };
-  // MediaPipe face detector (BlazeFace short range, Apache-2.0)
-  const FACE_MODEL = {
-    url: 'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite',
-    bytes: 229746,
-  };
   const CACHE = 'age-gender-models';
   const MEAN = [0.485, 0.456, 0.406], STD = [0.229, 0.224, 0.225];
   // The detector's box runs from the brows to the chin. The training photos (UTKFace) show the whole head:
@@ -88,5 +83,5 @@
     };
   }
 
-  root.AgeGender = { SIZE, MODEL, FACE_MODEL, CACHE, MAX_FACES, GROW, LIFT, crop, toTensor, read, iou, track, update };
+  root.AgeGender = { SIZE, MODEL, CACHE, MAX_FACES, GROW, LIFT, crop, toTensor, read, iou, track, update };
 })(typeof self !== 'undefined' ? self : globalThis);

@@ -1,17 +1,19 @@
 /* Generated instrument sounds (Web Audio, no recordings) for the Klavier (piano/) and the Liederbuch
    (songbook/). PianoSound({ sound: () => 'piano'|'epiano'|'organ'|'synth', volume: () => 0…100, log })
-   returns { ctx, peek, unlock, voice, setVolume, now, state }:
+   returns { ctx, peek, unlock, voice, setVolume, now, state, output }:
    - ctx() creates the AudioContext on first use (null if the browser has none), peek() only returns it
    - unlock() resumes it – call it in a tap/click handler, browsers only play sound after a user gesture
    - voice(note, velocity 0…1, when, duration?) starts a MIDI note at AudioContext time `when` and
-     returns { stop(at) }; with a duration the release is scheduled too. */
+     returns { stop(at) }; with a duration the release is scheduled too.
+   - output() is the last node before the speakers (null before ctx()) – connect it elsewhere as well,
+     e.g. to a MediaStreamDestination to record what is played (karaoke/). */
 (function () {
 'use strict';
 const SOUNDS = ['piano', 'epiano', 'organ', 'synth'];
 
 function PianoSound(opts) {
   const log = opts.log || (() => {});
-  let ac = null, master = null;
+  let ac = null, master = null, out = null;
   const waves = {};
   function ctx() {
     if (ac) return ac;
@@ -21,7 +23,7 @@ function PianoSound(opts) {
       ac = new C();
       const comp = ac.createDynamicsCompressor(); comp.threshold.value = -12; comp.ratio.value = 6;
       master = ac.createGain(); master.gain.value = opts.volume() / 100;
-      master.connect(comp); comp.connect(ac.destination);
+      master.connect(comp); comp.connect(ac.destination); out = comp;
       const wave = h => { const re = new Float32Array(h.length), im = new Float32Array(h); return ac.createPeriodicWave(re, im); };
       waves.piano = wave([0, 1, .55, .32, .22, .14, .1, .06, .045, .03, .02]);
       waves.organ = wave([0, 1, .8, .5, 0, .3, 0, .15, .2]);
@@ -89,7 +91,8 @@ function PianoSound(opts) {
     peek: () => ac,
     now: () => ac ? ac.currentTime : 0,
     state: () => ac ? ac.state : 'not created',
-    setVolume: v => { if (master) master.gain.value = v / 100; }
+    setVolume: v => { if (master) master.gain.value = v / 100; },
+    output: () => out
   };
 }
 PianoSound.SOUNDS = SOUNDS;

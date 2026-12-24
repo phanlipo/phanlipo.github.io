@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "markdown-editor";
-const VERSION = '927f3a08cba9';
+const VERSION = '91bf1b521fbc';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",
@@ -16,6 +16,7 @@ const FILES = [
   "../assets/base.css",
   "../assets/common.js",
   "../assets/icons.svg",
+  "../assets/shared/pdf-lib.js",
   "../assets/shared/toolbar-fit.js",
   "../assets/vendor/dompurify/purify.min.js",
   "../assets/vendor/marked/marked.umd.js",

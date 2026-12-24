@@ -46,6 +46,8 @@ test.describe('with the fake face worker and the tiny models', () => {
 
     // The photo with dots is not plain grey – the grey test uses a plain photo with the same face
     await choose(page, await photo(page, { g: 64 }));
+    // The photo before has the same age and grey: wait until the new one is cut out (its eyes are not marked)
+    await expect.poll(async () => near(await pixel(page, 'before', ...CROP.eyes[0]), [64, 64, 64], 2)).toBe(true);
     await expect(created(page)).toHaveText(['70 Jahre']);
     await expectGrey(page, grey(64, 70));
     await page.locator('#age').fill('30');
@@ -247,6 +249,8 @@ test.describe('with the fake face worker and the tiny models', () => {
     await page.locator('#age').fill('10');
     await page.click('#btnRun');
     await expect(created(page)).toHaveText(['10 Jahre', '70 Jahre']);
+    // The picture is stored in the background (PNG first) – reload only when it is there
+    await expect.poll(() => page.evaluate(() => Tools.keep.names())).toContain('r-10');
 
     const questions = [];
     await onDialog(page, d => { questions.push(d.message()); d.accept(); });

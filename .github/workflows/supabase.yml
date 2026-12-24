@@ -1,9 +1,10 @@
 # Supabase (supabase/, Konzept BACKEND-KONZEPT.md, Ablauf supabase/README.md):
 #   Pull requests that change supabase/: start the local database (Docker), apply every migration from
-#     scratch plus seed.sql, run the pgTAP tests (supabase test db). No secrets.
+#     scratch plus seed.sql, run the pgTAP tests (supabase test db) and try the Edge Function invite with the
+#     real Auth server and a local mailbox. No secrets.
 #   Push to main that changes supabase/, or by hand: the same tests, then in the environment supabase
 #     (secrets SUPABASE_ACCESS_TOKEN and SUPABASE_DB_PASSWORD, only main, optional approval) a preview
-#     (db push --dry-run, config diff) and the real db push and config push.
+#     (db push --dry-run, config diff) and the real db push, functions deploy and config push.
 # The CLI comes from supabase/package-lock.json (npm package: a JS shim plus a platform package with the
 # binary, no install scripts needed); Dependabot updates it like the test tooling.
 name: Supabase
@@ -54,6 +55,22 @@ jobs:
         run: supabase db start
       - name: pgTAP-Tests
         run: supabase test db
+      # Needs Auth, API gateway, mailbox and Edge Runtime, so the instance starts again with these
+      - name: Funktion invite (Einladen und Anmelden)
+        run: |
+          supabase stop --no-backup
+          supabase start -x studio,postgres-meta,imgproxy,logflare,vector,supavisor,realtime
+          # Auth reads the mail templates from the gateway, which starts after it: once more, now that it is up
+          docker restart supabase_auth_phanlipo-tools
+          timeout 60 sh -c 'until [ "$(docker inspect -f "{{.State.Health.Status}}" supabase_auth_phanlipo-tools)" = healthy ]; do sleep 1; done'
+          node supabase/tests/functions/invite.mjs
+      - name: Protokolle bei Fehler
+        if: failure()
+        run: |
+          for c in auth edge_runtime; do
+            echo "== $c"
+            docker logs "supabase_${c}_phanlipo-tools" 2>&1 | tail -n 60 || true
+          done
 
   deploy:
     name: Supabase einspielen
@@ -103,6 +120,10 @@ jobs:
         env:
           SUPABASE_YES: '1'
         run: supabase db push --remote="$PROJECT_REF"
+      - name: Funktionen einspielen
+        env:
+          SUPABASE_YES: '1'
+        run: supabase functions deploy --use-api --remote="$PROJECT_REF"
       - name: Einstellungen übertragen
         env:
           SUPABASE_YES: '1'

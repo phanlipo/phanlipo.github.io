@@ -20,9 +20,11 @@
        await peer.offer()             → offer code         (host)
        await peer.answer(offerCode)   → answer code        (guest)
        await peer.accept(answerCode)                       (host)
-       peer.on('open' | 'message' | 'binary' | 'close' | 'track', fn)  message: parsed JSON; binary: ArrayBuffer;
+       peer.on('open' | 'message' | 'binary' | 'close' | 'track' | 'hold', fn)  message: parsed JSON; binary: ArrayBuffer;
                                                            close: once, not after peer.close();
-                                                           track: { track, streams, transceiver } of the other side
+                                                           track: { track, streams, transceiver } of the other side;
+                                                           hold: true while the network path is interrupted, false
+                                                           when it is back (otherwise 'close' follows)
        peer.send(obj), peer.isOpen(), peer.close(), peer.state()
        peer.sendBinary(arrayBuffer)   → true when queued (JSON and binary keep their order: one ordered channel)
        await peer.drain(bytes)        waits until at most bytes are still queued (back pressure for big data;
@@ -117,13 +119,17 @@
     const pc = new RTCPeerConnection({ iceServers: stun ? [{ urls: STUN }] : [] });
     const dc = pc.createDataChannel(opts.label || 'p2p', { negotiated: true, id: 0, ordered: true });
     dc.binaryType = 'arraybuffer';
-    const handlers = { open: [], message: [], binary: [], close: [], track: [] };
+    const handlers = { open: [], message: [], binary: [], close: [], track: [], hold: [] };
     let drainWaiters = [];
     const wake = () => { const w = drainWaiters; drainWaiters = []; for (const fn of w) fn(); };
     let closed = false, lost = false;
-    const emit = (type, arg) => { for (const fn of handlers[type]) { try { fn(arg); } catch (e) { log('p2p handler', e); } } };
+    const emit = (type, arg) => { for (const fn of handlers[type].slice()) { try { fn(arg); } catch (e) { log('p2p handler', e); } } };
     const fail = why => { if (closed || lost) return; lost = true; log('p2p lost', why); emit('close', why); };
-    pc.addEventListener('connectionstatechange', () => { log('pc state', pc.connectionState); if (pc.connectionState === 'failed') fail('failed'); });
+    pc.addEventListener('connectionstatechange', () => {
+      log('pc state', pc.connectionState);
+      if (pc.connectionState === 'failed') fail('failed');
+      else if (dc.readyState === 'open' && (pc.connectionState === 'disconnected' || pc.connectionState === 'connected')) emit('hold', pc.connectionState === 'disconnected');
+    });
     pc.addEventListener('iceconnectionstatechange', () => log('ice state', pc.iceConnectionState));
     dc.addEventListener('open', () => { log('channel open'); emit('open'); if (renegotiate) { renegotiate = false; negotiate(); } });
     dc.addEventListener('close', () => { wake(); fail('closed'); });

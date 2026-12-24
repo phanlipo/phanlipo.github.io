@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Stundenzettel</title>
+<meta name="description" content="Eigene Arbeits- und Pausenzeiten erfassen: per Knopfdruck kommen, Pause machen, gehen oder Tage nachtragen – mit Soll und Überstunden, Urlaubskonto, Feiertagen je Bundesland, Monatsausdruck und CSV. Nur auf deinem Gerät.">
+<meta name="tool:tags" content="Arbeit, Werkzeug">
+<meta name="tool:features" content="KI-Agent">
+<meta name="tool:webmcp" content="get_day, get_month, get_year, record_day">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann Tage, Monate und das Jahr mit Salden und Urlaub lesen und einen Tag eintragen. Vorhandene Einträge ersetzt er nur, wenn du es ihm ausdrücklich aufträgst.">
+<meta name="tool:webmcp-help-en" content="An AI agent can read days, months and the year with balances and vacation, and record a day. It replaces existing entries only if you explicitly ask it to.">
+<meta name="tool:icon" content="clock-edit">
+<meta name="tool:color" content="#1a5f7a">
+<meta name="tool:short-name" content="Stunden">
+<meta name="tool:title-en" content="Timesheet">
+<meta name="tool:description-en" content="Record your own working hours and breaks: clock in, take a break and clock out with a tap, or fill in days later – with planned time and overtime, vacation account, German public holidays, monthly printout and CSV. Only on your device.">
+<meta name="tool:short-name-en" content="Timesheet">
+<meta name="tool:storage" content="timesheet.">
+<meta name="tool:profiles" content="true">
+<meta name="tool:shortcuts" content="start: player-play: Kommen | Clock in; break: coffee: Pause | Break; end: player-stop: Gehen | Clock out">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-fcNTCAXkqrlBet1SP8/ZtkhYEX4Vu63fLHQVQI4Tu1A='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Stunden">
+<meta name="theme-color" content="#1a5f7a">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+/* --plus/--minus: the two poles of the balance bars (always next to the number with its sign) */
+:root{--accent:#1a5f7a;--accent-text:#ffffff;--page-width:760px;--plus:#2a78d6;--minus:#d03b3b}
+@media (prefers-color-scheme: dark){:root{--accent:#83c5de;--accent-text:#0b1d25;--plus:#5a9be6;--minus:#e8706b}}
+main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;gap:12px}
+[role=tabpanel]{display:grid;gap:12px;min-width:0}
+[role=tabpanel][hidden]{display:none}
+.card>:is(.stats,.toolbar,.btn.block,.row,.notice,.list-rows){margin-block-start:12px}
+.num{font-variant-numeric:tabular-nums}
+/* Clock */
+.now{text-align:center}
+.now .state{margin:0;font-size:16px;font-weight:600}
+.now .big{margin:4px 0 0;font-size:56px;line-height:1.1;font-weight:700;font-variant-numeric:tabular-nums}
+.now .meter{margin-block:10px 4px}
+.punch{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-block-start:14px}
+.punch .btn{min-height:56px;font-size:17px}
+#btnStart{grid-column:1/-1}
+.punch:has(#btnBreak[hidden]) #btnEnd{grid-column:1/-1}
+.now .notice{margin-block-start:12px;text-align:start}
+#forgotten .notice:not(:first-child){margin-block-start:14px}
+#forgotten .notice:first-child{margin-block-start:0}
+#forgotten .row{margin-block-start:8px}
+#monthNote{margin-block:10px 0}
+.punch .btn[hidden]{display:none}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.stats .stat-box>b{font-size:21px}
+.times{margin:12px 0 0;padding:0;list-style:none;display:grid;gap:4px;font-size:15px}
+/* Previous / next month or year */
+.nav{display:grid;grid-template-columns:44px 1fr 44px;gap:8px;align-items:center;text-align:center}
+.nav h2{margin:0;justify-content:center;font-size:19px}
+/* Days of the month: date, what, amounts */
+#days .open{display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:8px;align-items:center;width:100%}
+#days>li{padding-inline:6px}
+#days .date{font-variant-numeric:tabular-nums;font-weight:600}
+#days .date small{display:block;font-weight:400;color:var(--muted);font-size:13px}
+#days .what{min-width:0;overflow-wrap:anywhere}
+#days .what small{display:block;color:var(--muted);font-size:13px}
+#days .sumcol{text-align:end;font-variant-numeric:tabular-nums}
+#days .sumcol small{display:block;color:var(--muted);font-size:13px}
+#days li.off{background:var(--surface-2)}
+#days li.off .date,#days li.off .what{color:var(--muted);font-weight:400}
+#days li.today .date{color:var(--accent)}
+.flag{color:var(--err);font-weight:600}
+/* Months of the year with a bar for the balance, left minus, right plus */
+.months{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+.months :is(th,td){padding:6px 4px;text-align:end;border-block-end:1px solid var(--border)}
+.months thead th{font-size:13px;color:var(--muted)}
+.months :is(th:first-child){text-align:start}
+.months tbody th{padding:0}
+.months tbody th button{min-height:44px;width:100%;padding:0 4px;border:0;background:none;color:var(--accent);font:inherit;font-weight:600;text-align:start;cursor:pointer}
+.months tbody th button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.months .barcol{width:26%}
+.bar{display:block;position:relative;height:12px}
+.bar::before{content:"";position:absolute;inset-block:-4px;inset-inline-start:50%;width:1px;background:var(--border)}
+.bar i{position:absolute;inset-block:0;background:var(--plus);inset-inline-start:50%;border-start-end-radius:4px;border-end-end-radius:4px}
+.bar i.neg{background:var(--minus);inset-inline:auto 50%;border-radius:0;border-start-start-radius:4px;border-end-start-radius:4px}
+.facts{margin:12px 0 0;display:grid;grid-template-columns:1fr auto;gap:6px 12px}
+.facts dt{color:var(--muted)}
+.facts dd{margin:0;text-align:end;font-variant-numeric:tabular-nums}
+/* Dialogs */
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.dialog-body .form-field{margin:0}
+.dialog-body h3{font-size:15px}
+.brk{display:grid;grid-template-columns:1fr 1fr 44px;gap:8px;align-items:end}
+#breaks{display:grid;gap:8px}
+#breaks:empty{display:none}
+.live{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+.week{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:8px}
+#timeFields{display:grid;gap:10px}
+#timeFields[hidden]{display:none}
+#printOut{display:none}
+@page{size:A4 portrait;margin:12mm}
+@media print{
+  body>*:not(#printOut){display:none!important}
+  body{background:#fff;padding:0;margin:0}
+  #printOut{display:block!important;color:#000;font-size:9pt}
+  #printOut h1{font-size:14pt;margin:0 0 4pt}
+  #printOut p{margin:0 0 6pt}
+  #printOut table{width:100%;border-collapse:collapse}
+  #printOut :is(th,td){border:1px solid #999;padding:1.5pt 4pt;text-align:start;vertical-align:top}
+  #printOut .day{white-space:nowrap}
+  #printOut .num{text-align:end;white-space:nowrap}
+  #printOut tr{break-inside:avoid}
+  #printOut tr.off td{background:#eee;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #printOut .sign{display:grid;grid-template-columns:1fr 1fr;gap:20mm;margin-block-start:14mm;break-inside:avoid}
+  #printOut .sign span{border-block-start:1px solid #000;padding-block-start:3pt}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Stundenzettel</span></h1>
+  <p class="sub" data-i18n="sub">Eigene Arbeits- und Pausenzeiten</p>
+</header>
+
+<main>
+  <!-- Local profiles (common.js), e.g. for a second job -->
+  <div class="row" data-profile-switch hidden></div>
+  <div class="seg" role="tablist" aria-label="Bereiche" data-i18n-attr="aria-label:tabs">
+    <button type="button" role="tab" id="tab-today" aria-controls="panel-today" data-tab="today" aria-selected="true"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#clock"/></svg><span data-i18n="tabToday">Heute</span></button>
+    <button type="button" role="tab" id="tab-month" aria-controls="panel-month" data-tab="month" aria-selected="false" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#calendar"/></svg><span data-i18n="tabMonth">Monat</span></button>
+    <button type="button" role="tab" id="tab-year" aria-controls="panel-year" data-tab="year" aria-selected="false" tabindex="-1"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chart-line"/></svg><span data-i18n="tabYear">Jahr</span></button>
+  </div>
+
+  <div role="tabpanel" id="panel-today" aria-labelledby="tab-today">
+    <section class="card" id="setup" aria-labelledby="h-setup" hidden>
+      <h2 id="h-setup" data-i18n="setupH">Zuerst einrichten</h2>
+      <p data-i18n="setupP">Voreingestellt sind 40 Stunden von Montag bis Freitag, ohne Feiertage. Stell dein Bundesland und deine Wochenstunden ein, damit Soll und Überstunden stimmen.</p>
+      <div class="row"><button type="button" class="btn" id="btnSetup"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#settings"/></svg><span data-i18n="setupBtn">Einstellungen öffnen</span></button></div>
+    </section>
+    <section class="card now" aria-labelledby="todayH">
+      <h2 id="todayH"></h2>
+      <p class="state" id="state" role="status"></p>
+      <p class="big" id="big"></p>
+      <p class="muted" id="bigSub" data-i18n="bigSub">Arbeitszeit ohne Pausen</p>
+      <div class="meter" id="meter"><i></i></div>
+      <p class="muted num" id="leave"></p>
+      <div class="punch" id="punch">
+        <button type="button" class="btn primary" id="btnStart" data-punch="start"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-play"/></svg><span></span></button>
+        <button type="button" class="btn" id="btnBreak" data-punch="break"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#coffee"/></svg><span data-i18n="pBreak">Pause</span></button>
+        <button type="button" class="btn" id="btnEnd" data-punch="end"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-stop"/></svg><span data-i18n="pEnd">Gehen</span></button>
+      </div>
+      <ul class="times num" id="todayTimes"></ul>
+      <div id="todayHints"></div>
+      <div class="row"><button type="button" class="btn" id="btnEditToday"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#pencil"/></svg><span data-i18n="editToday">Tag bearbeiten</span></button></div>
+    </section>
+    <div id="forgotten"></div>
+    <section class="card" aria-labelledby="h-over">
+      <h2 id="h-over" data-i18n="overH">Überblick</h2>
+      <div class="stats" id="overStats"></div>
+    </section>
+  </div>
+
+  <div role="tabpanel" id="panel-month" aria-labelledby="tab-month" hidden>
+    <section class="card" aria-labelledby="monthH">
+      <div class="nav">
+        <button type="button" class="btn icon" id="mPrev" aria-label="Voriger Monat" title="Voriger Monat" data-i18n-attr="aria-label:mPrev;title:mPrev"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-left"/></svg></button>
+        <h2 id="monthH" aria-live="polite"></h2>
+        <button type="button" class="btn icon" id="mNext" aria-label="Nächster Monat" title="Nächster Monat" data-i18n-attr="aria-label:mNext;title:mNext"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-right"/></svg></button>
+      </div>
+      <div class="stats" id="monthStats"></div>
+      <p class="form-hint" id="monthNote"></p>
+      <div class="toolbar" role="group" aria-label="Monat weitergeben" data-i18n-attr="aria-label:monthOut">
+        <button type="button" id="btnPrint" aria-label="Monat drucken oder als PDF speichern" title="Monat drucken oder als PDF speichern" data-i18n-attr="aria-label:tbPrintL;title:tbPrintL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#printer"/></svg><span class="tb-label" data-i18n="tbPrint">Drucken</span></button>
+        <button type="button" id="btnCsv" aria-label="CSV-Tabelle speichern" title="CSV-Tabelle speichern" data-i18n-attr="aria-label:tbCsvL;title:tbCsvL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg><span class="tb-label" data-i18n="tbCsv">CSV</span></button>
+        <button type="button" id="btnShare" aria-label="CSV-Tabelle teilen" title="CSV-Tabelle teilen" data-i18n-attr="aria-label:tbShareL;title:tbShareL" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#share"/></svg><span class="tb-label" data-i18n="tbShare">Teilen</span></button>
+      </div>
+    </section>
+    <section class="card" aria-labelledby="h-days">
+      <h2 id="h-days" data-i18n="daysH">Tage</h2>
+      <p class="form-hint" data-i18n="daysHint">Tag antippen zum Eintragen oder Ändern.</p>
+      <div class="row"><button type="button" class="btn" id="btnAbsence"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#calendar-plus"/></svg><span data-i18n="absBtn">Urlaub oder Abwesenheit</span></button></div>
+      <ul class="list-rows" id="days"></ul>
+    </section>
+  </div>
+
+  <div role="tabpanel" id="panel-year" aria-labelledby="tab-year" hidden>
+    <section class="card" aria-labelledby="yearH">
+      <div class="nav">
+        <button type="button" class="btn icon" id="yPrev" aria-label="Voriges Jahr" title="Voriges Jahr" data-i18n-attr="aria-label:yPrev;title:yPrev"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-left"/></svg></button>
+        <h2 id="yearH" aria-live="polite"></h2>
+        <button type="button" class="btn icon" id="yNext" aria-label="Nächstes Jahr" title="Nächstes Jahr" data-i18n-attr="aria-label:yNext;title:yNext"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-right"/></svg></button>
+      </div>
+      <div class="stats" id="yearStats"></div>
+      <dl class="facts" id="yearFacts"></dl>
+      <div class="row"><button type="button" class="btn" id="btnYearEdit"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#pencil"/></svg><span data-i18n="yearEdit">Urlaubsanspruch und Übertrag</span></button></div>
+    </section>
+    <section class="card" aria-labelledby="h-months">
+      <h2 id="h-months" data-i18n="monthsH">Monate</h2>
+      <table class="months" id="months"></table>
+    </section>
+  </div>
+</main>
+
+<section class="card" data-menu data-icon="settings" id="settings" aria-labelledby="h-settings">
+  <h2 id="h-settings" data-i18n="settingsH">Einstellungen</h2>
+  <div class="form-field"><label for="sName" data-i18n="sName">Name (für den Ausdruck)</label><input type="text" id="sName" maxlength="80" autocomplete="name"></div>
+  <div class="form-field"><label for="sState" data-i18n="sState">Bundesland (Feiertage)</label><select id="sState"></select></div>
+  <h3 data-i18n="modelsH">Arbeitszeit</h3>
+  <p class="form-hint" data-i18n="modelsHint">Ändern sich deine Stunden, leg eine neue Arbeitszeit mit „gültig ab“ an – ältere Tage behalten dann ihr Soll.</p>
+  <ul class="list-rows" id="modelList"></ul>
+  <div class="row"><button type="button" class="btn" id="btnModelAdd"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#plus"/></svg><span data-i18n="modelAdd">Neue Arbeitszeit</span></button></div>
+  <h3 data-i18n="extraH">Weitere freie Tage</h3>
+  <p class="form-hint" data-i18n="extraHint">Örtliche Feiertage oder freie Tage im Betrieb, an denen kein Soll gilt.</p>
+  <ul class="list-rows" id="extraList"></ul>
+  <form id="extraForm" novalidate>
+    <div class="pair">
+      <div class="form-field"><label for="xDate" data-i18n="date">Datum</label><input type="date" id="xDate"></div>
+      <div class="form-field"><label for="xName" data-i18n="xName">Bezeichnung</label><input type="text" id="xName" maxlength="60" autocomplete="off"></div>
+    </div>
+    <p class="form-error" role="alert" id="xErr"></p>
+    <div class="row"><button type="submit" class="btn"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#plus"/></svg><span data-i18n="extraAdd">Freien Tag hinzufügen</span></button></div>
+  </form>
+  <label class="check"><input type="checkbox" id="sLaw"><span><span data-i18n="sLaw">Hinweise zu Pausen und Ruhezeit</span><small data-i18n="sLawSmall">Grenzen des Arbeitszeitgesetzes für Erwachsene</small></span></label>
+</section>
+
+<!-- One day -->
+<dialog class="dialog" id="dayDlg" aria-labelledby="dayDlgH">
+  <form id="dayForm" novalidate>
+    <div class="dialog-head"><h2 id="dayDlgH"></h2><button type="button" class="head-btn" data-close aria-label="Schließen" title="Schließen" data-i18n-attr="aria-label:close;title:close"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg></button></div>
+    <div class="dialog-body">
+      <p class="notice info" id="dHoliday" hidden></p>
+      <div class="form-field"><label for="dType" data-i18n="type">Art</label><select id="dType"></select></div>
+      <label class="check" id="dHalfRow"><input type="checkbox" id="dHalf"><span><span data-i18n="half">Nur ein halber Tag</span><small data-i18n="halfSmall">Die Arbeitszeit der anderen Hälfte kannst du dazu eintragen.</small></span></label>
+      <div id="timeFields">
+        <div class="pair">
+          <div class="form-field"><label for="dStart" data-i18n="start">Beginn</label><input type="time" id="dStart"></div>
+          <div class="form-field"><label for="dEnd" data-i18n="end">Ende</label><input type="time" id="dEnd"></div>
+        </div>
+        <div class="form-field"><label for="dPause" data-i18n="pauseL">Pause ohne Uhrzeit</label><span class="input-unit"><input type="text" inputmode="numeric" id="dPause" maxlength="4" autocomplete="off"><span class="unit">min</span></span></div>
+        <div id="breaks"></div>
+        <div class="row"><button type="button" class="btn" id="btnBreakAdd"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#coffee"/></svg><span data-i18n="breakAdd">Pause mit Uhrzeit</span></button></div>
+        <label class="check"><input type="checkbox" id="dMobile"><span data-i18n="mobile">Mobil oder im Homeoffice</span></label>
+      </div>
+      <div class="form-field"><label for="dNote" data-i18n="note">Notiz</label><input type="text" id="dNote" maxlength="200" autocomplete="off"></div>
+      <p class="live" id="dLive"></p>
+      <div id="dHints"></div>
+      <p class="form-error" role="alert" id="dErr"></p>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" class="btn danger" id="btnDayDel"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="del">Löschen</span></button>
+      <button type="submit" class="btn primary"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#check"/></svg><span data-i18n="apply">Übernehmen</span></button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Absence over several days -->
+<dialog class="dialog" id="absDlg" aria-labelledby="absDlgH">
+  <form id="absForm" novalidate>
+    <div class="dialog-head"><h2 id="absDlgH" data-i18n="absBtn">Urlaub oder Abwesenheit</h2><button type="button" class="head-btn" data-close aria-label="Schließen" title="Schließen" data-i18n-attr="aria-label:close;title:close"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg></button></div>
+    <div class="dialog-body">
+      <div class="form-field"><label for="aType" data-i18n="type">Art</label><select id="aType"></select></div>
+      <div class="pair">
+        <div class="form-field"><label for="aFrom" data-i18n="aFrom">Erster Tag</label><input type="date" id="aFrom"></div>
+        <div class="form-field"><label for="aTo" data-i18n="aTo">Letzter Tag</label><input type="date" id="aTo"></div>
+      </div>
+      <p class="form-hint" data-i18n="absHint">Eingetragen werden nur Arbeitstage ohne Eintrag. Wochenenden, Feiertage und vorhandene Einträge bleiben, wie sie sind.</p>
+      <p class="live" id="aLive"></p>
+      <p class="form-error" role="alert" id="aErr"></p>
+    </div>
+    <div class="dialog-actions"><button type="submit" class="btn primary" id="btnAbsSave"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#check"/></svg><span data-i18n="enter">Eintragen</span></button></div>
+  </form>
+</dialog>
+
+<!-- Working time model -->
+<dialog class="dialog" id="modelDlg" aria-labelledby="modelDlgH">
+  <form id="modelForm" novalidate>
+    <div class="dialog-head"><h2 id="modelDlgH" data-i18n="modelsH">Arbeitszeit</h2><button type="button" class="head-btn" data-close aria-label="Schließen" title="Schließen" data-i18n-attr="aria-label:close;title:close"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg></button></div>
+    <div class="dialog-body">
+      <div class="form-field"><label for="mName" data-i18n="mName">Name (freiwillig)</label><input type="text" id="mName" maxlength="40" autocomplete="off"></div>
+      <div class="form-field"><label for="mFrom" data-i18n="mFrom">Gültig ab (leer = von Anfang an)</label><input type="date" id="mFrom"></div>
+      <h3 data-i18n="weekH">Stunden je Wochentag (0 = frei)</h3>
+      <div class="week" id="mDays"></div>
+      <p class="live" id="mLive"></p>
+      <h3 data-i18n="stdH">Üblicher Tag (Vorschlag beim Nachtragen)</h3>
+      <div class="pair">
+        <div class="form-field"><label for="mStart" data-i18n="start">Beginn</label><input type="time" id="mStart"></div>
+        <div class="form-field"><label for="mEnd" data-i18n="end">Ende</label><input type="time" id="mEnd"></div>
+      </div>
+      <div class="form-field"><label for="mPause" data-i18n="pause">Pause</label><span class="input-unit"><input type="text" inputmode="numeric" id="mPause" maxlength="4" autocomplete="off"><span class="unit">min</span></span></div>
+      <p class="form-error" role="alert" id="mErr"></p>
+    </div>
+    <div class="dialog-actions">
+      <button type="button" class="btn danger" id="btnModelDel"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="del">Löschen</span></button>
+      <button type="submit" class="btn primary"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#check"/></svg><span data-i18n="apply">Übernehmen</span></button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Vacation and carry-over of a year -->
+<dialog class="dialog" id="yearDlg" aria-labelledby="yearDlgH">
+  <form id="yearForm" novalidate>
+    <div class="dialog-head"><h2 id="yearDlgH"></h2><button type="button" class="head-btn" data-close aria-label="Schließen" title="Schließen" data-i18n-attr="aria-label:close;title:close"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg></button></div>
+    <div class="dialog-body">
+      <div class="form-field"><label for="yVac" data-i18n="yVac">Urlaubsanspruch im Jahr</label><span class="input-unit"><input type="text" inputmode="decimal" id="yVac" maxlength="5" autocomplete="off"><span class="unit" data-i18n="days">Tage</span></span></div>
+      <div class="form-field"><label for="yVacCarry" data-i18n="yVacCarry">Resturlaub aus dem Vorjahr</label><span class="input-unit"><input type="text" inputmode="decimal" id="yVacCarry" maxlength="6" autocomplete="off"><span class="unit" data-i18n="days">Tage</span></span></div>
+      <div class="form-field"><label for="yCarry" data-i18n="yCarry">Stundensaldo aus dem Vorjahr (z. B. 12:30 oder -3:30)</label><input type="text" id="yCarry" maxlength="9" autocomplete="off"></div>
+      <p class="form-hint" data-i18n="yHint">Leere Felder rechnet die App aus dem Vorjahr aus (grau vorgeschlagen).</p>
+      <p class="form-error" role="alert" id="yErr"></p>
+    </div>
+    <div class="dialog-actions"><button type="submit" class="btn primary"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#check"/></svg><span data-i18n="apply">Übernehmen</span></button></div>
+  </form>
+</dialog>
+
+<section id="printOut" aria-hidden="true"></section>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+  <div data-lang="de">
+  <p>Dein persönlicher Stundenzettel: Arbeitszeit und Pausen festhalten, Überstunden und Urlaub im Blick behalten. Gedacht für die eigene, private Aufzeichnung – die Zeiterfassung deines Arbeitgebers ersetzt er nicht.</p>
+  <h3>Bedienung</h3>
+  <ul>
+    <li><b>Heute:</b> „Kommen“, „Pause“, „Weiter“ und „Gehen“ halten die aktuelle Uhrzeit fest. Die App muss dabei nicht offen bleiben. Kommst du nach „Gehen“ noch einmal zurück, zählt die Lücke als Pause. Nachtschichten über Mitternacht gehören zum Tag, an dem sie beginnen.</li>
+    <li><b>Monat:</b> Tippe auf einen Tag, um ihn nachzutragen oder zu ändern. Urlaub und andere Abwesenheiten lassen sich für einen ganzen Zeitraum eintragen. „Drucken“ gibt den Monat mit Feldern für Unterschriften aus (im Druckdialog auch als PDF).</li>
+    <li><b>Jahr:</b> Saldo je Monat, Urlaubskonto und Übertrag aus dem Vorjahr.</li>
+    <li>Symbol der installierten App lange drücken (Android): direkt kommen, Pause machen oder gehen.</li>
+    <li>Zweiter Job? Im Menü unter „Profile“ bekommt jeder Job seinen eigenen Stundenzettel.</li>
+  </ul>
+  <h3>So wird gerechnet</h3>
+  <ul>
+    <li><b>Saldo</b> = angerechnete Zeit − Soll, nur aus fertig eingetragenen Tagen bis heute. Vergangene Arbeitstage ohne Eintrag zählen <b>nicht</b> als Minus, sondern stehen als „fehlt“ in der Liste.</li>
+    <li><b>Urlaub, krank, Kind krank, bezahlt frei:</b> Das Soll des Tages wird gutgeschrieben. <b>Überstunden abbauen:</b> Das Soll bleibt, der Saldo sinkt. <b>Unbezahlt frei:</b> Das Soll entfällt.</li>
+    <li>An Feiertagen und freien Tagen ist das Soll 0; Arbeit dort zählt ganz als Plus, Urlaub kostet keinen Urlaubstag.</li>
+    <li><b>Übertrag:</b> Saldo und Resturlaub kommen automatisch aus dem Vorjahr, wenn dort Daten stehen; du kannst beides überschreiben. Ob Urlaub verfällt, prüft die App nicht.</li>
+  </ul>
+  <h3>Feiertage</h3>
+  <p>Gesetzliche Feiertage deines Bundeslands sind eingebaut. Feiertage, die nur in einzelnen Gemeinden gelten (z. B. Mariä Himmelfahrt in Bayern, Fronleichnam in Teilen Sachsens und Thüringens, Friedensfest in Augsburg), trägst du unter „Weitere freie Tage“ ein.</p>
+  <h3>Hinweise zu Pausen und Ruhezeit</h3>
+  <p>Die Hinweise folgen dem deutschen Arbeitszeitgesetz für Erwachsene: 30 Minuten Pause bei mehr als 6 Stunden, 45 Minuten bei mehr als 9 Stunden (Pausen mit Uhrzeit zählen ab 15 Minuten), höchstens 10 Stunden am Tag, 11 Stunden Ruhezeit. Tarifverträge und besondere Regeln (Jugendliche, Schichtdienst, Pflege …) können abweichen. Das ist keine Rechtsberatung; abschalten geht in den Einstellungen.</p>
+  <h3>Gespeichert</h3>
+  <p>Alle Zeiten, Notizen und Einstellungen bleiben nur in diesem Browser. Nichts wird an einen Server geschickt; die App läuft auch offline. Speichere ab und zu eine Sicherung („Daten sichern“): Löschst du die Browserdaten oder geht das Gerät verloren, sind die Zeiten sonst weg.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>Your personal timesheet: record working hours and breaks, keep an eye on overtime and vacation. It is meant for your own private records and does not replace your employer’s time tracking.</p>
+  <h3>How to use</h3>
+  <ul>
+    <li><b>Today:</b> “Clock in”, “Break”, “Resume” and “Clock out” record the current time. The app does not have to stay open. If you come back after clocking out, the gap counts as a break. Night shifts past midnight belong to the day they start on.</li>
+    <li><b>Month:</b> Tap a day to fill it in or change it. Vacation and other absences can be entered for a whole period. “Print” puts out the month with lines for signatures (also as PDF in the print dialog).</li>
+    <li><b>Year:</b> balance per month, vacation account and carry-over from the year before.</li>
+    <li>Press and hold the icon of the installed app (Android): clock in, take a break or clock out directly.</li>
+    <li>A second job? Under “Profiles” in the menu every job gets its own timesheet.</li>
+  </ul>
+  <h3>How it calculates</h3>
+  <ul>
+    <li><b>Balance</b> = credited time − planned time, only from completed days up to today. Past working days without an entry do <b>not</b> count as minus; the list shows them as “missing”.</li>
+    <li><b>Vacation, sick, child sick, paid leave:</b> the planned time of the day is credited. <b>Time off for overtime:</b> the planned time stays, the balance goes down. <b>Unpaid leave:</b> no planned time.</li>
+    <li>On public holidays and days off the planned time is 0; work there counts fully as plus, vacation does not use up a vacation day.</li>
+    <li><b>Carry-over:</b> balance and remaining vacation come from the year before automatically if there is data; you can overwrite both. The app does not check whether vacation expires.</li>
+  </ul>
+  <h3>Public holidays</h3>
+  <p>The public holidays of the German states are built in. Add holidays that only apply in some municipalities (e.g. Assumption Day in Bavaria), or in other countries, under “More days off”.</p>
+  <h3>Hints on breaks and rest</h3>
+  <p>The hints follow the German Working Hours Act for adults: 30 minutes of break for more than 6 hours, 45 minutes for more than 9 hours (breaks with times count from 15 minutes), at most 10 hours a day, 11 hours of rest. Collective agreements and special rules (minors, shift work, care …) may differ. This is not legal advice; you can switch the hints off in the settings.</p>
+  <h3>Stored</h3>
+  <p>All times, notes and settings stay only in this browser. Nothing is sent to a server; the app also works offline. Save a backup now and then (“Back up data”): if you clear the browser data or lose the device, the times are gone otherwise.</p>
+  </div>
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann Tage, Monate und das Jahr mit Salden und Urlaub lesen und einen Tag eintragen. Vorhandene Einträge ersetzt er nur, wenn du es ihm ausdrücklich aufträgst. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can read days, months and the year with balances and vacation, and record a day. It replaces existing entries only if you explicitly ask it to. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <!-- Troubleshooting: keep in every app. The button copies Tools.diag.text() (see assets/common.js). -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version 65f1a27cd394</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script src="../assets/shared/holidays.js"></script>
+<script src="logic.js"></script>
+<script>
+(function(){
+'use strict';
+Tools.i18n({
+  de:{'t.work':'Arbeit','t.training':'Schulung','t.vacation':'Urlaub','t.sick':'Krank','t.child':'Kind krank','t.paid':'Bezahlt frei','t.flex':'Überstunden abbauen','t.unpaid':'Unbezahlt frei',
+    stNone:'Noch nicht begonnen',stFree:'Heute ist frei',stRun:'Arbeit seit {t} Uhr',stBreak:'Pause seit {t} Uhr',stDone:'Feierabend um {t} Uhr',stNight:'(seit gestern)',
+    pStart:'Kommen',pResume:'Weiter',pAgain:'Noch mal kommen',leave:'Soll {s} erreicht um {t} Uhr',reached:'Soll {s} erreicht: {d}',ofTarget:'Soll heute: {s}',
+    'done.start':'Beginn {t} Uhr','done.break':'Pause ab {t} Uhr','done.resume':'Weiter ab {t} Uhr','done.end':'Ende {t} Uhr',notNow:'Das geht gerade nicht – sieh dir den Stand hier an.',
+    replaceQ:'Heute ist „{x}“ eingetragen. Durch Arbeitszeit ersetzen?',span:'{a}–{b}',spanOpen:'ab {a}',work:'Arbeit',pause:'Pause',pauseSum:'{m} min Pause',mobileS:'mobil',halfS:'{x} (halber Tag)',
+    week:'Diese Woche',balance:'Saldo gesamt',vacLeft:'Resturlaub',vacTaken:'Urlaubstage',
+    forgot:'Am {d} fehlt das Ende.',missingN:'Offene Tage im {m}: {n}',fix:'Nachtragen',look:'Ansehen',
+    credited:'Angerechnet',target:'Soll',bal:'Saldo',monthNote:'Soll für den ganzen Monat: {p}. Gezählt werden fertige Tage bis heute.',missNote:'Ohne Eintrag: {n}.',noEndNote:'Ohne Ende: {n}.',
+    missing:'fehlt',noEnd:'Ende fehlt',running:'läuft',free:'frei',
+    dayDel:'Eintrag gelöscht',saved:'Gespeichert',live:'Arbeit {w} · Pause {p} · Saldo {d}',liveCredit:'Angerechnet {a} · Saldo {d}',liveOpen:'Ende noch offen',
+    from:'Pause von',to:'bis',brkDel:'Pause entfernen',holidayN:'Feiertag oder freier Tag: {n}. Kein Soll.',freeN:'Nach deiner Arbeitszeit ist dieser Tag frei. Kein Soll.',
+    'e.type':'Art wählen.','e.start':'Beginn eintragen.','e.end':'Ende eintragen.','e.pause':'Pause als ganze Minuten eintragen.','e.same':'Beginn und Ende sind gleich.','e.breakTimes':'Jede Pause braucht Anfang und Ende.','e.breakRange':'Pausen müssen nacheinander zwischen Beginn und Ende liegen.','e.pauseLong':'Die Pause ist so lang wie die ganze Zeit.',
+    'l.tenHours':'Mehr als 10 Stunden Arbeit an einem Tag sind nach dem Arbeitszeitgesetz nur in Ausnahmen erlaubt.','l.pause45':'Bei mehr als 9 Stunden Arbeit sind mindestens 45 Minuten Pause vorgeschrieben.','l.pause30':'Bei mehr als 6 Stunden Arbeit sind mindestens 30 Minuten Pause vorgeschrieben.','l.rest11':'Seit dem letzten Arbeitsende lagen weniger als 11 Stunden Ruhezeit.',
+    absLive:'{n} Tage werden eingetragen',absOne:'1 Tag wird eingetragen',absNone:'Kein freier Arbeitstag in diesem Zeitraum',absDone:'{x}: {n} eingetragen',absRange:'Ersten und letzten Tag eintragen (höchstens ein Jahr).',
+    nDays:'{n} Tage',oneDay:'1 Tag',modelDef:'{h} Stunden/Woche',since:'ab {d}',always:'von Anfang an',modelDel:'Arbeitszeit gelöscht',weekSum:'{h} Stunden pro Woche',hoursErr:'Stunden je Tag zwischen 0 und 24 eintragen, z. B. 7,8 oder 7:48.',dupFrom:'Für dieses Datum gibt es schon eine Arbeitszeit.',stdErr:'Pause als ganze Minuten eintragen.',
+    stateNone:'Keine Feiertage',extraErr:'Datum und Bezeichnung eintragen.',extraDel:'Freier Tag entfernt',extraEmpty:'Noch keine weiteren freien Tage.',remove:'{x} entfernen',
+    yearDlg:'Urlaub und Übertrag {y}',yErrDays:'Urlaubstage als Zahl eintragen, halbe Tage sind möglich.',yErrTime:'Saldo als Stunden:Minuten eintragen, z. B. 12:30 oder -3:30.',
+    'f.carry':'Saldo aus dem Vorjahr','f.diff':'Saldo in diesem Jahr','f.vac':'Urlaubsanspruch','f.vacCarry':'Resturlaub aus dem Vorjahr','f.vacUsed':'Urlaub genommen','f.vacPlan':'Urlaub geplant','f.sick':'Krank','f.child':'Kind krank','f.paid':'Bezahlt frei','f.training':'Schulung','f.flex':'Überstunden abgebaut','f.unpaid':'Unbezahlt frei','f.worked':'Tage mit Arbeit','f.mobile':'davon mobil','f.missing':'Tage ohne Eintrag',
+    thMonth:'Monat',thAct:'Ist',thTarget:'Soll',thBal:'Saldo',thBar:'Saldo als Balken',
+    csvHead:'Datum;Wochentag;Art;Beginn;Ende;Pause (min);Arbeitszeit (h);Angerechnet (h);Soll (h);Saldo (h);Mobil;Feiertag;Notiz',yes:'ja',csvFile:'stundenzettel-{p}.csv',csvSaved:'CSV gespeichert',
+    prTitle:'Stundenzettel {m}',prHead:'Datum|Art|Beginn|Ende|Pause|Arbeit|Angerechnet|Soll|Saldo|Notiz',prSum:'Summe',prMe:'Datum, Unterschrift',prBoss:'Datum, Unterschrift Arbeitgeber',prNote:'Gezählt sind fertige Tage bis {d}. Saldo gesamt mit Übertrag: {b}.',
+    'mcp.record':'Tag eingetragen'},
+  en:{title:'Timesheet',sub:'Your own working hours and breaks',tabs:'Sections',tabToday:'Today',tabMonth:'Month',tabYear:'Year',close:'Close',
+    't.work':'Work','t.training':'Training','t.vacation':'Vacation','t.sick':'Sick','t.child':'Child sick','t.paid':'Paid leave','t.flex':'Time off for overtime','t.unpaid':'Unpaid leave',
+    setupH:'Set up first',setupP:'The defaults are 40 hours from Monday to Friday, without public holidays. Set your state and weekly hours so that planned time and overtime are right.',setupBtn:'Open settings',
+    bigSub:'Working time without breaks',stNone:'Not started yet',stFree:'Today is a day off',stRun:'Working since {t}',stBreak:'Break since {t}',stDone:'Clocked out at {t}',stNight:'(since yesterday)',
+    pStart:'Clock in',pResume:'Resume',pAgain:'Clock in again',pBreak:'Break',pEnd:'Clock out',leave:'Planned {s} reached at {t}',reached:'Planned {s} reached: {d}',ofTarget:'Planned today: {s}',
+    'done.start':'Started at {t}','done.break':'Break from {t}','done.resume':'Resumed at {t}','done.end':'Ended at {t}',notNow:'Not possible right now – see the current state here.',
+    replaceQ:'“{x}” is entered for today. Replace it with working time?',span:'{a}–{b}',spanOpen:'from {a}',work:'Work',pause:'Break',pauseSum:'{m} min break',mobileS:'remote',halfS:'{x} (half day)',editToday:'Edit day',
+    overH:'Overview',week:'This week',balance:'Total balance',vacLeft:'Vacation left',vacTaken:'Vacation days',
+    forgot:'The end is missing on {d}.',missingN:'Missing days in {m}: {n}',fix:'Fill in',look:'View',
+    mPrev:'Previous month',mNext:'Next month',yPrev:'Previous year',yNext:'Next year',monthOut:'Pass on the month',tbPrint:'Print',tbPrintL:'Print the month or save it as PDF',tbCsv:'CSV',tbCsvL:'Save CSV table',tbShare:'Share',tbShareL:'Share CSV table',
+    credited:'Credited',target:'Planned',bal:'Balance',monthNote:'Planned for the whole month: {p}. Completed days up to today are counted.',missNote:'Without entry: {n}.',noEndNote:'Without end: {n}.',
+    daysH:'Days',daysHint:'Tap a day to fill it in or change it.',absBtn:'Vacation or absence',missing:'missing',noEnd:'end missing',running:'running',free:'day off',
+    type:'Kind',half:'Only half a day',halfSmall:'You can enter the working time of the other half as well.',start:'Start',end:'End',pauseL:'Break without times',breakAdd:'Break with times',mobile:'Remote or working from home',note:'Note',del:'Delete',apply:'Apply',enter:'Enter',
+    dayDel:'Entry deleted',saved:'Saved',live:'Work {w} · break {p} · balance {d}',liveCredit:'Credited {a} · balance {d}',liveOpen:'End still open',
+    from:'Break from',to:'to',brkDel:'Remove break',holidayN:'Public holiday or day off: {n}. No planned time.',freeN:'This day is off in your working time. No planned time.',
+    'e.type':'Choose a kind.','e.start':'Enter the start.','e.end':'Enter the end.','e.pause':'Enter the break in whole minutes.','e.same':'Start and end are the same.','e.breakTimes':'Every break needs a start and an end.','e.breakRange':'Breaks must follow one another between start and end.','e.pauseLong':'The break is as long as the whole time.',
+    'l.tenHours':'More than 10 hours of work a day are only allowed in exceptional cases under the German Working Hours Act.','l.pause45':'More than 9 hours of work require at least 45 minutes of break.','l.pause30':'More than 6 hours of work require at least 30 minutes of break.','l.rest11':'There were less than 11 hours of rest since the last end of work.',
+    aFrom:'First day',aTo:'Last day',absHint:'Only working days without an entry are filled in. Weekends, public holidays and existing entries stay as they are.',absLive:'{n} days will be entered',absOne:'1 day will be entered',absNone:'No free working day in this period',absDone:'{x}: {n} entered',absRange:'Enter the first and last day (one year at most).',
+    nDays:'{n} days',oneDay:'1 day',settingsH:'Settings',sName:'Name (for the printout)',sState:'German state (public holidays)',modelsH:'Working time',modelsHint:'If your hours change, add a new working time with “valid from” – earlier days keep their planned time.',modelAdd:'New working time',modelDef:'{h} hours/week',since:'from {d}',always:'from the beginning',modelDel:'Working time deleted',
+    mName:'Name (optional)',mFrom:'Valid from (empty = from the beginning)',weekH:'Hours per weekday (0 = off)',weekSum:'{h} hours per week',stdH:'Usual day (suggested when filling in)',hoursErr:'Enter 0 to 24 hours per day, e.g. 7.8 or 7:48.',dupFrom:'There already is a working time for this date.',stdErr:'Enter the break in whole minutes.',
+    stateNone:'No public holidays',extraH:'More days off',extraHint:'Local holidays or company days off without planned time.',date:'Date',xName:'Name',extraAdd:'Add day off',extraErr:'Enter date and name.',extraDel:'Day off removed',extraEmpty:'No more days off yet.',remove:'Remove {x}',sLaw:'Hints on breaks and rest',sLawSmall:'Limits of the German Working Hours Act for adults',
+    monthsH:'Months',yearEdit:'Vacation days and carry-over',yearDlg:'Vacation and carry-over {y}',yVac:'Vacation days per year',yVacCarry:'Vacation left from the year before',yCarry:'Balance from the year before (e.g. 12:30 or -3:30)',yHint:'The app works out empty fields from the year before (suggested in grey).',days:'days',yErrDays:'Enter vacation days as a number, half days are possible.',yErrTime:'Enter the balance as hours:minutes, e.g. 12:30 or -3:30.',
+    'f.carry':'Balance from the year before','f.diff':'Balance this year','f.vac':'Vacation days per year','f.vacCarry':'Vacation left from the year before','f.vacUsed':'Vacation taken','f.vacPlan':'Vacation planned','f.sick':'Sick','f.child':'Child sick','f.paid':'Paid leave','f.training':'Training','f.flex':'Time off for overtime','f.unpaid':'Unpaid leave','f.worked':'Days with work','f.mobile':'of these remote','f.missing':'Days without entry',
+    thMonth:'Month',thAct:'Actual',thTarget:'Planned',thBal:'Balance',thBar:'Balance as a bar',
+    csvHead:'Date,Weekday,Kind,Start,End,Break (min),Work (h),Credited (h),Planned (h),Balance (h),Remote,Public holiday,Note',yes:'yes',csvFile:'timesheet-{p}.csv',csvSaved:'CSV saved',
+    prTitle:'Timesheet {m}',prHead:'Date|Kind|Start|End|Break|Work|Credited|Planned|Balance|Note',prSum:'Total',prMe:'Date, signature',prBoss:'Date, signature of employer',prNote:'Completed days up to {d} are counted. Total balance with carry-over: {b}.',
+    'mcp.record':'day recorded'}
+});
+const t=Tools.t,$=Tools.$,H=window.Hours,esc=Tools.esc,dur=H.dur;
+const LS_S='timesheet.settings.v1',LS_E='timesheet.entries.v1',LS_UI='timesheet.ui.v1';
+let S,E,hasSettings;
+function read(){ const raw=Tools.load(LS_S,null); hasSettings=!!raw; S=H.cleanSettings(raw); E=H.cleanEntries(Tools.load(LS_E,{})); }
+read();
+const TABS=['today','month','year'];
+const ui=Object.assign({tab:'today'},Tools.load(LS_UI,{}));
+if(!TABS.includes(ui.tab))ui.tab='today';
+
+/* ---------- Now, names, formats ---------- */
+function now(){ const d=new Date(); return {key:H.keyOf(d.getFullYear(),d.getMonth()+1,d.getDate()),min:d.getHours()*60+d.getMinutes()}; }
+const hhmm=min=>{ const m=((min%1440)+1440)%1440; return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'); };
+const dateOf=key=>new Date(key+'T00:00:00Z');
+const fmtDate=(key,o)=>dateOf(key).toLocaleDateString(Tools.locale(),Object.assign({timeZone:'UTC'},o));
+const longDate=key=>fmtDate(key,{weekday:'long',day:'numeric',month:'long'});
+const shortDate=key=>fmtDate(key,{day:'2-digit',month:'2-digit',year:'numeric'});
+const monthName=(y,m,o)=>fmtDate(H.keyOf(y,m,1),o||{month:'long',year:'numeric'});
+const num=(x,d=2)=>Tools.fmt(x,Number.isInteger(x)?0:Number.isInteger(x*10)?Math.min(1,d):d);   // 7 · 7,5 · 7,75
+const daysText=n=>n===1?t('oneDay'):t('nDays',{n:num(n,1)});
+const holidayName=h=>h?h.name||Holidays.name(h.id,Tools.lang()):'';
+const typeName=e=>e.half?t('halfS',{x:t('t.'+e.type)}):t('t.'+e.type);
+const notice=(kind,icon,text,btn)=>`<p class="notice ${kind}">${Tools.icon(icon)}<span>${esc(text)}</span></p>${btn||''}`;
+const hintsHtml=list=>list.map(x=>notice('warn','alert-triangle',t('l.'+x))).join('');
+const stat=(v,label)=>`<div class="stat-box"><b>${esc(v)}</b><small>${esc(label)}</small></div>`;
+
+const start=now();
+const view={y:+start.key.slice(0,4),m:+start.key.slice(5,7),year:+start.key.slice(0,4)};
+
+function saveEntries(){ Tools.save(LS_E,E); }
+function saveSettings(){ hasSettings=true; Tools.save(LS_S,S); render(); }
+/** Sets (or with null removes) one day, shows it; returns a function that restores the old state */
+function setDay(key,entry){
+  const old=E[key]||null, clean=entry&&H.clean(entry);
+  if(clean)E[key]=clean; else delete E[key];
+  saveEntries(); render();
+  return()=>{ if(old)E[key]=old; else delete E[key]; saveEntries(); render(); };
+}
+
+/* ---------- Today ---------- */
+function renderToday(){
+  const n=now(),key=H.currentKey(S,E,n),d=H.day(S,E,key,n),e=d.entry,tm=d.times;
+  $('setup').hidden=hasSettings;
+  $('todayH').textContent=longDate(n.key);
+  let state=d.planned?t('stNone'):t('stFree');
+  if(d.holiday)state=holidayName(d.holiday);
+  if(e&&!e.start)state=typeName(e);
+  if(tm){
+    const last=e.breaks[e.breaks.length-1];
+    state=e.end?t('stDone',{t:e.end}):d.onBreak?t('stBreak',{t:last[0]}):t('stRun',{t:e.start});
+    if(key!==n.key)state+=' '+t('stNight');
+  }
+  if($('state').textContent!==state)$('state').textContent=state;   // role=status: only speak changes
+  $('big').textContent=dur(d.work);
+  const need=Math.max(0,d.target-d.credit);
+  $('meter').hidden=!need; $('meter').firstElementChild.style.width=Tools.clamp(need?d.work/need*100:0,0,100)+'%';
+  $('leave').textContent=!need?'':d.work>=need?t('reached',{s:dur(need),d:dur(d.work-need,true)})
+    :d.status==='running'&&!d.onBreak?t('leave',{s:dur(need),t:hhmm(tm.end+need-d.work)}):t('ofTarget',{s:dur(need)});
+  const running=d.status==='running';
+  $('btnStart').hidden=running&&!d.onBreak;
+  $('btnStart').lastElementChild.textContent=t(running?'pResume':e&&e.end?'pAgain':'pStart');
+  $('btnStart').classList.toggle('primary',!(e&&e.end));
+  $('btnEnd').classList.toggle('primary',running&&!d.onBreak);
+  $('btnBreak').hidden=!running||d.onBreak; $('btnEnd').hidden=!running;
+  $('todayTimes').innerHTML=tm?[`<li>${esc(t('work'))}: ${esc(e.end?t('span',{a:e.start,b:e.end}):t('spanOpen',{a:e.start}))}</li>`,
+    ...e.breaks.map(([a,b])=>`<li>${esc(t('pause'))}: ${esc(b?t('span',{a,b}):t('spanOpen',{a}))}</li>`),
+    ...(e.pause?[`<li>${esc(t('pauseSum',{m:e.pause}))}</li>`]:[])].join(''):'';
+  $('todayHints').innerHTML=S.law?hintsHtml(H.hints(S,E,key,n)):'';
+  $('btnEditToday').dataset.day=key;
+
+  // Days that need attention: no end (the latest), no entry (this month)
+  const open=Object.keys(E).sort().reverse().find(k=>H.day(S,E,k,n).status==='noEnd');
+  const y=+n.key.slice(0,4),m=+n.key.slice(5,7),month=H.month(S,E,y,m,n);
+  let box='';
+  if(open)box+=notice('warn','alert-triangle',t('forgot',{d:longDate(open)}),`<div class="row"><button type="button" class="btn" data-day="${open}">${Tools.icon('pencil')}${esc(t('fix'))}</button></div>`);
+  if(month.missing)box+=notice('info','info-circle',t('missingN',{n:month.missing,m:monthName(y,m,{month:'long'})}),`<div class="row"><button type="button" class="btn" data-month>${Tools.icon('calendar')}${esc(t('look'))}</button></div>`);
+  $('forgotten').innerHTML=box?`<div class="card">${box}</div>`:'';
+  const year=H.year(S,E,y,n),week=H.week(S,E,n.key,n);
+  $('overStats').innerHTML=stat(dur(week.diff,true),t('week'))+stat(dur(year.balance,true),t('balance'))
+    +(year.vacLeft===null?stat(num(year.vacUsed,1),t('vacTaken')):stat(num(year.vacLeft,1),t('vacLeft')));
+}
+async function punch(action){
+  const n=now(),key=H.currentKey(S,E,n),e=E[key];
+  let base=e||null;
+  if(action==='start'&&e&&!e.start&&!e.half&&H.TYPES[e.type]!=='timed'){
+    if(!await Tools.confirm(t('replaceQ',{x:typeName(e)}),{action:'replace'}))return;
+    base=null;
+  }
+  const resume=!!(base&&base.start),next=H.punch(base,action,hhmm(n.min));
+  Tools.diag.log('punch',action,next?'ok':'not possible');
+  if(!next){ Tools.toast(t('notNow')); return; }
+  const back=setDay(key,next);
+  Tools.undo(t('done.'+(action==='start'&&resume?'resume':action),{t:hhmm(n.min)}),back);
+  // The pressed button may be hidden now: keep the keyboard focus in the group
+  if(document.activeElement===document.body||document.activeElement.hidden){ const b=$('punch').querySelector('button:not([hidden])'); if(b)b.focus({preventScroll:true}); }
+}
+
+/* ---------- Month ---------- */
+function rowHtml(d,n){
+  const e=d.entry,off=!d.planned&&!e;
+  const small=[];
+  let what=e?typeName(e):d.holiday?holidayName(d.holiday):d.status==='missing'?`<span class="flag">${esc(t('missing'))}</span>`:off?t('free'):'';
+  if(d.status!=='missing'||e)what=esc(what);
+  if(e){
+    if(e.start)small.push(e.end?t('span',{a:e.start,b:e.end}):t('spanOpen',{a:e.start}));
+    if(d.pause)small.push(t('pauseSum',{m:d.pause}));
+    if(e.mobile)small.push(t('mobileS'));
+    if(d.holiday)small.push(holidayName(d.holiday));
+    if(e.note)small.push(e.note);
+  }
+  const flag=d.status==='noEnd'?t('noEnd'):d.status==='running'?t('running'):'';
+  const sums=flag?`<span class="${d.status==='noEnd'?'flag':'muted'}">${esc(flag)}</span>`:e?`${dur(d.actual)}<small>${dur(d.diff,true)}</small>`:'';
+  return `<li class="${off?'off':''}${d.key===n.key?' today':''}"><button type="button" class="open" data-day="${d.key}"${d.key===n.key?' aria-current="date"':''}>
+    <span class="date">${esc(fmtDate(d.key,{day:'numeric'}))}.<small>${esc(fmtDate(d.key,{weekday:'short'}))}</small></span>
+    <span class="what">${what}${small.length?`<small>${esc(small.join(' · '))}</small>`:''}</span><span class="sumcol">${sums}</span></button></li>`;
+}
+function renderMonth(){
+  const n=now(),r=H.month(S,E,view.y,view.m,n);
+  $('monthH').textContent=monthName(view.y,view.m);
+  $('monthStats').innerHTML=stat(dur(r.actual),t('credited'))+stat(dur(r.target),t('target'))+stat(dur(r.diff,true),t('bal'));
+  $('monthNote').textContent=[t('monthNote',{p:dur(r.planned)}),r.missing?t('missNote',{n:daysText(r.missing)}):'',r.noEnd?t('noEndNote',{n:daysText(r.noEnd)}):''].filter(Boolean).join(' ');
+  $('days').innerHTML=r.days.map(d=>rowHtml(d,n)).join('');
+  $('btnShare').hidden=!Tools.canShareFile('x.csv','text/csv');
+}
+function moveMonth(by){ const d=new Date(Date.UTC(view.y,view.m-1+by,1)); if(d.getUTCFullYear()<1950||d.getUTCFullYear()>2100)return; view.y=d.getUTCFullYear(); view.m=d.getUTCMonth()+1; renderMonth(); }
+
+/* ---------- Year ---------- */
+function renderYear(){
+  const n=now(),r=H.year(S,E,view.year,n);
+  $('yearH').textContent=String(view.year);
+  $('yearStats').innerHTML=stat(dur(r.balance,true),t('balance'))+stat(num(r.vacUsed,1),t('vacTaken'))+stat(r.vacLeft===null?'–':num(r.vacLeft,1),t('vacLeft'));
+  const f=[['carry',dur(r.carry,true)],['diff',dur(r.diff,true)]];
+  if(r.vac!==null)f.push(['vac',daysText(r.vac)],['vacCarry',daysText(r.vacCarry)]);
+  f.push(['vacUsed',daysText(r.vacUsed-r.vacPlanned)]);
+  if(r.vacPlanned)f.push(['vacPlan',daysText(r.vacPlanned)]);
+  for(const k of ['sick','child','paid','flex','unpaid'])if(r.types[k])f.push([k,daysText(r.types[k])]);
+  f.push(['worked',daysText(r.worked)]);
+  if(r.mobile)f.push(['mobile',daysText(r.mobile)]);
+  if(r.missing)f.push(['missing',daysText(r.missing)]);
+  $('yearFacts').innerHTML=f.map(([k,v])=>`<dt>${esc(t('f.'+k))}</dt><dd>${esc(v)}</dd>`).join('');
+  const ms=Array.from({length:12},(_,i)=>H.month(S,E,view.year,i+1,n)),max=Math.max(1,...ms.map(x=>Math.abs(x.diff)));
+  $('months').innerHTML=`<thead><tr><th scope="col">${esc(t('thMonth'))}</th><th scope="col">${esc(t('thAct'))}</th><th scope="col">${esc(t('thTarget'))}</th><th scope="col">${esc(t('thBal'))}</th><td class="barcol"></td></tr></thead><tbody>`
+    +ms.map((x,i)=>`<tr><th scope="row"><button type="button" data-m="${i+1}" title="${esc(monthName(view.year,i+1))}">${esc(monthName(view.year,i+1,{month:'short'}))}</button></th><td>${dur(x.actual)}</td><td>${dur(x.target)}</td><td>${dur(x.diff,true)}</td>`
+      +`<td class="barcol" title="${esc(t('thBar'))}: ${dur(x.diff,true)}"><span class="bar" aria-hidden="true">${x.diff?`<i class="${x.diff<0?'neg':''}" style="width:${(Math.abs(x.diff)/max*48).toFixed(1)}%"></i>`:''}</span></td></tr>`).join('')+'</tbody>';
+}
+
+/* ---------- Settings ---------- */
+const weekHours=m=>num(m.days.reduce((a,b)=>a+b,0)/60);
+const modelName=m=>m.name||t('modelDef',{h:weekHours(m)});
+function renderSettings(){
+  if(document.activeElement!==$('sName'))$('sName').value=S.name;
+  $('sState').innerHTML=`<option value="">${esc(t('stateNone'))}</option>`+Object.entries(H.STATES).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join('');
+  $('sState').value=S.state; $('sLaw').checked=S.law;
+  const now1=H.modelFor(S,now().key);
+  $('modelList').innerHTML=[...S.models].sort((a,b)=>a.from<b.from?-1:1).map(m=>`<li class="${m===now1&&S.models.length>1?'current':''}"><button type="button" class="open" data-model="${esc(m.id)}"><span class="name">${esc(modelName(m))}</span><span class="meta">${esc((m.name?t('modelDef',{h:weekHours(m)})+' · ':'')+(m.from?t('since',{d:shortDate(m.from)}):t('always')))}</span></button></li>`).join('');
+  const extra=Object.keys(S.extra).sort();
+  $('extraList').innerHTML=extra.length?extra.map(k=>{ const l=t('remove',{x:S.extra[k]}); return `<li><span class="open"><span class="name">${esc(S.extra[k])}</span><span class="meta">${esc(shortDate(k))}</span></span><button type="button" class="btn icon" data-extra="${k}" aria-label="${esc(l)}" title="${esc(l)}">${Tools.icon('trash')}</button></li>`; }).join(''):`<li class="muted">${esc(t('extraEmpty'))}</li>`;
+}
+
+/* ---------- Render, tabs ---------- */
+function render(){
+  const a=document.activeElement,focusDay=a&&a.closest&&a.closest('#days')&&a.dataset.day;
+  for(const id of TABS){ const on=id===ui.tab,b=$('tab-'+id); b.setAttribute('aria-selected',String(on)); b.tabIndex=on?0:-1; $('panel-'+id).hidden=!on; }
+  if(ui.tab==='today')renderToday(); else if(ui.tab==='month')renderMonth(); else renderYear();
+  renderSettings();
+  if(focusDay)focusRow(focusDay);
+}
+function focusRow(key){ const b=document.querySelector(`#days [data-day="${key}"]`); if(b)b.focus({preventScroll:true}); }
+function showTab(id,focus){ ui.tab=id; Tools.save(LS_UI,{tab:id}); render(); if(focus)$('tab-'+id).focus(); }
+const tablist=document.querySelector('[role=tablist]');
+tablist.addEventListener('click',e=>{ const b=e.target.closest('[role=tab]'); if(b)showTab(b.dataset.tab); });
+tablist.addEventListener('keydown',e=>{
+  const i=TABS.indexOf(ui.tab),to={ArrowRight:(i+1)%3,ArrowLeft:(i+2)%3,Home:0,End:2}[e.key];
+  if(to!==undefined){ e.preventDefault(); showTab(TABS[to],true); }
+});
+
+/* ---------- Dialog: one day ---------- */
+const typeOptions=list=>list.map(k=>`<option value="${k}">${esc(t('t.'+k))}</option>`).join('');
+let dayKey='',dayReturn=null;
+const addBreakRow=(a='',b='')=>{
+  const i=Tools.uid('b'),div=document.createElement('div');
+  div.className='brk';
+  div.innerHTML=`<div class="form-field"><label for="${i}a">${esc(t('from'))}</label><input type="time" id="${i}a" value="${esc(a)}"></div><div class="form-field"><label for="${i}b">${esc(t('to'))}</label><input type="time" id="${i}b" value="${esc(b)}"></div><button type="button" class="btn icon" aria-label="${esc(t('brkDel'))}" title="${esc(t('brkDel'))}">${Tools.icon('trash')}</button>`;
+  $('breaks').append(div); return div;
+};
+function openDay(key){
+  dayKey=key; dayReturn=document.activeElement;
+  const n=now(),d=H.day(S,E,key,n),m=H.modelFor(S,key),e=d.entry
+    ||(d.planned?{type:'work',start:m.start,end:m.end,pause:m.pause,breaks:[]}:{type:'work',start:'',end:'',pause:0,breaks:[]});
+  $('dayDlgH').textContent=longDate(key);
+  $('dType').innerHTML=typeOptions(Object.keys(H.TYPES)); $('dType').value=e.type;
+  $('dHalf').checked=!!e.half; $('dStart').value=e.start||''; $('dEnd').value=e.end||''; $('dPause').value=e.pause||'';
+  $('breaks').textContent=''; for(const [a,b] of e.breaks||[])addBreakRow(a,b);
+  $('dMobile').checked=!!e.mobile; $('dNote').value=e.note||'';
+  $('dHoliday').hidden=!!d.planned;
+  $('dHoliday').innerHTML=Tools.icon('info-circle')+`<span>${esc(d.holiday?t('holidayN',{n:holidayName(d.holiday)}):t('freeN'))}</span>`;
+  $('btnDayDel').hidden=!d.entry; $('dErr').textContent='';
+  dayLive(); $('dayDlg').showModal();
+}
+function readDay(){
+  const p=$('dPause').value.trim(),timed=!$('timeFields').hidden;
+  return {type:$('dType').value,half:!$('dHalfRow').hidden&&$('dHalf').checked,start:timed?$('dStart').value:'',end:timed?$('dEnd').value:'',pause:!timed||p===''?0:/^\d+$/.test(p)?+p:NaN,
+    breaks:timed?[...$('breaks').children].map(r=>[...r.querySelectorAll('input')].map(i=>i.value)):[],mobile:$('dMobile').checked,note:$('dNote').value};
+}
+/** Error code of an entry on a day: only the running day may stay without an end */
+function entryError(key,e){
+  const err=H.check(e); if(err)return err;
+  if(e.start&&!e.end&&H.day(S,{[key]:H.clean(e)},key,now()).status!=='running')return 'end';
+  return null;
+}
+function dayLive(){
+  const timed=H.TYPES[$('dType').value]==='timed';
+  $('dHalfRow').hidden=timed;
+  $('timeFields').hidden=!timed&&!$('dHalf').checked;
+  const e=readDay(),bad=H.check(e),c=!bad&&H.clean(e);
+  $('dLive').textContent=''; $('dHints').textContent='';
+  if(!c)return;
+  const all=Object.assign({},E,{[dayKey]:c}),n=now(),d=H.day(S,all,dayKey,n);
+  $('dLive').textContent=c.start?(c.end?t('live',{w:dur(d.work),p:dur(d.pause),d:dur(d.diff,true)}):t('liveOpen')):t('liveCredit',{a:dur(d.actual),d:dur(d.diff,true)});
+  if(S.law)$('dHints').innerHTML=hintsHtml(H.hints(S,all,dayKey,n));
+}
+$('dayForm').addEventListener('input',()=>{ $('dErr').textContent=''; dayLive(); });
+$('btnBreakAdd').addEventListener('click',()=>{ addBreakRow().querySelector('input').focus(); dayLive(); });
+$('breaks').addEventListener('click',e=>{ const b=e.target.closest('button'); if(b){ b.closest('.brk').remove(); $('btnBreakAdd').focus(); $('dErr').textContent=''; dayLive(); } });
+$('dayForm').addEventListener('submit',ev=>{
+  ev.preventDefault();
+  const e=readDay(); e.breaks=e.breaks.filter(b=>b[0]||b[1]);
+  const err=entryError(dayKey,e);
+  if(err){ $('dErr').textContent=t('e.'+err); return; }
+  setDay(dayKey,e); $('dayDlg').close(); Tools.toast(t('saved'));
+});
+$('btnDayDel').addEventListener('click',()=>{ const back=setDay(dayKey,null); $('dayDlg').close(); Tools.undo(t('dayDel'),back); });
+$('dayDlg').addEventListener('close',()=>{ if(ui.tab==='month')focusRow(dayKey); else if(dayReturn&&dayReturn.isConnected)dayReturn.focus({preventScroll:true}); });
+
+/* ---------- Dialog: absence over several days ---------- */
+function absDays(){
+  const a=$('aFrom').value,b=$('aTo').value;
+  if(!H.validKey(a)||!H.validKey(b)||a>b||H.addDays(a,366)<b)return null;
+  return H.range(a,b).filter(k=>!E[k]&&H.planned(S,k)>0);
+}
+function absLive(){ const d=absDays(); $('aLive').textContent=!d?'':d.length?d.length===1?t('absOne'):t('absLive',{n:d.length}):t('absNone'); $('btnAbsSave').disabled=!!d&&!d.length; }
+$('btnAbsence').addEventListener('click',()=>{
+  $('aType').innerHTML=typeOptions(Object.keys(H.TYPES).filter(k=>H.TYPES[k]!=='timed'));
+  const n=now(),here=view.y===+n.key.slice(0,4)&&view.m===+n.key.slice(5,7);
+  $('aFrom').value=$('aTo').value=here?n.key:H.keyOf(view.y,view.m,1);
+  $('aErr').textContent=''; absLive(); $('absDlg').showModal();
+});
+$('aFrom').addEventListener('change',()=>{ if($('aTo').value<$('aFrom').value)$('aTo').value=$('aFrom').value; absLive(); });
+$('absForm').addEventListener('input',()=>{ $('aErr').textContent=''; absLive(); });
+$('absForm').addEventListener('submit',ev=>{
+  ev.preventDefault();
+  const list=absDays(),type=$('aType').value;
+  if(!list){ $('aErr').textContent=t('absRange'); return; }
+  if(!list.length)return;
+  for(const k of list)E[k]={type};
+  saveEntries(); render(); $('absDlg').close();
+  Tools.undo(t('absDone',{x:t('t.'+type),n:daysText(list.length)}),()=>{ for(const k of list)delete E[k]; saveEntries(); render(); });
+});
+
+/* ---------- Dialog: working time ---------- */
+let modelId=null;
+const hoursText=min=>Number.isInteger(min/60*100)?num(min/60).replace(/\s/g,''):dur(min);
+function openModel(id){
+  modelId=id;
+  const n=now(),m=S.models.find(x=>x.id===id)||Object.assign({},H.modelFor(S,n.key),{name:'',from:n.key});
+  $('mName').value=m.name; $('mFrom').value=m.from; $('mStart').value=m.start; $('mEnd').value=m.end; $('mPause').value=m.pause||'';
+  $('mDays').innerHTML=m.days.map((v,i)=>`<div class="form-field"><label for="mD${i}">${esc(fmtDate(H.addDays('2024-01-01',i),{weekday:'long'}))}</label><input type="text" inputmode="decimal" id="mD${i}" maxlength="5" autocomplete="off" value="${esc(hoursText(v))}"></div>`).join('');
+  $('btnModelDel').hidden=!id||S.models.length<2; $('mErr').textContent='';
+  modelLive(); $('modelDlg').showModal();
+}
+const readDays=()=>[...$('mDays').querySelectorAll('input')].map(i=>i.value.trim()===''?0:H.parseDur(i.value));
+const daysOk=d=>d.every(v=>v>=0&&v<=1440);
+function modelLive(){ const d=readDays(); $('mLive').textContent=daysOk(d)?t('weekSum',{h:weekHours({days:d})}):''; }
+$('modelForm').addEventListener('input',()=>{ $('mErr').textContent=''; modelLive(); });
+$('modelForm').addEventListener('submit',ev=>{
+  ev.preventDefault();
+  const days=readDays(),from=H.validKey($('mFrom').value)?$('mFrom').value:'',p=$('mPause').value.trim()||'0';
+  const err=!daysOk(days)?'hoursErr':S.models.some(m=>m.id!==modelId&&m.from===from)?'dupFrom':!/^\d+$/.test(p)||+p>=1440?'stdErr':'';
+  if(err){ $('mErr').textContent=t(err); return; }
+  const m={id:modelId||Tools.uid('m'),name:$('mName').value.trim(),from,days,start:$('mStart').value,end:$('mEnd').value,pause:+p};
+  S.models=modelId?S.models.map(x=>x.id===modelId?m:x):[...S.models,m];
+  saveSettings(); $('modelDlg').close();
+});
+$('btnModelDel').addEventListener('click',()=>{ const old=S.models; S.models=old.filter(m=>m.id!==modelId); saveSettings(); $('modelDlg').close(); Tools.undo(t('modelDel'),()=>{ S.models=old; saveSettings(); }); });
+$('btnModelAdd').addEventListener('click',()=>openModel(null));
+$('modelList').addEventListener('click',e=>{ const b=e.target.closest('[data-model]'); if(b)openModel(b.dataset.model); });
+
+/* ---------- Dialog: vacation and carry-over ---------- */
+$('btnYearEdit').addEventListener('click',()=>{
+  const r=H.year(S,E,view.year,now()),set=S.years[view.year]||{};
+  $('yearDlgH').textContent=t('yearDlg',{y:view.year});
+  const put=(id,v,auto)=>{ $(id).value=v==null?'':auto.fmt(v); $(id).placeholder=auto.value==null?'':auto.fmt(auto.value); };
+  put('yVac',set.vac,{fmt:v=>num(v,1),value:r.vac}); put('yVacCarry',set.vacCarry,{fmt:v=>num(v,1),value:r.autoVacCarry}); put('yCarry',set.carry,{fmt:v=>dur(v),value:r.autoCarry});
+  $('yErr').textContent=''; $('yearDlg').showModal();
+});
+$('yearForm').addEventListener('input',()=>{ $('yErr').textContent=''; });
+$('yearForm').addEventListener('submit',ev=>{
+  ev.preventDefault();
+  const y={};
+  for(const [id,k,lo] of [['yVac','vac',0],['yVacCarry','vacCarry',-366]]){
+    const raw=$(id).value.trim().replace('−','-'); if(!raw)continue;
+    const v=Tools.parseNum(raw);
+    if(!(v>=lo&&v<=366)||!Number.isInteger(v*2)){ $('yErr').textContent=t('yErrDays'); return; }
+    y[k]=v;
+  }
+  if($('yCarry').value.trim()){ const v=H.parseDur($('yCarry').value); if(isNaN(v)){ $('yErr').textContent=t('yErrTime'); return; } y.carry=v; }
+  if(Object.keys(y).length)S.years[view.year]=y; else delete S.years[view.year];
+  saveSettings(); $('yearDlg').close();
+});
+
+/* ---------- Pass on: CSV, print ---------- */
+// Days that are in the totals – only their planned time and balance are put out, so the columns add up
+const counted=(d,n)=>!!d.entry&&d.status==='done'&&d.key<=n.key;
+const period=()=>`${view.y}-${String(view.m).padStart(2,'0')}`;
+function csvFile(){
+  const n=now(),de=Tools.lang()==='de',sep=de?';':',';
+  const h=min=>{ const x=(min/60).toFixed(2); return de?x.replace('.',','):x; };
+  // Texts that a spreadsheet would read as a formula get a leading apostrophe
+  const cell=v=>{ let s=String(v); if(/^[=+\-@\t]/.test(s)&&!/^-?\d+([.,]\d+)?$/.test(s))s="'"+s; return /["\n\r;,]/.test(s)&&(s.includes(sep)||/["\n\r]/.test(s))?'"'+s.replace(/"/g,'""')+'"':s; };
+  const rows=H.month(S,E,view.y,view.m,n).days.map(d=>{
+    const e=d.entry||{},counts=counted(d,n);
+    return [d.key,fmtDate(d.key,{weekday:'short'}),d.entry?typeName(e):d.status==='missing'?t('missing'):'',e.start||'',e.end||'',e.start?d.pause:'',counts?h(d.work):'',counts?h(d.actual):'',counts?h(d.target):'',counts?h(d.diff):'',e.mobile?t('yes'):'',holidayName(d.holiday),e.note||''].map(cell).join(sep);
+  });
+  return new File(['\ufeff'+[t('csvHead'),...rows].join('\r\n')+'\r\n'],t('csvFile',{p:period()}),{type:'text/csv'});
+}
+$('btnCsv').addEventListener('click',()=>{ Tools.download(csvFile()); Tools.toast(t('csvSaved')); Tools.diag.log('csv saved'); });
+$('btnShare').addEventListener('click',async()=>{ if(await Tools.share({files:[csvFile()]},{fail:false})==='failed') Tools.download(csvFile()); });
+function fillPrint(){
+  const n=now(),r=H.month(S,E,view.y,view.m,n),end=H.keyOf(view.y,view.m,H.monthDays(view.y,view.m)),until=end<n.key?end:n.key;
+  // Balance at the end of the printed month, not of today
+  const last={key:until,min:n.min},bal=H.year(S,E,view.y,last).balance;
+  const row=d=>{ const e=d.entry||{},ok=counted(d,n);
+    return `<tr class="${!d.planned?'off':''}"><td class="day">${esc(fmtDate(d.key,{weekday:'short',day:'2-digit',month:'2-digit'}))}</td><td>${esc([d.entry?typeName(e):d.status==='missing'?t('missing'):'',holidayName(d.holiday)].filter(Boolean).join(' · '))}</td>`
+      +[e.start||'',e.end||'',d.pause?dur(d.pause):'',ok&&d.work?dur(d.work):'',ok?dur(d.actual):'',ok?dur(d.target):'',ok?dur(d.diff,true):''].map(v=>`<td class="num">${esc(v)}</td>`).join('')
+      +`<td>${esc([e.mobile?t('mobileS'):'',e.note||''].filter(Boolean).join(' · '))}</td></tr>`; };
+  $('printOut').innerHTML=`<h1>${esc(t('prTitle',{m:monthName(view.y,view.m)}))}</h1>${S.name?`<p>${esc(S.name)}</p>`:''}<table><thead><tr>${t('prHead').split('|').map(x=>`<th>${esc(x)}</th>`).join('')}</tr></thead><tbody>${r.days.map(row).join('')}
+    <tr><th colspan="4">${esc(t('prSum'))}</th>${[dur(r.pause),dur(r.work),dur(r.actual),dur(r.target),dur(r.diff,true)].map(v=>`<th class="num">${esc(v)}</th>`).join('')}<th></th></tr></tbody></table>
+    <p>${view.y+'-'+String(view.m).padStart(2,'0')<=n.key.slice(0,7)?esc(t('prNote',{d:shortDate(until),b:dur(bal,true)})):''}</p><div class="sign"><span>${esc(t('prMe'))}</span><span>${esc(t('prBoss'))}</span></div>`;
+}
+window.addEventListener('beforeprint',fillPrint);
+$('btnPrint').addEventListener('click',()=>{ fillPrint(); window.print(); });
+
+/* ---------- Events ---------- */
+$('punch').addEventListener('click',e=>{ const b=e.target.closest('[data-punch]'); if(b)punch(b.dataset.punch); });
+document.querySelector('main').addEventListener('click',e=>{
+  const d=e.target.closest('[data-day]'); if(d){ openDay(d.dataset.day); return; }
+  const m=e.target.closest('[data-m]'); if(m){ view.y=view.year; view.m=+m.dataset.m; showTab('month',true); return; }
+  if(e.target.closest('[data-month]')){ const n=now(); view.y=+n.key.slice(0,4); view.m=+n.key.slice(5,7); showTab('month',true); }
+});
+$('mPrev').addEventListener('click',()=>moveMonth(-1)); $('mNext').addEventListener('click',()=>moveMonth(1));
+const moveYear=by=>{ view.year=Tools.clamp(view.year+by,1950,2100); renderYear(); };
+$('yPrev').addEventListener('click',()=>moveYear(-1)); $('yNext').addEventListener('click',()=>moveYear(1));
+$('btnSetup').addEventListener('click',()=>Tools.menu.open('settings'));
+$('sName').addEventListener('change',()=>{ S.name=$('sName').value.trim(); saveSettings(); });
+$('sState').addEventListener('change',()=>{ S.state=$('sState').value; saveSettings(); });
+$('sLaw').addEventListener('change',()=>{ S.law=$('sLaw').checked; saveSettings(); });
+$('extraForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  const k=$('xDate').value,name=$('xName').value.trim();
+  if(!H.validKey(k)||!name){ $('xErr').textContent=t('extraErr'); return; }
+  $('xErr').textContent=''; S.extra[k]=name; $('xDate').value=$('xName').value=''; saveSettings();
+});
+$('extraList').addEventListener('click',e=>{
+  const b=e.target.closest('[data-extra]'); if(!b)return;
+  const k=b.dataset.extra,old=S.extra[k]; delete S.extra[k]; saveSettings();
+  Tools.undo(t('extraDel'),()=>{ S.extra[k]=old; saveSettings(); });
+});
+// The clock goes on; a second window of the app may have written
+const tick=()=>{ if(ui.tab==='today'&&!document.hidden)renderToday(); };
+setInterval(tick,10000);
+document.addEventListener('visibilitychange',tick);
+window.addEventListener('storage',e=>{ if([LS_S,LS_E].some(k=>Tools.profiles.key(k)===e.key)){ read(); render(); } });
+Tools.onLang(render);
+const action=Tools.shortcut();
+if(['start','break','end'].includes(action))ui.tab='today';
+render();
+if(['start','break','end'].includes(action))punch(action);
+Tools.diag.info(()=>({tab:ui.tab,entries:Object.keys(E).length,models:S.models.length,state:S.state||'none',extraDays:Object.keys(S.extra).length,today:H.day(S,E,H.currentKey(S,E,now()),now()).status}));
+
+/* ---------- WebMCP: tools for AI agents ---------- */
+const DATE={type:'string',pattern:'^\\d{4}-\\d{2}-\\d{2}$'},TIME={type:'string',pattern:'^([01]\\d|2[0-3]):[0-5]\\d$'};
+const YEAR={type:'integer',minimum:1950,maximum:2100,description:'Default: the current year.'};
+const EXT={work:'work',training:'training',vacation:'vacation',sick:'sick',child:'child_sick',paid:'paid_leave',flex:'time_off_for_overtime',unpaid:'unpaid_leave'};
+const INT=Object.fromEntries(Object.entries(EXT).map(([a,b])=>[b,a]));
+const dayOut=d=>{ const e=d.entry||{};
+  return {date:d.key,status:{none:'no_entry',noEnd:'end_missing',free:'day_off'}[d.status]||d.status,type:e.type?EXT[e.type]:null,half_day:!!e.half,start:e.start||null,end:e.end||null,
+    break_minutes:d.pause,work_minutes:d.work,credited_minutes:d.actual,planned_minutes:d.target,balance_minutes:d.entry&&d.status==='done'?d.diff:null,remote:!!e.mobile,public_holiday:!!d.holiday,note:e.note||''}; };
+const totals=r=>({credited_minutes:r.actual,work_minutes:r.work,planned_minutes:r.target,balance_minutes:r.diff,days_without_entry:r.missing,days_without_end:r.noEnd});
+const showMonth=(y,m)=>{ view.y=y; view.m=m; showTab('month'); };
+const needDate=k=>{ if(!H.validKey(k))throw new Error('No such date: '+k); return k; };
+Tools.mcp.register({name:'get_day',title:'Read a day',readOnly:true,
+  description:'Reads one day of the timesheet: kind of entry, start, end, breaks, work, planned time and balance in minutes. Status is one of day_off, future, no_entry, missing (past working day without entry), running, end_missing, done.',
+  inputSchema:{type:'object',properties:{date:Object.assign({description:'Day as YYYY-MM-DD. Default: today.'},DATE)},additionalProperties:false},
+  execute:({date}={})=>{ const n=now(); return dayOut(H.day(S,E,needDate(date||n.key),n,H.firstKey(E))); }});
+Tools.mcp.register({name:'get_month',title:'Read a month',
+  description:'Shows a month in the app and returns its totals and all days that have an entry or miss one. Balances only count completed days up to today.',
+  inputSchema:{type:'object',properties:{year:YEAR,month:{type:'integer',minimum:1,maximum:12,description:'Default: the current month.'}},additionalProperties:false},
+  execute:({year,month}={})=>{ const n=now(),y=year||+n.key.slice(0,4),m=month||+n.key.slice(5,7),r=H.month(S,E,y,m,n); showMonth(y,m);
+    return Object.assign({year:y,month:m},totals(r),{planned_minutes_whole_month:r.planned,days:r.days.filter(d=>d.entry||d.status==='missing').map(dayOut)}); }});
+Tools.mcp.register({name:'get_year',title:'Read a year',
+  description:'Shows a year in the app and returns the balance including the carry-over from the year before, the vacation account (days) and absences. Vacation days left is null if no vacation days per year are entered.',
+  inputSchema:{type:'object',properties:{year:YEAR},additionalProperties:false},
+  execute:({year}={})=>{ const n=now(),y=year||+n.key.slice(0,4),r=H.year(S,E,y,n); view.year=y; showTab('year');
+    return Object.assign({year:y},totals(r),{carry_over_minutes:r.carry,total_balance_minutes:r.balance,vacation_days_per_year:r.vac,vacation_days_carried_over:r.vacCarry,vacation_days_used_or_planned:r.vacUsed,vacation_days_left:r.vacLeft,
+      absences:Object.fromEntries(Object.entries(r.types).map(([k,v])=>[EXT[k],v]))}); }});
+Tools.mcp.register({name:'record_day',title:'Record a day',label:'mcp.record',
+  description:'Records working time or an absence for one day and shows the month. Work and training need start and end; an end before the start means after midnight. An existing entry is only replaced with replace=true – use that only if the user asked for it.',
+  inputSchema:{type:'object',properties:{
+    date:Object.assign({description:'Day as YYYY-MM-DD.'},DATE),
+    type:{type:'string',enum:Object.values(EXT),description:'Kind of entry. Default: work.'},
+    start:Object.assign({description:'Start as HH:MM (24 hours).'},TIME),end:Object.assign({description:'End as HH:MM.'},TIME),
+    break_minutes:{type:'integer',minimum:0,maximum:1439,description:'Break in minutes. Default 0.'},
+    half_day:{type:'boolean',description:'Absence for only half a day; start and end of the working half are optional then.'},
+    remote:{type:'boolean',description:'Worked remotely or from home.'},
+    note:{type:'string',maxLength:200},
+    replace:{type:'boolean',description:'Replace an existing entry. Default false.'}
+  },required:['date'],additionalProperties:false},
+  execute:a=>{
+    needDate(a.date);
+    const type=INT[a.type||'work'],timed=H.TYPES[type]==='timed';
+    if(E[a.date]&&!a.replace)throw new Error('There already is an entry for this day. Pass replace=true only if the user wants to replace it.');
+    if(timed&&a.half_day)throw new Error('half_day is only for absences.');
+    if(!timed&&!a.half_day&&(a.start||a.end||a.break_minutes))throw new Error('Times are only possible for work, training or a half-day absence.');
+    const e={type,half:!!a.half_day,start:a.start||'',end:a.end||'',pause:a.break_minutes||0,breaks:[],mobile:!!a.remote,note:a.note||''};
+    const err=H.check(e)||(e.start&&!e.end?'end':null);
+    if(err)throw new Error({start:'start is missing.',end:'end is missing.',same:'Start and end are the same.',pauseLong:'The break is as long as the whole time.'}[err]||'Invalid entry.');
+    setDay(a.date,e); showMonth(+a.date.slice(0,4),+a.date.slice(5,7));
+    const n=now(); return dayOut(H.day(S,E,a.date,n,H.firstKey(E)));
+  }});
+})();
+</script>
+</body>
+</html>

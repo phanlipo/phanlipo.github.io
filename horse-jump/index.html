@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Springreiten</title>
+<meta name="description" content="Mit Pferd und Reiterin in 3D über Steilsprünge, Oxer, Mauern und Wassergräben springen: lenken, im richtigen Moment abspringen, keine Stange reißen – mit Bestwert.">
+<meta name="tool:tags" content="Freizeit, Spiele, Kinder">
+<meta name="tool:features" content="Vollbild, KI-Agent">
+<meta name="tool:webmcp" content="get_state, start_round">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann Punkte, Herzen, Tempo und Bestwert lesen und eine neue Runde starten. Lenken und Springen musst du selbst.">
+<meta name="tool:webmcp-help-en" content="An AI agent can read the points, hearts, tempo and best score and start a new round. The steering and jumping are up to you.">
+<meta name="tool:icon" content="horse">
+<meta name="tool:color" content="#2e7d5b">
+<meta name="tool:short-name" content="Springreiten">
+<meta name="tool:title-en" content="Show Jumping">
+<meta name="tool:description-en" content="Ride a horse with its rider in 3D over verticals, oxers, walls and water jumps: steer, take off at the right moment, knock no pole down – with a best score.">
+<meta name="tool:short-name-en" content="Show Jumping">
+<meta name="tool:storage" content="horse-jump.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Springreiten">
+<meta name="theme-color" content="#2e7d5b">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+:root{--accent:#2e7d5b;--accent-text:#ffffff;--heart:#d2353b}
+@media (prefers-color-scheme: dark){:root{--accent:#6cc79e;--accent-text:#0d2219;--heart:#ff7a7f}}
+main{display:flex;flex-direction:column}
+.game-hud .meta{min-width:4.5em}
+.hearts{display:flex;gap:2px;min-width:4.5em;justify-content:flex-end;margin:0}
+.hearts .ic{width:22px;height:22px;color:var(--border)}
+.hearts .ic.on{color:var(--heart);fill:currentColor}
+.field{position:relative;flex:1;min-height:220px;overflow:hidden}
+.field canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;
+  -webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.field canvas:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.game-panel .notice{text-align:start}
+.pop{position:absolute;left:50%;top:22%;transform:translateX(-50%);margin:0;padding:4px 14px;border-radius:999px;font-weight:800;font-size:20px;
+  background:color-mix(in srgb,var(--surface) 88%,transparent);color:var(--text);pointer-events:none;white-space:nowrap;
+  transition:opacity .4s;opacity:0}
+.pop.show{opacity:1;transition:none}
+.pop.bad{color:var(--heart)}
+.pad{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:8px;width:100%;max-width:640px;margin-inline:auto;box-sizing:border-box;padding:8px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+.pad[hidden]{display:none}
+.pad .btn{min-height:64px;font-size:16px;font-weight:600;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.pad .btn .ic{width:26px;height:26px}
+.pad .btn.held{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+body.stage.playing>header{display:none}
+</style>
+</head>
+<body class="stage" data-fullscreen-button>
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Springreiten</span></h1>
+  <div class="stage-actions">
+    <button type="button" class="head-btn" id="btnNew" aria-label="Neue Runde" title="Neue Runde" data-i18n-attr="aria-label:newRound; title:newRound"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#restore"/></svg></button>
+  </div>
+</header>
+<main>
+  <div class="game-hud">
+    <button type="button" class="btn icon" id="btnPause" aria-label="Pause" title="Pause" data-i18n-attr="aria-label:pause; title:pause" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-pause"/></svg></button>
+    <p class="meta" id="hudClears" title="Fehlerfreie Sprünge" data-i18n-attr="title:clearsLabel"></p>
+    <p class="score" id="hudScore" title="Punkte" data-i18n-attr="title:scoreLabel"></p>
+    <p class="hearts" id="hudHearts" role="img"></p>
+  </div>
+  <section class="field" id="field" aria-label="Parcours" data-i18n-attr="aria-label:fieldL" data-phase="idle">
+    <canvas id="cv" tabindex="0" role="img" aria-label="Pferd mit Reiterin auf dem Parcours" data-i18n-attr="aria-label:cvLabel"></canvas>
+    <p class="sr-only" id="status" role="status"></p>
+    <p class="pop" id="pop" aria-hidden="true"></p>
+    <div class="game-panel" id="panel">
+      <h2 id="panelTitle" data-i18n="title">Springreiten</h2>
+      <p class="big" id="panelScore" hidden></p>
+      <p class="muted" id="panelStats" hidden></p>
+      <p id="panelText" data-i18n="intro">Das Pferd galoppiert von selbst. Lenke es vor jedes Hindernis und springe kurz davor ab – reißt du eine Stange, reitest vorbei oder landest im Wasser, kostet das ein Herz.</p>
+      <p class="muted" id="keysText" data-i18n="keys">Tasten: Pfeile links/rechts lenken, Leertaste oder Pfeil hoch springt, P hält an.</p>
+      <p class="muted" id="best"></p>
+      <p class="notice warn" id="noGl" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#alert-triangle"/></svg><span data-i18n="noGl">Dieser Browser kann keine 3D-Grafik (WebGL) anzeigen. Probiere einen anderen Browser oder schalte die Hardware-Beschleunigung ein.</span></p>
+      <button type="button" class="btn primary block" id="btnStart"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-play"/></svg><span id="startLabel" data-i18n="play">Losreiten</span></button>
+    </div>
+  </section>
+  <div class="pad" id="pad" hidden>
+    <button type="button" class="btn" id="btnLeft" data-steer="-1"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrow-left"/></svg><span data-i18n="left">Links</span></button>
+    <button type="button" class="btn" id="btnJump"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrow-big-up"/></svg><span data-i18n="jump">Springen</span></button>
+    <button type="button" class="btn" id="btnRight" data-steer="1"><span data-i18n="right">Rechts</span><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrow-right"/></svg></button>
+  </div>
+</main>
+
+<details class="card" data-menu data-icon="settings">
+  <summary data-i18n="settingsH">Einstellungen</summary>
+  <fieldset class="seg-group"><legend data-i18n="tempoL">Tempo</legend>
+    <div class="seg" id="optTempo">
+      <button type="button" aria-pressed="false" data-v="calm" data-i18n="tempoCalm">Gemütlich</button>
+      <button type="button" aria-pressed="true" data-v="normal" data-i18n="tempoNormal">Normal</button>
+      <button type="button" aria-pressed="false" data-v="fast" data-i18n="tempoFast">Schnell</button>
+    </div>
+  </fieldset>
+  <label class="check"><input type="checkbox" id="optHelp"><span data-i18n="helpOpt">Absprung-Hilfe: helle Markierung, wo das Pferd abspringen sollte</span></label>
+  <label class="check"><input type="checkbox" id="optSound"><span data-i18n="sound">Töne</span></label>
+  <label class="check"><input type="checkbox" id="optVibrate"><span data-i18n="vibrate">Vibrieren bei Fehlern</span></label>
+  <label class="check" id="fsRow"><input type="checkbox" id="optFullscreen"><span data-i18n="fsOpt">Beim Spielen Vollbild (ohne Status- und Navigationsleiste)</span></label>
+</details>
+<div class="menu-list" data-menu>
+  <button type="button" id="btnClearBest" class="danger"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="clearBest">Bestwerte löschen</span></button>
+</div>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+  <div data-lang="de">
+  <p>Ein Springparcours ohne Ende: Pferd und Reiterin galoppieren über die Sandbahn, ein Hindernis nach dem anderen kommt. Lenke das Pferd so, dass es genau auf das Hindernis zuläuft, und springe kurz davor ab. Jeder fehlerfreie Sprung bringt Punkte, mehrere hintereinander immer mehr. Mit der Zeit werden die Hindernisse höher, schmaler und das Pferd schneller.</p>
+  <h3>Spielen</h3>
+  <ul>
+    <li><b>Lenken:</b> mit den Knöpfen „Links“ und „Rechts“ unten (gedrückt halten), mit den Pfeiltasten oder A/D. Auf der Spielfläche kannst du auch mit dem Finger nach links oder rechts ziehen.</li>
+    <li><b>Springen:</b> „Springen“ antippen, die Leertaste, Pfeil hoch oder W – oder kurz auf die Spielfläche tippen. Am besten springst du etwa eine halbe Pferdesprung-Länge vor dem Hindernis ab, so dass das Pferd ganz oben über der Mitte ist. Hohe und tiefe Hindernisse (Oxer, Wassergraben) verzeihen weniger.</li>
+    <li><b>Absprung-Hilfe:</b> In den Einstellungen lässt sich ein heller Streifen auf dem Sand einschalten, der den besten Absprungpunkt zeigt.</li>
+    <li><b>Fehler:</b> Eine Stange reißen, an einem Hindernis vorbeireiten oder im Wassergraben landen kostet ein Herz; nach drei Fehlern ist die Runde vorbei. Nach einem Abwurf ist das Pferd kurz langsamer.</li>
+    <li><b>Hindernisse:</b> Steilsprung (eine Reihe Stangen), Oxer (zwei Reihen hintereinander, also weiter), Mauer und Wassergraben; später auch zwei Sprünge kurz hintereinander (Kombination).</li>
+    <li><b>Tempo:</b> „Gemütlich“, „Normal“ oder „Schnell“ in den Einstellungen – gilt ab der nächsten Runde. Bestwerte gibt es je Tempo.</li>
+    <li><b>Pause:</b> der runde Knopf links oben (oder P bzw. Escape). Verlässt du die App, hält das Spiel von selbst an.</li>
+  </ul>
+  <h3>Gespeichert</h3>
+  <p>Einstellungen und die Bestwerte (Punkte und meiste Sprünge je Tempo) bleiben nur in diesem Browser (sichern und übertragen unter „Daten sichern“), nicht die laufende Runde. Nichts wird an einen Server geschickt; die App läuft auch offline. Die 3D-Darstellung macht die Bibliothek three.js (MIT-Lizenz); Pferd, Reiterin und Parcours sind aus einfachen Formen gebaut.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>A show jumping course without end: the horse and its rider gallop along the sand track, one fence after another comes up. Steer the horse so that it heads straight for the fence, and take off just before it. Every clear jump scores points, several in a row more and more. Over time the fences get higher and narrower and the horse faster.</p>
+  <h3>How to play</h3>
+  <ul>
+    <li><b>Steering:</b> with the “Left” and “Right” buttons at the bottom (hold them), the arrow keys or A/D. You can also drag a finger left or right on the course.</li>
+    <li><b>Jumping:</b> tap “Jump”, press Space, Arrow Up or W – or tap the course briefly. Take off about half a jump’s length before the fence, so that the horse is at its highest over the middle. High and wide fences (oxer, water jump) forgive less.</li>
+    <li><b>Take-off help:</b> in the settings you can turn on a light stripe on the sand that shows the best take-off point.</li>
+    <li><b>Faults:</b> knocking a pole down, riding past a fence or landing in the water costs a heart; after three faults the round is over. After a knock-down the horse is slower for a moment.</li>
+    <li><b>Fences:</b> vertical (one row of poles), oxer (two rows one behind the other, so wider), wall and water jump; later also two jumps shortly after each other (a combination).</li>
+    <li><b>Tempo:</b> “Easy”, “Normal” or “Fast” in the settings – applies from the next round. Best scores are kept per tempo.</li>
+    <li><b>Pause:</b> the round button at the top left (or P or Escape). If you leave the app, the game pauses by itself.</li>
+  </ul>
+  <h3>Stored</h3>
+  <p>Settings and the best scores (points and most jumps per tempo) stay only in this browser (back them up or move them under “Back up data”), not the running round. Nothing is sent to a server; the app also works offline. The 3D view is made with the three.js library (MIT licence); horse, rider and course are built from simple shapes.</p>
+  </div>
+  <!-- vibrate:start -->
+  <div data-lang="de">
+  <h3>Vibration</h3>
+  <ul>
+    <li>Android zählt kurze Vibrationen (bis 1 Sekunde), wie diese App sie nutzt, zum haptischen Feedback. Spürst du nichts, in den Einstellungen unter <em>Ton &amp; Vibration → Vibration &amp; haptisches Feedback</em> den Regler <em>Haptisches Feedback</em> (je nach Handy „Berührungsfeedback“) über null stellen. Auch Lautlos-, Nicht-stören- und Energiesparmodus können Vibration abschalten.</li>
+    <li>Ausprobieren lässt es sich mit <a href="../sensors/?shortcut=vibe">Handy-Sensoren → Vibration testen</a>. iPhone und iPad können im Browser nicht vibrieren.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Vibration</h3>
+  <ul>
+    <li>Android counts short vibrations (up to 1 second), as this app uses them, as haptic feedback. If you feel nothing, open the settings under <em>Sound &amp; vibration → Vibration &amp; haptics</em> and move the <em>Haptic feedback</em> slider (on some phones “Touch feedback”) above zero. Silent, do-not-disturb and battery saver mode can switch vibration off too.</li>
+    <li>You can try it with <a href="../sensors/?shortcut=vibe">Phone Sensors → Vibration test</a>. iPhone and iPad cannot vibrate in the browser.</li>
+  </ul>
+  </div>
+  <!-- vibrate:end -->
+  <!-- fullscreen:start -->
+  <div data-lang="de">
+  <h3>Vollbild</h3>
+  <ul>
+    <li>Das Symbol oben in der Kopfleiste schaltet das Vollbild ein und wieder aus – dann verschwinden Status-, Navigations- und Adressleiste. Das funktioniert auch auf Tablets ohne Zurück-Geste. Ist die Kopfleiste ausgeblendet (etwa während eines Spiels), erst pausieren bzw. auf den Bildschirm tippen.</li>
+    <li>Außerdem beenden die Zurück-Geste und am Computer die Escape-Taste das Vollbild. Als App installiert startet sie gleich ohne Leisten; dann gibt es nichts umzuschalten.</li>
+    <li>iPhone: Safari erlaubt Webseiten kein Vollbild. Zum Home-Bildschirm hinzugefügt zeigt die App aber keine Safari-Leisten.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Full screen</h3>
+  <ul>
+    <li>The icon at the top of the header turns full screen on and off again – status, navigation and address bar disappear. This also works on tablets without a back gesture. If the header is hidden (during a game, say), pause first or tap the screen.</li>
+    <li>The back gesture and, on a computer, the Escape key end full screen too. Installed as an app, it starts without bars right away; then there is nothing to switch.</li>
+    <li>iPhone: Safari does not allow full screen for web pages. Added to the home screen, the app shows no Safari bars, though.</li>
+  </ul>
+  </div>
+  <!-- fullscreen:end -->
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann Punkte, Herzen, Tempo und Bestwert lesen und eine neue Runde starten. Lenken und Springen musst du selbst. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can read the points, hearts, tempo and best score and start a new round. The steering and jumping are up to you. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version a7ab795fe32d</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script src="engine.js"></script>
+<script type="module" src="app.mjs"></script>
+</body>
+</html>

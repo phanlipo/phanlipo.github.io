@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Storyboard</title>
+<meta name="description" content="Aus zwei JSON-Dateien – Corporate Design mit Farben und Logo, Storyboard mit Folien und Sprechertext – werden animierte Folien, die vorgelesen werden. Als PDF oder MP4-Video speichern.">
+<meta name="tool:tags" content="Arbeit, Dokumente, Sprache">
+<meta name="tool:features" content="Datei öffnen, Kopieren, KI-Agent">
+<meta name="tool:webmcp" content="get_storyboard, set_storyboard, set_design, show_slide">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann das Storyboard lesen, ein neues Storyboard oder Corporate Design als JSON einsetzen (mit Rückgängig) und eine Folie anzeigen. Vorlesen, Downloads und Exporte startest nur du.">
+<meta name="tool:webmcp-help-en" content="An AI agent can read the storyboard, put in a new storyboard or corporate design as JSON (with undo) and show a slide. Only you start reading aloud, downloads and exports.">
+<meta name="tool:icon" content="presentation">
+<meta name="tool:color" content="#3d4fc4">
+<meta name="tool:short-name" content="Storyboard">
+<meta name="tool:title-en" content="Storyboard">
+<meta name="tool:description-en" content="Two JSON files – a corporate design with colours and logo, a storyboard with slides and speaker text – become animated slides that are read aloud. Save them as PDF or MP4 video.">
+<meta name="tool:short-name-en" content="Storyboard">
+<meta name="tool:storage" content="storyboard.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Storyboard">
+<meta name="theme-color" content="#3d4fc4">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+:root{--accent:#3d4fc4;--accent-text:#ffffff;--page-width:1100px}
+@media (prefers-color-scheme: dark){:root{--accent:#9aa6ee;--accent-text:#10142e}}
+main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;gap:12px}
+@media (min-width:861px){main.cols{grid-template-columns:minmax(0,3fr) minmax(0,2fr)}}
+.card h3{margin:16px 0 8px;font-size:16px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.card h3:first-of-type{margin-top:4px}
+textarea.json{min-height:120px}
+#setup{width:100%;max-width:760px;justify-self:center}
+/* The slide: canvas in the aspect of the format (--ar = width / height), portrait formats not taller than the window */
+.screen-wrap{display:grid;gap:10px}
+.screen{position:relative;width:min(100%,calc(70vh * var(--ar,1.7778)));aspect-ratio:var(--ar,1.7778);margin-inline:auto;
+  border-radius:10px;overflow:hidden;background:#000;box-shadow:0 1px 4px rgba(0,0,0,.18)}
+.screen canvas{display:block;width:100%;height:100%;touch-action:manipulation}
+.player-bar{display:flex;align-items:center;justify-content:center;gap:8px}
+.player-bar .btn{flex:none}
+.player-bar .btn.primary{flex:0 1 180px;min-width:0}
+.player-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.player-head h2{min-width:0;overflow-wrap:anywhere}
+#counter{flex:none;font-variant-numeric:tabular-nums;color:var(--muted)}
+.narration{margin:0;line-height:1.5;color:var(--text);min-height:3em}
+.narration .part{border-radius:4px;padding:1px 2px}
+.narration .part.now{background:var(--accent);color:var(--accent-text)}
+.narration.empty{color:var(--muted);font-style:italic}
+/* Presentation mode (page in full screen with a storyboard): only the slide on black; header and bar float over it
+   and slide away after a few seconds (body.bars-hidden), a tap or a mouse move brings them back */
+body.presenting{background:#000;overflow:hidden}
+body.presenting>header{position:fixed;inset:0 0 auto;z-index:5;transition:transform .3s,opacity .3s}
+body.presenting main{display:block;max-width:none;padding:0}
+body.presenting :is(#setup,#export,.player-head,.narration),body.presenting>footer{display:none}
+body.presenting #player{position:fixed;inset:0;margin:0;padding:0;border:0;border-radius:0;background:#000;box-shadow:none;display:grid;place-items:center}
+body.presenting .screen-wrap{width:100%;justify-items:center}
+body.presenting .screen{width:min(100vw,calc(100dvh * var(--ar,1.7778)));border-radius:0;box-shadow:none}
+body.presenting .player-bar{position:fixed;inset-inline-start:50%;inset-block-end:16px;transform:translateX(-50%);z-index:5;
+  padding:8px;border-radius:14px;background:rgba(17,22,29,.85);transition:transform .3s,opacity .3s}
+body.presenting .player-bar .btn:not(.primary){background:#232c38;color:#e6ebf1;border-color:#3a4554}
+body.bars-hidden>header{transform:translateY(-110%);opacity:0;pointer-events:none}
+body.bars-hidden .player-bar{transform:translate(-50%,150%);opacity:0;pointer-events:none}
+body.bars-hidden .screen canvas{cursor:none}
+@media (prefers-reduced-motion: reduce){body.presenting>header,body.presenting .player-bar{transition:none}}
+.design-info{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px}
+.design-info img{width:44px;height:44px;object-fit:contain;border-radius:6px;background:var(--surface-2)}
+.swatches{display:flex;gap:4px}
+.swatches span{width:22px;height:22px;border-radius:50%;border:1px solid var(--border)}
+.export-block{display:grid;gap:10px}
+.export-block+.export-block{margin-top:14px;padding-top:14px;border-top:1px solid var(--border)}
+#status.err{color:var(--err)}
+</style>
+</head>
+<body data-fullscreen-button>
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Storyboard</span></h1>
+  <p class="sub" data-i18n="sub">Folien aus JSON – animiert, vorgelesen, als PDF oder Video</p>
+  <!-- the full screen button (common.js, data-fullscreen-button) starts the presentation mode -->
+  <div class="stage-actions"></div>
+</header>
+
+<main class="cols">
+  <!-- First start: only the form (AGENTS.md "Einrichtung vs. Inhalt") -->
+  <section class="card full" id="setup" aria-labelledby="h-setup" hidden>
+    <h2 id="h-setup" data-i18n="setup.h">Storyboard laden</h2>
+    <p data-i18n="setup.intro">Zwei JSON-Dateien: das Corporate Design (Farben, Schrift, Logo als Base64) und das Storyboard (Folien mit Sprechertext). Das Format steht in der Hilfe.</p>
+    <h3><span class="step">1</span><span data-i18n="design.h">Corporate Design</span> <span class="muted" data-i18n="optional">(optional)</span></h3>
+    <div class="form-field">
+      <label for="designText" data-i18n="design.label">Design als JSON</label>
+      <textarea id="designText" class="mono json" spellcheck="false" autocomplete="off" placeholder='{ "colors": { "primary": "#0f5aa8" }, "logo": "data:image/png;base64,…" }'></textarea>
+    </div>
+    <p class="form-error" id="designErr" role="alert"></p>
+    <div class="row">
+      <button type="button" class="btn" data-open="design"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#folder-open"/></svg><span data-i18n="openFile">Datei öffnen</span></button>
+    </div>
+    <h3><span class="step">2</span><span data-i18n="board.h">Storyboard</span></h3>
+    <div class="form-field">
+      <label for="boardText" data-i18n="board.label">Storyboard als JSON</label>
+      <textarea id="boardText" class="mono json" spellcheck="false" autocomplete="off" placeholder='{ "title": "…", "slides": [ { "layout": "title", "title": "…", "narration": "…" } ] }'></textarea>
+    </div>
+    <p class="form-error" id="boardErr" role="alert"></p>
+    <div class="row">
+      <button type="button" class="btn" data-open="board"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#folder-open"/></svg><span data-i18n="openFile">Datei öffnen</span></button>
+      <button type="button" class="btn" id="btnExample"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#presentation"/></svg><span data-i18n="example">Beispiel einsetzen</span></button>
+    </div>
+    <button type="button" class="btn primary block" id="btnStart"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-play"/></svg><span data-i18n="start">Folien zeigen</span></button>
+    <p class="muted" data-i18n="promptHint">Tipp: Mit „Anleitung für KI kopieren“ bekommt ein Chatbot das Format und schreibt dir ein Storyboard.</p>
+    <div class="row">
+      <button type="button" class="btn" id="btnPrompt"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#copy"/></svg><span data-i18n="prompt">Anleitung für KI kopieren</span></button>
+    </div>
+  </section>
+
+  <section class="card" id="player" aria-labelledby="boardTitle" hidden>
+    <div class="player-head"><h2 id="boardTitle"></h2><span id="counter" aria-live="polite"></span></div>
+    <div class="screen-wrap" id="screenWrap">
+      <div class="screen" id="screen"><canvas id="canvas" role="img" aria-label=""></canvas></div>
+      <div class="player-bar">
+        <button type="button" class="btn icon" id="btnPrev" aria-label="Vorherige Folie" title="Vorherige Folie" data-i18n-attr="aria-label:prev;title:prev"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-left"/></svg></button>
+        <button type="button" class="btn primary" id="btnPlay"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-play"/></svg><span id="playLabel" data-i18n="play">Abspielen</span></button>
+        <button type="button" class="btn icon" id="btnNext" aria-label="Nächste Folie" title="Nächste Folie" data-i18n-attr="aria-label:next;title:next"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-right"/></svg></button>
+      </div>
+      <p class="narration" id="narration"></p>
+    </div>
+  </section>
+
+  <section class="card" id="export" aria-labelledby="h-export" hidden>
+    <h2 id="h-export" data-i18n="export.h">Speichern</h2>
+    <div class="export-block">
+      <h3 id="h-pdf" data-i18n="pdf.h">PDF</h3>
+      <div class="seg" role="group" aria-labelledby="h-pdf" id="pdfMode">
+        <button type="button" data-mode="slides" aria-pressed="true" data-i18n="pdf.slides">Nur Folien</button>
+        <button type="button" data-mode="notes" aria-pressed="false" data-i18n="pdf.notes">Mit Sprechertext</button>
+      </div>
+      <button type="button" class="btn" id="btnPdf"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg><span data-i18n="pdf.save">PDF speichern</span></button>
+    </div>
+    <div class="export-block">
+      <h3 id="h-video" data-i18n="video.h">Video (MP4)</h3>
+      <div class="seg" role="group" aria-labelledby="h-video" id="res">
+        <button type="button" data-res="720" aria-pressed="true">720p</button>
+        <button type="button" data-res="1080" aria-pressed="false">1080p</button>
+      </div>
+      <label class="check"><input type="checkbox" id="optCaptions"><span data-i18n="captions">Sprechertext als Untertitel einblenden</span></label>
+      <p class="notice info" id="voiceNote"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#info-circle"/></svg><span id="voiceNoteText"></span></p>
+      <button type="button" class="btn" id="btnVideo"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg><span data-i18n="video.save">Video speichern</span></button>
+    </div>
+    <progress id="prog" max="100" hidden aria-labelledby="status"></progress>
+    <p class="muted" id="status" role="status"></p>
+    <div class="row"><button type="button" class="btn" id="btnCancel" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg><span data-i18n="cancel">Abbrechen</span></button></div>
+  </section>
+</main>
+
+<!-- Manage what is shown (menu) -->
+<section class="card" id="manage" data-menu data-icon="file-code" aria-labelledby="h-manage">
+  <h2 id="h-manage" data-i18n="manage.h">Storyboard &amp; Design</h2>
+  <p class="design-info" id="designInfo"></p>
+  <div class="form-field">
+    <label for="designEdit" data-i18n="design.label">Design als JSON</label>
+    <textarea id="designEdit" class="mono json" spellcheck="false" autocomplete="off"></textarea>
+  </div>
+  <p class="form-error" id="designEditErr" role="alert"></p>
+  <div class="row">
+    <button type="button" class="btn" id="btnDesignApply"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#check"/></svg><span data-i18n="apply">Übernehmen</span></button>
+    <button type="button" class="btn" data-open="designEdit"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#folder-open"/></svg><span data-i18n="openFile">Datei öffnen</span></button>
+  </div>
+  <div class="form-field">
+    <label for="boardEdit" data-i18n="board.label">Storyboard als JSON</label>
+    <textarea id="boardEdit" class="mono json" spellcheck="false" autocomplete="off"></textarea>
+  </div>
+  <p class="form-error" id="boardEditErr" role="alert"></p>
+  <div class="row">
+    <button type="button" class="btn" id="btnBoardApply"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#check"/></svg><span data-i18n="apply">Übernehmen</span></button>
+    <button type="button" class="btn" data-open="boardEdit"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#folder-open"/></svg><span data-i18n="openFile">Datei öffnen</span></button>
+  </div>
+</section>
+
+<section class="card" id="settings" data-menu data-icon="settings" aria-labelledby="h-settings">
+  <h2 id="h-settings" data-i18n="settings">Einstellungen</h2>
+  <div id="speechSet"></div>
+</section>
+
+<div class="menu-list" data-menu>
+  <button type="button" id="btnPromptMenu"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#copy"/></svg><span data-i18n="prompt">Anleitung für KI kopieren</span></button>
+  <button type="button" id="btnClose" class="danger"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg><span data-i18n="close">Storyboard schließen</span></button>
+</div>
+
+<input type="file" id="file" accept=".json,application/json,text/plain" hidden>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+  <div data-lang="de">
+  <p>Storyboard macht aus zwei JSON-Dateien eine kleine Präsentation: Die Folien werden im Corporate Design gezeichnet, bauen sich animiert auf, und der Sprechertext wird vorgelesen. Das Ergebnis lässt sich als PDF (zum Verteilen oder Drucken) oder als MP4-Video speichern.</p>
+  <h3>Bedienung</h3>
+  <ul>
+    <li><strong>Laden:</strong> JSON einfügen oder als Datei öffnen, dann <em>Folien zeigen</em>. Das Design ist freiwillig – ohne nimmt die App neutrale Farben. <em>Beispiel einsetzen</em> zeigt beide Formate.</li>
+    <li><strong>Abspielen:</strong> Die Folien laufen nacheinander, der Sprechertext wird vorgelesen und darunter mitgelesen. Mit den Pfeilen (auch Pfeiltasten, Bild auf/ab eines Präsentations-Klickers) blätterst du, die Leertaste startet und hält an.</li>
+    <li><strong>Präsentieren:</strong> Das Vollbild-Symbol oben in der Kopfleiste zeigt nur noch die Folie auf schwarzem Grund. Kopfleiste und Bedienleiste blenden sich nach drei Sekunden aus; Tippen oder die Maus bewegen holt sie zurück. Blättern geht weiter mit Tasten und Pfeilen.</li>
+    <li><strong>Ändern:</strong> Im Menü unter <em>Storyboard &amp; Design</em> lässt sich das JSON bearbeiten oder austauschen.</li>
+    <li><strong>KI hilft:</strong> <em>Anleitung für KI kopieren</em> legt eine Beschreibung des Formats in die Zwischenablage. Füge sie in einen Chatbot ein, dazu dein Thema – das Ergebnis hier einfügen.</li>
+  </ul>
+  <h3>Corporate Design (JSON)</h3>
+  <ul>
+    <li><code>colors</code>: <code>primary</code> (Titelfolien, Überschriften), <code>secondary</code> (Aufzählungszeichen, Formen), <code>background</code>, <code>text</code>, optional <code>accent</code> (Zahlen, Zitate) – jeweils als <code>#rrggbb</code>.</li>
+    <li><code>logo</code>: Bild als Data-URL (<code>data:image/png;base64,…</code>) oder nur der Base64-Text (PNG, JPEG, WebP, GIF, SVG). Adressen im Internet werden nicht geladen.</li>
+    <li><code>logoPosition</code>: <code>top-right</code>, <code>top-left</code>, <code>bottom-right</code> oder <code>bottom-left</code>.</li>
+    <li><code>font</code>: <code>sans</code>, <code>serif</code>, <code>rounded</code>, <code>mono</code> oder der Name einer Schrift auf dem Gerät (fehlt sie, nimmt die App eine ähnliche). <code>footer</code>: kleiner Text unten auf den Inhaltsfolien.</li>
+  </ul>
+  <h3>Storyboard (JSON)</h3>
+  <ul>
+    <li>Oben: <code>title</code>, <code>lang</code> (Sprache der Stimme, z. B. <code>de</code> oder <code>en</code>), <code>format</code> (<code>16:9</code>, <code>9:16</code>, <code>1:1</code>, <code>4:3</code>), <code>transition</code> (<code>fade</code>, <code>slide</code>, <code>zoom</code>, <code>none</code>), <code>slides</code> (Liste, höchstens 100). Optional <code>design</code> mit dem Corporate Design in derselben Datei.</li>
+    <li>Jede Folie hat <code>layout</code> und <code>narration</code> (Sprechertext), optional <code>duration</code> (Mindestdauer in Sekunden) und eine eigene <code>transition</code>.</li>
+    <li>Layouts: <code>title</code> und <code>end</code> (<code>title</code>, <code>subtitle</code>), <code>bullets</code> (<code>title</code>, <code>bullets</code> – erscheinen nacheinander), <code>text</code> (<code>title</code>, <code>text</code>), <code>quote</code> (<code>quote</code>, <code>author</code>), <code>image</code> (<code>title</code>, <code>image</code> als Data-URL, <code>caption</code>), <code>stat</code> (<code>value</code> zählt hoch, <code>label</code>), <code>two-columns</code> (<code>title</code>, <code>left</code> und <code>right</code> mit <code>title</code> und <code>bullets</code>).</li>
+  </ul>
+  <h3>PDF und Video</h3>
+  <ul>
+    <li><strong>PDF:</strong> eine Seite je Folie im Format der Folien, oder <em>Mit Sprechertext</em> als A4-Handout: Folie oben, Text darunter.</li>
+    <li><strong>Video:</strong> MP4 in 720p oder 1080p mit allen Animationen, auf Wunsch mit Untertiteln. Kann der Browser kein MP4 erzeugen, wird es WebM. Das Rechnen dauert je nach Gerät etwa so lange wie das Video.</li>
+    <li><strong>Ton im Video</strong> geht nur mit einer KI-Stimme (Piper, Kerstin oder Supertonic; Einstellungen → Sprachausgabe): Die Stimmen des Geräts spricht das System selbst, eine App kann sie nicht aufnehmen. Mit Gerätestimme wird das Video still, die Folien dauern dann so lange, wie das Vorlesen etwa bräuchte. Eine KI-Stimme wird einmal von Hugging Face geladen (nach Rückfrage, 20–400 MB) und läuft danach offline auf dem Gerät – dein Text verlässt es nie.</li>
+  </ul>
+  <h3>Gespeichert</h3>
+  <p>Beide JSON-Texte bleiben nur in diesem Browser gespeichert (sichern und übertragen unter „Daten sichern“). Der Browser-Speicher fasst etwa 5 MB – sehr große Bilder im JSON passen nicht hinein; dann gelten die Folien nur bis zum Neuladen. Nichts wird an einen Server geschickt; die App läuft auch offline.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>Storyboard turns two JSON files into a small presentation: the slides are drawn in your corporate design, build up with animations, and the speaker text is read aloud. Save the result as PDF (to hand out or print) or as an MP4 video.</p>
+  <h3>How to use</h3>
+  <ul>
+    <li><strong>Load:</strong> paste the JSON or open it as a file, then <em>Show slides</em>. The design is optional – without it the app uses neutral colours. <em>Insert example</em> shows both formats.</li>
+    <li><strong>Play:</strong> the slides run one after another, the speaker text is read aloud and shown below to follow along. Use the arrows (or arrow keys, page up/down of a presentation clicker) to move between slides; the space bar plays and pauses.</li>
+    <li><strong>Present:</strong> the full screen icon at the top of the header shows only the slide on a black background. Header and control bar hide after three seconds; a tap or moving the mouse brings them back. Keys and arrows still turn the slides.</li>
+    <li><strong>Change:</strong> in the menu under <em>Storyboard &amp; design</em> you can edit or replace the JSON.</li>
+    <li><strong>Let AI help:</strong> <em>Copy instructions for AI</em> puts a description of the format on the clipboard. Paste it into a chatbot together with your topic, then paste the result here.</li>
+  </ul>
+  <h3>Corporate design (JSON)</h3>
+  <ul>
+    <li><code>colors</code>: <code>primary</code> (title slides, headings), <code>secondary</code> (bullets, shapes), <code>background</code>, <code>text</code>, optional <code>accent</code> (numbers, quotes) – each as <code>#rrggbb</code>.</li>
+    <li><code>logo</code>: an image as data URL (<code>data:image/png;base64,…</code>) or just the Base64 text (PNG, JPEG, WebP, GIF, SVG). Addresses on the internet are not loaded.</li>
+    <li><code>logoPosition</code>: <code>top-right</code>, <code>top-left</code>, <code>bottom-right</code> or <code>bottom-left</code>.</li>
+    <li><code>font</code>: <code>sans</code>, <code>serif</code>, <code>rounded</code>, <code>mono</code> or the name of a font on the device (if it is missing, the app takes a similar one). <code>footer</code>: small text at the bottom of content slides.</li>
+  </ul>
+  <h3>Storyboard (JSON)</h3>
+  <ul>
+    <li>At the top: <code>title</code>, <code>lang</code> (language of the voice, e.g. <code>de</code> or <code>en</code>), <code>format</code> (<code>16:9</code>, <code>9:16</code>, <code>1:1</code>, <code>4:3</code>), <code>transition</code> (<code>fade</code>, <code>slide</code>, <code>zoom</code>, <code>none</code>), <code>slides</code> (a list, at most 100). Optionally <code>design</code> with the corporate design in the same file.</li>
+    <li>Every slide has a <code>layout</code> and <code>narration</code> (speaker text), optionally <code>duration</code> (minimum seconds) and its own <code>transition</code>.</li>
+    <li>Layouts: <code>title</code> and <code>end</code> (<code>title</code>, <code>subtitle</code>), <code>bullets</code> (<code>title</code>, <code>bullets</code> – appear one after another), <code>text</code> (<code>title</code>, <code>text</code>), <code>quote</code> (<code>quote</code>, <code>author</code>), <code>image</code> (<code>title</code>, <code>image</code> as data URL, <code>caption</code>), <code>stat</code> (<code>value</code> counts up, <code>label</code>), <code>two-columns</code> (<code>title</code>, <code>left</code> and <code>right</code> with <code>title</code> and <code>bullets</code>).</li>
+  </ul>
+  <h3>PDF and video</h3>
+  <ul>
+    <li><strong>PDF:</strong> one page per slide in the format of the slides, or <em>With speaker text</em> as an A4 handout: slide on top, text below.</li>
+    <li><strong>Video:</strong> MP4 in 720p or 1080p with all animations, subtitles if you like. If the browser cannot make MP4, it becomes WebM. Depending on the device, building it takes about as long as the video runs.</li>
+    <li><strong>Sound in the video</strong> needs an AI voice (Piper, Kerstin or Supertonic; Settings → Speech output): the system speaks device voices itself, an app cannot record them. With a device voice the video is silent and each slide lasts about as long as reading it would take. An AI voice is downloaded once from Hugging Face (after asking, 20–400 MB) and then runs offline on the device – your text never leaves it.</li>
+  </ul>
+  <h3>Stored</h3>
+  <p>Both JSON texts stay only in this browser (back them up or move them under “Back up data”). Browser storage holds about 5 MB – very large images in the JSON do not fit; then the slides only last until the page is reloaded. Nothing is sent to a server; the app also works offline.</p>
+  </div>
+  <!-- speech:start -->
+  <div data-lang="de">
+  <h3>Sprachausgabe</h3>
+  <ul>
+    <li>Stimme und Tempo stellst du im Menü unter <em>Einstellungen › Sprachausgabe</em> ein. Die Wahl gilt für alle Apps auf dieser Seite, die vorlesen (Gedichte, Bücher lesen, Schatzsuche, Wetter, Übersetzer, Text zu Sprache, Reflex-Party, Move &amp; Play).</li>
+    <li><b>Stimmen des Geräts</b> brauchen keinen Download. Bessere Stimmen lassen sich im Gerät nachladen: Android unter <em>Einstellungen › Text-in-Sprache</em> (dort auch die Sprachdaten für Deutsch installieren), iPhone unter <em>Einstellungen › Bedienungshilfen › Gesprochene Inhalte › Stimmen</em>. Stimmen mit „online“ schicken den Text an den Anbieter der Stimme. Klappt das Vorlesen nicht, liegt es meist an dieser Einstellung.</li>
+    <li><b>KI-Stimmen</b> (Piper, Kokoro, Supertonic) klingen natürlicher und rechnen direkt im Browser – der Text verlässt das Gerät nicht. Das Modell (20–400 MB) kommt einmalig von huggingface.co, erst nachdem du zugestimmt hast; der Dienst erfährt dabei nur, welche Stimme geladen wird. Danach geht sie offline und in allen Apps. Geladene Stimmen löschst du unter <em>Sprachausgabe</em>.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Speech output</h3>
+  <ul>
+    <li>Choose voice and speed in the menu under <em>Settings › Speech output</em>. The choice applies to every app on this site that reads aloud (Poems, Book Reader, Treasure Hunt, Weather, Translator, Text to Speech, Reflex Party, Move &amp; Play).</li>
+    <li><b>Voices of the device</b> need no download. Better voices can be added on the device: Android under <em>Settings › Text-to-speech</em> (install the language data there too), iPhone under <em>Settings › Accessibility › Spoken Content › Voices</em>. Voices marked “online” send the text to the provider of the voice. If reading aloud does not work, this setting is usually the cause.</li>
+    <li><b>AI voices</b> (Piper, Kokoro, Supertonic) sound more natural and run right in the browser – the text does not leave the device. The model (20–400 MB) comes once from huggingface.co, only after you agreed; the service only learns which voice is downloaded. After that it works offline and in every app. Delete downloaded voices under <em>Speech output</em>.</li>
+  </ul>
+  </div>
+  <!-- speech:end -->
+  <!-- fullscreen:start -->
+  <div data-lang="de">
+  <h3>Vollbild</h3>
+  <ul>
+    <li>Das Symbol oben in der Kopfleiste schaltet das Vollbild ein und wieder aus – dann verschwinden Status-, Navigations- und Adressleiste. Das funktioniert auch auf Tablets ohne Zurück-Geste. Ist die Kopfleiste ausgeblendet (etwa während eines Spiels), erst pausieren bzw. auf den Bildschirm tippen.</li>
+    <li>Außerdem beenden die Zurück-Geste und am Computer die Escape-Taste das Vollbild. Als App installiert startet sie gleich ohne Leisten; dann gibt es nichts umzuschalten.</li>
+    <li>iPhone: Safari erlaubt Webseiten kein Vollbild. Zum Home-Bildschirm hinzugefügt zeigt die App aber keine Safari-Leisten.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Full screen</h3>
+  <ul>
+    <li>The icon at the top of the header turns full screen on and off again – status, navigation and address bar disappear. This also works on tablets without a back gesture. If the header is hidden (during a game, say), pause first or tap the screen.</li>
+    <li>The back gesture and, on a computer, the Escape key end full screen too. Installed as an app, it starts without bars right away; then there is nothing to switch.</li>
+    <li>iPhone: Safari does not allow full screen for web pages. Added to the home screen, the app shows no Safari bars, though.</li>
+  </ul>
+  </div>
+  <!-- fullscreen:end -->
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann das Storyboard lesen, ein neues Storyboard oder Corporate Design als JSON einsetzen (mit Rückgängig) und eine Folie anzeigen. Vorlesen, Downloads und Exporte startest nur du. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can read the storyboard, put in a new storyboard or corporate design as JSON (with undo) and show a slide. Only you start reading aloud, downloads and exports. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version ca0861ca862e</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script src="../assets/shared/pdf-lib.js"></script>
+<script src="../assets/shared/speech.js"></script>
+<script src="../assets/shared/speech-ui.js"></script>
+<script src="model.js"></script>
+<script src="render.js"></script>
+<script src="export.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

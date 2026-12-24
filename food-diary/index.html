@@ -22,7 +22,7 @@
 <meta name="tool:shortcuts" content="meal: tools-kitchen-2: Mahlzeit | Meal; drink: glass-full: Getränk | Drink; symptom: mood-sick: Beschwerden | Symptoms">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-u5OY9S60DaHD5RP6m/b50EZAGScWepjjw1Tjn3KWSxM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-b98FSJ5b4AvFCQ/nMVQJzfeafVpCJS9UV3qxrYFG114='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -315,7 +315,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 5fc1036d73ab</p>
+  <p class="footer-version">Version 706226d4e85a</p>
   <!-- footer:end -->
 </footer>
 
@@ -838,8 +838,7 @@ function reportCsv(){
 }
 if(navigator.share)$('btnShare').hidden=false;
 $('btnShare').addEventListener('click',async()=>{
-  try{await navigator.share({title:t('textTitle'),text:reportText()});Tools.diag.log('report shared');}
-  catch(err){if(err.name!=='AbortError'){Tools.diag.log('share failed',err.name);Tools.toast(t('copyFail'));}}
+  await Tools.share({title:t('textTitle'),text:reportText()});
 });
 $('btnCopy').addEventListener('click',async()=>{
   const ok=await Tools.copyText(reportText());

@@ -16,12 +16,14 @@
 <meta name="tool:description-en" content="Two players on two phones – connected by QR code, directly device to device, without a server.">
 <meta name="tool:short-name-en" content="Sea Battle">
 <meta name="tool:storage" content="sea-battle.">
+<meta name="tool:profiles" content="true">
+<meta name="tool:cloud" content="play: Automatisch wieder verbinden | Reconnect automatically (all)">
 <meta name="tool:webmcp" content="get_game, fire_shot">
 <meta name="tool:webmcp-help" content="Ein KI-Agent kann den Spielstand lesen (eigene Flotte und bekannte Felder des Gegners) und schießen, wenn du dran bist. Verbinden kann er nicht.">
 <meta name="tool:webmcp-help-en" content="An AI agent can read the game (your own fleet and the known squares of the opponent) and fire when it is your turn. It cannot connect devices.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-DoF46RCmXJHijcoSG+cLfVSEVmalT9xQImqFRsbwECM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-k1xtS2fAKHalct7MQ+LlJMUklEhuRhtGrlPesT9MKdc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tysoyarvdaqlgpxkiixs.supabase.co wss://tysoyarvdaqlgpxkiixs.supabase.co; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -45,8 +47,6 @@ main{display:flex;flex-direction:column;padding:12px;padding-inline:max(12px,env
 .stats{display:flex;gap:16px;justify-content:center;font-size:16px}
 .stats b{font-variant-numeric:tabular-nums}
 .status{margin:0;text-align:center;font-weight:600;min-height:1.5em}
-.status.err{color:var(--err)}
-.status.ok{color:var(--ok)}
 .qr-box{display:grid;justify-items:center;gap:8px}
 .qr-box canvas{width:min(78vw,300px);height:auto;aspect-ratio:1;image-rendering:pixelated;border-radius:8px;background:#fff}
 .step-h{font-size:17px;margin:0}
@@ -330,6 +330,52 @@ button.cell:focus-visible{outline:2px solid var(--accent);outline-offset:1px;z-i
   </ul>
   </div>
   <!-- vibrate:end -->
+  <!-- cloud:start -->
+  <div data-lang="de">
+  <h3>Konto &amp; geteilte Profile</h3>
+  <ul>
+    <li>Ohne Anmeldung bleibt alles auf dem Gerät. Mit einem Konto lassen sich Profile wie „Familie“ mit anderen teilen. Konten gibt es nur auf Einladung; angemeldet wird mit einem Code per E-Mail auf der Seite <a href="../profiles/">Profile &amp; Konto</a> (in jeder App mit Profilen: Menü → <em>Profile</em> → <em>Profile verwalten</em>).</li>
+    <li>Geteilt wird nur, was die App dafür anbietet und ein Admin des Profils freigegeben hat. Diese Daten, deine E-Mail-Adresse und wer was geändert hat liegen dann bei Supabase (Server in Irland), alles andere bleibt auf dem Gerät – auch alle lokalen Profile.</li>
+    <li>Abgeglichen wird beim Öffnen, wenn die App wieder sichtbar ist und nach Änderungen. Solange die App offen ist, meldet Supabase Änderungen anderer sofort (eine Verbindung nur für das gerade gezeigte geteilte Profil, beendet, sobald die App im Hintergrund ist); klappt das nicht, wird jede Minute abgeglichen. Offline geht es weiter; Änderungen werden später nachgeschickt. Haben zwei Personen denselben Eintrag geändert, gilt die spätere Änderung – manche Apps führen beide zusammen (steht dann oben in der Hilfe).</li>
+    <li>Was du darfst, steht im Profil (Admin, Bearbeiten, Ansehen) und wird auf dem Server geprüft. Eine Änderung ohne Berechtigung wird zurückgenommen.</li>
+    <li>Verwalten: auf <a href="../profiles/">Profile &amp; Konto</a> das geteilte Profil antippen. Admins nehmen dort Mitglieder über ihre E-Mail-Adresse auf (das Konto muss es schon geben; neue Personen lädt der Betreiber dort mit „Person einladen“ ein, sie bekommen dann eine E-Mail), ändern Rollen, benennen um und legen je App fest, was das Profil teilt. Jede Person kann ein Profil verlassen. Welches Profil in einer App gilt, wählst du in der App selbst (Menü → <em>Profile</em>).</li>
+    <li>Abmelden entfernt die geteilten Profile von diesem Gerät, auf dem Server bleiben sie. Das Konto löschen lassen: beim Betreiber, der dich eingeladen hat.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Account &amp; shared profiles</h3>
+  <ul>
+    <li>Without signing in everything stays on the device. With an account you can share profiles like “Family” with others. Accounts are by invitation only; you sign in with a code sent by e-mail on the page <a href="../profiles/">Profiles &amp; Account</a> (in every app with profiles: menu → <em>Profiles</em> → <em>Manage profiles</em>).</li>
+    <li>Only what the app offers for it and an admin of the profile has released is shared. That data, your e-mail address and who changed what are then stored at Supabase (servers in Ireland); everything else stays on the device – including all local profiles.</li>
+    <li>Matching happens when the app opens, when it is shown again and after changes. While the app is open, Supabase reports changes by others right away (one connection, only for the shared profile being shown, ended as soon as the app is in the background); if that does not work, matching runs every minute. Offline you can keep going; changes are sent later. If two people changed the same entry, the later change counts – some apps join both (then said further up in the help).</li>
+    <li>What you may do is set in the profile (admin, edit, view) and checked on the server. A change without permission is taken back.</li>
+    <li>Managing: on <a href="../profiles/">Profiles &amp; Account</a> tap the shared profile. Admins add members there by their e-mail address (the account must exist already; the operator invites new people there with “Invite person”, they then get an e-mail), change roles, rename and choose per app what the profile shares. Anyone can leave a profile. Which profile applies in an app you choose in the app itself (menu → <em>Profiles</em>).</li>
+    <li>Signing out removes the shared profiles from this device; they stay on the server. To have the account deleted, ask the operator who invited you.</li>
+  </ul>
+  </div>
+  <!-- cloud:end -->
+  <!-- reconnect:start -->
+  <div data-lang="de">
+  <h3>Wenn die Verbindung abbricht</h3>
+  <ul>
+    <li><strong>Kurze Aussetzer</strong> (WLAN weg, Handy kurz gesperrt): Das Spiel wartet bis zu 20 Sekunden und geht von selbst weiter.</li>
+    <li><strong>Verbindung getrennt:</strong> Der Platz und der Spielstand bleiben erhalten. Das Handy, das das Spiel erstellt hat, tippt auf <em>Wieder verbinden</em> und zeigt einen neuen Code; das andere tippt ebenfalls darauf, scannt ihn und zeigt die Antwort. Züge, die unterwegs waren, kommen dann an. Wer nicht warten will, beendet das Spiel oder lässt bei Spielen mit mehreren Handys den Computer übernehmen.</li>
+    <li><strong>Seite geschlossen oder neu geladen:</strong> Beim nächsten Öffnen erscheint <em>Fortsetzen</em>. Dafür liegt der Spielstand bis zu 24 Stunden auf diesem Gerät (nicht in der Datensicherung); er wird gelöscht, sobald das Spiel verlassen wird.</li>
+    <li><strong>Ohne neuen Code</strong> (freiwillig, mit Konto): Haben beide Handys im Menü unter <em>Profile</em> dasselbe geteilte Profil gewählt und ist dort „Automatisch wieder verbinden“ für diese App freigegeben, verbinden sie sich nach einem Abbruch von selbst. Die erste Verbindung entsteht immer über die QR-Codes. Über Supabase laufen dabei nur Ende-zu-Ende-verschlüsselte Verbindungsdaten, nie das Spiel.</li>
+    <li>Dafür brauchen beide Handys die aktuelle Version der App.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>If the connection is lost</h3>
+  <ul>
+    <li><strong>Short gaps</strong> (Wi-Fi gone, phone locked for a moment): the game waits up to 20 seconds and goes on by itself.</li>
+    <li><strong>Connection lost:</strong> the seat and the state of the game are kept. The phone that created the game taps <em>Reconnect</em> and shows a new code; the other one taps it too, scans the code and shows the reply. Moves that were on their way then arrive. If you do not want to wait, end the game or, in games with several phones, let the computer take over.</li>
+    <li><strong>Page closed or reloaded:</strong> <em>Continue</em> appears the next time you open the app. For this the state of the game stays on this device for up to 24 hours (not in the data backup); it is deleted as soon as you leave the game.</li>
+    <li><strong>Without a new code</strong> (optional, with an account): if both phones have chosen the same shared profile in the menu under <em>Profiles</em> and “Reconnect automatically” is released there for this app, they reconnect by themselves. The first connection is always made with the QR codes. Only end-to-end encrypted connection data passes through Supabase, never the game.</li>
+    <li>Both phones need the current version of the app for this.</li>
+  </ul>
+  </div>
+  <!-- reconnect:end -->
   <!-- agent:start -->
   <div data-lang="de">
   <h3>KI-Agenten (WebMCP)</h3>
@@ -349,7 +395,7 @@ button.cell:focus-visible{outline:2px solid var(--accent);outline-offset:1px;z-i
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version b7ddbf50d7bb</p>
+  <p class="footer-version">Version d7ef27e8e658</p>
   <!-- footer:end -->
 </footer>
 
@@ -357,6 +403,10 @@ button.cell:focus-visible{outline:2px solid var(--accent);outline-offset:1px;z-i
 <script src="../assets/vendor/qrcode-generator/qrcode.js"></script>
 <script src="../assets/vendor/zxing-wasm/iife/reader/index.js"></script>
 <script src="../assets/shared/p2p.js"></script>
+<script src="../assets/shared/cloud.js"></script>
+<script src="../assets/shared/e2e.js"></script>
+<script src="../assets/shared/p2p-link.js"></script>
+<script src="../assets/shared/p2p-cloud.js"></script>
 <script src="../assets/shared/p2p-connect.js"></script>
 <script>
 (function(){
@@ -424,9 +474,11 @@ const shipName=s=>t('ship.'+s.id);
 
 /* ================= Screens ================= */
 const SCREENS=['scrLobby','scrHost','scrGuest','scrScan','scrSetup','scrPlay'];
-let screen='scrLobby';
+let screen='scrLobby',gameScreen='';   // gameScreen: the last one of setup and play
 function show(id){
+  if(conn.holdScreen(id))return;   // reconnecting: the code stays on the screen
   screen=id;
+  if(id==='scrSetup'||id==='scrPlay')gameScreen=id;
   for(const s of SCREENS)$(s).hidden=s!==id;
   $('btnLeave').hidden=id==='scrLobby';
   document.querySelector('main').scrollTop=0;
@@ -436,7 +488,8 @@ const setStatus=(id,msg,cls)=>{const el=$(id);el.textContent=msg||'';el.classNam
 /* ================= Connection (P2PConnect: assets/shared/p2p-connect.js) ================= */
 const CONN_SCREENS={lobby:'scrLobby',host:'scrHost',guest:'scrGuest',scan:'scrScan'};
 const conn=P2PConnect.session({label:'sea-battle',stun:()=>settings.stun,show:step=>show(CONN_SCREENS[step]),status:setStatus,
-  onOpen,onMessage,onLost:lostConnection});
+  onOpen,onMessage,onLost:lostConnection,
+  resume:{key:'sea-battle',save:saveOnline,restore:restoreOnline,screen:()=>screen,show:id=>{show(id);render();},inGame:()=>true}});
 const connected=conn.connected,send=conn.send,useCode=conn.useCode,stopScan=conn.stopScan,cancelScan=conn.cancelScan;
 function closeConn(){conn.close();releaseWake();}
 function lostConnection(reason){
@@ -694,9 +747,20 @@ async function leave(){
   setStatus('lobbyStatus','');show('scrLobby');
 }
 
+/* ---------- After a reload (P2PConnect "resume") ---------- */
+function saveOnline(){
+  return ['scrSetup','scrPlay'].includes(conn.reconnecting()?gameScreen:screen)?{...game,revealed:[...game.revealed],screen:conn.reconnecting()?gameScreen:screen}:null;
+}
+function restoreOnline(d){
+  const {screen:at,...rest}=d;
+  Object.assign(game,rest,{revealed:new Set(d.revealed)});
+  pendingShot=game.busy!=null?{i:game.busy,resolve(){}}:null;   // the answer to a shot on its way still comes
+  keepAwake();setStatus('lobbyStatus','');show(at);render();
+}
+
 /* ================= UI wiring ================= */
 function renderStats(){$('sWins').textContent=stats.wins;$('sLosses').textContent=stats.losses;}
-$('btnLeave').addEventListener('click',()=>{if(screen==='scrScan')cancelScan();else leave();});
+$('btnLeave').addEventListener('click',()=>{if(conn.cancelReconnect())return;if(screen==='scrScan')cancelScan();else leave();});
 $('optStun').checked=!!settings.stun;
 $('optStun').addEventListener('change',()=>{settings.stun=$('optStun').checked;Tools.save(LS_SET,settings);Tools.diag.log('stun',settings.stun);});
 renderStats();
@@ -707,7 +771,7 @@ function joinFromLink(){
   const m=location.hash.match(/^#join=(.+)$/);
   if(!m)return;
   history.replaceState(history.state,'',location.pathname+location.search);
-  if(connected()&&['scrSetup','scrPlay'].includes(screen)){Tools.diag.log('game link ignored: in a game');return;}
+  if(connected()&&!conn.interrupted()&&['scrSetup','scrPlay'].includes(screen)){Tools.diag.log('game link ignored: in a game');return;}
   Tools.diag.log('opened with game link');
   stopScan();
   const r=useCode('#join='+m[1],'offer');
@@ -732,7 +796,7 @@ Tools.mcp.register({
   execute:()=>{
     const phase=screen==='scrPlay'?(game.over?'over':'playing'):screen==='scrSetup'?'setup':connected()?'setup':'lobby';
     const sunk=new Set(game.enemySunk.flatMap(s=>s.cells));
-    return {connected:connected(),role:conn.role()||null,phase,your_turn:phase==='playing'&&game.myTurn&&game.busy==null,
+    return {connected:connected()&&!conn.interrupted(),role:conn.role()||null,phase,your_turn:phase==='playing'&&game.myTurn&&game.busy==null,
       result:game.over?(game.over==='won'?'you_won':'you_lost'):null,
       your_board:game.ships.length?rows(i=>{const s=shipAt(i),v=game.own[i];return s&&isSunk(s)?'#':v===2?'X':v===1?'o':s?'S':'.';}):null,
       opponent_board:phase==='playing'||phase==='over'?rows(i=>sunk.has(i)?'#':game.enemy[i]===2?'X':game.enemy[i]===1?'o':game.revealed.has(i)?'S':'?'):null,

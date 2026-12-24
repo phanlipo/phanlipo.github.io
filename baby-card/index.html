@@ -22,7 +22,7 @@
 <meta name="tool:storage" content="baby-card.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-TzDW1t0/4oxx/LVTCxcpBIK7Dsi17x07ELpyVceNDAE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-49y0t9MLKGwMuQJt6CimuJUT86Io6Fezky1LIvVjHTQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -287,11 +287,12 @@ fieldset.group>legend{font-size:13px;font-weight:600;color:var(--muted);margin-b
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 8eacae0dd273</p>
+  <p class="footer-version">Version 3146d1b6fc2e</p>
   <!-- footer:end -->
 </footer>
 
 <script src="../assets/common.js"></script>
+<script src="../assets/shared/pdf-lib.js"></script>
 <script src="../assets/shared/heic.js"></script>
 <script src="designs.js"></script>
 <script>
@@ -315,7 +316,7 @@ Tools.i18n({
     'photo.zoomVal':'{n} %',
     'format.info':'{w} × {h} mm · Bild {pw} × {ph} Pixel (300 dpi)',
     'out.working':'Wird erstellt …','out.jpgDone':'Bild gespeichert ({w} × {h} Pixel).','out.pdfDone':'PDF gespeichert.',
-    'out.fail':'Das hat nicht geklappt.','out.shareFail':'Teilen hat nicht geklappt.','out.shareAgain':'Fertig – zum Teilen bitte noch einmal tippen.',
+    'out.fail':'Das hat nicht geklappt.',
     'out.libFail':'Die PDF-Bibliothek konnte nicht geladen werden. Beim ersten Mal braucht sie Internet.',
     'file':'dankeskarte','file.a4':'dankeskarten-a4',
     'clearQ':'Foto und alle Angaben entfernen und neu anfangen?','cleared':'Neue Karte begonnen.',
@@ -350,7 +351,7 @@ Tools.i18n({
     'photo.zoomVal':'{n} %',
     'format.info':'{w} × {h} mm · image {pw} × {ph} pixels (300 dpi)',
     'out.working':'Creating …','out.jpgDone':'Image saved ({w} × {h} pixels).','out.pdfDone':'PDF saved.',
-    'out.fail':'That did not work.','out.shareFail':'Sharing did not work.','out.shareAgain':'Ready – please tap again to share.',
+    'out.fail':'That did not work.',
     'out.libFail':'Could not load the PDF library. It needs the internet the first time.',
     'file':'thank-you-card','file.a4':'thank-you-cards-a4',
     'clearQ':'Remove the photo and all details and start over?','cleared':'Started a new card.',
@@ -701,14 +702,7 @@ $('btnShare').addEventListener('click',()=>run(async()=>{
   const ready=shareReady&&shareReady.key===key;
   const file=ready?shareReady.file:(await jpgFile(out.bleed)).file;
   shareReady={key,file};
-  try{await navigator.share({files:[file],title:document.title});setStatus('');}
-  catch(e){
-    Tools.diag.log('share failed',e.name);
-    if(e.name==='AbortError') setStatus('');
-    // Creating the image took too long for the browser's "user tapped" window – the second tap shares it
-    else if(e.name==='NotAllowedError'&&!ready) setStatus(t('out.shareAgain'));
-    else setStatus(t('out.shareFail'),true);
-  }
+  await Tools.share({files:[file],title:document.title},{status:setStatus,slow:!ready});
 }));
 let printUrl=null;
 $('btnPrint').addEventListener('click',()=>run(async()=>{
@@ -723,17 +717,7 @@ $('btnPrint').addEventListener('click',()=>run(async()=>{
   window.print();
 }));
 
-let libP=null;
-function pdfLib(){
-  if(window.PDFLib) return Promise.resolve(window.PDFLib);
-  return libP||(libP=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');
-    s.src='../assets/vendor/pdf-lib/pdf-lib.min.js';
-    s.onload=()=>window.PDFLib?resolve(window.PDFLib):reject(new Error('PDFLib missing'));
-    s.onerror=()=>{libP=null;s.remove();reject(Object.assign(new Error('pdf-lib could not be loaded'),{msg:t('out.libFail')}));};
-    document.head.append(s);
-  }));
-}
+const pdfLib=()=>PdfLib.load().catch(e=>{throw Object.assign(e,{msg:t('out.libFail')});});
 const pt=mm=>mm*72/25.4;
 /* PDF in card size (optionally with bleed: TrimBox = card, MediaBox/BleedBox = card + 3 mm) or as two cards on
    A4 with crop marks (landscape cards one below the other on portrait A4, portrait cards side by side on landscape A4) */

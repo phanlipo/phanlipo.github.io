@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "baby-card";
-const VERSION = '8eacae0dd273';
+const VERSION = '3146d1b6fc2e';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",
@@ -20,6 +20,7 @@ const FILES = [
   "../assets/icons.svg",
   "../assets/shared/heic-decode.js",
   "../assets/shared/heic.js",
+  "../assets/shared/pdf-lib.js",
   "../assets/vendor/pdf-lib/pdf-lib.min.js"
 ];
 // Large libraries: folder -> cache name (contains the library version, survives app updates)

@@ -22,7 +22,7 @@
 <meta name="tool:storage" content="code-editor.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5VOlEqZICHKL9XhQf2+ooMPyyUcXDL2+5IgjoEPom+c='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Jenf4pSZhvHUnDIExwBPmA3klzLA28wjALfzOwzcS84='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -318,7 +318,7 @@ body.wrap #hl,body.wrap #code{white-space:pre-wrap;overflow-wrap:anywhere}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 3e10049bbd6c</p>
+  <p class="footer-version">Version 93eb630d04de</p>
   <!-- footer:end -->
 </footer>
 
@@ -333,7 +333,7 @@ Tools.i18n({
 de:{
   untitled:'unbenannt.txt',lines:'{n} Zeilen',line1:'1 Zeile',current:'geöffnet',empty:'leer',noFiles:'Noch keine Dateien.',
   deleted:'Gelöscht',downloaded:'Heruntergeladen',copied:'Kopiert',copyFail:'Kopieren hat nicht geklappt',
-  shareFail:'Teilen hat nicht geklappt',saveFail:'Speichern fehlgeschlagen – der Speicher im Browser ist voll. Datei herunterladen und andere löschen.',
+  saveFail:'Speichern fehlgeschlagen – der Speicher im Browser ist voll. Datei herunterladen und andere löschen.',
   opened:'Geöffnet: {name}',openedN:'{n} Dateien geöffnet',tooBig:'{name}: zu groß (höchstens 2 MB).',readFail:'{name}: ließ sich nicht lesen.',
   binary:'{name}: keine Textdatei (z. B. Bild, PDF oder Archiv).',
   'b.undo':'Rückgängig','b.redo':'Wiederholen','b.find':'Suchen','b.indent':'Einrücken','b.outdent':'Ausrücken','b.lang':'Sprache',
@@ -362,7 +362,7 @@ en:{
   fmtTitle:'Language & format',fmtLang:'Language (colours)',fmtEnc:'Character encoding when saving',fmtEol:'Line endings',done:'Done',close:'Close',
   untitled:'untitled.txt',lines:'{n} lines',line1:'1 line',current:'open',empty:'empty',noFiles:'No files yet.',
   deleted:'Deleted',downloaded:'Downloaded',copied:'Copied',copyFail:'Copying did not work',
-  shareFail:'Sharing did not work',saveFail:'Saving failed – the browser storage is full. Download the file and delete others.',
+  saveFail:'Saving failed – the browser storage is full. Download the file and delete others.',
   opened:'Opened: {name}',openedN:'{n} files opened',tooBig:'{name}: too big (2 MB at most).',readFail:'{name}: could not be read.',
   binary:'{name}: not a text file (e.g. image, PDF or archive).',
   'b.undo':'Undo','b.redo':'Redo','b.find':'Find','b.indent':'Indent','b.outdent':'Outdent','b.lang':'Language',
@@ -939,15 +939,8 @@ async function shareDoc(f){
   // Chrome on Android only shares files with MIME types from its own list: the file goes out as text/plain
   // under its own name; without file sharing the text itself is shared
   const file=fileOf(f);
-  let canFiles=false;
-  try{canFiles=!!(navigator.canShare&&navigator.canShare({files:[file]}));}catch(_){}
-  try{
-    if(canFiles){Tools.diag.log('share file');await navigator.share({files:[file],title:displayName(f)});}
-    else{Tools.diag.log('share text');await navigator.share({title:displayName(f),text:f.text});}
-  }catch(e){
-    if(e.name==='AbortError')return;
-    Tools.diag.log('share failed',e);Tools.toast(t('shareFail'));
-  }
+  const title=displayName(f);
+  await Tools.share(Tools.canShareFile(file.name,file.type)?{files:[file],title}:{title,text:f.text});
 }
 $('files').addEventListener('click',e=>{
   const li=e.target.closest('li[data-id]');if(!li)return;

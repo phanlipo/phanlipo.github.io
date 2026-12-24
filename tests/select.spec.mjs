@@ -14,6 +14,11 @@ test('documentation and generated lists need no tests', () => {
   expect([sel.apps, sel.specs, sel.partial]).toEqual([[], [], []]);
 });
 
+test('the Edge Function invite runs its own spec', () => {
+  const sel = select(['supabase/functions/invite/handler.mjs', 'supabase/functions/invite/index.ts']);
+  expect([sel.apps, sel.specs, sel.partial]).toEqual([[], ['invite-function.spec.mjs'], []]);
+});
+
 test('shared basics, build scripts, test setup and unknown or removed folders run everything', () => {
   for (const f of ['assets/common.js', 'assets/base.css', 'scripts/build.mjs', 'scripts/vendor.json', 'tests/helpers.mjs',
     'tests/server.mjs', 'playwright.config.mjs', 'package-lock.json', '.github/workflows/test.yml', 'robots.txt',

@@ -10,8 +10,10 @@ import { ORIGIN, API_PROBLEMS, mockApi, addYamlConfig } from './api-mock.mjs';
 import { testSong } from './midi-files.mjs';
 import { fakeCamera, fakeWorker } from './camera-fakes.mjs';
 import * as Objects from './object-finder-fakes.mjs';
+import { STORY_ZIP, zipFile } from './kamishibai-files.mjs';
 import { fakeWorker as fakeFaceWorker, photo as facePhoto, withExifDate } from './face-timelapse-fakes.mjs';
 import * as Aging from './face-aging-fakes.mjs';
+import * as Swap from './face-swap-fakes.mjs';
 import * as AgeG from './age-gender-fakes.mjs';
 import * as Painter from './text-to-image-fakes.mjs';
 import * as Music from './music-generator-fakes.mjs';
@@ -1534,6 +1536,69 @@ test.describe('flashcards tools', () => {
   });
 });
 
+test.describe('driving-theory tools', () => {
+  // Example questions, answers in catalogue order; topics narrow the round to known questions
+  const withSettings = (page, settings) => page.addInitScript(s => {
+    if (!localStorage.getItem('driving-theory.settings.v1')) localStorage.setItem('driving-theory.settings.v1', JSON.stringify(s));
+  }, settings);
+
+  test('without a catalogue every tool explains that one is needed', async ({ page }) => {
+    await open(page, '/driving-theory/');
+    for (const name of ['get_progress', 'get_question']) expect((await call(page, 'driving_theory_' + name, {})).error).toMatch(/No question catalogue/);
+    expect((await call(page, 'driving_theory_start_session', { mode: 'learn' })).error).toMatch(/No question catalogue/);
+    await expect(page.locator('#setup')).toBeVisible();
+  });
+
+  test('learning: number and multiple-choice answers are checked, shown and counted; the solution only after answering', async ({ page }) => {
+    await withSettings(page, { source: 'demo', shuffle: false, topics: ['Technik', 'Vorfahrt'], size: 20 });
+    await open(page, '/driving-theory/');
+    expect((await call(page, 'driving_theory_get_question', {})).error).toMatch(/No round is running/);
+    expect((await call(page, 'driving_theory_start_session', { mode: 'mistakes' })).error).toMatch(/no wrongly answered/);
+    const first = (await call(page, 'driving_theory_start_session', { mode: 'learn' })).result;
+    expect(first).toMatchObject({ mode: 'learn', number: 1, of: 2 });
+    expect(first).not.toHaveProperty('solution');
+    await expect(page.locator('#qText')).toHaveText(first.question);
+    for (let i = 0; i < 2; i++) {
+      const q = (await call(page, 'driving_theory_get_question', {})).result;
+      if (q.unit === 'mm') {
+        expect((await call(page, 'driving_theory_answer', { choices: [0] })).error).toMatch(/number question/);
+        const r = (await call(page, 'driving_theory_answer', { number: 1.6 })).result;
+        expect(r).toMatchObject({ correct: true, solution: 1.6 });
+        await expect(page.locator('#qFeedback')).toHaveText('Richtig!');
+      } else {
+        expect(q.answers).toEqual(['Wer von rechts kommt', 'Wer auf der breiteren Straße fährt', 'Wer zuerst an der Kreuzung ist']);
+        expect((await call(page, 'driving_theory_answer', { choices: [3] })).error).toMatch(/between 0 and 2/);
+        const r = (await call(page, 'driving_theory_answer', { choices: [1] })).result;
+        expect(r).toMatchObject({ correct: false, solution: [0] });
+        await expect(page.locator('#qFeedback')).toContainText('Leider falsch');
+        await expect(page.getByRole('checkbox', { name: 'Wer auf der breiteren Straße fährt' })).toBeChecked();
+      }
+      expect((await call(page, 'driving_theory_answer', { number: 1 })).error).toMatch(/already checked/);
+      await page.click('#btnNext');
+    }
+    await page.click('#btnQuit');
+    const p = (await call(page, 'driving_theory_get_progress', {})).result;
+    expect(p).toMatchObject({ catalog: 'Beispielfragen', questions: 2, learned: 0, wrong: 1, open: 1, topics: ['Technik', 'Vorfahrt'], exams: [] });
+  });
+
+  test('exam: answers are stored, the last one hands in; the result is shown and saved', async ({ page }) => {
+    await withSettings(page, { source: 'demo', shuffle: false, topics: [], size: 20 });
+    await open(page, '/driving-theory/');
+    let q = (await call(page, 'driving_theory_start_session', { mode: 'exam' })).result;
+    expect(q).toMatchObject({ mode: 'exam', number: 1, of: 12, secondsLeft: 2700 });
+    let last;
+    for (let i = 0; i < 12; i++) {
+      last = (await call(page, 'driving_theory_answer', q.answers ? { choices: [0] } : { number: 0 })).result;
+      if (i < 11) { expect(last.stored).toBe(true); expect(last.next).not.toHaveProperty('solution'); q = last.next; }
+    }
+    // All 12 example questions (8 basic, 4 additional), 46 points. Choice 0 alone is right for demo-03, -09, -11;
+    // demo-10 and -12 need two ticks (4 + 3 wrong); the 7 number questions answered with 0 are wrong (4+4+3+3+4+4+3 = 25)
+    expect(last).toEqual({ handedIn: true, passed: false, errorPoints: 32, maxPoints: 46, wrong: 9 });
+    await expect(page.locator('#h-result')).toHaveText('Nicht bestanden');
+    expect((await call(page, 'driving_theory_get_progress', {})).result.exams).toEqual([expect.objectContaining({ errorPoints: 32, questions: 12, passed: false })]);
+  });
+});
+
 test.describe('data-logger tools', () => {
   test.use({ timezoneId: 'Europe/Berlin' });
   const NOW = new Date('2026-10-30T12:00:00+01:00');
@@ -1828,6 +1893,42 @@ test.describe('age-gender tools', () => {
     expect(await page.evaluate(k => JSON.parse(localStorage.getItem(k)).gender, AgeG.LS)).toBe(false);
     // Only the download question the user answered by starting the camera
     expect(dialogs).toHaveLength(1);
+  });
+});
+
+test.describe('face-swap tools', () => {
+  test.beforeEach(async ({ page }) => {
+    await fakeCamera(page);
+    await Swap.fakeFaceWorker(page);
+    await onDialog(page, d => d.accept());
+    await open(page, Swap.URL_);
+  });
+
+  test('list_faces, choose_face and set_options show up in the app; unknown faces are refused', async ({ page }) => {
+    expect((await call(page, 'face_swap_list_faces', {})).result).toEqual({
+      sources: [{ id: 'swap', name: 'Swap the faces in view' }], chosen: 'swap', camera_on: false, face_detection_ready: false,
+      faces_in_view: 0, mix_percent: 100, soft_edge: 3, match_skin_tone: true,
+    });
+    await page.click('#btnStart');
+    await expect(page.locator('#badge')).toHaveText('2 Gesichter');
+    await page.locator('#inPick').setInputFiles(await Swap.pngFile(page, [255, 255, 0]));
+    await expect(page.locator('#src [data-src="face-1"]')).toHaveAttribute('aria-pressed', 'true');
+    const l = (await call(page, 'face_swap_list_faces', {})).result;
+    expect(l).toMatchObject({ chosen: 'face-1', camera_on: true, face_detection_ready: true, faces_in_view: 2 });
+    expect(l.sources).toEqual([{ id: 'swap', name: 'Swap the faces in view' }, { id: 'face-1', name: 'Saved face 1' }]);
+    expect((await call(page, 'face_swap_choose_face', { source: 'swap' })).result).toEqual({ chosen: 'swap', camera_on: true, faces_in_view: 2 });
+    await expect(page.locator('#src [data-src="swap"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#toast')).toHaveText('KI-Agent: Gesicht gewählt');
+    const bad = await call(page, 'face_swap_choose_face', { source: 'face-7' });
+    expect(bad.ok).toBe(false);
+    expect(bad.error).toMatch(/Unknown face "face-7"/);
+    expect((await call(page, 'face_swap_set_options', { mix_percent: 60, soft_edge: 0, match_skin_tone: false })).result)
+      .toEqual({ mix_percent: 60, soft_edge: 0, match_skin_tone: false });
+    expect(await page.evaluate(k => JSON.parse(localStorage.getItem(k)), Swap.LS)).toMatchObject({ source: 'swap', blend: 60, soft: 0, color: false });
+    await openMenuAt(page, '#optBlend');
+    await expect(page.locator('#blendOut')).toHaveText('60 %');
+    await expect(page.locator('#optColor')).not.toBeChecked();
+    await closeMenu(page);
   });
 });
 
@@ -2419,6 +2520,36 @@ test.describe('songbook tools', () => {
   });
 });
 
+test.describe('karaoke tools', () => {
+  test('list_songs, open_song and get_results – never the microphone', async ({ page }) => {
+    await fakeModelContext(page);
+    await page.addInitScript(() => {
+      localStorage.setItem('karaoke.scores.v1', JSON.stringify({ jakob: { best: 6120, date: '2026-12-01' } }));
+      navigator.mediaDevices.getUserMedia = async () => { window.__micAsked = true; throw new DOMException('no', 'NotAllowedError'); };
+    });
+    await page.goto('/karaoke/');
+    let r = await call(page, 'karaoke_list_songs', {});
+    expect(r.result.picked).toEqual({ source: 'songbook', song: 'entchen', verse: 1, level: 'medium', singing: false });
+    expect(r.result.songs.map(s => s.id)).toEqual(await page.evaluate(() => Songs.list.filter(s => s.lyrics.length).map(s => s.id)));
+    expect(r.result.songs.find(s => s.id === 'jakob')).toEqual({ id: 'jakob', title: 'Brother John', title_de: 'Bruder Jakob', category: 'kids', verses: 1, best_points: 6120 });
+    r = await call(page, 'karaoke_open_song', { id: 'alle-voegel', verse: 2, level: 'easy' });
+    expect(r.result).toEqual({ source: 'songbook', song: 'alle-voegel', verse: 2, level: 'easy', singing: false });
+    await expect(page.locator('#song')).toHaveValue('alle-voegel');
+    await expect(page.locator('#verse')).toHaveValue('1');
+    await expect(page.locator('#level [data-level="easy"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#toast')).toHaveText('KI-Agent: Lied gewählt');
+    r = await call(page, 'karaoke_open_song', { id: 'alle-voegel', all_verses: true });
+    expect(r.result.verse).toBe('all');
+    expect((await call(page, 'karaoke_open_song', { id: 'nope' })).error).toMatch(/Unknown song/);
+    expect((await call(page, 'karaoke_open_song', { id: 'jakob', verse: 2 })).error).toMatch(/1 verse/);
+    expect((await call(page, 'karaoke_open_song', { id: 'jakob', level: 'expert' })).ok).toBe(false);
+    r = await call(page, 'karaoke_get_results', {});
+    expect(r.result).toEqual({ last: null, best: { jakob: 6120 }, singing: false });
+    await expect(page.locator('#pick')).toBeVisible();
+    expect(await page.evaluate(() => !!window.__micAsked)).toBe(false);
+  });
+});
+
 test.describe('poems tools', () => {
   test('list_poems, open_poem, set_favorite and read_aloud', async ({ page }) => {
     await fakeModelContext(page);
@@ -2450,6 +2581,33 @@ test.describe('poems tools', () => {
     r = await call(page, 'poems_read_aloud', { action: 'stop' });
     expect(r.result).toEqual({ reading: false });
     await expect(page.locator('#btnRead')).toHaveText('Vorlesen');
+  });
+});
+
+test.describe('cookbook tools', () => {
+  test('list_recipes, open_recipe with servings and add_recipe', async ({ page }) => {
+    await fakeModelContext(page);
+    await page.goto('/cookbook/');
+    let r = await call(page, 'cookbook_list_recipes', { category: 'kekse' });
+    expect(r.result.recipes.map(x => x.id)).toEqual(['double-chocolate-cookies', 'haferflocken-kekse', 'vanilleschiffchen']);
+    r = await call(page, 'cookbook_list_recipes', { query: 'apfel' });     // title or ingredient ("Äpfel" too)
+    expect(r.result.recipes.map(x => x.id)).toEqual(['bratapfelmarmelade', 'apfelkuchen', 'schoko-frucht-kuchen']);
+    expect((await call(page, 'cookbook_list_recipes', { category: 'xmas' })).ok).toBe(false);
+    r = await call(page, 'cookbook_open_recipe', { id: 'crepes', servings: 5 });
+    expect(r.result).toMatchObject({ id: 'crepes', title: 'Crêpes', servings: 5, unit: 'Stück' });
+    // Half of 250 g Mehl, 500 ml Milch, 4 Eier, 50 g Margarine, 1 Pck. Vanillezucker
+    expect(r.result.ingredients.slice(0, 5)).toEqual([{ amount: '125 g', name: 'Mehl' }, { amount: '250 ml', name: 'Milch' },
+      { amount: '2', name: 'Eier' }, { amount: '25 g', name: 'Margarine oder Butter' }, { amount: '½ Pck.', name: 'Vanillezucker' }]);
+    await expect(page.locator('#rTitle')).toHaveText('Crêpes');
+    await expect(page.locator('#servings')).toHaveText('5 Stück');
+    await expect(page.locator('#toast')).toHaveText('KI-Agent: Rezept geöffnet');
+    expect((await call(page, 'cookbook_open_recipe', { id: 'nope' })).error).toMatch(/Unknown recipe/);
+    r = await call(page, 'cookbook_add_recipe', { title: 'Obstsalat', category: 'sonst', servings: 2, kids: true,
+      ingredients: ['1 Apfel', '2 Bananen'], steps: ['Obst schneiden.', 'Mischen.'] });
+    expect(r.result).toMatchObject({ title: 'Obstsalat', category: 'sonst', kids: true, own: true, servings: 2, unit: 'Portionen' });
+    await expect(page.locator('#rTitle')).toHaveText('Obstsalat');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('cookbook.recipes.v1')).map(x => x.title))).toEqual(['Obstsalat']);
+    expect((await call(page, 'cookbook_add_recipe', { title: 'Leer', ingredients: ['Teig:'], steps: ['x'] })).error).toBe('no ingredient');
   });
 });
 
@@ -3876,6 +4034,75 @@ test.describe('chess tools', () => {
   });
 });
 
+test.describe('quiz-ladder tools', () => {
+  const seed = (page, game, extra = {}) => page.addInitScript(([g, e]) => localStorage.setItem('quiz-ladder.state.v1',
+    JSON.stringify({ recent: [], ...e, game: g && { step: 0, qid: 'spider-legs', order: [1, 0, 2, 3], hidden: [], tried: [], jokers: { cut: true, swap: true, retry: true }, armed: false, used: [], phase: 'ask', result: null, ...g } })), [game, extra]);
+
+  test('get_game hides the right answer until answered; answer, next_question and jokers play in the app', async ({ page }) => {
+    await seed(page, {}); // B right (8)
+    await open(page, '/quiz-ladder/');
+    let r = await call(page, 'quiz_ladder_get_game', {});
+    expect(r.result).toMatchObject({ status: 'question', question_number: 1, difficulty: 1, question: 'Wie viele Beine hat eine Spinne?',
+      points_at_stake: 50, points_safe: 0, points_if_stopping: 0, right_answer: null, second_try_active: false });
+    expect(r.result.answers.map(a => a.text)).toEqual(['6', '8', '10', '4']);
+    expect(r.result.jokers_left).toEqual(['remove_two', 'swap_question', 'second_try']);
+    expect((await call(page, 'quiz_ladder_next_question', {})).error).toMatch(/not been answered/);
+    expect((await call(page, 'quiz_ladder_new_game', {})).error).toMatch(/still running/);
+    r = await call(page, 'quiz_ladder_answer', { letter: 'B' });
+    expect(r.result).toMatchObject({ result: 'right', status: 'answered_right', right_answer: 'B', points_safe: 0 });
+    await expect(page.locator('#status')).toHaveText('Richtig!');
+    expect((await call(page, 'quiz_ladder_answer', { letter: 'A' })).error).toMatch(/already answered/);
+    expect((await call(page, 'quiz_ladder_use_joker', { joker: 'swap_question' })).error).toMatch(/already answered/);
+    r = await call(page, 'quiz_ladder_next_question', {});
+    expect(r.result).toMatchObject({ status: 'question', question_number: 2, points_at_stake: 100, points_if_stopping: 50 });
+    await expect(page.locator('#stepText')).toHaveText('Frage 2 von 15');
+    r = await call(page, 'quiz_ladder_use_joker', { joker: 'remove_two' });
+    expect(r.result.answers.filter(a => a.removed)).toHaveLength(2);
+    expect(r.result.jokers_left).toEqual(['swap_question', 'second_try']);
+    await expect(page.locator('#answers .ans[data-state="cut"]')).toHaveCount(2);
+    expect((await call(page, 'quiz_ladder_use_joker', { joker: 'remove_two' })).error).toMatch(/already used/);
+    const removed = r.result.answers.find(a => a.removed).letter;
+    expect((await call(page, 'quiz_ladder_answer', { letter: removed })).error).toMatch(/removed or already tried/);
+    r = await call(page, 'quiz_ladder_use_joker', { joker: 'second_try' });
+    expect(r.result.second_try_active).toBe(true);
+    const order = (await page.evaluate(() => JSON.parse(localStorage.getItem('quiz-ladder.state.v1')))).game.order;
+    const wrong = 'ABCD'[order.findIndex((o, i) => o !== 0 && !r.result.answers[i].removed)];
+    r = await call(page, 'quiz_ladder_answer', { letter: wrong });
+    expect(r.result).toMatchObject({ result: 'wrong_try_again', status: 'question', second_try_active: false, right_answer: null });
+    await expect(page.locator('#status')).toHaveText('Leider falsch – du hast noch einen Versuch.');
+    r = await call(page, 'quiz_ladder_answer', { letter: 'ABCD'[order.indexOf(0)] });
+    expect(r.result.result).toBe('right');
+  });
+
+  test('take_points ends the game, a wrong answer keeps the safe points, new_game starts over', async ({ page }) => {
+    await seed(page, { step: 5, qid: 'capital-france', order: [0, 1, 2, 3] });
+    await open(page, '/quiz-ladder/');
+    let r = await call(page, 'quiz_ladder_take_points', {});
+    expect(r.result).toMatchObject({ status: 'stopped', points_won: 500, right_answer: 'A' });
+    await expect(page.locator('#resultPoints')).toHaveText('500 Punkte');
+    expect((await call(page, 'quiz_ladder_answer', { letter: 'A' })).error).toMatch(/game is over/);
+    expect((await call(page, 'quiz_ladder_take_points', {})).error).toMatch(/game is over/);
+    r = await call(page, 'quiz_ladder_new_game', {});
+    expect(r.result).toMatchObject({ status: 'question', question_number: 1, statistics: { games: 1, best: 500 } });
+    await expect(page.locator('#stepText')).toHaveText('Frage 1 von 15');
+    const order = (await page.evaluate(() => JSON.parse(localStorage.getItem('quiz-ladder.state.v1')))).game.order;
+    r = await call(page, 'quiz_ladder_answer', { letter: 'ABCD'[(order.indexOf(0) + 1) % 4] });
+    expect(r.result).toMatchObject({ result: 'wrong', status: 'lost', points_won: 0 });
+    expect(r.result.right_answer).toBe('ABCD'[order.indexOf(0)]);
+  });
+
+  test('without a game: not_started, and new_game starts one', async ({ page }) => {
+    await seed(page, null);
+    await open(page, '/quiz-ladder/');
+    expect((await call(page, 'quiz_ladder_get_game', {})).result.status).toBe('not_started');
+    expect((await call(page, 'quiz_ladder_answer', { letter: 'A' })).error).toMatch(/No game yet/);
+    expect((await call(page, 'quiz_ladder_use_joker', { joker: 'second_try' })).error).toMatch(/No game yet/);
+    const r = await call(page, 'quiz_ladder_new_game', {});
+    expect(r.result).toMatchObject({ status: 'question', question_number: 1 });
+    await expect(page.locator('#intro')).toBeHidden();
+  });
+});
+
 test.describe('hangman tools', () => {
   const seed = (page, game, extra = {}) => page.addInitScript(([g, e]) => localStorage.setItem('hangman.state.v1',
     JSON.stringify({ mode: 'solo', level: 'medium', ...e, game: g && { lang: 'de', cat: 'animals', source: 'list', lives: 8, guessed: [], ...g } })), [game, extra]);
@@ -4622,6 +4849,24 @@ test.describe('sudoku tools', () => {
     r = await call(page, 'sudoku_new_game', {});
     expect(r.result).toMatchObject({ difficulty: 'easy', status: 'playing' });
   });
+
+  test('kids mode: small grid with named pictures, limits follow the size, the normal puzzle stays', async ({ page }) => {
+    await open(page, '/sudoku/');
+    const g = await page.evaluate(() => JSON.parse(localStorage.getItem('sudoku.game.v1')));
+    let r = await call(page, 'sudoku_new_game', { difficulty: 'kids4' });
+    expect(r.result).toMatchObject({ difficulty: 'kids4', empty_squares: 8, box_rows: 2, box_columns: 2,
+      pictures: { 1: 'cat', 2: 'frog', 3: 'pig', 4: 'elephant' } });
+    expect(r.result.board.every(row => /^[1-4.]{4}$/.test(row))).toBe(true);
+    await expect(page.locator('#lvl')).toHaveText('Kinder 4 × 4');
+    expect((await call(page, 'sudoku_set_cell', { row: 5, column: 1, digit: 1 })).error).toMatch(/4 x 4/);
+    expect((await call(page, 'sudoku_set_cell', { row: 1, column: 1, digit: 5 })).error).toMatch(/4 x 4/);
+    const k = await page.evaluate(() => JSON.parse(localStorage.getItem('sudoku.kids.v1')));
+    const i = k.puzzle.indexOf('0'), digit = Number(k.solution[i]);
+    r = await call(page, 'sudoku_set_cell', { row: Math.floor(i / 4) + 1, column: (i % 4) + 1, digit });
+    expect(r.result).toMatchObject({ empty_squares: 7, rule_conflicts: [] });
+    expect((await call(page, 'sudoku_new_game', { difficulty: 'kids6' })).error).toMatch(/only the user can discard/);
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('sudoku.game.v1')).puzzle)).toBe(g.puzzle);
+  });
 });
 
 test.describe('beer-tally tools', () => {
@@ -4909,6 +5154,26 @@ test.describe('falling-blocks tools', () => {
   });
 });
 
+test.describe('firefly-cave tools', () => {
+  test('get_state, set_level and new_game; a running game keeps its difficulty', async ({ page }) => {
+    await page.clock.install({ time: 0 });
+    await page.addInitScript(() => localStorage.setItem('firefly-cave.settings.v1', JSON.stringify({ level: 'calm', sound: false, vibrate: false, best: { calm: 31 } })));
+    await open(page, '/firefly-cave/');
+    let r = await call(page, 'firefly_cave_get_state', {});
+    expect(r.result).toMatchObject({ phase: 'idle', score: null, level: 'calm', result: null, next_level: 'calm' });
+    expect(r.result.best_scores).toEqual([{ level: 'calm', score: 31 }, { level: 'normal', score: null }, { level: 'wild', score: null }]);
+    r = await call(page, 'firefly_cave_set_level', { level: 'wild' });
+    expect(r.result).toMatchObject({ phase: 'idle', level: 'wild' });
+    await expect(page.locator('#levels [data-level="wild"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#toast')).toHaveText('KI-Agent: Schwierigkeit eingestellt');
+    expect(await call(page, 'firefly_cave_set_level', { level: 'turbo' })).toMatchObject({ ok: false });
+    r = await call(page, 'firefly_cave_new_game', {});
+    expect(r.result).toMatchObject({ phase: 'play', score: 0, metres: 0, dewdrops: 0, light_percent: 100, level: 'wild' });
+    r = await call(page, 'firefly_cave_set_level', { level: 'normal' });
+    expect(r.result).toMatchObject({ phase: 'play', level: 'wild', next_level: 'normal' });
+  });
+});
+
 test.describe('snake tools', () => {
   test('get_state, set_game and new_game; a running game keeps its speed and edge', async ({ page }) => {
     await page.clock.install({ time: 0 });
@@ -4928,6 +5193,34 @@ test.describe('snake tools', () => {
     expect(r.result).toMatchObject({ phase: 'play', score: 0, length: 3, speed: 'slow', edge: 'wrap' });
     r = await call(page, 'snake_set_game', { speed: 'fast', edge: 'solid' });
     expect(r.result).toMatchObject({ phase: 'play', speed: 'slow', edge: 'wrap', next_game: { speed: 'fast', edge: 'solid' } });
+  });
+});
+
+test.describe('tower-defense tools', () => {
+  test('get_state, set_game and new_game; a game in progress is not abandoned', async ({ page }) => {
+    await page.clock.install({ time: 0 });
+    await page.addInitScript(() => localStorage.setItem('tower-defense.settings.v1', JSON.stringify({ map: 'meadow', difficulty: 'easy', sound: false, vibrate: false, best: { 'canyon-hard': 7 } })));
+    await open(page, '/tower-defense/');
+    let r = await call(page, 'tower_defense_get_state', {});
+    expect(r.result).toMatchObject({ phase: 'idle', map: 'meadow', difficulty: 'easy', wave: null, waves_total: 20, lives: null, towers: [], result: null });
+    expect(r.result.best_results).toHaveLength(9);
+    expect(r.result.best_results).toContainEqual({ map: 'canyon', difficulty: 'hard', waves_survived: 7 });
+    expect(r.result.best_results).toContainEqual({ map: 'fork', difficulty: 'normal', waves_survived: null });
+    expect(r.result.best_results).toContainEqual({ map: 'meadow', difficulty: 'easy', waves_survived: null });
+    r = await call(page, 'tower_defense_set_game', { map: 'canyon', difficulty: 'hard' });
+    expect(r.result).toMatchObject({ phase: 'idle', map: 'canyon', difficulty: 'hard' });
+    await expect(page.locator('#maps [data-map="canyon"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#toast')).toHaveText('KI-Agent: Spiel eingestellt');
+    expect(await call(page, 'tower_defense_set_game', { map: 'moon' })).toMatchObject({ ok: false });
+    r = await call(page, 'tower_defense_new_game', {});
+    expect(r.result).toMatchObject({ phase: 'play', map: 'canyon', difficulty: 'hard', wave: 0, lives: 10, gold: 110, wave_running: false });
+    await page.click('#btnWave');
+    r = await call(page, 'tower_defense_get_state', {});
+    expect(r.result).toMatchObject({ wave: 1, wave_running: true });
+    expect(r.result.attackers_left).toBe(7);
+    expect(await call(page, 'tower_defense_new_game', {})).toMatchObject({ ok: false });
+    r = await call(page, 'tower_defense_set_game', { map: 'meadow' });
+    expect(r.result).toMatchObject({ map: 'canyon', next_game: { map: 'meadow', difficulty: 'hard' } });
   });
 });
 
@@ -5035,6 +5328,53 @@ test.describe('marble-maze tools', () => {
   });
 });
 
+test.describe('uphill-rally tools', () => {
+  test('get_state, choose_stage only among unlocked stages and not during a run, start_run', async ({ page }) => {
+    await page.clock.install({ time: 0 });
+    await page.addInitScript(() => localStorage.setItem('uphill-rally.settings.v1', JSON.stringify({ sound: false, fullscreen: false, coins: 320, unlocked: [0, 2], up: { tires: 2 }, best: { 0: 640 } })));
+    await open(page, '/uphill-rally/');
+    let r = await call(page, 'uphill_rally_get_state', {});
+    expect(r.result).toMatchObject({ phase: 'garage', stage: 'meadow', coins: 320, run: null,
+      upgrades: { engine: { level: 0, max: 5, next_price: 150 }, tires: { level: 2, max: 5, next_price: 900 } } });
+    expect(r.result.stages).toEqual([
+      { id: 'meadow', unlocked: true, cost: 0, best_distance_m: 640 }, { id: 'desert', unlocked: false, cost: 1000, best_distance_m: null },
+      { id: 'snow', unlocked: true, cost: 2500, best_distance_m: null }, { id: 'moon', unlocked: false, cost: 5000, best_distance_m: null },
+      { id: 'quarry', unlocked: false, cost: 8000, best_distance_m: null }]);
+    r = await call(page, 'uphill_rally_choose_stage', { stage: 'snow' });
+    expect(r.result).toMatchObject({ phase: 'garage', stage: 'snow' });
+    await expect(page.locator('#stageName')).toHaveText('Schneepass (3/5)');
+    await expect(page.locator('#toast')).toHaveText('KI-Agent: Strecke gewählt');
+    expect(await call(page, 'uphill_rally_choose_stage', { stage: 'moon' })).toMatchObject({ ok: false, error: 'Stage moon is locked; the user can unlock it with coins in the garage.' });
+    expect(await call(page, 'uphill_rally_choose_stage', { stage: 'mars' })).toMatchObject({ ok: false });
+    expect(await call(page, 'uphill_rally_choose_stage', {})).toMatchObject({ ok: false });
+    r = await call(page, 'uphill_rally_start_run', {});
+    expect(r.result).toMatchObject({ phase: 'play', stage: 'snow', run: { distance_m: 0, coins: 0, bonus: 0, fuel_percent: 100, flips: 0, ended: null } });
+    await expect(page.locator('#panel')).toBeHidden();
+    expect(await call(page, 'uphill_rally_start_run', {})).toMatchObject({ ok: false, error: 'A run is going on already.' });
+    expect(await call(page, 'uphill_rally_choose_stage', { stage: 'meadow' })).toMatchObject({ ok: false });
+    expect(JSON.parse(await page.evaluate(() => localStorage.getItem('uphill-rally.settings.v1')))).toMatchObject({ stage: 2, coins: 320 });
+  });
+
+  test('choose_vehicle only among owned vehicles, with its own upgrades, and not during a run', async ({ page }) => {
+    await page.clock.install({ time: 0 });
+    await page.addInitScript(() => localStorage.setItem('uphill-rally.settings.v1', JSON.stringify({ sound: false, fullscreen: false, coins: 50, owned: [0, 2], up: { tires: 2 }, ups: { truck: { engine: 4 } } })));
+    await open(page, '/uphill-rally/');
+    let r = await call(page, 'uphill_rally_get_state', {});
+    expect(r.result).toMatchObject({ vehicle: 'jeep', upgrades: { engine: { level: 0 }, tires: { level: 2 } } });
+    expect(r.result.vehicles).toEqual([{ id: 'jeep', owned: true, cost: 0 }, { id: 'moto', owned: false, cost: 1500 }, { id: 'truck', owned: true, cost: 3500 }]);
+    expect(await call(page, 'uphill_rally_choose_vehicle', { vehicle: 'moto' })).toMatchObject({ ok: false, error: 'Vehicle moto is not owned; the user can buy it with coins in the garage.' });
+    expect(await call(page, 'uphill_rally_choose_vehicle', { vehicle: 'tank' })).toMatchObject({ ok: false });
+    r = await call(page, 'uphill_rally_choose_vehicle', { vehicle: 'truck' });
+    expect(r.result).toMatchObject({ phase: 'garage', vehicle: 'truck', upgrades: { engine: { level: 4, next_price: 3200 }, tires: { level: 0 } } });
+    await expect(page.locator('#carName')).toHaveText('Monstertruck (3/3)');
+    await expect(page.locator('#toast')).toHaveText('KI-Agent: Fahrzeug gewählt');
+    r = await call(page, 'uphill_rally_start_run', {});
+    expect(r.result).toMatchObject({ phase: 'play', vehicle: 'truck' });
+    expect(await call(page, 'uphill_rally_choose_vehicle', { vehicle: 'jeep' })).toMatchObject({ ok: false, error: 'A run is going on. The user has to finish it first.' });
+    expect(JSON.parse(await page.evaluate(() => localStorage.getItem('uphill-rally.settings.v1')))).toMatchObject({ vehicle: 2 });
+  });
+});
+
 test.describe('table-tennis tools', () => {
   test('get_state, set_game and new_game; a running game keeps its settings', async ({ page }) => {
     await page.clock.install({ time: 0 });
@@ -5058,6 +5398,34 @@ test.describe('table-tennis tools', () => {
     r = await call(page, 'table_tennis_set_game', { mode: 'computer', level: 'hard', points_to_win: 11 });
     expect(r.result).toMatchObject({ phase: 'play', mode: 'two_players', points_to_win: 21, next_game: { mode: 'computer', level: 'hard', points_to_win: 11 } });
     expect(JSON.parse(await page.evaluate(() => localStorage.getItem('table-tennis.settings.v1')))).toMatchObject({ mode: 'cpu', level: 'hard', points: 11 });
+  });
+});
+
+test.describe('pool-billiards tools', () => {
+  test('get_state, set_game and new_game; a running game keeps its settings', async ({ page }) => {
+    await page.clock.install({ time: 0 });
+    await page.addInitScript(() => localStorage.setItem('pool-billiards.settings.v1', JSON.stringify({ mode: 'cpu', level: 'easy', sound: false, vibrate: false, record: { easy: { w: 2, l: 1 } } })));
+    await open(page, '/pool-billiards/');
+    const record = { easy: { wins: 2, losses: 1 }, medium: { wins: 0, losses: 0 }, hard: { wins: 0, losses: 0 } };
+    let r = await call(page, 'pool_billiards_get_state', {});
+    expect(r).toEqual({ ok: true, result: { phase: 'idle', mode: 'computer', level: 'easy', turn: null, players: null, table_open: null, break_shot: null,
+      ball_in_hand: false, balls_on_table: null, winner: null, win_reason: null, message: '',
+      next_game: { mode: 'computer', level: 'easy' }, record_against_computer: record } });
+    r = await call(page, 'pool_billiards_set_game', { mode: 'two_players' });
+    expect(r.result).toMatchObject({ phase: 'idle', mode: 'two_players' });
+    await expect(page.locator('#modes [data-mode="two"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#toast')).toHaveText('KI-Agent: Spiel eingestellt');
+    expect(await call(page, 'pool_billiards_set_game', { level: 'pro' })).toMatchObject({ ok: false });
+    expect(await call(page, 'pool_billiards_set_game', { points_to_win: 5 })).toMatchObject({ ok: false });
+    r = await call(page, 'pool_billiards_new_game', {});
+    expect(r.result).toMatchObject({ phase: 'play', mode: 'two_players', turn: 'player_1', table_open: true, break_shot: true, ball_in_hand: true,
+      players: [{ name: 'player_1', group: null, balls_left: null }, { name: 'player_2', group: null, balls_left: null }],
+      balls_on_table: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15] });
+    await expect(page.locator('#panel')).toBeHidden();
+    // During the game: the next game changes, the running one doesn't
+    r = await call(page, 'pool_billiards_set_game', { mode: 'computer', level: 'hard' });
+    expect(r.result).toMatchObject({ phase: 'play', mode: 'two_players', next_game: { mode: 'computer', level: 'hard' } });
+    expect(JSON.parse(await page.evaluate(() => localStorage.getItem('pool-billiards.settings.v1')))).toMatchObject({ mode: 'cpu', level: 'hard' });
   });
 });
 
@@ -6097,6 +6465,17 @@ test.describe('iptv-player tools', () => {
   });
 });
 
+test.describe('radio tools', () => {
+  test('list_stations and get_player – read only, nothing is played', async ({ page }) => {
+    await fakeModelContext(page);
+    await page.goto('/radio/');
+    expect((await call(page, 'radio_list_stations', {})).result).toEqual({ total: 1,
+      stations: [{ name: 'Radio Bollerwagen', url: 'https://stream.ffn.de/radiobollerwagen/mp3-192/', selected: true }] });
+    await page.selectOption('#sleep', '30');
+    expect((await call(page, 'radio_get_player', {})).result).toEqual({ station: 'Radio Bollerwagen', state: 'idle', sleep_minutes_left: 30 });
+  });
+});
+
 test.describe('fireplace tools', () => {
   test.beforeEach(async ({ page }) => { await open(page, '/fireplace/'); });
 
@@ -6529,5 +6908,290 @@ test.describe('optical-illusions tools', () => {
     await expect(page.locator('#hermann')).toBeVisible();
     expect((await call(page, 'optical_illusions_show_illusion', { illusion: 'necker', solution: true })).ok).toBe(false);
     expect((await call(page, 'optical_illusions_show_illusion', { illusion: 'nope' })).ok).toBe(false);
+  });
+});
+
+test.describe('kamishibai tools', () => {
+  test.beforeEach(async ({ page }) => { await open(page, '/kamishibai/'); });
+
+  test('get_story reads the texts, show_page turns, set_page_text changes a text with undo', async ({ page }) => {
+    expect(await call(page, 'kamishibai_get_story', {})).toEqual({ ok: true, result: { loaded: false } });
+    expect(await call(page, 'kamishibai_show_page', { page: 1 })).toEqual({ ok: false, error: 'No story is open.' });
+    await page.setInputFiles('#file', zipFile('baer.zip', STORY_ZIP));
+    await expect(page.locator('#show')).toBeVisible();
+    let r = await call(page, 'kamishibai_get_story', {});
+    expect(r.result).toEqual({ loaded: true, title: 'Der Bär im Wald', credit: 'Bilder: Anna Muster', lang: 'de', page: 1, pages: 3, texts: [
+      { page: 1, text: 'Es war einmal ein Bär. Er hatte Hunger.' },
+      { page: 2, text: 'Der Bär fand Honig.\n\nDann schlief er.' },
+      { page: 3, text: '' },
+    ] });
+    r = await call(page, 'kamishibai_show_page', { page: 2 });
+    expect(r.result).toEqual({ page: 2, pages: 3, text: 'Der Bär fand Honig.\n\nDann schlief er.' });
+    await expect(page.locator('#pageNo')).toHaveText('2');
+    expect((await call(page, 'kamishibai_show_page', { page: 4 })).error).toBe('The story has only 3 pictures.');
+    expect((await call(page, 'kamishibai_show_page', { page: 0 })).ok).toBe(false);
+
+    r = await call(page, 'kamishibai_set_page_text', { page: 3, text: 'Und dann war Winter.' });
+    expect(r.result).toEqual({ page: 3, text: 'Und dann war Winter.' });
+    await expect(page.locator('#pageNo')).toHaveText('3');
+    await expect(page.locator('#txt')).toHaveText('Und dann war Winter.');
+    expect((await call(page, 'kamishibai_set_page_text', { page: 1, text: 'x', read: true })).error).toBe('input.read is not allowed');
+    // the user can take it back
+    await page.locator('#toast').getByRole('button', { name: 'Rückgängig' }).click();
+    await expect(page.locator('#txt')).toHaveText('Zu diesem Bild gibt es keinen Text.');
+    expect((await call(page, 'kamishibai_get_story', {})).result.texts[2].text).toBe('');
+  });
+});
+
+test.describe('storyboard tools', () => {
+  test.beforeEach(async ({ page }) => { await open(page, '/storyboard/'); });
+  const BOARD = { title: 'Agent', lang: 'en', format: '4:3', slides: [
+    { layout: 'title', title: 'Hi', narration: 'Hello there.' },
+    { layout: 'bullets', title: 'Points', bullets: ['A', 'B'], narration: 'Two points.' },
+  ] };
+
+  test('set_storyboard puts one in (with undo), get_storyboard reads it, show_slide and set_design change the view', async ({ page }) => {
+    expect(await call(page, 'storyboard_get_storyboard', {})).toEqual({ ok: true, result: { loaded: false } });
+    expect(await call(page, 'storyboard_set_design', { colors: { primary: '#ff0000' } })).toEqual({ ok: false, error: 'No storyboard is loaded.' });
+    let r = await call(page, 'storyboard_set_storyboard', { storyboard: BOARD });
+    expect(r.ok).toBe(true);
+    expect(r.result.slides).toBe(2);
+    await expect(page.locator('#boardTitle')).toHaveText('Agent');
+    await expect(page.locator('#counter')).toHaveText('1 / 2');
+    await expect(page.locator('#setup')).toBeHidden();
+
+    r = await call(page, 'storyboard_get_storyboard', {});
+    expect(r.result).toMatchObject({ title: 'Agent', lang: 'en', format: '4:3', current: 1, design: null });
+    expect(r.result.slides[1]).toEqual({ number: 2, layout: 'bullets', title: 'Points', bullets: ['A', 'B'], narration: 'Two points.' });
+
+    r = await call(page, 'storyboard_show_slide', { number: 2 });
+    expect(r.result).toMatchObject({ number: 2, title: 'Points' });
+    await expect(page.locator('#counter')).toHaveText('2 / 2');
+    expect((await call(page, 'storyboard_show_slide', { number: 3 })).error).toBe('There are only 2 slides.');
+
+    r = await call(page, 'storyboard_set_design', { name: 'Red', colors: { primary: '#ff0000', background: '#00f' }, footer: 'Footer' });
+    expect(r.result).toMatchObject({ name: 'Red', hasLogo: false, footer: 'Footer' });
+    expect(r.result.colors).toMatchObject({ primary: '#ff0000', background: '#0000ff' });
+    await expect(page.locator('#counter')).toHaveText('2 / 2');
+    // the content slide now has the blue background
+    const px = await page.evaluate(() => { const c = document.getElementById('canvas'); return [...c.getContext('2d').getImageData(c.width >> 1, c.height - 3, 1, 1).data.slice(0, 3)]; });
+    expect(px).toEqual([0, 0, 255]);
+    // a second change keeps the first
+    r = await call(page, 'storyboard_set_design', { colors: { accent: '#00ff00' } });
+    expect(r.result.colors).toMatchObject({ primary: '#ff0000', background: '#0000ff', accent: '#00ff00' });
+
+    // wrong input: English errors, nothing changes
+    r = await call(page, 'storyboard_set_storyboard', { storyboard: { slides: [{ layout: 'chart' }] } });
+    expect(r).toEqual({ ok: false, error: 'Invalid JSON (layout), slide 1, value "chart"' });
+    r = await call(page, 'storyboard_set_design', { colors: { primary: 'red' } });
+    expect(r).toEqual({ ok: false, error: 'Invalid JSON (color), field "colors.primary"' });
+    r = await call(page, 'storyboard_set_design', { logo: 'https://example.com/x.png' });
+    expect(r.ok).toBe(false);
+    expect((await call(page, 'storyboard_set_storyboard', { storyboard: BOARD, play: true })).error).toBe('input.play is not allowed');
+    await expect(page.locator('#boardTitle')).toHaveText('Agent');
+
+    // the user can take a replaced storyboard back
+    await call(page, 'storyboard_set_storyboard', { storyboard: { ...BOARD, title: 'Second' } });
+    await expect(page.locator('#boardTitle')).toHaveText('Second');
+    await page.locator('#toast button').click();
+    await expect(page.locator('#boardTitle')).toHaveText('Agent');
+  });
+});
+
+test.describe('puzzle-cube tools', () => {
+  test('read, turn, hint and scramble; solving by turning the scramble back', async ({ page }) => {
+    await open(page, '/puzzle-cube/');
+    let r = await call(page, 'puzzle_cube_get_cube', {});
+    expect(r.result).toMatchObject({ difficulty: 'medium', size: 3, status: 'playing', moves_made: 0 });
+    expect(Object.keys(r.result.faces)).toEqual(['U', 'R', 'F', 'D', 'L', 'B']);
+    expect(r.result.faces.U.every(row => /^[WRGYOB]{3}$/.test(row))).toBe(true);
+    r = await call(page, 'puzzle_cube_new_game', { difficulty: 'easy' });
+    expect(r.result).toMatchObject({ difficulty: 'easy', size: 2, style: 'candy', moves_made: 0 });
+    await expect(page.locator('#lvlName')).toHaveText('Leicht · 2×2');
+    expect((await call(page, 'puzzle_cube_turn', { moves: 'M' })).error).toMatch(/not a move on a 2x2/);
+    expect((await call(page, 'puzzle_cube_new_game', { difficulty: 'giant' })).ok).toBe(false);
+    r = await call(page, 'puzzle_cube_hint', {});
+    expect(r.result.move).toMatch(/^[RUF]['2]?$/);
+    expect(r.result.method).toBe('solver');
+    await expect(page.locator('#status')).toContainText('Tipp:');
+    r = await call(page, 'puzzle_cube_turn', { moves: "R U R' U'" });
+    expect(r.result.moves_made).toBe(4);
+    await expect(page.locator('#moveCount')).toHaveText('4 Züge');
+    expect((await call(page, 'puzzle_cube_new_game', {})).error).toMatch(/only the user can discard/);
+    // turn everything back: the user's moves, then the scramble, each reversed and inverted
+    const g = await page.evaluate(() => JSON.parse(localStorage.getItem('puzzle-cube.game.v1')));
+    const inv = s => s.split(' ').reverse().map(m => m.endsWith('2') ? m : m.endsWith("'") ? m.slice(0, -1) : m + "'");
+    r = await call(page, 'puzzle_cube_turn', { moves: [...inv(g.moves), ...inv(g.scramble)].join(' ') });
+    expect(r.result.status).toBe('solved');
+    await expect(page.locator('#status')).toHaveText(/^Gelöst in .*mit Hilfe/);
+    expect((await call(page, 'puzzle_cube_turn', { moves: 'R' })).error).toMatch(/solved/);
+    r = await call(page, 'puzzle_cube_new_game', { difficulty: 'expert' });
+    expect(r.result).toMatchObject({ size: 5, status: 'playing' });
+    expect(r.result.faces.F).toHaveLength(5);
+    const tools = await listTools(page);
+    expect(tools.find(t => t.name === 'puzzle_cube_get_cube').annotations.readOnlyHint).toBe(true);
+    expect(tools.find(t => t.name === 'puzzle_cube_hint').annotations.readOnlyHint).toBe(false);
+  });
+});
+
+test.describe('bell-toss tools', () => {
+  test('start_level, shoot and get_state; no second shot in flight, limits as in the app', async ({ page }) => {
+    await page.clock.install({ time: 0 });
+    await page.addInitScript(() => localStorage.setItem('bell-toss.settings.v1', JSON.stringify({ level: 3, sound: false, vibrate: false })));
+    await open(page, '/bell-toss/');
+    let r = await call(page, 'bell_toss_start_level', { level: 1 });
+    expect(r.result).toMatchObject({ level: 1, phase: 'aiming', balls_left: ['clay', 'clay', 'clay'], balls_used: 0, balls_for_three_stars: 1,
+      bells: [{ x: 12, hanging: false, rung: false }], muzzle: { x: 2, y: 1.3 } });
+    expect(r.result.obstacles).toHaveLength(3);
+    await expect(page.locator('#levelName')).toHaveText('Level 1');
+    expect((await call(page, 'bell_toss_shoot', { angle_degrees: 90, power: 1 })).ok).toBe(false);
+    expect((await call(page, 'bell_toss_start_level', { level: 16 })).ok).toBe(false);
+    r = await call(page, 'bell_toss_shoot', { angle_degrees: 19, power: 0.94 });
+    expect(r.result).toMatchObject({ phase: 'in_flight', balls_used: 1 });
+    expect((await call(page, 'bell_toss_shoot', { angle_degrees: 19, power: 0.94 })).error).toBe('A ball is still in flight.');
+    await page.clock.runFor(4000);
+    r = await call(page, 'bell_toss_get_state', {});
+    expect(r.result).toMatchObject({ phase: 'won', bells: [{ rung: true }] });
+    expect(r.result.best_stars.slice(0, 2)).toEqual([3, 0]);
+    expect((await call(page, 'bell_toss_shoot', { angle_degrees: 19, power: 0.94 })).error).toBe('The level is over; start a level first.');
+  });
+});
+
+test.describe('number-sequences tools', () => {
+  test('a task hides its solution until it is solved; find_rule shows the rule in the app', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('number-sequences.state.v1', JSON.stringify({ mode: 'own', level: 1,
+      task: { level: 1, rule: { kind: 'add', a: 2, d: 3 }, gaps: [4], entries: [''], hint: 0, tries: 0, wrong: [], status: 'open' } })));
+    await open(page, '/number-sequences/');
+    let r = await call(page, 'number_sequences_get_task', {});
+    expect(r.result).toMatchObject({ level: 'to_20', status: 'open', sequence: [2, 5, 8, 11, null], missing: 1 });
+    expect(r.result).not.toHaveProperty('solution');
+    expect(r.result).not.toHaveProperty('rule');
+    expect((await call(page, 'number_sequences_answer', { numbers: [14, 17] })).error).toMatch(/1 missing/);
+    r = await call(page, 'number_sequences_answer', { numbers: [13] });
+    expect(r.result).toMatchObject({ right: false, status: 'open', wrong_tries: 1 });
+    await expect(page.locator('#practice')).toBeVisible();
+    r = await call(page, 'number_sequences_answer', { numbers: [14] });
+    expect(r.result).toMatchObject({ right: true, status: 'solved', solution: [14], rule: 'Always plus 3.' });
+    await expect(page.locator('#status')).toHaveAttribute('data-state', 'ok');
+    expect((await call(page, 'number_sequences_answer', { numbers: [14] })).error).toMatch(/over/);
+    r = await call(page, 'number_sequences_new_task', { level: 'expert' });
+    expect(r.result).toMatchObject({ level: 'expert', status: 'open', missing: 2 });
+    expect((await call(page, 'number_sequences_new_task', { level: 'x' })).ok).toBe(false);
+
+    r = await call(page, 'number_sequences_find_rule', { sequence: '1, 4, ?, 16' });
+    expect(r.result.rules[0]).toMatchObject({ formula: 'aₙ = n²', sequence: [1, 4, 9, 16], next: [25, 36, 49] });
+    await expect(page.locator('#ownRule')).toContainText('Quadratzahlen');
+    expect((await call(page, 'number_sequences_find_rule', { sequence: '1, 2' })).error).toMatch(/At least 3/);
+  });
+});
+
+test.describe('motocross tools', () => {
+  test('get_state, choose_track only among unlocked tracks and not during a race, start_race', async ({ page }) => {
+    await page.clock.install({ time: 0 });
+    await page.addInitScript(() => {
+      localStorage.setItem('motocross.settings.v1', JSON.stringify({ sound: false, fullscreen: false }));
+      localStorage.setItem('motocross.best.v1', JSON.stringify({ meadow: { time: 15.2, faults: 1, flips: 0, splits: [], ghost: [] } }));
+    });
+    await open(page, '/motocross/');
+    let r = await call(page, 'motocross_get_state', {});
+    expect(r.result).toMatchObject({ phase: 'choosing', track: 'meadow', race: null });
+    expect(r.result.tracks).toHaveLength(10);
+    expect(r.result.tracks[0]).toEqual({ id: 'meadow', length_m: 173, unlocked: true, best_time_s: 15.2, medal: 'silver', medal_times_s: { gold: 13.2, silver: 16.5, bronze: 24 } });
+    expect(r.result.tracks.map(x => x.unlocked)).toEqual([true, true, ...Array(8).fill(false)]);
+    r = await call(page, 'motocross_choose_track', { track: 'whoops' });
+    expect(r.result).toMatchObject({ phase: 'choosing', track: 'whoops' });
+    await expect(page.locator('#trackName')).toHaveText('2. Buckelpiste');
+    await expect(page.locator('#toast')).toHaveText('KI-Agent: Strecke gewählt');
+    expect(await call(page, 'motocross_choose_track', { track: 'finale' })).toMatchObject({ ok: false, error: 'Track finale is locked; the user has to finish the track before it.' });
+    expect(await call(page, 'motocross_choose_track', { track: 'moon' })).toMatchObject({ ok: false });
+    expect(await call(page, 'motocross_choose_track', {})).toMatchObject({ ok: false });
+    r = await call(page, 'motocross_start_race', {});
+    expect(r.result).toMatchObject({ phase: 'ready', track: 'whoops', race: { time_s: 0, distance_m: 0, checkpoints: 0, crashes: 0, flips: 0 } });
+    await expect(page.locator('#panel')).toBeHidden();
+    expect(await call(page, 'motocross_start_race', {})).toMatchObject({ ok: false, error: 'A race is going on already.' });
+    expect(await call(page, 'motocross_choose_track', { track: 'meadow' })).toMatchObject({ ok: false, error: 'A race is going on. The user has to finish it first.' });
+  });
+});
+
+test.describe('flag-quiz tools', () => {
+  test('a round without giving the flag away; show_country only when no question is open', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('flag-quiz.state.v1', JSON.stringify({ round: { i: 0, qs: [
+      { kind: 'country', code: 'ie', options: ['fr', 'ie', 'ci', 'it'], answer: null },
+      { kind: 'flag', code: 'jp', options: ['bd', 'pw', 'cn', 'jp'], answer: null }] } })));
+    await open(page, '/flag-quiz/');
+    let r = await call(page, 'flag_quiz_get_round', {});
+    expect(r.result).toEqual({ status: 'open', question: 1, questions: 2, right: 0, task: 'guess_country', options: ['France', 'Ireland', 'Ivory Coast', 'Italy'] });
+    expect((await call(page, 'flag_quiz_show_country', { country: 'Ireland' })).error).toMatch(/question is open/);
+    expect((await call(page, 'flag_quiz_answer', { option: 1, next: true })).error).toMatch(/not answered/);
+    r = await call(page, 'flag_quiz_answer', { option: 2 });
+    expect(r.result).toMatchObject({ correct: true, status: 'answered', solution: 2, country: 'Ireland' });
+    await expect(page.locator('#feedback')).toContainText('Richtig!');
+    expect((await call(page, 'flag_quiz_answer', { option: 1 })).error).toMatch(/next=true/);
+    r = await call(page, 'flag_quiz_answer', { next: true });
+    expect(r.result).toMatchObject({ status: 'open', task: 'find_flag', country: 'Japan', options: ['Flag 1', 'Flag 2', 'Flag 3', 'Flag 4'] });
+    expect((await call(page, 'flag_quiz_answer', { option: 1 })).result).toMatchObject({ correct: false, solution: 4 });
+    expect((await call(page, 'flag_quiz_answer', { next: true })).result).toEqual({ status: 'finished', questions: 2, right: 1, missed: ['Japan'] });
+
+    r = await call(page, 'flag_quiz_show_country', { country: 'Rumänien' });
+    expect(r.result).toMatchObject({ name: 'Romania', code: 'ro', capital: 'Bucharest', continent: 'europe' });
+    await expect(page.locator('#dlgH')).toHaveText('Rumänien');
+    expect((await call(page, 'flag_quiz_show_country', { country: 'Atlantis' })).error).toMatch(/No such country/);
+    r = await call(page, 'flag_quiz_start_round', { task: 'find_flag', level: 'hard', region: 'africa' });
+    expect(r.result).toMatchObject({ status: 'open', question: 1, questions: 10, task: 'find_flag' });
+    await expect(page.locator('#play')).toBeVisible();
+  });
+});
+
+test.describe('word-mill tools', () => {
+  test.use({ contextOptions: { reducedMotion: 'reduce' } });
+  test('play a round: spin, consonant, vowel, solve; the phrase stays hidden until then', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('word-mill.state.v1', JSON.stringify({ mode: 'solo', rounds: 1, game: {
+      lang: 'de', mode: 'solo', rounds: 1, round: 1, turn: 0, phase: 'spin', text: 'EIN KORB VOLLER PILZE', cat: 'food', guessed: [], field: null, strikes: 0, winner: null, used: [],
+      players: [{ name: '', cpu: false, total: 0, purse: 0, shield: false }] } })));
+    await open(page, '/word-mill/');
+    let r = await call(page, 'word_mill_get_game', {});
+    expect(r.result).toMatchObject({ status: 'spin_buy_or_solve', pattern: '___ ____ ______ _____', phrase: null, can_spin: true, can_buy_vowel: false });
+    expect(JSON.stringify(r.result)).not.toContain('KORB');
+    expect((await call(page, 'word_mill_guess_consonant', { letter: 'L' })).error).toMatch(/Not possible right now/);
+    expect((await call(page, 'word_mill_buy_vowel', { letter: 'E' })).error).toMatch(/Not enough/);
+    expect((await call(page, 'word_mill_new_game', {})).error).toMatch(/still running/);
+    await page.evaluate(() => { Math.random = () => 5.5 / 16; }); // field 5 = 400
+    r = await call(page, 'word_mill_spin', {});
+    expect(r.result).toMatchObject({ field: 400, status: 'choose_consonant' });
+    r = await call(page, 'word_mill_guess_consonant', { letter: 'l' });
+    expect(r.result).toMatchObject({ count: 3, earned: 1200, pattern: '___ ____ __LL__ __L__' });
+    r = await call(page, 'word_mill_buy_vowel', { letter: 'O' });
+    expect(r.result).toMatchObject({ count: 2, players: [{ round_money: 950 }] });
+    await expect(page.locator('#players b')).toHaveText('950');
+    r = await call(page, 'word_mill_solve', { phrase: 'Ein Korb voller Pilze' });
+    expect(r.result).toMatchObject({ solved: true, status: 'game_over', phrase: 'EIN KORB VOLLER PILZE' });
+    expect((await call(page, 'word_mill_next_round', {})).error).toMatch(/Not possible right now/);
+    r = await call(page, 'word_mill_new_game', { mode: 'solo', rounds: 3 });
+    expect(r.result).toMatchObject({ status: 'spin_buy_or_solve', rounds: 3, phrase: null });
+  });
+});
+
+test.describe('timesheet tools', () => {
+  test.use({ timezoneId: 'Europe/Berlin' });
+  test('record days, never overwrite unasked, read day, month and year', async ({ page }) => {
+    await page.clock.setFixedTime(new Date('2026-12-22T15:10:00+01:00'));
+    await open(page, '/timesheet/');
+    let r = await call(page, 'timesheet_record_day', { date: '2026-12-21', start: '08:00', end: '17:15', break_minutes: 45 });
+    expect(r.result).toMatchObject({ status: 'done', type: 'work', work_minutes: 510, planned_minutes: 480, balance_minutes: 30 });
+    await expect(page.locator('#days [data-day="2026-12-21"]')).toContainText('+0:30');
+    expect((await call(page, 'timesheet_record_day', { date: '2026-12-21', type: 'sick' })).error).toMatch(/already is an entry/);
+    r = await call(page, 'timesheet_record_day', { date: '2026-12-21', type: 'time_off_for_overtime', replace: true });
+    expect(r.result).toMatchObject({ credited_minutes: 0, balance_minutes: -480 });
+    expect((await call(page, 'timesheet_record_day', { date: '2026-12-18', start: '08:00' })).error).toMatch(/end is missing/);
+    expect((await call(page, 'timesheet_record_day', { date: '2026-02-30', type: 'sick' })).error).toMatch(/No such date/);
+    expect((await call(page, 'timesheet_record_day', { date: '2026-12-18', type: 'sick', start: '08:00', end: '09:00' })).error).toMatch(/Times are only possible/);
+    await call(page, 'timesheet_record_day', { date: '2026-12-23', type: 'vacation', half_day: true });
+    expect((await call(page, 'timesheet_get_day', {})).result).toMatchObject({ date: '2026-12-22', status: 'no_entry', planned_minutes: 480 });
+    r = await call(page, 'timesheet_get_month', { year: 2026, month: 12 });
+    expect(r.result).toMatchObject({ balance_minutes: -480, days_without_entry: 0 });
+    expect(r.result.days.map(d => d.date)).toEqual(['2026-12-21', '2026-12-23']);
+    r = await call(page, 'timesheet_get_year', {});
+    expect(r.result).toMatchObject({ year: 2026, total_balance_minutes: -480, vacation_days_used_or_planned: 0.5, vacation_days_left: null, absences: { time_off_for_overtime: 1, vacation: 0.5 } });
+    await expect(page.locator('#panel-year')).toBeVisible();
   });
 });

@@ -7,15 +7,90 @@ window.Tools = (function () {
   /* ---------- localStorage (never throws: private mode, blocked storage, quota) ---------- */
   function load(key, fallback) {
     try {
-      const v = localStorage.getItem(key);
+      const v = localStorage.getItem(profileKey(key));
       return v == null ? fallback : JSON.parse(v);
     } catch (_) { return fallback; }
   }
   function save(key, value) {
-    try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (_) { return false; }
+    try { localStorage.setItem(profileKey(key), JSON.stringify(value)); return true; } catch (_) { return false; }
   }
   function remove(key) {
-    try { localStorage.removeItem(key); } catch (_) {}
+    try { localStorage.removeItem(profileKey(key)); } catch (_) {}
+  }
+
+  /* ---------- Local profiles (BACKEND-KONZEPT.md, phase 2) ----------
+     An app with <meta name="tool:profiles" content="true"> keeps its data per profile, e.g. "Privat", "Familie",
+     "Fußball". The list of profiles is the same in every app; which one is active is chosen per app:
+       localStorage "tools.profiles.v1" = { list: [{ id, name }], active: { "<app>": "<id>" } }
+     The default profile ("Privat"/"Private", id '') is not in the list, cannot be renamed or deleted and uses the
+     app's keys as they are – data from before profiles stays where it was. Another profile moves every key of the
+     app's prefixes (tool:storage) one level down: "split-costs.data.v1" → "split-costs.p.<id>.data.v1".
+     Tools.load/save/remove do that by themselves, so an app needs no changes; code that compares keys (a 'storage'
+     event) asks Tools.profiles.key(key). The profile is fixed when the page loads – switching reloads the page,
+     so an open tab never writes into another profile. Backups contain all profiles of the app and their names.
+     Not per profile: files kept with Tools.keep. Menu page "Profile" (setupProfiles: only choosing the profile
+     of this app; links to the page "Profile & Konto" in profiles/, which creates, renames and deletes with
+     Tools.profiles.create/rename/remove and holds the account – "Anmelden" while signed out opens it with
+     ?login=1), and a button "Profil: <name>" in every element
+     with data-profile-switch (hidden while only the default exists).
+     Shared profiles (assets/shared/cloud.js, phase 3) are list entries with cloud: true – id = the server's uuid
+     without dashes, name and membership come from the server (Tools.profiles.setShared), so they are not renamed
+     or deleted here. */
+  const PROFILES_KEY = 'tools.profiles.v1';
+  const PROFILE_ID = /^[a-z0-9]{6,40}$/;
+  const MAX_PROFILES = 30, MAX_PROFILE_NAME = 40;
+  const profilesOn = !!document.querySelector('meta[name="tool:profiles"][content="true"]');
+  function profilesState() {
+    let d = null;
+    try { d = JSON.parse(localStorage.getItem(PROFILES_KEY)); } catch (_) {}
+    const seen = new Set();
+    const list = (d && Array.isArray(d.list) ? d.list : []).filter(p => p && PROFILE_ID.test(p.id) && !seen.has(p.id) && seen.add(p.id))
+      .map(p => Object.assign({ id: p.id, name: String(p.name == null ? '' : p.name).trim().slice(0, MAX_PROFILE_NAME) || p.id }, p.cloud === true ? { cloud: true } : {}))
+      .slice(0, MAX_PROFILES);
+    const active = {};
+    if (d && d.active && typeof d.active === 'object')
+      for (const [app, id] of Object.entries(d.active)) if (typeof id === 'string' && list.some(p => p.id === id)) active[app] = id;
+    return { list, active };
+  }
+  function profilesStore(s) {
+    try { localStorage.setItem(PROFILES_KEY, JSON.stringify(s)); return true; } catch (_) { return false; }
+  }
+  // Draws the menu page and the buttons "Profil: …" (set by setupProfiles; also after Tools.i18n, see applyI18n)
+  let renderProfiles = null;
+  const profileId = profilesOn ? (profilesState().active[appId()] || '') : '';
+  function switchProfileTo(id) {
+    const s = profilesState();
+    if (id && !s.list.some(p => p.id === id)) return;
+    if (id) s.active[appId()] = id; else delete s.active[appId()];
+    profilesStore(s);
+    diagLog('profile switched', { default: !id });
+    layoutReload();
+  }
+  // The shared profiles the account belongs to (cloud.js): [{ id, name }] replaces every cloud entry of the list.
+  // A shared profile that is gone (left, removed, signed out: []) takes its local copy along – in every app.
+  function setShared(shared) {
+    const s = profilesState(), seen = new Set();
+    const next = (Array.isArray(shared) ? shared : []).filter(p => p && PROFILE_ID.test(p.id) && !seen.has(p.id) && seen.add(p.id))
+      .map(p => ({ id: p.id, name: String(p.name || '').trim().slice(0, MAX_PROFILE_NAME) || p.id, cloud: true }));
+    const gone = s.list.filter(p => p.cloud && !seen.has(p.id)).map(p => p.id);
+    const before = JSON.stringify(s.list);
+    s.list = [...s.list.filter(p => !p.cloud), ...next].slice(0, MAX_PROFILES);
+    for (const app of Object.keys(s.active)) if (gone.includes(s.active[app])) delete s.active[app];
+    if (JSON.stringify(s.list) === before && !gone.length) return gone;
+    profilesStore(s);
+    try {
+      for (const k of Object.keys(localStorage)) if (gone.some(id => k.includes('.p.' + id + '.'))) localStorage.removeItem(k);
+    } catch (_) {}
+    if (gone.length) diagLog('shared profiles removed', { n: gone.length });
+    if (gone.includes(profileId)) layoutReload(); else if (renderProfiles) renderProfiles();
+    return gone;
+  }
+  function profileKey(key) {
+    if (!profileId || typeof key !== 'string') return key;
+    const p = storagePrefixes().find(x => key.startsWith(x));
+    if (!p) return key;
+    const sub = p + (p.endsWith('.') ? '' : '.') + 'p.' + profileId + '.';
+    return key.startsWith(sub) ? key : sub + key.slice(p.length);
   }
 
   /* ---------- UI ---------- */
@@ -55,11 +130,16 @@ window.Tools = (function () {
        const url = await Tools.prompt(t('linkUrl'), { value: 'https://', type: 'url' });  // null = cancelled
      action names the confirm button: ok (default), delete, reset, leave, replace, load, download – delete, reset
      and leave are red. ok/cancel give own words instead. A bottom sheet on phones, a small window on wide screens;
-     Escape and the back button of the dialog cancel. Fires "tools:ask" on document (tests answer it, helpers.mjs). */
+     Escape and the back button of the dialog cancel. After a confirmed download the browser is asked to keep this site's
+     storage (AI models); keep: false for saving an ordinary file. Fires "tools:ask" on document (tests answer it, helpers.mjs). */
   const ASK = {
     ok: ['check', 'ask.ok'], delete: ['trash', 'ask.delete', 1], reset: ['restore', 'ask.reset', 1], leave: ['logout', 'ask.leave', 1],
     replace: ['replace', 'ask.replace'], load: ['folder-open', 'ask.load'], download: ['download', 'ask.download'],
   };
+  // The user agreed to a download (AI model, engine): ask the browser to keep it even when space gets tight
+  function persistStorage() {
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then(p => diagLog('storage persist', p)).catch(() => {});
+  }
   function ask(type, message, o) {
     o = o || {};
     return new Promise(resolve => {
@@ -84,6 +164,8 @@ window.Tools = (function () {
         input.type = o.type || 'text'; input.value = o.value == null ? '' : String(o.value);
         input.className = 'ask-input'; input.autocomplete = 'off'; input.setAttribute('aria-labelledby', 'toolsAskText');
         if (o.maxlength) input.maxLength = o.maxlength;
+        if (o.inputmode) input.inputMode = o.inputmode;
+        if (o.autocomplete) input.autocomplete = o.autocomplete;
         // Enter confirms (the form's first button is Cancel, which implicit submission would take)
         input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); d.close('ok'); } });
         text.after(input);
@@ -92,6 +174,7 @@ window.Tools = (function () {
       d.addEventListener('close', () => {
         const ok = d.returnValue === 'ok';
         d.remove();
+        if (ok && o.action === 'download' && o.keep !== false) persistStorage();
         resolve(type === 'prompt' ? (ok ? input.value : null) : ok);
       }, { once: true });
       d.showModal();
@@ -167,6 +250,8 @@ window.Tools = (function () {
     'data.saved': 'Sicherung gespeichert', 'data.loaded': 'Sicherung geladen', 'data.cleared': 'Daten gelöscht',
     'data.none': 'Noch keine gespeicherten Daten.', 'data.one': 'gespeicherter Eintrag', 'data.many': 'gespeicherte Einträge',
     'data.lt1kb': 'unter 1 KB', 'data.kb': 'ca. {n} KB', 'data.file': 'sicherung',
+    'handOff.fail': 'Übergeben hat nicht geklappt.',
+    'share.fail': 'Teilen hat nicht geklappt.', 'share.again': 'Fertig – zum Teilen bitte noch einmal tippen.',
     'data.shareTitle': 'Sicherung: {title}', 'data.shareFail': 'Teilen nicht möglich – bitte „Sicherung speichern“ verwenden.',
     'data.tooBig': 'Die Datei ist zu groß.', 'data.noJson': 'Die Datei ist keine gültige JSON-Sicherung.',
     'data.unknownDate': 'unbekanntem Datum',
@@ -185,6 +270,9 @@ window.Tools = (function () {
     'lang.label': 'Sprache', 'settings.h': 'Einstellungen', 'settings.general': 'Allgemein',
     'theme.label': 'Darstellung', 'theme.light': 'Hell', 'theme.dark': 'Dunkel', 'theme.system': 'System',
     'layout.label': 'Ansicht', 'layout.auto': 'Auto', 'layout.mobile': 'Mobil', 'layout.desktop': 'Desktop',
+    'prof.h': 'Profile', 'prof.default': 'Privat', 'prof.btn': 'Profil: {name}', 'prof.manage': 'Profile verwalten', 'prof.login': 'Anmelden', 'prof.as': 'Angemeldet als {email}',
+    'prof.info': 'Welches Profil gilt in dieser App? Jedes Profil hat hier eigene Daten, z. B. „Familie“ und „Fußball“.',
+    'prof.active': 'aktiv', 'prof.shared': 'geteilt',
   });
   Object.assign(dict.en, {
     'sw.updated': 'New version loaded – tap ↻ at the top to update',
@@ -199,6 +287,8 @@ window.Tools = (function () {
     'data.saved': 'Backup saved', 'data.loaded': 'Backup loaded', 'data.cleared': 'Data deleted',
     'data.none': 'No saved data yet.', 'data.one': 'saved entry', 'data.many': 'saved entries',
     'data.lt1kb': 'less than 1 KB', 'data.kb': 'approx. {n} KB', 'data.file': 'backup',
+    'handOff.fail': 'Handing over did not work.',
+    'share.fail': 'Sharing did not work.', 'share.again': 'Ready – please tap again to share.',
     'data.shareTitle': 'Backup: {title}', 'data.shareFail': 'Sharing is not possible – please use “Save backup”.',
     'data.tooBig': 'The file is too large.', 'data.noJson': 'The file is not a valid JSON backup.',
     'data.unknownDate': 'an unknown date',
@@ -219,6 +309,9 @@ window.Tools = (function () {
     'settings.h': 'Settings', 'settings.general': 'General',
     'theme.label': 'Appearance', 'theme.light': 'Light', 'theme.dark': 'Dark', 'theme.system': 'System',
     'layout.label': 'View', 'layout.auto': 'Auto', 'layout.mobile': 'Mobile', 'layout.desktop': 'Desktop',
+    'prof.h': 'Profiles', 'prof.default': 'Private', 'prof.btn': 'Profile: {name}', 'prof.manage': 'Manage profiles', 'prof.login': 'Sign in', 'prof.as': 'Signed in as {email}',
+    'prof.info': 'Which profile applies in this app? Each profile has its own data here, e.g. “Family” and “Football”.',
+    'prof.active': 'active', 'prof.shared': 'shared',
   });
 
   function t(key, vars) {
@@ -270,6 +363,7 @@ window.Tools = (function () {
     const apple = document.querySelector('meta[name="apple-mobile-web-app-title"]');
     if (apple) apple.content = (lang === 'en' && metaContent('tool:short-name-en')) || dict.de._shortName;
     document.querySelectorAll('[data-set-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.setLang === lang)));
+    if (renderProfiles) renderProfiles();
   }
 
   function setLang(l, remember) {
@@ -486,6 +580,12 @@ window.Tools = (function () {
        Tools.clamp(v, lo, hi)      v limited to lo … hi
        Tools.reducedMotion()       the user asked for less motion (prefers-reduced-motion) – skip or shorten animations
        Tools.canShareFile(name, type)  the device can share such a file with other apps (Web Share with files)
+       Tools.share(data, { fail, slow, status })  shares text, a link or files with other apps (call it in a tap). Resolves
+                                   to 'ok', 'cancelled', 'again' or 'failed' and tells the user what went wrong: as a
+                                   note, or with status(text, isError) – which also clears the line after sharing.
+                                   fail: own text, false = say nothing (the page has another way). slow: the file was only
+                                   just built, so the browser may no longer count the tap: asks for a second one ('again')
+       Tools.fmtSize(bytes)        "512 B", "34 KB", "1,2 MB", "3,4 GB"
        Tools.download(file, name)  saves a File/Blob under name (default file.name) via a temporary link
        Tools.canvasBlob(canvas, type = 'image/png', quality)  picture of a canvas as a Blob (null if empty) – use it
                                    instead of canvas.toBlob() / OffscreenCanvas.convertToBlob(): Chrome encodes those
@@ -515,6 +615,23 @@ window.Tools = (function () {
     }
     return shareCache.get(key);
   }
+  async function share(data, { fail, slow = false, status = null } = {}) {
+    const say = status || (msg => { if (msg) toast(msg); });
+    try {
+      await navigator.share(data);
+      diagLog('shared', { type: data.files ? [...new Set(data.files.map(f => f.type))].join(', ') : 'text' });
+      say('');
+      return 'ok';
+    } catch (e) {
+      if (e && e.name === 'AbortError') { say(''); return 'cancelled'; }
+      diagLog('share failed', e);
+      if (slow && e && e.name === 'NotAllowedError') { say(t('share.again')); return 'again'; }
+      if (fail !== false) say(fail || t('share.fail'), true);
+      return 'failed';
+    }
+  }
+  const fmtSize = b => b < 1024 ? b + ' B' : b < 1048576 ? fmt(b / 1024, 0) + ' KB'
+    : b < 1073741824 ? fmt(b / 1048576, 1) + ' MB' : fmt(b / 1073741824, 1) + ' GB';
 
   /* ---------- Sound (Web Audio): one context per page ----------
      Browsers only play sound after a tap; iPhones also suspend the context when the app was in the background.
@@ -645,7 +762,9 @@ window.Tools = (function () {
          data: { "<key>": "<raw localStorage string>", … } }
      The backup of all apps (storage-manager) has the same format with app "all" and the data per app:
        { …, app: "all", apps: { "<app>": { title, data: { … } } }, common: { data: { "tools.…": … } } }
-     – every app loads its own part from it.                                           */
+     – every app loads its own part from it.
+     Keys with ".local." (e.g. "intercom.local.device.v1", the private key of a device: assets/shared/e2e.js)
+     belong to this device only: never in a backup, and loading a backup keeps them ("Alle Daten löschen" does not). */
   const BACKUP_FORMAT = 'phanlipo-tools-backup';
   const BACKUP_VERSION = 1;
   const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
@@ -659,6 +778,7 @@ window.Tools = (function () {
     return location.pathname.replace(/index\.html$/, '').split('/').filter(Boolean).pop() || 'start';
   }
   const ownsKey = k => storagePrefixes().some(p => k.startsWith(p));
+  const deviceOnly = k => k.includes('.local.');
   function ownKeys() {
     const keys = [];
     try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (ownsKey(k)) keys.push(k); } } catch (_) {}
@@ -667,9 +787,13 @@ window.Tools = (function () {
 
   function exportData() {
     const data = {};
-    for (const k of ownKeys()) data[k] = localStorage.getItem(k);
-    return { format: BACKUP_FORMAT, formatVersion: BACKUP_VERSION, app: appId(), title: document.title,
+    for (const k of ownKeys()) if (!deviceOnly(k)) data[k] = localStorage.getItem(k);
+    const out = { format: BACKUP_FORMAT, formatVersion: BACKUP_VERSION, app: appId(), title: document.title,
       exportedAt: new Date().toISOString(), data };
+    // Names of the local profiles that have data in the backup (keys "<prefix>p.<id>.…")
+    const used = profilesState().list.filter(p => Object.keys(data).some(k => k.includes('.p.' + p.id + '.')));
+    if (used.length) out.profiles = used;
+    return out;
   }
   function backupFile() {
     const day = new Date().toISOString().slice(0, 10);
@@ -693,7 +817,7 @@ window.Tools = (function () {
     const entries = Object.entries(data);
     const foreign = entries.filter(([k, v]) => !ownsKey(k) || typeof v !== 'string');
     if (foreign.length) throw new Error(t('data.errForeign'));
-    return entries;
+    return entries.filter(([k]) => !deviceOnly(k));
   }
 
   // Replaces this app's data with the backup (validated first). Returns the number of entries.
@@ -702,7 +826,9 @@ window.Tools = (function () {
     const before = ownKeys().map(k => [k, localStorage.getItem(k)]);
     try {
       clearData();
+      for (const [k, v] of before) if (deviceOnly(k)) localStorage.setItem(k, v);
       for (const [k, v] of entries) localStorage.setItem(k, v);
+      importProfiles(backup);
     } catch (e) {
       // Roll back to the previous state (e.g. storage full)
       clearData();
@@ -711,8 +837,21 @@ window.Tools = (function () {
     }
     return entries.length;
   }
+  // Profile names from a backup (exportData): unknown ones join the list, known ones keep their current name
+  function importProfiles(backup) {
+    const part = backup.app === 'all' && backup.apps ? (backup.apps[appId()] || {}) : backup;
+    const extra = Array.isArray(part.profiles) ? part.profiles : Array.isArray(backup.profiles) ? backup.profiles : [];
+    if (!extra.length) return;
+    const s = profilesState();
+    for (const p of extra) {
+      if (!p || !PROFILE_ID.test(p.id) || s.list.some(x => x.id === p.id) || s.list.length >= MAX_PROFILES) continue;
+      s.list.push({ id: p.id, name: String(p.name == null ? '' : p.name).trim().slice(0, MAX_PROFILE_NAME) || p.id });
+    }
+    profilesStore(s);
+  }
   function clearData() {
-    for (const k of ownKeys()) remove(k);
+    // Raw keys of every profile (remove() would map them into the current profile)
+    try { for (const k of ownKeys()) localStorage.removeItem(k); } catch (_) {}
     // Files an app keeps on the device (Tools.keep, Cache Storage "file:<app>")
     keepClear();
   }
@@ -793,8 +932,7 @@ window.Tools = (function () {
     const share = btn('share');
     try { share.hidden = !(navigator.canShare && navigator.canShare({ files: [backupFile()] })); } catch (_) { share.hidden = true; }
     share.addEventListener('click', async () => {
-      try { await navigator.share({ files: [backupFile()], title: t('data.shareTitle', { title: document.title }) }); }
-      catch (e) { if (e.name !== 'AbortError') showInfo(t('data.shareFail'), 'err'); }
+      if (await Tools.share({ files: [backupFile()], title: t('data.shareTitle', { title: document.title }) }, { fail: false }) === 'failed') showInfo(t('data.shareFail'), 'err');
     });
 
     const input = document.createElement('input');
@@ -887,10 +1025,10 @@ window.Tools = (function () {
   /* Hand files over to another app of this site ("Open in PDF bearbeiten", "Convert to Word" …): parks them the way
      the share target does (cache "share:<app>", the same keys under that app's address) and opens that app with
      ?shared=1 – it takes them with takeSharedFile(s)() like a shared file. Everything stays on the device.
-     handOff('pdf-edit', file | [files]) → false if it is not possible (no Cache Storage), otherwise the page leaves. */
+     handOff('pdf-edit', file | [files]) → false (with a note) if it is not possible, e.g. no Cache Storage, otherwise the page leaves. */
   async function handOff(app, files) {
     files = [].concat(files || []).filter(Boolean).slice(0, SHARE_MAX);
-    if (!/^[a-z0-9-]+$/.test(String(app)) || !files.length || !('caches' in window)) return false;
+    if (!/^[a-z0-9-]+$/.test(String(app)) || !files.length) return false;
     try {
       const name = 'share:' + app;
       await caches.delete(name);                    // leftovers of an earlier hand-over must not mix in
@@ -905,7 +1043,7 @@ window.Tools = (function () {
       diagLog('hand off', { to: app, files: files.length });
       location.assign(new URL(`../${app}/?shared=1`, location.href).href);
       return true;
-    } catch (e) { diagLog('hand off failed', e); return false; }
+    } catch (e) { diagLog('hand off failed', e); toast(t('handOff.fail')); return false; }
   }
 
   // Link or text shared to the installed app (Android, <meta name="tool:share-text" content="true">):
@@ -1151,8 +1289,7 @@ window.Tools = (function () {
     const render = () => { preview.textContent = appShareText(); };
     shareBtn.hidden = !navigator.share;
     shareBtn.addEventListener('click', async () => {
-      try { await navigator.share({ title: document.title, text: appShareText() }); diagLog('share app: shared'); }
-      catch (e) { if (e.name !== 'AbortError') { diagLog('share app: failed', e); toast(t('appShare.fail')); } }
+      await share({ title: document.title, text: appShareText() });
     });
     el.querySelector('#btnAppShareCopy').addEventListener('click', async () => {
       const ok = await copyText(appShareText());
@@ -1251,6 +1388,114 @@ window.Tools = (function () {
     return page;
   }
 
+  /* Local profiles: menu page "Profile" (only choosing the profile of this app) and the switch buttons; creating,
+     renaming, deleting and the account for shared profiles are on the page "Profile & Konto" (profiles/, the
+     functions below as Tools.profiles.create/rename/remove). Storage: see "Local profiles" at the top. */
+  const profileName = (s, id) => id ? ((s.list.find(p => p.id === id) || {}).name || id) : t('prof.default');
+  // A name for a new or renamed profile: { name } or { error: 'empty' | 'dup' } (the default counts in both languages)
+  function profileNameCheck(value, exceptId) {
+    const name = String(value == null ? '' : value).trim().slice(0, MAX_PROFILE_NAME);
+    if (!name) return { error: 'empty' };
+    const s = profilesState();
+    const taken = [t('prof.default'), dict.de['prof.default'], dict.en['prof.default'], ...s.list.filter(p => p.id !== exceptId).map(p => p.name)];
+    return taken.some(x => x.toLowerCase() === name.toLowerCase()) ? { error: 'dup', name } : { name };
+  }
+  function profileCreate(value) {
+    const c = profileNameCheck(value, null);
+    if (c.error) return c;
+    const s = profilesState();
+    if (s.list.length >= MAX_PROFILES) return { error: 'full', max: MAX_PROFILES };
+    const id = uid();
+    s.list.push({ id, name: c.name });
+    if (!profilesStore(s)) return { error: 'write' };
+    diagLog('profile created', { profiles: s.list.length });
+    return { id, name: c.name };
+  }
+  function profileRename(id, value) {
+    const c = profileNameCheck(value, id);
+    if (c.error) return c;
+    const s = profilesState(), p = s.list.find(x => x.id === id && !x.cloud);
+    if (!p) return { error: 'missing' };
+    p.name = c.name;
+    if (!profilesStore(s)) return { error: 'write' };
+    return { id, name: c.name };
+  }
+  // Deletes a local profile and its data in every app: keys "<prefix>p.<id>.…" (ids are random, so no other key matches)
+  function profileRemove(id) {
+    const s = profilesState();
+    if (!s.list.some(p => p.id === id && !p.cloud)) return false;
+    s.list = s.list.filter(p => p.id !== id);
+    for (const app of Object.keys(s.active)) if (s.active[app] === id) delete s.active[app];
+    if (!profilesStore(s)) return false;
+    const mark = '.p.' + id + '.';
+    try { for (const k of Object.keys(localStorage)) if (k.includes(mark)) localStorage.removeItem(k); } catch (_) {}
+    diagLog('profile deleted', { profiles: s.list.length });
+    if (id === profileId) layoutReload();
+    return true;
+  }
+  function setupProfiles() {
+    const el = document.createElement('details');
+    el.className = 'card'; el.id = 'menuProfiles';
+    const manage = '../profiles/?from=' + encodeURIComponent(appId());
+    el.innerHTML = `<summary data-i18n="prof.h">${esc(t('prof.h'))}</summary>`
+      + `<p class="muted" data-i18n="prof.info">${esc(t('prof.info'))}</p><ul class="list-rows wrap" id="menuProfileList"></ul>`
+      + `<p class="muted" id="menuProfileAccount" hidden></p>`
+      + `<div class="row"><a class="btn" id="menuProfileLogin" href="${esc(manage + '&login=1')}">${icon('login')}<span data-i18n="prof.login">${esc(t('prof.login'))}</span></a>`
+      + `<a class="btn" id="menuProfileManage" href="${esc(manage)}">${icon('users-group')}<span data-i18n="prof.manage">${esc(t('prof.manage'))}</span></a></div>`;
+    const ul = el.querySelector('ul');
+    const login = el.querySelector('#menuProfileLogin'), acct = el.querySelector('#menuProfileAccount');
+    renderProfiles = () => {
+      const s = profilesState();
+      // Account for shared profiles (cloud.js, "tools.account.v1"): signing in itself happens on the page
+      // "Profile & Konto" – the button only leads there (?login=1 starts it after the usual question)
+      let a = null;
+      try { a = JSON.parse(localStorage.getItem('tools.account.v1')); } catch (_) {}
+      const email = a && a.refresh_token && a.user && a.user.id ? String(a.user.email || '') : null;
+      login.hidden = email != null;
+      acct.hidden = email == null;
+      if (email != null) acct.textContent = t('prof.as', { email });
+      ul.textContent = '';
+      for (const id of ['', ...s.list.map(p => p.id)]) {
+        const name = profileName(s, id), current = id === profileId;
+        const shared = !!id && !!(s.list.find(p => p.id === id) || {}).cloud;
+        const li = document.createElement('li');
+        if (current) li.className = 'current';
+        const open = document.createElement('button');
+        open.type = 'button'; open.className = 'open'; open.dataset.profile = id;
+        if (current) open.setAttribute('aria-current', 'true');
+        const nm = document.createElement('span'); nm.className = 'name'; nm.textContent = name;
+        open.append(nm);
+        const note = [shared && t('prof.shared'), current && t('prof.active')].filter(Boolean).join(' · ');
+        if (note) { const meta = document.createElement('span'); meta.className = 'meta'; meta.textContent = note; open.append(meta); }
+        open.addEventListener('click', () => { if (!current) switchProfileTo(id); else menuClose(); });
+        li.append(open);
+        ul.append(li);
+      }
+      for (const box of document.querySelectorAll('[data-profile-switch]')) {
+        let b = box.querySelector('.profile-switch');
+        if (!b) {
+          b = document.createElement('button');
+          b.type = 'button'; b.className = 'btn profile-switch';
+          b.innerHTML = icon('users-group') + '<span></span>';
+          b.addEventListener('click', () => menuOpen('menuProfiles'));
+          box.append(b);
+        }
+        b.lastChild.textContent = t('prof.btn', { name: profileName(s, profileId) });
+        box.hidden = !s.list.length;
+      }
+    };
+    // Another tab (or the page "Profile & Konto") changed the list: show it, and leave a profile deleted there
+    window.addEventListener('storage', e => {
+      if (e.key !== PROFILES_KEY && e.key !== 'tools.account.v1' && e.key !== null) return;
+      if (profileId && !profilesState().list.some(p => p.id === profileId)) { layoutReload(); return; }
+      renderProfiles();
+    });
+    // Back from "Profile & Konto" (page kept in the back/forward cache): the list may have changed meanwhile
+    window.addEventListener('pageshow', e => { if (e.persisted) renderProfiles(); });
+    renderProfiles();
+    return el;
+  }
+
   function setupMenu() {
     // Apps (with help) and the start page (<body data-app-menu>: settings, install, footer)
     if (menuEl || !document.querySelector('details.help, body[data-app-menu]')) return;
@@ -1261,6 +1506,7 @@ window.Tools = (function () {
     const installEl = setupInstall();
     const shareEl = setupShare();
     const settingsEl = setupSettings(appParts);
+    const profilesEl = profilesOn ? setupProfiles() : null;
     menuEl = document.createElement('dialog');
     menuEl.className = 'menu-sheet'; menuEl.id = 'appMenu';
     menuEl.setAttribute('aria-labelledby', 'appMenuTitle');
@@ -1270,7 +1516,7 @@ window.Tools = (function () {
     const body = menuEl.querySelector('.menu-body');
     const group = document.createElement('div');
     group.className = 'menu-group menu-std'; // the standard list (settings, data, help, share, install)
-    for (const std of [{ el: settingsEl, icon: 'settings' }, { el: data, icon: 'database' }, { el: help, icon: 'help-circle' }, { el: shareEl, icon: 'share' }, { el: installEl, icon: 'device-mobile-down' }]) {
+    for (const std of [{ el: profilesEl, icon: 'users-group' }, { el: settingsEl, icon: 'settings' }, { el: data, icon: 'database' }, { el: help, icon: 'help-circle' }, { el: shareEl, icon: 'share' }, { el: installEl, icon: 'device-mobile-down' }]) {
       if (!std.el) continue;
       std.el.classList.add('menu-page');
       group.append(std.el);
@@ -1581,6 +1827,7 @@ window.Tools = (function () {
      JS errors, unhandled rejections and console warnings/errors are logged automatically. */
   const diagLines = [];
   const diagInfos = [];
+  if (profilesOn) diagInfos.push(() => ({ profiles: profilesState().list.length, profileActive: profileId ? 'other' : 'default' }));
   function diagStr(x) {
     if (typeof x === 'string') return x;
     if (x instanceof Error || (x && typeof x === 'object' && 'name' in x && 'message' in x)) return `${x.name}: ${x.message}`;
@@ -1651,7 +1898,7 @@ window.Tools = (function () {
 
   return {
     $, load, save, remove, toast, undo, confirm: confirmAsk, prompt: promptAsk, esc, icon, copyText, fmt, parseNum, takeSharedFile, takeSharedFiles, takeSharedText, handOff, fileHandle, shortcut, badge, vibrate,
-    randomInt, random, uid, clamp, reducedMotion, canShareFile, download: downloadFile, canvasBlob, undoKeys,
+    randomInt, random, uid, clamp, reducedMotion, canShareFile, share, fmtSize, download: downloadFile, canvasBlob, undoKeys,
     audio: { context: audioContext, unlock: audioUnlock, ready: audioReady, tone },
     wakeLock: { hold: wakeHold, release: wakeRelease, active: () => !!wakeSentinel, supported: wakeSupported, reasons: () => [...wakeReasons] },
     i18n, t, lang: () => lang, setLang, locale, onLang, applyI18n, i18nMissing, LANG_KEY,
@@ -1662,6 +1909,12 @@ window.Tools = (function () {
     keep: { supported: keepSupported, put: keepPut, putJson: keepPutJson, get: keepGet, json: keepJson, remove: keepRemove, clear: keepClear, names: keepNames },
     fullscreen: { supported: fsSupported, active: fsActive, system: fsSystem, enter: fsEnter, exit: fsExit, toggle: fsToggle, onChange: fsOnChange },
     data: { exportData, validateBackup, importData, clearData, keys: ownKeys, prefixes: storagePrefixes, appId },
+    profiles: { enabled: profilesOn, key: profileKey, KEY: PROFILES_KEY,
+      active: () => ({ id: profileId, name: profileName(profilesState(), profileId),
+        cloud: !!profileId && !!(profilesState().list.find(p => p.id === profileId) || {}).cloud }),
+      list: () => profilesState().list, activeIn: id => Object.keys(profilesState().active).filter(app => profilesState().active[app] === id),
+      defaultName: () => t('prof.default'), create: profileCreate, rename: profileRename, remove: profileRemove,
+      render: () => { if (renderProfiles) renderProfiles(); }, setShared, switchTo: id => switchProfileTo(id), MAX: MAX_PROFILES, MAX_NAME: MAX_PROFILE_NAME },
     diag: { log: diagLog, info: fn => { diagInfos.push(fn); }, text: diagText },
   };
 })();

@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Glockenwurf</title>
+<meta name="description" content="Mit dem Federkatapult Tonkugeln auf wacklige Türme schießen, bis jede Glocke geläutet hat – 15 Level mit Holz, Glas und Stein, vier Kugelarten und bis zu drei Sterne je Level.">
+<meta name="tool:tags" content="Freizeit, Spiele, Kinder">
+<meta name="tool:features" content="Vollbild, KI-Agent">
+<meta name="tool:webmcp" content="get_state, start_level, shoot">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann Level, Sterne und den Spielstand lesen, ein Level starten und mit Winkel und Kraft schießen.">
+<meta name="tool:webmcp-help-en" content="An AI agent can read the levels, stars and the state of the game, start a level and shoot with an angle and a power.">
+<meta name="tool:icon" content="bell-school">
+<meta name="tool:color" content="#8a4a0f">
+<meta name="tool:short-name" content="Glockenwurf">
+<meta name="tool:title-en" content="Bell Toss">
+<meta name="tool:description-en" content="Shoot clay balls from a spring catapult at rickety towers until every bell has rung – 15 levels of wood, glass and stone, four kinds of balls and up to three stars per level.">
+<meta name="tool:short-name-en" content="Bell Toss">
+<meta name="tool:storage" content="bell-toss.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Glockenwurf">
+<meta name="theme-color" content="#8a4a0f">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+:root{--accent:#8a4a0f;--accent-text:#ffffff;
+  --sky:#a9cfe0;--sky-2:#fbe9cf;--disc:#fff6da;--hill:#a9bfa8;--hill-2:#7f9f86;--ground:#6b5a3e;--grass:#5b7d3c;--rock:#7d7a76;--rock-2:#5f5c59;
+  --wood:#c08a4e;--wood-2:#7d5225;--glass:rgba(150,215,225,.6);--glass-2:#3f8c9c;--stone:#a7a4a0;--stone-2:#6b6763;
+  --bell:#8d8a7c;--bell-2:#4c4a40;--rung:#f2b632;--rung-2:#8f5d00;--gun:#a5562a;--gun-2:#4d2a18;--dots:#3a2a1c;
+  --aim:#c0182b;--clay:#c4552d;--trio:#6a4bb0;--iron:#3b434d;--rubber:#c22f6f}
+@media (prefers-color-scheme: dark){:root{--accent:#f0b264;--accent-text:#2a1602;
+  --sky:#10182e;--sky-2:#3a2f4e;--disc:#f3ebcf;--hill:#262c49;--hill-2:#1d2a38;--ground:#2b241c;--grass:#3c5a34;--rock:#5d5a63;--rock-2:#403d47;
+  --wood:#a87543;--wood-2:#5d3b1b;--glass:rgba(120,200,215,.45);--glass-2:#8fdbe8;--stone:#85828a;--stone-2:#4e4b54;
+  --bell:#8a8a94;--bell-2:#c9c9d2;--rung:#ffcb4d;--rung-2:#fff0c2;--gun:#c06a38;--gun-2:#e0a77c;--dots:#f3ebcf;
+  --aim:#ff6b6b;--clay:#e0764c;--trio:#a68bea;--iron:#9aa6b4;--rubber:#f0689f}}
+main{display:flex;flex-direction:column}
+.game-hud{gap:12px}
+.game-hud p{font-variant-numeric:tabular-nums}
+.game-hud .rung{display:flex;align-items:center;gap:4px;font-weight:700}
+.game-hud .aim{flex:1;text-align:end;color:var(--muted);font-size:14px}
+.field{position:relative;flex:1;min-height:200px;overflow:hidden}
+.field canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;
+  -webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.field canvas:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+/* Aiming with the thumb: arc slider and shoot button; on a phone held sideways in a column at the right */
+.pad{display:flex;align-items:center;gap:16px;width:100%;max-width:640px;margin-inline:auto;
+  padding:8px max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+.pad .arc{flex:1;min-width:0}
+.pad .arc>div{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--muted)}
+.pad .arc label{font-weight:600;color:var(--text)}
+.pad .btn{min-height:56px;min-width:128px;font-size:17px}
+.play{flex:1;min-height:0;display:flex;flex-direction:column}
+@media (orientation:landscape) and (max-height:500px){
+  .play{flex-direction:row}
+  .pad{flex:none;width:176px;flex-direction:column;justify-content:flex-end;align-items:stretch;margin:0}
+  .pad .arc{flex:none}
+}
+.tip{position:absolute;inset-inline:12px;top:12px;margin-inline:auto;width:fit-content;max-width:440px;padding:8px 14px;border-radius:12px;font-size:15px;text-align:center;
+  background:color-mix(in srgb,var(--surface) 92%,transparent);pointer-events:none}
+.game-panel{width:min(320px,calc(100% - 32px));max-height:calc(100% - 16px);background:var(--surface)}
+.stars{display:flex;justify-content:center;gap:4px;color:var(--border)}
+.stars .ic{width:40px;height:40px}
+.stars .on{color:var(--rung);fill:currentColor}
+#levelTiles{grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}
+#levelTiles .no{font-size:20px;font-weight:700}
+#levelTiles .stars .ic{width:16px;height:16px;color:inherit;opacity:.35}
+#levelTiles .stars .on{color:inherit;opacity:1}
+#levelTiles .stars{color:inherit;gap:1px}
+</style>
+</head>
+<body class="stage" data-fullscreen-button>
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Glockenwurf</span></h1>
+  <div class="stage-actions">
+    <button type="button" class="head-btn" id="btnRestart" aria-label="Level neu beginnen" title="Level neu beginnen" data-i18n-attr="aria-label:restart; title:restart"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#restore"/></svg></button>
+  </div>
+</header>
+<main>
+  <div class="game-hud">
+    <button type="button" class="btn" id="btnLevels" aria-haspopup="dialog"><span id="levelName"></span><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-down"/></svg></button>
+    <p class="rung" id="hudBells" role="img"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#bell"/></svg><span id="hudCount"></span></p>
+    <p class="aim" id="hudAim"></p>
+  </div>
+  <div class="play">
+  <section class="field" id="field" aria-label="Spielfeld" data-i18n-attr="aria-label:fieldL" data-phase="aim">
+    <canvas id="cv" tabindex="0" role="img" aria-label="Federkatapult und Türme mit Glocken" data-i18n-attr="aria-label:cvLabel"></canvas>
+    <p class="sr-only" id="status" role="status"></p>
+    <p class="tip" id="tip"></p>
+    <div class="game-panel" id="panel" hidden>
+      <h2 id="panelTitle"></h2>
+      <div class="stars" id="panelStars" role="img"></div>
+      <p id="panelText"></p>
+      <button type="button" class="btn primary block" id="btnNext"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-skip-forward"/></svg><span data-i18n="next">Nächstes Level</span></button>
+      <button type="button" class="btn block" id="btnAgain"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#restore"/></svg><span data-i18n="again">Nochmal</span></button>
+    </div>
+  </section>
+  <div class="pad" role="group" aria-label="Zielen" data-i18n-attr="aria-label:padL">
+    <div class="arc">
+      <div><span data-i18n="arcLow">flach</span><label for="arc" data-i18n="arc">Bogen</label><span data-i18n="arcHigh">hoch</span></div>
+      <input type="range" id="arc" min="0" max="100" step="1" value="30">
+    </div>
+    <button type="button" class="btn primary" id="btnShoot"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#target"/></svg><span id="shootLabel">Schießen</span></button>
+  </div>
+  </div>
+</main>
+<dialog class="dialog" id="levelDialog" aria-labelledby="h-levels">
+  <div class="dialog-head"><h2 id="h-levels" data-i18n="levelsH">Level wählen</h2><button type="button" class="head-btn" data-close aria-label="Schließen" title="Schließen" data-i18n-attr="aria-label:close; title:close"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg></button></div>
+  <div class="dialog-body"><div class="tiles" id="levelTiles"></div></div>
+</dialog>
+
+<section class="card" data-menu data-icon="settings" aria-labelledby="h-settings">
+  <h2 id="h-settings" data-i18n="settingsH">Einstellungen</h2>
+  <label class="check"><input type="checkbox" id="optGuide"><span data-i18n="guide">Ganze Flugbahn bis zum Ziel zeigen</span></label>
+  <label class="check"><input type="checkbox" id="optSound"><span data-i18n="sound">Töne</span></label>
+  <label class="check"><input type="checkbox" id="optVibrate"><span data-i18n="vibrate">Vibrieren, wenn eine Glocke läutet</span></label>
+</section>
+<div class="menu-list" data-menu>
+  <button type="button" id="btnClearStars" class="danger"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="clearStars">Sterne löschen</span></button>
+</div>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+  <div data-lang="de">
+  <p>In jedem Level stehen oder hängen Glocken zwischen wackligen Bauten. Schieße mit dem Federkatapult, bis jede einmal geläutet hat. Eine Glocke läutet, wenn etwas kräftig genug dagegen stößt – eine Kugel, ein fallender Balken – oder wenn sie selbst herunterfällt. Geläutete Glocken leuchten golden.</p>
+  <h3>Spielen</h3>
+  <ul>
+    <li><b>Treffpunkt:</b> auf dem Spielfeld dorthin tippen, wo die Kugel treffen soll. Zum Feineinstellen irgendwo auf dem Feld ziehen: Das Zielkreuz wandert mit, ohne dass der Finger es verdeckt. Es bleibt immer dort, wo die Kugel hinkommt.</li>
+    <li><b>Bogen:</b> Der Regler unten bestimmt, ob die Kugel flach und hart oder hoch im Bogen zum selben Treffpunkt fliegt – hoch kommt sie über Mauern. Die Punkte zeigen die Flugbahn; sie rechnen nicht mit Hindernissen auf dem Weg.</li>
+    <li><b>Schießen:</b> erst der Knopf schießt, vorher kannst du beliebig nachstellen. Die Linie des letzten Schusses bleibt zum Vergleichen stehen.</li>
+    <li><b>Tasten:</b> Pfeile verschieben den Treffpunkt, Plus/Minus ändern den Bogen, die Leertaste schießt (vorher einmal das Spielfeld anklicken).</li>
+    <li><b>Kugeln:</b> <em>Ton</em> ist der Alleskönner. <em>Drilling</em> zerfällt in drei kleine Kugeln, wenn du im Flug „Aufteilen“ oder das Spielfeld antippst (oder die Leertaste drückst). <em>Eisen</em> ist schwer und fliegt kürzer, räumt aber Holz und Stein weg. <em>Gummi</em> prallt stark ab, auch um Ecken.</li>
+    <li><b>Material:</b> Glas bricht leicht, Holz bei einem kräftigen Treffer, Stein gar nicht – er lässt sich nur umwerfen. Dunkler Fels ist fest.</li>
+    <li><b>Sterne:</b> drei, wenn du mit der im Level genannten Zahl an Kugeln auskommst, für jede weitere einen weniger, mindestens einen. Alle Level sind von Anfang an offen.</li>
+    <li>Quer gehalten ist auf dem Handy alles größer.</li>
+  </ul>
+  <h3>Gespeichert</h3>
+  <p>Sterne, das zuletzt gespielte Level und Einstellungen bleiben nur in diesem Browser (sichern und übertragen unter „Daten sichern“), nicht der laufende Versuch. Nichts wird an einen Server geschickt; die App läuft auch offline.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>In every level bells stand or hang among rickety buildings. Shoot with the spring catapult until each has rung once. A bell rings when something knocks against it hard enough – a ball, a falling beam – or when it falls down itself. Bells that have rung glow golden.</p>
+  <h3>How to play</h3>
+  <ul>
+    <li><b>Target:</b> tap the field where the ball should hit. To fine-tune, drag anywhere on the field: the crosshair moves along without your finger covering it. It always stays where the ball can get.</li>
+    <li><b>Arc:</b> the slider at the bottom decides whether the ball flies flat and hard or in a high arc to the same target – high gets it over walls. The dots show the flight path; they ignore obstacles on the way.</li>
+    <li><b>Shooting:</b> only the button shoots, so you can adjust as long as you like. The line of the last shot stays for comparison.</li>
+    <li><b>Keys:</b> arrows move the target, plus/minus change the arc, Space shoots (click the field once first).</li>
+    <li><b>Balls:</b> <em>Clay</em> is the all-rounder. <em>Triplet</em> splits into three small balls when you tap “Split” or the field in flight (or press Space). <em>Iron</em> is heavy and flies less far, but clears wood and stone out of the way. <em>Rubber</em> bounces a lot, around corners too.</li>
+    <li><b>Materials:</b> glass breaks easily, wood with a hard hit, stone never – it can only be knocked over. Dark rock is fixed.</li>
+    <li><b>Stars:</b> three if you manage with the number of balls named in the level, one less for each further ball, at least one. All levels are open from the start.</li>
+    <li>On a phone everything is bigger when you hold it sideways.</li>
+  </ul>
+  <h3>Stored</h3>
+  <p>Stars, the level played last and settings stay only in this browser (back them up or move them under “Back up data”), not the running attempt. Nothing is sent to a server; the app also works offline.</p>
+  </div>
+  <!-- vibrate:start -->
+  <div data-lang="de">
+  <h3>Vibration</h3>
+  <ul>
+    <li>Android zählt kurze Vibrationen (bis 1 Sekunde), wie diese App sie nutzt, zum haptischen Feedback. Spürst du nichts, in den Einstellungen unter <em>Ton &amp; Vibration → Vibration &amp; haptisches Feedback</em> den Regler <em>Haptisches Feedback</em> (je nach Handy „Berührungsfeedback“) über null stellen. Auch Lautlos-, Nicht-stören- und Energiesparmodus können Vibration abschalten.</li>
+    <li>Ausprobieren lässt es sich mit <a href="../sensors/?shortcut=vibe">Handy-Sensoren → Vibration testen</a>. iPhone und iPad können im Browser nicht vibrieren.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Vibration</h3>
+  <ul>
+    <li>Android counts short vibrations (up to 1 second), as this app uses them, as haptic feedback. If you feel nothing, open the settings under <em>Sound &amp; vibration → Vibration &amp; haptics</em> and move the <em>Haptic feedback</em> slider (on some phones “Touch feedback”) above zero. Silent, do-not-disturb and battery saver mode can switch vibration off too.</li>
+    <li>You can try it with <a href="../sensors/?shortcut=vibe">Phone Sensors → Vibration test</a>. iPhone and iPad cannot vibrate in the browser.</li>
+  </ul>
+  </div>
+  <!-- vibrate:end -->
+  <!-- fullscreen:start -->
+  <div data-lang="de">
+  <h3>Vollbild</h3>
+  <ul>
+    <li>Das Symbol oben in der Kopfleiste schaltet das Vollbild ein und wieder aus – dann verschwinden Status-, Navigations- und Adressleiste. Das funktioniert auch auf Tablets ohne Zurück-Geste. Ist die Kopfleiste ausgeblendet (etwa während eines Spiels), erst pausieren bzw. auf den Bildschirm tippen.</li>
+    <li>Außerdem beenden die Zurück-Geste und am Computer die Escape-Taste das Vollbild. Als App installiert startet sie gleich ohne Leisten; dann gibt es nichts umzuschalten.</li>
+    <li>iPhone: Safari erlaubt Webseiten kein Vollbild. Zum Home-Bildschirm hinzugefügt zeigt die App aber keine Safari-Leisten.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Full screen</h3>
+  <ul>
+    <li>The icon at the top of the header turns full screen on and off again – status, navigation and address bar disappear. This also works on tablets without a back gesture. If the header is hidden (during a game, say), pause first or tap the screen.</li>
+    <li>The back gesture and, on a computer, the Escape key end full screen too. Installed as an app, it starts without bars right away; then there is nothing to switch.</li>
+    <li>iPhone: Safari does not allow full screen for web pages. Added to the home screen, the app shows no Safari bars, though.</li>
+  </ul>
+  </div>
+  <!-- fullscreen:end -->
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann Level, Sterne und den Spielstand lesen, ein Level starten und mit Winkel und Kraft schießen. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can read the levels, stars and the state of the game, start a level and shoot with an angle and a power. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version 5fa308fc6e8a</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script src="engine.js"></script>
+<script src="levels.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

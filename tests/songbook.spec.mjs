@@ -390,8 +390,9 @@ CDEF|
     await expect(page.locator('#edBy')).toHaveValue('trad.');
     // B in F major is B flat; F2- ties into the next bar
     await expect(page.locator('#edMelody')).toHaveValue('C4 | A4 F4:2 | A4 F4:2~ | F4 G4:.5 A4:.5 Bb4 | C5:2 r');
-    await expect(page.locator('#edLyrics')).toHaveValue("Kuck-uck, Kuck-uck _ ruft's aus dem Wald\n\nzwei-te Stro-phe, hier");
-    await expect(page.locator('#edCheck')).toHaveText('✓ 5 Takte, 10 Noten\nStrophe 1: 9 Silben für 10 Noten\nStrophe 2: 5 Silben für 10 Noten');
+    // A tied note has no syllable in ABC: it holds the one before ("hier" over F2-|F)
+    await expect(page.locator('#edLyrics')).toHaveValue("Kuck-uck, Kuck-uck _ ruft's aus dem Wald\n\nzwei-te Stro-phe, hier _");
+    await expect(page.locator('#edCheck')).toHaveText('✓ 5 Takte, 10 Noten\nStrophe 1: 9 Silben für 10 Noten\nStrophe 2: 6 Silben für 10 Noten');
     await page.click('#edSave');
     await expect(page.locator('#songTitle')).toHaveText('Kuckuck');
     await expect(score(page)).toHaveAttribute('data-notes', '11');

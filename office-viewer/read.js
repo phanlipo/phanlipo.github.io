@@ -13,8 +13,8 @@ O.FORMATS = {
 
 O.detect = async function (bytes, name) {
   const lower = String(name || '').toLowerCase();
-  if (O.isZip(bytes)) {
-    const zip = O.openZip(bytes);
+  if (await Zip.is(new Blob([bytes]))) {
+    const zip = await O.openZip(bytes);
     if (zip.has('word/document.xml') || zip.names().some(n => /^word\/document\d*\.xml$/i.test(n))) return { format: 'docx', zip };
     if (zip.has('xl/workbook.xml') || zip.names().some(n => /^xl\/workbook.*\.xml$/i.test(n))) return { format: 'xlsx', zip };
     if (zip.has('ppt/presentation.xml')) return { format: 'pptx', zip };

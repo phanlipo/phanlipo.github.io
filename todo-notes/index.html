@@ -6,24 +6,26 @@
 <meta name="color-scheme" content="light dark">
 <!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
 <title>To-dos &amp; Notizen</title>
-<meta name="description" content="Listen zum Abhaken, freie Notizen und Fotos mit Text – mit Suche, Anheften und Teilen. Bleibt nur auf dem Gerät.">
+<meta name="description" content="Listen zum Abhaken, freie Notizen, Fotos und angehängte Dateien wie Logs oder Skripte – mit Suche, Anheften und Teilen. Bleibt auf dem Gerät oder wird in einem geteilten Profil mit anderen abgeglichen.">
 <meta name="tool:tags" content="Alltag, Werkzeug">
 <meta name="tool:features" content="Teilen an App, KI-Agent">
 <meta name="tool:webmcp" content="list_notes, add_note, add_items, check_item">
-<meta name="tool:webmcp-help" content="Ein KI-Agent kann Notizen und Listen lesen und durchsuchen, neue anlegen, Einträge zu einer Liste hinzufügen und Einträge abhaken. Bilder sieht er nicht, löschen kann er nichts.">
-<meta name="tool:webmcp-help-en" content="An AI agent can read and search notes and lists, create new ones, add entries to a list and tick entries off. It does not see pictures and cannot delete anything.">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann Notizen und Listen lesen und durchsuchen, neue anlegen, Einträge zu einer Liste hinzufügen und Einträge abhaken – in einem geteilten Profil nur lesen. Bilder und den Inhalt angehängter Dateien sieht er nicht (nur deren Namen), löschen kann er nichts.">
+<meta name="tool:webmcp-help-en" content="An AI agent can read and search notes and lists, create new ones, add entries to a list and tick entries off – in a shared profile only read. It does not see pictures or the content of attached files (only their names) and cannot delete anything.">
 <meta name="tool:icon" content="checklist">
 <meta name="tool:color" content="#b45309">
 <meta name="tool:short-name" content="To-dos">
 <meta name="tool:title-en" content="To-dos &amp; Notes">
-<meta name="tool:description-en" content="Checklists to tick off, free notes and photos with text – with search, pinning and sharing. Stays on your device.">
+<meta name="tool:description-en" content="Checklists to tick off, free notes, photos and attached files such as logs or scripts – with search, pinning and sharing. Stays on your device, or is matched with others in a shared profile.">
 <meta name="tool:short-name-en" content="To-dos">
 <meta name="tool:storage" content="todo-notes.">
-<meta name="tool:share-target" content="image/*, .jpg, .jpeg, .png, .webp, .heic, .heif">
+<meta name="tool:profiles" content="true">
+<meta name="tool:cloud" content="notes: Notizen &amp; Listen | Notes &amp; lists (all)">
+<meta name="tool:share-target" content="image/*, text/*, application/*, .jpg, .jpeg, .png, .webp, .heic, .heif, .txt, .log">
 <meta name="tool:shortcuts" content="list: list-check: Neue Liste | New list; note: notes: Neue Notiz | New note">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-n56CwTtIbiKxx+2+zH/FPds3uAp5s2r5nZCi9omi+0k='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-KXlmckd+TK3Xtx6x0GwUFEVwL+d/8qAq1dQ838QrndQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tysoyarvdaqlgpxkiixs.supabase.co wss://tysoyarvdaqlgpxkiixs.supabase.co; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -35,7 +37,7 @@
 :root{--accent:#b45309;--accent-text:#ffffff;--page-width:1100px}
 @media (prefers-color-scheme: dark){:root{--accent:#fbbf24;--accent-text:#2a1a03}}
 main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;gap:12px}
-.new-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.new-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .new-row>.btn{min-height:48px;padding-inline:8px}
 .find{display:grid;gap:8px;margin-block-start:12px}
 .find .form-field{margin:0}
@@ -63,6 +65,11 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
 .note-sum{display:flex;align-items:center;gap:6px;margin:0;padding:0 12px 10px;color:var(--muted);font-size:13px}
 .note-sum .ic{width:16px;height:16px}
 .note-sum.all-done{color:var(--ok)}
+.note-files{display:grid;gap:2px;padding:0 12px 10px;color:var(--muted);font-size:13px}
+.note-files>span{display:flex;align-items:center;gap:6px;min-width:0}
+.note-files .ic{flex:none;width:16px;height:16px}
+.note-files .fn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.note-open>.note-files:first-child{padding-block-start:10px}
 .empty-hint{margin:0}
 /* Editor */
 #editor .dialog-body{gap:12px}
@@ -74,6 +81,8 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
 .ed-imgs button{display:block;width:100%;aspect-ratio:1;margin:0;padding:0;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--surface-2);cursor:pointer}
 .ed-imgs button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .ed-imgs img{display:block;width:100%;height:100%;object-fit:cover}
+.ed-files:empty{display:none}
+.ed-files>li>.ic{flex:none;color:var(--accent)}
 .ed-items{list-style:none;margin:0;padding:0;display:grid}
 .ed-items>li{display:flex;align-items:center;gap:4px;min-width:0;border-block-end:1px solid var(--border)}
 .ed-items>li:last-child{border-block-end:0}
@@ -99,23 +108,30 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
 .ed-tools{flex:none;border-block-start:1px solid var(--border);padding:2px 8px}
 #viewer .dialog-body{place-items:center}
 #viewer img{display:block;max-width:100%;max-height:65dvh;object-fit:contain;border-radius:8px}
-#viewer .toolbar{flex:none;border-block-start:1px solid var(--border);padding:2px 8px max(2px,env(safe-area-inset-bottom))}
+#viewer .toolbar,#fileView .toolbar{flex:none;border-block-start:1px solid var(--border);padding:2px 8px max(2px,env(safe-area-inset-bottom))}
+#fvH{overflow-wrap:anywhere}
+.file-text{margin:0;padding:10px 12px;max-height:60dvh;overflow:auto;background:var(--surface-2);border:1px solid var(--border);border-radius:8px;font-family:var(--mono);font-size:13px;line-height:1.4;white-space:pre;tab-size:4}
+.file-text:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 </style>
 </head>
 <body>
 <header>
   <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">To-dos &amp; Notizen</span></h1>
-  <p class="sub" data-i18n="sub">Listen, Notizen und Fotos – nur auf deinem Gerät</p>
+  <p class="sub" data-i18n="sub">Listen, Notizen, Fotos und Dateien an einem Ort</p>
 </header>
 
 <main>
+  <!-- Profiles (common.js): "Profil: …", shown once there is more than the default profile; cloud.js adds the match state -->
+  <div class="row" data-profile-switch hidden></div>
   <section class="card" aria-label="Neu" data-i18n-attr="aria-label:newH">
     <div class="new-row">
       <button type="button" class="btn primary" id="btnNewList"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#list-check"/></svg><span data-i18n="newList">Liste</span></button>
       <button type="button" class="btn" id="btnNewNote"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#notes"/></svg><span data-i18n="newNote">Notiz</span></button>
       <button type="button" class="btn" id="btnNewPhoto"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#photo-plus"/></svg><span data-i18n="newPhoto">Foto</span></button>
+      <button type="button" class="btn" id="btnNewFile" aria-label="Notiz mit Datei" title="Notiz mit Datei" data-i18n-attr="aria-label:newFileLong;title:newFileLong"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#paperclip"/></svg><span data-i18n="newFile">Datei</span></button>
     </div>
     <input type="file" id="pickNew" accept="image/*,.heic,.heif" multiple hidden>
+    <input type="file" id="pickNewFile" multiple hidden>
     <div class="find" id="find" hidden>
       <div class="form-field"><label for="q" data-i18n="search">Suchen</label><input type="search" id="q" maxlength="200" autocomplete="off"></div>
       <div class="chips" role="group" aria-label="Anzeigen" data-i18n-attr="aria-label:show" id="filter">
@@ -123,6 +139,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
         <button type="button" aria-pressed="false" data-filter="list" data-i18n="f.list">Listen</button>
         <button type="button" aria-pressed="false" data-filter="text" data-i18n="f.text">Notizen</button>
         <button type="button" aria-pressed="false" data-filter="img" data-i18n="f.img">Mit Bild</button>
+        <button type="button" aria-pressed="false" data-filter="file" data-i18n="f.file">Mit Datei</button>
         <button type="button" aria-pressed="false" data-filter="open" data-i18n="f.open">Offene To-dos</button>
       </div>
     </div>
@@ -132,7 +149,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
     <div class="notes-head"><h2 id="h-notes" data-i18n="notesH">Meine Notizen</h2><span class="muted" id="count" role="status"></span></div>
     <div class="empty-state" id="empty">
       <svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#checklist"/></svg>
-      <p id="emptyText" data-i18n="empty">Noch keine Notizen. Oben eine Liste, eine Notiz oder ein Foto anlegen.</p>
+      <p id="emptyText" data-i18n="empty">Noch keine Notizen. Oben eine Liste, eine Notiz, ein Foto oder eine Datei anlegen.</p>
     </div>
     <ul class="notes" id="notes"></ul>
   </section>
@@ -143,6 +160,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
   <div class="dialog-body">
     <div class="form-field"><label for="edTitle" data-i18n="ed.title">Titel</label><input type="text" id="edTitle" maxlength="200" autocomplete="off"></div>
     <ul class="ed-imgs" id="edImgs"></ul>
+    <ul class="list-rows ed-files" id="edFiles" aria-label="Angehängte Dateien" data-i18n-attr="aria-label:ed.files"></ul>
     <div class="form-field" id="edTextBox"><label for="edText" data-i18n="ed.text">Text</label><textarea id="edText" maxlength="20000"></textarea></div>
     <div id="edListBox">
       <ul class="ed-items" id="edOpen"></ul>
@@ -157,6 +175,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
   <div class="toolbar ed-tools">
     <button type="button" id="edKind"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#align-left"/></svg><span class="tb-label" id="edKindLabel">Als Text</span></button>
     <button type="button" id="edAddImg" aria-label="Bild hinzufügen" title="Bild hinzufügen" data-i18n-attr="aria-label:ed.addImgLong;title:ed.addImgLong"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#photo-plus"/></svg><span class="tb-label" data-i18n="ed.addImg">Bild</span></button>
+    <button type="button" id="edAddFile" aria-label="Datei anhängen" title="Datei anhängen" data-i18n-attr="aria-label:ed.addFileLong;title:ed.addFileLong"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#paperclip"/></svg><span class="tb-label" data-i18n="ed.addFile">Datei</span></button>
     <button type="button" id="edPin" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#pin"/></svg><span class="tb-label" data-i18n="ed.pin">Anheften</span></button>
     <button type="button" id="edCopy" aria-label="Text kopieren" title="Text kopieren" data-i18n-attr="aria-label:ed.copyLong;title:ed.copyLong"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#copy"/></svg><span class="tb-label" data-i18n="ed.copy">Kopieren</span></button>
     <button type="button" id="edShare" aria-label="Notiz teilen" title="Notiz teilen" data-i18n-attr="aria-label:ed.shareLong;title:ed.shareLong" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#share"/></svg><span class="tb-label" data-i18n="ed.share">Teilen</span></button>
@@ -164,6 +183,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
   </div>
   <div class="dialog-actions"><button type="button" class="btn primary" data-close><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#check"/></svg><span data-i18n="ed.done">Fertig</span></button></div>
   <input type="file" id="pickImg" accept="image/*,.heic,.heif" multiple hidden>
+  <input type="file" id="pickFile" multiple hidden>
 </dialog>
 
 <dialog class="dialog wide" id="viewer" aria-labelledby="vwH">
@@ -175,6 +195,21 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
     <button type="button" id="vwSave"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg><span class="tb-label" data-i18n="vw.save">Speichern</span></button>
     <button type="button" id="vwDelete" class="danger" aria-label="Bild löschen" title="Bild löschen" data-i18n-attr="aria-label:vw.deleteLong;title:vw.deleteLong"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span class="tb-label" data-i18n="ed.delete">Löschen</span></button>
     <button type="button" id="vwNext" aria-label="Nächstes Bild" title="Nächstes Bild" data-i18n-attr="aria-label:vw.next;title:vw.next"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-right"/></svg><span class="tb-label" data-i18n="vw.nextShort">Weiter</span></button>
+  </div>
+</dialog>
+
+<dialog class="dialog wide" id="fileView" aria-labelledby="fvH">
+  <div class="dialog-head"><h2 id="fvH">Datei</h2><button type="button" class="head-btn" data-close aria-label="Schließen" title="Schließen" data-i18n-attr="aria-label:close;title:close"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg></button></div>
+  <div class="dialog-body">
+    <p class="ed-meta" id="fvMeta"></p>
+    <pre class="file-text" id="fvText" tabindex="0" aria-label="Inhalt" data-i18n-attr="aria-label:fv.content" hidden></pre>
+    <p class="notice" id="fvNote" hidden></p>
+  </div>
+  <div class="toolbar">
+    <button type="button" id="fvCopy" aria-label="Inhalt kopieren" title="Inhalt kopieren" data-i18n-attr="aria-label:fv.copyLong;title:fv.copyLong"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#copy"/></svg><span class="tb-label" data-i18n="ed.copy">Kopieren</span></button>
+    <button type="button" id="fvShare" aria-label="Datei teilen" title="Datei teilen" data-i18n-attr="aria-label:fv.shareLong;title:fv.shareLong" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#share"/></svg><span class="tb-label" data-i18n="ed.share">Teilen</span></button>
+    <button type="button" id="fvSave" aria-label="Datei speichern" title="Datei speichern" data-i18n-attr="aria-label:fv.saveLong;title:fv.saveLong"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg><span class="tb-label" data-i18n="vw.save">Speichern</span></button>
+    <button type="button" id="fvDelete" class="danger" aria-label="Datei löschen" title="Datei löschen" data-i18n-attr="aria-label:fv.deleteLong;title:fv.deleteLong"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span class="tb-label" data-i18n="ed.delete">Löschen</span></button>
   </div>
 </dialog>
 
@@ -194,36 +229,40 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
 <details class="help card">
   <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
   <div data-lang="de">
-  <p>Einkaufszettel, Packlisten, Ideen, ein Foto vom Parkplatz mit ein paar Worten dazu: Listen zum Abhaken, freie Notizen und Bilder mit Text an einem Ort.</p>
+  <p>Einkaufszettel, Packlisten, Ideen, ein Foto vom Parkplatz mit ein paar Worten dazu, ein Log oder Skript zu einer Aufgabe: Listen zum Abhaken, freie Notizen, Bilder und Dateien mit Text an einem Ort.</p>
   <h3>Bedienung</h3>
   <ul>
-    <li><strong>Liste</strong> legt eine Liste zum Abhaken an, <strong>Notiz</strong> eine Notiz mit freiem Text, <strong>Foto</strong> eine Notiz mit einem oder mehreren Bildern (auf dem Handy auch direkt mit der Kamera). Jede Notiz kann einen Titel, Text bzw. Einträge und Bilder haben.</li>
+    <li><strong>Liste</strong> legt eine Liste zum Abhaken an, <strong>Notiz</strong> eine Notiz mit freiem Text, <strong>Foto</strong> eine Notiz mit einem oder mehreren Bildern (auf dem Handy auch direkt mit der Kamera), <strong>Datei</strong> eine Notiz mit angehängten Dateien. Jede Notiz kann einen Titel, Text bzw. Einträge, Bilder und Dateien haben.</li>
     <li>In der Liste: neuen Eintrag schreiben und <em>Enter</em> drücken – das Feld bleibt für den nächsten Eintrag offen. Mehrere Zeilen auf einmal einfügen ergibt mehrere Einträge. Abgehakte Einträge wandern nach unten unter <em>Erledigt</em>.</li>
     <li><strong>Umsortieren:</strong> offenen Eintrag am Griff links (sechs Punkte) festhalten und nach oben oder unten ziehen. Mit der Tastatur: Griff wählen und <em>↑</em>/<em>↓</em> drücken, im Textfeld <em>Alt + ↑</em>/<em>↓</em>.</li>
     <li>In der Übersicht lassen sich offene Einträge direkt abhaken; ein versehentlicher Haken lässt sich mit <em>Rückgängig</em> zurücknehmen.</li>
-    <li>Im Bearbeiten-Fenster unten: <em>Als Text</em> bzw. <em>Als Liste</em> wandelt um (jede Zeile wird ein Eintrag und umgekehrt), <em>Bild</em> fügt Bilder hinzu (auch per Einfügen aus der Zwischenablage), <em>Anheften</em> hält die Notiz oben, <em>Kopieren</em>/<em>Teilen</em> gibt sie als Text weiter (Listen mit <code>- [ ]</code> und <code>- [x]</code>), <em>Löschen</em> entfernt sie (mit Rückgängig).</li>
+    <li>Im Bearbeiten-Fenster unten: <em>Als Text</em> bzw. <em>Als Liste</em> wandelt um (jede Zeile wird ein Eintrag und umgekehrt), <em>Bild</em> fügt Bilder hinzu (auch per Einfügen aus der Zwischenablage), <em>Datei</em> hängt Dateien an, <em>Anheften</em> hält die Notiz oben, <em>Kopieren</em>/<em>Teilen</em> gibt sie als Text weiter (Listen mit <code>- [ ]</code> und <code>- [x]</code>), <em>Löschen</em> entfernt sie (mit Rückgängig).</li>
     <li>Ein Bild antippen zeigt es groß – dort lässt es sich speichern, teilen oder aus der Notiz löschen.</li>
+    <li><strong>Dateien</strong> (Logs, Skripte, Konfigurationen, PDFs …, je Datei bis 10&nbsp;MB, bis zu 20 je Notiz) werden unverändert angehängt – auch durch Hineinziehen oder Einfügen; Bilder werden dabei als Bilder übernommen. Eine Datei antippen zeigt Textdateien als Vorschau (die ersten 512&nbsp;kB) zum Lesen und Kopieren; jede Datei lässt sich dort speichern, teilen oder aus der Notiz löschen (mit Rückgängig). Die Suche findet auch Dateinamen, der Filter <em>Mit Datei</em> zeigt nur Notizen mit Anhängen.</li>
     <li>Alles wird beim Tippen sofort gespeichert. Leere Notizen verschwinden beim Schließen von selbst.</li>
     <li>Installierte App: Symbol lange drücken → <em>Neue Liste</em> oder <em>Neue Notiz</em> (Android, Computer).</li>
   </ul>
   <h3>Gespeichert</h3>
-  <p>Texte und Listen liegen im Speicher dieses Browsers und sind in der Sicherung („Daten sichern“) enthalten. Bilder werden verkleinert (längste Seite 1600 Pixel) und im Dateispeicher des Browsers auf dem Gerät abgelegt – sie sind <strong>nicht</strong> in der Sicherungsdatei, die sonst schnell sehr groß würde. Nach dem Laden einer Sicherung auf einem anderen Gerät fehlen die Bilder deshalb. Nichts wird an einen Server geschickt; die App läuft auch offline.</p>
+  <p>Texte und Listen liegen im Speicher dieses Browsers und sind in der Sicherung („Daten sichern“) enthalten. Bilder werden verkleinert (längste Seite 1600 Pixel), Dateien bleiben, wie sie sind; beide liegen im Dateispeicher des Browsers auf dem Gerät – sie sind <strong>nicht</strong> in der Sicherungsdatei, die sonst schnell sehr groß würde. Nach dem Laden einer Sicherung auf einem anderen Gerät fehlen sie deshalb (außer in einem geteilten Profil). Ohne geteiltes Profil wird nichts an einen Server geschickt; die App läuft auch offline.</p>
+  <p>In einem <strong>geteilten Profil</strong> (siehe unten) werden Titel, Texte, Listen, Bilder und Dateien mit den anderen Mitgliedern abgeglichen – jede Notiz für sich. Bilder und Dateien liegen dafür im Dateispeicher des Profils bei Supabase (unter einer zufälligen Kennung; Name und Typ stehen wie der Text in der Notiz). Andere Geräte laden sie gleich nach dem Abgleich und haben sie dann auch offline. Wer nur ansehen darf, lädt herunter, aber nichts hoch. Aus einer Notiz entfernte Bilder und Dateien löscht das nächste Gerät eines Mitglieds mit Schreibrecht nach einer Woche auch dort. Ändern zwei gleichzeitig dieselbe Notiz, bleiben beide Änderungen erhalten (z.&nbsp;B. zwei Haken an verschiedenen Einträgen oder zwei neue Dateien); am selben Feld gilt die spätere.</p>
   </div>
   <div data-lang="en" lang="en" hidden>
-  <p>Shopping lists, packing lists, ideas, a photo of where you parked with a few words: checklists, free notes and pictures with text in one place.</p>
+  <p>Shopping lists, packing lists, ideas, a photo of where you parked with a few words, a log or script for a task: checklists, free notes, pictures and files with text in one place.</p>
   <h3>How to use</h3>
   <ul>
-    <li><strong>List</strong> creates a checklist, <strong>Note</strong> a note with free text, <strong>Photo</strong> a note with one or more pictures (on a phone also straight from the camera). Every note can have a title, text or entries, and pictures.</li>
+    <li><strong>List</strong> creates a checklist, <strong>Note</strong> a note with free text, <strong>Photo</strong> a note with one or more pictures (on a phone also straight from the camera), <strong>File</strong> a note with attached files. Every note can have a title, text or entries, pictures and files.</li>
     <li>In a list: type a new entry and press <em>Enter</em> – the field stays open for the next one. Pasting several lines at once gives several entries. Ticked entries move down under <em>Done</em>.</li>
     <li><strong>Reorder:</strong> hold an open entry by the handle on the left (six dots) and drag it up or down. With a keyboard: select the handle and press <em>↑</em>/<em>↓</em>, in the text field <em>Alt + ↑</em>/<em>↓</em>.</li>
     <li>In the overview you can tick open entries straight away; a tick by mistake can be taken back with <em>Undo</em>.</li>
-    <li>At the bottom of the edit window: <em>As text</em> or <em>As list</em> converts (every line becomes an entry and back), <em>Picture</em> adds pictures (also by pasting from the clipboard), <em>Pin</em> keeps the note at the top, <em>Copy</em>/<em>Share</em> passes it on as text (lists with <code>- [ ]</code> and <code>- [x]</code>), <em>Delete</em> removes it (with undo).</li>
+    <li>At the bottom of the edit window: <em>As text</em> or <em>As list</em> converts (every line becomes an entry and back), <em>Picture</em> adds pictures (also by pasting from the clipboard), <em>File</em> attaches files, <em>Pin</em> keeps the note at the top, <em>Copy</em>/<em>Share</em> passes it on as text (lists with <code>- [ ]</code> and <code>- [x]</code>), <em>Delete</em> removes it (with undo).</li>
     <li>Tap a picture to see it large – there you can save it, share it or delete it from the note.</li>
+    <li><strong>Files</strong> (logs, scripts, configurations, PDFs …, up to 10&nbsp;MB each, up to 20 per note) are attached unchanged – also by dragging them in or pasting; pictures among them become pictures. Tap a file to see a text file as a preview (the first 512&nbsp;kB) to read and copy; any file can be saved, shared or deleted from the note there (with undo). Search also finds file names, the filter <em>With file</em> shows only notes with attachments.</li>
     <li>Everything is saved while you type. Empty notes disappear by themselves when closed.</li>
     <li>Installed app: long-press the icon → <em>New list</em> or <em>New note</em> (Android, computer).</li>
   </ul>
   <h3>Stored</h3>
-  <p>Texts and lists are kept in this browser's storage and are part of the backup (“Back up data”). Pictures are made smaller (longest side 1600 pixels) and kept in the browser's file storage on the device – they are <strong>not</strong> in the backup file, which would otherwise get very large quickly. After loading a backup on another device the pictures are therefore missing. Nothing is sent to a server; the app also works offline.</p>
+  <p>Texts and lists are kept in this browser's storage and are part of the backup (“Back up data”). Pictures are made smaller (longest side 1600 pixels), files stay as they are; both are kept in the browser's file storage on the device – they are <strong>not</strong> in the backup file, which would otherwise get very large quickly. After loading a backup on another device they are therefore missing (except in a shared profile). Without a shared profile nothing is sent to a server; the app also works offline.</p>
+  <p>In a <strong>shared profile</strong> (see below), titles, texts, lists, pictures and files are matched with the other members – each note on its own. Pictures and files are kept in the profile's file storage at Supabase for that (under a random id; name and type are in the note, like the text). Other devices load them right after matching and then have them offline too. Whoever may only view downloads but uploads nothing. Pictures and files removed from a note are deleted there a week later by the next device of a member who may edit. If two people change the same note at the same time, both changes are kept (e.g. two ticks on different entries or two new files); on the same field the later one wins.</p>
   </div>
   <!-- files:start -->
   <div data-lang="de">
@@ -243,14 +282,38 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
   </ul>
   </div>
   <!-- files:end -->
+  <!-- cloud:start -->
+  <div data-lang="de">
+  <h3>Konto &amp; geteilte Profile</h3>
+  <ul>
+    <li>Ohne Anmeldung bleibt alles auf dem Gerät. Mit einem Konto lassen sich Profile wie „Familie“ mit anderen teilen. Konten gibt es nur auf Einladung; angemeldet wird mit einem Code per E-Mail auf der Seite <a href="../profiles/">Profile &amp; Konto</a> (in jeder App mit Profilen: Menü → <em>Profile</em> → <em>Profile verwalten</em>).</li>
+    <li>Geteilt wird nur, was die App dafür anbietet und ein Admin des Profils freigegeben hat. Diese Daten, deine E-Mail-Adresse und wer was geändert hat liegen dann bei Supabase (Server in Irland), alles andere bleibt auf dem Gerät – auch alle lokalen Profile.</li>
+    <li>Abgeglichen wird beim Öffnen, wenn die App wieder sichtbar ist und nach Änderungen. Solange die App offen ist, meldet Supabase Änderungen anderer sofort (eine Verbindung nur für das gerade gezeigte geteilte Profil, beendet, sobald die App im Hintergrund ist); klappt das nicht, wird jede Minute abgeglichen. Offline geht es weiter; Änderungen werden später nachgeschickt. Haben zwei Personen denselben Eintrag geändert, gilt die spätere Änderung – manche Apps führen beide zusammen (steht dann oben in der Hilfe).</li>
+    <li>Was du darfst, steht im Profil (Admin, Bearbeiten, Ansehen) und wird auf dem Server geprüft. Eine Änderung ohne Berechtigung wird zurückgenommen.</li>
+    <li>Verwalten: auf <a href="../profiles/">Profile &amp; Konto</a> das geteilte Profil antippen. Admins nehmen dort Mitglieder über ihre E-Mail-Adresse auf (das Konto muss es schon geben; neue Personen lädt der Betreiber dort mit „Person einladen“ ein, sie bekommen dann eine E-Mail), ändern Rollen, benennen um und legen je App fest, was das Profil teilt. Jede Person kann ein Profil verlassen. Welches Profil in einer App gilt, wählst du in der App selbst (Menü → <em>Profile</em>).</li>
+    <li>Abmelden entfernt die geteilten Profile von diesem Gerät, auf dem Server bleiben sie. Das Konto löschen lassen: beim Betreiber, der dich eingeladen hat.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Account &amp; shared profiles</h3>
+  <ul>
+    <li>Without signing in everything stays on the device. With an account you can share profiles like “Family” with others. Accounts are by invitation only; you sign in with a code sent by e-mail on the page <a href="../profiles/">Profiles &amp; Account</a> (in every app with profiles: menu → <em>Profiles</em> → <em>Manage profiles</em>).</li>
+    <li>Only what the app offers for it and an admin of the profile has released is shared. That data, your e-mail address and who changed what are then stored at Supabase (servers in Ireland); everything else stays on the device – including all local profiles.</li>
+    <li>Matching happens when the app opens, when it is shown again and after changes. While the app is open, Supabase reports changes by others right away (one connection, only for the shared profile being shown, ended as soon as the app is in the background); if that does not work, matching runs every minute. Offline you can keep going; changes are sent later. If two people changed the same entry, the later change counts – some apps join both (then said further up in the help).</li>
+    <li>What you may do is set in the profile (admin, edit, view) and checked on the server. A change without permission is taken back.</li>
+    <li>Managing: on <a href="../profiles/">Profiles &amp; Account</a> tap the shared profile. Admins add members there by their e-mail address (the account must exist already; the operator invites new people there with “Invite person”, they then get an e-mail), change roles, rename and choose per app what the profile shares. Anyone can leave a profile. Which profile applies in an app you choose in the app itself (menu → <em>Profiles</em>).</li>
+    <li>Signing out removes the shared profiles from this device; they stay on the server. To have the account deleted, ask the operator who invited you.</li>
+  </ul>
+  </div>
+  <!-- cloud:end -->
   <!-- agent:start -->
   <div data-lang="de">
   <h3>KI-Agenten (WebMCP)</h3>
-  <p>Ein KI-Agent kann Notizen und Listen lesen und durchsuchen, neue anlegen, Einträge zu einer Liste hinzufügen und Einträge abhaken. Bilder sieht er nicht, löschen kann er nichts. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  <p>Ein KI-Agent kann Notizen und Listen lesen und durchsuchen, neue anlegen, Einträge zu einer Liste hinzufügen und Einträge abhaken – in einem geteilten Profil nur lesen. Bilder und den Inhalt angehängter Dateien sieht er nicht (nur deren Namen), löschen kann er nichts. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
   </div>
   <div data-lang="en" lang="en" hidden>
   <h3>AI agents (WebMCP)</h3>
-  <p>An AI agent can read and search notes and lists, create new ones, add entries to a list and tick entries off. It does not see pictures and cannot delete anything. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  <p>An AI agent can read and search notes and lists, create new ones, add entries to a list and tick entries off – in a shared profile only read. It does not see pictures or the content of attached files (only their names) and cannot delete anything. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
   </div>
   <!-- agent:end -->
   <!-- Troubleshooting: keep in every app. The button copies Tools.diag.text() (see assets/common.js). -->
@@ -263,12 +326,13 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 670945a50ebd</p>
+  <p class="footer-version">Version 4227a172be2a</p>
   <!-- footer:end -->
 </footer>
 
 <script src="../assets/common.js"></script>
 <script src="../assets/shared/heic.js"></script>
+<script src="../assets/shared/cloud.js"></script>
 <script>
 (function(){
 'use strict';
@@ -286,14 +350,26 @@ Tools.i18n({
     'img.loading':'Bild wird gelesen …','img.heic':'HEIC-Foto: Decoder wird geladen …',
     'img.fail':'„{name}“ konnte nicht als Bild geöffnet werden.',
     'img.heicFail':'HEIC-Foto „{name}“ konnte nicht gelesen werden. Der HEIC-Decoder braucht beim ersten Mal Internet.',
-    'img.notKept':'Bilder lassen sich in diesem Browser nicht dauerhaft speichern – sie sind nach dem Neuladen weg.',
+    'img.notKept':'Bilder und Dateien lassen sich in diesem Browser nicht dauerhaft speichern – sie sind nach dem Neuladen weg.',
     'img.max':'Höchstens {n} Bilder je Notiz.','img.missing':'{n} Bild(er) fehlen auf diesem Gerät (nicht in der Sicherung enthalten).',
-    'img.missingShort':'Bild fehlt','items.max':'Höchstens {n} Einträge je Liste.',
-    'shared.added':'Geteilte Bilder als neue Notiz angelegt.',
+    'file.missingN':'{n} Datei(en) fehlen auf diesem Gerät (nicht in der Sicherung enthalten).',
+    'both.missing':'{i} Bild(er) und {f} Datei(en) fehlen auf diesem Gerät (nicht in der Sicherung enthalten).',
+    'img.missingShort':'Bild fehlt','img.notYet':'Bild wird geladen …','items.max':'Höchstens {n} Einträge je Liste.',
+    'file.max':'Höchstens {n} Dateien je Notiz.','file.big':'„{name}“ ist größer als {mb} MB und wurde nicht angehängt.',
+    'file.missing':'fehlt auf diesem Gerät','file.notYet':'noch nicht geladen','file.open':'{name} ansehen',
+    'file.binary':'Keine Textdatei – zum Ansehen speichern oder mit einer anderen App öffnen.',
+    'file.cut':'Vorschau gekürzt auf die ersten {kb} kB – „Speichern“ gibt die ganze Datei.',
+    'file.gone':'Die Datei ist auf diesem Gerät nicht (mehr) vorhanden.','file.wait':'Die Datei wird noch geladen. Bitte gleich noch einmal versuchen.',
+    'file.deleted':'Datei gelöscht.','file.lines':'{n} Zeilen','file.added':'{n} Datei(en) angehängt.',
+    'shared.added':'Geteilte Bilder als neue Notiz angelegt.','shared.files':'Geteilte Dateien als neue Notiz angelegt.',
+    'cloud.gone':'Diese Notiz wurde auf einem anderen Gerät gelöscht.',
     'mcp.add':'Notiz angelegt','mcp.items':'Einträge hinzugefügt','mcp.check':'Eintrag abgehakt'},
-  en:{title:'To-dos & Notes',sub:'Lists, notes and photos – only on your device',newH:'New',newList:'List',newNote:'Note',newPhoto:'Photo',
-    search:'Search',show:'Show','f.all':'All','f.list':'Lists','f.text':'Notes','f.img':'With picture','f.open':'Open to-dos',
-    notesH:'My notes',empty:'No notes yet. Create a list, a note or a photo above.',close:'Close',
+  en:{title:'To-dos & Notes',sub:'Lists, notes, photos and files in one place',newH:'New',newList:'List',newNote:'Note',newPhoto:'Photo',
+    newFile:'File',newFileLong:'Note with a file',
+    search:'Search',show:'Show','f.all':'All','f.list':'Lists','f.text':'Notes','f.img':'With picture','f.file':'With file','f.open':'Open to-dos',
+    notesH:'My notes',empty:'No notes yet. Create a list, a note, a photo or a file above.',close:'Close',
+    'ed.files':'Attached files','ed.addFile':'File','ed.addFileLong':'Attach file',
+    'fv.content':'Content','fv.copyLong':'Copy content','fv.shareLong':'Share file','fv.saveLong':'Save file','fv.deleteLong':'Delete file',
     'ed.title':'Title','ed.text':'Text','ed.new':'New entry','ed.clearDone':'Delete done entries',
     'ed.addImg':'Picture','ed.addImgLong':'Add picture','ed.pin':'Pin','ed.copy':'Copy','ed.copyLong':'Copy text',
     'ed.share':'Share','ed.shareLong':'Share note','ed.delete':'Delete','ed.deleteLong':'Delete note','ed.done':'Done',
@@ -310,39 +386,55 @@ Tools.i18n({
     'img.loading':'Reading picture …','img.heic':'HEIC photo: loading the decoder …',
     'img.fail':'Could not open “{name}” as a picture.',
     'img.heicFail':'Could not read the HEIC photo “{name}”. The HEIC decoder needs the internet the first time.',
-    'img.notKept':'This browser cannot keep pictures – they are gone after a reload.',
+    'img.notKept':'This browser cannot keep pictures and files – they are gone after a reload.',
     'img.max':'At most {n} pictures per note.','img.missing':'{n} picture(s) are missing on this device (not part of the backup).',
-    'img.missingShort':'Picture missing','items.max':'At most {n} entries per list.',
-    'shared.added':'Shared pictures added as a new note.',
+    'file.missingN':'{n} file(s) are missing on this device (not part of the backup).',
+    'both.missing':'{i} picture(s) and {f} file(s) are missing on this device (not part of the backup).',
+    'img.missingShort':'Picture missing','img.notYet':'Loading picture …','items.max':'At most {n} entries per list.',
+    'file.max':'At most {n} files per note.','file.big':'“{name}” is larger than {mb} MB and was not attached.',
+    'file.missing':'missing on this device','file.notYet':'not loaded yet','file.open':'View {name}',
+    'file.binary':'Not a text file – save it or open it with another app to look at it.',
+    'file.cut':'Preview cut to the first {kb} kB – “Save” gives the whole file.',
+    'file.gone':'The file is not (or no longer) on this device.','file.wait':'The file is still loading. Please try again in a moment.',
+    'file.deleted':'File deleted.','file.lines':'{n} lines','file.added':'{n} file(s) attached.',
+    'shared.added':'Shared pictures added as a new note.','shared.files':'Shared files added as a new note.',
+    'cloud.gone':'This note was deleted on another device.',
     'mcp.add':'note created','mcp.items':'entries added','mcp.check':'entry ticked off'}
 });
 const t=Tools.t, $=Tools.$;
 const LS='todo-notes.notes.v1', LS_SET='todo-notes.settings.v1';
 const MAX_TITLE=200, MAX_TEXT=20000, MAX_ITEM=500, MAX_ITEMS=500, MAX_IMGS=20, MAX_PX=1600, PREVIEW_ITEMS=8;
-const FILTERS=['all','list','text','img','open'];
+// Attached files: as many per note as pictures; 10 MB each = the limit of the shared store (supabase/…_files.sql)
+const MAX_FILES=20, MAX_FILE=10*1024*1024, MAX_PREVIEW=512*1024, PREVIEW_FILES=3;
+const FILTERS=['all','list','text','img','file','open'];
 
 /* ---------- Data ----------
-   note = { id, kind: 'list' | 'text', title, text, items: [{ id, text, done }], imgs: [keep names], pinned,
-            created, updated (ms) }. Pictures live in Tools.keep under their name ("img-…"), not in localStorage
-   (shared 5 MB for every app of the site) and therefore not in the backup. */
+   note = { id, kind: 'list' | 'text', title, text, items: [{ id, text, done }], imgs: [keep names],
+            files: [{ id, name, type, size }], pinned, created, updated (ms) }. Pictures ("img-…") and attached
+   files ("f-…", as they are) live in Tools.keep under their id, not in localStorage (shared 5 MB for every app of
+   the site) and therefore not in the backup; in a shared profile they also go to the shared store (Cloud.files). */
 const clean=n=>({
   id:String(n.id||Tools.uid()), kind:n.kind==='text'?'text':'list',
   title:String(n.title||'').slice(0,MAX_TITLE), text:String(n.text||'').slice(0,MAX_TEXT),
   items:(Array.isArray(n.items)?n.items:[]).filter(i=>i&&typeof i.text==='string').slice(0,MAX_ITEMS)
     .map(i=>({id:String(i.id||Tools.uid()),text:i.text.slice(0,MAX_ITEM),done:!!i.done})),
   imgs:(Array.isArray(n.imgs)?n.imgs:[]).filter(s=>typeof s==='string'&&/^img-[\w-]+$/.test(s)).slice(0,MAX_IMGS),
+  files:(Array.isArray(n.files)?n.files:[]).filter(f=>f&&typeof f.id==='string'&&/^f-[\w-]+$/.test(f.id)).slice(0,MAX_FILES)
+    .map(f=>({id:f.id,name:String(f.name||'').slice(0,200)||'file',type:String(f.type||'').slice(0,100),size:Math.max(0,Math.round(Number(f.size)||0))})),
   pinned:!!n.pinned, created:Number(n.created)||Date.now(), updated:Number(n.updated)||Date.now()
 });
 let notes=(()=>{const v=Tools.load(LS,[]);return Array.isArray(v)?v.filter(n=>n&&typeof n==='object').map(clean):[];})();
 const settings=Object.assign({filter:'all'},Tools.load(LS_SET,{}));
 if(!FILTERS.includes(settings.filter)) settings.filter='all';
-let saveTimer=0;
-function saveNow(){clearTimeout(saveTimer);saveTimer=0;Tools.save(LS,notes);}
+let saveTimer=0, cloud=null;
+function saveNow(){clearTimeout(saveTimer);saveTimer=0;Tools.save(LS,notes);if(cloud)cloud.changed();}
 function save(later){if(!later){saveNow();return;}clearTimeout(saveTimer);saveTimer=setTimeout(saveNow,400);}
 window.addEventListener('pagehide',()=>{if(saveTimer)saveNow();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&saveTimer)saveNow();});
 const byId=id=>notes.find(n=>n.id===id);
-const isEmpty=n=>!n.title.trim()&&!n.text.trim()&&!n.items.some(i=>i.text.trim())&&!n.imgs.length;
+const shared=()=>Tools.profiles.active().cloud;   // a shared profile (cloud.js) is active
+const isEmpty=n=>!n.title.trim()&&!n.text.trim()&&!n.items.some(i=>i.text.trim())&&!n.imgs.length&&!n.files.length;
+const refsOf=n=>[...n.imgs,...n.files.map(f=>f.id)];   // what a note keeps in Tools.keep (and the shared store)
 const openItems=n=>n.items.filter(i=>!i.done);
 const doneItems=n=>n.items.filter(i=>i.done);
 function newNote(kind){
@@ -370,9 +462,19 @@ function noteAsText(n){
   return parts.join('\n\n');
 }
 
-/* ---------- Pictures (Tools.keep) ---------- */
-const urls=new Map();   // keep name → object URL
+/* ---------- Pictures and files (Tools.keep) ---------- */
+const urls=new Map();   // keep name → object URL (pictures)
+const have=new Set();   // keep names that are on this device (pictures and files)
+const mem=new Map();    // name → Blob, only when the browser cannot keep it (gone after a reload)
 let keepWarned=false;
+async function keepBlob(id,blob){
+  have.add(id);
+  if(await Tools.keep.put(id,blob)) return true;
+  mem.set(id,blob);
+  if(!keepWarned){keepWarned=true;Tools.toast(t('img.notKept'),6000);}
+  return false;
+}
+const blobOf=async id=>mem.get(id)||await Tools.keep.get(id);
 function loadImgEl(blob){
   return new Promise((res,rej)=>{
     const url=URL.createObjectURL(blob), img=new Image();
@@ -402,9 +504,8 @@ async function addPicture(file){
   if(!blob) throw {msg:t('img.fail',{name:file.name})};
   const id='img-'+Tools.uid();
   urls.set(id,URL.createObjectURL(blob));
-  const kept=await Tools.keep.put(id,blob);
-  if(!kept&&!keepWarned){keepWarned=true;Tools.toast(t('img.notKept'),6000);}
-  Tools.diag.log('picture added',{w0,h0,w,h,type:file.type||'?',bytes:file.size,stored:blob.size,kept:!!kept});
+  const kept=await keepBlob(id,blob);
+  Tools.diag.log('picture added',{w0,h0,w,h,type:file.type||'?',bytes:file.size,stored:blob.size,kept});
   return id;
 }
 // Adds picture files to a note (at most MAX_IMGS); returns the number added
@@ -418,27 +519,82 @@ async function addPictures(n,files){
     try{n.imgs.push(await addPicture(f));added++;}
     catch(e){Tools.toast(e&&e.msg||t('img.fail',{name:f.name||'?'}),5000);}
   }
-  if(added){touch(n);save();}
+  if(added){touch(n);save();syncFiles();}
   return added;
 }
-async function loadPictures(){
-  const used=new Set(notes.flatMap(n=>n.imgs));
-  let missing=0;
-  for(const id of used){
-    const f=await Tools.keep.get(id);
-    if(f) urls.set(id,URL.createObjectURL(f)); else missing++;
+// Attaches files as they are (logs, scripts, PDFs …; at most MAX_FILES per note, MAX_FILE each); returns the number added
+async function addFiles(n,files){
+  files=[...files].filter(Boolean);
+  let added=0;
+  for(const f of files){
+    if(n.files.length>=MAX_FILES){Tools.toast(t('file.max',{n:MAX_FILES}));break;}
+    if(f.size>MAX_FILE){Tools.toast(t('file.big',{name:f.name||'?',mb:Tools.fmt(MAX_FILE/1048576,0)}),5000);continue;}
+    const id='f-'+Tools.uid();
+    const kept=await keepBlob(id,new Blob([f],{type:f.type||''}));
+    n.files.push({id,name:(f.name||'file').slice(0,200),type:(f.type||'').slice(0,100),size:f.size});
+    added++;
+    Tools.diag.log('file attached',{type:f.type||'?',bytes:f.size,kept});
   }
-  // Pictures no note refers to any more (note or picture deleted, undo time over)
-  for(const name of await Tools.keep.names()) if(!used.has(name)) await Tools.keep.remove(name);
-  Tools.diag.log('pictures loaded',{used:used.size,missing});
-  if(missing) Tools.toast(t('img.missing',{n:missing}),6000);
+  if(added){touch(n);save();syncFiles();}
+  return added;
+}
+// Keep names that a note of any profile of this app refers to: Tools.keep is one store for all profiles
+function usedEverywhere(){
+  const used=new Set(notes.flatMap(refsOf));
+  try{
+    for(let i=0;i<localStorage.length;i++){
+      const k=localStorage.key(i);
+      if(!/^todo-notes\.(?:p\.[a-z0-9]+\.)?notes\.v1$/.test(k)) continue;
+      const v=JSON.parse(localStorage.getItem(k));
+      if(Array.isArray(v)) for(const n of v) if(n&&typeof n==='object') for(const id of refsOf(clean(n))) used.add(id);
+    }
+  }catch(_){}
+  return used;
+}
+async function loadKept(){
+  const used=new Set(notes.flatMap(refsOf)), names=new Set(await Tools.keep.names());
+  const missing={i:0,f:0}, miss=id=>{missing[id.startsWith('img-')?'i':'f']++;};
+  for(const id of used){
+    if(!names.has(id)){miss(id);continue;}
+    if(id.startsWith('img-')){
+      const f=await Tools.keep.get(id);
+      if(!f){miss(id);continue;}
+      urls.set(id,URL.createObjectURL(f));
+    }
+    have.add(id);
+  }
+  // Kept files no note of any profile refers to any more (note, picture or file deleted, undo time over)
+  const all=usedEverywhere();
+  for(const name of names) if(!all.has(name)) await Tools.keep.remove(name);
+  Tools.diag.log('kept files loaded',{used:used.size,missing});
+  return missing;
+}
+const CODE=/\.(sh|bash|zsh|ps1|bat|cmd|py|js|mjs|cjs|ts|tsx|jsx|json|ya?ml|toml|xml|html?|css|scss|sql|c|h|cpp|hpp|cc|cs|java|kt|go|rs|rb|php|pl|lua|r|swift|dart|ino|gcode|diff|patch)$/i;
+const TEXT=/\.(txt|log|md|markdown|csv|tsv|ini|cfg|conf|properties|env|srt|vtt|tex|out|err|trace|ndjson|jsonl)$/i;
+// Icon of an attached file (names written out for the sprite)
+function fileIcon(f){
+  if(CODE.test(f.name)) return 'file-code';
+  if(TEXT.test(f.name)||/^text\//.test(f.type)) return 'file-text';
+  if(/zip|compressed|tar|gzip|\.(zip|gz|tgz|7z|rar)$/i.test(f.type+' '+f.name)) return 'file-zip';
+  if(/^image\//.test(f.type)) return 'photo';
+  return 'file';
+}
+// Text of a file for the preview, or null when it is not text (binary data: NUL or many control characters)
+async function readText(blob,f){
+  if(/^(image|audio|video)\//.test(f.type)||/pdf|zip|octet-stream.*\.(bin|exe)$/i.test(f.type)) return null;
+  const head=new Uint8Array(await blob.slice(0,8192).arrayBuffer());
+  let ctl=0;
+  for(const c of head){if(c===0) return null;if(c<9||(c>13&&c<32)) ctl++;}
+  if(ctl>head.length/100&&!CODE.test(f.name)&&!TEXT.test(f.name)) return null;
+  const text=new TextDecoder().decode(await blob.slice(0,MAX_PREVIEW).arrayBuffer());
+  return {text:blob.size>MAX_PREVIEW?text.replace(/\uFFFD$/,''):text,cut:blob.size>MAX_PREVIEW};
 }
 
 /* ---------- Overview ---------- */
 
 function matches(n,q){
   if(!q) return true;
-  const hay=[n.title,n.text,...n.items.map(i=>i.text)].join('\n').toLocaleLowerCase();
+  const hay=[n.title,n.text,...n.items.map(i=>i.text),...n.files.map(f=>f.name)].join('\n').toLocaleLowerCase();
   return q.toLocaleLowerCase().split(/\s+/).filter(Boolean).every(w=>hay.includes(w));
 }
 function passes(n){
@@ -446,6 +602,7 @@ function passes(n){
     case 'list':return n.kind==='list';
     case 'text':return n.kind==='text';
     case 'img':return n.imgs.length>0;
+    case 'file':return n.files.length>0;
     case 'open':return n.kind==='list'&&openItems(n).length>0;
     default:return true;
   }
@@ -467,19 +624,29 @@ function noteCard(n){
       img.src=url; img.alt=''; img.loading='lazy';
       pic.append(img);
       if(n.imgs.length>1){const m=document.createElement('span');m.className='more';m.textContent='+'+(n.imgs.length-1);pic.append(m);}
-    }else{pic.classList.add('missing');pic.innerHTML=Tools.icon('photo-off');pic.append(t('img.missingShort'));}
+    }else{pic.classList.add('missing');pic.innerHTML=Tools.icon('photo-off');pic.append(t(shared()?'img.notYet':'img.missingShort'));}
     open.append(pic);
   }
   const title=document.createElement('span');
   title.className='note-title';
   if(n.pinned) title.innerHTML=Tools.icon('pin');
   const tt=document.createElement('span');
-  tt.textContent=n.title.trim()||(n.kind==='text'&&n.text.trim()||n.items.length||n.imgs.length?'':t('untitled'));
+  tt.textContent=n.title.trim()||(n.kind==='text'&&n.text.trim()||n.items.length||n.imgs.length||n.files.length?'':t('untitled'));
   title.append(tt);
   if(tt.textContent||n.pinned) open.append(title);
   if(n.pinned){const s=document.createElement('span');s.className='sr-only';s.textContent=t('pinned');title.append(s);}
   if(n.kind==='text'&&n.text.trim()){
     const p=document.createElement('span');p.className='note-text';p.textContent=n.text.trim();open.append(p);
+  }
+  if(n.files.length){
+    const box=document.createElement('span');box.className='note-files';
+    for(const f of n.files.slice(0,PREVIEW_FILES)){
+      const row=document.createElement('span');row.innerHTML=Tools.icon(fileIcon(f));
+      const nm=document.createElement('span');nm.className='fn';nm.textContent=f.name;
+      row.append(nm);box.append(row);
+    }
+    if(n.files.length>PREVIEW_FILES){const m=document.createElement('span');m.textContent=t('more',{n:Tools.fmt(n.files.length-PREVIEW_FILES,0)});box.append(m);}
+    open.append(box);
   }
   if(!open.childElementCount){const s=document.createElement('span');s.className='note-title';s.textContent=t('untitled');open.append(s);}
   open.setAttribute('aria-label',(n.title.trim()||t(n.kind==='list'?'h.list':'h.text'))+(n.pinned?' ('+t('pinned')+')':''));
@@ -559,7 +726,7 @@ function openEditor(id,focus){
   dlg.querySelector('.dialog-body').scrollTop=0;
   const target=focus==='new'?$('edNew'):focus==='text'?$('edText'):focus==='title'?$('edTitle'):null;
   if(target) target.focus(); else dlg.querySelector('.dialog-head [data-close]').focus();
-  Tools.diag.log('editor opened',{kind:n.kind,items:n.items.length,imgs:n.imgs.length});
+  Tools.diag.log('editor opened',{kind:n.kind,items:n.items.length,imgs:n.imgs.length,files:n.files.length});
 }
 function itemRow(it,idx){
   const li=document.createElement('li');
@@ -602,6 +769,20 @@ function renderImgs(){
     li.append(b);return li;
   }));
 }
+function renderFiles(){
+  const n=cur;
+  $('edFiles').replaceChildren(...n.files.map(f=>{
+    const li=document.createElement('li');
+    li.innerHTML=Tools.icon(fileIcon(f));
+    const b=document.createElement('button');
+    b.type='button';b.className='open';b.dataset.file=f.id;
+    const nm=document.createElement('span');nm.className='name';nm.textContent=f.name;
+    const meta=document.createElement('span');meta.className='meta';
+    meta.textContent=Tools.fmtSize(f.size)+(have.has(f.id)?'':' · '+t(shared()?'file.notYet':'file.missing'));
+    b.append(nm,meta);li.append(b);
+    return li;
+  }));
+}
 function renderMeta(){
   $('edMeta').textContent=t('edited',{when:new Date(cur.updated).toLocaleString(Tools.locale(),{dateStyle:'medium',timeStyle:'short'})});
 }
@@ -628,6 +809,7 @@ function renderEditor(){
     }
   }
   renderImgs();
+  renderFiles();
   renderMeta();
 }
 $('edTitle').addEventListener('input',e=>{cur.title=e.target.value.slice(0,MAX_TITLE);touch(cur);save(true);renderMeta();});
@@ -807,12 +989,9 @@ $('edShare').addEventListener('click',async()=>{
   if(n.title.trim()) data.title=n.title.trim();
   // Pictures go along when the browser can share files
   const files=[];
-  for(const id of n.imgs){const f=await Tools.keep.get(id);if(f)files.push(new File([f],`${id}.${f.type==='image/png'?'png':'jpg'}`,{type:f.type||'image/jpeg'}));}
-  try{
-    if(files.length&&navigator.canShare&&navigator.canShare({...data,files})) await navigator.share({...data,files});
-    else await navigator.share(data);
-    Tools.diag.log('note shared',{files:files.length});
-  }catch(e){if(e&&e.name!=='AbortError')Tools.diag.log('share failed',e);}
+  for(const id of n.imgs){const f=await blobOf(id);if(f)files.push(new File([f],`${id}.${f.type==='image/png'?'png':'jpg'}`,{type:f.type||'image/jpeg'}));}
+  for(const a of n.files){const f=await blobOf(a.id);if(f)files.push(new File([f],a.name,{type:a.type||'application/octet-stream'}));}
+  await Tools.share(files.length&&navigator.canShare&&navigator.canShare({...data,files})?{...data,files}:data);
 });
 $('edDelete').addEventListener('click',()=>{
   const n=cur, i=notes.indexOf(n);
@@ -825,6 +1004,19 @@ $('edDelete').addEventListener('click',()=>{
   Tools.undo(t('noteDeleted'),()=>{notes.splice(Math.min(i,notes.length),0,n);save();render();});
 });
 $('edAddImg').addEventListener('click',()=>$('pickImg').click());
+$('edAddFile').addEventListener('click',()=>$('pickFile').click());
+$('pickFile').addEventListener('change',async e=>{
+  const files=[...e.target.files];e.target.value='';
+  const n=cur; if(!n) return;
+  if(await addFiles(n,files)){if(cur===n)renderEditor();render();}
+});
+const isPicture=f=>/^image\//.test(f.type)||/\.hei[cf]$/i.test(f.name||'');
+// Pasted or dropped: pictures become pictures (made smaller), everything else is attached as it is
+async function addDropped(n,files){
+  const pics=files.filter(isPicture), rest=files.filter(f=>!isPicture(f));
+  const a=await addPictures(n,pics), b=await addFiles(n,rest);
+  if(a+b){if(cur===n)renderEditor();render();}
+}
 $('pickImg').addEventListener('change',async e=>{
   const files=[...e.target.files];e.target.value='';
   const n=cur; if(!n) return;
@@ -832,19 +1024,17 @@ $('pickImg').addEventListener('change',async e=>{
 });
 // Pictures pasted or dropped onto the open editor
 dlg.addEventListener('paste',async e=>{
-  const files=[...(e.clipboardData&&e.clipboardData.files||[])].filter(f=>/^image\//.test(f.type));
+  const files=[...(e.clipboardData&&e.clipboardData.files||[])];
   if(!files.length||!cur) return;
   e.preventDefault();
-  const n=cur;
-  if(await addPictures(n,files)){if(cur===n)renderEditor();render();}
+  await addDropped(cur,files);
 });
 dlg.addEventListener('dragover',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files'))e.preventDefault();});
 dlg.addEventListener('drop',async e=>{
-  const files=[...(e.dataTransfer&&e.dataTransfer.files||[])].filter(f=>/^image\/|\.hei[cf]$/i.test(f.type||f.name));
+  const files=[...(e.dataTransfer&&e.dataTransfer.files||[])];
   if(!files.length||!cur) return;
   e.preventDefault();
-  const n=cur;
-  if(await addPictures(n,files)){if(cur===n)renderEditor();render();}
+  await addDropped(cur,files);
 });
 dlg.addEventListener('close',()=>{
   if(saveTimer) saveNow();
@@ -897,7 +1087,7 @@ async function vwFile(){
 $('vwSave').addEventListener('click',async()=>{const f=await vwFile();if(f)Tools.download(f);});
 $('vwShare').addEventListener('click',async()=>{
   const f=await vwFile(); if(!f) return;
-  try{await navigator.share({files:[f]});}catch(e){if(e&&e.name!=='AbortError')Tools.diag.log('share failed',e);}
+  await Tools.share({files:[f]});
 });
 $('vwDelete').addEventListener('click',()=>{
   const n=cur, i=vwIdx, [id]=n.imgs.splice(i,1);
@@ -905,6 +1095,63 @@ $('vwDelete').addEventListener('click',()=>{
   if(n.imgs.length) renderViewer(); else {vw.close();$('edAddImg').focus();}
   Tools.undo(t('imgDeleted'),()=>{n.imgs.splice(Math.min(i,n.imgs.length),0,id);save();if(cur===n)renderEditor();render();});
 });
+
+/* ---------- File viewer: text files (logs, scripts …) as a preview, everything to save and share ---------- */
+const fv=$('fileView');
+let fvId=null, fvText=null, fvSeq=0;
+const fvMeta=()=>cur&&cur.files.find(f=>f.id===fvId);
+async function renderFile(){
+  const f=fvMeta(); if(!f){fv.close();return;}
+  const seq=++fvSeq;
+  $('fvH').textContent=f.name;
+  const blob=have.has(f.id)?await blobOf(f.id):null;
+  if(seq!==fvSeq) return;
+  const read=blob?await readText(blob,f):null;
+  if(seq!==fvSeq) return;
+  fvText=read&&read.text;
+  const parts=[Tools.fmtSize(f.size)];
+  if(f.type) parts.push(f.type);
+  if(fvText!=null) parts.push(t('file.lines',{n:Tools.fmt(fvText.split('\n').length-(fvText.endsWith('\n')?1:0),0)})+(read.cut?' +':''));
+  $('fvMeta').textContent=parts.join(' · ');
+  $('fvText').hidden=fvText==null;
+  $('fvText').textContent=fvText||'';
+  const note=!blob?t(shared()&&!have.has(f.id)?'file.wait':'file.gone'):fvText==null?t('file.binary'):read.cut?t('file.cut',{kb:Tools.fmt(MAX_PREVIEW/1024,0)}):'';
+  $('fvNote').hidden=!note;
+  $('fvNote').textContent=note;
+  $('fvCopy').hidden=fvText==null;
+  $('fvSave').disabled=!blob;
+  $('fvShare').hidden=!blob||!Tools.canShareFile(f.name,f.type||'application/octet-stream');
+}
+$('edFiles').addEventListener('click',e=>{
+  const b=e.target.closest('[data-file]');
+  if(!b) return;
+  fvId=b.dataset.file;
+  $('fvText').scrollTop=0;
+  renderFile();
+  fv.showModal();
+  Tools.diag.log('file opened',{have:have.has(fvId)});
+});
+async function fvFile(){
+  const f=fvMeta(), blob=f&&await blobOf(f.id);
+  if(!blob){Tools.toast(t('file.gone'));return null;}
+  return new File([blob],f.name,{type:f.type||blob.type||'application/octet-stream'});
+}
+$('fvCopy').addEventListener('click',async()=>{if(fvText!=null&&await Tools.copyText(fvText))Tools.toast(t('copied'));});
+$('fvSave').addEventListener('click',async()=>{const f=await fvFile();if(f)Tools.download(f);});
+$('fvShare').addEventListener('click',async()=>{
+  const f=await fvFile(); if(!f) return;
+  await Tools.share({files:[f]});
+});
+$('fvDelete').addEventListener('click',()=>{
+  const n=cur, i=n.files.findIndex(f=>f.id===fvId);
+  if(i<0) return;
+  const [f]=n.files.splice(i,1);
+  touch(n);save();renderEditor();render();
+  fv.close();$('edAddFile').focus();
+  // The file stays kept until the next start (undo needs it)
+  Tools.undo(t('file.deleted'),()=>{n.files.splice(Math.min(i,n.files.length),0,f);save();if(cur===n)renderEditor();render();});
+});
+fv.addEventListener('close',()=>{fvSeq++;fvText=null;$('fvText').textContent='';});
 
 /* ---------- New ---------- */
 $('btnNewList').addEventListener('click',()=>{const n=newNote('list');save();render();openEditor(n.id,'new');});
@@ -914,36 +1161,201 @@ $('pickNew').addEventListener('change',async e=>{
   const files=[...e.target.files];e.target.value='';
   await newPhotoNote(files);
 });
-async function newPhotoNote(files){
+$('btnNewFile').addEventListener('click',()=>$('pickNewFile').click());
+$('pickNewFile').addEventListener('change',async e=>{
+  const files=[...e.target.files];e.target.value='';
+  await newPhotoNote(files,true);
+});
+// A new note with pictures (made smaller) and other files (as they are); asFiles: everything as files
+async function newPhotoNote(files,asFiles){
   if(!files.length) return null;
   const n=newNote('text');
-  if(!await addPictures(n,files)){notes.splice(notes.indexOf(n),1);save();render();return null;}
+  const pics=asFiles?[]:files.filter(isPicture), rest=asFiles?files:files.filter(f=>!isPicture(f));
+  const added=await addPictures(n,pics)+await addFiles(n,rest);
+  if(!added){notes.splice(notes.indexOf(n),1);save();render();return null;}
   save();render();openEditor(n.id,'text');
   return n;
 }
 
 /* ---------- Start ---------- */
 render();
-Tools.onLang(()=>{render();if(cur)renderEditor();if(vw.open)renderViewer();});
-loadPictures().then(async()=>{
-  // Notes whose pictures are gone (backup from another device): drop the references
-  let changed=false;
-  for(const n of notes){const k=n.imgs.filter(id=>urls.has(id));if(k.length!==n.imgs.length){n.imgs=k;changed=true;}}
-  if(changed) save();
+Tools.onLang(()=>{render();if(cur)renderEditor();if(vw.open)renderViewer();if(fv.open)renderFile();});
+loadKept().then(async missing=>{
+  // Local profile: pictures and files that are gone (backup from another device) – drop the references.
+  // A shared profile keeps them: they come from the shared store (syncFiles).
+  if(!shared()){
+    let changed=false;
+    for(const n of notes){
+      const i=n.imgs.filter(id=>have.has(id)), f=n.files.filter(x=>have.has(x.id));
+      if(i.length!==n.imgs.length||f.length!==n.files.length){n.imgs=i;n.files=f;changed=true;}
+    }
+    if(changed) save();
+    const {i,f}=missing;
+    if(i||f) Tools.toast(i&&f?t('both.missing',{i:Tools.fmt(i,0),f:Tools.fmt(f,0)}):i?t('img.missing',{n:Tools.fmt(i,0)}):t('file.missingN',{n:Tools.fmt(f,0)}),6000);
+  }
   render();
-  const shared=await Tools.takeSharedFiles();
-  if(shared.length){Tools.diag.log('shared files received',{n:shared.length});if(await newPhotoNote(shared))Tools.toast(t('shared.added'));}
+  if(cur) renderEditor();
+  syncFiles();
+  const got=await Tools.takeSharedFiles();
+  if(got.length){
+    Tools.diag.log('shared files received',{n:got.length});
+    if(await newPhotoNote(got)) Tools.toast(t(got.every(isPicture)?'shared.added':'shared.files'));
+  }
+});
+// Shared profiles (cloud.js): one record "n.<id>" per note with the names of its pictures and the names, types
+// and sizes of its files; their content goes to the shared store (syncFiles). Empty notes are not sent (they are
+// dropped when the editor closes). Records of an older version of the app have no imgs/files: then the note
+// keeps the ones it has here.
+const toRecord=n=>({id:n.id,kind:n.kind,title:n.title,text:n.text,items:n.items,imgs:n.imgs,files:n.files,
+  pinned:n.pinned,created:n.created,updated:n.updated});
+const same=(x,y)=>JSON.stringify(x)===JSON.stringify(y);
+// Joins three versions of a list by id: deleted on one side = gone, new on either side = kept; pick(base, server,
+// local) for one that is still on both sides. Order: the local one if it changed here (new ones from the other
+// side after it), else the other side's.
+function joinById(bl,sl,ll,idOf,pick){
+  const by=a=>new Map(a.map(x=>[idOf(x),x])), B=by(bl), S=by(sl), L=by(ll);
+  const order=same(ll.map(idOf),bl.map(idOf))?[...sl,...ll]:[...ll,...sl];
+  const seen=new Set(), out=[];
+  for(const x of order){
+    const id=idOf(x);
+    if(seen.has(id)) continue;
+    seen.add(id);
+    const bo=B.get(id), so=S.get(id), lo=L.get(id);
+    if(!bo){out.push(so||lo);continue;}
+    if(!so||!lo) continue;
+    out.push(pick(bo,so,lo));
+  }
+  return out;
+}
+// Three-way join of one note changed here and on another device: per field the side that changed it,
+// entries by id (text and tick each on their own), pictures and files by id
+function mergeNote(b,s,l){
+  const out={...s};
+  for(const f of ['kind','title','text','pinned']) if(!same(l[f],b[f])) out[f]=l[f];
+  out.updated=Math.max(Number(s.updated)||0,Number(l.updated)||0);
+  out.items=joinById(b.items||[],s.items||[],l.items||[],i=>i.id,
+    (bo,so,lo)=>({id:bo.id,text:lo.text!==bo.text?lo.text:so.text,done:lo.done!==bo.done?lo.done:so.done}));
+  // A side without the field (older version of the app) has not changed it
+  const list=(x,f)=>Array.isArray(x[f])?x[f]:Array.isArray(b[f])?b[f]:[];
+  out.imgs=joinById(list(b,'imgs'),list(s,'imgs'),list(l,'imgs'),x=>x,(bo,so)=>so);
+  out.files=joinById(list(b,'files'),list(s,'files'),list(l,'files'),x=>x.id,(bo,so,lo)=>lo);
+  return out;
+}
+
+/* ---------- Files in a shared profile (Cloud.files, bucket "files") ----------
+   After each match of the notes: upload what this device has and the store not yet (ids in "sent"), download
+   what a note names and this device lacks (not there yet: again after 5, 15, 45 … s), and once a day remove from
+   the store what no note names any more and is older than a week (undo, devices that were offline). */
+const store=Cloud.files('notes');
+const FS='todo-notes.files.v1', GC_AGE=7*864e5, GC_EVERY=864e5;
+const fs=(()=>{const v=Tools.load(FS,{})||{};return {sent:new Set(Array.isArray(v.sent)?v.sent.filter(x=>typeof x==='string'):[]),gc:Number(v.gc)||0};})();
+const saveFs=()=>Tools.save(FS,{sent:[...fs.sent],gc:fs.gc});
+const waiting=new Map(), refused=new Set();
+let fsRun=null, fsAgain=false, fsTimer=0;
+function syncFiles(){
+  if(!shared()) return Promise.resolve();
+  if(fsRun){fsAgain=true;return fsRun;}
+  fsRun=runFiles().catch(e=>Tools.diag.log('files: match failed',{code:e&&e.code,status:e&&e.status}))
+    .finally(()=>{fsRun=null;if(fsAgain){fsAgain=false;syncFiles();}});
+  return fsRun;
+}
+const typeOf=async(id,blob)=>{
+  const f=notes.flatMap(n=>n.files).find(x=>x.id===id);
+  if(f) return f.type;
+  const h=new Uint8Array(await blob.slice(0,2).arrayBuffer());
+  return h[0]===0x89&&h[1]===0x50?'image/png':'image/jpeg';
+};
+async function runFiles(){
+  if(!cloud||!store.ready()) return;
+  const info=cloud.info();
+  if(info.state!=='synced') return;
+  const writer=info.role==='admin'||info.role==='editor';
+  const refs=new Set(notes.filter(n=>!isEmpty(n)).flatMap(refsOf));
+  let up=0, down=0;
+  if(writer) for(const id of refs){
+    if(fs.sent.has(id)||refused.has(id)||!have.has(id)) continue;
+    const blob=await blobOf(id);
+    if(!blob) continue;
+    try{await store.put(id,blob);}
+    catch(e){
+      if(e.code==='offline'||e.code==='signedOut') throw e;
+      refused.add(id);
+      Tools.diag.log('files: upload refused',{code:e.code,status:e.status});
+      continue;
+    }
+    fs.sent.add(id);up++;saveFs();
+  }
+  let next=Infinity;
+  for(const id of refs){
+    if(have.has(id)) continue;
+    const w=waiting.get(id);
+    if(w&&w.at>Date.now()){next=Math.min(next,w.at);continue;}
+    const blob=await store.get(id);
+    if(!blob){
+      const tries=(w?w.tries:0)+1, at=Date.now()+Math.min(5000*3**(tries-1),600000);
+      waiting.set(id,{tries,at});next=Math.min(next,at);
+      continue;
+    }
+    waiting.delete(id);
+    const typed=new Blob([blob],{type:await typeOf(id,blob)});
+    await keepBlob(id,typed);
+    if(id.startsWith('img-')) urls.set(id,URL.createObjectURL(typed));
+    fs.sent.add(id);down++;
+  }
+  for(const id of fs.sent) if(!refs.has(id)) fs.sent.delete(id);
+  saveFs();
+  if(down){render();if(cur)renderEditor();if(fv.open)renderFile();}
+  clearTimeout(fsTimer);
+  if(next<Infinity) fsTimer=setTimeout(syncFiles,Math.max(1000,next-Date.now()+50));
+  // Tidy the store (only who may delete there; viewers leave it)
+  if(writer&&Date.now()-fs.gc>GC_EVERY){
+    fs.gc=Date.now();saveFs();
+    const all=new Set(notes.flatMap(refsOf));
+    const old=(await store.list()).filter(f=>!all.has(f.id)&&Date.now()-Date.parse(f.created)>GC_AGE).map(f=>f.id);
+    if(old.length) await store.remove(old);
+  }
+  Tools.diag.log('files: matched',{up,down,waiting:waiting.size});
+}
+
+cloud=Cloud.topic('notes',{
+  get:()=>notes,
+  set:next=>{
+    // Keep the note objects (editor, undo) – only their content changes
+    const old=new Map(notes.map(n=>[n.id,n]));
+    notes=next.map(n=>{const o=old.get(n.id);return o?Object.assign(o,n):n;});
+    Tools.save(LS,notes);
+    if(cur&&!notes.includes(cur)){cur=null;dlg.close();Tools.toast(t('cloud.gone'));}
+    render();
+    if(cur) renderEditor();
+  },
+  toRecords:list=>{const o={};for(const n of list) if(!isEmpty(n)) o['n.'+n.id]=toRecord(n);return o;},
+  fromRecords:m=>{
+    const next=Object.keys(m).filter(k=>k.startsWith('n.')).map(k=>{
+      const r=m[k], n=clean(r), o=byId(n.id);
+      if(!Array.isArray(r.imgs)) n.imgs=o?o.imgs:[];
+      if(!Array.isArray(r.files)) n.files=o?o.files:[];
+      return n;
+    });
+    // Empty notes are local only (one is just being written)
+    for(const n of notes) if(isEmpty(n)&&!m['n.'+n.id]) next.push(n);
+    return next.sort((a,b)=>b.created-a.created);
+  },
+  merge:mergeNote,
+  onStatus:i=>{if(i.state==='synced') syncFiles();}
 });
 const sc=Tools.shortcut();
 if(sc==='list') $('btnNewList').click();
 else if(sc==='note') $('btnNewNote').click();
 Tools.diag.info(()=>({notes:notes.length,lists:notes.filter(n=>n.kind==='list').length,items:notes.reduce((s,n)=>s+n.items.length,0),
-  pictures:notes.reduce((s,n)=>s+n.imgs.length,0),loaded:urls.size,filter:settings.filter,keep:Tools.keep.supported(),editing:!!cur,heic:Heic.info()}));
+  pictures:notes.reduce((s,n)=>s+n.imgs.length,0),files:notes.reduce((s,n)=>s+n.files.length,0),loaded:urls.size,onDevice:have.size,
+  filesSent:fs.sent.size,filesWaiting:waiting.size,filter:settings.filter,keep:Tools.keep.supported(),editing:!!cur,heic:Heic.info()}));
 
 /* ---------- WebMCP ---------- */
 const forAgent=n=>({id:n.id,kind:n.kind,title:n.title,
   ...(n.kind==='list'?{items:n.items.map(i=>({text:i.text,done:i.done}))}:{text:n.text}),
-  pictures:n.imgs.length,pinned:n.pinned,updated:new Date(n.updated).toISOString()});
+  pictures:n.imgs.length,files:n.files.map(f=>({name:f.name,type:f.type,size:f.size})),pinned:n.pinned,updated:new Date(n.updated).toISOString()});
+// Changes in a shared profile would go to the server – never by an AI agent (AGENTS.md)
+const notShared=()=>{if(Tools.profiles.active().cloud)throw new Error('not available in a shared profile: changes there are sent to the server, which only the user may do in the app');};
 const agentNote=id=>{const n=byId(id);if(!n)throw new Error(`No note with id ${id}`);return n;};
 function shown(n){
   if(cur===n) renderEditor();
@@ -951,7 +1363,7 @@ function shown(n){
 }
 Tools.mcp.register({
   name:'list_notes',title:'List notes',readOnly:true,untrusted:true,
-  description:'Lists the notes and checklists of the app, pinned first, then the most recently changed. Each note has an id, kind (list or text), title, the text or the entries with their done state, the number of pictures (pictures themselves are not returned) and whether it is pinned.',
+  description:'Lists the notes and checklists of the app, pinned first, then the most recently changed. Each note has an id, kind (list or text), title, the text or the entries with their done state, the number of pictures, the name, type and size of attached files (pictures and file contents are not returned) and whether it is pinned.',
   inputSchema:{type:'object',properties:{
     query:{type:'string',maxLength:200,description:'Only notes containing all these words (title, text or entries), case-insensitive.'},
     kind:{type:'string',enum:['list','text'],description:'Only checklists or only text notes.'},
@@ -972,6 +1384,7 @@ Tools.mcp.register({
     pinned:{type:'boolean',description:'Pin the note to the top. Default false.'}
   },additionalProperties:false},
   execute:({title='',text='',items,pinned=false})=>{
+    notShared();
     if(items&&text) throw new Error('Give either text or items, not both');
     if(!title.trim()&&!text.trim()&&!(items&&items.some(s=>s.trim()))) throw new Error('The note is empty');
     const n=newNote(items?'list':'text');
@@ -989,6 +1402,7 @@ Tools.mcp.register({
     items:{type:'array',maxItems:MAX_ITEMS,items:{type:'string',minLength:1,maxLength:MAX_ITEM},description:'Entries to add.'}
   },required:['id','items'],additionalProperties:false},
   execute:({id,items})=>{
+    notShared();
     const n=agentNote(id);
     if(n.kind!=='list') throw new Error('This note is a text note, not a checklist');
     const list=items.map(s=>s.trim()).filter(Boolean);
@@ -1008,6 +1422,7 @@ Tools.mcp.register({
     done:{type:'boolean',description:'true = done (default), false = open again.'}
   },required:['id','item'],additionalProperties:false},
   execute:({id,item,done=true})=>{
+    notShared();
     const n=agentNote(id);
     if(n.kind!=='list') throw new Error('This note is a text note, not a checklist');
     const q=item.trim().toLocaleLowerCase();

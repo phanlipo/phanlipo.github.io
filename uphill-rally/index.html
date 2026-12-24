@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Bergauf-Rallye</title>
+<meta name="description" content="Mit Geländewagen, Motorrad oder Monstertruck über Hügel, Dünen, Schnee und Mondkrater: Gas geben, nicht überschlagen, Sprit und Münzen sammeln – mit Münzen Fahrzeuge kaufen und verbessern.">
+<meta name="tool:tags" content="Freizeit, Spiele">
+<meta name="tool:features" content="Vollbild, KI-Agent">
+<meta name="tool:webmcp" content="get_state, choose_stage, choose_vehicle, start_run">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann Münzen, Fahrzeuge, Strecken, Verbesserungen und Bestweiten lesen, ein gekauftes Fahrzeug und eine freigeschaltete Strecke wählen und die Fahrt starten. Fahren, Freischalten und Einkaufen musst du selbst.">
+<meta name="tool:webmcp-help-en" content="An AI agent can read your coins, the vehicles, stages, upgrades and best distances, choose a vehicle you own and an unlocked stage and start the run. Driving, unlocking and buying are up to you.">
+<meta name="tool:icon" content="car-off-road">
+<meta name="tool:color" content="#1f6f8b">
+<meta name="tool:short-name" content="Rallye">
+<meta name="tool:title-en" content="Uphill Rally">
+<meta name="tool:description-en" content="Drive an off-roader, a motorbike or a monster truck over hills, dunes, snow and moon craters: step on the gas, don't flip over, collect fuel and coins – and spend them on vehicles and upgrades.">
+<meta name="tool:short-name-en" content="Rally">
+<meta name="tool:storage" content="uphill-rally.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Rallye">
+<meta name="theme-color" content="#1f6f8b">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+:root{--accent:#1f6f8b;--accent-text:#ffffff;--coin:#9a6a00}
+@media (prefers-color-scheme: dark){:root{--accent:#6cc3e0;--accent-text:#06202a;--coin:#f2c14e}}
+main{display:flex;flex-direction:column}
+.game-hud .dist{flex:1;text-align:center;font-size:22px;font-weight:800;color:var(--accent)}
+.game-hud .coins{display:flex;align-items:center;gap:4px;font-weight:700;color:var(--coin);min-width:4.5em}
+.game-hud .fuel{display:grid;gap:2px;width:min(30vw,120px);font-size:12px;color:var(--muted);text-align:end}
+.world{position:relative;flex:1;min-height:240px;overflow:hidden}
+.world>canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;
+  -webkit-touch-callout:none}
+body:not(.playing) .world>canvas:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+/* Pedals: large, at the thumbs, held down (pointer events), slightly see-through over the hills */
+.pedals{position:absolute;inset-inline:0;bottom:0;display:flex;justify-content:space-between;gap:12px;pointer-events:none;
+  padding:0 max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+.pedals[hidden]{display:none}
+.pedal{pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:min(34%,170px);min-height:96px;
+  border-radius:18px;border:2px solid var(--border);background:color-mix(in srgb,var(--surface) 82%,transparent);color:var(--text);
+  font:inherit;font-weight:700;font-size:16px}
+.pedal .ic{width:30px;height:30px}
+.pedal.gas{border-color:var(--accent)}
+@media (max-height:520px){.pedal{min-height:64px;width:min(22%,150px);font-size:14px}.pedal .ic{width:24px;height:24px}}
+.pedal[aria-pressed="true"]{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+.game-panel{width:min(380px,calc(100% - 24px));max-height:calc(100% - 20px);gap:10px}
+.game-panel .part{display:grid;gap:10px}
+.wallet{display:flex;align-items:center;justify-content:center;gap:6px;font-size:20px;font-weight:800;color:var(--coin);font-variant-numeric:tabular-nums}
+.stepper{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.stepper .name{margin:0;font-size:18px;font-weight:700;text-align:center}
+.stage-lock{display:grid;gap:6px}
+/* Garage: the panel fills the whole area (scrolls inside if needed), the drive button stays at the bottom */
+.world{container:world/size}
+.game-panel.full{inset:0;margin:0;width:auto;height:auto;max-height:none;border-radius:0;border:0;box-shadow:none;background:var(--bg);
+  align-content:start;padding:10px max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left))}
+.game-panel.full>h2{display:none}
+.garage{grid-template-columns:minmax(0,1fr);gap:10px;align-content:start}
+.g-box{display:grid;gap:6px;padding:8px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+.preview{width:100%;height:96px;display:block}
+.g-go{position:sticky;bottom:0;display:grid;gap:4px;padding:8px 0 max(10px,env(safe-area-inset-bottom));background:var(--bg)}
+.g-go .muted:empty{display:none}
+.ups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;text-align:start;margin:0;padding:0;list-style:none}
+.ups li{display:grid;grid-template-columns:auto minmax(0,1fr);align-content:start;align-items:center;gap:6px 8px;padding:8px;
+  border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+.ups .ic.big{width:28px;height:28px;color:var(--accent)}
+.ups b{display:block}
+.ups .lvl{display:block;font-size:13px;line-height:1.3;color:var(--muted);font-variant-numeric:tabular-nums}
+.ups .upd{display:none}
+@container world (min-height:760px){.ups .upd{display:inline}}
+.ups .btn{grid-column:1/-1;width:100%;font-variant-numeric:tabular-nums}
+.ups .why{grid-column:1/-1;font-size:13px;color:var(--muted);text-align:center}
+.ups .none{grid-column:1/-1;border-style:dashed;color:var(--muted);text-align:center;font-size:14px}
+/* Wide or held sideways: vehicle and stage left, upgrades and the drive button right */
+@container world (min-width:560px){
+  .garage{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"car wallet" "car ups" "stage ups" "stage go";column-gap:14px;
+    grid-template-rows:auto auto auto 1fr}
+  .garage .wallet{grid-area:wallet}.g-car{grid-area:car}.g-stage{grid-area:stage;align-self:start}.ups{grid-area:ups;align-self:start}.g-go{grid-area:go;align-self:end}
+}
+@container world (max-height:420px) and (min-width:560px){.preview{height:64px}.g-box{gap:4px}.garage{gap:8px}.game-panel.full{padding-top:6px}
+  .garage{grid-template-areas:"car stage" "car ups" "wallet go";grid-template-rows:auto auto auto}
+  .g-car{align-self:start}.garage .wallet{align-self:center;padding-bottom:6px}.g-stage .muted{font-size:13px;line-height:1.35}
+  .g-go{padding:4px 0 max(6px,env(safe-area-inset-bottom))}.game-panel .g-go .btn.primary{min-height:46px}
+  .ups li{grid-template-columns:minmax(0,1fr) auto;padding:6px 8px}.ups li>.ic.big{display:none}.ups .btn{grid-column:auto;width:auto;padding-inline:10px}}
+@container world (max-width:559px) and (max-height:720px){.preview{height:78px}.g-box{gap:4px;padding:6px 8px}.ups li{padding:6px 8px}}
+/* Big screens: a centred card over the hills */
+@container world (min-width:900px) and (min-height:620px){
+  .game-panel.full{inset:24px;margin:auto;width:min(880px,100%);height:fit-content;max-height:calc(100% - 48px);border-radius:14px;
+    border:1px solid var(--border);box-shadow:0 6px 24px rgba(0,0,0,.18);padding:16px 16px 0}
+  .preview{height:120px}
+}
+body.garage .game-hud{display:none}
+.result{display:grid;gap:4px;font-variant-numeric:tabular-nums}
+body.stage.playing>header{display:none}
+/* While playing the HUD is the top edge of the screen: keep pause and fuel gauge away from rounded display corners */
+body.stage.playing .game-hud{padding:max(10px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) 4px max(24px,env(safe-area-inset-left))}
+</style>
+</head>
+<body class="stage" data-fullscreen-button>
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Bergauf-Rallye</span></h1>
+</header>
+<main>
+  <div class="game-hud">
+    <button type="button" class="btn icon" id="btnPause" aria-label="Pause" title="Pause" data-i18n-attr="aria-label:pause; title:pause" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-pause"/></svg></button>
+    <p class="coins" id="hudCoins" title="Münzen dieser Fahrt" data-i18n-attr="title:coinsRunL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#coin"/></svg><span id="hudCoinsN">0</span></p>
+    <p class="dist" id="hudDist" title="Strecke" data-i18n-attr="title:distL">0 m</p>
+    <div class="fuel"><span id="fuelText" data-i18n="fuel">Sprit</span><div class="meter ok" id="fuelMeter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" aria-labelledby="fuelText"><i style="width:100%"></i></div></div>
+  </div>
+  <section class="world" id="world" aria-label="Strecke" data-i18n-attr="aria-label:worldL" data-phase="garage">
+    <canvas id="cv" tabindex="0" role="img" aria-label="Geländewagen auf der Strecke" data-i18n-attr="aria-label:cvLabel"></canvas>
+    <p class="sr-only" id="status" role="status"></p>
+    <div class="pedals" id="pedals" hidden>
+      <button type="button" class="pedal" id="pedBrake" aria-pressed="false" aria-label="Bremse (gedrückt halten, im Stand rückwärts)" title="Bremse – im Stand rückwärts, in der Luft nach vorn kippen" data-i18n-attr="aria-label:brakeL; title:brakeT"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#hand-stop"/></svg><span data-i18n="brake">Bremse</span></button>
+      <button type="button" class="pedal gas" id="pedGas" aria-pressed="false" aria-label="Gas (gedrückt halten)" title="Gas – in der Luft nach hinten kippen" data-i18n-attr="aria-label:gasL; title:gasT"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#gauge"/></svg><span data-i18n="gas">Gas</span></button>
+    </div>
+    <div class="game-panel" id="panel">
+      <h2 id="panelTitle" data-i18n="title">Bergauf-Rallye</h2>
+      <!-- Garage: coins, vehicle, stage, upgrades – fills the whole area (one column, side by side when wide) -->
+      <div id="garage" class="part garage">
+        <p class="wallet" title="Deine Münzen" data-i18n-attr="title:walletL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#coins"/></svg><span id="wallet">0</span></p>
+        <section class="g-box g-car" aria-labelledby="carName">
+          <div class="stepper">
+            <button type="button" class="btn icon" id="btnCarPrev" aria-label="Vorheriges Fahrzeug" title="Vorheriges Fahrzeug" data-i18n-attr="aria-label:carPrev; title:carPrev"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-left"/></svg></button>
+            <h3 class="name" id="carName"></h3>
+            <button type="button" class="btn icon" id="btnCarNext" aria-label="Nächstes Fahrzeug" title="Nächstes Fahrzeug" data-i18n-attr="aria-label:carNext; title:carNext"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-right"/></svg></button>
+          </div>
+          <canvas id="carPreview" class="preview" role="img" aria-label=""></canvas>
+          <p class="muted" id="carDesc"></p>
+          <div class="stage-lock" id="carLock" hidden>
+            <button type="button" class="btn" id="btnBuyCar"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#coin"/></svg><span id="buyCarLabel"></span></button>
+            <p class="muted" id="buyCarWhy"></p>
+          </div>
+        </section>
+        <section class="g-box g-stage" aria-labelledby="stageName">
+          <div class="stepper">
+            <button type="button" class="btn icon" id="btnPrev" aria-label="Vorherige Strecke" title="Vorherige Strecke" data-i18n-attr="aria-label:prev; title:prev"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-left"/></svg></button>
+            <h3 class="name" id="stageName"></h3>
+            <button type="button" class="btn icon" id="btnNext" aria-label="Nächste Strecke" title="Nächste Strecke" data-i18n-attr="aria-label:next; title:next"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-right"/></svg></button>
+          </div>
+          <p class="muted" id="stageDesc"></p>
+          <p class="muted" id="stageBest"></p>
+          <div class="stage-lock" id="stageLock" hidden>
+            <button type="button" class="btn" id="btnUnlock"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#lock-open"/></svg><span id="unlockLabel"></span></button>
+            <p class="muted" id="unlockWhy"></p>
+          </div>
+        </section>
+        <ul class="ups" id="ups" aria-label="Verbesserungen" data-i18n-attr="aria-label:upsL"></ul>
+        <div class="g-go">
+          <button type="button" class="btn primary block" id="btnGo"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-play"/></svg><span data-i18n="go">Losfahren</span></button>
+          <p class="muted" id="goWhy"></p>
+        </div>
+      </div>
+      <!-- Pause and end of a run -->
+      <div id="runCard" class="part" hidden>
+        <p class="big" id="runDist"></p>
+        <p class="muted" id="runRecord"></p>
+        <div class="result" id="runResult"></div>
+        <button type="button" class="btn primary block" id="btnMain"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-play"/></svg><span id="mainLabel"></span></button>
+        <button type="button" class="btn block" id="btnSecond"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#car-garage"/></svg><span id="secondLabel"></span></button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<details class="card" data-menu data-menu-page data-icon="settings">
+  <summary data-i18n="settingsH">Einstellungen</summary>
+  <label class="check"><input type="checkbox" id="optSound"><span data-i18n="sound">Töne (Motor, Münzen)</span></label>
+  <label class="check"><input type="checkbox" id="optVibrate"><span data-i18n="vibrate">Vibrieren</span></label>
+  <label class="check" id="fsRow"><input type="checkbox" id="optFullscreen"><span data-i18n="fsOpt">Beim Fahren Vollbild (ohne Status- und Navigationsleiste)</span></label>
+</details>
+<div class="menu-list" data-menu>
+  <button type="button" id="btnClear" class="danger"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="clearAll">Münzen, Verbesserungen und Bestweiten löschen</span></button>
+</div>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+  <div data-lang="de">
+  <p>Ein Fahrspiel von der Seite: Mit Geländewagen, Motorrad oder Monstertruck so weit wie möglich über die Hügel fahren. Die Strecke wird immer steiler und holpriger. Unterwegs liegen Münzen und Spritkanister. Die Fahrt endet, wenn der Helm des Fahrers den Boden berührt (Überschlag) oder der Tank leer ist und der Wagen steht.</p>
+  <h3>Fahren</h3>
+  <ul>
+    <li><b>Gas</b> (rechts) und <b>Bremse</b> (links) gedrückt halten. Steht der Wagen, fährt die Bremse rückwärts – langsam und mit weniger Kraft als vorwärts. Steht er bergab an einem steilen Hang, reicht die Kraft nicht gegen den Hang: Dann hält die Bremse ihn nur fest. Am Computer: Pfeil rechts bzw. D für Gas, Pfeil links bzw. A für die Bremse, P oder Escape für Pause.</li>
+    <li><b>In der Luft</b> kippt Gas den Wagen nach hinten, die Bremse nach vorn – damit landest du auf den Rädern.</li>
+    <li><b>Zu steil?</b> Bei viel Gas am Hang hebt die Nase ab. Kurz vom Gas gehen oder bremsen, sonst überschlägst du dich.</li>
+    <li><b>Sprit:</b> Der Tank leert sich mit der Zeit, die Anzeige oben rechts zeigt, wie viel noch drin ist. Jeder Kanister füllt ihn ganz. Die Abstände zwischen den Kanistern werden größer.</li>
+    <li><b>Boni:</b> Ein Salto (ganze Drehung in der Luft, auf den Rädern gelandet) bringt 50 Münzen, ein langer Sprung ab 1,2 Sekunden Münzen je nach Flugzeit.</li>
+    <li><b>Pause:</b> der runde Knopf links oben. Verlässt du die App, hält das Spiel an. Unter „Aufhören“ endet die Fahrt – die Münzen bleiben dir.</li>
+  </ul>
+  <h3>Garage</h3>
+  <ul>
+    <li><b>Fahrzeuge:</b> Der <b>Geländewagen</b> ist der gutmütige Allrounder mit Allrad. Das <b>Motorrad</b> (1.500 Münzen) ist leicht, schnell und sparsam, treibt aber nur hinten an – das Vorderrad steigt leicht, dafür dreht es sich in der Luft schnell. Der <b>Monstertruck</b> (3.500 Münzen) rollt mit riesigen weichen Rädern über Buckel und Stufen, ist aber schwer, langsamer und braucht mehr Sprit. Mit den Pfeilen oben in der Garage blätterst du durch die Fahrzeuge.</li>
+    <li>Münzen jeder Fahrt kommen in deine Kasse. Damit kaufst du Verbesserungen für das gewählte Fahrzeug (jedes hat eigene), je fünf Stufen: <b>Motor</b> (mehr Kraft und Tempo), <b>Federung</b> (steifer, mehr Federweg), <b>Reifen</b> (mehr Grip) und <b>Tank</b> (länger fahren).</li>
+    <li>Fünf Strecken: Hügelwiese, Dünen (weniger Grip), Schneepass (rutschig), Mondkrater (wenig Schwerkraft, weite Sprünge) und Steinbruch (kurz und steil). Neue Strecken schaltest du mit Münzen frei. Jede Strecke sieht auf jedem Gerät gleich aus.</li>
+  </ul>
+  <h3>Gespeichert</h3>
+  <p>Münzen, gekaufte Fahrzeuge, Verbesserungen, freigeschaltete Strecken, die Bestweite je Strecke und die Einstellungen bleiben nur in diesem Browser (sichern und übertragen unter „Daten sichern“). Eine laufende Fahrt wird nicht gespeichert; schließt du die App mittendrin, werden ihre Münzen gutgeschrieben. Nichts wird an einen Server geschickt; die App läuft auch offline.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>A side-view driving game: take the off-roader, the motorbike or the monster truck as far as you can over the hills. The track keeps getting steeper and bumpier. Along the way there are coins and fuel cans. The run ends when the driver's helmet touches the ground (flipped over) or the tank is empty and the car has stopped.</p>
+  <h3>Driving</h3>
+  <ul>
+    <li>Hold <b>Gas</b> (right) and <b>Brake</b> (left). When the car stands still, the brake drives backwards – slowly and with less power than forwards. Standing facing downhill on a steep slope, that power is not enough against the slope: then the brake only holds the car. On a computer: right arrow or D for gas, left arrow or A for the brake, P or Escape to pause.</li>
+    <li><b>In the air</b> gas tilts the car backwards and the brake forwards – use it to land on the wheels.</li>
+    <li><b>Too steep?</b> With lots of gas on a slope the nose lifts. Ease off the gas or brake for a moment, or you flip over.</li>
+    <li><b>Fuel:</b> the tank empties over time; the gauge at the top right shows how much is left. Each can fills it up completely. The cans get farther apart.</li>
+    <li><b>Bonuses:</b> a flip (a full turn in the air, landed on the wheels) earns 50 coins, a long jump from 1.2 seconds coins by its time in the air.</li>
+    <li><b>Pause:</b> the round button at the top left. If you leave the app, the game pauses. “Stop” ends the run – you keep the coins.</li>
+  </ul>
+  <h3>Garage</h3>
+  <ul>
+    <li><b>Vehicles:</b> the <b>off-roader</b> is the forgiving all-rounder with four-wheel drive. The <b>motorbike</b> (1,500 coins) is light, fast and frugal but drives only the rear wheel – the front wheel lifts easily, and it turns quickly in the air. The <b>monster truck</b> (3,500 coins) rolls over humps and steps on huge soft wheels, but it is heavy, slower and needs more fuel. Browse the vehicles with the arrows at the top of the garage.</li>
+    <li>The coins of every run go into your purse. Spend them on upgrades for the chosen vehicle (each has its own) with five levels each: <b>engine</b> (more power and speed), <b>suspension</b> (stiffer, more travel), <b>tyres</b> (more grip) and <b>tank</b> (drive longer).</li>
+    <li>Five stages: Rolling Meadow, Dunes (less grip), Snow Pass (slippery), Moon Craters (low gravity, long jumps) and Quarry (short and steep). Unlock new stages with coins. Every stage looks the same on every device.</li>
+  </ul>
+  <h3>Stored</h3>
+  <p>Coins, bought vehicles, upgrades, unlocked stages, the best distance per stage and the settings stay only in this browser (back them up or move them under “Back up data”). A running run is not stored; if you close the app in the middle of one, its coins are credited. Nothing is sent to a server; the app also works offline.</p>
+  </div>
+  <!-- vibrate:start -->
+  <div data-lang="de">
+  <h3>Vibration</h3>
+  <ul>
+    <li>Android zählt kurze Vibrationen (bis 1 Sekunde), wie diese App sie nutzt, zum haptischen Feedback. Spürst du nichts, in den Einstellungen unter <em>Ton &amp; Vibration → Vibration &amp; haptisches Feedback</em> den Regler <em>Haptisches Feedback</em> (je nach Handy „Berührungsfeedback“) über null stellen. Auch Lautlos-, Nicht-stören- und Energiesparmodus können Vibration abschalten.</li>
+    <li>Ausprobieren lässt es sich mit <a href="../sensors/?shortcut=vibe">Handy-Sensoren → Vibration testen</a>. iPhone und iPad können im Browser nicht vibrieren.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Vibration</h3>
+  <ul>
+    <li>Android counts short vibrations (up to 1 second), as this app uses them, as haptic feedback. If you feel nothing, open the settings under <em>Sound &amp; vibration → Vibration &amp; haptics</em> and move the <em>Haptic feedback</em> slider (on some phones “Touch feedback”) above zero. Silent, do-not-disturb and battery saver mode can switch vibration off too.</li>
+    <li>You can try it with <a href="../sensors/?shortcut=vibe">Phone Sensors → Vibration test</a>. iPhone and iPad cannot vibrate in the browser.</li>
+  </ul>
+  </div>
+  <!-- vibrate:end -->
+  <!-- fullscreen:start -->
+  <div data-lang="de">
+  <h3>Vollbild</h3>
+  <ul>
+    <li>Das Symbol oben in der Kopfleiste schaltet das Vollbild ein und wieder aus – dann verschwinden Status-, Navigations- und Adressleiste. Das funktioniert auch auf Tablets ohne Zurück-Geste. Ist die Kopfleiste ausgeblendet (etwa während eines Spiels), erst pausieren bzw. auf den Bildschirm tippen.</li>
+    <li>Außerdem beenden die Zurück-Geste und am Computer die Escape-Taste das Vollbild. Als App installiert startet sie gleich ohne Leisten; dann gibt es nichts umzuschalten.</li>
+    <li>iPhone: Safari erlaubt Webseiten kein Vollbild. Zum Home-Bildschirm hinzugefügt zeigt die App aber keine Safari-Leisten.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Full screen</h3>
+  <ul>
+    <li>The icon at the top of the header turns full screen on and off again – status, navigation and address bar disappear. This also works on tablets without a back gesture. If the header is hidden (during a game, say), pause first or tap the screen.</li>
+    <li>The back gesture and, on a computer, the Escape key end full screen too. Installed as an app, it starts without bars right away; then there is nothing to switch.</li>
+    <li>iPhone: Safari does not allow full screen for web pages. Added to the home screen, the app shows no Safari bars, though.</li>
+  </ul>
+  </div>
+  <!-- fullscreen:end -->
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann Münzen, Fahrzeuge, Strecken, Verbesserungen und Bestweiten lesen, ein gekauftes Fahrzeug und eine freigeschaltete Strecke wählen und die Fahrt starten. Fahren, Freischalten und Einkaufen musst du selbst. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can read your coins, the vehicles, stages, upgrades and best distances, choose a vehicle you own and an unlocked stage and start the run. Driving, unlocking and buying are up to you. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version 80d7f624c882</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
