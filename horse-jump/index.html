@@ -33,11 +33,7 @@
 :root{--accent:#2e7d5b;--accent-text:#ffffff;--heart:#d2353b}
 @media (prefers-color-scheme: dark){:root{--accent:#6cc79e;--accent-text:#0d2219;--heart:#ff7a7f}}
 main{display:flex;flex-direction:column}
-.hud{display:flex;align-items:center;gap:8px;padding:4px max(8px,env(safe-area-inset-right)) 4px max(8px,env(safe-area-inset-left));
-  font-variant-numeric:tabular-nums}
-.hud .score{flex:1;text-align:center;font-size:22px;font-weight:800;color:var(--accent);margin:0}
-.hud .meta{margin:0;color:var(--muted);font-size:14px;min-width:4.5em}
-.hud .btn.icon{border-radius:50%}
+.game-hud .meta{min-width:4.5em}
 .hearts{display:flex;gap:2px;min-width:4.5em;justify-content:flex-end;margin:0}
 .hearts .ic{width:22px;height:22px;color:var(--border)}
 .hearts .ic.on{color:var(--heart);fill:currentColor}
@@ -45,16 +41,7 @@ main{display:flex;flex-direction:column}
 .field canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;
   -webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .field canvas:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-.panel{position:absolute;inset:0;margin:auto;width:min(340px,calc(100% - 32px));height:fit-content;max-height:calc(100% - 24px);overflow:auto;
-  display:grid;gap:12px;padding:16px;border-radius:14px;background:color-mix(in srgb,var(--surface) 96%,transparent);
-  border:1px solid var(--border);box-shadow:0 6px 24px rgba(0,0,0,.18);text-align:center}
-.panel[hidden]{display:none}
-.panel h2{margin:0;font-size:22px}
-.panel .big{margin:0;font-size:40px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;color:var(--accent)}
-.panel p{margin:0}
-.panel .muted{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
-.panel .notice{text-align:start}
-.panel .btn.primary{min-height:52px;font-size:17px;font-weight:600}
+.game-panel .notice{text-align:start}
 .pop{position:absolute;left:50%;top:22%;transform:translateX(-50%);margin:0;padding:4px 14px;border-radius:999px;font-weight:800;font-size:20px;
   background:color-mix(in srgb,var(--surface) 88%,transparent);color:var(--text);pointer-events:none;white-space:nowrap;
   transition:opacity .4s;opacity:0}
@@ -66,7 +53,6 @@ main{display:flex;flex-direction:column}
 .pad .btn .ic{width:26px;height:26px}
 .pad .btn.held{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
 body.stage.playing>header{display:none}
-body.stage.playing .hud{padding-top:max(4px,env(safe-area-inset-top))}
 </style>
 </head>
 <body class="stage" data-fullscreen-button>
@@ -77,7 +63,7 @@ body.stage.playing .hud{padding-top:max(4px,env(safe-area-inset-top))}
   </div>
 </header>
 <main>
-  <div class="hud">
+  <div class="game-hud">
     <button type="button" class="btn icon" id="btnPause" aria-label="Pause" title="Pause" data-i18n-attr="aria-label:pause; title:pause" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-pause"/></svg></button>
     <p class="meta" id="hudClears" title="Fehlerfreie Sprünge" data-i18n-attr="title:clearsLabel"></p>
     <p class="score" id="hudScore" title="Punkte" data-i18n-attr="title:scoreLabel"></p>
@@ -87,7 +73,7 @@ body.stage.playing .hud{padding-top:max(4px,env(safe-area-inset-top))}
     <canvas id="cv" tabindex="0" role="img" aria-label="Pferd mit Reiterin auf dem Parcours" data-i18n-attr="aria-label:cvLabel"></canvas>
     <p class="sr-only" id="status" role="status"></p>
     <p class="pop" id="pop" aria-hidden="true"></p>
-    <div class="panel" id="panel">
+    <div class="game-panel" id="panel">
       <h2 id="panelTitle" data-i18n="title">Springreiten</h2>
       <p class="big" id="panelScore" hidden></p>
       <p class="muted" id="panelStats" hidden></p>
@@ -221,7 +207,7 @@ body.stage.playing .hud{padding-top:max(4px,env(safe-area-inset-top))}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version d3bb257c0292</p>
+  <p class="footer-version">Version 6a0654a1ada3</p>
   <!-- footer:end -->
 </footer>
 

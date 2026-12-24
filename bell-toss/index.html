@@ -41,10 +41,10 @@
   --bell:#8a8a94;--bell-2:#c9c9d2;--rung:#ffcb4d;--rung-2:#fff0c2;--gun:#c06a38;--gun-2:#e0a77c;--dots:#f3ebcf;
   --aim:#ff6b6b;--clay:#e0764c;--trio:#a68bea;--iron:#9aa6b4;--rubber:#f0689f}}
 main{display:flex;flex-direction:column}
-.hud{display:flex;align-items:center;gap:12px;padding:4px max(8px,env(safe-area-inset-right)) 4px max(8px,env(safe-area-inset-left))}
-.hud p{margin:0;font-variant-numeric:tabular-nums}
-.hud .rung{display:flex;align-items:center;gap:4px;font-weight:700}
-.hud .aim{flex:1;text-align:end;color:var(--muted);font-size:14px}
+.game-hud{gap:12px}
+.game-hud p{font-variant-numeric:tabular-nums}
+.game-hud .rung{display:flex;align-items:center;gap:4px;font-weight:700}
+.game-hud .aim{flex:1;text-align:end;color:var(--muted);font-size:14px}
 .field{position:relative;flex:1;min-height:200px;overflow:hidden}
 .field canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;
   -webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -64,9 +64,7 @@ main{display:flex;flex-direction:column}
 }
 .tip{position:absolute;inset-inline:12px;top:12px;margin-inline:auto;width:fit-content;max-width:440px;padding:8px 14px;border-radius:12px;font-size:15px;text-align:center;
   background:color-mix(in srgb,var(--surface) 92%,transparent);pointer-events:none}
-.panel{position:absolute;inset:0;margin:auto;width:min(320px,calc(100% - 32px));height:fit-content;max-height:calc(100% - 16px);overflow:auto;
-  display:grid;gap:12px;padding:16px;border-radius:14px;background:var(--surface);border:1px solid var(--border);box-shadow:0 6px 24px rgba(0,0,0,.18);text-align:center}
-.panel h2,.panel p{margin:0}
+.game-panel{width:min(320px,calc(100% - 32px));max-height:calc(100% - 16px);background:var(--surface)}
 .stars{display:flex;justify-content:center;gap:4px;color:var(--border)}
 .stars .ic{width:40px;height:40px}
 .stars .on{color:var(--rung);fill:currentColor}
@@ -85,7 +83,7 @@ main{display:flex;flex-direction:column}
   </div>
 </header>
 <main>
-  <div class="hud">
+  <div class="game-hud">
     <button type="button" class="btn" id="btnLevels" aria-haspopup="dialog"><span id="levelName"></span><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-down"/></svg></button>
     <p class="rung" id="hudBells" role="img"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#bell"/></svg><span id="hudCount"></span></p>
     <p class="aim" id="hudAim"></p>
@@ -95,7 +93,7 @@ main{display:flex;flex-direction:column}
     <canvas id="cv" tabindex="0" role="img" aria-label="Federkatapult und Türme mit Glocken" data-i18n-attr="aria-label:cvLabel"></canvas>
     <p class="sr-only" id="status" role="status"></p>
     <p class="tip" id="tip"></p>
-    <div class="panel" id="panel" hidden>
+    <div class="game-panel" id="panel" hidden>
       <h2 id="panelTitle"></h2>
       <div class="stars" id="panelStars" role="img"></div>
       <p id="panelText"></p>
@@ -227,7 +225,7 @@ main{display:flex;flex-direction:column}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 4059135cc8d5</p>
+  <p class="footer-version">Version bd8ae2679674</p>
   <!-- footer:end -->
 </footer>
 

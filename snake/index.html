@@ -35,28 +35,11 @@
 @media (prefers-color-scheme: dark){:root{--accent:#8fd16c;--accent-text:#102309;
   --field:#121c10;--field-2:#172315;--frame:#3e5a33;--snake:#6cc04a;--snake-2:#9be07a;--eye:#f4fff0;--pupil:#0b1209;--food:#ff7a62;--leaf:#7fd35e}}
 main{display:flex;flex-direction:column}
-.hud{display:flex;align-items:center;gap:8px;padding:4px max(8px,env(safe-area-inset-right)) 4px max(8px,env(safe-area-inset-left));
-  font-variant-numeric:tabular-nums;min-height:48px}
-.hud .score{flex:1;text-align:center;font-size:22px;font-weight:800;color:var(--accent);margin:0}
-.hud .meta{margin:0;color:var(--muted);font-size:14px;min-width:5em}
-.hud .meta:last-child{text-align:end}
 #hudSpeed::first-letter{text-transform:uppercase}
-.hud .pause-in{border-radius:50%}
 .field{position:relative;flex:1;min-height:220px}
 .field canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;
   -webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .field canvas:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-.panel{position:absolute;inset:0;margin:auto;width:min(340px,calc(100% - 32px));height:fit-content;max-height:calc(100% - 24px);overflow:auto;
-  display:grid;gap:12px;padding:16px;border-radius:14px;background:color-mix(in srgb,var(--surface) 96%,transparent);
-  border:1px solid var(--border);box-shadow:0 6px 24px rgba(0,0,0,.18);text-align:center}
-.panel[hidden]{display:none}
-.panel h2{margin:0;font-size:22px}
-.panel .big{margin:0;font-size:40px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;color:var(--accent)}
-.panel p{margin:0}
-.panel .seg{width:100%}
-.panel .seg button{flex:1}
-.panel .best{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
-.panel .btn.primary{min-height:52px;font-size:17px;font-weight:600}
 /* Arrow cross for the thumb under the field */
 .pad{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(2,52px);gap:6px;justify-content:center;
   padding:6px max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
@@ -68,7 +51,6 @@ main{display:flex;flex-direction:column}
 .pad #kRight{grid-column:3;grid-row:2}
 .pad[hidden]{display:none}
 body.stage.playing>header{display:none}
-body.stage.playing .hud{padding-top:max(4px,env(safe-area-inset-top))}
 </style>
 </head>
 <body class="stage" data-fullscreen-button>
@@ -79,7 +61,7 @@ body.stage.playing .hud{padding-top:max(4px,env(safe-area-inset-top))}
   </div>
 </header>
 <main>
-  <div class="hud">
+  <div class="game-hud">
     <button type="button" class="btn icon pause-in" id="btnPause" aria-label="Pause" title="Pause" data-i18n-attr="aria-label:pause; title:pause" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-pause"/></svg></button>
     <p class="meta" id="hudSpeed" title="Tempo" data-i18n-attr="title:speedL"></p>
     <p class="score" id="hudScore" title="Punkte" data-i18n-attr="title:scoreLabel"></p>
@@ -88,7 +70,7 @@ body.stage.playing .hud{padding-top:max(4px,env(safe-area-inset-top))}
   <section class="field" id="field" aria-label="Spielfeld" data-i18n-attr="aria-label:fieldL" data-phase="idle">
     <canvas id="cv" tabindex="0" role="img" aria-label="Spielfeld mit der Schlange" data-i18n-attr="aria-label:cvLabel"></canvas>
     <p class="sr-only" id="status" role="status"></p>
-    <div class="panel" id="panel">
+    <div class="game-panel" id="panel">
       <h2 id="panelTitle" data-i18n="title">Schlange</h2>
       <p class="big" id="panelScore" hidden></p>
       <p id="panelText"></p>
@@ -224,7 +206,7 @@ body.stage.playing .hud{padding-top:max(4px,env(safe-area-inset-top))}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version d557a761c77e</p>
+  <p class="footer-version">Version a7f21e8285e4</p>
   <!-- footer:end -->
 </footer>
 

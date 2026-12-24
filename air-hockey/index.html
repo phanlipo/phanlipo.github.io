@@ -43,17 +43,7 @@ main{display:flex;flex-direction:column}
   -webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .rink canvas:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 /* Start, pause and result on top of the table */
-.panel{position:absolute;inset:0;margin:auto;width:min(340px,calc(100% - 32px));height:fit-content;max-height:calc(100% - 24px);overflow:auto;
-  display:grid;gap:12px;padding:16px;border-radius:14px;background:color-mix(in srgb,var(--surface) 96%,transparent);
-  border:1px solid var(--border);box-shadow:0 6px 24px rgba(0,0,0,.18);text-align:center}
-.panel[hidden]{display:none}
-.panel h2{margin:0;font-size:22px}
-.panel .big{margin:0;font-size:44px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;color:var(--accent)}
-.panel p{margin:0}
-.panel .record{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
-.panel .seg{width:100%}
-.panel .seg button{flex:1}
-.panel .btn.primary{min-height:52px;font-size:17px;font-weight:600}
+.game-panel .big{font-size:44px}
 /* While playing the header is hidden (nothing to hit by mistake); pause sits in a corner outside the rounded table corner */
 body.stage.playing>header{display:none}
 .pause-in{position:absolute;inset-block-start:max(4px,env(safe-area-inset-top));inset-inline-start:max(4px,env(safe-area-inset-left));z-index:2;
@@ -74,7 +64,7 @@ body.stage.playing>header{display:none}
     <canvas id="cv" tabindex="0" role="img" aria-label="Airhockey-Tisch" data-i18n-attr="aria-label:cvLabel"></canvas>
     <p class="sr-only" id="status" role="status"></p>
     <button type="button" class="btn icon pause-in" id="btnPause" aria-label="Pause" title="Pause" data-i18n-attr="aria-label:pause; title:pause" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-pause"/></svg></button>
-    <div class="panel" id="panel">
+    <div class="game-panel" id="panel">
       <h2 id="panelTitle" data-i18n="title">Airhockey</h2>
       <p class="big" id="panelScore" hidden></p>
       <p id="panelText"></p>
@@ -225,7 +215,7 @@ body.stage.playing>header{display:none}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version a5843cb4d99d</p>
+  <p class="footer-version">Version e31d42c60799</p>
   <!-- footer:end -->
 </footer>
 

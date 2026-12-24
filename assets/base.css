@@ -547,3 +547,24 @@ body.has-menu:not(.stage)>header>.stage-actions{position:absolute;inset-block-st
 .map-pop>button[aria-pressed="true"]::after{content:"";margin-inline-start:auto;width:8px;height:8px;border-radius:50%;background:currentColor}
 .map-attr{position:absolute;inset-block-end:0;inset-inline-end:0;max-width:100%;margin:0;padding:2px 6px;background:var(--surface);color:var(--text);font-size:12px;opacity:.92;border-start-start-radius:6px}
 .map-attr a{color:inherit}
+
+/* ---------- Games on a stage: score line and the panel for start, pause and result ----------
+   <div class="game-hud"><p class="meta">Level 1</p><p class="score">120</p><p class="meta">Best 300</p></div>
+   <div class="game-panel" id="panel"><h2>…</h2><p class="big">120</p><p class="best">…</p><button class="btn primary">…</button></div>
+   The panel lies centred on the element with the picture (position:relative); apps set only what differs. */
+.game-hud{display:flex;align-items:center;gap:8px;min-height:48px;padding:4px max(8px,env(safe-area-inset-right)) 4px max(8px,env(safe-area-inset-left));font-variant-numeric:tabular-nums}
+.game-hud p{margin:0}
+.game-hud .score{flex:1;text-align:center;font-size:22px;font-weight:800;color:var(--accent)}
+.game-hud .meta{color:var(--muted);font-size:14px;min-width:5em}
+.game-hud .meta:last-child{text-align:end}
+.game-hud .btn.icon{border-radius:50%}
+body.stage.playing .game-hud{padding-top:max(4px,env(safe-area-inset-top))}
+.game-panel{position:absolute;inset:0;margin:auto;width:min(340px,calc(100% - 32px));height:fit-content;max-height:calc(100% - 24px);overflow:auto;display:grid;gap:12px;padding:16px;border-radius:14px;background:color-mix(in srgb,var(--surface) 96%,transparent);border:1px solid var(--border);box-shadow:0 6px 24px rgba(0,0,0,.18);text-align:center}
+.game-panel[hidden],.game-panel [hidden]{display:none}
+.game-panel :is(h2,h3,p){margin:0}
+.game-panel h2{font-size:22px}
+.game-panel .big{font-size:40px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;color:var(--accent)}
+.game-panel :is(.best,.record,.muted){color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+.game-panel .seg{width:100%}
+.game-panel .seg button{flex:1}
+.game-panel .btn.primary{min-height:52px;font-size:17px;font-weight:600}
