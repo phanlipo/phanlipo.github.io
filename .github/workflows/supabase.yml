@@ -103,8 +103,19 @@ jobs:
             echo "::error::Secrets SUPABASE_ACCESS_TOKEN and SUPABASE_DB_PASSWORD missing in environment supabase (supabase/README.md)."
             exit 1
           fi
+      # The logs are public: of the mail server settings only the names are shown, and no mail address at all
       - name: Vorschau
         run: |
+          hide_mail() {
+            awk '
+              skip && /^[ \t]+[^ \t]/ { next }
+              /smtp|SMTP/ {
+                name = match($0, /^auth\.email\.smtp[a-z_.]*/) ? substr($0, 1, RLENGTH) : "SMTP"
+                print name " (Wert ausgeblendet)"; skip = 1; next
+              }
+              { skip = 0; print }
+            ' | sed -E 's/[^][:space:]"<>(),;=]+@[^][:space:]"<>(),;]+/***/g'
+          }
           {
             echo '## Supabase: Vorschau'
             echo '### Migrationen (db push --dry-run)'
@@ -113,7 +124,7 @@ jobs:
             echo '```'
             echo '### Einstellungen (config diff)'
             echo '```'
-            supabase config diff --remote="$PROJECT_REF" 2>&1 || true
+            { supabase config diff --remote="$PROJECT_REF" 2>&1 || true; } | hide_mail
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Migrationen einspielen
