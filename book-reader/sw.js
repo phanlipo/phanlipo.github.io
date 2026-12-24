@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "book-reader";
-const VERSION = '7986b8dc442f';
+const VERSION = 'dc4a68d8ce86';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",
@@ -23,14 +23,22 @@ const FILES = [
   "icon-maskable-512.png",
   "icon.svg",
   "manifest.webmanifest",
+  "read-aloud.js",
+  "tts-worker.js",
   "wikisource.js",
   "../assets/base.css",
   "../assets/common.js",
   "../assets/icons.svg",
+  "../assets/shared/onnx-tts.js",
+  "../assets/shared/speech-ui.js",
+  "../assets/shared/speech.js",
   "../assets/shared/zip.js"
 ];
 // Large libraries: folder -> cache name (contains the library version, survives app updates)
-const RUNTIME = {};
+const RUNTIME = {
+  "../assets/vendor/onnxruntime-web/": "vendor:onnxruntime-web@1.31.0-dev.20260914-8d85527a0",
+  "../assets/vendor/piper-wasm/": "vendor:piper-wasm@1.0.0"
+};
 const RUNTIME_URLS = Object.entries(RUNTIME).map(([dir, cache]) => [new URL(dir, self.location).href, cache]);
 
 self.addEventListener('install', event => {

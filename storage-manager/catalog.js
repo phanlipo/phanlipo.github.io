@@ -1784,6 +1784,7 @@ window.STORAGE_CATALOG = {
    "version": "1.31.0-dev.20260914-8d85527a0",
    "apps": [
     "age-gender",
+    "book-reader",
     "photo-editor",
     "poems",
     "face-aging",
@@ -1845,6 +1846,7 @@ window.STORAGE_CATALOG = {
   "piper-wasm": {
    "version": "1.0.0",
    "apps": [
+    "book-reader",
     "poems",
     "kamishibai",
     "treasure-hunt",

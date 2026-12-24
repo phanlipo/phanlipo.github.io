@@ -319,6 +319,7 @@ window.Speech = (() => {
   }
 
   /* ---------- Reader: parts one after another, device voice or AI voice ---------- */
+  const AHEAD = 40;
   function reader({ client: cl = null, log = Tools.diag.log } = {}) {
     let run = 0, active = null;
     const stop = () => {
@@ -407,9 +408,14 @@ window.Speech = (() => {
       if (!live()) return;
       if (opts.onLoaded) opts.onLoaded();
       log('ai voice', { engine, parts: parts.length, rate: base.speed });
-      // Sentence by sentence: the next one is computed while the previous one plays
+      // Sentence by sentence: the next one is computed while the previous one plays – at most AHEAD seconds ahead, so a
+      // whole chapter does not pile up in memory
       let next = 0, last = null;
       for (let i = 0; i < parts.length; i++) {
+        while (next - c.currentTime > AHEAD) {
+          await new Promise(r => setTimeout(r, 500));
+          if (!live()) return;
+        }
         let out;
         try { out = await cl.ask(kind, { type: 'speak', ...base, text: parts[i].text }); }
         catch (e) { if (!e.stage) e.stage = 'speak'; log('ai voice failed', { engine, part: i, error: e.message }); for (const s of st.sources) { try { s.stop(); } catch (_) {} } end(null, e); return; }
@@ -422,6 +428,7 @@ window.Speech = (() => {
         src.start(at);
         next = at + buf.duration + (parts[i].pause || 0);
         st.sources.push(src);
+        src.addEventListener('ended', () => { const k = st.sources.indexOf(src); if (k >= 0) st.sources.splice(k, 1); });
         if (opts.onPart) st.timers.push(setTimeout(() => { if (live()) opts.onPart(i); }, Math.max(0, (at - c.currentTime) * 1000)));
         last = src;
       }

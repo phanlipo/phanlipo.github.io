@@ -25,6 +25,7 @@ Tools.i18n({
     noMarks: 'Noch keine Lesezeichen. Das Lesezeichen-Symbol oben merkt sich die aktuelle Stelle.', markAdded: 'Lesezeichen gesetzt', markRemoved: 'Lesezeichen entfernt',
     removeMark: 'Lesezeichen löschen', fsFail: 'Vollbild ist hier nicht möglich.',
     iTitle: 'Titel', iAuthor: 'Autor', iLang: 'Sprache', iSource: 'Quelle', iChapters: 'Abschnitte', iSize: 'Größe', iAdded: 'Hinzugefügt', iDesc: 'Beschreibung',
+    readAloud: 'Vorlesen', readStop: 'Vorlesen beenden',
     'mcp.open': 'Buch geöffnet', 'mcp.goto': 'Kapitel aufgeschlagen', 'mcp.search': 'im Buch gesucht', 'mcp.mark': 'Lesezeichen gesetzt',
   },
   en: {
@@ -61,10 +62,13 @@ Tools.i18n({
     noMarks: 'No bookmarks yet. The bookmark icon at the top remembers the current place.', markAdded: 'Bookmark set', markRemoved: 'Bookmark removed',
     removeMark: 'Delete bookmark', fsFail: 'Full screen is not possible here.',
     iTitle: 'Title', iAuthor: 'Author', iLang: 'Language', iSource: 'Source', iChapters: 'Sections', iSize: 'Size', iAdded: 'Added', iDesc: 'Description',
+    readAloud: 'Read aloud', readStop: 'Stop reading aloud',
     'mcp.open': 'book opened', 'mcp.goto': 'chapter opened', 'mcp.search': 'searched the book', 'mcp.mark': 'bookmark set',
   },
 });
 const t = Tools.t, $ = Tools.$, body = document.body;
+// Two icons in a button, the second one while something is on (SVG elements know "hidden" only as an attribute)
+const swapIcon = (off, onIcon, on) => { $(off).toggleAttribute('hidden', on); $(onIcon).toggleAttribute('hidden', !on); };
 const view = $('view'), textEl = $('text'), readerEl = $('reader');
 
 /* ---------- Stored state (localStorage, prefix book-reader.) ----------
@@ -383,6 +387,7 @@ function firstSection(book) {
   return i < 0 ? 0 : i;
 }
 function closeBook(keepView) {
+  stopReading();
   if (cur) for (const url of cur.images.values()) URL.revokeObjectURL(url);
   cur = null; section = -1; blocks = [];
   textEl.replaceChildren();
@@ -458,6 +463,7 @@ const linkTarget = (p, f) => { const i = sectionIndex(p); return i < 0 ? null : 
 // opts: { block, fraction, id, last (go to the last page), hit: { re, n } }
 async function showSection(i, opts = {}) {
   if (!cur) return;
+  if (!opts.aloud) stopReading();
   const token = loadToken;
   const book = cur.book;
   i = Math.max(0, Math.min(book.spine.length - 1, i));
@@ -709,6 +715,68 @@ function relayout(b = currentBlock()) {
   renderPos();
 }
 
+/* ---------- Reading aloud (read-aloud.js: sentences and their place; voice and speed: assets/shared/speech-ui.js) ----------
+   From the first sentence on the screen to the end of the book, chapter by chapter. The view follows as long as the
+   sentence read last is on the screen – whoever turned the page or scrolled away is not pulled back. */
+SpeechUI.settings($('speechSet'), { ai: 'tts-worker.js' });
+const speech = SpeechUI.reader({ worker: 'tts-worker.js' });
+let aloud = null;   // { item } while reading
+const place = item => item.range().getClientRects()[0] || item.el.getBoundingClientRect();
+/** Where a sentence starts: -1 before the visible text, 0 on the screen, 1 after it */
+function whereIs(item) {
+  const r = place(item), v = (paged() ? textEl : view).getBoundingClientRect();
+  if (paged()) return r.left < v.left - 1 ? -1 : r.left >= v.right ? 1 : 0;
+  return r.top < v.top + READ_LINE - 8 ? -1 : r.top > v.bottom - 90 ? 1 : 0;
+}
+function followTo(item) {
+  if (!whereIs(item)) return;
+  const r = place(item);
+  if (paged()) goPage(Math.floor((r.left - textEl.getBoundingClientRect().left + textEl.scrollLeft + 1) / stride));
+  else view.scrollTo({ top: view.scrollTop + r.top - view.getBoundingClientRect().top - READ_LINE - 8, behavior: Tools.reducedMotion() ? 'auto' : 'smooth' });
+  savePositionSoon();
+}
+function renderRead() {
+  const on = !!aloud, b = $('btnRead');
+  swapIcon('icoRead', 'icoReadStop', on);
+  b.title = t(on ? 'readStop' : 'readAloud'); b.setAttribute('aria-label', b.title);
+}
+async function startReading() {
+  if (!cur || section < 0) return;
+  const run = aloud = { item: null }, lang = cur.book.meta.language || Tools.lang();
+  Tools.wakeLock.hold('reading'); renderRead();
+  Tools.diag.log('read aloud', { section, lang });
+  let items = ReadAloud.items(textEl, BLOCK_SEL);
+  items = items.slice(Math.max(0, items.findIndex(x => whereIs(x) >= 0)));
+  let how = 'done';
+  for (;;) {
+    how = await speech.speak(items, { lang, onPart: i => {
+      if (aloud !== run) return;
+      const follow = !run.item || !whereIs(run.item);
+      run.item = items[i];
+      ReadAloud.mark(run.item);
+      if (follow) followTo(run.item);
+    } });
+    if (aloud !== run) return;
+    if (how !== 'done' || section >= cur.book.spine.length - 1) break;
+    run.item = null;
+    await showSection(section + 1, { aloud: true });
+    if (aloud !== run) return;
+    items = ReadAloud.items(textEl, BLOCK_SEL);
+  }
+  Tools.diag.log('read aloud: end', { how, section });
+  stopReading();
+}
+function stopReading() {
+  if (!aloud) return;
+  aloud = null;
+  speech.stop(); ReadAloud.mark(null);
+  Tools.wakeLock.release('reading'); renderRead();
+}
+$('btnRead').addEventListener('click', () => { if (aloud) stopReading(); else startReading(); });
+window.addEventListener('pagehide', stopReading);   // otherwise speech would go on without the page
+Tools.onLang(renderRead);
+renderRead();
+
 /* ---------- Look ---------- */
 function applyLook() {
   const root = document.documentElement;
@@ -744,7 +812,7 @@ function renderFs() {
   const on = fs.active();
   $('mFs').hidden = !fs.supported() || fs.system();
   $('mFs').setAttribute('aria-pressed', String(on));
-  $('icoFsOn').hidden = on; $('icoFsOff').hidden = !on;
+  swapIcon('icoFsOn', 'icoFsOff', on);
   body.classList.toggle('edge-gap', on || fs.system());
 }
 $('mFs').addEventListener('click', async () => {

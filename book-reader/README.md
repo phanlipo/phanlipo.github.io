@@ -9,6 +9,8 @@ E-Book-Leser für EPUB-Dateien mit gemeinfreien Klassikern und Wikisource-Suche.
 | `index.html` | Oberfläche: Bibliothek (Bühne), Leser mit Kopfleiste und unterer Leiste, Dialoge Inhalt/Lesezeichen, Suche, Buchinfo; Menü-Unterseiten „Bücher hinzufügen“ und Einstellungen |
 | `epub.js` | `Epub` – ZIP lesen/schreiben (`DecompressionStream`/`CompressionStream`, CRC32), EPUB öffnen (container.xml, OPF, EPUB3-nav, EPUB2-NCX, Cover, DRM-Erkennung über `encryption.xml`), Kapitel als sicheres DOM (`sanitize`), EPUB3 schreiben (`build`). Kein App-DOM. |
 | `wikisource.js` | `Wikisource` – MediaWiki-API (Suche, `action=parse`), Aufräumen der Seiten (Datenkasten, Seitenzahlen, Bilder), Werk aus Unterseiten oder Kapitelmarken, Modell für `Epub.build` |
+| `read-aloud.js` | `ReadAloud` – Sätze eines Kapitels in Lesereihenfolge mit ihrer Stelle im Text (`Range`), Markierung (CSS Custom Highlight, sonst der ganze Absatz). Kein App-Zustand. |
+| `tts-worker.js` | Worker für die KI-Stimmen (`assets/shared/onnx-tts.js`) |
 | `app.js` | Bibliothek, Leser (Scrollen/Blättern), Inhalt, Lesezeichen, Suche, Einstellungen, Wikisource-/URL-Formular, WebMCP |
 | `classics/*.epub` | Acht Klassiker zum Start (zusammen ca. 2,5 MB), offline im Service Worker |
 
@@ -18,6 +20,7 @@ E-Book-Leser für EPUB-Dateien mit gemeinfreien Klassikern und Wikisource-Suche.
 - **Kapitel werden nachgebaut, nie eingesetzt.** `sanitize` übernimmt nur Elemente einer Positivliste, keine Attribute außer Sprungzielen (`id` mit Präfix `s<i>-`), `alt`, Tabellen-`colspan`/`rowspan`, `ol start` und Ausrichtung (als Klassen `ta-c`/`ta-r`). Kein Buch-CSS, keine Skripte, keine Formulare, keine Iframes. Bilder als `blob:`-URLs aus dem ZIP, Links im Buch per `data-section`/`data-target`, fremde Links mit `target=_blank` und `rel=noopener noreferrer`. Inline-Handler werden vor dem `DOMParser` aus dem Text entfernt, sonst meldet Chrome CSP-Verstöße schon beim Parsen.
 - **Leseposition = Block-Index** (n-tes Blockelement im Kapitel) plus Kapitel, nicht Pixel – bleibt bei anderer Schrift, Größe und Bildschirmbreite gültig. Fortschritt in Prozent gewichtet die Kapitel nach ihrer Größe im ZIP.
 - **Blättern mit CSS-Spalten** (`column-width` = Seitenbreite, `scrollLeft` in Seitenschritten; ab 900 px zwei Spalten). Tippen links/rechts blättert, Mitte zeigt/verbirgt die Leisten, Wischen blättert.
+- **Vorlesen** (`SpeechUI`) beginnt beim ersten sichtbaren Satz und geht kapitelweise bis zum Buchende. Der Text im DOM bleibt unverändert: Markiert wird über einen `Range`, dessen Stelle ohne Leerraum gezählt wird, weil `Speech.splitText` Leerraum zusammenfasst. Die Ansicht folgt nur, solange der zuletzt gelesene Satz zu sehen ist. Jeder andere Sprung (`showSection` ohne `aloud`) beendet das Vorlesen. Nicht als WebMCP-Werkzeug.
 - **Speicher:** EPUB-Dateien und Cover über `Tools.keep` (`book-<id>.epub`, `cover-<id>.jpg`), Bibliothek, Positionen, Lesezeichen, Einstellungen in `book-reader.library.v1`, `.progress.v1`, `.bookmarks.v1`, `.settings.v1`. Ohne Cache Storage bleiben Bücher nur bis zum Neuladen (`memFiles`). Löschen sofort mit „Rückgängig“; die Datei geht erst nach 8 s (oder beim nächsten Start, `tidyKept`).
 - **Gemeinfreie Bücher:** Wikisource (de/en) erlaubt CORS (`origin=*`), Project Gutenberg nicht – deshalb erklärt die Hilfe, das EPUB im Browser zu laden und dann zu öffnen. „Von Adresse laden“ (`tool:connect`) holt EPUBs von Servern mit CORS-Freigabe, nur nach Knopfdruck, ohne Cookies. Wikisource antwortet bei vielen Anfragen mit 429 – `api()` wartet dann (Retry-After) und versucht es bis zu dreimal; zwischen Unterseiten 200 ms Pause, höchstens 150 Kapitel.
 - **Klassiker** – alle mit dem Code der App erzeugt (`Epub.open`/`Epub.sanitize` lesen, `Epub.build` schreibt), nur Text, keine Bilder:
@@ -34,6 +37,5 @@ E-Book-Leser für EPUB-Dateien mit gemeinfreien Klassikern und Wikisource-Suche.
 
 ## Ideen für später
 
-- Vorlesen über `assets/shared/speech-ui.js` (gemeinsame Sprachausgabe, Satz für Satz mit Markierung wie `poems`).
 - Optionaler CORS-Proxy (Einstellung, wie `rss-reader`) für Project Gutenberg.
 - Notizen/Markierungen im Text, Export als Text.

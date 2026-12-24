@@ -365,3 +365,27 @@ export const axe = page => {
   };
   return builder;
 };
+
+// Speech synthesis that records what is spoken; the test ends each line itself with __endLine()
+export async function mockSpeech(page) {
+  await page.addInitScript(() => {
+    window.__spoken = [];
+    window.__utter = null;
+    const voices = [
+      { name: 'Anna', lang: 'de-DE', voiceURI: 'anna', localService: true, default: true },
+      { name: 'Daniel', lang: 'en-GB', voiceURI: 'daniel', localService: true, default: false },
+    ];
+    const synth = {
+      paused: false,
+      getVoices: () => voices,
+      addEventListener: () => {},
+      speak: u => { window.__spoken.push({ text: u.text, lang: u.lang, rate: u.rate, voice: u.voice && u.voice.name }); window.__utter = u; },
+      cancel: () => { window.__cancelled = (window.__cancelled || 0) + 1; },
+      resume: () => {},
+    };
+    Object.defineProperty(window, 'speechSynthesis', { value: synth, configurable: true });
+    window.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; this.lang = ''; } };
+    window.__endLine = () => { const u = window.__utter; window.__utter = null; u.onend(); };
+  });
+}
+export const spoken = page => page.evaluate(() => window.__spoken.map(s => s.text));
