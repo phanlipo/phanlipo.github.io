@@ -1,5 +1,6 @@
 # Code scanning of the own code (JavaScript in the pages and scripts) and of the workflows with CodeQL:
-# on every pull request to main (new problems show up in the PR) and monthly (new queries).
+# on every pull request to main (new problems show up in the PR), on every push to main (closes fixed alerts)
+# and monthly (new queries).
 # Results: Security → Code scanning, and as plain text in the log of each analyze job (step "CodeQL-Funde")
 # and its job summary – readable for anyone who can read the logs (also agents without code-scanning access).
 # The libraries in assets/vendor/ are not scanned here
@@ -9,6 +10,8 @@ name: CodeQL
 
 on:
   pull_request:
+    branches: [main]
+  push:
     branches: [main]
   schedule:
     - cron: '23 5 5 * *'   # 5th of every month, 05:23 UTC

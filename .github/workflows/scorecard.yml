@@ -1,5 +1,6 @@
 # Monthly OpenSSF Scorecard of this repository (pinned actions, token permissions, branch protection …).
 # Results: Security → Code scanning. Not published to the public Scorecard API (publish_results: false).
+# The .wasm files listed in scripts/vendor.json are shipped on purpose and are not reported as binaries.
 name: OpenSSF Scorecard
 
 on:
@@ -25,7 +26,9 @@ jobs:
           results_file: scorecard.sarif
           results_format: sarif
           publish_results: false
+      - name: Remove expected binaries
+        run: node scripts/scorecard-filter.mjs scorecard.sarif scorecard-filtered.sarif
       - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
         with:
-          sarif_file: scorecard.sarif
+          sarif_file: scorecard-filtered.sarif
           category: scorecard
