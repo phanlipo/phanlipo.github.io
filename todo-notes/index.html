@@ -25,7 +25,7 @@
 <meta name="tool:shortcuts" content="list: list-check: Neue Liste | New list; note: notes: Neue Notiz | New note">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-AOCJ+bkxpafMStahaMchvn621jomxK/yfHE6OWe/3Wc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tysoyarvdaqlgpxkiixs.supabase.co wss://tysoyarvdaqlgpxkiixs.supabase.co; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-KXlmckd+TK3Xtx6x0GwUFEVwL+d/8qAq1dQ838QrndQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tysoyarvdaqlgpxkiixs.supabase.co wss://tysoyarvdaqlgpxkiixs.supabase.co; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -326,7 +326,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 4c3028d4d0ce</p>
+  <p class="footer-version">Version 372c5c832bdc</p>
   <!-- footer:end -->
 </footer>
 
@@ -569,7 +569,6 @@ async function loadKept(){
   Tools.diag.log('kept files loaded',{used:used.size,missing});
   return missing;
 }
-const fmtSize=b=>b<1024?Tools.fmt(b,0)+' B':b<1048576?Tools.fmt(b/1024,b<10240?1:0)+' kB':Tools.fmt(b/1048576,1)+' MB';
 const CODE=/\.(sh|bash|zsh|ps1|bat|cmd|py|js|mjs|cjs|ts|tsx|jsx|json|ya?ml|toml|xml|html?|css|scss|sql|c|h|cpp|hpp|cc|cs|java|kt|go|rs|rb|php|pl|lua|r|swift|dart|ino|gcode|diff|patch)$/i;
 const TEXT=/\.(txt|log|md|markdown|csv|tsv|ini|cfg|conf|properties|env|srt|vtt|tex|out|err|trace|ndjson|jsonl)$/i;
 // Icon of an attached file (names written out for the sprite)
@@ -779,7 +778,7 @@ function renderFiles(){
     b.type='button';b.className='open';b.dataset.file=f.id;
     const nm=document.createElement('span');nm.className='name';nm.textContent=f.name;
     const meta=document.createElement('span');meta.className='meta';
-    meta.textContent=fmtSize(f.size)+(have.has(f.id)?'':' · '+t(shared()?'file.notYet':'file.missing'));
+    meta.textContent=Tools.fmtSize(f.size)+(have.has(f.id)?'':' · '+t(shared()?'file.notYet':'file.missing'));
     b.append(nm,meta);li.append(b);
     return li;
   }));
@@ -992,11 +991,7 @@ $('edShare').addEventListener('click',async()=>{
   const files=[];
   for(const id of n.imgs){const f=await blobOf(id);if(f)files.push(new File([f],`${id}.${f.type==='image/png'?'png':'jpg'}`,{type:f.type||'image/jpeg'}));}
   for(const a of n.files){const f=await blobOf(a.id);if(f)files.push(new File([f],a.name,{type:a.type||'application/octet-stream'}));}
-  try{
-    if(files.length&&navigator.canShare&&navigator.canShare({...data,files})) await navigator.share({...data,files});
-    else await navigator.share(data);
-    Tools.diag.log('note shared',{files:files.length});
-  }catch(e){if(e&&e.name!=='AbortError')Tools.diag.log('share failed',e);}
+  await Tools.share(files.length&&navigator.canShare&&navigator.canShare({...data,files})?{...data,files}:data);
 });
 $('edDelete').addEventListener('click',()=>{
   const n=cur, i=notes.indexOf(n);
@@ -1092,7 +1087,7 @@ async function vwFile(){
 $('vwSave').addEventListener('click',async()=>{const f=await vwFile();if(f)Tools.download(f);});
 $('vwShare').addEventListener('click',async()=>{
   const f=await vwFile(); if(!f) return;
-  try{await navigator.share({files:[f]});}catch(e){if(e&&e.name!=='AbortError')Tools.diag.log('share failed',e);}
+  await Tools.share({files:[f]});
 });
 $('vwDelete').addEventListener('click',()=>{
   const n=cur, i=vwIdx, [id]=n.imgs.splice(i,1);
@@ -1114,7 +1109,7 @@ async function renderFile(){
   const read=blob?await readText(blob,f):null;
   if(seq!==fvSeq) return;
   fvText=read&&read.text;
-  const parts=[fmtSize(f.size)];
+  const parts=[Tools.fmtSize(f.size)];
   if(f.type) parts.push(f.type);
   if(fvText!=null) parts.push(t('file.lines',{n:Tools.fmt(fvText.split('\n').length-(fvText.endsWith('\n')?1:0),0)})+(read.cut?' +':''));
   $('fvMeta').textContent=parts.join(' · ');
@@ -1145,7 +1140,7 @@ $('fvCopy').addEventListener('click',async()=>{if(fvText!=null&&await Tools.copy
 $('fvSave').addEventListener('click',async()=>{const f=await fvFile();if(f)Tools.download(f);});
 $('fvShare').addEventListener('click',async()=>{
   const f=await fvFile(); if(!f) return;
-  try{await navigator.share({files:[f]});}catch(e){if(e&&e.name!=='AbortError')Tools.diag.log('share failed',e);}
+  await Tools.share({files:[f]});
 });
 $('fvDelete').addEventListener('click',()=>{
   const n=cur, i=n.files.findIndex(f=>f.id===fvId);

@@ -22,7 +22,7 @@
 <meta name="tool:share-target" content="application/pdf, .pdf">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-zQaHp6YAX7sm2pp9/SxaKdxg4YNe0TzvA2ie8o+heoY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-493Ro0tj1pI3Kt9fhXt1BRx1lPJyP0n1vJnGA4koR88='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -227,11 +227,12 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 90b5a7fe323e</p>
+  <p class="footer-version">Version aecf4b8b987d</p>
   <!-- footer:end -->
 </footer>
 
 <script src="../assets/common.js"></script>
+<script src="../assets/shared/pdf-lib.js"></script>
 <script>
 (function(){
 'use strict';
@@ -251,9 +252,9 @@ Tools.i18n({
     'keep.loading':'Dateien vom letzten Mal werden geladen … ({i}/{n})','keep.restored':'{n} Datei(en) mit {p} Seite(n) vom letzten Mal wieder da.',
     'suffix':' (bearbeitet)','more':'{name} + {n} weitere',
     'export.busy':'PDF wird erstellt …','export.done':'PDF gespeichert: {n} Seite(n), {size}.','export.shared':'PDF geteilt: {n} Seite(n), {size}.',
-    'export.fail':'PDF konnte nicht erstellt werden: {msg}','export.shareAgain':'PDF ist fertig – bitte noch einmal auf „Teilen …“ tippen.',
+    'export.fail':'PDF konnte nicht erstellt werden: {msg}',
     'export.shareFail':'Teilen hat nicht geklappt. Bitte „PDF speichern“ verwenden.',
-    'mb':'{n} MB','kb':'{n} KB','leave':'Die bearbeitete PDF ist noch nicht gespeichert.','hand.fail':'Übergeben hat nicht geklappt.',
+    'leave':'Die bearbeitete PDF ist noch nicht gespeichert.','hand.fail':'Übergeben hat nicht geklappt.',
     'mcp.rotate':'Seiten gedreht','mcp.move':'Seite verschoben'
   },
   en:{
@@ -277,9 +278,9 @@ Tools.i18n({
     'keep.loading':'Loading the files from last time … ({i}/{n})','keep.restored':'{n} file(s) with {p} page(s) from last time are back.',
     'suffix':' (edited)','more':'{name} + {n} more',
     'export.busy':'Creating PDF …','export.done':'PDF saved: {n} page(s), {size}.','export.shared':'PDF shared: {n} page(s), {size}.',
-    'export.fail':'Could not create the PDF: {msg}','export.shareAgain':'The PDF is ready – please tap “Share …” again.',
+    'export.fail':'Could not create the PDF: {msg}',
     'export.shareFail':'Sharing did not work. Please use “Save PDF”.',
-    'mb':'{n} MB','kb':'{n} KB','leave':'The edited PDF is not saved yet.',
+    'leave':'The edited PDF is not saved yet.',
     'hand.view':'Open the result in “PDF Viewer”','hand.word':'Convert the result to Word','hand.fail':'Handing over did not work.',
     'mcp.rotate':'Pages rotated','mcp.move':'Page moved'
   }
@@ -287,17 +288,6 @@ Tools.i18n({
 const t=Tools.t, $=Tools.$;
 
 /* ================= Libraries (loaded on first use, cached offline by sw.js) ================= */
-let libP=null;
-function pdfLib(){
-  if(window.PDFLib) return Promise.resolve(window.PDFLib);
-  return libP||(libP=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');
-    s.src='../assets/vendor/pdf-lib/pdf-lib.min.js';
-    s.onload=()=>window.PDFLib?resolve(window.PDFLib):reject(new Error('PDFLib missing'));
-    s.onerror=()=>{libP=null;s.remove();reject(new Error('pdf-lib could not be loaded'));};
-    document.head.append(s);
-  }));
-}
 // pdf.js (previews), PDF check, password dialog: assets/shared/pdf-open.mjs, loaded on first use
 let openP=null;
 const pdfOpen=()=>openP||(openP=import('../assets/shared/pdf-open.mjs').catch(e=>{openP=null;throw e;}));
@@ -313,7 +303,6 @@ const fileById=id=>files.find(f=>f.id===id);
 const LETTERS='ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const letterOf=i=>i<26?LETTERS[i]:LETTERS[Math.floor(i/26)-1]+LETTERS[i%26];
 const norm=d=>((d%360)+360)%360;
-const fmtSize=b=>b>=1024*1024?t('mb',{n:Tools.fmt(b/1048576,1)}):t('kb',{n:Tools.fmt(Math.max(1,b/1024),0)});
 
 function snapshot(){
   history.push({pages:pages.map(p=>({...p})),files:files.slice()});
@@ -331,7 +320,7 @@ async function addFiles(list){
   list=[...list]; if(!list.length) return;
   const info=$('addInfo'); info.className='muted';
   let lib, po;
-  try{lib=await pdfLib();po=await pdfOpen();}
+  try{lib=await PdfLib.load();po=await pdfOpen();}
   catch(e){Tools.diag.log('pdf-lib load failed',e);info.textContent=t('add.libFail');info.className='muted err';return;}
   let added=0, addedPages=0; const errors=[];
   const before={pages:pages.map(p=>({...p})),files:files.slice()};
@@ -638,7 +627,7 @@ let busy=false;
 async function buildPdf(){
   if(pdfCache&&pdfCache.name===fileName()) return pdfCache;
   status(t('export.busy'));
-  const lib=await pdfLib(), t0=performance.now();
+  const lib=await PdfLib.load(), t0=performance.now();
   const out=await lib.PDFDocument.create();
   // One copy per source file, so shared fonts and images are copied only once
   const copied=new Map();
@@ -677,7 +666,7 @@ $('btnSave').addEventListener('click',()=>run(async()=>{
   const file=await buildPdf();
   Tools.download(file);
   saved=true;
-  status(t('export.done',{n:pages.length,size:fmtSize(file.size)}));
+  status(t('export.done',{n:pages.length,size:Tools.fmtSize(file.size)}));
 }));
 // The new PDF to another PDF app of this site (Tools.handOff). The work here is kept (Tools.keep) for the way back.
 function handTo(app){
@@ -695,17 +684,9 @@ $('btnShare').hidden=!canShareFiles;
 $('btnShare').addEventListener('click',()=>run(async()=>{
   const ready=!!pdfCache&&pdfCache.name===fileName();
   const file=await buildPdf();
-  try{
-    await navigator.share({files:[file],title:file.name});
-    saved=true;
-    status(t('export.shared',{n:pages.length,size:fmtSize(file.size)}));
-  }catch(e){
-    Tools.diag.log('share',e);
-    if(e.name==='AbortError') status('');
-    // Building took too long for the browser's "user tapped" window – the second tap shares the ready file
-    else if(e.name==='NotAllowedError'&&!ready) status(t('export.shareAgain'));
-    else status(t('export.shareFail'),true);
-  }
+  if(await Tools.share({files:[file],title:file.name},{status,slow:!ready,fail:t('export.shareFail')})!=='ok') return;
+  saved=true;
+  status(t('export.shared',{n:pages.length,size:Tools.fmtSize(file.size)}));
 }));
 
 // Without Tools.keep the files live only in memory – warn before the work gets lost
@@ -730,7 +711,7 @@ async function restoreWork(){
   const st=await Tools.keep.json('state',null);
   if(!st||!Array.isArray(st.files)||!st.files.length) return;
   let lib;
-  try{lib=await pdfLib();}catch(e){Tools.diag.log('pdf-lib load failed',e);return;}
+  try{lib=await PdfLib.load();}catch(e){Tools.diag.log('pdf-lib load failed',e);return;}
   restoring=true;
   const info=$('addInfo'), skipped=[];
   try{

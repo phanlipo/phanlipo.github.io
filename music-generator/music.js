@@ -7,7 +7,6 @@
 //   MusicGen.step(x, v, tc, tn, eps)   one sampler step (rectified flow)
 //   MusicGen.embed(ids, q4, scales)    token embeddings from the 4-bit table (see "Token embeddings")
 //   MusicGen.patchTextEncoder(model)   the text encoder graph with "embedding" as input instead of "input_ids"
-//   MusicGen.wav(left, right, rate)    16-bit stereo WAV as a Blob
 //   MusicGen.prompt(text, kind)        the text the model gets (style tags in front)
 //   MusicGen.files(kind)               model files of 'music' or 'sfx': [{ path, url, size }]
 (function (root) {
@@ -125,20 +124,6 @@ function patchTextEncoder(model) {
   return concat(parts);
 }
 
-// 16-bit stereo PCM, rounded, clipped to −1…1
-function wav(l, r, rate = SAMPLE_RATE) {
-  const n = l.length, buf = new ArrayBuffer(44 + n * 4), v = new DataView(buf);
-  const str = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
-  str(0, 'RIFF'); v.setUint32(4, 36 + n * 4, true); str(8, 'WAVE'); str(12, 'fmt ');
-  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 2, true); v.setUint32(24, rate, true);
-  v.setUint32(28, rate * 4, true); v.setUint16(32, 4, true); v.setUint16(34, 16, true); str(36, 'data'); v.setUint32(40, n * 4, true);
-  for (let i = 0, o = 44; i < n; i++, o += 4) {
-    v.setInt16(o, Math.round(Math.max(-1, Math.min(1, l[i])) * 32767), true);
-    v.setInt16(o + 2, Math.round(Math.max(-1, Math.min(1, r[i])) * 32767), true);
-  }
-  return new Blob([buf], { type: 'audio/wav' });
-}
-
 // The models were trained with AudioSparx-style tags; Stability's prompting guide puts these in front
 // (docs/guides/prompting.md in Stability-AI/stable-audio-3). Users write only the description.
 const TAGS = { music: 'TrackType: Music, VocalType: Instrumental.', sfx: 'TrackType: SFX.' };
@@ -174,5 +159,5 @@ function files(kind) {
   ];
 }
 
-root.MusicGen = { SAMPLE_RATE, TOKENS, DIM, KINDS: ['music', 'sfx'], latents, schedule, noise, step, embed, patchTextEncoder, wav, prompt, files };
+root.MusicGen = { SAMPLE_RATE, TOKENS, DIM, KINDS: ['music', 'sfx'], latents, schedule, noise, step, embed, patchTextEncoder, prompt, files };
 })(self);

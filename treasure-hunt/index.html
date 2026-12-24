@@ -24,7 +24,7 @@
 <meta name="tool:connect" content="https://tile.openstreetmap.org https://server.arcgisonline.com">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-Cgwcfzd142fKJtRZWp0dAGssFQGC1rghYWlsxEKC+pk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tile.openstreetmap.org https://server.arcgisonline.com; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-7q5yNHs/Q+5mYDAwcmTrBUBBhX96O4dAeYu0laK6/Go='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tile.openstreetmap.org https://server.arcgisonline.com; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -396,7 +396,7 @@ main{display:flex;flex-direction:column;padding:12px;padding-inline:max(12px,env
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 0de2e56db204</p>
+  <p class="footer-version">Version c6061f8e8fc0</p>
   <!-- footer:end -->
 </footer>
 
@@ -1552,7 +1552,7 @@ document.addEventListener('click', async e => {
     case 'export': { const h = loadHunt(id); if (h) { download(huntFile(h)); Tools.toast(t('home.exported')); log('hunt exported'); } break; }
     case 'share': {
       const h = loadHunt(id);
-      if (h) try { await navigator.share({ files: [huntFile(h)], title: h.title }); } catch (err) { if (err.name !== 'AbortError') { log('share failed', { error: err.name }); download(huntFile(h)); } }
+      if (h && await Tools.share({ files: [huntFile(h)], title: h.title }, { fail: false }) === 'failed') download(huntFile(h));
       break;
     }
     case 'code-in': enterCode(id); break;

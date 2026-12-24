@@ -22,7 +22,7 @@
 <meta name="tool:share-target" content="image/*, .heic, .heif">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-zrwmgyvixU9h9lHUKY1XRhzYRFSv/IA+vld6Tzpwawo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-3lSSoEE0s1Q33z1iNw9VOG08SCjin+s3qaIsBCdQx0M='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -303,7 +303,7 @@ main{max-width:900px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 7cff0d0513f2</p>
+  <p class="footer-version">Version 47101285ec31</p>
   <!-- footer:end -->
 </footer>
 
@@ -321,7 +321,7 @@ Tools.i18n({
     'photo.size':'{w} × {h} Pixel','photo.loading':'Lese Foto …','photo.heic':'Lade HEIC-Decoder …',
     'photo.fail':'Dieses Foto lässt sich nicht öffnen.','photo.restored':'Foto vom letzten Mal geladen.',
     'photo.discarded':'Foto verworfen','filter.fail':'Der Filter hat nicht geklappt.',
-    'res.saved':'Bild gespeichert ({size}).','res.shareFail':'Teilen hat nicht geklappt.','res.shareAgain':'Bitte noch einmal auf „Teilen“ tippen.',
+    'res.saved':'Bild gespeichert ({size}).',
     'res.making':'Bild wird erstellt …','name.comic':'comic','name.coloring':'ausmalbild','name.original':'foto',
     'mcp.filter':'Filter eingestellt',
     'o.levels':'Farbstufen','o.lines':'Linien','o.detail':'Details','o.thickness':'Strichstärke','o.shading':'Schattierung',
@@ -358,7 +358,7 @@ Tools.i18n({
     'photo.size':'{w} × {h} pixels','photo.loading':'Reading photo …','photo.heic':'Loading HEIC decoder …',
     'photo.fail':'This photo cannot be opened.','photo.restored':'Photo from last time loaded.',
     'photo.discarded':'Photo discarded','filter.fail':'The filter did not work.',
-    'res.saved':'Picture saved ({size}).','res.shareFail':'Sharing did not work.','res.shareAgain':'Please tap “Share” once more.',
+    'res.saved':'Picture saved ({size}).',
     'res.making':'Creating picture …','name.comic':'comic','name.coloring':'colouring-page','name.original':'photo',
     'mcp.filter':'Filter set',
     'photo.edited':'{w} × {h} pixels · edited',
@@ -408,7 +408,6 @@ function scaled(src,sw,sh,max){
   g.imageSmoothingQuality='high'; g.drawImage(src,0,0,w,h);
   return c;
 }
-const fmtSize=b=>b<1048576?Tools.fmt(b/1024,0)+' KB':Tools.fmt(b/1048576,1)+' MB';
 const toBlob=(c,type)=>Tools.canvasBlob(c,type).then(b=>{if(!b)throw new Error('canvasBlob returned null');return b;});
 
 /* ---------- Filter worker (falls back to this page) ---------- */
@@ -558,21 +557,14 @@ async function exporting(fn){
 $('btnSave').addEventListener('click',()=>exporting(async()=>{
   const file=await fullFile();
   Tools.download(file);
-  status(t('res.saved',{size:fmtSize(file.size)}));
+  status(t('res.saved',{size:Tools.fmtSize(file.size)}));
 }));
 const canShare=Tools.canShareFile('x.png','image/png');
 $('btnShare').hidden=!canShare;
 $('btnShare').addEventListener('click',()=>exporting(async()=>{
   const ready=!!fullCache&&fullCache.photo===photo&&fullCache.key===JSON.stringify([settings.filter,opts()]);
   const file=await fullFile();
-  try{await navigator.share({files:[file],title:file.name});status('');}
-  catch(e){
-    Tools.diag.log('share',e);
-    if(e.name==='AbortError') status('');
-    // Computing took too long for the browser's "user tapped" window – the second tap shares the ready file
-    else if(e.name==='NotAllowedError'&&!ready) status(t('res.shareAgain'));
-    else status(t('res.shareFail'),true);
-  }
+  await Tools.share({files:[file],title:file.name},{status,slow:!ready});
 }));
 let printUrl=null;
 $('btnPrint').addEventListener('click',()=>exporting(async()=>{

@@ -22,7 +22,7 @@
 <meta name="tool:storage" content="calendar-events.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-I4EtIVnOqR1nFsES3UBhO6csg5NjTtqcl1//cjrBFvc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-tfLjAZ0FfSx/o2rjTowAC4CxQFkfwh6mBxKEM+8nGbA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -265,7 +265,7 @@ main{max-width:760px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version e1ea18c14284</p>
+  <p class="footer-version">Version 319333ab4016</p>
   <!-- footer:end -->
 </footer>
 
@@ -787,10 +787,7 @@ for(const [id,what] of [['btnGoogle','google'],['btnOutlook','outlook']])$(id).a
 $('btnShare').addEventListener('click',async()=>{
   if(!ready())return;
   const url=eventLink(S);
-  if(navigator.share){
-    try{await navigator.share({title:S.title.trim(),text:plainText(S),url});Tools.diag.log('link shared');return;}
-    catch(e){if(e&&e.name==='AbortError'){Tools.diag.log('share cancelled');return;}Tools.diag.log('share failed',{err:e&&e.name||String(e)});}
-  }
+  if(navigator.share&&await Tools.share({title:S.title.trim(),text:plainText(S),url},{fail:false})!=='failed')return;
   Tools.toast(t(await Tools.copyText(url)?'linkCopied':'copyFail'));
   Tools.diag.log('link copied');
 });

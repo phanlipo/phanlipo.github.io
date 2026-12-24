@@ -23,7 +23,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can see which devices are connected, whether a call is running and the state of running babyphones, read the messages of a conversation and write a message into the input field. Only you can send it, talk, call and connect devices.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-C6JbhNf9b7yNUgkujkUV6UWk1dxnAB01jE92iD6ES4c='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tysoyarvdaqlgpxkiixs.supabase.co wss://tysoyarvdaqlgpxkiixs.supabase.co; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-YQHF9zgnT9XHhtA/FxpkbPdDDCIRYN8rN8ffb/f/YyA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tysoyarvdaqlgpxkiixs.supabase.co wss://tysoyarvdaqlgpxkiixs.supabase.co; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -41,8 +41,6 @@ main{display:flex;flex-direction:column;padding:12px;padding-inline:max(12px,env
 .step-h{font-size:17px;margin:0}
 .lead{margin:0;font-size:16px}
 .status{margin:0;text-align:center;font-weight:600;min-height:1.5em}
-.status.err{color:var(--err)}
-.status.ok{color:var(--ok)}
 .qr-box{display:grid;justify-items:center;gap:8px}
 .qr-box canvas{width:min(78vw,300px);height:auto;aspect-ratio:1;image-rendering:pixelated;border-radius:8px;background:#fff}
 textarea.code{min-height:84px;word-break:break-all}
@@ -485,7 +483,7 @@ textarea.code{min-height:84px;word-break:break-all}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 50f617ce6e43</p>
+  <p class="footer-version">Version 94abd2b189b4</p>
   <!-- footer:end -->
 </footer>
 
@@ -1488,7 +1486,7 @@ function fileBubble(li,m){
   }
   const row=el('div','frow');
   const name=el('span','fname',m.file.name);
-  name.append(el('span','fmeta',pr?t(m.mine?'sending':'receiving',{p:Tools.fmt(Math.min(100,pr.done/Math.max(1,pr.total)*100),0)}):m.st==='failed'?t('fileFailed'):fmtSize(m.file.size)));
+  name.append(el('span','fmeta',pr?t(m.mine?'sending':'receiving',{p:Tools.fmt(Math.min(100,pr.done/Math.max(1,pr.total)*100),0)}):m.st==='failed'?t('fileFailed'):Tools.fmtSize(m.file.size)));
   row.append(name);
   if(!m.st){
     const b=el('button','btn icon');b.type='button';
@@ -1500,7 +1498,6 @@ function fileBubble(li,m){
   li.append(row);
   if(pr){const pg=el('progress');pg.max=pr.total||1;pg.value=pr.done;pg.setAttribute('aria-label',m.file.name);li.append(pg);}
 }
-const fmtSize=b=>b<1024*1024?Tools.fmt(Math.max(1,Math.round(b/1024)),0)+' KB':Tools.fmt(b/1024/1024,1)+' MB';
 
 /* ================= Rendering ================= */
 const fmtDur=s=>s>=60?Math.floor(s/60)+':'+String(s%60).padStart(2,'0')+' min':Tools.fmt(s,0)+' s';

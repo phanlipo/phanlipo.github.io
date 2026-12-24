@@ -21,7 +21,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can read which faces are saved and how many are found in the picture, choose between swapping and a saved face, and set the mix, skin tone and soft edge. It cannot turn on the camera, take photos, save faces or download anything.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-zw0cJfRtlW+5wOouhEMBq1fDBaoHiSWrmBKkvqlKxJg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-yBgDnwS13JRgOVTcQ7IbcJ2OgiAsbiF8vguXjLPq3LA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -230,7 +230,7 @@ dialog#photo img{display:block;width:100%;max-height:60dvh;object-fit:contain;bo
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version a31ed370526a</p>
+  <p class="footer-version">Version c09b945632f6</p>
   <!-- footer:end -->
 </footer>
 
@@ -673,8 +673,7 @@ $('btnSave').addEventListener('click',()=>{
   Tools.toast(t('saved'));
 });
 $('btnShare').addEventListener('click',async()=>{
-  try{await navigator.share({files:[new File([photoBlob],photoName(),{type:'image/jpeg'})]});}
-  catch(e){if(e?.name!=='AbortError')Tools.diag.log('share error',{name:e?.name});}
+  await Tools.share({files:[new File([photoBlob],photoName(),{type:'image/jpeg'})]});
 });
 $('btnClose').addEventListener('click',()=>$('photo').close());
 

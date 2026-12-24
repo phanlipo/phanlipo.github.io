@@ -250,6 +250,7 @@ window.Tools = (function () {
     'data.saved': 'Sicherung gespeichert', 'data.loaded': 'Sicherung geladen', 'data.cleared': 'Daten gelöscht',
     'data.none': 'Noch keine gespeicherten Daten.', 'data.one': 'gespeicherter Eintrag', 'data.many': 'gespeicherte Einträge',
     'data.lt1kb': 'unter 1 KB', 'data.kb': 'ca. {n} KB', 'data.file': 'sicherung',
+    'share.fail': 'Teilen hat nicht geklappt.', 'share.again': 'Fertig – zum Teilen bitte noch einmal tippen.',
     'data.shareTitle': 'Sicherung: {title}', 'data.shareFail': 'Teilen nicht möglich – bitte „Sicherung speichern“ verwenden.',
     'data.tooBig': 'Die Datei ist zu groß.', 'data.noJson': 'Die Datei ist keine gültige JSON-Sicherung.',
     'data.unknownDate': 'unbekanntem Datum',
@@ -285,6 +286,7 @@ window.Tools = (function () {
     'data.saved': 'Backup saved', 'data.loaded': 'Backup loaded', 'data.cleared': 'Data deleted',
     'data.none': 'No saved data yet.', 'data.one': 'saved entry', 'data.many': 'saved entries',
     'data.lt1kb': 'less than 1 KB', 'data.kb': 'approx. {n} KB', 'data.file': 'backup',
+    'share.fail': 'Sharing did not work.', 'share.again': 'Ready – please tap again to share.',
     'data.shareTitle': 'Backup: {title}', 'data.shareFail': 'Sharing is not possible – please use “Save backup”.',
     'data.tooBig': 'The file is too large.', 'data.noJson': 'The file is not a valid JSON backup.',
     'data.unknownDate': 'an unknown date',
@@ -576,6 +578,12 @@ window.Tools = (function () {
        Tools.clamp(v, lo, hi)      v limited to lo … hi
        Tools.reducedMotion()       the user asked for less motion (prefers-reduced-motion) – skip or shorten animations
        Tools.canShareFile(name, type)  the device can share such a file with other apps (Web Share with files)
+       Tools.share(data, { fail, slow, status })  shares text, a link or files with other apps (call it in a tap). Resolves
+                                   to 'ok', 'cancelled', 'again' or 'failed' and tells the user what went wrong: as a
+                                   note, or with status(text, isError) – which also clears the line after sharing.
+                                   fail: own text, false = say nothing (the page has another way). slow: the file was only
+                                   just built, so the browser may no longer count the tap: asks for a second one ('again')
+       Tools.fmtSize(bytes)        "512 B", "34 KB", "1,2 MB", "3,4 GB"
        Tools.download(file, name)  saves a File/Blob under name (default file.name) via a temporary link
        Tools.canvasBlob(canvas, type = 'image/png', quality)  picture of a canvas as a Blob (null if empty) – use it
                                    instead of canvas.toBlob() / OffscreenCanvas.convertToBlob(): Chrome encodes those
@@ -605,6 +613,23 @@ window.Tools = (function () {
     }
     return shareCache.get(key);
   }
+  async function share(data, { fail, slow = false, status = null } = {}) {
+    const say = status || (msg => { if (msg) toast(msg); });
+    try {
+      await navigator.share(data);
+      diagLog('shared', data.files ? { files: data.files.length, type: data.files[0] && data.files[0].type } : { text: true });
+      say('');
+      return 'ok';
+    } catch (e) {
+      if (e && e.name === 'AbortError') { say(''); return 'cancelled'; }
+      diagLog('share failed', e);
+      if (slow && e && e.name === 'NotAllowedError') { say(t('share.again')); return 'again'; }
+      if (fail !== false) say(fail || t('share.fail'), true);
+      return 'failed';
+    }
+  }
+  const fmtSize = b => b < 1024 ? b + ' B' : b < 1048576 ? fmt(b / 1024, 0) + ' KB'
+    : b < 1073741824 ? fmt(b / 1048576, 1) + ' MB' : fmt(b / 1073741824, 1) + ' GB';
 
   /* ---------- Sound (Web Audio): one context per page ----------
      Browsers only play sound after a tap; iPhones also suspend the context when the app was in the background.
@@ -905,8 +930,7 @@ window.Tools = (function () {
     const share = btn('share');
     try { share.hidden = !(navigator.canShare && navigator.canShare({ files: [backupFile()] })); } catch (_) { share.hidden = true; }
     share.addEventListener('click', async () => {
-      try { await navigator.share({ files: [backupFile()], title: t('data.shareTitle', { title: document.title }) }); }
-      catch (e) { if (e.name !== 'AbortError') showInfo(t('data.shareFail'), 'err'); }
+      if (await Tools.share({ files: [backupFile()], title: t('data.shareTitle', { title: document.title }) }, { fail: false }) === 'failed') showInfo(t('data.shareFail'), 'err');
     });
 
     const input = document.createElement('input');
@@ -1263,8 +1287,7 @@ window.Tools = (function () {
     const render = () => { preview.textContent = appShareText(); };
     shareBtn.hidden = !navigator.share;
     shareBtn.addEventListener('click', async () => {
-      try { await navigator.share({ title: document.title, text: appShareText() }); diagLog('share app: shared'); }
-      catch (e) { if (e.name !== 'AbortError') { diagLog('share app: failed', e); toast(t('appShare.fail')); } }
+      await share({ title: document.title, text: appShareText() });
     });
     el.querySelector('#btnAppShareCopy').addEventListener('click', async () => {
       const ok = await copyText(appShareText());
@@ -1873,7 +1896,7 @@ window.Tools = (function () {
 
   return {
     $, load, save, remove, toast, undo, confirm: confirmAsk, prompt: promptAsk, esc, icon, copyText, fmt, parseNum, takeSharedFile, takeSharedFiles, takeSharedText, handOff, fileHandle, shortcut, badge, vibrate,
-    randomInt, random, uid, clamp, reducedMotion, canShareFile, download: downloadFile, canvasBlob, undoKeys,
+    randomInt, random, uid, clamp, reducedMotion, canShareFile, share, fmtSize, download: downloadFile, canvasBlob, undoKeys,
     audio: { context: audioContext, unlock: audioUnlock, ready: audioReady, tone },
     wakeLock: { hold: wakeHold, release: wakeRelease, active: () => !!wakeSentinel, supported: wakeSupported, reasons: () => [...wakeReasons] },
     i18n, t, lang: () => lang, setLang, locale, onLang, applyI18n, i18nMissing, LANG_KEY,

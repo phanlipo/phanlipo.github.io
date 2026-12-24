@@ -23,7 +23,7 @@
 <meta name="tool:connect" content="https: http://localhost:* http://127.0.0.1:*">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-2xbkp1T78Ewazo9GLamrwXHA1aS8v/a95AkHgO4ONKw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-9ddCpMxeSmTVXEudqmuWSlRoorsWmadCEi31t3Mq0jY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -338,7 +338,7 @@ pre.body{margin:0;max-height:60vh;overflow:auto;background:var(--surface-2);bord
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version df90398df72f</p>
+  <p class="footer-version">Version 6eb18c31a751</p>
   <!-- footer:end -->
 </footer>
 
@@ -426,7 +426,6 @@ function persist(){
   return ok;
 }
 const saveState=()=>Tools.save(LS_STATE,state);
-const fmtBytes=n=>n<1024?n+' B':n<1048576?Tools.fmt(n/1024,1)+' kB':Tools.fmt(n/1048576,1)+' MB';
 
 /* ---------- Spec: parse and normalise (OpenAPI 3.x, Swagger 2.0) ---------- */
 function parseSpecText(text){
@@ -926,7 +925,7 @@ function renderRes(){
   if(r.error){ meta.textContent=r.method+' · '+t('duration',{ms:r.ms}); head.append(meta); return; }
   const b=document.createElement('span'); b.className='badge '+(r.status<300?'ok':r.status<400?'warn':'err');
   b.textContent=String(r.status)+(r.statusText?' '+r.statusText:'');
-  meta.textContent=[t('duration',{ms:r.ms}),fmtBytes(r.size),r.ct.split(';')[0]].filter(Boolean).join(' · ');
+  meta.textContent=[t('duration',{ms:r.ms}),Tools.fmtSize(r.size),r.ct.split(';')[0]].filter(Boolean).join(' · ');
   head.append(b,meta);
   if(r.img){ const im=document.createElement('img'); im.className='res-img'; im.src=r.img; im.alt=r.ct; body.append(im); prevImg=r.img; }
   else{

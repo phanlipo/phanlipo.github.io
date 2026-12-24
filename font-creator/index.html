@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="font-creator.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-yVq6bpC7eihi3eAuKhrEzum2YV1bx8Xwb0ULESz5LXw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-CH60/FewCFYV0sIJDQwF/tz10hJdOOlJrA38ROKTU1s='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -257,11 +257,12 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 1aeebc7b9dc6</p>
+  <p class="footer-version">Version d80ec2e8dada</p>
   <!-- footer:end -->
 </footer>
 
 <script src="../assets/common.js"></script>
+<script src="../assets/shared/pdf-lib.js"></script>
 <script src="ttf.js"></script>
 <script src="pdf-export.js"></script>
 <script>
@@ -638,18 +639,8 @@ const PDF_SIZES={a4:[595.28,841.89],a5:[419.53,595.28],letter:[612,792]};
 S.pdf=Object.assign({page:'a4',size:12,margin:20,keepPages:true},S.pdf&&typeof S.pdf==='object'?S.pdf:{});
 if(!PDF_SIZES[S.pdf.page])S.pdf.page='a4';
 const KEEP='pdf-source';
-let pdfSrc=null, pdfToken=0, openP=null, libP=null;
+let pdfSrc=null, pdfToken=0, openP=null;
 const pdfOpen=()=>openP||(openP=import('../assets/shared/pdf-open.mjs').catch(e=>{openP=null;throw e;}));
-function pdfLib(){
-  if(window.PDFLib)return Promise.resolve(window.PDFLib);
-  return libP||(libP=new Promise((resolve,reject)=>{
-    const sc=document.createElement('script');
-    sc.src='../assets/vendor/pdf-lib/pdf-lib.min.js';
-    sc.onload=()=>window.PDFLib?resolve(window.PDFLib):reject(new Error('PDFLib missing'));
-    sc.onerror=()=>{libP=null;sc.remove();reject(new Error('pdf-lib could not be loaded'));};
-    document.head.append(sc);
-  }));
-}
 const pdfStatus=s=>{ $('pdfStatus').textContent=s||''; };
 function pdfFail(key){
   pdfStatus(''); $('pdfError').textContent=t(key); $('pdfError').hidden=false;
@@ -749,7 +740,7 @@ $('btnPdfMake').addEventListener('click',async()=>{
   err.hidden=true; btn.disabled=true; pdfStatus(t('pdf.making'));
   try{
     let lib;
-    try{ lib=await pdfLib(); }catch(e){ Tools.diag.log('pdf-lib failed',e); throw Object.assign(e,{code:'lib'}); }
+    try{ lib=await PdfLib.load(); }catch(e){ Tools.diag.log('pdf-lib failed',e); throw Object.assign(e,{code:'lib'}); }
     const f=makeFont(), [width,height]=PDF_SIZES[S.pdf.page];
     const r=await FontPDF.write(lib,{ttf:new Uint8Array(f.buffer),family:fontName(),gid:c=>f.gid.get(c),advance:g=>f.advance[g],
       glyphCount:f.advance.length,paragraphs:pdfSrc.paragraphs,size:S.pdf.size,width,height,margin:S.pdf.margin*72/25.4,

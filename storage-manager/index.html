@@ -20,7 +20,7 @@
 <meta name="tool:storage" content="storage-manager.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-oRR0B6Iq19axZY6PXrXCq9vmdm1Nn3btARRISHrUO/o='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-kDGH1AIidg9SqWx6YxW99DPSEsqOdrK2FdptbjpkFP0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -210,7 +210,7 @@ main{position:relative}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 5914ddb8d215</p>
+  <p class="footer-version">Version b30bd98a7c9f</p>
   <!-- footer:end -->
 </footer>
 
@@ -235,7 +235,7 @@ Tools.i18n({
     cleanQ:'{size} löschen, die keine App mehr braucht?',cleaned:'Aufgeräumt',
     persistAsked:'Dauerhaft gespeichert',
     backupNever:'Noch keine Gesamtsicherung gespeichert.',backupLast:'Letzte Gesamtsicherung: {when}',
-    backupFile:'alle-apps-sicherung',backupSaved:'Sicherung gespeichert',backupTitle:'Sicherung aller Apps',shareFail:'Teilen hat nicht geklappt.',
+    backupFile:'alle-apps-sicherung',backupSaved:'Sicherung gespeichert',backupTitle:'Sicherung aller Apps',
     common:'Allgemeine Einstellungen',
     errJson:'Das ist keine Sicherungsdatei (kein JSON).',errFormat:'Das ist keine Sicherung dieser Seite.',errNewer:'Diese Sicherung stammt aus einer neueren Version. Bitte die Seite neu laden.',
     errEmpty:'In der Sicherung ist nichts, was sich hier laden lässt.',errBig:'Die Datei ist zu groß für eine Sicherung.',errWrite:'Der Speicher ist voll – {name} wurde nicht geladen.',
@@ -275,7 +275,7 @@ Tools.i18n({
     cleanQ:'Delete {size} that no app needs any more?',cleaned:'Cleaned up',
     persistAsked:'Kept permanently',
     backupNever:'No full backup saved yet.',backupLast:'Last full backup: {when}',
-    backupFile:'all-apps-backup',backupSaved:'Backup saved',backupTitle:'Backup of all apps',shareFail:'Sharing did not work.',
+    backupFile:'all-apps-backup',backupSaved:'Backup saved',backupTitle:'Backup of all apps',
     common:'General settings',
     errJson:'This is not a backup file (no JSON).',errFormat:'This is not a backup of this site.',errNewer:'This backup comes from a newer version. Please reload the page.',
     errEmpty:'The backup holds nothing that can be loaded here.',errBig:'The file is too large for a backup.',errWrite:'Storage is full – {name} was not loaded.',
@@ -543,8 +543,7 @@ $('btnBackup').addEventListener('click',()=>{
 });
 try{ $('btnBackupShare').hidden=!(navigator.canShare&&navigator.canShare({files:[backupFile()]})); }catch(_){}
 $('btnBackupShare').addEventListener('click',async()=>{
-  try{ await navigator.share({files:[backupFile()],title:t('backupTitle')}); noteBackup(); }
-  catch(e){ if(e.name!=='AbortError')Tools.toast(t('shareFail')); }
+  if(await Tools.share({files:[backupFile()],title:t('backupTitle')})==='ok') noteBackup();
 });
 
 // Checks a parsed file; returns [{id, title, entries}] – an app backup of one app or the full backup

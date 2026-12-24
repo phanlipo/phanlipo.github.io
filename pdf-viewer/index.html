@@ -22,7 +22,7 @@
 <meta name="tool:share-target" content="application/pdf, .pdf">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-rnX6NYC5qmtdi6FWlKvy70FQFC2IK7Wd0SEhqkGBHQo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-kaK4zKBx7+MYxW2+fUJqPcL6mKkCqtJQLeWWnXo1GAA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -384,11 +384,12 @@ body.edge-gap #cropBar{padding-block-end:max(28px,env(safe-area-inset-bottom))}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 884b37488e03</p>
+  <p class="footer-version">Version 21ad4e25b07b</p>
   <!-- footer:end -->
 </footer>
 
 <script src="../assets/common.js"></script>
+<script src="../assets/shared/pdf-lib.js"></script>
 <script>
 (function(){
 'use strict';
@@ -462,7 +463,6 @@ const saveSettings=()=>Tools.save(LS,settings);
 const view=$('view'), pagesEl=$('pages');
 const MIN_ZOOM=1, MAX_ZOOM=4, MAX_PIXELS=8e6, KEEP=2.5; // canvases further than KEEP screens away are dropped
 const clamp=Tools.clamp;
-const fmtSize=b=>b<1048576?Tools.fmt(Math.max(1,Math.round(b/1024)),0)+' KB':Tools.fmt(b/1048576,1)+' MB';
 
 /* ================= pdf.js: opening, password, loading – assets/shared/pdf-open.mjs (loaded on first use) ================= */
 let openP=null;
@@ -1268,7 +1268,7 @@ const renderTocLabels=()=>{for(const pg of $('tocList').querySelectorAll('.toc-p
 
 /* ================= Menu, share, download, full screen ================= */
 function renderInfo(){
-  $('docInfo').textContent=doc?t('doc.info',{name:file.name,n:sizes.length,size:fmtSize(file.size)}):t('doc.none');
+  $('docInfo').textContent=doc?t('doc.info',{name:file.name,n:sizes.length,size:Tools.fmtSize(file.size)}):t('doc.none');
   $('appTitle').hidden=!!doc; $('docName').hidden=!doc; $('docName').textContent=doc?file.name:'';
   document.title=doc?file.name:t('title');
   for(const id of ['btnDownload','btnClose','gotoInput','btnGoto','btnToEdit','btnToWord']) $(id).disabled=!doc;
@@ -1372,24 +1372,12 @@ function partName(idx){
   return `${baseName()} (${t(idx.length===1?'file.p':'file.pp',{p})}).pdf`;
 }
 
-// pdf-lib: loaded on first use (cached offline by sw.js, see pdf-edit)
-let libP=null;
-function pdfLib(){
-  if(window.PDFLib) return Promise.resolve(window.PDFLib);
-  return libP||(libP=new Promise((resolve,reject)=>{
-    const sc=document.createElement('script');
-    sc.src='../assets/vendor/pdf-lib/pdf-lib.min.js';
-    sc.onload=()=>window.PDFLib?resolve(window.PDFLib):reject(new Error('PDFLib missing'));
-    sc.onerror=()=>{libP=null;sc.remove();reject(Object.assign(new Error('pdf-lib could not be loaded'),{code:'lib'}));};
-    document.head.append(sc);
-  }));
-}
 // New PDF with only these pages (idx 0-based). Text, links within the pages, fonts stay; saved without a password.
 async function buildPart(idx){
   const key=idx.join(',');
   if(partCache&&partCache.key===key&&partCache.of===file) return partCache.file;
   const src=file, t0=performance.now();
-  const lib=await pdfLib();
+  const lib=await PdfLib.load();
   const bytes=new Uint8Array(await src.arrayBuffer());
   const load=pw=>lib.PDFDocument.load(bytes,pw==null?{updateMetadata:false}:{updateMetadata:false,password:pw});
   let pdf;
@@ -1426,7 +1414,7 @@ async function chosenFile(){
   catch(e){
     if(e.code==='replaced') return null;
     Tools.diag.log('part failed',e);
-    $('shareErr').textContent=t(e.code==='lib'?'sh.errLib':e.code==='enc'?'sh.errEnc':'sh.errBuild');
+    $('shareErr').textContent=t(e.code==='pdfLib'?'sh.errLib':e.code==='enc'?'sh.errEnc':'sh.errBuild');
     return null;
   }
 }

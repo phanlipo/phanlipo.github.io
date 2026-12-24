@@ -23,7 +23,7 @@ Tools.i18n({
     findShort: 'Bitte mindestens 2 Zeichen eingeben.', findBusy: 'Durchsuche Kapitel {a} von {b} …', findNone: 'Kein Treffer.',
     findCount: '{n} Treffer', findMany: 'Mehr als {n} Treffer – nur die ersten werden gezeigt.',
     noMarks: 'Noch keine Lesezeichen. Das Lesezeichen-Symbol oben merkt sich die aktuelle Stelle.', markAdded: 'Lesezeichen gesetzt', markRemoved: 'Lesezeichen entfernt',
-    removeMark: 'Lesezeichen löschen', shareFail: 'Teilen hat nicht geklappt.', fsFail: 'Vollbild ist hier nicht möglich.',
+    removeMark: 'Lesezeichen löschen', fsFail: 'Vollbild ist hier nicht möglich.',
     iTitle: 'Titel', iAuthor: 'Autor', iLang: 'Sprache', iSource: 'Quelle', iChapters: 'Abschnitte', iSize: 'Größe', iAdded: 'Hinzugefügt', iDesc: 'Beschreibung',
     'mcp.open': 'Buch geöffnet', 'mcp.goto': 'Kapitel aufgeschlagen', 'mcp.search': 'im Buch gesucht', 'mcp.mark': 'Lesezeichen gesetzt',
   },
@@ -59,7 +59,7 @@ Tools.i18n({
     findShort: 'Please enter at least 2 characters.', findBusy: 'Searching chapter {a} of {b} …', findNone: 'No match.',
     findCount: '{n} matches', findMany: 'More than {n} matches – only the first are shown.',
     noMarks: 'No bookmarks yet. The bookmark icon at the top remembers the current place.', markAdded: 'Bookmark set', markRemoved: 'Bookmark removed',
-    removeMark: 'Delete bookmark', shareFail: 'Sharing did not work.', fsFail: 'Full screen is not possible here.',
+    removeMark: 'Delete bookmark', fsFail: 'Full screen is not possible here.',
     iTitle: 'Title', iAuthor: 'Author', iLang: 'Language', iSource: 'Source', iChapters: 'Sections', iSize: 'Size', iAdded: 'Added', iDesc: 'Description',
     'mcp.open': 'book opened', 'mcp.goto': 'chapter opened', 'mcp.search': 'searched the book', 'mcp.mark': 'bookmark set',
   },
@@ -96,7 +96,6 @@ const CLASSICS = [
   { file: 'classics/immensee.epub', title: 'Immensee', author: 'Theodor Storm', ident: 'urn:wikisource:de:Immensee' },
 ];
 
-const fmtSize = n => n >= 1048576 ? Tools.fmt(n / 1048576, 1) + ' MB' : Tools.fmt(Math.max(1, Math.round(n / 1024)), 0) + ' KB';
 const errText = e => {
   const c = e && e.code;
   if (['notEpub', 'corrupt', 'drm', 'tooBig', 'oldBrowser'].includes(c)) return t(c);
@@ -1020,15 +1019,14 @@ $('mShare').addEventListener('click', async () => {
   if (!cur) return;
   const f = await bookFile(cur.id);
   if (!f) { Tools.toast(t('missing')); return; }
-  try { await navigator.share({ files: [new File([f], safeName(cur.entry.title), { type: 'application/epub+zip' })], title: cur.entry.title }); Tools.diag.log('shared'); }
-  catch (e) { if (e && e.name !== 'AbortError') { Tools.diag.log('share failed', e.name); Tools.toast(t('shareFail')); } }
+  await Tools.share({ files: [new File([f], safeName(cur.entry.title), { type: 'application/epub+zip' })], title: cur.entry.title });
 });
 $('mInfo').addEventListener('click', () => {
   if (!cur) return;
   Tools.menu.close();
   const m = cur.book.meta, e = cur.entry;
   const rows = [['iTitle', m.title || e.title], ['iAuthor', m.authors.join(', ')], ['iLang', m.language], ['iDesc', m.description],
-    ['iChapters', Tools.fmt(cur.book.spine.length, 0)], ['iSize', fmtSize(e.size || 0)], ['iAdded', e.added ? new Date(e.added).toLocaleDateString(Tools.locale()) : '']];
+    ['iChapters', Tools.fmt(cur.book.spine.length, 0)], ['iSize', Tools.fmtSize(e.size || 0)], ['iAdded', e.added ? new Date(e.added).toLocaleDateString(Tools.locale()) : '']];
   const dl = $('infoList');
   dl.replaceChildren();
   for (const [k, v] of rows) {

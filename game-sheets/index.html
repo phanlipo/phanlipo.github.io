@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="game-sheets.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-oHOANYvTqiwU68g5gmKqHQMN7daJqCVFuzdYhNZvgdA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-RykNApKsfBxS16U+xswgRj9lQoY9y9jkpUohxEstIeM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -245,11 +245,12 @@ button.box:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 81b6e9600900</p>
+  <p class="footer-version">Version d7cc76732189</p>
   <!-- footer:end -->
 </footer>
 
 <script src="../assets/common.js"></script>
+<script src="../assets/shared/pdf-lib.js"></script>
 <script src="sheets.js"></script>
 <script>
 (function(){
@@ -264,7 +265,7 @@ Tools.i18n({
     'o.portrait':'hoch','o.landscape':'quer',
     'out.working':'Wird erstellt …','out.pdfDone':'PDF gespeichert ({n} Zettel).','out.fail':'Das hat nicht geklappt.',
     'out.libFail':'Die PDF-Bibliothek konnte nicht geladen werden. Einmal mit Internet öffnen, danach geht es auch offline.',
-    'out.shareFail':'Teilen hat nicht geklappt.','out.small':'Hinweis: Die Schrift ist sehr klein – weniger Zettel je Seite wählen.',
+    'out.small':'Hinweis: Die Schrift ist sehr klein – weniger Zettel je Seite wählen.',
     'file.pdf':'spielzettel',cleared:'Einträge geleert.',nothing:'Noch nichts eingetragen.',
     'ed.cats':'Kategorien','ed.catsHint':'Eine Kategorie je Zeile, „-“ für eine leere Spalte zum Selbstbeschriften. Eine leere Zeile beginnt eine neue Tabelle.','ed.rows':'Zeilen',
     'ed.scoreCol':'Punktespalte mit Summe','ed.tracks':'Leisten','ed.tracksHint':'Eine Leiste je Zeile: Name, Doppelpunkt, Zahlen mit Leerzeichen, z. B. „Rot: 2 3 4 5 6“.',
@@ -297,7 +298,7 @@ Tools.i18n({
     'o.portrait':'portrait','o.landscape':'landscape',
     'out.working':'Creating …','out.pdfDone':'PDF saved ({n} sheets).','out.fail':'That did not work.',
     'out.libFail':'The PDF library could not be loaded. Open the app once with internet, then it works offline too.',
-    'out.shareFail':'Sharing did not work.','out.small':'Note: the text is very small – choose fewer sheets per page.',
+    'out.small':'Note: the text is very small – choose fewer sheets per page.',
     'file.pdf':'game-sheets',cleared:'Entries cleared.',nothing:'Nothing entered yet.',
     'ed.cats':'Categories','ed.catsHint':'One category per line, “-” for a blank column to write in. An empty line starts a new table.','ed.rows':'Rows',
     'ed.scoreCol':'Points column with sum','ed.tracks':'Tracks','ed.tracksHint':'One track per line: name, colon, numbers with spaces, e.g. “Red: 2 3 4 5 6”.',
@@ -550,17 +551,7 @@ $('copies').addEventListener('change',syncPrint);
 $('optFilled').addEventListener('change',()=>{state.print.filled=$('optFilled').checked;saveS();renderPreview();});
 
 function setStatus(msg,err){const s=$('status');s.textContent=msg||'';s.className=err?'err':'muted';}
-let libP=null;
-function pdfLib(){
-  if(window.PDFLib) return Promise.resolve(window.PDFLib);
-  return libP||(libP=new Promise((resolve,reject)=>{
-    const s=document.createElement('script');
-    s.src='../assets/vendor/pdf-lib/pdf-lib.min.js';
-    s.onload=()=>window.PDFLib?resolve(window.PDFLib):reject(new Error('PDFLib missing'));
-    s.onerror=()=>{libP=null;s.remove();reject(Object.assign(new Error('pdf-lib could not be loaded'),{msg:t('out.libFail')}));};
-    document.head.append(s);
-  }));
-}
+const pdfLib=()=>PdfLib.load().catch(e=>{throw Object.assign(e,{msg:t('out.libFail')});});
 async function makePdf(){
   const lib=await pdfLib();
   const P=plan(), {g}=P, pt=v=>v*72/25.4, X=DPI/25.4;
@@ -600,8 +591,7 @@ $('btnPdf').addEventListener('click',()=>run(async()=>{
 $('shareBar').hidden=!Tools.canShareFile('x.pdf','application/pdf');
 $('btnShare').addEventListener('click',()=>run(async()=>{
   const f=await makePdf();
-  try{await navigator.share({files:[f],title:f.name});setStatus('');}
-  catch(e){if(e.name==='AbortError') setStatus(''); else{Tools.diag.log('share failed',e.name);setStatus(t('out.shareFail'),true);}}
+  await Tools.share({files:[f],title:f.name},{status:setStatus});
 }));
 
 /* ================= Editor ================= */

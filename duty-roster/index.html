@@ -21,7 +21,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can read the week plan and the staff, assign people to a room and add absences.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-th1eenO/X+2/QH6wCBDsdDVA3oi8qVIl0pnmh6e2asQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-vgN7Kku+XHfg9/wpHlz+z1wkQMAK5D8/3DG1lsW1Egk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -416,7 +416,7 @@ legend{font-size:14px;color:var(--muted);padding-inline:4px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 2accfdc856d0</p>
+  <p class="footer-version">Version d07b718840e3</p>
   <!-- footer:end -->
 </footer>
 
@@ -1042,8 +1042,7 @@ $('btnImage').addEventListener('click',async()=>{
   let canShare=false;
   try{canShare=!!(navigator.canShare&&navigator.canShare({files:[file]}));}catch{canShare=false;}
   if(canShare){
-    try{await navigator.share({files:[file],title:t('plan',{w:weekTitle(),r:weekRange()})});Tools.diag.log('image shared');return;}
-    catch(err){if(err.name==='AbortError')return;Tools.diag.log('image share failed',err.name);}
+    if(await Tools.share({files:[file],title:t('plan',{w:weekTitle(),r:weekRange()})},{fail:false})!=='failed')return;
   }
   downloadBlob(file,file.name);Tools.toast(t('imageSaved'));
 });
@@ -1144,8 +1143,7 @@ function weekCsv(){
 }
 if(navigator.share)$('btnShare').hidden=false;
 $('btnShare').addEventListener('click',async()=>{
-  try{await navigator.share({title:t('textTitle',{w:weekTitle(),r:weekRange()}),text:weekText()});Tools.diag.log('week shared');}
-  catch(err){if(err.name!=='AbortError'){Tools.diag.log('share failed',err.name);Tools.toast(t('copyFail'));}}
+  await Tools.share({title:t('textTitle',{w:weekTitle(),r:weekRange()}),text:weekText()});
 });
 $('btnCopy').addEventListener('click',async()=>{
   const ok=await Tools.copyText(weekText());

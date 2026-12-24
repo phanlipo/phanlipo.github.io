@@ -22,7 +22,7 @@
 <meta name="tool:share-target" content="image/*, .jpg, .jpeg, .png, .webp, .heic, .heif, .avif, .gif">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-0SVRvNOIJ6E8p5Gu5bse3h69CrCF4qUXT3nR9fi6d1U='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-O54oNmhsZsjP11vf5jjlU3FFgOg8kSDvFE4ziJ8AW8c='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -271,7 +271,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 33b779a5ef2e</p>
+  <p class="footer-version">Version 84e530067f68</p>
   <!-- footer:end -->
 </footer>
 
@@ -871,8 +871,7 @@ $('btnSave').addEventListener('click',()=>exportCollage());
 $('btnCancel').addEventListener('click',()=>{ if(job) job.cancel=true; });
 $('btnShare').addEventListener('click',async()=>{
   if(!lastFile) return;
-  try{ await navigator.share({files:[lastFile]}); Tools.diag.log('shared'); }
-  catch(e){ if(e.name!=='AbortError') Tools.diag.log('share failed',e); }
+  await Tools.share({files:[lastFile]});
 });
 
 /* ---------- Start ---------- */

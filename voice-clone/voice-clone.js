@@ -100,15 +100,6 @@ const missing = new Set();        // voices whose recording is not in this brows
 const keepName = id => 'voice-' + id;
 
 /* ---------- Audio helpers ---------- */
-function wav(samples, sampleRate) {
-  const v = new DataView(new ArrayBuffer(44 + samples.length * 2));
-  const str = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
-  str(0, 'RIFF'); v.setUint32(4, 36 + samples.length * 2, true); str(8, 'WAVE'); str(12, 'fmt ');
-  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, sampleRate, true);
-  v.setUint32(28, sampleRate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, 'data'); v.setUint32(40, samples.length * 2, true);
-  for (let i = 0; i < samples.length; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, samples[i])) * 32767, true);
-  return new Blob([v.buffer], { type: 'audio/wav' });
-}
 // Any audio (file or recording) → mono Float32Array at 24 kHz
 async function toMono24k(buffer) {
   const len = Math.max(1, Math.ceil(buffer.duration * SR));
@@ -279,7 +270,7 @@ async function saveTake() {
   if (!$('consent').checked) { $('saveError').textContent = t('errConsent'); return; }
   const name = ($('voiceName').value.trim() || t('defaultName')).slice(0, 40);
   const id = Tools.uid ? String(Tools.uid()).replace(/[^a-z0-9]/gi, '').toLowerCase() || Date.now().toString(36) : Date.now().toString(36);
-  const file = new File([wav(take.samples, SR)], name + '.wav', { type: 'audio/wav' });
+  const file = new File([Wav.encode([take.samples], SR)], name + '.wav', { type: 'audio/wav' });
   if (!await Tools.keep.put(keepName(id), file)) { $('saveError').textContent = t('errKeep'); return; }
   voices.push({ id, name, seconds: Math.round(take.seconds * 10) / 10, created: Date.now() });
   saveVoices();
@@ -479,7 +470,7 @@ async function generate() {
   render();
   if (total) playResult();
 }
-const resultFile = () => new File([wav(result.samples, result.sampleRate)], safeName(result.voice) + '.wav', { type: 'audio/wav' });
+const resultFile = () => new File([Wav.encode([result.samples], result.sampleRate)], safeName(result.voice) + '.wav', { type: 'audio/wav' });
 
 /* ---------- Render ---------- */
 let adding = false;               // recording another voice while some exist
@@ -540,7 +531,7 @@ $('btnReplay').addEventListener('click', () => (resultPlaying() ? stopPlayer() :
 $('btnSaveWav').addEventListener('click', () => { if (result) Tools.download(resultFile(), resultFile().name); });
 $('btnShare').addEventListener('click', async () => {
   if (!result) return;
-  try { await navigator.share({ files: [resultFile()] }); } catch (e) { if (e.name !== 'AbortError') Tools.diag.log('share failed', { name: e.name }); }
+  await Tools.share({ files: [resultFile()] });
 });
 $('temp').addEventListener('input', e => { settings.temperature = Math.round(Tools.parseNum(e.target.value) * 10) / 10; saveSettings(); $('tempVal').textContent = fmt(settings.temperature, 1); });
 $('btnDeleteModels').addEventListener('click', deleteModels);
