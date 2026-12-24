@@ -108,6 +108,8 @@ test('hiding the bars by tap also hides the system bars (full screen); button an
   await expect.poll(() => hidden(page)).toBe(true);
   await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(true);
   await expect(page.locator('#btnFs')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#icoFsOn')).toHaveAttribute('hidden', '');
+  await expect(page.locator('#icoFsOff')).not.toHaveAttribute('hidden');
   await tap(page);                                   // bars back, full screen stays
   await expect.poll(() => hidden(page)).toBe(false);
   expect(await page.evaluate(() => !!document.fullscreenElement)).toBe(true);
