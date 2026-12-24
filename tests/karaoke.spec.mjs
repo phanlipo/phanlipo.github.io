@@ -1,7 +1,7 @@
 // Karaoke: pitch detection (YIN) on synthetic tones, timeline from the songbook (syllables, ties, held
 // syllables, lines), choosing a song, a whole round with a fake microphone that "sings" the target note
 // (an octave lower – the octave must not matter), silence, stop early, pause, denied microphone, recording, English.
-import { test, expect, openMenuAt, closeMenu, switchLang } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, switchLang, pickEntry } from './helpers.mjs';
 
 // Fake microphone: an oscillator (silent until window.__mic.gain is raised); with __mic.follow(semitones) it
 // sings the note the app shows as current target (#sing[data-target]), shifted by the given semitones
@@ -187,20 +187,22 @@ test('own song without music plays the melody; a broken notes file says what is 
 
 test('choosing song, verse and level is saved; only songs with lyrics are listed', async ({ page }) => {
   await page.goto('/karaoke/');
-  const ids = await page.locator('#song option').evaluateAll(os => os.map(o => o.value));
+  await page.click('#song');
+  const ids = await page.locator('dialog.picker [data-pick]').evaluateAll(os => os.map(o => o.dataset.pick));
+  await page.click('dialog.picker [data-close]');
   const want = await page.evaluate(() => Songs.list.filter(s => s.lyrics.length).map(s => s.id));
   expect(ids.sort()).toEqual([...want].sort());
   expect(ids).not.toContain('flohwalzer');
-  await expect(page.locator('#song')).toHaveValue('entchen');
+  await expect(page.locator('#song')).toHaveAttribute('data-value', 'entchen');
   await expect(page.locator('#verseField')).toBeHidden();
   await expect(page.locator('#best')).toHaveText('Noch kein Bestwert für dieses Lied.');
-  await page.selectOption('#song', 'alle-voegel');
+  await pickEntry(page, '#song', 'alle-voegel');
   await expect(page.locator('#verseField')).toBeVisible();
   await expect(page.locator('#verse option')).toHaveText(['Strophe 1', 'Strophe 2', 'Alle Strophen']);
   await page.selectOption('#verse', 'all');
   await page.click('#level [data-level="hard"]');
   await page.reload();
-  await expect(page.locator('#song')).toHaveValue('alle-voegel');
+  await expect(page.locator('#song')).toHaveAttribute('data-value', 'alle-voegel');
   await expect(page.locator('#verse')).toHaveValue('all');
   await expect(page.locator('#level [data-level="hard"]')).toHaveAttribute('aria-pressed', 'true');
   expect(await settings(page)).toMatchObject({ song: 'alle-voegel', verse: 'all', level: 'hard' });
@@ -299,7 +301,7 @@ test.describe('English', () => {
     await setSettings(page, { song: 'alle-voegel', record: false, melody: false });
     await page.goto('/karaoke/');
     await expect(page.locator('#btnStart')).toHaveText('Sing');
-    await expect(page.locator('#song option:checked')).toHaveText(await page.evaluate(() => Songs.get('alle-voegel').title.en));
+    await expect(page.locator('#song .name')).toHaveText(await page.evaluate(() => Songs.get('alle-voegel').title.en));
     await expect(page.locator('#verse option')).toHaveText(['Verse 1', 'Verse 2', 'All verses']);
     await page.click('#btnStart');
     await page.click('#btnStop');

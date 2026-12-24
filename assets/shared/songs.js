@@ -2,16 +2,20 @@
    Each song is one melody written as tokens "Note:beats" – e.g. "C4" (a quarter), "G4:2" (half),
    "E4:1.5" (dotted quarter), "D#5:.25" (sixteenth), "r:1" (rest), "G4:2~" (tied to the next note, which has
    the same pitch – also over a bar line). "|" marks a bar line and is checked
-   against the meter (Songs.bars throws if a bar is too long or too short). Note names: C4 = middle C,
+   against the meter (Songs.bars throws if a bar is too long or too short). "[3/4]" at the start of a bar changes the
+   meter from there on (Wilhelmus). Note names: C4 = middle C,
    "#" sharp, "b" flat (also "H" for the German B). Beats are quarter notes.
    lyrics: one string per verse, in ABC "w:" style – "-" between syllables, "_" holds the previous
-   syllable over the next note, "*" leaves a note without text.
+   syllable over the next note, "*" leaves a note without text;
+   "‿" joins two words sung on one note (French elision: "gloi-re‿est").
    credits: { melody, text } – "trad" = traditional; only songs whose melody and text are in the
    public domain (authors died more than 70 years ago, or traditional).
    eg: number in the Evangelisches Gesangbuch (German Protestant hymnal, Stammteil) – only for songs printed there;
    the melody and text follow the public-domain originals, not the hymnal's modern settings.
+   country: { de, en } – only for national anthems (shown and searched in the song picker).
    group: one of GROUPS (below). Melodies are written in C major (the scale numbers count from C).
-   Sources for checking melodies: de.wikibooks.org Liederbuch, Mutopia Project (public domain editions).
+   Sources for checking melodies: de.wikibooks.org Liederbuch, Mutopia Project (public domain editions);
+   anthems: scores in the Wikipedia articles, Valerius 1626 – only the public-domain melody, no modern arrangement.
    piano: optional extras for the Klavier app – more parts (same token format) and their names. */
 (function () {
 'use strict';
@@ -621,6 +625,130 @@ const LIST = [
     credits: { melody: 'Johann Abraham Peter Schulz (1800)', text: 'Matthias Claudius (1783)' }
   },
   {
+    id: 'hymne-deutschland', group: 'anthems', country: { de: 'Deutschland', en: 'Germany' },
+    title: { de: 'Einigkeit und Recht und Freiheit', en: 'Einigkeit und Recht und Freiheit' },
+    meter: '4/4', bpm: 88, upbeat: 2,
+    melody: 'C4:1.5 D4:.5 | E4 D4 F4 E4 | D4:.5 B3:.5 C4 A4 G4 | F4 E4 D4 E4:.5 C4:.5 | G4:2 C4:1.5 D4:.5 | ' +
+      'E4 D4 F4 E4 | D4:.5 B3:.5 C4 A4 G4 | F4 E4 D4 E4:.5 C4:.5 | G4:2 D4 E4 | D4:.5 B3:.5 G3 F4 E4 | ' +
+      'D4:.5 B3:.5 G3 G4 F4 | E4:1.5 E4:.5 F#4 F#4:.5 G4:.5 | G4:2 C5:1.5 B4:.5 | B4:.5 A4:.5 G4 A4:1.5 G4:.5 | ' +
+      'G4:.5 F4:.5 E4 D4:1.5 E4:.25 F4:.25 | G4:.5 A4:.5 F4:.5 D4:.5 C4 E4:.5 D4:.5 | C4:2 C5:1.5 B4:.5 | ' +
+      'B4:.5 A4:.5 G4 A4:1.5 G4:.5 | G4:.5 F4:.5 E4 D4:1.5 E4:.25 F4:.25 | G4:.5 A4:.5 F4:.5 D4:.5 C4 E4:.5 D4:.5 | C4:2',
+    lyrics: ['Ei-nig-keit und Recht und Frei-_-heit für das deut-sche Va-ter-_-land! Da-nach lasst uns al-le ' +
+      'stre-_-ben brü-der-lich mit Herz und _ Hand! Ei-nig-keit _ und Recht und Frei-_-heit sind des Glü-ckes ' +
+      'Un-ter-_-pfand. Blüh im Glan-_-ze die-ses Glü-_-ckes, blü-he, _ deut-_-sches _ Va-ter-_-land! ' +
+      'Blüh im Glan-_-ze die-ses Glü-_-ckes, blü-he, _ deut-_-sches _ Va-ter-_-land!'],
+    credits: { melody: 'Joseph Haydn (1797)', text: 'August Heinrich Hoffmann von Fallersleben (1841)' }
+  },
+  {
+    id: 'hymne-frankreich', group: 'anthems', country: { de: 'Frankreich', en: 'France' },
+    title: { de: 'La Marseillaise', en: 'La Marseillaise' },
+    meter: '4/4', bpm: 112, upbeat: 1.25,
+    melody: 'G4:.25 G4:.75 G4:.25 | C5 C5 D5 D5 | G5:1.5 E5:.5 C5:.5 r:.25 C5:.25 E5:.75 C5:.25 | A4 F5:2 D5:.75 ' +
+      'B4:.25 | C5:2 r C5:.75 D5:.25 | E5 E5 E5 F5:.75 E5:.25 | E5 D5 r D5:.75 E5:.25 | F5 F5 F5 G5:.75 ' +
+      'F5:.25 | E5:2 r G5:.75 G5:.25 | G5 E5:.75 C5:.25 G5 E5:.75 C5:.25 | G4:2 r:.75 G4:.25 G4:.75 G4:.25 ' +
+      '| D5:2 F5 D5:.75 B4:.25 | C5 C5 Bb4:2 | A4 C5:.75 C5:.25 C5 B4:.75 C5:.25 | D5:3 r:.5 D5:.5 | ' +
+      'Eb5:1.5 Eb5:.5 Eb5:.5 Eb5:.5 F5:.75 Eb5:.25 | D5:3 Eb5:.75 D5:.25 | C5:1.5 C5:.5 Eb5 D5:.75 C5:.25 ' +
+      '| C5 B4 r r:.75 G5:.25 | G5:2~ G5:.75 G5:.25 E5:.75 C5:.25 | D5:3 r:.75 G5:.25 | G5:2~ G5:.75 ' +
+      'G5:.25 E5:.75 C5:.25 | D5:2 r G4 | C5:2 r C5 | E5:2 r:2 | F5:2 G5 A5 | D5:3 A5:.75 G5:.25 | G5:2~ ' +
+      'G5:.75 E5:.25 F5:.75 D5:.25 | C5:2',
+    lyrics: ['Al-lons en-fants de la Pa-tri-_-e, le jour de gloi-re‿est ar-ri-vé! Con-tre nous de la ty-ran-ni-e ' +
+      'l’é-ten-dard san-glant est le-vé, l’é-ten-dard _ san-glant est le-vé! En-ten-dez-vous dans les ' +
+      'cam-pa-gnes mu-gir ces fé-ro-ces sol-dats? Ils vien-nent jus-que dans vos bras é-gor-ger vos fils, ' +
+      'vos com-pa-gnes! Aux ar-_-mes, ci-toy-ens! For-mez _ vos ba-tail-lons! Mar-chons, mar-chons! Qu’un ' +
+      'sang im-pur a-_-breu-_-ve nos sil-lons!'],
+    credits: { melody: 'Claude Joseph Rouget de Lisle (1792)', text: 'Claude Joseph Rouget de Lisle (1792)' }
+  },
+  {
+    id: 'hymne-grossbritannien', group: 'anthems', country: { de: 'Vereinigtes Königreich (England)', en: 'United Kingdom (England)' },
+    title: { de: 'God Save the King', en: 'God Save the King' },
+    meter: '3/4', bpm: 92,
+    melody: 'C4 C4 D4 | B3:1.5 C4:.5 D4 | E4 E4 F4 | E4:1.5 D4:.5 C4 | D4 C4 B3 | C4:3 | G4 G4 G4 | ' +
+      'G4:1.5 F4:.5 E4 | F4 F4 F4 | F4:1.5 E4:.5 D4 | E4 F4:.5 E4:.5 D4:.5 C4:.5 | E4:1.5 F4:.5 G4 | ' +
+      'A4:.5 F4:.5 E4 D4 | C4:3',
+    lyrics: ['God save our gra-cious King! Long live our no-ble King! God save the King! Send him vic-to-ri-ous, ' +
+      'hap-py and glo-ri-ous, long to _ reign _ o-ver us, God _ save the King!'],
+    credits: { melody: 'trad', text: 'trad' }
+  },
+  {
+    id: 'hymne-usa', group: 'anthems', country: { de: 'Vereinigte Staaten (USA)', en: 'United States (USA)' },
+    title: { de: 'The Star-Spangled Banner', en: 'The Star-Spangled Banner' },
+    meter: '3/4', bpm: 96, upbeat: 1,
+    melody: 'G4:.75 E4:.25 | C4 E4 G4 | C5:2 E5:.75 D5:.25 | C5 E4 F#4 | G4:2 G4:.5 G4:.5 | E5:1.5 D5:.5 C5 | ' +
+      'B4:2 A4:.5 B4:.5 | C5 C5 G4 | E4 C4 G4:.75 E4:.25 | C4 E4 G4 | C5:2 E5:.75 D5:.25 | C5 E4 F#4 | ' +
+      'G4:2 G4:.5 G4:.5 | E5:1.5 D5:.5 C5 | B4:2 A4:.5 B4:.5 | C5 C5 G4 | E4 C4 E5:.5 E5:.5 | E5 F5 G5 | ' +
+      'G5:2 F5:.5 E5:.5 | D5 E5 F5 | F5:2 F5 | E5:1.5 D5:.5 C5 | B4:2 A4:.5 B4:.5 | C5 E4 F#4 | G4:2 G4 | ' +
+      'C5 C5 C5:.5 B4:.5 | A4 A4 A4 | D5 F5:.5 E5:.5 D5:.5 C5:.5 | C5 B4 G4:.5 G4:.5 | C5:1.5 D5:.5 E5:.5 F5:.5 | ' +
+      'G5:2 C5:.5 D5:.5 | E5:1.5 F5:.5 D5 | C5:2',
+    lyrics: ['O _ say, can you see, by the dawn’s ear-ly light, what so proud-ly we hailed at the twi-light’s last ' +
+      'gleam-ing, whose broad stripes and bright stars, through the per-il-ous fight, o’er the ram-parts we watched, ' +
+      'were so gal-lant-ly stream-ing? And the rock-ets’ red glare, the bombs burst-ing in air, gave proof through ' +
+      'the night that our flag was still there. O say, does that _ star-span-gled ban-ner _ yet _ wave _ o’er the ' +
+      'land of the _ free and the home of the brave?'],
+    credits: { melody: 'John Stafford Smith (um 1775)', text: 'Francis Scott Key (1814)' }
+  },
+  {
+    // Melody as in Valerius' Gedenck-Clanck (1626), the basis of today's anthem: 4/4, second half 3/4
+    id: 'hymne-niederlande', group: 'anthems', country: { de: 'Niederlande', en: 'Netherlands' },
+    title: { de: 'Wilhelmus', en: 'Wilhelmus' },
+    meter: '4/4', bpm: 84, upbeat: 1,
+    melody: 'G3 | C4 C4 D4:.5 E4:.5 F4:.5 D4:.5 | E4 D4:.5 E4:.5 F4 E4 | D4:.5 C4:.5 D4 C4 G3 | ' +
+      'C4 C4 D4:.5 E4:.5 F4:.5 D4:.5 | E4 D4:.5 E4:.5 F4 E4 | D4:.5 C4:.5 D4 C4 E4:.5 F4:.5 | ' +
+      '[3/4] G4:2 A4 | G4:2 F4 | E4 D4:.5 E4:.5 F4 | E4 D4 C4 | D4:2 G3 | C4:.5 B3:.5 C4:.5 D4:.5 E4 | D4:2 C4 | ' +
+      'B3 G3 A3:.5 B3:.5 | C4 D4 B3 | C4:2',
+    lyrics: ['Wil-hel-mus van _ Nas-_-sou-we ben ik van Duit-_-sen bloed, den va-der-land _ ge-_-trou-we blijf ' +
+      'ik tot in _ den dood. Een _ Prin-se van O-ran-je ben ik, vrij, on-ver-veerd, den Ko-_-ning _ van ' +
+      'His-pan-je heb ik _ al-tijd ge-eerd.'],
+    credits: { melody: 'Adriaen Valerius (1626)', text: 'trad' }
+  },
+  {
+    id: 'hymne-belgien', group: 'anthems', country: { de: 'Belgien', en: 'Belgium' },
+    title: { de: 'La Brabançonne', en: 'La Brabançonne' },
+    meter: '4/4', bpm: 96, upbeat: 1.25,
+    melody: 'G4:.25 E4:.75 F4:.25 | G4 A4:.75 B4:.25 C5:.75 B4:.25 C5:.75 E5:.25 | G4:1.5 B4:.25 A4:.25 G4 ' +
+      'B4:.75 C5:.25 | D5~ D5:.75 D5:.25 D5:.75 D5:.25 C5:.75 B4:.25 | C5 r r:.75 B4:.25 C5:.75 A4:.25 | ' +
+      'G4 A4:.75 B4:.25 C5:.75 B4:.25 C5:.75 D5:.25 | B4:1.5 D5:.25 C5:.25 B4 B4:.75 A4:.25 | G4~ G4:.75 ' +
+      'B4:.25 D5 C5:.75 A4:.25 | G4:2 r A4:.75 G4:.25 | G4:1.75 G4:.25 G4 A4:.75 B4:.25 | D5:2 C5 r:.75 ' +
+      'C5:.25 | B4 B4:.75 B4:.25 C5:.75 B4:.25 C5:.75 E5:.25 | D5:2 r:.75 G4:.25 A4:.75 B4:.25 | C5 C5:.75 ' +
+      'C5:.25 C5 D5:.75 C5:.25 | B4:1.75 C5:.25 D5 r:.75 D5:.25 | C5:1.75 C5:.25 C5:.75 E5:.25 D5:.75 ' +
+      'C5:.25 | B4:2 r:.75 G4:.25 A4:.75 B4:.25 | C5 G4:.75 G4:.25 E5:.75 D5:.25 C5:.75 B4:.25 | A4:1.5 ' +
+      'C5:.25 B4:.25 A4 r:.75 D5:.25 | C5:1.75 C5:.25 B4:.75 A4:.25 B4:.75 D5:.25 | C5:3 G4:.75 E5:.25 | ' +
+      'E5:1.75 C5:.25 B4:.75 G4:.25 A4:.75 G4:.25 | G4:2 r G4:.75 E5:.25 | E5:1.75 C5:.25 B4:.75 A4:.25 ' +
+      'B4:.75 D5:.25 | C5',
+    lyrics: ['Ô _ Bel-gi-que, ô mè-_-re ché-ri-_-_-e, à _ toi _ nos cœurs, à toi nos bras, à toi _ no-_-tre sang, ' +
+      '_ ô Pa-tri-_-_-e! Nous le ju-_-rons tous, tu vi-vras! Tu vi-vras tou-jours gran-de‿et bel-le et ton ' +
+      'in-vin-ci-_-ble‿u-ni-té au-_-_-ra pour de-vi-se‿im-mor-tel-_-le: le Roi, la Loi, la Li-ber-té! ' +
+      'Au-_-_-ra pour de-vi-_-se‿im-mor-tel-_-_-le: le Roi, la Loi, la Li-ber-té! Le _ Roi, la Loi, la ' +
+      'Li-ber-té! Le _ Roi, la Loi, la Li-ber-té!'],
+    credits: { melody: 'François Van Campenhout (1830)', text: 'Charles Rogier (1860)' }
+  },
+  {
+    id: 'hymne-spanien', group: 'anthems', country: { de: 'Spanien', en: 'Spain' },
+    title: { de: 'Marcha Real', en: 'Marcha Real' },
+    meter: '4/4', bpm: 76,
+    melody: 'C5 G4 E5 C5:.5 G5:.5 | F5:.5 E5:.5 D5:.5 C5:.5 C5:.5 B4:.5 A4:.5 G4:.5 | C5 D5 E5 r:.5 G5:.5 | ' +
+      'F5:.5 E5:.5 D5:.5 C5:.5 G5:2 | C5 G4 E5 C5:.5 G5:.5 | F5:.5 E5:.5 D5:.5 C5:.5 C5:.5 B4:.5 A4:.5 ' +
+      'G4:.5 | C5 D5 E5 r:.5 G5:.5 | F5:.5 E5:.5 D5:.5 C5:.5 G5:2 | G5 E5:.75 G5:.25 F5 D5:.75 F5:.25 | E5 ' +
+      'C5:.75 E5:.25 D5:.5 G4:.5 A4:.5 B4:.5 | C5 D5 E5:.75 F5:.25 G5:.75 F5:.25 | E5 D5 C5 r | G5 E5:.75 ' +
+      'G5:.25 F5 D5:.75 F5:.25 | E5 C5:.75 E5:.25 D5:.5 G4:.5 A4:.5 B4:.5 | C5 D5 E5:.75 F5:.25 G5:.75 ' +
+      'F5:.25 | E5 D5 C5 r',
+    lyrics: [],
+    credits: { melody: 'trad' }
+  },
+  {
+    // only Sontonga's hymn: the other half of today's anthem (Die Stem, M. L. de Villiers, d. 1977) is protected
+    id: 'hymne-suedafrika', group: 'anthems', country: { de: 'Südafrika (Ursprung der Hymne)', en: 'South Africa (origin of the anthem)' },
+    title: { de: 'Nkosi Sikelel’ iAfrika', en: 'Nkosi Sikelel’ iAfrika' },
+    meter: '4/4', bpm: 80,
+    melody: 'C5:.5 B4:.5 C5:.5 D5:.5 E5 E5 | D5 D5 C5:2 | E5:.5 E5:.5 D5:.5 E5:.5 F5 F5 | E5 E5 D5:2 | C5:.5 ' +
+      'B4:.5 C5:.5 D5:.5 E5 E5 | D5 F5 E5:2 | D5:2 C5:2 | B4:.5 C5:.5 D5:.5 B4:.5 C5:2 | D5:2 C5:2 | B4:.5 ' +
+      'C5:.5 D5:.5 B4:.5 C5:2 | C5 B4:.5 A4:.5 G4:2~ | G4:4 | C5 B4:.5 A4:.5 G4:2~ | G4:4 | C5 D5:.5 E5:.5 ' +
+      'A4:2 | F5:.5 E5:.5 D5 C5:2 | B4:.5 C5:.5 D5 C5:2',
+    lyrics: ['Nko-si, si-ke-lel’ i-A-fri-ka, ma-lu-pha-kam’ u-phon-do lwa-yo, yi-va ne-mi-than-da-zo ye-thu, ' +
+      'u-si-si-ke-le-_-le, u-si-si-ke-le-_-le. Yih-la Mo-ya, _ yih-la Mo-ya, _ yih-la Mo-ya ' +
+      'O-_-_-ying-cwe-_-_-le.'],
+    credits: { melody: 'Enoch Sontonga (1897)', text: 'Enoch Sontonga (1897)' }
+  },
+  {
     id: 'ode', group: 'classical',
     title: { de: 'Ode an die Freude', en: 'Ode to Joy' },
     meter: '4/4', bpm: 100,
@@ -675,14 +803,18 @@ class SongError extends Error {
 }
 
 // Tokens of one voice: [{ n (MIDI number, null = rest), letter ('C'…'B'), acc ('#', 'b', ''), oct, t, d, bar, tie }]
-// t and d in beats (quarter notes); bar = a "|" follows this note; tie = held into the next note
+// t and d in beats (quarter notes); bar = a "|" follows this note; tie = held into the next note;
+// meter = the meter changes to this one before the note ("[3/4]"), otherwise missing
 function tokens(str) {
   const out = [];
-  let t = 0, i = 0;
+  let t = 0, i = 0, meter = null;
   for (const raw of String(str).trim().split(/\s+/)) {
     if (!raw) continue;
     if (raw === '|') { if (out.length) out[out.length - 1].bar = true; continue; }
+    const change = /^\[(\d{1,2}\/(?:1|2|4|8|16))\]$/.exec(raw);
+    if (change && barBeats(change[1]) > 0) { meter = change[1]; continue; }
     i++;
+    const add = tok => { if (meter) { tok.meter = meter; meter = null; } out.push(tok); t += tok.d; };
     const tie = raw.endsWith('~'), tok = tie ? raw.slice(0, -1) : raw;
     const [nm, len, extra] = tok.split(':');
     const d = len == null || len === '' ? 1 : Number(len);
@@ -690,15 +822,14 @@ function tokens(str) {
       throw new SongError('length', { token: raw, n: i }, `Bad length in "${raw}"`);
     if (nm === 'r' || nm === 'R') {
       if (tie) throw new SongError('note', { token: raw, n: i }, `A rest cannot be tied: "${raw}"`);
-      out.push({ n: null, t, d, bar: false, tie: false }); t += d; continue;
+      add({ n: null, t, d, bar: false, tie: false }); continue;
     }
     const n = parseNote(nm);
     if (n == null || n < 21 || n > 108) throw new SongError('note', { token: raw, n: i }, `Bad note "${raw}"`);
     const m = /^([A-Ha-h])([#b]?)/.exec(nm);
     let letter = m[1].toUpperCase();
     if (letter === 'H') letter = 'B';
-    out.push({ n, letter, acc: m[2], oct: Number(nm.slice(m[0].length)), t, d, bar: false, tie });
-    t += d;
+    add({ n, letter, acc: m[2], oct: Number(nm.slice(m[0].length)), t, d, bar: false, tie });
   }
   out.forEach((x, k) => {
     if (x.tie && !(out[k + 1] && out[k + 1].n === x.n))
@@ -713,11 +844,17 @@ const barBeats = meter => { const [a, b] = meter.split('/').map(Number); return 
 // Splits the melody into bars and checks them against the meter: [[token, …], …]
 // The first bar may be an upbeat (song.upbeat beats); the last one may be short (by as much, or more).
 function bars(song) {
-  const len = barBeats(song.meter), up = song.upbeat || 0;
+  let len = barBeats(song.meter);
+  const up = song.upbeat || 0;
   const list = tokens(song.melody), out = [];
   let cur = [], filled = 0, need = up || len;
   const close = () => { out.push(cur); cur = []; filled = 0; need = len; };
   list.forEach((tok, i) => {
+    if (tok.meter) {   // only at the start of a bar
+      if (cur.length) throw new SongError('bar', { bar: out.length + 1, beats: filled, need }, `${song.id}: the meter changes inside bar ${out.length + 1}`);
+      len = barBeats(tok.meter);
+      if (out.length || !up) need = len;
+    }
     cur.push(tok);
     filled += tok.d;
     if (filled > need + 1e-9) throw new SongError('cross', { n: i + 1, bar: out.length + 1 }, `${song.id}: note ${i + 1} crosses the bar line`);
@@ -762,6 +899,7 @@ const GROUPS = [
   { id: 'lantern', title: { de: 'Laternenlieder', en: 'Lantern songs' } },
   { id: 'christmas', title: { de: 'Advent & Weihnachten', en: 'Advent & Christmas' } },
   { id: 'church', title: { de: 'Kirchenlieder', en: 'Hymns' } },
+  { id: 'anthems', title: { de: 'Nationalhymnen', en: 'National anthems' } },
   { id: 'classical', title: { de: 'Klassik', en: 'Classical' } },
   { id: 'piano', title: { de: 'Klavierstücke', en: 'Piano pieces' } }
 ];
