@@ -21,7 +21,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can read the week plan and the staff, assign people to a room and add absences.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-vgN7Kku+XHfg9/wpHlz+z1wkQMAK5D8/3DG1lsW1Egk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-1bvrb4hhcy+PfcqvrHT1iJg5dpANnkQXVRxnJEowkFk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -49,6 +49,9 @@ h3{font-size:14px;margin:14px 0 6px;color:var(--muted)}
 .status.info{background:var(--surface-2);color:var(--muted)}
 .actions{margin-block-start:10px}
 /* Day cards */
+.form-field.state{margin-block-start:16px}
+.holiday{margin:0 0 8px;color:var(--accent);font-weight:600}
+.ov thead th small{display:block;font-weight:400}
 #days{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))}
 .day h2{justify-content:space-between;flex-wrap:wrap}
 .people{display:grid;gap:8px}
@@ -255,6 +258,8 @@ legend{font-size:14px;color:var(--muted);padding-inline:4px}
       <legend data-i18n="workdays">Arbeitstage im Plan</legend>
       <div class="days-set" id="daysSet"></div>
     </fieldset>
+    <div class="form-field state"><label for="stState" data-i18n="state">Feiertage (Bundesland)</label><select id="stState"></select></div>
+    <p class="form-hint" data-i18n="stateHint">An Feiertagen gelten die regelmäßigen Arbeitszeiten nicht. Wer trotzdem arbeitet, kommt an dem Tag mit „+ Person“ dazu.</p>
   </section>
 </main>
 
@@ -354,7 +359,7 @@ legend{font-size:14px;color:var(--muted);padding-inline:4px}
     <li><b>Prüfung:</b> Jede Person im Dienst muss für ihre ganze Arbeitszeit genau einem Raum zugeteilt sein, und kein Raum darf zur selben Zeit mehr Personen haben als Plätze. Die App meldet, wem für welche Zeit ein Raum fehlt, welcher Raum wann überbelegt ist und wer eingeteilt, aber abwesend oder nicht im Dienst ist. Oben steht, ob die ganze Woche stimmt. Freie Räume sind erlaubt.</li>
     <li><b>Namen antippen</b> (unter „Im Dienst“ oder „Abwesend“): andere Zeiten nur für diesen Tag, „Heute nicht im Dienst“ oder eine Abwesenheit für den Tag (ganz oder stundenweise) eintragen bzw. aufheben. <b>+ Person</b> holt jemanden dazu, der an diesem Tag sonst nicht arbeitet.</li>
     <li><b>Automatisch auffüllen</b> gibt jeder Arbeitszeit ohne Raum einen Raum mit freiem Platz: zuerst den Raum derselben Zeit vom selben Wochentag der Vorwoche, sonst den Stammraum. Bestehende Einteilungen bleiben. <b>Woche leeren</b> entfernt nach Rückfrage alle Einteilungen und Tagesabweichungen dieser Woche.</li>
-    <li>Die Einstellungen im Menü ☰ legen fest, welche Wochentage im Plan erscheinen (Standard Mo–Fr).</li>
+    <li>Die Einstellungen im Menü ☰ legen fest, welche Wochentage im Plan erscheinen (Standard Mo–Fr) und in welchem <b>Bundesland</b> die Feiertage gelten. An einem Feiertag ist niemand regulär im Dienst; der Name des Feiertags steht im Plan, im Bild, im Text und in der CSV-Datei. Wer trotzdem arbeitet, kommt mit <b>+ Person</b> dazu. Feiertage einzelner Gemeinden (z. B. Mariä Himmelfahrt in Teilen Bayerns) sind nicht enthalten.</li>
   </ul>
   <h3>Speichern, teilen, übertragen</h3>
   <ul>
@@ -383,7 +388,7 @@ legend{font-size:14px;color:var(--muted);padding-inline:4px}
     <li><b>Check:</b> everyone on duty must be assigned to exactly one room for all of their working time, and no room may have more people at the same time than places. The app reports who lacks a room for which time, which room is overbooked when, and who is assigned but absent or off duty. At the top you see whether the whole week is fine. Free rooms are allowed.</li>
     <li><b>Tap a name</b> (under “On duty” or “Absent”): different times for this day only, “Off duty today”, or add or lift an absence for the day (all day or by the hour). <b>+ Person</b> adds someone who does not usually work that day.</li>
     <li><b>Fill automatically</b> gives every working time without a room a room with a free place: first the room of the same time on the same weekday of the previous week, otherwise the home room. Existing assignments stay. <b>Clear week</b> removes all assignments and day changes of this week after asking.</li>
-    <li>The settings in the menu ☰ choose which weekdays appear in the plan (default Mon–Fri).</li>
+    <li>The settings in the menu ☰ choose which weekdays appear in the plan (default Mon–Fri) and for which <b>German state</b> public holidays apply. On a public holiday nobody is on duty by default; its name is shown in the plan, the image, the text and the CSV file. Add someone who works anyway with <b>+ Person</b>. Holidays of single municipalities (e.g. Assumption Day in parts of Bavaria) are not included.</li>
   </ul>
   <h3>Saving, sharing, transferring</h3>
   <ul>
@@ -416,11 +421,12 @@ legend{font-size:14px;color:var(--muted);padding-inline:4px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version deb7a7aec7f5</p>
+  <p class="footer-version">Version 3f6bfd54f12b</p>
   <!-- footer:end -->
 </footer>
 
 <script src="../assets/common.js"></script>
+<script src="../assets/shared/holidays.js"></script>
 <script>
 (function(){
 'use strict';
@@ -436,6 +442,7 @@ Tools.i18n({
     someBad:'{n} Probleme in dieser Woche – siehe die markierten Tage.',oneBad:'1 Problem in dieser Woche – siehe den markierten Tag.',
     nobody:'Noch kein Team eingetragen. Lege unter „Team“ Personen und unter „Räume“ Räume an – oder lade ein Beispiel.',
     noRooms:'Noch keine Räume eingetragen – lege sie unter „Räume“ an.',
+    holiday:'Feiertag',stateNone:'Keine Feiertage',regularHoliday:'Feiertag ({name}) – regulär wäre {time}',
     dayOk:'✓ stimmt',dayBad:'{n} ✕',dayNone:'niemand im Dienst',
     noRoom:'– kein Raum –',roomFor:'Raum für {name}, {time}',optWith:'{room} · mit {names}',optFull:'{room} · voll ({names})',
     optAbsent:'abwesend',optOff:'nicht im Dienst',
@@ -489,7 +496,8 @@ Tools.i18n({
     roomName:'Room name',roomPh:'e.g. Lab',add:'Add',
     absAdd:'Add absence',person:'Person',absType:'Type',from:'From',to:'To',absPart:'By the hour only',fromTime:'From time',toTime:'To time',
     absSave:'Add',absences:'Absences',absPast:'Show past ones',
-    settings:'Settings',workdays:'Working days in the plan',
+    settings:'Settings',workdays:'Working days in the plan',state:'Public holidays (German state)',
+    stateHint:'Regular working hours do not apply on public holidays. Use “+ Person” on that day to add someone who works anyway.',
     name:'Name',role:'Role (optional)',rolePh:'e.g. nurse, GP',home:'Home room (optional)',regular:'Regular working hours',
     delete:'Delete',cancel:'Cancel',save:'Save',
     dayTime:'Working hours on this day',asRegular:'As usual',dayFree:'Off duty today',saveTime:'Save hours',
@@ -502,6 +510,7 @@ Tools.i18n({
     someBad:'{n} problems this week – see the marked days.',oneBad:'1 problem this week – see the marked day.',
     nobody:'No staff yet. Add people under “Staff” and rooms under “Rooms” – or load an example.',
     noRooms:'No rooms yet – add them under “Rooms”.',
+    holiday:'Public holiday',stateNone:'No public holidays',regularHoliday:'Public holiday ({name}) – usually {time}',
     dayOk:'✓ fine',dayBad:'{n} ✕',dayNone:'nobody on duty',
     noRoom:'– no room –',roomFor:'Room for {name}, {time}',optWith:'{room} · with {names}',optFull:'{room} · full ({names})',
     optAbsent:'absent',optOff:'off duty',
@@ -648,7 +657,7 @@ function normBlocks(x){
 /** Accepts stored or imported data (v1, v2 or v3) defensively: anything invalid is dropped */
 function normalize(d){
   d=d&&typeof d==='object'?d:{};
-  const out={staff:[],rooms:[],absences:[],plans:{},days:[1,2,3,4,5]};
+  const out={staff:[],rooms:[],absences:[],plans:{},days:[1,2,3,4,5],state:Object.hasOwn(Holidays.STATES,d.state)?d.state:''};
   if(Array.isArray(d.days)){
     const days=[...new Set(d.days.filter(n=>Number.isInteger(n)&&n>=1&&n<=7))].sort((a,b)=>a-b);
     if(days.length)out.days=days;
@@ -727,11 +736,15 @@ const roomColor=r=>r.color||PALETTE[st.rooms.indexOf(r)%PALETTE.length];
 const ensurePlan=date=>st.plans[date]||(st.plans[date]={o:{},r:{}});
 const absencesOn=(id,date)=>st.absences.filter(a=>a.staff===id&&a.from<=date&&date<=a.to);
 const absText=a=>a.s?t('absTypeTime',{type:t('abs.'+a.type),time:`${a.s}–${a.e}`}):t('abs.'+a.type);
+/** Name of the public holiday on a date in the state chosen in the settings, else '' */
+const holidayOn=(date,lang=Tools.lang())=>{const id=Holidays.on(date,st.state);return id?Holidays.name(id,lang):'';};
+/** Regular hours of a person on a date: none on a public holiday */
+const regularOn=(p,date)=>holidayOn(date)?null:p.times[wd(date)];
 /** Planned blocks of a person on a date before absences: day change first, else regular hours */
 function baseOn(p,date){
   const o=st.plans[date]&&st.plans[date].o[p.id];
   if(o)return o.free?[]:o.b;
-  return p.times[wd(date)]||[];
+  return regularOn(p,date)||[];
 }
 /** Working time after absences, per planned block (parts) and all together (blocks); full = absent all day */
 function stateOn(p,date){
@@ -785,7 +798,7 @@ function dayInfo(date){
     for(const [a,b] of iv){const l=cover[cover.length-1];if(l&&a<=l[1])l[1]=Math.max(l[1],b);else cover.push([a,b]);}
     return {r,occ,entries,cover,over};
   });
-  return {date,people,onDuty,listed,absent,rooms,issues};
+  return {date,holiday:holidayOn(date),people,onDuty,listed,absent,rooms,issues};
 }
 function issueText(i){
   if(i.k==='over')return t('i.over',{room:i.room.name,times:range(i.o.a,i.o.b),names:i.o.names.join(', '),n:i.room.slots});
@@ -885,6 +898,7 @@ function dayCard(info){
   const badge=!info.onDuty.length&&!bad?`<span class="badge">${esc(t('dayNone'))}</span>`
     :bad?`<span class="badge err">${esc(t('dayBad',{n:bad}))}</span>`:`<span class="badge ok">${esc(t('dayOk'))}</span>`;
   let h=`<h2 id="h-${date}"><span>${esc(t('wdLong'+wd(date)))}, ${esc(dm(date))}</span>${badge}</h2>`;
+  if(info.holiday)h+=`<p class="holiday">${esc(t('holiday'))}: ${esc(info.holiday)}</p>`;
   h+=`<h3>${esc(t('onDuty'))}</h3><div class="people">${info.listed.map(x=>personRow(info,x)).join('')}`
     +`<button type="button" class="chip add" data-add="${date}">${esc(t('addPerson'))}</button></div>`;
   const away=info.absent.filter(x=>x.full);
@@ -933,7 +947,7 @@ function planModel(infos){
       if(cells.some(c=>c.length))rows.push({title:p.name,sub:p.role,cells});
     }
   }
-  return {days:infos.map(i=>({date:i.date,label:dayLabel(i.date)})),rows,problems:infos.reduce((n,i)=>n+i.issues.length,0)};
+  return {days:infos.map(i=>({date:i.date,label:dayLabel(i.date),holiday:i.holiday})),rows,problems:infos.reduce((n,i)=>n+i.issues.length,0)};
 }
 const tagHtml=x=>`<div class="tag${x.kind==='room'?'':' '+x.kind}"${x.kind==='room'?` style="--rc:${x.color}"`:''}><b>${esc(x.label)}</b>${x.time?`<span>${esc(x.time)}</span>`:''}</div>`;
 function renderOverview(infos){
@@ -944,7 +958,7 @@ function renderOverview(infos){
   for(const b of document.querySelectorAll('[data-ov]'))b.setAttribute('aria-pressed',String(b.dataset.ov===ui.ov));
   $('ovLegend').innerHTML=st.rooms.map(r=>`<span><i style="--rc:${roomColor(r)}"></i>${esc(r.name)}</span>`).join('');
   const m=planModel(infos),now=today();
-  let h=`<table><thead><tr><th scope="col"><span class="sr-only">${esc(t(ui.ov==='rooms'?'rooms':'staff'))}</span></th>${m.days.map(d=>`<th scope="col"${d.date===now?' class="today"':''}>${esc(d.label)}</th>`).join('')}</tr></thead><tbody>`;
+  let h=`<table><thead><tr><th scope="col"><span class="sr-only">${esc(t(ui.ov==='rooms'?'rooms':'staff'))}</span></th>${m.days.map(d=>`<th scope="col"${d.date===now?' class="today"':''}>${esc(d.label)}${d.holiday?`<small>${esc(d.holiday)}</small>`:''}</th>`).join('')}</tr></thead><tbody>`;
   for(const row of m.rows)h+=`<tr><th scope="row">${esc(row.title)}${row.sub?`<small>${esc(row.sub)}</small>`:''}</th>${row.cells.map(c=>`<td>${c.map(tagHtml).join('')}</td>`).join('')}</tr>`;
   $('ovTable').innerHTML=h+'</tbody></table>';
 }
@@ -975,7 +989,7 @@ function planCanvas(){
   const legendLines=()=>{font(13);const out=[[]];let w=0;for(const r of st.rooms){const iw=18+x.measureText(r.name).width+16;if(w+iw>W-pad*2&&out[out.length-1].length){out.push([]);w=0;}out[out.length-1].push(r);w+=iw;}return out;};
   const rowH=row=>Math.max(44,cp*2+Math.max(0,...row.cells.map(cell=>cell.reduce((h,tg)=>h+tagH(tg)+4,0)-4)));
   const legend=st.rooms.length?legendLines():[];
-  const top=pad+28+22+legend.length*20+(legend.length?8:0),headH=32;
+  const top=pad+28+22+legend.length*20+(legend.length?8:0),headH=m.days.some(d=>d.holiday)?48:32;
   const H=top+headH+m.rows.reduce((h,r)=>h+rowH(r),0)+30+pad;
   c.width=W*S;c.height=H*S;x.scale(S,S);
   x.fillStyle=IMG.bg;x.fillRect(0,0,W,H);x.textBaseline='top';
@@ -998,6 +1012,7 @@ function planCanvas(){
     const cx=pad+headW+i*colW;
     if(d.date===now){x.fillStyle=IMG.accent;x.fillRect(cx,y,colW,headH);}
     font(14,true);x.fillStyle=d.date===now?'#ffffff':IMG.text;x.fillText(fit(d.label,colW-12),cx+6,y+8);
+    if(d.holiday){font(12);x.fillText(fit(d.holiday,colW-12),cx+6,y+27);}
   });
   y+=headH;
   for(const row of m.rows){
@@ -1079,11 +1094,12 @@ $('btnPrev').addEventListener('click',()=>{week=addDays(week,-7);renderWeek();})
 $('btnNext').addEventListener('click',()=>{week=addDays(week,7);renderWeek();});
 $('btnToday').addEventListener('click',()=>{week=mondayOf(today());renderWeek();});
 
-/** Fill blocks without a room: the room of the same block on the same weekday last week, else the home room – only where it fits */
+/** Fill blocks without a room: the room of the same block on the same weekday last week (before a public holiday), else the home room – only where it fits */
 function fillWeek(){
   let n=0;
   for(const date of weekDates()){
-    const prev=addDays(date,-7);
+    let prev=addDays(date,-7);
+    for(let i=0;i<4&&holidayOn(prev);i++)prev=addDays(prev,-7);   // nobody was planned on a public holiday
     for(const p of st.staff){
       for(;;){
         const info=dayInfo(date),x=info.people.find(y=>y.p===p),item=x.active.find(i=>!i.room);
@@ -1113,7 +1129,7 @@ $('btnClearWeek').addEventListener('click',async ()=>{
 function weekText(){
   const lines=[t('textTitle',{w:weekTitle(),r:weekRange()})];
   for(const info of weekDates().map(dayInfo)){
-    lines.push('',`${t('wdLong'+wd(info.date))}, ${dm(info.date)}`);
+    lines.push('',`${t('wdLong'+wd(info.date))}, ${dm(info.date)}${info.holiday?` – ${info.holiday}`:''}`);
     if(!info.onDuty.length)lines.push(t('textNobody'));
     for(const room of info.rooms)
       if(room.occ.length)lines.push(`${room.r.name}: ${room.occ.map(o=>`${o.x.p.name} (${span(joined(o.parts))})`).join('; ')}`);
@@ -1131,6 +1147,7 @@ function weekCsv(){
   const rows=[t('csvHead')];
   for(const info of weekDates().map(dayInfo)){
     const day=t('wd'+wd(info.date)),absOf=x=>x.abs.map(absText).join(' / ');
+    if(info.holiday)rows.push([info.date,day,t('holiday'),'','','',info.holiday].map(q).join(sep));
     for(const room of info.rooms)for(const o of room.occ){
       const b=joined(o.parts);
       rows.push([info.date,day,room.r.name,o.x.p.name,times(b),num(netMin(b)),absOf(o.x)].map(q).join(sep));
@@ -1179,7 +1196,8 @@ function fillDay(resetTimes){
   const {date,id,add}=dayCtx,p=staffById(id),s=stateOn(p,date);
   $('dayDlgH').textContent=add?t('addTitle',{day:dayLabel(date)}):t('dayTitle',{name:p.name,day:dayLabel(date)});
   const reg=p.times[wd(date)];
-  $('dfRegular').textContent=reg?t('regularIs',{time:span(reg)}):t('regularOff');
+  const hol=holidayOn(date);
+  $('dfRegular').textContent=!reg?t('regularOff'):hol?t('regularHoliday',{name:hol,time:span(reg)}):t('regularIs',{time:span(reg)});
   const fullDay=s.abs.some(a=>!a.s);
   $('dfTimeSet').hidden=fullDay;
   if(resetTimes){
@@ -1215,7 +1233,7 @@ $('dayForm').addEventListener('submit',e=>{
   e.preventDefault();
   const r=checkBlocks(rawBlocks($('dfBlocks')));
   if(r.err){Tools.toast(t('badTimes'));return;}
-  const {date,id}=dayCtx,p=staffById(id),reg=p.times[wd(date)],pl=ensurePlan(date),oldB=baseOn(p,date);
+  const {date,id}=dayCtx,p=staffById(id),reg=regularOn(p,date),pl=ensurePlan(date),oldB=baseOn(p,date);
   if(reg&&JSON.stringify(reg)===JSON.stringify(r.blocks))delete pl.o[id];else pl.o[id]={b:r.blocks};
   carryRooms(date,id,oldB,r.blocks);
   save();dayDlg.close();renderWeek();Tools.toast(t('timeSaved'));
@@ -1227,7 +1245,7 @@ $('dfReset').addEventListener('click',()=>{
 });
 $('dfFree').addEventListener('click',()=>{
   const {date,id}=dayCtx,p=staffById(id),pl=ensurePlan(date);
-  if(p.times[wd(date)])pl.o[id]={free:true};else delete pl.o[id];
+  if(regularOn(p,date))pl.o[id]={free:true};else delete pl.o[id];
   save();dayDlg.close();renderWeek();
   Tools.diag.log('day off');
 });
@@ -1440,10 +1458,13 @@ $('absList').addEventListener('click',e=>{
   st.absences=st.absences.filter(a=>a.id!==b.dataset.del);save();render();
 });
 
-/* ---------- Settings: weekdays in the plan ---------- */
+/* ---------- Settings: weekdays in the plan, public holidays ---------- */
 function renderSettings(){
   $('daysSet').innerHTML=[1,2,3,4,5,6,7].map(d=>`<label class="check"><input type="checkbox" data-day="${d}"${st.days.includes(d)?' checked':''}> ${esc(t('wd'+d))}</label>`).join('');
+  $('stState').innerHTML=`<option value="">${esc(t('stateNone'))}</option>`+Object.entries(Holidays.STATES).map(([k,v])=>`<option value="${k}">${esc(v)}</option>`).join('');
+  $('stState').value=st.state;
 }
+$('stState').addEventListener('change',()=>{st.state=$('stState').value;save();render();Tools.diag.log('state for holidays',{state:st.state||'none'});});
 $('daysSet').addEventListener('change',e=>{
   const days=[...$('daysSet').querySelectorAll('input:checked')].map(i=>Number(i.dataset.day));
   if(!days.length){e.target.checked=true;return;}
@@ -1499,7 +1520,7 @@ function problemJson(i){
 function weekJson(){
   const {w,y}=isoWeek(week);
   const days=weekDates().map(dayInfo).map(info=>({
-    date:info.date,weekday:WEEKDAYS[wd(info.date)-1],
+    date:info.date,weekday:WEEKDAYS[wd(info.date)-1],publicHoliday:holidayOn(info.date,'en')||null,
     rooms:info.rooms.map(room=>({room:room.r.name,places:room.r.slots,people:room.occ.map(o=>({name:o.x.p.name,times:tj(joined(o.parts))}))})),
     onDuty:info.onDuty.map(x=>({name:x.p.name,times:x.active.flatMap(i=>i.parts.map(b=>({start:b.s,end:b.e,room:i.room?roomById(i.room).name:null}))),
       workHours:Math.round(netMin(x.blocks)/60*100)/100,breakMinutes:breakMin(x.blocks),changedForThisDay:x.changed})),
@@ -1512,7 +1533,7 @@ const dateProp={type:'string',minLength:10,maxLength:10,description:'A date as Y
 const timeProp=d=>({type:'string',minLength:5,maxLength:5,description:d});
 Tools.mcp.register({
   name:'get_week',title:'Read the week plan',label:'mcp.week',readOnly:true,
-  description:'Shows and returns the duty roster of one calendar week (the week containing the given date, default: the week shown in the app). For each planned weekday: the rooms with who is there when; who is on duty with each working time block and its room (a day can have several blocks, e.g. morning and afternoon, possibly in different rooms; gaps are breaks); who is absent (all day or by the hour); and the problems (working time without a room, rooms with more people at the same time than places, assigned people who are absent or off duty). "complete" is true when every day is fine.',
+  description:'Shows and returns the duty roster of one calendar week (the week containing the given date, default: the week shown in the app). For each planned weekday: the public holiday, if any (German state chosen by the user; regular working times do not apply then); the rooms with who is there when; who is on duty with each working time block and its room (a day can have several blocks, e.g. morning and afternoon, possibly in different rooms; gaps are breaks); who is absent (all day or by the hour); and the problems (working time without a room, rooms with more people at the same time than places, assigned people who are absent or off duty). "complete" is true when every day is fine.',
   inputSchema:{type:'object',properties:{date:dateProp},additionalProperties:false},
   execute:({date})=>{
     if(date!==undefined)week=mondayOf(checkDate(date));
@@ -1586,7 +1607,7 @@ Tools.mcp.register({
 });
 
 Tools.diag.info(()=>({tab:ui.tab,staff:st.staff.length,rooms:st.rooms.length,absences:st.absences.length,partialAbsences:st.absences.filter(a=>a.s).length,
-  plannedDays:Object.keys(st.plans).length,weekdays:st.days.join(''),weekIssues:weekDates().map(dayInfo).reduce((s,i)=>s+i.issues.length,0),
+  plannedDays:Object.keys(st.plans).length,state:st.state||'none',weekdays:st.days.join(''),weekIssues:weekDates().map(dayInfo).reduce((s,i)=>s+i.issues.length,0),
   share:!!navigator.share}));
 showTab(ui.tab);
 Tools.onLang(render);

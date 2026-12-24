@@ -2,6 +2,7 @@
 // the app itself. The clock is fixed: Tuesday, 22 December 2026, 15:10 in Berlin.
 import { readFileSync } from 'node:fs';
 import { test, expect, axe, onDialog, openMenuAt, closeMenu, switchLang } from './helpers.mjs';
+import '../assets/shared/holidays.js';
 import '../timesheet/logic.js';
 
 const H = globalThis.Hours;

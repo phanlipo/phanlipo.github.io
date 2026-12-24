@@ -23,7 +23,7 @@
 <meta name="tool:shortcuts" content="start: player-play: Kommen | Clock in; break: coffee: Pause | Break; end: player-stop: Gehen | Clock out">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-YUYA0RlSZ5969/gAJNB04VtbxaxyBvlAzlqDf69F/h0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-fcNTCAXkqrlBet1SP8/ZtkhYEX4Vu63fLHQVQI4Tu1A='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -400,18 +400,18 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 9026ec7b1759</p>
+  <p class="footer-version">Version 00dc6944899e</p>
   <!-- footer:end -->
 </footer>
 
 <script src="../assets/common.js"></script>
+<script src="../assets/shared/holidays.js"></script>
 <script src="logic.js"></script>
 <script>
 (function(){
 'use strict';
 Tools.i18n({
   de:{'t.work':'Arbeit','t.training':'Schulung','t.vacation':'Urlaub','t.sick':'Krank','t.child':'Kind krank','t.paid':'Bezahlt frei','t.flex':'Überstunden abbauen','t.unpaid':'Unbezahlt frei',
-    'h.newYear':'Neujahr','h.epiphany':'Heilige Drei Könige','h.women':'Frauentag','h.goodFriday':'Karfreitag','h.easterSunday':'Ostersonntag','h.easterMonday':'Ostermontag','h.labour':'Tag der Arbeit','h.liberation':'Tag der Befreiung','h.ascension':'Christi Himmelfahrt','h.whitSunday':'Pfingstsonntag','h.whitMonday':'Pfingstmontag','h.corpus':'Fronleichnam','h.uprising':'Jahrestag 17. Juni','h.assumption':'Mariä Himmelfahrt','h.children':'Weltkindertag','h.unity':'Tag der Deutschen Einheit','h.reformation':'Reformationstag','h.allSaints':'Allerheiligen','h.repentance':'Buß- und Bettag','h.xmas1':'1. Weihnachtstag','h.xmas2':'2. Weihnachtstag',
     stNone:'Noch nicht begonnen',stFree:'Heute ist frei',stRun:'Arbeit seit {t} Uhr',stBreak:'Pause seit {t} Uhr',stDone:'Feierabend um {t} Uhr',stNight:'(seit gestern)',
     pStart:'Kommen',pResume:'Weiter',pAgain:'Noch mal kommen',leave:'Soll {s} erreicht um {t} Uhr',reached:'Soll {s} erreicht: {d}',ofTarget:'Soll heute: {s}',
     'done.start':'Beginn {t} Uhr','done.break':'Pause ab {t} Uhr','done.resume':'Weiter ab {t} Uhr','done.end':'Ende {t} Uhr',notNow:'Das geht gerade nicht – sieh dir den Stand hier an.',
@@ -435,7 +435,6 @@ Tools.i18n({
     'mcp.record':'Tag eingetragen'},
   en:{title:'Timesheet',sub:'Your own working hours and breaks',tabs:'Sections',tabToday:'Today',tabMonth:'Month',tabYear:'Year',close:'Close',
     't.work':'Work','t.training':'Training','t.vacation':'Vacation','t.sick':'Sick','t.child':'Child sick','t.paid':'Paid leave','t.flex':'Time off for overtime','t.unpaid':'Unpaid leave',
-    'h.newYear':'New Year’s Day','h.epiphany':'Epiphany','h.women':'Women’s Day','h.goodFriday':'Good Friday','h.easterSunday':'Easter Sunday','h.easterMonday':'Easter Monday','h.labour':'Labour Day','h.liberation':'Liberation Day','h.ascension':'Ascension Day','h.whitSunday':'Whit Sunday','h.whitMonday':'Whit Monday','h.corpus':'Corpus Christi','h.uprising':'17 June anniversary','h.assumption':'Assumption Day','h.children':'Children’s Day','h.unity':'German Unity Day','h.reformation':'Reformation Day','h.allSaints':'All Saints’ Day','h.repentance':'Day of Repentance','h.xmas1':'Christmas Day','h.xmas2':'Boxing Day',
     setupH:'Set up first',setupP:'The defaults are 40 hours from Monday to Friday, without public holidays. Set your state and weekly hours so that planned time and overtime are right.',setupBtn:'Open settings',
     bigSub:'Working time without breaks',stNone:'Not started yet',stFree:'Today is a day off',stRun:'Working since {t}',stBreak:'Break since {t}',stDone:'Clocked out at {t}',stNight:'(since yesterday)',
     pStart:'Clock in',pResume:'Resume',pAgain:'Clock in again',pBreak:'Break',pEnd:'Clock out',leave:'Planned {s} reached at {t}',reached:'Planned {s} reached: {d}',ofTarget:'Planned today: {s}',
@@ -481,7 +480,7 @@ const shortDate=key=>fmtDate(key,{day:'2-digit',month:'2-digit',year:'numeric'})
 const monthName=(y,m,o)=>fmtDate(H.keyOf(y,m,1),o||{month:'long',year:'numeric'});
 const num=(x,d=2)=>Tools.fmt(x,Number.isInteger(x)?0:Number.isInteger(x*10)?Math.min(1,d):d);   // 7 · 7,5 · 7,75
 const daysText=n=>n===1?t('oneDay'):t('nDays',{n:num(n,1)});
-const holidayName=h=>h?h.name||t('h.'+h.id):'';
+const holidayName=h=>h?h.name||Holidays.name(h.id,Tools.lang()):'';
 const typeName=e=>e.half?t('halfS',{x:t('t.'+e.type)}):t('t.'+e.type);
 const notice=(kind,icon,text,btn)=>`<p class="notice ${kind}">${Tools.icon(icon)}<span>${esc(text)}</span></p>${btn||''}`;
 const hintsHtml=list=>list.map(x=>notice('warn','alert-triangle',t('l.'+x))).join('');
