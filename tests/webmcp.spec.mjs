@@ -717,7 +717,7 @@ test.describe('chain-transaction tools', () => {
     });
     expect(r.result.supplies.map(s => [s.place, s.treatment, s.tax_due_by])).toEqual([
       ['CH', 'outside the scope of EU VAT', null], ['FR', 'taxable', 'U2'], ['FR', 'taxable', 'U3']]);
-    await expect(page.locator('#pc0')).toHaveValue('CH');
+    await expect(page.locator('#pc0')).toHaveAttribute('data-value', 'CH');
     await expect(page.locator('#count [data-n="4"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#result .supply.moved')).toContainText('Lieferung 2: U2 → U3');
     // Triangle DE → AT → IT with U1 transporting
@@ -731,7 +731,7 @@ test.describe('chain-transaction tools', () => {
     expect((await call(page, 'chain_transaction_analyze_chain', { companies: [{ country: 'DE' }, { country: 'AT' }, { country: 'IT' }], transported_by: 4 })).error).toMatch(/transported_by/);
     expect((await call(page, 'chain_transaction_analyze_chain', { companies: [{ country: 'DE' }, { country: 'AT' }], transported_by: 1 })).ok).toBe(false);
     expect((await call(page, 'chain_transaction_analyze_chain', { companies: [{ country: 'DE', vat_id_country: 'CH' }, { country: 'AT' }, { country: 'IT' }], transported_by: 1 })).ok).toBe(false);
-    await expect(page.locator('#pc0')).toHaveValue('DE');
+    await expect(page.locator('#pc0')).toHaveAttribute('data-value', 'DE');
     await expect(page.locator('#count [data-n="3"]')).toHaveAttribute('aria-pressed', 'true');
     // Private last customer: distance sale via OSS
     r = await call(page, 'chain_transaction_analyze_chain', { companies: [{ country: 'FR' }, { country: 'DE', vat_id_country: 'FR' }, { country: 'IT' }], transported_by: 2, last_customer_private: true });

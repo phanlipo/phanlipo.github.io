@@ -20,7 +20,7 @@
 <meta name="tool:storage" content="chain-transaction.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-p6+H0KOFB4IWfZE39jazbLiGz4bnFsvWxSQ396qdguo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-iMCMKNenxxGFdD+um+fAl5qiI2U4F9jGFPhqOyZQ2Sg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -123,8 +123,8 @@ main{max-width:920px;margin-inline:auto;padding:12px;display:grid;gap:12px}
     <h2 id="h-goods"><span class="step">2</span><span data-i18n="h.goods">Warenweg und Transport</span></h2>
     <div class="block-gap">
       <div class="pair">
-        <div class="form-field"><label for="from" data-i18n="from">Ware startet in</label><select id="from"></select></div>
-        <div class="form-field"><label for="to" data-i18n="to">Ware endet in</label><select id="to"></select></div>
+        <div class="form-field"><span id="fromL" data-i18n="from">Ware startet in</span><button type="button" class="picker-btn" id="from" aria-labelledby="fromL from"></button></div>
+        <div class="form-field"><span id="toL" data-i18n="to">Ware endet in</span><button type="button" class="picker-btn" id="to" aria-labelledby="toL to"></button></div>
       </div>
       <fieldset class="seg-group">
         <legend data-i18n="transport">Wer befördert oder versendet die Ware?</legend>
@@ -264,11 +264,12 @@ main{max-width:920px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 16a6dc8ddc7a</p>
+  <p class="footer-version">Version 44f702307ae3</p>
   <!-- footer:end -->
 </footer>
 
 <script src="../assets/common.js"></script>
+<script src="../assets/shared/picker.js"></script>
 <script src="chain.js"></script>
 <script>
 (function(){
@@ -281,7 +282,7 @@ Tools.i18n({
     'count.label':'Anzahl der Unternehmen',
     'role.first':'erster Lieferer','role.mid':'Zwischenhändler','role.last':'letzter Abnehmer',
     'party.legend':'{p} · {role}','party.country':'Sitz von {p}','party.vat':'{p} tritt auf mit USt-IdNr. aus',
-    'vat.none':'keine USt-IdNr.','grp.eu':'EU','grp.third':'Drittländer','same.first':'wie Sitz von U1 ({c})','same.last':'wie Sitz von {p} ({c})',
+    'vat.none':'keine USt-IdNr.','grp.eu':'EU','grp.third':'Drittländer','pick.hint':'Land oder Kürzel','pick.1':'1 Eintrag','pick.n':'{n} Einträge','pick.none':'Kein Land gefunden.','same.first':'wie Sitz von U1 ({c})','same.last':'wie Sitz von {p} ({c})',
     'vatShort':'USt-IdNr. {v}','vatShort.none':'ohne USt-IdNr.','seat':'Sitz {c}',
     'transportBy':'{p} transportiert','transporter':'transportiert','declares':'meldet Einfuhr an',
     'supply':'Lieferung {k}: {p} → {q}','movedTag':'bewegt','restingTag':'ruhend',
@@ -456,7 +457,7 @@ Tools.i18n({
     'ex.import':'Example: import from China','ex.four':'Example: four companies, triangle at the start',reset:'Start over',
     'role.first':'first supplier','role.mid':'intermediary','role.last':'last customer',
     'party.legend':'{p} · {role}','party.country':'Country of {p}','party.vat':'{p} uses the VAT ID of',
-    'vat.none':'no VAT ID','grp.eu':'EU','grp.third':'Non-EU countries','same.first':'as U1’s country ({c})','same.last':'as {p}’s country ({c})',
+    'vat.none':'no VAT ID','grp.eu':'EU','grp.third':'Non-EU countries','pick.hint':'Country or code','pick.1':'1 entry','pick.n':'{n} entries','pick.none':'No country found.','same.first':'as U1’s country ({c})','same.last':'as {p}’s country ({c})',
     'vatShort':'VAT ID {v}','vatShort.none':'no VAT ID','seat':'based in {c}',
     'transportBy':'{p} transports','transporter':'transports','declares':'declares import',
     'supply':'Supply {k}: {p} → {q}','movedTag':'moved','restingTag':'resting',
@@ -650,19 +651,29 @@ const P=(html,cls)=>`<p${cls?` class="${cls}"`:''}>${html}</p>`;
 const icon=name=>`<svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#${name}"/></svg>`;
 
 /* ---------- Inputs ---------- */
-function countryOptions(sel,value,first){
-  const groups=[['grp.eu',Chain.EU_CODES],['grp.third',Chain.THIRD_CODES]];
-  let html=first?`<option value="">${Tools.esc(first)}</option>`:'';
-  for(const [g,codes] of groups){
-    const sorted=codes.slice().sort((a,b)=>cn(a).localeCompare(cn(b),Tools.locale()));
-    html+=`<optgroup label="${Tools.esc(t(g))}">`+sorted.map(c=>`<option value="${c}">${Tools.esc(cn(c))}</option>`).join('')+'</optgroup>';
-  }
-  sel.innerHTML=html; sel.value=value;
-}
-function vatOptions(sel,value){
-  const sorted=Chain.EU_CODES.slice().sort((a,b)=>cn(a).localeCompare(cn(b),Tools.locale()));
-  sel.innerHTML=sorted.map(c=>`<option value="${c}">${Tools.esc(cn(c))} (${C[c].prefix})</option>`).join('')+`<option value="">${Tools.esc(t('vat.none'))}</option>`;
-  sel.value=value;
+// Countries are found by their German and English name and by their code or VAT prefix (EL for Greece)
+const byName=codes=>codes.slice().sort((a,b)=>cn(a).localeCompare(cn(b),Tools.locale()));
+const words=c=>[C[c].de,C[c].en,c,C[c].prefix].filter(Boolean).join(' ');
+const landPicker=o=>Picker.init(Object.assign({hint:()=>t('pick.hint'),count:n=>t(n===1?'pick.1':'pick.n',{n:Tools.fmt(n,0)}),empty:()=>t('pick.none'),detail:()=>''},o));
+/** first: () => text of the entry "" ("as U1's country"), left out where a country is needed */
+const countryPicker=(button,label,first,value,onPick)=>landPicker({
+  button,title:label,value,onPick,
+  groups:()=>[{id:'eu',name:t('grp.eu')},{id:'third',name:t('grp.third')}],
+  items:()=>[...(first?[{id:'',name:first()}]:[]),
+    ...byName(Chain.EU_CODES).map(c=>({id:c,group:'eu',name:cn(c),search:words(c)})),
+    ...byName(Chain.THIRD_CODES).map(c=>({id:c,group:'third',name:cn(c),search:words(c)}))],
+});
+const vatPicker=(button,label,value,onPick)=>landPicker({
+  button,title:label,value,onPick,
+  items:()=>[{id:'',name:t('vat.none')},...byName(Chain.EU_CODES).map(c=>({id:c,name:`${cn(c)} (${C[c].prefix})`,search:words(c)}))],
+});
+function setCountry(i,c){
+  const p=S.parties[i];
+  // The VAT ID follows the country as long as it was the default (own country or none)
+  const wasDefault=p.vat===(Chain.isEU(p.country)?p.country:'');
+  p.country=c;
+  if(wasDefault&&!(S.b2c&&i===S.parties.length-1))p.vat=Chain.isEU(p.country)?p.country:'';
+  changed();
 }
 function renderInputs(){
   const n=S.parties.length;
@@ -671,33 +682,23 @@ function renderInputs(){
   S.parties.forEach((p,i)=>{
     const fs=document.createElement('fieldset'); fs.className='party-set';
     fs.innerHTML=`<legend>${Tools.esc(t('party.legend',{p:U(i),role:role(i,n)}))}</legend><div class="pair">
-      <div class="form-field"><label for="pc${i}">${Tools.esc(t('party.country',{p:U(i)}))}</label><select id="pc${i}" data-i="${i}" data-f="country"></select></div>
-      <div class="form-field"><label for="pv${i}">${Tools.esc(t('party.vat',{p:U(i)}))}</label><select id="pv${i}" data-i="${i}" data-f="vat"></select></div></div>`;
+      <div class="form-field"><span id="pc${i}L">${Tools.esc(t('party.country',{p:U(i)}))}</span><button type="button" class="picker-btn" id="pc${i}" aria-labelledby="pc${i}L pc${i}"></button></div>
+      <div class="form-field"><span id="pv${i}L">${Tools.esc(t('party.vat',{p:U(i)}))}</span><button type="button" class="picker-btn" id="pv${i}" aria-labelledby="pv${i}L pv${i}"></button></div></div>`;
     box.appendChild(fs);
-    countryOptions(fs.querySelector('[data-f=country]'),p.country);
-    vatOptions(fs.querySelector('[data-f=vat]'),p.vat);
-    if(S.b2c&&i===n-1)fs.querySelector('[data-f=vat]').disabled=true;
+    countryPicker($('pc'+i),()=>t('party.country',{p:U(i)}),null,()=>p.country,c=>setCountry(i,c));
+    vatPicker($('pv'+i),()=>t('party.vat',{p:U(i)}),()=>p.vat,c=>{ p.vat=c; changed(); });
+    $('pv'+i).disabled=!!S.b2c&&i===n-1;
   });
   $('optB2c').checked=!!S.b2c;
-  countryOptions($('from'),S.from,t('same.first',{c:cn(S.parties[0].country)}));
-  countryOptions($('to'),S.to,t('same.last',{p:U(n-1),c:cn(S.parties[n-1].country)}));
+  fromPicker.update(); toPicker.update();
   const segs=(id,cur)=>{ $(id).innerHTML=S.parties.map((_,i)=>`<button type="button" data-i="${i}" aria-pressed="${i===cur}">${U(i)}</button>`).join(''); };
   segs('transport',S.transport);
   const kind=Chain.kindOf(S.from||S.parties[0].country,S.to||S.parties[n-1].country);
   $('importerBox').hidden=kind!=='import';
   segs('importer',S.importer==null?S.transport:S.importer);
 }
-$('parties').addEventListener('change',e=>{
-  const el=e.target, i=+el.dataset.i, p=S.parties[i];
-  if(el.dataset.f==='country'){
-    // The VAT ID follows the country as long as it was the default (own country or none)
-    const wasDefault=p.vat===(Chain.isEU(p.country)?p.country:'');
-    p.country=el.value;
-    if(wasDefault&&!(S.b2c&&i===S.parties.length-1))p.vat=Chain.isEU(p.country)?p.country:'';
-  }else p.vat=el.value;
-  changed();
-});
-$('from').addEventListener('change',e=>{ S.from=e.target.value; changed(); });
+const fromPicker=countryPicker($('from'),()=>t('from'),()=>t('same.first',{c:cn(S.parties[0].country)}),()=>S.from,c=>{ S.from=c; changed(); });
+const toPicker=countryPicker($('to'),()=>t('to'),()=>t('same.last',{p:U(S.parties.length-1),c:cn(S.parties[S.parties.length-1].country)}),()=>S.to,c=>{ S.to=c; changed(); });
 $('optB2c').addEventListener('change',e=>{
   const last=S.parties[S.parties.length-1];
   S.b2c=e.target.checked;
@@ -705,7 +706,6 @@ $('optB2c').addEventListener('change',e=>{
   last.vat=S.b2c?'':(Chain.isEU(last.country)?last.country:'');
   changed();
 });
-$('to').addEventListener('change',e=>{ S.to=e.target.value; changed(); });
 for(const b of document.querySelectorAll('#count button'))b.addEventListener('click',()=>{
   const n=+b.dataset.n;
   if(n===S.parties.length)return;
