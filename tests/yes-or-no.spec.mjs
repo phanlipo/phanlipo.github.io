@@ -37,6 +37,22 @@ test('default question; clicking No never answers – the button flees, shrinks 
   expect(await page.locator('#btnYes').evaluate(e => e.style.transform)).toBe('scale(1.18)');
 });
 
+test('a size change while No is flying does not stop it: it still lands at its target', async ({ page }) => {
+  const no = page.locator('#btnNo');
+  const target = await page.evaluate(async () => {
+    const btn = document.getElementById('btnNo'), arena = document.getElementById('arena');
+    btn.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    const to = { left: btn.style.left, top: btn.style.top };
+    arena.style.paddingBottom = '3px';                        // observed size changes in the middle of the flight
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    return to;
+  });
+  await animationsDone(no);
+  const now = await no.evaluate(e => ({ left: e.style.left, top: e.style.top }));
+  expect(Math.abs(parseFloat(now.left) - parseFloat(target.left))).toBeLessThan(4);
+  expect(Math.abs(parseFloat(now.top) - parseFloat(target.top))).toBeLessThan(4);
+});
+
 test('the mouse coming close makes No run away and it stays inside the arena; it never gets below 30 %', async ({ page }) => {
   const no = page.locator('#btnNo'), arena = await box(page.locator('#arena'));
   const mid = centre(arena);

@@ -157,7 +157,7 @@ export function translatedApps() {
 export function apps() {
   const html = readFileSync(join(ROOT, 'template/index.html'), 'utf8');
   const list = name => (meta(html, name) || '').split(',').map(t => t.trim()).filter(Boolean);
-  return [...tools(), { folder: 'template', title: 'Neues Tool', features: list('tool:features'), webmcp: list('tool:webmcp') }];
+  return [...tools(), { folder: 'template', title: 'Neues Tool', tags: list('tool:tags'), features: list('tool:features'), webmcp: list('tool:webmcp') }];
 }
 
 export const VIEWPORTS = {

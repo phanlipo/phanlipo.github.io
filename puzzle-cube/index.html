@@ -7,7 +7,7 @@
 <title>Zauberwürfel</title>
 <meta name="description" content="Zauberwürfel in 3D drehen: fünf Stufen vom Einstieg über 2×2 und 3×3 bis 5×5, jede in eigenem Look – mit Tipps, Lösungsweg zum Nachdrehen und Bestzeiten.">
 <meta name="tool:tags" content="Freizeit, Spiele">
-<meta name="tool:features" content="KI-Agent">
+<meta name="tool:features" content="Vollbild, KI-Agent">
 <meta name="tool:webmcp" content="get_cube, turn, hint, new_game">
 <meta name="tool:webmcp-help" content="Ein KI-Agent kann den Würfel lesen, Schichten in üblicher Notation drehen, sich den nächsten Zug zeigen lassen und – solange du noch nicht gedreht hast oder der Würfel gelöst ist – neu mischen; jede Drehung siehst du am Würfel.">
 <meta name="tool:webmcp-help-en" content="An AI agent can read the cube, turn layers in the usual notation, have the next move shown and – while you have not turned yet or the cube is solved – scramble a new one; every turn shows up on the cube.">
@@ -31,7 +31,8 @@
 <style>
 :root{--accent:#c2410c;--accent-text:#ffffff}
 @media (prefers-color-scheme: dark){:root{--accent:#fb923c;--accent-text:#1c0d02}}
-main{max-width:760px;margin-inline:auto;padding:8px;display:flex;flex-direction:column}
+/* The card has 10 px of its own: they count towards the edge, so the tools keep room for their words */
+main{max-width:760px;margin-inline:auto;padding:8px max(8px,var(--edge-r) - 10px) 8px max(8px,var(--edge-l) - 10px);display:flex;flex-direction:column}
 .play{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:10px}
 .info{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}
 .info .lvl-btn{min-height:44px;padding-inline:12px;gap:6px;font-weight:600}
@@ -42,6 +43,8 @@ main{max-width:760px;margin-inline:auto;padding:8px;display:flex;flex-direction:
   background:radial-gradient(circle at 50% 40%,color-mix(in srgb,var(--accent) 10%,var(--surface)),var(--surface) 70%)}
 .cube-wrap canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;cursor:grab}
 .cube-wrap canvas:focus-visible{outline:3px solid var(--accent);outline-offset:-3px;border-radius:var(--radius)}
+/* In the empty corner above the cube: the header has no room for them next to full screen and ↻ */
+.cube-wrap .undo{position:absolute;inset-block-start:4px;inset-inline-start:4px;display:flex;gap:4px}
 .cube-wrap .notice{position:absolute;inset:auto 8px 8px}
 .status{flex:none;text-align:center;margin:0;font-weight:600;min-height:22px;overflow-wrap:anywhere}
 .status[data-state="solved"]{font-size:18px;color:var(--accent)}
@@ -72,16 +75,15 @@ main{max-width:760px;margin-inline:auto;padding:8px;display:flex;flex-direction:
 .best .stat-box b{font-size:20px}
 .muted{color:var(--muted)}
 @media (min-width:861px){.pad-grid{grid-template-columns:repeat(12,minmax(0,1fr))}}
+/* Nothing below the content keeps the distance to the display corners, so <main> does (base.css sets it only for the safe area) */
+body.stage>main{padding-block-end:var(--edge-b)}
 </style>
 </head>
-<body class="stage">
+<body class="stage" data-fullscreen-button>
 <header>
   <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Zauberwürfel</span></h1>
   <p class="sub" data-i18n="sub">Drehen, mischen, lösen</p>
-  <div class="stage-actions">
-    <button type="button" class="head-btn" id="btnUndo" aria-label="Rückgängig" title="Rückgängig" data-i18n-attr="aria-label:undo; title:undo"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrow-back-up"/></svg></button>
-    <button type="button" class="head-btn" id="btnRedo" aria-label="Wiederholen" title="Wiederholen" data-i18n-attr="aria-label:redo; title:redo"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrow-forward-up"/></svg></button>
-  </div>
+  <div class="stage-actions"></div>
 </header>
 
 <main>
@@ -95,6 +97,10 @@ main{max-width:760px;margin-inline:auto;padding:8px;display:flex;flex-direction:
     </div>
     <div class="cube-wrap" id="cubeWrap">
       <canvas id="cv" tabindex="0" role="img" aria-label="Würfel. Eine Reihe ziehen dreht sie, daneben ziehen dreht den ganzen Würfel." data-i18n-attr="aria-label:cubeLabel" aria-describedby="status"></canvas>
+      <div class="undo">
+        <button type="button" class="btn icon" id="btnUndo" aria-label="Rückgängig" title="Rückgängig" data-i18n-attr="aria-label:undo; title:undo"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrow-back-up"/></svg></button>
+        <button type="button" class="btn icon" id="btnRedo" aria-label="Wiederholen" title="Wiederholen" data-i18n-attr="aria-label:redo; title:redo"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrow-forward-up"/></svg></button>
+      </div>
       <p class="notice warn" id="noGl" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#alert-triangle"/></svg><span data-i18n="noGl">Dein Browser kann keine 3D-Grafik (WebGL) anzeigen. Drehen geht trotzdem mit den Zug-Knöpfen.</span></p>
     </div>
     <p class="status" id="status" role="status" aria-live="polite"></p>
@@ -178,7 +184,7 @@ main{max-width:760px;margin-inline:auto;padding:8px;display:flex;flex-direction:
     <li><b>Tipp</b> (Glühbirne) zeigt den nächsten Zug als Pfeil am Würfel und als Zeichen (z. B. R′).</li>
     <li><b>Lösung</b> (Auge) zeigt den ganzen Lösungsweg. <b>Nächster Zug</b> dreht ihn Schritt für Schritt, <b>Abspielen</b> am Stück.</li>
     <li><b>Züge</b> (Tastatur) zeigt Knöpfe für jede Seite; bei großen Würfeln wählst du darüber die Schicht.</li>
-    <li><b>Rückgängig</b> und <b>Wiederholen</b> oben nehmen Züge zurück bzw. drehen sie wieder.</li>
+    <li><b>Rückgängig</b> und <b>Wiederholen</b> oben links am Würfel nehmen Züge zurück bzw. drehen sie wieder.</li>
     <li>Mit der Tastatur: R, L, U, D, F, B drehen die Seiten im Uhrzeigersinn, mit Umschalt dagegen; auf 3×3 auch M, E, S. Eine Ziffer davor wählt die Schicht (2 R = zweite Schicht von rechts). Pfeiltasten drehen den ganzen Würfel.</li>
   </ul>
   <h3>Die Stufen</h3>
@@ -257,6 +263,24 @@ main{max-width:760px;margin-inline:auto;padding:8px;display:flex;flex-direction:
   </ul>
   </div>
   <!-- vibrate:end -->
+  <!-- fullscreen:start -->
+  <div data-lang="de">
+  <h3>Vollbild</h3>
+  <ul>
+    <li>Das Symbol oben in der Kopfleiste schaltet das Vollbild ein und wieder aus – dann verschwinden Status-, Navigations- und Adressleiste. Das funktioniert auch auf Tablets ohne Zurück-Geste. Ist die Kopfleiste ausgeblendet (etwa während eines Spiels), erst pausieren bzw. auf den Bildschirm tippen.</li>
+    <li>Außerdem beenden die Zurück-Geste und am Computer die Escape-Taste das Vollbild. Als App installiert startet sie gleich ohne Leisten; dann gibt es nichts umzuschalten.</li>
+    <li>iPhone: Safari erlaubt Webseiten kein Vollbild. Zum Home-Bildschirm hinzugefügt zeigt die App aber keine Safari-Leisten.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Full screen</h3>
+  <ul>
+    <li>The icon at the top of the header turns full screen on and off again – status, navigation and address bar disappear. This also works on tablets without a back gesture. If the header is hidden (during a game, say), pause first or tap the screen.</li>
+    <li>The back gesture and, on a computer, the Escape key end full screen too. Installed as an app, it starts without bars right away; then there is nothing to switch.</li>
+    <li>iPhone: Safari does not allow full screen for web pages. Added to the home screen, the app shows no Safari bars, though.</li>
+  </ul>
+  </div>
+  <!-- fullscreen:end -->
   <!-- agent:start -->
   <div data-lang="de">
   <h3>KI-Agenten (WebMCP)</h3>
@@ -276,7 +300,7 @@ main{max-width:760px;margin-inline:auto;padding:8px;display:flex;flex-direction:
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 2e1b75c875b5</p>
+  <p class="footer-version">Version 96a212a2c575</p>
   <!-- footer:end -->
 </footer>
 

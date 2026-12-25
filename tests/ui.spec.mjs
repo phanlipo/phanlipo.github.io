@@ -4,10 +4,12 @@
 import { readFileSync } from 'node:fs';
 import { test, expect, apps, VIEWPORTS, openMenu, closeMenu, switchLang } from './helpers.mjs';
 
+const html = app => readFileSync(new URL(`../${app.folder}/index.html`, import.meta.url), 'utf8');
+
 // Apps with the shared full screen button of the header (<body … data-fullscreen-button>)
 const canFullscreen = app => wantsFullscreen(app) || app.features.includes('Vollbild');
 const wantsFullscreen = app => /^<body\b[^>]*\bdata-fullscreen-button\b/m
-  .test(readFileSync(new URL(`../${app.folder}/index.html`, import.meta.url), 'utf8'));
+  .test(html(app));
 
 // From this many entries a choice is a Picker (assets/shared/picker.js, UI-KONZEPT.md "Große Auswahl"), not a <select>.
 // Exceptions with their reason; app '*' = every app. An entry of one app must still be needed, else its test fails.
@@ -95,13 +97,13 @@ const iconButtons = page => page.evaluate(() => {
     });
 });
 
-// Texts and controls that a display with corners of 40 px radius cuts off, or that lie in the camera area at the left.
+// Texts and controls that a display with rounded corners (radius in px) cuts off, or that lie in the camera area at a side.
 // What scrolls may pass the corners at the top and bottom, not the sides.
-const outsideDisplay = (page, left) => page.evaluate(([R, left]) => {
+const outsideDisplay = (page, { left, right }, radius) => page.evaluate(([R, left, right]) => {
   const W = innerWidth, H = innerHeight, out = [];
   const check = (r, what, scrolls) => {
     if (r.width < 2 || r.height < 2 || r.bottom <= 0 || r.top >= H) return;
-    const side = r.left < left - 0.5 || r.right > W + 0.5 || r.top < -0.5 || (!scrolls && r.bottom > H + 0.5);
+    const side = r.left < left - 0.5 || r.right > W - right + 0.5 || (!scrolls && (r.top < -0.5 || r.bottom > H + 0.5));
     const corner = !scrolls && [[r.left, r.top], [r.right, r.top], [r.left, r.bottom], [r.right, r.bottom]].some(([x, y]) => {
       const dx = Math.max(R - x, x - (W - R), 0), dy = Math.max(R - y, y - (H - R), 0);
       return dx > 0 && dy > 0 && Math.hypot(dx, dy) > R;
@@ -118,7 +120,10 @@ const outsideDisplay = (page, left) => page.evaluate(([R, left]) => {
     for (const r of range.getClientRects()) check(r, `“${n.data.trim().slice(0, 30)}”`, scrolls(n.parentElement));
   }
   return out;
-}, [40, left]);
+}, [radius, left, right]);
+
+// How a game starts that has no start card (.game-panel); the default is its main button
+const IN_GAME = { karaoke: '#btnStart', 'laser-mirrors': '.lvl', 'plush-puzzle': '.animal', 'quiz-ladder': '#btnStart' };
 
 for (const app of apps()) {
   test.describe(`${app.folder} · ui`, () => {
@@ -276,24 +281,28 @@ for (const app of apps()) {
       await expect(btn).toHaveAttribute('aria-label', 'Full screen');
     });
 
-    // AGENTS.md "Rand im Vollbild": phones have rounded displays and cameras in the picture – in full screen text and
-    // buttons keep away from both (--edge-* in base.css), upright and held sideways, before and during the game
-    if (canFullscreen(app)) test('full screen: text and buttons keep clear of rounded corners and the camera', async ({ page }) => {
+    // AGENTS.md "Rand im Vollbild": phones have rounded displays and cameras in the picture – text and buttons keep
+    // away from both (--edge-* in base.css), upright and held sideways, before and during the game. Without full
+    // screen the system bars cover the corners; games that reach under the camera (viewport-fit=cover) must still avoid it.
+    const full = canFullscreen(app);
+    if (full || (app.tags.includes('Spiele') && /viewport-fit=cover/.test(html(app)))) test(`${full ? 'full screen' : 'held sideways'}: text and buttons keep clear of rounded corners and the camera`, async ({ page }) => {
       const cdp = await page.context().newCDPSession(page);
-      for (const [name, viewport, insets] of [['upright', { width: 375, height: 740 }, { top: 0, left: 0 }], ['sideways', { width: 800, height: 360 }, { top: 0, left: 48 }]]) {
+      const sideways = { width: 800, height: 360 };
+      for (const [name, viewport, camera] of [['upright', { width: 375, height: 740 }, {}], ['camera left', sideways, { left: 48 }], ['camera right', sideways, { right: 48 }]].slice(full ? 0 : 1)) {
         await page.setViewportSize(viewport);
-        await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { ...insets, right: 0, bottom: 0 } });
+        const insets = { top: 0, right: 0, bottom: 0, left: 0, ...camera };
+        await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets });
         await page.goto(url);
-        await page.evaluate(() => {
+        if (full) await page.evaluate(() => {
           Object.defineProperty(document, 'fullscreenElement', { get: () => document.documentElement, configurable: true });
           document.dispatchEvent(new Event('fullscreenchange'));
         });
         for (const playing of [false, true]) {
-          const start = page.locator('.game-panel:visible .btn.primary:visible').first();
+          const start = page.locator(IN_GAME[app.folder] || '.game-panel .btn.primary').filter({ visible: true }).first();
           if (playing && !await start.isVisible()) break;   // no game with a start card
           if (playing) await start.click();
           await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
-          expect.soft(await outsideDisplay(page, insets.left), `${name}, ${playing ? 'playing' : 'start'}`).toEqual([]);
+          expect.soft(await outsideDisplay(page, insets, full ? 40 : 0), `${name}, ${playing ? 'playing' : 'start'}`).toEqual([]);
         }
       }
     });

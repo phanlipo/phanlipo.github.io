@@ -892,10 +892,12 @@ test('text layer of a rotated page lies on the turned text', async ({ page }) =>
 
 /* ---------- Scanned pages: text recognition (Tesseract from assets/vendor, as in PDF zu Word) ---------- */
 
-/** The menu after a long task: the bars may have hidden meanwhile (as for a user, a tap brings them back) */
+/** The menu after a long task: the bars may have hidden meanwhile (focus brings them back, as for a keyboard user) */
 async function menuWithBars(page) {
-  if (await hidden(page)) await tap(page);
-  await expect.poll(() => hidden(page)).toBe(false);
+  // Focus in a bar shows the bars and ends the automatic hiding (2.5 s after opening) in one step; looking first and
+  // clicking then could miss: the bars slid away in between and the click waited for the button forever
+  await page.locator('.menu-btn').focus();
+  expect(await hidden(page)).toBe(false);
   await openMenuAt(page, '#inPick');
 }
 async function openScan(page) {
