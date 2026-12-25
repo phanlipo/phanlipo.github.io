@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "voice-clone";
-const VERSION = '33ae6caa7702';
+const VERSION = '508c61305695';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",

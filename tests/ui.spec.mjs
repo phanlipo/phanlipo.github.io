@@ -3,6 +3,22 @@
 // toolbars that show their words only while there is room.
 import { test, expect, apps, VIEWPORTS, openMenu, switchLang } from './helpers.mjs';
 
+// From this many entries a choice is a Picker (assets/shared/picker.js, UI-KONZEPT.md "Große Auswahl"), not a <select>.
+// Exceptions with their reason; app '*' = every app. An entry of one app must still be needed, else its test fails.
+const LONG_SELECT = 20;
+const LONG_SELECTS = [
+  { app: '*', sel: '.speech-set select', why: 'voices: grouped by device and AI, rarely changed' },
+  { app: 'unit-converter', sel: 'select[data-in]', why: 'units: known names, the app has a search of its own' },
+  // Until they are converted (issue #494), one pull request each
+  { app: 'atomic-clock', sel: '#zoneSel, #addSel', why: '#494' },
+  { app: 'chain-transaction', sel: '#from, #to, #parties select', why: '#494' },
+  { app: 'translator', sel: '#src, #tgt', why: '#494' },
+];
+const longSelects = (page, except) => page.evaluate(([min, skip]) => [...document.querySelectorAll('select')]
+  .filter(s => s.options.length >= min && !skip.some(sel => s.matches(sel)))
+  .map(s => `${s.id || s.name || s.className || s.outerHTML.slice(0, 60)} (${s.options.length})`), [LONG_SELECT, except.map(x => x.sel)]);
+const mostEntries = (page, sel) => page.evaluate(q => Math.max(0, ...[...document.querySelectorAll(q)].map(s => s.options?.length ?? 0)), sel);
+
 // Emoji: characters shown as emoji by default, or any pictograph turned into an emoji with U+FE0F
 const EMOJI = /\p{Emoji_Presentation}|\p{Extended_Pictographic}️/u;
 
@@ -170,6 +186,14 @@ for (const app of apps()) {
       expect(bad, 'use <label class="check"><input …><span>…</span></label> (base.css)').toEqual([]);
     });
 
+    test(`no <select> with ${LONG_SELECT} or more entries (Picker instead)`, async ({ page }) => {
+      await page.goto(url);
+      const mine = LONG_SELECTS.filter(x => x.app === '*' || x.app === app.folder);
+      expect(await longSelects(page, mine), 'use assets/shared/picker.js (UI-KONZEPT.md "Große Auswahl")').toEqual([]);
+      for (const x of mine.filter(y => y.app !== '*'))
+        await expect.poll(() => mostEntries(page, x.sel), `${x.sel}: exception no longer needed, remove it from LONG_SELECTS`).toBeGreaterThanOrEqual(LONG_SELECT);
+    });
+
     test('actions on a result: from 2 secondary buttons in a .toolbar, not a row of buttons', async ({ page }) => {
       await page.goto(url);
       expect(await resultActionRows(page), 'use <div class="toolbar"> with icon + short word (UI-KONZEPT.md 4)').toEqual([]);
@@ -252,6 +276,21 @@ for (const app of apps()) {
     });
   });
 }
+
+test('the check for long selects finds one with 20 entries, not one with 19 or an exception', async ({ page }) => {
+  await page.goto('/template/');
+  await page.evaluate(() => {
+    for (const [id, n] of [['short', 19], ['long', 20], ['known', 30]]) {
+      const s = document.createElement('select');
+      s.id = id;
+      for (let i = 0; i < n; i++) s.append(new Option(i, i));
+      document.querySelector('main').append(s);
+    }
+  });
+  expect(await longSelects(page, [{ sel: '#known' }])).toEqual(['long (20)']);
+  expect(await mostEntries(page, '#known, #short')).toBe(30);
+  expect(await mostEntries(page, '#gone')).toBe(0);
+});
 
 test.describe('toolbar', () => {
   test('the result-action check finds a row of buttons and accepts a toolbar', async ({ page }) => {

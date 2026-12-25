@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "file-transfer";
-const VERSION = '0a0d6c76c3f7';
+const VERSION = '41afa23a0b79';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",

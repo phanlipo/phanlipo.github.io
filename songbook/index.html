@@ -21,7 +21,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can list the songs, open one and control playback.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-nQ52PHd4kyg0r30GYlvBoo8ybTcr2JHOgD40WxT8eZc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-VU+Z7ZuZjqVFgiFChObdo9g8MHDux+bsG1Udj7MosFY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -228,6 +228,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <h3>Bedienung</h3>
   <ul>
     <li>Oben auf das <b>Lied</b> tippen und ein anderes wählen: nach Kategorie oder über die Suche – sie findet Titel, Land, Komponist und Wörter aus dem Liedtext. ▶ spielt es ab, die gerade erklingende Note wird farbig markiert und die Seite läuft mit.</li>
+    <li>Der <b>Stern</b> neben einem Lied merkt es als Favorit; <b>Favoriten</b> zeigt nur diese. Sie gelten in Liederbuch, Karaoke und Klavier gemeinsam und stecken deshalb nicht in der Sicherung dieser App, sondern in der Gesamtsicherung unter <a href="../storage-manager/">Speicher &amp; Daten</a>. Auf dem iPhone hat jede installierte App ihren eigenen Speicher – dort gelten sie nur in dieser App.</li>
     <li>Auf eine <b>Note tippen</b>: Sie erklingt, und die Wiedergabe springt dorthin. „Zum Anfang“ springt zurück an den Anfang.</li>
     <li><b>−</b> und <b>+</b> unten ändern das <b>Tempo</b> (50–150 %) – zum Üben erst langsam.</li>
     <li><b>Im Klavier üben</b> öffnet das Lied in der App <i>Klavier</i>: Die Noten fallen auf die Tasten, manche Lieder haben dort eine Begleitung oder eine zweite Stimme (Kanon). Spuren lassen sich stummschalten und selbst spielen.</li>
@@ -261,6 +262,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <h3>How to use</h3>
   <ul>
     <li>Tap the <b>song</b> at the top to choose another one: by category or with the search – it finds titles, countries, composers and words from the lyrics. ▶ plays it, the note being played is highlighted and the page scrolls along.</li>
+    <li>The <b>star</b> next to a song marks it as a favourite; <b>Favourites</b> shows only those. They are shared by Songbook, Karaoke and Piano, so they are not in this app’s backup but in the full backup under <a href="../storage-manager/">Storage &amp; data</a>. On iPhone every installed app has its own storage – there they apply only in this app.</li>
     <li><b>Tap a note</b>: it sounds and playback jumps there. “To the start” goes back to the beginning.</li>
     <li><b>−</b> and <b>+</b> at the bottom change the <b>tempo</b> (50–150 %) – start slowly when practising.</li>
     <li><b>Practise on the piano</b> opens the song in the <i>Piano</i> app: the notes fall onto the keys, some songs have an accompaniment or a second voice (round) there. Mute parts and play them yourself.</li>
@@ -309,7 +311,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version da83153cfdf4</p>
+  <p class="footer-version">Version 1d580f6449a6</p>
   <!-- footer:end -->
 </footer>
 
@@ -318,6 +320,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
 <script src="../assets/shared/piano-sound.js"></script>
 <script src="../assets/shared/songs.js"></script>
 <script src="../assets/shared/picker.js"></script>
+<script src="../assets/shared/song-picker.js"></script>
 <script>
 (function(){
 'use strict';
@@ -884,7 +887,7 @@ function saveDraft(){
 async function deleteOwn(){
   const s=own.find(x=>x.id===editing);if(!s)return;
   if(!await Tools.confirm(t('deleteQ',{title:s.title.de}), { action: 'delete' }))return;
-  own=own.filter(x=>x.id!==s.id);saveOwn();
+  own=own.filter(x=>x.id!==s.id);saveOwn();SongPicker.forget(s.id);
   ed('editor').close();
   selectSong(Songs.list[0].id);
   Tools.toast(t('deleted',{title:s.title.de}));

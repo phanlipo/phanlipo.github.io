@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "puzzle-cube";
-const VERSION = '3b7a198c4ba8';
+const VERSION = '6d082c5a4f2f';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",
