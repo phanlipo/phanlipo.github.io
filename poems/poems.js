@@ -2403,6 +2403,17 @@ Siri Suri Sei []!
 Lalu lalu lalu lalu la!`,
 },
 {
+  id: 'schnupfen', title: 'Der Schnupfen', author: 'Christian Morgenstern', life: '1871–1914', lang: 'de', cats: ['lustig'],
+  text: `Ein Schnupfen hockt auf der Terrasse,
+auf daß er sich ein Opfer fasse
+
+– und stürzt alsbald mit großem Grimm
+auf einen Menschen namens Schrimm.
+
+Paul Schrimm erwidert prompt: „Pitschü!“
+und hat ihn drauf bis Montag früh.`,
+},
+{
   id: 'ameisen', title: 'Die Ameisen', author: 'Joachim Ringelnatz', life: '1883–1934', lang: 'de', cats: ['lustig', 'tiere', 'kinder'],
   text: `In Hamburg lebten zwei Ameisen,
 Die wollten nach Australien reisen.
@@ -2419,6 +2430,43 @@ Bumerang flog ein Stück,
 Aber kam nicht mehr zurück.
 Publikum – noch stundenlang –
 Wartete auf Bumerang.`,
+},
+{
+  id: 'jammerwoch', title: 'Der Jammerwoch (nach Lewis Carroll)', author: 'Robert Scott', life: '1811–1887', lang: 'de', cats: ['lustig'],
+  text: `Es brillig war. Die schlichte Toven
+Wirrten und wimmelten in Waben;
+Und aller-mümsige Burggoven
+Die mohmen Räth' ausgraben.
+
+„Bewahre doch vor Jammerwoch!
+Die Zähne knirschen, Krallen kratzen!
+Bewahr' vor Jubjub-Vogel, vor
+Frumiösen Banderschnätzchen!“
+
+Er griff sein vorpals Schwertchen zu,
+Er suchte lang das manchsam' Ding;
+Dann, stehend unterm Tumtum Baum,
+Er an-zu-denken-fing.
+
+Als stand er tief in Andacht auf,
+Des Jammerwochen's Augen-feuer
+Durch tulgen Wald mit Wiffek kam
+Ein burbelnd Ungeheuer!
+
+Eins, Zwei! Eins, Zwei! Und durch und durch
+Sein vorpals Schwert zerschnifer-schnück,
+Da blieb es tot! Er, Kopf in Hand,
+Geläumfig zog zurück.
+
+„Und schlugst Du ja den Jammerwoch?
+Umarme mich, mein Böhm'sches Kind!
+O Freuden-Tag! O Halloo-Schlag!“
+Er schortelt froh-gesinnt.
+
+Es brillig war. Die schlichte Toven
+Wirrten und wimmelten in Waben;
+Und aller-mümsige Burggoven
+Die mohmen Räth' ausgraben.`,
 },
 {
   id: 'struwwelpeter', title: 'Der Struwwelpeter', author: 'Heinrich Hoffmann', life: '1809–1894', lang: 'de', cats: ['kinder', 'lustig'],
