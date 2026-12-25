@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="atomic-clock.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-UNNRdPzkvj2Qw8I0omkPE0OVVs0s4pIhoMtT18wXQZI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ttKIU/9HnI6OtdqWEGpwph+Kywufnm5Wm43kkMDZQhk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -89,7 +89,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
     <p class="sync" id="sync" role="status"><svg class="ic" aria-hidden="true"><use id="syncIcon" href="../assets/icons.svg#refresh"/></svg><span id="syncText"></span></p>
     <p class="deviation" id="deviation"></p>
     <div class="row"><button type="button" class="btn" id="btnSync"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#refresh"/></svg><span data-i18n="resync">Neu abgleichen</span></button></div>
-    <div class="form-field"><label for="zoneSel" data-i18n="zoneL">Zeitzone</label><select id="zoneSel"></select></div>
+    <div class="form-field"><span id="zoneSelL" data-i18n="zoneL">Zeitzone</span><button type="button" class="picker-btn" id="zoneSel" aria-labelledby="zoneSelL zoneSel"></button></div>
     <p class="notice info" id="dst"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#clock"/></svg><span id="dstText"></span></p>
   </section>
 
@@ -101,7 +101,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
     </div>
     <ul class="list-rows" id="worldList"></ul>
     <div class="add-row">
-      <div class="form-field"><label for="addSel" data-i18n="addL">Weitere Zeitzone</label><select id="addSel"></select></div>
+      <div class="form-field"><span id="addSelL" data-i18n="addL">Weitere Zeitzone</span><button type="button" class="picker-btn" id="addSel" aria-labelledby="addSelL addSel"></button></div>
       <button type="button" class="btn" id="btnAdd"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#plus"/></svg><span data-i18n="add">Hinzufügen</span></button>
     </div>
   </section>
@@ -142,7 +142,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
   <p>Ohne Internet zeigt die App die Zeit deines Geräts und sagt das dazu. Sie gleicht erneut ab, wenn du „Neu abgleichen“ tippst, wieder online bist oder nach einer Weile zur App zurückkehrst, sonst alle 30 Minuten.</p>
   <h3>Zeitzonen</h3>
   <ul>
-    <li><strong>Zeitzone</strong> wählt, welche Zeit die große Uhr zeigt – „Gerät“ folgt der Zeitzone deines Handys.</li>
+    <li><strong>Zeitzone</strong> wählt, welche Zeit die große Uhr zeigt – „Gerät“ folgt der Zeitzone deines Handys. Suchen kannst du nach Stadt, Land oder Abstand („UTC+2“).</li>
     <li>Darunter steht die <strong>nächste Zeitumstellung</strong> dieser Zone (Sommer-/Winterzeit), sofern es eine gibt.</li>
     <li><strong>Weltuhren</strong> zeigen weitere Zonen mit dem Unterschied zur großen Uhr. Antippen macht sie zur großen Uhr; der Papierkorb entfernt sie (mit „Rückgängig“).</li>
   </ul>
@@ -159,7 +159,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
   <p>Without internet the app shows your device’s time and says so. It synchronises again when you tap “Sync again”, come back online or return to the app after a while, otherwise every 30 minutes.</p>
   <h3>Time zones</h3>
   <ul>
-    <li><strong>Time zone</strong> picks which time the big clock shows – “Device” follows the time zone of your phone.</li>
+    <li><strong>Time zone</strong> picks which time the big clock shows – “Device” follows the time zone of your phone. Search by city, country or offset (“UTC+2”).</li>
     <li>Below it is the <strong>next clock change</strong> of that zone (daylight saving time), if there is one.</li>
     <li><strong>World clocks</strong> show more zones with the difference to the big clock. Tap one to make it the big clock; the bin removes it (with “Undo”).</li>
   </ul>
@@ -188,16 +188,19 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version f2f417d2e156</p>
+  <p class="footer-version">Version 081e66d48fd3</p>
   <!-- footer:end -->
 </footer>
 
 <script src="../assets/common.js"></script>
+<script src="../assets/shared/picker.js"></script>
+<script src="zone-countries.js"></script>
 <script>
 (function(){
 'use strict';
 Tools.i18n({
-  de:{device:'Gerät',deviceZone:'Gerät ({z})',syncing:'Abgleich läuft …',synced:'Abgeglichen · ± {acc} s',
+  de:{zonePick:'Zeitzone wählen',zoneHint:'Stadt, Land, UTC+2 …',zone1:'1 Zeitzone',zoneN:'{n} Zeitzonen',zoneNone:'Keine Zeitzone gefunden.',
+    device:'Gerät',deviceZone:'Gerät ({z})',syncing:'Abgleich läuft …',synced:'Abgeglichen · ± {acc} s',
     offline:'Kein Abgleich möglich – zeigt die Gerätezeit',unsynced:'Noch nicht abgeglichen',
     behind:'Deine Geräteuhr geht {d} nach.',ahead:'Deine Geräteuhr geht {d} vor.',exact:'Deine Geräteuhr geht genau.',
     sec:'{n} s',min:'{m} min {s} s',hours:'{h} Std.',hoursMin:'{h} Std. {m} Min.',mins:'{m} Min.',sameTime:'gleiche Zeit',
@@ -210,6 +213,7 @@ Tools.i18n({
   en:{title:'Atomic Clock',sub:'Exact time – in any time zone.',resync:'Sync again',zoneL:'Time zone',world:'World clocks',
     worldEmpty:'No world clocks yet. Pick a time zone below.',addL:'Another time zone',add:'Add',settings:'Settings',awake:'Keep screen on',
     faceL:'Display','face.digital':'Digital','face.analog':'Analogue','face.both':'Both',ms:'Show milliseconds',analogL:'Analogue clock: {t}',
+    zonePick:'Choose a time zone',zoneHint:'City, country, UTC+2 …',zone1:'1 time zone',zoneN:'{n} time zones',zoneNone:'No time zone found.',
     device:'Device',deviceZone:'Device ({z})',syncing:'Synchronising …',synced:'Synchronised · ± {acc} s',
     offline:'Cannot synchronise – showing the device time',unsynced:'Not synchronised yet',
     behind:'Your device clock is {d} slow.',ahead:'Your device clock is {d} fast.',exact:'Your device clock is exact.',
@@ -494,42 +498,49 @@ function buildWorld(){
     return li;
   }));
 }
-function fillSelects(){
-  const ts=now(), groups=new Map();
-  for(const z of ZONES){
-    const r=z.includes('/')?z.split('/')[0]:'Other';
-    const key=['Africa','America','Antarctica','Arctic','Asia','Atlantic','Australia','Europe','Indian','Pacific'].includes(r)?r:'Other';
-    if(!groups.has(key))groups.set(key,[]);
-    groups.get(key).push(z);
-  }
-  const labels=new Map();
-  const label=z=>{
-    if(!labels.has(z)){ const c=z.split('/'); labels.set(z,(c.length>2?c.slice(1).join(' / ').replace(/_/g,' '):cityName(z))+' ('+offsetText(zoneOffset(ts,z))+')'); }
-    return labels.get(z);
-  };
-  const build=(sel,withDevice)=>{
-    const keep=sel.value;
-    const opts=[];
-    if(withDevice){ const o=new Option(t('deviceZone',{z:deviceZone()}),'local'); opts.push(o); }
-    opts.push(new Option('UTC','UTC'));
-    for(const [r,zs] of [...groups].sort((a,b)=>t('r.'+a[0]).localeCompare(t('r.'+b[0]),Tools.locale()))){
-      const g=document.createElement('optgroup'); g.label=t('r.'+r);
-      for(const z of zs.filter(z=>z!=='UTC').sort((a,b)=>label(a).localeCompare(label(b),Tools.locale())))g.append(new Option(label(z),z));
-      if(g.children.length)opts.push(g);
-    }
-    sel.replaceChildren(...opts);
-    if(keep)sel.value=keep;
-  };
-  build($('zoneSel'),true);
-  build($('addSel'),false);
-  // A saved zone the list does not contain (other browser) still needs an entry
-  if(settings.zone!=='local'&&![...$('zoneSel').options].some(o=>o.value===settings.zone))$('zoneSel').append(new Option(cityName(settings.zone),settings.zone));
-  $('zoneSel').value=settings.zone;
-  if(!$('addSel').value)$('addSel').value=settings.zone!=='local'&&settings.zone!=='UTC'?'UTC':'America/New_York';
+/* ---------- Choosing a time zone (assets/shared/picker.js) ---------- */
+const REGIONS=['Africa','America','Antarctica','Arctic','Asia','Atlantic','Australia','Europe','Indian','Pacific'];
+const countryNames=lang=>{ try{ const d=new Intl.DisplayNames([lang],{type:'region'}); return c=>d.of(c)||''; }catch(_){ return ()=>''; } };
+// The offsets of all zones are worked out again only after a possible clock change (these happen on a full quarter of an hour)
+const quarter=ts=>Math.floor(ts/9e5);
+let zoneList={key:'',items:[]};
+function zoneItems(){
+  const ts=now(), extra=settings.zone==='local'||ZONES.includes(settings.zone)?[]:[settings.zone];   // a saved zone the list does not contain (other browser)
+  const key=[quarter(ts),Tools.lang(),...extra].join('|');
+  if(zoneList.key===key)return zoneList.items;
+  const here=countryNames(Tools.lang()), de=countryNames('de'), en=countryNames('en');
+  const items=[...ZONES,...extra].map(z=>{
+    const parts=z.split('/'), code=ZoneCountries.of(z), offset=offsetText(zoneOffset(ts,z));
+    return {id:z,offset,
+      group:z==='UTC'?'':REGIONS.includes(parts[0])&&parts.length>1?parts[0]:'Other',
+      name:parts.length>2?parts.slice(1).join(' / ').replace(/_/g,' '):cityName(z),
+      meta:z==='UTC'?'':[code&&here(code),offset].filter(Boolean).join(' · '),
+      search:[z.replace(/[/_]/g,' '),z,cityName(z),offset.replace(MINUS,'-'),code&&de(code),code&&en(code)].filter(Boolean).join(' ')};
+  }).sort((a,b)=>(b.id==='UTC')-(a.id==='UTC')||a.name.localeCompare(b.name,Tools.locale()));
+  zoneList={key,items};
+  return items;
 }
+const zonePicker=(id,withDevice,value,onPick)=>Picker.init({
+  button:$(id),
+  title:()=>t('zonePick'),hint:()=>t('zoneHint'),count:n=>t(n===1?'zone1':'zoneN',{n:Tools.fmt(n,0)}),empty:()=>t('zoneNone'),
+  groups:()=>REGIONS.concat('Other').map(r=>({id:r,name:t('r.'+r)})).sort((a,b)=>(a.id==='Other')-(b.id==='Other')||a.name.localeCompare(b.name,Tools.locale())),
+  items:()=>{
+    if(!withDevice)return zoneItems();
+    const z=deviceZone(), offset=offsetText(zoneOffset(now(),z));
+    return [{id:'local',group:'',name:t('deviceZone',{z}),meta:offset,offset,search:z},...zoneItems()];
+  },
+  detail:i=>i.id==='UTC'?'':i.offset,
+  value,onPick
+});
+let addZone=settings.zone!=='local'&&settings.zone!=='UTC'?'UTC':'America/New_York';
+const mainPicker=zonePicker('zoneSel',true,()=>settings.zone,z=>setZone(z));
+const addPicker=zonePicker('addSel',false,()=>addZone,z=>{ addZone=z; addPicker.update(); });
+let pickersAt=quarter(now());
+function updatePickers(){ pickersAt=quarter(now()); mainPicker.update(); addPicker.update(); }
 function render(){
   const ts=now();
   renderSync(); renderClock(ts); renderWorld(ts);
+  if(quarter(ts)!==pickersAt)updatePickers();
 }
 // Tick exactly on the change of the synchronised second
 let timer=0;
@@ -559,8 +570,7 @@ function setZone(z){
   const c=canonical(z);
   if(!c)return null;
   settings.zone=c; save();
-  if(c!=='local'&&![...$('zoneSel').options].some(o=>o.value===c))$('zoneSel').append(new Option(cityName(c),c));
-  $('zoneSel').value=c;
+  mainPicker.update();
   Tools.diag.log('zone set',{local:c==='local'});
   render();
   return c;
@@ -578,9 +588,8 @@ function removeClock(z){
   settings.clocks.splice(i,1); save(); render();
   Tools.undo(t('removed',{z:cityName(z)}),()=>{ if(!settings.clocks.includes(z)){ settings.clocks.splice(Math.min(i,settings.clocks.length),0,z); save(); render(); } });
 }
-$('zoneSel').addEventListener('change',e=>setZone(e.target.value));
 $('btnAdd').addEventListener('click',()=>{
-  const r=addClock($('addSel').value);
+  const r=addClock(addZone);
   if(r.error==='exists')Tools.toast(t('already',{z:cityName(r.zone)}));
   else if(r.zone)Tools.toast(t('added',{z:cityName(r.zone)}));
 });
@@ -609,13 +618,12 @@ setInterval(()=>{ if(!document.hidden&&Date.now()-sync.at>30*60e3)runSync('inter
 sync.state='busy';
 buildDial();
 applyFace();
-fillSelects();
 tick();
 // First sync shortly after the page has loaded: the clock shows the device time right away, and a request
 // is not left half-way when the network drops during loading
 const startSync=()=>setTimeout(()=>runSync('start'),600);
 if(document.readyState==='complete')startSync(); else window.addEventListener('load',startSync,{once:true});
-Tools.onLang(()=>{ fmtCache.clear(); fillSelects(); buildWorld(); render(); });
+Tools.onLang(()=>{ fmtCache.clear(); updatePickers(); buildWorld(); render(); });
 Tools.diag.info(()=>({sync:sync.state,offsetMs:sync.offset,accuracyMs:sync.acc==null?null:Math.round(sync.acc),samples:sync.samples,rttMs:sync.rtt,
   zones:ZONES.length,local:settings.zone==='local',worldClocks:settings.clocks.length,face:settings.face,ms:settings.ms}));
 
