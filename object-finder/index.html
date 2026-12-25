@@ -22,7 +22,7 @@
 <meta name="tool:share-target" content="image/*, .heic, .heif">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-0P2SDTrtEnDm4CzySVbJRC2pvefF2omXnSYMLKgywqQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-7hqWF8O3B/WjX5iWEQgvP/vszR391GYRGtpBfko6BPQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -230,7 +230,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 1cdd893d4c1e</p>
+  <p class="footer-version">Version dd57986c3711</p>
   <!-- footer:end -->
 </footer>
 
@@ -272,9 +272,6 @@ Tools.i18n({
     'st.camOff':'Kamera ist aus.','st.paused':'Angehalten – ',
     confirmDl:'Für die Erkennung lädt die App einmalig ca. {mb} MB herunter (Rechenprogramm von dieser Seite, Modell von Google). Fotos und Kamerabild bleiben auf dem Gerät. Jetzt laden? Am besten im WLAN.',
     badFile:'Das Bild ließ sich nicht öffnen.',notImage:'Das ist kein Bild.',
-    noCam:'Dieser Browser kann nicht auf die Kamera zugreifen. Die Seite muss über https geöffnet sein.',
-    denied:'Kamera-Zugriff abgelehnt. In den Website-Einstellungen des Browsers erlauben und nochmal versuchen.',
-    notFound:'Keine Kamera gefunden.',busyCam:'Die Kamera wird gerade von einer andern App benutzt.',camErr:'Kamera ließ sich nicht starten ({e}).',
     retry:'Nochmal versuchen',starting:'Kamera wird gestartet …',resume:'Weiter',resumeLong:'Bild weiterlaufen lassen',
     'models.have':'Heruntergeladen: {list} ({mb} MB).','models.model':'Modell EfficientDet-Lite0','models.engine':'Rechenprogramm',
     confirmDel:'Heruntergeladene Erkennung löschen? Beim nächsten Gebrauch wird sie neu geladen.',deleted:'Gelöscht',
@@ -300,9 +297,6 @@ Tools.i18n({
     'st.camOff':'The camera is off.','st.paused':'Paused – ',
     confirmDl:'For the detection the app downloads about {mb} MB once (engine from this site, model from Google). Photos and the camera picture stay on the device. Download now? Wi-Fi recommended.',
     badFile:'The picture could not be opened.',notImage:'This is not a picture.',
-    noCam:'This browser cannot access the camera. The page has to be opened via https.',
-    denied:'Camera access denied. Allow it in the browser’s site settings and try again.',
-    notFound:'No camera found.',busyCam:'The camera is being used by another app.',camErr:'The camera could not be started ({e}).',
     retry:'Try again',starting:'Starting camera …',resume:'Resume',resumeLong:'Let the picture run again',
     'models.have':'Downloaded: {list} ({mb} MB).','models.model':'model EfficientDet-Lite0','models.engine':'engine',
     confirmDel:'Delete the downloaded detection? It is downloaded again the next time you use it.',deleted:'Deleted',
@@ -515,14 +509,7 @@ $('drop').addEventListener('click',()=>$('file').click());
 $('btnOther').addEventListener('click',()=>$('file').click());
 $('btnDiscard').addEventListener('click',discardPhoto);
 $('file').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';openPhoto(f);});
-for(const ev of ['dragenter','dragover'])$('drop').addEventListener(ev,e=>{e.preventDefault();$('drop').classList.add('over');});
-for(const ev of ['dragleave','drop'])$('drop').addEventListener(ev,()=>$('drop').classList.remove('over'));
-$('drop').addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer?.files?.[0];if(f)openPhoto(f);});
-document.addEventListener('paste',e=>{
-  if(e.target.closest?.('input,textarea'))return;
-  const f=[...(e.clipboardData?.files||[])].find(x=>/^image\//.test(x.type));
-  if(f){e.preventDefault();openPhoto(f);}
-});
+Tools.dropFiles(files=>openPhoto(files[0]),{zone:$('drop'),paste:'image'});
 
 /* ---------- Camera ---------- */
 let stream=null,running=false,starting=false,paused=false,resumeOnShow=false,frames=0;
@@ -533,11 +520,10 @@ function overlay(text,btn){
 }
 async function startCamera(){
   if(starting)return;
-  if(!navigator.mediaDevices?.getUserMedia){overlay(t('noCam'),false);Tools.diag.log('camera: no getUserMedia');return;}
   starting=true;overlay(t('starting'),false);
   stopCamera(true);
   try{
-    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:s.facing},width:{ideal:1280},height:{ideal:720}}});
+    stream=await Tools.getMedia({audio:false,video:{facingMode:{ideal:s.facing},width:{ideal:1280},height:{ideal:720}}});
     video.srcObject=stream;
     await video.play().catch(()=>{});
     if(!video.videoWidth)await new Promise(r=>video.addEventListener('loadedmetadata',r,{once:true}));
@@ -552,9 +538,8 @@ async function startCamera(){
     // Not awaited: the camera counts as started while the detection loads (e.g. hidden and shown again)
     ensureModel(true).then(ok=>{if(ok&&running)loop();});
   }catch(e){
-    const n=e?.name||'Error';
-    Tools.diag.log('camera error',{name:n});
-    overlay(n==='NotAllowedError'||n==='SecurityError'?t('denied'):n==='NotFoundError'||n==='OverconstrainedError'?t('notFound'):n==='NotReadableError'?t('busyCam'):t('camErr',{e:n}),t('retry'));
+    const err=Tools.mediaError(e);
+    overlay(err.message,err.code==='unsupported'?false:t('retry'));
   }finally{starting=false;}
 }
 function stopCamera(keepView){

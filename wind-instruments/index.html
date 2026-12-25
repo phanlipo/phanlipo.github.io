@@ -21,7 +21,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can switch the instrument, play a melody (the fingerings appear on the screen) and read the state.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-U+h/E0bIP7R6v0RN+qpEXqjPywJE9gnqGv6ynxKdpy4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-sZZdBVCPeq6fGFfBD554wgadz2S3rgqJqRHi1+CTsM0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -268,7 +268,7 @@ main{max-width:900px;margin-inline:auto;padding:8px;display:flex;flex-direction:
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 43caabc77a72</p>
+  <p class="footer-version">Version 0f167be48214</p>
   <!-- footer:end -->
 </footer>
 
@@ -281,9 +281,8 @@ Tools.i18n({
     'n.0':'C','n.1':'Cis','n.2':'D','n.3':'Es','n.4':'E','n.5':'F','n.6':'Fis','n.7':'G','n.8':'Gis','n.9':'A','n.10':'B','n.11':'H',
     'st.blow':'Puste ins Mikrofon','st.blowing':'Pustest du – super!','st.pad':'Fläche unten halten = pusten','st.pipe':'Pfeife antippen und pusten',
     'st.agent':'KI-Agent spielt vor …','st.idle':'Mikrofon aus',
-    'err.api':'Dieser Browser kann das Mikrofon nicht nutzen.','err.audio':'Dieser Browser kann keine Töne erzeugen.',
-    'err.denied':'Mikrofon nicht erlaubt. In den Website-Einstellungen erlauben – oder ohne Mikrofon spielen.',
-    'err.none':'Kein Mikrofon gefunden.','err.mic':'Mikrofon-Fehler: {m}',
+    'err.audio':'Dieser Browser kann keine Töne erzeugen.',
+    'err.noMic':'Du kannst auch ohne Mikrofon spielen.',
     'mic.on':'Mikrofon an','mic.off':'Mikrofon aus',
     'chart.holes':'● = Loch zu, ○ = offen – vom Mundstück aus gezählt. Antippen spielt den Ton.',
     'chart.recorder':'Erstes Zeichen = Daumen. ● = zu, ○ = offen, vom Mundstück aus gezählt. Antippen spielt den Ton.',
@@ -305,9 +304,8 @@ Tools.i18n({
     'n.0':'C','n.1':'C♯','n.2':'D','n.3':'E♭','n.4':'E','n.5':'F','n.6':'F♯','n.7':'G','n.8':'G♯','n.9':'A','n.10':'B♭','n.11':'B',
     'st.blow':'Blow into the microphone','st.blowing':'You’re blowing – great!','st.pad':'Hold the area below = blow','st.pipe':'Tap a pipe and blow',
     'st.agent':'AI agent is playing …','st.idle':'Microphone off',
-    'err.api':'This browser cannot use the microphone.','err.audio':'This browser cannot generate sounds.',
-    'err.denied':'Microphone not allowed. Allow it in the site settings – or play without microphone.',
-    'err.none':'No microphone found.','err.mic':'Microphone error: {m}',
+    'err.audio':'This browser cannot generate sounds.',
+    'err.noMic':'You can also play without the microphone.',
     'mic.on':'Microphone on','mic.off':'Microphone off',
     'chart.holes':'● = hole closed, ○ = open – counted from the mouthpiece. Tap to hear the note.',
     'chart.recorder':'First sign = thumb. ● = closed, ○ = open, counted from the mouthpiece. Tap to hear the note.',
@@ -539,12 +537,10 @@ async function startMic(){
   const errEl=$('introErr');errEl.textContent='';
   const c=audio();
   if(!c){errEl.textContent=t('err.audio');return false;}
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){errEl.textContent=t('err.api');Tools.diag.log('microphone api missing');return false;}
   let stream;
-  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:s.echo,noiseSuppression:false,autoGainControl:false},video:false});}
+  try{stream=await Tools.getMedia({audio:{echoCancellation:s.echo,noiseSuppression:false,autoGainControl:false},video:false});}
   catch(e){
-    Tools.diag.log('microphone failed',{name:e.name,error:e.message});
-    errEl.textContent=e.name==='NotAllowedError'?t('err.denied'):e.name==='NotFoundError'?t('err.none'):t('err.mic',{m:e.message});
+    errEl.textContent=e.message+' '+t('err.noMic');
     if(mode!=='idle')setMode('idle');
     return false;
   }

@@ -7,9 +7,7 @@ Tools.i18n({
   de: {
     recStop: 'Aufnahme beenden', listenStop: 'Anhalten',
     takeInfo: '{s} s Sprache', defaultName: 'Meine Stimme', defaultNameN: 'Stimme {n}',
-    errMicApi: 'Dieser Browser kann nicht aufnehmen. Du kannst stattdessen eine Audiodatei wählen.',
-    errMicDenied: 'Kein Zugriff aufs Mikrofon. Bitte in den Browser-Einstellungen erlauben – oder eine Audiodatei wählen.',
-    errMicNone: 'Kein Mikrofon gefunden.', errMic: 'Mikrofon-Fehler: {m}',
+    errMic: 'Du kannst stattdessen eine Audiodatei wählen.',
     errShort: 'Zu kurz – bitte mindestens 3 Sekunden sprechen.', errSilent: 'Kaum etwas zu hören. Bitte näher ans Mikrofon und noch einmal.',
     errDecode: 'Diese Datei lässt sich nicht als Audio lesen.', errKeep: 'Die Aufnahme ließ sich nicht speichern (Speicher voll oder privater Modus?).',
     errConsent: 'Bitte bestätigen, dass du die Stimme verwenden darfst.',
@@ -40,9 +38,7 @@ Tools.i18n({
     save: 'Download', saveL: 'Download the audio as WAV', share: 'Share', shareL: 'Share the audio as WAV', 'h.voices': 'My voices', addVoice: 'Record another voice', 'h.settings': 'Settings',
     temp: 'Liveliness', tempHint: 'Low sounds more even, high more lively – but also more likely to stumble.', deleteModels: 'Delete downloaded AI models',
     takeInfo: '{s} s of speech', defaultName: 'My voice', defaultNameN: 'Voice {n}',
-    errMicApi: 'This browser cannot record. You can choose an audio file instead.',
-    errMicDenied: 'No access to the microphone. Please allow it in the browser settings – or choose an audio file.',
-    errMicNone: 'No microphone found.', errMic: 'Microphone error: {m}',
+    errMic: 'You can choose an audio file instead.',
     errShort: 'Too short – please speak for at least 3 seconds.', errSilent: 'Hardly anything to hear. Please move closer to the microphone and try again.',
     errDecode: 'This file cannot be read as audio.', errKeep: 'The recording could not be stored (storage full or private mode?).',
     errConsent: 'Please confirm that you may use this voice.',
@@ -189,15 +185,14 @@ function setMeter(level) {
   m.classList.toggle('warn', level > 0.5);
 }
 async function startRec() {
-  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { setRecStatus(t('errMicApi'), true); return; }
   stopPlayer();
   const c = Speech.audioContext();
   let stream;
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
+    stream = await Tools.getMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
   } catch (e) {
     Tools.diag.log('microphone failed', { name: e.name });
-    setRecStatus(e.name === 'NotAllowedError' ? t('errMicDenied') : e.name === 'NotFoundError' ? t('errMicNone') : t('errMic', { m: e.message || e.name }), true);
+    setRecStatus(Tools.mediaError(e, 'mic').message + ' ' + t('errMic'), true);
     return;
   }
   const src = c.createMediaStreamSource(stream), proc = c.createScriptProcessor(4096, 1, 1), mute = c.createGain();
@@ -509,9 +504,7 @@ $('btnRec').addEventListener('click', () => (rec ? stopRec() : startRec()));
 $('btnOtherText').addEventListener('click', () => { settings.readIdx = (settings.readIdx + 1) % 12; saveSettings(); render(); });
 $('file').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; openFile(f); });
 const drop = $('drop');
-drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
-drop.addEventListener('dragleave', () => drop.classList.remove('over'));
-drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); openFile(e.dataTransfer.files && e.dataTransfer.files[0]); });
+Tools.dropFiles(files => openFile(files[0]), { zone: drop, when: () => drop.getClientRects().length > 0 });
 $('btnPlayTake').addEventListener('click', () => { if (take) play(take.samples, SR); });
 $('consent').addEventListener('change', () => { $('saveError').textContent = ''; render(); });
 $('btnSaveVoice').addEventListener('click', saveTake);

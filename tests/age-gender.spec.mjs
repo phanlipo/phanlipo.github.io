@@ -189,7 +189,7 @@ test.describe('with the fake face worker and the tiny model', () => {
     await fakeCamera(page, { deny: 'NotAllowedError' });
     await page.goto(URL_);
     await page.click('#btnStart');
-    await expect(page.locator('#ovText')).toContainText('verweigert');
+    await expect(page.locator('#ovText')).toContainText('Kein Zugriff auf die Kamera. In den Website-Einstellungen des Browsers erlauben und nochmal versuchen.');
     await expect(page.locator('#btnStart')).toHaveText('Nochmal versuchen');
     await expect(page.locator('#btnPause')).toBeDisabled();
     await page.click('#btnStart');

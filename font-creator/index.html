@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="font-creator.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-CH60/FewCFYV0sIJDQwF/tz10hJdOOlJrA38ROKTU1s='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-5wA+tXiw+q2qDD8I6ClElKfdm4QpwHLRFcCXwSFsZHw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -257,7 +257,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 5d8981dbaa30</p>
+  <p class="footer-version">Version f4cc2a8309fb</p>
   <!-- footer:end -->
 </footer>
 
@@ -717,9 +717,7 @@ function renderPdf(){
   $('pdfMissing').textContent=lines.length?lines.join(' · '):t('pdf.allDrawn');
 }
 $('inPdf').addEventListener('change',e=>{ const f=e.target.files[0]; e.target.value=''; if(f)loadPdf(f); });
-$('pdfDrop').addEventListener('dragover',e=>{ e.preventDefault(); $('pdfDrop').classList.add('over'); });
-$('pdfDrop').addEventListener('dragleave',()=>$('pdfDrop').classList.remove('over'));
-$('pdfDrop').addEventListener('drop',e=>{ e.preventDefault(); $('pdfDrop').classList.remove('over'); const f=e.dataTransfer.files[0]; if(f)loadPdf(f); });
+Tools.dropFiles(files=>loadPdf(files[0]),{zone:$('pdfDrop'),when:()=>$('pdfDrop').getClientRects().length>0});
 $('btnPdfClose').addEventListener('click',()=>{
   pdfToken++; pdfSrc=null; Tools.keep.remove(KEEP);
   $('pdfError').hidden=true; $('pdfMakeError').hidden=true; pdfStatus(''); renderPdf();

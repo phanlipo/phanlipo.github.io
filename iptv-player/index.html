@@ -26,7 +26,7 @@
 <meta name="referrer" content="no-referrer">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-B/SLexO+KXsLi8GziFqO5c2I8wCOf7e/j7QaaMeC1RM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream: https:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-1KKDA9mW8Dde7zdJrnlRmn8tfx4rDFHcLuDGz+WUW9g='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream: https:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -228,6 +228,7 @@ main>*{min-width:0}
     <li><strong>Finden:</strong> Playlist und Kategorie wählen oder nach dem Namen suchen. Der Stern merkt einen Sender als Favorit; alle Favoriten stehen in der Auswahl „Favoriten“.</li>
     <li><strong>Bild in Bild:</strong> „BiB“ öffnet das Video in einem kleinen Fenster, das über anderen Apps liegen bleibt – so kann man weiterschauen, während man etwas anderes macht. Klappt in Chrome und Edge (Android und Computer) und Safari (iPhone, iPad, Mac). Firefox zeigt dafür ein eigenes Symbol direkt am Video. In Chrome kann die App das Fenster beim Verlassen auch von selbst öffnen (Menü → Einstellungen).</li>
     <li><strong>Vollbild:</strong> „Vollbild“ oder doppelt aufs Video tippen; auf dem Handy dreht sich das Bild ins Querformat, wo der Browser das erlaubt.</li>
+    <li>Am Computer kannst du eine M3U-Datei auch einfach auf die Seite ziehen.</li>
   </ul>
   <h3>Frei verfügbare Sender</h3>
   <ul>
@@ -259,6 +260,7 @@ main>*{min-width:0}
     <li><strong>Find:</strong> choose playlist and category or search by name. The star keeps a channel as a favourite; all favourites are in the choice “Favourites”.</li>
     <li><strong>Picture in picture:</strong> “PiP” opens the video in a small window that stays on top of other apps – keep watching while you do something else. Works in Chrome and Edge (Android and computer) and Safari (iPhone, iPad, Mac). Firefox shows its own button right on the video. In Chrome the app can also open the window by itself when you leave it (menu → Settings).</li>
     <li><strong>Full screen:</strong> “Full screen” or double-tap the video; on a phone the picture turns to landscape where the browser allows it.</li>
+    <li>On a computer you can also just drag an M3U file onto the page.</li>
   </ul>
   <h3>Freely available channels</h3>
   <ul>
@@ -300,7 +302,7 @@ main>*{min-width:0}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 9066a187a642</p>
+  <p class="footer-version">Version a4790f489181</p>
   <!-- footer:end -->
 </footer>
 
@@ -507,8 +509,7 @@ function renderSuggest(){
 }
 // Playlist file from the device
 $('btnFile').addEventListener('click',()=>$('fileIn').click());
-$('fileIn').addEventListener('change',async()=>{
-  const f=$('fileIn').files[0]; $('fileIn').value='';
+async function openFile(f){
   if(!f||busy)return;
   const err=$('addError');
   try{
@@ -526,8 +527,11 @@ $('fileIn').addEventListener('change',async()=>{
   }catch(x){
     Tools.diag.log('file failed',{code:x.code||x.name});
     err.textContent=errText(x);
+    if(!err.getClientRects().length)Tools.toast(err.textContent,4000);   // dropped while the form is closed in the menu
   }
-});
+}
+$('fileIn').addEventListener('change',()=>{ const f=$('fileIn').files[0]; $('fileIn').value=''; openFile(f); });
+Tools.dropFiles(files=>openFile(files[0]),{zone:$('addForm')});
 // Single channel by hand → the list "Own channels"
 function addManual(name,url,errEl){
   const r=I.parseInput(url);

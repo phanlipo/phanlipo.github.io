@@ -22,7 +22,7 @@
 <meta name="tool:share-target" content="application/pdf, .pdf">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-c1NaiTsyna8RcW0TYzmhnyPtiF+j30i8JUvE8BknUyk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-s10PXMGi0iBRYQaOiX5R+KvricMM89Jf7dG7bxpNKrc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -227,7 +227,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 689116e0f7a4</p>
+  <p class="footer-version">Version 8d68abe5ced1</p>
   <!-- footer:end -->
 </footer>
 
@@ -384,9 +384,7 @@ const askPassword=async(name,wrong)=>(await pdfOpen()).askPassword(name,wrong,{s
 $('btnPick').addEventListener('click',()=>{$('inPick').value='';$('inPick').click();});
 $('inPick').addEventListener('change',e=>addFiles(e.target.files));
 // Drag & drop onto the drop zone (computer)
-$('btnPick').addEventListener('dragover',e=>{e.preventDefault();$('btnPick').classList.add('over');});
-$('btnPick').addEventListener('dragleave',()=>$('btnPick').classList.remove('over'));
-$('btnPick').addEventListener('drop',e=>{e.preventDefault();$('btnPick').classList.remove('over');if(e.dataTransfer.files.length)addFiles(e.dataTransfer.files);});
+Tools.dropFiles(files=>addFiles(files),{zone:$('btnPick')});
 $('btnReset').addEventListener('click',async ()=>{
   if(!await Tools.confirm(t('confirm.reset'), { action: 'reset' })) return;
   files.forEach(dropFile);

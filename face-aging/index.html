@@ -22,7 +22,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can read whether a photo with a face is chosen and which ages are already done, set the age, have a picture computed at an age for the chosen face (only once the AI has been downloaded) and show a computed picture. It cannot choose photos, download the AI, save or delete pictures.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-r+RCy1Kj04GCm/sSN6wLExHqLVZfe4rm6+druviM+nY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-IJp/JKH/N91tmAapbq4RmIJ8mJs/aTLYH/I9/ha7W1Y='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -243,7 +243,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version ff4dd0322d27</p>
+  <p class="footer-version">Version a4b534f8ba93</p>
   <!-- footer:end -->
 </footer>
 
@@ -745,14 +745,7 @@ const camera=()=>{if(busy)return;$('inCamera').value='';$('inCamera').click();};
 $('btnCamera').addEventListener('click',camera);
 $('btnCamera2').addEventListener('click',camera);
 for(const id of ['inPick','inCamera']) $(id).addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(f){Tools.diag.log('photo from',id==='inCamera'?'camera':'file');openPhoto(f);}});
-$('btnPick').addEventListener('dragover',e=>{e.preventDefault();$('btnPick').classList.add('over');});
-$('btnPick').addEventListener('dragleave',()=>$('btnPick').classList.remove('over'));
-$('btnPick').addEventListener('drop',e=>{e.preventDefault();$('btnPick').classList.remove('over');const f=e.dataTransfer.files[0];if(f)openPhoto(f);});
-document.addEventListener('paste',e=>{
-  if(e.target.closest&&e.target.closest('input,textarea,[contenteditable]')) return;
-  const f=[...(e.clipboardData&&e.clipboardData.files||[])].find(f=>/^image\//.test(f.type)||/\.hei[cf]$/i.test(f.name));
-  if(f){e.preventDefault();openPhoto(f);}
-});
+Tools.dropFiles(files=>openPhoto(files[0]),{zone:$('btnPick'),paste:'image'});
 
 /* ---------- Enlarged view: the photo and every created age, swipe or arrows between them ---------- */
 let viewerAt=0;

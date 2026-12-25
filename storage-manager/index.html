@@ -20,7 +20,7 @@
 <meta name="tool:storage" content="storage-manager.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-nqcgi30+B8gNGw9QxZJlU2TB/Sg41QZZwzUkudioU84='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-boMfl9RT4XGCTAe1ztdTKLD0eil22N9HxJKMZvAxgtc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -210,7 +210,7 @@ main{position:relative}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 7c916e0482bc</p>
+  <p class="footer-version">Version 591888bb005b</p>
   <!-- footer:end -->
 </footer>
 
@@ -533,7 +533,7 @@ function backupData(){
   return {format:BACKUP_FORMAT,formatVersion:BACKUP_VERSION,app:'all',title:document.title,exportedAt:new Date().toISOString(),apps,common:{data:common}};
 }
 function backupFile(){
-  const day=new Date().toISOString().slice(0,10);
+  const day=Tools.isoDate();
   return new File([JSON.stringify(backupData(),null,2)+'\n'],`${t('backupFile')}-${day}.json`,{type:'application/json'});
 }
 function noteBackup(){ state.lastBackup=new Date().toISOString(); Tools.save(LS_STATE,state); renderBackup(); }

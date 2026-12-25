@@ -22,7 +22,7 @@
 <meta name="tool:shortcuts" content="meal: tools-kitchen-2: Mahlzeit | Meal; drink: glass-full: Getränk | Drink; symptom: mood-sick: Beschwerden | Symptoms">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-b98FSJ5b4AvFCQ/nMVQJzfeafVpCJS9UV3qxrYFG114='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-bxdQXnJLxsWt+UigpZvcbQ4O0+VGTfouG7xc425oClA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -315,7 +315,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 7595c6c25b20</p>
+  <p class="footer-version">Version 16040dca193d</p>
   <!-- footer:end -->
 </footer>
 
@@ -347,7 +347,7 @@ Tools.i18n({
     weightLine:'{a} → {b}',weightOne:'{a}',dayNoteLine:'Tagesnotiz: {t}',weightIn:'Gewicht {v}',
     other:'Sonstiges',
     copied:'Übersicht kopiert',copyFail:'Kopieren nicht möglich',csvSaved:'CSV gespeichert',
-    csvHead:'Datum;Uhrzeit;Art;Was;Menge;ml;Beschwerden;Stärke;Notiz',csvFile:'ernaehrungstagebuch-{a}-bis-{b}.csv',
+    csvHead:'Datum|Uhrzeit|Art|Was|Menge|ml|Beschwerden|Stärke|Notiz',csvFile:'ernaehrungstagebuch-{a}-bis-{b}.csv',
     textTitle:'Ernährungstagebuch','mcp.add':'Eintrag gespeichert','mcp.note':'Tagesnotiz gespeichert','mcp.q':'Frage notiert'
   },
   en:{
@@ -384,7 +384,7 @@ Tools.i18n({
     weightLine:'{a} → {b}',weightOne:'{a}',dayNoteLine:'Note: {t}',weightIn:'Weight {v}',
     other:'Other',
     copied:'Summary copied',copyFail:'Copying not possible',csvSaved:'CSV saved',
-    csvHead:'Date,Time,Type,What,Amount,ml,Symptoms,Severity,Note',csvFile:'food-diary-{a}-to-{b}.csv',
+    csvHead:'Date|Time|Type|What|Amount|ml|Symptoms|Severity|Note',csvFile:'food-diary-{a}-to-{b}.csv',
     textTitle:'Food diary','mcp.add':'entry saved','mcp.note':'note for the day saved','mcp.q':'question added'
   }
 });
@@ -822,19 +822,17 @@ function reportText(){
   return L.join('\n');
 }
 function reportCsv(){
-  const de=Tools.lang()==='de',sep=de?';':',';
-  const q=v=>{const s=String(v==null?'':v);return s.includes(sep)||/["\r\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s;};
   const p=period();
-  const rows=[t('csvHead')];
+  const rows=[t('csvHead').split('|')];
   for(const e of entries.filter(x=>x.d>=p.from&&x.d<=p.to).sort(byTime)){
-    rows.push([e.d,e.t,t('k.'+e.k),e.food||'',e.amount||'',e.ml||'',(e.sym||[]).map(symName).join(', '),e.k==='symptom'?t('sev.'+(e.sev||2)):'',e.note||''].map(q).join(sep));
+    rows.push([e.d,e.t,t('k.'+e.k),e.food||'',e.amount||'',e.ml||'',(e.sym||[]).map(symName).join(', '),e.k==='symptom'?t('sev.'+(e.sev||2)):'',e.note||'']);
   }
   for(const d of Object.keys(days).filter(d=>d>=p.from&&d<=p.to).sort()){
     const dn=days[d];
-    const w=dn.w?(de?String(dn.w).replace('.',','):String(dn.w))+' kg':'';
-    rows.push([d,'',t('noteH'),'',w,'','','',dn.note||''].map(q).join(sep));
+    const w=dn.w?Tools.csv.num(dn.w)+' kg':'';
+    rows.push([d,'',t('noteH'),'',w,'','','',dn.note||'']);
   }
-  return '﻿'+rows.join('\r\n')+'\r\n';
+  return rows;
 }
 if(navigator.share)$('btnShare').hidden=false;
 $('btnShare').addEventListener('click',async()=>{
@@ -847,7 +845,7 @@ $('btnCopy').addEventListener('click',async()=>{
 });
 $('btnCsv').addEventListener('click',()=>{
   const p=period();
-  Tools.download(new Blob([reportCsv()],{type:'text/csv;charset=utf-8'}),t('csvFile',{a:p.from,b:p.to}));
+  Tools.download(Tools.csv.file(reportCsv(),t('csvFile',{a:p.from,b:p.to})));
   Tools.toast(t('csvSaved'));Tools.diag.log('csv saved');
 });
 $('btnPrint').addEventListener('click',()=>{Tools.diag.log('print');window.print();});

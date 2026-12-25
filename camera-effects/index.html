@@ -21,7 +21,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can choose the effect, what it applies to, its strength, the accessory and the distortion, and read the people found (number and position). It cannot turn on the camera, take photos or download anything.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-WmNTIs42gDNvJsJuRrqR4RgP1dYxvnyBc1robAuhKT4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-//Ix2Aox8qFYb2VesTYM4XZhr8iu9GWKdwRG1cOxEZQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -255,7 +255,7 @@ dialog#photo img{display:block;width:100%;max-height:60dvh;object-fit:contain;bo
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 92b18096819d</p>
+  <p class="footer-version">Version 37059465814e</p>
   <!-- footer:end -->
 </footer>
 
@@ -277,9 +277,6 @@ Tools.i18n({
     'fx.pixel':'Pixel','fx.retro':'Retro','fx.popart':'Pop-Art','fx.neon':'Neon','fx.vivid':'Bunt','fx.blur':'Weich­zeichner','fx.mirror':'Spiegel','fx.kaleido':'Kaleido­skop',
     view:'Kamerabild mit Effekt {fx}',viewFx:'Kamerabild mit Effekt {fx} auf {scope}',
     people:'{n} Personen',people1:'1 Person',people0:'Keine Person',
-    noCam:'Dieser Browser kann nicht auf die Kamera zugreifen. Die Seite muss über https geöffnet sein.',
-    denied:'Kamera-Zugriff abgelehnt. In den Website-Einstellungen des Browsers erlauben und neu laden.',
-    notFound:'Keine Kamera gefunden.',busyCam:'Die Kamera wird gerade von einer anderen App benutzt.',camErr:'Kamera ließ sich nicht starten ({e}).',
     noGl:'Dieser Browser kann die Effekte nicht zeichnen (WebGL fehlt).',retry:'Nochmal versuchen',starting:'Kamera wird gestartet …',
     confirmDl:'Für {what} lädt die App einmalig ca. {mb} MB herunter (Rechenprogramm von dieser Seite, Modell von Google). Das Kamerabild bleibt auf dem Gerät. Jetzt laden? Am besten im WLAN.',
     'what.detect':'die Personenerkennung','what.segment':'das Trennen von Person und Hintergrund',
@@ -305,9 +302,6 @@ Tools.i18n({
     'fx.pixel':'Pixel','fx.retro':'Retro','fx.popart':'Pop art','fx.neon':'Neon','fx.vivid':'Vivid','fx.blur':'Soft blur','fx.mirror':'Mirror','fx.kaleido':'Kaleido­scope',
     view:'Camera picture with effect {fx}',viewFx:'Camera picture with effect {fx} on {scope}',
     people:'{n} people',people1:'1 person',people0:'No person',
-    noCam:'This browser cannot access the camera. The page has to be opened via https.',
-    denied:'Camera access denied. Allow it in the browser’s site settings and reload.',
-    notFound:'No camera found.',busyCam:'The camera is being used by another app.',camErr:'The camera could not be started ({e}).',
     noGl:'This browser cannot draw the effects (WebGL missing).',retry:'Try again',starting:'Starting camera …',
     confirmDl:'For {what} the app downloads about {mb} MB once (engine from this site, model from Google). The camera picture stays on the device. Download now? Wi-Fi recommended.',
     'what.detect':'detecting people','what.segment':'separating people from the background',
@@ -463,7 +457,6 @@ function overlay(text,btn){
 }
 async function start(){
   if(starting)return;
-  if(!navigator.mediaDevices?.getUserMedia){overlay(t('noCam'),false);Tools.diag.log('camera: no getUserMedia');return;}
   if(!gl){
     try{if(!initGl()){overlay(t('noGl'),false);Tools.diag.log('webgl: missing');return;}}
     catch(e){overlay(t('noGl'),false);Tools.diag.log('webgl: error',{e:String(e.message||e).slice(0,200)});return;}
@@ -471,7 +464,7 @@ async function start(){
   starting=true;overlay(t('starting'),false);
   stop();
   try{
-    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:s.facing},width:{ideal:1280},height:{ideal:720}}});
+    stream=await Tools.getMedia({audio:false,video:{facingMode:{ideal:s.facing},width:{ideal:1280},height:{ideal:720}}});
     video.srcObject=stream;
     await video.play().catch(()=>{});
     if(!video.videoWidth)await new Promise(r=>video.addEventListener('loadedmetadata',r,{once:true}));
@@ -482,9 +475,8 @@ async function start(){
     loop();
     ensureModels();
   }catch(e){
-    const n=e?.name||'Error';
-    Tools.diag.log('camera error',{name:n});
-    overlay(n==='NotAllowedError'||n==='SecurityError'?t('denied'):n==='NotFoundError'||n==='OverconstrainedError'?t('notFound'):n==='NotReadableError'?t('busyCam'):t('camErr',{e:n}),t('retry'));
+    const err=Tools.mediaError(e);
+    overlay(err.message,err.code==='unsupported'?false:t('retry'));
   }finally{starting=false;}
 }
 function stop(){

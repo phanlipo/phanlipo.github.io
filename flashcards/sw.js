@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "flashcards";
-const VERSION = 'bb13b8b05cc0';
+const VERSION = '269b76354ed4';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",

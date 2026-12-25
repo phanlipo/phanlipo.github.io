@@ -21,7 +21,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can read the faces currently found with their estimated age and gender, pause or resume the picture and show or hide the gender estimate. It cannot turn on the camera or download the AI.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-sEu7LbpRjqew9XQ1y396on6KO+eej8Ti4yPYh/RVdC4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ZZg8FsvKQcY2CeN/mCXVPai7LhN1201WzgOgZBuJM28='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -205,7 +205,7 @@ main{max-width:1100px;margin-inline:auto;padding:8px;display:flex;flex-direction
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version a066f289bf76</p>
+  <p class="footer-version">Version a6eb7ee4672a</p>
   <!-- footer:end -->
 </footer>
 
@@ -217,9 +217,6 @@ main{max-width:1100px;margin-inline:auto;padding:8px;display:flex;flex-direction
 'use strict';
 Tools.i18n({
   de:{pause:'Anhalten',resume:'Weiter',starting:'Kamera startet …',retry:'Nochmal versuchen',
-    noCam:'Dieser Browser kann nicht auf die Kamera zugreifen. Die Seite muss über https geöffnet sein.',
-    denied:'Kamerazugriff verweigert. In den Website-Einstellungen des Browsers erlauben und neu laden.',
-    notFound:'Keine Kamera gefunden.',busyCam:'Die Kamera wird gerade von einer anderen App benutzt.',camErr:'Die Kamera ließ sich nicht starten ({e}).',
     view0:'Kamerabild',viewN:'Kamerabild mit {n} erkannten Gesichtern',view1:'Kamerabild mit einem erkannten Gesicht',paused:'angehalten',
     'dl.confirm':'Für die Schätzung lädt die App einmalig ca. {mb} MB herunter: das KI-Modell von Hugging Face, die Gesichtserkennung von Google und die Rechenprogramme von dieser Seite. Das Kamerabild bleibt auf dem Gerät. Jetzt laden? Am besten im WLAN.',
     'dl.hint':'Für die Schätzung braucht die App eine KI (einmalig ca. {mb} MB, danach offline).',
@@ -239,9 +236,6 @@ Tools.i18n({
     settings:'Settings',optGender:'Guess gender',mirror:'Mirror the selfie camera (like a mirror)',
     'models.h':'Downloaded AI','models.delete':'Delete downloaded AI',
     pause:'Pause',resume:'Resume',starting:'Starting camera …',retry:'Try again',
-    noCam:'This browser cannot access the camera. The page has to be opened via https.',
-    denied:'Camera access denied. Allow it in the browser’s site settings and reload.',
-    notFound:'No camera found.',busyCam:'The camera is being used by another app.',camErr:'The camera could not be started ({e}).',
     view0:'Camera picture',viewN:'Camera picture with {n} faces found',view1:'Camera picture with one face found',paused:'paused',
     'dl.confirm':'For the estimate the app downloads about {mb} MB once: the AI model from Hugging Face, the face detection from Google and the engines from this site. The camera picture stays on the device. Download now? Wi-Fi recommended.',
     'dl.hint':'For the estimate the app needs an AI (about {mb} MB once, offline afterwards).',
@@ -311,12 +305,11 @@ function overlay(text,btn){
 }
 async function start(){
   if(starting)return;
-  if(!navigator.mediaDevices?.getUserMedia){overlay(t('noCam'),false);Tools.diag.log('camera: no getUserMedia');return;}
   starting=true;overlay(t('starting'),false);
   stop();
   const my=camGen;   // stop() (background, camera switch) during the start makes this start give up
   try{
-    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:s.facing},width:{ideal:1280},height:{ideal:720}}});
+    stream=await Tools.getMedia({audio:false,video:{facingMode:{ideal:s.facing},width:{ideal:1280},height:{ideal:720}}});
     if(my!==camGen){for(const tr of stream.getTracks())tr.stop();stream=null;return;}
     video.srcObject=stream;
     await video.play().catch(()=>{});
@@ -330,9 +323,8 @@ async function start(){
     renderPause();loop();
     ensureModels();
   }catch(e){
-    const n=e?.name||'Error';
-    Tools.diag.log('camera error',{name:n});
-    overlay(n==='NotAllowedError'||n==='SecurityError'?t('denied'):n==='NotFoundError'||n==='OverconstrainedError'?t('notFound'):n==='NotReadableError'?t('busyCam'):t('camErr',{e:n}),t('retry'));
+    const err=Tools.mediaError(e);
+    overlay(err.message,err.code==='unsupported'?false:t('retry'));
   }finally{
     starting=false;
     // Came back from the background while this start was giving up: start again

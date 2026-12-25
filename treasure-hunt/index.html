@@ -24,7 +24,7 @@
 <meta name="tool:connect" content="https://tile.openstreetmap.org https://server.arcgisonline.com">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-7q5yNHs/Q+5mYDAwcmTrBUBBhX96O4dAeYu0laK6/Go='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tile.openstreetmap.org https://server.arcgisonline.com; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-JaNXkgv7yR+mYRAqFevF8/IjXdIYrlh/z23vTV9waDw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tile.openstreetmap.org https://server.arcgisonline.com; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -266,6 +266,7 @@ main{display:flex;flex-direction:column;padding:12px;padding-inline:max(12px,env
     <li><b>Beispiel anlegen:</b> Legt die Geschichte „Der Schattendrache“ mit sechs Stationen 30–60 m rund um euren Standort an (ohne GPS: Stationen werden per Knopf geöffnet).</li>
     <li><b>Bearbeiten:</b> Texte, Figuren, Rätsel und Orte anpassen. Am besten die Strecke vorher ablaufen und an jeder Station <b>Hier</b> tippen.</li>
     <li><b>Spielen:</b> Handy an die Kinder geben. Das Schloss oben rechts ist der <b>Eltern-Bereich</b>.</li>
+    <li>Am Computer kannst du eine Schatzsuche-Datei auch einfach auf die Seite ziehen.</li>
   </ol>
   <h3>Stationen und Story</h3>
   <ul>
@@ -308,6 +309,7 @@ main{display:flex;flex-direction:column;padding:12px;padding-inline:max(12px,env
     <li><b>Create the example:</b> creates the story “The Shadow Dragon” with six stations 30–60 m around your position (without GPS the stations are opened with a button).</li>
     <li><b>Edit:</b> change texts, characters, puzzles and places. Best walk the route beforehand and tap <b>Here</b> at each station.</li>
     <li><b>Play:</b> give the phone to the children. The lock at the top right is the <b>parents’ area</b>.</li>
+    <li>On a computer you can also just drag a treasure hunt file onto the page.</li>
   </ol>
   <h3>Stations and story</h3>
   <ul>
@@ -396,7 +398,7 @@ main{display:flex;flex-direction:column;padding:12px;padding-inline:max(12px,env
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 6d62ec3e05b8</p>
+  <p class="footer-version">Version ba776abb1e03</p>
   <!-- footer:end -->
 </footer>
 
@@ -782,6 +784,7 @@ async function importFile(file) {
   }
 }
 $('fileHunt').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) importFile(f); });
+Tools.dropFiles(files => importFile(files[0]), { when: () => !$('scrHome').hidden });
 
 /* ---------- Example: "The Shadow Dragon" (texts in the current language) ---------- */
 function exampleHunt(pos) {
@@ -1331,7 +1334,7 @@ function runPuzzle(box, p, onDone) {
   const c = {
     box, say, img: imgHtml, distance: E.distance, sound: sfx, log,
     cleanup: fn => cleanups.push(fn),
-    mic: async () => { log('mic start'); try { const m = await P.openMic(); log('mic ok'); return m; } catch (e) { log('mic failed', { error: e.name || e.message }); throw e; } },
+    mic: async () => { log('mic start'); try { const m = await P.openMic(); log('mic ok'); return m; } catch (e) { log('mic failed', { error: e.code || e.name }); throw e; } },
     geo: () => ({ supported: Geo.supported, pos: () => { Geo.start(); return Geo.pos; } }),
     abort() { over = true; cleanups.splice(0).forEach(f => { try { f(); } catch (_) {} }); },
     done(ok) {

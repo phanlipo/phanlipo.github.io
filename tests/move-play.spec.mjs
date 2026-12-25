@@ -948,7 +948,7 @@ test.describe('page: problems', () => {
     await fakePoseWorker(page);
     await page.goto(URL_);
     await page.click('[data-game="simon"]');
-    await expect(page.locator('#msgText')).toHaveText('Kein Zugriff auf die Kamera. Bitte in den Einstellungen des Browsers erlauben und nochmal versuchen.');
+    await expect(page.locator('#msgText')).toHaveText('Kein Zugriff auf die Kamera. In den Website-Einstellungen des Browsers erlauben und nochmal versuchen.');
     await page.click('#btnBack');
     await expect(page.locator('#scMenu')).toBeVisible();
   });

@@ -240,7 +240,7 @@ test.describe('camera', () => {
     await page.reload(); await controlled(page);
     await page.click('[data-mode="camera"]');
     await page.click('#btnStart');
-    await expect(page.locator('#ovText')).toHaveText(/Kamera-Zugriff abgelehnt/);
+    await expect(page.locator('#ovText')).toHaveText(/Kein Zugriff auf die Kamera/);
     await expect(page.locator('#btnStart')).toHaveText('Nochmal versuchen');
   });
 });

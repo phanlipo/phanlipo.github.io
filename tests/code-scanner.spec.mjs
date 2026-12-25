@@ -384,7 +384,7 @@ test.describe('camera', () => {
     await page.addInitScript(() => { navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('no', 'NotAllowedError'); }; });
     await page.goto(URL_);
     await page.click('#btnCam');
-    await expect(page.locator('#status')).toContainText('Zugriff verweigert');
+    await expect(page.locator('#status')).toContainText('Kein Zugriff auf die Kamera. In den Website-Einstellungen des Browsers erlauben und nochmal versuchen.');
     await expect(page.locator('#btnCam')).toHaveText('Scannen starten');
   });
 });

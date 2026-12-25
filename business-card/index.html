@@ -22,7 +22,7 @@
 <meta name="tool:storage" content="business-card.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-GGMDo3fyL2gsY5B/AGoU+N2m8fzmFUVFydp0nNA7pO4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-Xw0FgQXAo5I03hdHdoUGqUO33VL1BD9nYEAgkfqIjmE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -350,6 +350,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
     <li><b>Tastatur:</b> Karte anklicken, dann Pfeiltasten (mit Umschalt: 5 mm), Entf zum Entfernen, Esc hebt die Auswahl auf. Strg+Z / Strg+Y: rückgängig / wiederholen. Doppelklick auf einen Text springt ins Textfeld.</li>
     <li><b>QR-Code:</b> entweder ein Link oder Text – oder ein Kontakt (vCard): Beim Scannen bietet das Handy an, den Kontakt zu speichern. <i>Aus den Texten der Karte übernehmen</i> füllt Telefon, E-Mail und Webseite aus den Texten. Für sicheres Scannen mindestens 15 mm groß, dunkel auf hell.</li>
     <li><b>Karte:</b> Format (85 × 55 mm ist in Deutschland üblich), quer oder hoch, Hintergrundfarbe und -bild je Seite. Ist die Rückseite leer und weiß, wird sie nicht gedruckt.</li>
+    <li>Am Computer kannst du ein Bild oder eine Vorlagendatei auch einfach auf die Seite ziehen (Bilder auch mit Strg+V einfügen).</li>
   </ul>
   <h3>Herunterladen &amp; drucken</h3>
   <ul>
@@ -390,6 +391,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
     <li><b>Keyboard:</b> click the card, then arrow keys (with Shift: 5 mm), Delete removes, Esc clears the selection. Ctrl+Z / Ctrl+Y: undo / redo. Double-click a text to jump to its text field.</li>
     <li><b>QR code:</b> either a link or text – or a contact (vCard): when scanned, the phone offers to save the contact. <i>Take from the card’s texts</i> fills in phone, email and website from the texts. For reliable scanning at least 15 mm, dark on light.</li>
     <li><b>Card:</b> format (85 × 55 mm is common in Germany, 88.9 × 50.8 mm = 3.5 × 2 in in the US), landscape or portrait, background colour and picture per side. If the back is empty and white, it is not printed.</li>
+    <li>On a computer you can also just drag a picture or a template file onto the page (paste pictures with Ctrl+V, too).</li>
   </ul>
   <h3>Download &amp; print</h3>
   <ul>
@@ -458,7 +460,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 395afd2ce455</p>
+  <p class="footer-version">Version a3d938ef2995</p>
   <!-- footer:end -->
 </footer>
 
@@ -1491,6 +1493,8 @@ async function openTemplate(file,{pictureFallback}={}){
 const pickTpl=$('pickTpl');
 $('tplOpen').addEventListener('click',()=>{pickTpl.value='';pickTpl.click();});
 pickTpl.addEventListener('change',()=>{const f=pickTpl.files&&pickTpl.files[0];if(f) openTemplate(f);});
+// A template file, or a picture that becomes an element
+Tools.dropFiles(files=>openTemplate(files[0],{pictureFallback:true}),{paste:'image'});
 async function tplRun(fn){
   const bs=['tplFile','tplShare'].map(id=>$(id));
   bs.forEach(b=>b.disabled=true);

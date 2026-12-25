@@ -442,7 +442,7 @@ test.describe('own colours', () => {
     await expect(page.locator('[data-color="#abcdef"]')).toHaveCount(0);
     await expect(page.locator('[data-color="black"]')).toHaveAttribute('aria-pressed', 'true');
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('paint.colors.v1')))).toEqual(['#123456']);
-    await page.getByRole('button', { name: 'Rückgängig' }).click();
+    await page.locator('.toast').getByRole('button', { name: 'Rückgängig' }).click();
     await expect(page.locator('[data-color="#abcdef"]')).toHaveAttribute('aria-pressed', 'true');
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('paint.colors.v1')))).toEqual(['#123456', '#abcdef']);
   });
@@ -484,7 +484,7 @@ test.describe('insert a picture', () => {
   test.use({ viewport: { width: 375, height: 700 } });
 
   test('a picture fills the canvas whole and centred, can be painted on and is kept after reload', async ({ page }) => {
-    await expect(page.locator('#btnImage')).toHaveAttribute('aria-label', 'Bild einfügen');
+    await expect(page.locator('#btnImage')).toHaveText('Bild einfügen');
     await page.setInputFiles('#imgPick', { name: 'bild.png', mimeType: 'image/png', buffer: await makePng(page, 200, 100) });
     const [w, h] = await canvasSize(page);
     // 200×100 into w×h (wider than tall relative to the canvas): full width, height w/2, centred vertically
@@ -621,4 +621,79 @@ test.describe('English', () => {
     const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#btnSave')]);
     expect(dl.suggestedFilename()).toMatch(/^paint-.*\.png$/);
   });
+});
+
+test('undo and redo: stroke, fill, clearing, by button and keys; the stored picture follows', async ({ page }) => {
+  const undo = page.locator('#btnUndo'), redo = page.locator('#btnRedo');
+  const BLACK = [0x1b, 0x1b, 0x1b], RED = [0xe5, 0x39, 0x35];
+  const stored = () => page.evaluate(() => (JSON.parse(localStorage.getItem('paint.drawing.v1')) || {}).strokes || 0);
+  await expect(undo).toBeDisabled();
+  await expect(redo).toBeDisabled();
+  await stroke(page, 20, 50, 220, 50);
+  await stroke(page, 20, 90, 220, 90);
+  await page.click('[data-tool="fill"]');
+  await page.click('[data-color="red"]');
+  await page.locator('#paper').click({ position: { x: 100, y: 150 } });
+  expect(await pixel(page, 100, 200)).toEqual(RED);
+  // Back one by one: the fill, then the second stroke – the first one stays
+  await undo.click();
+  expect(await pixel(page, 100, 200)).toEqual(WHITE);
+  expect(near(await pixel(page, 100, 90), BLACK)).toBe(true);
+  await page.keyboard.press('Control+z');
+  expect(await pixel(page, 100, 90)).toEqual(WHITE);
+  expect(near(await pixel(page, 100, 50), BLACK)).toBe(true);
+  await expect.poll(stored).toBe(1);
+  // Forward again
+  await page.keyboard.press('Control+y');
+  await redo.click();
+  expect(await pixel(page, 100, 200)).toEqual(RED);
+  await expect(redo).toBeDisabled();
+  // Clearing can be undone too
+  await onDialog(page, d => d.accept(), { once: true });
+  await page.click('#btnReset');
+  await expect.poll(() => pixel(page, 100, 200)).toEqual(WHITE);
+  await undo.click();
+  expect(await pixel(page, 100, 200)).toEqual(RED);
+  await expect.poll(stored).toBe(3);
+  // All the way back: empty, nothing stored; a new stroke ends the way forward
+  for (let i = 0; i < 3; i++) await undo.click();
+  await expect(undo).toBeDisabled();
+  expect(await pixel(page, 100, 50)).toEqual(WHITE);
+  expect(await page.evaluate(() => localStorage.getItem('paint.drawing.v1'))).toBeNull();
+  await page.click('[data-tool="brush"]');
+  await stroke(page, 20, 120, 220, 120);
+  await expect(redo).toBeDisabled();
+});
+
+test('undo brings back exactly the pixels, for every tool and after rotating', async ({ page }) => {
+  const all = () => page.evaluate(() => { const c = document.getElementById('paper'); return [c.width, c.height, c.toDataURL()].join(); });
+  await page.setViewportSize({ width: 400, height: 760 });
+  await frames(page);
+  await stroke(page, 20, 60, 300, 200);
+  const states = [await all()];
+  for (const tool of ['brush', 'marker', 'spray', 'eraser', 'pencil']) {
+    await page.click(`[data-tool="${tool}"]`);
+    await stroke(page, 300, 40, 5, 260);
+    states.push(await all());
+    expect(states.at(-1), tool).not.toBe(states.at(-2));
+  }
+  for (let i = states.length - 2; i >= 0; i--) { await page.click('#btnUndo'); expect(await all(), `undo to ${i}`).toBe(states[i]); }
+  // Back to empty, turn the screen, forward again: nothing is cut off
+  await page.click('#btnUndo');
+  await page.setViewportSize({ width: 760, height: 400 });
+  await frames(page);
+  for (let i = 0; i < states.length; i++) { await page.click('#btnRedo'); expect(await all(), `redo to ${i}`).toBe(states[i]); }
+});
+
+test('undo brings back the painting an inserted picture replaced', async ({ page }) => {
+  await stroke(page, 20, 40, 220, 40);
+  await onDialog(page, d => d.accept(), { once: true });
+  await page.setInputFiles('#imgPick', { name: 'a.png', mimeType: 'image/png', buffer: await makePng(page, 200, 400) });
+  const [w, h] = await canvasSize(page);
+  await expect.poll(() => pixel(page, w / 2 - 20, h / 2)).toEqual(PURE_RED);
+  await page.click('#btnUndo');
+  expect(await pixel(page, w / 2 - 20, h / 2)).toEqual(WHITE);
+  expect(near(await pixel(page, 100, 40), [0x1b, 0x1b, 0x1b])).toBe(true);
+  await page.click('#btnRedo');
+  expect(await pixel(page, w / 2 - 20, h / 2)).toEqual(PURE_RED);
 });

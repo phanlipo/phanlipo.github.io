@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="karaoke.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Qfi1gWoqdLm7rgZHqC/JS98IKDoadd7dtkZaAgRHIb4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-AKSkvNCjxM2Nj1yiaFfgKoDAt0rk7N6Z2nYGzCAfhMI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -285,7 +285,7 @@ main{display:flex;flex-direction:column}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version b8cc77308300</p>
+  <p class="footer-version">Version 09dcdd56196d</p>
   <!-- footer:end -->
 </footer>
 
@@ -303,9 +303,7 @@ Tools.i18n({
     'rate.0':'Weiter üben!','rate.1':'Ganz okay','rate.2':'Gut gesungen','rate.3':'Sehr gut!','rate.4':'Superstar!',
     'line.1':'Gut','line.2':'Super','line.3':'Perfekt!',newBest:'Neuer Bestwert!',oldBest:'Bestwert: {p} Punkte',
     stopped:'Vorzeitig beendet – zählt nicht für den Bestwert.',resume:'Weiter',
-    'err.audio':'Dieser Browser kann keinen Ton abspielen.','err.api':'Dieser Browser kann nicht auf das Mikrofon zugreifen.',
-    'err.denied':'Kein Zugriff auf das Mikrofon. Erlaube es in den Einstellungen des Browsers und tippe nochmal auf „Singen“.',
-    'err.none':'Kein Mikrofon gefunden.','err.mic':'Mikrofon lässt sich nicht starten: {m}',
+    'err.audio':'Dieser Browser kann keinen Ton abspielen.',
     takeFile:'Karaoke - {t}','mcp.list':'Lieder gelesen','mcp.open':'Lied gewählt','mcp.results':'Ergebnis gelesen',
     'own.info':'{n} Noten · {l} Zeilen · {m}','own.media.audio':'mit Musik','own.media.video':'mit Video','own.media.none':'ohne Musik – die Melodie wird vorgespielt',
     'own.noTxt':'Keine Notendatei (.txt) dabei. Wähle die UltraStar-Datei zusammen mit der Musik.','own.badTxt':'Die Notendatei lässt sich nicht lesen.',
@@ -321,9 +319,7 @@ Tools.i18n({
     'rate.0':'Keep practising!','rate.1':'Not bad','rate.2':'Well sung','rate.3':'Very good!','rate.4':'Superstar!',
     'line.1':'Good','line.2':'Great','line.3':'Perfect!',newBest:'New best score!',oldBest:'Best score: {p} points',
     stopped:'Ended early – does not count for the best score.',
-    'err.audio':'This browser cannot play sound.','err.api':'This browser cannot access the microphone.',
-    'err.denied':'No access to the microphone. Allow it in the browser settings and tap “Sing” again.',
-    'err.none':'No microphone found.','err.mic':'The microphone cannot be started: {m}',
+    'err.audio':'This browser cannot play sound.',
     takeFile:'Karaoke - {t}','mcp.list':'songs read','mcp.open':'song picked','mcp.results':'result read',
     sourceLabel:'Source','src.book':'Songbook','src.own':'Own song','own.pick':'Choose notes (.txt) and music',
     'own.hint':'UltraStar file plus MP3, M4A or video – or drop them here','own.close':'Close song',
@@ -427,9 +423,7 @@ function renderOwn(){
 }
 $('ownFile').addEventListener('change',async e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)await openOwn(fs,true);});
 const drop=$('ownDrop');
-drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over');});
-drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
-drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');const fs=[...e.dataTransfer.files];if(fs.length)openOwn(fs,true);});
+Tools.dropFiles(files=>openOwn(files,true),{zone:drop,when:()=>drop.getClientRects().length>0});
 $('btnOwnClose').addEventListener('click',async()=>{const p=closeOwn(true);renderPick();await p;});
 // Kept work first: the song of the last visit
 async function restoreOwn(){
@@ -492,13 +486,11 @@ async function start(){
   if(!c){$('err').textContent=t('err.audio');return;}
   snd.unlock();
   primeMedia(song);
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('err').textContent=t('err.api');Tools.diag.log('microphone api missing');return;}
   let stream;
   $('btnStart').disabled=true;
-  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false},video:false});}
+  try{stream=await Tools.getMedia({audio:{echoCancellation:true,noiseSuppression:false,autoGainControl:false},video:false});}
   catch(e){
-    Tools.diag.log('microphone failed',{name:e.name,error:e.message});
-    $('err').textContent=e.name==='NotAllowedError'?t('err.denied'):e.name==='NotFoundError'?t('err.none'):t('err.mic',{m:e.message});
+    $('err').textContent=e.message;
     $('btnStart').disabled=false;
     return;
   }
@@ -622,7 +614,7 @@ async function finish(completed){
   const points=r.scorer.points();
   const prev=scores[r.song.id];
   let newBest=false;
-  if(completed&&(!prev||points>prev.best)){scores[r.song.id]={best:points,date:new Date().toISOString().slice(0,10)};Tools.save(LS_SCORES,scores);newBest=!!points;}
+  if(completed&&(!prev||points>prev.best)){scores[r.song.id]={best:points,date:Tools.isoDate()};Tools.save(LS_SCORES,scores);newBest=!!points;}
   lastResult={song:r.song,points,rating:Karaoke.rating(points),completed,best:scores[r.song.id]?scores[r.song.id].best:null,newBest,level:r.level,
     lines:r.tl.lines.map((_,i)=>{const q=r.scorer.lineResult(i);return q<0?null:Math.round(q*100);})};
   Tools.diag.log('round ended',{completed,points,heard:r.heard,frames:r.frames});

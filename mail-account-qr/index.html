@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="mail-account-qr.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-RD/cdj1bHSuS78mtv/R31+lnI6Dk5UOQvH/hCo2tBTo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-6W1ZxnkYFjron6fiwxhaevY6dSzfV/iGjnbjhg0vLEw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -260,7 +260,7 @@ textarea#pasteIn{min-height:96px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 94db06c5062c</p>
+  <p class="footer-version">Version 35ef97c41eec</p>
   <!-- footer:end -->
 </footer>
 
@@ -293,7 +293,7 @@ Tools.i18n({
     'read.invalid':'Der Code ist unvollständig oder beschädigt.','read.noCode':'Im Bild wurde kein QR-Code gefunden.','read.image':'Das Bild ließ sich nicht öffnen.',
     'scan.hint':'Den QR-Code in den Rahmen halten.','scan.noCam':'Dieser Browser kann die Kamera nicht nutzen. Ein Bild wählen oder den Text einfügen.',
     'scan.noDecoder':'Dieser Browser kann keine QR-Codes lesen.','scan.camDenied':'Kamera nicht erlaubt. In den Browser-Einstellungen freigeben.',
-    'scan.camFail':'Kamera ließ sich nicht starten.','scan.other':'Anderer QR-Code – bitte den Code von Thunderbird zeigen.','scan.next':'Code {have} von {total} gelesen – jetzt den nächsten zeigen.',
+    'scan.camFail':'{e}','scan.other':'Anderer QR-Code – bitte den Code von Thunderbird zeigen.','scan.next':'Code {have} von {total} gelesen – jetzt den nächsten zeigen.',
     takenOver:'{n} Konto/Konten übernommen','mcp.added':'Konto hinzugefügt',restart:'Andere Codes erkannt – neu begonnen.'
   },
   en:{
@@ -335,7 +335,7 @@ Tools.i18n({
     'read.invalid':'The code is incomplete or damaged.','read.noCode':'No QR code found in the picture.','read.image':'The picture could not be opened.',
     'scan.hint':'Hold the QR code inside the frame.','scan.noCam':'This browser can’t use the camera. Choose a picture or paste the text.',
     'scan.noDecoder':'This browser can’t read QR codes.','scan.camDenied':'Camera not allowed. Allow it in the browser settings.',
-    'scan.camFail':'The camera could not be started.','scan.other':'Another QR code – please show the code from Thunderbird.','scan.next':'Code {have} of {total} read – now show the next one.',
+    'scan.camFail':'{e}','scan.other':'Another QR code – please show the code from Thunderbird.','scan.next':'Code {have} of {total} read – now show the next one.',
     takenOver:'{n} account(s) taken over','mcp.added':'account added',restart:'Other codes found – started again.'
   }
 });
@@ -498,8 +498,8 @@ function takeText(text,from){
 }
 const scanner=P2P.scanner($('video'),{
   onText:text=>{ const done=takeText(text,'camera'); if(done)stopScan(); return done; },
-  onStatus:(code)=>{
-    const msg=code==='hint'?t('scan.hint'):t('scan.'+code);
+  onStatus:(code,detail)=>{
+    const msg=code==='hint'?t('scan.hint'):t('scan.'+code,{e:detail});
     $('scanStatus').textContent=msg;
     if(code!=='hint'){ stopScan(); readErr(msg); }
   }
@@ -524,9 +524,7 @@ async function readFile(file){
 }
 $('fileIn').addEventListener('change',e=>{ readFile(e.target.files[0]); e.target.value=''; });
 const dz=$('dropzone');
-dz.addEventListener('dragover',e=>{ e.preventDefault(); dz.classList.add('over'); });
-dz.addEventListener('dragleave',()=>dz.classList.remove('over'));
-dz.addEventListener('drop',e=>{ e.preventDefault(); dz.classList.remove('over'); readFile(e.dataTransfer.files[0]); });
+Tools.dropFiles(files=>readFile(files[0]),{zone:dz,paste:'image',when:()=>dz.getClientRects().length>0});
 $('btnPaste').addEventListener('click',()=>{ const v=$('pasteIn').value.trim(); if(v&&takeText(v,'text'))$('pasteIn').value=''; });
 
 const scannedAccounts=()=>[...scanned.parts.keys()].sort((a,b)=>a-b).flatMap(k=>scanned.parts.get(k));

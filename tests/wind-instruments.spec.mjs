@@ -219,7 +219,7 @@ test('microphone denied: message, playing without microphone still works', async
   await page.addInitScript(() => { window.__deny = true; });
   await page.goto('/wind-instruments/');
   await page.click('#btnStart');
-  await expect(page.locator('#introErr')).toContainText('Mikrofon nicht erlaubt');
+  await expect(page.locator('#introErr')).toContainText('Kein Zugriff auf das Mikrofon.');
   await expect(play(page)).toHaveAttribute('data-mode', 'idle');
   await page.click('#btnTouch');
   await expect(page.locator('#blowpad')).toBeVisible();

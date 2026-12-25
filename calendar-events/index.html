@@ -22,7 +22,7 @@
 <meta name="tool:storage" content="calendar-events.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-tfLjAZ0FfSx/o2rjTowAC4CxQFkfwh6mBxKEM+8nGbA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-RV2Howek2VY2thN/jwpVlRtWUiu1otc8PFLYpAiZnpw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -179,6 +179,7 @@ main{max-width:760px;margin-inline:auto;padding:12px;display:grid;gap:12px}
     <li><b>Outlook.com:</b> öffnet den Termin in Outlook im Browser (privates Microsoft-Konto). Ohne Wiederholung und Erinnerung; für Firmenkonten und Wiederholungen die .ics-Datei nehmen.</li>
     <li><b>Link teilen:</b> Der ganze Termin steckt im Link. Wer ihn öffnet, sieht den Termin in dieser App und kann ihn mit einem Tipp in den eigenen Kalender übernehmen. Die Uhrzeit wird dabei in die Zeitzone des Empfängers umgerechnet. Ohne Teilen-Funktion wird der Link kopiert.</li>
     <li><b>Als Text kopieren:</b> Termin als lesbarer Text mit Link, z. B. für eine Nachricht.</li>
+    <li>Am Computer kannst du eine Kalenderdatei auch einfach auf die Seite ziehen.</li>
   </ul>
   <h3>Meine Termine</h3>
   <ul>
@@ -208,6 +209,7 @@ main{max-width:760px;margin-inline:auto;padding:12px;display:grid;gap:12px}
     <li><b>Outlook.com:</b> opens the event in Outlook in the browser (personal Microsoft account). Without repetition and reminder; for work accounts and repetitions use the .ics file.</li>
     <li><b>Share link:</b> the whole event is in the link. Whoever opens it sees the event in this app and can add it to their own calendar with one tap. The time is converted to the recipient's time zone. Without a share function the link is copied.</li>
     <li><b>Copy as text:</b> the event as readable text with a link, e.g. for a message.</li>
+    <li>On a computer you can also just drag a calendar file onto the page.</li>
   </ul>
   <h3>My events</h3>
   <ul>
@@ -265,7 +267,7 @@ main{max-width:760px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 4d409893ee2a</p>
+  <p class="footer-version">Version 3632153a58f8</p>
   <!-- footer:end -->
 </footer>
 
@@ -824,6 +826,7 @@ async function openFile(f){
 }
 $('btnOpen').addEventListener('click',()=>{const i=$('fileInput');i.value='';i.click();});
 $('fileInput').addEventListener('change',()=>{const f=$('fileInput').files[0];if(f)openFile(f);});
+Tools.dropFiles(files=>openFile(files[0]));
 
 /* ---------- Settings (menu) ---------- */
 function fillSettings(){

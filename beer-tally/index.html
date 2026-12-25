@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="beer-tally.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GuEOhyz4HUZ/unOVxbrzVgJJaajTXzwhdbYVd1Ni71A='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-LESSPN/UFoumw/ZFDplNavcWOEFZjvMwnJRWiwqDuIM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -249,7 +249,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 9db3e39a1a58</p>
+  <p class="footer-version">Version 82a12979a20d</p>
   <!-- footer:end -->
 </footer>
 
@@ -594,9 +594,7 @@ $('price').addEventListener('change',()=>{
 
 /* ---------- Menu actions ---------- */
 $('btnCsv').addEventListener('click',()=>{
-  const de=Tools.lang()==='de', sep=de?';':',';
-  const num=c=>(c/100).toFixed(2).replace('.',de?',':'.');
-  const cell=v=>{ const s=String(v); return s.includes(sep)||/["\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s; };
+  const num=c=>Tools.csv.num(c/100,2);
   const days=sortedDays().reverse();
   const rows=[[t('csvPerson'),...days.map(d=>d.date),t('csvBeers'),t('csvCost'),t('csvPaid'),t('csvBal')]];
   for(const p of data.people){
@@ -604,8 +602,7 @@ $('btnCsv').addEventListener('click',()=>{
     rows.push([p.name,...days.map(d=>d.counts[p.id]||0),a.beers,num(a.cost),num(a.paid),num(a.balance)]);
   }
   rows.push([t('csvPrice'),...days.map(d=>num(d.price))]);
-  const text='﻿'+rows.map(r=>r.map(cell).join(sep)).join('\r\n')+'\r\n';
-  Tools.download(new File([text],`${t('csvName')}-${today()}.csv`,{type:'text/csv'}));
+  Tools.download(Tools.csv.file(rows,`${t('csvName')}-${today()}.csv`));
   Tools.diag.log('csv saved',{days:days.length,people:data.people.length});
   Tools.menu.close();
 });

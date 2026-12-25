@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="molecule-viewer.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-1uNYvZ1ID+SYxbgkdmad2+ESPFWxttZMReP/CAfe4PQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-aZGM+W5Rw3chtmYMRvc51TtCd12fkQJuZffWowAnMAs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -292,7 +292,7 @@ main{display:flex;flex-direction:column}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version e37775bb946a</p>
+  <p class="footer-version">Version 205b548f1bc3</p>
   <!-- footer:end -->
 </footer>
 
@@ -852,9 +852,7 @@ $('btnSmiles').addEventListener('click', submitSmiles);
 $('smilesInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submitSmiles(); } });
 $('fileInput').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) { $('libDlg').close(); openFile(f); } });
 const drop = $('drop');
-drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('over'); });
-drop.addEventListener('dragleave', () => drop.classList.remove('over'));
-drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) { $('libDlg').close(); openFile(f); } });
+Tools.dropFiles(files => { $('libDlg').close(); openFile(files[0]); }, { zone: drop });
 
 Tools.onLang(() => { renderAll(); if ($('libDlg').open) { renderCats(); renderLib(); } });
 Tools.theme.onChange(() => { if (view) { view.setSelection(sel, accent()); } });

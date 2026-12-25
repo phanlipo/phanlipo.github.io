@@ -176,7 +176,7 @@ test('denied microphone shows a message', async ({ page }) => {
   await page.goto(URL_);
   await markDownloaded(page);
   await rec(page).click();
-  await expect(status(page)).toHaveText('Zugriff auf das Mikrofon wurde abgelehnt.');
+  await expect(status(page)).toHaveText('Kein Zugriff auf das Mikrofon. In den Website-Einstellungen des Browsers erlauben und nochmal versuchen.');
   await expect(status(page)).toHaveClass(/err/);
   await expect(rec(page)).toHaveText('Aufnehmen');
   await expect(rec(page)).toBeEnabled();
@@ -314,7 +314,7 @@ test.describe('browser speech recognition', () => {
     await page.evaluate(() => localStorage.setItem('voice-memo.settings.v1', JSON.stringify({ engine: 'browser' })));
     await page.reload();
     await page.fill('#text', 'Alter Text');
-    for (const [code, msg] of [['network', /nicht erreichbar/], ['not-allowed', /^Zugriff auf das Mikrofon wurde abgelehnt\.$/], ['service-not-allowed', /bietet die Spracherkennung nicht an/]]) {
+    for (const [code, msg] of [['network', /nicht erreichbar/], ['not-allowed', /^Kein Zugriff auf das Mikrofon\./], ['service-not-allowed', /bietet die Spracherkennung nicht an/]]) {
       await rec(page).click();
       await expect(rec(page)).toHaveAttribute('aria-pressed', 'true');
       await page.evaluate(code => window.__srError(code), code);

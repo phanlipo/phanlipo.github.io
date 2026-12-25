@@ -21,7 +21,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can list the movement games and read the best scores. Playing is up to you.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-UijVZvK7BBENS5NrqYJ74I2OC37S20WguNSCRZMXIsw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-jXVxWtrtRyHrIHn18t5L4yU62noTRvzV/Y6v3uxWiYU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -313,7 +313,7 @@ main{max-width:1200px;width:100%;margin-inline:auto;padding:8px;display:flex;fle
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 638a86bd04e7</p>
+  <p class="footer-version">Version a2ea8fc8619b</p>
   <!-- footer:end -->
 </footer>
 
@@ -346,8 +346,6 @@ Tools.i18n({
     'res.count':'{n} geschafft','res.detail':'{hits} getroffen · {misses} daneben · beste Serie {streak}',
     'res.record':'Neuer Bestwert!','res.best':'Bestwert: {n}',
     'res.wins':'{who} gewinnt!','res.draw':'Unentschieden!','res.two':'{a}: {va} · {b}: {vb}','res.noBest':'Bestwerte gibt es nur für 1 Spieler.',
-    noCam:'Dieser Browser kann nicht auf die Kamera zugreifen.',denied:'Kein Zugriff auf die Kamera. Bitte in den Einstellungen des Browsers erlauben und nochmal versuchen.',
-    notFound:'Keine Kamera gefunden.',busyCam:'Die Kamera wird gerade von einer anderen App benutzt.',camErr:'Kamera-Fehler: {e}',
     confirmDl:'Für die Körpererkennung lädt die App einmalig ca. {mb} MB herunter (Rechenprogramm von dieser Seite, Modell von Google). Das Kamerabild bleibt auf dem Gerät. Jetzt laden? Am besten im WLAN.',
     loadingEngine:'Körpererkennung wird geladen …',loading:'Körpererkennung wird geladen … {p} %',
     dlFail:'Download fehlgeschlagen. Beim ersten Mal braucht die App Internet – bitte nochmal versuchen.',engineFail:'Die Körpererkennung ließ sich nicht starten.',
@@ -380,8 +378,6 @@ Tools.i18n({
     'res.count':'{n} done','res.detail':'{hits} hits · {misses} misses · best streak {streak}',
     'res.record':'New best score!','res.best':'Best: {n}',
     'res.wins':'{who} wins!','res.draw':'It’s a draw!','res.two':'{a}: {va} · {b}: {vb}','res.noBest':'Best scores are kept for 1 player only.',
-    noCam:'This browser cannot access the camera.',denied:'No access to the camera. Please allow it in the browser settings and try again.',
-    notFound:'No camera found.',busyCam:'The camera is being used by another app.',camErr:'Camera error: {e}',
     confirmDl:'For the body detection the app downloads about {mb} MB once (engine from this site, model from Google). The camera picture stays on the device. Download now? Wi-Fi recommended.',
     loadingEngine:'Loading body detection …',loading:'Loading body detection … {p} %',
     dlFail:'Download failed. The first time the app needs the internet – please try again.',engineFail:'The body detection could not be started.',
@@ -456,9 +452,8 @@ $('btnBack').addEventListener('click',toMenu);
 let stream=null,running=false,raf=0,resume=false;
 async function startCamera(){
   if(running)return true;
-  if(!navigator.mediaDevices?.getUserMedia){Tools.diag.log('camera: no getUserMedia');message(t('noCam'));return false;}
   try{
-    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:{ideal:640},height:{ideal:480}}});
+    stream=await Tools.getMedia({audio:false,video:{facingMode:'user',width:{ideal:640},height:{ideal:480}}});
     video.srcObject=stream;
     await video.play().catch(()=>{});
     if(!video.videoWidth)await new Promise(r=>video.addEventListener('loadedmetadata',r,{once:true}));
@@ -468,10 +463,9 @@ async function startCamera(){
     if(!raf)raf=requestAnimationFrame(loop);
     return true;
   }catch(e){
-    const n=e?.name||'Error';
-    Tools.diag.log('camera error',{name:n});
+    const err=Tools.mediaError(e);
     stopCamera();
-    message(n==='NotAllowedError'||n==='SecurityError'?t('denied'):n==='NotFoundError'||n==='OverconstrainedError'?t('notFound'):n==='NotReadableError'?t('busyCam'):t('camErr',{e:n}),()=>current&&choose(current));
+    message(err.message,err.code==='unsupported'?undefined:()=>current&&choose(current));
     return false;
   }
 }

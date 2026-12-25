@@ -129,3 +129,29 @@ test('searches use Tools.search, search fields .search-field', () => {
   expect([...field].filter(a => !(a in OWN_FIELD) && a !== 'start page'), 'search field without .search-field').toEqual([]);
   expect([...known].filter(a => !search.has(a) && !field.has(a)), 'entry no longer needed').toEqual([]);
 });
+
+// Things every app gets from assets/common.js. An app that does it itself behaves a little differently from all
+// others – an entry here needs a reason. [pattern, what to use instead, { app: reason }]
+const OWN_WAY = {
+  csv: [/new (?:File|Blob)\([^\n]*text\/csv|\.join\(';'\)[^\n]*\\r\\n|\/\[[^\]\n]*;[^\]\n]*\\n[^\]\n]*\]\/\.test\(/, 'Tools.csv', {}],
+  media: [/\.getUserMedia\(/, 'Tools.getMedia', {}],
+  files: [/addEventListener\('(?:drop|paste)'/, 'Tools.dropFiles', {
+    'markdown-editor': 'pasting and dropping formatted text in the editor',
+    'todo-notes': 'files belong to the open note in the dialog'
+  }],
+  date: [/toISOString\(\)\.slice\(0, ?1[09]\)/, 'Tools.isoDate / Tools.isoStamp', {
+    assets: 'holidays.js calculates with days in UTC on purpose',
+    'food-check': 'date from the database, already in UTC',
+    'medical-calculator': 'calculates with days in UTC on purpose',
+    timesheet: 'calculates with days in UTC on purpose'
+  }]
+};
+for (const [name, [own, instead, reasons]] of Object.entries(OWN_WAY)) test(`apps use ${instead} instead of their own way (${name})`, () => {
+  const found = new Set();
+  for (const f of publishedFiles()) {
+    if (!/\.(html|m?js)$/.test(f) || f.startsWith('assets/vendor/') || f === 'assets/common.js') continue;
+    if (own.test(readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'))) found.add(f.split('/')[0]);
+  }
+  expect([...found].filter(a => !(a in reasons)), `own way instead of ${instead}`).toEqual([]);
+  expect(Object.keys(reasons).filter(a => !found.has(a)), 'entry no longer needed').toEqual([]);
+});

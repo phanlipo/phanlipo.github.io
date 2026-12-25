@@ -436,20 +436,11 @@ footer:
 
   /* ---------- Bedienung ---------- */
   $('file').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; openFile(f); });
-  const drop = $('drop');
-  for (const el of [drop, $('yaml')]) {
-    el.addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); drop.classList.add('over'); } });
-    el.addEventListener('dragleave', () => drop.classList.remove('over'));
-    el.addEventListener('drop', e => {
-      const files = e.dataTransfer ? [...e.dataTransfer.files] : [];
-      drop.classList.remove('over');
-      if (!files.length) return;
-      e.preventDefault();
-      const isImg = f => /^image\//.test(f.type) || /\.(heic|heif)$/i.test(f.name);
-      if (yamlText != null && files.every(isImg)) uploadImages(files);
-      else openFile(files[0]);
-    });
-  }
+  Tools.dropFiles(files => {
+    const isImg = f => /^image\//.test(f.type) || /\.(heic|heif)$/i.test(f.name);
+    if (yamlText != null && files.every(isImg)) uploadImages(files);
+    else openFile(files[0]);
+  }, { zone: $('drop') });
   $('btnExample').addEventListener('click', loadExample);
   $('btnBlank').addEventListener('click', loadBlank);
   const pickFile = () => { Tools.menu.close(); $('file').click(); };

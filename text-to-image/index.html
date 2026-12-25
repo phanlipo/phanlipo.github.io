@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="text-to-image.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-nlLu+kA7yA9Dn429ag75w5mwG9jKomfMCkvBJdNl46s='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-APPcCwMM9YlDnffx83FTCN7kQ4b4Ge83BCWhCokDXqg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -203,7 +203,7 @@ progress{width:100%;margin-block-start:8px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 41a2547e159b</p>
+  <p class="footer-version">Version f18e936a0f22</p>
   <!-- footer:end -->
 </footer>
 
@@ -554,7 +554,7 @@ $('optMark').addEventListener('change', () => {
 /* ---------- Result actions ---------- */
 const pictureFile = async (canvas = $('canvas')) => {
   const blob = await Tools.canvasBlob(canvas, 'image/png');
-  return blob && new File([blob], `${t('fileName')}-${new Date(current ? current.t : Date.now()).toISOString().slice(0, 19).replace(/[T:]/g, '-')}.png`, { type: 'image/png' });
+  return blob && new File([blob], `${t('fileName')}-${Tools.isoStamp(new Date(current ? current.t : Date.now()))}.png`, { type: 'image/png' });
 };
 $('btnSave').addEventListener('click', async () => {
   const f = await pictureFile();

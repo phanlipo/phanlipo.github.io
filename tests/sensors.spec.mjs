@@ -329,7 +329,7 @@ test.describe('sound level', () => {
       navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('denied', 'NotAllowedError'); };
     });
     await tab(page, 'Schall');
-    await expect(page.locator('#st-sound')).toHaveText('Zugriff auf das Mikrofon wurde abgelehnt.');
+    await expect(page.locator('#st-sound')).toHaveText('Kein Zugriff auf das Mikrofon. In den Website-Einstellungen des Browsers erlauben und nochmal versuchen.');
     await expect(page.locator('[data-start="sound"]')).toHaveText('Erneut versuchen');
   });
 });

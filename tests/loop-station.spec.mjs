@@ -313,7 +313,7 @@ test('microphone denied: clear message, nothing recorded', async ({ page }) => {
   await page.goto('/loop-station/');
   await page.evaluate(() => { window.__deny = true; });
   await page.click('#btnRec');
-  await expect(page.locator('#status')).toHaveText('Zugriff auf das Mikrofon wurde abgelehnt.');
+  await expect(page.locator('#status')).toHaveText('Kein Zugriff auf das Mikrofon. In den Website-Einstellungen des Browsers erlauben und nochmal versuchen.');
   await expect(page.locator('#status')).toHaveClass(/err/);
   await state(page, 'idle');
   await expect(page.locator('#btnRec')).toBeEnabled();

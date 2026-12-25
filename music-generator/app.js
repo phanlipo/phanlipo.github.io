@@ -317,7 +317,7 @@ async function finish(r) {
   await refreshState();
   if (p) p.resolve(r);
 }
-const fileName = e => `${t(k$('fileName', e.kind))}-${new Date(e.t).toISOString().slice(0, 19).replace(/[T:]/g, '-')}.wav`;
+const fileName = e => `${t(k$('fileName', e.kind))}-${Tools.isoStamp(new Date(e.t))}.wav`;
 function showCurrent(entry, file) {
   current = Object.assign({}, entry);
   currentFile = file;

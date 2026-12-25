@@ -21,7 +21,7 @@
 <meta name="tool:shortcuts" content="loan: building-bank: Kredit | Loan; save: trending-up: Sparplan | Savings plan; profit: receipt: Marge | Margin">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-0O6m0dAOtwTE4zITKCr0qbvAGEEgX3M8/ozxx+woCpU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-EXG1VotTN1I6YhwAGeq8d6udIrCulutuc6FNk3HhS7g='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -431,7 +431,7 @@ table.tbl{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeri
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 4dd9ac5acc75</p>
+  <p class="footer-version">Version 3f05bee4f533</p>
   <!-- footer:end -->
 </footer>
 
@@ -626,9 +626,8 @@ function table(id,host,head,body){
 }
 function csv(id){
   const tb=tables[id];if(!tb)return '';
-  const sep=Tools.lang()==='en'?',':';';
-  const cell=v=>{const s=String(v);return (s.includes(sep)||/["\n]/.test(s))?'"'+s.replace(/"/g,'""')+'"':s;};
-  return [tb.head.map(cell).join(sep),...tb.body.map(r=>r.map((c,i)=>i?numStr(c,2):String(c)).map(cell).join(sep))].join('\n')+'\n';
+  // Copied as text: plain line breaks, at most two decimals
+  return Tools.csv.text([tb.head,...tb.body.map(r=>r.map((c,i)=>i?+c.toFixed(2):c))]).replace(/\r\n/g,'\n');
 }
 
 /* ---------- Savings plan ---------- */

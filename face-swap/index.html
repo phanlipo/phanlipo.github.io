@@ -21,7 +21,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can read which faces are saved and how many are found in the picture, choose between swapping and a saved face, and set the mix, skin tone and soft edge. It cannot turn on the camera, take photos, save faces or download anything.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-yBgDnwS13JRgOVTcQ7IbcJ2OgiAsbiF8vguXjLPq3LA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-CqdtlMqE7UXOUWcYPS+oSD4c3U54VmH5MkSeSDvbf2c='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -166,6 +166,7 @@ dialog#photo img{display:block;width:100%;max-height:60dvh;object-fit:contain;bo
     <li>Gespeicherte Gesichter stehen in der Reihe unten; im Menü ☰ unter <i>Gespeicherte Gesichter</i> lassen sie sich löschen.</li>
     <li>Im Menü unter <i>Einstellungen</i>: <i>Mischung</i> (unter 100 % scheint das eigene Gesicht durch), <i>Weicher Rand</i>, <i>Hautfarbe angleichen</i> und das Spiegeln der Selfie-Kamera.</li>
     <li>Augen und Mund bleiben die eigenen – so blinzelt und spricht das getauschte Gesicht mit. Am besten klappt es mit gut beleuchteten Gesichtern, die ungefähr in die Kamera schauen; stark gedrehte Köpfe verzerren.</li>
+    <li>Am Computer kannst du ein Foto mit einem Gesicht auch einfach auf die Seite ziehen oder mit Strg+V einfügen.</li>
   </ul>
   <h3>Gesichtserkennung</h3>
   <ul>
@@ -193,6 +194,7 @@ dialog#photo img{display:block;width:100%;max-height:60dvh;object-fit:contain;bo
     <li>Saved faces are in the row at the bottom; delete them in the menu ☰ under <i>Saved faces</i>.</li>
     <li>In the menu under <i>Settings</i>: <i>Mix</i> (below 100 % the own face shows through), <i>Soft edge</i>, <i>Match skin tone</i> and mirroring the selfie camera.</li>
     <li>Eyes and mouth stay your own – so the swapped face blinks and talks along. It works best with well-lit faces looking roughly into the camera; strongly turned heads get distorted.</li>
+    <li>On a computer you can also just drag a photo with a face onto the page or paste it with Ctrl+V.</li>
   </ul>
   <h3>Face detection</h3>
   <ul>
@@ -230,7 +232,7 @@ dialog#photo img{display:block;width:100%;max-height:60dvh;object-fit:contain;bo
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 2d89e5ea1a99</p>
+  <p class="footer-version">Version 6e4d16e76a54</p>
   <!-- footer:end -->
 </footer>
 
@@ -250,9 +252,6 @@ Tools.i18n({
     'hint.swap1':'Für „Tauschen“ ein zweites Gesicht ins Bild holen.','hint.none':'Kein Gesicht im Bild.',
     'hint.swap':'{n} Gesichter getauscht.','hint.face':'Gesicht {n} liegt auf allen {m} Gesichtern.','hint.face1':'Gesicht {n} liegt auf deinem Gesicht.',
     'hint.off':'Kamera starten, dann wird getauscht.','hint.model':'Gesichtserkennung nicht geladen – tippe auf ein Gesicht unten, um sie zu laden.',
-    noCam:'Dieser Browser kann nicht auf die Kamera zugreifen. Die Seite muss über https geöffnet sein.',
-    denied:'Kamera-Zugriff abgelehnt. In den Website-Einstellungen des Browsers erlauben und neu laden.',
-    notFound:'Keine Kamera gefunden.',busyCam:'Die Kamera wird gerade von einer anderen App benutzt.',camErr:'Kamera ließ sich nicht starten ({e}).',
     noGl:'Dieser Browser kann das Bild nicht zeichnen (WebGL fehlt).',retry:'Nochmal versuchen',starting:'Kamera wird gestartet …',
     confirmDl:'Für das Tauschen lädt die App einmalig ca. {mb} MB Gesichtserkennung herunter (Rechenprogramm von dieser Seite, Modell von Google). Kamerabild und Fotos bleiben auf dem Gerät. Jetzt laden?',
     loading:'Lade Gesichtserkennung … {p} %',loadingEngine:'Starte Gesichtserkennung …',
@@ -279,9 +278,6 @@ Tools.i18n({
     'hint.swap1':'For “Swap” get a second face into the picture.','hint.none':'No face in the picture.',
     'hint.swap':'{n} faces swapped.','hint.face':'Face {n} is on all {m} faces.','hint.face1':'Face {n} is on your face.',
     'hint.off':'Start the camera to swap.','hint.model':'Face detection not loaded – tap a face below to load it.',
-    noCam:'This browser cannot access the camera. The page has to be opened via https.',
-    denied:'Camera access denied. Allow it in the browser’s site settings and reload.',
-    notFound:'No camera found.',busyCam:'The camera is being used by another app.',camErr:'The camera could not be started ({e}).',
     noGl:'This browser cannot draw the picture (WebGL missing).',retry:'Try again',starting:'Starting camera …',
     confirmDl:'To swap, the app downloads about {mb} MB of face detection once (engine from this site, model from Google). Camera picture and photos stay on the device. Download now?',
     loading:'Loading face detection … {p} %',loadingEngine:'Starting face detection …',
@@ -442,7 +438,6 @@ function overlay(text,btn){
 }
 async function start(){
   if(starting)return;
-  if(!navigator.mediaDevices?.getUserMedia){overlay(t('noCam'),false);Tools.diag.log('camera: no getUserMedia');return;}
   if(!gl){
     try{if(!initGl()){overlay(t('noGl'),false);Tools.diag.log('webgl: missing');return;}}
     catch(e){gl=null;overlay(t('noGl'),false);Tools.diag.log('webgl: error',{e:String(e.message||e).slice(0,200)});return;}
@@ -450,7 +445,7 @@ async function start(){
   starting=true;overlay(t('starting'),false);
   stop();
   try{
-    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:s.facing},width:{ideal:1280},height:{ideal:720}}});
+    stream=await Tools.getMedia({audio:false,video:{facingMode:{ideal:s.facing},width:{ideal:1280},height:{ideal:720}}});
     video.srcObject=stream;
     await video.play().catch(()=>{});
     if(!video.videoWidth)await new Promise(r=>video.addEventListener('loadedmetadata',r,{once:true}));
@@ -461,9 +456,8 @@ async function start(){
     loop();render();
     loadModel();
   }catch(e){
-    const n=e?.name||'Error';
-    Tools.diag.log('camera error',{name:n});
-    overlay(n==='NotAllowedError'||n==='SecurityError'?t('denied'):n==='NotFoundError'||n==='OverconstrainedError'?t('notFound'):n==='NotReadableError'?t('busyCam'):t('camErr',{e:n}),t('retry'));
+    const err=Tools.mediaError(e);
+    overlay(err.message,err.code==='unsupported'?false:t('retry'));
   }finally{starting=false;}
 }
 function stop(){
@@ -581,8 +575,7 @@ async function faceFromPicture(bitmap){
     requestAnimationFrame(()=>$('src').querySelector(`[data-src="face-${f.id}"]`)?.scrollIntoView({inline:'nearest',block:'nearest'}));
   }finally{busyText('');bitmap.close?.();}
 }
-$('inPick').addEventListener('change',async e=>{
-  const file=e.target.files?.[0];e.target.value='';
+async function faceFromFile(file){
   if(!file)return;
   let bitmap=null;
   try{
@@ -591,7 +584,9 @@ $('inPick').addEventListener('change',async e=>{
   }catch(err){busyText('');Tools.diag.log('photo unreadable',{name:err?.name});Tools.toast(t('badPhoto'));return;}
   busyText('');
   await faceFromPicture(bitmap);
-});
+}
+$('inPick').addEventListener('change',e=>{const f=e.target.files?.[0];e.target.value='';faceFromFile(f);});
+Tools.dropFiles(files=>faceFromFile(files[0]),{paste:'image'});
 async function fromCamera(){
   if(!running){Tools.toast(t('camOff'));return;}
   await faceFromPicture(await createImageBitmap(video));

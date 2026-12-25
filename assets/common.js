@@ -251,6 +251,17 @@ window.Tools = (function () {
     'data.none': 'Noch keine gespeicherten Daten.', 'data.one': 'gespeicherter Eintrag', 'data.many': 'gespeicherte Einträge',
     'data.lt1kb': 'unter 1 KB', 'data.kb': 'ca. {n} KB', 'data.file': 'sicherung',
     'handOff.fail': 'Übergeben hat nicht geklappt.',
+    'media.cam.unsupported': 'Dieser Browser kann nicht auf die Kamera zugreifen. Die Seite muss über https geöffnet sein.',
+    'media.cam.denied': 'Kein Zugriff auf die Kamera. In den Website-Einstellungen des Browsers erlauben und nochmal versuchen.',
+    'media.cam.none': 'Keine Kamera gefunden.',
+    'media.cam.busy': 'Die Kamera wird gerade von einer anderen App benutzt.',
+    'media.cam.failed': 'Die Kamera ließ sich nicht starten ({e}).',
+    'media.mic.unsupported': 'Dieser Browser kann nicht auf das Mikrofon zugreifen. Die Seite muss über https geöffnet sein.',
+    'media.mic.denied': 'Kein Zugriff auf das Mikrofon. In den Website-Einstellungen des Browsers erlauben und nochmal versuchen.',
+    'media.mic.none': 'Kein Mikrofon gefunden.',
+    'media.mic.busy': 'Das Mikrofon wird gerade von einer anderen App benutzt.',
+    'media.mic.failed': 'Das Mikrofon ließ sich nicht starten ({e}).',
+    'drop.replace': 'Diese Datei öffnen? Deine Änderungen an der jetzigen gehen verloren.',
     'share.fail': 'Teilen hat nicht geklappt.', 'share.again': 'Fertig – zum Teilen bitte noch einmal tippen.',
     'data.shareTitle': 'Sicherung: {title}', 'data.shareFail': 'Teilen nicht möglich – bitte „Sicherung speichern“ verwenden.',
     'data.tooBig': 'Die Datei ist zu groß.', 'data.noJson': 'Die Datei ist keine gültige JSON-Sicherung.',
@@ -288,6 +299,17 @@ window.Tools = (function () {
     'data.none': 'No saved data yet.', 'data.one': 'saved entry', 'data.many': 'saved entries',
     'data.lt1kb': 'less than 1 KB', 'data.kb': 'approx. {n} KB', 'data.file': 'backup',
     'handOff.fail': 'Handing over did not work.',
+    'media.cam.unsupported': 'This browser cannot access the camera. The page has to be opened via https.',
+    'media.cam.denied': 'No access to the camera. Allow it in the browser’s site settings and try again.',
+    'media.cam.none': 'No camera found.',
+    'media.cam.busy': 'The camera is being used by another app.',
+    'media.cam.failed': 'The camera could not be started ({e}).',
+    'media.mic.unsupported': 'This browser cannot access the microphone. The page has to be opened via https.',
+    'media.mic.denied': 'No access to the microphone. Allow it in the browser’s site settings and try again.',
+    'media.mic.none': 'No microphone found.',
+    'media.mic.busy': 'The microphone is being used by another app.',
+    'media.mic.failed': 'The microphone could not be started ({e}).',
+    'drop.replace': 'Open this file? Your changes to the current one will be lost.',
     'share.fail': 'Sharing did not work.', 'share.again': 'Ready – please tap again to share.',
     'data.shareTitle': 'Backup: {title}', 'data.shareFail': 'Sharing is not possible – please use “Save backup”.',
     'data.tooBig': 'The file is too large.', 'data.noJson': 'The file is not a valid JSON backup.',
@@ -597,6 +619,25 @@ window.Tools = (function () {
                                    only in idle time of the page, which on a busy page (or in tests) comes seconds
                                    late or never. This encodes at once; the Blob's type is the one the browser really
                                    wrote (e.g. PNG where it cannot do WebP), like toBlob().
+       Tools.csv                   tables for spreadsheets, German with ";" and decimal comma, English with "," and point:
+                                   Tools.csv.file(rows, name)  File with BOM (Excel), rows = [[cell, …], …], numbers follow the
+                                   language. Texts that a spreadsheet would run as a formula ("=…", "+…", "@…") get a
+                                   leading apostrophe. Tools.csv.text(rows, { sep, quote })  the same as text without BOM
+                                   (sep '\t' to paste into a table, quote: true = quotes around every cell),
+                                   Tools.csv.num(value, digits)  a number with fixed digits, '' if there is none
+       Tools.isoDate(d = new Date())  "2026-12-25", Tools.isoStamp(d) "2026-12-25-18-30-05" (file names) – local time.
+                                   Never toISOString().slice(0, 10): that is UTC, after midnight still the day before.
+       Tools.getMedia(constraints) camera/microphone: like getUserMedia, but a failure throws an Error with a text for the
+                                   user in the app's language (message) and code 'unsupported' | 'denied' | 'none' |
+                                   'busy' | 'failed'; it is logged for the diagnostics here. Second parameter: the window
+                                   to ask from (picture-in-picture window). Tools.mediaError(e, 'cam' | 'mic') turns any
+                                   other error of the start (video.play() …) into the same kind of error.
+       Tools.dropFiles(fn, { zone, cls = 'over', paste, when, replaces })  files dropped anywhere on the page → fn([File, …], 'drop').
+                                   zone: element that gets the class cls meanwhile. paste: true (all files) or 'image':
+                                   Ctrl/⌘+V too → fn(files, 'paste'), not in text fields. when: () => false = not now
+                                   (the browser still does not leave the page for the dropped file); an open dialog
+                                   without the zone counts as not now. replaces: files => true = unsaved work would be
+                                   lost, ask first.
        Tools.undoKeys({ undo, redo })  computer keys for the app's undo/redo: Ctrl/⌘+Z → undo, Ctrl/⌘+Shift+Z and
                                    Ctrl+Y → redo. undo/redo are the app's buttons (clicked only while shown and
                                    enabled, they get aria-keyshortcuts) or functions. Not in text fields (they keep
@@ -807,7 +848,7 @@ window.Tools = (function () {
     return out;
   }
   function backupFile() {
-    const day = new Date().toISOString().slice(0, 10);
+    const day = isoDate();
     return new File([JSON.stringify(exportData(), null, 2) + '\n'], `${appId()}-${t('data.file')}-${day}.json`, { type: 'application/json' });
   }
 
@@ -913,6 +954,86 @@ window.Tools = (function () {
       if (t && t.closest && t.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return;
       if (document.querySelector('dialog[open]')) return;
       if (run(opt[which])) { e.preventDefault(); diagLog('keys: ' + which); }
+    });
+  }
+
+  /* ---------- Tables, dates, camera/microphone, dropped files (all described above) ---------- */
+  const csvSep = () => lang === 'en' ? ',' : ';';
+  function csvNum(v, digits) {
+    if (typeof v !== 'number' || !Number.isFinite(v)) return '';
+    const s = digits == null ? String(+v.toPrecision(15)) : v.toFixed(digits);
+    return lang === 'en' ? s : s.replace('.', ',');
+  }
+  function csvText(rows, { sep = csvSep(), quote = false } = {}) {
+    const cell = v => {
+      let s = typeof v === 'number' ? csvNum(v) : String(v == null ? '' : v);
+      if (/^[=+\-@\t\r]./s.test(s) && !/^[+-]?\d+([.,]\d+)?(e[+-]?\d+)?$/i.test(s)) s = "'" + s;
+      return quote || s.includes(sep) || /["\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    };
+    return rows.map(r => r.map(cell).join(sep)).join('\r\n') + '\r\n';
+  }
+  const csvFile = (rows, name, opt) => new File(['\ufeff' + csvText(rows, opt)], name, { type: 'text/csv' });
+
+  const pad2 = n => String(n).padStart(2, '0');
+  const isoDate = (d = new Date()) => `${String(d.getFullYear()).padStart(4, '0')}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  const isoStamp = (d = new Date()) => `${isoDate(d)}-${pad2(d.getHours())}-${pad2(d.getMinutes())}-${pad2(d.getSeconds())}`;
+
+  const MEDIA_CODES = { NotAllowedError: 'denied', SecurityError: 'denied', NotFoundError: 'none', OverconstrainedError: 'none',
+    NotReadableError: 'busy', AbortError: 'busy' };
+  async function getMedia(constraints, win = window) {
+    const kind = constraints && constraints.video ? 'cam' : 'mic', md = win.navigator.mediaDevices;
+    let cause = null, code = 'unsupported';
+    if (md && md.getUserMedia) {
+      try { return await md.getUserMedia(constraints); }
+      catch (e) { cause = e; code = MEDIA_CODES[e && e.name] || 'failed'; }
+    }
+    diagLog((kind === 'cam' ? 'camera' : 'microphone') + ' failed: ' + code, cause || '');
+    const err = new Error(t(`media.${kind}.${code}`, { e: (cause && cause.name) || '?' }), { cause });
+    err.code = code;
+    throw err;
+  }
+  // For a catch around getMedia() and more (video.play() …): the error itself, or one with the general text
+  function mediaError(e, kind = 'cam') {
+    if (e && typeof e.code === 'string') return e;
+    diagLog((kind === 'cam' ? 'camera' : 'microphone') + ' failed: other', e);
+    const err = new Error(t(`media.${kind}.failed`, { e: (e && e.name) || 'Error' }), { cause: e });
+    err.code = 'failed';
+    return err;
+  }
+
+  function dropFiles(fn, { zone = null, cls = 'over', paste = false, when = null, replaces = null } = {}) {
+    const hasFiles = e => !!e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+    const mark = on => { if (zone) zone.classList.toggle(cls, on); };
+    // An open dialog (menu, question …) blocks it, unless the zone is inside
+    const ready = () => (!when || !!when()) && ![...document.querySelectorAll('dialog[open]')].some(d => !(zone && d.contains(zone)));
+    const take = async (files, how) => {
+      diagLog('files ' + how, { count: files.length });
+      if (replaces && replaces(files) && !await confirmAsk(t('drop.replace'), { action: 'replace' })) return;
+      fn(files, how);
+    };
+    document.addEventListener('dragover', e => {
+      if (e.defaultPrevented || !hasFiles(e)) return;
+      e.preventDefault();
+      if (ready()) mark(true); else e.dataTransfer.dropEffect = 'none';
+    });
+    // relatedTarget is empty when the pointer leaves the window
+    document.addEventListener('dragleave', e => { if (!e.relatedTarget) mark(false); });
+    document.addEventListener('drop', e => {
+      mark(false);
+      if (e.defaultPrevented || !hasFiles(e)) return;
+      e.preventDefault();
+      const files = [...e.dataTransfer.files];
+      if (files.length && ready()) take(files, 'drop');
+    });
+    if (!paste) return;
+    const isImage = f => /^image\//.test(f.type) || /\.(heic|heif)$/i.test(f.name);
+    document.addEventListener('paste', e => {
+      if (e.defaultPrevented || !e.clipboardData || !ready()) return;
+      if (e.target.closest && e.target.closest('input, textarea, [contenteditable]:not([contenteditable="false"])')) return;
+      const files = [...e.clipboardData.files].filter(f => paste !== 'image' || isImage(f));
+      if (!files.length) return;
+      e.preventDefault();
+      take(files, 'paste');
     });
   }
 
@@ -1910,6 +2031,7 @@ window.Tools = (function () {
   return {
     $, load, save, remove, toast, undo, confirm: confirmAsk, prompt: promptAsk, esc, icon, copyText, fmt, parseNum, takeSharedFile, takeSharedFiles, takeSharedText, handOff, fileHandle, shortcut, badge, vibrate,
     randomInt, random, uid, clamp, reducedMotion, canShareFile, share, search, fmtSize, download: downloadFile, canvasBlob, undoKeys,
+    csv: { file: csvFile, text: csvText, num: csvNum }, isoDate, isoStamp, getMedia, mediaError, dropFiles,
     audio: { context: audioContext, unlock: audioUnlock, ready: audioReady, tone },
     wakeLock: { hold: wakeHold, release: wakeRelease, active: () => !!wakeSentinel, supported: wakeSupported, reasons: () => [...wakeReasons] },
     i18n, t, lang: () => lang, setLang, locale, onLang, applyI18n, i18nMissing, LANG_KEY,

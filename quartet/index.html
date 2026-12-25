@@ -24,7 +24,7 @@
 <meta name="tool:connect" content="https:">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-kkRhV0h0iyLOGD+ZIbpduyHdhd2q2QdOWTk6ocGc8bM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tysoyarvdaqlgpxkiixs.supabase.co wss://tysoyarvdaqlgpxkiixs.supabase.co https:; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-w15C+LNrt9WolIskBrDFtoa2SNujLYhTPzxLcKPokQ4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tysoyarvdaqlgpxkiixs.supabase.co wss://tysoyarvdaqlgpxkiixs.supabase.co https:; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -365,6 +365,7 @@ textarea.code{min-height:84px;word-break:break-all}
     <li>Wer keine Karten mehr hat, ist raus. Wer am Ende alle Karten hat, gewinnt – bei begrenzter Spieldauer (Menü ☰) gewinnt nach der letzten Runde, wer die meisten Karten hat.</li>
     <li>Beim Vergleich zeigt die Liste alle aufgedeckten Karten mit dem gewählten Wert. Tippe einen Eintrag an, um die ganze Karte dieses Spielers zu sehen.</li>
     <li>Nach jedem Vergleich geht es mit <strong>Weiter</strong> zur nächsten Runde (jeder Mitspieler kann tippen).</li>
+    <li>Am Computer kannst du die ZIP-Datei mit Bildern auch einfach auf die Seite ziehen.</li>
   </ul>
   <h3>Gegen den Computer</h3>
   <p>Kartensatz wählen, Zahl der Gegner einstellen, <strong>Gegen den Computer</strong>. Läuft ohne Internet. Stärke und Tempo des Computers stellst du im Menü (☰) ein: „Leicht“ wählt zufällig, „Schwer“ immer die stärkste Kategorie seiner Karte.</p>
@@ -406,6 +407,7 @@ textarea.code{min-height:84px;word-break:break-all}
     <li>Without cards you are out. Whoever ends up with all cards wins – with a limited game length (menu ☰) whoever holds the most cards after the last round wins.</li>
     <li>In the comparison the list shows every card turned over with the chosen value. Tap an entry to see that player's whole card.</li>
     <li>After each comparison <strong>Next</strong> starts the next round (any player can tap it).</li>
+    <li>On a computer you can also just drag the ZIP file with pictures onto the page.</li>
   </ul>
   <h3>Against the computer</h3>
   <p>Pick a deck, set the number of opponents, <strong>Against the computer</strong>. Works without internet. Set the computer's strength and speed in the menu (☰): “Easy” picks at random, “Hard” always the strongest category of its card.</p>
@@ -518,7 +520,7 @@ textarea.code{min-height:84px;word-break:break-all}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 82d19cf2d87a</p>
+  <p class="footer-version">Version 10660008f99a</p>
   <!-- footer:end -->
 </footer>
 
@@ -1186,14 +1188,12 @@ async function runImport(kind,job){
 const imgDeckPicked=()=>Q.deck($('imgDeck').value)||Q.deck(settings.deck);
 $('btnImgZip').addEventListener('click',()=>$('imgZipIn').click());
 $('btnImgJsonFile').addEventListener('click',()=>$('imgJsonIn').click());
-$('imgZipIn').addEventListener('change',()=>{
-  const f=$('imgZipIn').files[0];$('imgZipIn').value='';
-  if(f)runImport('zip',p=>QI.importZip(f,DECKS,imgDeckPicked(),p));
-});
-$('imgJsonIn').addEventListener('change',async()=>{
-  const f=$('imgJsonIn').files[0];$('imgJsonIn').value='';
-  if(f)runImport('json',async p=>QI.importLinks(await QI.readLinkList(await f.text()),DECKS,imgDeckPicked(),p));
-});
+const importZip=f=>runImport('zip',p=>QI.importZip(f,DECKS,imgDeckPicked(),p));
+const importJson=f=>runImport('json',async p=>QI.importLinks(await QI.readLinkList(await f.text()),DECKS,imgDeckPicked(),p));
+$('imgZipIn').addEventListener('change',()=>{const f=$('imgZipIn').files[0];$('imgZipIn').value='';if(f)importZip(f);});
+$('imgJsonIn').addEventListener('change',()=>{const f=$('imgJsonIn').files[0];$('imgJsonIn').value='';if(f)importJson(f);});
+// Dropped pictures (ZIP): the menu page opens and shows the progress. A JSON list loads from other servers, so it is not taken here
+Tools.dropFiles(files=>{Tools.menu.open('btnImgZip');importZip(files[0]);},{zone:$('btnImgZip'),when:()=>!imgBusy});
 $('btnImgLinks').addEventListener('click',()=>runImport('links',async p=>QI.importLinks(await QI.readLinkList($('imgJson').value),DECKS,imgDeckPicked(),p)));
 QI.load().then(()=>{renderImages();if(view)render(view);});
 

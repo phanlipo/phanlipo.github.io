@@ -22,7 +22,7 @@
 <meta name="tool:share-target" content="image/*, .jpg, .jpeg, .png, .webp, .heic, .heif">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-55vVTuF8l8s7k3wNIypsVQXx394GRGRwXRIBZMlW8Mg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-uj/UU6ox1yNFTlW4LEHxwxOvpk0HZCI7qqf2BuiWtZk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -285,7 +285,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 1683be116a0d</p>
+  <p class="footer-version">Version 04493b83a385</p>
   <!-- footer:end -->
 </footer>
 
@@ -730,9 +730,7 @@ $('btnPick').addEventListener('click',()=>{$('inPick').value='';$('inPick').clic
 $('inCamera').addEventListener('change',e=>addFiles(e.target.files,true));
 $('inPick').addEventListener('change',e=>addFiles(e.target.files,false));
 // Drag & drop onto the drop zone (computer)
-$('btnPick').addEventListener('dragover',e=>{e.preventDefault();$('btnPick').classList.add('over');});
-$('btnPick').addEventListener('dragleave',()=>$('btnPick').classList.remove('over'));
-$('btnPick').addEventListener('drop',e=>{e.preventDefault();$('btnPick').classList.remove('over');if(e.dataTransfer.files.length)addFiles(e.dataTransfer.files,e.dataTransfer.files.length===1);});
+Tools.dropFiles(files=>addFiles(files,files.length===1),{zone:$('btnPick'),paste:'image'});
 // Pages from last time first (Tools.keep), then photos shared to the installed app (Android share menu);
 // a single shared photo opens the crop view
 Tools.takeSharedFiles().then(async files=>{

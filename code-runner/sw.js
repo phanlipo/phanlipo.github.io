@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "code-runner";
-const VERSION = '75e07c727b60';
+const VERSION = '0c4343b27fd8';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",
