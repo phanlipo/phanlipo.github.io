@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="poems.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-5EQi2uZnvqPVWRZMoEjWVt6wBZSXSwI2hxSDdN5Qzuo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-CfHNnvIW7rXS6QewWeHNFTtdT1t0Nz2tHrqdbqKavfI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -121,6 +121,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
       <div class="poem-head">
         <div>
           <h2 id="pTitle" tabindex="-1"></h2>
+          <p class="byline" id="pTr" hidden></p>
           <p class="byline" id="pAuthor"></p>
           <ul class="cats" id="pCats"></ul>
         </div>
@@ -173,6 +174,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <h3>Bedienung</h3>
   <ul>
     <li>Oben nach Anlass wählen (Weihnachten, Jahreszeiten, Abend, Tiere, Lustiges …) oder im Suchfeld nach Titel, Autor oder einem Wort aus dem Gedicht suchen. Ein Tipp auf den Namen über einem Gedicht zeigt alle Gedichte derselben Person. <em>Für Kinder</em> zeigt Gedichte, die sich für Kinder eignen; <em>Zufall</em> öffnet ein zufälliges Gedicht aus der aktuellen Auswahl.</li>
+    <li><em>Russisch</em> zeigt russische Gedichte im Original (kyrillisch), die Übersetzung des Titels steht dabei; sie lassen sich auch mit deutschen Namen suchen (z. B. „Puschkin“). Vorgelesen werden sie nur mit einer russischen Stimme des Geräts, die KI-Stimmen lesen hier Deutsch und Englisch.</li>
     <li>Mit dem Stern merkst du ein Gedicht als Favorit; <em>Favoriten</em> zeigt nur diese.</li>
     <li><em>Vorlesen</em> liest Titel, Autor und das Gedicht Zeile für Zeile vor; die gerade gelesene Zeile ist farbig markiert, zwischen den Strophen gibt es eine kleine Pause. Tempo und Stimme stellst du im Menü unter <em>Einstellungen › Sprachausgabe</em> ein – für Kinder ist ein Tempo um 80 % gut zum Mitlesen.</li>
     <li>Die Schriftgröße lässt sich im Menü vergrößern, damit Kinder mitlesen können. Passt eine Verszeile nicht in die Breite, geht sie eingerückt weiter – so siehst du auch auf dem Handy, wo ein neuer Vers beginnt.</li>
@@ -187,6 +189,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <h3>How to use</h3>
   <ul>
     <li>Pick an occasion at the top (Christmas, seasons, evening, animals, funny …) or search for a title, an author or a word from the poem. Tapping the name above a poem shows all poems by the same poet. <em>For kids</em> shows poems that suit children; <em>Random</em> opens a random poem of the current selection.</li>
+    <li><em>Russian</em> shows Russian poems in the original (Cyrillic) with a translation of the title; you can also search for the names in Latin letters (e.g. “Pushkin”). They are read aloud only with a Russian voice of the device, the AI voices here read German and English.</li>
     <li>The star marks a poem as a favourite; <em>Favourites</em> shows only those.</li>
     <li><em>Read aloud</em> reads the title, the author and the poem line by line; the line being read is highlighted, with a short pause between stanzas. Set speed and voice in the menu under <em>Settings › Speech output</em> – for children a speed of about 80 % is good to follow along.</li>
     <li>The text size can be raised in the menu so children can read along. A verse too long for the screen continues indented – so even on a phone you can see where a new verse begins.</li>
@@ -234,7 +237,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 9409293c2db1</p>
+  <p class="footer-version">Version 5b5d7a99f1a4</p>
   <!-- footer:end -->
 </footer>
 
@@ -249,12 +252,12 @@ Tools.i18n({
   de:{
     'cat.all':'Alle','cat.fav':'Favoriten','cat.kinder':'Für Kinder','cat.weihnachten':'Weihnachten','cat.winter':'Winter',
     'cat.fruehling':'Frühling','cat.ostern':'Ostern','cat.sommer':'Sommer','cat.herbst':'Herbst','cat.abend':'Abend & Nacht',
-    'cat.natur':'Natur','cat.tiere':'Tiere','cat.lustig':'Lustig','cat.ballade':'Balladen',
+    'cat.natur':'Natur','cat.tiere':'Tiere','cat.lustig':'Lustig','cat.ballade':'Balladen','cat.russisch':'Russisch',
     trad:'Volksgut',count:'{n} Gedichte',count1:'1 Gedicht',noFav:'Noch keine Favoriten. Tippe bei einem Gedicht auf den Stern.',
     noMatch:'Kein Gedicht passt zur Suche.',excerpt:'Auszug',read:'Vorlesen',stop:'Stopp',by:'von',
     noSpeech:'Dieser Browser kann nicht vorlesen.',reading:'Liest vor … Zeile {i} von {n}',done:'Fertig vorgelesen.',
     favAdded:'Als Favorit gemerkt',favRemoved:'Aus den Favoriten entfernt',copied:'Gedicht kopiert',copyFail:'Kopieren nicht möglich',
-    favOf:'Favorit: {t}',lines:'{n} Zeilen',lines1:'1 Zeile',inEnglish:'Englisch',authorAll:'Alle Gedichte von {a}',
+    favOf:'Favorit: {t}',lines:'{n} Zeilen',lines1:'1 Zeile','in.en':'Englisch','in.ru':'Russisch',noRussian:'Auf diesem Gerät fehlt eine russische Stimme. Du kannst sie in den Einstellungen des Geräts nachladen.',authorAll:'Alle Gedichte von {a}',
     'mcp.open':'Gedicht geöffnet','mcp.read':'Vorlesen','mcp.fav':'Favorit geändert'
   },
   en:{
@@ -265,20 +268,21 @@ Tools.i18n({
     follow:'Scroll along while reading',
     'cat.all':'All','cat.fav':'Favourites','cat.kinder':'For kids','cat.weihnachten':'Christmas','cat.winter':'Winter',
     'cat.fruehling':'Spring','cat.ostern':'Easter','cat.sommer':'Summer','cat.herbst':'Autumn','cat.abend':'Evening & night',
-    'cat.natur':'Nature','cat.tiere':'Animals','cat.lustig':'Funny','cat.ballade':'Ballads',
+    'cat.natur':'Nature','cat.tiere':'Animals','cat.lustig':'Funny','cat.ballade':'Ballads','cat.russisch':'Russian',
     trad:'Traditional',count:'{n} poems',count1:'1 poem',noFav:'No favourites yet. Tap the star on a poem.',
     noMatch:'No poem matches the search.',excerpt:'Excerpt',read:'Read aloud',stop:'Stop',by:'by',
     noSpeech:'This browser cannot read aloud.',reading:'Reading … line {i} of {n}',done:'Finished reading.',
     favAdded:'Kept as a favourite',favRemoved:'Removed from favourites',copied:'Poem copied',copyFail:'Copying is not possible',
-    favOf:'Favourite: {t}',lines:'{n} lines',lines1:'1 line',inEnglish:'English',authorAll:'All poems by {a}',
+    favOf:'Favourite: {t}',lines:'{n} lines',lines1:'1 line','in.en':'English','in.ru':'Russian',noRussian:'This device has no Russian voice. You can add one in the settings of the device.',authorAll:'All poems by {a}',
     'mcp.open':'Poem opened','mcp.read':'Reading aloud','mcp.fav':'Favourite changed'
   }
 });
 const t=Tools.t, $=Tools.$;
 const POEMS=window.POEMS||[];
 const byId=new Map(POEMS.map(p=>[p.id,p]));
-// Order of the category chips; "all" and "fav" are filters, the rest are keys of poem.cats
-const CATS=['all','fav','kinder','weihnachten','winter','fruehling','ostern','sommer','herbst','abend','natur','tiere','lustig','ballade'];
+// Order of the category chips; "all", "fav" and "russisch" (by language) are filters, the rest are keys of poem.cats
+const CATS=['all','fav','kinder','weihnachten','winter','fruehling','ostern','sommer','herbst','abend','natur','tiere','lustig','ballade','russisch'];
+const FILTERS=['all','fav','russisch'];
 
 /* ---------- Stored data ---------- */
 const LS_FAV='poems.favorites.v1', LS_SET='poems.settings.v1';
@@ -292,17 +296,21 @@ const saveSettings=()=>Tools.save(LS_SET,settings);
 let query='';
 let current=null;          // poem shown
 const wide=()=>matchMedia('(min-width:861px)').matches;
-const author=p=>p.author||t('trad');
+// Foreign poems keep their title; tr = its translation, authorEn = the English spelling of a Russian name
+const authorName=p=>Tools.lang()==='en'&&p.authorEn||p.author;
+const author=p=>authorName(p)||t('trad');
+const translated=p=>p.tr?p.tr[Tools.lang()]||p.tr.de:'';
 // Length shown in the list: number of verses (empty lines between stanzas do not count)
 const lineCount=new Map(POEMS.map(p=>[p.id,p.text.split('\n').filter(l=>l.trim()).length]));
 const lengthText=p=>{ const n=lineCount.get(p.id); return n===1?t('lines1'):t('lines',{n:Tools.fmt(n,0)}); };
-const searchText=new Map(POEMS.map(p=>[p.id,Tools.search.norm([p.title,p.author,p.text].join(' '))]));
+const searchText=new Map(POEMS.map(p=>[p.id,Tools.search.norm([p.title,p.author,p.authorEn,p.authorOrig,p.tr&&p.tr.de,p.tr&&p.tr.en,p.text].filter(Boolean).join(' '))]));
 
 function filtered(){
   const words=Tools.search.words(query);
   return POEMS.filter(p=>{
     if(settings.cat==='fav'&&!favs.has(p.id)) return false;
-    if(settings.cat!=='all'&&settings.cat!=='fav'&&!p.cats.includes(settings.cat)) return false;
+    if(settings.cat==='russisch'&&p.lang!=='ru') return false;
+    if(!FILTERS.includes(settings.cat)&&!p.cats.includes(settings.cat)) return false;
     return Tools.search.matches(searchText.get(p.id),words);
   });
 }
@@ -321,7 +329,7 @@ $('cats').addEventListener('click',e=>{
 function renderList(){
   const list=filtered();
   $('list').innerHTML=list.map(p=>`<li${current&&current.id===p.id?' class="current"':''}>
-    <button type="button" class="open" data-id="${p.id}"${current&&current.id===p.id?' aria-current="true"':''}><span class="name">${Tools.esc(p.title)}</span><span class="meta">${Tools.esc(author(p))}<span class="len"> · ${Tools.esc(lengthText(p))}</span>${p.lang==='en'?`<span class="lang" title="${Tools.esc(t('inEnglish'))}">EN</span>`:''}</span></button>
+    <button type="button" class="open" data-id="${p.id}"${current&&current.id===p.id?' aria-current="true"':''}><span class="name"${p.lang==='de'?'':` lang="${p.lang}"`}>${Tools.esc(p.title)}</span><span class="meta">${p.tr?`${Tools.esc(translated(p))} · `:''}${Tools.esc(author(p))}<span class="len"> · ${Tools.esc(lengthText(p))}</span>${p.lang==='de'?'':`<span class="lang" title="${Tools.esc(t('in.'+p.lang))}">${p.lang.toUpperCase()}</span>`}</span></button>
     <button type="button" class="btn icon fav" data-fav="${p.id}" aria-pressed="${favs.has(p.id)}" aria-label="${Tools.esc(t('favOf',{t:p.title}))}" title="${Tools.esc(t('favOf',{t:p.title}))}">${Tools.icon('star')}</button></li>`).join('');
   const empty=!list.length;
   $('empty').hidden=!empty;
@@ -365,8 +373,9 @@ function renderPoem(){
   const p=current;
   $('pTitle').textContent=p.title;
   $('pTitle').lang=p.lang;
-  const all=Tools.esc(t('authorAll',{a:p.author}));
-  $('pAuthor').innerHTML=p.author?`<button type="button" class="author-link" id="btnAuthor" aria-label="${all}" title="${all}">${Tools.esc(p.author)}</button>${p.life?` (${Tools.esc(p.life)})`:''}`:Tools.esc(t('trad'));
+  $('pTr').hidden=!p.tr; $('pTr').textContent=translated(p);
+  const all=Tools.esc(t('authorAll',{a:authorName(p)}));
+  $('pAuthor').innerHTML=p.author?`<button type="button" class="author-link" id="btnAuthor" aria-label="${all}" title="${all}">${Tools.esc(authorName(p))}</button>${p.life?` (${Tools.esc(p.life)})`:''}`:Tools.esc(t('trad'));
   $('pCats').innerHTML=p.cats.map(c=>`<li>${Tools.esc(t('cat.'+c))}</li>`).join('');
   const text=$('pText');
   text.lang=p.lang;
@@ -403,7 +412,7 @@ $('btnBack').addEventListener('click',()=>{ if(history.state&&history.state.poem
 // Tapping the author: all their poems (category "All", the name in the search field), on a phone back in the list
 $('pAuthor').addEventListener('click',e=>{
   if(!e.target.closest('#btnAuthor')||!current) return;
-  query=current.author; $('q').value=query;
+  query=authorName(current); $('q').value=query;
   settings.cat='all'; saveSettings();
   for(const o of $('cats').querySelectorAll('button'))o.setAttribute('aria-pressed',String(o.dataset.cat==='all'));
   Tools.diag.log('author list',{id:current.id});
@@ -450,11 +459,12 @@ SpeechUI.adopt({de:settings.voiceDe,en:settings.voiceEn});
 SpeechUI.settings($('speechSet'),{ai:'tts-worker.js'});
 const speech=SpeechUI.reader({worker:'tts-worker.js',notify:(msg,err)=>{ if(err) speechStatus(msg,true); else Tools.toast(msg); }});
 SpeechUI.onChange(()=>renderRead());
+if(hasSpeech&&speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged',()=>renderRead());
 
 let reading=null;   // { poem, items, i }
 function readItems(p){
   const items=[{text:p.title,el:$('pTitle'),pause:.35}];
-  if(p.author) items.push({text:`${p.lang==='en'?'by':'von'} ${p.author}`,el:$('pAuthor'),pause:.7});
+  if(p.author) items.push({text:p.authorOrig||`${p.lang==='en'?'by':'von'} ${p.author}`,el:$('pAuthor'),pause:.7});
   for(const st of $('pText').querySelectorAll('.stanza')){
     const lines=[...st.querySelectorAll('.line')].filter(l=>/[\p{L}\p{N}]/u.test(l.textContent));
     lines.forEach((l,k)=>items.push({text:l.textContent,el:l,pause:k===lines.length-1?.65:0}));
@@ -478,10 +488,16 @@ function renderRead(){
   // No device voices and no AI voice chosen: nothing can read
   const none=!on&&!!current&&!voiceFor(current);
   $('btnRead').disabled=none;
-  if(none) speechStatus(t('noSpeech'),true);
+  if(none) speechStatus(noVoice(current),true);
+  else if(missingVoice) speechStatus('');
+  missingVoice=none;
 }
+let missingVoice=false;   // the status line says that no voice can read the poem shown
+const noVoice=p=>t(hasSpeech&&p.lang==='ru'?'noRussian':'noSpeech');
 // The voice for a poem (shared setting): null if nothing can read it here
 function voiceFor(p){
+  // Russian: only voices of the device (the shared setting has German and English). An empty list may still be loading.
+  if(p.lang==='ru') return hasSpeech&&(Speech.browserVoices('ru').length||!speechSynthesis.getVoices().length)?Speech.parse(''):null;
   const v=Speech.parse(SpeechUI.get()[p.lang==='en'?'en':'de']);
   return v.engine==='browser'&&!hasSpeech?null:v;
 }
@@ -490,7 +506,7 @@ async function startReading(p=current){
   stopReading();
   if(current!==p) openPoem(p.id,{focus:false});
   const v=voiceFor(p);
-  if(!v){ speechStatus(t('noSpeech'),true); return false; }
+  if(!v){ speechStatus(noVoice(p),true); return false; }
   const items=readItems(p);
   const r=reading={poem:p,items,i:0};
   Tools.diag.log('read start',{id:p.id,lines:items.length,engine:v.engine});
@@ -533,19 +549,20 @@ Tools.diag.info(()=>({poems:POEMS.length,favourites:favs.size,category:settings.
   reading:!!reading,speech:hasSpeech?speechSynthesis.getVoices().length+' voices':'missing',voiceDe:Speech.parse(SpeechUI.get().de).engine,voiceEn:Speech.parse(SpeechUI.get().en).engine,size:settings.size,rate:SpeechUI.get().rate}));
 
 /* ---------- WebMCP ---------- */
-const CAT_KEYS=CATS.filter(c=>c!=='all'&&c!=='fav');
-const info=p=>({id:p.id,title:p.title,author:p.author||'traditional',language:p.lang,categories:p.cats,favorite:favs.has(p.id)});
+const CAT_KEYS=CATS.filter(c=>!FILTERS.includes(c));
+const info=p=>({id:p.id,title:p.title,...(p.tr?{title_translated:p.tr.en}:{}),author:p.authorEn||p.author||'traditional',language:p.lang,categories:p.cats,favorite:favs.has(p.id)});
 Tools.mcp.register({
   name:'list_poems',title:'List poems',readOnly:true,
   description:'Lists the public domain poems of the app with id, title, author, language, categories and whether the user marked them as favourite. Optionally filtered by category, favourites or a search over title, author and text. Does not change the view.',
   inputSchema:{type:'object',properties:{
     category:{type:'string',enum:CAT_KEYS,description:'Only poems of this category (kinder = suitable for children, weihnachten = Christmas, fruehling = spring, ostern = Easter, sommer = summer, herbst = autumn, abend = evening and night, natur = nature, tiere = animals, lustig = funny, ballade = ballads).'},
+    language:{type:'string',enum:['de','en','ru'],description:'Only poems in this language (German, English, Russian).'},
     favorites_only:{type:'boolean',description:'Only poems marked as favourite.'},
     query:{type:'string',maxLength:100,description:'Words that must all appear in title, author or text.'}
   },additionalProperties:false},
-  execute:({category,favorites_only,query:q=''})=>{
+  execute:({category,language,favorites_only,query:q=''})=>{
     const words=Tools.search.words(q);
-    return {poems:POEMS.filter(p=>(!category||p.cats.includes(category))&&(!favorites_only||favs.has(p.id))&&Tools.search.matches(searchText.get(p.id),words)).map(info)};
+    return {poems:POEMS.filter(p=>(!category||p.cats.includes(category))&&(!language||p.lang===language)&&(!favorites_only||favs.has(p.id))&&Tools.search.matches(searchText.get(p.id),words)).map(info)};
   }
 });
 Tools.mcp.register({
@@ -570,7 +587,7 @@ Tools.mcp.register({
     const p=id?byId.get(id):current;
     if(!p) throw new Error(id?'Unknown poem id: '+id:'No poem is shown – pass an id.');
     const v=voiceFor(p);
-    if(!v) throw new Error('This browser has no speech synthesis.');
+    if(!v) throw new Error(hasSpeech?'This device has no voice for the language of the poem.':'This browser has no speech synthesis.');
     // Agents never start a download: only the user does that (Tools.confirm in SpeechUI after a tap)
     if(v.engine!=='browser'&&!await Speech.downloaded(v.engine,v.voice)) throw new Error('The chosen AI voice is not downloaded yet – the user has to start reading once.');
     startReading(p);
