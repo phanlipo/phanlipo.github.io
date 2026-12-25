@@ -22,7 +22,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can play notes, play, pause or seek the loaded song, change its tempo and read details about it.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-QVP1DKtHSXmnVpO+Zuh1nzbvnibXJ7SxlHXHN4fvYv8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-YnheyF81toTXsPoKsWClAweoftC51NNLuAQImfZMNRo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -261,7 +261,7 @@ main{display:flex;flex-direction:column}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 1102783e5125</p>
+  <p class="footer-version">Version 937a2c16b96b</p>
   <!-- footer:end -->
 </footer>
 
@@ -695,12 +695,12 @@ function loadBytes(buf,name,opts={}){
 async function openFile(file){
   if(!file)return;
   Tools.diag.log('file chosen',{bytes:file.size,type:file.type||'?'});
-  if(file.size>MAX_FILE){Tools.toast(t('errTooBig'));return;}
+  if(file.size>MAX_FILE){Tools.failed(t('errTooBig'));return;}
   try{loadBytes(await file.arrayBuffer(),file.name||'MIDI');}
   catch(e){
     const code=e instanceof MidiError?e.code:'broken';
     Tools.diag.log('midi failed',{code,error:String(e)});
-    Tools.toast(t({notMidi:'errNotMidi',noNotes:'errNoNotes',tooBig:'errTooBig'}[code]||'errBroken'));
+    Tools.failed(t({notMidi:'errNotMidi',noNotes:'errNoNotes',tooBig:'errTooBig'}[code]||'errBroken'));
   }
 }
 function closeSong(){
@@ -889,7 +889,7 @@ try{
     try{
       const b=atob(hashSong[1].replace(/-/g,'+').replace(/_/g,'/'));
       loadOwn(JSON.parse(new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0)))),{quiet:true});
-    }catch(e){Tools.diag.log('song link failed',{error:String(e)});Tools.toast(t('errLink'));renderAll();}
+    }catch(e){Tools.diag.log('song link failed',{error:String(e)});Tools.failed(t('errLink'));renderAll();}
   }
   else if(asked&&Object.hasOwn(DEMOS,asked)){loadDemo(asked,{quiet:true});Tools.diag.log('song from link',{song:asked});}
   else if(saved&&saved.own)loadOwn(saved.own,{quiet:true});
@@ -899,7 +899,7 @@ try{
 }catch(e){Tools.diag.log('saved song failed',{error:String(e)});Tools.remove(LS_SONG);song=null;renderAll();}
 resize();
 requestAnimationFrame(frame);
-if(!(window.AudioContext||window.webkitAudioContext))Tools.toast(t('noAudio'));
+if(!(window.AudioContext||window.webkitAudioContext))Tools.failed(t('noAudio'));
 // MIDI files shared to the installed app (Android share menu)
 Tools.takeSharedFile().then(f=>{if(f){Tools.diag.log('shared file');openFile(f);}});
 Tools.onLang(()=>{renderAll();});

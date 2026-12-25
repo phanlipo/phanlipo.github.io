@@ -22,7 +22,7 @@
 <meta name="tool:cloud" content="expenses: Abrechnung | Settlement (all)">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-KxtBA7snVi0z+HBy18QErFiQLz6k3ZRV2oBP9Xbzo84='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tysoyarvdaqlgpxkiixs.supabase.co wss://tysoyarvdaqlgpxkiixs.supabase.co; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-2aDiLVvUqxUbGrk9rzGPnKo0SsctKkOxbtlSleNtFRc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tysoyarvdaqlgpxkiixs.supabase.co wss://tysoyarvdaqlgpxkiixs.supabase.co; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -235,7 +235,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version a70efcd06a26</p>
+  <p class="footer-version">Version c5b969e0387b</p>
   <!-- footer:end -->
 </footer>
 
@@ -255,11 +255,11 @@ Tools.i18n({
     errName:'Bitte einen Namen eingeben.',errDup:'„{name}“ ist schon dabei.',errAmount:'Bitte einen Betrag über 0 eingeben (höchstens 1.000.000).',
     errTitle:'Bitte eintragen, wofür das Geld war.',errDate:'Bitte ein Datum wählen.',errWith:'Bitte mindestens eine Person ankreuzen.',
     errParts:'Die Anteile ergeben zusammen nicht den Betrag.',errSame:'Bitte zwei verschiedene Personen wählen.',errCurrency:'Bitte ein Währungszeichen eingeben.',
-    errInUse:'{name} kommt noch in Ausgaben vor und kann nicht entfernt werden.',
+    errInUse:'{name} steht noch in Ausgaben',
     personDel:'{name} entfernt',entryDel:'„{title}“ gelöscht',saved:'Gespeichert',
     rename:'Neuer Name für {name}:',renameL:'{name} umbenennen',deleteL:'{name} löschen',noPeople:'Noch keine Personen.',
     clearQ:'Alle {n} Einträge löschen und neu anfangen? Die Namen bleiben.',cleared:'Neue Abrechnung begonnen',
-    copied:'Ausgleich kopiert',copyFail:'Kopieren hat nicht geklappt.',copyHead:'Kosten teilen – wer zahlt wem?',copyNone:'Alles ausgeglichen.',
+    copied:'Ausgleich kopiert',copyHead:'Kosten teilen – wer zahlt wem?',copyNone:'Alles ausgeglichen.',
     csvName:'kosten-teilen',csvDate:'Datum',csvTitle:'Wofür',csvPayer:'Bezahlt von',csvAmount:'Betrag',csvTransfer:'Geld gegeben an {to}',csvBal:'Saldo',
     'mcp.expense':'Ausgabe eingetragen','mcp.payment':'Zahlung eingetragen'},
   en:{title:'Split Costs',sub:'Who paid what – and who pays whom?',setupH:'Who is in?',name:'Name',addPerson:'Add person',
@@ -278,11 +278,11 @@ Tools.i18n({
     errName:'Please enter a name.',errDup:'“{name}” is already in.',errAmount:'Please enter an amount above 0 (at most 1,000,000).',
     errTitle:'Please enter what the money was for.',errDate:'Please choose a date.',errWith:'Please tick at least one person.',
     errParts:'The shares do not add up to the amount.',errSame:'Please choose two different people.',errCurrency:'Please enter a currency sign.',
-    errInUse:'{name} still appears in expenses and cannot be removed.',
+    errInUse:'{name} is still part of expenses',
     personDel:'{name} removed',entryDel:'“{title}” deleted',saved:'Saved',
     rename:'New name for {name}:',renameL:'Rename {name}',deleteL:'Delete {name}',noPeople:'No people yet.',
     clearQ:'Delete all {n} entries and start over? The names stay.',cleared:'New settlement started',
-    copied:'Settlement copied',copyFail:'Copying did not work.',copyHead:'Split costs – who pays whom?',copyNone:'All settled.',
+    copied:'Settlement copied',copyHead:'Split costs – who pays whom?',copyNone:'All settled.',
     csvName:'split-costs',csvDate:'Date',csvTitle:'What for',csvPayer:'Paid by',csvAmount:'Amount',csvTransfer:'Money given to {to}',csvBal:'Balance',
     'mcp.expense':'expense added','mcp.payment':'payment added'}
 });
@@ -570,7 +570,7 @@ function settleText(){
 }
 $('btnCopy').addEventListener('click',async()=>{
   const ok=await Tools.copyText(settleText());
-  Tools.toast(t(ok?'copied':'copyFail'));
+  Tools.copied(ok,t('copied'));
   Tools.diag.log('settlement copied',{ok,transfers:S.settle(data).length});
 });
 

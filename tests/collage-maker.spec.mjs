@@ -411,7 +411,7 @@ test.describe('HEIC decoder cannot load', () => {
   test('clear message, nothing added', async ({ page, context }) => {
     await context.route('**/assets/vendor/libheif/**', r => r.abort());
     await page.setInputFiles('#inPick', { name: 'IMG_0002.HEIC', mimeType: 'image/heic', buffer: readFileSync(new URL('./fixtures/photo.heic', import.meta.url)) });
-    await expect(page.locator('#toast')).toContainText('HEIC-Foto „IMG_0002.HEIC“ ließ sich nicht öffnen');
+    await expect(page.locator('#message')).toContainText('HEIC-Foto „IMG_0002.HEIC“ ließ sich nicht öffnen');
     await expect(page.locator('#setup')).toBeVisible();
   });
 });
@@ -419,7 +419,7 @@ test.describe('HEIC decoder cannot load', () => {
 test('not an image: message, the others are added', async ({ page }) => {
   await page.setInputFiles('#inPick', [{ name: 'notes.png', mimeType: 'image/png', buffer: Buffer.from('not a picture') }, ...photos(2)]);
   await expect(page.locator('#collage > button')).toHaveCount(2);
-  await expect(page.locator('#toast')).toContainText('„notes.png“ ließ sich nicht öffnen.');
+  await expect(page.locator('#message')).toContainText('„notes.png“ ließ sich nicht öffnen.');
   await expect(page.locator('#addInfo2')).toHaveText('2 Bilder hinzugefügt.');
 });
 

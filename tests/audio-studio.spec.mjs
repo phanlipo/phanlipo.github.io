@@ -189,7 +189,7 @@ test('mono mixes both channels; whole file selected → keep and cut refuse', as
   await page.goto(URL_);
   await open(page);
   await page.click('#btnKeep');
-  await expect(page.locator('#toast')).toHaveText('Dann bliebe nichts übrig – erst einen Bereich auswählen.');
+  await expect(page.locator('#toast')).toHaveText('Dann bliebe nichts – erst auswählen.');
   await page.click('#btnMono');
   await expect(page.locator('#fileInfo')).toContainText('Mono, 48,0 kHz');
   await expect(page.locator('#btnMono')).toBeDisabled();

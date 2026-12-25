@@ -617,7 +617,7 @@ test('microphone not allowed: message, nothing is sent', async ({ page: a, brows
   await invite(a, b);
   await a.evaluate(() => { window.__denyMic = true; });
   await a.locator('#btnTalk').click();
-  await expect(a.locator('#toast')).toHaveText('Kein Zugriff auf das Mikrofon. In den Website-Einstellungen des Browsers erlauben und nochmal versuchen.');
+  await expect(a.locator('#message')).toHaveText('Kein Zugriff auf das Mikrofon. In den Website-Einstellungen des Browsers erlauben und nochmal versuchen.');
   await expect(a.locator('#btnTalk')).toHaveAttribute('data-state', 'off');
   await expect(b.locator('#talking')).toHaveText('');
   expect(problems).toEqual([]);

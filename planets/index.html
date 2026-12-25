@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="planets.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-HOpPA14utCbZ3gPRYDa+NRzvFFLnWRxNaJ4txG+BU+c='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-l6y7vSzKqcrZlFKeFZtbRy8bpm/x+FL+iIJUbrJmHRY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -297,7 +297,7 @@ main{display:flex;flex-direction:column}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version e54bbfcbade0</p>
+  <p class="footer-version">Version e72fc1afaa31</p>
   <!-- footer:end -->
 </footer>
 
@@ -920,7 +920,7 @@ cv.addEventListener('click',e=>{
    deviceorientationabsolute (alpha counts anticlockwise from north). No data within 3 s: give up with a note. */
 const orient={on:false,heading:null,handler:null,ev:'',got:false,timer:0,frame:0};
 function orientStart(){
-  if(!('DeviceOrientationEvent' in window)){ Tools.toast(t('orientNone')); Tools.diag.log('orientation: not supported'); return; }
+  if(!('DeviceOrientationEvent' in window)){ Tools.failed(t('orientNone')); Tools.diag.log('orientation: not supported'); return; }
   const go=()=>{
     orient.ev='ondeviceorientationabsolute' in window?'deviceorientationabsolute':'deviceorientation';
     orient.handler=e=>{
@@ -936,11 +936,11 @@ function orientStart(){
     window.addEventListener(orient.ev,orient.handler);
     orient.on=true; orient.got=false;
     Tools.diag.log('orientation: start',{event:orient.ev});
-    orient.timer=setTimeout(()=>{ if(orient.on&&!orient.got){ orientStop(); Tools.toast(t('orientNone')); Tools.diag.log('orientation: no data'); } },3000);
+    orient.timer=setTimeout(()=>{ if(orient.on&&!orient.got){ orientStop(); Tools.failed(t('orientNone')); Tools.diag.log('orientation: no data'); } },3000);
     renderControls();
   };
   if(typeof DeviceOrientationEvent.requestPermission==='function'){
-    DeviceOrientationEvent.requestPermission().then(r=>{ if(r==='granted')go(); else { Tools.toast(t('orientDenied')); Tools.diag.log('orientation: denied'); } })
+    DeviceOrientationEvent.requestPermission().then(r=>{ if(r==='granted')go(); else { Tools.failed(t('orientDenied')); Tools.diag.log('orientation: denied'); } })
       // Chrome has requestPermission too but may reject it without asking; then just listen (no data → note after 3 s)
       .catch(e=>{ Tools.diag.log('orientation: permission request failed',{error:e&&e.name}); go(); });
   } else go();
@@ -1015,7 +1015,7 @@ function setPlace(lat,lon){
   save(); cache=null; render();
 }
 function locate(tap){
-  if(!('geolocation' in navigator)){ geo.state='none'; renderPlace(); if(tap)Tools.toast(t('geoNo')); return; }
+  if(!('geolocation' in navigator)){ geo.state='none'; renderPlace(); if(tap)Tools.failed(t('geoNo')); return; }
   geo.state='asking'; renderPlace();
   if(!tap&&!settings.geoAsked){ settings.geoAsked=true; save(); }
   navigator.geolocation.getCurrentPosition(p=>{
@@ -1027,7 +1027,7 @@ function locate(tap){
   },err=>{
     Tools.diag.log('geolocation: failed',{code:err.code,tap});
     geo.state=err.code===1?'denied':'fail'; renderPlace();
-    if(tap)Tools.toast(t('geoFail'));
+    if(tap)Tools.failed(t('geoFail'));
   },{maximumAge:600000,timeout:15000});
 }
 async function autoLocate(){

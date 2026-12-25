@@ -26,7 +26,7 @@
 <meta name="referrer" content="no-referrer">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-b29IR8uFpaoMQbdNjUNt0rgoKdOTaF1c7vb0VrSa2oM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream: https:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-8EqLMFUdL+9qxVintq13sefpxljDv/288YhKLiDfRJg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream: https:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -302,7 +302,7 @@ main>*{min-width:0}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version f05f94ae7720</p>
+  <p class="footer-version">Version 0352c777e0be</p>
   <!-- footer:end -->
 </footer>
 
@@ -318,7 +318,7 @@ Tools.i18n({
     favList:'Favoriten',ownList:'Eigene Sender',allGroups:'Alle Kategorien',groupPick:'Kategorie wählen',groupFind:'Kategorie suchen',groupNone:'Keine Kategorie gefunden.',groupCount1:'1 Eintrag',groupCount:'{n} Einträge',chan1:'1 Sender',noGroup:'Ohne Kategorie',
     noMatch:'Kein Sender passt zur Suche.',noChannels:'Diese Liste hat keine Sender.',noFavs:'Noch keine Favoriten – den Stern neben einem Sender antippen.',
     more:'Weitere {n} zeigen',playSr:'Abspielen:',favL:'Favorit: {name}',delL:'„{name}“ löschen',refreshL:'„{name}“ aktualisieren',renameL:'„{name}“ umbenennen',
-    removed:'„{name}“ entfernt',renameQ:'Neuer Name',added:'{n} Sender hinzugefügt',chAdded:'Sender hinzugefügt',isStream:'Die Adresse ist ein einzelner Stream – als eigener Sender hinzugefügt.',
+    removed:'„{name}“ entfernt',renameQ:'Neuer Name',added:'{n} Sender hinzugefügt',chAdded:'Sender hinzugefügt',isStream:'Einzelner Stream als Sender gespeichert',
     plMetaUrl:'{n} Sender · {host}',plMetaFile:'{n} Sender · Datei',plMetaOwn:'{n} Sender · von Hand',noLists:'Noch keine Playlist.',
     favOn:'Als Favorit gemerkt',favOff:'Aus den Favoriten entfernt',
     stConnect:'Verbinde mit „{name}“ …',stLive:'Läuft',stPaused:'Pausiert',stBuffer:'Lädt …',stStopped:'Angehalten',stTap:'Antippen zum Abspielen',
@@ -345,7 +345,7 @@ Tools.i18n({
     favList:'Favourites',ownList:'Own channels',allGroups:'All categories',groupPick:'Choose a category',groupFind:'Search categories',groupNone:'No category found.',groupCount1:'1 entry',groupCount:'{n} entries',chan1:'1 channel',noGroup:'No category',
     noMatch:'No channel matches the search.',noChannels:'This list has no channels.',noFavs:'No favourites yet – tap the star next to a channel.',
     more:'Show {n} more',playSr:'Play:',favL:'Favourite: {name}',delL:'Delete “{name}”',refreshL:'Refresh “{name}”',renameL:'Rename “{name}”',
-    removed:'“{name}” removed',renameQ:'New name',added:'{n} channels added',chAdded:'Channel added',isStream:'The address is a single stream – added as your own channel.',
+    removed:'“{name}” removed',renameQ:'New name',added:'{n} channels added',chAdded:'Channel added',isStream:'Single stream saved as a channel',
     plMetaUrl:'{n} channels · {host}',plMetaFile:'{n} channels · file',plMetaOwn:'{n} channels · by hand',noLists:'No playlist yet.',
     favOn:'Kept as a favourite',favOff:'Removed from favourites',
     stConnect:'Connecting to “{name}” …',stLive:'Playing',stPaused:'Paused',stBuffer:'Loading …',stStopped:'Stopped',stTap:'Tap to play',
@@ -527,7 +527,7 @@ async function openFile(f){
   }catch(x){
     Tools.diag.log('file failed',{code:x.code||x.name});
     err.textContent=errText(x);
-    if(!err.getClientRects().length)Tools.toast(err.textContent);   // dropped while the form is closed in the menu
+    if(!err.getClientRects().length)Tools.failed(err.textContent);   // dropped while the form is closed in the menu
   }
 }
 $('fileIn').addEventListener('change',()=>{ const f=$('fileIn').files[0]; $('fileIn').value=''; openFile(f); });

@@ -21,7 +21,7 @@
 <meta name="tool:shortcuts" content="start: player-play: Fahrt starten | Start ride">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-hxjr0O16NTUZwCS5R9pOQVyRVQFXCztpquWznLWEvw8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-zXUGlxUHwnKHKg3Qrl2Dt+pOHXt6AmDmOl+73y+v1r8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -243,7 +243,7 @@ body.stage>main{padding-block-end:var(--edge-b)}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 278d322466c7</p>
+  <p class="footer-version">Version 877708b49c9b</p>
   <!-- footer:end -->
 </footer>
 
@@ -433,7 +433,7 @@ function onErr(e){
       if(!rec.n){ rec=null; saveRec(); }
       else{ change(()=>{ rec.state='pause'; }); rec.last=null; saveRec(); }
     }
-    Tools.toast(t('st.denied')); render(); return;
+    Tools.failed(t('st.denied')); render(); return;
   }
   status='err'; render();
 }
@@ -447,7 +447,7 @@ function tick(){
 
 function startRide(){
   if(rec&&rec.state!=='done')return;
-  if(!geoOk()){ Tools.toast(t('st.none')); log('gps unsupported'); return; }
+  if(!geoOk()){ Tools.failed(t('st.none')); log('gps unsupported'); return; }
   rec={id:Tools.uid(),t0:now(),t1:null,state:'run',dist:0,moveMs:0,runFrom:null,max:0,up:0,down:0,
     altRef:null,altNow:null,last:null,seg:true,track:[],n:0};
   trackFull=false; moving=false; restart(); saveRec(); startWatch(); render();

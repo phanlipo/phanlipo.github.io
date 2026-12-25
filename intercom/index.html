@@ -23,7 +23,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can see which devices are connected, whether a call is running and the state of running babyphones, read the messages of a conversation and write a message into the input field. Only you can send it, talk, call and connect devices.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-XBV6laB42ueFrhujvxt0Jcz6IRBp9EYkxSVVUxsA0Qc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tysoyarvdaqlgpxkiixs.supabase.co wss://tysoyarvdaqlgpxkiixs.supabase.co; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-BGxLZyPmqeaD6Vy/e2c4YbH/N3n1fLFanADzwk/+mYI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tysoyarvdaqlgpxkiixs.supabase.co wss://tysoyarvdaqlgpxkiixs.supabase.co; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -483,7 +483,7 @@ textarea.code{min-height:84px;word-break:break-all}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 16b2c52c954d</p>
+  <p class="footer-version">Version 3d49ff557eae</p>
   <!-- footer:end -->
 </footer>
 
@@ -945,7 +945,7 @@ async function startBaby(){
   micOff();
   let stream;
   try{stream=await Tools.getMedia({audio:{echoCancellation:false,noiseSuppression:true,autoGainControl:false},video:false});}
-  catch(e){Tools.toast(e.message);return;}
+  catch(e){Tools.failed(e.message);return;}
   Object.assign(baby,{on:true,stream,track:stream.getAudioTracks()[0]||null,ticks:0,peak:0,level:0});
   baby.listeners.clear();
   try{
@@ -1240,7 +1240,7 @@ async function camOn(){
     $('selfView').srcObject=st;$('selfView').hidden=false;$('selfView').play().catch(()=>{});
     Tools.diag.log('camera on',{facing:call.facing});
   }catch(e){
-    Tools.toast(Tools.mediaError(e).message);
+    Tools.failed(Tools.mediaError(e).message);
   }
   applyMedia();
 }
@@ -1352,7 +1352,7 @@ function bgLeave(){
   const now=new Set(net.members().map(l=>l.id)),lost=bgMembers.filter(m=>!now.has(m.id));
   Tools.diag.log('foreground',{secs:Math.round((Date.now()-bgSince)/1000),lost:lost.length,members:now.size});
   bgSince=0;bgMembers=[];
-  if(lost.length){const text=t('bgLost',{p:lost.map(m=>m.name).join(', ')});Tools.toast(text);setStatus('lobbyStatus',text,'err');}
+  if(lost.length){const text=t('bgLost',{p:lost.map(m=>m.name).join(', ')});Tools.failed(text);setStatus('lobbyStatus',text,'err');}
 }
 // Chrome: the page was frozen and thawed (Page Lifecycle API) – only for the diagnostics
 document.addEventListener('freeze',()=>Tools.diag.log('page frozen'));
@@ -1376,7 +1376,7 @@ let renderTimer=0;
 function renderSoon(){if(!renderTimer)renderTimer=setTimeout(()=>{renderTimer=0;render();},150);}
 async function sendFiles(files){
   for(const file of files){
-    if(file.size>MAX_MB*1024*1024){Tools.toast(t('tooBig',{f:file.name,n:MAX_MB}));continue;}
+    if(file.size>MAX_MB*1024*1024){Tools.failed(t('tooBig',{f:file.name,n:MAX_MB}));continue;}
     const targets=talkTargets();
     if(!targets.length){render();return;}
     const k=rid(),meta={name:safeName(file.name),type:safeType(file.type),size:file.size};
@@ -1486,7 +1486,7 @@ function fileBubble(li,m){
     const b=el('button','btn icon');b.type='button';
     b.setAttribute('aria-label',t('download',{f:m.file.name}));b.title=b.getAttribute('aria-label');
     b.insertAdjacentHTML('beforeend',Tools.icon('download'));
-    b.addEventListener('click',async()=>{const f=await Tools.keep.get(fileKey(m.k));if(f)Tools.download(f,m.file.name);else Tools.toast(t('fileGone'));});
+    b.addEventListener('click',async()=>{const f=await Tools.keep.get(fileKey(m.k));if(f)Tools.download(f,m.file.name);else Tools.failed(t('fileGone'));});
     row.append(b);
   }
   li.append(row);

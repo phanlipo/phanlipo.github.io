@@ -128,7 +128,7 @@ test.describe('photo', () => {
     await fakeDetector(page);
     await go(page);
     await choosePhoto(page, { name: 'x.png', mimeType: 'image/png', buffer: Buffer.from('not a png') });
-    await expect(page.locator('#toast')).toHaveText('Das Bild ließ sich nicht öffnen.');
+    await expect(page.locator('#message')).toHaveText('Das Bild ließ sich nicht öffnen.');
     await expect(page.locator('#drop')).toBeVisible();
   });
 

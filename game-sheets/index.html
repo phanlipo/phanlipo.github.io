@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="game-sheets.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-RykNApKsfBxS16U+xswgRj9lQoY9y9jkpUohxEstIeM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-jOthFlJCYLIlhQ9jrBi5MLfBJUvIZoNQI47+9dRuPBM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -245,7 +245,7 @@ button.box:focus-visible{outline:2px solid var(--accent);outline-offset:-3px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 252565edea82</p>
+  <p class="footer-version">Version b6f56560659d</p>
   <!-- footer:end -->
 </footer>
 
@@ -752,16 +752,16 @@ $('pickJson').addEventListener('change',async()=>{
   try{text=file.size>GS.LIMITS.fileBytes?'x'.repeat(GS.LIMITS.fileBytes+1):await file.text();}catch(_){text='';}
   const r=GS.parseFile(text);
   Tools.diag.log('import',{ok:r.templates.length,errors:r.errors.map(e=>e.code)});
-  if(!r.templates.length){Tools.menu.close();Tools.toast(t('imp.fail')+' '+errText(r.errors));return;}
+  if(!r.templates.length){Tools.menu.close();Tools.failed(t('imp.fail')+' '+errText(r.errors));return;}
   const room=GS.LIMITS.templates-own.length;
-  if(room<r.templates.length){Tools.toast(t('limit',{n:GS.LIMITS.templates}));if(room<=0) return;}
+  if(room<r.templates.length){Tools.message({kind:'warn',text:t('limit',{n:GS.LIMITS.templates})});if(room<=0) return;}
   let last=null;
   for(const tpl of r.templates.slice(0,Math.max(0,room))){last='own-'+Tools.uid();own.push(Object.assign(tpl,{id:last}));}
   saveT();
   Tools.menu.close();
   select(last);
   const bad=new Set(r.errors.map(e=>e.path.match(/^\[(\d+)\]/)?.[1]??'x')).size;
-  Tools.toast(bad?t('imp.partly',{n:r.templates.length,m:bad}):t('imp.done',{n:r.templates.length}));
+  if(bad)Tools.message({kind:'warn',text:t('imp.partly',{n:r.templates.length,m:bad})}); else Tools.toast(t('imp.done',{n:r.templates.length}));
 });
 $('btnExport').addEventListener('click',()=>{
   const tp=cur();

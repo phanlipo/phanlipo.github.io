@@ -118,7 +118,7 @@ test('a browser that refuses to share .ttf (Chrome on Android) saves the font in
   await expect(page.locator('#btnShare')).toBeVisible();
   const [download] = await Promise.all([page.waitForEvent('download'), page.click('#btnShare')]);
   expect(download.suggestedFilename()).toBe('Meine-Hand.ttf');
-  await expect(page.locator('#toast')).toContainText('kann Schriftdateien nicht teilen');
+  await expect(page.locator('#message')).toContainText('kann Schriftdateien nicht teilen');
   await expect(page.locator('#btnShare')).toBeHidden();
 });
 

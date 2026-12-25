@@ -11,7 +11,7 @@ Tools.i18n({
     stopped:'Programm gestoppt.',timeout:'Programm nach {s} Sekunden abgebrochen.',
     loadFail:'Python konnte nicht geladen werden. Beim ersten Mal ist eine Internetverbindung nötig (ca. 13 MB), danach geht es offline.',
     crash:'Das Programm konnte nicht gestartet werden. Seite neu laden und noch einmal versuchen.',
-    copied:'Ausgabe kopiert',copyFail:'Kopieren nicht möglich',nothing:'Keine Ausgabe',
+    copied:'Ausgabe kopiert',nothing:'Keine Ausgabe',
     exChoose:'Beispiel wählen …',exHello:'Hallo Welt',exLoop:'Schleifen & Listen',exInput:'Eingabe lesen',exFunc:'Funktionen: Primzahlen',exAsync:'Warten mit await',exClass:'Klassen',
     replaceConfirm:'Der Code im Editor ist nicht gespeichert. Ersetzen?',
     noScripts:'Noch keine Skripte gespeichert.',saved:'Gespeichert: {name}',updated:'Aktualisiert: {name}',saveFail:'Der Speicher des Browsers ist voll.',
@@ -37,7 +37,7 @@ Tools.i18n({
     stopped:'Program stopped.',timeout:'Program cancelled after {s} seconds.',
     loadFail:'Python could not be loaded. The first time needs an internet connection (about 13 MB); after that it works offline.',
     crash:'The program could not be started. Reload the page and try again.',
-    copied:'Output copied',copyFail:'Could not copy',nothing:'No output',
+    copied:'Output copied',nothing:'No output',
     exChoose:'Choose an example …',exHello:'Hello world',exLoop:'Loops & lists',exInput:'Reading input',exFunc:'Functions: prime numbers',exAsync:'Waiting with await',exClass:'Classes',
     replaceConfirm:'The code in the editor is not saved. Replace it?',
     noScripts:'No scripts saved yet.',saved:'Saved: {name}',updated:'Updated: {name}',saveFail:'The browser storage is full.',
@@ -241,7 +241,7 @@ $('btnCopy').addEventListener('click',async()=>{
   const text=out.textContent;
   if(!text){Tools.toast(t('nothing'));return;}
   const ok=await Tools.copyText(text);
-  Tools.toast(t(ok===false?'copyFail':'copied'));
+  Tools.copied(ok!==false,t('copied'));
   Tools.diag.log('copy output',{chars:text.length,ok:ok!==false});
 });
 
@@ -433,10 +433,10 @@ $('btnOpen').addEventListener('click',()=>{const i=$('fileInput');i.value='';i.c
 async function openFile(f){
   if(!f)return;
   Tools.diag.log('file chosen',{bytes:f.size,type:f.type||'?'});
-  if(f.size>1048576){Tools.toast(t('tooBig'));return;}
+  if(f.size>1048576){Tools.failed(t('tooBig'));return;}
   let text;
-  try{text=await f.text();}catch(e){Tools.diag.log('file read failed',e);Tools.toast(t('notText'));return;}
-  if(text.includes('\u0000')){Tools.toast(t('notText'));return;}
+  try{text=await f.text();}catch(e){Tools.diag.log('file read failed',e);Tools.failed(t('notText'));return;}
+  if(text.includes('\u0000')){Tools.failed(t('notText'));return;}
   const ext=(f.name.match(/\.([A-Za-z0-9]+)$/)||[])[1]||'';
   const lang=/^pyw?$/i.test(ext)?'python':/^[mc]?js$/i.test(ext)?'javascript':state.lang;
   if(!await mayReplace(lang))return;

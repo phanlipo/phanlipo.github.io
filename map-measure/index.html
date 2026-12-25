@@ -23,7 +23,7 @@
 <meta name="tool:connect" content="https://tile.openstreetmap.org https://server.arcgisonline.com https://wayback.maptiles.arcgis.com https://metadata.maptiles.arcgis.com https://nominatim.openstreetmap.org">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-s2utyBdtholx3PBzR9OI01ljQcGJajg11zfgooERhic='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tile.openstreetmap.org https://server.arcgisonline.com https://wayback.maptiles.arcgis.com https://metadata.maptiles.arcgis.com https://nominatim.openstreetmap.org; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-+sn/1R52dd2A5wzu8RwmjNE7tOJn2aaM0rQWN5z3JEY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tile.openstreetmap.org https://server.arcgisonline.com https://wayback.maptiles.arcgis.com https://metadata.maptiles.arcgis.com https://nominatim.openstreetmap.org; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -373,7 +373,7 @@ main{display:flex;flex-direction:column}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 629e6b85bc7f</p>
+  <p class="footer-version">Version baf194b1c382</p>
   <!-- footer:end -->
 </footer>
 
@@ -393,13 +393,13 @@ Tools.i18n({
     'res.none':'Noch keine Punkte','res.points':'{n} Punkte','res.point':'1 Punkt','res.perimeter':'Umfang {v}',
     'res.areaNeeds':'Fläche: mindestens 3 Punkte','res.cross':'Kanten kreuzen sich – Fläche ungültig',
     'copy.distance':'Strecke: {v} ({n} Punkte)','copy.area':'Fläche: {v} · Umfang: {p} ({n} Punkte)',
-    copied:'Kopiert',copyFail:'Kopieren nicht möglich',nothing:'Noch nichts gemessen',
+    copied:'Kopiert',nothing:'Noch nichts gemessen',
     cleared:'Punkte entfernt',ptRemoved:'Punkt entfernt',maxPts:'Höchstens {n} Punkte',
     keepQ:'Name der Messung',keepDefDist:'Strecke {n}',keepDefArea:'Fläche {n}',kept:'Gemerkt: {name}',
     removed:'„{name}“ entfernt',opened:'„{name}“ geöffnet',open:'Öffnen',del:'Entfernen',
     'loc.wait':'Standort wird bestimmt …','loc.denied':'Standort nicht erlaubt – in den Browser-Einstellungen freigeben.',
     'loc.fail':'Standort nicht verfügbar','loc.none':'Dieser Browser kann den Standort nicht bestimmen.',
-    'loc.added':'Punkt gesetzt (Genauigkeit ± {acc} m)','loc.poor':'Ungenau: ± {acc} m – besser kurz warten und nochmal',
+    'loc.added':'Punkt gesetzt (Genauigkeit ± {acc} m)','loc.poor':'Ungenau (± {acc} m) – besser nochmal',
     'search.none':'Nichts gefunden','search.fail':'Suche nicht möglich ({e})','search.offline':'Keine Verbindung – Koordinaten gehen trotzdem.',
     'search.empty':'Bitte einen Ort oder Koordinaten eingeben','search.wait':'Sucht …',
     tilesDone:'Kartenbilder gelöscht',tilesCount:'{n} Kartenbilder für offline gespeichert',tilesNone:'Keine Kartenbilder gespeichert',
@@ -461,13 +461,13 @@ Tools.i18n({
     'res.none':'No points yet','res.points':'{n} points','res.point':'1 point','res.perimeter':'Perimeter {v}',
     'res.areaNeeds':'Area: at least 3 points','res.cross':'Edges cross – area not valid',
     'copy.distance':'Distance: {v} ({n} points)','copy.area':'Area: {v} · Perimeter: {p} ({n} points)',
-    copied:'Copied',copyFail:'Copying not possible',nothing:'Nothing measured yet',
+    copied:'Copied',nothing:'Nothing measured yet',
     cleared:'Points removed',ptRemoved:'Point removed',maxPts:'At most {n} points',
     keepQ:'Name of the measurement',keepDefDist:'Distance {n}',keepDefArea:'Area {n}',kept:'Kept: {name}',
     removed:'“{name}” removed',opened:'“{name}” opened',open:'Open',del:'Remove',
     'loc.wait':'Finding your location …','loc.denied':'Location not allowed – allow it in the browser settings.',
     'loc.fail':'Location not available','loc.none':'This browser cannot determine the location.',
-    'loc.added':'Point set (accuracy ± {acc} m)','loc.poor':'Inaccurate: ± {acc} m – better wait a moment and try again',
+    'loc.added':'Point set (accuracy ± {acc} m)','loc.poor':'Inaccurate (± {acc} m) – better retry',
     'search.none':'Nothing found','search.fail':'Search not possible ({e})','search.offline':'No connection – coordinates still work.',
     'search.empty':'Please enter a place or coordinates','search.wait':'Searching …',
     tilesDone:'Map images deleted',tilesCount:'{n} map images saved for offline use',tilesNone:'No map images saved',
@@ -706,7 +706,7 @@ function resultText(){
 $('btnCopy').addEventListener('click',async()=>{
   const s=resultText();
   if(!s){Tools.toast(t('nothing'));return;}
-  Tools.toast(t(await Tools.copyText(s)?'copied':'copyFail'));
+  Tools.copied(await Tools.copyText(s),t('copied'));
 });
 
 /* ---------- map on/off ---------- */
@@ -877,7 +877,7 @@ async function withLocation(fn){
     fn(p);
   }catch(e){
     log('location failed',{error:e.message});
-    Tools.toast(t(e.message==='denied'?'loc.denied':e.message==='none'?'loc.none':'loc.fail'));
+    Tools.failed(t(e.message==='denied'?'loc.denied':e.message==='none'?'loc.none':'loc.fail'));
   }
 }
 $('btnLocate').addEventListener('click',()=>withLocation(p=>{ Tools.toast('± '+Tools.fmt(Math.round(p.acc),0)+' m'); view.setView(p,Math.max(view.z,17)); }));
@@ -1067,7 +1067,7 @@ $('itemRename').addEventListener('click',async()=>{
 });
 $('itemCopy').addEventListener('click',async()=>{
   const s=getSel(); if(!s)return;
-  Tools.toast(t(await Tools.copyText(s.it.lat.toFixed(6)+', '+s.it.lon.toFixed(6))?'copied':'copyFail'));
+  Tools.copied(await Tools.copyText(s.it.lat.toFixed(6)+', '+s.it.lon.toFixed(6)),t('copied'));
 });
 $('itemShare').addEventListener('click',async()=>{
   const s=getSel(); if(!s)return;
@@ -1113,7 +1113,7 @@ async function importFiles(files){
   const before={places:places.slice(),tracks:tracks.slice()}, fit=[];
   let nP=0, nT=0, last=null;
   for(const f of files){
-    if(f.size>20*1024*1024){ Tools.toast(t('fileBig')); continue; }
+    if(f.size>20*1024*1024){ Tools.failed(t('fileBig')); continue; }
     try{
       const r=GeoFiles.parse(await f.text(),f.name), now=new Date().toISOString();
       for(const p of r.places){
@@ -1131,7 +1131,7 @@ async function importFiles(files){
       log('file opened',{ext:((/\.([a-z0-9]+)$/i.exec(f.name)||[])[1]||'?').toLowerCase(),places:r.places.length,tracks:r.tracks.length});
     }catch(e){
       log('file failed',{error:e.message});
-      Tools.toast(t(e.message==='empty'?'fileEmpty':'fileBad',{name:String(f.name).slice(0,60)}));
+      Tools.failed(t(e.message==='empty'?'fileEmpty':'fileBad',{name:String(f.name).slice(0,60)}));
     }
   }
   if(!nP&&!nT)return;
@@ -1167,13 +1167,15 @@ function renderRec(){
   if(sec>30&&rec.dist>50)parts.push(Tools.fmt(rec.dist/sec*3.6,1)+' km/h');
   $('recText').textContent=(rec.running?'':t('recPaused')+' · ')+parts.join(' · ');
 }
+let recNote=null;   // "keep the app open": goes when the recording stops
 function stopWatch(){
+  if(recNote){ recNote.close(); recNote=null; }
   if(watchId!==null){ navigator.geolocation.clearWatch(watchId); watchId=null; }
   clearInterval(recTimer);
   Tools.wakeLock.release('recording');
 }
 function startRec(){
-  if(!('geolocation' in navigator)){ Tools.toast(t('loc.none')); return; }
+  if(!('geolocation' in navigator)){ Tools.failed(t('loc.none')); return; }
   const fresh=!rec;
   if(fresh)rec={pts:[],running:false,elapsed:0,since:0,dist:0};
   if(rec.running)return;
@@ -1182,7 +1184,7 @@ function startRec(){
   Tools.wakeLock.hold('recording');
   clearInterval(recTimer); recTimer=setInterval(renderRec,1000);
   recSave(true); renderRec(); view.draw();
-  if(fresh)Tools.toast(t('recStarted'));
+  if(fresh)recNote=Tools.message({text:t('recStarted')});
   log('recording',{state:'on',points:rec.pts.length});
 }
 function pauseRec(){
@@ -1210,7 +1212,7 @@ function onRecPos(pos){
 }
 function onRecErr(e){
   log('recording gps error',{code:e.code});
-  if(e.code===1){ Tools.toast(t('loc.denied')); pauseRec(); if(rec&&!rec.pts.length)clearRec(); }
+  if(e.code===1){ Tools.failed(t('loc.denied')); pauseRec(); if(rec&&!rec.pts.length)clearRec(); }
 }
 function clearRec(){ stopWatch(); rec=null; Tools.remove(LS_REC); renderRec(); view.draw(); }
 async function stopRec(){

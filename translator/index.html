@@ -22,7 +22,7 @@
 <meta name="tool:share-text" content="true">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-OyjRBqe1yoixM/G9Ft77QsmrBbIT+3mB0WmPWwftWDs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-cnEZOoU/p16R0jFNXjCofIXQj6KbuDx0Lk1sUzW18Qc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -203,7 +203,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version bdff17c5d2d7</p>
+  <p class="footer-version">Version c8c8a9eb3519</p>
   <!-- footer:end -->
 </footer>
 
@@ -235,7 +235,7 @@ Tools.i18n({
     translating: 'Übersetze … {p} %', done: 'Fertig.', meta: 'Fertig · {engine} · {s} s', 'eng.browserName': 'Browser', 'eng.opusName': 'Opus-MT',
     loadFail: 'Das Modell konnte nicht geladen werden. Für den ersten Download ist eine Internetverbindung nötig. ({m})', fail: 'Fehler beim Übersetzen: {m}',
     browserFail: 'Die Übersetzung des Browsers ist fehlgeschlagen: {m}',
-    copied: 'Übersetzung kopiert', noOutput: 'Noch keine Übersetzung', copyFail: 'Kopieren nicht möglich',
+    copied: 'Übersetzung kopiert', noOutput: 'Noch keine Übersetzung',
     cleared: 'Text geleert', sharedTaken: 'Geteilter Text übernommen', chars: '{n} / {max} Zeichen',
     noModels: 'Noch kein Modell heruntergeladen.', modelList: '{list} · zusammen ca. {mb} MB', confirmDelModels: 'Heruntergeladene Opus-MT-Modelle löschen? Beim nächsten Übersetzen werden sie neu geladen.',
     modelsDeleted: 'Modelle gelöscht', 'mcp.translate': 'Text übersetzt', 'mcp.get': 'Übersetzung gelesen',
@@ -261,7 +261,7 @@ Tools.i18n({
     translating: 'Translating … {p} %', done: 'Done.', meta: 'Done · {engine} · {s} s', 'eng.browserName': 'browser', 'eng.opusName': 'Opus-MT',
     loadFail: 'The model could not be loaded. The first download needs an internet connection. ({m})', fail: 'Translation error: {m}',
     browserFail: 'The browser’s translation failed: {m}',
-    copied: 'Translation copied', noOutput: 'No translation yet', copyFail: 'Copying is not possible',
+    copied: 'Translation copied', noOutput: 'No translation yet',
     cleared: 'Text cleared', sharedTaken: 'Shared text taken over', chars: '{n} / {max} characters',
     noModels: 'No model downloaded yet.', modelList: '{list} · about {mb} MB together', confirmDelModels: 'Delete the downloaded Opus-MT models? They will be downloaded again the next time you translate.',
     modelsDeleted: 'Models deleted', 'mcp.translate': 'text translated', 'mcp.get': 'translation read',
@@ -597,7 +597,7 @@ $('output').addEventListener('input', () => { draft.result = $('output').value; 
 $('btnCopy').addEventListener('click', async () => {
   const v = $('output').value.trim();
   if (!v) { toast(t('noOutput')); return; }
-  toast(await Tools.copyText(v) ? t('copied') : t('copyFail'));
+  Tools.copied(await Tools.copyText(v),t('copied'));
 });
 if (navigator.share) {
   $('btnShare').hidden = false;

@@ -259,7 +259,7 @@ test.describe('people (fake detection worker)', () => {
     await page.goto(URL_);
     await startCamera(page);
     await page.click('#btnDetect');
-    await expect(page.locator('#toast')).toContainText('Download fehlgeschlagen');
+    await expect(page.locator('#message')).toContainText('Download fehlgeschlagen');
     await expect(page.locator('#btnDetect')).toHaveAttribute('aria-pressed', 'false');
     expect(await page.evaluate(() => Tools.diag.text())).toContain('model error {"task":"detect","code":"download"');
   });

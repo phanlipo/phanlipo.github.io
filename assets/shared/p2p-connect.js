@@ -111,7 +111,6 @@
       noDecoder: 'Dieser Browser kann keine QR-Codes lesen. Code von Hand eingeben.',
       scanHint: 'QR-Code in den Rahmen halten.',
       copiedOk: 'Code kopiert',
-      copyFail: 'Kopieren nicht möglich',
       disconnected: 'Verbindung getrennt.',
       // Going on after a lost connection (option "resume")
       'link.other': 'dem anderen Handy',
@@ -169,7 +168,6 @@
       noDecoder: 'This browser cannot read QR codes. Enter the code manually.',
       scanHint: 'Hold the QR code inside the frame.',
       copiedOk: 'Code copied',
-      copyFail: 'Copying not possible',
       disconnected: 'Connection lost.',
       'link.other': 'the other phone',
       'link.hold': 'Connection to {p} interrupted. One moment, the game waits …',
@@ -233,7 +231,7 @@
       const r = useCode($('answerIn').value, 'answer');
       if (!r.ok) o.status(o.answerStatus, r.msg, 'err');
     });
-    const copy = async text => { if (text) Tools.toast(t((await Tools.copyText(text)) ? 'copiedOk' : 'copyFail')); };
+    const copy = async text => { if (text) Tools.copied(await Tools.copyText(text),t('copiedOk')); };
     $('btnCopyOffer').addEventListener('click', () => copy(o.offerCode()));
     $('btnCopyAnswer').addEventListener('click', () => copy(o.answerCode()));
     if (navigator.share) for (const [id, get] of [['btnShareOffer', o.offerCode], ['btnShareAnswer', o.answerCode]]) {

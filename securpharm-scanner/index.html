@@ -21,7 +21,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can decode the text of a pack code and read the history (e.g. “Which batches did I scan today?”). Decoded codes appear here but are not added to the history. It cannot export.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-qKNIGh3ux42U10Xp6oCODHbn/S6nz/8IweKlITGDZME='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-A9j6M8WNtUDLqDuSe8jae3cRP026/R9HR/8cqr09vrY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -345,7 +345,7 @@ td .chip.copied{background:var(--ok-bg);border-color:var(--ok)}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 113bbc245056</p>
+  <p class="footer-version">Version eda46f3478b9</p>
   <!-- footer:end -->
 </footer>
 
@@ -365,7 +365,7 @@ const {toast,copyText,esc}=Tools;
 /* ---------- Texts (German in the HTML; dynamic texts here). Exports (CSV/JSON) stay German in every language. ---------- */
 Tools.i18n({
 de:{
-  copied:'{label}kopiert: {v}',copyFail:'Kopieren nicht möglich','e.noData':'Keine Daten','e.ifa':'IFA-Code konnte nicht zerlegt werden',
+  copied:'{label}kopiert: {v}','e.noData':'Keine Daten','e.ifa':'IFA-Code konnte nicht zerlegt werden',
   'e.format':'Kein securPharm-Format erkannt (weder GS1 noch IFA)','e.gs1':'GS1-Code konnte nicht zerlegt werden',
   'w.nosep':'Ohne Trennzeichen gelesen','w.amb':' – Zerlegung nicht eindeutig, bitte prüfen','w.noserial':'Keine Seriennummer gefunden',
   'f.batch':'Charge (Lot)','f.expiry':'Verfalldatum','f.serial':'Seriennummer','f.expiryRaw':'Verfall (roh JJMMTT)',
@@ -399,7 +399,7 @@ en:{
   exportCsv:'Export CSV', 'tb.csv': 'CSV',exportJson:'Export JSON', 'tb.json': 'JSON',clearHist:'Clear history', 'tb.clear': 'Clear',
   'col.time':'Time','col.source':'Source','col.batch':'Batch','col.expiry':'Expiry','col.serial':'Serial no.',
   histInfo:'The history is stored only locally in the browser (localStorage) – no data is transmitted. Max. 1000 entries.',
-  copied:'{label}copied: {v}',copyFail:'Copying is not possible','e.noData':'No data','e.ifa':'IFA code could not be split',
+  copied:'{label}copied: {v}','e.noData':'No data','e.ifa':'IFA code could not be split',
   'e.format':'No securPharm format detected (neither GS1 nor IFA)','e.gs1':'GS1 code could not be split',
   'w.nosep':'Read without separators','w.amb':' – split is ambiguous, please check','w.noserial':'No serial number found',
   'f.batch':'Batch (lot)','f.expiry':'Expiry date','f.serial':'Serial number','f.expiryRaw':'Expiry (raw YYMMDD)',
@@ -424,7 +424,7 @@ const SOURCES=['Manuell','Scanner','Webcam','Bild'];
 const srcName=s=>SOURCES.includes(s)?tr('src.'+s):(s||'');
 function setStatus(msg,kind){const s=$('status');s.textContent=msg;s.className='status show '+(kind||'ok');}
 function flash(el){el.classList.add('copied');setTimeout(()=>el.classList.remove('copied'),700);}
-async function copyFrom(el,txt,label){if(!txt)return;if(await copyText(txt)){flash(el);toast(tr('copied',{label:label?label+' ':'',v:txt}));}else toast(tr('copyFail'));}
+async function copyFrom(el,txt,label){if(!txt)return;if(await copyText(txt)){flash(el);toast(tr('copied',{label:label?label+' ':'',v:txt}));}else Tools.copied(false);}
 function beep(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const ac=beep.ac||(beep.ac=new C());const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=1250;g.gain.value=.08;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.09);}catch(_){} // Vibration only after a tap (a shared or opened photo comes without one; Chrome would warn)
   if(navigator.vibrate&&(!navigator.userActivation||navigator.userActivation.hasBeenActive))navigator.vibrate(60);}
 
@@ -586,7 +586,7 @@ document.addEventListener('keydown',e=>{
 
 /* ---------- History ---------- */
 function loadHist(){const h=Tools.load(LS_HIST,[]);return Array.isArray(h)?h:[];}
-function saveHist(h){if(!Tools.save(LS_HIST,h.slice(0,MAX_HIST))){Tools.diag.log('history save failed',{entries:h.length});toast(tr('histSaveFail'));}}
+function saveHist(h){if(!Tools.save(LS_HIST,h.slice(0,MAX_HIST))){Tools.diag.log('history save failed',{entries:h.length});Tools.notSaved(tr('histSaveFail'));}}
 function keyOf(f){return (f.gtin||f.ppn||'')+'|'+(f.serial||'');}
 function addHist(r,source){
   const h=loadHist();const k=keyOf(r.fields);const dup=h.filter(x=>keyOf(x.fields)===k&&r.fields.serial).length;

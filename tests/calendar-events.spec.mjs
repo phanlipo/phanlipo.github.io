@@ -294,7 +294,7 @@ test('opening an .ics file: every event goes into the list, the first into the f
 test('a file without events is reported; entries can be deleted from the list', async ({ page }) => {
   await page.goto('/calendar-events/');
   await page.setInputFiles('#fileInput', { name: 'leer.ics', mimeType: 'text/calendar', buffer: Buffer.from('BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n') });
-  await expect(page.locator('#toast')).toHaveText('Keine Termine in der Datei gefunden.');
+  await expect(page.locator('#message')).toHaveText('Keine Termine in der Datei gefunden.');
   await page.setInputFiles('#fileInput', { name: 'a.ics', mimeType: 'text/calendar', buffer: Buffer.from(ICS_FILE) });
   await expect(page.locator('#list li')).toHaveCount(2);
   await page.getByRole('button', { name: 'Löschen: Weihnachten' }).click();

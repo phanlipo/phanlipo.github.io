@@ -301,7 +301,7 @@
     }
     // No sensor values 1.5 s after the start: say so once (the finger works anyway)
     if (phase === 'play' && settings.control === 'tilt' && !sensor.seen && !sensor.missing && game.time - sensor.since > 1.5) {
-      sensor.missing = true; Tools.toast(t('noSensor')); Tools.diag.log('no sensor data');
+      sensor.missing = true; Tools.message({text:t('noSensor')}); Tools.diag.log('no sensor data');
     }
     renderHud(); draw();
     if (phase === 'play') raf = requestAnimationFrame(frame);

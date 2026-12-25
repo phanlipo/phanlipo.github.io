@@ -432,9 +432,9 @@ test('resume code: continue on another device with the exported hunt', async ({ 
 test('import: other files are rejected, an existing hunt can be kept as a copy', async ({ page }) => {
   await page.goto(URL_);
   await page.setInputFiles('#fileHunt', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"format":"phanlipo-tools-backup"}') });
-  await expect(page.locator('#toast')).toHaveText('Das ist keine Schatzsuche-Datei.');
+  await expect(page.locator('#message')).toHaveText('Das ist keine Schatzsuche-Datei.');
   await page.setInputFiles('#fileHunt', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('no json') });
-  await expect(page.locator('#toast')).toHaveText('Die Datei ist kein gültiges JSON.');
+  await expect(page.locator('#message')).toContainText('Die Datei ist kein gültiges JSON.');
   const hunt = { format: 'phanlipo-treasure-hunt', version: 1, id: 'h-test', title: 'Garten', stations: [{ name: 'Rutsche', scenes: [{ text: 'Hallo', win: { treasure: true } }] }] };
   await page.setInputFiles('#fileHunt', { name: 'g.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(hunt)) });
   await expect(page.locator('.hunt')).toHaveCount(1);
@@ -486,7 +486,7 @@ test.describe('editor: HEIC decoder cannot load', () => {
     await page.getByRole('button', { name: /Figur hinzufügen/ }).click();
     const [fc] = await Promise.all([page.waitForEvent('filechooser'), page.locator('[data-img]').first().click()]);
     await fc.setFiles({ name: 'IMG_0005.HEIC', mimeType: 'image/heic', buffer: readFileSync(new URL('fixtures/photo.heic', import.meta.url)) });
-    await expect(page.locator('#toast')).toContainText('HEIC-Foto konnte nicht gelesen werden');
+    await expect(page.locator('#message')).toContainText('HEIC-Foto konnte nicht gelesen werden');
     await expect(page.locator('[data-img-del]')).toHaveCount(0);
   });
 });

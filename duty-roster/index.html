@@ -21,7 +21,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can read the week plan and the staff, assign people to a room and add absences.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-jARwcUjQdNmphcBWAz5NYwt68/5tAa+ouipC1riZCm0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-cuvCDelb8BjIupHR81R/aJmJL6Z5SDYIbW0IRXligdU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -276,6 +276,7 @@ legend{font-size:14px;color:var(--muted);padding-inline:4px}
     <fieldset>
       <legend data-i18n="regular">Regelmäßige Arbeitszeit</legend>
       <div id="sfTimes"></div>
+      <p class="form-error" id="sfErr" role="alert"></p>
       <p class="muted" id="sfTotal"></p>
     </fieldset>
   </div>
@@ -297,6 +298,7 @@ legend{font-size:14px;color:var(--muted);padding-inline:4px}
     <fieldset id="dfTimeSet">
       <legend data-i18n="dayTime">Arbeitszeit an diesem Tag</legend>
       <div class="blocks" id="dfBlocks"></div>
+      <p class="form-error" id="dfErr" role="alert"></p>
       <p class="net" id="dfNet"></p>
       <div class="row">
         <button type="button" class="btn" id="dfReset" data-i18n="asRegular">Wie regulär</button>
@@ -421,7 +423,7 @@ legend{font-size:14px;color:var(--muted);padding-inline:4px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 9c07bddd7b07</p>
+  <p class="footer-version">Version a5a27768401c</p>
   <!-- footer:end -->
 </footer>
 
@@ -467,15 +469,15 @@ Tools.i18n({
     confirmDelStaff:'{name} löschen? Die Person wird auch aus allen Plänen und Abwesenheiten entfernt.',
     confirmDelRoom:'Raum „{name}“ löschen? Alle Einteilungen in diesen Raum gehen verloren.',
     confirmClearWeek:'Alle Einteilungen und Tagesabweichungen der KW {n} entfernen?',
-    weekCleared:'Woche geleert',filled:'{n} Einteilungen ergänzt',filledNone:'Nichts aufzufüllen – kein passender freier Platz',
-    absAdded:'Abwesenheit eingetragen',absBadRange:'„Bis“ darf nicht vor „Von“ liegen',absBadTime:'Bitte Uhrzeiten prüfen (Ende nach Beginn)',absNoPerson:'Bitte zuerst eine Person anlegen',
+    weekCleared:'Woche geleert',filled:'{n} Einteilungen ergänzt',filledNone:'Kein passender freier Platz',
+    absAdded:'Abwesenheit eingetragen',absBadRange:'„Bis“ darf nicht vor „Von“ liegen',absBadTime:'Uhrzeiten prüfen: Ende nach Beginn',absNoPerson:'Bitte zuerst eine Person anlegen',
     absRange:'{a} – {b}',absTypeTime:'{type} {time}',
     dayTitle:'{name} · {day}',addTitle:'Person dazuholen · {day}',
     regularIs:'Regulär: {time}',regularOff:'Regulär an diesem Tag nicht im Dienst',
     changed:'abweichend',absentInfo:'Abwesend: {list}',notAbsent:'An diesem Tag nicht abwesend.',
-    noOneToAdd:'Alle Personen sind an diesem Tag schon im Dienst oder abwesend.',
+    noOneToAdd:'Alle sind schon im Dienst oder abwesend',
     timeSaved:'Arbeitszeit für diesen Tag gespeichert',
-    copied:'Plan kopiert',copyFail:'Kopieren nicht möglich',csvSaved:'CSV gespeichert',
+    copied:'Plan kopiert',csvSaved:'CSV gespeichert',
     textTitle:'Dienstplan {w} ({r})',textAbsent:'Abwesend: {list}',textNoRoom:'Ohne Raum: {list}',textNobody:'niemand im Dienst',
     csvHead:'Datum|Tag|Raum|Name|Zeiten|Arbeitszeit (h)|Abwesenheit',
     csvFile:'dienstplan-kw{n}-{y}.csv',csvAbsent:'Abwesend',
@@ -535,15 +537,15 @@ Tools.i18n({
     confirmDelStaff:'Delete {name}? The person is also removed from all plans and absences.',
     confirmDelRoom:'Delete room “{name}”? All assignments to this room are lost.',
     confirmClearWeek:'Remove all assignments and day changes of week {n}?',
-    weekCleared:'Week cleared',filled:'{n} assignments added',filledNone:'Nothing to fill – no matching free place',
-    absAdded:'Absence added',absBadRange:'“To” must not be before “From”',absBadTime:'Please check the times (end after start)',absNoPerson:'Please add a person first',
+    weekCleared:'Week cleared',filled:'{n} assignments added',filledNone:'No matching free place',
+    absAdded:'Absence added',absBadRange:'“To” must not be before “From”',absBadTime:'Check the times: end after start',absNoPerson:'Please add a person first',
     absRange:'{a} – {b}',absTypeTime:'{type} {time}',
     dayTitle:'{name} · {day}',addTitle:'Add a person · {day}',
     regularIs:'Usually: {time}',regularOff:'Usually off duty on this day',
     changed:'changed',absentInfo:'Absent: {list}',notAbsent:'Not absent on this day.',
-    noOneToAdd:'Everyone is already on duty or absent on this day.',
+    noOneToAdd:'Everyone is already on duty or absent',
     timeSaved:'Hours for this day saved',
-    copied:'Plan copied',copyFail:'Copying is not possible',csvSaved:'CSV saved',
+    copied:'Plan copied',csvSaved:'CSV saved',
     textTitle:'Duty roster {w} ({r})',textAbsent:'Absent: {list}',textNoRoom:'Without room: {list}',textNobody:'nobody on duty',
     csvHead:'Date|Day|Room|Name|Times|Working time (h)|Absence',
     csvFile:'duty-roster-week{n}-{y}.csv',csvAbsent:'Absent',
@@ -1053,7 +1055,7 @@ $('btnImage').addEventListener('click',async()=>{
     const {w,y}=isoWeek(week);
     file=new File([blob],t('imageFile',{n:pad(w),y}),{type:'image/png'});
     Tools.diag.log('image',{w:c.width,h:c.height,view:ui.ov});
-  }catch(err){Tools.diag.log('image failed',err.message);Tools.toast(t('imageFail'));return;}
+  }catch(err){Tools.diag.log('image failed',err.message);Tools.failed(t('imageFail'));return;}
   let canShare=false;
   try{canShare=!!(navigator.canShare&&navigator.canShare({files:[file]}));}catch{canShare=false;}
   if(canShare){
@@ -1162,7 +1164,7 @@ $('btnShare').addEventListener('click',async()=>{
 });
 $('btnCopy').addEventListener('click',async()=>{
   const ok=await Tools.copyText(weekText());
-  Tools.toast(ok?t('copied'):t('copyFail'));
+  Tools.copied(ok,t('copied'));
   Tools.diag.log('week copied',{ok});
 });
 $('btnCsv').addEventListener('click',()=>{
@@ -1211,7 +1213,7 @@ function fillDay(resetTimes){
   $('dfAbsAdd').hidden=fullDay;$('dfAbsDel').hidden=!s.abs.length;
   $('dfAbsInfo').textContent=s.abs.length?t('absentInfo',{list:s.abs.map(a=>`${absText(a)} (${absRange(a)})`).join(', ')}):t('notAbsent');
 }
-function updateDayNet(){const r=netText(rawBlocks($('dfBlocks')));$('dfNet').textContent=r.text;$('dfNet').classList.toggle('warn',r.warn);}
+function updateDayNet(){$('dfErr').textContent='';const r=netText(rawBlocks($('dfBlocks')));$('dfNet').textContent=r.text;$('dfNet').classList.toggle('warn',r.warn);}
 $('dfBlocks').addEventListener('input',updateDayNet);
 $('dfBlocks').addEventListener('click',e=>{if(blockClick(e,$('dfBlocks'),t('thisDay')))updateDayNet();});
 $('dfPick').addEventListener('change',()=>{dayCtx.id=$('dfPick').value;fillDay(true);});
@@ -1230,7 +1232,8 @@ function carryRooms(date,id,oldB,newB){
 $('dayForm').addEventListener('submit',e=>{
   e.preventDefault();
   const r=checkBlocks(rawBlocks($('dfBlocks')));
-  if(r.err){Tools.toast(t('badTimes'));return;}
+  $('dfErr').textContent=r.err?t('badTimes'):'';
+  if(r.err)return;
   const {date,id}=dayCtx,p=staffById(id),reg=regularOn(p,date),pl=ensurePlan(date),oldB=baseOn(p,date);
   if(reg&&JSON.stringify(reg)===JSON.stringify(r.blocks))delete pl.o[id];else pl.o[id]={b:r.blocks};
   carryRooms(date,id,oldB,r.blocks);
@@ -1299,6 +1302,7 @@ function openStaff(id){
   $('sfHome').innerHTML=`<option value="">${esc(t('noHome'))}</option>`+st.rooms.map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('');
   $('sfHome').value=p.home||'';
   const days=[...new Set([...st.days,...Object.keys(p.times).map(Number)])].sort((a,b)=>a-b);
+  $('sfErr').textContent='';
   $('sfTimes').innerHTML=days.map(d=>{
     const x=p.times[d],on=!!x||!id,b=x||[{s:'08:00',e:'12:00'},{s:'12:30',e:'16:30'}];
     return `<div class="wday" data-wd="${d}">
@@ -1339,7 +1343,8 @@ $('staffForm').addEventListener('submit',e=>{
   if(!name){Tools.toast(t('nameMissing'));$('sfName').focus();return;}
   if(st.staff.some(p=>p.id!==editId&&same(p.name,name))){Tools.toast(t('dupName',{name}));return;}
   const {times,bad}=readStaffTimes();
-  if(bad){Tools.toast(t('badTimes'));return;}
+  $('sfErr').textContent=bad?t('badTimes'):'';
+  if(bad){$('sfErr').scrollIntoView({block:'center'});return;}
   const data={name,role:clean($('sfRole').value),home:$('sfHome').value,times};
   if(editId)Object.assign(staffById(editId),data);
   else st.staff.push({id:newId('p'),...data});

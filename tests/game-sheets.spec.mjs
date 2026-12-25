@@ -188,7 +188,7 @@ test('JSON import: the drafts of the issue load as four own templates and work',
 
 test('JSON import rejects faulty files and says where; export gives back the same template', async ({ page }) => {
   await page.setInputFiles('#pickJson', json('kaputt.json', '{"title": "x",'));
-  await expect(page.locator('#toast')).toContainText('Die Datei enthält keine gültige Vorlage. Kein gültiges JSON.');
+  await expect(page.locator('#message')).toContainText('Die Datei enthält keine gültige Vorlage. Kein gültiges JSON.');
   await page.setInputFiles('#pickJson', json('falsch.json', { title: 'Leisten', type: 'tracks', tracks: [{ label: 'A', numbers: [1] }] }));
   await expect(page.locator('#toast')).toContainText('„tracks[0].numbers“: 2 bis 13 Einträge.');
   await page.setInputFiles('#pickJson', json('farbe.json', { title: 'Leisten', type: 'tracks', tracks: [{ label: 'A', color: 'pink', numbers: [1, 2] }] }));

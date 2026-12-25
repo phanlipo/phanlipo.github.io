@@ -327,7 +327,7 @@ test('knockout with 6 teams: byes, winners move on, no draws, a changed result r
 
   // P5 wins match 1 after all: match 3 loses its result
   await enter(page, 1, 3, 10);
-  await expect(page.locator('#toast')).toHaveText('Spätere Spiele dieses Zweigs zurückgesetzt.');
+  await expect(page.locator('#toast')).toHaveText('Spätere Spiele zurückgesetzt');
   await expect(gameRow(page, 3).locator('.who')).toHaveText('P1 – P5');
   await expect(gameRow(page, 3).locator('.res')).toHaveText('offen');
 

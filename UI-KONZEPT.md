@@ -188,7 +188,7 @@ Neue gemeinsame Klassen, damit Apps keine eigenen Varianten mehr bauen müssen. 
 | **Gesperrt** | `.btn:disabled` grau statt blasser Akzent, dazu `.notice.info` mit Grund | Leitlinie 8 |
 | **Ankreuzfeld** `.check` | `<label class="check"><input type="checkbox"><span>Töne an<small>Erklärung</small></span></label>` | Kasten (22 px) links, Text rechts, Zeile 44 px; Erklärung als `<small>` darunter. Mehrere untereinander in `.checks`. Gilt auch für Radios mit Erklärung (Format-, Modellwahl); 2–4 kurze Optionen ohne Erklärung bleiben `.seg`. Test: jedes Ankreuzfeld steckt in `label.check` (oder `.seg`/`.chips`/`.tiles`) |
 | **Rückfrage** `Tools.confirm` / `Tools.prompt` | `if (!await Tools.confirm(t('delQ'), { action: 'delete' })) return;` | statt `confirm()`/`prompt()` des Browsers: Dialog im Stil der App (Blatt von unten auf dem Handy, kleines Fenster ab 641 px). `action` benennt den Knopf: `ok`, `delete`, `reset`, `leave` (rot), `replace`, `load`, `download`; `ok`/`cancel` für eigene Wörter. Kein `confirm()`/`prompt()` mehr im Code |
-| **Meldung** `Tools.toast` / `Tools.message` / `Tools.notSaved` | `Tools.toast(t('copied'))` · `Tools.message({ kind: 'err', title, text, action })` | kurz und flüchtig oder als große Karte zum Wegwischen, siehe **4d** |
+| **Meldung** `Tools.toast` / `Tools.message` / `Tools.failed` / `Tools.notSaved` / `Tools.copied` | `Tools.toast(t('copied'))` · `Tools.message({ kind: 'err', title, text, action })` | kurz und flüchtig oder als große Karte zum Wegwischen, siehe **4d** |
 | **Rückgängig** `Tools.undo(text, fn)` | kurzer Toast mit Knopf „Rückgängig“ (mindestens 6 s, siehe 4d) | **Einen einzelnen Eintrag** (Zettel, Datei, Skript, Vorlage, Datenpunkt) sofort löschen und Rückgängig anbieten statt nachzufragen. Rückfrage bleibt für Löschen von vielem (Verlauf leeren, alles zurücksetzen), für Downloads und für Verlassen einer Mehrspieler-Runde. `Tools.toast(text, { action: { label, icon, run } })` für andere Aktionen |
 | **Dialog** `dialog.dialog` | `.dialog-head` (Titel + ✕ mit `data-close`), `.dialog-body`, `.dialog-actions` | eigene Dialoge (Formular, Passwort, Bild, Anleitung) im selben Rahmen wie die Rückfrage: Blatt von unten auf dem Handy, Fenster ab 641 px, `.wide` bis 900 px, `.full` ganzer Bildschirm. `[data-close]` und Tippen auf den Hintergrund schließen (`data-keep` verhindert Letzteres). Hauptaktion rechts, Gefährliches `.danger` ganz links |
 | **Liste zum Verwalten** `.list-rows` | `<ul class="list-rows"><li><button class="open"><span class="name">…</span><span class="meta">…</span></button><button class="btn icon">trash</button></li></ul>` | gespeicherte Dinge (Dateien, Skripte, Zettel, Verlauf, Personen): eine Zeile je Eintrag, getrennt durch Linien, `.open` öffnet, `.name` mit … gekürzt (`.wrap` bricht um), `.meta` als kleine zweite Zeile, `li.current` fett; `.boxed` für Zeilen mit eigenem Kasten (Personen, Dateien eines Auftrags); `li.muted` für „Noch keine …“ |
@@ -262,7 +262,10 @@ Die Apps werden für das Handy entworfen (375 px). Auf breiteren Bildschirmen ge
 | Bestätigung, deren Ergebnis man nicht sieht | `Tools.toast` |
 | Einzelner Eintrag gelöscht | `Tools.undo` |
 | Daten ließen sich nicht speichern | **immer** `Tools.notSaved(text)`: Überschrift „Nicht gespeichert“, der Text sagt Folge und Abhilfe |
-| Etwas anderes ging schief und hat keinen festen Platz auf der Seite | `Tools.message({ kind: 'err', … })`, wenn möglich mit Knopf zur Lösung |
+| Kopieren | **immer** `Tools.copied(ok, text)`: kurzer Toast, bei Misserfolg die Nachricht „Nicht kopiert“ |
+| Etwas anderes ging schief und hat keinen festen Platz auf der Seite | `Tools.failed(text)`; mit Knopf zur Lösung `Tools.message({ kind: 'err', …, action })` |
+| Etwas fehlt noch, der Knopf tut deshalb nichts („Noch kein Text“, „Höchstens 10 Orte“) | `Tools.toast`, besser den Knopf sperren |
+| Nur ein Teil ging („Höchstens 20 Fotos – die übrigen fehlen“) | `Tools.message({ kind: 'warn', … })` |
 | Zusammenfassung nach Abwesenheit, etwas Langes ist fertig | `Tools.message({ kind: 'info' oder 'ok', … })` |
 | Einschränkung, die weiter gilt | `.notice.warn` an der Stelle |
 | Eingabe fehlt oder ist falsch | `.form-error` am Feld |
@@ -270,7 +273,7 @@ Die Apps werden für das Handy entworfen (375 px). Auf breiteren Bildschirmen ge
 
 **Was die Bausteine von selbst tun**
 
-- **Eine Karte zur Zeit**, Fehler zuerst, die übrigen warten. Gleicher `key` (sonst gleicher Text) erscheint nicht doppelt. `Tools.message` liefert `{ close }`, um eine Meldung zu entfernen, wenn das Problem behoben ist.
+- **Eine Karte zur Zeit**, Fehler zuerst, die übrigen warten. Gleicher `key` (sonst gleicher Text) erscheint nicht doppelt. `Tools.message` liefert `{ close }`, um eine Meldung zu entfernen, wenn das Problem behoben ist. `Tools.failed` nimmt auch eine Liste und fasst zusammen, was ohne ein Tippen dazwischen schiefgeht (mehrere Dateien): eine Karte mit den ersten drei.
 - **Keine Fehltipper:** Karten kommen und gehen nicht, solange ein Finger auf dem Bildschirm ist oder jemand schreibt.
 - **Gescrollte Seite:** Die Karte bleibt oben haften, der Inhalt rückt um genau ihre Höhe. Eigene Leisten mit `position: sticky` am oberen Rand nehmen `top: var(--msg-h, 0px)`.
 - **Bühnen-Apps:** Die Fläche wird kleiner wie beim Drehen des Geräts (`resize`); Zeichnungen und Spielstände müssen das aushalten.
@@ -279,9 +282,9 @@ Die Apps werden für das Handy entworfen (375 px). Auf breiteren Bildschirmen ge
 - **Dialog oder Menü offen:** Meldungen erscheinen darin, eine Karte wandert beim Schließen zurück auf die Seite.
 - **Wischen** beginnt nicht in den äußeren 24 px (Zurück-Geste); ✕ und Escape gehen immer. Der Fokus bleibt, wo er ist.
 - **„Rückgängig“ bleibt stehen**, auch wenn danach ein einfacher Toast kommt. Toasts mit Knopf weichen Bedienelementen aus, die später unter ihnen auftauchen.
-- **Übergang:** Ein Toast über 40 Zeichen wird von selbst zur Karte und verschwindet nach der Lesezeit (6 bis 12 s). Das gilt nur für alte Texte.
+- **Übergang:** Ein Toast über 40 Zeichen wird von selbst zur Karte und verschwindet nach der Lesezeit (6 bis 12 s). Das trifft nur Texte, die durch eingesetzte Namen länger werden.
 
-**Geprüft:** Verhalten in `tests/message.spec.mjs`; für jede App, dass eine Nachricht kein Bedienelement unerreichbar macht (`tests/ui.spec.mjs`); Textlänge und keine eigene Dauer in `tests/build.spec.mjs`. Die Liste `LONG_TOASTS` dort zählt alte Texte je App und darf nur kürzer werden.
+**Geprüft:** Verhalten in `tests/message.spec.mjs`; für jede App, dass eine Nachricht kein Bedienelement unerreichbar macht (`tests/ui.spec.mjs`); Textlänge, keine eigene Dauer und keine Fehler als Toast in `tests/build.spec.mjs`. Muster in `template/`.
 
 ---
 

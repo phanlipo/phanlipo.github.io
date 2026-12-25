@@ -292,7 +292,7 @@ $('btnDirect').addEventListener('click',async()=>{
   try{
     await CastStream.start({appId:appId(),stream,maxBitrate:QUALITY[settings.quality].bitrate,stun:settings.stun,tvLog:settings.tvLog});
   }catch(e){
-    if(e.code&&e.code!=='cancel'){ errorCode=e.code; Tools.toast(t('err.'+e.code)); render(); }
+    if(e.code&&e.code!=='cancel'){ errorCode=e.code; render(); }
   }
 });
 CastStream.onChange(state=>{
@@ -316,7 +316,7 @@ $('btnTvGo').addEventListener('click',async()=>{
   dlg.close();
   if(settings.autoMusic) musicOn();   // still inside the tap: browsers start sound only after a gesture
   const r=await TvMode.enter(screenEl);
-  if(!r.landscape&&platform!=='desktop'&&matchMedia('(orientation: portrait)').matches) Tools.toast(t('tv.noLandscape'));
+  if(!r.landscape&&platform!=='desktop'&&matchMedia('(orientation: portrait)').matches) Tools.message({text:t('tv.noLandscape')});
 });
 $('btnTvExit').addEventListener('click',()=>TvMode.exit());
 

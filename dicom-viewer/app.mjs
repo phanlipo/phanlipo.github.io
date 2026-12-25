@@ -135,7 +135,7 @@ async function openFiles(list,opts={}){
     if(opts.restored){forget();return;}
     return fail(firstErr&&firstErr.code||'notDicom');
   }
-  if(skipped)Tools.toast(t('skipped',{n:Tools.fmt(skipped,0)}));
+  if(skipped)Tools.message({kind:'warn',text:t('skipped',{n:Tools.fmt(skipped,0)})});
   // images first (sorted as a series), files without pixel data after them (tags only)
   out.sort((a,b)=>(!a.info-!b.info)||D.compareFiles(a.parsed,b.parsed)||a.name.localeCompare(b.name,undefined,{numeric:true}));
   files=out;

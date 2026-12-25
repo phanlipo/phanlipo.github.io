@@ -106,10 +106,12 @@ window.Tools = (function () {
          shown even in a running game or full screen without header. key: replaces an open one with the same key.
          Returns { close }, for a problem that is solved.
        Tools.notSaved(text)                 the message for data that could not be stored
+       Tools.failed(text | [texts])         the message for anything else that went wrong and has no place on the page
+       Tools.copied(ok, text, hint)         after copying: text as a toast, or the message that it did not work
      One card at a time: errors first, the others wait. It never comes or goes while a finger is down or somebody is
      typing, and waits while the header is hidden (running game, reading in full screen).
      A toast above 40 characters turns into such a card by itself, but goes after the time needed to read it; where
-     no card can be shown it stays at the bottom. New texts are kept short (checked in tests/build.spec.mjs). */
+     no card can be shown it stays at the bottom. Texts are kept short (checked in tests/build.spec.mjs). */
   const TOAST_MAX = 40;
   const msgs = [];                       // open messages, the most important first
   const MSG_RANK = { err: 0, warn: 1, info: 2, ok: 2 };
@@ -273,6 +275,25 @@ window.Tools = (function () {
   // The one wording and look for data that could not be stored (Tools.save or Tools.keep.put said no). text: what that
   // means here and what helps; without it: the storage is full.
   const notSaved = text => message({ kind: 'err', urgent: true, key: 'save', title: t('msg.notSaved'), text: text || t('msg.full') });
+
+  // Something went wrong and has no fixed place on the page. Several at once (a list, or calls without a tap in
+  // between: many files) share one card that names the first three. After a tap the newest replaces them: the next try.
+  let fails = [], failAt = 0;
+  function failed(text) {
+    const list = [].concat(text).filter(Boolean);
+    if (!list.length) return null;
+    if (now() - failAt > 15000 || lastTouch > failAt || !msgs.some(m => m.key === 'failed')) fails = [];
+    fails = [...new Set([...fails, ...list])]; failAt = now();
+    const more = fails.length - 3;
+    return message({ kind: 'err', key: 'failed', text: fails.slice(0, 3).join(' ') + (more > 0 ? ' ' + t('msg.more', { n: more }) : '') });
+  }
+  // The result of copying: short when it worked, a message when not (otherwise the wrong thing gets pasted).
+  let copyMsg = null;
+  function copied(ok, text, hint) {
+    if (copyMsg) { copyMsg.close(); copyMsg = null; }
+    if (ok) toast(text); else copyMsg = message({ kind: 'err', key: 'copy', title: t('msg.notCopied'), text: hint || t('msg.noClip') });
+    return ok;
+  }
 
   function dropToast() { const el = $('toast'); if (el) { clearTimeout(el._t); el.remove(); } }
   // Hide after ms, but not while a finger, the mouse or the keyboard focus is on it (at most 10 s longer)
@@ -521,8 +542,9 @@ window.Tools = (function () {
     'data.errEmpty': 'Die Sicherung enthält keine Daten.',
     'data.errForeign': 'Die Sicherung enthält unbekannte Einträge und wurde nicht geladen.',
     'data.errWrite': 'Speichern nicht möglich (Speicher voll oder gesperrt).',
-    'diag.copied': 'Diagnose kopiert', 'diag.fail': 'Kopieren nicht möglich',
+    'diag.copied': 'Diagnose kopiert',
     'msg.close': 'Meldung schließen', 'msg.notSaved': 'Nicht gespeichert', 'msg.full': 'Der Speicher im Browser ist voll.',
+    'msg.notCopied': 'Nicht kopiert', 'msg.noClip': 'Der Browser hat den Zugriff auf die Zwischenablage nicht erlaubt.', 'msg.more': '(und {n} weitere)',
     'ask.ok': 'OK', 'ask.cancel': 'Abbrechen', 'ask.delete': 'Löschen', 'ask.reset': 'Zurücksetzen', 'ask.leave': 'Verlassen',
     'ask.replace': 'Ersetzen', 'ask.load': 'Laden', 'ask.download': 'Herunterladen', 'ask.undo': 'Rückgängig',
     'lang.label': 'Sprache', 'settings.h': 'Einstellungen', 'settings.general': 'Allgemein',
@@ -572,8 +594,9 @@ window.Tools = (function () {
     'data.errWrite': 'Saving is not possible (storage full or blocked).',
     'diag.h': 'Troubleshooting',
     'diag.intro': 'Something does not work? First make the problem happen, then copy the diagnostics and pass them on. They contain the browser, app version, state and a log of the last steps – nothing you entered.',
-    'diag.copy': 'Copy diagnostics', 'diag.copied': 'Diagnostics copied', 'diag.fail': 'Copying not possible',
+    'diag.copy': 'Copy diagnostics', 'diag.copied': 'Diagnostics copied',
     'msg.close': 'Close message', 'msg.notSaved': 'Not saved', 'msg.full': 'The browser storage is full.',
+    'msg.notCopied': 'Not copied', 'msg.noClip': 'The browser did not allow access to the clipboard.', 'msg.more': '(and {n} more)',
     'ask.ok': 'OK', 'ask.cancel': 'Cancel', 'ask.delete': 'Delete', 'ask.reset': 'Reset', 'ask.leave': 'Leave',
     'ask.replace': 'Replace', 'ask.load': 'Load', 'ask.download': 'Download', 'ask.undo': 'Undo',
     'settings.h': 'Settings', 'settings.general': 'General',
@@ -1423,7 +1446,7 @@ window.Tools = (function () {
       diagLog('hand off', { to: app, files: files.length });
       location.assign(new URL(`../${app}/?shared=1`, location.href).href);
       return true;
-    } catch (e) { diagLog('hand off failed', e); toast(t('handOff.fail')); return false; }
+    } catch (e) { diagLog('hand off failed', e); failed(t('handOff.fail')); return false; }
   }
 
   // Link or text shared to the installed app (Android, <meta name="tool:share-text" content="true">):
@@ -1635,7 +1658,7 @@ window.Tools = (function () {
     'appShare.home': 'Schau dir gerne mal das App-Regal an: {url}\n\nEine Sammlung kleiner Web-Apps für Alltag, Arbeit und Freizeit – vom Visitenkarten-Generator bis zum Spieleabend.\n\nKostenlos und ohne Anmeldung – läuft direkt im Browser, jede App lässt sich auch aufs Handy holen.',
     'appShare.share': 'Teilen', 'appShare.shareLong': 'Empfehlung teilen',
     'appShare.copy': 'Kopieren', 'appShare.copyLong': 'Empfehlung kopieren',
-    'appShare.copied': 'Text kopiert – jetzt einfügen', 'appShare.fail': 'Kopieren nicht möglich',
+    'appShare.copied': 'Text kopiert – jetzt einfügen',
   });
   Object.assign(dict.en, {
     'appShare.h': 'Recommend this app',
@@ -1644,7 +1667,7 @@ window.Tools = (function () {
     'appShare.home': 'Have a look at the App Shelf: {url}\n\nA collection of small web apps for everyday life, work and leisure – from a business card designer to games night.\n\nFree and without sign-up – runs right in the browser, and every app can be added to your phone too.',
     'appShare.share': 'Share', 'appShare.shareLong': 'Share recommendation',
     'appShare.copy': 'Copy', 'appShare.copyLong': 'Copy recommendation',
-    'appShare.copied': 'Text copied – now paste it', 'appShare.fail': 'Copying not possible',
+    'appShare.copied': 'Text copied – now paste it',
   });
   function appShareUrl() {
     return location.origin + location.pathname.replace(/index\.html$/, '');
@@ -1674,7 +1697,7 @@ window.Tools = (function () {
     el.querySelector('#btnAppShareCopy').addEventListener('click', async () => {
       const ok = await copyText(appShareText());
       diagLog('share app: copy ' + (ok ? 'ok' : 'failed'));
-      toast(t(ok ? 'appShare.copied' : 'appShare.fail'));
+      copied(ok, t('appShare.copied'));
     });
     el.addEventListener('toggle', () => { if (el.open) render(); });
     onLang(render);
@@ -2276,14 +2299,14 @@ window.Tools = (function () {
       }
       if (!ok) ok = await copyText(await text);
       if (!ok) diagLog('diag: copy failed');
-      toast(t(ok ? 'diag.copied' : 'diag.fail'));
+      copied(ok, t('diag.copied'));
     }));
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setupDiagUi);
   else setupDiagUi();
 
   return {
-    $, load, save, remove, toast, undo, message, notSaved, confirm: confirmAsk, prompt: promptAsk, esc, icon, copyText, fmt, parseNum, takeSharedFile, takeSharedFiles, takeSharedText, handOff, fileHandle, shortcut, badge, vibrate,
+    $, load, save, remove, toast, undo, message, notSaved, failed, copied, confirm: confirmAsk, prompt: promptAsk, esc, icon, copyText, fmt, parseNum, takeSharedFile, takeSharedFiles, takeSharedText, handOff, fileHandle, shortcut, badge, vibrate,
     randomInt, random, uid, clamp, reducedMotion, canShareFile, share, search, fmtSize, download: downloadFile, canvasBlob, undoKeys,
     csv: { file: csvFile, text: csvText, num: csvNum }, isoDate, isoStamp, getMedia, mediaError, dropFiles,
     audio: { context: audioContext, unlock: audioUnlock, ready: audioReady, tone },

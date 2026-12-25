@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="mind-map.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-FuH11x52h/soR72ifyxkwo0w7DoDCX37TaynXOt6XNs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-HOP0reQgvmwf85wlva6i075fe3k9H+FC+HyIbaBnEpg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -205,7 +205,7 @@ main{display:flex;flex-direction:column}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version dcba994acd07</p>
+  <p class="footer-version">Version c4512deec352</p>
   <!-- footer:end -->
 </footer>
 
@@ -216,7 +216,7 @@ main{display:flex;flex-direction:column}
 Tools.i18n({
   de:{central:'Zentrales Thema',hintEmpty:'Thema antippen und benennen, dann mit „Unterpunkt“ Ideen anhängen.',
     confirmDel:'Diesen Punkt mit {n} Unterpunkten löschen?',confirmDelMap:'Die Mindmap „{t}“ löschen?',
-    count:'{n} Punkte',count1:'1 Punkt',copied:'Als Text kopiert',copyFail:'Kopieren nicht möglich',
+    count:'{n} Punkte',count1:'1 Punkt',copied:'Als Text kopiert',
     saved:'Bild gespeichert',pngFail:'Bild konnte nicht erstellt werden',importEmpty:'Erst eine Gliederung einfügen',
     imported:'Neue Mindmap mit {n} Punkten angelegt',mapDeleted:'Mindmap gelöscht',saveFail:'Der Speicher des Browsers ist voll.',
     tooMany:'Höchstens {n} Punkte je Mindmap',moved:'Verschoben',folded:'eingeklappt, {n} Unterpunkte',
@@ -228,7 +228,7 @@ Tools.i18n({
     importLabel:'Outline',import:'Create as new mind map',
     central:'Central topic',hintEmpty:'Tap the topic to name it, then add ideas with “Sub-point”.',
     confirmDel:'Delete this point with {n} sub-points?',confirmDelMap:'Delete the mind map “{t}”?',
-    count:'{n} points',count1:'1 point',copied:'Copied as text',copyFail:'Copying not possible',
+    count:'{n} points',count1:'1 point',copied:'Copied as text',
     saved:'Picture saved',pngFail:'Could not create the picture',importEmpty:'Paste an outline first',
     imported:'New mind map with {n} points created',mapDeleted:'Mind map deleted',saveFail:'The browser storage is full.',
     tooMany:'At most {n} points per mind map',moved:'Moved',folded:'folded, {n} sub-points',
@@ -859,7 +859,7 @@ function balance(root){
 $('btnCopy').addEventListener('click',async()=>{
   const ok=await Tools.copyText(toOutline(map.root));
   Tools.diag.log('copy text',{ok,points:countAll(map.root)});
-  Tools.toast(ok?t('copied'):t('copyFail'));
+  Tools.copied(ok,t('copied'));
 });
 function createFromOutline(text){
   const root=parseOutline(text);
@@ -908,7 +908,7 @@ async function savePng(){
   return file;
 }
 $('btnPng').addEventListener('click',()=>{
-  savePng().then(()=>Tools.toast(t('saved')),e=>{Tools.diag.log('png failed',{error:String(e&&e.message||e)});Tools.toast(t('pngFail'));});
+  savePng().then(()=>Tools.toast(t('saved')),e=>{Tools.diag.log('png failed',{error:String(e&&e.message||e)});Tools.failed(t('pngFail'));});
 });
 
 /* ---------- Start ---------- */

@@ -22,7 +22,7 @@
 <meta name="tool:storage" content="calendar-events.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-RV2Howek2VY2thN/jwpVlRtWUiu1otc8PFLYpAiZnpw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-daxusoz2HZ53M1RWZkTgvMwMs0WfihE1t+Pn8Os6IIY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -267,7 +267,7 @@ main{max-width:760px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 12e86ae6455b</p>
+  <p class="footer-version">Version 38a5fa17b943</p>
   <!-- footer:end -->
 </footer>
 
@@ -284,7 +284,7 @@ Tools.i18n({
     errTitle:'Bitte einen Titel eingeben.',errStart:'Bitte Datum und Uhrzeit für den Beginn wählen.',errEnd:'Bitte Datum und Uhrzeit für das Ende wählen.',
     errOrder:'Das Ende liegt vor dem Beginn.',errCount:'Anzahl: bitte eine ganze Zahl von 1 bis 999 (oder leer lassen).',errUrl:'Der Link muss mit http:// oder https:// beginnen.',
     tzHint:'Zeitzone: {tz}',allDayOn:'{date}, ganztägig',
-    saved:'Kalenderdatei gespeichert',savedAll:'{n} Termine in einer Datei gespeichert',copied:'Termin kopiert',linkCopied:'Link kopiert',copyFail:'Kopieren nicht möglich',
+    saved:'Kalenderdatei gespeichert',savedAll:'{n} Termine in einer Datei gespeichert',copied:'Termin kopiert',linkCopied:'Link kopiert',
     fromLink:'Termin aus dem Link übernommen – jetzt in deinen Kalender eintragen',
     imported1:'1 Termin aus der Datei geladen',imported:'{n} Termine aus der Datei geladen',errNoEvents:'Keine Termine in der Datei gefunden.',errBig:'Die Datei ist zu groß (höchstens 2 MB).',
     del:'Löschen: {name}',deleted:'Termin aus der Liste gelöscht',untitled:'Termin',fileAll:'termine',addLink:'In den Kalender übernehmen:',
@@ -305,7 +305,7 @@ Tools.i18n({
     errTitle:'Please enter a title.',errStart:'Please pick a date and time for the start.',errEnd:'Please pick a date and time for the end.',
     errOrder:'The end lies before the start.',errCount:'Number: please a whole number from 1 to 999 (or leave it empty).',errUrl:'The link must start with http:// or https://.',
     tzHint:'Time zone: {tz}',allDayOn:'{date}, all day',
-    saved:'Calendar file saved',savedAll:'{n} events saved in one file',copied:'Event copied',linkCopied:'Link copied',copyFail:'Copying not possible',
+    saved:'Calendar file saved',savedAll:'{n} events saved in one file',copied:'Event copied',linkCopied:'Link copied',
     fromLink:'Event taken from the link – now add it to your calendar',
     imported1:'1 event loaded from the file',imported:'{n} events loaded from the file',errNoEvents:'No events found in the file.',errBig:'The file is too big (2 MB at most).',
     del:'Delete: {name}',deleted:'Event deleted from the list',untitled:'Event',fileAll:'events',addLink:'Add to your calendar:',
@@ -790,13 +790,13 @@ $('btnShare').addEventListener('click',async()=>{
   if(!ready())return;
   const url=eventLink(S);
   if(navigator.share&&await Tools.share({title:S.title.trim(),text:plainText(S),url},{fail:false})!=='failed')return;
-  Tools.toast(t(await Tools.copyText(url)?'linkCopied':'copyFail'));
+  Tools.copied(await Tools.copyText(url),t('linkCopied'));
   Tools.diag.log('link copied');
 });
 $('btnCopy').addEventListener('click',async()=>{
   if(!ready())return;
   const ok=await Tools.copyText(plainText(S)+'\n\n'+t('addLink')+'\n'+eventLink(S));
-  Tools.toast(t(ok?'copied':'copyFail'));Tools.diag.log('text copied',{ok});
+  Tools.copied(ok,t('copied'));Tools.diag.log('text copied',{ok});
 });
 $('btnNew').addEventListener('click',()=>{
   load(newEvent());Tools.diag.log('new event');
@@ -810,10 +810,10 @@ $('btnAll').addEventListener('click',()=>{
 });
 async function openFile(f){
   Tools.diag.log('open file',{size:f.size,type:f.type||'-'});
-  if(f.size>2*1024*1024){Tools.toast(t('errBig'));return;}
+  if(f.size>2*1024*1024){Tools.failed(t('errBig'));return;}
   let evs=[];
   try{evs=parseIcs(await f.text()).map(clean);}catch(e){Tools.diag.log('parse failed',{err:String(e&&e.message||e)});}
-  if(!evs.length){Tools.toast(t('errNoEvents'));Tools.diag.log('no events in file');return;}
+  if(!evs.length){Tools.failed(t('errNoEvents'));Tools.diag.log('no events in file');return;}
   const now=Date.now();
   evs.forEach((e,i)=>{e.updated=now-i;});
   // Same event again (same UID): the new version replaces the old one
@@ -841,7 +841,7 @@ $('setAlarm').addEventListener('change',()=>{settings.alarm=+$('setAlarm').value
 const linked=fromLink();
 if(linked){S=linked;tried=true;Tools.diag.log('event from link',{allDay:S.allDay,repeat:S.repeat||'none'});}
 fill();fillSettings();render();renderList();
-if(linked){saveDraft();Tools.toast(t('fromLink'));}
+if(linked){saveDraft();Tools.message({text:t('fromLink')});}
 Tools.takeSharedFile().then(f=>{if(f){Tools.diag.log('shared file received');openFile(f);}});
 Tools.onLang(()=>{fillSettings();render();renderList();});
 Tools.diag.info(()=>({allDay:S.allDay,repeat:S.repeat||'none',alarm:S.alarm,place:!!S.loc.trim(),link:!!S.url.trim(),

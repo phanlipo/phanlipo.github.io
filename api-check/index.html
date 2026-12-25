@@ -23,7 +23,7 @@
 <meta name="tool:connect" content="https: http://localhost:* http://127.0.0.1:*">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-XSG3ynhGnrKjSWfXgs35inlUzlVBu5HaDnj7xLRxvZA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-EunxkKdO5JGvUH2d44j7WV+ab+rI1zq26nfaGCZccsc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -338,7 +338,7 @@ pre.body{margin:0;max-height:60vh;overflow:auto;background:var(--surface-2);bord
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 53887ea4e7ca</p>
+  <p class="footer-version">Version c18aa5f88111</p>
   <!-- footer:end -->
 </footer>
 
@@ -364,9 +364,9 @@ Tools.i18n({
     errNetwork:'Keine Antwort. Mögliche Ursachen: Server nicht erreichbar, offline oder der Server erlaubt keine Anfragen aus dem Browser (CORS) – siehe Hilfe.',
     errTimeout:'Keine Antwort nach 60 Sekunden – abgebrochen.', errAborted:'Abgebrochen.', errSpecBroken:'Gespeicherte Spezifikation nicht lesbar: {m}',
     sending:'Wird gesendet …', duration:'{ms} ms', size:'{n}', truncated:'… gekürzt (Anzeige bis {n} Zeichen; „Antwort kopieren“ kopiert alles).', emptyBody:'(kein Inhalt)',
-    copied:'Kopiert', copyFail:'Kopieren fehlgeschlagen', curlCopied:'curl-Befehl kopiert', deprecated:'veraltet',
+    copied:'Kopiert', curlCopied:'curl-Befehl kopiert', deprecated:'veraltet',
     in_path:'Pfad', in_query:'Query', in_header:'Header', select:'– wählen –', pathPh:'/pfad',
-    clearHistQ:'Verlauf löschen?', histMissing:'Die Konfiguration dieser Anfrage gibt es nicht mehr.', histOpNotFound:'Endpunkt nicht mehr in der Spezifikation.',
+    clearHistQ:'Verlauf löschen?', histMissing:'Konfiguration nicht mehr vorhanden', histOpNotFound:'Endpunkt nicht mehr in der Spezifikation',
     authOn:'aktiv', example:'Beispiel', exampleFilled:'Beispiel eingesetzt: Swagger Petstore', filePicked:'{name} ({n} kB)',
     'mcp.select':'Konfiguration gewählt', 'mcp.prepare':'Anfrage ausgefüllt – zum Abschicken „Senden“ tippen'
   },
@@ -398,9 +398,9 @@ Tools.i18n({
     errNetwork:'No response. Possible causes: server unreachable, offline, or the server does not allow requests from the browser (CORS) – see help.',
     errTimeout:'No response after 60 seconds – cancelled.', errAborted:'Cancelled.', errSpecBroken:'Saved spec cannot be read: {m}',
     sending:'Sending …', duration:'{ms} ms', size:'{n}', truncated:'… truncated (showing up to {n} characters; “Copy response” copies everything).', emptyBody:'(no body)',
-    copied:'Copied', copyFail:'Copying failed', curlCopied:'curl command copied', deprecated:'deprecated',
+    copied:'Copied', curlCopied:'curl command copied', deprecated:'deprecated',
     in_path:'path', in_query:'query', in_header:'header', select:'– choose –', pathPh:'/path',
-    clearHistQ:'Clear history?', histMissing:'The configuration of this request no longer exists.', histOpNotFound:'Endpoint no longer in the spec.',
+    clearHistQ:'Clear history?', histMissing:'This configuration no longer exists', histOpNotFound:'Endpoint no longer in the spec',
     authOn:'active', exampleFilled:'Example inserted: Swagger Petstore', filePicked:'{name} ({n} kB)',
     'mcp.select':'configuration selected', 'mcp.prepare':'request filled in – tap “Send” to send it'
   }
@@ -1007,9 +1007,9 @@ $('btnAbort').addEventListener('click',()=>{ if(running) running.abort(); });
 $('btnCurl').addEventListener('click',async()=>{
   if(!curOp) return;
   let r; try{ r=buildRequest(true,false); }catch(e){ showReqErr(e.message); return; }
-  Tools.toast(await Tools.copyText(curl(r))?t('curlCopied'):t('copyFail'));
+  Tools.copied(await Tools.copyText(curl(r)),t('curlCopied'));
 });
-$('btnCopyRes').addEventListener('click',async()=>{ if(lastRes&&lastRes.text!=null) Tools.toast(await Tools.copyText(prettyBody(lastRes))?t('copied'):t('copyFail')); });
+$('btnCopyRes').addEventListener('click',async()=>{ if(lastRes&&lastRes.text!=null) Tools.copied(await Tools.copyText(prettyBody(lastRes)),t('copied')); });
 $('btnClearHist').addEventListener('click',async ()=>{ if(!await Tools.confirm(t('clearHistQ'), { action: 'delete' })) return; hist=[]; Tools.remove(LS_HIST); renderHist(); });
 Tools.onLang(()=>{ renderCfgSelect(); renderSpecInfo(); showAuthFields(); renderOps(); if(curOp) openOp(curOp,formValues()); renderRes(); renderHist(); });
 

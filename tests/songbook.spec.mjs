@@ -623,7 +623,7 @@ CDEF|
     await page.click('#edAbcBox summary');
     await page.fill('#edAbc', 'nur Text');
     await page.click('#edAbcApply');
-    await expect(page.locator('#toast')).toHaveText('Im ABC-Text wurde kein Lied gefunden.');
+    await expect(page.locator('#message')).toHaveText('Im ABC-Text wurde kein Lied gefunden.');
     await page.fill('#edAbc', 'X:1\nT:Zwei Stimmen\nM:2/4\nL:1/8\nK:G\nV:1\nfg [ab]c|\nV:2\nDD DD|\n');
     await page.click('#edAbcApply');
     await expect(page.locator('#edMelody')).toHaveValue('F#5:.5 G5:.5 B5:.5 C5:.5');
@@ -648,7 +648,7 @@ CDEF|
     await page.reload();
     await expect(page.locator('#songName')).toHaveText('Für das Klavier');
     await page.goto('/piano/?link=1#song=kaputt');
-    await expect(page.locator('#toast')).toHaveText('Das Lied aus dem Link lässt sich nicht öffnen.');
+    await expect(page.locator('#message')).toHaveText('Das Lied aus dem Link lässt sich nicht öffnen.');
     await page.evaluate(() => localStorage.clear());
   });
 

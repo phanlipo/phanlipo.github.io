@@ -22,7 +22,7 @@
 <meta name="tool:storage" content="mailto-generator.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-9vrayqlxc9AsCTGd/v39/JeIPQxACDQC2MU1JGVH/zA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-MAlNMLV5xCC86cJqqngsZ2SkVbR1bxqcpUHAA3CkjKE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -185,7 +185,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version b48cad8de63e</p>
+  <p class="footer-version">Version da35b4a4de76</p>
   <!-- footer:end -->
 </footer>
 
@@ -196,8 +196,8 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
 'use strict';
 Tools.i18n({
   de:{len:'{n} Zeichen',long:'Sehr lang ({n} Zeichen) – manche Mail-Apps und Browser schneiden so lange Links ab.',
-    bad:'Keine gültige Adresse: {list}',copied:'Kopiert',copyFail:'Kopieren nicht möglich',defText:'E-Mail schreiben',
-    parseQ:'Mailto-Link oder E-Mail-Adresse einfügen:',parsed:'Link eingelesen',parseBad:'Kein Mailto-Link und keine Adresse gefunden',
+    bad:'Keine gültige Adresse: {list}',copied:'Kopiert',defText:'E-Mail schreiben',
+    parseQ:'Mailto-Link oder E-Mail-Adresse einfügen:',parsed:'Link eingelesen',parseBad:'Kein Link und keine Adresse gefunden',
     cleared:'Felder geleert',undo:'Rückgängig',tplName:'Name der Vorlage:',tplSaved:'Vorlage gespeichert',tplEmpty:'Noch keine Vorlagen.',
     tplLoaded:'Vorlage geladen: {name}',tplDeleted:'Vorlage gelöscht: {name}',tplDel:'Löschen: {name}',tplNone:'(ohne Empfänger)',
     tplNoMail:'Erst etwas eintragen, dann speichern.',shared:'Geteilte Inhalte übernommen',
@@ -209,8 +209,8 @@ Tools.i18n({
     qrSave:'Save QR code',parse:'Read mailto link',clear:'Clear fields','tpl.h':'Templates','tpl.intro':'Save frequent mails as templates and load them again later.',
     'tpl.save':'Save current mail as a template',
     len:'{n} characters',long:'Very long ({n} characters) – some mail apps and browsers cut off links this long.',
-    bad:'Not a valid address: {list}',copied:'Copied',copyFail:'Copying not possible',defText:'Write an email',
-    parseQ:'Paste a mailto link or an email address:',parsed:'Link read',parseBad:'No mailto link and no address found',
+    bad:'Not a valid address: {list}',copied:'Copied',defText:'Write an email',
+    parseQ:'Paste a mailto link or an email address:',parsed:'Link read',parseBad:'No link and no address found',
     cleared:'Fields cleared',undo:'Undo',tplName:'Name of the template:',tplSaved:'Template saved',tplEmpty:'No templates yet.',
     tplLoaded:'Template loaded: {name}',tplDeleted:'Template deleted: {name}',tplDel:'Delete: {name}',tplNone:'(no recipient)',
     tplNoMail:'Enter something first, then save.',shared:'Shared content taken over',
@@ -364,7 +364,7 @@ $('btnOpen').addEventListener('click',()=>{
 $('btnCopy').addEventListener('click',async()=>{
   const ok=await Tools.copyText($('out').value);
   Tools.diag.log('copy',{format:draft.format,ok});
-  Tools.toast(t(ok?'copied':'copyFail'));
+  Tools.copied(ok,t('copied'));
 });
 $('btnShare').addEventListener('click',async()=>{
   await Tools.share({text:$('out').value});

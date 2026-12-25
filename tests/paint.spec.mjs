@@ -549,7 +549,7 @@ test.describe('insert a picture', () => {
 
   test('a file that is no picture shows a message and leaves the canvas', async ({ page }) => {
     await page.setInputFiles('#imgPick', { name: 'kaputt.png', mimeType: 'image/png', buffer: Buffer.from('kein Bild') });
-    await expect(page.locator('#toast')).toContainText('Das Bild ließ sich nicht öffnen.');
+    await expect(page.locator('#message')).toContainText('Das Bild ließ sich nicht öffnen.');
     expect(await pixel(page, 50, 50)).toEqual(WHITE);
   });
 

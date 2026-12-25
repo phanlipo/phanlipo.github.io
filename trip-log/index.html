@@ -21,7 +21,7 @@
 <meta name="tool:shortcuts" content="gps: current-location: GPS-Fahrt | GPS trip; add: plus: Fahrt eintragen | Add trip">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-quVr+SDYPPzoovcwA+X5CgFWNaTjw/kBvBe7vzQObJk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-o9D5eJbzqgAa3bQ+BdFjqwBvrouOyl3fHMvLKtTNwTM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -271,7 +271,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version cfe681926ba5</p>
+  <p class="footer-version">Version 7f59ab9cd5ac</p>
   <!-- footer:end -->
 </footer>
 
@@ -670,13 +670,13 @@ function onErr(e){
   if(e.code===1){
     status='denied'; stopWatch();
     if(rec&&!rec.a){ rec=null; saveRec(); }
-    Tools.toast(t('st.denied')); renderTop(); return;
+    Tools.failed(t('st.denied')); renderTop(); return;
   }
   status='err'; renderRec();
 }
 function startRec(){
   if(rec&&!rec.t1)return;
-  if(!geoOk()){ Tools.toast(t('st.none')); log('gps unsupported'); return; }
+  if(!geoOk()){ Tools.failed(t('st.none')); log('gps unsupported'); return; }
   rec={vehicle:vehicles.length?settings.vehicle:'',t0:Date.now(),t1:null,dist:0,a:null,b:null,n:0};
   saveRec(); startWatch(); renderTop(); Tools.toast(t('started'));
   log('gps trip started');

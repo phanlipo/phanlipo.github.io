@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="flashcards.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PkqQaZ02H+uLRZLseNWv85HwyGUw8Wy/ChpyEqBL6wM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-X6j7O1Y4eKY7TGccfJSiWM8ZV7uTd0iImyA73k88jDA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -289,7 +289,7 @@ main{max-width:760px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version ede581a94116</p>
+  <p class="footer-version">Version 5e8118e6a9a6</p>
   <!-- footer:end -->
 </footer>
 
@@ -302,12 +302,12 @@ Tools.i18n({
     boxes:'Fach 1: {b1} · Fach 2: {b2} · Fach 3: {b3} · Fach 4: {b4} · Fach 5: {b5}',boxOf:'Fach {box}',boxNew:'neu',dueOn:'fällig {date}',
     cardOf:'Karte {i} von {n}',qFront:'Vorderseite',qBack:'Rückseite',result:'{right} von {n} gewusst',stop:'Beenden',back:'Zurück zum Stapel',
     more:'Weitere {n} zeigen',noMatch:'Keine passende Karte.',empty:'Noch keine Karten.',deckMeta:'{n} Karten · {due} fällig',
-    nameMissing:'Bitte einen Namen eingeben.',nameTaken:'Einen Stapel mit diesem Namen gibt es schon.',tooManyDecks:'Höchstens 100 Stapel.',
+    nameMissing:'Bitte einen Namen eingeben.',nameTaken:'Diesen Stapel gibt es schon.',tooManyDecks:'Höchstens 100 Stapel.',
     frontMissing:'Bitte Vorder- und Rückseite ausfüllen.',duplicate:'Diese Karte gibt es schon im Stapel.',tooManyCards:'Höchstens 5000 Karten je Stapel.',
     added:'Karte hinzugefügt',saved:'Gespeichert',cardDeleted:'Karte gelöscht',deckDeleted:'Stapel „{name}“ gelöscht',
     renameQ:'Neuer Name für „{name}“:',newDeckQ:'Name des neuen Stapels:',rename:'Umbenennen: {name}',del:'Löschen: {name}',
     resetQ:'Lernstand aller {n} Karten in „{name}“ zurücksetzen? Alle Karten gelten dann wieder als neu.',resetDone:'Lernstand zurückgesetzt',
-    imported:'{decks} Stapel, {cards} Karten geladen',importedSkip:'{decks} Stapel, {cards} Karten geladen ({skip} schon vorhanden)',
+    imported:'{decks} Stapel, {cards} Karten geladen',importedSkip:'{cards} Karten neu, {skip} schon da',
     importErr:'Die Datei ist keine passende JSON-Datei mit Karteikarten.',importBig:'Die Datei ist zu groß (höchstens 5 MB).',
     importLimit:'Nicht alles geladen: höchstens 100 Stapel und 5000 Karten je Stapel.',storeFull:'Der Speicher im Browser ist voll. Bitte Stapel als JSON sichern und alte löschen.',
     exampleName:'Beispiel: Hauptstädte',
@@ -325,12 +325,12 @@ Tools.i18n({
     boxes:'Box 1: {b1} · Box 2: {b2} · Box 3: {b3} · Box 4: {b4} · Box 5: {b5}',boxOf:'Box {box}',boxNew:'new',dueOn:'due {date}',
     cardOf:'Card {i} of {n}',qFront:'Front',qBack:'Back',result:'Knew {right} of {n}',stop:'Stop',
     more:'Show {n} more',noMatch:'No matching card.',empty:'No cards yet.',deckMeta:'{n} cards · {due} due',
-    nameMissing:'Please enter a name.',nameTaken:'There already is a deck with this name.',tooManyDecks:'At most 100 decks.',
+    nameMissing:'Please enter a name.',nameTaken:'This deck already exists.',tooManyDecks:'At most 100 decks.',
     frontMissing:'Please fill in front and back.',duplicate:'This card is already in the deck.',tooManyCards:'At most 5000 cards per deck.',
     added:'Card added',saved:'Saved',cardDeleted:'Card deleted',deckDeleted:'Deck “{name}” deleted',
     renameQ:'New name for “{name}”:',newDeckQ:'Name of the new deck:',rename:'Rename: {name}',del:'Delete: {name}',
     resetQ:'Reset the progress of all {n} cards in “{name}”? All cards then count as new again.',resetDone:'Progress reset',
-    imported:'Loaded {decks} decks, {cards} cards',importedSkip:'Loaded {decks} decks, {cards} cards ({skip} already there)',
+    imported:'Loaded {decks} decks, {cards} cards',importedSkip:'{cards} cards new, {skip} already there',
     importErr:'The file is not a suitable JSON file with flashcards.',importBig:'The file is too large (at most 5 MB).',
     importLimit:'Not everything loaded: at most 100 decks and 5000 cards per deck.',storeFull:'The browser storage is full. Please save decks as JSON and delete old ones.',
     exampleName:'Example: capitals',
@@ -718,7 +718,7 @@ function importData(j,fallbackName){
 async function importFile(f){
   if(!f)return;
   Tools.diag.log('import',{size:f.size,type:f.type});
-  if(f.size>MAX_FILE){Tools.toast(t('importBig'));return;}
+  if(f.size>MAX_FILE){Tools.failed(t('importBig'));return;}
   const backup=JSON.stringify(store);
   try{
     const j=JSON.parse(await f.text());
@@ -726,11 +726,12 @@ async function importFile(f){
     if(!save()){Object.assign(store,JSON.parse(backup));return;}
     set.current=r.firstId; saveSet(); session=null; mode='deck'; shown=PAGE; $('search').value='';
     renderAll(); Tools.menu.close();
-    Tools.toast(r.limited?t('importLimit'):t(r.skip?'importedSkip':'imported',{decks:Tools.fmt(r.decks,0),cards:Tools.fmt(r.cards,0),skip:Tools.fmt(r.skip,0)}),r.limited?5000:3000);
+    if(r.limited)Tools.message({kind:'warn',text:t('importLimit')});
+    else Tools.toast(t(r.skip?'importedSkip':'imported',{decks:Tools.fmt(r.decks,0),cards:Tools.fmt(r.cards,0),skip:Tools.fmt(r.skip,0)}));
     Tools.diag.log('imported',r);
   }catch(e){
     Object.assign(store,JSON.parse(backup));
-    Tools.toast(t('importErr')); Tools.diag.log('import failed',e);
+    Tools.failed(t('importErr')); Tools.diag.log('import failed',e);
   }
 }
 for(const inp of document.querySelectorAll('.js-import'))inp.addEventListener('change',()=>{ const f=inp.files[0]; inp.value=''; importFile(f); });

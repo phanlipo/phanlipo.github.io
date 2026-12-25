@@ -28,7 +28,7 @@
      tool:hidden ("true")                  nicht gelistet, keine PWA (z. B. Weiterleitung) -->
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-eKSwT8/UrwG73V3ul/wdr17lw2oJyfPsuqqnoD5PpBI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-SMBd0xx8lIATHvZm7je1I9nrWIPlCm2BrYTjOR0lCPU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -63,6 +63,10 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
        Dialoge), .form-field.range (Regler mit Wert), <progress>, .meter.
      Rückfragen: if (!await Tools.confirm(text, { action: 'delete' })) return; Eingabe: await Tools.prompt(text, { value }).
        Einen einzelnen Eintrag ohne Rückfrage löschen und Tools.undo(text, () => …zurückholen) anbieten.
+     Meldungen (UI-KONZEPT.md 4d) – darf man es verpassen? Dann kurz: Tools.toast(text), höchstens 40 Zeichen. Sonst
+       Nachricht, die bleibt: Tools.message({ kind, title, text, action }). Etwas ging schief: Tools.failed(text), nicht
+       gespeichert: Tools.notSaved(text), nach dem Kopieren: Tools.copied(ok, text). Falsche Eingabe: .form-error am Feld.
+       Sieht man das Ergebnis ohnehin, keine Meldung.
      Formulare: Felder als <div class="form-field"><label for="x">…</label><input type="text" id="x"></div> (base.css),
        Knöpfe dahinter in <div class="row">, Fehlermeldung als <p class="form-error" role="alert">.
        Mehrzeilig: <textarea> genauso (Stil kommt aus base.css, höchstens min-height setzen), class="mono" für Codes/JSON;
@@ -92,6 +96,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
     <label class="check"><input type="checkbox" id="optVibrate"><span data-i18n="vibrate">Vibrieren beim Klicken</span></label>
     <p class="notice info" id="hint"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#info-circle"/></svg><span data-i18n="hint">Hinweis mit Icon.</span></p>
     <button type="button" class="btn primary block" id="btnDemo"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#plus"/></svg><span data-i18n="demo">Beispiel</span></button>
+    <div class="row"><button type="button" class="btn" id="btnCopy"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#copy"/></svg><span data-i18n="copy">Kopieren</span></button></div>
   </section>
 </main>
 
@@ -169,7 +174,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version f517c02be7f3</p>
+  <p class="footer-version">Version 36b544ad8c23</p>
   <!-- footer:end -->
 </footer>
 
@@ -180,17 +185,18 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
 // Texts: German stays in the HTML (data-i18n="key"); English for those keys plus all texts the
 // script creates (German and English). Call before rendering anything. See AGENTS.md "Sprachen".
 Tools.i18n({
-  de:{clicked:'Geklickt: {n}×',resetQ:'Zähler ({n}×) auf null setzen?','mcp.count':'gezählt'},
+  de:{clicked:'Geklickt: {n}×',resetQ:'Zähler ({n}×) auf null setzen?',copied:'Zähler kopiert',tenH:'Zehn geschafft',ten:'Ab hier zählt jeder Klick wie bisher weiter.','mcp.count':'gezählt'},
   en:{title:'New Tool',sub:'Short subtitle.',section:'Section',demo:'Example',clicked:'Clicked: {n}×',
     kind:'Kind',kindA:'Alone',kindB:'Two of us',empty:'Nothing clicked yet.',hint:'A hint with an icon.',reset:'Reset counter',
-    vibrate:'Vibrate on click',resetQ:'Set the counter ({n}×) back to zero?','mcp.count':'counted'}
+    vibrate:'Vibrate on click',resetQ:'Set the counter ({n}×) back to zero?',copy:'Copy',copied:'Counter copied',tenH:'Ten done',ten:'From here every click counts on as before.','mcp.count':'counted'}
 });
 const t=Tools.t;
 // localStorage key convention: <folder-name>.<what>.v1 – the prefix must match <meta name="tool:storage">.
 // Never rename a key that is in use; a new format gets …v2 and still reads …v1 (AGENTS.md "Speicher").
 const LS='new-tool.settings.v1';
 const settings=Object.assign({count:0,kind:'a',vibrate:false},Tools.load(LS,{}));
-const save=()=>Tools.save(LS,settings);
+// Not stored (storage full or blocked): always the same message, never silently
+const save=()=>{ if(!Tools.save(LS,settings))Tools.notSaved(); };
 // Everything the script writes goes through render(), so a language switch only has to call it again
 const render=()=>{
   Tools.$('empty').hidden=settings.count>0;
@@ -217,7 +223,10 @@ function count(){
   // Diagnostics ("Diagnose kopieren"): log important steps and errors – never user content
   Tools.diag.log('demo clicked',{count:settings.count});
 }
-Tools.$('btnDemo').addEventListener('click',()=>{ count(); Tools.toast(t('clicked',{n:Tools.fmt(settings.count,0)})); });
+// Messages (UI-KONZEPT.md 4d): the new number is visible, so a click shows none. Worth reading: a message that stays …
+Tools.$('btnDemo').addEventListener('click',()=>{ count(); if(settings.count===10)Tools.message({kind:'ok',title:t('tenH'),text:t('ten')}); });
+// … a result nobody sees: short. Tools.copied shows the toast, or a message when copying failed
+Tools.$('btnCopy').addEventListener('click',async()=>{ Tools.copied(await Tools.copyText(t('clicked',{n:Tools.fmt(settings.count,0)})),t('copied')); });
 render();
 // Page state for the diagnostics report (counts and states, no user content)
 Tools.diag.info(()=>({count:settings.count,kind:settings.kind}));

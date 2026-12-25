@@ -21,7 +21,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can list the movement games and read the best scores. Playing is up to you.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-jXVxWtrtRyHrIHn18t5L4yU62noTRvzV/Y6v3uxWiYU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-p8RR8h4W2lRQgeXMybpxRTXHyRLiH8pZqW/26iq2/p0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -333,7 +333,7 @@ body.stage>main{padding-block-end:var(--edge-b)}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 2f290d13ae10</p>
+  <p class="footer-version">Version fa02d4a28db2</p>
   <!-- footer:end -->
 </footer>
 
@@ -940,7 +940,7 @@ function musicOff(){if(music){clearInterval(music);music=null;}}
 // Commands are read with a device voice (no waiting for an AI model), voice and speed from the shared speech
 // output (assets/shared/speech-ui.js); a failing voice is reported once, the game goes on
 let speakWarned=false;
-const voice=SpeechUI.reader({device:true,notify:(msg,err)=>{if(err&&!speakWarned){speakWarned=true;Tools.toast(msg);}}});
+const voice=SpeechUI.reader({device:true,notify:(msg,err)=>{if(err&&!speakWarned){speakWarned=true;Tools.failed(msg);}}});
 SpeechUI.settings($('speechSet'),{ai:false});
 function speak(text){
   if(!s.voice||!s.sound||!Speech.hasBrowser())return;

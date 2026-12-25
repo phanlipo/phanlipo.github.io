@@ -341,13 +341,13 @@ async function openFiles(list, how) {
     if (!parsed.title) parsed.title = t('untitled');
     busy(true, t('saving'));
     await addStory(parsed);
-    if (parsed.skipped) Tools.toast(parsed.skipped === 1 ? t('skipped1') : t('skipped', { n: parsed.skipped }));
+    if (parsed.skipped) Tools.message({kind:'warn',text:parsed.skipped === 1 ? t('skipped1') : t('skipped', { n: parsed.skipped })});
     else Tools.toast(t('opened', { name: cur.title, pages: pagesText(cur.pages.length) }));
     Tools.menu.close();
   } catch (e) {
     log('open failed', { code: e.code || String(e && e.name) });
     const msg = errText(e);
-    if (!$('setup').hidden) $('err').textContent = msg; else Tools.toast(msg);
+    if (!$('setup').hidden) $('err').textContent = msg; else Tools.failed(msg);
   } finally {
     busy(false);
     loadingNow = false;
@@ -382,7 +382,7 @@ async function openStory(id) {
     s.pages = s.pages.filter(p => p.file);
     if (!s.pages.length) {
       stories = stories.filter(x => x !== s); persist(true);
-      Tools.toast(t('e.lost'));
+      Tools.failed(t('e.lost'));
       if (cur === s) { cur = null; render(); }
       return false;
     }
@@ -504,7 +504,7 @@ $('addFile').addEventListener('change', async () => {
     persist(); render(); renderEdit();
     Tools.toast(parsed.pages.length === 1 ? t('added1') : t('added', { n: parsed.pages.length }));
     log('pictures added', { n: parsed.pages.length });
-  } catch (e) { Tools.toast(errText(e)); }
+  } catch (e) { Tools.failed(errText(e)); }
 });
 
 /* ---------- Saving: PDF and ZIP ---------- */
@@ -522,7 +522,7 @@ async function exportPdf() {
     log('pdf done', { kb: Math.round(file.size / 1024) });
   } catch (e) {
     log('pdf failed', { code: e.code || String(e && e.name) });
-    Tools.toast(e.code === 'pdfLib' ? t('e.pdfLib') : e.code === 'picture' ? t('e.picture', { n: e.n }) : t('e.read'));
+    Tools.failed(e.code === 'pdfLib' ? t('e.pdfLib') : e.code === 'picture' ? t('e.picture', { n: e.n }) : t('e.read'));
   } finally { exporting = false; }
 }
 async function exportZip() {
@@ -533,7 +533,7 @@ async function exportZip() {
     Tools.download(new File([blob], fileName(cur) + '.zip', { type: 'application/zip' }));
     Tools.toast(t('zipDone'));
     log('zip done', { kb: Math.round(blob.size / 1024) });
-  } catch (e) { log('zip failed', e); Tools.toast(t('e.read')); }
+  } catch (e) { log('zip failed', e); Tools.failed(t('e.read')); }
   finally { exporting = false; }
 }
 $('btnPdf').addEventListener('click', exportPdf);

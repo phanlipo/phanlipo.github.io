@@ -21,7 +21,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can read the position and the legal moves, make a move (the computer then answers) and start a new game once one is over; every move shows up on the board.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-fYIeVLpC/mJLHE1eBw0FGS7S5oiuvjc2q/oCV0lL3cA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-DfLuEmBApYnTmAGGniPOX1JCmdzITFFisJ4oOz07QQk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -271,7 +271,7 @@ main{max-width:620px;margin-inline:auto;padding:8px;display:flex;flex-direction:
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 2ba4e614eff1</p>
+  <p class="footer-version">Version 1092f651387d</p>
   <!-- footer:end -->
 </footer>
 
@@ -293,7 +293,7 @@ Tools.i18n({
     'pc.b.p':'schwarzer Bauer','pc.b.n':'schwarzer Springer','pc.b.b':'schwarzer Läufer','pc.b.r':'schwarzer Turm','pc.b.q':'schwarze Dame','pc.b.k':'schwarzer König',
     'promo.q':'Dame','promo.r':'Turm','promo.b':'Läufer','promo.n':'Springer','promo.p':'Bauer','promo.k':'König',
     capsLabel:'Geschlagen: {list}',undone:'Zug zurückgenommen',resumed:'Partie geht weiter',started:'Neue Partie',restored:'Vorherige Partie zurückgeholt',
-    resigned:'Aufgegeben',drawn:'Remis vereinbart',copied:'Partie kopiert (PGN)',copyFail:'Kopieren nicht möglich',
+    resigned:'Aufgegeben',drawn:'Remis vereinbart',copied:'Partie kopiert (PGN)',
     hintMove:'Tipp: {san}',hintBusy:'Suche einen Tipp …',engineFail:'Der Computer konnte nicht rechnen.',
     pieceLetters:'KDTLS','mcp.move':'Zug gemacht','mcp.new':'Neue Partie'
   },
@@ -318,7 +318,7 @@ Tools.i18n({
     'pc.b.p':'black pawn','pc.b.n':'black knight','pc.b.b':'black bishop','pc.b.r':'black rook','pc.b.q':'black queen','pc.b.k':'black king',
     'promo.q':'Queen','promo.r':'Rook','promo.b':'Bishop','promo.n':'Knight','promo.p':'Pawn','promo.k':'King',
     capsLabel:'Captured: {list}',undone:'Move undone',resumed:'The game goes on',started:'New game',restored:'Previous game restored',
-    resigned:'Resigned',drawn:'Draw agreed',copied:'Game copied (PGN)',copyFail:'Copying not possible',
+    resigned:'Resigned',drawn:'Draw agreed',copied:'Game copied (PGN)',
     hintMove:'Hint: {san}',hintBusy:'Looking for a hint …',engineFail:'The computer could not calculate.',
     pieceLetters:'KQRBN','mcp.move':'Move made','mcp.new':'New game'
   }
@@ -594,7 +594,7 @@ function scheduleCpu(){
   },e=>{
     if(ver!==gameVersion)return;
     cpuPromise=null;thinking=false;
-    if(e.message!=='stopped'){Tools.diag.log('computer failed',{error:e.message});Tools.toast(t('engineFail'));}
+    if(e.message!=='stopped'){Tools.diag.log('computer failed',{error:e.message});Tools.failed(t('engineFail'));}
     render();
   });
   return cpuPromise;
@@ -655,13 +655,13 @@ Tools.$('btnHint').addEventListener('click',async()=>{
     const m=game.find(r.uci);
     Tools.toast(t('hintMove',{san:localSan(m?m.san:r.uci)}));
     Tools.diag.log('hint',{depth:r.depth});
-  }catch(e){if(e.message!=='stopped')Tools.toast(t('engineFail'));}
+  }catch(e){if(e.message!=='stopped')Tools.failed(t('engineFail'));}
   finally{hintBusy=false;render();}
 });
 
 Tools.$('btnCopy').addEventListener('click',async()=>{
   const ok=await Tools.copyText(pgn());
-  Tools.toast(t(ok?'copied':'copyFail'));
+  Tools.copied(ok,t('copied'));
   Tools.diag.log('copy pgn',{ok,moves:game.log.length});
 });
 function pgn(){

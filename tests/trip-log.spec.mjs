@@ -109,7 +109,7 @@ test('without location permission the recording ends with a hint', async ({ page
   });
   await page.goto('/trip-log/');
   await page.click('#btnGps');
-  await expect(page.locator('#toast')).toHaveText('Standort nicht erlaubt. In den Browser-Einstellungen für diese Seite erlauben.');
+  await expect(page.locator('#message')).toHaveText('Standort nicht erlaubt. In den Browser-Einstellungen für diese Seite erlauben.');
   await expect(page.locator('#idleBox')).toBeVisible();
   expect(await page.evaluate(() => localStorage.getItem('trip-log.recording.v1'))).toBeNull();
 });

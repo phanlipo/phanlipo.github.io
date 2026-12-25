@@ -22,7 +22,7 @@
 <meta name="tool:share-target" content="image/*, .jpg, .jpeg, .png, .webp, .gif, .heic, .heif">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-nhjo6Y2gCItvUWoe1wfqlDIm5apmYw2C2sACD0X/6U8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-tLWxptR5OK9N2QVH/2aFrD4V1uBJLuPbkuAHgZSHk/M='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -202,7 +202,7 @@ main{display:flex;flex-direction:column}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 46518239f3ab</p>
+  <p class="footer-version">Version 6977b91ca574</p>
   <!-- footer:end -->
 </footer>
 
@@ -353,7 +353,7 @@ Tools.$('btnSave').addEventListener('click',async()=>{
     const f=await pngFile();
     download(f);Tools.toast(t('saved'));
     Tools.diag.log('png saved',{w:paper.width,h:paper.height,bytes:f.size});
-  }catch(e){Tools.toast(t('fileFail'));Tools.diag.log('png failed',e);}
+  }catch(e){Tools.failed(t('fileFail'));Tools.diag.log('png failed',e);}
 });
 const canShareFiles=Tools.canShareFile('x.png','image/png');
 Tools.$('btnShare').hidden=!canShareFiles;
@@ -362,7 +362,7 @@ Tools.$('btnShare').addEventListener('click',async()=>{
     const f=await pngFile();
     await navigator.share({files:[f]});
     Tools.diag.log('png shared',{bytes:f.size});
-  }catch(e){if(e&&e.name==='AbortError')return;Tools.toast(t('shareFail'));Tools.diag.log('share failed',e);}
+  }catch(e){if(e&&e.name==='AbortError')return;Tools.failed(t('shareFail'));Tools.diag.log('share failed',e);}
 });
 
 // ---------- Surface ----------
@@ -521,7 +521,7 @@ async function insertImage(f,{ask=true}={}){
     Tools.diag.log('picture inserted',{w:iw,h:ih,type:f.type||'?',heic,bytes:f.size});
   }catch(e){
     Tools.diag.log('insert failed',{type:f.type||'?',heic,bytes:f.size},e);
-    Tools.toast(t(heic?'img.heicFail':'img.fail'));
+    Tools.failed(t(heic?'img.heicFail':'img.fail'));
   }finally{
     if(im){if(im.src.close)im.src.close();if(im.url)URL.revokeObjectURL(im.url);}
     inserting=false;

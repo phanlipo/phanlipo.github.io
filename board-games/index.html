@@ -23,7 +23,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can read the running game (board, dice, whose turn it is, allowed moves) and make a move when a human at this device is on turn. It cannot start games or connect devices.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-eVPnFfr2Tc4TBe2EnlKIT/dTbo8XMAZbWWgCMkaR3U8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tysoyarvdaqlgpxkiixs.supabase.co wss://tysoyarvdaqlgpxkiixs.supabase.co; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-EYY2TARFa6WI4a9WrKjO3j2/LRytx2fMim1aJazBQ1k='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tysoyarvdaqlgpxkiixs.supabase.co wss://tysoyarvdaqlgpxkiixs.supabase.co; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -727,7 +727,7 @@ button.go-pt:focus-visible{outline:3px solid var(--accent);outline-offset:-2px;b
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version cc77b3e714f4</p>
+  <p class="footer-version">Version fbdb6c62a275</p>
   <!-- footer:end -->
 </footer>
 
@@ -764,8 +764,8 @@ de:{...P2PConnect.texts.de,
   wrongApp:'Das andere Handy ist nicht in den Brettspielen.',shareTitle:'Brettspiele',
   human:'Mensch',computer:'Computer',phone:'Handy',kindLbl:'{p}: wer spielt?',renameLbl:'{p} umbenennen',nameQ:'Name für diesen Platz:',
   remove:'Entfernen',removeLbl:'{p} entfernen',
-  tooFew:'{g}: mindestens {n} Spieler.',tooMany:'{g}: höchstens {n} Spieler – Plätze entfernen.',full:'Mehr Plätze gibt es in diesem Spiel nicht.',
-  joined:'{p} ist dabei.',left:'{p} hat die Runde verlassen.',leftGame:'{p} ist weg – der Computer spielt weiter.',guest:'Handy',
+  tooFew:'{g}: mindestens {n} Spieler.',tooMany:'{g}: höchstens {n} Spieler – Plätze entfernen.',full:'Mehr Plätze gibt es hier nicht.',
+  joined:'{p} ist dabei.',left:'{p} hat die Runde verlassen.',leftGame:'{p} ist weg, der Computer übernimmt.',guest:'Handy',
   waitStart:'Warte, bis der Gastgeber das Spiel startet …',waitGame:'Spiel: {g}',hostLeft:'Der Gastgeber hat das Spiel beendet.',
   confirmLeave:'Spiel verlassen? Es bleibt gespeichert.',confirmLeavePeers:'Spiel beenden? Die anderen Handys werden getrennt.',confirmLeaveGuest:'Spiel verlassen?',
   confirmNew:'Das gespeicherte Spiel ({g}) wird dabei beendet. Neues Spiel starten?',
@@ -790,7 +790,7 @@ en:{...P2PConnect.texts.en,
   human:'Human',computer:'Computer',phone:'Phone',kindLbl:'{p}: who plays?',renameLbl:'Rename {p}',nameQ:'Name for this seat:',
   remove:'Remove',removeLbl:'Remove {p}',
   tooFew:'{g}: at least {n} players.',tooMany:'{g}: at most {n} players – remove seats.',full:'This game has no more seats.',
-  joined:'{p} joined.',left:'{p} left.',leftGame:'{p} is gone – the computer plays on.',guest:'Phone',
+  joined:'{p} joined.',left:'{p} left.',leftGame:'{p} is gone, the computer takes over.',guest:'Phone',
   waitStart:'Waiting for the host to start the game …',waitGame:'Game: {g}',hostLeft:'The host ended the game.',
   confirmLeave:'Leave the game? It stays saved.',confirmLeavePeers:'End the game? The other phones will be disconnected.',confirmLeaveGuest:'Leave the game?',
   confirmNew:'This ends the saved game ({g}). Start a new game?',
@@ -1138,7 +1138,7 @@ const seatOf=gst=>S?S.seats.findIndex(s=>s.guest===gst):-1;
 function onHostMessage(gst,m){
   switch(m.t){
     case 'hello':
-      if(m.app!=='board-games'){Tools.diag.log('hello from other app');gst.peer.close();guests=guests.filter(g=>g!==gst);renderLobby();Tools.toast(t('wrongApp'));return;}
+      if(m.app!=='board-games'){Tools.diag.log('hello from other app');gst.peer.close();guests=guests.filter(g=>g!==gst);renderLobby();Tools.failed(t('wrongApp'));return;}
       gst.name=typeof m.name==='string'?m.name.trim().slice(0,16):'';
       gst.hello=true;gst.peer.name=gst.name;
       if(lobbySeats().length>GAMES[settings.game].players.max&&!S){gst.peer.send({t:'bye'});gst.peer.close();guests=guests.filter(g=>g!==gst);Tools.toast(t('full'));renderLobby();return;}

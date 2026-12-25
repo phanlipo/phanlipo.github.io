@@ -25,7 +25,7 @@
 <meta name="tool:media" content="https:">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Km8io8HxkkgxeSkHrHONVIIeYK3IMBqVqYZv+A4zH40='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream: https:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-JI+7riYdMY6dx5a4mSDTJgEIPudnVgtI/xQVw9Ocu7U='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream: https:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -281,7 +281,7 @@ body{--page-width:860px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 3efd6929fa0a</p>
+  <p class="footer-version">Version a80e06d4796a</p>
   <!-- footer:end -->
 </footer>
 
@@ -296,7 +296,7 @@ Tools.i18n({
     heard:'{p} von {d} min gehört',nextUp:'Weiter mit „{title}“',played:'Gehört',trTag:'Skript',playSr:'Abspielen:',trL:'Skript: {title}',
     pause:'Pause',voice:'Stimme {n}',trLoading:'Skript wird geladen …',trNone:'Für diese Folge gibt es kein Skript.',
     trCount:'{n} Abschnitte',trMatch:'{n} von {total} Abschnitten passen',trFrom:'Ab {t} abspielen',
-    trCopied:'Skript kopiert',copyFail:'Kopieren nicht möglich',rateL:'Tempo {r} – antippen zum Wechseln',
+    trCopied:'Skript kopiert',rateL:'Tempo {r} – antippen zum Wechseln',
     doneOn:'Als gehört markiert',doneOff:'Als nicht gehört markiert',added:'Podcast hinzugefügt',
     removed:'„{name}“ entfernt',rssL:'RSS-Feed von „{name}“ herunterladen',delL:'„{name}“ löschen',
     rssSaved:'RSS-Feed gespeichert',noPods:'Noch kein Podcast.',podMeta:'{n} Folgen · {src}',
@@ -327,7 +327,7 @@ Tools.i18n({
     heard:'{p} of {d} min heard',nextUp:'Up next: “{title}”',played:'Played',trTag:'Transcript',playSr:'Play:',trL:'Transcript: {title}',
     pause:'Pause',voice:'Voice {n}',trLoading:'Loading transcript …',trNone:'There is no transcript for this episode.',
     trCount:'{n} sections',trMatch:'{n} of {total} sections match',trFrom:'Play from {t}',
-    trCopied:'Transcript copied',copyFail:'Copying is not possible',rateL:'Speed {r} – tap to change',
+    trCopied:'Transcript copied',rateL:'Speed {r} – tap to change',
     doneOn:'Marked as played',doneOff:'Marked as not played',added:'Podcast added',
     removed:'“{name}” removed',rssL:'Download RSS feed of “{name}”',delL:'Delete “{name}”',
     rssSaved:'RSS feed saved',noPods:'No podcast yet.',podMeta:'{n} episodes · {src}',
@@ -1011,7 +1011,7 @@ $('optFollow').addEventListener('change',e=>{ set.follow=e.target.checked; saveS
 $('btnTrClose').addEventListener('click',closeTranscript);
 $('btnTrCopy').addEventListener('click',async()=>{
   const ok=await Tools.copyText(transcriptText());
-  Tools.toast(t(ok?'trCopied':'copyFail')); Tools.diag.log('transcript copied',{ok});
+  Tools.copied(ok,t('trCopied')); Tools.diag.log('transcript copied',{ok});
 });
 $('btnTrSave').addEventListener('click',()=>{
   const e=epOf(tr.pod,tr.ep);

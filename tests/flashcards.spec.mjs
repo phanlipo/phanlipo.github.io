@@ -173,7 +173,7 @@ test('JSON export holds cards and progress; importing it again adds nothing twic
   // The same file plus one new card: merged into the deck of the same name
   json.decks[0].cards.push({ front: 'Maus', back: 'mouse' });
   await page.setInputFiles('#fileMenu', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(json)) });
-  await expect(page.locator('.toast')).toHaveText('1 Stapel, 1 Karten geladen (2 schon vorhanden)');
+  await expect(page.locator('.toast')).toHaveText('1 Karten neu, 2 schon da');
   await expect(page.locator('#stTotal')).toHaveText('3');
   expect((await decks(page)).decks).toHaveLength(1);
 });

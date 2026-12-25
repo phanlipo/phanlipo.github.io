@@ -22,7 +22,7 @@
 <meta name="tool:storage" content="code-editor.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-rMw5+FCKJ36SyCmxDQMZ3lxJGtqlkqPts+uZtm7fHhk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-xv8+JPRFfAch4n8PzDr1An7Hs7zHSop1VVQ5cFw1L/0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -318,7 +318,7 @@ body.wrap #hl,body.wrap #code{white-space:pre-wrap;overflow-wrap:anywhere}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 92539224636a</p>
+  <p class="footer-version">Version 416d753caf28</p>
   <!-- footer:end -->
 </footer>
 
@@ -332,7 +332,7 @@ body.wrap #hl,body.wrap #code{white-space:pre-wrap;overflow-wrap:anywhere}
 Tools.i18n({
 de:{
   untitled:'unbenannt.txt',lines:'{n} Zeilen',line1:'1 Zeile',current:'geöffnet',empty:'leer',noFiles:'Noch keine Dateien.',
-  deleted:'Gelöscht',downloaded:'Heruntergeladen',copied:'Kopiert',copyFail:'Kopieren hat nicht geklappt',
+  deleted:'Gelöscht',downloaded:'Heruntergeladen',copied:'Kopiert',
   saveFail:'Der Speicher im Browser ist voll. Datei herunterladen und andere löschen.',
   opened:'Geöffnet: {name}',openedN:'{n} Dateien geöffnet',tooBig:'{name}: zu groß (höchstens 2 MB).',readFail:'{name}: ließ sich nicht lesen.',
   binary:'{name}: keine Textdatei (z. B. Bild, PDF oder Archiv).',
@@ -361,7 +361,7 @@ en:{
   'font.m':'Normal','font.l':'Large','font.xl':'Very large',tabSize:'Width of a tab',
   fmtTitle:'Language & format',fmtLang:'Language (colours)',fmtEnc:'Character encoding when saving',fmtEol:'Line endings',done:'Done',close:'Close',
   untitled:'untitled.txt',lines:'{n} lines',line1:'1 line',current:'open',empty:'empty',noFiles:'No files yet.',
-  deleted:'Deleted',downloaded:'Downloaded',copied:'Copied',copyFail:'Copying did not work',
+  deleted:'Deleted',downloaded:'Downloaded',copied:'Copied',
   saveFail:'The browser storage is full. Download the file and delete others.',
   opened:'Opened: {name}',openedN:'{n} files opened',tooBig:'{name}: too big (2 MB at most).',readFail:'{name}: could not be read.',
   binary:'{name}: not a text file (e.g. image, PDF or archive).',
@@ -509,7 +509,7 @@ function renderHighlight(){
       try{html=hljs.highlight(text,{language:lang,ignoreIllegals:true}).value;}catch(e){Tools.diag.log('highlight failed',lang,e);}
     }else ensureLang(lang).then(ok=>{
       if(ok&&langOf(cur)===lang)renderHighlight();
-      else if(!ok&&langOf(cur)===lang)Tools.toast(t('langFail',{lang:langName(lang)}));
+      else if(!ok&&langOf(cur)===lang)Tools.failed(t('langFail',{lang:langName(lang)}));
     });
   }
   // A trailing newline gets its own (empty) line, as in the textarea
@@ -781,12 +781,12 @@ async function gotoLine(){
 }
 async function copyAll(){
   const ok=await Tools.copyText(cur.text);
-  Tools.toast(t(ok?'copied':'copyFail'));
+  Tools.copied(ok,t('copied'));
 }
 function formatJson(){
   if(code.readOnly)return;
   let v;
-  try{v=JSON.parse(cur.text);}catch(e){Tools.toast(t('jsonBad',{msg:e.message}));return;}
+  try{v=JSON.parse(cur.text);}catch(e){Tools.failed(t('jsonBad',{msg:e.message}));return;}
   const u=unit();
   const out=JSON.stringify(v,null,u==='\t'?'\t':u.length)+(cur.text.endsWith('\n')?'\n':'');
   if(out===cur.text)return;
@@ -971,7 +971,7 @@ async function openFile(file,quiet){
     if(!quiet)Tools.toast(t('opened',{name:displayName(f)}));
     Tools.diag.log('file opened',{bytes:file.size,type:file.type||'?',encoding:r.encoding,eol:r.eol,lang:langOf(f),lines:lineCount(r.text)});
     return f;
-  }catch(e){Tools.diag.log('open failed',{bytes:file.size,type:file.type||'?'},e.message===t('binary',{name})?'binary':'');Tools.toast(e.message);return null;}
+  }catch(e){Tools.diag.log('open failed',{bytes:file.size,type:file.type||'?'},e.message===t('binary',{name})?'binary':'');Tools.failed(e.message);return null;}
 }
 async function openFiles(list){
   let n=0;
@@ -1041,11 +1041,11 @@ async function openLinked(h,file){
 async function pickOpen(){
   let hs;
   try{hs=await window.showOpenFilePicker(Object.assign({multiple:true},PICK));}
-  catch(e){if(e.name!=='AbortError'){Tools.diag.log('open picker failed',e);Tools.toast(t('readFail',{name:''}));}return;}
+  catch(e){if(e.name!=='AbortError'){Tools.diag.log('open picker failed',e);Tools.failed(t('readFail',{name:''}));}return;}
   for(const h of hs){
     let file;
     try{file=await h.getFile();}
-    catch(e){Tools.diag.log('open picker read failed',e);Tools.toast(t('readFail',{name:h.name}));continue;}
+    catch(e){Tools.diag.log('open picker read failed',e);Tools.failed(t('readFail',{name:h.name}));continue;}
     await openLinked(h,file);
   }
 }
@@ -1067,9 +1067,9 @@ async function saveDoc(as){
     let h=l&&l.handle;
     if(!h){
       try{h=await window.showSaveFilePicker(Object.assign({suggestedName:fileName(f)},PICK));}
-      catch(e){if(e.name!=='AbortError'){Tools.diag.log('save picker failed',e);Tools.toast(t('writeFail'));}return;}
+      catch(e){if(e.name!=='AbortError'){Tools.diag.log('save picker failed',e);Tools.notSaved(t('writeFail'));}return;}
     }
-    if(!await writable(h)){Tools.diag.log('save: no permission');Tools.toast(t('noPermission'));return;}
+    if(!await writable(h)){Tools.diag.log('save: no permission');Tools.notSaved(t('noPermission'));return;}
     const key=savedKey(f),bytes=TF.encode(f.text,f.encoding,f.eol),w=await h.createWritable();
     try{await w.write(bytes);await w.close();}
     catch(e){try{await w.abort();}catch(_){}throw e;}
@@ -1085,7 +1085,7 @@ async function saveDoc(as){
     Tools.diag.log(as?'saved as':'saved',{chars:f.text.length,encoding:f.encoding});
   }catch(e){
     Tools.diag.log('save failed',e);
-    Tools.toast(t(e&&e.name==='NotAllowedError'?'noPermission':'writeFail'));
+    Tools.notSaved(t(e&&e.name==='NotAllowedError'?'noPermission':'writeFail'));
   }finally{saving=false;}
 }
 $('btnSaveAs').hidden=!FSA.save;

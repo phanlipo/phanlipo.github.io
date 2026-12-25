@@ -266,7 +266,7 @@ test('a photo note: the picture is made smaller, kept on the device and survives
   // A backup from another device: the picture is missing there – the reference is dropped
   await page.evaluate(() => Tools.keep.clear());
   await page.reload();
-  await expect(page.locator('#toast')).toContainText('1 Bild(er) fehlen');
+  await expect(page.locator('#message')).toContainText('1 Bild(er) fehlen');
   await expect(page.locator('#notes .note-text')).toHaveText('Parkplatz Ebene 3');
   expect((await stored(page))[0].imgs).toEqual([]);
 });
@@ -393,7 +393,7 @@ test.describe('a shared log file', () => {
     await expect(editor(page)).toBeVisible();
     await expect(page.locator('#edImgs img')).toHaveCount(1);
     await expect(fileRow(page).locator('.name')).toHaveText('app.log');
-    await expect(page.locator('#toast')).toHaveText('Geteilte Dateien als neue Notiz angelegt.');
+    await expect(page.locator('#toast')).toHaveText('Geteilte Dateien als Notiz angelegt');
   });
 });
 

@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "quiz-ladder";
-const VERSION = '0d949f138fa9';
+const VERSION = 'd4f76520d25e';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",
