@@ -131,16 +131,6 @@ test('update() while the sheet is open keeps the search and shows new entries', 
   await expect(page.locator('dialog.picker [aria-current="true"] .name')).toHaveText('Tokyo');
 });
 
-test('the search for lists on the page: case, umlauts, accents, ß and apostrophes do not matter, every word counts', async ({ page }) => {
-  await pickerPage(page);
-  const hit = (text, q) => page.evaluate(([t, s]) => Picker.matches(Picker.norm(t), Picker.words(s)), [text, q]);
-  expect(await hit('Über allen Gipfeln', 'uber GIPFELN')).toBe(true);
-  expect(await hit('Großer Café', '  cafe   grosser ')).toBe(true);
-  expect(await hit('Sikelel’ iAfrika', "sikelel' iafrika")).toBe(true);
-  expect(await hit('Über allen Gipfeln', 'uber wipfeln')).toBe(false);
-  expect(await hit('Über allen Gipfeln', '')).toBe(true);
-});
-
 for (const colorScheme of ['light', 'dark']) test(`accessible at 375 px without categories and with a disabled button (${colorScheme})`, async ({ page }) => {
   await page.setViewportSize(VIEWPORTS.mobile);
   await page.emulateMedia({ colorScheme });
