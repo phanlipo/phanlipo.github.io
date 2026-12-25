@@ -26,7 +26,7 @@
 <meta name="referrer" content="no-referrer">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-fsANW3ZUXwV0kxHbrYeDI1KEd49xCtQmcC5JugJ/y14='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream: https:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-eq0iSx43SL0hefydNMgbXCtwdnwS444494iXN5GYbkI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream: https:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -135,8 +135,8 @@ main>*{min-width:0}
         <select id="listSel"></select>
       </div>
       <div class="form-field" id="groupSelField">
-        <label for="groupSel" data-i18n="groupSel">Kategorie</label>
-        <select id="groupSel"></select>
+        <span id="groupSelL" data-i18n="groupSel">Kategorie</span>
+        <button type="button" class="picker-btn" id="groupSel" aria-labelledby="groupSelL groupSel"></button>
       </div>
     </div>
     <div class="form-field">
@@ -300,11 +300,12 @@ main>*{min-width:0}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 50616d9805e5</p>
+  <p class="footer-version">Version e2bc46ed8f6b</p>
   <!-- footer:end -->
 </footer>
 
 <script src="../assets/common.js"></script>
+<script src="../assets/shared/picker.js"></script>
 <script src="iptv.js"></script>
 <script>
 (function(){
@@ -312,7 +313,7 @@ main>*{min-width:0}
 Tools.i18n({
   de:{loading:'Lädt …',loaded:'{n} Sender · aktualisiert {when}',loadedFile:'{n} Sender · geladen {when}',ownCount:'{n} Sender',
     skipped:'{n} Sender mit http:// ausgeblendet (lassen sich hier nicht abspielen).',
-    favList:'Favoriten',ownList:'Eigene Sender',allGroups:'Alle Kategorien ({n})',noGroup:'Ohne Kategorie',
+    favList:'Favoriten',ownList:'Eigene Sender',allGroups:'Alle Kategorien',groupPick:'Kategorie wählen',groupFind:'Kategorie suchen',groupNone:'Keine Kategorie gefunden.',groupCount1:'1 Eintrag',groupCount:'{n} Einträge',chan1:'1 Sender',noGroup:'Ohne Kategorie',
     noMatch:'Kein Sender passt zur Suche.',noChannels:'Diese Liste hat keine Sender.',noFavs:'Noch keine Favoriten – den Stern neben einem Sender antippen.',
     more:'Weitere {n} zeigen',playSr:'Abspielen:',favL:'Favorit: {name}',delL:'„{name}“ löschen',refreshL:'„{name}“ aktualisieren',renameL:'„{name}“ umbenennen',
     removed:'„{name}“ entfernt',renameQ:'Neuer Name',added:'{n} Sender hinzugefügt',chAdded:'Sender hinzugefügt',isStream:'Die Adresse ist ein einzelner Stream – als eigener Sender hinzugefügt.',
@@ -339,7 +340,7 @@ Tools.i18n({
     autoPip:'Picture in picture automatically when leaving the app',autoPipHint:'Only in browsers that can do it (e.g. Chrome); otherwise with the “Picture in picture” button.',
     loading:'Loading …',loaded:'{n} channels · updated {when}',loadedFile:'{n} channels · loaded {when}',ownCount:'{n} channels',
     skipped:'{n} channels with http:// hidden (they cannot play here).',
-    favList:'Favourites',ownList:'Own channels',allGroups:'All categories ({n})',noGroup:'No category',
+    favList:'Favourites',ownList:'Own channels',allGroups:'All categories',groupPick:'Choose a category',groupFind:'Search categories',groupNone:'No category found.',groupCount1:'1 entry',groupCount:'{n} entries',chan1:'1 channel',noGroup:'No category',
     noMatch:'No channel matches the search.',noChannels:'This list has no channels.',noFavs:'No favourites yet – tap the star next to a channel.',
     more:'Show {n} more',playSr:'Play:',favL:'Favourite: {name}',delL:'Delete “{name}”',refreshL:'Refresh “{name}”',renameL:'Rename “{name}”',
     removed:'“{name}” removed',renameQ:'New name',added:'{n} channels added',chAdded:'Channel added',isStream:'The address is a single stream – added as your own channel.',
@@ -583,6 +584,14 @@ function renderListChoice(){
   $('listSel').replaceChildren(...opts.map(([v,l])=>{ const o=document.createElement('option'); o.value=v; o.textContent=l; return o; }));
   $('listSel').value=set.current;
 }
+// Playlists often bring dozens of categories: the choice with a search (assets/shared/picker.js)
+let groupItems=[];
+const groupPicker=Picker.init({
+  button:$('groupSel'),title:()=>t('groupPick'),hint:()=>t('groupFind'),empty:()=>t('groupNone'),
+  count:n=>t(n===1?'groupCount1':'groupCount',{n:Tools.fmt(n,0)}),
+  items:()=>groupItems,detail:i=>i.meta,value:()=>set.group,
+  onPick:g=>{ set.group=g; shown=PAGE; saveSet(); renderList(); }
+});
 function renderList(){
   const pl=set.current==='fav'?null:listById(set.current);
   const show=!!(pl||set.current==='fav');
@@ -598,9 +607,9 @@ function renderList(){
   const groups=[...counts.keys()].sort((a,b)=>a.localeCompare(b,Tools.locale()));
   if(set.group&&!(set.group===NO_GROUP?none&&groups.length:counts.has(set.group)))set.group='';
   $('groupSelField').hidden=!groups.length;
-  const gopts=[['',t('allGroups',{n:Tools.fmt(all.length,0)})],...groups.map(g=>[g,`${g} (${Tools.fmt(counts.get(g),0)})`]),...(none&&groups.length?[[NO_GROUP,`${t('noGroup')} (${Tools.fmt(none,0)})`]]:[])];
-  $('groupSel').replaceChildren(...gopts.map(([v,l])=>{ const o=document.createElement('option'); o.value=v; o.textContent=l; return o; }));
-  $('groupSel').value=set.group;
+  const chans=n=>t(n===1?'chan1':'ownCount',{n:Tools.fmt(n,0)});
+  groupItems=[{id:'',name:t('allGroups'),meta:chans(all.length)},...groups.map(g=>({id:g,name:g,meta:chans(counts.get(g))})),...(none&&groups.length?[{id:NO_GROUP,name:t('noGroup'),meta:chans(none)}]:[])];
+  groupPicker.update();
   if(!refreshing){
     const parts=[];
     if(pl)parts.push(pl.kind==='url'?t('loaded',{n:Tools.fmt(all.length,0),when:fmtWhen(pl.at)}):pl.kind==='file'?t('loadedFile',{n:Tools.fmt(all.length,0),when:fmtWhen(pl.at)}):t('ownCount',{n:Tools.fmt(all.length,0)}));
@@ -656,7 +665,6 @@ function row(c,pl){
   return li;
 }
 $('listSel').addEventListener('change',()=>{ set.current=$('listSel').value; set.group=''; shown=PAGE; loadError=null; saveSet(); render(); });
-$('groupSel').addEventListener('change',()=>{ set.group=$('groupSel').value; shown=PAGE; saveSet(); renderList(); });
 $('q').addEventListener('input',()=>{ shown=PAGE; renderList(); });
 $('btnMore').addEventListener('click',()=>{ shown+=PAGE; renderList(); });
 
