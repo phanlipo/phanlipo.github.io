@@ -389,3 +389,11 @@ export async function mockSpeech(page) {
   });
 }
 export const spoken = page => page.evaluate(() => window.__spoken.map(s => s.text));
+
+// Picker (assets/shared/picker.js): opens it with its button and taps the entry with this id
+export async function pickEntry(page, button, id) {
+  await page.click(button);
+  await page.click(`dialog.picker[open] [data-pick="${id}"]`);
+  await expect(page.locator('dialog.picker[open]')).toHaveCount(0);
+  await expect(page.locator(button)).toHaveAttribute('data-value', id);
+}

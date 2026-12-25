@@ -21,7 +21,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can list the songs, open one and control playback.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-x2mbcEKfDMQm9OAd7oKmgIH5YS7YFCmaRWEtgcpPid4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-nQ52PHd4kyg0r30GYlvBoo8ybTcr2JHOgD40WxT8eZc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -36,9 +36,7 @@
 @media (prefers-color-scheme: dark){:root{--accent:#d9b97c;--accent-text:#1f1606;
   --deg1:#ff8a8f;--deg2:#ffb25c;--deg3:#e3cf52;--deg4:#5fd39a;--deg5:#5cc8eb;--deg6:#9cb6ff;--deg7:#d7a3f2}}
 main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
-.pick{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.pick label{font-weight:600}
-.pick select{flex:1;min-width:0;min-height:44px;padding-inline:10px;font-size:16px}
+.pick .form-field{margin:0}
 .sheet h2{margin:0}
 .credits{margin:2px 0 8px}
 /* Notation: abcjs draws with currentColor – text colour in light and dark mode, accent for the note being played */
@@ -48,6 +46,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
 .score .cur{color:var(--accent)}
 .score .cur .abcjs-notehead{filter:drop-shadow(0 0 2px var(--accent))}
 .score .abcjs-annotation{font-weight:700}
+.score .abcjs-triplet{transform:translateY(3px)}   /* the 3 of a triplet would touch the number above its middle note */
 .score .deg-1{fill:var(--deg1)}.score .deg-2{fill:var(--deg2)}.score .deg-3{fill:var(--deg3)}.score .deg-4{fill:var(--deg4)}
 .score .deg-5{fill:var(--deg5)}.score .deg-6{fill:var(--deg6)}.score .deg-7{fill:var(--deg7)}
 .score-error{color:var(--err)}
@@ -99,8 +98,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
 </header>
 <main>
   <section class="card pick" aria-label="Lied wählen" data-i18n-attr="aria-label:pickLabel">
-    <label for="song" data-i18n="song">Lied</label>
-    <select id="song"></select>
+    <div class="form-field"><span id="h-song" data-i18n="song">Lied</span><button type="button" class="picker-btn" id="song" aria-labelledby="h-song song"></button></div>
   </section>
 
   <section class="card sheet" aria-labelledby="songTitle">
@@ -174,8 +172,8 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
       <div data-lang="de">
       <ul>
         <li>Jede Note ist <b>Name + Oktave</b>: <code>C4</code> ist das mittlere C, <code>C5</code> eine Oktave höher, <code>F#4</code> = Fis, <code>Bb3</code> = B (H geht auch: <code>H3</code>).</li>
-        <li>Die Länge in Vierteln nach einem Doppelpunkt: ohne Angabe eine Viertel, <code>:2</code> Halbe, <code>:4</code> Ganze, <code>:.5</code> Achtel, <code>:1.5</code> punktierte Viertel, <code>:.25</code> Sechzehntel.</li>
-        <li><code>r</code> ist eine Pause (<code>r:2</code> halbe Pause), <code>|</code> ein Taktstrich – er wird gegen die Taktart geprüft.</li>
+        <li>Die Länge in Vierteln nach einem Doppelpunkt: ohne Angabe eine Viertel, <code>:2</code> Halbe, <code>:4</code> Ganze, <code>:.5</code> Achtel, <code>:1.5</code> punktierte Viertel, <code>:.25</code> Sechzehntel. Triolen mit einem <code>t</code> dahinter: <code>C4:.5t D4:.5t E4:.5t</code> dauern zusammen eine Viertel.</li>
+        <li><code>r</code> ist eine Pause (<code>r:2</code> halbe Pause), <code>|</code> ein Taktstrich – er wird gegen die Taktart geprüft. <code>[3/4]</code> am Taktanfang wechselt die Taktart.</li>
         <li><code>~</code> am Ende verbindet mit der nächsten gleichen Note (Haltebogen), auch über den Taktstrich: <code>G4:2~ | G4</code>.</li>
         <li>Liedtext: Silben mit <code>-</code> trennen, <code>_</code> hält eine Silbe über die nächste Note, <code>*</code> lässt eine Note ohne Text. Jede Note (außer Pausen) bekommt genau eine Silbe.</li>
       </ul>
@@ -183,8 +181,8 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
       <div data-lang="en" lang="en" hidden>
       <ul>
         <li>Each note is <b>name + octave</b>: <code>C4</code> is middle C, <code>C5</code> an octave higher, <code>F#4</code> = F sharp, <code>Bb3</code> = B flat.</li>
-        <li>The length in quarters after a colon: none for a quarter, <code>:2</code> half, <code>:4</code> whole, <code>:.5</code> eighth, <code>:1.5</code> dotted quarter, <code>:.25</code> sixteenth.</li>
-        <li><code>r</code> is a rest (<code>r:2</code> half rest), <code>|</code> a bar line – it is checked against the meter.</li>
+        <li>The length in quarters after a colon: none for a quarter, <code>:2</code> half, <code>:4</code> whole, <code>:.5</code> eighth, <code>:1.5</code> dotted quarter, <code>:.25</code> sixteenth. Triplets with a <code>t</code> after it: <code>C4:.5t D4:.5t E4:.5t</code> last one quarter together.</li>
+        <li><code>r</code> is a rest (<code>r:2</code> half rest), <code>|</code> a bar line – it is checked against the meter. <code>[3/4]</code> at the start of a bar changes the meter.</li>
         <li><code>~</code> at the end ties to the next note of the same pitch, also over a bar line: <code>G4:2~ | G4</code>.</li>
         <li>Lyrics: split syllables with <code>-</code>, <code>_</code> holds a syllable over the next note, <code>*</code> leaves a note without text. Every note (except rests) gets exactly one syllable.</li>
       </ul>
@@ -226,10 +224,10 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
 <details class="help card">
   <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
   <div data-lang="de">
-  <p>Ein kleines Liederbuch zum Klavierlernen: einfache Melodien als Noten mit Liedtext, die man sich vorspielen lassen und mitlesen kann. Alle Lieder sind gemeinfrei – Melodie und Text sind Volksgut oder ihre Urheber sind seit über 70 Jahren tot. Dabei sind Kinder-, Laternen-, Advents- und Weihnachtslieder, Kirchenlieder und Klassik. Viele Kirchenlieder stehen auch im Evangelischen Gesangbuch – die Nummer steht als „EG …“ unter dem Titel; Melodie und Text folgen der gemeinfreien Urfassung, nicht den neueren Sätzen des Gesangbuchs. Alle Melodien stehen in C-Dur (zum Abgleichen dienten u. a. das Liederbuch bei Wikibooks und das Mutopia Project).</p>
+  <p>Ein kleines Liederbuch zum Klavierlernen: einfache Melodien als Noten mit Liedtext, die man sich vorspielen lassen und mitlesen kann. Alle Lieder sind gemeinfrei – Melodie und Text sind Volksgut oder ihre Urheber sind seit über 70 Jahren tot. Dabei sind Kinder-, Laternen-, Advents- und Weihnachtslieder, Kirchenlieder, Nationalhymnen und Klassik. Viele Kirchenlieder stehen auch im Evangelischen Gesangbuch – die Nummer steht als „EG …“ unter dem Titel; Melodie und Text folgen der gemeinfreien Urfassung, nicht den neueren Sätzen des Gesangbuchs. Alle Melodien stehen in C-Dur (zum Abgleichen dienten u. a. das Liederbuch bei Wikibooks und das Mutopia Project).</p>
   <h3>Bedienung</h3>
   <ul>
-    <li>Oben ein <b>Lied</b> wählen. ▶ spielt es ab, die gerade erklingende Note wird farbig markiert und die Seite läuft mit.</li>
+    <li>Oben auf das <b>Lied</b> tippen und ein anderes wählen: nach Kategorie oder über die Suche – sie findet Titel, Land, Komponist und Wörter aus dem Liedtext. ▶ spielt es ab, die gerade erklingende Note wird farbig markiert und die Seite läuft mit.</li>
     <li>Auf eine <b>Note tippen</b>: Sie erklingt, und die Wiedergabe springt dorthin. „Zum Anfang“ springt zurück an den Anfang.</li>
     <li><b>−</b> und <b>+</b> unten ändern das <b>Tempo</b> (50–150 %) – zum Üben erst langsam.</li>
     <li><b>Im Klavier üben</b> öffnet das Lied in der App <i>Klavier</i>: Die Noten fallen auf die Tasten, manche Lieder haben dort eine Begleitung oder eine zweite Stimme (Kanon). Spuren lassen sich stummschalten und selbst spielen.</li>
@@ -259,10 +257,10 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   </ul>
   </div>
   <div data-lang="en" lang="en" hidden>
-  <p>A small songbook for learning the piano: simple melodies as sheet music with lyrics that you can play back and follow. All songs are in the public domain – melody and words are traditional or their authors died more than 70 years ago. There are children’s songs, lantern songs, Advent and Christmas carols, hymns and classical pieces. Many hymns are also in the German Protestant hymnal (Evangelisches Gesangbuch) – its number appears as “EG …” below the title; melody and words follow the public-domain original, not the hymnal’s newer settings. All melodies are in C major (checked against, among others, the Wikibooks songbook and the Mutopia Project).</p>
+  <p>A small songbook for learning the piano: simple melodies as sheet music with lyrics that you can play back and follow. All songs are in the public domain – melody and words are traditional or their authors died more than 70 years ago. There are children’s songs, lantern songs, Advent and Christmas carols, hymns, national anthems and classical pieces. Many hymns are also in the German Protestant hymnal (Evangelisches Gesangbuch) – its number appears as “EG …” below the title; melody and words follow the public-domain original, not the hymnal’s newer settings. All melodies are in C major (checked against, among others, the Wikibooks songbook and the Mutopia Project).</p>
   <h3>How to use</h3>
   <ul>
-    <li>Pick a <b>song</b> at the top. ▶ plays it, the note being played is highlighted and the page scrolls along.</li>
+    <li>Tap the <b>song</b> at the top to choose another one: by category or with the search – it finds titles, countries, composers and words from the lyrics. ▶ plays it, the note being played is highlighted and the page scrolls along.</li>
     <li><b>Tap a note</b>: it sounds and playback jumps there. “To the start” goes back to the beginning.</li>
     <li><b>−</b> and <b>+</b> at the bottom change the <b>tempo</b> (50–150 %) – start slowly when practising.</li>
     <li><b>Practise on the piano</b> opens the song in the <i>Piano</i> app: the notes fall onto the keys, some songs have an accompaniment or a second voice (round) there. Mute parts and play them yourself.</li>
@@ -311,7 +309,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 5fb5498f46c7</p>
+  <p class="footer-version">Version da83153cfdf4</p>
   <!-- footer:end -->
 </footer>
 
@@ -319,6 +317,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
 <script src="../assets/vendor/abcjs/abcjs-basic-min.js"></script>
 <script src="../assets/shared/piano-sound.js"></script>
 <script src="../assets/shared/songs.js"></script>
+<script src="../assets/shared/picker.js"></script>
 <script>
 (function(){
 'use strict';
@@ -334,12 +333,13 @@ de:{
   copyName:'{title} (Kopie)',saved:'„{title}“ gespeichert',deleted:'„{title}“ gelöscht',deleteQ:'„{title}“ löschen?',
   'chk.ok':'✓ {bars} Takte, {notes} Noten','chk.verse':'Strophe {v}: {s} Silben für {n} Noten','chk.empty':'Die Melodie ist leer.',
   'chk.name':'Bitte einen Titel eingeben.','chk.bpm':'Tempo: 20 bis 300 Viertel pro Minute.','chk.upbeat':'Der Auftakt muss kürzer als ein Takt sein (in Vierteln, z. B. 1 oder 0,5).',
+  'err.triplet':'Die Triole ab Note {n} ist nicht vollständig – z. B. drei Achtel: C4:.5t D4:.5t E4:.5t.',
   'err.length':'Note {n} („{token}“): unbekannte Länge – z. B. :2, :.5, :1.5.','err.note':'Note {n} („{token}“) ist unbekannt – z. B. C4, F#4, Bb3 oder r für eine Pause.',
   'err.tie':'Note {n} ist mit ~ an eine andere Tonhöhe gebunden.','err.cross':'Note {n} reicht über das Ende von Takt {bar} – teilen und mit ~ verbinden.',
   'err.bar':'Takt {bar} hat {beats} Schläge, erwartet {need}.',
   'err.tooMany':'Höchstens {n} eigene Lieder.','err.tooLong':'Die Melodie ist zu lang.',
   'abc.empty':'Im ABC-Text wurde kein Lied gefunden.','abc.big':'Die Datei ist zu groß (höchstens 1 MB).','abc.more':'Die Datei enthält mehrere Lieder – das erste wurde übernommen.',
-  'abc.voices':'Nur die oberste Stimme wurde übernommen.','abc.chords':'Bei Akkorden wurde nur der höchste Ton übernommen.','abc.round':'Triolen oder ungewöhnliche Längen wurden gerundet.',
+  'abc.voices':'Nur die oberste Stimme wurde übernommen.','abc.chords':'Bei Akkorden wurde nur der höchste Ton übernommen.','abc.round':'Ungewöhnliche Längen wurden gerundet.',
   'abc.done':'ABC übernommen – bitte prüfen und speichern.',
   'mcp.list':'Lieder gelesen','mcp.open':'Lied geöffnet','mcp.control':'Wiedergabe gesteuert'
 },
@@ -364,12 +364,13 @@ en:{
   copyName:'{title} (copy)',saved:'“{title}” saved',deleted:'“{title}” deleted',deleteQ:'Delete “{title}”?',
   'chk.ok':'✓ {bars} bars, {notes} notes','chk.verse':'Verse {v}: {s} syllables for {n} notes','chk.empty':'The melody is empty.',
   'chk.name':'Please enter a title.','chk.bpm':'Tempo: 20 to 300 quarters per minute.','chk.upbeat':'The upbeat must be shorter than a bar (in quarters, e.g. 1 or 0.5).',
+  'err.triplet':'The triplet from note {n} on is not complete – e.g. three eighths: C4:.5t D4:.5t E4:.5t.',
   'err.length':'Note {n} (“{token}”): unknown length – e.g. :2, :.5, :1.5.','err.note':'Note {n} (“{token}”) is unknown – e.g. C4, F#4, Bb3 or r for a rest.',
   'err.tie':'Note {n} is tied with ~ to a different pitch.','err.cross':'Note {n} goes past the end of bar {bar} – split it and tie with ~.',
   'err.bar':'Bar {bar} has {beats} beats, expected {need}.',
   'err.tooMany':'At most {n} songs of your own.','err.tooLong':'The melody is too long.',
   'abc.empty':'No song found in the ABC text.','abc.big':'The file is too large (1 MB at most).','abc.more':'The file contains several songs – the first one was taken.',
-  'abc.voices':'Only the top voice was taken.','abc.chords':'For chords only the highest note was taken.','abc.round':'Triplets or unusual lengths were rounded.',
+  'abc.voices':'Only the top voice was taken.','abc.chords':'For chords only the highest note was taken.','abc.round':'Unusual lengths were rounded.',
   'abc.done':'ABC taken over – please check and save.',
   'mcp.list':'songs read','mcp.open':'song opened','mcp.control':'playback controlled'
 }});
@@ -477,7 +478,8 @@ function syllableLengths(song){
 // each followed by its share of every verse (w: lines belong to the music line above them)
 function toAbc(song,counts){
   const bars=Songs.bars(song),barLen=Songs.barBeats(song.meter);
-  const group=/\/8$/.test(song.meter)?1.5:1;   // beam eighths per beat (x/8: per dotted quarter)
+  const beam=meter=>/\/8$/.test(meter)?1.5:1;   // beam eighths per beat (x/8: per dotted quarter)
+  let group=beam(song.meter);
   let abc='X:1\nM:'+song.meter+'\nL:1/16\n%%annotationfont sans-serif 13\n%%vocalfont sans-serif 14\nK:C\n';
   const starts=[],tokens=[];
   const verses=song.lyrics.map(lyricUnits),used=verses.map(()=>0);
@@ -490,16 +492,18 @@ function toAbc(song,counts){
       const acc={};                   // accidental in force in this bar per letter+octave
       let pos=bi===0&&song.upbeat?barLen-song.upbeat:0;
       bar.forEach((tok,i)=>{
+        if(tok.meter){abc+='[M:'+tok.meter+']';group=beam(tok.meter);}
         const atGroup=Math.abs(pos/group-Math.round(pos/group))<1e-9;
         if(i>0&&atGroup)abc+=' ';
+        if(tok.triplet)abc+='(3:2:'+tok.triplet;   // three in the time of two, for the next n notes
         starts.push(abc.length);tokens.push(tok);   // abcjs counts the annotation as part of the note
         if(tok.n!=null)for(const x of noteLabel(tok))abc+='"^'+x+'"';
-        if(tok.n==null)abc+='z'+len16(tok.d);
+        if(tok.n==null)abc+='z'+len16(tok.w||tok.d);
         else{
           sung++;
           const key=tok.letter+tok.oct,want=tok.acc||'=',have=acc[key]||'=';
           if(want!==have){abc+=want==='#'?'^':want==='b'?'_':'=';acc[key]=want;}
-          abc+=abcPitch(tok)+len16(tok.d)+(tok.tie?'-':'');
+          abc+=abcPitch(tok)+len16(tok.w||tok.d)+(tok.tie?'-':'');
         }
         pos+=tok.d;
       });
@@ -536,7 +540,7 @@ function selectSong(id,opts={}){
   // Bar start positions in beats (for "bar 3 / 10")
   const bars=Songs.bars(s);let at=0;barStarts=bars.map(b=>{const st=at;at+=b.reduce((m,x)=>m+x.d,0);return st;});
   total=at;
-  $('song').value=id;
+  picker.update();
   renderHead();renderScore();renderTransport();
   if(!opts.quiet)Tools.diag.log('song',{id,bars:bars.length});
   return true;
@@ -552,6 +556,7 @@ function renderHead(){
   else{if(c.melody)parts.push(t('melody',{a:who(c.melody)}));if(c.text)parts.push(t('text',{a:c.text==='trad'?t('tradText'):c.text}));}
   if(!s.lyrics.length)parts.push(t('noLyrics'));
   if(s.eg)parts.unshift(t('eg',{n:s.eg}));
+  if(s.country)parts.unshift(s.country[L]||s.country.de);
   if(s.own)parts.unshift(t('ownSong'));else parts.push(t('pd'));
   $('credits').textContent=parts.join(' · ');
   $('toPiano').href=s.own?'../piano/#song='+pianoLink(s):'../piano/?song='+encodeURIComponent(s.id);
@@ -563,14 +568,8 @@ function pianoLink(s){
   let b='';for(const x of bytes)b+=String.fromCharCode(x);
   return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 }
-function renderSongSelect(){
-  const L=Tools.lang();
-  $('song').innerHTML=[...GROUPS,{id:'own',title:{de:t('g.own'),en:t('g.own')}}].map(g=>{
-    const list=allSongs().filter(s=>s.group===g.id);
-    return list.length?`<optgroup label="${Tools.esc(g.title[L]||g.title.de)}">`+list.map(s=>`<option value="${Tools.esc(s.id)}">${Tools.esc(s.title[L]||s.title.de)}</option>`).join('')+'</optgroup>':'';
-  }).join('');
-  if(song)$('song').value=song.id;
-}
+const picker=SongPicker.init({button:$('song'),value:()=>settings.song,songs:allSongs,onPick:id=>selectSong(id),
+  groups:()=>[...GROUPS,{id:'own',title:{de:t('g.own'),en:t('g.own')}}]});
 // Lines of the rendered score in which lyrics or labels overlap (measured in the SVG)
 function crowdedLines(el,width){
   const bad=new Set();
@@ -740,9 +739,11 @@ function midiFile(s){
   const u32=n=>[n>>>24&255,n>>>16&255,n>>>8&255,n&255];
   const text=(type,str)=>{const b=[...new TextEncoder().encode(str)];return [0,0xff,type,...vlq(b.length),...b];};
   const track=evs=>[0x4d,0x54,0x72,0x6b,...u32(evs.length),...evs];
-  const us=Math.round(60e6/s.bpm),[num,den]=s.meter.split('/').map(Number);
+  const us=Math.round(60e6/s.bpm),sig=m=>{const [num,den]=m.split('/').map(Number);return [0xff,0x58,4,num,Math.log2(den),24,8];};
+  let at=0;const changes=[];   // meter changes inside the melody ("[3/4]")
+  for(const x of Songs.tokens(s.melody))if(x.meter){const tick=Math.round(x.t*TPQ);changes.push(...vlq(tick-at),...sig(x.meter));at=tick;}
   const tracks=[track([...text(3,s.title.de),0,0xff,0x51,3,us>>16&255,us>>8&255,us&255,
-    0,0xff,0x58,4,num,Math.log2(den),24,8,0,0xff,0x2f,0])];
+    0,...sig(s.meter),...changes,0,0xff,0x2f,0])];
   parts.forEach((p,ch)=>{
     const ev=[];
     for(const x of p.notes){ev.push({t:Math.round(x.t*TPQ),on:true,n:x.n});ev.push({t:Math.round((x.t+x.d)*TPQ)-10,on:false,n:x.n});}
@@ -763,7 +764,6 @@ function saveMidi(){
 }
 
 /* ---------- Events ---------- */
-$('song').addEventListener('change',e=>selectSong(e.target.value));
 $('btnPlay').addEventListener('click',()=>{snd.unlock();togglePlay();});
 $('btnRestart').addEventListener('click',()=>{seek(0);cur=-1;highlight();});
 $('btnSlower').addEventListener('click',()=>setSpeed(settings.speed-10));
@@ -877,7 +877,7 @@ function saveDraft(){
   if(i>=0)own[i]=s;else own.push(s);
   saveOwn();
   ed('editor').close();
-  renderSongSelect();selectSong(s.id);
+  selectSong(s.id);
   Tools.toast(t('saved',{title:s.title.de}));
   Tools.diag.log('own song saved',{bars:barStarts.length,verses:s.lyrics.length,count:own.length});
 }
@@ -886,7 +886,7 @@ async function deleteOwn(){
   if(!await Tools.confirm(t('deleteQ',{title:s.title.de}), { action: 'delete' }))return;
   own=own.filter(x=>x.id!==s.id);saveOwn();
   ed('editor').close();
-  renderSongSelect();selectSong(Songs.list[0].id);
+  selectSong(Songs.list[0].id);
   Tools.toast(t('deleted',{title:s.title.de}));
   Tools.diag.log('own song deleted',{count:own.length});
 }
@@ -907,7 +907,7 @@ function fromAbc(text){
   const keyAcc={};
   for(const a of (v.getKeySignature()||{}).accidentals||[])keyAcc[String(a.note).toUpperCase()]=a.acc==='sharp'?1:a.acc==='flat'?-1:0;
   const toks=[],lyr=[],tiedIn=[];   // lyr[k] = lyric list of the k-th sung note; tiedIn[k] = it continues a tie
-  let prevTie=false;
+  let prevTie=false,mult=1;   // mult: 2/3 inside a triplet (abcjs gives the written lengths), other tuplets are rounded
   for(const line of v.lines){
     if(!line.staff)continue;
     if(line.staff.length>1||line.staff[0].voices.length>1)warn.add('abc.voices');
@@ -915,10 +915,13 @@ function fromAbc(text){
     for(const e of line.staff[0].voices[0]){
       if(e.el_type==='bar'){barAcc={};if(toks.length&&toks[toks.length-1]!=='|')toks.push('|');continue;}
       if(e.el_type!=='note'||!e.duration)continue;
-      let d=e.duration*4;const r=Math.round(d*4)/4;
+      if(e.startTriplet)mult=e.tripletMultiplier||1;
+      const tri=Math.abs(mult-2/3)<1e-6;
+      let d=e.duration*4*(tri?1:mult);const r=Math.round(d*4)/4;
+      if(e.endTriplet)mult=1;
       if(Math.abs(r-d)>1e-6)warn.add('abc.round');
       d=Math.max(.25,r);
-      if(e.rest||!e.pitches||!e.pitches.length){toks.push({d});prevTie=false;continue;}
+      if(e.rest||!e.pitches||!e.pitches.length){toks.push({d,tri});prevTie=false;continue;}
       if(e.pitches.length>1)warn.add('abc.chords');
       const p=e.pitches.reduce((a,b)=>b.pitch>a.pitch?b:a);
       const step=((p.pitch%7)+7)%7,letter='CDEFGAB'[step],oct=4+Math.floor(p.pitch/7),key=letter+oct;
@@ -927,14 +930,14 @@ function fromAbc(text){
       else acc=key in barAcc?barAcc[key]:keyAcc[letter]||0;
       const midi=(oct+1)*12+[0,2,4,5,7,9,11][step]+acc;
       const name=acc===1?letter+'#'+oct:acc===-1?letter+'b'+oct:acc===0?key:NOTE_NAMES[midi%12]+(Math.floor(midi/12)-1);
-      toks.push({name,d,tie:!!p.startTie});
+      toks.push({name,d,tri,tie:!!p.startTie});
       lyr.push(e.lyric||[]);tiedIn.push(prevTie);prevTie=!!p.startTie;
     }
   }
   while(toks[0]==='|')toks.shift();
   if(!toks.some(x=>x!=='|'&&x.name))throw new Error(t('abc.empty'));
   const num=x=>String(+x.toFixed(2)).replace(/^0\./,'.');
-  const melody=toks.map(x=>x==='|'?'|':(x.name||'r')+(x.d!==1?':'+num(x.d):'')+(x.tie?'~':'')).join(' ').replace(/\s*\|\s*$/,'');
+  const melody=toks.map(x=>x==='|'?'|':(x.name||'r')+(x.d!==1||x.tri?':'+num(x.d)+(x.tri?'t':''):'')+(x.tie?'~':'')).join(' ').replace(/\s*\|\s*$/,'');
   // Lyrics: one verse per w: line; "_" after a held syllable, "*" for a note without text
   const verses=Math.max(0,...lyr.map(l=>l.length));
   const lyrics=[];
@@ -989,7 +992,6 @@ $('edDelete').addEventListener('click',deleteOwn);
 
 /* ---------- Start ---------- */
 renderSettings();
-renderSongSelect();
 // ?song=<id> (link from the Klavier app) opens that song; the parameter is removed again
 const qs=new URLSearchParams(location.search),asked=qs.get('song');
 if(asked!=null){qs.delete('song');history.replaceState(history.state,'',location.pathname+(qs.toString()?'?'+qs:'')+location.hash);}
@@ -998,7 +1000,7 @@ selectSong(asked&&getSong(asked)?asked:settings.song,{quiet:true});
 new ResizeObserver(()=>{const w=$('score').clientWidth;if(song&&Math.abs(w-lastWidth)>24){const was=playing;renderScore();if(was)highlight();}}).observe($('score'));
 requestAnimationFrame(frame);
 if(!(window.AudioContext||window.webkitAudioContext))Tools.toast(t('noAudio'),4000);
-Tools.onLang(()=>{renderSongSelect();renderHead();renderSettings();renderScore();renderTransport();});
+Tools.onLang(()=>{picker.update();renderHead();renderSettings();renderScore();renderTransport();});
 Tools.diag.info(()=>({song:song&&song.id,labels:settings.labels,speed:settings.speed,sound:settings.sound,volume:settings.volume,
   playing,pos:+songPos().toFixed(2),sounded,notes:groups.filter(Boolean).length,abcjs:window.ABCJS?ABCJS.signature||true:false,audio:snd.state()}));
 
@@ -1015,7 +1017,7 @@ function state(){
 }
 Tools.mcp.register({
   name:'list_songs',title:'List the songs',label:'mcp.list',readOnly:true,
-  description:'Lists the songs in the songbook – the built-in public domain ones and the user\'s own songs (own: true, category own): id, English and German title, category (kids, lantern, christmas, church, classical, piano, own), meter, number of bars and notes, tempo in beats per minute, whether it has lyrics and who wrote melody and words ("trad" = traditional). Also returns the id of the song that is open.',
+  description:'Lists the songs in the songbook – the built-in public domain ones and the user\'s own songs (own: true, category own): id, English and German title, category (kids, lantern, christmas, church, anthems, classical, piano, own), meter, number of bars and notes, tempo in beats per minute, whether it has lyrics and who wrote melody and words ("trad" = traditional). Also returns the id of the song that is open.',
   inputSchema:{type:'object',properties:{},additionalProperties:false},
   execute:()=>({open:song?song.id:null,songs:allSongs().map(songInfo)})
 });

@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="karaoke.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-yTpsqRkNOy+P4nzNPZJrctkd6omZaBV85R59ItxLHvY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Qfi1gWoqdLm7rgZHqC/JS98IKDoadd7dtkZaAgRHIb4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -96,7 +96,7 @@ main{display:flex;flex-direction:column}
         <button type="button" data-source="own" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#file-music"/></svg><span data-i18n="src.own">Eigenes Lied</span></button>
       </div>
       <div class="book-fields" id="bookFields">
-        <div class="form-field"><label for="song" data-i18n="song">Lied</label><select id="song"></select></div>
+        <div class="form-field"><span id="h-song" data-i18n="song">Lied</span><button type="button" class="picker-btn" id="song" aria-labelledby="h-song song"></button></div>
         <div class="form-field" id="verseField"><label for="verse" data-i18n="verse">Strophe</label><select id="verse"></select></div>
       </div>
       <div class="own-fields" id="ownFields" hidden>
@@ -194,7 +194,7 @@ main{display:flex;flex-direction:column}
   <p>Karaoke mit den gemeinfreien Liedern aus dem <a href="../songbook/">Liederbuch</a>: Die Noten laufen als Balken von rechts nach links, der Liedtext steht darunter. Die App hört über das Mikrofon, welchen Ton du singst, und vergibt Punkte.</p>
   <h3>Singen</h3>
   <ul>
-    <li>Lied, Strophe und Schwierigkeit wählen und auf <b>Singen</b> tippen. Beim ersten Mal fragt der Browser nach dem Mikrofon.</li>
+    <li>Lied (nach Kategorie oder über die Suche), Strophe und Schwierigkeit wählen und auf <b>Singen</b> tippen. Beim ersten Mal fragt der Browser nach dem Mikrofon.</li>
     <li>Die Balken zeigen, wie hoch und wie lang ein Ton ist. Sobald ein Balken die senkrechte Linie erreicht, ist er dran. Die Linie mit dem Punkt zeigt, welchen Ton die App gerade von dir hört.</li>
     <li>Triffst du den Ton, färbt sich der Balken. Welche Oktave du singst, ist egal – Kinder, Frauen und Männer singen dieselben Balken.</li>
     <li>Die Silbe, die gerade dran ist, ist im Text farbig unterstrichen.</li>
@@ -231,7 +231,7 @@ main{display:flex;flex-direction:column}
   <p>Karaoke with the public domain songs from the <a href="../songbook/">Songbook</a>: the notes scroll from right to left as bars, the lyrics are below them. The app listens through the microphone to the note you sing and awards points.</p>
   <h3>Singing</h3>
   <ul>
-    <li>Choose a song, verse and level and tap <b>Sing</b>. The first time, the browser asks for the microphone.</li>
+    <li>Choose a song (by category or with the search), verse and level and tap <b>Sing</b>. The first time, the browser asks for the microphone.</li>
     <li>The bars show how high and how long a note is. When a bar reaches the vertical line, it is your turn. The line with the dot shows which note the app hears from you right now.</li>
     <li>When you hit the note, the bar fills with colour. The octave does not matter – children, women and men sing the same bars.</li>
     <li>The syllable to sing now is underlined in colour in the lyrics.</li>
@@ -283,13 +283,14 @@ main{display:flex;flex-direction:column}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version d5f415f7b2be</p>
+  <p class="footer-version">Version 42af15747a8b</p>
   <!-- footer:end -->
 </footer>
 
 <script src="../assets/common.js"></script>
 <script src="../assets/shared/piano-sound.js"></script>
 <script src="../assets/shared/songs.js"></script>
+<script src="../assets/shared/picker.js"></script>
 <script src="karaoke.js"></script>
 <script>
 (function(){
@@ -350,15 +351,7 @@ function renderPick(){
   for(const b of document.querySelectorAll('#source button'))b.setAttribute('aria-pressed',String(b.dataset.source===settings.source));
   $('bookFields').hidden=settings.source!=='book';$('ownFields').hidden=settings.source!=='own';
   renderOwn();
-  const sel=$('song');sel.textContent='';
-  for(const g of Songs.groups){
-    const list=SONGS.filter(s=>s.group===g.id);
-    if(!list.length)continue;
-    const og=document.createElement('optgroup');og.label=g.title[lang()]||g.title.de;
-    for(const s of list){const o=document.createElement('option');o.value=s.id;o.textContent=title(s);og.append(o);}
-    sel.append(og);
-  }
-  sel.value=settings.song;
+  picker.update();
   const n=verseCount(),vs=$('verse');vs.textContent='';
   for(let i=0;i<n;i++){const o=document.createElement('option');o.value=String(i);o.textContent=t('verseN',{n:i+1});vs.append(o);}
   if(n>1){const o=document.createElement('option');o.value='all';o.textContent=t('verseAll');vs.append(o);}
@@ -373,7 +366,8 @@ function renderPick(){
   $('best').innerHTML=Tools.icon('trophy')+'<span></span>';
   $('best').lastChild.textContent=sc?t('best',{p:Tools.fmt(sc.best,0)}):t('bestNone');
 }
-$('song').addEventListener('change',e=>{settings.song=e.target.value;settings.verse=0;save();renderPick();});
+const picker=SongPicker.init({button:$('song'),value:()=>settings.song,songs:()=>SONGS,
+  onPick:id=>{if(id===settings.song)return;settings.song=id;settings.verse=0;save();renderPick();}});
 $('verse').addEventListener('change',e=>{settings.verse=e.target.value==='all'?'all':Number(e.target.value);save();});
 for(const b of document.querySelectorAll('#level button'))b.addEventListener('click',()=>{settings.level=b.dataset.level;save();renderPick();});
 function selectSong(id,verse){
@@ -834,7 +828,7 @@ const songInfo=s=>({id:s.id,title:s.title.en,title_de:s.title.de,category:s.grou
 const pickState=()=>({source:settings.source==='own'?'own file':'songbook',song:settings.song,verse:settings.verse==='all'?'all':Number(settings.verse)+1,level:settings.level,singing:!!round});
 Tools.mcp.register({
   name:'list_songs',title:'List the songs',label:'mcp.list',readOnly:true,
-  description:'Lists the songs that can be sung (public domain songs with lyrics from the songbook): id, English and German title, category (kids, lantern, christmas, church, classical), number of verses and the best score so far (0–10000, null if never sung to the end). Also returns what is picked: source ("songbook" or "own file" – a notes file the user loaded, not listed here), song id, verse (1-based or "all"), level and whether a round is running.',
+  description:'Lists the songs that can be sung (public domain songs with lyrics from the songbook): id, English and German title, category (kids, lantern, christmas, church, anthems, classical), number of verses and the best score so far (0–10000, null if never sung to the end). Also returns what is picked: source ("songbook" or "own file" – a notes file the user loaded, not listed here), song id, verse (1-based or "all"), level and whether a round is running.',
   inputSchema:{type:'object',properties:{},additionalProperties:false},
   execute:()=>({picked:pickState(),songs:SONGS.map(songInfo)})
 });

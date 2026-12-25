@@ -1,6 +1,6 @@
 // Klavier: playing by touch and keyboard, MIDI parsing (tempo map, running status, pedal, drums), playback
 // with lit keys over time, muting parts, persistence, examples, share target and English note names.
-import { test, expect, openMenuAt, closeMenu, switchLang, VIEWPORTS } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, switchLang, VIEWPORTS, pickEntry } from './helpers.mjs';
 import { testSong } from './midi-files.mjs';
 
 const URL_ = '/piano/';
@@ -150,8 +150,8 @@ test('example song: Ode to Joy starts with E4 over C3', async ({ page }) => {
 test('playing: the pause icon is set once and not again every second (it would blink)', async ({ page }) => {
   await page.clock.install();
   await page.goto(URL_);
-  await openMenuAt(page, '#songList [data-demo="flohwalzer"]');
-  await page.click('#songList [data-demo="flohwalzer"]');
+  await openMenuAt(page, '#songPick');
+  await pickEntry(page, '#songPick', 'flohwalzer');
   await expect(page.locator('#songName')).toHaveText('Flohwalzer');
   await closeMenu(page);
   await page.click('#btnPlay');

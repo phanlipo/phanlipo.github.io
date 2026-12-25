@@ -2,21 +2,22 @@
 // the highlighted note, tempo, tapping a note, MIDI file, the link to the Klavier app and back, persistence.
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { test, expect, openMenu, openMenuAt, closeMenu, switchLang, VIEWPORTS, onDialog } from './helpers.mjs';
+import AxeBuilder from '@axe-core/playwright';
+import { test, expect, openMenu, openMenuAt, closeMenu, switchLang, VIEWPORTS, onDialog, pickEntry } from './helpers.mjs';
 
 const URL_ = '/songbook/';
 test.use({ viewport: VIEWPORTS.mobile });
 const score = page => page.locator('#score');
 const labelsOf = (page, i) => page.locator(`#score [data-i="${i}"] .abcjs-annotation`);
 
-// The checks over every song run in groups of 12 songs, one test each: the song list keeps growing, a single test
+// The checks over every song run in groups of 8 songs (anthems are long), one test each: the song list keeps growing, a single test
 // over all of them would run into the time limit on a slow runner. The ids come from the shared song file itself.
 const SONG_IDS = (() => {
   const sandbox = { window: {} };
   vm.runInNewContext(readFileSync(new URL('../assets/shared/songs.js', import.meta.url), 'utf8'), sandbox);
   return sandbox.window.Songs.list.map(s => s.id);
 })();
-const GROUP = 12;
+const GROUP = 8;
 const songGroups = [];
 for (let i = 0; i < SONG_IDS.length; i += GROUP) songGroups.push(SONG_IDS.slice(i, i + GROUP));
 const groupName = (ids, i) => `(songs ${i * GROUP + 1}–${i * GROUP + ids.length} of ${SONG_IDS.length})`;
@@ -28,7 +29,7 @@ test('the song groups of the tests cover exactly the songs of the page', async (
 });
 
 async function pick(page, id) {
-  await page.selectOption('#song', id);
+  await pickEntry(page, '#song', id);
   await expect(score(page)).toHaveAttribute('data-song', id);
 }
 
@@ -91,6 +92,25 @@ for (const [g, ids] of songGroups.entries()) test(`lyrics and numbers never over
     await pick(page, id);
     await checkLayout(page, id);
   }
+});
+
+test('triplets: three notes in the time of two, complete and inside a bar', async ({ page }) => {
+  await page.goto(URL_);
+  const r = await page.evaluate(() => {
+    const bad = s => { try { Songs.tokens(s); return 'ok'; } catch (e) { return e.code; } };
+    const song = Songs.get('hymne-mexiko');
+    return {
+      times: Songs.tokens('C4:.5t D4:.5t E4:.5t F4 G4:1t A4:1t B4:1t').map(x => [+x.t.toFixed(3), +x.d.toFixed(3), x.w || 0, x.triplet || 0]),
+      codes: ['C4:.5t D4:.5t E4', 'C4:.5t D4:.5t | E4:.5t', 'C4:.5t', 'C4:t', 'C4:.5t D4:.5t E4:.5t'].map(bad),
+      bars: Songs.bars(song).map(b => +b.reduce((m, x) => m + x.d, 0).toFixed(6))
+    };
+  });
+  expect(r.times).toEqual([[0, 0.333, 0.5, 3], [0.333, 0.333, 0.5, 0], [0.667, 0.333, 0.5, 0], [1, 1, 0, 0],
+    [2, 0.667, 1, 3], [2.667, 0.667, 1, 0], [3.333, 0.667, 1, 0]]);
+  expect(r.codes).toEqual(['triplet', 'triplet', 'triplet', 'length', 'ok']);
+  expect(r.bars).toEqual([1, 4, 4, 4, 4, 4, 4, 4, 3]);
+  await pick(page, 'hymne-mexiko');
+  await expect(page.locator('#score .abcjs-triplet')).toHaveCount(2);
 });
 
 test('a held note inside a word (freu-_-_-e): the next syllables stay under their own notes', async ({ page }) => {
@@ -238,17 +258,109 @@ test('Im Klavier üben: opens the song in the Klavier app, which links back to i
   await openMenuAt(page, '#parts li');
   await expect(page.locator('#parts li')).toHaveText(['Stimme 1 (32 Noten)', 'Stimme 2 (Kanon) (32 Noten)']);
   // All songbook songs are in the menu, the open one is marked
-  await expect(page.locator('#songList [data-demo]')).toHaveCount(await page.evaluate(() => Songs.list.length));
-  await expect(page.locator('#songList [aria-pressed="true"]')).toHaveText('Bruder Jakob');
-  await page.click('#songList [data-demo="stille-nacht"]');
+  await expect(page.locator('#songPick .name')).toHaveText('Bruder Jakob');
+  await page.click('#songPick');
+  await expect(page.locator('dialog.picker [data-pick]')).toHaveCount(await page.evaluate(() => Songs.list.length));
+  await expect(page.locator('dialog.picker [aria-current="true"] .name')).toHaveText('Bruder Jakob');
+  await page.click('dialog.picker [data-pick="stille-nacht"]');
   await expect(page.locator('#songName')).toHaveText('Stille Nacht');
   await openMenuAt(page, '#toSongbook');
   await expect(page.locator('#toSongbook')).toHaveAttribute('href', '../songbook/?song=stille-nacht');
   await page.click('#toSongbook');
   await expect(page.locator('#songTitle')).toHaveText('Stille Nacht');
   await expect(page.locator('#credits')).toHaveText('EG 46 · Melodie: Franz Xaver Gruber (1818) · Text: Joseph Mohr (1816) · gemeinfrei');
-  await expect(page.locator('#song')).toHaveValue('stille-nacht');
+  await expect(page.locator('#song')).toHaveAttribute('data-value', 'stille-nacht');
   await page.evaluate(() => localStorage.clear());
+});
+
+test.describe('choosing a song', () => {
+  const names = page => page.locator('dialog.picker [data-pick] .name');
+  const search = page => page.locator('dialog.picker input[type="search"]');
+
+  test('categories: all songs in groups, one category, the open song is marked', async ({ page }) => {
+    await page.goto(URL_);
+    await expect(page.locator('#song')).toHaveText('Alle meine EntchenKinderlieder');
+    await page.click('#song');
+    await expect(page.locator('dialog.picker h2')).toHaveText('Lied wählen');
+    await expect(names(page)).toHaveCount(SONG_IDS.length);
+    await expect(page.locator('dialog.picker .picker-count')).toHaveText(`${SONG_IDS.length} Lieder`);
+    await expect(page.locator('dialog.picker h3')).toHaveText(await page.evaluate(() => Songs.groups.map(g => g.title.de)));
+    await expect(page.locator('dialog.picker [aria-current="true"] .name')).toHaveText('Alle meine Entchen');
+    await page.click('dialog.picker [data-cat="anthems"]');
+    await expect(page.locator('dialog.picker [data-cat="anthems"]')).toHaveAttribute('aria-pressed', 'true');
+    const want = await page.evaluate(() => Songs.list.filter(s => s.group === 'anthems').map(s => s.title.de));
+    expect(want.length).toBeGreaterThanOrEqual(8);
+    await expect(names(page)).toHaveText(want);
+    await page.click('dialog.picker [data-pick="hymne-niederlande"]');
+    await expect(page.locator('#songTitle')).toHaveText('Wilhelmus');
+    await expect(page.locator('#song')).toHaveText('WilhelmusNationalhymnen');
+    await expect(page.locator('#credits')).toHaveText('Niederlande · Melodie: Adriaen Valerius (1626) · Text: überliefert · gemeinfrei');
+    await page.reload();
+    await expect(page.locator('#songTitle')).toHaveText('Wilhelmus');
+  });
+
+  test('search: title without umlauts, other language, country, composer, EG number, words across syllables', async ({ page }) => {
+    await page.goto(URL_);
+    await page.click('#song');
+    for (const [q, first] of [['grosser gott', 'Großer Gott, wir loben dich'], ['froehliche', null], ['silent night', 'Stille Nacht'],
+      ['Niederlande', 'Wilhelmus'], ['germany', 'Einigkeit und Recht und Freiheit'], ['haydn', 'Einigkeit und Recht und Freiheit'],
+      ['EG 46', 'Stille Nacht'], ['twilights last', 'The Star-Spangled Banner'], ['Getrouwe', 'Wilhelmus'],
+      ['gloire est arrive', 'La Marseillaise'], ['Belgien', 'La Brabançonne'], ['England', 'God Save the King'],
+      ['South Africa', 'Nkosi Sikelel’ iAfrika'], ['Spanien', 'Marcha Real']]) {
+      await search(page).fill(q);
+      if (first) await expect(names(page).first(), q).toHaveText(first);
+      else await expect(names(page), q).toHaveCount(0);
+    }
+    await expect(page.locator('dialog.picker h3')).toHaveCount(0);
+    // Hits in the title come before hits in the lyrics
+    await search(page).fill('vogel');
+    await expect(names(page).first()).toHaveText(/V[oö]gel/);
+    await search(page).fill('xyzxyz');
+    await expect(page.locator('dialog.picker .picker-count')).toHaveText('Kein Lied gefunden.');
+    // The category narrows the search; Enter takes the only hit
+    await search(page).fill('king');
+    await page.click('dialog.picker [data-cat="anthems"]');
+    await expect(names(page)).toHaveText(['God Save the King']);
+    await search(page).press('Enter');
+    await expect(page.locator('dialog.picker')).toBeHidden();
+    await expect(page.locator('#songTitle')).toHaveText('God Save the King');
+    // The next time it starts fresh
+    await page.click('#song');
+    await expect(search(page)).toHaveValue('');
+    await expect(names(page)).toHaveCount(SONG_IDS.length);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('dialog.picker')).toBeHidden();
+    await expect(page.locator('#song')).toBeFocused();
+  });
+
+  for (const scheme of ['light', 'dark']) test(`the open sheet: accessible, big targets, nothing wider than the phone (${scheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto(URL_);
+    await page.click('#song');
+    const small = await page.locator('dialog.picker button').evaluateAll(bs => bs.filter(b => b.getBoundingClientRect().height < 43.5).map(b => b.textContent));
+    expect(small).toEqual([]);
+    expect(await page.evaluate(() => { const b = document.querySelector('dialog.picker .dialog-body'); return b.scrollWidth - b.clientWidth; })).toBeLessThanOrEqual(0);
+    const { violations } = await new AxeBuilder({ page }).include('dialog.picker').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    expect(violations.map(v => v.id)).toEqual([]);
+  });
+});
+
+test('Wilhelmus: the meter changes to 3/4 in the middle – in the bars, the sheet music and the MIDI file', async ({ page }) => {
+  await page.goto(URL_);
+  await pick(page, 'hymne-niederlande');
+  const r = await page.evaluate(() => {
+    const b = Songs.bars(Songs.get('hymne-niederlande')).map(x => x.reduce((m, y) => m + y.d, 0));
+    const bad = m => { try { Songs.bars({ id: 'x', meter: '4/4', melody: m }); return 'ok'; } catch (e) { return e.code; } };
+    return { b, inside: bad('C4:2 [3/4] C4:2'), start: bad('C4:4 | [3/4] C4:3 | D4:3'), nonsense: bad('[3/5] C4:4') };
+  });
+  expect(r.b).toEqual([1, 4, 4, 4, 4, 4, 4, 3, 3, 3, 3, 3, 3, 3, 3, 3, 2]);
+  expect(r).toMatchObject({ inside: 'bar', start: 'ok', nonsense: 'note' });
+  await expect(page.locator('#score .abcjs-time-signature')).toHaveCount(2);
+  const down = page.waitForEvent('download');
+  await page.click('#btnMidi');
+  const bytes = [...readFileSync(await (await down).path())];
+  const sigs = bytes.flatMap((x, i) => x === 0xff && bytes[i + 1] === 0x58 && bytes[i + 2] === 4 ? [[bytes[i + 3], 2 ** bytes[i + 4]]] : []);
+  expect(sigs).toEqual([[4, 4], [3, 4]]);
 });
 
 test('credits: folk songs, one author for both, songs without lyrics', async ({ page }) => {
@@ -323,7 +435,11 @@ CDEF|
     await expect(page.locator('#songTitle')).toHaveText('Mein Lied');
     await expect(page.locator('#credits')).toHaveText('eigenes Lied · Melodie: Ich');
     await expect(score(page)).toHaveAttribute('data-notes', '9');
-    await expect(page.locator('#song optgroup[label="Eigene Lieder"] option')).toHaveText(['Mein Lied']);
+    await page.click('#song');
+    await expect(page.locator('dialog.picker [data-cat="own"]')).toHaveText('Eigene Lieder');
+    await page.click('dialog.picker [data-cat="own"]');
+    await expect(page.locator('dialog.picker [data-pick] .name')).toHaveText(['Mein Lied']);
+    await page.click('dialog.picker [data-close]');
     await expect(page.locator('#btnEdit')).toHaveText('Bearbeiten');
 
     await page.reload();
@@ -333,15 +449,21 @@ CDEF|
     await expect(page.locator('#edMelody')).toHaveValue('C4 D4 E4 F4:1~ | F4 G4:2 r | E4:2.5 r:.5');
     await page.fill('#edName', 'Mein neues Lied');
     await page.click('#edSave');
-    await expect(page.locator('#song option')).toHaveCount(await page.evaluate(() => Songs.list.length + 1));
-    await expect(page.locator('#song')).toHaveValue(/^u-/);
+    await expect(page.locator('#song')).toHaveAttribute('data-value', /^u-/);
+    await expect(page.locator('#song .name')).toHaveText('Mein neues Lied');
+    await page.click('#song');
+    await expect(page.locator('dialog.picker [data-pick]')).toHaveCount(await page.evaluate(() => Songs.list.length + 1));
+    await page.click('dialog.picker [data-close]');
 
     await page.click('#btnEdit');
     await onDialog(page, d => d.accept(), { once: true });
     await page.click('#edDelete');
     await expect(page.locator('#toast')).toHaveText('„Mein neues Lied“ gelöscht');
     await expect(page.locator('#songTitle')).toHaveText('Alle meine Entchen');
-    await expect(page.locator('#song optgroup[label="Eigene Lieder"]')).toHaveCount(0);
+    await page.click('#song');
+    await expect(page.locator('dialog.picker [data-cat]').first()).toHaveText('Alle');
+    await expect(page.locator('dialog.picker [data-cat="own"]')).toHaveCount(0);
+    await page.click('dialog.picker [data-close]');
     expect(await page.evaluate(() => localStorage.getItem('songbook.songs.v1'))).toBe('[]');
   });
 
@@ -374,6 +496,25 @@ CDEF|
     await expect(page.locator('#songTitle')).toHaveText('Alle meine Entchen (Kopie)');
     await expect(score(page)).toHaveAttribute('data-notes', '27');
     expect(await page.evaluate(() => Songs.get('entchen').title.de)).toBe('Alle meine Entchen');
+  });
+
+  test('triplets from ABC: kept as triplets, drawn with a 3 and saved; an incomplete one is reported', async ({ page }) => {
+    await page.goto(URL_);
+    await openMenuAt(page, '#abcFile');
+    // Eighths, a quarter with an eighth, and one with a rest
+    const abc = 'X:1\nT:Triolen\nM:4/4\nL:1/8\nK:C\n(3CDE F2 (3:2:2G2A c2|(3CzE F2 G4|\n';
+    await page.setInputFiles('#abcFile', { name: 'triolen.abc', mimeType: 'text/plain', buffer: Buffer.from(abc) });
+    await expect(page.locator('#edMelody')).toHaveValue('C4:.5t D4:.5t E4:.5t F4 G4:1t A4:.5t C5 | C4:.5t r:.5t E4:.5t F4 G4:2');
+    await expect(page.locator('#toast')).not.toContainText('gerundet');
+    await expect(page.locator('#edCheck')).toContainText('2 Takte, 11 Noten');
+    await page.click('#edSave');
+    await expect(page.locator('#songTitle')).toHaveText('Triolen');
+    await expect(score(page)).toHaveAttribute('data-notes', '12');
+    await expect(page.locator('#score .abcjs-triplet')).toHaveCount(3);
+    await page.click('#btnEdit');
+    await page.fill('#edMelody', 'C4:.5t D4:.5t E4 F4 G4');
+    await expect(page.locator('#edCheck')).toContainText('Die Triole ab Note 1 ist nicht vollständig');
+    await page.click('#edCancel');
   });
 
   test('ABC file: key signature, ties, upbeat, lyrics and the first tune only', async ({ page }) => {
@@ -445,7 +586,11 @@ CDEF|
     });
     await page.goto(URL_);
     await expect(page.locator('#songTitle')).toHaveText('Alle meine Entchen');
-    await expect(page.locator('#song optgroup[label="Eigene Lieder"] option')).toHaveText(['Gut']);
+    await page.click('#song');
+    await expect(page.locator('dialog.picker [data-cat="own"]')).toHaveText('Eigene Lieder');
+    await page.click('dialog.picker [data-cat="own"]');
+    await expect(page.locator('dialog.picker [data-pick] .name')).toHaveText(['Gut']);
+    await page.click('dialog.picker [data-close]');
   });
 });
 
