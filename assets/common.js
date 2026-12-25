@@ -585,6 +585,11 @@ window.Tools = (function () {
                                    note, or with status(text, isError) – which also clears the line after sharing.
                                    fail: own text, false = say nothing (the page has another way). slow: the file was only
                                    just built, so the browser may no longer count the tap: asks for a second one ('again')
+       Tools.search                how every search in a list works (UI-KONZEPT.md "Suche"): each word must occur, in any order;
+                                   upper/lower case, umlauts, accents, ß and apostrophes do not matter.
+                                   const hit = Tools.search.query(text)   → hit(title + ' ' + author) true/false, '' finds all
+                                   Long lists keep the prepared texts: norm(text) once per entry, then
+                                   matches(prepared, words(text)). Sources with codes add their own rule on top.
        Tools.fmtSize(bytes)        "512 B", "34 KB", "1,2 MB", "3,4 GB"
        Tools.download(file, name)  saves a File/Blob under name (default file.name) via a temporary link
        Tools.canvasBlob(canvas, type = 'image/png', quality)  picture of a canvas as a Blob (null if empty) – use it
@@ -630,6 +635,12 @@ window.Tools = (function () {
       return 'failed';
     }
   }
+  const search = (() => {
+    const norm = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss').replace(/[’‘']/g, '');
+    const words = q => norm(q).split(/\s+/).filter(Boolean);
+    const matches = (prepared, ws) => ws.every(w => prepared.includes(w));
+    return { norm, words, matches, query: q => { const ws = words(q); return text => matches(norm(text), ws); } };
+  })();
   const fmtSize = b => b < 1024 ? b + ' B' : b < 1048576 ? fmt(b / 1024, 0) + ' KB'
     : b < 1073741824 ? fmt(b / 1048576, 1) + ' MB' : fmt(b / 1073741824, 1) + ' GB';
 
@@ -1898,7 +1909,7 @@ window.Tools = (function () {
 
   return {
     $, load, save, remove, toast, undo, confirm: confirmAsk, prompt: promptAsk, esc, icon, copyText, fmt, parseNum, takeSharedFile, takeSharedFiles, takeSharedText, handOff, fileHandle, shortcut, badge, vibrate,
-    randomInt, random, uid, clamp, reducedMotion, canShareFile, share, fmtSize, download: downloadFile, canvasBlob, undoKeys,
+    randomInt, random, uid, clamp, reducedMotion, canShareFile, share, search, fmtSize, download: downloadFile, canvasBlob, undoKeys,
     audio: { context: audioContext, unlock: audioUnlock, ready: audioReady, tone },
     wakeLock: { hold: wakeHold, release: wakeRelease, active: () => !!wakeSentinel, supported: wakeSupported, reasons: () => [...wakeReasons] },
     i18n, t, lang: () => lang, setLang, locale, onLang, applyI18n, i18nMissing, LANG_KEY,

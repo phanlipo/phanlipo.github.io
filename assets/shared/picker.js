@@ -31,13 +31,11 @@
    Search: every word must occur (umlauts and accents do not matter), over all categories. Entries whose name
    matches come first. The keyboard opens by itself only where there is a real one (not on phones).
    A list on the page itself (UI-KONZEPT.md: browsing is the main thing) searches the same way:
-     const words = Picker.words(query);  Picker.matches(Picker.norm(text), words)   keep the normalised texts */
+     Tools.search (common.js), the same rules */
 (function (root) {
   'use strict';
   const T = root.Tools;
-  const norm = s => String(s).toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss').replace(/[’‘']/g, '');
-  const words = query => norm(query).split(/\s+/).filter(Boolean);
-  const matches = (text, ws) => ws.every(w => text.includes(w));
+  const { norm, words, matches } = T.search;
   const TEXT = { de: { all: 'Alle', close: 'Schließen', cats: 'Kategorie', fav: 'Favoriten', star: 'Favorit: {name}' }, en: { all: 'All', close: 'Close', cats: 'Category', fav: 'Favourites', star: 'Favourite: {name}' } };
   const x = k => (TEXT[T.lang()] || TEXT.de)[k];
   const FAV = '*favorites';   // category of the starred entries
@@ -55,7 +53,7 @@
       dlg.id = `picker${n}`;
       dlg.setAttribute('aria-labelledby', `picker${n}H`);
       dlg.innerHTML = `<div class="dialog-head"><h2 id="picker${n}H"></h2><button type="button" class="head-btn" data-close>${T.icon('x')}</button></div>` +
-        `<div class="picker-tools"><div class="form-field"><label for="picker${n}Q"></label><input type="search" id="picker${n}Q" autocomplete="off" enterkeyhint="search" maxlength="80"></div>` +
+        `<div class="picker-tools"><div class="form-field"><label for="picker${n}Q"></label><div class="search-field">${T.icon('search')}<input type="search" id="picker${n}Q" autocomplete="off" enterkeyhint="search" maxlength="80"></div></div>` +
         '<div class="chips" role="group"></div></div>' +
         '<div class="dialog-body"><p class="picker-count muted" role="status"></p><div class="picker-list"></div></div>';
       document.body.append(dlg);
@@ -196,5 +194,5 @@
     update();
     return { update, open };
   }
-  root.Picker = { init, norm, words, matches };
+  root.Picker = { init };
 })(window);

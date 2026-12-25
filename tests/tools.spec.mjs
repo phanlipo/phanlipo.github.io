@@ -77,6 +77,23 @@ test('share: result for sharing, cancelling, a tap that came too late and an err
   expect(await page.evaluate(() => Tools.diag.text())).not.toContain('geheim');
 });
 
+test('search: case, umlauts, accents, ß and apostrophes do not matter, every word counts, in any order', async ({ page }) => {
+  const hit = (text, q) => page.evaluate(([t, s]) => {
+    const { norm, words, matches, query } = Tools.search, a = matches(norm(t), words(s)), b = query(s)(t);
+    if (a !== b) throw new Error('query() and matches() differ');
+    return a;
+  }, [text, q]);
+  expect(await hit('Über allen Gipfeln', 'uber GIPFELN')).toBe(true);
+  expect(await hit('Uber', 'Über')).toBe(true);
+  expect(await hit('Großer Café', '  cafe   grosser ')).toBe(true);
+  expect(await hit('Rechnung Müller 2026', 'müller rechnung')).toBe(true);
+  expect(await hit('Sikelel’ iAfrika', "sikelel' iafrika")).toBe(true);
+  expect(await hit('Über allen Gipfeln', 'uber wipfeln')).toBe(false);
+  expect(await hit('Über allen Gipfeln', '')).toBe(true);
+  // Missing values and numbers are text like any other
+  expect(await page.evaluate(() => [null, undefined, 4711].map(v => Tools.search.norm(v)))).toEqual(['', '', '4711']);
+});
+
 test('fmtSize: B, KB, MB, GB', async ({ page }) => {
   expect(await page.evaluate(() => [0, 1023, 1024, 35000, 1048576, 1300000, 3650722202].map(Tools.fmtSize)))
     .toEqual(['0 B', '1023 B', '1 KB', '34 KB', '1,0 MB', '1,2 MB', '3,4 GB']);

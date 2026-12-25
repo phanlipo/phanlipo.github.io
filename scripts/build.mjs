@@ -254,7 +254,7 @@ function renderCards() {
   const filter = `  <div class="filter-anchor"></div>
   <div class="filter" hidden>
     <div class="search-row">
-      <div class="search">
+      <div class="search-field">
         ${icon('search')}
         <input type="search" id="q" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="Apps durchsuchen" aria-label="Apps durchsuchen" data-i18n-attr="placeholder:search; aria-label:search">
       </div>
@@ -268,7 +268,7 @@ function renderCards() {
 ${row('f-topic', 'Thema', topics)}${row('f-feat', 'Funktion', features)}    </div>
   </div>
   <p class="filter-status sr-only" aria-live="polite"></p>
-  <p class="filter-empty muted" data-i18n="search.none" hidden>Keine passende App gefunden.</p>
+  <div class="empty-state filter-empty" hidden>${icon('search')}<p data-i18n="search.none">Keine passende App gefunden.</p></div>
   <section class="shelf" id="shelf-fav" aria-labelledby="h-fav" hidden>
     <div class="shelf-head">
       <h2 id="h-fav">${icon('star')}<span data-i18n="fav.h">Favoriten</span></h2>

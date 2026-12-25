@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "pdf-viewer";
-const VERSION = '364f9e3249ef';
+const VERSION = 'f39fc27d3feb';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",
