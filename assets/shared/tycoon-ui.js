@@ -8,11 +8,12 @@
        storage: 'brewery',          // saves <storage>.game.v1 (the game) and <storage>.view.v1 (open area, recipes)
      });
    Extra fields of the theme for the screens:
-     icons   { gather, make, market, grow, contest }          each { icon }, the areas
+     icons   { gather, make, market, grow, contest }          each { icon }, the areas (and team, if there is staff)
      text    { de, en }   replaces words below (TEXT) – at least the names of the areas and the 'ty.wishHigh.<param>' /
                           'ty.wishLow.<param>' sentences of the jury
+     money   { digits: 0 }    whole euros instead of cents (default 2)
      agent   { product, batch, unit, tour }    English nouns for the descriptions of the WebMCP tools
-     scene   info => SVG markup, 320 × 130     { stage, slots, working, ready, lots, extras }; leave it out for no picture
+     scene   info => SVG markup, 320 × 130     { stage, slots, rooms, working, ready, lots, extras }; leave it out for no picture
    Write icon names literally in the theme (never put together), so they get into the sprite.
    WebMCP tools (list them in tool:webmcp): get_state, start_tour, start_batch, collect_batch, buy_material, sell_batch */
 (function (root) {
@@ -44,6 +45,12 @@
       'ty.log.goal': 'Ziel erreicht! {money} Belohnung.', 'ty.log.collected': '{n} Stück {product}, Qualität {q}.', 'ty.log.lost': 'Zu früh abgeholt: {n} Stück verloren.', 'ty.log.pests': 'Schädlinge: {n} Stück weniger.',
       'ty.log.sold': '{n} Stück {product} für {money} verkauft.', 'ty.log.moved': 'Umgezogen: {stage}!', 'ty.log.extra': 'Neu dabei: {extra}.', 'ty.log.contest': 'Wettbewerb {product}: Platz {place}, {money} Preisgeld.', 'ty.log.won': 'Du bist die Nummer 1!',
       'ty.resetQ': 'Den ganzen Spielstand löschen und neu anfangen?', 'ty.saveFail': 'Der Spielstand konnte nicht gespeichert werden.',
+      'ty.team': 'Team', 'ty.teamH': 'Dein Team', 'ty.teamIntro': 'Löhne gehen von jedem Verkauf ab, zurzeit {money} je Stück. Wer nichts zu tun hat, kostet nichts.', 'ty.heads': '{n} von {max}', 'ty.wage': 'Lohn {money} je Stück',
+      'ty.hire': 'Einstellen · {money}', 'ty.hireLabel': '{name} einstellen für {money}', 'ty.promote': 'Fortbilden · {money}', 'ty.promoteLabel': 'Zu {name} fortbilden für {money}', 'ty.grant': 'Förderung beantragen', 'ty.grantLabel': 'Förderung für {name} beantragen, dauert {time}', 'ty.grantReady': 'Förderung bewilligt: Kosten und Lohn sinken auf {n} %.',
+      'ty.hiringNow': 'fängt an in {time}', 'ty.grantNow': 'Antrag läuft noch {time}', 'ty.hireBusy': 'Immer nur eine Einstellung oder ein Antrag zur Zeit.', 'ty.teamFull': 'voll besetzt', 'ty.growing': 'Erfahrung: {n} von {max}, dann {name}',
+      'ty.needs': 'Braucht: {what}', 'ty.slotsHands': 'Plätze: {rooms}, besetzbar: {n}, je {size} Stück', 'ty.autoH': 'Automatisierung: {n} %', 'ty.autoText': 'Bringt etwa {n} je Stunde von allein, bis {max} warten.', 'ty.missRep': 'Es fehlen {n} Ruf.',
+      'ty.crowded': 'Dafür fehlt ein freier Platz.',
+      'ty.log.hired': 'Neu im Team: {staff}.', 'ty.log.granted': 'Förderung bewilligt: {staff}.', 'ty.log.grown': '{staff} ist jetzt {into}.',
       'mcp.ty': 'Zug im Spiel',
     },
     en: {
@@ -71,6 +78,12 @@
       'ty.log.goal': 'Goal reached! {money} reward.', 'ty.log.collected': '{n} pieces of {product}, quality {q}.', 'ty.log.lost': 'Collected too early: {n} pieces lost.', 'ty.log.pests': 'Pests: {n} pieces fewer.',
       'ty.log.sold': 'Sold {n} pieces of {product} for {money}.', 'ty.log.moved': 'Moved: {stage}!', 'ty.log.extra': 'New: {extra}.', 'ty.log.contest': 'Contest {product}: place {place}, {money} prize money.', 'ty.log.won': 'You are number 1!',
       'ty.resetQ': 'Delete the whole game and start again?', 'ty.saveFail': 'The game could not be saved.',
+      'ty.team': 'Team', 'ty.teamH': 'Your team', 'ty.teamIntro': 'Wages come off every sale, at the moment {money} per piece. Nobody costs anything while there is nothing to do.', 'ty.heads': '{n} of {max}', 'ty.wage': 'wage {money} per piece',
+      'ty.hire': 'Hire · {money}', 'ty.hireLabel': 'Hire {name} for {money}', 'ty.promote': 'Train · {money}', 'ty.promoteLabel': 'Train to become {name} for {money}', 'ty.grant': 'Apply for funding', 'ty.grantLabel': 'Apply for funding for {name}, takes {time}', 'ty.grantReady': 'Funding approved: cost and wage fall to {n}%.',
+      'ty.hiringNow': 'starts in {time}', 'ty.grantNow': 'application takes another {time}', 'ty.hireBusy': 'Only one hiring or application at a time.', 'ty.teamFull': 'fully staffed', 'ty.growing': 'Experience: {n} of {max}, then {name}',
+      'ty.needs': 'Needs: {what}', 'ty.slotsHands': 'Places: {rooms}, can be staffed: {n}, {size} pieces each', 'ty.autoH': 'Automation: {n}%', 'ty.autoText': 'Brings about {n} an hour by itself, until {max} are waiting.', 'ty.missRep': '{n} fame short.',
+      'ty.crowded': 'There is no free place for that.',
+      'ty.log.hired': 'New in the team: {staff}.', 'ty.log.granted': 'Funding approved: {staff}.', 'ty.log.grown': '{staff} is now {into}.',
       'mcp.ty': 'move in the game',
     },
   };
@@ -119,14 +132,17 @@
 .ty .tiles .badge{color:var(--ok);border-color:var(--ok)}
 .ty .tiles button:disabled .ic{color:var(--muted)}
 .ty .tiles small{font-size:12px;font-weight:400}
+#ty-kinds .tiles{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}
+#ty-kinds .tiles button{overflow-wrap:anywhere}
 .ty #ty-start .btn{margin-block-start:8px}`;
 
-  const AREAS = ['gather', 'make', 'market', 'grow', 'contest'];
+  const ALL_AREAS = ['gather', 'make', 'market', 'team', 'grow', 'contest'];
   // Regions are drawn on their own and only when their markup changed, so a slider in use is never replaced
-  const REGIONS = { overview: ['scene', 'goal', 'work', 'news'], gather: ['tours'], make: ['kettles', 'kinds', 'sliders', 'start'], market: ['stock', 'materials'], grow: ['stage', 'skills', 'extras'], contest: ['today', 'coming', 'board'] };
+  const REGIONS = { overview: ['scene', 'goal', 'work', 'news'], gather: ['tours'], make: ['kettles', 'kinds', 'sliders', 'start'], market: ['stock', 'materials'], team: ['staff'], grow: ['stage', 'skills', 'extras'], contest: ['today', 'coming', 'board'] };
 
   function start(opt) {
     const { theme } = opt, T = root.Tools, t = T.t, esc = T.esc, icon = (name, cls) => T.icon(name, cls);
+    const AREAS = ALL_AREAS.filter(a => a !== 'team' || theme.staff);
     const GAME = `${opt.storage}.game.v1`, VIEW = `${opt.storage}.view.v1`;
     const merge = l => Object.assign({}, TEXT[l], theme.text && theme.text[l]);
     T.i18n({ de: merge('de'), en: merge('en') });
@@ -141,7 +157,8 @@
     const L = pair => pair[T.lang() === 'en' ? 1 : 0];
     const find = (list, id) => list.find(x => x.id === id);
     const nameOf = (list, id) => { const x = find(list, id); return x ? L(x.name) : String(id); };
-    const money = c => `${T.fmt(c / 100, 2)} €`;
+    const money = c => `${T.fmt(c / 100, theme.money ? theme.money.digits : 2)} €`;
+    const cents = c => `${T.fmt(c / 100, 2)} €`;   // small amounts always with cents
     const count = n => T.fmt(n, 0);
     const amount = (id, n) => { const m = find(theme.materials, id); return T.fmt(n / (m.div || 1), m.digits || 0) + (m.unit ? ` ${L(m.unit)}` : ''); };
     // The same with the name, as part of a sentence
@@ -163,6 +180,8 @@
       if (v.tour) w.tour = nameOf(theme.tours, v.tour);
       if (v.skill) w.skill = nameOf(theme.skills, v.skill);
       if (v.stage) w.stage = nameOf(theme.stages, v.stage);
+      if (v.staff) w.staff = nameOf(theme.staff || [], v.staff);
+      if (v.into) w.into = nameOf(theme.staff || [], v.into);
       if (v.extra) w.extra = nameOf(theme.extras, v.extra);
       if (v.found) w.found = Object.keys(v.found).filter(id => find(theme.materials, id)).map(id => goods(id, v.found[id])).join(', ');
       return t(`ty.log.${e.k}`, w);
@@ -173,7 +192,12 @@
       return list.length ? list.join(', ') + '.' : t('ty.tasterFine');
     }
     const wish = c => t(`ty.wish${c.dir > 0 ? 'High' : 'Low'}.${c.param}`);
+    const needText = list => t('ty.needs', { what: list.map(x => { const name = nameOf(theme[x.kind], x.id); return x.n > 1 ? `${name} (${x.n})` : name; }).join(', ') });
+    const slotText = (rooms, n, size) => (theme.hands ? t('ty.slotsHands', { rooms: count(rooms), n: count(n), size: count(size) }) : t('ty.slots', { n: count(n), size: count(size) }));
     const problem = r => {
+      if (r.why === 'crowded') return t('ty.crowded');
+      if (r.why === 'needs') return needText(r.needs);
+      if (r.why === 'rep') return t('ty.missRep', { n: count(r.missing) });
       if (r.why === 'money') return t('ty.missMoney', { money: money(r.missing) });
       if (r.why === 'material') return r.material === theme.pack ? t('ty.needPack', { n: count(r.missing) }) : t('ty.missMaterial', { what: goods(r.material, r.missing) });
       if (r.why === 'full') return t('ty.full');
@@ -197,6 +221,7 @@
       <div id="gather" class="ty-panel" role="tabpanel" aria-labelledby="tab-gather" hidden>${region('tours')}</div>
       <div id="make" class="ty-panel" role="tabpanel" aria-labelledby="tab-make" hidden><div class="ty-cols">${region('kettles')}<section class="card"><div id="ty-kinds"></div><div id="ty-sliders"></div><div id="ty-start"></div></section></div></div>
       <div id="market" class="ty-panel" role="tabpanel" aria-labelledby="tab-market" hidden><div class="ty-cols">${region('stock')}${region('materials')}</div></div>
+      ${theme.staff ? `<div id="team" class="ty-panel" role="tabpanel" aria-labelledby="tab-team" hidden>${region('staff')}</div>` : ''}
       <div id="grow" class="ty-panel" role="tabpanel" aria-labelledby="tab-grow" hidden>${region('stage')}<div class="ty-cols">${region('skills')}${region('extras')}</div></div>
       <div id="contest" class="ty-panel" role="tabpanel" aria-labelledby="tab-contest" hidden><div class="ty-cols">${region('today')}${region('board')}</div>${region('coming')}</div>`;
     /* ---------- The regions ---------- */
@@ -228,7 +253,7 @@
       },
       scene() {
         const st = game.stage(), ready = s().batches.filter(b => game.outlook(b).ready).length;
-        const info = { stage: s().stage, slots: st.slots, working: s().batches.length - ready, ready, lots: s().lots.length, extras: s().extras };
+        const info = { stage: s().stage, slots: game.slots(), rooms: game.rooms(), working: s().batches.length - ready, ready, lots: s().lots.length, extras: s().extras };
         const text = `${L(st.name)}: ${L(st.text)}`;
         return `<svg viewBox="0 0 320 130" aria-hidden="true">${theme.scene(info)}</svg><p>${esc(text)}</p>`;
       },
@@ -246,6 +271,7 @@
         }
         if (st.tour) { const x = find(theme.tours, st.tour.id); out.push(item(icon(x.icon), L(x.name), metaLine(timed('ty.back', st.tour.end)), '', `<div class="wide">${bar(st.tour, L(x.name))}</div>`)); }
         if (st.training) { const x = find(theme.skills, st.training.id); out.push(item(icon(x.icon), L(x.name), metaLine(timed('ty.learning', st.training.end)), '', `<div class="wide">${bar(st.training, L(x.name))}</div>`)); }
+        if (st.hiring) { const x = find(theme.staff, st.hiring.id); out.push(item(icon(x.icon), L(x.name), metaLine(timed(st.hiring.grant ? 'ty.grantNow' : 'ty.hiringNow', st.hiring.end)), '', `<div class="wide">${bar(st.hiring, L(x.name))}</div>`)); }
         return h2(t('ty.runningH')) + (out.length ? `<ul class="ty-list">${out.join('')}</ul>` : `<div class="empty-state">${icon('hourglass')}<p>${esc(t('ty.idle'))}</p></div>`);
       },
       news() {
@@ -256,23 +282,28 @@
       tours() {
         const job = s().tour, more = 1 + game.effect('gather');
         const intro = t('ty.gatherIntro');
+        let auto = '';
+        if (theme.stream) {
+          const full = game.slots() * game.stage().size, share = game.automation(), m = theme.stream.material;
+          auto = `<h3>${esc(t('ty.autoH', { n: count(share * 100) }))}</h3><div class="meter" aria-hidden="true"><i style="width:${Math.round(share * 100)}%"></i></div><p class="muted">${esc(t('ty.autoText', { n: goods(m, Math.round(theme.stream.perHour * full * share)), max: count(full * 2) }))} ${esc(t('ty.inStock', { n: amount(m, s().materials[m]) }))}</p>`;
+        }
         return `${h2(t('ty.gatherH'))}${intro ? `<p class="muted">${esc(intro)}</p>` : ''}${job ? `<p class="muted">${esc(t('ty.tourBusy'))}</p>` : ''}<ul class="ty-list">${theme.tours.map(x => {
           const on = job && job.id === x.id;
           const what = Object.entries(x.finds).map(([id, [a, b]]) => goods(id, Math.round((a + b) / 2 * more))).join(', ');
           return item(icon(x.icon), L(x.name), metaLine(on ? timed('ty.back', job.end) : esc(`${span(x.minutes)} · ${t('ty.finds', { what })}`)),
             job ? '' : btn(`tour:${x.id}`, t('ty.go'), { aria: `${t('ty.go')}: ${L(x.name)}`, ico: icon('player-play') }), on ? `<div class="wide">${bar(job, L(x.name))}</div>` : '', job && !on);
-        }).join('')}</ul>`;
+        }).join('')}</ul>${auto}`;
       },
 
       kettles() {
-        const st = game.stage(), free = st.slots - s().batches.length;
-        return `${h2(t('ty.makeH'))}<p class="muted">${esc(t('ty.slots', { n: count(st.slots), size: count(st.size) }))}</p><ul class="ty-list">${s().batches.map(kettleItem).join('')}${`<li class="off">${icon('circle-dashed')}<div class="name">${esc(t('ty.empty'))}</div></li>`.repeat(Math.max(0, free))}</ul>`;
+        const st = game.stage(), free = game.slots() - s().batches.length;
+        return `${h2(t('ty.makeH'))}<p class="muted">${esc(slotText(game.rooms(), game.slots(), st.size))}</p><ul class="ty-list">${s().batches.map(kettleItem).join('')}${free > 0 ? `<li class="off">${icon('circle-dashed')}<div class="name">${esc(t('ty.empty'))}${free > 1 ? ` × ${count(free)}` : ''}</div></li>` : ''}</ul>`;
       },
       kinds() {
         const cur = product();
         return `${h2(t('ty.recipeH'))}<div class="tiles" role="group" aria-label="${esc(t('ty.kinds'))}">${theme.products.map(p => {
           const ok = game.unlocked(p);
-          return `<button type="button" data-do="kind:${p.id}" aria-pressed="${p === cur}"${ok ? '' : ' disabled'}>${icon(ok ? p.icon : 'lock')}<span>${esc(L(p.name))}</span>${ok ? '' : `<small>${esc(t('ty.levelLock', { n: p.level }))}</small>`}</button>`;
+          return `<button type="button" data-do="kind:${p.id}" aria-pressed="${p === cur}"${ok ? '' : ' disabled'}>${icon(ok ? p.icon : 'lock')}<span>${esc(L(p.name))}</span>${ok ? '' : `<small>${esc(p.needs ? needText(game.lacking(p.needs)) : t('ty.levelLock', { n: p.level }))}</small>`}</button>`;
         }).join('')}</div>`;
       },
       // The values are set by fillSliders(), not in the markup
@@ -284,18 +315,18 @@
       },
       start() {
         const p = product(), v = recipe(p), need = game.needs(v), lack = game.missing(v), st = game.stage();
-        const full = s().batches.length >= st.slots;
+        const full = s().batches.length >= game.slots(), short = Object.keys(lack.short);
         const list = Object.keys(need).map(id => `<li${s().materials[id] < need[id] ? ' class="no"' : ''}>${esc(nameOf(theme.materials, id))}: ${esc(amount(id, need[id]))} (${esc(t('ty.have', { n: amount(id, s().materials[id]) }))})</li>`);
         const main = lack.cost
           ? btn('missing', t('ty.buyMissing', { money: money(lack.cost) }), { ico: icon('shopping-cart'), off: s().money < lack.cost, primary: true })
-          : btn('batch', t('ty.start'), { ico: icon('player-play'), off: full, primary: true });
-        const note = lack.cost && s().money < lack.cost ? t('ty.missMoney', { money: money(lack.cost - s().money) }) : full && !lack.cost ? t('ty.full') : '';
+          : btn('batch', t('ty.start'), { ico: icon('player-play'), off: full || short.length > 0, primary: true });
+        const note = short.length ? t('ty.missMaterial', { what: short.map(id => goods(id, lack.short[id])).join(', ') }) : lack.cost && s().money < lack.cost ? t('ty.missMoney', { money: money(lack.cost - s().money) }) : full && !lack.cost ? t('ty.full') : '';
         return `<p>${esc(t('ty.takes', { time: span(Math.round(game.duration(p) / 60000)), units: units(st.size) }))}</p><p class="muted">${esc(t('ty.need'))}</p><ul class="ty-need">${list.join('')}</ul>${note ? `<p class="muted">${esc(note)}</p>` : ''}${main.replace('class="btn', 'class="btn block')}`;
       },
 
       stock() {
         const lots = s().lots.map(l => {
-          const p = find(theme.products, l.p), d = game.demand(p.id), flooded = (s().sat[p.id] || 0) > game.stage().market * 0.6;
+          const p = find(theme.products, l.p), d = game.demand(p.id), flooded = (s().sat[p.id] || 0) > game.market() * 0.6;
           const steps = [10, 50].filter(n => n < l.n);
           const sells = [...steps.map(n => btn(`sell:${l.id}:${n}`, t('ty.sellSome', { n: count(n), money: money(game.quote(l, n)) }), { aria: t('ty.sellLabel', { what: L(p.name), n: count(n), money: money(game.quote(l, n)) }) })),
             btn(`sell:${l.id}:${l.n}`, t('ty.sellAll', { n: count(l.n), money: money(game.quote(l, l.n)) }))];
@@ -307,22 +338,23 @@
       materials() {
         return `${h2(t('ty.materialsH'))}<ul class="ty-list">${theme.materials.map(m => {
           const price = game.materialPrice(m.id), have = s().materials[m.id];
-          const buys = [1, 5, ...(s().stage ? [25] : [])].map(n => { const v = { n: amount(m.id, n * m.lot), money: money(n * price) }; return btn(`buy:${m.id}:${n}`, t('ty.buyLot', v), { off: s().money < n * price, aria: t('ty.buyLabel', { what: L(m.name), ...v }) }); });
+          const buys = m.buy === false ? [] : [1, 5, ...(s().stage ? [25] : [])].map(n => { const v = { n: amount(m.id, n * m.lot), money: money(n * price) }; return btn(`buy:${m.id}:${n}`, t('ty.buyLot', v), { off: s().money < n * price, aria: t('ty.buyLabel', { what: L(m.name), ...v }) }); });
           const sells = m.sell && have ? btn(`sellmat:${m.id}:${have}`, t('ty.sellMat', { n: count(have), money: money(game.materialValue(m.id, have)) }), { aria: t('ty.sellLabel', { what: L(m.name), n: count(have), money: money(game.materialValue(m.id, have)) }) }) : '';
-          return item(icon(m.icon), L(m.name), metaLine(esc(t('ty.inStock', { n: amount(m.id, have) }))), '', `<div class="wide ty-acts">${icon('shopping-cart')}${buys.join('')}${sells}</div>`);
+          return item(icon(m.icon), L(m.name), metaLine(esc(t('ty.inStock', { n: amount(m.id, have) }))), '', buys.length || sells ? `<div class="wide ty-acts">${buys.length ? icon('shopping-cart') : ''}${buys.join('')}${sells}</div>` : '');
         }).join('')}</ul>`;
       },
 
       stage() {
         const st = game.stage(), next = theme.stages[s().stage + 1];
         const slots = x => t('ty.slots', { n: count(x.slots), size: count(x.size) });
+        const nowSlots = theme.hands ? slotText(game.rooms(), game.slots(), st.size) : slots(st);
         let more = `<p class="notice ok">${icon('circle-check')}<span>${esc(t('ty.biggest'))}</span></p>`;
         if (next) {
           const off = s().rep < next.rep || s().money < next.cost;
           more = `<h3>${esc(t('ty.next', { name: L(next.name) }))}</h3><p>${esc(L(next.text))} ${esc(slots(next))}.</p><p class="muted">${esc(t('ty.moveNeeds', { rep: count(next.rep), money: money(next.cost) }))}</p>`
             + btn('upgrade', t('ty.move', { money: money(next.cost) }), { off, primary: true, ico: icon(next.icon) });
         }
-        return `${h2(t('ty.stageH'))}<p><b>${esc(L(st.name))}</b> – ${esc(L(st.text))}</p><p class="muted">${esc(slots(st))}</p>${more}`;
+        return `${h2(t('ty.stageH'))}<p><b>${esc(L(st.name))}</b> – ${esc(L(st.text))}</p><p class="muted">${esc(nowSlots)}</p>${more}`;
       },
       skills() {
         const job = s().training;
@@ -333,13 +365,29 @@
           return item(icon(x.icon), L(x.name), metaLine(`${esc(t('ty.level', { n: l, max: x.max }))} · ${state}`), '', `<div class="wide"><p class="meta">${esc(L(x.text))}</p>${on ? bar(job, L(x.name)) : ''}${side ? `<div class="ty-acts">${side}</div>` : ''}</div>`);
         }).join('')}</ul>${job ? `<p class="muted">${esc(t('ty.learnBusy'))}</p>` : ''}`;
       },
-      extras() {
-        return `${h2(t('ty.extrasH'))}<ul class="ty-list">${theme.extras.map(x => {
-          const own = s().extras.includes(x.id), locked = s().stage < x.stage;
-          const state = own ? t('ty.owned') : locked ? t('ty.fromStage', { name: L(theme.stages[x.stage].name) }) : '';
-          const side = own || locked ? '' : `<div class="ty-acts">${btn(`extra:${x.id}`, t('ty.get', { money: money(x.cost) }), { off: s().money < x.cost, aria: t('ty.getLabel', { name: L(x.name), money: money(x.cost) }) })}</div>`;
-          return item(icon(x.icon), L(x.name), state ? metaLine(esc(state)) : '', own ? icon('circle-check') : '', `<div class="wide"><p class="meta">${esc(L(x.text))}</p>${side}</div>`, !own);
+      staff() {
+        const st = s(), job = st.hiring;
+        return `${h2(t('ty.teamH'))}<p class="muted">${esc(t('ty.teamIntro', { money: cents(game.wage()) }))}</p>${job ? `<p class="muted">${esc(t('ty.hireBusy'))}</p>` : ''}<ul class="ty-list">${theme.staff.map(x => {
+          const h = game.hiring(x.id), on = job && job.id === x.id, name = L(x.name), lack = [...h.lacking];
+          if (x.from && !st.staff[x.from]) lack.push({ kind: 'staff', id: x.from, n: 1 });
+          const meta = [t('ty.heads', { n: st.staff[x.id], max: x.max }), t('ty.wage', { money: cents(x.wage) })];
+          const lines = [`<p class="meta">${esc(L(x.text))}</p>`], acts = [];
+          if (x.grows && st.staff[x.id]) lines.push(`<p class="meta">${esc(t('ty.growing', { n: st.grown[x.id] || 0, max: x.grows.batches, name: nameOf(theme.staff, x.grows.into) }))}</p>`);
+          if (on) lines.push(`<p class="meta">${timed(job.grant ? 'ty.grantNow' : 'ty.hiringNow', job.end)}</p>${bar(job, name)}`);
+          else if (h.full) lines.push(`<p class="meta">${esc(t('ty.teamFull'))}</p>`);
+          else if (lack.length) lines.push(`<p class="meta no">${esc(needText(lack))}</p>`);
+          else if (h.crowded) lines.push(`<p class="meta no">${esc(t('ty.crowded'))}</p>`);
+          else {
+            if (h.funded) lines.push(`<p class="meta">${esc(t('ty.grantReady', { n: count(x.grant.share * 100) }))}</p>`);
+            else if (x.grant) acts.push(btn(`grant:${x.id}`, t('ty.grant'), { off: !!job, aria: t('ty.grantLabel', { name, time: span(x.grant.minutes) }) }));
+            acts.push(btn(`hire:${x.id}`, t(x.from ? 'ty.promote' : 'ty.hire', { money: money(h.cost) }), { off: !!job || st.money < h.cost, aria: t(x.from ? 'ty.promoteLabel' : 'ty.hireLabel', { name, money: money(h.cost) }) }));
+          }
+          return item(icon(x.icon), name, metaLine(esc(meta.join(' · '))), '', `<div class="wide">${lines.join('')}${acts.length ? `<div class="ty-acts">${acts.join('')}</div>` : ''}</div>`, !st.staff[x.id]);
         }).join('')}</ul>`;
+      },
+      extras() {
+        if (!theme.groups) return `${h2(t('ty.extrasH'))}${extraList(theme.extras)}`;
+        return `${h2(t('ty.extrasH'))}${theme.groups.map(g => `<h3>${esc(L(g.name))}</h3>${extraList(theme.extras.filter(x => x.group === g.id))}`).join('')}`;
       },
 
       today() {
@@ -365,6 +413,14 @@
         return h2(t('ty.boardH')) + table(game.standing().map(x => ({ ...x, value: t('ty.repN', { n: count(Math.floor(x.rep)) }) })), true);
       },
     };
+    function extraList(list) {
+      return `<ul class="ty-list">${list.map(x => {
+          const own = s().extras.includes(x.id), lack = game.lacking(x.needs), poor = s().rep < (x.rep || 0), locked = s().stage < x.stage || lack.length > 0 || poor;
+          const state = own ? t('ty.owned') : [s().stage < x.stage ? t('ty.fromStage', { name: L(theme.stages[x.stage].name) }) : '', lack.length ? needText(lack) : '', poor ? t('ty.needs', { what: t('ty.repN', { n: count(x.rep) }) }) : ''].filter(Boolean).join(' · ');
+          const side = own || locked ? '' : `<div class="ty-acts">${btn(`extra:${x.id}`, t('ty.get', { money: money(x.cost) }), { off: s().money < x.cost, aria: t('ty.getLabel', { name: L(x.name), money: money(x.cost) }) })}</div>`;
+          return item(icon(x.icon), L(x.name), state ? metaLine(esc(state)) : '', own ? icon('circle-check') : '', `<div class="wide"><p class="meta">${esc(L(x.text))}</p>${side}</div>`, !own);
+        }).join('')}</ul>`;
+    }
     function table(rows, about) {
       return `<ol class="ty-rank">${rows.map((x, i) => {
         const r = x.me ? null : find(theme.rivals, x.id);
@@ -448,6 +504,8 @@
       buy: (id, n) => { const r = game.buy(id, Number(n)); done(r, r.ok && t('ty.bought', { what: goods(id, r.amount) })); },
       sellmat: (id, n) => { const r = game.sellMaterial(id, Number(n)); done(r, r.ok && t('ty.soldMat', { money: money(r.money) })); },
       learn: id => done(game.startTraining(id)),
+      hire: id => done(game.hire(id)),
+      grant: id => done(game.applyGrant(id)),
       upgrade: () => done(game.upgrade()),
       extra: id => done(game.buyExtra(id)),
       enter: id => done(game.enterContest(Number(id))),
@@ -498,7 +556,7 @@
     /* ---------- WebMCP: the everyday moves (not: starting again, moving, training) ---------- */
     function agentTools() {
       const A = theme.agent, ids = list => list.map(x => x.id), en = x => x.name[1];
-      const must = r => { if (!r.ok) throw new Error({ money: `Not enough money, ${(r.missing / 100).toFixed(2)} EUR short.`, material: `Not enough material: ${r.missing} more of "${r.material}" needed.`, busy: 'Already busy, wait until it is finished.', full: 'All places are in use.', level: `Not unlocked yet, needs skill level ${r.level}.`, early: 'Too early to collect.', stock: 'Not that many in stock.' }[r.why] || 'Not possible: unknown id.'); return r; };
+      const must = r => { if (!r.ok) throw new Error({ money: `Not enough money, ${(r.missing / 100).toFixed(2)} EUR short.`, material: `Not enough material: ${r.missing} more of "${r.material}" needed.`, busy: 'Already busy, wait until it is finished.', full: 'All places are in use.', level: `Not unlocked yet, needs skill level ${r.level}.`, early: 'Too early to collect.', needs: `Not unlocked yet, needs: ${(r.needs || []).map(x => x.id).join(', ')}.`, stock: 'Not that many in stock.' }[r.why] || 'Not possible: unknown id.'); return r; };
       const act = (area, r) => { box.open(area); update(r.ok); return must(r); };
       T.mcp.register({
         name: 'get_state', title: 'Read the game', readOnly: true,
@@ -507,8 +565,8 @@
           game.sync();
           const st = s(), c = game.today(), g = theme.goals[st.goal];
           return {
-            money_cents: st.money, fame: Math.floor(st.rep), place: en(game.stage()), slots: game.stage().slots, units_per_batch: game.stage().size, materials: { ...st.materials },
-            material_lots: theme.materials.map(m => ({ id: m.id, lot: m.lot, price_cents: game.materialPrice(m.id) })),
+            money_cents: st.money, fame: Math.floor(st.rep), place: en(game.stage()), slots: game.slots(), units_per_batch: game.stage().size, ...(theme.staff ? { staff: { ...st.staff } } : {}), ...(theme.stream ? { automation_percent: Math.round(game.automation() * 100) } : {}), materials: { ...st.materials },
+            material_lots: theme.materials.filter(m => m.buy !== false).map(m => ({ id: m.id, lot: m.lot, price_cents: game.materialPrice(m.id) })),
             tour: st.tour && { id: st.tour.id, minutes_left: Math.ceil((st.tour.end - st.seen) / 60000) },
             batches: st.batches.map(b => ({ id: b.id, product: b.p, units: b.n, ready: game.outlook(b).ready, minutes_left: Math.max(0, Math.ceil((b.end - st.seen) / 60000)) })),
             stock: st.lots.map(l => ({ id: l.id, product: l.p, units: l.n, quality: l.q, value_cents: game.quote(l, l.n), taster: game.hints(l.p, l.v).map(h => find(theme.params, h.param)[h.dir < 0 ? 'low' : 'high'][1]) })),
@@ -550,7 +608,7 @@
       T.mcp.register({
         name: 'buy_material', title: 'Buy material', label: 'mcp.ty',
         description: 'Buys lots of a material at the price of the day (lot sizes and prices: get_state). Returns the cost in cents and the money left.',
-        inputSchema: { type: 'object', properties: { material: { type: 'string', enum: ids(theme.materials), description: 'The material.' }, lots: { type: 'integer', minimum: 1, maximum: 100, description: 'How many lots.' } }, required: ['material', 'lots'], additionalProperties: false },
+        inputSchema: { type: 'object', properties: { material: { type: 'string', enum: ids(theme.materials.filter(m => m.buy !== false)), description: 'The material.' }, lots: { type: 'integer', minimum: 1, maximum: 100, description: 'How many lots.' } }, required: ['material', 'lots'], additionalProperties: false },
         execute: ({ material, lots }) => { const r = act('market', game.buy(material, lots)); return { cost_cents: r.cost, money_cents: s().money }; },
       });
       T.mcp.register({

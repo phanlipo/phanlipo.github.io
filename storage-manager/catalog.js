@@ -497,6 +497,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "gp-practice",
+   "title": "Hausarztpraxis",
+   "titleEn": "GP Practice",
+   "color": "#0b6e6e",
+   "storage": [
+    "gp-practice."
+   ]
+  },
+  {
    "id": "intercom",
    "title": "Hausfunk",
    "titleEn": "House Radio",

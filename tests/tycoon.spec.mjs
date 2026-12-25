@@ -134,7 +134,7 @@ test.describe('rules', () => {
     expect(g.sellMaterial('box', 5).ok).toBe(true);
     // missing material is bought in whole lots
     s.materials.wood = 1;
-    expect(plain(g.missing({ sand: 40, wax: 0 }))).toEqual({ lots: { wood: 4 }, cost: 4 * price });
+    expect(plain(g.missing({ sand: 40, wax: 0 }))).toEqual({ lots: { wood: 4 }, cost: 4 * price, short: {} });
   });
 
   test('training unlocks products; moving needs fame and money; extras need their stage', () => {
@@ -197,6 +197,115 @@ test.describe('rules', () => {
     expect(b.s.lots).toHaveLength(1);
     expect(plain(b.s.materials)).toEqual({ box: 0, wood: 20 });
     expect(play(5, { version: 77 }).s.money).toBe(1000);
+  });
+});
+
+// The optional rules: staff, funding, needs, places to fill, automation (a workshop on top of the market theme)
+test.describe('staff, funding and automation', () => {
+  const shop = {
+    ...theme, hands: 1, uses: { box: 1 }, pack: null, craft: undefined,
+    materials: theme.materials.map(m => (m.id === 'box' ? { ...m, buy: false } : m)),
+    stream: { material: 'box', perHour: 1 },
+    products: [{ ...theme.products[0], level: undefined }, { ...theme.products[1], level: undefined, needs: { skills: { join: 1 }, staff: { helper: 1 } } }],
+    skills: [{ ...theme.skills[0], effects: {} }],
+    staff: [{ id: 'helper', name: ['Hilfe', 'Helper'], cost: 100, minutes: 10, wage: 50, max: 2, effects: { auto: 0.25 } },
+      { id: 'pro', name: ['Profi', 'Pro'], from: 'helper', cost: 200, minutes: 20, wage: 80, max: 1, effects: {} },
+      { id: 'trainee', name: ['Lehrling', 'Trainee'], cost: 400, minutes: 10, wage: 100, max: 1, needs: { skills: { join: 1 } }, grant: { minutes: 30, share: 0.25 }, grows: { into: 'master', batches: 2 }, effects: { hands: 1 } },
+      { id: 'master', name: ['Meister:in', 'Master'], cost: 9999, minutes: 10, wage: 200, max: 1, effects: { hands: 2 } }],
+    extras: [{ id: 'branch', name: ['Filiale', 'Branch'], cost: 100, stage: 0, rep: 5, group: 'site', needs: { staff: { master: 1 } }, effects: { rooms: 1, reach: 0.5 } }],
+    goals: [],
+  };
+  function open(state = null) {
+    const clock = { now: state ? state.seen : new Date(2026, 5, 10, 8).getTime() };
+    const g = T.create(shop, { seed: 1, state, now: () => clock.now });
+    return { g, s: g.state, wait: min => { clock.now += min * MIN; g.sync(); } };
+  }
+
+  test('hiring takes time, one at a time; training changes a member over; wages come off each unit', () => {
+    const { g, s, wait } = open();
+    s.money = 1000;
+    expect(g.hire('helper').ok).toBe(true);
+    expect(s.money).toBe(900);
+    expect(g.hire('helper')).toMatchObject({ ok: false, why: 'busy' });
+    expect(g.hire('pro')).toMatchObject({ ok: false, why: 'needs' });
+    wait(10);
+    expect(s.staff.helper).toBe(1);
+    expect(g.wage()).toBe(50);
+    s.lots.push({ id: 90, p: 'chair', v: GOOD, n: 1, q: 100, adj: 0 });
+    expect(g.quote(s.lots[0], 1)).toBe(Math.round(1000 * 1.2 * g.demand('chair') - 50));
+    g.hire('pro'); wait(20);
+    expect(plain(s.staff)).toEqual({ helper: 0, pro: 1, trainee: 0, master: 0 });
+    // wages never take more than three quarters
+    s.lots[0].q = 0;
+    const low = 1000 * 0.3 * g.demand('chair');
+    s.staff.master = 1;
+    expect(g.wage()).toBe(280);
+    expect(g.quote(s.lots[0], 1)).toBe(Math.round(Math.max(low * 0.25, low - 280)));
+  });
+
+  test('funding: licence first, a free place, then a quarter of cost and wage; the trainee becomes a master', () => {
+    const { g, s, wait } = open();
+    expect(g.applyGrant('trainee')).toMatchObject({ ok: false, why: 'needs', needs: [{ kind: 'skills', id: 'join', n: 1 }] });
+    s.skills.join = 1;
+    expect(g.applyGrant('trainee')).toMatchObject({ ok: false, why: 'crowded' });   // one place, filled by the player
+    s.stage = 1; s.money = 100;
+    expect(g.slots()).toBe(1); expect(g.rooms()).toBe(2);
+    expect(g.applyGrant('trainee').ok).toBe(true);
+    expect(g.applyGrant('trainee')).toMatchObject({ ok: false, why: 'busy' });
+    wait(30);
+    expect(g.applyGrant('trainee')).toMatchObject({ ok: false, why: 'max' });   // already approved
+    expect(g.hire('trainee').ok).toBe(true);
+    expect(s.money).toBe(0);
+    wait(10);
+    expect(g.wage()).toBe(25);
+    expect(g.slots()).toBe(2);
+    for (let i = 0; i < 2; i++) {
+      Object.assign(s.materials, { box: 20, wood: 100 });
+      const { id } = g.startBatch('chair', GOOD);
+      expect(s.materials.box).toBe(0);
+      wait(100);
+      expect(g.collect(id).ok).toBe(true);
+      expect(plain(open(plain(s)).s)).toEqual(plain(s));   // funding and experience survive a reload
+    }
+    expect(plain(s.staff)).toEqual({ helper: 0, pro: 0, trainee: 0, master: 1 });
+    expect(g.wage()).toBe(200);
+    // the master can head a branch: one more place, bigger market
+    s.money = 100;
+    s.rep = 4;
+    expect(g.buyExtra('branch')).toMatchObject({ ok: false, why: 'rep', missing: 1 });
+    s.rep = 5;
+    expect(g.buyExtra('branch').ok).toBe(true);
+    expect(g.slots()).toBe(3);
+    expect(g.market()).toBe(75);
+    expect(plain(open(plain(s)).s)).toEqual(plain(s));   // all of it survives a reload
+  });
+
+  test('automation: arrives by itself up to two rounds, nothing without it, and cannot be bought', () => {
+    const { g, s, wait } = open();
+    s.materials.box = 0;
+    wait(600);
+    expect(s.materials.box).toBe(0);
+    s.staff.helper = 2;   // 50 % of one round of 10 an hour
+    wait(60);
+    expect(s.materials.box).toBe(5);
+    for (let i = 0; i < 12; i++) wait(1);   // small steps add up: 12 min × 5 / 60 = 1
+    expect(s.materials.box).toBe(6);
+    wait(6000);
+    expect(s.materials.box).toBe(20);
+    expect(g.buy('box', 1).ok).toBe(false);
+    s.materials.box = 3;
+    expect(plain(g.missing(GOOD))).toMatchObject({ short: { box: 7 }, cost: 0 });
+  });
+
+  test('needs unlock a product when the last one is met', () => {
+    const { g, s, wait } = open();
+    s.money = 5000;
+    g.startTraining('join'); wait(10);
+    expect(plain(g.lacking(shop.products[1].needs))).toEqual([{ kind: 'staff', id: 'helper', n: 1 }]);
+    expect(g.startBatch('table', GOOD)).toMatchObject({ ok: false, why: 'needs' });
+    g.takeNews();
+    g.hire('helper'); wait(10);
+    expect(g.takeNews().map(e => e.k)).toEqual(['hired', 'unlocked']);
   });
 });
 

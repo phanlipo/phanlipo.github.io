@@ -8,22 +8,32 @@
      game.takeNews()          what happened since the last call: [{ t, k: key, v: { … } }] (also kept in state.log)
    Actions return { ok: true, … } or { ok: false, why: 'money' | 'material' | 'busy' | 'full' | 'level' | 'rep' | … }:
      startTour(id) · startTraining(skill) · startBatch(product, params) · collect(batchId) · buy(material, lots)
-     sellMaterial(material, n) · sell(lotId, n) · upgrade() · buyExtra(id) · enterContest(lotId)
+     hire(staffId) · applyGrant(staffId) · sellMaterial(material, n) · sell(lotId, n) · upgrade() · buyExtra(id) · enterContest(lotId)
    Waiting is never punished: finished batches stay (and get a little better), nothing spoils or gets lost.
 
    Money is counted in cents. Names and texts are pairs [German, English]. The theme:
      start      { money, materials: { id: amount } }
      materials  { id, icon, name, unit?, div?, digits?, lot, price, sell? }   price per lot; shown as amount / div unit;
-                sell: true = the player can sell it (at SELL_BACK of the price)
+                sell: true = the player can sell it (at SELL_BACK of the price); buy: false = cannot be bought
      pack       id of the material each finished unit needs when it is collected (e.g. empty bottles), or null
+     uses       { material: amount } each unit takes when a batch starts, besides the recipe (optional)
      tours      { id, icon, name, minutes, finds: { material: [min, max] } }
      params     { id, name, unit, min, max, step, start, low, high, material?, per? }   the recipe; per = amount of the
                 material per unit and value; low/high: what a taster says if there is too little/too much
      products   { id, icon, name, text, minutes, price, level, ideal: { param: [target, tolerance, weight] } }
-                weights add up to 90 at most; level = level of the skill theme.craft that unlocks it
-     craft      id of the skill that unlocks products
+                weights add up to 90 at most; level = level of the skill theme.craft that unlocks it,
+                or needs instead of level (see below)
+     craft      id of the skill whose levels unlock products (only for products with level)
      skills     { id, icon, name, text, max, cost, minutes, effects }        effects count per level
-     extras     { id, icon, name, text, cost, stage, effects }               bought once
+     extras     { id, icon, name, text, cost, stage, effects, group?, needs?, rep? }   bought once; group = id in groups
+     groups     { id, name }                                                headings for the extras (optional)
+     staff      { id, icon, name, text, cost, minutes, wage, max, effects, needs?, from?, grant?, grows? }   optional; effects
+                per head, wage = cents taken off every unit sold, minutes = until they start. from = staff member who is trained
+                for it and changes over; grant { minutes, share } = funding the player can apply for before hiring, one
+                per head: cost and wage fall to that share; grows { into, batches } = becomes other staff after so many batches
+     hands      places the player can fill without help; places in use = the smaller of rooms and hands (optional)
+     stream     { material, perHour } arrives by itself, at 100 % automation perHour × the size of all places (optional),
+                until enough for STREAM_BATCHES rounds is waiting
      stages     { id, icon, name, text, slots, size, market, prize, cost, rep }   first = start (cost 0, rep 0)
      rivals     { id, name, text, rep, skill }
      contest    { units, money: [1st, 2nd, 3rd], rep: [1st, 2nd, 3rd] }      money × stage.prize
@@ -31,7 +41,9 @@
      goals      { stat, n, money, text }                                    one after the other, see stat()
     icons, text, agent, scene: for the screens, see tycoon-ui.js
    Effects (shares, added up): gather (more finds), sell (higher prices), buy (cheaper), speed (shorter production),
-   quality (points), calm (less bad luck), protect (> 0: no pests). */
+   quality (points), calm (less bad luck), protect (> 0: no pests), rooms (more places), hands (places that can be staffed),
+   reach (bigger market), auto (automation, 1 = 100 %).
+   needs: { skills: { id: level }, staff: { id: heads }, extras: [ids] } – all of it. */
 (function (root) {
   'use strict';
 
@@ -48,6 +60,8 @@
   const JURY_SHIFT = 2, JURY_WEIGHT = 2;   // the jury wants one value this many tolerances off and minds it doubly
   const CONTEST_DAYS = 3;
   const LOG_MAX = 30;
+  const STREAM_BATCHES = 2;
+  const WAGE_LIMIT = 0.75;    // wages never take more than this share of a price
 
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
   const byId = (list, id) => list.find(x => x.id === id) || null;
@@ -102,6 +116,7 @@
       money: theme.start.money, rep: 0, stage: 0, goal: 0, won: false,
       materials: Object.fromEntries(theme.materials.map(m => [m.id, nat((theme.start.materials || {})[m.id], 0)])),
       skills: Object.fromEntries(theme.skills.map(s => [s.id, 0])), extras: [],
+      staff: Object.fromEntries((theme.staff || []).map(x => [x.id, 0])), hired: {}, grants: {}, funded: {}, grown: {}, hiring: null, streamAt: now, streamRest: 0,
       tour: null, training: null, batches: [], lots: [], best: {}, last: {},
       sat: {}, satAt: now, contests: [], rivals: Object.fromEntries(theme.rivals.map(r => [r.id, r.rep])),
       stats: { tours: 0, batches: 0, sold: 0, earned: 0, contests: 0, wins: 0, quality: 0 }, log: [],
@@ -112,7 +127,7 @@
   function restore(theme, saved, now, seed) {
     const s = fresh(theme, now, seed);
     if (!saved || typeof saved !== 'object' || saved.version !== VERSION) return s;
-    for (const k of ['seed', 'rng', 'started', 'seen', 'nextId', 'money', 'goal', 'satAt']) s[k] = nat(saved[k], s[k]);
+    for (const k of ['seed', 'rng', 'started', 'seen', 'nextId', 'money', 'goal', 'satAt', 'streamAt']) s[k] = nat(saved[k], s[k]);
     s.rep = Math.max(0, num(saved.rep, 0));
     s.nextId = Math.max(1, s.nextId);
     s.stage = Math.min(nat(saved.stage, 0), theme.stages.length - 1);
@@ -124,6 +139,13 @@
     for (const x of theme.skills) s.skills[x.id] = Math.min(nat(obj(saved.skills)[x.id], 0), x.max);
     s.extras = theme.extras.map(x => x.id).filter(id => Array.isArray(saved.extras) && saved.extras.includes(id));
     const job = (j, all) => (j && byId(all, j.id) && num(j.at, null) !== null && num(j.end, null) !== null ? { id: j.id, at: j.at, end: j.end } : null);
+    for (const x of theme.staff || []) {
+      s.staff[x.id] = Math.min(nat(obj(saved.staff)[x.id], 0), x.max);
+      for (const k of ['hired', 'grants', 'funded', 'grown']) if (x.id in obj(saved[k])) s[k][x.id] = nat(obj(saved[k])[x.id], 0);
+    }
+    s.streamRest = clamp(num(saved.streamRest, 0), 0, 1);
+    s.hiring = job(saved.hiring, theme.staff || []);
+    if (s.hiring) s.hiring.grant = saved.hiring.grant === true;
     s.tour = job(saved.tour, theme.tours);
     s.training = job(saved.training, theme.skills);
     s.batches = list(saved.batches).filter(b => byId(theme.products, b.p) && valuesOk(theme, b.v) && num(b.n, 0) > 0 && num(b.at, null) !== null && num(b.end, 0) > b.at)
@@ -170,9 +192,30 @@
       let sum = 0;
       for (const x of theme.skills) sum += (x.effects[name] || 0) * s.skills[x.id];
       for (const x of theme.extras) if (s.extras.includes(x.id)) sum += x.effects[name] || 0;
+      for (const x of theme.staff || []) sum += (x.effects[name] || 0) * s.staff[x.id];
       return sum;
     }
-    const unlocked = p => s.skills[theme.craft] >= p.level;
+    // What is missing for { skills, staff, extras }: [{ kind, id, n }]
+    function lacking(needs) {
+      const out = [], want = needs || {};
+      for (const id in want.skills) if (s.skills[id] < want.skills[id]) out.push({ kind: 'skills', id, n: want.skills[id] });
+      for (const id in want.staff) if (s.staff[id] < want.staff[id]) out.push({ kind: 'staff', id, n: want.staff[id] });
+      for (const id of want.extras || []) if (!s.extras.includes(id)) out.push({ kind: 'extras', id, n: 1 });
+      return out;
+    }
+    const unlocked = p => (p.needs ? !lacking(p.needs).length : !p.level || s.skills[theme.craft] >= p.level);
+    // Runs a change and tells which products it unlocked
+    function unlocking(change, t) {
+      const before = theme.products.filter(unlocked);
+      change();
+      for (const p of theme.products) if (unlocked(p) && !before.includes(p)) tell('unlocked', { product: p.id }, t);
+    }
+    const rooms = () => stage().slots + effect('rooms');
+    const slots = () => (theme.hands ? Math.min(rooms(), theme.hands + effect('hands')) : rooms());
+    const market = () => stage().market * (1 + effect('reach'));
+    const automation = () => Math.min(1, effect('auto'));
+    // Wages in cents per unit sold; a funded head costs only the share of its grant
+    const wage = () => (theme.staff || []).reduce((sum, x) => { const f = Math.min(s.funded[x.id] || 0, s.staff[x.id]); return sum + x.wage * (s.staff[x.id] - f + f * (x.grant ? x.grant.share : 1)); }, 0);
 
     /* ---------- Time ---------- */
     function sync() {
@@ -180,22 +223,38 @@
       // Clock set back: running work keeps its remaining time instead of taking days
       if (now < s.seen) {
         const back = s.seen - now;
-        for (const j of [s.tour, s.training, ...s.batches]) if (j) { j.at -= back; j.end -= back; }
-        s.satAt = Math.min(s.satAt, now);
+        for (const j of [s.tour, s.training, s.hiring, ...s.batches]) if (j) { j.at -= back; j.end -= back; }
+        s.satAt = Math.min(s.satAt, now); s.streamAt = Math.min(s.streamAt, now);
       }
       s.seen = now;
       const fade = Math.pow(0.5, (now - s.satAt) / SATURATION_HALF);
       for (const id in s.sat) { s.sat[id] *= fade; if (s.sat[id] < 0.05) delete s.sat[id]; }
       s.satAt = now;
       if (s.tour && now >= s.tour.end) finishTour();
+      if (theme.stream) stream(now);
       if (s.training && now >= s.training.end) {
-        const x = s.training; s.training = null; s.skills[x.id]++;
-        tell('trained', { skill: x.id, level: s.skills[x.id] }, x.end);
-        if (x.id === theme.craft) for (const p of theme.products) if (p.level === s.skills[x.id]) tell('unlocked', { product: p.id }, x.end);
+        const x = s.training; s.training = null;
+        tell('trained', { skill: x.id, level: s.skills[x.id] + 1 }, x.end);
+        unlocking(() => { s.skills[x.id]++; }, x.end);
       }
+      if (s.hiring && now >= s.hiring.end) finishHiring();
       contests();
       goals();
     }
+    function stream(now) {
+      const m = theme.stream.material, full = slots() * stage().size;
+      const room = Math.max(0, full * STREAM_BATCHES - s.materials[m]);
+      const come = s.streamRest + (now - s.streamAt) / HOUR * theme.stream.perHour * full * automation();
+      const n = Math.min(room, Math.floor(come));
+      s.materials[m] += n; s.streamRest = n < room ? clamp(come - n, 0, 1) : 0; s.streamAt = now;
+    }
+    function finishHiring() {
+      const job = s.hiring, x = byId(theme.staff, job.id); s.hiring = null;
+      if (job.grant) { s.grants[x.id] = (s.grants[x.id] || 0) + 1; tell('granted', { staff: x.id }, job.end); return; }
+      tell('hired', { staff: x.id }, job.end);
+      unlocking(() => { if (x.from) s.staff[x.from]--; join(x.id); }, job.end);
+    }
+    function join(id) { s.staff[id]++; s.hired[id] = (s.hired[id] || 0) + 1; }
     function finishTour() {
       const job = s.tour, tour = byId(theme.tours, job.id); s.tour = null;
       const found = {};
@@ -213,6 +272,10 @@
       if (name === 'stage') return s.stage;
       if (name === 'skills') return Object.values(s.skills).reduce((a, b) => a + b, 0);
       if (name === 'extras') return s.extras.length;
+      if (name === 'staff') return Object.values(s.staff).reduce((a, b) => a + b, 0);
+      if (name === 'auto') return Math.round(automation() * 100);
+      if (name.startsWith('hired:')) return s.hired[name.slice(6)] || 0;
+      if (name.startsWith('group:')) return theme.extras.filter(x => x.group === name.slice(6) && s.extras.includes(x.id)).length;
       return s.stats[name] || 0;
     }
     function goals() {
@@ -257,6 +320,54 @@
       return { ok: true, end: s.training.end };
     }
 
+    /* ---------- Staff ---------- */
+    // Cost of the next head and whether a grant pays for part of it
+    function hiring(id) {
+      const x = byId(theme.staff, id), funded = (s.grants[id] || 0) > 0;
+      return { cost: Math.round(x.cost * (funded ? x.grant.share : 1)), minutes: x.minutes, funded, lacking: lacking(x.needs), full: s.staff[id] >= x.max,
+        // Nobody is hired to fill places that do not exist – that would only cost wages
+        crowded: !!(theme.hands && x.effects.hands) && theme.hands + effect('hands') >= rooms() };
+    }
+    function hire(id) {
+      sync();
+      const x = byId(theme.staff || [], id);
+      if (!x) return no('unknown');
+      const h = hiring(id);
+      if (h.full) return no('max');
+      if (h.lacking.length) return no('needs', { needs: h.lacking });
+      if (h.crowded) return no('crowded');
+      if (x.from && !s.staff[x.from]) return no('needs', { needs: [{ kind: 'staff', id: x.from, n: 1 }] });
+      if (s.hiring) return no('busy');
+      if (s.money < h.cost) return no('money', { missing: h.cost - s.money });
+      s.money -= h.cost;
+      if (h.funded) { s.grants[id]--; s.funded[id] = (s.funded[id] || 0) + 1; }
+      s.hiring = { id, at: s.seen, end: s.seen + x.minutes * MIN, grant: false };
+      return { ok: true, end: s.hiring.end };
+    }
+    function applyGrant(id) {
+      sync();
+      const x = byId(theme.staff || [], id);
+      if (!x || !x.grant) return no('unknown');
+      const h = hiring(id);
+      if (h.full || h.funded) return no('max');
+      if (h.lacking.length) return no('needs', { needs: h.lacking });
+      if (h.crowded) return no('crowded');
+      if (s.hiring) return no('busy');
+      s.hiring = { id, at: s.seen, end: s.seen + x.grant.minutes * MIN, grant: true };
+      return { ok: true, end: s.hiring.end };
+    }
+    // Every finished batch is experience; then a trainee becomes other staff
+    function gainExperience() {
+      for (const x of theme.staff || []) {
+        if (!x.grows || !s.staff[x.id] || s.staff[x.grows.into] >= byId(theme.staff, x.grows.into).max) continue;
+        s.grown[x.id] = (s.grown[x.id] || 0) + 1;
+        if (s.grown[x.id] < x.grows.batches) continue;
+        s.grown[x.id] = 0;
+        tell('grown', { staff: x.id, into: x.grows.into });
+        unlocking(() => { s.staff[x.id]--; if (s.funded[x.id]) s.funded[x.id]--; join(x.grows.into); });
+      }
+    }
+
     /* ---------- Producing ---------- */
     // Values on the steps of the sliders; missing ones from the middle recipe
     function cleanValues(values) {
@@ -269,26 +380,29 @@
     }
     function needs(values) {
       const v = cleanValues(values), out = {};
+      for (const id in theme.uses) out[id] = Math.ceil(theme.uses[id] * stage().size);
       for (const p of theme.params) if (p.material) out[p.material] = (out[p.material] || 0) + Math.ceil(v[p.id] * p.per * stage().size - 1e-9);
       return out;
     }
     // What is missing for a recipe, in lots to buy, and what that costs
     function missing(values) {
-      const need = needs(values), lots = {};
+      const need = needs(values), lots = {}, short = {};   // short: what cannot be bought
       let cost = 0;
       for (const id in need) {
         const lack = need[id] - s.materials[id];
-        if (lack > 0) { lots[id] = Math.ceil(lack / byId(theme.materials, id).lot); cost += lots[id] * materialPrice(id); }
+        if (lack <= 0) continue;
+        if (byId(theme.materials, id).buy === false) { short[id] = lack; continue; }
+        lots[id] = Math.ceil(lack / byId(theme.materials, id).lot); cost += lots[id] * materialPrice(id);
       }
-      return { lots, cost };
+      return { lots, cost, short };
     }
     const duration = p => Math.round(p.minutes * MIN * Math.max(0.4, 1 - effect('speed')));
     function startBatch(id, values) {
       sync();
       const p = byId(theme.products, id);
       if (!p) return no('unknown');
-      if (!unlocked(p)) return no('level', { level: p.level });
-      if (s.batches.length >= stage().slots) return no('full');
+      if (!unlocked(p)) return p.needs ? no('needs', { needs: lacking(p.needs) }) : no('level', { level: p.level });
+      if (s.batches.length >= slots()) return no('full');
       const v = cleanValues(values), need = needs(v);
       for (const m in need) if (s.materials[m] < need[m]) return no('material', { material: m, missing: need[m] - s.materials[m] });
       for (const m in need) s.materials[m] -= need[m];
@@ -331,6 +445,7 @@
       tell('collected', { product: b.p, n, q });
       if (o.lost) tell('lost', { n: o.lost });
       if (pests) tell('pests', { n: pests });
+      gainExperience();
       goals();
       return { ok: true, lot: lot.id, units: n, quality: q, lost: o.lost, pests, better };
     }
@@ -343,7 +458,7 @@
     function buy(id, lots = 1) {
       sync();
       const m = byId(theme.materials, id);
-      if (!m || !Number.isInteger(lots) || lots < 1) return no('unknown');
+      if (!m || m.buy === false || !Number.isInteger(lots) || lots < 1) return no('unknown');
       const cost = lots * materialPrice(id);
       if (s.money < cost) return no('money', { missing: cost - s.money });
       s.money -= cost; s.materials[id] += lots * m.lot;
@@ -369,10 +484,10 @@
     const demand = (id, d) => daily('want:' + id, 0.75, 1.35, d);
     // Money for n units of a lot: every sold unit lowers the price, which recovers within hours
     function quote(lot, n) {
-      const p = byId(theme.products, lot.p), size = stage().market;
+      const p = byId(theme.products, lot.p), size = market(), pay = wage();
       const unit = p.price * (0.3 + 0.9 * Math.pow(lot.q / 100, 1.5)) * demand(p.id) * (1 + effect('sell'));
       let sum = 0;
-      for (let i = 0; i < n; i++) sum += unit / (1 + ((s.sat[p.id] || 0) + i) / size);
+      for (let i = 0; i < n; i++) { const price = unit / (1 + ((s.sat[p.id] || 0) + i) / size); sum += Math.max(price * (1 - WAGE_LIMIT), price - pay); }
       return Math.round(sum);
     }
     function takeFrom(lot, n) { lot.n -= n; if (!lot.n) s.lots.splice(s.lots.indexOf(lot), 1); }
@@ -383,7 +498,7 @@
       if (lot.n < n) return no('stock');
       const money = quote(lot, n);
       // Fame comes with good quality, but a flooded market hardly notices one more
-      s.rep += n * lot.q / 100 * 0.1 / (1 + ((s.sat[lot.p] || 0) + n / 2) / stage().market);
+      s.rep += n * lot.q / 100 * 0.1 / (1 + ((s.sat[lot.p] || 0) + n / 2) / market());
       s.sat[lot.p] = (s.sat[lot.p] || 0) + n;
       s.money += money;
       s.stats.sold += n; s.stats.earned += money;
@@ -411,9 +526,12 @@
       if (!x) return no('unknown');
       if (s.extras.includes(id)) return no('max');
       if (s.stage < x.stage) return no('stage', { stage: theme.stages[x.stage].id });
+      if (lacking(x.needs).length) return no('needs', { needs: lacking(x.needs) });
+      if (s.rep < (x.rep || 0)) return no('rep', { missing: Math.ceil(x.rep - s.rep) });
       if (s.money < x.cost) return no('money', { missing: x.cost - s.money });
-      s.money -= x.cost; s.extras.push(id);
+      s.money -= x.cost;
       tell('extra', { extra: id });
+      unlocking(() => { s.extras.push(id); });
       goals();
       return { ok: true };
     }
@@ -460,8 +578,8 @@
     sync();
     return {
       theme, state: s, sync, takeNews: () => news.splice(0),
-      startTour, startTraining, startBatch, collect, buy, buyMissing, sellMaterial, sell, upgrade, buyExtra, enterContest,
-      effect, stage, day, unlocked, training, cleanValues, needs, missing, duration, outlook, materialPrice, materialValue,
+      startTour, startTraining, startBatch, collect, buy, buyMissing, sellMaterial, sell, upgrade, buyExtra, hire, applyGrant, enterContest,
+      effect, lacking, hiring, rooms, slots, market, automation, wage, stage, day, unlocked, training, cleanValues, needs, missing, duration, outlook, materialPrice, materialValue,
       demand, quote, stat, standing, rank, today,
       hints: (product, values) => hints(theme, byId(theme.products, product), values),
     };
