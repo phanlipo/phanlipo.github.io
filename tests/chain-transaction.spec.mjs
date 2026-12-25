@@ -1,7 +1,7 @@
 // Reihengeschäft: the expected results are worked out by hand from § 3 Abs. 6a/7/8, § 6, § 6a, § 25b UStG and
 // UStAE 25b.1 – independent of chain.js. Cases mirror typical textbook examples (DE-AT-IT triangle, intermediary with
 // VAT ID of the country of departure, import with shift of place, export with a resident customer …).
-import { test, expect, openMenuAt, switchLang, clipboardText } from './helpers.mjs';
+import { test, expect, openMenuAt, switchLang, clipboardText, pickEntry } from './helpers.mjs';
 
 const P = (...list) => list.map(x => Array.isArray(x) ? { country: x[0], vat: x[1] } : { country: x });
 const evaluate = (page, cs) => page.evaluate(c => window.Chain.evaluate(c), cs);
@@ -126,17 +126,17 @@ test.describe('page', () => {
     await expect(page.locator('#result .supply.moved')).toContainText('Lieferung 2: U2 → U3');
     await expect(page.locator('#why')).toContainText('Ein Dreiecksgeschäft braucht nach der bewegten Lieferung');
     await expect(page.locator('#duties')).toContainText('Kennzahl 81');
-    await page.selectOption('#pv1', 'DE');
+    await pickEntry(page, '#pv1', 'DE');
     await page.reload();
     await expect(page.locator('#transport button[aria-pressed="true"]')).toHaveText('U3');
-    await expect(page.locator('#pv1')).toHaveValue('DE');
+    await expect(page.locator('#pv1')).toHaveAttribute('data-value', 'DE');
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('chain-transaction.case.v1'))))
       .toEqual({ parties: [{ country: 'DE', vat: 'DE' }, { country: 'AT', vat: 'DE' }, { country: 'IT', vat: 'IT' }], from: '', to: '', transport: 2, importer: null, eug: false, b2c: false });
   });
 
   test('country change moves a default VAT ID along; import shows the declarant choice', async ({ page }) => {
-    await page.selectOption('#pc0', 'CN');
-    await expect(page.locator('#pv0')).toHaveValue('');
+    await pickEntry(page, '#pc0', 'CN');
+    await expect(page.locator('#pv0')).toHaveAttribute('data-value', '');
     await expect(page.locator('#importerBox')).toBeVisible();
     await expect(page.locator('#result')).toContainText('Einfuhr');
     await page.locator('#transport button', { hasText: 'U2' }).click();
@@ -160,17 +160,43 @@ test.describe('page', () => {
     await expect(page.locator('#parties fieldset')).toHaveCount(3);
   });
 
+  test('country and VAT ID pickers: search by name and code, "as U1", the focus stays on the field', async ({ page }) => {
+    const dlg = page.getByRole('dialog'), names = dlg.locator('.picker-list .name');
+    await page.click('#pc1');
+    await expect(dlg.getByRole('heading', { name: 'EU', exact: true })).toBeVisible();
+    await expect(dlg.getByRole('heading', { name: 'Drittländer' })).toBeVisible();
+    // Greece: ISO code GR, VAT prefix EL; English names count too
+    for (const q of ['griech', 'greece', 'el griechenland']) { await dlg.getByRole('searchbox').fill(q); await expect(names).toHaveText(['Griechenland']); }
+    await dlg.getByRole('button', { name: 'Griechenland' }).click();
+    await expect(page.locator('#pc1')).toHaveText('Griechenland');
+    await expect(page.locator('#pc1')).toBeFocused();
+    // The VAT ID followed the country
+    await expect(page.locator('#pv1')).toHaveText('Griechenland (EL)');
+    await page.click('#pv1');
+    await expect(names.first()).toHaveText('keine USt-IdNr.');
+    await names.first().click();
+    await expect(page.locator('#pv1')).toHaveAttribute('data-value', '');
+    // Start of the goods: like U1 until another country is chosen, and back again
+    await expect(page.locator('#from')).toHaveText('wie Sitz von U1 (Deutschland)');
+    await pickEntry(page, '#from', 'PL');
+    await expect(page.locator('#result .route')).toContainText('Polen');
+    await pickEntry(page, '#from', '');
+    await expect(page.locator('#from')).toHaveText('wie Sitz von U1 (Deutschland)');
+    await expect(page.locator('#result .route')).not.toContainText('Polen');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('chain-transaction.case.v1')))).toMatchObject({ from: '', parties: [{ country: 'DE' }, { country: 'GR', vat: '' }, { country: 'IT' }] });
+  });
+
   test('a what-if row takes over the variant; reset can be undone', async ({ page }) => {
     await page.locator('#transport button', { hasText: 'U3' }).click();
     await page.locator('.alt', { hasText: 'U2 transportiert als Lieferer' }).click();
-    await expect(page.locator('#pv1')).toHaveValue('DE');
+    await expect(page.locator('#pv1')).toHaveAttribute('data-value', 'DE');
     await expect(page.locator('#transport button[aria-pressed="true"]')).toHaveText('U2');
     await expect(page.locator('.alt[aria-current="true"]')).toContainText('aktuelle Eingabe');
     await openMenuAt(page, '#btnReset');
     await page.click('#btnReset');
-    await expect(page.locator('#pv1')).toHaveValue('AT');
+    await expect(page.locator('#pv1')).toHaveAttribute('data-value', 'AT');
     await page.getByRole('button', { name: 'Rückgängig' }).click();
-    await expect(page.locator('#pv1')).toHaveValue('DE');
+    await expect(page.locator('#pv1')).toHaveAttribute('data-value', 'DE');
   });
 
   test('copy puts result, reasoning and duties on the clipboard', async ({ page }) => {
@@ -185,7 +211,7 @@ test.describe('page', () => {
     await switchLang(page, 'en');
     await expect(page.locator('#result')).toContainText('The moved supply is supply 1 from U1 to U2.');
     await expect(page.locator('#why')).toContainText('Does the triangulation simplification apply?');
-    await expect(page.locator('#pc0 option:checked')).toHaveText('Germany');
+    await expect(page.locator('#pc0')).toHaveText('Germany');
     await expect(page.locator('#duties')).toContainText('box 41');
   });
 });
@@ -253,7 +279,7 @@ test.describe('private last customer (B2C)', () => {
     await expect(page.locator('.alt', { hasText: 'Fernverkauf (OSS)' })).toHaveCount(1);
     await page.uncheck('#optB2c');
     await expect(page.locator('#pv2')).toBeEnabled();
-    await expect(page.locator('#pv2')).toHaveValue('IT');
+    await expect(page.locator('#pv2')).toHaveAttribute('data-value', 'IT');
     await expect(page.locator('#parties legend').nth(2)).toHaveText('U3 · letzter Abnehmer');
   });
 });
@@ -275,11 +301,11 @@ test('ZM and Intrastat in the duties; notes on other countries', async ({ page }
   await expect(page.locator('.duty').nth(2)).toContainText('Intrastat-Eingang in Italien durch U3');
   await expect(page.locator('#why')).toContainText('Die Auslegung in Italien sollte geprüft werden.');
   // DE-AT-IT without triangle (U3 uses a French ID): U2 sells in Italy → local reverse charge note
-  await page.selectOption('#pv2', 'FR');
+  await pickEntry(page, '#pv2', 'FR');
   await expect(page.locator('#why')).toContainText('Italien: Liefert ein dort nicht ansässiges Unternehmen an einen in Italien registrierten Unternehmer');
   // Purely German: no country notes
-  await page.selectOption('#pc1', 'DE');
-  await page.selectOption('#pc2', 'DE');
+  await pickEntry(page, '#pc1', 'DE');
+  await pickEntry(page, '#pc2', 'DE');
   await expect(page.locator('#why')).not.toContainText('8. Was in anderen Ländern');
 });
 

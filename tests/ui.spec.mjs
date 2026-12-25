@@ -9,8 +9,6 @@ const LONG_SELECT = 20;
 const LONG_SELECTS = [
   { app: '*', sel: '.speech-set select', why: 'voices: grouped by device and AI, rarely changed' },
   { app: 'unit-converter', sel: 'select[data-in]', why: 'units: known names, the app has a search of its own' },
-  // Until they are converted (issue #494), one pull request each
-  { app: 'chain-transaction', sel: '#from, #to, #parties select', why: '#494' },
 ];
 const longSelects = (page, except) => page.evaluate(([min, skip]) => [...document.querySelectorAll('select')]
   .filter(s => s.options.length >= min && !skip.some(sel => s.matches(sel)))
