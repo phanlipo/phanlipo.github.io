@@ -26,7 +26,7 @@
 <meta name="referrer" content="no-referrer">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-eq0iSx43SL0hefydNMgbXCtwdnwS444494iXN5GYbkI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream: https:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-B/SLexO+KXsLi8GziFqO5c2I8wCOf7e/j7QaaMeC1RM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream: https:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -141,7 +141,7 @@ main>*{min-width:0}
     </div>
     <div class="form-field">
       <label for="q" class="sr-only" data-i18n="search">Sender suchen</label>
-      <input type="search" id="q" autocomplete="off" placeholder="Sender suchen …" data-i18n-attr="placeholder:searchPh">
+      <div class="search-field"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg><input type="search" id="q" enterkeyhint="search" autocomplete="off" placeholder="Sender suchen …" data-i18n-attr="placeholder:searchPh"></div>
     </div>
     <p class="status" id="status" role="status"></p>
     <div class="notice err" id="listError" role="alert" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#alert-circle"/></svg><div id="listErrorText"></div></div>
@@ -300,7 +300,7 @@ main>*{min-width:0}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 13f60646c96d</p>
+  <p class="footer-version">Version 9066a187a642</p>
   <!-- footer:end -->
 </footer>
 
@@ -569,12 +569,19 @@ $('btnRefresh').addEventListener('click',()=>{ const pl=listById(set.current); i
 
 /* ---------- Channel list ---------- */
 let shown=PAGE;
-const words=q=>String(q||'').toLowerCase().split(/\s+/).filter(Boolean);
+// Long lists: prepared search text per entry, made again only when the text changed
+const prepared=new WeakMap();
+function textHits(o,text,w){
+  if(!w.length)return true;
+  let p=prepared.get(o);
+  if(!p||p.text!==text)prepared.set(o,p={text,norm:Tools.search.norm(text)});
+  return Tools.search.matches(p.norm,w);
+}
 function viewChannels(){ return set.current==='fav'?favs:((listById(set.current)||{}).channels||[]); }
 function filtered(){
-  const w=words($('q').value);
+  const w=Tools.search.words($('q').value);
   return viewChannels().filter(c=>(!set.group||(set.group===NO_GROUP?!c.group:c.group===set.group))
-    &&(!w.length||w.every(x=>(c.name+' '+c.group).toLowerCase().includes(x))));
+    &&textHits(c,c.name+' '+c.group,w));
 }
 const fmtWhen=ms=>new Date(ms).toLocaleString(Tools.locale(),{dateStyle:'short',timeStyle:'short'});
 // Choice of list (favourites first) only when there is more than one
@@ -974,8 +981,8 @@ Tools.mcp.register({
     const id=viewId(i.playlist_id||set.current);
     const src=id==='fav'?favs:(listById(id)||{}).channels;
     if(!src)throw new Error('Unknown playlist_id – use the ids listed under playlists.');
-    const w=words(i.query);
-    const list=src.filter(c=>(!i.group||c.group===i.group)&&(!w.length||w.every(x=>(c.name+' '+c.group).toLowerCase().includes(x))));
+    const w=Tools.search.words(i.query);
+    const list=src.filter(c=>(!i.group||c.group===i.group)&&textHits(c,c.name+' '+c.group,w));
     const off=i.offset||0,lim=i.limit||30;
     return {playlists:[...(favs.length?[{id:'favorites',name:'Favourites',channels:favs.length}]:[]),...lists.map(p=>({id:p.id,name:listName(p),source:p.kind,channels:p.channels.length}))],
       shown:set.current==='fav'?'favorites':set.current,playlist_id:id==='fav'?'favorites':id,

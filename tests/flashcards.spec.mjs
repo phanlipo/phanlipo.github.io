@@ -103,6 +103,21 @@ test('learning moves cards through the boxes with the right due dates', async ({
   expect(s.decks[0].cards[1]).toMatchObject({ box: 1, due: NOW + DAY });
 });
 
+test('card search: every word counts, umlauts and order do not matter', async ({ page }) => {
+  await createDeck(page);
+  await addCard(page, 'der Käse', 'the cheese');
+  await addCard(page, 'die Straße', 'the street');
+  const names = page.locator('#cards .name');
+  await page.fill('#search', 'cheese kase');
+  await expect(names).toHaveText(['der Käse']);
+  await page.fill('#search', 'STRASSE');
+  await expect(names).toHaveText(['die Straße']);
+  await page.fill('#search', 'xyz');
+  await expect(page.locator('#cards')).toHaveText('Keine passende Karte.');
+  await page.fill('#search', '');
+  await expect(names).toHaveCount(2);
+});
+
 test('editing and deleting a card, with undo', async ({ page }) => {
   await createDeck(page);
   await addCard(page, 'Hund', 'dgo');

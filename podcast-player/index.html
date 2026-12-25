@@ -25,7 +25,7 @@
 <meta name="tool:media" content="https:">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-picxNpDZRyTtKttrGBNQx29/TvJ3kJGCP5emZ5N7GRI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream: https:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Km8io8HxkkgxeSkHrHONVIIeYK3IMBqVqYZv+A4zH40='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream: https:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -109,7 +109,7 @@ body{--page-width:860px}
     <div class="notice err" id="listError" role="alert" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#alert-circle"/></svg><div id="listErrorText"></div></div>
     <div class="form-field">
       <label for="q" class="sr-only" data-i18n="search">Folgen suchen</label>
-      <input type="search" id="q" autocomplete="off" placeholder="Folgen suchen …" data-i18n-attr="placeholder:searchPh">
+      <div class="search-field"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg><input type="search" id="q" enterkeyhint="search" autocomplete="off" placeholder="Folgen suchen …" data-i18n-attr="placeholder:searchPh"></div>
     </div>
     <ul class="list-rows" id="eps" aria-labelledby="h-list"></ul>
     <div class="empty-state" id="epsEmpty" hidden>
@@ -125,7 +125,7 @@ body{--page-width:860px}
     <div class="tr-opts" id="trOpts" hidden>
       <div class="form-field">
         <label for="trQ" class="sr-only" data-i18n="trSearch">Im Skript suchen</label>
-        <input type="search" id="trQ" autocomplete="off" placeholder="Im Skript suchen …" data-i18n-attr="placeholder:trSearchPh">
+        <div class="search-field"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg><input type="search" id="trQ" enterkeyhint="search" autocomplete="off" placeholder="Im Skript suchen …" data-i18n-attr="placeholder:trSearchPh"></div>
       </div>
       <label class="check"><input type="checkbox" id="optFollow"><span data-i18n="follow">Mitlaufen</span></label>
     </div>
@@ -281,7 +281,7 @@ body{--page-width:860px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 72532921ee10</p>
+  <p class="footer-version">Version e1e3ad5f74e0</p>
   <!-- footer:end -->
 </footer>
 
@@ -548,10 +548,17 @@ $('btnRefresh').addEventListener('click',refresh);
 let shown=PAGE;
 const fmtDate=ms=>ms?new Date(ms).toLocaleDateString(Tools.locale(),{dateStyle:'medium'}):'';
 const minutes=s=>`${Tools.fmt(Math.max(1,Math.round(s/60)),0)} min`;
-function words(q){ return String(q||'').toLowerCase().split(/\s+/).filter(Boolean); }
+// Long lists: prepared search text per entry, made again only when the text changed
+const prepared=new WeakMap();
+function textHits(o,text,w){
+  if(!w.length)return true;
+  let p=prepared.get(o);
+  if(!p||p.text!==text)prepared.set(o,p={text,norm:Tools.search.norm(text)});
+  return Tools.search.matches(p.norm,w);
+}
 function filteredEps(pod,q){
-  const w=words(q);
-  return itemsOf(pod).filter(e=>!w.length||w.every(x=>(e.title+' '+e.text).toLowerCase().includes(x)));
+  const w=Tools.search.words(q);
+  return itemsOf(pod).filter(e=>textHits(e,e.title+' '+e.text,w));
 }
 const mins=s=>Tools.fmt(Math.round(s/60),0);
 function metaOf(pod,e){
@@ -926,10 +933,10 @@ function renderTranscript(){
   if(tr.error){ $('trStatus').textContent=errText(tr.error)+(tr.error.detail?` (${tr.error.detail})`:''); return; }
   if(!segs){ $('trStatus').textContent=t('trLoading'); return; }
   if(!segs.length){ $('trStatus').textContent=t('trNone'); return; }
-  const w=words($('trQ').value);
+  const w=Tools.search.words($('trQ').value);
   let shownN=0,prevSpeaker=null;
   segs.forEach((s,i)=>{
-    const hit=!w.length||w.every(x=>s.text.toLowerCase().includes(x));
+    const hit=textHits(s,s.text,w);
     if(!hit){ prevSpeaker=null; return; }
     shownN++;
     const d=document.createElement('div'); d.className='tr-seg'; d.dataset.i=String(i);
@@ -952,12 +959,23 @@ function renderTranscript(){
 // Search hits marked with <mark>, built as text nodes (transcripts are foreign content)
 function appendMarked(el,text,w){
   if(!w.length){ el.append(text); return; }
-  const re=new RegExp(w.map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'gi');
+  // Search text letter by letter with the place each one comes from ("ß" → "ss", "é" → "e")
+  let plain='',pos=0;const from=[],to=[];
+  for(const ch of text){
+    const n=Tools.search.norm(ch);
+    for(let i=0;i<n.length;i++){ from.push(pos); to.push(pos+ch.length); }
+    // An accent stored as its own character belongs to the letter before it
+    if(!n&&/\p{M}/u.test(ch)&&to.length)to[to.length-1]=pos+ch.length;
+    plain+=n; pos+=ch.length;
+  }
+  const re=new RegExp(w.map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'g');
   let last=0;
-  for(const m of text.matchAll(re)){
-    el.append(text.slice(last,m.index));
-    const mk=document.createElement('mark'); mk.textContent=m[0]; el.append(mk);
-    last=m.index+m[0].length;
+  for(const m of plain.matchAll(re)){
+    const a=Math.max(last,from[m.index]),b=to[m.index+m[0].length-1];
+    if(b<=a)continue;
+    el.append(text.slice(last,a));
+    const mk=document.createElement('mark'); mk.textContent=text.slice(a,b); el.append(mk);
+    last=b;
   }
   el.append(text.slice(last));
 }
@@ -1083,8 +1101,8 @@ Tools.mcp.register({
   },additionalProperties:false},
   execute:i=>{
     if(!tr||!tr.segs)throw new Error('No transcript is open – the user has to open one in the app first.');
-    const w=words(i.query);
-    const list=tr.segs.filter(s=>!w.length||w.every(x=>s.text.toLowerCase().includes(x)));
+    const w=Tools.search.words(i.query);
+    const list=tr.segs.filter(s=>textHits(s,s.text,w));
     const off=i.offset||0,lim=i.limit||50;
     return {episode:(epOf(tr.pod,tr.ep)||{}).title,total:list.length,offset:off,
       sections:list.slice(off,off+lim).map(s=>({start_seconds:s.start==null?null:Math.round(s.start),speaker:s.speaker?speakerName(s.speaker):null,text:s.text}))};

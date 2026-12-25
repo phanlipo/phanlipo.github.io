@@ -43,7 +43,8 @@
 #emptyLib .row{justify-content:center}
 .lib-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .lib-head h2{margin:0;flex:1}
-#libFilter{flex:1 1 12em;min-height:44px;padding-inline:10px;font-size:16px}
+#libSearch{flex:1 1 12em}
+#libSearch[hidden]{display:none}
 .books{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 @media (min-width:700px){.books{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .books>li{display:flex;align-items:center;gap:4px;min-width:0;border:1px solid var(--border);border-radius:10px;background:var(--surface);padding:6px}
@@ -188,7 +189,7 @@ body.bars-hidden #bar{transform:translateY(110%);opacity:0;pointer-events:none}
       <button type="button" class="continue" id="btnContinue" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#book"/></svg><span><small data-i18n="continue">Weiterlesen</small><b id="continueTitle"></b><small id="continueMeta"></small></span></button>
       <div class="lib-head">
         <h2 id="h-lib" data-i18n="myBooks">Meine Bücher</h2>
-        <input type="search" id="libFilter" hidden enterkeyhint="search" autocomplete="off" maxlength="100" aria-label="Bibliothek durchsuchen" placeholder="Titel oder Autor …" data-i18n-attr="aria-label:filter; placeholder:filterPh">
+        <div class="search-field" id="libSearch" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg><input type="search" id="libFilter" enterkeyhint="search" autocomplete="off" maxlength="100" aria-label="Bibliothek durchsuchen" placeholder="Titel oder Autor …" data-i18n-attr="aria-label:filter; placeholder:filterPh"></div>
       </div>
       <ul class="books" id="books" aria-labelledby="h-lib"></ul>
       <p id="noMatch" class="empty-state" hidden data-i18n="noMatch">Kein Buch passt zur Suche.</p>
@@ -438,7 +439,7 @@ body.bars-hidden #bar{transform:translateY(110%);opacity:0;pointer-events:none}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version c6ff7ef9022a</p>
+  <p class="footer-version">Version 7d6140ca51d3</p>
   <!-- footer:end -->
 </footer>
 

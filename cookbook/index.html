@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="cookbook.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-4LDZUi/+xgu4MQ9G7IKQ3mWzaH9I5jL2vOzg/rY78IY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-jOsRTSuoLKTdbVVcjCsMHeNuBRrmBRv9jVvznuyNHMc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -116,7 +116,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
     <div class="list-head">
       <div class="form-field">
         <label for="q" data-i18n="search">Suchen (Rezept oder Zutat)</label>
-        <input type="search" id="q" autocomplete="off" maxlength="100">
+        <div class="search-field"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg><input type="search" id="q" enterkeyhint="search" autocomplete="off" maxlength="100"></div>
       </div>
       <div class="chips" id="cats" role="group" aria-label="Kategorie" data-i18n-attr="aria-label:category"></div>
     </div>
@@ -275,7 +275,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version f0661fd31bcd</p>
+  <p class="footer-version">Version e9948e103989</p>
   <!-- footer:end -->
 </footer>
 
@@ -361,7 +361,6 @@ function L(r){
 let query='', current=null, servings=0;
 let ticked={ing:new Set(),steps:new Set()};
 const wide=()=>matchMedia('(min-width:861px)').matches;
-const norm=s=>String(s).toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ß/g,'ss');
 // Numbers with at most d decimals and no trailing zeros ("1,5", not "1,50")
 function fmt(n,d){
   const p=10**d; n=Math.round(n*p)/p;
@@ -381,11 +380,11 @@ function recipePic(r){
 }
 
 function matches(r,words){
-  const s=norm([r.title,...r.ingredients,...(r.en?[r.en.title,...r.en.ingredients]:[])].join(' '));
-  return words.every(w=>s.includes(w));
+  const s=Tools.search.norm([r.title,...r.ingredients,...(r.en?[r.en.title,...r.en.ingredients]:[])].join(' '));
+  return Tools.search.matches(s,words);
 }
 function filtered(cat=settings.cat,q=query){
-  const words=norm(q).split(/\s+/).filter(Boolean);
+  const words=Tools.search.words(q);
   return all().filter(r=>{
     if(cat==='fav'&&!favs.has(r.id)) return false;
     if(cat==='kids'&&!r.kids) return false;
