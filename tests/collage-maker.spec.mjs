@@ -255,7 +255,7 @@ test('tap two images to swap them; remove one with undo', async ({ page }) => {
   await page.locator(`#collage > button[data-id="${before[2]}"]`).click();
   await page.click('#btnRemove');
   await expect(page.locator('#collage > button')).toHaveCount(3);
-  await page.getByRole('button', { name: 'Rückgängig' }).click();
+  await page.locator('.toast').getByRole('button', { name: 'Rückgängig' }).click();
   await expect(page.locator('#collage > button')).toHaveCount(4);
   expect(await ids()).toEqual([before[1], before[0], before[2], before[3]]);
 });
@@ -444,4 +444,65 @@ test('with photos: accessible, light and dark, and no horizontal scrolling at 37
   expect((await axe(page).analyze()).violations).toEqual([]);
   await page.emulateMedia({ colorScheme: 'dark' });
   expect((await axe(page).analyze()).violations).toEqual([]);
+});
+
+test('undo and redo: arrangement, settings, slider as one step, adding and removing; kept after a reload', async ({ page }) => {
+  const undo = page.locator('#btnUndo'), redo = page.locator('#btnRedo'), cells = page.locator('#collage > button');
+  await add(page, photos(4));
+  // Adding the first photos is not a step (there is nothing before it)
+  await expect(undo).toBeDisabled();
+  await page.click('[data-mode="rows"]');
+  const start = await cellIds(page);
+  await page.locator('#collage > button').nth(0).click();
+  await page.locator('#collage > button').nth(3).click();
+  const swapped = await cellIds(page);
+  expect(swapped).toEqual([start[3], start[1], start[2], start[0]]);
+  await undo.click();
+  expect(await cellIds(page)).toEqual(start);
+  await page.keyboard.press('Control+Shift+z');
+  expect(await cellIds(page)).toEqual(swapped);
+  // Moving the slider over several values = one step
+  await page.locator('#gap').evaluate(el => { for (const v of [3, 9, 15]) { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); } el.dispatchEvent(new Event('change', { bubbles: true })); });
+  await expect(page.locator('#gapOut')).toHaveText('1,5 %');
+  await undo.click();
+  await expect(page.locator('#gapOut')).toHaveText('0,0 %');
+  expect(await cellIds(page)).toEqual(swapped);
+  // Adding, removing
+  await page.setInputFiles('#inPick', photos(1));
+  await expect(cells).toHaveCount(5);
+  await undo.click();
+  await expect(cells).toHaveCount(4);
+  await redo.click();
+  await expect(cells).toHaveCount(5);
+  await cells.nth(1).click();
+  await page.click('#btnRemove');
+  await expect(cells).toHaveCount(4);
+  await undo.click();
+  await expect(cells).toHaveCount(5);
+  // The brought back photo is stored again
+  const names = () => page.evaluate(async () => (await Tools.keep.names()).filter(n => n.startsWith('img-')).length);
+  await expect.poll(names).toBe(5);
+  const order = await cellIds(page);
+  await expect.poll(() => page.evaluate(async () => (await Tools.keep.json('state', {})).order)).toEqual(order);
+  await page.reload();
+  await expect(cells).toHaveCount(5);
+  expect(await cellIds(page)).toEqual(order);
+  await expect(undo).toBeDisabled();
+});
+
+test('removing the last photo and undoing it by the message; remove all ends the history', async ({ page }) => {
+  await add(page, photos(1));
+  await page.locator('#collage > button').click();
+  await page.click('#btnRemove');
+  await expect(page.locator('#setup')).toBeVisible();
+  await page.locator('.toast button').click();
+  await expect(page.locator('#collage > button')).toHaveCount(1);
+  await page.click('[data-mode="cols"]');
+  await expect(page.locator('#btnUndo')).toBeEnabled();
+  await openMenuAt(page, '#btnClear');
+  await onDialog(page, d => d.accept(), { once: true });
+  await page.click('#btnClear');
+  await expect(page.locator('#setup')).toBeVisible();
+  await add(page, photos(2));
+  await expect(page.locator('#btnUndo')).toBeDisabled();
 });

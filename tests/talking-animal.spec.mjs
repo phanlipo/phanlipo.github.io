@@ -126,7 +126,7 @@ test('denied microphone shows a message', async ({ page }) => {
   });
   await page.goto('/talking-animal/');
   await page.click('#btnMain');
-  await expect(page.locator('#status')).toHaveText('Zugriff auf das Mikrofon wurde abgelehnt.');
+  await expect(page.locator('#status')).toHaveText('Kein Zugriff auf das Mikrofon. In den Website-Einstellungen des Browsers erlauben und nochmal versuchen.');
   await expect(page.locator('#btnMain')).toHaveText('Aufnehmen');
   await expect(page.locator('#btnMain')).toBeEnabled();
 });

@@ -21,7 +21,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can read the week plan and the staff, assign people to a room and add absences.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-1bvrb4hhcy+PfcqvrHT1iJg5dpANnkQXVRxnJEowkFk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-jARwcUjQdNmphcBWAz5NYwt68/5tAa+ouipC1riZCm0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -421,7 +421,7 @@ legend{font-size:14px;color:var(--muted);padding-inline:4px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version d7fc8bdf6ef3</p>
+  <p class="footer-version">Version 68e5110e04d7</p>
   <!-- footer:end -->
 </footer>
 
@@ -477,7 +477,7 @@ Tools.i18n({
     timeSaved:'Arbeitszeit für diesen Tag gespeichert',
     copied:'Plan kopiert',copyFail:'Kopieren nicht möglich',csvSaved:'CSV gespeichert',
     textTitle:'Dienstplan {w} ({r})',textAbsent:'Abwesend: {list}',textNoRoom:'Ohne Raum: {list}',textNobody:'niemand im Dienst',
-    csvHead:'Datum;Tag;Raum;Name;Zeiten;Arbeitszeit (h);Abwesenheit',
+    csvHead:'Datum|Tag|Raum|Name|Zeiten|Arbeitszeit (h)|Abwesenheit',
     csvFile:'dienstplan-kw{n}-{y}.csv',csvAbsent:'Abwesend',
     exRooms:'Anmeldung|Labor|Sprechzimmer 1|Sprechzimmer 2|Funktionsraum',
     exRoles:'Ärztin|Arzt|MFA|MFA|MFA|Auszubildende',
@@ -545,7 +545,7 @@ Tools.i18n({
     timeSaved:'Hours for this day saved',
     copied:'Plan copied',copyFail:'Copying is not possible',csvSaved:'CSV saved',
     textTitle:'Duty roster {w} ({r})',textAbsent:'Absent: {list}',textNoRoom:'Without room: {list}',textNobody:'nobody on duty',
-    csvHead:'Date,Day,Room,Name,Times,Working time (h),Absence',
+    csvHead:'Date|Day|Room|Name|Times|Working time (h)|Absence',
     csvFile:'duty-roster-week{n}-{y}.csv',csvAbsent:'Absent',
     exRooms:'Reception|Lab|Consulting room 1|Consulting room 2|Diagnostics room',
     exRoles:'GP|GP|Nurse|Nurse|Nurse|Trainee',
@@ -1140,23 +1140,21 @@ function weekText(){
   return lines.join('\n');
 }
 function weekCsv(){
-  const de=Tools.lang()==='de',sep=de?';':',';
-  const q=v=>{const s=String(v);return s.includes(sep)||/["\r\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s;};
-  const num=m=>de?String(m/60).replace('.',','):String(m/60);
+  const num=m=>m/60;
   const times=b=>b.map(x=>`${x.s}–${x.e}`).join(' / ');
-  const rows=[t('csvHead')];
+  const rows=[t('csvHead').split('|')];
   for(const info of weekDates().map(dayInfo)){
     const day=t('wd'+wd(info.date)),absOf=x=>x.abs.map(absText).join(' / ');
-    if(info.holiday)rows.push([info.date,day,t('holiday'),'','','',info.holiday].map(q).join(sep));
+    if(info.holiday)rows.push([info.date,day,t('holiday'),'','','',info.holiday]);
     for(const room of info.rooms)for(const o of room.occ){
       const b=joined(o.parts);
-      rows.push([info.date,day,room.r.name,o.x.p.name,times(b),num(netMin(b)),absOf(o.x)].map(q).join(sep));
+      rows.push([info.date,day,room.r.name,o.x.p.name,times(b),num(netMin(b)),absOf(o.x)]);
     }
     for(const i of info.issues.filter(i=>i.k==='unassigned'||i.k==='partial'))
-      rows.push([info.date,day,'',i.x.p.name,times(i.times),num(netMin(i.times)),absOf(i.x)].map(q).join(sep));
-    for(const x of info.absent.filter(x=>x.full))rows.push([info.date,day,t('csvAbsent'),x.p.name,'','',absOf(x)].map(q).join(sep));
+      rows.push([info.date,day,'',i.x.p.name,times(i.times),num(netMin(i.times)),absOf(i.x)]);
+    for(const x of info.absent.filter(x=>x.full))rows.push([info.date,day,t('csvAbsent'),x.p.name,'','',absOf(x)]);
   }
-  return '﻿'+rows.join('\r\n')+'\r\n';
+  return rows;
 }
 if(navigator.share)$('btnShare').hidden=false;
 $('btnShare').addEventListener('click',async()=>{
@@ -1169,7 +1167,7 @@ $('btnCopy').addEventListener('click',async()=>{
 });
 $('btnCsv').addEventListener('click',()=>{
   const {w,y}=isoWeek(week);
-  downloadBlob(new Blob([weekCsv()],{type:'text/csv;charset=utf-8'}),t('csvFile',{n:pad(w),y}));
+  Tools.download(Tools.csv.file(weekCsv(),t('csvFile',{n:pad(w),y})));
   Tools.toast(t('csvSaved'));Tools.diag.log('csv saved');
 });
 $('btnPrint').addEventListener('click',()=>{Tools.diag.log('print');window.print();});

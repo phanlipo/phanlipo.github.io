@@ -1204,13 +1204,7 @@ $('urlForm').addEventListener('submit', async e => {
 });
 
 /* ================= Drag & drop, shared files, start ================= */
-view.addEventListener('dragover', e => { if (!cur && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); body.classList.add('drop'); } });
-view.addEventListener('dragleave', () => body.classList.remove('drop'));
-view.addEventListener('drop', e => { if (cur) return; e.preventDefault(); body.classList.remove('drop'); pickFiles(e.dataTransfer.files); });
-const dz = $('drop');
-dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('over'); });
-dz.addEventListener('dragleave', () => dz.classList.remove('over'));
-dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('over'); pickFiles(e.dataTransfer.files); });
+Tools.dropFiles(files => pickFiles(files), { zone: body, cls: 'drop', when: () => !cur });
 
 applyLook();
 renderSettings();

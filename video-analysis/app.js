@@ -183,6 +183,7 @@ function closeVideo() {
   $('fileIn').value = ''; $('camIn').value = '';
 }
 for (const id of ['fileIn', 'camIn']) $(id).addEventListener('change', e => { const f = e.target.files[0]; if (f) openVideo(f); });
+Tools.dropFiles(files => openVideo(files[0]), { replaces: () => !!file && Object.keys(A.points).length > 0 });
 $('closeVideo').addEventListener('click', async () => { if (await Tools.confirm(t('closeAsk'))) closeVideo(); });
 
 /* ---------- Frames ---------- */
@@ -625,20 +626,18 @@ $('model').addEventListener('change', () => { settings.model = $('model').value;
 new ResizeObserver(() => { if (file) { drawGraph(currentRows(), (() => { const r = computeFit(currentRows(), settings.qty, settings.model); return r && !r.error ? r : null; })()); drawOverlay(); } }).observe($('graph'));
 
 /* ---------- Export ---------- */
-function tableText(sep, withBom) {
+function tableRows() {
   // numbers follow the language (German: decimal comma) – for the CSV and for pasting into a spreadsheet
-  const rows = currentRows(), num = (v, d) => Number.isFinite(v) ? (isEn() ? v.toFixed(d) : v.toFixed(d).replace('.', ',')) : '';
-  const head = ['t (s)', `x (${unit('m')})`, `y (${unit('m')})`, `vx (${unit('m/s')})`, `vy (${unit('m/s')})`].join(sep);
+  const rows = currentRows(), num = Tools.csv.num;
+  const head = ['t (s)', `x (${unit('m')})`, `y (${unit('m')})`, `vx (${unit('m/s')})`, `vy (${unit('m/s')})`];
   const d = hasScale() ? 5 : 2;
-  const lines = rows.map(r => [num(r.t, 4), num(r.x, d), num(r.y, d), num(r.vx, d), num(r.vy, d)].join(sep));
-  return (withBom ? '﻿' : '') + [head, ...lines].join('\r\n') + '\r\n';
+  return [head, ...rows.map(r => [num(r.t, 4), num(r.x, d), num(r.y, d), num(r.vx, d), num(r.vy, d)])];
 }
 $('csv').addEventListener('click', () => {
-  const d = new Date(), p = n => String(n).padStart(2, '0');
-  Tools.download(new Blob([tableText(isEn() ? ',' : ';', true)], { type: 'text/csv;charset=utf-8' }), `${t('file')}-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}.csv`);
+  Tools.download(Tools.csv.file(tableRows(), `${t('file')}-${Tools.isoDate()}.csv`));
 });
 $('copy').addEventListener('click', async () => {
-  const ok = await Tools.copyText(tableText('\t', false));
+  const ok = await Tools.copyText(Tools.csv.text(tableRows(), { sep: '\t' }));
   Tools.toast(t(ok === false ? 'copyFail' : 'copyOk'));
 });
 $('clearPts').addEventListener('click', async () => {

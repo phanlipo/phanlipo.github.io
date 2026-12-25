@@ -179,7 +179,7 @@ test('microphone not allowed: message, file still possible', async ({ page }) =>
   await page.addInitScript(() => { navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('denied', 'NotAllowedError'); }; });
   await page.goto(URL_);
   await page.click('#btnRec');
-  await expect(page.locator('#recStatus')).toHaveText('Kein Zugriff aufs Mikrofon. Bitte in den Browser-Einstellungen erlauben – oder eine Audiodatei wählen.');
+  await expect(page.locator('#recStatus')).toHaveText('Kein Zugriff auf das Mikrofon. In den Website-Einstellungen des Browsers erlauben und nochmal versuchen. Du kannst stattdessen eine Audiodatei wählen.');
   await expect(page.locator('#recStatus')).toHaveClass(/err/);
   await expect(page.locator('#btnRec')).toHaveText('Aufnahme starten');
   await addVoiceFromFile(page, 'Datei');

@@ -394,15 +394,7 @@ $('mOpen').addEventListener('click', () => { Tools.menu.close(); fileIn.click();
 $('mClose').addEventListener('click', () => { Tools.menu.close(); closeTree(); Tools.toast(t('closed')); Tools.diag.log('closed'); });
 $('examples').addEventListener('click', e => { if (e.target.closest('[data-example]')) openExample(); });
 const dz = $('dropzone');
-dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('over'); });
-dz.addEventListener('dragleave', () => dz.classList.remove('over'));
-dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('over'); const f = e.dataTransfer.files[0]; if (f) openFile(f); });
-document.addEventListener('dragover', e => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
-document.addEventListener('drop', e => {
-  if (e.target.closest && e.target.closest('#dropzone')) return;
-  const f = e.dataTransfer && e.dataTransfer.files[0];
-  if (f) { e.preventDefault(); openFile(f); }
-});
+Tools.dropFiles(files => openFile(files[0]), { zone: dz });
 $('optKeep').checked = settings.keep;
 $('optKeep').addEventListener('change', e => {
   settings.keep = e.target.checked; save();

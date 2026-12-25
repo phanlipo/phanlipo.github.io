@@ -430,8 +430,7 @@ $('scripts').addEventListener('click',async e=>{
   Tools.menu.close();
 });
 $('btnOpen').addEventListener('click',()=>{const i=$('fileInput');i.value='';i.click();});
-$('fileInput').addEventListener('change',async()=>{
-  const f=$('fileInput').files[0];
+async function openFile(f){
   if(!f)return;
   Tools.diag.log('file chosen',{bytes:f.size,type:f.type||'?'});
   if(f.size>1048576){Tools.toast(t('tooBig'),4000);return;}
@@ -444,7 +443,9 @@ $('fileInput').addEventListener('change',async()=>{
   setCode(lang,text.replace(/\r\n?/g,'\n').slice(0,MAX_CODE),f.name.replace(/\.[A-Za-z0-9]+$/,'').slice(0,60));
   Tools.toast(t('opened',{name:f.name}));
   Tools.menu.close();
-});
+}
+$('fileInput').addEventListener('change',()=>openFile($('fileInput').files[0]));
+Tools.dropFiles(files=>openFile(files[0]));
 $('btnDownload').addEventListener('click',()=>{
   const text=code.value;
   if(!text.trim()){Tools.toast(t('emptyCode'));return;}

@@ -22,7 +22,7 @@
 <meta name="tool:storage" content="code-editor.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Jenf4pSZhvHUnDIExwBPmA3klzLA28wjALfzOwzcS84='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-X2ma+J5VEEiWjpeTj8Je9M8Pj/sriSdZjrK8BRqfprY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -318,7 +318,7 @@ body.wrap #hl,body.wrap #code{white-space:pre-wrap;overflow-wrap:anywhere}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 4b1d27097d1a</p>
+  <p class="footer-version">Version 1167fdb6d4e5</p>
   <!-- footer:end -->
 </footer>
 
@@ -989,14 +989,7 @@ $('fileInput').addEventListener('change',()=>{const l=[...$('fileInput').files];
 // picker that keeps the file linked instead
 $('drop').addEventListener('click',e=>{if(FSA.open&&e.target!==$('fileInput')){e.preventDefault();pickOpen();}});
 // Dropping files anywhere on the page
-const main=$('main');
-main.addEventListener('dragover',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files')){e.preventDefault();$('drop').classList.add('over');}});
-main.addEventListener('dragleave',e=>{if(!main.contains(e.relatedTarget))$('drop').classList.remove('over');});
-main.addEventListener('drop',e=>{
-  if(!e.dataTransfer||!e.dataTransfer.files.length)return;
-  e.preventDefault();$('drop').classList.remove('over');
-  openFiles([...e.dataTransfer.files]);
-});
+Tools.dropFiles(files=>openFiles(files),{zone:$('drop')});
 Tools.takeSharedFiles().then(async list=>{
   if(!list.length)return;
   Tools.diag.log('shared files received',list.length);

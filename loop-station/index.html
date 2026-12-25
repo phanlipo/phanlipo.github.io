@@ -21,7 +21,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can read the state, play and pause, mute tracks or turn them down and set tempo and metronome. It cannot record.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-3RDVrt/cnRxJraVG6pOw+EeO7m9RhZRWHuQ2eFVVtOI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pbQ99OH6OuLNzCBxSATY4ZNeHQgDLfu5AXByp9LM3bI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -243,7 +243,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:8px;display:flex;fle
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 2a2a99e370a6</p>
+  <p class="footer-version">Version c4b507beaeb8</p>
   <!-- footer:end -->
 </footer>
 
@@ -270,8 +270,7 @@ de:{
   latAuto:'Verzögerung automatisch ausgleichen ({n} ms)',latAutoUnknown:'Verzögerung automatisch ausgleichen',
   confirmClear:'Alle Spuren löschen? Das lässt sich nicht rückgängig machen.',cleared:'Alle Spuren gelöscht.',
   saved:'Gespeichert: {name}',shareTitle:'Loop',
-  'err.api':'Dieser Browser kann nicht auf das Mikrofon zugreifen.','err.denied':'Zugriff auf das Mikrofon wurde abgelehnt.',
-  'err.none':'Kein Mikrofon gefunden.','err.mic':'Mikrofon-Fehler: {m}','err.audio':'Dieser Browser kann keine Töne abspielen.',
+  'err.audio':'Dieser Browser kann keine Töne abspielen.',
   'err.worklet':'Dieser Browser kann nicht aufnehmen (AudioWorklet fehlt). Bitte einen aktuellen Browser verwenden.',
   'mcp.status':'Zustand gelesen','mcp.play':'abgespielt','mcp.stop':'angehalten','mcp.track':'Spur geändert','mcp.tempo':'Tempo eingestellt'
 },
@@ -297,8 +296,7 @@ en:{
   latAuto:'Make up for the delay automatically ({n} ms)',latAutoUnknown:'Make up for the delay automatically',
   confirmClear:'Delete all tracks? This cannot be undone.',cleared:'All tracks deleted.',
   saved:'Saved: {name}',shareTitle:'Loop',
-  'err.api':'This browser cannot access the microphone.','err.denied':'Access to the microphone was denied.',
-  'err.none':'No microphone found.','err.mic':'Microphone error: {m}','err.audio':'This browser cannot play sound.',
+  'err.audio':'This browser cannot play sound.',
   'err.worklet':'This browser cannot record (AudioWorklet missing). Please use an up-to-date browser.',
   'mcp.status':'state read','mcp.play':'playing','mcp.stop':'paused','mcp.track':'track changed','mcp.tempo':'tempo set'
 }});
@@ -340,19 +338,13 @@ const frameNow=()=>Math.round(ctx.currentTime*ctx.sampleRate);
 let mic=null,workletReady=false,inLatency=0,level=0;
 async function openMic(){
   if(mic)return;
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error(t('err.api'));
   const c=audio();if(!c)throw new Error(t('err.audio'));
   if(!c.audioWorklet||!window.AudioWorkletNode)throw new Error(t('err.worklet'));
   if(!workletReady){
     try{await c.audioWorklet.addModule('recorder.js');workletReady=true;Tools.diag.log('recorder loaded');}
     catch(e){Tools.diag.log('recorder failed',{error:String(e)});throw new Error(t('err.worklet'));}
   }
-  let stream;
-  try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:s.echo,noiseSuppression:false,autoGainControl:false},video:false});}
-  catch(e){
-    Tools.diag.log('microphone failed',{name:e.name,error:e.message});
-    throw new Error(e.name==='NotAllowedError'?t('err.denied'):e.name==='NotFoundError'?t('err.none'):t('err.mic',{m:e.message}));
-  }
+  const stream=await Tools.getMedia({audio:{echoCancellation:s.echo,noiseSuppression:false,autoGainControl:false},video:false});
   const src=c.createMediaStreamSource(stream);
   const node=new AudioWorkletNode(c,'loop-recorder',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1]});
   const mute=c.createGain();mute.gain.value=0;

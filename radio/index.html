@@ -24,7 +24,7 @@
 <meta name="referrer" content="no-referrer">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-evXDRuW8wqVIVC3xGFZfh3aaUa3WAUdzI2CJ0kUIC2I='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream: https:; connect-src 'self' https:; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-jEqn5CWs8xupRR2Rekydkse8zrCDekbcRj/VRmJu87c='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream: https:; connect-src 'self' https:; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -137,6 +137,7 @@ main>*{min-width:0}
     <li><em>Einschlaf-Timer</em>: stoppt das Radio nach der gewählten Zeit.</li>
     <li>Umbenennen und Löschen: Menü (☰) → <em>Sender verwalten</em>.</li>
     <li>Manche Sender starten erst nach 20 bis 30 Sekunden. Nicht erneut tippen, das beginnt die Wartezeit von vorn.</li>
+    <li>Am Computer kannst du eine M3U- oder PLS-Datei auch einfach auf die Seite ziehen.</li>
   </ul>
   <h3>Sender hinzufügen</h3>
   <ul>
@@ -156,6 +157,7 @@ main>*{min-width:0}
     <li><em>Sleep timer</em>: stops the radio after the chosen time.</li>
     <li>Rename and delete: menu (☰) → <em>Manage stations</em>.</li>
     <li>Some stations only start after 20 to 30 seconds. Do not tap again, that starts the wait from the beginning.</li>
+    <li>On a computer you can also just drag an M3U or PLS file onto the page.</li>
   </ul>
   <h3>Adding stations</h3>
   <ul>
@@ -186,7 +188,7 @@ main>*{min-width:0}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version a0eade7af382</p>
+  <p class="footer-version">Version d99bedd5a161</p>
   <!-- footer:end -->
 </footer>
 
@@ -514,11 +516,14 @@ $('addForm').addEventListener('submit',async e=>{
   finally{ $('btnAdd').disabled=false; }
 });
 $('btnFile').addEventListener('click',()=>$('fileIn').click());
-$('fileIn').addEventListener('change',async()=>{
-  const f=$('fileIn').files[0]; $('fileIn').value='';
+async function openFile(f,dropped){
   if(!f)return;
-  showAddError(f.size>1e6?'errEmpty':addAll(R.parsePlaylist(await f.text()),$('stName').value));
-});
+  const code=f.size>1e6?'errEmpty':addAll(R.parsePlaylist(await f.text()),dropped?'':$('stName').value);
+  // The form with the message may be closed in the menu
+  if(code&&dropped&&!$('addForm').getClientRects().length)Tools.toast(t(code),4000); else showAddError(code);
+}
+$('fileIn').addEventListener('change',()=>{ const f=$('fileIn').files[0]; $('fileIn').value=''; openFile(f); });
+Tools.dropFiles(files=>openFile(files[0],true),{zone:$('addForm')});
 $('btnAddOpen').addEventListener('click',()=>{ showAddError(null); Tools.menu.open('stUrl'); $('stUrl').focus(); });
 
 function renderSleep(){

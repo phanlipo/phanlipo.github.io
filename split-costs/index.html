@@ -22,7 +22,7 @@
 <meta name="tool:cloud" content="expenses: Abrechnung | Settlement (all)">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-J9UW38EJc9aNFyFkIoV8eoG/M/QFbZlOt1JF5V1YWlk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tysoyarvdaqlgpxkiixs.supabase.co wss://tysoyarvdaqlgpxkiixs.supabase.co; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-KxtBA7snVi0z+HBy18QErFiQLz6k3ZRV2oBP9Xbzo84='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tysoyarvdaqlgpxkiixs.supabase.co wss://tysoyarvdaqlgpxkiixs.supabase.co; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -235,7 +235,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version fc0c593f253e</p>
+  <p class="footer-version">Version 5f4f402fcedf</p>
   <!-- footer:end -->
 </footer>
 
@@ -584,9 +584,7 @@ $('currency').addEventListener('change',()=>{
 
 /* ---------- Menu actions ---------- */
 $('btnCsv').addEventListener('click',()=>{
-  const de=Tools.lang()==='de', sep=de?';':',';
-  const num=c=>(c/100).toFixed(2).replace('.',de?',':'.');
-  const cell=v=>{ const s=String(v); return s.includes(sep)||/["\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s; };
+  const num=c=>Tools.csv.num(c/100,2);
   const rows=[[t('csvDate'),t('csvTitle'),t('csvPayer'),`${t('csvAmount')} ${data.currency}`,...data.people.map(p=>p.name)]];
   for(const e of sortedEntries().reverse()){
     const sh=S.shares(e,data.people);
@@ -595,8 +593,7 @@ $('btnCsv').addEventListener('click',()=>{
   }
   const acc=S.accounts(data);
   rows.push(['',t('csvBal'),'','',...data.people.map(p=>num(acc[p.id].balance))]);
-  const text='﻿'+rows.map(r=>r.map(cell).join(sep)).join('\r\n')+'\r\n';
-  Tools.download(new File([text],`${t('csvName')}-${today()}.csv`,{type:'text/csv'}));
+  Tools.download(Tools.csv.file(rows,`${t('csvName')}-${today()}.csv`));
   Tools.diag.log('csv saved',{entries:data.entries.length,people:data.people.length});
   Tools.menu.close();
 });

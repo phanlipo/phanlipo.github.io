@@ -22,7 +22,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can play notes, play, pause or seek the loaded song, change its tempo and read details about it.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-48efwxLnXhfP7g4pIQVArkjMc3KQK3vh1aSTqkFJyPE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-L1v2qgNEL4V2MLnCr+6uVuouKDWVA7IIxvAXvfOewSw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -169,6 +169,7 @@ main{display:flex;flex-direction:column}
     <li>Mit <b>‹</b> und <b>›</b> unter dem Notenbereich die Oktaven wechseln. Im Querformat passen mehr Tasten auf den Bildschirm.</li>
     <li>Am Computer geht es auch mit der Tastatur: <span class="kbd">A</span> bis <span class="kbd">L</span> sind die weißen, <span class="kbd">W</span> <span class="kbd">E</span> <span class="kbd">T</span> <span class="kbd">Z</span> <span class="kbd">U</span> <span class="kbd">O</span> <span class="kbd">P</span> die schwarzen Tasten, die <span class="kbd">Leertaste</span> startet und stoppt das Stück.</li>
     <li>Was du spielst, steigt als Balken nach oben.</li>
+    <li>Am Computer kannst du eine MIDI-Datei auch einfach auf die Seite ziehen.</li>
   </ul>
   <h3>MIDI-Dateien</h3>
   <ul>
@@ -199,6 +200,7 @@ main{display:flex;flex-direction:column}
     <li>Use <b>‹</b> and <b>›</b> below the note area to change octaves. Landscape fits more keys on the screen.</li>
     <li>On a computer you can use the keyboard: <span class="kbd">A</span> to <span class="kbd">L</span> are the white keys, <span class="kbd">W</span> <span class="kbd">E</span> <span class="kbd">T</span> <span class="kbd">Y</span> <span class="kbd">U</span> <span class="kbd">O</span> <span class="kbd">P</span> the black keys, <span class="kbd">Space</span> starts and stops the song.</li>
     <li>What you play rises upwards as bars.</li>
+    <li>On a computer you can also just drag a MIDI file onto the page.</li>
   </ul>
   <h3>MIDI files</h3>
   <ul>
@@ -259,7 +261,7 @@ main{display:flex;flex-direction:column}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 2fe8420a3c10</p>
+  <p class="footer-version">Version cc045a971bd2</p>
   <!-- footer:end -->
 </footer>
 
@@ -710,6 +712,7 @@ function closeSong(){
 const fileInput=$('file');
 for(const id of ['btnOpen','btnOpen2'])$(id).addEventListener('click',()=>{unlock();fileInput.value='';fileInput.click();});
 fileInput.addEventListener('change',()=>openFile(fileInput.files[0]));
+Tools.dropFiles(files=>openFile(files[0]));
 document.addEventListener('click',e=>{const b=e.target.closest('[data-demo]');if(!b||!Object.hasOwn(DEMOS,b.dataset.demo))return;unlock();loadDemo(b.dataset.demo);});
 $('btnPlay').addEventListener('click',()=>{unlock();togglePlay();});
 $('btnRestart').addEventListener('click',()=>seek(0));

@@ -21,7 +21,7 @@
 <meta name="tool:shortcuts" content="gps: current-location: GPS-Fahrt | GPS trip; add: plus: Fahrt eintragen | Add trip">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-VuowvXqdwsAL2WRzLyFIQefRpBH9O+l5qgmG0vqt554='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-uP4cMis0Youkehryr0tDjbKWw8Pdhwk3KgkBYe5XqwI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -271,7 +271,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 49cc9ef47de1</p>
+  <p class="footer-version">Version f4ff06d09162</p>
   <!-- footer:end -->
 </footer>
 
@@ -295,7 +295,7 @@ Tools.i18n({
     vehName:'Name des Fahrzeugs (z. B. Kennzeichen)',vehOdo:'Aktueller km-Stand (leer lassen, wenn unbekannt)',vehRename:'Neuer Name',
     vehDeleted:'Fahrzeug entfernt',noVehicles:'Noch keine Fahrzeuge – ohne geht es auch.',
     rename:'Umbenennen: {name}',remove:'Entfernen: {name}',
-    csvHead:'Datum;Abfahrt;Ankunft;Fahrzeug;km-Stand Beginn;km-Stand Ende;km;Von;Nach;Zweck;Anlass;Notiz;Erfasst;Geändert',
+    csvHead:'Datum|Abfahrt|Ankunft|Fahrzeug|km-Stand Beginn|km-Stand Ende|km|Von|Nach|Zweck|Anlass|Notiz|Erfasst|Geändert',
     csvFile:'fahrtenbuch-{p}.csv',csvSaved:'CSV gespeichert',printTitle:'Fahrtenbuch',
     th:'Datum|Zeit|Fahrzeug|km-Stand|km|Von → Nach|Zweck, Anlass',printSum:'Gesamt {all} km · dienstlich {b} km · privat {p} km · Arbeitsweg {c} km',
     'mcp.add':'Fahrt eingetragen'},
@@ -322,7 +322,7 @@ Tools.i18n({
     vehName:'Name of the vehicle (e.g. number plate)',vehOdo:'Current odometer (leave empty if unknown)',vehRename:'New name',
     vehDeleted:'Vehicle removed',noVehicles:'No vehicles yet – it works without, too.',
     rename:'Rename: {name}',remove:'Remove: {name}',
-    csvHead:'Date,Departure,Arrival,Vehicle,Odometer start,Odometer end,km,From,To,Purpose,Reason,Note,Recorded,Changed',
+    csvHead:'Date|Departure|Arrival|Vehicle|Odometer start|Odometer end|km|From|To|Purpose|Reason|Note|Recorded|Changed',
     csvFile:'trip-log-{p}.csv',csvSaved:'CSV saved',printTitle:'Trip log',
     th:'Date|Time|Vehicle|Odometer|km|From → To|Purpose, reason',printSum:'Total {all} km · business {b} km · private {p} km · commute {c} km',
     'mcp.add':'trip added'}
@@ -719,16 +719,13 @@ $('btnDiscard').addEventListener('click',async()=>{
 /* ---------- export: CSV and print ---------- */
 const periodName=()=>{ const [a,b]=periodRange(settings.period); return settings.period==='all'?'alle':`${a}_${b}`; };
 function csv(){
-  const de=Tools.lang()==='de', sep=de?';':',';
-  const q=s=>{ s=String(s??''); return /["\n\r]/.test(s)||s.includes(sep)?'"'+s.replace(/"/g,'""')+'"':s; };
-  const n=x=>x==null?'':(de?String(x).replace('.',','):String(x));
-  const rows=[t('csvHead')];
-  for(const tr of filtered().reverse())rows.push([tr.date,tr.start,tr.end,vehName(tr.vehicle),n(tr.odoStart),n(tr.odoEnd),n(tr.km),
-    tr.from,tr.to,t('pu.'+tr.purpose),tr.reason,tr.note,tr.gps?t('gps'):t('manualSrc'),tr.edited?tr.edited.slice(0,10):''].map(q).join(sep));
-  return '﻿'+rows.join('\r\n')+'\r\n';
+  const rows=[t('csvHead').split('|')];
+  for(const tr of filtered().reverse())rows.push([tr.date,tr.start,tr.end,vehName(tr.vehicle),tr.odoStart,tr.odoEnd,tr.km,
+    tr.from,tr.to,t('pu.'+tr.purpose),tr.reason,tr.note,tr.gps?t('gps'):t('manualSrc'),tr.edited?Tools.isoDate(new Date(tr.edited)):'']);
+  return rows;
 }
 $('btnCsv').addEventListener('click',()=>{
-  Tools.download(new Blob([csv()],{type:'text/csv;charset=utf-8'}),t('csvFile',{p:periodName()}));
+  Tools.download(Tools.csv.file(csv(),t('csvFile',{p:periodName()})));
   Tools.toast(t('csvSaved')); log('csv saved');
 });
 function renderPrint(){

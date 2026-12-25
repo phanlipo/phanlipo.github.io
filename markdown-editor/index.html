@@ -22,7 +22,7 @@
 <meta name="tool:storage" content="markdown-editor.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-bQHkD0Y+DetjGTGZOLWHaqh8+zBMvJbeGg2OBhri0qw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-l7LEvtogUJPBEuT+hIGbHzwrXEu7ZdqpzvZvFURQcQw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -202,6 +202,7 @@ main{display:flex;flex-direction:column;gap:8px;padding:8px;padding-inline:max(8
     <li><b>Neue Datei</b> (oben) beginnt eine leere Datei; die bisherige bleibt erhalten.</li>
     <li>Im Menü ☰ liegen die <b>Dateien</b>: antippen zum Öffnen, daneben Teilen, Herunterladen und Löschen. Dort kannst du auch eine Datei vom Gerät <b>öffnen</b> (<code>.md</code> oder <code>.txt</code>).</li>
     <li><b>Direkt in der Datei speichern</b> (Chrome und Edge am Computer): Öffnest du eine Datei über <i>Datei öffnen …</i> oder <i>Öffnen mit</i>, bleibt sie mit der App verknüpft. Der Knopf oben (Diskette) bzw. <i>Strg+S</i> schreibt deine Änderungen dann in genau diese Datei zurück – statt eine Kopie herunterzuladen. Ein Punkt am Knopf zeigt ungespeicherte Änderungen. <i>Speichern unter …</i> im Menü legt eine neue Datei an einem Ort deiner Wahl an. Beim ersten Speichern fragt der Browser um Erlaubnis. Die Verknüpfung gilt, bis du die App schließt; der Text selbst bleibt wie immer im Browser gespeichert. Auf dem iPhone, in Firefox und Safari gibt es das nicht – dort lädt der Knopf die Datei herunter.</li>
+    <li>Am Computer kannst du eine Textdatei auch einfach auf die Seite ziehen.</li>
   </ul>
   <h3>Hinweise</h3>
   <ul>
@@ -229,6 +230,7 @@ main{display:flex;flex-direction:column;gap:8px;padding:8px;padding-inline:max(8
     <li><b>New file</b> (at the top) starts an empty file; the previous one is kept.</li>
     <li>The menu ☰ holds the <b>files</b>: tap one to open it, next to it share, download and delete. There you can also <b>open</b> a file from the device (<code>.md</code> or <code>.txt</code>).</li>
     <li><b>Save straight into the file</b> (Chrome and Edge on a computer): when you open a file with <i>Open file …</i> or <i>Open with</i>, it stays linked to the app. The button at the top (floppy disk) or <i>Ctrl+S</i> then writes your changes back into exactly that file – instead of downloading a copy. A dot on the button shows unsaved changes. <i>Save as …</i> in the menu creates a new file wherever you like. The browser asks for permission the first time you save. The link lasts until you close the app; the text itself stays saved in the browser as always. iPhone, Firefox and Safari do not offer this – there the button downloads the file.</li>
+    <li>On a computer you can also just drag a text file onto the page.</li>
   </ul>
   <h3>Notes</h3>
   <ul>
@@ -279,7 +281,7 @@ main{display:flex;flex-direction:column;gap:8px;padding:8px;padding-inline:max(8
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 4a56be58d3c3</p>
+  <p class="footer-version">Version 104a88039631</p>
   <!-- footer:end -->
 </footer>
 
@@ -759,7 +761,7 @@ view.addEventListener('paste',e=>{
   if(html){const clean=toHtml(toMd(sanitize(defang(html))));document.execCommand('insertHTML',false,clean);prepView();}
   else document.execCommand('insertText',false,cd.getData('text/plain'));
 });
-view.addEventListener('drop',e=>e.preventDefault());
+view.addEventListener('drop',e=>{if(!e.dataTransfer||!e.dataTransfer.files.length)e.preventDefault();});   // files: Tools.dropFiles
 try{document.execCommand('defaultParagraphSeparator',false,'p');}catch(_){}
 
 /* ---------- Text display: formatting in Markdown ---------- */
@@ -1035,6 +1037,7 @@ async function openFile(file){
     return f;
   }catch(e){Tools.diag.log('open failed',e);Tools.toast(e.message,4000);return null;}
 }
+Tools.dropFiles(files=>openFile(files[0]));
 $('btnOpen').addEventListener('click',()=>{
   if(FSA.open){Tools.menu.close();pickOpen();return;}
   const i=$('fileInput');i.value='';i.click();

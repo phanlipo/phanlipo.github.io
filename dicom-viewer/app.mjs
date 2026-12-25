@@ -674,11 +674,7 @@ $('btnOpen').addEventListener('click',pick);
 $('mOpen').addEventListener('click',pick);
 $('mClose').addEventListener('click',()=>{Tools.menu.close();closeAll();Tools.toast(t('closed'));Tools.diag.log('closed');});
 const dz=$('dropzone');
-dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('over');});
-dz.addEventListener('dragleave',()=>dz.classList.remove('over'));
-dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('over');openFiles(e.dataTransfer.files);});
-document.addEventListener('dragover',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files'))e.preventDefault();});
-document.addEventListener('drop',e=>{if(e.target.closest&&e.target.closest('#dropzone'))return;const f=e.dataTransfer&&e.dataTransfer.files;if(f&&f.length){e.preventDefault();openFiles(f);}});
+Tools.dropFiles(files=>openFiles(files),{zone:dz});
 
 $('optOverlay').checked=settings.overlay;
 $('optOverlay').addEventListener('change',e=>{settings.overlay=e.target.checked;save();renderOverlay();});

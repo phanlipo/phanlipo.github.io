@@ -1,6 +1,6 @@
 // Small shared helpers in assets/common.js: random numbers, ids, clamp, reduced motion, sharing and
 // downloading files, keeping the screen on (Tools.wakeLock). Tested on the template page.
-import { test, expect } from './helpers.mjs';
+import { test, expect, onDialog } from './helpers.mjs';
 
 test.beforeEach(async ({ page }) => { await page.goto('/template/'); });
 
@@ -286,4 +286,86 @@ test('Tools.vibrate: every vibration at least 30 ms, pauses and 0 unchanged; wit
   expect((await page.evaluate(() => Tools.diag.text())).match(/vibrate: refused/g)).toHaveLength(1);
   // No API (iPhone/Safari)
   expect(await page.evaluate(() => { delete Navigator.prototype.vibrate; return Tools.vibrate(50); })).toBe(false);
+});
+
+test('csv: separator and decimal sign follow the language, special cells are quoted, formulas do not run', async ({ page }) => {
+  const make = () => page.evaluate(async () => {
+    const f = Tools.csv.file([['a', 'b;c,d'], ['=1+2', -1.5], ['say "hi"', 'two\nlines'], ['-3,5', '-'], [null, 0]], 'x.csv');
+    const b = new Uint8Array(await f.arrayBuffer());
+    return { bom: [...b.slice(0, 3)], text: new TextDecoder().decode(b.slice(3)), name: f.name, type: f.type, num: Tools.csv.num(1234.5, 2) };
+  });
+  const de = await make();
+  expect(de).toMatchObject({ bom: [0xEF, 0xBB, 0xBF], name: 'x.csv', type: 'text/csv', num: '1234,50' });
+  expect(de.text).toBe(`a;"b;c,d"\r\n'=1+2;-1,5\r\n"say ""hi""";"two\nlines"\r\n-3,5;-\r\n;0\r\n`);
+  await page.evaluate(() => Tools.setLang('en'));
+  const en = await make();
+  expect(en.num).toBe('1234.50');
+  expect(en.text.split('\r\n').slice(0, 2)).toEqual(['a,"b;c,d"', "'=1+2,-1.5"]);
+});
+
+test.describe('dates in local time', () => {
+  test.use({ timezoneId: 'Pacific/Auckland' });
+  test('isoDate, isoStamp: the day on the device, not the one in UTC', async ({ page }) => {
+    // 20:30 UTC on the 14th is 08:30 on the 15th in Auckland (UTC+12 in June)
+    expect(await page.evaluate(() => { const d = new Date('2026-06-14T20:30:05Z'); return [Tools.isoDate(d), Tools.isoStamp(d)]; }))
+      .toEqual(['2026-06-15', '2026-06-15-08-30-05']);
+  });
+});
+
+test('getMedia: one clear message per reason, camera and microphone', async ({ page }) => {
+  const r = await page.evaluate(async () => {
+    const out = {};
+    for (const n of ['NotAllowedError', 'NotFoundError', 'NotReadableError', 'WeirdError']) {
+      navigator.mediaDevices.getUserMedia = async () => { throw new DOMException('x', n); };
+      for (const c of [{ video: true }, { audio: true }]) await Tools.getMedia(c).catch(e => { out[n + (c.video ? ' cam' : ' mic')] = [e.code, e.message]; });
+    }
+    return out;
+  });
+  expect(Object.values(r).map(x => x[0])).toEqual(['denied', 'denied', 'none', 'none', 'busy', 'busy', 'failed', 'failed']);
+  expect(r['NotAllowedError cam'][1]).toMatch(/^Kein Zugriff auf die Kamera\./);
+  expect(r['NotFoundError mic'][1]).toBe('Kein Mikrofon gefunden.');
+  expect(r['WeirdError cam'][1]).toContain('WeirdError');
+});
+
+test('dropFiles: anywhere on the page, pasting pictures, not behind a dialog, asks before replacing', async ({ page }) => {
+  await page.evaluate(() => {
+    window.got = []; window.busy = false; window.dirty = false;
+    const zone = document.createElement('div'); zone.id = 'zone';
+    const input = document.createElement('input'); input.id = 'field';
+    document.body.append(zone, input);
+    Tools.dropFiles((files, how) => window.got.push([how, ...files.map(f => f.name)]), { zone, paste: 'image', when: () => !window.busy, replaces: () => window.dirty });
+    window.fire = (type, names, target = document.body) => {
+      const dt = new DataTransfer();
+      for (const n of names) dt.items.add(new File(['x'], n, { type: n.endsWith('.png') ? 'image/png' : 'text/plain' }));
+      const e = type === 'paste' ? new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })
+        : new DragEvent(type, { dataTransfer: dt, bubbles: true, cancelable: true });
+      target.dispatchEvent(e);
+      return e.defaultPrevented;
+    };
+  });
+  const fire = (...a) => page.evaluate(([type, names, sel]) => window.fire(type, names, sel ? document.querySelector(sel) : undefined), a);
+  const got = () => page.evaluate(() => window.got.splice(0));
+  expect(await fire('dragover', ['a.txt'])).toBe(true);
+  await expect(page.locator('#zone')).toHaveClass(/over/);
+  expect(await fire('drop', ['a.txt', 'b.png'])).toBe(true);
+  await expect(page.locator('#zone')).not.toHaveClass(/over/);
+  expect(await got()).toEqual([['drop', 'a.txt', 'b.png']]);
+  await fire('paste', ['c.png']);
+  await fire('paste', ['c.txt']);
+  await fire('paste', ['d.png'], '#field');
+  expect(await got()).toEqual([['paste', 'c.png']]);
+  // Not now: the browser must still not leave the page for the file
+  await page.evaluate(() => { window.busy = true; });
+  expect(await fire('drop', ['a.txt'])).toBe(true);
+  await page.evaluate(() => { window.busy = false; const d = document.createElement('dialog'); d.id = 'dlg'; document.body.append(d); d.showModal(); });
+  await fire('drop', ['a.txt']);
+  await page.evaluate(() => { document.getElementById('dlg').close(); window.dirty = true; });
+  expect(await got()).toEqual([]);
+  const asked = [];
+  await onDialog(page, d => { asked.push(d.message()); return asked.length === 1 ? d.dismiss() : d.accept(); });
+  await fire('drop', ['no.txt']);
+  await expect.poll(() => asked.length).toBe(1);
+  await expect(page.locator('dialog.tools-ask')).toHaveCount(0);
+  await fire('drop', ['e.txt']);
+  await expect.poll(got).toEqual([['drop', 'e.txt']]);
 });

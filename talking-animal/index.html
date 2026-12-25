@@ -21,7 +21,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can choose the pet and the voice, play the last recording again and read the state.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-XAAcm8IBWn9Ie7zb9Pq2yAtNXoErPJLTTXPLmf4L0ps='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-F6u2is1NEkSjkAz/NSz/IjxLG+NK0npUU0ypo6AhWMA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -168,7 +168,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:8px;display:flex;fle
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version b525238d0e14</p>
+  <p class="footer-version">Version 6cb437dee64c</p>
   <!-- footer:end -->
 </footer>
 
@@ -184,8 +184,7 @@ de:{
   hintManual:'Tippe auf „Aufnehmen“ und sag etwas.',hintAuto:'Tippe auf „Zuhören starten“ und sag etwas.',
   starting:'Mikrofon wird eingeschaltet …',listening:'Ich höre zu … sag etwas!',recManual:'Aufnahme … tippe auf Stopp, wenn du fertig bist.',
   recAuto:'Ich höre zu …',playing:'{e}!',tooShort:'Das war zu kurz – nochmal!',tickle:'Hihi, das kitzelt!',
-  'err.api':'Dieser Browser kann nicht auf das Mikrofon zugreifen.','err.denied':'Zugriff auf das Mikrofon wurde abgelehnt.',
-  'err.none':'Kein Mikrofon gefunden.','err.mic':'Mikrofon-Fehler: {m}','err.audio':'Dieser Browser kann keine Töne erzeugen.',
+  'err.audio':'Dieser Browser kann keine Töne erzeugen.',
   'mcp.play':'nachgeplappert','mcp.options':'Tier/Stimme gewählt','mcp.status':'Zustand gelesen'
 },
 en:{
@@ -197,8 +196,7 @@ en:{
   hintManual:'Tap “Record” and say something.',hintAuto:'Tap “Start listening” and say something.',
   starting:'Switching on the microphone …',listening:'Listening … say something!',recManual:'Recording … tap Stop when you are done.',
   recAuto:'Listening …',playing:'{e}!',tooShort:'That was too short – try again!',tickle:'Hehe, that tickles!',
-  'err.api':'This browser cannot access the microphone.','err.denied':'Access to the microphone was denied.',
-  'err.none':'No microphone found.','err.mic':'Microphone error: {m}','err.audio':'This browser cannot play generated sounds.',
+  'err.audio':'This browser cannot play generated sounds.',
   'mcp.play':'talked back','mcp.options':'pet/voice chosen','mcp.status':'state read'
 }});
 const {$,t}=Tools;
@@ -313,15 +311,9 @@ let chunks=[],recLen=0,preRoll=[],voiceFor=0,silentFor=0,voiced=0,floor=.005,qui
 let last=null,lastEffect=null,lastOut=null,playing=null,playToken=0;
 
 async function startMic(){
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error(t('err.api'));
   const c=audio();if(!c)throw new Error(t('err.audio'));
   unlock();
-  let stream;
-  try{stream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});}
-  catch(e){
-    Tools.diag.log('microphone failed',{name:e.name,error:e.message});
-    throw new Error(e.name==='NotAllowedError'?t('err.denied'):e.name==='NotFoundError'?t('err.none'):t('err.mic',{m:e.message}));
-  }
+  const stream=await Tools.getMedia({audio:true,video:false});
   // ScriptProcessor: simple and available everywhere (also older iPhones); 2048 samples ≈ 43 ms
   const src=c.createMediaStreamSource(stream),proc=c.createScriptProcessor(2048,1,1),mute=c.createGain();
   mute.gain.value=0;src.connect(proc);proc.connect(mute);mute.connect(c.destination);

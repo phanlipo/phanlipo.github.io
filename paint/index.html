@@ -22,7 +22,7 @@
 <meta name="tool:share-target" content="image/*, .jpg, .jpeg, .png, .webp, .gif, .heic, .heif">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ni1ICC9yoxM0iqEiKxKK8laURp0n6wYt0Nf0DCewV5Y='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-emO/GdUR4ThIG5FIG5H8Affd4fNrHTtdvqqfDj7hMUQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -61,8 +61,9 @@ main{display:flex;flex-direction:column}
 <header>
   <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Malen</span></h1>
   <div class="stage-actions">
+    <button type="button" class="head-btn" id="btnUndo" aria-label="Rückgängig" title="Rückgängig" data-i18n-attr="aria-label:undo; title:undo" disabled><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrow-back-up"/></svg></button>
+    <button type="button" class="head-btn" id="btnRedo" aria-label="Wiederholen" title="Wiederholen" data-i18n-attr="aria-label:redo; title:redo" disabled><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrow-forward-up"/></svg></button>
     <button type="button" class="head-btn" id="btnShare" aria-label="Bild teilen" title="Bild teilen" data-i18n-attr="aria-label:share; title:share" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#share"/></svg></button>
-    <button type="button" class="head-btn" id="btnImage" aria-label="Bild einfügen" title="Bild einfügen" data-i18n-attr="aria-label:img.insert; title:img.insert"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#photo-plus"/></svg></button>
     <button type="button" class="head-btn" id="btnSave" aria-label="Als Bild speichern" title="Als Bild speichern" data-i18n-attr="aria-label:save; title:save"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg></button>
   </div>
 </header>
@@ -89,6 +90,10 @@ main{display:flex;flex-direction:column}
     </div>
   </section>
 </main>
+
+<div class="menu-list" data-menu>
+  <button type="button" id="btnImage"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#photo-plus"/></svg><span data-i18n="img.insert">Bild einfügen</span></button>
+</div>
 
 <details class="card" data-menu data-menu-page data-icon="palette" id="colorsPage">
   <summary data-i18n="own.h">Eigene Farben</summary>
@@ -134,8 +139,9 @@ main{display:flex;flex-direction:column}
     <li><b>Werkzeug</b> wählen: <b>Stift</b> (dünn), <b>Pinsel</b> (dick), <b>Marker</b> (breit und durchscheinend) oder <b>Spray</b> (sprüht, solange der Finger liegt – je länger, desto dichter).</li>
     <li><b>Farbtopf</b>: Antippen füllt die ganze Fläche in der gewählten Farbe – bis zu den gemalten Linien oder bis zum Rand der Leinwand. Ist eine Form nicht ganz geschlossen, läuft die Farbe durch die Lücke hinaus.</li>
     <li><b>Radierer</b> malt weiß und entfernt so, was darunter ist. Wer danach eine Farbe antippt, malt wieder mit dem letzten Werkzeug.</li>
-    <li><b>Bild einfügen</b> (Bild-Knopf oben rechts): Ein Foto oder Bild wird auf die Leinwand gelegt – so groß, dass es ganz zu sehen ist, der Rest bleibt weiß. Danach lässt es sich mit allen Werkzeugen bemalen; der Farbtopf füllt dabei ähnlich gefärbte Flächen des Fotos. Am Computer geht das auch mit Strg+V (kopiertes Bild) oder durch Hineinziehen. Das Bild ersetzt die bisherige Leinwand (nach Rückfrage). JPG, PNG, WebP, GIF und HEIC (iPhone) werden gelesen. Das Bild bleibt auf dem Gerät, nichts wird hochgeladen.</li>
+    <li><b>Bild einfügen</b> (im Menü ☰): Ein Foto oder Bild wird auf die Leinwand gelegt – so groß, dass es ganz zu sehen ist, der Rest bleibt weiß. Danach lässt es sich mit allen Werkzeugen bemalen; der Farbtopf füllt dabei ähnlich gefärbte Flächen des Fotos. Am Computer geht das auch mit Strg+V (kopiertes Bild) oder durch Hineinziehen. Das Bild ersetzt die bisherige Leinwand (nach Rückfrage). JPG, PNG, WebP, GIF und HEIC (iPhone) werden gelesen. Das Bild bleibt auf dem Gerät, nichts wird hochgeladen.</li>
     <li>Der <b>Radierer</b> malt auch auf einem Foto weiß – er stellt das Foto nicht wieder her.</li>
+    <li><b>Rückgängig</b> und <b>Wiederholen</b> (Pfeile oben, am Computer auch Strg+Z und Strg+Y) nehmen Striche, Füllungen, eingefügte Bilder und das Leeren der Leinwand zurück. Wie viele Schritte gehen, hängt von der Größe des Bildes ab; nach dem Schließen der App beginnt das neu.</li>
     <li><b>Papierkorb</b> leert die ganze Leinwand (nach Rückfrage).</li>
     <li><b>Als Bild speichern</b> (Pfeil nach unten, oben rechts) lädt das Bild als PNG-Datei herunter – so groß, wie es auf dem Bildschirm entsteht. <b>Teilen</b> (nur auf Geräten, die Dateien teilen können, z. B. Handy) schickt es an eine andere App oder legt es in der Galerie bzw. in „Fotos“ ab.</li>
     <li>Das Bild bleibt nach dem Schließen erhalten und wird nur in diesem Browser gespeichert (große Bilder wie Fotos als JPG, damit sie in den Speicher passen). Beim Drehen des Handys geht nichts verloren: Passt das Bild nicht ganz auf den Bildschirm, wird es verkleinert ganz gezeigt – zurückgedreht ist es wieder groß.</li>
@@ -150,8 +156,9 @@ main{display:flex;flex-direction:column}
     <li>Pick a <b>tool</b>: <b>pencil</b> (thin), <b>brush</b> (thick), <b>marker</b> (wide and see-through) or <b>spray</b> (sprays while your finger rests – the longer, the denser).</li>
     <li><b>Paint bucket</b>: a tap fills the whole area in the chosen colour – up to the painted lines or the edge of the canvas. If a shape is not quite closed, the paint runs out through the gap.</li>
     <li>The <b>eraser</b> paints white and so removes what is underneath. Tapping a colour afterwards switches back to the last tool.</li>
-    <li><b>Insert picture</b> (picture button, top right): a photo or image is laid onto the canvas – as large as fits whole, the rest stays white. Then paint on it with every tool; the paint bucket fills similarly coloured areas of the photo. On a computer you can also press Ctrl+V (copied image) or drag it in. The picture replaces the current canvas (after asking). JPG, PNG, WebP, GIF and HEIC (iPhone) can be read. The picture stays on the device, nothing is uploaded.</li>
+    <li><b>Insert picture</b> (in the menu ☰): a photo or image is laid onto the canvas – as large as fits whole, the rest stays white. Then paint on it with every tool; the paint bucket fills similarly coloured areas of the photo. On a computer you can also press Ctrl+V (copied image) or drag it in. The picture replaces the current canvas (after asking). JPG, PNG, WebP, GIF and HEIC (iPhone) can be read. The picture stays on the device, nothing is uploaded.</li>
     <li>On a photo, too, the <b>eraser</b> paints white – it does not bring back the photo.</li>
+    <li><b>Undo</b> and <b>Redo</b> (arrows at the top, on a computer also Ctrl+Z and Ctrl+Y) take back strokes, fills, inserted pictures and clearing the canvas. How many steps are kept depends on the size of the picture; closing the app starts afresh.</li>
     <li>The <b>bin</b> clears the whole canvas (after asking).</li>
     <li><b>Save as image</b> (down arrow, top right) downloads the picture as a PNG file – at the size it is painted on screen. <b>Share</b> (only on devices that can share files, e.g. phones) sends it to another app or saves it to the gallery or Photos.</li>
     <li>The picture is kept after closing and stored only in this browser (large pictures such as photos as JPG so they fit into the storage). Rotating the phone loses nothing: if the picture does not fit the screen, it is shown whole and smaller – turn back and it is full size again.</li>
@@ -195,7 +202,7 @@ main{display:flex;flex-direction:column}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 26744b31c803</p>
+  <p class="footer-version">Version e14b77eab6a2</p>
   <!-- footer:end -->
 </footer>
 
@@ -212,7 +219,7 @@ Tools.i18n({
     'c.black':'Schwarz','c.red':'Rot','c.yellow':'Gelb','c.green':'Grün','c.blue':'Blau','c.purple':'Lila',
     confirmReset:'Ganze Leinwand leeren?',cleared:'Leinwand geleert',saveFail:'Bild zu groß zum Speichern – es bleibt nur bis zum Schließen.',
     'mcp.select':'Werkzeug gewählt',saved:'Bild gespeichert',fileName:'malen',fileFail:'Bild konnte nicht erstellt werden.',shareFail:'Teilen hat nicht geklappt.'},
-  en:{title:'Paint',bar:'Colours and tools',color:'Colour',tool:'Tool',canvas:'Canvas',reset:'Clear canvas',
+  en:{title:'Paint',undo:'Undo',redo:'Redo',bar:'Colours and tools',color:'Colour',tool:'Tool',canvas:'Canvas',reset:'Clear canvas',
     't.pencil':'Pencil','t.brush':'Brush','t.marker':'Marker','t.spray':'Spray','t.fill':'Paint bucket','t.eraser':'Eraser',
     'img.insert':'Insert picture','img.replace':'Insert the picture? It replaces the current canvas.','img.fail':'The picture could not be opened.',
     'img.heicFail':'The HEIC photo could not be opened. Tip: on the iPhone choose Settings › Camera › Formats “Most Compatible”.','img.heic':'Loading HEIC decoder …',
@@ -323,8 +330,9 @@ Tools.$('ownList').addEventListener('click',e=>{
 document.querySelectorAll('[data-tool]').forEach(b=>b.addEventListener('click',()=>setTool(b.dataset.tool)));
 Tools.$('btnReset').addEventListener('click',async ()=>{
   if(!await Tools.confirm(t('confirmReset'), { action: 'reset' }))return;
-  ctx.fillStyle=WHITE;ctx.fillRect(0,0,paper.width,paper.height);
-  strokes=0;Tools.remove(LS_IMG);saveFailed=false;
+  if(strokes)record(null);
+  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=WHITE;ctx.fillRect(0,0,paper.width,paper.height);
+  strokes=0;clearTimeout(saveTimer);saveTimer=0;Tools.remove(LS_IMG);saveFailed=false;
   fit();// an empty canvas takes the current screen size again
   Tools.diag.log('canvas cleared');
   Tools.toast(t('cleared'));
@@ -372,12 +380,61 @@ function size(w,h,keep){
   Tools.diag.log('surface',{w:W,h:H,dpr});
 }
 let view={w:0,h:0,k:1};
+
+// ---------- Undo ----------
+// A step holds only the changed part of the picture as it was before (x, y, canvas in bitmap pixels) –
+// or the whole picture with its size, when that may change (clearing, inserting). Undo swaps it with the
+// current part, which then is the step for redo. The picture only ever grows to the right and down, so
+// the positions stay valid.
+const MAX_STEPS=60,MAX_STEP_PX=24e6;// about 96 MB: many strokes, but only a few full pictures on big screens
+let undos=[],redos=[];
+const before=document.createElement('canvas');// the picture at the start of the current stroke
+function copyOf(src,x,y,w,h,c=document.createElement('canvas')){
+  c.width=w;c.height=h;c.getContext('2d').drawImage(src,x,y,w,h,0,0,w,h);
+  return c;
+}
+const freeSteps=list=>{for(const s of list)s.c.width=s.c.height=0;};
+/** Adds a step. box {x0,y0,x1,y1} = part changed since `before` was taken, null = whole picture as it is now */
+function record(box){
+  let s;
+  if(box){
+    const x=Math.max(0,Math.floor(box.x0)),y=Math.max(0,Math.floor(box.y0));
+    const w=Math.min(paper.width,Math.ceil(box.x1))-x,h=Math.min(paper.height,Math.ceil(box.y1))-y;
+    if(w<=0||h<=0)return;
+    s={x,y,c:copyOf(before,x,y,w,h),strokes};
+  }else s={full:true,W,H,c:copyOf(paper,0,0,paper.width,paper.height),strokes};
+  undos.push(s);
+  freeSteps(redos);redos=[];
+  let px=0,keep=0;
+  for(let i=undos.length-1;i>=0;i--){px+=undos[i].c.width*undos[i].c.height;if(keep&&(px>MAX_STEP_PX||keep>=MAX_STEPS))break;keep++;}
+  freeSteps(undos.splice(0,undos.length-keep));
+  renderUndo();
+}
+function step(from,to){
+  if(cur||inserting||!from.length)return;
+  const s=from.pop();
+  to.push(s.full?{full:true,W,H,c:copyOf(paper,0,0,paper.width,paper.height),strokes}
+    :{x:s.x,y:s.y,c:copyOf(paper,s.x,s.y,s.c.width,s.c.height),strokes});
+  if(s.full)size(s.W,s.H,false);
+  ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(s.c,s.x||0,s.y||0);
+  strokes=s.strokes;
+  freeSteps([s]);
+  fit();
+  if(strokes)scheduleSave();else{clearTimeout(saveTimer);saveTimer=0;Tools.remove(LS_IMG);}
+  renderUndo();
+}
+function renderUndo(){Tools.$('btnUndo').disabled=!undos.length;Tools.$('btnRedo').disabled=!redos.length;}
+Tools.$('btnUndo').addEventListener('click',()=>step(undos,redos));
+Tools.$('btnRedo').addEventListener('click',()=>step(redos,undos));
+Tools.undoKeys({undo:Tools.$('btnUndo'),redo:Tools.$('btnRedo')});
+
 function fit(){
   const ww=Math.floor(wrap.clientWidth),wh=Math.floor(wrap.clientHeight);
   if(!ww||!wh)return;
   // Empty canvas: always exactly the visible area. A picture only grows (white) where it fits
   // in both directions – never wider than it is, which would shrink it on the screen.
-  if(!strokes||!W||!H)size(ww,wh,false);
+  // (an emptied canvas keeps its size while strokes can still be brought back)
+  if((!strokes&&!redos.length)||!W||!H)size(ww,wh,false);
   else if(ww>=W&&wh>=H)size(ww,wh,true);
   const k=Math.min(1,ww/W,wh/H),cw=W*k,ch=H*k;
   for(const c of [paper,layer]){
@@ -386,6 +443,8 @@ function fit(){
   }
   if(k!==view.k||ww!==view.w||wh!==view.h){view={w:ww,h:wh,k};if(k<1)Tools.diag.log('view scaled',{w:ww,h:wh,k:Math.round(k*100)/100});}
 }
+let saveTimer=0,inserting=false;
+let cur=null;// the stroke being drawn: {id, tool, color, x, y, raf, box}
 fit();
 if('ResizeObserver' in window)new ResizeObserver(fit).observe(wrap);else window.addEventListener('resize',fit);
 
@@ -409,7 +468,6 @@ if(saved&&typeof saved.png==='string'&&/^data:image\/(png|jpeg)[;,]/.test(saved.
 }else done();
 });
 
-let saveTimer=0;
 function scheduleSave(){
   clearTimeout(saveTimer);
   saveTimer=setTimeout(()=>{saveTimer=0;savePicture();},400);
@@ -441,9 +499,8 @@ async function decodeImage(f){
   try{img.src=url;await img.decode();return {src:img,heic:false,url};}
   catch(e){URL.revokeObjectURL(url);throw e;}
 }
-let inserting=false;
 async function insertImage(f,{ask=true}={}){
-  if(!f||inserting)return;
+  if(!f||inserting||cur)return;
   if(ask&&strokes&&!await Tools.confirm(t('img.replace'),{action:'replace'}))return;
   inserting=true;
   let heic=false,im=null;
@@ -453,6 +510,7 @@ async function insertImage(f,{ask=true}={}){
     im=await decodeImage(f);
     const iw=im.src.width||im.src.naturalWidth,ih=im.src.height||im.src.naturalHeight;
     if(!iw||!ih)throw new Error('empty image');
+    if(strokes)record(null);
     strokes=0;W=H=0;fit();// fresh canvas of the visible size
     const k=Math.min(paper.width/iw,paper.height/ih),dw=iw*k,dh=ih*k;
     ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=WHITE;ctx.fillRect(0,0,paper.width,paper.height);
@@ -470,20 +528,9 @@ async function insertImage(f,{ask=true}={}){
   }
 }
 const imgPick=Tools.$('imgPick');
-Tools.$('btnImage').addEventListener('click',()=>{imgPick.value='';imgPick.click();});
+Tools.$('btnImage').addEventListener('click',()=>{Tools.menu.close();imgPick.value='';imgPick.click();});
 imgPick.addEventListener('change',()=>insertImage(imgPick.files[0]));
-const imageOf=list=>[...(list||[])].find(f=>/^image\//.test(f.type)||/\.(heic|heif)$/i.test(f.name));
-document.addEventListener('paste',e=>{
-  if(e.target.closest&&e.target.closest('input,textarea,[contenteditable]'))return;
-  const f=imageOf(e.clipboardData&&e.clipboardData.files);
-  if(f){e.preventDefault();insertImage(f);}
-});
-document.addEventListener('dragover',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files'))e.preventDefault();});
-document.addEventListener('drop',e=>{
-  if(!e.dataTransfer||!e.dataTransfer.files.length)return;
-  e.preventDefault();
-  insertImage(imageOf(e.dataTransfer.files));
-});
+Tools.dropFiles(files=>insertImage(files[0]),{paste:'image'});
 // A picture shared to (or opened with) the installed app: after the saved picture, which it then replaces
 Tools.takeSharedFile().then(async f=>{
   await restored;
@@ -491,7 +538,6 @@ Tools.takeSharedFile().then(async f=>{
 });
 
 // ---------- Drawing ----------
-let cur=null;// {id, tool, color, x, y, raf}
 // Pointer position in bitmap pixels (the canvas may be shown scaled down)
 function pos(e){const r=paper.getBoundingClientRect();return {x:(e.clientX-r.left)*paper.width/r.width,y:(e.clientY-r.top)*paper.height/r.height};}
 function lineCtx(c,tool,color){
@@ -523,17 +569,17 @@ function spray(){
 function sprayLoop(){if(!cur)return;spray();cur.raf=requestAnimationFrame(sprayLoop);}
 
 // Paint bucket: fills the connected area of (about) the tapped colour, bounded by painted
-// shapes and the canvas edge. Returns the number of filled pixels.
+// shapes and the canvas edge. Returns the number of filled pixels and the part of the picture they are in.
 const FILL_TOL=48;// max. difference per colour channel that still counts as the same area
 function floodFill(px,py,hex){
   const w=paper.width,h=paper.height,x0=Math.floor(px),y0=Math.floor(py);
-  if(x0<0||y0<0||x0>=w||y0>=h)return 0;
+  if(x0<0||y0<0||x0>=w||y0>=h)return {n:0};
   ctx.setTransform(1,0,0,1,0,0);
   const img=ctx.getImageData(0,0,w,h),d=img.data;
   const fr=parseInt(hex.slice(1,3),16),fg=parseInt(hex.slice(3,5),16),fb=parseInt(hex.slice(5,7),16);
   const s=(y0*w+x0)*4,sr=d[s],sg=d[s+1],sb=d[s+2];
   // Already this colour: nothing to do
-  if(Math.abs(sr-fr)<=2&&Math.abs(sg-fg)<=2&&Math.abs(sb-fb)<=2)return 0;
+  if(Math.abs(sr-fr)<=2&&Math.abs(sg-fg)<=2&&Math.abs(sb-fb)<=2)return {n:0};
   const mask=new Uint8Array(w*h);
   const match=i=>!mask[i]&&Math.abs(d[i*4]-sr)<=FILL_TOL&&Math.abs(d[i*4+1]-sg)<=FILL_TOL&&Math.abs(d[i*4+2]-sb)<=FILL_TOL;
   // Scanline fill: fill a whole row segment, then look for new segments above and below
@@ -551,28 +597,36 @@ function floodFill(px,py,hex){
     }
   }
   // Also colour the 1-pixel seam next to the area (smoothed line edges), so no light halo stays
-  let n=0;
+  let n=0;const box={x0:w,y0:h,x1:0,y1:0};
   for(let y=0;y<h;y++)for(let x=0;x<w;x++){
     const i=y*w+x;
     if(!(mask[i]||(x>0&&mask[i-1])||(x<w-1&&mask[i+1])||(y>0&&mask[i-w])||(y<h-1&&mask[i+w])))continue;
     const j=i*4;d[j]=fr;d[j+1]=fg;d[j+2]=fb;d[j+3]=255;if(mask[i])n++;
+    if(x<box.x0)box.x0=x;if(x>=box.x1)box.x1=x+1;if(y<box.y0)box.y0=y;if(y>=box.y1)box.y1=y+1;
   }
   ctx.putImageData(img,0,0);
-  return n;
+  return {n,box};
 }
 
+// The part of the picture the stroke touches (for undo)
+function touch(p){
+  const b=cur.box,r=(cur.tool==='spray'?TOOLS.spray.r:TOOLS[cur.tool].w/2)*dpr+3;
+  b.x0=Math.min(b.x0,p.x-r);b.y0=Math.min(b.y0,p.y-r);b.x1=Math.max(b.x1,p.x+r);b.y1=Math.max(b.y1,p.y+r);
+}
 paper.addEventListener('pointerdown',e=>{
-  if(cur||(e.pointerType==='mouse'&&e.button!==0))return;
+  if(cur||inserting||(e.pointerType==='mouse'&&e.button!==0))return;
   e.preventDefault();
   try{paper.setPointerCapture(e.pointerId);}catch(_){}
   const p=pos(e);
+  copyOf(paper,0,0,paper.width,paper.height,before);
   if(S.tool==='fill'){
-    const t0=performance.now(),n=floodFill(p.x,p.y,colorValue(S.color));
+    const t0=performance.now(),{n,box}=floodFill(p.x,p.y,colorValue(S.color));
     Tools.diag.log('fill',{px:n,ms:Math.round(performance.now()-t0)});
-    if(n){strokes++;scheduleSave();}
+    if(n){record(box);strokes++;scheduleSave();}
     return;
   }
-  cur={id:e.pointerId,tool:S.tool,color:colorValue(S.color),x:p.x,y:p.y,raf:0};
+  cur={id:e.pointerId,tool:S.tool,color:colorValue(S.color),x:p.x,y:p.y,raf:0,box:{x0:p.x,y0:p.y,x1:p.x,y1:p.y}};
+  touch(p);
   if(cur.tool==='spray'){spray();cur.raf=requestAnimationFrame(sprayLoop);}
   else dot(p);
 });
@@ -580,7 +634,7 @@ paper.addEventListener('pointermove',e=>{
   if(!cur||e.pointerId!==cur.id)return;
   const evs=e.getCoalescedEvents?e.getCoalescedEvents():[];
   for(const ev of (evs.length?evs:[e])){
-    const p=pos(ev);
+    const p=pos(ev);touch(p);
     if(cur.tool==='spray'){cur.x=p.x;cur.y=p.y;spray();}else seg(p);
   }
 });
@@ -592,6 +646,7 @@ function end(e){
     ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=.45;ctx.drawImage(layer,0,0);ctx.globalAlpha=1;
     lctx.setTransform(1,0,0,1,0,0);lctx.clearRect(0,0,layer.width,layer.height);
   }
+  record(cur.box);
   cur=null;strokes++;
   scheduleSave();
 }
@@ -610,7 +665,7 @@ function painted(){
   }
   return all?Math.round(n/all*1000)/10:0;
 }
-Tools.diag.info(()=>({tool:S.tool,color:S.color,surface:`${W}x${H}`,dpr,strokes,saveFailed,savedAs,share:canShareFiles,heic:Heic.info()}));
+Tools.diag.info(()=>({tool:S.tool,color:S.color,surface:`${W}x${H}`,dpr,strokes,undo:undos.length,redo:redos.length,saveFailed,savedAs,share:canShareFiles,heic:Heic.info()}));
 
 const toolEnum=Object.keys(TOOLS),colorList=()=>[...Object.keys(COLORS),...own];
 const state=()=>({tool:S.tool,color:S.color,width:W,height:H});

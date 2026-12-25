@@ -23,7 +23,7 @@
 <meta name="tool:shortcuts" content="start: player-play: Kommen | Clock in; break: coffee: Pause | Break; end: player-stop: Gehen | Clock out">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-fcNTCAXkqrlBet1SP8/ZtkhYEX4Vu63fLHQVQI4Tu1A='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-irU/9l9HKs/Nfy2wuLUrob1zq7VuXAqNYLp3itkbz9E='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -400,7 +400,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version d8ccc934d52a</p>
+  <p class="footer-version">Version ad728848874c</p>
   <!-- footer:end -->
 </footer>
 
@@ -430,7 +430,7 @@ Tools.i18n({
     yearDlg:'Urlaub und Übertrag {y}',yErrDays:'Urlaubstage als Zahl eintragen, halbe Tage sind möglich.',yErrTime:'Saldo als Stunden:Minuten eintragen, z. B. 12:30 oder -3:30.',
     'f.carry':'Saldo aus dem Vorjahr','f.diff':'Saldo in diesem Jahr','f.vac':'Urlaubsanspruch','f.vacCarry':'Resturlaub aus dem Vorjahr','f.vacUsed':'Urlaub genommen','f.vacPlan':'Urlaub geplant','f.sick':'Krank','f.child':'Kind krank','f.paid':'Bezahlt frei','f.training':'Schulung','f.flex':'Überstunden abgebaut','f.unpaid':'Unbezahlt frei','f.worked':'Tage mit Arbeit','f.mobile':'davon mobil','f.missing':'Tage ohne Eintrag',
     thMonth:'Monat',thAct:'Ist',thTarget:'Soll',thBal:'Saldo',thBar:'Saldo als Balken',
-    csvHead:'Datum;Wochentag;Art;Beginn;Ende;Pause (min);Arbeitszeit (h);Angerechnet (h);Soll (h);Saldo (h);Mobil;Feiertag;Notiz',yes:'ja',csvFile:'stundenzettel-{p}.csv',csvSaved:'CSV gespeichert',
+    csvHead:'Datum|Wochentag|Art|Beginn|Ende|Pause (min)|Arbeitszeit (h)|Angerechnet (h)|Soll (h)|Saldo (h)|Mobil|Feiertag|Notiz',yes:'ja',csvFile:'stundenzettel-{p}.csv',csvSaved:'CSV gespeichert',
     prTitle:'Stundenzettel {m}',prHead:'Datum|Art|Beginn|Ende|Pause|Arbeit|Angerechnet|Soll|Saldo|Notiz',prSum:'Summe',prMe:'Datum, Unterschrift',prBoss:'Datum, Unterschrift Arbeitgeber',prNote:'Gezählt sind fertige Tage bis {d}. Saldo gesamt mit Übertrag: {b}.',
     'mcp.record':'Tag eingetragen'},
   en:{title:'Timesheet',sub:'Your own working hours and breaks',tabs:'Sections',tabToday:'Today',tabMonth:'Month',tabYear:'Year',close:'Close',
@@ -457,7 +457,7 @@ Tools.i18n({
     monthsH:'Months',yearEdit:'Vacation days and carry-over',yearDlg:'Vacation and carry-over {y}',yVac:'Vacation days per year',yVacCarry:'Vacation left from the year before',yCarry:'Balance from the year before (e.g. 12:30 or -3:30)',yHint:'The app works out empty fields from the year before (suggested in grey).',days:'days',yErrDays:'Enter vacation days as a number, half days are possible.',yErrTime:'Enter the balance as hours:minutes, e.g. 12:30 or -3:30.',
     'f.carry':'Balance from the year before','f.diff':'Balance this year','f.vac':'Vacation days per year','f.vacCarry':'Vacation left from the year before','f.vacUsed':'Vacation taken','f.vacPlan':'Vacation planned','f.sick':'Sick','f.child':'Child sick','f.paid':'Paid leave','f.training':'Training','f.flex':'Time off for overtime','f.unpaid':'Unpaid leave','f.worked':'Days with work','f.mobile':'of these remote','f.missing':'Days without entry',
     thMonth:'Month',thAct:'Actual',thTarget:'Planned',thBal:'Balance',thBar:'Balance as a bar',
-    csvHead:'Date,Weekday,Kind,Start,End,Break (min),Work (h),Credited (h),Planned (h),Balance (h),Remote,Public holiday,Note',yes:'yes',csvFile:'timesheet-{p}.csv',csvSaved:'CSV saved',
+    csvHead:'Date|Weekday|Kind|Start|End|Break (min)|Work (h)|Credited (h)|Planned (h)|Balance (h)|Remote|Public holiday|Note',yes:'yes',csvFile:'timesheet-{p}.csv',csvSaved:'CSV saved',
     prTitle:'Timesheet {m}',prHead:'Date|Kind|Start|End|Break|Work|Credited|Planned|Balance|Note',prSum:'Total',prMe:'Date, signature',prBoss:'Date, signature of employer',prNote:'Completed days up to {d} are counted. Total balance with carry-over: {b}.',
     'mcp.record':'day recorded'}
 });
@@ -775,15 +775,12 @@ $('yearForm').addEventListener('submit',ev=>{
 const counted=(d,n)=>!!d.entry&&d.status==='done'&&d.key<=n.key;
 const period=()=>`${view.y}-${String(view.m).padStart(2,'0')}`;
 function csvFile(){
-  const n=now(),de=Tools.lang()==='de',sep=de?';':',';
-  const h=min=>{ const x=(min/60).toFixed(2); return de?x.replace('.',','):x; };
-  // Texts that a spreadsheet would read as a formula get a leading apostrophe
-  const cell=v=>{ let s=String(v); if(/^[=+\-@\t]/.test(s)&&!/^-?\d+([.,]\d+)?$/.test(s))s="'"+s; return /["\n\r;,]/.test(s)&&(s.includes(sep)||/["\n\r]/.test(s))?'"'+s.replace(/"/g,'""')+'"':s; };
+  const n=now(),h=min=>Tools.csv.num(min/60,2);
   const rows=H.month(S,E,view.y,view.m,n).days.map(d=>{
     const e=d.entry||{},counts=counted(d,n);
-    return [d.key,fmtDate(d.key,{weekday:'short'}),d.entry?typeName(e):d.status==='missing'?t('missing'):'',e.start||'',e.end||'',e.start?d.pause:'',counts?h(d.work):'',counts?h(d.actual):'',counts?h(d.target):'',counts?h(d.diff):'',e.mobile?t('yes'):'',holidayName(d.holiday),e.note||''].map(cell).join(sep);
+    return [d.key,fmtDate(d.key,{weekday:'short'}),d.entry?typeName(e):d.status==='missing'?t('missing'):'',e.start||'',e.end||'',e.start?d.pause:'',counts?h(d.work):'',counts?h(d.actual):'',counts?h(d.target):'',counts?h(d.diff):'',e.mobile?t('yes'):'',holidayName(d.holiday),e.note||''];
   });
-  return new File(['\ufeff'+[t('csvHead'),...rows].join('\r\n')+'\r\n'],t('csvFile',{p:period()}),{type:'text/csv'});
+  return Tools.csv.file([t('csvHead').split('|'),...rows],t('csvFile',{p:period()}));
 }
 $('btnCsv').addEventListener('click',()=>{ Tools.download(csvFile()); Tools.toast(t('csvSaved')); Tools.diag.log('csv saved'); });
 $('btnShare').addEventListener('click',async()=>{ if(await Tools.share({files:[csvFile()]},{fail:false})==='failed') Tools.download(csvFile()); });

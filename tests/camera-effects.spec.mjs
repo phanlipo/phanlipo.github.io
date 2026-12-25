@@ -118,12 +118,12 @@ test('camera denied: message and try again', async ({ page }) => {
   await fakeCamera(page, { deny: 'NotAllowedError' });
   await page.goto(URL_);
   await page.click('#btnStart');
-  await expect(page.locator('#ovText')).toContainText('abgelehnt');
+  await expect(page.locator('#ovText')).toContainText('Kein Zugriff auf die Kamera. In den Website-Einstellungen des Browsers erlauben und nochmal versuchen.');
   await expect(page.locator('#btnStart')).toHaveText('Nochmal versuchen');
   await expect(page.locator('#btnPhoto')).toBeDisabled();
   await page.click('#btnStart');
   await expect.poll(() => page.evaluate(() => window.__gum.length)).toBe(2);
-  expect(await page.evaluate(() => Tools.diag.text())).toContain('camera error {"name":"NotAllowedError"}');
+  expect(await page.evaluate(() => Tools.diag.text())).toContain('camera failed: denied');
 });
 
 test('no camera found', async ({ page }) => {

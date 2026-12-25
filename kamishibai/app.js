@@ -416,19 +416,7 @@ async function removeStory(id) {
 $('file').addEventListener('change', () => { const f = [...$('file').files]; $('file').value = ''; openFiles(f, 'pick'); });
 $('btnOpen').addEventListener('click', () => { $('file').value = ''; $('file').click(); });
 // drag and drop: on the drop zone and, while a story is shown, on the whole page
-const drop = $('drop');
-for (const [el, cls] of [[drop, true], [document, false]]) {
-  el.addEventListener('dragover', e => {
-    if (!e.dataTransfer || ![...e.dataTransfer.types].includes('Files')) return;
-    e.preventDefault(); if (cls) drop.classList.add('over');
-  });
-  el.addEventListener('dragleave', () => { if (cls) drop.classList.remove('over'); });
-  el.addEventListener('drop', e => {
-    if (!e.dataTransfer || !e.dataTransfer.files.length) return;
-    e.preventDefault(); e.stopPropagation(); drop.classList.remove('over');
-    openFiles(e.dataTransfer.files, 'drop');
-  });
-}
+Tools.dropFiles((files, how) => openFiles(files, how), { zone: $('drop') });
 
 /* ---------- Editing (menu) ---------- */
 function renderEdit() {

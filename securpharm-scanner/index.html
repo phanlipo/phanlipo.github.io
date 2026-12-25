@@ -21,7 +21,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can decode the text of a pack code and read the history (e.g. “Which batches did I scan today?”). Decoded codes appear here but are not added to the history. It cannot export.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-jmhCqsx8rZ1b0PL95iOk7x7tNcEDDFBjKpC1gUOyDtg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-qKNIGh3ux42U10Xp6oCODHbn/S6nz/8IweKlITGDZME='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -345,7 +345,7 @@ td .chip.copied{background:var(--ok-bg);border-color:var(--ok)}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 943a9a2a04a0</p>
+  <p class="footer-version">Version bdc6992bfc78</p>
   <!-- footer:end -->
 </footer>
 
@@ -377,8 +377,8 @@ de:{
   success:'Erfolgreich gelesen ({f}, Quelle: {src})',noImage:'Bitte eine Bilddatei verwenden',noDecoder:'Decoder nicht geladen (Internet/Browser prüfen)',
   analysing:'Bild wird analysiert …',analysingN:'Bild wird analysiert … (Durchgang {i}/{n})',
   noCode:'Kein DataMatrix-Code im Bild gefunden. Tipp: Bild auf den Code zuschneiden (Code ca. 1/3 der Bildbreite), scharf und ohne Spiegelung fotografieren.',
-  imgFail:'Bild konnte nicht geladen werden',heicLoading:'HEIC-Foto: Decoder wird geladen …',heicFail:'HEIC-Foto konnte nicht gelesen werden (der HEIC-Decoder braucht beim ersten Mal Internet)',cam:'Kamera {n}',noCamApi:'Kamera-Zugriff wird nicht unterstützt (HTTPS erforderlich)',
-  camStop:'Kamera stoppen',camStart:'Kamera starten',camHold:'Code in den Rahmen halten …',camOff:'Kamera ist aus',camFail:'Kamera konnte nicht gestartet werden: {e}',denied:'Zugriff verweigert',
+  imgFail:'Bild konnte nicht geladen werden',heicLoading:'HEIC-Foto: Decoder wird geladen …',heicFail:'HEIC-Foto konnte nicht gelesen werden (der HEIC-Decoder braucht beim ersten Mal Internet)',cam:'Kamera {n}',
+  camStop:'Kamera stoppen',camStart:'Kamera starten',camHold:'Code in den Rahmen halten …',camOff:'Kamera ist aus',
   diag:'Decoder: {d} · analysierte Bilder: {n} · Kamera: {w}×{h}',camFirst:'Bitte zuerst die Kamera starten',snapping:'Standbild wird gründlich analysiert …',
   noSnap:'Kein Code im Standbild gefunden. Näher heran / schärfer / weniger Spiegelung – oder Zoom nutzen.',
   noLib:'Hinweis: Bild-Decoder konnte nicht geladen werden – Webcam/Bild-Scan nicht verfügbar. Hand-Scanner funktioniert weiterhin.',
@@ -411,8 +411,8 @@ en:{
   success:'Read successfully ({f}, source: {src})',noImage:'Please use an image file',noDecoder:'Decoder not loaded (check internet/browser)',
   analysing:'Analysing image …',analysingN:'Analysing image … (pass {i}/{n})',
   noCode:'No DataMatrix code found in the image. Tip: crop the image to the code (code about 1/3 of the image width), take the photo sharp and without reflections.',
-  imgFail:'Image could not be loaded',heicLoading:'HEIC photo: loading the decoder …',heicFail:'Could not read the HEIC photo (the HEIC decoder needs the internet the first time)',cam:'Camera {n}',noCamApi:'Camera access is not supported (HTTPS required)',
-  camStop:'Stop camera',camStart:'Start camera',camHold:'Hold the code inside the frame …',camOff:'Camera is off',camFail:'Camera could not be started: {e}',denied:'access denied',
+  imgFail:'Image could not be loaded',heicLoading:'HEIC photo: loading the decoder …',heicFail:'Could not read the HEIC photo (the HEIC decoder needs the internet the first time)',cam:'Camera {n}',
+  camStop:'Stop camera',camStart:'Start camera',camHold:'Hold the code inside the frame …',camOff:'Camera is off',
   diag:'Decoder: {d} · images analysed: {n} · camera: {w}×{h}',camFirst:'Please start the camera first',snapping:'Analysing the still image thoroughly …',
   noSnap:'No code found in the still image. Get closer / sharper / fewer reflections – or use zoom.',
   noLib:'Note: the image decoder could not be loaded – webcam/image scan not available. The hand scanner still works.',
@@ -614,14 +614,14 @@ function renderHist(){
   if(!tb.children.length){const row=document.createElement('tr');row.innerHTML='<td colspan="8" class="muted" style="text-align:center;padding:18px">'+esc(tr(h.length?'noHits':'noScans'))+'</td>';tb.append(row);}
 }
 function download(name,content,type){Tools.download(new Blob([content],{type}),name);}
-function stamp(){return new Date().toISOString().slice(0,19).replace(/[:T]/g,'-');}
 $('btnExportCsv').addEventListener('click',()=>{
-  const h=loadHist();const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
-  const lines=[['Zeitpunkt','Quelle','Format','PZN','GTIN','PPN','Charge','Verfall','Seriennummer','Rohdaten'].map(q).join(';')];
-  h.forEach(x=>{const f=x.fields;lines.push([fmtTs(x.ts,'de-DE'),x.source,x.format,f.pzn,f.gtin,f.ppn,f.batch,f.expiryText,f.serial,(x.raw||'').replace(/\x1d/g,'<GS>').replace(/\x1e/g,'<RS>').replace(/\x04/g,'<EOT>')].map(q).join(';'));});
-  download('Scan-Copy-SecurPharm_'+stamp()+'.csv','\ufeff'+lines.join('\r\n'),'text/csv;charset=utf-8');
+  const h=loadHist();
+  // Field names and layout stay German in every language, like the JSON export
+  const rows=[['Zeitpunkt','Quelle','Format','PZN','GTIN','PPN','Charge','Verfall','Seriennummer','Rohdaten']];
+  h.forEach(x=>{const f=x.fields;rows.push([fmtTs(x.ts,'de-DE'),x.source,x.format,f.pzn,f.gtin,f.ppn,f.batch,f.expiryText,f.serial,(x.raw||'').replace(/\x1d/g,'<GS>').replace(/\x1e/g,'<RS>').replace(/\x04/g,'<EOT>')]);});
+  Tools.download(Tools.csv.file(rows,'Scan-Copy-SecurPharm_'+Tools.isoStamp()+'.csv',{sep:';',quote:true}));
 });
-$('btnExportJson').addEventListener('click',()=>download('Scan-Copy-SecurPharm_'+stamp()+'.json',JSON.stringify(loadHist(),null,2),'application/json'));
+$('btnExportJson').addEventListener('click',()=>download('Scan-Copy-SecurPharm_'+Tools.isoStamp()+'.json',JSON.stringify(loadHist(),null,2),'application/json'));
 $('btnClearHist').addEventListener('click',async ()=>{if(await Tools.confirm(tr('confirmClear'), { action: 'delete' })){Tools.remove(LS_HIST);renderHist();toast(tr('cleared'));}});
 $('histSearch').addEventListener('input',renderHist);
 
@@ -771,16 +771,8 @@ function engineAvailable(){return !!detector||!!window.ZXingWASM||!!window.ZXing
 const drop=$('drop'),fileIn=$('file');
 drop.addEventListener('click',()=>fileIn.click());
 drop.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fileIn.click();}});
-['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over');}));
-['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over');}));
-drop.addEventListener('drop',e=>{const f=e.dataTransfer.files&&e.dataTransfer.files[0];if(f)handleFile(f);});
-document.addEventListener('dragover',e=>e.preventDefault());
-document.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(f&&(f.type.startsWith('image/')||/\.hei[cf]$/i.test(f.name))){selectTab('image');handleFile(f);}});
 fileIn.addEventListener('change',()=>{if(fileIn.files[0])handleFile(fileIn.files[0]);fileIn.value='';});
-document.addEventListener('paste',e=>{
-  const items=e.clipboardData&&e.clipboardData.items;if(!items)return;
-  for(const it of items){if(it.type.startsWith('image/')){e.preventDefault();selectTab('image');handleFile(it.getAsFile());return;}}
-});
+Tools.dropFiles(files=>{selectTab('image');handleFile(files[0]);},{zone:drop,paste:'image'});
 function selectTab(name){const t=document.querySelector('.tab[data-tab="'+name+'"]');if(t&&t.getAttribute('aria-selected')!=='true')t.click();}
 Tools.diag.info(()=>({decoder:engineName,barcodeDetector:!!detector,camera:!!stream,framesAnalysed:frames,heic:Heic.info()}));
 // Photo shared to the installed app (Android share menu) or opened with it ("Open with", Windows/desktop)
@@ -825,15 +817,14 @@ async function listCams(){
   }catch(_){}
 }
 async function startCam(){
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){setStatus(tr('noCamApi'),'err');return;}
   if(!engineAvailable()){setStatus(tr('noDecoder'),'err');return;}
   stopCam();const id=$('camSelect').value;
   try{
-    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:id?{deviceId:{exact:id},width:{ideal:1920},height:{ideal:1080}}:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}}});
+    stream=await Tools.getMedia({audio:false,video:id?{deviceId:{exact:id},width:{ideal:1920},height:{ideal:1080}}:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}}});
     video.srcObject=stream;await video.play();$('btnCamLabel').textContent=tr('camStop');$('camHint').textContent=tr('camHold');
     await listCams();
     setupTrack();frames=0;camTimer=setTimeout(scanFrame,300);
-  }catch(e){setStatus(tr('camFail',{e:e.name==='NotAllowedError'?tr('denied'):e.message}),'err');}
+  }catch(e){stopCam();setStatus(Tools.mediaError(e).message,'err');}
 }
 function stopCam(){if(camTimer){clearTimeout(camTimer);camTimer=null;}if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}video.srcObject=null;$('btnCamLabel').textContent=tr('camStart');$('camHint').textContent=tr('camOff');}
 let frames=0,lastDiag=0;const detectorHit=false;

@@ -23,7 +23,7 @@
 <meta name="tool:connect" content="https://tile.openstreetmap.org https://server.arcgisonline.com https://wayback.maptiles.arcgis.com https://metadata.maptiles.arcgis.com https://nominatim.openstreetmap.org">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-KFKYM5knOhq0ko7jK5wOGQ7Wr6Jj6Nu+SRFgwXrsX5k='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tile.openstreetmap.org https://server.arcgisonline.com https://wayback.maptiles.arcgis.com https://metadata.maptiles.arcgis.com https://nominatim.openstreetmap.org; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-7yOIhTPnOubDRwFJqWh7p8MjnqX9XsaIUfmkcLTtrAw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tile.openstreetmap.org https://server.arcgisonline.com https://wayback.maptiles.arcgis.com https://metadata.maptiles.arcgis.com https://nominatim.openstreetmap.org; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -259,6 +259,7 @@ main{display:flex;flex-direction:column}
     <li><b>Ort suchen</b> (Lupe oben): Adresse oder Ort eingeben, oder Koordinaten wie <code>52.52, 13.40</code>, <code>52,52 13,40</code> oder <code>52°31'N 13°24'E</code>.</li>
     <li><b>Messung merken</b> (im Menü) legt sie mit einem Namen unter <em>Gemerkte Messungen</em> im Menü ab; dort wieder öffnen oder entfernen. <em>Als GeoJSON speichern</em> gibt die aktuelle Messung als Datei für GIS-Programme, Google Earth (nach Umwandlung) oder geojson.io aus.</li>
     <li>Unter <em>Punkte der Messung</em> im Menü stehen alle Koordinaten; dort lässt sich auch ein einzelner Punkt entfernen. <em>Messung als GPX speichern</em> gibt die Strecke als Weg für Navi- und Wander-Apps aus – so lässt sich eine Route planen.</li>
+    <li>Am Computer kannst du GPX-Dateien auch einfach auf die Seite ziehen.</li>
   </ul>
   <h3>Orte und Wege</h3>
   <ul>
@@ -303,6 +304,7 @@ main{display:flex;flex-direction:column}
     <li><b>Search place</b> (magnifier at the top): enter an address or place, or coordinates such as <code>52.52, 13.40</code>, <code>52,52 13,40</code> or <code>52°31'N 13°24'E</code>.</li>
     <li><b>Keep measurement</b> (in the menu) stores it with a name under <em>Kept measurements</em> in the menu; open or remove it there. <em>Save as GeoJSON</em> exports the current measurement as a file for GIS programs or geojson.io.</li>
     <li><em>Points of the measurement</em> in the menu lists all coordinates; you can remove a single point there too. <em>Save measurement as GPX</em> exports the path as a track for navigation and hiking apps – a way to plan a route.</li>
+    <li>On a computer you can also just drag GPX files onto the page.</li>
   </ul>
   <h3>Places and tracks</h3>
   <ul>
@@ -371,7 +373,7 @@ main{display:flex;flex-direction:column}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version feccebc36335</p>
+  <p class="footer-version">Version baa815e5c22d</p>
   <!-- footer:end -->
 </footer>
 
@@ -1145,6 +1147,7 @@ async function importFiles(files){
 }
 for(const id of ['btnOpenFile','btnOpenFile2'])$(id).addEventListener('click',()=>$('fileInput').click());
 $('fileInput').addEventListener('change',e=>{ const fs=[...e.target.files]; e.target.value=''; if(fs.length)importFiles(fs); });
+Tools.dropFiles(files=>importFiles(files));
 
 /* ---------- recording a track (GPS while the app is open) ---------- */
 let watchId=null, recTimer=0, recSavedAt=0;

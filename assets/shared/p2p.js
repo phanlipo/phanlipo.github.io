@@ -281,20 +281,20 @@
     async function start() {
       stop();
       const my = run;
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { status('noCam'); return; }
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { status('noCam'); return; }   // before loading the decoder
       const det = await getDetector();
       if (!det && !(await prepareWasm())) { status('noDecoder'); return; }
       engine = det ? 'BarcodeDetector' : 'zxing-wasm';
       try {
-        const s = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } } });
+        const s = await Tools.getMedia({ audio: false, video: { facingMode: 'environment', width: { ideal: 1280 }, height: { ideal: 720 } } });
         if (my !== run) { s.getTracks().forEach(tr => tr.stop()); return; }
         stream = s; video.srcObject = s; await video.play();
         log('camera on', { engine, w: video.videoWidth, h: video.videoHeight });
         status('hint');
         timer = setTimeout(frame, 250);
       } catch (e) {
-        log('camera failed', e);
-        status(e && e.name === 'NotAllowedError' ? 'camDenied' : 'camFail', e && e.name || String(e));
+        const err = Tools.mediaError(e);
+        status(err.code === 'denied' ? 'camDenied' : 'camFail', err.message);
       }
     }
     return { start, stop, active: () => !!stream, engine: () => engine };

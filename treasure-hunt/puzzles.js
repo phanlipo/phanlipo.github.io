@@ -100,12 +100,11 @@ window.HuntPuzzles = (function () {
 
   /* ---------- Microphone: level in dBFS ---------- */
   async function openMic() {
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('no api');
     const AC = window.AudioContext || window.webkitAudioContext;
     const ctx = new AC();
     let stream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, video: false });
+      stream = await Tools.getMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, video: false });
     } catch (e) { ctx.close().catch(() => {}); throw e; }
     if (ctx.state === 'suspended') await ctx.resume().catch(() => {});
     const src = ctx.createMediaStreamSource(stream), an = ctx.createAnalyser();

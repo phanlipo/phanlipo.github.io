@@ -22,7 +22,7 @@
 <meta name="tool:connect" content="https://world.openfoodfacts.org">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-YqnIq1WK1lIfhchXSE5vJlLHUp3j5vTNSg6XOJzNols='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://world.openfoodfacts.org; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-wXxIOKwMftCL+MHQHBrrTF0N68uM1uxuKZyS5SNppho='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://world.openfoodfacts.org; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -286,7 +286,7 @@ mark.m-traces{background:var(--warn-bg);color:var(--text);outline:1px dashed var
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version ea19053d4359</p>
+  <p class="footer-version">Version bc9f618c3653</p>
   <!-- footer:end -->
 </footer>
 
@@ -312,8 +312,8 @@ Tools.i18n({
     termLabel:'Neuer Begriff',termAdd:'Hinzufügen',termActive:'{t} – aktiv',termEdit:'„{t}“ umbenennen',termDel:'„{t}“ löschen',termDeleted:'„{t}“ gelöscht',
     termRename:'Neuer Name für „{t}“:',termShort:'Mindestens 2 Zeichen.',termDup:'„{t}“ steht schon in der Liste.',termMax:'Höchstens {n} eigene Begriffe.',
     termNone:'Noch keine eigenen Begriffe.',
-    camStop:'Kamera aus',camAgain:'Nochmal scannen',camHold:'Barcode in den Rahmen halten …',noCamApi:'Dieser Browser kann nicht auf die Kamera zugreifen. Nummer oder Zutaten eingeben.',
-    camFail:'Kamera nicht verfügbar: {e}',denied:'Zugriff verweigert – in den Website-Einstellungen erlauben.',noDecoder:'Der Barcode-Leser lässt sich nicht laden. Nummer eingeben.',
+    camStop:'Kamera aus',camAgain:'Nochmal scannen',camHold:'Barcode in den Rahmen halten …',
+    camFail:'{e} Du kannst auch die Nummer oder die Zutaten eingeben.',noDecoder:'Der Barcode-Leser lässt sich nicht laden. Nummer eingeben.',
     loading:'Barcode-Leser wird geladen …',scanned:'Erkannt: {code}',
     'err.format':'Bitte 8, 12 oder 13 Ziffern eingeben.','err.check':'Die Prüfziffer passt nicht – Nummer bitte nochmal vergleichen.',
     'err.empty':'Bitte die Zutatenliste eingeben.',
@@ -366,8 +366,8 @@ Tools.i18n({
     termLabel:'New term',termAdd:'Add',termActive:'{t} – active',termEdit:'Rename “{t}”',termDel:'Delete “{t}”',termDeleted:'“{t}” deleted',
     termRename:'New name for “{t}”:',termShort:'At least 2 characters.',termDup:'“{t}” is already in the list.',termMax:'At most {n} own terms.',
     termNone:'No own terms yet.',
-    camStop:'Camera off',camAgain:'Scan again',camHold:'Hold the barcode inside the frame …',noCamApi:'This browser cannot use the camera. Type the number or the ingredients.',
-    camFail:'Camera not available: {e}',denied:'access denied – allow it in the site settings.',noDecoder:'The barcode reader cannot be loaded. Type the number.',
+    camStop:'Camera off',camAgain:'Scan again',camHold:'Hold the barcode inside the frame …',
+    camFail:'{e} You can also type the number or the ingredients.',noDecoder:'The barcode reader cannot be loaded. Type the number.',
     loading:'Loading the barcode reader …',scanned:'Read: {code}',
     'err.format':'Please enter 8, 12 or 13 digits.','err.check':'The check digit does not match – please compare the number again.',
     'err.empty':'Please enter the ingredient list.',
@@ -765,10 +765,9 @@ const video=$('video'),camCanvas=document.createElement('canvas');
 let stream=null,camTimer=null,scanning=false,frames=0;
 function camLabel(k){$('btnCamLabel').textContent=t(k);$('btnCamLabel').dataset.i18n=k;}
 async function startCam(){
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){setStatus('noCamApi');return;}
   stopCam();showProblem(null);
   try{
-    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}}});
+    stream=await Tools.getMedia({audio:false,video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}}});
     video.srcObject=stream;await video.play();
     $('videowrap').classList.add('on');camLabel('camStop');
     Tools.diag.log('camera on',{w:video.videoWidth,h:video.videoHeight});
@@ -779,7 +778,7 @@ async function startCam(){
     if(!await zxReady){setStatus('noDecoder');stopCam();return;}
     if(!stream)return;
     setStatus('camHold');frames=0;camTimer=setTimeout(scanFrame,150);
-  }catch(e){Tools.diag.log('camera failed',e);stopCam();setStatus('camFail',{e:e.name==='NotAllowedError'?t('denied'):e.message});}
+  }catch(e){stopCam();setStatus('camFail',{e:Tools.mediaError(e).message});}
 }
 function stopCam(){
   if(camTimer){clearTimeout(camTimer);camTimer=null;}

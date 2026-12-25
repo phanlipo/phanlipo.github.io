@@ -22,7 +22,7 @@
 <meta name="tool:storage" content="appointment-card.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-OZ8TWYjLuY+xR8Ox7iFaJJj/KwZdTdN/SLyNcz2gPtA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-Yr3hhjCz+ehMYcJkPXOPmLsce9e+hA2CiuFtg9OkiDw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -179,6 +179,7 @@ textarea{min-height:64px}
     <li>Die Schrift passt sich automatisch der Zettelgröße an. Wird sie zu klein, weniger Zettel je Seite wählen oder Texte kürzen.</li>
     <li><strong>Drucken:</strong> <em>PDF</em> erzeugt eine A4-Seite mit allen Zetteln, in Originalgröße (100 %, nicht „an Seite anpassen“) drucken und an den Schnittmarken schneiden. <em>Bild</em> speichert einen einzelnen Zettel als PNG mit 300 dpi.</li>
     <li>Die Beispieltexte sind frei erfunden; über das Menü lassen sie sich jederzeit wiederherstellen.</li>
+    <li>Am Computer kannst du ein Logo auch einfach auf die Seite ziehen oder mit Strg+V einfügen.</li>
   </ul>
   <h3>Gespeichert</h3>
   <p>Texte und Einstellungen bleiben nur in diesem Browser gespeichert (sichern und übertragen unter „Daten sichern“). Das eigene Logo liegt ebenfalls nur auf dem Gerät und ist nicht Teil der Sicherungsdatei. Nichts wird an einen Server geschickt; die App läuft auch offline. Für das PDF nutzt sie die Bibliothek pdf-lib, für iPhone-Fotos (HEIC) einen Decoder, der beim ersten Mal aus dem Internet geladen wird, falls der Browser HEIC nicht selbst kann.</p>
@@ -193,6 +194,7 @@ textarea{min-height:64px}
     <li>The text size adapts to the card size automatically. If it gets too small, choose fewer cards per page or shorten the texts.</li>
     <li><strong>Printing:</strong> <em>PDF</em> makes an A4 page with all cards; print at actual size (100 %, not “fit to page”) and cut at the crop marks. <em>Picture</em> saves one card as a PNG at 300 dpi.</li>
     <li>The sample texts are made up; restore them from the menu at any time.</li>
+    <li>On a computer you can also just drag a logo onto the page or paste it with Ctrl+V.</li>
   </ul>
   <h3>Stored</h3>
   <p>Texts and settings stay only in this browser (back them up or move them under “Back up data”). Your own logo also stays on the device only and is not part of the backup file. Nothing is sent to a server; the app also works offline. It uses the pdf-lib library for the PDF and, if the browser cannot read HEIC itself, a decoder for iPhone photos that is downloaded from the internet the first time.</p>
@@ -234,7 +236,7 @@ textarea{min-height:64px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version e77356483321</p>
+  <p class="footer-version">Version 867183d459b1</p>
   <!-- footer:end -->
 </footer>
 
@@ -628,6 +630,7 @@ for(const r of document.querySelectorAll('input[name="logo"]')) r.addEventListen
 function pickLogo(){$('pickImg').value='';$('pickImg').click();}
 $('btnPick').addEventListener('click',pickLogo);
 $('pickImg').addEventListener('change',()=>{const f=$('pickImg').files[0];if(f) useLogoFile(f);});
+Tools.dropFiles(files=>useLogoFile(files[0]),{paste:'image'});
 $('logoSize').addEventListener('input',()=>{design.logoSize=Number($('logoSize').value);$('logoSizeOut').textContent=design.logoSize+' %';schedule();clearTimeout(saveT);saveT=setTimeout(save,300);});
 for(const name of ['per','font','frame']) for(const r of document.querySelectorAll(`input[name="${name}"]`)) r.addEventListener('change',()=>{
   if(!r.checked) return;

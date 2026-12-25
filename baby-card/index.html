@@ -22,7 +22,7 @@
 <meta name="tool:storage" content="baby-card.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-49y0t9MLKGwMuQJt6CimuJUT86Io6Fezky1LIvVjHTQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-cJBjWDM4YJJuNyBW/pKArw/KQlConxi02YkFRiwUwGo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -287,7 +287,7 @@ fieldset.group>legend{font-size:13px;font-weight:600;color:var(--muted);margin-b
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version a2f78fc729fc</p>
+  <p class="footer-version">Version 274d3c03cfbe</p>
   <!-- footer:end -->
 </footer>
 
@@ -493,19 +493,7 @@ $('inPick').addEventListener('change',async e=>{
   if(f) await setPhotoFile(f);
 });
 // Drop a photo anywhere on the page, or paste it
-document.addEventListener('dragover',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files')){e.preventDefault();$('btnPick').classList.add('over');}});
-document.addEventListener('dragleave',e=>{if(!e.relatedTarget)$('btnPick').classList.remove('over');});
-document.addEventListener('drop',e=>{
-  const f=e.dataTransfer&&[...e.dataTransfer.files].find(x=>/^image\//.test(x.type)||/\.(heic|heif)$/i.test(x.name));
-  $('btnPick').classList.remove('over');
-  if(!f) return;
-  e.preventDefault();setPhotoFile(f);
-});
-document.addEventListener('paste',e=>{
-  if(e.target.closest&&e.target.closest('input,textarea')) return;
-  const f=e.clipboardData&&[...e.clipboardData.files].find(x=>/^image\//.test(x.type));
-  if(f){e.preventDefault();setPhotoFile(f);}
-});
+Tools.dropFiles(files=>setPhotoFile(files[0]),{zone:$('btnPick'),paste:'image'});
 $('zoom').addEventListener('input',()=>{card.photo.zoom=Number($('zoom').value)/100;save();renderPreview();renderZoom();});
 $('btnCenter').addEventListener('click',()=>{card.photo={x:0.5,y:0.5,zoom:1};save();render();});
 function renderZoom(){

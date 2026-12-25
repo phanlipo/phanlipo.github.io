@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="voice-memo.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-rVbS9863DBs8Fc0vyi4r7rs9Jsrn5PXLJHJzvjaMHy0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-OoIZZCNgUg0yW7hlv+3jUidIf6EhhLpyp8amU4qoGAU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -243,7 +243,7 @@ body.pip .memo .toolbar>button{min-height:44px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 13b84ffe414b</p>
+  <p class="footer-version">Version 42137b80acf7</p>
   <!-- footer:end -->
 </footer>
 
@@ -262,8 +262,6 @@ Tools.i18n({
     deleted: 'Text gelöscht', restored: 'Text wiederhergestellt',
     confirmDl: 'Für die Spracherkennung lädt der Browser jetzt einmalig das Modell „{m}“ (ca. {mb} MB) von Hugging Face. Dabei wird kein Audio übertragen; danach geht es offline.',
     dlInMain: 'Beim ersten Mal das Modell im normalen Fenster laden (Mini-Fenster schließen und dort aufnehmen).',
-    'err.api': 'Dieser Browser kann nicht aufs Mikrofon zugreifen.', 'err.denied': 'Zugriff auf das Mikrofon wurde abgelehnt.',
-    'err.none': 'Kein Mikrofon gefunden.', 'err.mic': 'Mikrofon konnte nicht gestartet werden: {m}',
     loadFail: 'Das Modell konnte nicht geladen werden. Für den ersten Download ist eine Internetverbindung nötig. ({m})',
     runFail: 'Fehler bei der Umwandlung: {m}', noStart: 'Die Spracherkennung konnte nicht gestartet werden.',
     pipFail: 'Das Mini-Fenster konnte nicht geöffnet werden.',
@@ -295,8 +293,6 @@ Tools.i18n({
     deleted: 'Text deleted', restored: 'Text restored',
     confirmDl: 'For speech recognition the browser now downloads the model “{m}” (approx. {mb} MB) from Hugging Face once. No audio is sent; afterwards it works offline.',
     dlInMain: 'The first time, download the model in the normal window (close the mini window and record there).',
-    'err.api': 'This browser cannot access the microphone.', 'err.denied': 'Access to the microphone was denied.',
-    'err.none': 'No microphone found.', 'err.mic': 'The microphone could not be started: {m}',
     loadFail: 'The model could not be loaded. The first download needs an internet connection. ({m})',
     runFail: 'Conversion error: {m}', noStart: 'Speech recognition could not be started.',
     pipFail: 'The mini window could not be opened.',
@@ -512,14 +508,7 @@ function preview(s) {
 /* ---------- Microphone (Whisper) ---------- */
 let rec = null;               // { stream, ctx, src, proc, mute, rate, total, seg, segLen, segPeak, quiet }
 async function startMic(w) {
-  const md = w.navigator.mediaDevices;
-  if (!md || !md.getUserMedia) throw new Error(t('err.api'));
-  let stream;
-  try { stream = await md.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false }); }
-  catch (e) {
-    Tools.diag.log('microphone failed', { name: e.name });
-    throw new Error(e.name === 'NotAllowedError' || e.name === 'SecurityError' ? t('err.denied') : e.name === 'NotFoundError' ? t('err.none') : t('err.mic', { m: e.message }));
-  }
+  const stream = await Tools.getMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false }, w);
   const AC = w.AudioContext || w.webkitAudioContext;
   const ctx = new AC();
   if (ctx.state === 'suspended') { try { await ctx.resume(); } catch (_) {} }
@@ -622,7 +611,7 @@ function browserEnded(s) {
   if (s.error) {
     const e = s.error;
     session = null;
-    failed(t(e === 'not-allowed' ? 'err.denied' : e === 'service-not-allowed' ? 'err.service' : e === 'audio-capture' ? 'err.none'
+    failed(t(e === 'not-allowed' ? 'media.mic.denied' : e === 'service-not-allowed' ? 'err.service' : e === 'audio-capture' ? 'media.mic.none'
       : e === 'network' ? 'err.network' : e === 'language-not-supported' ? 'err.lang' : 'err.sr', { m: e }));
     if (!joinParts(s.parts)) el.text.value = s.old;
     return;

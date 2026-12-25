@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="dwg-viewer.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-9zf9cGgUYPu/OTXBiPqVSU+otgey+CU3b/uBnoi76x4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-28TMo/tSDV80Yh6zK8mZm7rCNn9Ualk+//uFHAFEljI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -233,7 +233,7 @@ dl.info dd{margin:0;overflow-wrap:anywhere}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 641a9296910c</p>
+  <p class="footer-version">Version a11ef476fee5</p>
   <!-- footer:end -->
 </footer>
 
@@ -945,11 +945,7 @@ $('btnOpen').addEventListener('click',pick);
 $('mOpen').addEventListener('click',pick);
 $('mClose').addEventListener('click',()=>{Tools.menu.close();closeDrawing();Tools.toast(t('closed'));Tools.diag.log('closed');});
 const dz=$('dropzone');
-dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('over');});
-dz.addEventListener('dragleave',()=>dz.classList.remove('over'));
-dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('over');openFile(e.dataTransfer.files[0]);});
-document.addEventListener('dragover',e=>{if(e.dataTransfer&&[...e.dataTransfer.types].includes('Files'))e.preventDefault();});
-document.addEventListener('drop',e=>{if(e.target.closest&&e.target.closest('#dropzone'))return;const f=e.dataTransfer&&e.dataTransfer.files[0];if(f){e.preventDefault();openFile(f);}});
+Tools.dropFiles(files=>openFile(files[0]),{zone:dz});
 
 $('optKeep').checked=settings.keep;
 $('optKeep').addEventListener('change',e=>{settings.keep=e.target.checked;save();if(!settings.keep)forget();else if(cur)keep(cur.file);});

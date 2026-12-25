@@ -21,7 +21,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can list the songs, open one and control playback.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-VU+Z7ZuZjqVFgiFChObdo9g8MHDux+bsG1Udj7MosFY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-mB2h7+ilt7Mcd0qGtw2G8gbrHjrteQIElB8+ed9lzdg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -233,6 +233,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
     <li><b>−</b> und <b>+</b> unten ändern das <b>Tempo</b> (50–150 %) – zum Üben erst langsam.</li>
     <li><b>Im Klavier üben</b> öffnet das Lied in der App <i>Klavier</i>: Die Noten fallen auf die Tasten, manche Lieder haben dort eine Begleitung oder eine zweite Stimme (Kanon). Spuren lassen sich stummschalten und selbst spielen.</li>
     <li><b>MIDI speichern</b> lädt das Lied als MIDI-Datei herunter (für andere Programme), <b>Drucken</b> druckt nur die Noten – oder speichert sie über den Druckdialog als PDF.</li>
+    <li>Am Computer kannst du eine ABC-Datei auch einfach auf die Seite ziehen.</li>
   </ul>
   <h3>Tonstufenzahlen</h3>
   <ul>
@@ -267,6 +268,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
     <li><b>−</b> and <b>+</b> at the bottom change the <b>tempo</b> (50–150 %) – start slowly when practising.</li>
     <li><b>Practise on the piano</b> opens the song in the <i>Piano</i> app: the notes fall onto the keys, some songs have an accompaniment or a second voice (round) there. Mute parts and play them yourself.</li>
     <li><b>Save MIDI</b> downloads the song as a MIDI file (for other programs), <b>Print</b> prints just the music – or saves it as a PDF from the print dialog.</li>
+    <li>On a computer you can also just drag an ABC file onto the page.</li>
   </ul>
   <h3>Scale numbers</h3>
   <ul>
@@ -311,7 +313,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version b861f58ea1ba</p>
+  <p class="footer-version">Version b614c4e95e1d</p>
   <!-- footer:end -->
 </footer>
 
@@ -980,11 +982,13 @@ function applyAbc(text,opts={}){
 $('btnEdit').addEventListener('click',()=>{pause();openEditor(song,song.own?'edit':'copy');});
 $('btnNew').addEventListener('click',()=>openEditor(null,'new'));
 $('btnImport').addEventListener('click',()=>{$('abcFile').value='';$('abcFile').click();});
-$('abcFile').addEventListener('change',async e=>{
-  const f=e.target.files[0];if(!f)return;
+async function openAbcFile(f){
+  if(!f)return;
   if(f.size>1024*1024){Tools.toast(t('abc.big'),4000);return;}
   applyAbc(await f.text(),{open:true});
-});
+}
+$('abcFile').addEventListener('change',e=>openAbcFile(e.target.files[0]));
+Tools.dropFiles(files=>openAbcFile(files[0]));
 $('edAbcApply').addEventListener('click',()=>applyAbc(ed('edAbc').value));
 let checkTimer=0;
 $('edForm').addEventListener('input',e=>{if(e.target.id==='edAbc')return;clearTimeout(checkTimer);checkTimer=setTimeout(checkDraft,250);});

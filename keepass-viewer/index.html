@@ -22,7 +22,7 @@
 <meta name="tool:share-target" content=".kdbx">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-6OmkryrUGWQ18Txfu6h0dJ8HTN714mxMdl15kp8yWKI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-aaY30kkbq+JPQgc1/n9AL7O8kg6r8lfBAsCDIRCBm+g='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -259,7 +259,7 @@ main{max-width:720px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 344783e2eac5</p>
+  <p class="footer-version">Version 896bceea6feb</p>
   <!-- footer:end -->
 </footer>
 
@@ -355,9 +355,7 @@ async function setFile(f,restored){
 }
 $('fileIn').addEventListener('change',e=>{ setFile(e.target.files[0]); e.target.value=''; });
 const dz=$('dropzone');
-dz.addEventListener('dragover',e=>{ e.preventDefault(); dz.classList.add('over'); });
-dz.addEventListener('dragleave',()=>dz.classList.remove('over'));
-dz.addEventListener('drop',e=>{ e.preventDefault(); dz.classList.remove('over'); setFile(e.dataTransfer.files[0]); });
+Tools.dropFiles(files=>setFile(files[0]),{zone:dz,when:()=>dz.getClientRects().length>0});
 $('btnOther').addEventListener('click',()=>$('fileIn').click());
 $('btnKey').addEventListener('click',()=>$('keyIn').click());
 $('keyIn').addEventListener('change',async e=>{

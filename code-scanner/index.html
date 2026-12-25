@@ -23,7 +23,7 @@
 <meta name="tool:share-target" content="image/*, .jpg, .jpeg, .png, .webp, .heic, .heif">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-mw7PcD49NuSkJeKyD0HVcNrc2XbWKm2cUAMOqOcD5jg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-/0BzwCn3lnhroAYHaWYEnvhHHdNiX0zLYtvbzp2Bo/E='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -330,7 +330,7 @@ h3.sub-h{font-size:15px;margin:16px 0 0}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 1c5627397db8</p>
+  <p class="footer-version">Version fca720bd3ffa</p>
   <!-- footer:end -->
 </footer>
 
@@ -379,7 +379,7 @@ de:{
   origH:'Neu erzeugt als {f}',origNA:'{f} lässt sich hier nicht neu erzeugen – nimm den QR-Code.',origBinary:'Binärdaten lassen sich nur als QR-Code neu erzeugen.',
   origFail:'Neu erzeugen nicht möglich: {e}',qrFail:'Für einen QR-Code ist der Inhalt zu lang oder ungeeignet.',qrGs1:'Als GS1-QR-Code erzeugt (die Datenbezeichner bleiben erhalten).',
   imgAlt:'{f} mit dem gelesenen Inhalt',camStart:'Scannen starten',camStop:'Scannen beenden',camAgain:'Nochmal scannen',camHold:'Code in den Rahmen halten …',
-  cam:'Kamera {n}',noCamApi:'Kamerazugriff wird hier nicht unterstützt (HTTPS nötig).',camFail:'Kamera ließ sich nicht starten: {e}',denied:'Zugriff verweigert',
+  cam:'Kamera {n}',
   noDecoder:'Der Decoder ließ sich nicht laden. Seite neu laden oder Internet prüfen.',loading:'Decoder wird vorbereitet …',
   analysing:'Bild wird untersucht …',noCode:'Kein Code im Bild gefunden. Tipp: näher heran, scharf und ohne Spiegelung fotografieren.',
   noImage:'Bitte ein Bild verwenden.',imgFail:'Das Bild ließ sich nicht öffnen.',heicLoading:'HEIC-Foto: Decoder wird geladen …',heicFail:'Das HEIC-Foto ließ sich nicht lesen.',
@@ -431,7 +431,7 @@ en:{
   origH:'Created again as {f}',origNA:'{f} cannot be created again here – use the QR code.',origBinary:'Binary data can only be created again as a QR code.',
   origFail:'Could not create it again: {e}',qrFail:'The content is too long or unsuitable for a QR code.',qrGs1:'Created as a GS1 QR code (the application identifiers are kept).',
   imgAlt:'{f} with the content read',camStop:'Stop scanning',camAgain:'Scan again',camHold:'Hold the code inside the frame …',
-  cam:'Camera {n}',noCamApi:'Camera access is not supported here (HTTPS needed).',camFail:'The camera could not be started: {e}',denied:'access denied',
+  cam:'Camera {n}',
   noDecoder:'The decoder could not be loaded. Reload the page or check the internet.',loading:'Preparing the decoder …',
   analysing:'Examining the image …',noCode:'No code found in the image. Tip: get closer, take the photo sharp and without reflections.',
   noImage:'Please use an image.',imgFail:'The image could not be opened.',heicLoading:'HEIC photo: loading the decoder …',heicFail:'The HEIC photo could not be read.',
@@ -655,7 +655,7 @@ async function writeCode(input,format,opts){
   if(r.error||!r.image)throw new Error(r.error||'no image');
   return r.image;
 }
-const fileBase=()=>'code-'+new Date().toISOString().slice(0,19).replace(/[:T]/g,'-');
+const fileBase=()=>'code-'+Tools.isoStamp();
 async function renderViews(){
   const res=current,token=++imgToken;
   const gs1=res.contentType==='GS1'||res.parsed.type==='gs1';
@@ -739,13 +739,12 @@ async function listCams(){
   }catch(_){}
 }
 async function startCam(){
-  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){setStatus(t('noCamApi'),'err');return;}
   stopCam();
   try{
     const id=settings.cam;
     const base={width:{ideal:1920},height:{ideal:1080}};
-    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:Object.assign(id?{deviceId:{exact:id}}:{facingMode:'environment'},base)})
-      .catch(e=>{if(id&&e.name==='OverconstrainedError'){settings.cam='';return navigator.mediaDevices.getUserMedia({audio:false,video:Object.assign({facingMode:'environment'},base)});}throw e;});
+    stream=await Tools.getMedia({audio:false,video:Object.assign(id?{deviceId:{exact:id}}:{facingMode:'environment'},base)})
+      .catch(e=>{if(id&&e.code==='none'){settings.cam='';return Tools.getMedia({audio:false,video:Object.assign({facingMode:'environment'},base)});}throw e;});
     video.srcObject=stream;await video.play();
     $('videowrap').classList.add('on');camLabel('camStop');setStatus(t('camHold'),'info');
     Tools.diag.log('camera on',{w:video.videoWidth,h:video.videoHeight});
@@ -755,7 +754,7 @@ async function startCam(){
     if(!await zxReady){setStatus(t('noDecoder'),'err');stopCam();return;}
     setStatus(t('camHold'),'info');
     frames=0;camTimer=setTimeout(scanFrame,200);
-  }catch(e){Tools.diag.log('camera failed',e);setStatus(t('camFail',{e:e.name==='NotAllowedError'?t('denied'):e.message}),'err');stopCam();}
+  }catch(e){setStatus(Tools.mediaError(e).message,'err');stopCam();}
 }
 function stopCam(keepLabel){
   if(camTimer){clearTimeout(camTimer);camTimer=null;}
@@ -819,15 +818,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&stream)sto
 const fileIn=$('file');
 $('drop').addEventListener('click',()=>fileIn.click());
 fileIn.addEventListener('change',()=>{if(fileIn.files[0])handleFile(fileIn.files[0],'image');fileIn.value='';});
-const drop=$('drop');
-['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over');}));
-['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,()=>drop.classList.remove('over')));
-document.addEventListener('dragover',e=>e.preventDefault());
-document.addEventListener('drop',e=>{e.preventDefault();const f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(f){setSrc('image');handleFile(f,'image');}});
-document.addEventListener('paste',e=>{
-  const items=e.clipboardData&&e.clipboardData.items;if(!items)return;
-  for(const it of items)if(it.type.startsWith('image/')){e.preventDefault();setSrc('image');handleFile(it.getAsFile(),'image');return;}
-});
+Tools.dropFiles(files=>{setSrc('image');handleFile(files[0],'image');},{zone:$('drop'),paste:'image'});
 async function toBitmapSource(file){
   if(await Heic.isHeicFile(file)){
     if(Heic.info().native!==true&&!Heic.info().worker)setStatus(t('heicLoading'),'info');
