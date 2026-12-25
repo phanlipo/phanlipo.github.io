@@ -202,6 +202,8 @@ test('search across groups by title, user name and address; the recycle bin stay
   await expect(names(page)).toHaveText(['Girokonto', 'Mail']);
   await page.fill('#q', 'mail anna');
   await expect(names(page)).toHaveText(['Mail']);
+  await page.fill('#q', 'bänk GIRÓ'); // accents and order do not matter (Tools.search)
+  await expect(names(page)).toHaveText(['Girokonto']);
   await page.fill('#q', 'Geloescht');
   await expect(rows(page)).toHaveText(['Keine Treffer.']);
   await page.fill('#q', '');

@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "scoreboard";
-const VERSION = '2637406105e1';
+const VERSION = 'b7319cc5a58d';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",

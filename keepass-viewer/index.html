@@ -22,7 +22,7 @@
 <meta name="tool:share-target" content=".kdbx">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-+tEhItkhZmdEpJQ8sRrXNXLK4j5BGoJyvTALTx2W8mk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-6OmkryrUGWQ18Txfu6h0dJ8HTN714mxMdl15kp8yWKI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -106,7 +106,7 @@ main{max-width:720px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <section class="card" id="vaultCard" hidden aria-labelledby="h-group">
     <div class="form-field">
       <label for="q" data-i18n="search">Suchen</label>
-      <input type="search" id="q" autocomplete="off" spellcheck="false" maxlength="100">
+      <div class="search-field"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg><input type="search" id="q" enterkeyhint="search" autocomplete="off" spellcheck="false" maxlength="100"></div>
     </div>
     <div class="crumbs">
       <button type="button" class="btn icon" id="btnUp" hidden aria-label="Übergeordnete Gruppe" title="Übergeordnete Gruppe" data-i18n-attr="aria-label:up; title:up"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-left"/></svg></button>
@@ -259,7 +259,7 @@ main{max-width:720px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 0237650f7831</p>
+  <p class="footer-version">Version 344783e2eac5</p>
   <!-- footer:end -->
 </footer>
 
@@ -453,11 +453,8 @@ const byName=(a,b)=>a.localeCompare(b,Tools.locale(),{sensitivity:'base'});
 const entryTitle=e=>e.title||t('untitled');
 const isExpired=e=>!!e.expires&&new Date(e.expires)<new Date();
 function search(q){
-  const words=q.toLocaleLowerCase().split(/\s+/).filter(Boolean);
-  return allEntries().filter(e=>{
-    const hay=[e.title,e.username,e.url,e.path.join(' '),...e.tags].join(' ').toLocaleLowerCase();
-    return words.every(w=>hay.includes(w));
-  }).sort((a,b)=>byName(entryTitle(a),entryTitle(b)));
+  const hit=Tools.search.query(q);
+  return allEntries().filter(e=>hit([e.title,e.username,e.url,e.path.join(' '),...e.tags].join(' '))).sort((a,b)=>byName(entryTitle(a),entryTitle(b)));
 }
 
 function entryRow(e,withPath){

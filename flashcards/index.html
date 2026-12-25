@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="flashcards.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-+AvoFcS8kZiSFzVbzRHJqwO/3n+P65lMTTxk90bg12U='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qCkV+zqreGffmXp5frR9y2JiiVWcYd3Lax+dr11dvms='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -121,7 +121,7 @@ main{max-width:760px;margin-inline:auto;padding:12px;display:grid;gap:12px}
     <h2 id="h-cards" data-i18n="cardsH">Karten</h2>
     <div class="form-field">
       <label for="search" data-i18n="search">Karten durchsuchen</label>
-      <input type="search" id="search" autocomplete="off" enterkeyhint="search" maxlength="80">
+      <div class="search-field"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg><input type="search" id="search" autocomplete="off" enterkeyhint="search" maxlength="80"></div>
     </div>
     <ul class="list-rows" id="cards"></ul>
     <div class="row"><button type="button" class="btn" id="btnMore" hidden></button></div>
@@ -289,7 +289,7 @@ main{max-width:760px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 86769c8463c1</p>
+  <p class="footer-version">Version bb13b8b05cc0</p>
   <!-- footer:end -->
 </footer>
 
@@ -452,8 +452,8 @@ function renderDeck(d){
   renderCards(d);
 }
 function renderCards(d){
-  const q=$('search').value.trim().toLocaleLowerCase();
-  const list=q?d.cards.filter(c=>(c.front+'\n'+c.back).toLocaleLowerCase().includes(q)):d.cards;
+  const hit=Tools.search.query($('search').value);
+  const list=d.cards.filter(c=>hit(c.front+'\n'+c.back));
   $('cardList').hidden=mode!=='deck'||!d.cards.length;
   const ul=$('cards');
   const rows=list.slice(0,shown).map(c=>{
@@ -472,7 +472,7 @@ function renderCards(d){
     li.append(b,del);
     return li;
   });
-  if(!rows.length){const li=document.createElement('li');li.className='muted';li.textContent=q?t('noMatch'):t('empty');rows.push(li);}
+  if(!rows.length){const li=document.createElement('li');li.className='muted';li.textContent=d.cards.length?t('noMatch'):t('empty');rows.push(li);}
   ul.replaceChildren(...rows);
   const rest=list.length-shown;
   $('btnMore').hidden=rest<=0;

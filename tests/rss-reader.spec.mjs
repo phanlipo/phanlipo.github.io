@@ -63,6 +63,8 @@ test.describe('RSS reader', () => {
     await page.selectOption('#cat', '');
     await page.fill('#q', 'kalendern listen');
     await expect(titles(page)).toHaveText(['Outlook: Kalender drucken']);
+    await page.fill('#q', 'lísten kalendern');
+    await expect(titles(page)).toHaveText(['Outlook: Kalender drucken']);
     await page.fill('#q', 'zzz');
     await expect(page.locator('#items')).toContainText('Kein Eintrag passt zum Filter.');
     await page.fill('#q', '');

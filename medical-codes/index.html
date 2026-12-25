@@ -21,7 +21,7 @@
 <meta name="tool:share-target" content="application/zip, application/xml, text/plain, .zip, .xml, .txt">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ChibOEUlfIVMj+d6gZ5e+VhYFUdCS3Wipbh+RaKYeyM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Ta3W44nWN7YbHwzCmvVyE2Em4GHlSuJivRqBvu6LUhs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -99,7 +99,7 @@ main{max-width:900px;margin-inline:auto;padding:12px;display:grid;gap:12px}
     <div class="search-row">
       <div class="form-field">
         <label for="q" id="qLabel" data-i18n="q">Kode oder Begriff</label>
-        <input type="search" id="q" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+        <div class="search-field"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg><input type="search" id="q" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"></div>
       </div>
     </div>
     <p class="count" id="count" role="status"></p>
@@ -241,7 +241,7 @@ main{max-width:900px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 435f38cada4c</p>
+  <p class="footer-version">Version 355858642521</p>
   <!-- footer:end -->
 </footer>
 
@@ -350,7 +350,8 @@ const byId=id=>sets().find(d=>d.id===id)||null;
 const active=()=>byId(settings.active)||sets()[0]||null;
 let view={detail:null}, shown=PAGE;
 
-const fold=s=>s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/ß/g,'ss').replace(/ae/g,'a').replace(/oe/g,'o').replace(/ue/g,'u');
+// Tools.search plus the typed forms of umlauts: "ae", "oe", "ue"
+const fold=s=>Tools.search.norm(s).replace(/ae/g,'a').replace(/oe/g,'o').replace(/ue/g,'u');
 // The text files write the dagger as "+" (A01.0+) – shown as in the book
 const showCode=c=>String(c).replace(/^([A-Z]\d{2}(\.[0-9-]{1,2})?)\+/,'$1†');
 const isCode=it=>!/^(chapter|block|component)$/.test(it.kind);

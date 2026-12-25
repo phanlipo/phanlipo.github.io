@@ -612,8 +612,8 @@ function renderInfo(f){
 }
 function renderTagList(){
   const list=$('tagList');list.replaceChildren();
-  const q=$('tagFilter').value.trim().toLowerCase();
-  const hit=r=>!q||r.hex.toLowerCase().includes(q)||r.hex.replace(/[(),]/g,'').toLowerCase().includes(q)||r.name.toLowerCase().includes(q)||String(r.value).toLowerCase().includes(q);
+  // The number also without brackets and comma: 00100010
+  const query=Tools.search.query($('tagFilter').value),hit=r=>query([r.hex,r.hex.replace(/[(),]/g,''),r.name,r.value].join(' '));
   let n=0,total=0;
   const frag=document.createDocumentFragment();
   for(const r of tagRows){

@@ -64,11 +64,11 @@
   const hintsFor = (code, other) => D.hints.filter(h => h.codes.includes(code) && (!other || h.codes.includes(other)));
 
   const fold = s => s.toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’'ʻ.]/g, '');
-  /** Countries by name or capital (German and English), sorted by name */
+  /** Countries by name or capital (German and English) that contain every word, sorted by name */
   function search(text, region, lang) {
-    const q = fold(text.trim());
+    const words = fold(text).split(/\s+/).filter(Boolean);
     return D.countries.filter(c => (region === 'world' || c.region === region)
-      && (!q || [c.de, c.en, c.capital.de, c.capital.en].some(s => fold(s).includes(q))))
+      && words.every(w => fold([c.de, c.en, c.capital.de, c.capital.en].join(' ')).includes(w)))
       .sort((a, b) => a[lang].localeCompare(b[lang], lang));
   }
 

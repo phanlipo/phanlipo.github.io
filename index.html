@@ -12,7 +12,7 @@
 <meta name="tool:short-name-en" content="App Shelf">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-V5o2VEUyy9+Oj1WM7rThYhjMa5WZUjzdr8sLrNP/HJg=' 'sha256-7VuazLdbEXSxtbZlbRflL6jP/sWNHDRCTqOY1JDyEzg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-V5o2VEUyy9+Oj1WM7rThYhjMa5WZUjzdr8sLrNP/HJg=' 'sha256-AwnHgDpDo2C2ghpF8Rn/zBAM/iWEp3OEEN7/6o7Ke28='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest" data-no-sw>
@@ -34,10 +34,6 @@ main{padding-block:8px 20px}
 /* While searching, the page stays tall enough for the search bar to sit at the top (also with few results) */
 body.searching main{min-height:100vh;min-height:100lvh}
 .search-row{display:flex;gap:8px;align-items:center}
-.search{position:relative;flex:1;min-width:0}
-.search>.ic{position:absolute;inset-inline-start:12px;top:50%;transform:translateY(-50%);color:var(--muted);pointer-events:none}
-.search input{box-sizing:border-box;width:100%;min-height:44px;padding-block:8px;padding-inline:42px 12px;font-size:16px;border-radius:999px}
-.search input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .filter-btn{flex:none;border-radius:999px}
 /* View switch: list (pressed = off) or all apps as icons A–Z like on a home screen */
 .view-btn{flex:none;border-radius:999px}
@@ -50,7 +46,8 @@ body.searching main{min-height:100vh;min-height:100lvh}
 .filter-label{font-size:13px;font-weight:600;color:var(--muted)}
 .chip{padding-inline:14px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;font-size:15px}
 .chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.filter-empty{text-align:center;padding-block:24px}
+.filter-empty{padding-block:24px}
+.filter-empty[hidden]{display:none}
 /* Favourites and recently used: a row of app icons like on a home screen */
 :is(.shelf,.group,.shelf-head)>h2{display:flex;align-items:center;gap:6px;margin:16px 0 6px;font-size:14px;font-weight:600;color:var(--muted)}
 .group .count{font-weight:400}
@@ -102,7 +99,7 @@ body.icon-view .group{display:none}
   <div class="filter-anchor"></div>
   <div class="filter" hidden>
     <div class="search-row">
-      <div class="search">
+      <div class="search-field">
         <svg class="ic" aria-hidden="true"><use href="assets/icons.svg#search"/></svg>
         <input type="search" id="q" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="Apps durchsuchen" aria-label="Apps durchsuchen" data-i18n-attr="placeholder:search; aria-label:search">
       </div>
@@ -157,7 +154,7 @@ body.icon-view .group{display:none}
     </div>
   </div>
   <p class="filter-status sr-only" aria-live="polite"></p>
-  <p class="filter-empty muted" data-i18n="search.none" hidden>Keine passende App gefunden.</p>
+  <div class="empty-state filter-empty" hidden><svg class="ic" aria-hidden="true"><use href="assets/icons.svg#search"/></svg><p data-i18n="search.none">Keine passende App gefunden.</p></div>
   <section class="shelf" id="shelf-fav" aria-labelledby="h-fav" hidden>
     <div class="shelf-head">
       <h2 id="h-fav"><svg class="ic" aria-hidden="true"><use href="assets/icons.svg#star"/></svg><span data-i18n="fav.h">Favoriten</span></h2>
@@ -1696,14 +1693,13 @@ body.icon-view .group{display:none}
 <script>
 (() => {
   const cards = JSON.parse(document.getElementById('i18n-cards').textContent);
-  const norm = s => s.toLocaleLowerCase('de').replace(/ß/g, 'ss').normalize('NFD').replace(/\p{M}/gu, '');
   const items = [...document.querySelectorAll('.app')];
   const tagsOf = new Map(items.map(li => [li, JSON.parse(li.dataset.tags)]));
   // Search text of each app in both languages, so a word from either one finds it – also its tags,
   // which the list doesn't show. Taken before Tools.i18n translates the page (the HTML is German).
   const haystack = new Map(items.map(li => {
     const f = li.dataset.folder, en = cards.en;
-    return [li, norm([li.textContent, f, en[`card.${f}.title`], en[`card.${f}.desc`],
+    return [li, Tools.search.norm([li.textContent, f, en[`card.${f}.title`], en[`card.${f}.desc`],
       ...tagsOf.get(li).flatMap(x => [x, en['tag.' + x] || ''])].join(' '))];
   }));
   Tools.i18n({
@@ -1888,7 +1884,7 @@ body.icon-view .group{display:none}
   let group = '', tag = '';
   const groupOfItem = new Map(items.map(li => [li, li.closest('.group').dataset.group]));
   function apply() {
-    const words = norm(input.value).split(/\s+/).filter(Boolean);
+    const words = Tools.search.words(input.value);
     for (const b of groupBtns) b.setAttribute('aria-pressed', String(b.dataset.group === group));
     for (const c of chips) c.setAttribute('aria-pressed', String(c.dataset.tag === tag));
     filterCount.hidden = !tag;
@@ -1896,7 +1892,7 @@ body.icon-view .group{display:none}
     let shown = 0;
     for (const li of items) {
       const tags = tagsOf.get(li);
-      const hit = (!group || groupOfItem.get(li) === group) && (!tag || tags.includes(tag)) && words.every(w => haystack.get(li).includes(w));
+      const hit = (!group || groupOfItem.get(li) === group) && (!tag || tags.includes(tag)) && Tools.search.matches(haystack.get(li), words);
       li.hidden = !hit;
       launcherTiles.get(li).hidden = !hit;
       if (hit) shown++;

@@ -23,7 +23,7 @@
 <meta name="tool:connect" content="https: http://localhost:* http://127.0.0.1:*">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-9ddCpMxeSmTVXEudqmuWSlRoorsWmadCEi31t3Mq0jY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-aRtMNpQARajMtXzm9Q8ho2W5fJz/b5oGFewLtnIdtEA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -187,7 +187,7 @@ pre.body{margin:0;max-height:60vh;overflow:auto;background:var(--surface-2);bord
   <section class="card" aria-labelledby="h-ops" id="opsCard" hidden>
     <h2 id="h-ops"><span data-i18n="opsH">Endpunkte</span> <span class="badge" id="opsCount">0</span></h2>
     <label class="form-field"><span class="sr-only" data-i18n="filter">Endpunkte filtern</span>
-      <input type="search" id="opFilter" placeholder="Filtern …" data-i18n-attr="placeholder:filterPh" autocomplete="off">
+      <div class="search-field"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg><input type="search" id="opFilter" enterkeyhint="search" placeholder="Filtern …" data-i18n-attr="placeholder:filterPh" autocomplete="off"></div>
     </label>
     <div class="ops-wrap" id="ops"></div>
   </section>
@@ -338,7 +338,7 @@ pre.body{margin:0;max-height:60vh;overflow:auto;background:var(--surface-2);bord
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 4ab712b5a677</p>
+  <p class="footer-version">Version ccfb1b11fe7e</p>
   <!-- footer:end -->
 </footer>
 
@@ -676,16 +676,16 @@ function readAuth(){
 /* ---------- Endpoints ---------- */
 const FREE={key:'free',free:true,method:'FREE',params:[],body:null};
 function methodBadge(m){ const s=document.createElement('span'); s.className='method m-'+m; s.textContent=m==='FREE'?'…':m; return s; }
+const opText=o=>o.key+' '+o.id+' '+o.summary+' '+o.tag;
 function renderOps(){
   const c=cur(), box=$('ops');
   $('opsCard').hidden=!c; box.textContent=''; if(!c) return;
   const ops=model?model.ops:[];
   $('opsCount').textContent=String(ops.length);
-  const q=$('opFilter').value.trim().toLowerCase();
-  const match=o=>!q||(o.key+' '+o.id+' '+o.summary+' '+o.tag).toLowerCase().includes(q);
-  const list=ops.filter(match);
+  const hit=Tools.search.query($('opFilter').value);
+  const list=ops.filter(o=>hit(opText(o)));
   const groups=new Map();
-  if(!q||t('free').toLowerCase().includes(q)) groups.set('\u0000',[FREE]);
+  if(hit(t('free'))) groups.set('\u0000',[FREE]);
   let shown=0, hidden=0;
   for(const o of list){ if(shown>=200){ hidden++; continue; } shown++; const g=o.tag||'\u0001'; if(!groups.has(g)) groups.set(g,[]); groups.get(g).push(o); }
   if(!groups.size){ const p=document.createElement('p'); p.className='info'; p.textContent=t('noMatch'); box.append(p); return; }
@@ -1040,8 +1040,8 @@ Tools.mcp.register({
   inputSchema:{type:'object',properties:{filter:{type:'string',maxLength:200,description:'Optional text filter'}},additionalProperties:false},
   execute:({filter})=>{
     if(!cur()) throw new Error('No configuration selected. Use list_configs and select_config first.');
-    const q=(filter||'').trim().toLowerCase();
-    const ops=(model?model.ops:[]).filter(o=>!q||(o.key+' '+o.id+' '+o.summary+' '+o.tag).toLowerCase().includes(q));
+    const hit=Tools.search.query(filter);
+    const ops=(model?model.ops:[]).filter(o=>hit(opText(o)));
     return {config:cur().name,total:ops.length,operations:ops.slice(0,100).map(opInfo)};
   }
 });

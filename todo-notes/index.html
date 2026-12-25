@@ -25,7 +25,7 @@
 <meta name="tool:shortcuts" content="list: list-check: Neue Liste | New list; note: notes: Neue Notiz | New note">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-KXlmckd+TK3Xtx6x0GwUFEVwL+d/8qAq1dQ838QrndQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tysoyarvdaqlgpxkiixs.supabase.co wss://tysoyarvdaqlgpxkiixs.supabase.co; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-Er0xRdcsEiuxBYEmSqauZyeNgD2MRjg0GbjfJYLwgLA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tysoyarvdaqlgpxkiixs.supabase.co wss://tysoyarvdaqlgpxkiixs.supabase.co; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -133,7 +133,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
     <input type="file" id="pickNew" accept="image/*,.heic,.heif" multiple hidden>
     <input type="file" id="pickNewFile" multiple hidden>
     <div class="find" id="find" hidden>
-      <div class="form-field"><label for="q" data-i18n="search">Suchen</label><input type="search" id="q" maxlength="200" autocomplete="off"></div>
+      <div class="form-field"><label for="q" data-i18n="search">Suchen</label><div class="search-field"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg><input type="search" id="q" enterkeyhint="search" maxlength="200" autocomplete="off"></div></div>
       <div class="chips" role="group" aria-label="Anzeigen" data-i18n-attr="aria-label:show" id="filter">
         <button type="button" aria-pressed="true" data-filter="all" data-i18n="f.all">Alle</button>
         <button type="button" aria-pressed="false" data-filter="list" data-i18n="f.list">Listen</button>
@@ -326,7 +326,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 9c998ac55205</p>
+  <p class="footer-version">Version 3c0d172cb2b7</p>
   <!-- footer:end -->
 </footer>
 
@@ -594,8 +594,7 @@ async function readText(blob,f){
 
 function matches(n,q){
   if(!q) return true;
-  const hay=[n.title,n.text,...n.items.map(i=>i.text),...n.files.map(f=>f.name)].join('\n').toLocaleLowerCase();
-  return q.toLocaleLowerCase().split(/\s+/).filter(Boolean).every(w=>hay.includes(w));
+  return Tools.search.query(q)([n.title,n.text,...n.items.map(i=>i.text),...n.files.map(f=>f.name)].join('\n'));
 }
 function passes(n){
   switch(settings.filter){
@@ -1425,9 +1424,9 @@ Tools.mcp.register({
     notShared();
     const n=agentNote(id);
     if(n.kind!=='list') throw new Error('This note is a text note, not a checklist');
-    const q=item.trim().toLocaleLowerCase();
-    let hits=n.items.filter(i=>i.text.trim().toLocaleLowerCase()===q);
-    if(!hits.length) hits=n.items.filter(i=>i.text.toLocaleLowerCase().includes(q));
+    const {norm}=Tools.search, q=norm(item).trim();
+    let hits=n.items.filter(i=>i.text.trim().toLocaleLowerCase()===item.trim().toLocaleLowerCase());
+    if(!hits.length&&q) hits=n.items.filter(i=>norm(i.text).includes(q));
     if(hits.length>1&&hits.some(i=>i.done!==done)) hits=hits.filter(i=>i.done!==done);
     if(!hits.length) throw new Error(`No entry matches "${item}"`);
     if(hits.length>1) throw new Error(`Several entries match "${item}": ${hits.map(i=>i.text).join(', ')}`);

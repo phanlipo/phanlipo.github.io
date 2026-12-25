@@ -2,7 +2,8 @@
 // cannot see. The examples are the two mistakes that once broke "PDF zu Word" offline.
 import { test, expect } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
-import { vendorProblems, spriteSubset, iconsIn } from '../scripts/lib.mjs';
+import { readFileSync } from 'node:fs';
+import { vendorProblems, spriteSubset, iconsIn, publishedFiles } from '../scripts/lib.mjs';
 
 const NAMES = ['pdfjs', 'docx', 'tesseract'];
 const check = (text, file = 'app/convert.mjs') => vendorProblems([{ file, text }], 'app', NAMES);
@@ -97,4 +98,34 @@ test('the offline cache version depends only on the icons an app uses', () => {
   expect(spriteSubset(sprite([['copy', 'M1'], ['download', 'M9']]), used)).not.toBe(spriteSubset(before, used));
   // a missing icon changes it, too (build.mjs --check fails in that case anyway)
   expect(spriteSubset(sprite([['copy', 'M1']]), used)).not.toBe(spriteSubset(before, used));
+});
+
+/* ---------- One search for all apps (Tools.search, .search-field; UI-KONZEPT.md "Suche") ---------- */
+// Apps with an own search or search field, with the reason. An entry must still be needed, else the test fails.
+const OWN_SEARCH = {
+  'flag-quiz': 'engine.js runs without the page (Node tests), names without full stops',
+  'treasure-hunt': 'no search: compares a typed answer, makes file names',
+  'family-tree': 'gedcom.mjs runs without the page (Node tests), same rules',
+};
+const OWN_FIELD = {
+  'book-reader': 'search in the book and in Wikisource',
+  'code-editor': 'search and replace in the text',
+  'pdf-viewer': 'search in the document',
+  'fuel-prices': 'address', 'map-measure': 'address', weather: 'address',
+};
+
+test('searches use Tools.search, search fields .search-field', () => {
+  const lower = String.raw`toL(?:ocaleL)?owerCase\(\)\.(?:includes\((?:q|w|x)\)|split\(/\\s\+/\))`;
+  const own = new RegExp(String.raw`normalize\('NFD'\)|${lower}`);
+  const search = new Set(), field = new Set();
+  for (const f of publishedFiles()) {
+    if (!/\.(html|m?js)$/.test(f) || f.startsWith('assets/vendor/') || f === 'assets/common.js') continue;
+    const text = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'), app = f.includes('/') ? f.split('/')[0] : 'start page';
+    if (own.test(text)) search.add(app);
+    for (const line of text.split('\n')) if (/<input[^>]*type="search"/.test(line) && !/class="search-field"/.test(line)) field.add(app);
+  }
+  const known = new Set([...Object.keys(OWN_SEARCH), ...Object.keys(OWN_FIELD)]);
+  expect([...search].filter(a => !(a in OWN_SEARCH)), 'own search instead of Tools.search').toEqual([]);
+  expect([...field].filter(a => !(a in OWN_FIELD) && a !== 'start page'), 'search field without .search-field').toEqual([]);
+  expect([...known].filter(a => !search.has(a) && !field.has(a)), 'entry no longer needed').toEqual([]);
 });

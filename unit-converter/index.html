@@ -20,7 +20,7 @@
 <meta name="tool:storage" content="unit-converter.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PwvHdrSbSGZR7d3Ya2l/HvuUO7cxHlNm/rbIa1bSelg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-TBqgxp5j5RySPZegQUaj7Pxg0DBm9dZ97JXgv+FsONA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -39,7 +39,7 @@ select{appearance:auto}
 /* value field with the sign key */
 .calc-results>.main{grid-column:1/-1}
 .val-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
-.search{margin-block-end:4px}
+#overview>.form-field{margin-block-end:4px}
 .scroll{overflow-x:auto}
 table.tbl{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
 .tbl th,.tbl td{padding:6px 8px;border-block-end:1px solid var(--border);text-align:start;vertical-align:baseline}
@@ -60,9 +60,9 @@ input.mono,.mono{font-family:var(--mono)}
 
 <main>
 <section class="tool-overview" id="overview" aria-label="Übersicht" data-i18n-attr="aria-label:ov">
-  <div class="form-field search">
+  <div class="form-field">
     <label for="q" data-i18n="search">Größe oder Einheit suchen</label>
-    <input type="search" id="q" autocomplete="off" placeholder="z. B. psi, Zoll, kWh" data-i18n-attr="placeholder:searchPh">
+    <div class="search-field"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg><input type="search" id="q" enterkeyhint="search" autocomplete="off" placeholder="z. B. psi, Zoll, kWh" data-i18n-attr="placeholder:searchPh"></div>
   </div>
   <div id="groups"></div>
   <div class="empty-state" id="noHit" hidden>
@@ -158,7 +158,7 @@ input.mono,.mono{font-family:var(--mono)}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 87a44ccdccd0</p>
+  <p class="footer-version">Version 40e7227343a3</p>
   <!-- footer:end -->
 </footer>
 
@@ -523,11 +523,11 @@ function update(id){
 
 /* ---------- Search on the overview: by quantity, unit name or symbol ---------- */
 function search(){
-  const q=$('q').value.trim().toLowerCase();
+  const query=Tools.search.query($('q').value);
   let hits=0;
   for(const c of ALL){
-    const words=[c.de,c.en,...(c.numeral?NUM_WORDS:[]),...(c.clothing?SIZE_WORDS:[]),...(c.units||[]).flatMap(u=>[u.de,u.en,u.sym,u.id])].map(w=>w.toLowerCase());
-    const hit=!q||words.some(w=>w.includes(q));
+    const words=[c.de,c.en,...(c.numeral?NUM_WORDS:[]),...(c.clothing?SIZE_WORDS:[]),...(c.units||[]).flatMap(u=>[u.de,u.en,u.sym,u.id])];
+    const hit=query(words.join(' '));
     document.querySelector('#groups [data-open="'+c.id+'"]').hidden=!hit;
     if(hit)hits++;
   }

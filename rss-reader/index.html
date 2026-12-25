@@ -23,7 +23,7 @@
 <meta name="tool:connect" content="https: http://localhost:* http://127.0.0.1:*">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-CiahwfnN4cPviFDU/PvZncA/A79Ktf3s4Fu0TTI+BSM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-/PBqFJQku0Xx9FGXCZ6HoxQPW6lfx5JZlYrNhQ1dOrg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -113,7 +113,7 @@ body{--page-width:860px}
     <div class="filters">
       <div class="form-field">
         <label for="q" class="sr-only" data-i18n="search">Suchen</label>
-        <input type="search" id="q" autocomplete="off" placeholder="Suchen …" data-i18n-attr="placeholder:searchPh">
+        <div class="search-field"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg><input type="search" id="q" enterkeyhint="search" autocomplete="off" placeholder="Suchen …" data-i18n-attr="placeholder:searchPh"></div>
       </div>
       <div class="form-field" id="catField" hidden>
         <label for="cat" class="sr-only" data-i18n="category">Kategorie</label>
@@ -257,7 +257,7 @@ body{--page-width:860px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 97d136ca69b8</p>
+  <p class="footer-version">Version b1673ccfd75a</p>
   <!-- footer:end -->
 </footer>
 
@@ -641,15 +641,15 @@ function allEntries(){
 const searchText=new WeakMap();
 function haystack(it){
   let s=searchText.get(it);
-  if(s==null){ s=(it.title+' '+it.categories.join(' ')+' '+RssFeed.text(it.html)).toLowerCase(); searchText.set(it,s); }
+  if(s==null){ s=Tools.search.norm(it.title+' '+it.categories.join(' ')+' '+RssFeed.text(it.html)); searchText.set(it,s); }
   return s;
 }
 function filtered(opts){
-  const q=(opts.query||'').trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const q=Tools.search.words(opts.query);
   return allEntries().filter(({f,it})=>{
     if(opts.unreadOnly&&readSet(f).has(it.id))return false;
     if(opts.category&&!it.categories.includes(opts.category))return false;
-    if(q.length){ const h=haystack(it); if(!q.every(w=>h.includes(w)))return false; }
+    if(q.length&&!Tools.search.matches(haystack(it),q))return false;
     return true;
   });
 }

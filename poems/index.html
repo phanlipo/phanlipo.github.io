@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="poems.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-yytogxbU0U7VVkHd3ZmtQypDwS5GY3j+ldlPpBERZA8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-5EQi2uZnvqPVWRZMoEjWVt6wBZSXSwI2hxSDdN5Qzuo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -97,7 +97,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
       <div class="search-row">
         <div class="form-field">
           <label for="q" data-i18n="search">Suchen (Titel, Autor, Text)</label>
-          <input type="search" id="q" autocomplete="off" maxlength="100">
+          <div class="search-field"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg><input type="search" id="q" autocomplete="off" enterkeyhint="search" maxlength="100"></div>
         </div>
         <button type="button" class="btn" id="btnRandom" title="Zufälliges Gedicht" data-i18n-attr="title:randomTitle"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#dice-5"/></svg><span data-i18n="random">Zufall</span></button>
       </div>
@@ -234,13 +234,12 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 20e1ec029e9d</p>
+  <p class="footer-version">Version 9409293c2db1</p>
   <!-- footer:end -->
 </footer>
 
 <script src="poems.js"></script>
 <script src="../assets/common.js"></script>
-<script src="../assets/shared/picker.js"></script>
 <script src="../assets/shared/speech.js"></script>
 <script src="../assets/shared/speech-ui.js"></script>
 <script>
@@ -297,15 +296,14 @@ const author=p=>p.author||t('trad');
 // Length shown in the list: number of verses (empty lines between stanzas do not count)
 const lineCount=new Map(POEMS.map(p=>[p.id,p.text.split('\n').filter(l=>l.trim()).length]));
 const lengthText=p=>{ const n=lineCount.get(p.id); return n===1?t('lines1'):t('lines',{n:Tools.fmt(n,0)}); };
-// The same search as in the picker (umlauts, accents, ß and apostrophes do not matter): assets/shared/picker.js
-const searchText=new Map(POEMS.map(p=>[p.id,Picker.norm([p.title,p.author,p.text].join(' '))]));
+const searchText=new Map(POEMS.map(p=>[p.id,Tools.search.norm([p.title,p.author,p.text].join(' '))]));
 
 function filtered(){
-  const words=Picker.words(query);
+  const words=Tools.search.words(query);
   return POEMS.filter(p=>{
     if(settings.cat==='fav'&&!favs.has(p.id)) return false;
     if(settings.cat!=='all'&&settings.cat!=='fav'&&!p.cats.includes(settings.cat)) return false;
-    return Picker.matches(searchText.get(p.id),words);
+    return Tools.search.matches(searchText.get(p.id),words);
   });
 }
 
@@ -546,8 +544,8 @@ Tools.mcp.register({
     query:{type:'string',maxLength:100,description:'Words that must all appear in title, author or text.'}
   },additionalProperties:false},
   execute:({category,favorites_only,query:q=''})=>{
-    const words=Picker.words(q);
-    return {poems:POEMS.filter(p=>(!category||p.cats.includes(category))&&(!favorites_only||favs.has(p.id))&&Picker.matches(searchText.get(p.id),words)).map(info)};
+    const words=Tools.search.words(q);
+    return {poems:POEMS.filter(p=>(!category||p.cats.includes(category))&&(!favorites_only||favs.has(p.id))&&Tools.search.matches(searchText.get(p.id),words)).map(info)};
   }
 });
 Tools.mcp.register({
