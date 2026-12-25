@@ -12,7 +12,6 @@ const LONG_SELECTS = [
   // Until they are converted (issue #494), one pull request each
   { app: 'atomic-clock', sel: '#zoneSel, #addSel', why: '#494' },
   { app: 'chain-transaction', sel: '#from, #to, #parties select', why: '#494' },
-  { app: 'translator', sel: '#src, #tgt', why: '#494' },
 ];
 const longSelects = (page, except) => page.evaluate(([min, skip]) => [...document.querySelectorAll('select')]
   .filter(s => s.options.length >= min && !skip.some(sel => s.matches(sel)))

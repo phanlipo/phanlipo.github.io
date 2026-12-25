@@ -3,7 +3,7 @@
 // (direct, through English, impossible), download size, asking only before the first download, sentence
 // splitting, load errors, deleting only our models; the real worker starts offline; shared text, clearing
 // with undo, reload, English. Real Opus-MT models are not downloaded here (large, external).
-import { test, expect, openSettings, closeMenu, onDialog, switchLang, clipboardText, openMenuAt } from './helpers.mjs';
+import { test, expect, openSettings, closeMenu, onDialog, switchLang, clipboardText, openMenuAt, pickEntry } from './helpers.mjs';
 import { fakeTranslatorApi, noTranslatorApi, fakeOpusWorker, markOpusDownloaded } from './translator-fakes.mjs';
 
 const URL_ = '/translator/';
@@ -14,8 +14,8 @@ const asked = page => {
   return { questions, answer: async accept => onDialog(page, d => { questions.push(d.message()); accept ? d.accept() : d.dismiss(); }) };
 };
 async function pick(page, src, tgt) {
-  await page.selectOption('#src', src);
-  await page.selectOption('#tgt', tgt);
+  await pickEntry(page, '#src', src);
+  await pickEntry(page, '#tgt', tgt);
 }
 
 test.describe('browser translation (Translator API)', () => {
@@ -36,8 +36,8 @@ test.describe('browser translation (Translator API)', () => {
     await page.reload();
     await expect(page.locator('#input')).toHaveValue('Guten Morgen. Wie geht es?\n\nTschüss');
     await expect(page.locator('#output')).toHaveValue('[en] Guten Morgen. Wie geht es?\n\n[en] Tschüss');
-    await expect(page.locator('#src')).toHaveValue('de');
-    await expect(page.locator('#tgt')).toHaveValue('en');
+    await expect(page.locator('#src')).toHaveAttribute('data-value', 'de');
+    await expect(page.locator('#tgt')).toHaveAttribute('data-value', 'en');
     // Ctrl+Enter translates too
     await page.fill('#input', 'Hallo');
     await page.press('#input', 'Control+Enter');
@@ -79,17 +79,17 @@ test.describe('browser translation (Translator API)', () => {
   test('detects the language, shows it, and swapping uses it', async ({ page }) => {
     await fakeTranslatorApi(page, { avail: { 'fr-de': 'available', 'de-fr': 'available' } });
     await page.goto(URL_);
-    await expect(page.locator('#src')).toHaveValue('auto');           // default when the browser can detect
-    await expect(page.locator('#src option').first()).toHaveText('Erkennen');
-    await page.selectOption('#tgt', 'de');
+    await expect(page.locator('#src')).toHaveAttribute('data-value', 'auto');           // default when the browser can detect
+    await expect(page.locator('#src')).toHaveText('Erkennen');
+    await pickEntry(page, '#tgt', 'de');
     await expect(page.locator('#engineInfo')).toHaveText('Die Sprache erkennt der Browser.');
     await page.fill('#input', 'Bonjour tout le monde');
     await page.click('#btnRun');
     await expect(page.locator('#output')).toHaveValue('[de] Bonjour tout le monde');
     await expect(page.locator('#detected')).toHaveText('Erkannt: Französisch');
     await page.click('#btnSwap');
-    await expect(page.locator('#src')).toHaveValue('de');
-    await expect(page.locator('#tgt')).toHaveValue('fr');
+    await expect(page.locator('#src')).toHaveAttribute('data-value', 'de');
+    await expect(page.locator('#tgt')).toHaveAttribute('data-value', 'fr');
     await expect(page.locator('#input')).toHaveValue('[de] Bonjour tout le monde');
     await expect(page.locator('#output')).toHaveValue('Bonjour tout le monde');
   });
@@ -97,7 +97,7 @@ test.describe('browser translation (Translator API)', () => {
   test('unclear language or text already in the target language: a clear message', async ({ page }) => {
     await fakeTranslatorApi(page, { avail: { '*': 'available' }, detect: [{ detectedLanguage: 'und', confidence: 0.3 }] });
     await page.goto(URL_);
-    await page.selectOption('#tgt', 'de');
+    await pickEntry(page, '#tgt', 'de');
     await page.fill('#input', 'xyz');
     await page.click('#btnRun');
     await expect(page.locator('#status')).toHaveText('Die Sprache wurde nicht erkannt – bitte oben wählen.');
@@ -108,7 +108,7 @@ test.describe('browser translation (Translator API)', () => {
     await expect(page.locator('#status')).toHaveText('Der Text ist schon auf Deutsch.');
     expect(await page.evaluate(() => window.__tr.pieces)).toEqual([]);
     await page.click('#btnSwap');                                     // nothing translated yet → nothing to swap with
-    await expect(page.locator('#src')).toHaveValue('auto');
+    await expect(page.locator('#src')).toHaveAttribute('data-value', 'auto');
   });
 
   test('no text, same languages', async ({ page }) => {
@@ -130,8 +130,8 @@ test.describe('language detection without the Translator API (Chrome on Android)
     await fakeOpusWorker(page);
     await onDialog(page, d => d.accept());
     await page.goto(URL_);
-    await expect(page.locator('#src')).toHaveValue('auto');
-    await page.selectOption('#tgt', 'en');
+    await expect(page.locator('#src')).toHaveAttribute('data-value', 'auto');
+    await pickEntry(page, '#tgt', 'en');
     await expect(page.locator('#engineInfo')).toHaveText('Die Sprache erkennt der Browser.');
     await page.fill('#input', 'Hallo');
     await page.click('#btnRun');
@@ -153,7 +153,7 @@ test.describe('language detection without the Translator API (Chrome on Android)
     await fakeTranslatorApi(page, { translator: false, detect: [{ detectedLanguage: 'la', confidence: 0.6 }, { detectedLanguage: 'it', confidence: 0.1 }] });
     await fakeOpusWorker(page);
     await page.goto(URL_);
-    await page.selectOption('#tgt', 'en');
+    await pickEntry(page, '#tgt', 'en');
     await page.fill('#input', 'Lorem ipsum');
     await page.click('#btnRun');
     await expect(page.locator('#status')).toHaveText('Die Sprache wurde nicht erkannt – bitte oben wählen.');
@@ -177,7 +177,10 @@ test.describe('Opus-MT fallback', () => {
     await noTranslatorApi(page);
     await fakeOpusWorker(page);
     await page.goto(URL_);
-    await expect(page.locator('#src option[value="auto"]')).toHaveCount(0);   // no detection without the browser
+    await page.click('#src');   // no detection without the browser
+    await expect(page.locator('dialog.picker [data-pick="de"]')).toBeVisible();
+    await expect(page.locator('dialog.picker [data-pick="auto"]')).toHaveCount(0);
+    await page.keyboard.press('Escape');
     await pick(page, 'de', 'en');
     await expect(page.locator('#engineInfo')).toHaveText('Übersetzt mit Opus-MT – einmaliger Download ca. 110 MB.');
     await page.fill('#input', 'Guten Morgen. Wie geht es dir?\nTschüss!');
@@ -233,7 +236,7 @@ test.describe('Opus-MT fallback', () => {
     await page.fill('#input', 'Hallo');
     await page.click('#btnRun');
     await expect(page.locator('#output')).toHaveValue('fr(Hallo)');
-    await page.selectOption('#tgt', 'en');
+    await pickEntry(page, '#tgt', 'en');
     await page.click('#btnRun');
     await expect(page.locator('#output')).toHaveValue('[en] Hallo');
     await openSettings(page);
@@ -382,9 +385,9 @@ test.describe('English', () => {
     await noTranslatorApi(page);
     await fakeOpusWorker(page);
     await page.goto(URL_);
-    await expect(page.locator('#src')).toHaveValue('de');            // English page: from German into English
-    await expect(page.locator('#tgt')).toHaveValue('en');
-    await expect(page.locator('#tgt option[value="de"]')).toHaveText('German');
+    await expect(page.locator('#src')).toHaveAttribute('data-value', 'de');            // English page: from German into English
+    await expect(page.locator('#tgt')).toHaveAttribute('data-value', 'en');
+    await expect(page.locator('#src')).toHaveText('German');
     await expect(page.locator('#engineInfo')).toHaveText('Translated with Opus-MT – one-time download of about 110 MB.');
     await expect(page.locator('#btnRun')).toHaveText('Translate');
     await page.fill('#input', 'Hallo.');
@@ -394,11 +397,28 @@ test.describe('English', () => {
     await expect(page.locator('#status')).toHaveText(/^Done · Opus-MT · \d+\.\d s$/);
   });
 
+  test('language pickers: found by German, English and own name; own name shown; swap updates both', async ({ page }) => {
+    await noTranslatorApi(page);
+    await page.goto(URL_);
+    await page.click('#tgt');
+    const dlg = page.getByRole('dialog'), names = dlg.locator('.picker-list .name');
+    await expect(dlg.getByRole('heading', { name: 'Target language' })).toBeVisible();
+    await expect(dlg.locator('.picker-count')).toHaveText('24 entries');
+    for (const q of ['polish', 'polnisch', 'polski']) { await dlg.getByRole('searchbox').fill(q); await expect(names).toHaveText(['Polish']); }
+    await expect(dlg.locator('.picker-list .meta')).toHaveText('polski');
+    await dlg.getByRole('searchbox').press('Enter');   // the only hit
+    await expect(page.locator('#tgt')).toHaveText('Polish');
+    await page.click('#btnSwap');
+    await expect(page.locator('#src')).toHaveText('Polish');
+    await expect(page.locator('#tgt')).toHaveText('German');
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('translator.settings.v1')))).toMatchObject({ src: 'pl', tgt: 'de' });
+  });
+
   test('switching the language re-renders names', async ({ page }) => {
     await noTranslatorApi(page);
     await page.goto(URL_);
     await switchLang(page, 'de');
-    await expect(page.locator('#tgt option[value="de"]')).toHaveText('Deutsch');
+    await expect(page.locator('#src')).toHaveText('Deutsch');
     await expect(page.locator('#count')).toHaveText('0 / 5.000 Zeichen');
   });
 });
