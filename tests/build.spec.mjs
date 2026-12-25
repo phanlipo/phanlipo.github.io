@@ -116,9 +116,8 @@ const OWN_FIELD = {
   'fuel-prices': 'address', 'map-measure': 'address', weather: 'address',
 };
 // Not converted yet
-const TODO = ['anatomy', 'api-check', 'book-reader', 'code-scanner', 'cookbook', 'dicom-viewer', 'dwg-viewer', 'family-tree', 'flag-quiz',
-  'flashcards', 'iptv-player', 'keepass-viewer', 'medical-codes', 'molecule-viewer', 'nfc-tags', 'podcast-player', 'rss-reader',
-  'securpharm-scanner', 'todo-notes', 'unit-converter'];
+const TODO = ['api-check', 'code-scanner', 'dicom-viewer', 'dwg-viewer', 'family-tree', 'flag-quiz', 'medical-codes', 'molecule-viewer', 'nfc-tags',
+  'securpharm-scanner', 'unit-converter'];
 
 test('searches use Tools.search, search fields .search-field', () => {
   const lower = String.raw`toL(?:ocaleL)?owerCase\(\)\.(?:includes\((?:q|w|x)\)|split\(/\\s\+/\))`;

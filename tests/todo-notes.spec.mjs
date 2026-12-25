@@ -206,6 +206,8 @@ test('search, filters, pinning and delete with undo', async ({ page }) => {
   await page.fill('#q', 'milch');
   await expect(page.locator('#notes .note-title')).toHaveText(['Einkauf']);
   await expect(page.locator('#count')).toHaveText('1 von 3');
+  await page.fill('#q', 'mílch einkauf');
+  await expect(page.locator('#notes .note-title')).toHaveText(['Einkauf']);
   await page.fill('#q', 'nichtda');
   await expect(page.locator('#emptyText')).toHaveText('Nichts gefunden.');
   await page.fill('#q', '');

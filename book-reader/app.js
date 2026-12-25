@@ -155,9 +155,10 @@ function renderLib() {
     $('continueMeta').textContent = [last.author, progressText(last.id)].filter(Boolean).join(' · ');
   }
   const filter = $('libFilter');
-  filter.hidden = library.length < 5;
-  const q = filter.hidden ? '' : filter.value.trim().toLocaleLowerCase();
-  const shown = q ? list.filter(e => (e.title + ' ' + e.author).toLocaleLowerCase().includes(q)) : list;
+  const box = $('libSearch');
+  box.hidden = library.length < 5;
+  const hit = Tools.search.query(box.hidden ? '' : filter.value);
+  const shown = list.filter(e => hit(e.title + ' ' + e.author));
   const ul = $('books');
   ul.replaceChildren(...shown.map(e => {
     const li = document.createElement('li');
@@ -1251,7 +1252,10 @@ Tools.mcp.register({
   inputSchema: { type: 'object', properties: { id: { type: 'string', maxLength: 100 }, title: { type: 'string', maxLength: 200 } }, additionalProperties: false },
   execute: async ({ id, title }) => {
     let e = id && library.find(x => x.id === id);
-    if (!e && title) { const q = title.toLocaleLowerCase(); e = library.find(x => x.title.toLocaleLowerCase() === q) || library.find(x => x.title.toLocaleLowerCase().includes(q)); }
+    if (!e && title) {
+      const { norm } = Tools.search, q = norm(title).trim();
+      e = library.find(x => norm(x.title).trim() === q) || (q && library.find(x => norm(x.title).includes(q)));
+    }
     if (!e) throw new Error('no such book in the library');
     await closeMenu();
     if (!await openBook(e.id)) throw new Error('the book could not be opened');

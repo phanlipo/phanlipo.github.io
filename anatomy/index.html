@@ -20,7 +20,7 @@
 <meta name="tool:storage" content="anatomy.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-/kEWNPXNYRxnwDbHt/1ShocfoeeMd89aKW9gsHYAxG0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-dEB+8th01RWuUlCE9ntsgWCPytI6vA0U2V47XngTYyU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -129,7 +129,7 @@ main{display:flex;flex-direction:column}
   <div class="dialog-body">
     <div class="form-field">
       <label for="searchInput" data-i18n="searchLabel">Name (Deutsch, Latein oder Englisch)</label>
-      <input type="search" id="searchInput" autocomplete="off" enterkeyhint="search" maxlength="80">
+      <div class="search-field"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg><input type="search" id="searchInput" autocomplete="off" enterkeyhint="search" maxlength="80"></div>
     </div>
     <p class="muted" id="searchInfo" role="status"></p>
     <ul class="list-rows results" id="searchList"></ul>
@@ -207,7 +207,7 @@ main{display:flex;flex-direction:column}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 44683084bc6c</p>
+  <p class="footer-version">Version e43b10464bc7</p>
   <!-- footer:end -->
 </footer>
 
@@ -444,16 +444,16 @@ $('btnRotate').addEventListener('click', () => {
 });
 
 /* ---------- Search ---------- */
-const norm = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss');
+const { norm, words: wordsOf, matches } = Tools.search;
 function search(query, { layer = null, limit = 50 } = {}) {
   const q = norm(query.trim());
   if (q.length < 2) return [];
-  const words = q.split(/\s+/);
+  const words = wordsOf(q);
   const hits = [];
   index.parts.forEach((p, i) => {
     if (layer && LAYERS[p[0]] !== layer) return;
     const hay = norm([p[1], p[3], p[4]].join(' | '));
-    if (!words.every(w => hay.includes(w))) return;
+    if (!matches(hay, words)) return;
     const name = norm(mainName(i));
     const score = (name === q ? 0 : name.startsWith(q) ? 1 : hay.includes(q) ? 2 : 3) * 10 + Math.min(9, name.length / 10);
     hits.push({ i, score });

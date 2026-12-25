@@ -70,6 +70,8 @@ test.describe('iptv-player', () => {
     await pickEntry(page, '#groupSel', '');
     await page.fill('#q', 'sport LIVE');
     await expect(names(page)).toHaveText(['Sport, live']);
+    await page.fill('#q', 'live spört');
+    await expect(names(page)).toHaveText(['Sport, live']);
     await page.fill('#q', 'nichts da');
     await expect(page.locator('#chsEmpty')).toHaveText('Kein Sender passt zur Suche.');
     // The category is remembered

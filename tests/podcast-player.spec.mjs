@@ -228,6 +228,13 @@ test.describe('podcast-player', () => {
     await expect(segs).toHaveCount(1);
     await expect(segs.locator('mark')).toHaveText('Quallen');
     await expect(page.locator('#trStatus')).toHaveText('1 von 4 Abschnitten passen');
+    // Umlauts do not matter, the marks still cover the letters of the original text
+    await page.fill('#trQ', 'konnen fische');
+    await expect(segs).toHaveCount(1);
+    await expect(segs.locator('mark')).toHaveText(['fische', 'können']);
+    await expect(segs.locator('p')).toContainText('Und um Tintenfische, die rechnen können.');
+    await page.fill('#trQ', 'tschuss');
+    await expect(segs.locator('mark')).toHaveText(['Tschüss']);
     await page.fill('#trQ', '');
     await page.click('#btnTrCopy');
     const text = await clipboardText(page);
