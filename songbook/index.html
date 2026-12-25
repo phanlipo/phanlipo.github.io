@@ -21,7 +21,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can list the songs, open one and control playback.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-0JBhPdgnUJtF6BCrBF0aKx3VYTtwCIb97Z3807tkjqQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-nQ52PHd4kyg0r30GYlvBoo8ybTcr2JHOgD40WxT8eZc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -46,6 +46,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
 .score .cur{color:var(--accent)}
 .score .cur .abcjs-notehead{filter:drop-shadow(0 0 2px var(--accent))}
 .score .abcjs-annotation{font-weight:700}
+.score .abcjs-triplet{transform:translateY(3px)}   /* the 3 of a triplet would touch the number above its middle note */
 .score .deg-1{fill:var(--deg1)}.score .deg-2{fill:var(--deg2)}.score .deg-3{fill:var(--deg3)}.score .deg-4{fill:var(--deg4)}
 .score .deg-5{fill:var(--deg5)}.score .deg-6{fill:var(--deg6)}.score .deg-7{fill:var(--deg7)}
 .score-error{color:var(--err)}
@@ -171,7 +172,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
       <div data-lang="de">
       <ul>
         <li>Jede Note ist <b>Name + Oktave</b>: <code>C4</code> ist das mittlere C, <code>C5</code> eine Oktave höher, <code>F#4</code> = Fis, <code>Bb3</code> = B (H geht auch: <code>H3</code>).</li>
-        <li>Die Länge in Vierteln nach einem Doppelpunkt: ohne Angabe eine Viertel, <code>:2</code> Halbe, <code>:4</code> Ganze, <code>:.5</code> Achtel, <code>:1.5</code> punktierte Viertel, <code>:.25</code> Sechzehntel.</li>
+        <li>Die Länge in Vierteln nach einem Doppelpunkt: ohne Angabe eine Viertel, <code>:2</code> Halbe, <code>:4</code> Ganze, <code>:.5</code> Achtel, <code>:1.5</code> punktierte Viertel, <code>:.25</code> Sechzehntel. Triolen mit einem <code>t</code> dahinter: <code>C4:.5t D4:.5t E4:.5t</code> dauern zusammen eine Viertel.</li>
         <li><code>r</code> ist eine Pause (<code>r:2</code> halbe Pause), <code>|</code> ein Taktstrich – er wird gegen die Taktart geprüft. <code>[3/4]</code> am Taktanfang wechselt die Taktart.</li>
         <li><code>~</code> am Ende verbindet mit der nächsten gleichen Note (Haltebogen), auch über den Taktstrich: <code>G4:2~ | G4</code>.</li>
         <li>Liedtext: Silben mit <code>-</code> trennen, <code>_</code> hält eine Silbe über die nächste Note, <code>*</code> lässt eine Note ohne Text. Jede Note (außer Pausen) bekommt genau eine Silbe.</li>
@@ -180,7 +181,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
       <div data-lang="en" lang="en" hidden>
       <ul>
         <li>Each note is <b>name + octave</b>: <code>C4</code> is middle C, <code>C5</code> an octave higher, <code>F#4</code> = F sharp, <code>Bb3</code> = B flat.</li>
-        <li>The length in quarters after a colon: none for a quarter, <code>:2</code> half, <code>:4</code> whole, <code>:.5</code> eighth, <code>:1.5</code> dotted quarter, <code>:.25</code> sixteenth.</li>
+        <li>The length in quarters after a colon: none for a quarter, <code>:2</code> half, <code>:4</code> whole, <code>:.5</code> eighth, <code>:1.5</code> dotted quarter, <code>:.25</code> sixteenth. Triplets with a <code>t</code> after it: <code>C4:.5t D4:.5t E4:.5t</code> last one quarter together.</li>
         <li><code>r</code> is a rest (<code>r:2</code> half rest), <code>|</code> a bar line – it is checked against the meter. <code>[3/4]</code> at the start of a bar changes the meter.</li>
         <li><code>~</code> at the end ties to the next note of the same pitch, also over a bar line: <code>G4:2~ | G4</code>.</li>
         <li>Lyrics: split syllables with <code>-</code>, <code>_</code> holds a syllable over the next note, <code>*</code> leaves a note without text. Every note (except rests) gets exactly one syllable.</li>
@@ -308,7 +309,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version cfadc4c32829</p>
+  <p class="footer-version">Version da83153cfdf4</p>
   <!-- footer:end -->
 </footer>
 
@@ -332,12 +333,13 @@ de:{
   copyName:'{title} (Kopie)',saved:'„{title}“ gespeichert',deleted:'„{title}“ gelöscht',deleteQ:'„{title}“ löschen?',
   'chk.ok':'✓ {bars} Takte, {notes} Noten','chk.verse':'Strophe {v}: {s} Silben für {n} Noten','chk.empty':'Die Melodie ist leer.',
   'chk.name':'Bitte einen Titel eingeben.','chk.bpm':'Tempo: 20 bis 300 Viertel pro Minute.','chk.upbeat':'Der Auftakt muss kürzer als ein Takt sein (in Vierteln, z. B. 1 oder 0,5).',
+  'err.triplet':'Die Triole ab Note {n} ist nicht vollständig – z. B. drei Achtel: C4:.5t D4:.5t E4:.5t.',
   'err.length':'Note {n} („{token}“): unbekannte Länge – z. B. :2, :.5, :1.5.','err.note':'Note {n} („{token}“) ist unbekannt – z. B. C4, F#4, Bb3 oder r für eine Pause.',
   'err.tie':'Note {n} ist mit ~ an eine andere Tonhöhe gebunden.','err.cross':'Note {n} reicht über das Ende von Takt {bar} – teilen und mit ~ verbinden.',
   'err.bar':'Takt {bar} hat {beats} Schläge, erwartet {need}.',
   'err.tooMany':'Höchstens {n} eigene Lieder.','err.tooLong':'Die Melodie ist zu lang.',
   'abc.empty':'Im ABC-Text wurde kein Lied gefunden.','abc.big':'Die Datei ist zu groß (höchstens 1 MB).','abc.more':'Die Datei enthält mehrere Lieder – das erste wurde übernommen.',
-  'abc.voices':'Nur die oberste Stimme wurde übernommen.','abc.chords':'Bei Akkorden wurde nur der höchste Ton übernommen.','abc.round':'Triolen oder ungewöhnliche Längen wurden gerundet.',
+  'abc.voices':'Nur die oberste Stimme wurde übernommen.','abc.chords':'Bei Akkorden wurde nur der höchste Ton übernommen.','abc.round':'Ungewöhnliche Längen wurden gerundet.',
   'abc.done':'ABC übernommen – bitte prüfen und speichern.',
   'mcp.list':'Lieder gelesen','mcp.open':'Lied geöffnet','mcp.control':'Wiedergabe gesteuert'
 },
@@ -362,12 +364,13 @@ en:{
   copyName:'{title} (copy)',saved:'“{title}” saved',deleted:'“{title}” deleted',deleteQ:'Delete “{title}”?',
   'chk.ok':'✓ {bars} bars, {notes} notes','chk.verse':'Verse {v}: {s} syllables for {n} notes','chk.empty':'The melody is empty.',
   'chk.name':'Please enter a title.','chk.bpm':'Tempo: 20 to 300 quarters per minute.','chk.upbeat':'The upbeat must be shorter than a bar (in quarters, e.g. 1 or 0.5).',
+  'err.triplet':'The triplet from note {n} on is not complete – e.g. three eighths: C4:.5t D4:.5t E4:.5t.',
   'err.length':'Note {n} (“{token}”): unknown length – e.g. :2, :.5, :1.5.','err.note':'Note {n} (“{token}”) is unknown – e.g. C4, F#4, Bb3 or r for a rest.',
   'err.tie':'Note {n} is tied with ~ to a different pitch.','err.cross':'Note {n} goes past the end of bar {bar} – split it and tie with ~.',
   'err.bar':'Bar {bar} has {beats} beats, expected {need}.',
   'err.tooMany':'At most {n} songs of your own.','err.tooLong':'The melody is too long.',
   'abc.empty':'No song found in the ABC text.','abc.big':'The file is too large (1 MB at most).','abc.more':'The file contains several songs – the first one was taken.',
-  'abc.voices':'Only the top voice was taken.','abc.chords':'For chords only the highest note was taken.','abc.round':'Triplets or unusual lengths were rounded.',
+  'abc.voices':'Only the top voice was taken.','abc.chords':'For chords only the highest note was taken.','abc.round':'Unusual lengths were rounded.',
   'abc.done':'ABC taken over – please check and save.',
   'mcp.list':'songs read','mcp.open':'song opened','mcp.control':'playback controlled'
 }});
@@ -492,14 +495,15 @@ function toAbc(song,counts){
         if(tok.meter){abc+='[M:'+tok.meter+']';group=beam(tok.meter);}
         const atGroup=Math.abs(pos/group-Math.round(pos/group))<1e-9;
         if(i>0&&atGroup)abc+=' ';
+        if(tok.triplet)abc+='(3:2:'+tok.triplet;   // three in the time of two, for the next n notes
         starts.push(abc.length);tokens.push(tok);   // abcjs counts the annotation as part of the note
         if(tok.n!=null)for(const x of noteLabel(tok))abc+='"^'+x+'"';
-        if(tok.n==null)abc+='z'+len16(tok.d);
+        if(tok.n==null)abc+='z'+len16(tok.w||tok.d);
         else{
           sung++;
           const key=tok.letter+tok.oct,want=tok.acc||'=',have=acc[key]||'=';
           if(want!==have){abc+=want==='#'?'^':want==='b'?'_':'=';acc[key]=want;}
-          abc+=abcPitch(tok)+len16(tok.d)+(tok.tie?'-':'');
+          abc+=abcPitch(tok)+len16(tok.w||tok.d)+(tok.tie?'-':'');
         }
         pos+=tok.d;
       });
@@ -903,7 +907,7 @@ function fromAbc(text){
   const keyAcc={};
   for(const a of (v.getKeySignature()||{}).accidentals||[])keyAcc[String(a.note).toUpperCase()]=a.acc==='sharp'?1:a.acc==='flat'?-1:0;
   const toks=[],lyr=[],tiedIn=[];   // lyr[k] = lyric list of the k-th sung note; tiedIn[k] = it continues a tie
-  let prevTie=false;
+  let prevTie=false,mult=1;   // mult: 2/3 inside a triplet (abcjs gives the written lengths), other tuplets are rounded
   for(const line of v.lines){
     if(!line.staff)continue;
     if(line.staff.length>1||line.staff[0].voices.length>1)warn.add('abc.voices');
@@ -911,10 +915,13 @@ function fromAbc(text){
     for(const e of line.staff[0].voices[0]){
       if(e.el_type==='bar'){barAcc={};if(toks.length&&toks[toks.length-1]!=='|')toks.push('|');continue;}
       if(e.el_type!=='note'||!e.duration)continue;
-      let d=e.duration*4;const r=Math.round(d*4)/4;
+      if(e.startTriplet)mult=e.tripletMultiplier||1;
+      const tri=Math.abs(mult-2/3)<1e-6;
+      let d=e.duration*4*(tri?1:mult);const r=Math.round(d*4)/4;
+      if(e.endTriplet)mult=1;
       if(Math.abs(r-d)>1e-6)warn.add('abc.round');
       d=Math.max(.25,r);
-      if(e.rest||!e.pitches||!e.pitches.length){toks.push({d});prevTie=false;continue;}
+      if(e.rest||!e.pitches||!e.pitches.length){toks.push({d,tri});prevTie=false;continue;}
       if(e.pitches.length>1)warn.add('abc.chords');
       const p=e.pitches.reduce((a,b)=>b.pitch>a.pitch?b:a);
       const step=((p.pitch%7)+7)%7,letter='CDEFGAB'[step],oct=4+Math.floor(p.pitch/7),key=letter+oct;
@@ -923,14 +930,14 @@ function fromAbc(text){
       else acc=key in barAcc?barAcc[key]:keyAcc[letter]||0;
       const midi=(oct+1)*12+[0,2,4,5,7,9,11][step]+acc;
       const name=acc===1?letter+'#'+oct:acc===-1?letter+'b'+oct:acc===0?key:NOTE_NAMES[midi%12]+(Math.floor(midi/12)-1);
-      toks.push({name,d,tie:!!p.startTie});
+      toks.push({name,d,tri,tie:!!p.startTie});
       lyr.push(e.lyric||[]);tiedIn.push(prevTie);prevTie=!!p.startTie;
     }
   }
   while(toks[0]==='|')toks.shift();
   if(!toks.some(x=>x!=='|'&&x.name))throw new Error(t('abc.empty'));
   const num=x=>String(+x.toFixed(2)).replace(/^0\./,'.');
-  const melody=toks.map(x=>x==='|'?'|':(x.name||'r')+(x.d!==1?':'+num(x.d):'')+(x.tie?'~':'')).join(' ').replace(/\s*\|\s*$/,'');
+  const melody=toks.map(x=>x==='|'?'|':(x.name||'r')+(x.d!==1||x.tri?':'+num(x.d)+(x.tri?'t':''):'')+(x.tie?'~':'')).join(' ').replace(/\s*\|\s*$/,'');
   // Lyrics: one verse per w: line; "_" after a held syllable, "*" for a note without text
   const verses=Math.max(0,...lyr.map(l=>l.length));
   const lyrics=[];

@@ -10,14 +10,14 @@ test.use({ viewport: VIEWPORTS.mobile });
 const score = page => page.locator('#score');
 const labelsOf = (page, i) => page.locator(`#score [data-i="${i}"] .abcjs-annotation`);
 
-// The checks over every song run in groups of 12 songs, one test each: the song list keeps growing, a single test
+// The checks over every song run in groups of 8 songs (anthems are long), one test each: the song list keeps growing, a single test
 // over all of them would run into the time limit on a slow runner. The ids come from the shared song file itself.
 const SONG_IDS = (() => {
   const sandbox = { window: {} };
   vm.runInNewContext(readFileSync(new URL('../assets/shared/songs.js', import.meta.url), 'utf8'), sandbox);
   return sandbox.window.Songs.list.map(s => s.id);
 })();
-const GROUP = 12;
+const GROUP = 8;
 const songGroups = [];
 for (let i = 0; i < SONG_IDS.length; i += GROUP) songGroups.push(SONG_IDS.slice(i, i + GROUP));
 const groupName = (ids, i) => `(songs ${i * GROUP + 1}–${i * GROUP + ids.length} of ${SONG_IDS.length})`;
@@ -92,6 +92,25 @@ for (const [g, ids] of songGroups.entries()) test(`lyrics and numbers never over
     await pick(page, id);
     await checkLayout(page, id);
   }
+});
+
+test('triplets: three notes in the time of two, complete and inside a bar', async ({ page }) => {
+  await page.goto(URL_);
+  const r = await page.evaluate(() => {
+    const bad = s => { try { Songs.tokens(s); return 'ok'; } catch (e) { return e.code; } };
+    const song = Songs.get('hymne-mexiko');
+    return {
+      times: Songs.tokens('C4:.5t D4:.5t E4:.5t F4 G4:1t A4:1t B4:1t').map(x => [+x.t.toFixed(3), +x.d.toFixed(3), x.w || 0, x.triplet || 0]),
+      codes: ['C4:.5t D4:.5t E4', 'C4:.5t D4:.5t | E4:.5t', 'C4:.5t', 'C4:t', 'C4:.5t D4:.5t E4:.5t'].map(bad),
+      bars: Songs.bars(song).map(b => +b.reduce((m, x) => m + x.d, 0).toFixed(6))
+    };
+  });
+  expect(r.times).toEqual([[0, 0.333, 0.5, 3], [0.333, 0.333, 0.5, 0], [0.667, 0.333, 0.5, 0], [1, 1, 0, 0],
+    [2, 0.667, 1, 3], [2.667, 0.667, 1, 0], [3.333, 0.667, 1, 0]]);
+  expect(r.codes).toEqual(['triplet', 'triplet', 'triplet', 'length', 'ok']);
+  expect(r.bars).toEqual([1, 4, 4, 4, 4, 4, 4, 4, 3]);
+  await pick(page, 'hymne-mexiko');
+  await expect(page.locator('#score .abcjs-triplet')).toHaveCount(2);
 });
 
 test('a held note inside a word (freu-_-_-e): the next syllables stay under their own notes', async ({ page }) => {
@@ -477,6 +496,25 @@ CDEF|
     await expect(page.locator('#songTitle')).toHaveText('Alle meine Entchen (Kopie)');
     await expect(score(page)).toHaveAttribute('data-notes', '27');
     expect(await page.evaluate(() => Songs.get('entchen').title.de)).toBe('Alle meine Entchen');
+  });
+
+  test('triplets from ABC: kept as triplets, drawn with a 3 and saved; an incomplete one is reported', async ({ page }) => {
+    await page.goto(URL_);
+    await openMenuAt(page, '#abcFile');
+    // Eighths, a quarter with an eighth, and one with a rest
+    const abc = 'X:1\nT:Triolen\nM:4/4\nL:1/8\nK:C\n(3CDE F2 (3:2:2G2A c2|(3CzE F2 G4|\n';
+    await page.setInputFiles('#abcFile', { name: 'triolen.abc', mimeType: 'text/plain', buffer: Buffer.from(abc) });
+    await expect(page.locator('#edMelody')).toHaveValue('C4:.5t D4:.5t E4:.5t F4 G4:1t A4:.5t C5 | C4:.5t r:.5t E4:.5t F4 G4:2');
+    await expect(page.locator('#toast')).not.toContainText('gerundet');
+    await expect(page.locator('#edCheck')).toContainText('2 Takte, 11 Noten');
+    await page.click('#edSave');
+    await expect(page.locator('#songTitle')).toHaveText('Triolen');
+    await expect(score(page)).toHaveAttribute('data-notes', '12');
+    await expect(page.locator('#score .abcjs-triplet')).toHaveCount(3);
+    await page.click('#btnEdit');
+    await page.fill('#edMelody', 'C4:.5t D4:.5t E4 F4 G4');
+    await expect(page.locator('#edCheck')).toContainText('Die Triole ab Note 1 ist nicht vollständig');
+    await page.click('#edCancel');
   });
 
   test('ABC file: key signature, ties, upbeat, lyrics and the first tune only', async ({ page }) => {

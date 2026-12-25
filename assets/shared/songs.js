@@ -1,6 +1,7 @@
 /* Shared songs (public domain only) for the Liederbuch (songbook/) and the Klavier (piano/).
    Each song is one melody written as tokens "Note:beats" – e.g. "C4" (a quarter), "G4:2" (half),
-   "E4:1.5" (dotted quarter), "D#5:.25" (sixteenth), "r:1" (rest), "G4:2~" (tied to the next note, which has
+   "E4:1.5" (dotted quarter), "D#5:.25" (sixteenth), "r:1" (rest), "C4:.5t" (triplet eighth: the written length with a
+   "t", three in the time of two; a triplet must be complete and stay inside its bar), "G4:2~" (tied to the next note, which has
    the same pitch – also over a bar line). "|" marks a bar line and is checked
    against the meter (Songs.bars throws if a bar is too long or too short). "[3/4]" at the start of a bar changes the
    meter from there on (Wilhelmus). Note names: C4 = middle C,
@@ -749,6 +750,310 @@ const LIST = [
     credits: { melody: 'Enoch Sontonga (1897)', text: 'Enoch Sontonga (1897)' }
   },
   {
+    // words of 1947 (author d. 1951); the wording changed in 2012 ("Töchter und Söhne") is not used here
+    id: 'hymne-oesterreich', group: 'anthems', country: { de: 'Österreich', en: 'Austria' },
+    title: { de: 'Land der Berge, Land am Strome', en: 'Land der Berge, Land am Strome' },
+    meter: '3/4', bpm: 104,
+    melody: 'G4:2 F4 | E4:2 F4:.5 G4:.5 | A4:2 G4 | G4:.5 F4:.5 F4:2 | F4:2 E4 | D4:2 E4:.5 F4:.5 | G4:2 F4 | ' +
+      'F4:.5 E4:.5 E4:2 | F#4:2 G4 | A4:2 B4 | C5 A4 F#4 | G4:3 | D4:2 E4 | G4 F4 D4 | E4:2 A4:.5 F4:.5 | ' +
+      'E4 D4:2 | D4:2 E4 | G4 F4 D4 | E4:2 A4:.5 F4:.5 | E4 D4:2 | F4:2 E4 | A4:2 G4 | G4:.5 F4:.5 E4 D4 | ' +
+      'E4:3 | A4:2 G4 | B4:2 C5:.5 G4:.5 | G4:.5 F4:.5 E4 D4 | C4:3',
+    lyrics: ['Land der Ber-ge, _ Land am Stro-_-me, Land der Ä-cker, _ Land der Do-_-me, Land der Häm-mer, ' +
+      'zu-_-kunfts-reich! Hei-mat bist _ du gro-ßer _ Söh-ne, Volk, be-gna-_-det für das _ Schö-ne, ' +
+      'viel-ge-rühm-tes Ös-_-_-ter-reich, viel-ge-rühm-tes _ Ös-_-_-ter-reich!'],
+    credits: { melody: 'Johann Holzer zugeschrieben (1791)', text: 'Paula von Preradović (1947)' }
+  },
+  {
+    id: 'hymne-schweiz', group: 'anthems', country: { de: 'Schweiz', en: 'Switzerland' },
+    title: { de: 'Schweizerpsalm', en: 'Schweizerpsalm' },
+    meter: '3/4', bpm: 77,
+    melody: 'G4:.75 G4:.25 G4 C5 | C5:.75 B4:.25 B4:2 | G4:.75 G4:.25 G4 D5 | D5:.75 C5:.25 C5:2 | E5:1.5 E5:.5 ' +
+      'D5:.5 D5:.5 | D5:1.5 C5:.5 B4 | A4:2 F#4 | G4:3 | B4:.75 B4:.25 B4 B4 | C5:1.5 B4:.5 A4:.5 G4:.5 | ' +
+      'G4:3 | G4:3 | B4:.75 B4:.25 B4 B4 | C5:1.5 D5:.5 E5 | D5:2 C5 | B4:3 | G4:.75 G4:.25 G4 C5 | Bb4:.75 ' +
+      'A4:.25 A4:2 | A4:.75 A4:.25 A4 D5 | C5:.75 B4:.25 B4:2 | E5:1.5 E5:.5 F5:.5 D5:.5 | C5:2 B4 | C5:3 | ' +
+      'E5:1.5 E5:.5 F5:.5 D5:.5 | C5:2 C5 | C5 B4:.5 A4:.5 B4 | C5:3',
+    lyrics: ['Trittst im Mor-gen-rot da-her, seh ich dich im Strah-len-meer, dich, du Hoch-er-ha-be-ner, ' +
+      'Herr-li-cher! Wenn der Al-pen-firn _ sich _ rö-tet, be-tet, frei-e Schwei-_-zer, be-_-tet! Eu-re ' +
+      'from-me See-le ahnt, eu-re from-me See-le ahnt Gott im heh-ren Va-ter-land, Gott, den Herrn, im ' +
+      'heh-ren Va-_-_-ter-land.'],
+    credits: { melody: 'Alberich Zwyssig (1841)', text: 'Leonhard Widmer (1841)' }
+  },
+  {
+    id: 'hymne-daenemark', group: 'anthems', country: { de: 'Dänemark', en: 'Denmark' },
+    title: { de: 'Der er et yndigt land', en: 'Der er et yndigt land' },
+    meter: '4/4', bpm: 95, upbeat: 0.5,
+    melody: 'C4:.5 | G4:1.5 G4:.5 E4 C4 | A4:2 r:1.5 C4:.5 | C5:1.5 C5:.5 B4 A4 | A4 G4:2 G4 | B3:1.5 B3:.5 C4 D4 ' +
+      '| E4 F#4 G4 A4 | G4:2 F#4:2 | G4:2 r:1.5 G4:.5 | B4:1.5 B4:.5 A4 G4 | G4:1.5 C5:.5 C5 E4 | A4:1.5 ' +
+      'A4:.5 A4 A4 | A4:2 G#4 r:.5 G4:.5 | G4 F#4 F4 E4 | A4 C5:1.5 C5:.5 B4:.75 A4:.25 | A4 G4:2 B3 | C4:3',
+    lyrics: ['Der er et yn-digt land, det står med bre-de bø-ge nær sal-ten øs-ter-strand, nær sal-ten ' +
+      'øs-ter-strand. Det bug-ter sig i bak-ke, dal, det hed-der gam-le Dan-mark, og det er Fre-jas sal, og ' +
+      'det er _ Fre-_-jas sal.'],
+    credits: { melody: 'Hans Ernst Krøyer (1835)', text: 'Adam Oehlenschläger (1819)' }
+  },
+  {
+    id: 'hymne-schweden', group: 'anthems', country: { de: 'Schweden', en: 'Sweden' },
+    title: { de: 'Du gamla, du fria', en: 'Du gamla, du fria' },
+    meter: '4/4', bpm: 76, upbeat: 0.5,
+    melody: 'E5:.5 | E5 C5:.5 C5:.5 C5 D5:.5 E5:.5 | E5 D5:.5 C5:.5 B4 r:.5 D5:.5 | D5 B4:.5 C5:.5 D5:.5 B4:.5 ' +
+      'E5:.75 C5:.25 | A4:2 G4 r:.5 G4:.5 | C5 C5:.5 D5:.5 B4 B4:.5 C5:.5 | A4:.75 G4:.25 A4:.5 B4:.5 G4 ' +
+      'r:.5 G4:.5 | C5:.75 B4:.25 C5:.5 D5:.5 E5:.5 C5:.5 F5:.5 E5:.5 | D5:2 C5 r:.5 G4:.5 | C5:.75 B4:.25 ' +
+      'C5:.5 D5:.5 E5:.5 C5:.5 F5:.5 E5:.5 | D5:2 C5',
+    lyrics: ['Du gam-la, du fri-a, du fjäll-hö-ga nord, du tys-ta, du gläd-je-ri-ka skö-na! Jag häl-sar dig, ' +
+      'vä-nas-te land _ up-på jord, din sol, din him-mel, di-na äng-der grö-na, din sol, din him-mel, di-na ' +
+      'äng-der grö-na.'],
+    credits: { melody: 'trad', text: 'Richard Dybeck (1844)' }
+  },
+  {
+    // the Swedish original; the Finnish words (Maamme) are sung to the same notes
+    id: 'hymne-finnland', group: 'anthems', country: { de: 'Finnland', en: 'Finland' },
+    title: { de: 'Maamme (Vårt land)', en: 'Maamme (Vårt land)' },
+    meter: '3/4', bpm: 90, upbeat: 1.5,
+    melody: 'G4:.5 E4:.5 F4:.5 | G4:1.5 C5:.5 D5:.75 G4:.25 | E5:2 C5 | A4:.75 D5:.25 C5 B4 | C5:2 G4 | D5:.75 ' +
+      'C5:.25 B4:.5 A4:.5 G4:.5 F4:.5 | E4:.5 A4:.5 G4 G4 | D5:.75 C5:.25 B4:.5 A4:.5 G4:.5 F4:.5 | E4:.5 ' +
+      'A4:.5 G4:1.5 G4:.5 | C5:.75 G4:.25 E4:.5 G4:.5 C5:.5 D5:.5 | E5:2 C5 | A4:.75 D5:.25 C5 B4 | C5:1.5',
+    lyrics: ['Vårt land, vårt land, vårt fos-ter-land, ljud högt, o dy-ra ord! Ej lyfts en höjd _ mot _ him-lens ' +
+      'rand, ej sänks en dal, _ ej _ sköljs en strand, mer äls-kad än vår bygd i nord, än vå-ra fä-ders ' +
+      'jord!'],
+    credits: { melody: 'Fredrik Pacius (1848)', text: 'Johan Ludvig Runeberg (1846)' }
+  },
+  {
+    id: 'hymne-polen', group: 'anthems', country: { de: 'Polen', en: 'Poland' },
+    title: { de: 'Mazurek Dąbrowskiego', en: 'Mazurek Dąbrowskiego' },
+    meter: '3/4', bpm: 116,
+    melody: 'E4:.75 F4:.25 G4 G4 | G4:.75 E4:.25 A4:.5 G4:.5 F4:.5 E4:.5 | D4:.75 D4:.25 G4:1.5 F4:.5 | F4 E4 r | ' +
+      'E4:.75 F4:.25 G4 G4 | G4:.75 E4:.25 A4:.5 G4:.5 F4:.5 E4:.5 | D4:.75 D4:.25 G4:1.5 B3:.5 | D4 C4 r | ' +
+      'D4 D4:1.5 F4:.5 | F4:.5 E4:.5 E4:2 | F4:.75 F4:.25 F4 F4:.5 A4:.5 | A4 G4:2 | E4:.5 G4:.5 C5:1.5 ' +
+      'B4:.5 | B4:.5 A4:.5 A4:2 | G4:.5 G4:.5 F4:1.5 B3:.5 | D4 C4',
+    lyrics: ['Jesz-cze Pol-ska nie zgi-nę-_-ła, _ kie-dy my ży-je-my. Co nam ob-ca prze-moc wzię-_-ła, _ szab-lą ' +
+      'od-bie-rze-my. Marsz, marsz, Dą-brow-_-ski, z‿zie-mi wło-skiej do Pol-ski. Za two-im prze-wo-_-dem ' +
+      'złą-czym się z‿na-ro-dem.'],
+    credits: { melody: 'trad', text: 'Józef Wybicki (1797)' }
+  },
+  {
+    id: 'hymne-slowakei', group: 'anthems', country: { de: 'Slowakei', en: 'Slovakia' },
+    title: { de: 'Nad Tatrou sa blýska', en: 'Nad Tatrou sa blýska' },
+    meter: '2/4', bpm: 88,
+    melody: 'A4:.5 B4:.5 C5 | C5 C5:.5 C5:.5 | B4:.5 C5:.5 D5:.5 C5:.5 | B4 A4 | C5:.5 D5:.5 E5 | E5 E5:.5 E5:.5 ' +
+      '| D5:.5 E5:.5 F5:.5 E5:.5 | D5 C5 | E5:.5 E5:.5 E5 | D5 D5:.5 D5:.5 | D5:.5 E5:.5 D5 | C5 C5:.5 ' +
+      'C5:.5 | B4:.5 C5:.5 D5:.5 C5:.5 | B4 A4 | E5:.5 E5:.5 E5 | D5 D5:.5 D5:.5 | D5:.5 E5:.5 D5 | C5 ' +
+      'C5:.5 C5:.5 | B4:.5 C5:.5 D5:.5 C5:.5 | B4 A4',
+    lyrics: ['Nad Tat-rou sa blýs-ka, hro-my di-vo bi-jú, nad Tat-rou sa blýs-ka, hro-my di-vo bi-jú. Za-stav-me ' +
+      'ich, bra-tia, veď sa o-ny stra-tia, Slo-vá-ci o-ži-jú. Za-stav-me ich, bra-tia, veď sa o-ny ' +
+      'stra-tia, Slo-vá-ci o-ži-jú.'],
+    credits: { melody: 'trad', text: 'Janko Matúška (1844)' }
+  },
+  {
+    id: 'hymne-ungarn', group: 'anthems', country: { de: 'Ungarn', en: 'Hungary' },
+    title: { de: 'Himnusz', en: 'Himnusz' },
+    meter: '4/4', bpm: 72,
+    melody: 'E4:1.5 F4:.5 G4 C5 | G4 F4 E4:2 | A4 G4 F4 E4 | D4 E4 F4:2 | D4:1.5 E4:.5 F4 D5 | F4 E4 D4:2 | G4 F4 ' +
+      'E4 D4 | C4 D4 E4:2 | C5:1.5 B4:.5 A4 G#4 | A4 B4 E4:2 | E5:1.5 D5:.5 C5 B4 | C5 D5 G4:2 | F5:1.5 ' +
+      'E5:.5 D5 C5 | B4:1.5 A4:.5 G4 F4 | E4 E4 D4 D4:.5 E4:.5 | C4:3',
+    lyrics: ['Is-ten, áldd meg a ma-gyart jó kedv-vel, bő-ség-_-gel, nyújts fe-lé-je vé-dő kart, ha küzd ' +
+      'el-len-ség-_-gel; bal sors a-kit ré-gen tép, hozz _ rá víg esz-ten-dőt, meg-bűn-hőd-te már e nép a ' +
+      'múl-tat s‿jö-ven-_-dőt!'],
+    credits: { melody: 'Ferenc Erkel (1844)', text: 'Ferenc Kölcsey (1823)' }
+  },
+  {
+    id: 'hymne-italien', group: 'anthems', country: { de: 'Italien', en: 'Italy' },
+    title: { de: 'Il Canto degli Italiani (Fratelli d’Italia)', en: 'Il Canto degli Italiani (Fratelli d’Italia)' },
+    meter: '4/4', bpm: 112, upbeat: 2.25,
+    melody: 'E4:.25 E4 E4:.75 D4:.25 | F4 E4:.5 r:.25 G4:.25 G4 G4:.75 F#4:.25 | A4 G4:.5 r:.25 G4:.25 G4 A4:.75 ' +
+      'B4:.25 | C5 E4:.75 F4:.25 A4 G4:.75 E4:.25 | F4 D4:.5 r:.25 D4:.25 D4 D4:.75 C#4:.25 | E4 D4:.5 ' +
+      'r:.25 F4:.25 F4 F4:.75 E4:.25 | G4 F4:.5 r:.25 D5:.25 D5 D5:.75 C5:.25 | B4 B4:.75 A4:.25 G4 G4:.75 ' +
+      'F4:.25 | E4 r:.75 E4:.25 E4 E4:.75 D#4:.25 | F4 E4:.5 r:.25 E4:.25 E4 D4:.75 C4:.25 | D4 B3:.5 r:.25 ' +
+      'E4:.25 E4 E4:.75 D#4:.25 | F4 E4:.5 r:.25 E4:.25 E4 D4:.75 C4:.25 | B3 r:.75 E4:.25 E4 E4:.75 D4:.25 ' +
+      '| F4 E4:.5 r:.25 G4:.25 G4 F#4:.75 G4:.25 | B4 A4:.5 r:.25 A4:.25 A4:.75 B4:.25 C5:.75 D5:.25 | E5 ' +
+      'E5:.75 E5:.25 D5 D5:.75 D5:.25 | C5',
+    lyrics: ['Fra-tel-li d’I-ta-lia, l’I-ta-lia s’è de-sta, del-l’el-mo di Sci-pio s’è cin-ta la te-sta. Do-v’è la ' +
+      'Vit-to-ria? Le por-ga la chio-ma, ché schia-va di Ro-ma Id-dio la cre-ò. Strin-giam-ci‿a co-or-te, ' +
+      'siam pron-ti‿al-la mor-te, siam pron-ti‿al-la mor-te, l’I-ta-lia chia-mò. Strin-giam-ci‿a co-or-te, ' +
+      'siam pron-ti‿al-la mor-te, siam pron-ti al-la mor-te, l’I-ta-lia chia-mò!'],
+    credits: { melody: 'Michele Novaro (1847)', text: 'Goffredo Mameli (1847)' }
+  },
+  {
+    // Greek in Latin letters
+    id: 'hymne-griechenland', group: 'anthems', country: { de: 'Griechenland', en: 'Greece' },
+    title: { de: 'Ýmnos is tin Eleftherían', en: 'Ýmnos is tin Eleftherían' },
+    meter: '3/4', bpm: 100, upbeat: 1,
+    melody: 'E4:.75 F4:.25 | G4:1.75 F4:.25 E4:.75 F4:.25 | G4 E4 F4:.75 G4:.25 | A4:1.75 A4:.25 B4:.75 B4:.25 | ' +
+      'C5:2 D4:.75 E4:.25 | F4:1.75 E4:.25 D4:.75 E4:.25 | F4 D4 G4:.75 G4:.25 | B4:1.75 A4:.25 G4:.75 ' +
+      'F4:.25 | E4:2 E4:.75 E4:.25 | A4:1.75 C5:.25 B4:.75 G#4:.25 | A4 E4 E4:.75 E4:.25 | A4:1.75 C5:.25 ' +
+      'B4:.75 G#4:.25 | A4:2 G4:.75 G4:.25 | G4 B4 G4:.75 G4:.25 | G4 C5 G4:.75 G4:.25 | G4 B4:.75 G4:.25 ' +
+      'A4:.75 B4:.25 | C5:2 C5:.75 B4:.25 | B4 A4 A4:.75 G4:.25 | G4 F4 A4:.75 A4:.25 | G4:1.75 E4:.25 ' +
+      'F4:.75 D4:.25 | F4 E4 C5:.75 B4:.25 | B4 A4 A4:.75 G4:.25 | G4 F4 A4:.75 A4:.25 | G4:1.75 E4:.25 ' +
+      'F4:.75 D4:.25 | C4:2',
+    lyrics: ['Se gno-rí-zo‿a-pó tin kó-psi tou spa-thioú tin tro-me-rí, se gno-rí-zo‿a-pó tin ó-psi pou me viá ' +
+      'me-trái ti gi. Ap’ ta kó-ka-la vgal-mé-ni ton El-lí-non ta ie-rá, kai san pró-ta‿an-dri-o-mé-ni, ' +
+      'chaí-re‿o chaí-re, e-lef-the-riá! Kai san pró-ta‿an-dri-o-mé-ni, chaí-re‿o chaí-re‿e-lef-the-rí-a, ' +
+      'kai san pró-ta‿an-dri-o-mé-ni, chaí-re‿o chaí-re‿e-lef-the-riá!'],
+    credits: { melody: 'Nikolaos Mantzaros (1828)', text: 'Dionysios Solomos (1823)' }
+  },
+  {
+    // the original words of 1878 – Australia claims rights in the wording used today
+    id: 'hymne-australien', group: 'anthems', country: { de: 'Australien', en: 'Australia' },
+    title: { de: 'Advance Australia Fair', en: 'Advance Australia Fair' },
+    meter: '4/4', bpm: 108, upbeat: 1,
+    melody: 'G4 | C5 G4 E4 G4 | C5:1.5 C5:.5 C5 E5 | D5 C5 B4 C5 | D5:3 G4 | C5 G4 E4 C4 | G4:1.5 G4:.5 G4 E5 | ' +
+      'D5 C5 B4 A4 | G4:3 G4 | A4:1.5 B4:.5 C5 A4 | G4:1.5 E4:.5 E4 G4 | A4 C5 F5 E5 | D5:3 G4 | A4:1.5 ' +
+      'B4:.5 C5 A4 | G4:1.5 C5:.5 C5 D5 | E5:1.5 C5:.5 D5:1.5 B4:.5 | C5:3 E5 | F5 E5 D5 C5 | B4 A4 G4 C5 | ' +
+      'E5:1.5 C5:.5 D5:1.5 B4:.5 | C5:3',
+    lyrics: ['Aus-tra-lia’s sons, let us re-joice, for we are young and free; we’ve gol-den soil and wealth for ' +
+      'toil, our home is girt by sea; our land a-bounds in Na-ture’s gifts of beau-ty rich and rare; in ' +
+      'his-t’ry’s page, let ev-’ry stage ad-vance Aus-tra-lia fair! In joy-ful strains then let us sing, ' +
+      'ad-vance Aus-tra-lia fair!'],
+    credits: { melody: 'Peter Dodds McCormick (1878)', text: 'Peter Dodds McCormick (1878)' }
+  },
+  {
+    // the French original; the English words were changed until 2018
+    id: 'hymne-kanada', group: 'anthems', country: { de: 'Kanada', en: 'Canada' },
+    title: { de: 'Ô Canada', en: 'Ô Canada' },
+    meter: '4/4', bpm: 100,
+    melody: 'E4:2 G4:1.5 G4:.5 | C4:3 D4 | E4 F4 G4 A4 | D4:4 | E4:2 F#4:1.5 F#4:.5 | G4:3 A4 | B4 B4 A4 A4 | ' +
+      'G4:3 D4:.75 E4:.25 | F4:1.5 E4:.5 D4 E4:.75 F4:.25 | G4:1.5 F4:.5 E4 F4:.75 G4:.25 | A4 G4 F4 E4 | ' +
+      'D4:3 D4:.75 E4:.25 | F4:1.5 E4:.5 D4 E4:.75 F4:.25 | G4:1.5 F4:.5 E4 E4 | D4 G4 G4:.5 F#4:.5 E4:.5 ' +
+      'F#4:.5 | G4:4 | E4:2 G4:1.5 G4:.5 | C4:4 | F4:2 A4:1.5 A4:.5 | D4:4 | G4:2 G#4:1.5 G#4:.5 | A4 F4 E4 ' +
+      'D4 | C4:2 D4:2 | E4:4 | G4:2 C5:1.5 C5:.5 | A4 F4 E4 D4 | G4:2 B3:2 | C4:4',
+    lyrics: ['Ô Ca-na-da! Ter-re de nos aï-eux, ton front est ceint de fleu-rons glo-ri-eux! Car _ ton bras sait ' +
+      'por-_-ter l’é-pée, il _ sait por-ter la croix! Ton _ his-toi-re‿est u-_-ne‿é-po-pée des plus ' +
+      'bril-lants _ ex-_-ploits. Et ta va-leur, de foi trem-pée, pro-té-ge-ra nos foy-ers et nos droits, ' +
+      'pro-té-ge-ra nos foy-ers et nos droits.'],
+    credits: { melody: 'Calixa Lavallée (1880)', text: 'Adolphe-Basile Routhier (1880)' }
+  },
+  {
+    id: 'hymne-indonesien', group: 'anthems', country: { de: 'Indonesien', en: 'Indonesia' },
+    title: { de: 'Indonesia Raya', en: 'Indonesia Raya' },
+    meter: '4/4', bpm: 96, upbeat: 1,
+    melody: 'E4:.75 F4:.25 | G4 E5:1.75 E5:.25 D5:.75 D5:.25 | C5 G4:1.5 r:.5 G4:.75 G4:.25 | A4 G4 F4 E4 | ' +
+      'D4:2.5 r:.5 D4:.75 E4:.25 | F4 D5:1.75 D5:.25 C5:.75 C5:.25 | B4 A4:1.5 r:.5 G4:.75 G4:.25 | B4 A4 ' +
+      'G4 F4 | E4:2.5 r:.5 E4:.75 F4:.25 | G4 E5:1.75 E5:.25 D5:.75 D5:.25 | C5 G4:1.5 r:.5 G4:.75 G4:.25 | ' +
+      'A4 G4 C5 D5 | B4:2 A4:.5 r:.5 A4:.75 A4:.25 | F5 F5 E5 D5 | G5:2 C5:.5 r:.5 B4:.75 A4:.25 | G4 F5 E5 ' +
+      'D5 | C5:2.5 r:.5 G4:.75 G4:.25 | A4 F5:.75 F5:.25 F5 F5:.75 F5:.25 | E5 C5:.75 C5:.25 C5 B4:.75 ' +
+      'C5:.25 | D5 G5:.75 G5:.25 G5 F5:.75 F5:.25 | E5:2 C5:.5 r:.5 G4:.75 G4:.25 | A4 F5:.75 F5:.25 F5 ' +
+      'F5:.75 F5:.25 | E5 C5:.75 C5:.25 C5 B4:.75 C5:.25 | D5 G5 G5 E5:.75 D5:.25 | C5:2.5 r:.5 C5:.75 ' +
+      'C5:.25 | F5 A5:.75 A5:.25 A5 A5:.75 A5:.25 | G5 E5:.75 E5:.25 E5 G5:.75 G5:.25 | F5 D5:.75 D5:.25 D5 ' +
+      'G5:.75 F5:.25 | E5:2 C5:.5 r:.5 C5:.75 C5:.25 | F5 A5:.75 A5:.25 A5 A5:.75 A5:.25 | G5 E5:.75 E5:.25 ' +
+      'E5 G5:.75 G5:.25 | G5 F5:.75 E5:.25 D5 E5:.75 D5:.25 | C5:2.5',
+    lyrics: ['In-do-ne-sia, ta-nah a-ir-ku, ta-nah tum-pah da-rah-ku, di sa-na-lah a-ku ber-di-ri, ja-di pan-du ' +
+      'i-bu-ku. In-do-ne-sia, ke-bang-sa-an-ku, bang-sa dan ta-nah a-ir-ku, ma-ri-lah ki-ta ber-se-ru: ' +
+      'In-do-ne-sia ber-sa-tu! Hi-dup-lah ta-nah-ku, hi-dup-lah ne-ge‿ri-ku, bang-sa-ku, rak-yat-ku, ' +
+      'se-mu-a-nya, ba-ngun-lah ji-wa-nya, ba-ngun-lah ba-dan-nya un-tuk In-do-ne-sia Ra-ya! In-do-ne-sia ' +
+      'Ra-ya, mer-de-ka, mer-de-ka! Ta-nah-ku, ne-ge‿ri-ku yang ku-cin-ta. In-do-ne-sia Ra-ya, mer-de-ka, ' +
+      'mer-de-ka! Hi-dup-lah In-do-ne-sia Ra-ya!'],
+    credits: { melody: 'Wage Rudolf Supratman (1928)', text: 'Wage Rudolf Supratman (1928)' }
+  },
+  {
+    // Hebrew in Latin letters
+    id: 'hymne-israel', group: 'anthems', country: { de: 'Israel', en: 'Israel' },
+    title: { de: 'Hatikva', en: 'Hatikva' },
+    meter: '4/4', bpm: 84,
+    melody: 'A3:.5 B3:.5 C4:.5 D4:.5 E4 E4 | F4:.5 E4:.5 F4:.5 A4:.5 E4:2 | D4 D4:.5 D4:.5 C4 C4 | B3:.5 A3:.5 ' +
+      'B3:.5 C4:.5 A3:1.5 E3:.5 | A3:.5 B3:.5 C4:.5 D4:.5 E4 E4 | F4:.5 E4:.5 F4:.5 A4:.5 E4:2 | D4 D4:.5 ' +
+      'D4:.5 C4 C4 | B3:.5 A3:.5 B3:.5 C4:.5 A3:2 | A3 A4 A4 A4 | G4:.5 A4:.5 G4:.5 F4:.5 E4:2 | A3 A4 A4 ' +
+      'A4 | G4:.5 A4:.5 G4:.5 F4:.5 E4:2 | G4 G4:.5 G4:.5 C4 C4 | D4:.5 E4:.5 F4:.5 G4:.5 E4 D4:.5 C4:.5 | ' +
+      'D4 D4 C4 C4:.5 C4:.5 | B3:.5 A3:.5 B3:.5 C4:.5 A3:2',
+    lyrics: ['Kol od ba-le-vav p’-ni-_-_-_-mah, ne-fesh y’-hu-di ho-mi-_-_-yah, ul-fa-’a-tei miz-rach ' +
+      'ka-di-_-_-_-mah, a-yin l’-Tsi-yon tso-fi-_-_-yah. Od lo av-dah tik-va-te-_-nu, ha-tik-vah bat shnot ' +
+      'al-pa-_-yim, lih-yot am chof-shi b’-ar-tse-_-nu, _ _ e-rets Tsi-yon vi-ru-sha-la-_-yim.'],
+    credits: { melody: 'Samuel Cohen (1888)', text: 'Naftali Herz Imber (1878)' }
+  },
+  {
+    // Japanese in Latin letters
+    id: 'hymne-japan', group: 'anthems', country: { de: 'Japan', en: 'Japan' },
+    title: { de: 'Kimigayo', en: 'Kimigayo' },
+    meter: '4/4', bpm: 66,
+    melody: 'D4 C4 D4 E4 | G4 E4 D4:2 | E4 G4 A4 G4:.5 A4:.5 | D5 B4 A4 G4 | E4 G4 A4:2 | D5 C5 D5 r | E4 G4 A4 ' +
+      'G4 | E4:1.5 G4:.5 D4 r | A4 C5 D5:2 | C5 D5 A4 G4 | A4 G4:.5 E4:.5 D4:2',
+    lyrics: ['Ki-mi ga _ yo _ wa chi-yo ni _ _ ya-chi-yo ni sa-za-re i-shi no i-wa o to na-ri te ko-ke no mu-_-su ' +
+      '_ ma-_-_-de.'],
+    credits: { melody: 'Hayashi Hiromori (1880)', text: 'trad' }
+  },
+  {
+    // as printed in the official score of 1933
+    id: 'hymne-tschechien', group: 'anthems', country: { de: 'Tschechien', en: 'Czechia' },
+    title: { de: 'Kde domov můj', en: 'Kde domov můj' },
+    meter: '4/4', bpm: 88, upbeat: 3,
+    melody: 'G4:2 A4:.5 G4:.5 | D4 F4:2 E4:.5 D4:.5 | C4:2 r C4:.5 C4:.5 | C4:.75 F4:.25 F4:2 G4:.5 A4:.5 | G4:.5 ' +
+      'E4:.5 C4 r C4:.5 C4:.5 | C4:.5 F4:.5 F4:.5 A4:.5 C5 B4:.5 A4:.5 | A4 G4 r G4:.5 G4:.5 | G4:2.5 A4:.5 ' +
+      'G4:.5 F4:.5 | E4:2 r G4:.5 G4:.5 | B4:2.5 A4:.5 G4:.5 F4:.5 | E4:2 r E4:.5 E4:.5 | E4:1.5 E4:.5 E4 ' +
+      'F#4:.5 G#4:.5 | G#4:.5 A4:.5 A4 r A4:.5 A4:.5 | A4:.5 G4:.5 G4:2 F4:.5 G4:.5 | E4 C5:2 B4:.5 A4:.5 | ' +
+      'A4 G4:2 D4:.5 E4:.5 | C4:2',
+    lyrics: ['Kde do-mov můj, kde do-mov můj? Vo-da hu-_-čí po lu-či-_-nách, bo-ry šu-_-mí _ po _ ska-li-nách, ' +
+      'v‿sa-dě skví se ja-ra květ, zem-ský ráj to na po-hled! A to je ta krá-_-sná ze-_-mě, ze-mě če-_-ská ' +
+      'do-mov můj, _ ze-mě če-ská do-mov můj!'],
+    credits: { melody: 'František Škroup (1834)', text: 'Josef Kajetán Tyl (1834)' }
+  },
+  {
+    // Ukrainian in Latin letters; wording of the law of 2003 (Chubynsky, hardly changed), only the melody
+    id: 'hymne-ukraine', group: 'anthems', country: { de: 'Ukraine', en: 'Ukraine' },
+    title: { de: 'Shche ne vmerla Ukrayiny', en: 'Shche ne vmerla Ukrayiny' },
+    meter: '4/4', bpm: 78,
+    melody: 'E4:1.5 E4:.5 E4:.5 D4:.5 E4:.5 F4:.5 | G4:1.5 F4:.5 E4 D4 | C4 E4 B3 E4 | A3:1.5 B3:.5 C4 D4 | ' +
+      'E4:1.5 E4:.5 E4:.5 D4:.5 E4:.5 F4:.5 | G4:1.5 F4:.5 E4 D4 | C4 E4 B3 E4 | A3:2 A3 r | B3:1.5 B3:.5 ' +
+      'E4:.5 D4:.5 C4:.5 B3:.5 | A3:.5 B3:.5 C4:.5 A3:.5 B3 B3 | C4 C4 D4 D4 | E4:2 E4 r | B3:1.5 B3:.5 ' +
+      'E4:.5 D4:.5 C4:.5 B3:.5 | A3:.5 B3:.5 C4:.5 A3:.5 B3 B3 | C4 E4 B3 E4 | A3:1.5 B3:.5 C4:.5 D4:.5 ' +
+      'E4:.5 F4:.5 | G4:1.5 F#4:.5 G4 E4 | D4 D4 G4:.5 F4:.5 E4:.5 D4:.5 | C4 C4 D4 D4 | E4:1.5 D4:.5 C4:.5 ' +
+      'D4:.5 E4:.5 F4:.5 | G4:1.5 F#4:.5 G4 E4 | D4 D4 G4:.5 F4:.5 E4:.5 D4:.5 | C4 E4 B3 E4 | A3:2 A3 r | ' +
+      'G4:1.5 F#4:.5 G4 E4 | D4 D4 G4:.5 F4:.5 E4:.5 D4:.5 | C4 C4 D4 D4 | E4:1.5 D4:.5 C4:.5 D4:.5 E4:.5 ' +
+      'F4:.5 | G4:1.5 F#4:.5 G4 E4 | D4 D4 G4:.5 F4:.5 E4:.5 D4:.5 | C4 E4 B3 E4 | A4:2 A4',
+    lyrics: ['Shche ne vmer-_-_-la U-kra-yi-ny i sla-va, i vo-_-_-lia, shche nam, brat-_-_-tia mo-lo-di-yi, ' +
+      'u-smikh-net-sia do-lia. Zhy-nut na-_-_-shi vo-_-_-ri-zhen-ky, yak ro-sa na son-tsi. Za-pa-nu-_-_-yem ' +
+      'i _ _ my, brat-tia, u svo-yiy sto-ron-_-_-_-tsi. _ Du-shu‿y ti-lo my po-lo-_-_-zhym za na-shu ' +
+      'svo-bo-_-_-_-_-du, i po-ka-zhem, shcho my, brat-_-_-tia, ko-zats-ko-ho ro-du. Du-shu‿y ti-lo my ' +
+      'po-lo-_-_-zhym za na-shu svo-bo-_-_-_-_-du, i po-ka-zhem, shcho my, brat-_-_-tia, ko-zats-ko-ho ' +
+      'ro-du.'],
+    credits: { melody: 'Mykhailo Verbytsky (1863)', text: 'Pavlo Chubynsky (1862)' }
+  },
+  {
+    id: 'hymne-albanien', group: 'anthems', country: { de: 'Albanien', en: 'Albania' },
+    title: { de: 'Himni i Flamurit', en: 'Himni i Flamurit' },
+    meter: '4/4', bpm: 96, upbeat: 1,
+    melody: 'G4 | C5:1.5 G4:.5 E4:.5 G4:.5 C5:.75 D5:.25 | E5 C5:1.5 C5:.5 B4:.5 C5:.5 | D5:1.5 C#5:.5 D5 G5 | ' +
+      'E5:2 r G4 | C5:1.5 G4:.5 E4:.5 G4:.5 C5:.75 D5:.25 | E5 C5:1.5 C5:.5 B4:.5 C5:.5 | D5:1.5 C5:.5 A4 ' +
+      'B4 | G4:2 r G4 | D5:1.5 D5:.5 C#5:.5 D5:.5 E5:.5 F5:.5 | G5:1.5 E5:.5 C5:.5 C5:.5 C5:.5 C5:.5 | D5 ' +
+      'E5 F5 G5 | A5:3 A5 | G5:1.5 E5:.5 F5 D5 | E5:.75 D5:.25 E5:.75 F5:.25 G5 A5 | G5:1.5 E5:.5 F5:.5 ' +
+      'E5:.5 D5:.5 D5:.5 | C5:3',
+    lyrics: ['Rreth fla-mu-rit të për-bash-kuar, me një dë-shi-rë dhe një që-llim, të gji-thë a-tij duk’ iu ' +
+      'be-tuar, të li-dhim be-sën për shpë-tim. Prej luf-te veç _ ai _ lar-go-het, që ësh-të lin-dur ' +
+      'tra-dhë-tor. Kush ësh-të bur-rë nuk fri-ko-_-het, po vdes, po vdes si një dësh-mor!'],
+    credits: { melody: 'Ciprian Porumbescu (1880)', text: 'Asdreni (Aleksander Stavre Drenova, 1912)' }
+  },
+  {
+    id: 'hymne-neuseeland', group: 'anthems', country: { de: 'Neuseeland', en: 'New Zealand' },
+    title: { de: 'God Defend New Zealand', en: 'God Defend New Zealand' },
+    meter: '4/4', bpm: 96,
+    melody: 'C5 B4 C5 G4 | E5 E5:.75 D5:.25 C5:2 | A4 F5 G4 E5 | D5:.5 C5:.5 B4:.5 A4:.5 G4:2 | C5 G4 A4 B4 | C5 ' +
+      'D5 E5:2 | E5 C5 A4 D5 | C5 B4 C5:2 | G5 G5 C5 E5 | G5 G5:.5 A5:.5 G5:2 | D5 E5 F5:.5 E5:.5 D5:.5 ' +
+      'C5:.5 | B4:.5 C5:.5 B4:.5 A4:.5 G4:2 | C5 G4 A4 B4 | C5 D5 G5:2 | G5 F5 E5 F5 | E5 D5 C5:2',
+    lyrics: ['God of na-tions, at Thy _ feet, in the bonds of love _ we _ meet, hear our voi-ces, we en-treat, God ' +
+      'de-fend our free _ land. Guard Pa-ci-fic’s tri-ple _ star from the shafts _ of _ strife _ and _ war, ' +
+      'make her prai-ses heard a-far, God de-fend New Zea-_-land.'],
+    credits: { melody: 'John Joseph Woods (1876)', text: 'Thomas Bracken (um 1875)' }
+  },
+  {
+    // the hymn part of Gounod's march, without the modern words
+    id: 'hymne-vatikan', group: 'anthems', country: { de: 'Vatikanstadt', en: 'Vatican City' },
+    title: { de: 'Inno Pontificio', en: 'Inno Pontificio' },
+    meter: '4/4', bpm: 100,
+    melody: 'C4:2 G3 C4:.75 D4:.25 | E4:2 C4 E4:.75 F4:.25 | G4 G4 A4:1.5 G4:.5 | G4:2 E4:2 | G4:1.5 G4:.5 E4 ' +
+      'C4:.75 E4:.25 | G4:1.5 G4:.5 E4 C4:.75 E4:.25 | D4 G4:.75 A4:.25 G4 F#4 | G4:3 r | A4:2 G4 E4:.75 ' +
+      'C4:.25 | G4 F4 E4:2 | A4:1.5 G4:.5 A4:.5 G4:.5 F4:.5 E4:.5 | F4 E4 D4:2 | C4:1.5 G3:.5 A3:.5 B3:.5 ' +
+      'C4:.5 D4:.5 | E4:.5 D4:.5 E4:.5 F4:.5 G4 A4 | C4:1.5 E4:.5 D4:1.5 C4:.5 | C4:4',
+    lyrics: [],
+    credits: { melody: 'Charles Gounod (1869)' }
+  },
+  {
+    // the chorus, as printed in 1887 (Face to Face with the Mexicans)
+    id: 'hymne-mexiko', group: 'anthems', country: { de: 'Mexiko', en: 'Mexico' },
+    title: { de: 'Himno Nacional Mexicano', en: 'Himno Nacional Mexicano' },
+    meter: '4/4', bpm: 104, upbeat: 1,
+    melody: 'C4:.75 E4:.25 | G4 G4:.75 G4:.25 G4 G4:.5t A4:.5t B4:.5t | C5:2 G4 E4:.75 E4:.25 | D4 E4:.75 E4:.25 F4 G4:.75 G4:.25 | ' +
+      'E4 C4:2 C5:.75 C5:.25 | B4 Bb4:.75 Bb4:.25 A4 Ab4:.75 Ab4:.25 | G4 C5:2 A4:.75 B4:.25 | C5 E4:.75 F4:.25 G4 F4:.5t E4:.5t D4:.5t | C4:3',
+    lyrics: ['Me-xi-ca-nos, al gri-to _ de gue-rra el a-ce-ro a-pres-tad y‿el bri-dón, y re-tiem-ble‿en sus cen-tros ' +
+      'la tie-rra al so-no-ro ru-gir del _ ca-ñón!'],
+    credits: { melody: 'Jaime Nunó (1854)', text: 'Francisco González Bocanegra (1853)' }
+  },
+  {
     id: 'ode', group: 'classical',
     title: { de: 'Ode an die Freude', en: 'Ode to Joy' },
     meter: '4/4', bpm: 100,
@@ -803,20 +1108,33 @@ class SongError extends Error {
 }
 
 // Tokens of one voice: [{ n (MIDI number, null = rest), letter ('C'…'B'), acc ('#', 'b', ''), oct, t, d, bar, tie }]
+// triplet notes also have w (written length, d = 2/3 of it); the first one of a triplet has triplet = number of its notes
 // t and d in beats (quarter notes); bar = a "|" follows this note; tie = held into the next note;
 // meter = the meter changes to this one before the note ("[3/4]"), otherwise missing
 function tokens(str) {
   const out = [];
-  let t = 0, i = 0, meter = null;
+  let t = 0, i = 0, meter = null, tri = null;   // tri: the open triplet { at (index of its first note), sum (beats) }
+  const open = () => { if (tri) throw new SongError('triplet', { n: tri.at + 1 }, `The triplet from note ${tri.at + 1} on is not complete`); };
   for (const raw of String(str).trim().split(/\s+/)) {
     if (!raw) continue;
-    if (raw === '|') { if (out.length) out[out.length - 1].bar = true; continue; }
+    if (raw === '|') { open(); if (out.length) out[out.length - 1].bar = true; continue; }
     const change = /^\[(\d{1,2}\/(?:1|2|4|8|16))\]$/.exec(raw);
     if (change && barBeats(change[1]) > 0) { meter = change[1]; continue; }
     i++;
-    const add = tok => { if (meter) { tok.meter = meter; meter = null; } out.push(tok); t += tok.d; };
+    const add = tok => {
+      if (meter) { tok.meter = meter; meter = null; }
+      if (trip) {
+        tok.w = tok.d; tok.d = tok.w * 2 / 3;
+        tri = tri || { at: out.length, sum: 0 };
+        tri.sum += tok.d;
+      } else open();
+      out.push(tok); t += tok.d;
+      // Complete as soon as it fills an eighth, a quarter, a half …
+      if (tri && Math.abs(tri.sum * 2 - Math.round(tri.sum * 2)) < 1e-9) { out[tri.at].triplet = out.length - tri.at; tri = null; t = Math.round(t * 4) / 4; }
+    };
     const tie = raw.endsWith('~'), tok = tie ? raw.slice(0, -1) : raw;
-    const [nm, len, extra] = tok.split(':');
+    const [nm, length, extra] = tok.split(':');
+    const trip = /[\d.]t$/.test(length || ''), len = trip ? length.slice(0, -1) : length;
     const d = len == null || len === '' ? 1 : Number(len);
     if (extra != null || !(d > 0) || d > 64 || Math.round(d * 4) !== d * 4)
       throw new SongError('length', { token: raw, n: i }, `Bad length in "${raw}"`);
@@ -831,6 +1149,7 @@ function tokens(str) {
     if (letter === 'H') letter = 'B';
     add({ n, letter, acc: m[2], oct: Number(nm.slice(m[0].length)), t, d, bar: false, tie });
   }
+  open();
   out.forEach((x, k) => {
     if (x.tie && !(out[k + 1] && out[k + 1].n === x.n))
       throw new SongError('tie', { n: k + 1 }, `Note ${k + 1} is tied to a different note`);
