@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="calc-pad.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ah4pHEGgCDWH5ZIPcY7QWnrzhSIWrh9CFQpNsnS592I='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-sw7sr0T0ICsfcDE3OSWOEUul5JdMtGmpJFcmAOWlORg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -241,7 +241,7 @@ legend{font-weight:600;padding:0;margin-block-end:4px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 305f2236fbb4</p>
+  <p class="footer-version">Version 7b00641cd0ba</p>
   <!-- footer:end -->
 </footer>
 
@@ -393,9 +393,9 @@ function keyText(k){
 async function paste(focus){
   if(focus)focusPad();
   const cb=navigator.clipboard;
-  if(!cb||typeof cb.readText!=='function'){Tools.toast(t('pasteNo'),4000);Tools.diag.log('paste: no clipboard api');return;}
+  if(!cb||typeof cb.readText!=='function'){Tools.toast(t('pasteNo'));Tools.diag.log('paste: no clipboard api');return;}
   let txt;
-  try{txt=await cb.readText();}catch(e){Tools.toast(t('pasteNo'),4000);Tools.diag.log('paste failed',{error:e&&e.name});return;}
+  try{txt=await cb.readText();}catch(e){Tools.toast(t('pasteNo'));Tools.diag.log('paste failed',{error:e&&e.name});return;}
   txt=String(txt||'').replace(/\r\n?/g,'\n').trim();
   if(!txt){Tools.toast(t('pasteEmpty'));return;}
   insert(txt.slice(0,MAX_TEXT));

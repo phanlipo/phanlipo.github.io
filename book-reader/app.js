@@ -266,7 +266,7 @@ async function addFile(file, { source = 'file' } = {}) {
     const id = Tools.uid('b');
     const f = new File([bytes], safeName(title), { type: 'application/epub+zip' });
     let kept = Tools.keep.supported() && await Tools.keep.put(fileKey(id), f);
-    if (!kept) { memFiles.set(id, f); Tools.toast(t('storeFail')); }
+    if (!kept) { memFiles.set(id, f); Tools.notSaved(t('storeFail')); }
     else await makeCover(book, id);
     const entry = { id, title, author: book.meta.authors.join(', '), lang: book.meta.language || '', ident, source, size: bytes.length, added: Date.now(), opened: 0 };
     library.push(entry); saveLib();

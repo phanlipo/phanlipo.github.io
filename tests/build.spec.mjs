@@ -155,3 +155,60 @@ for (const [name, [own, instead, reasons]] of Object.entries(OWN_WAY)) test(`app
   expect([...found].filter(a => !(a in reasons)), `own way instead of ${instead}`).toEqual([]);
   expect(Object.keys(reasons).filter(a => !found.has(a)), 'entry no longer needed').toEqual([]);
 });
+
+// UI-KONZEPT.md 4d: a toast is a short confirmation. Texts above 40 characters belong into Tools.message, on the page or
+// have to be shortened. LONG_TOASTS: texts from before the rule (keys per folder) – the numbers may only go down.
+const TOAST_MAX = 40;
+const LONG_TOASTS = {
+  'age-gender': 4, 'ai-chat': 2, anatomy: 1, 'api-check': 2, 'appointment-card': 1, 'audio-studio': 1,
+  'bike-computer': 2, 'board-games': 3, 'book-reader': 1, 'business-card': 2, 'calc-pad': 1, 'calendar-events': 1,
+  'camera-effects': 2, 'card-games': 2, 'cast-demo': 1, 'code-editor': 3, 'collage-maker': 1, 'data-logger': 2,
+  'dicom-viewer': 1, 'dots-and-boxes': 1, 'duty-roster': 4, 'face-swap': 3, 'face-timelapse': 1, flashcards: 2,
+  'font-creator': 2, 'function-plotter': 1, 'iptv-player': 1, kamishibai: 4, 'loop-station': 1,
+  'mailto-generator': 1, 'map-measure': 3, 'marble-maze': 1, 'markdown-editor': 2, minesweeper: 1, 'nfc-tags': 3,
+  'pdf-viewer': 4, pdf2word: 1, piano: 2, planets: 2, profiles: 1, quartet: 2, 'rock-paper-scissors': 1, sensors: 1,
+  songbook: 2, 'split-costs': 1, storyboard: 2, 'text-to-image': 1, 'text-to-speech': 1, timesheet: 1,
+  'todo-notes': 7, tournament: 1, 'trip-log': 2, whip: 1, 'white-elephant-dice': 2
+};
+function toastCalls(src) {
+  const out = [];
+  for (const m of src.matchAll(/\btoast\(/g)) {
+    let depth = 1, i = m.index + m[0].length;
+    const from = i;
+    for (; i < src.length && depth; i++) depth += (src[i] === '(') - (src[i] === ')');
+    out.push(src.slice(from, i - 1));
+  }
+  return out;
+}
+function longToasts(sources) {
+  const texts = new Map(), keys = new Set();
+  for (const s of sources) {
+    for (const [, q, bare, text] of s.matchAll(/(?:'([\w.-]+)'|(?<![\w'.])(\w+))\s*:\s*'((?:[^'\\]|\\.)*)'/g)) {
+      const k = q || bare;
+      texts.set(k, Math.max(texts.get(k) || 0, text.length));
+    }
+    for (const call of toastCalls(s)) for (const [, k] of call.matchAll(/\b(?:t|tr)\('([\w.-]+)'/g)) keys.add(k);
+  }
+  return [...keys].filter(k => texts.get(k) > TOAST_MAX);
+}
+test('toasts are short (at most 40 characters) and set no time of their own', () => {
+  const byFolder = new Map(), timed = [];
+  for (const f of publishedFiles()) {
+    if (!/\.(html|m?js)$/.test(f) || f.startsWith('assets/vendor/') || f.endsWith('/sw.js')) continue;
+    const src = readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'), folder = f.startsWith('assets/') ? f : f.split('/')[0];
+    byFolder.set(folder, [...(byFolder.get(folder) || []), src]);
+    if (f !== 'assets/common.js') timed.push(...toastCalls(src).filter(c => /,\s*(?:\d{3,5}|\{\s*ms\s*:[^}]*\})\s*$/.test(c)).map(c => `${f}: ${c}`));
+  }
+  expect(timed, 'the time follows the length of the text (common.js)').toEqual([]);
+  const found = {};
+  for (const [folder, sources] of byFolder) { const n = longToasts(sources).length; if (n) found[folder] = n; }
+  const more = Object.keys(found).filter(k => found[k] > (LONG_TOASTS[k] || 0)).map(k => `${k}: ${longToasts(byFolder.get(k)).join(', ')} (allowed ${LONG_TOASTS[k] || 0})`);
+  expect(more, 'new long toasts: shorten them or use Tools.message').toEqual([]);
+  const fewer = Object.keys(LONG_TOASTS).filter(k => (found[k] || 0) < LONG_TOASTS[k]).map(k => `${k}: ${found[k] || 0}`);
+  expect(fewer, 'fewer than listed: lower the number in LONG_TOASTS').toEqual([]);
+});
+test('the check for long toasts finds one in either language', () => {
+  const src = "Tools.toast(t('a')); Tools.toast(t('b'),4000); x={a:'" + 'x'.repeat(41) + "',b:'kurz',c:'" + 'y'.repeat(50) + "'}";
+  expect(longToasts([src])).toEqual(['a']);
+  expect(longToasts([src.replace("b:'kurz'", "b:'kurz'},en={b:'" + 'z'.repeat(45) + "'")])).toEqual(['a', 'b']);
+});

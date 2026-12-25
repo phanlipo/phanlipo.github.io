@@ -123,7 +123,7 @@ test.describe('prices', () => {
     await page.reload();
     await expect(page.locator('#list > li')).toHaveCount(5);
     await page.locator('#btnRefresh').click();
-    await expect(page.locator('.toast')).toContainText('frühestens in');
+    await expect(page.locator('.toast')).toContainText('Neue Preise erst wieder in');
     expect(lists(seen)).toHaveLength(1);
     await page.clock.fastForward(61000);
     await page.locator('#btnRefresh').click();

@@ -20,7 +20,7 @@ for (const app of apps()) {
     await newVersion(page);
     await expect(btn).toBeVisible();
     await expect(btn).toHaveAccessibleName('Neu laden – neue Version');
-    await expect(page.locator('#toast')).toHaveText('Neue Version geladen – oben ↻ tippen zum Aktualisieren');
+    await expect(page.locator('#toast')).toHaveText('Neue Version da – oben ↻ tippen');
     // Directly left of the menu button, 44 px, nothing of the header lies under it
     const [b, m] = [await btn.boundingBox(), await page.locator('.menu-btn').boundingBox()];
     expect(b.width).toBeGreaterThanOrEqual(44);
@@ -94,7 +94,7 @@ test.describe('reload', () => {
       await openControlled(page, url);
       await newVersion(page);
       await expect(page.locator('.update-btn')).toHaveAccessibleName('Reload – new version');
-      await expect(page.locator('#toast')).toHaveText('New version loaded – tap ↻ at the top to update');
+      await expect(page.locator('#toast')).toHaveText('New version ready – tap ↻ at the top');
     });
   });
 });

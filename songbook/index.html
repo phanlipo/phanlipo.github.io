@@ -21,7 +21,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can list the songs, open one and control playback.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-mB2h7+ilt7Mcd0qGtw2G8gbrHjrteQIElB8+ed9lzdg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-+uvMX9IOWE2m6CuXPNDvzOlbbfjbqpkuAIRo7LRnUHw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -313,7 +313,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 75bb4b8b4194</p>
+  <p class="footer-version">Version 48ef7343e2c8</p>
   <!-- footer:end -->
 </footer>
 
@@ -872,12 +872,12 @@ function checkDraft(){
 }
 function saveDraft(){
   const problem=checkDraft();
-  if(problem){Tools.toast(problem,4000);return;}
-  if(!editing&&own.length>=MAX_OWN){Tools.toast(t('err.tooMany',{n:MAX_OWN}),4000);return;}
+  if(problem){Tools.toast(problem);return;}
+  if(!editing&&own.length>=MAX_OWN){Tools.toast(t('err.tooMany',{n:MAX_OWN}));return;}
   const d=readDraft();
   d.id=editing||'u-'+Date.now().toString(36)+Math.floor(Math.random()*1296).toString(36);
   const s=ownSong(stored(d));
-  if(!s){Tools.toast(t('scoreFailed'),4000);return;}
+  if(!s){Tools.toast(t('scoreFailed'));return;}
   const i=own.findIndex(x=>x.id===s.id);
   if(i>=0)own[i]=s;else own.push(s);
   saveOwn();
@@ -972,10 +972,10 @@ function applyAbc(text,opts={}){
     ed('edBy').value=draft.credits.melody||'';ed('edWords').value='';
     ed('edAbcBox').open=false;
     checkDraft();
-    Tools.toast([t('abc.done'),...warn.map(w=>t(w))].join(' '),5000);
+    Tools.toast([t('abc.done'),...warn.map(w=>t(w))].join(' '));
     Tools.diag.log('abc imported',{notes:draft.melody.split(' ').length,verses:draft.lyrics.length,warn});
   }catch(e){
-    Tools.toast(String(e.message||e),5000);
+    Tools.toast(String(e.message||e));
     Tools.diag.log('abc failed',{error:String(e)});
   }
 }
@@ -984,7 +984,7 @@ $('btnNew').addEventListener('click',()=>openEditor(null,'new'));
 $('btnImport').addEventListener('click',()=>{$('abcFile').value='';$('abcFile').click();});
 async function openAbcFile(f){
   if(!f)return;
-  if(f.size>1024*1024){Tools.toast(t('abc.big'),4000);return;}
+  if(f.size>1024*1024){Tools.toast(t('abc.big'));return;}
   applyAbc(await f.text(),{open:true});
 }
 $('abcFile').addEventListener('change',e=>openAbcFile(e.target.files[0]));
@@ -1006,7 +1006,7 @@ selectSong(asked&&getSong(asked)?asked:settings.song,{quiet:true});
 // Re-layout the lines when the width changes noticeably (rotation, window size)
 new ResizeObserver(()=>{const w=$('score').clientWidth;if(song&&Math.abs(w-lastWidth)>24){const was=playing;renderScore();if(was)highlight();}}).observe($('score'));
 requestAnimationFrame(frame);
-if(!(window.AudioContext||window.webkitAudioContext))Tools.toast(t('noAudio'),4000);
+if(!(window.AudioContext||window.webkitAudioContext))Tools.toast(t('noAudio'));
 Tools.onLang(()=>{picker.update();renderHead();renderSettings();renderScore();renderTransport();});
 Tools.diag.info(()=>({song:song&&song.id,labels:settings.labels,speed:settings.speed,sound:settings.sound,volume:settings.volume,
   playing,pos:+songPos().toFixed(2),sounded,notes:groups.filter(Boolean).length,abcjs:window.ABCJS?ABCJS.signature||true:false,audio:snd.state()}));

@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="nfc-tags.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-g4HoPQBtTrgmqrwcllEEgEbKRCivq3MvVtetNGco6C4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-KNnxJi7Uid8wD3xa9D7VUGsQDPQymQ8R9J3O0BgGYLo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -244,7 +244,7 @@ main{max-width:720px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 0c4b6823ebd4</p>
+  <p class="footer-version">Version 2311628df673</p>
   <!-- footer:end -->
 </footer>
 
@@ -509,7 +509,7 @@ async function runOp(kind,fn){
     Tools.diag.log(kind+' failed',{name:lastOpError});
     const msg=errText(e);
     if(kind==='write'){$('writeErr').textContent=msg;$('writeErr').hidden=false;}
-    else Tools.toast(msg,6000);
+    else Tools.toast(msg);
     return false;
   }finally{
     if(opCtl===ctl){opCtl=null;op=null;$('waitBox').hidden=true;}

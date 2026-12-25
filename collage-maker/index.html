@@ -22,7 +22,7 @@
 <meta name="tool:share-target" content="image/*, .jpg, .jpeg, .png, .webp, .heic, .heif, .avif, .gif">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-rRv6DRPvpcaFVj7wYbG21DGVg2ekT5uO+g7agKXrs2k='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-V5+/z/uR/etZLa3RpwB49CvbFRtL2hSQpWe1+j0gFdk='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -273,7 +273,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 8db7e9495a3f</p>
+  <p class="footer-version">Version ae89b57ebee8</p>
   <!-- footer:end -->
 </footer>
 
@@ -714,7 +714,7 @@ async function doAdd(list){
   let files=list.filter(f=>f&&f.size);
   if(!files.length) return;
   const info=m=>{$('addInfo').textContent=m; $('addInfo2').textContent=m;};
-  if(images.length+files.length>MAX_IMAGES){ files=files.slice(0,Math.max(0,MAX_IMAGES-images.length)); Tools.toast(t('tooMany',{n:MAX_IMAGES}),5000); }
+  if(images.length+files.length>MAX_IMAGES){ files=files.slice(0,Math.max(0,MAX_IMAGES-images.length)); Tools.toast(t('tooMany',{n:MAX_IMAGES})); }
   const got=[];
   for(const [i,f] of files.entries()){
     info(t('loading',{i:i+1,n:files.length}));
@@ -726,7 +726,7 @@ async function doAdd(list){
       Tools.diag.log('image added',{w:im.w,h:im.h,type:f.type||'?',heic,bytes:f.size});
     }catch(e){
       Tools.diag.log('add failed',{type:f.type||'?',heic,bytes:f.size},e);
-      Tools.toast(t(heic?'heicFail':'fail',{name:f.name||'?'}),heic?7000:4000);
+      Tools.toast(t(heic?'heicFail':'fail',{name:f.name||'?'}));
     }
   }
   const added=got.length;

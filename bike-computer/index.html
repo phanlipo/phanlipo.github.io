@@ -21,7 +21,7 @@
 <meta name="tool:shortcuts" content="start: player-play: Fahrt starten | Start ride">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-lD0jkDmZInwzCuhX3aDwqU3mlEc4YHZHuPj3qLD1pAA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-hxjr0O16NTUZwCS5R9pOQVyRVQFXCztpquWznLWEvw8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -243,7 +243,7 @@ body.stage>main{padding-block-end:var(--edge-b)}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 4c2f41d466e2</p>
+  <p class="footer-version">Version 278d322466c7</p>
   <!-- footer:end -->
 </footer>
 
@@ -259,7 +259,7 @@ Tools.i18n({
     'st.none':'Dieser Browser kann den Standort nicht bestimmen.','st.pause':'Pausiert','st.done':'Fahrt beendet',
     saved:'Fahrt gespeichert','tooShort':'Unter 50 m – nicht gespeichert','deleted':'Fahrt gelöscht',
     started:'Fahrt gestartet – App geöffnet lassen','gpxFile':'fahrt-{d}.gpx','gpxSaved':'GPX gespeichert',
-    storeFull:'Speicher voll – Track wird nicht weiter aufgezeichnet',h:'h'},
+    storeFull:'Der Speicher im Browser ist voll. Der Track wird nicht weiter aufgezeichnet.',h:'h'},
   en:{title:'Bike Computer',speed:'Speed',start:'Start ride',pause:'Pause',resume:'Resume',end:'End',history:'History',
     'tot.rides':'Rides','tot.time':'Riding time',histEmpty:'No ride saved yet.',settings:'Settings',units:'Units',
     autoPause:'Auto-pause: count riding time only while moving',fieldsH:'Display fields',fieldsReset:'Reset fields',
@@ -271,7 +271,7 @@ Tools.i18n({
     'st.none':'This browser cannot determine the location.','st.pause':'Paused','st.done':'Ride ended',
     saved:'Ride saved','tooShort':'Under 50 m – not saved','deleted':'Ride deleted',
     started:'Ride started – keep the app open','gpxFile':'ride-{d}.gpx','gpxSaved':'GPX saved',
-    storeFull:'Storage full – the track is no longer recorded',h:'h'}
+    storeFull:'The browser storage is full. The track is no longer recorded.',h:'h'}
 });
 const t=Tools.t, $=Tools.$, log=Tools.diag.log;
 
@@ -331,7 +331,7 @@ function saveRec(){
     Tools.save(KEY_RIDES,rides);
     if(Tools.save(KEY_REC,rec))return;
   }
-  if(!trackFull){ trackFull=true; Tools.toast(t('storeFull'),{ms:5000}); log('ride: storage full'); }
+  if(!trackFull){ trackFull=true; Tools.notSaved(t('storeFull')); log('ride: storage full'); }
 }
 
 /* ---------- units & formatting ---------- */
@@ -433,7 +433,7 @@ function onErr(e){
       if(!rec.n){ rec=null; saveRec(); }
       else{ change(()=>{ rec.state='pause'; }); rec.last=null; saveRec(); }
     }
-    Tools.toast(t('st.denied'),{ms:5000}); render(); return;
+    Tools.toast(t('st.denied')); render(); return;
   }
   status='err'; render();
 }
@@ -447,7 +447,7 @@ function tick(){
 
 function startRide(){
   if(rec&&rec.state!=='done')return;
-  if(!geoOk()){ Tools.toast(t('st.none'),{ms:4000}); log('gps unsupported'); return; }
+  if(!geoOk()){ Tools.toast(t('st.none')); log('gps unsupported'); return; }
   rec={id:Tools.uid(),t0:now(),t1:null,state:'run',dist:0,moveMs:0,runFrom:null,max:0,up:0,down:0,
     altRef:null,altNow:null,last:null,seg:true,track:[],n:0};
   trackFull=false; moving=false; restart(); saveRec(); startWatch(); render();

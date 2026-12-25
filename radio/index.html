@@ -24,7 +24,7 @@
 <meta name="referrer" content="no-referrer">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-jEqn5CWs8xupRR2Rekydkse8zrCDekbcRj/VRmJu87c='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream: https:; connect-src 'self' https:; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-xuDaGcFsNTX7V12xNWGBaQ6XYTP93UEWSpsTJIBcc2o='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream: https:; connect-src 'self' https:; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -188,7 +188,7 @@ main>*{min-width:0}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 8c398405a80e</p>
+  <p class="footer-version">Version 236dd9508276</p>
   <!-- footer:end -->
 </footer>
 
@@ -520,7 +520,7 @@ async function openFile(f,dropped){
   if(!f)return;
   const code=f.size>1e6?'errEmpty':addAll(R.parsePlaylist(await f.text()),dropped?'':$('stName').value);
   // The form with the message may be closed in the menu
-  if(code&&dropped&&!$('addForm').getClientRects().length)Tools.toast(t(code),4000); else showAddError(code);
+  if(code&&dropped&&!$('addForm').getClientRects().length)Tools.toast(t(code)); else showAddError(code);
 }
 $('fileIn').addEventListener('change',()=>{ const f=$('fileIn').files[0]; $('fileIn').value=''; openFile(f); });
 Tools.dropFiles(files=>openFile(files[0],true),{zone:$('addForm')});

@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="mind-map.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-mYhvPtv4k1w0yZ7thMbVJ89U0Za+OyuKUydtbYUZOhA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-FuH11x52h/soR72ifyxkwo0w7DoDCX37TaynXOt6XNs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -205,7 +205,7 @@ main{display:flex;flex-direction:column}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version f9b8e9c0025e</p>
+  <p class="footer-version">Version dcba994acd07</p>
   <!-- footer:end -->
 </footer>
 
@@ -218,7 +218,7 @@ Tools.i18n({
     confirmDel:'Diesen Punkt mit {n} Unterpunkten löschen?',confirmDelMap:'Die Mindmap „{t}“ löschen?',
     count:'{n} Punkte',count1:'1 Punkt',copied:'Als Text kopiert',copyFail:'Kopieren nicht möglich',
     saved:'Bild gespeichert',pngFail:'Bild konnte nicht erstellt werden',importEmpty:'Erst eine Gliederung einfügen',
-    imported:'Neue Mindmap mit {n} Punkten angelegt',mapDeleted:'Mindmap gelöscht',saveFail:'Speichern fehlgeschlagen – der Speicher des Browsers ist voll.',
+    imported:'Neue Mindmap mit {n} Punkten angelegt',mapDeleted:'Mindmap gelöscht',saveFail:'Der Speicher des Browsers ist voll.',
     tooMany:'Höchstens {n} Punkte je Mindmap',moved:'Verschoben',folded:'eingeklappt, {n} Unterpunkte',
     'mcp.add':'Punkte hinzugefügt','mcp.rename':'Punkt umbenannt','mcp.create':'Mindmap angelegt'},
   en:{title:'Mind Map',undo:'Undo',fit:'Show all',map:'Mind map',bar:'Edit point',child:'Sub-point',sibling:'Next point',edit:'Text',delete:'Delete',
@@ -230,7 +230,7 @@ Tools.i18n({
     confirmDel:'Delete this point with {n} sub-points?',confirmDelMap:'Delete the mind map “{t}”?',
     count:'{n} points',count1:'1 point',copied:'Copied as text',copyFail:'Copying not possible',
     saved:'Picture saved',pngFail:'Could not create the picture',importEmpty:'Paste an outline first',
-    imported:'New mind map with {n} points created',mapDeleted:'Mind map deleted',saveFail:'Saving failed – the browser storage is full.',
+    imported:'New mind map with {n} points created',mapDeleted:'Mind map deleted',saveFail:'The browser storage is full.',
     tooMany:'At most {n} points per mind map',moved:'Moved',folded:'folded, {n} sub-points',
     'mcp.add':'points added','mcp.rename':'point renamed','mcp.create':'mind map created'}
 });
@@ -267,7 +267,7 @@ let saveFailed=false,saveTimer=0;
 function persist(){
   clearTimeout(saveTimer);saveTimer=0;
   const ok=Tools.save(LS,store);
-  if(!ok&&!saveFailed){saveFailed=true;Tools.toast(t('saveFail'),4000);Tools.diag.log('save failed',{maps:store.maps.length});}
+  if(!ok&&!saveFailed){saveFailed=true;Tools.notSaved(t('saveFail'));Tools.diag.log('save failed',{maps:store.maps.length});}
   if(ok)saveFailed=false;
 }
 function scheduleSave(){clearTimeout(saveTimer);saveTimer=setTimeout(persist,300);}

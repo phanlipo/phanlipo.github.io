@@ -22,7 +22,7 @@
 <meta name="tool:share-target" content="application/pdf, .pdf">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-hsQ0D+MzoM09GjDI/xZdWn7+ac6U6u8ovDuS5S2SPVY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-V8NQCOJk5rSE6HR+SxoXQ4VxexcKxK8gwBhYQRC4VO4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -384,7 +384,7 @@ body.edge-gap #cropBar{padding-block-end:max(28px,var(--edge-b))}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 8e9fbbb07f91</p>
+  <p class="footer-version">Version 4eeb0d94731c</p>
   <!-- footer:end -->
 </footer>
 
@@ -1181,8 +1181,8 @@ async function startOcr(){
   }catch(e){if(tok===ocrToken) error=e; Tools.diag.log('ocr failed',e);}
   if(tok!==ocrToken) return;            // cancelled or another document
   ocrBusy=false; $('ocrStatus').hidden=true; updateOcrBtn();
-  if(error) Tools.toast(done||navigator.onLine!==false?t('ocr.fail'):t('ocr.offline'),{ms:4000});
-  else Tools.toast(t('ocr.done',{n:done}),{ms:3000});
+  if(error) Tools.toast(done||navigator.onLine!==false?t('ocr.fail'):t('ocr.offline'));
+  else Tools.toast(t('ocr.done',{n:done}));
   if(done&&findOpen()&&$('findInput').value.trim()) runFind($('findInput').value);
 }
 function cancelOcr(){

@@ -23,7 +23,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can see which devices are connected, whether a call is running and the state of running babyphones, read the messages of a conversation and write a message into the input field. Only you can send it, talk, call and connect devices.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-LWvlZKxnFoiLLzpBIAGAfUo23CuOfcGHdFCEaI7VsKE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tysoyarvdaqlgpxkiixs.supabase.co wss://tysoyarvdaqlgpxkiixs.supabase.co; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-XBV6laB42ueFrhujvxt0Jcz6IRBp9EYkxSVVUxsA0Qc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tysoyarvdaqlgpxkiixs.supabase.co wss://tysoyarvdaqlgpxkiixs.supabase.co; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -483,7 +483,7 @@ textarea.code{min-height:84px;word-break:break-all}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 6315781cc416</p>
+  <p class="footer-version">Version 16b2c52c954d</p>
   <!-- footer:end -->
 </footer>
 
@@ -671,7 +671,7 @@ const net=IntercomNet.create({
     endSpeaking(link);
     babyGone(link);
     callGone(link);
-    Tools.toast(t('goneToast',{p:link.name||'?'}),3000);
+    Tools.toast(t('goneToast',{p:link.name||'?'}));
   },
   onMessage,onBinary,
   onTrack(link,ev){
@@ -863,7 +863,7 @@ async function micTrack(){
   talk.getting=Tools.getMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false}).then(s=>{
     talk.stream=s;talk.track=s.getAudioTracks()[0]||null;Tools.diag.log('microphone on');return talk.track;
   }).catch(e=>{
-    Tools.toast(Tools.mediaError(e,'mic').message,4000);return null;
+    Tools.toast(Tools.mediaError(e,'mic').message);return null;
   }).finally(()=>{talk.getting=null;});
   return talk.getting;
 }
@@ -945,7 +945,7 @@ async function startBaby(){
   micOff();
   let stream;
   try{stream=await Tools.getMedia({audio:{echoCancellation:false,noiseSuppression:true,autoGainControl:false},video:false});}
-  catch(e){Tools.toast(e.message,4000);return;}
+  catch(e){Tools.toast(e.message);return;}
   Object.assign(baby,{on:true,stream,track:stream.getAudioTracks()[0]||null,ticks:0,peak:0,level:0});
   baby.listeners.clear();
   try{
@@ -1004,7 +1004,7 @@ $('btnBabyStop').addEventListener('click',stopBaby);
 function onBabyBeat(link,m){
   const id=link.id;
   if(m.on===false){
-    if(stations.delete(id)){Tools.toast(t('babyEnded',{p:link.name}),3000);Tools.diag.log('babyphone ended');}
+    if(stations.delete(id)){Tools.toast(t('babyEnded',{p:link.name}));Tools.diag.log('babyphone ended');}
     renderBabies();alarmLoop();return;
   }
   let st=stations.get(id);
@@ -1015,7 +1015,7 @@ function onBabyBeat(link,m){
   if(loud&&!st.loud){
     Tools.vibrate([200,100,200]);
     if(!st.listen)beep();
-    Tools.toast(t('babyLoudToast',{p:st.name}),3000);
+    Tools.toast(t('babyLoudToast',{p:st.name}));
     notify(t('nLoud',{p:st.name}),'','baby-'+st.name,true);
     Tools.diag.log('babyphone loud');
   }
@@ -1032,7 +1032,7 @@ function babyGone(link){
 }
 function babyLost(st){
   st.lost=true;st.acked=false;st.listen=false;
-  Tools.toast(t('babyLostToast',{p:st.name}),5000);
+  Tools.toast(t('babyLostToast',{p:st.name}));
   notify(t('nLost',{p:st.name}),'','baby-'+st.name,true);
   Tools.diag.log('babyphone lost');
   renderBabies();alarmLoop();
@@ -1135,7 +1135,7 @@ async function startCall(){
   for(const l of targets){call.invited.add(l.id);l.peer.send({t:'call',k:call.k,to:settings.conv===ALL?ALL:'me'});}
   Tools.diag.log('call out',{to:settings.conv===ALL?'all':'one',invited:targets.length});
   Tools.wakeLock.hold('call');
-  call.ringTimer=setTimeout(()=>{if(call.state==='out'){Tools.toast(t('callNobody'),3000);endCall();}},RING_MS);
+  call.ringTimer=setTimeout(()=>{if(call.state==='out'){Tools.toast(t('callNobody'));endCall();}},RING_MS);
   show('scrCall');
 }
 function ownerSend(msg){for(const id of call.peers)net.send(id,msg);}
@@ -1178,7 +1178,7 @@ function onCallMessage(link,m){
       return;
     case 'callDecline':
       if(call.owner!=='me'||k!==call.k)return;
-      if(call.invited.delete(link.id))Tools.toast(t(m.busy?'callBusy':'callDeclined',{p:fromOf(link)}),3000);
+      if(call.invited.delete(link.id))Tools.toast(t(m.busy?'callBusy':'callDeclined',{p:fromOf(link)}));
       if(call.peers.delete(link.id))sendMembers();
       if(!call.invited.size&&!call.peers.size){clearTimeout(call.ringTimer);finishCall();}
       else renderCall();
@@ -1240,7 +1240,7 @@ async function camOn(){
     $('selfView').srcObject=st;$('selfView').hidden=false;$('selfView').play().catch(()=>{});
     Tools.diag.log('camera on',{facing:call.facing});
   }catch(e){
-    Tools.toast(Tools.mediaError(e).message,4000);
+    Tools.toast(Tools.mediaError(e).message);
   }
   applyMedia();
 }
@@ -1352,7 +1352,7 @@ function bgLeave(){
   const now=new Set(net.members().map(l=>l.id)),lost=bgMembers.filter(m=>!now.has(m.id));
   Tools.diag.log('foreground',{secs:Math.round((Date.now()-bgSince)/1000),lost:lost.length,members:now.size});
   bgSince=0;bgMembers=[];
-  if(lost.length){const text=t('bgLost',{p:lost.map(m=>m.name).join(', ')});Tools.toast(text,6000);setStatus('lobbyStatus',text,'err');}
+  if(lost.length){const text=t('bgLost',{p:lost.map(m=>m.name).join(', ')});Tools.toast(text);setStatus('lobbyStatus',text,'err');}
 }
 // Chrome: the page was frozen and thawed (Page Lifecycle API) – only for the diagnostics
 document.addEventListener('freeze',()=>Tools.diag.log('page frozen'));
@@ -1376,7 +1376,7 @@ let renderTimer=0;
 function renderSoon(){if(!renderTimer)renderTimer=setTimeout(()=>{renderTimer=0;render();},150);}
 async function sendFiles(files){
   for(const file of files){
-    if(file.size>MAX_MB*1024*1024){Tools.toast(t('tooBig',{f:file.name,n:MAX_MB}),4000);continue;}
+    if(file.size>MAX_MB*1024*1024){Tools.toast(t('tooBig',{f:file.name,n:MAX_MB}));continue;}
     const targets=talkTargets();
     if(!targets.length){render();return;}
     const k=rid(),meta={name:safeName(file.name),type:safeType(file.type),size:file.size};
@@ -1486,7 +1486,7 @@ function fileBubble(li,m){
     const b=el('button','btn icon');b.type='button';
     b.setAttribute('aria-label',t('download',{f:m.file.name}));b.title=b.getAttribute('aria-label');
     b.insertAdjacentHTML('beforeend',Tools.icon('download'));
-    b.addEventListener('click',async()=>{const f=await Tools.keep.get(fileKey(m.k));if(f)Tools.download(f,m.file.name);else Tools.toast(t('fileGone'),3000);});
+    b.addEventListener('click',async()=>{const f=await Tools.keep.get(fileKey(m.k));if(f)Tools.download(f,m.file.name);else Tools.toast(t('fileGone'));});
     row.append(b);
   }
   li.append(row);

@@ -23,7 +23,7 @@
 <meta name="tool:connect" content="https://tile.openstreetmap.org https://server.arcgisonline.com https://wayback.maptiles.arcgis.com https://metadata.maptiles.arcgis.com https://nominatim.openstreetmap.org">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-7yOIhTPnOubDRwFJqWh7p8MjnqX9XsaIUfmkcLTtrAw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tile.openstreetmap.org https://server.arcgisonline.com https://wayback.maptiles.arcgis.com https://metadata.maptiles.arcgis.com https://nominatim.openstreetmap.org; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-s2utyBdtholx3PBzR9OI01ljQcGJajg11zfgooERhic='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tile.openstreetmap.org https://server.arcgisonline.com https://wayback.maptiles.arcgis.com https://metadata.maptiles.arcgis.com https://nominatim.openstreetmap.org; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -373,7 +373,7 @@ main{display:flex;flex-direction:column}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 86fa620623e7</p>
+  <p class="footer-version">Version 629e6b85bc7f</p>
   <!-- footer:end -->
 </footer>
 
@@ -408,7 +408,7 @@ Tools.i18n({
     wbAsk:'Frühere Satellitenbilder von Esri laden?\nDie App lädt dann ältere Stände des Satellitenbilds und ihre Aufnahmedaten von maptiles.arcgis.com (Esri World Imagery Wayback) – Esri erfährt, welche Gegend du ansiehst. Sie werden nicht für offline gespeichert.',
     toolIs:'Werkzeug: {v}',layerIs:'Kartenart: {v}',hintPlace:'Tippe auf die Karte, um einen Ort zu markieren.',
     placeDef:'Ort {n}',placeAdded:'Ort markiert',trackDef:'Weg {d}',renameQ:'Neuer Name',removed2:'„{name}“ gelöscht',
-    full:'Speicher voll – nicht gespeichert. Alte Wege löschen oder als GPX sichern.',maxPlaces:'Höchstens {n} Orte',
+    full:'Der Speicher im Browser ist voll. Alte Wege löschen oder als GPX sichern.',maxPlaces:'Höchstens {n} Orte',
     'kind.place':'Ort','kind.track':'Weg',ascent:'Anstieg {v}',N:'N',S:'S',E:'O',W:'W',
     fileBad:'„{name}“ ist keine lesbare GPX-, KML- oder GeoJSON-Datei',fileEmpty:'In „{name}“ sind keine Orte oder Wege',fileBig:'Datei zu groß (höchstens 20 MB)',
     imported:'Geöffnet: {what}',nTracks:'{n} Wege',nTrack:'1 Weg',nPlaces:'{n} Orte',nPlace:'1 Ort',and:'{a} und {b}',
@@ -429,7 +429,7 @@ Tools.i18n({
     'items.h':'Places & tracks','items.empty':'No places or tracks yet. Mark places with the tool <em>Mark a place</em>, record tracks with the record button or open them as a GPX, KML or GeoJSON file.',
     openFile:'Open file (GPX, KML, GeoJSON)',gpxAll:'Save all as GPX',measureGpx:'Save measurement as GPX',
     placeDef:'Place {n}',placeAdded:'Place marked',trackDef:'Track {d}',renameQ:'New name',removed2:'“{name}” deleted',
-    full:'Storage full – not saved. Delete old tracks or back them up as GPX.',maxPlaces:'At most {n} places',
+    full:'The browser storage is full. Delete old tracks or back them up as GPX.',maxPlaces:'At most {n} places',
     'kind.place':'Place','kind.track':'Track',ascent:'Ascent {v}',N:'N',S:'S',E:'E',W:'W',
     fileBad:'“{name}” is not a readable GPX, KML or GeoJSON file',fileEmpty:'“{name}” contains no places or tracks',fileBig:'File too large (at most 20 MB)',
     imported:'Opened: {what}',nTracks:'{n} tracks',nTrack:'1 track',nPlaces:'{n} places',nPlace:'1 place',and:'{a} and {b}',
@@ -869,7 +869,7 @@ function locate(){
   });
 }
 async function withLocation(fn){
-  Tools.toast(t('loc.wait'),{ms:20000});
+  Tools.toast(t('loc.wait'));
   try{
     const p=await locate();
     view.me=p; clearTimeout(watchT); watchT=setTimeout(()=>{view.me=null;view.draw();},5*60000);
@@ -877,14 +877,14 @@ async function withLocation(fn){
     fn(p);
   }catch(e){
     log('location failed',{error:e.message});
-    Tools.toast(t(e.message==='denied'?'loc.denied':e.message==='none'?'loc.none':'loc.fail'),{ms:4000});
+    Tools.toast(t(e.message==='denied'?'loc.denied':e.message==='none'?'loc.none':'loc.fail'));
   }
 }
 $('btnLocate').addEventListener('click',()=>withLocation(p=>{ Tools.toast('± '+Tools.fmt(Math.round(p.acc),0)+' m'); view.setView(p,Math.max(view.z,17)); }));
 $('btnGpsPt').addEventListener('click',()=>withLocation(p=>{
   if(!addPoint(p))return;
   const acc=Tools.fmt(Math.round(p.acc),0);
-  Tools.toast(t(p.acc>20?'loc.poor':'loc.added',{acc}),{ms:p.acc>20?4000:2000});
+  Tools.toast(t(p.acc>20?'loc.poor':'loc.added',{acc}));
   view.setView(p,Math.max(view.z,17));
 }));
 
@@ -989,7 +989,7 @@ let tracks=(Tools.load(LS_TRACKS,[])||[]).filter(x=>x&&typeof x.name==='string')
   .map(x=>({id:String(x.id||Tools.uid()),name:x.name.slice(0,80),date:typeof x.date==='string'?x.date:null,pts:cleanTrackPts(x.pts)})).filter(x=>x.pts.length>=2);
 function saveItems(){
   const ok=Tools.save(LS_PLACES,places)&&Tools.save(LS_TRACKS,tracks);
-  if(!ok){ Tools.toast(t('full'),{ms:6000}); log('storage full'); }
+  if(!ok){ Tools.notSaved(t('full')); log('storage full'); }
   return ok;
 }
 let selItem=null; // { kind: 'place' | 'track', id }
@@ -1131,7 +1131,7 @@ async function importFiles(files){
       log('file opened',{ext:((/\.([a-z0-9]+)$/i.exec(f.name)||[])[1]||'?').toLowerCase(),places:r.places.length,tracks:r.tracks.length});
     }catch(e){
       log('file failed',{error:e.message});
-      Tools.toast(t(e.message==='empty'?'fileEmpty':'fileBad',{name:String(f.name).slice(0,60)}),{ms:5000});
+      Tools.toast(t(e.message==='empty'?'fileEmpty':'fileBad',{name:String(f.name).slice(0,60)}));
     }
   }
   if(!nP&&!nT)return;
@@ -1182,7 +1182,7 @@ function startRec(){
   Tools.wakeLock.hold('recording');
   clearInterval(recTimer); recTimer=setInterval(renderRec,1000);
   recSave(true); renderRec(); view.draw();
-  if(fresh)Tools.toast(t('recStarted'),{ms:4000});
+  if(fresh)Tools.toast(t('recStarted'));
   log('recording',{state:'on',points:rec.pts.length});
 }
 function pauseRec(){
@@ -1210,7 +1210,7 @@ function onRecPos(pos){
 }
 function onRecErr(e){
   log('recording gps error',{code:e.code});
-  if(e.code===1){ Tools.toast(t('loc.denied'),{ms:5000}); pauseRec(); if(rec&&!rec.pts.length)clearRec(); }
+  if(e.code===1){ Tools.toast(t('loc.denied')); pauseRec(); if(rec&&!rec.pts.length)clearRec(); }
 }
 function clearRec(){ stopWatch(); rec=null; Tools.remove(LS_REC); renderRec(); view.draw(); }
 async function stopRec(){

@@ -14,7 +14,7 @@ Tools.i18n({
     copied:'Ausgabe kopiert',copyFail:'Kopieren nicht möglich',nothing:'Keine Ausgabe',
     exChoose:'Beispiel wählen …',exHello:'Hallo Welt',exLoop:'Schleifen & Listen',exInput:'Eingabe lesen',exFunc:'Funktionen: Primzahlen',exAsync:'Warten mit await',exClass:'Klassen',
     replaceConfirm:'Der Code im Editor ist nicht gespeichert. Ersetzen?',
-    noScripts:'Noch keine Skripte gespeichert.',saved:'Gespeichert: {name}',updated:'Aktualisiert: {name}',saveFail:'Speichern nicht möglich – der Speicher des Browsers ist voll.',
+    noScripts:'Noch keine Skripte gespeichert.',saved:'Gespeichert: {name}',updated:'Aktualisiert: {name}',saveFail:'Der Speicher des Browsers ist voll.',
     nameMissing:'Bitte einen Namen eingeben.',emptyCode:'Der Editor ist leer.',
     deleted:'Gelöscht',deleteN:'Löschen: {name}',delete:'Löschen',
     chars:'{n} Zeichen',tooBig:'Datei zu groß (höchstens 1 MB).',notText:'Das ist keine Textdatei.',opened:'Geöffnet: {name}',downloaded:'Heruntergeladen',
@@ -40,7 +40,7 @@ Tools.i18n({
     copied:'Output copied',copyFail:'Could not copy',nothing:'No output',
     exChoose:'Choose an example …',exHello:'Hello world',exLoop:'Loops & lists',exInput:'Reading input',exFunc:'Functions: prime numbers',exAsync:'Waiting with await',exClass:'Classes',
     replaceConfirm:'The code in the editor is not saved. Replace it?',
-    noScripts:'No scripts saved yet.',saved:'Saved: {name}',updated:'Updated: {name}',saveFail:'Could not save – the browser storage is full.',
+    noScripts:'No scripts saved yet.',saved:'Saved: {name}',updated:'Updated: {name}',saveFail:'The browser storage is full.',
     nameMissing:'Please enter a name.',emptyCode:'The editor is empty.',
     deleted:'Deleted',deleteN:'Delete: {name}',delete:'Delete',
     chars:'{n} characters',tooBig:'File too large (1 MB at most).',notText:'This is not a text file.',opened:'Opened: {name}',downloaded:'Downloaded',
@@ -406,7 +406,7 @@ $('btnSave').addEventListener('click',()=>{
   if(!name){Tools.toast(t('nameMissing'));$('scriptName').focus();return;}
   if(!text.trim()){Tools.toast(t('emptyCode'));return;}
   const r=saveScript(name,lang,text.slice(0,MAX_CODE));
-  if(!r){Tools.toast(t('saveFail'),4000);return;}
+  if(!r){Tools.notSaved(t('saveFail'));return;}
   state.dirty[lang]=false;state.name[lang]=name;persist();
   Tools.toast(t(r,{name}));
   Tools.diag.log('script saved',{lang,chars:text.length,scripts:scripts.length});
@@ -433,10 +433,10 @@ $('btnOpen').addEventListener('click',()=>{const i=$('fileInput');i.value='';i.c
 async function openFile(f){
   if(!f)return;
   Tools.diag.log('file chosen',{bytes:f.size,type:f.type||'?'});
-  if(f.size>1048576){Tools.toast(t('tooBig'),4000);return;}
+  if(f.size>1048576){Tools.toast(t('tooBig'));return;}
   let text;
-  try{text=await f.text();}catch(e){Tools.diag.log('file read failed',e);Tools.toast(t('notText'),4000);return;}
-  if(text.includes('\u0000')){Tools.toast(t('notText'),4000);return;}
+  try{text=await f.text();}catch(e){Tools.diag.log('file read failed',e);Tools.toast(t('notText'));return;}
+  if(text.includes('\u0000')){Tools.toast(t('notText'));return;}
   const ext=(f.name.match(/\.([A-Za-z0-9]+)$/)||[])[1]||'';
   const lang=/^pyw?$/i.test(ext)?'python':/^[mc]?js$/i.test(ext)?'javascript':state.lang;
   if(!await mayReplace(lang))return;

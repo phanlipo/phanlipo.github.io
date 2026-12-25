@@ -125,6 +125,28 @@ const outsideDisplay = (page, { left, right }, radius) => page.evaluate(([R, lef
 // How a game starts that has no start card (.game-panel); the default is its main button
 const IN_GAME = { karaoke: '#btnStart', 'laser-mirrors': '.lvl', 'plush-puzzle': '.animal', 'quiz-ladder': '#btnStart' };
 
+// Controls that could be tapped before show() and cannot be reached any more afterwards, not even by scrolling
+async function coveredByMessage(page, show) {
+  await page.evaluate(() => {
+    const own = (e, h) => !!h && (e === h || e.contains(h) || (h.closest('label') || document.createElement('i')).contains(e));
+    window.__tappable = e => {
+      const r = e.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+      return r.width > 1 && r.height > 1 && x >= 0 && y >= 0 && x < innerWidth && y < innerHeight && own(e, document.elementFromPoint(x, y));
+    };
+    window.__controls = [...document.querySelectorAll('button,a[href],input,select,textarea,[role=button],[role=slider]')].filter(e => !e.disabled && !e.closest('dialog') && window.__tappable(e));
+  });
+  await page.evaluate(show);
+  await expect(page.locator('#message')).toBeVisible();
+  return page.evaluate(() => {
+    const covered = window.__controls.filter(e => {
+      if (!e.isConnected || !e.getClientRects().length || window.__tappable(e)) return false;
+      // Below a preview that sticks to the top the middle may be too high: also try the lower edge
+      return !['center', 'end'].some(block => { e.scrollIntoView({ block }); return window.__tappable(e); });
+    }).map(e => e.id || e.getAttribute('aria-label') || e.textContent.trim().slice(0, 30));
+    return { covered, controls: window.__controls.length, close: window.__tappable(document.querySelector('.message-x')), sideways: document.documentElement.scrollWidth > innerWidth };
+  });
+}
+
 for (const app of apps()) {
   test.describe(`${app.folder} · ui`, () => {
     const url = `/${app.folder}/`;
@@ -252,6 +274,15 @@ for (const app of apps()) {
         await switchLang(page, 'en');
         check(await findEmoji(page), 'emoji in English').toEqual([]);
       });
+
+      await test.step('an open message (Tools.message) covers no control, ✕ is reachable', async () => {
+        await page.keyboard.press('Escape'); // the menu, if it is still open
+        await expect(page.locator('dialog:modal')).toHaveCount(0);
+        const m = await coveredByMessage(page, () => { Tools.message({ kind: 'err', title: 'Nicht gespeichert', text: 'Der Speicher im Browser ist voll. Lade die Datei herunter und lösche andere.', action: { label: 'Herunterladen', run() {} } }); });
+        check(m.covered, 'controls that cannot be reached any more').toEqual([]);
+        check(m.close, '✕ can be tapped').toBe(true);
+        check(m.sideways, 'scrolls sideways').toBe(false);
+      });
     });
 
     // AGENTS.md "Vollbild": apps with <body data-fullscreen-button> get the shared header button (common.js) –
@@ -331,6 +362,16 @@ for (const app of apps()) {
     });
   });
 }
+
+test('the check for covered controls finds a bar at the bottom under a card that floats', async ({ page }) => {
+  await page.setViewportSize(VIEWPORTS.mobile);
+  await page.goto('/paint/');
+  const m = await coveredByMessage(page, () => {
+    document.body.insertAdjacentHTML('beforeend', '<div id="message" style="position:fixed;inset:auto 0 0;height:140px;background:red"><button class="message-x">x</button></div>');
+  });
+  expect(m.controls).toBeGreaterThan(5);
+  expect(m.covered.length).toBeGreaterThan(2);
+});
 
 test('the check for long selects finds one with 20 entries, not one with 19 or an exception', async ({ page }) => {
   await page.goto('/template/');

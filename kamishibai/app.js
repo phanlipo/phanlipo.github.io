@@ -358,7 +358,7 @@ async function addStory(parsed) {
     added: Date.now(), pages: parsed.pages.map(p => ({ id: Tools.uid('p'), text: p.text || '', file: p.file })) };
   let kept = true;
   for (const p of s.pages) if (!(await Tools.keep.put(imgKey(s, p), p.file))) kept = false;
-  if (!kept) Tools.toast(t('notKept'));
+  if (!kept) Tools.notSaved(t('notKept'));
   stories.unshift(s);
   await persist(true);
   show(s, 0);
@@ -514,9 +514,9 @@ async function exportPdf() {
   exporting = true; Tools.menu.close();
   const s = cur;
   log('pdf start', { pages: s.pages.length });
-  Tools.toast(t('pdfBusy', { p: 0 }), { ms: 60000 });
+  Tools.toast(t('pdfBusy', { p: 0 }));
   try {
-    const file = await KamiExport.pdf({ story: s, name: fileName(s), onProgress: f => Tools.toast(t('pdfBusy', { p: Math.round(f * 100) }), { ms: 60000 }) });
+    const file = await KamiExport.pdf({ story: s, name: fileName(s), onProgress: f => Tools.toast(t('pdfBusy', { p: Math.round(f * 100) })) });
     Tools.download(file);
     Tools.toast(t('pdfDone'));
     log('pdf done', { kb: Math.round(file.size / 1024) });
