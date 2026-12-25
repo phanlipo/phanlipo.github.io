@@ -225,6 +225,12 @@ export async function openMenuAt(page, target) {
 }
 
 /**
+ * The diagnostics text without the clock times of its log lines ("06:42:48.140 …"): for checks that a number the user
+ * entered (a coordinate) is not in it – the seconds of a time can look exactly like it.
+ */
+export const diagText = page => page.evaluate(async () => (await Tools.diag.text()).replace(/^\s*\d\d:\d\d:\d\d\.\d{3} /gm, ''));
+
+/**
  * Waits until the CSS animations and transitions running on the element (and inside it) have finished –
  * e.g. the opening animation of the menu – instead of a fixed pause that is too short under load.
  */

@@ -1,5 +1,5 @@
 // Turnier: Mitspieler → Teams → Spielplan → Ergebnisse → Tabelle / K.-o.-Baum
-import { test, expect, openMenuAt, onDialog, switchLang, clipboardText } from './helpers.mjs';
+import { test, expect, openMenuAt, menuClosed, onDialog, switchLang, clipboardText } from './helpers.mjs';
 
 test.beforeEach(async ({ page }) => { await page.goto('/tournament/'); });
 
@@ -224,6 +224,7 @@ test('profiles: own players, settings and tournament each; switch, rename, delet
   await page.locator('#profileList button.open', { hasText: 'Standard' }).click();
   await expect(page.locator('#play')).toBeVisible();
   await expect(page.locator('#btnProfile')).toHaveText('Profil: Standard');
+  await menuClosed(page); // choosing a profile closes the menu – reload only when its history step is done
   await page.reload();
   await expect(page.locator('#play')).toBeVisible();
 

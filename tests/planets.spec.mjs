@@ -2,7 +2,7 @@
 // the explanation for a known evening, events, playing, place of observation, settings and language.
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { test, expect, openMenuAt, openSettings, closeMenu, switchLang } from './helpers.mjs';
+import { test, expect, openMenuAt, openSettings, closeMenu, switchLang, diagText } from './helpers.mjs';
 
 const E = (() => { const c = {}; vm.runInNewContext(readFileSync('planets/ephemeris.js', 'utf8'), { self: c, Math }); return c.PlanetEphemeris; })();
 const DAY = 86400000;
@@ -229,7 +229,8 @@ test.describe('app', () => {
     await closeMenu(page);
     await expect(page.locator('#placeText')).toHaveText('Beobachtungsort: dein Standort (48,1° N, 11,6° O).');
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('planets.settings.v1')))).toMatchObject({ lat: 48.1, lon: 11.6, place: 'auto', fromGeo: true });
-    const diag = await page.evaluate(() => window.Tools.diag.text());
+    const diag = await diagText(page);
+    expect(diag).toContain('geolocation: ok');
     expect(diag).not.toContain('48.1');
     expect(diag).not.toContain('11.6');
   });

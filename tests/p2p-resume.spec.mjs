@@ -299,7 +299,9 @@ test('shared profile: reconnects by itself, also after a reload; the server sees
     await page.reload();
     return page;
   };
-  const host = await person(ANNA, 'Ada'), guest = await person(BEN, 'Ben');
+  // Names with a space: they cannot turn up by chance in the sealed text (Base64), three letters can
+  const names = ['Ada vom Haus', 'Ben vom Haus'];
+  const host = await person(ANNA, names[0]), guest = await person(BEN, names[1]);
   await startRoom(app, host, guest);
   for (const p of [host, guest]) await expect.poll(() => p.evaluate(() => Object.keys(localStorage).some(k => /\.local\./.test(k) && /"dev":\{/.test(localStorage[k]))), { timeout: 15000 }).toBe(true);
   expect(fake.broadcasts).toEqual([]);
@@ -319,6 +321,9 @@ test('shared profile: reconnects by itself, also after a reload; the server sees
   for (const x of fake.broadcasts) {
     expect(Object.keys(x.payload).sort()).toEqual(['b', 'f', 't']);
     expect(x.payload.b).toMatch(/^E1\.[\w-]+\.[\w-]+\.[\w-]+$/);
-    expect(JSON.stringify(x)).not.toMatch(/O1~|A1~|Ada|Ben/);
+    // Neither as text nor merely packed as Base64
+    const seen = JSON.stringify(x) + x.payload.b.split('.').map(s => Buffer.from(s, 'base64url').toString('latin1')).join(' ');
+    for (const secret of ['O1~', 'A1~', ...names]) expect(JSON.stringify(x)).not.toContain(secret);
+    for (const name of names) expect(seen).not.toContain(name);
   }
 });
