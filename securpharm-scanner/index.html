@@ -21,7 +21,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can decode the text of a pack code and read the history (e.g. “Which batches did I scan today?”). Decoded codes appear here but are not added to the history. It cannot export.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-5eoliuf76dl8oEXywuG0+vpnxBUKfxho3HNR3jpi9uE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-jmhCqsx8rZ1b0PL95iOk7x7tNcEDDFBjKpC1gUOyDtg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -184,7 +184,7 @@ td .chip.copied{background:var(--ok-bg);border-color:var(--ok)}
   <section class="card full" aria-labelledby="h-hist">
     <h2 id="h-hist"><span class="step">3</span><span data-i18n="h.hist">Verlauf</span> <span class="badge" id="histCount">0</span></h2>
     <div class="row" style="margin-block-end:10px">
-      <input type="search" id="histSearch" placeholder="Verlauf durchsuchen (PZN, Charge, Seriennr. …)" data-i18n-attr="placeholder:searchPh" style="flex:1;min-width:200px">
+      <div class="search-field"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg><input type="search" id="histSearch" enterkeyhint="search" placeholder="Verlauf durchsuchen (PZN, Charge, Seriennr. …)" aria-label="Verlauf durchsuchen (PZN, Charge, Seriennr. …)" data-i18n-attr="placeholder:searchPh; aria-label:searchPh"></div>
     </div>
     <div class="toolbar hist-acts">
       <button type="button" id="btnExportCsv" aria-label="CSV exportieren" title="CSV exportieren" data-i18n-attr="aria-label:exportCsv; title:exportCsv"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg><span class="tb-label" data-i18n="tb.csv">CSV</span></button>
@@ -345,7 +345,7 @@ td .chip.copied{background:var(--ok-bg);border-color:var(--ok)}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version b44f143f11c5</p>
+  <p class="footer-version">Version 943a9a2a04a0</p>
   <!-- footer:end -->
 </footer>
 
@@ -595,10 +595,10 @@ function addHist(r,source){
 }
 function fmtTs(iso,loc){const d=new Date(iso);loc=loc||Tools.locale();return d.toLocaleDateString(loc)+' '+d.toLocaleTimeString(loc);}
 function renderHist(){
-  const h=loadHist(),q=($('histSearch').value||'').toLowerCase().trim();
+  const h=loadHist(),hit=Tools.search.query($('histSearch').value);
   $('histCount').textContent=String(h.length);const tb=$('histBody');tb.innerHTML='';
   const counts={};h.forEach(x=>{const k=keyOf(x.fields);counts[k]=(counts[k]||0)+1;});
-  h.filter(x=>!q||JSON.stringify(x.fields).toLowerCase().includes(q)||(x.source||'').toLowerCase().includes(q)).forEach(x=>{
+  h.filter(x=>hit(JSON.stringify(x.fields)+' '+(x.source||''))).forEach(x=>{
     const f=x.fields,row=document.createElement('tr');
     const cell=(v,label)=>{const td=document.createElement('td');td.dataset.label=label;if(v){const sp=document.createElement('span');sp.className='chip';sp.textContent=v;sp.title=tr('clickCopy');sp.addEventListener('click',()=>copyFrom(sp,v,label));td.append(sp);}else td.textContent='—';return td;};
     const t1=document.createElement('td');t1.textContent=fmtTs(x.ts);t1.className='muted';t1.dataset.label=tr('col.time');
@@ -916,11 +916,11 @@ Tools.mcp.register({
   description:'Reads the scan history of the app (newest first): time, source, PZN, GTIN/PPN, batch, expiry, serial number and whether the pack was expired. Can be filtered by a search text.',
   inputSchema:{type:'object',properties:{
     limit:{type:'integer',minimum:1,maximum:1000,description:'Maximum number of entries. Default 20.'},
-    search:{type:'string',maxLength:100,description:'Only entries whose values contain this text (case-insensitive).'}
+    search:{type:'string',maxLength:100,description:'Only entries whose values contain all these words (case and accents do not matter).'}
   },additionalProperties:false},
   execute:({limit=20,search=''})=>{
-    const q=search.toLowerCase().trim(),h=loadHist();
-    const hits=h.filter(x=>!q||JSON.stringify(x.fields).toLowerCase().includes(q));
+    const hit=Tools.search.query(search),h=loadHist();
+    const hits=h.filter(x=>hit(JSON.stringify(x.fields)));
     return {total:h.length,matches:hits.length,entries:hits.slice(0,limit).map(x=>Object.assign({time:x.ts,source:x.source||null},agentFields(x)))};
   }
 });

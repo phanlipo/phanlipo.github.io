@@ -296,6 +296,10 @@ test('tags and details; files the app cannot show still show their tags', async 
   await page.fill('#tagFilter', 'pixelspacing');
   await expect(page.locator('#tagList li')).toHaveCount(1);
   await expect(page.locator('#tagList li')).toHaveText(/\(0028,0030\) PixelSpacing · DS\s*0.5\\0.25/);
+  await page.fill('#tagFilter', 'erika testperson'); // words in any order
+  await expect(page.locator('#tagList li')).toContainText(['Testperson^Erika']);
+  await page.fill('#tagFilter', '(0010,0010)');
+  await expect(page.locator('#tagList li')).toContainText(['Testperson^Erika']);
   await page.fill('#tagFilter', '00100010');
   await expect(page.locator('#tagList li')).toContainText('Testperson^Erika');
   await page.fill('#tagFilter', 'gibt es nicht');

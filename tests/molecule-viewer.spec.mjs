@@ -83,6 +83,8 @@ test.describe('collection and display', () => {
     await page.click('#btnLib');
     await page.fill('#libSearch', 'c6h6');
     await expect(page.locator('#libList .name')).toHaveText(['Benzol', 'Phenol']);
+    await page.fill('#libSearch', 'C6 H6'); // spaces in a formula do not count
+    await expect(page.locator('#libList .name')).toHaveText(['Benzol', 'Phenol']);
     await page.fill('#libSearch', 'sugar');
     await expect(page.locator('#libList .name')).toHaveText([]);
     await page.fill('#libSearch', 'sucrose');

@@ -31,6 +31,8 @@ test.describe('API Check', () => {
     // Filter
     await page.fill('#opFilter', 'health');
     await expect(page.locator('#ops button .path')).toHaveText(['/health']);
+    await page.fill('#opFilter', 'health GET');
+    await expect(page.locator('#ops button .path')).toHaveText(['/health']);
     await page.fill('#opFilter', 'zzz');
     await expect(page.locator('#ops')).toContainText('Kein Endpunkt passt.');
     // Saved: after a reload the configuration and spec are still there

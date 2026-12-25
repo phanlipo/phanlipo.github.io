@@ -23,7 +23,7 @@
 <meta name="tool:share-target" content="image/*, .jpg, .jpeg, .png, .webp, .heic, .heif">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-FN72RBaOyibXMv6cXkpj7ch9kzr5R61x87G99qtgN2s='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-mw7PcD49NuSkJeKyD0HVcNrc2XbWKm2cUAMOqOcD5jg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -330,7 +330,7 @@ h3.sub-h{font-size:15px;margin:16px 0 0}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version f91f601935b7</p>
+  <p class="footer-version">Version 1c5627397db8</p>
   <!-- footer:end -->
 </footer>
 
@@ -990,12 +990,12 @@ Tools.mcp.register({
   description:'Reads the history of codes read in the app, newest first: time, format, detected kind, a short summary and the raw text (withheld for Wi-Fi and two-factor codes). Can be filtered by a search text.',
   inputSchema:{type:'object',properties:{
     limit:{type:'integer',minimum:1,maximum:200,description:'Maximum number of entries. Default 20.'},
-    search:{type:'string',maxLength:100,description:'Only entries whose text or summary contains this (case-insensitive).'}
+    search:{type:'string',maxLength:100,description:'Only entries whose text or summary contains all these words (case and accents do not matter).'}
   },additionalProperties:false},
   execute:({limit=20,search=''})=>{
-    const q=search.toLowerCase().trim(),h=loadHist();
+    const hit=Tools.search.query(search),h=loadHist();
     const items=h.map(e=>{const o=agentCode(fromHist(e));o.time=e.ts||null;return o;})
-      .filter(o=>!q||(o.summary||'').toLowerCase().includes(q)||(o.text||'').toLowerCase().includes(q));
+      .filter(o=>hit((o.summary||'')+' '+(o.text||'')));
     return {total:h.length,matches:items.length,entries:items.slice(0,limit).map(o=>({time:o.time,format:o.format,type:o.type,summary:o.summary,text:o.text,note:o.note}))};
   }
 });

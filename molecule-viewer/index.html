@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="molecule-viewer.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-oVNvGBl9/vF2Q5J4lKsCXgsHSaXOjWAEKtmHchZhXc8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-1uNYvZ1ID+SYxbgkdmad2+ESPFWxttZMReP/CAfe4PQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -170,7 +170,7 @@ main{display:flex;flex-direction:column}
   <div class="dialog-body">
     <div class="form-field">
       <label for="libSearch" data-i18n="libSearch">Name oder Summenformel</label>
-      <input type="search" id="libSearch" autocomplete="off" enterkeyhint="search" maxlength="60">
+      <div class="search-field"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg><input type="search" id="libSearch" autocomplete="off" enterkeyhint="search" maxlength="60"></div>
     </div>
     <div class="chips lib-cats" id="libCats" role="group" aria-label="Gruppe" data-i18n-attr="aria-label:category"></div>
     <ul class="list-rows" id="libList"></ul>
@@ -292,7 +292,7 @@ main{display:flex;flex-direction:column}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 7286668a265f</p>
+  <p class="footer-version">Version e37775bb946a</p>
   <!-- footer:end -->
 </footer>
 
@@ -767,10 +767,11 @@ function renderCats() {
     return b;
   }));
 }
-const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '');
+// Formulas and SMILES: only letters and digits count ("C6 H6", "c6h6"); names like in every search
+const formulaKey = s => Tools.search.norm(s).replace(/[^a-z0-9]/g, '');
 function searchLib(query, cat = 'all') {
-  const q = norm(query);
-  const hit = (...fields) => !q || fields.some(f => f && norm(f).includes(q));
+  const q = formulaKey(query), named = Tools.search.query(query);
+  const hit = (...fields) => named(fields.filter(Boolean).join(' ')) || (!!q && fields.some(f => f && formulaKey(f).includes(q)));
   const lib = cat === 'own' ? [] : MOLECULES.filter(m => (cat === 'all' || m.cat === cat) && hit(m.de, m.en, m.formula, m.id));
   const mine = cat === 'own' || (cat === 'all' && q) ? own.filter(o => hit(o.name, o.smiles)) : [];
   return { lib, mine };

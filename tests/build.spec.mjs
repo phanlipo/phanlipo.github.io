@@ -103,11 +103,9 @@ test('the offline cache version depends only on the icons an app uses', () => {
 /* ---------- One search for all apps (Tools.search, .search-field; UI-KONZEPT.md "Suche") ---------- */
 // Apps with an own search or search field, with the reason. An entry must still be needed, else the test fails.
 const OWN_SEARCH = {
-  'medical-codes': 'typed forms such as "ae" for "ä", ICD and OPS codes',
-  'molecule-viewer': 'formulas: spaces and signs do not count',
-  'flag-quiz': 'country names without full stops',
+  'flag-quiz': 'engine.js runs without the page (Node tests), names without full stops',
   'treasure-hunt': 'no search: compares a typed answer, makes file names',
-  'family-tree': 'gedcom.mjs runs without the page (worker, Node)',
+  'family-tree': 'gedcom.mjs runs without the page (Node tests), same rules',
 };
 const OWN_FIELD = {
   'book-reader': 'search in the book and in Wikisource',
@@ -115,9 +113,6 @@ const OWN_FIELD = {
   'pdf-viewer': 'search in the document',
   'fuel-prices': 'address', 'map-measure': 'address', weather: 'address',
 };
-// Not converted yet
-const TODO = ['api-check', 'code-scanner', 'dicom-viewer', 'dwg-viewer', 'family-tree', 'flag-quiz', 'medical-codes', 'molecule-viewer', 'nfc-tags',
-  'securpharm-scanner', 'unit-converter'];
 
 test('searches use Tools.search, search fields .search-field', () => {
   const lower = String.raw`toL(?:ocaleL)?owerCase\(\)\.(?:includes\((?:q|w|x)\)|split\(/\\s\+/\))`;
@@ -129,8 +124,8 @@ test('searches use Tools.search, search fields .search-field', () => {
     if (own.test(text)) search.add(app);
     for (const line of text.split('\n')) if (/<input[^>]*type="search"/.test(line) && !/class="search-field"/.test(line)) field.add(app);
   }
-  const known = new Set([...TODO, ...Object.keys(OWN_SEARCH), ...Object.keys(OWN_FIELD)]);
-  expect([...search].filter(a => !TODO.includes(a) && !(a in OWN_SEARCH)), 'own search instead of Tools.search').toEqual([]);
-  expect([...field].filter(a => !TODO.includes(a) && !(a in OWN_FIELD) && a !== 'start page'), 'search field without .search-field').toEqual([]);
+  const known = new Set([...Object.keys(OWN_SEARCH), ...Object.keys(OWN_FIELD)]);
+  expect([...search].filter(a => !(a in OWN_SEARCH)), 'own search instead of Tools.search').toEqual([]);
+  expect([...field].filter(a => !(a in OWN_FIELD) && a !== 'start page'), 'search field without .search-field').toEqual([]);
   expect([...known].filter(a => !search.has(a) && !field.has(a)), 'entry no longer needed').toEqual([]);
 });
