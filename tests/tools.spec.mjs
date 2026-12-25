@@ -67,7 +67,7 @@ test('share: result for sharing, cancelling, a tap that came too late and an err
   }, [name, o, status]);
   expect(await share('')).toEqual({ res: 'ok', said: [], toast: '' });
   expect(await share('AbortError')).toEqual({ res: 'cancelled', said: [], toast: '' });
-  expect(await share('NotAllowedError', { slow: true })).toEqual({ res: 'again', said: [], toast: 'Fertig – zum Teilen bitte noch einmal tippen.' });
+  expect(await share('NotAllowedError', { slow: true })).toEqual({ res: 'again', said: [], toast: 'Fertig – zum Teilen nochmal tippen' });
   expect(await share('NotAllowedError')).toEqual({ res: 'failed', said: [], toast: 'Teilen hat nicht geklappt.' });
   expect(await share('DataError', { fail: false })).toEqual({ res: 'failed', said: [], toast: '' });
   // Own status line instead of the note; cleared after sharing and cancelling

@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "kamishibai";
-const VERSION = '6ceb8fcfa734';
+const VERSION = '3140f724ba96';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",

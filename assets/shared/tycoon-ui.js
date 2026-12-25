@@ -514,10 +514,10 @@
       if (changed || worked || news.length) save();
       if (news.length) {
         T.diag.log('news', news.map(e => e.k).join(' '));
-        // Back after a while: what the team did is worth reading. Of the rest only the newest, all of it is in the news.
-        const team = news.filter(e => e.k === 'worked').pop(), top = news.filter(e => e.k !== 'start' && e.k !== 'worked').pop();
+        // Back after a while: what the team did is worth reading. The rest: the last two (result and goal).
+        const team = news.filter(e => e.k === 'worked').pop(), top = news.filter(e => e.k !== 'start' && e.k !== 'worked').slice(-2);
         if (team) T.message({ key: 'team', icon: 'users', title: t('ty.workedH'), text: didText(team.v) + '.', action: { label: t('ty.toNews'), run: showNews } });
-        if (top) T.toast(newsText(top));
+        if (top.length) T.toast(top.map(newsText).join(' '));
       }
       render();
     }

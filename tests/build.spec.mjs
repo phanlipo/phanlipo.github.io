@@ -164,7 +164,7 @@ const LONG_TOASTS = {
   'bike-computer': 2, 'board-games': 3, 'book-reader': 1, 'business-card': 2, 'calc-pad': 1, 'calendar-events': 1,
   'camera-effects': 2, 'card-games': 2, 'cast-demo': 1, 'code-editor': 3, 'collage-maker': 1, 'data-logger': 2,
   'dicom-viewer': 1, 'dots-and-boxes': 1, 'duty-roster': 4, 'face-swap': 3, 'face-timelapse': 1, flashcards: 2,
-  'font-creator': 2, 'fuel-prices': 1, 'function-plotter': 1, 'iptv-player': 1, kamishibai: 4, 'loop-station': 1,
+  'font-creator': 2, 'function-plotter': 1, 'iptv-player': 1, kamishibai: 4, 'loop-station': 1,
   'mailto-generator': 1, 'map-measure': 3, 'marble-maze': 1, 'markdown-editor': 2, minesweeper: 1, 'nfc-tags': 3,
   'pdf-viewer': 4, pdf2word: 1, piano: 2, planets: 2, profiles: 1, quartet: 2, 'rock-paper-scissors': 1, sensors: 1,
   songbook: 2, 'split-costs': 1, storyboard: 2, 'text-to-image': 1, 'text-to-speech': 1, timesheet: 1,

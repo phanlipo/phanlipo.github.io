@@ -41,6 +41,15 @@ test.describe('short toast', () => {
     expect(await page.evaluate(() => window.undone)).toBe(1);
   });
 
+  test('a toast with a button moves out of the way when a control appears under it', async ({ page }) => {
+    await page.goto('/template/');
+    await page.evaluate(() => { Tools.toast('Seite ohne Text', { action: { label: 'Erkennen', run() {} } }); });
+    await page.evaluate(() => document.body.insertAdjacentHTML('beforeend', '<button id="late" style="position:fixed;left:0;right:0;bottom:0;height:90px">Abbrechen</button>'));
+    await expect.poll(async () => { const b = await page.locator('#toast').boundingBox(); return b.y + b.height; }).toBeLessThanOrEqual(667 - 90);
+    await page.evaluate(() => { Tools.toast('Kopiert'); });
+    await expect(page.locator('.toast'), 'only "Rückgängig" survives the next toast').toHaveCount(1);
+  });
+
   test('stands above a bar at the bottom instead of on it', async ({ page }) => {
     await page.goto('/paint/');
     await page.evaluate(() => { Tools.undo('Gelöscht', () => {}); });

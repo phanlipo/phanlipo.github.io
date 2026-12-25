@@ -122,12 +122,13 @@ window.Tools = (function () {
   const now = () => performance.now();
   addEventListener('pointerdown', e => { if (e.isTrusted) pointers.add(e.pointerId); }, true);
   for (const type of ['pointerup', 'pointercancel']) addEventListener(type, e => {
-    pointers.delete(e.pointerId); lastTouch = now();
+    pointers.delete(e.pointerId); lastTouch = now(); lastTyped = -1e9; // tapping something else: done with typing
     if (msgSlot || msgs.length || longToast) setTimeout(renderMessages, 50);
   }, true);
   addEventListener('input', e => {
     if (e.isTrusted && e.target.matches && e.target.matches('textarea,[contenteditable],input:not([type=range],[type=checkbox],[type=radio],[type=color],[type=file])')) lastTyped = now();
   }, true);
+  addEventListener('change', () => { lastTyped = -1e9; }, true);
   const busy = () => pointers.size > 0 || now() - lastTyped < 800;
 
   const topDialog = () => { try { return [...document.querySelectorAll('dialog:modal')].pop() || null; } catch (_) { return null; } };
@@ -274,13 +275,13 @@ window.Tools = (function () {
   const notSaved = text => message({ kind: 'err', urgent: true, key: 'save', title: t('msg.notSaved'), text: text || t('msg.full') });
 
   function dropToast() { const el = $('toast'); if (el) { clearTimeout(el._t); el.remove(); } }
-  // Hide after ms, but not while a finger, the mouse or the keyboard focus is on it
-  function toastTime(el, ms) {
+  // Hide after ms, but not while a finger, the mouse or the keyboard focus is on it (at most 10 s longer)
+  function toastTime(el, ms, held = 0) {
     clearTimeout(el._t);
     el._t = setTimeout(() => {
-      if (el.matches(':hover') || el.contains(document.activeElement)) { toastTime(el, 1000); return; }
+      if (held < 10 && (el.matches(':hover') || el.contains(document.activeElement))) { toastTime(el, 1000, held + 1); return; }
       // a long one moves the page back when it goes: not right after a tap, the next one may be on its way
-      if (longToast && longToast.el === el) { if (busy() || now() - lastTouch < 600) toastTime(el, 300); else longToast.close(); } else el.classList.remove('show');
+      if (longToast && longToast.el === el) { if (busy() || now() - lastTouch < 600) toastTime(el, 300, held); else longToast.close(); } else el.classList.remove('show');
     }, ms);
   }
   function toast(msg, opts) {
@@ -303,7 +304,7 @@ window.Tools = (function () {
   // "Rückgängig" stays its 6 s: a plain toast goes below it instead of replacing it
   function keepUndo() {
     const el = $('toast');
-    if (!el || !el.classList.contains('show') || !el.classList.contains('has-action')) return null;
+    if (!el || !el.classList.contains('show') || !el._keep) return null;
     for (const k of document.querySelectorAll('.toast.kept')) k.remove();
     el.removeAttribute('id'); el.classList.add('kept');
     return el;
@@ -321,7 +322,7 @@ window.Tools = (function () {
     const host = topDialog() || fsBox() || document.body;
     if (el.parentNode !== host) host.append(el);
     el.textContent = text;
-    el.classList.toggle('has-action', !!o.action);
+    el.classList.toggle('has-action', !!o.action); el._keep = !!o.keep;
     if (o.action) {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'toast-action';
@@ -337,33 +338,38 @@ window.Tools = (function () {
     // still there when the browser's hint how to leave full screen is gone
     if (now() - fsSince < 5000) ms = Math.max(ms, 5000 - (now() - fsSince) + 2000);
     toastTime(el, ms);
+    // Something to tap appears under it later (e.g. a progress bar with "Abbrechen"): out of the way
+    clearInterval(el._place);
+    if (o.action) el._place = setInterval(() => { if (!el.isConnected || !el.classList.contains('show')) clearInterval(el._place); else if (toastCovers(el) < Infinity) placeToast(el, el._min); }, 400);
   }
   // Above the bar at the bottom instead of on it: moves up until no control lies underneath. Finds none within the
   // lower 45 % of the screen (a page full of buttons)? Then at the usual place – without a button it lets taps through.
   function placeToast(el, min) {
-    el.style.insetBlockEnd = '';
-    const usual = Math.max(min, parseFloat(getComputedStyle(el).bottom) || 20), sel = 'button,a[href],input,select,textarea,[role=button],[role=slider],[tabindex="0"]';
+    el._min = min; el.style.insetBlockEnd = '';
+    const usual = Math.max(min, parseFloat(getComputedStyle(el).bottom) || 20);
     let bottom = usual;
     for (let i = 0; i < 6; i++) {
       el.style.insetBlockEnd = bottom + 'px';
-      const r = el.getBoundingClientRect();
-      let top = Infinity;
-      for (const fx of [.02, .25, .5, .75, .98]) for (const y of [r.top + 1, (r.top + r.bottom) / 2, r.bottom - 1]) {
-        for (const hit of document.elementsFromPoint(r.left + r.width * fx, y)) {
-          if (hit.closest('.toast')) continue;
-          const c = hit.closest(sel);
-          if (c && !c.disabled) top = Math.min(top, (c.closest('.toolbar,.tabbar,.dialog-actions') || c).getBoundingClientRect().top);
-          break;
-        }
-      }
+      const top = toastCovers(el);
       if (top === Infinity) return;
-      bottom += r.bottom - top + 8;
+      bottom += el.getBoundingClientRect().bottom - top + 8;
       if (bottom > innerHeight * .45) break;
     }
-    el.style.insetBlockEnd = usual > min || !min ? '' : min + 'px';
+    el.style.insetBlockEnd = min ? usual + 'px' : '';
+  }
+  // Upper edge of the controls (or their bar) under the toast; Infinity: none
+  function toastCovers(el) {
+    const r = el.getBoundingClientRect();
+    let top = Infinity;
+    for (const fx of [.02, .25, .5, .75, .98]) for (const y of [r.top + 1, (r.top + r.bottom) / 2, r.bottom - 1]) {
+      const hit = document.elementsFromPoint(r.left + r.width * fx, y).find(h => !h.closest('.toast'));
+      const c = hit && hit.closest('button,a[href],input,select,textarea,[role=button],[role=slider],[tabindex="0"]');
+      if (c && !c.disabled) top = Math.min(top, (c.closest('.toolbar,.tabbar,.dialog-actions') || c).getBoundingClientRect().top);
+    }
+    return top;
   }
   // Removed something at once instead of asking first: say so and offer to take it back
-  function undo(msg, run) { toast(msg, { action: { label: t('ask.undo'), icon: 'arrow-back-up', run } }); }
+  function undo(msg, run) { toast(msg, { keep: true, action: { label: t('ask.undo'), icon: 'arrow-back-up', run } }); }
 
   /* Questions in the app's own look instead of the browser's confirm()/prompt() (UI-KONZEPT.md):
        if (!await Tools.confirm(t('delQ', { name }), { action: 'delete' })) return;

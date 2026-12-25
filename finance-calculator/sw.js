@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "finance-calculator";
-const VERSION = 'b93957b5fd4c';
+const VERSION = 'ec5a1a7a6fbf';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",

@@ -140,8 +140,8 @@ async function coveredByMessage(page, show) {
   return page.evaluate(() => {
     const covered = window.__controls.filter(e => {
       if (!e.isConnected || !e.getClientRects().length || window.__tappable(e)) return false;
-      e.scrollIntoView({ block: 'center' });
-      return !window.__tappable(e);
+      // Below a preview that sticks to the top the middle may be too high: also try the lower edge
+      return !['center', 'end'].some(block => { e.scrollIntoView({ block }); return window.__tappable(e); });
     }).map(e => e.id || e.getAttribute('aria-label') || e.textContent.trim().slice(0, 30));
     return { covered, controls: window.__controls.length, close: window.__tappable(document.querySelector('.message-x')), sideways: document.documentElement.scrollWidth > innerWidth };
   });

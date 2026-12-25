@@ -278,7 +278,7 @@ Die Apps werden für das Handy entworfen (375 px). Auf breiteren Bildschirmen ge
 - **Vollbild:** Den Hinweis, wie man es verlässt, zeigt der Browser; Apps fügen keinen eigenen hinzu. Nachrichten warten danach 5 s, kurze Toasts stehen entsprechend länger. Im Vollbild eines einzelnen Elements erscheinen Meldungen in diesem Element.
 - **Dialog oder Menü offen:** Meldungen erscheinen darin, eine Karte wandert beim Schließen zurück auf die Seite.
 - **Wischen** beginnt nicht in den äußeren 24 px (Zurück-Geste); ✕ und Escape gehen immer. Der Fokus bleibt, wo er ist.
-- **„Rückgängig“ bleibt stehen**, auch wenn danach ein einfacher Toast kommt.
+- **„Rückgängig“ bleibt stehen**, auch wenn danach ein einfacher Toast kommt. Toasts mit Knopf weichen Bedienelementen aus, die später unter ihnen auftauchen.
 - **Übergang:** Ein Toast über 40 Zeichen wird von selbst zur Karte und verschwindet nach der Lesezeit (6 bis 12 s). Das gilt nur für alte Texte.
 
 **Geprüft:** Verhalten in `tests/message.spec.mjs`; für jede App, dass eine Nachricht kein Bedienelement unerreichbar macht (`tests/ui.spec.mjs`); Textlänge und keine eigene Dauer in `tests/build.spec.mjs`. Die Liste `LONG_TOASTS` dort zählt alte Texte je App und darf nur kürzer werden.

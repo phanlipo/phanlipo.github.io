@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "retro-handheld";
-const VERSION = '69b55df42004';
+const VERSION = '4c905c8f38aa';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",
