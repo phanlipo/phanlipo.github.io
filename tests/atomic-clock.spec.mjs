@@ -1,6 +1,6 @@
 // Atomuhr: time synchronised from the Date header of the own server (HEAD requests, faked here with a
 // known offset), time zones, next clock change (checked against the known EU/US rules), world clocks.
-import { test, expect, openMenuAt, closeMenu, switchLang } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, switchLang, pickEntry } from './helpers.mjs';
 
 const SYNC = '**/atomic-clock/manifest.webmanifest?sync=*';
 const LS = 'atomic-clock.settings.v1';
@@ -84,7 +84,8 @@ test.describe('without server', () => {
     // EU: last Sunday of March 2027 is the 28th, 01:00 UTC
     await expect(page.locator('#dstText')).toHaveText('Nächste Zeitumstellung: So., 28. März, 02:00 → 03:00 Uhr (Uhr wird 1 Std. vorgestellt)');
 
-    await page.selectOption('#zoneSel', 'America/New_York');
+    await pickEntry(page, '#zoneSel', 'America/New_York');
+    await expect(page.locator('#zoneSel .meta')).toHaveText('UTC−5');
     await expect(page.locator('#zoneName')).toHaveText('New York');
     await expect(page.locator('#time')).toHaveText('06:00:00');
     await expect(page.locator('#zoneInfo')).toContainText('UTC−5');
@@ -92,15 +93,59 @@ test.describe('without server', () => {
     await expect(page.locator('#dstText')).toHaveText('Nächste Zeitumstellung: So., 14. März, 02:00 → 03:00 Uhr (Uhr wird 1 Std. vorgestellt)');
 
     // Chrome lists the old name Asia/Calcutta, Firefox Asia/Kolkata – the label is today's name either way
-    await page.selectOption('#zoneSel', { label: 'Kolkata (UTC+5:30)' });
+    await page.click('#zoneSel');
+    await page.getByRole('dialog').getByRole('searchbox').fill('kolkata');
+    await page.getByRole('dialog').getByRole('button', { name: 'Kolkata Indien · UTC+5:30' }).click();
     await expect(page.locator('#time')).toHaveText('16:30:00');
     await expect(page.locator('#zoneInfo')).toContainText('UTC+5:30');
     await expect(page.locator('#dstText')).toHaveText('Keine Zeitumstellung in den nächsten zwölf Monaten.');
 
     await page.reload();
-    await expect(page.locator('#zoneSel')).toHaveValue(/^Asia\/(Kolkata|Calcutta)$/);
+    await expect(page.locator('#zoneSel')).toHaveAttribute('data-value', /^Asia\/(Kolkata|Calcutta)$/);
+    await expect(page.locator('#zoneSel')).toHaveText('KolkataUTC+5:30');
     await expect(page.locator('#zoneName')).toHaveText('Kolkata');
     expect(await page.evaluate(k => JSON.parse(localStorage.getItem(k)).zone, LS)).toMatch(/^Asia\/(Kolkata|Calcutta)$/);
+  });
+
+  test('zone picker: by city, by country in both languages, by offset, by old name; regions; a zone other browsers know', async ({ page }) => {
+    await stopClock(page, '2027-01-15T11:00:00Z');
+    // Saved by a browser that lists it – not in this one's list
+    await page.addInitScript(k => localStorage.setItem(k, JSON.stringify({ zone: 'Etc/GMT+12' })), LS);
+    await page.goto('/atomic-clock/');
+    await expect(page.locator('#zoneSel')).toHaveAttribute('data-value', 'Etc/GMT+12');
+    await expect(page.locator('#zoneSel .meta')).toHaveText('UTC−12');
+    await page.click('#zoneSel');
+    const dlg = page.getByRole('dialog'), names = dlg.locator('.picker-list .name');
+    // Device and UTC stand before the regions, "Weitere" comes last
+    await expect(names.first()).toHaveText('Gerät (Europe/Berlin)');
+    await expect(names.nth(1)).toHaveText('UTC');
+    await expect(dlg.locator('.chips button').nth(1)).toHaveText('Afrika');
+    await expect(dlg.locator('.chips button').last()).toHaveText('Weitere');
+    const find = async q => { await dlg.getByRole('searchbox').fill(q); return names.allTextContents(); };
+    expect(await find('schweiz')).toEqual(['Zurich']);
+    expect(await find('switzerland')).toEqual(['Zurich']);
+    expect(await find('österreich')).toEqual(['Vienna']);
+    expect(await find('japan')).toEqual(['Tokyo']);
+    expect(await find('calcutta india')).toEqual(['Kolkata']);
+    expect(await find('new york')).toEqual(['New York']);
+    expect(await find('utc+5:45')).toEqual(['Kathmandu']);
+    expect(await find('utc-3:30')).toEqual(['St Johns']);
+    expect(await find('atlantis')).toEqual([]);
+    await expect(dlg.locator('.picker-count')).toHaveText('Keine Zeitzone gefunden.');
+  });
+
+  test('every zone of the browser that lies in a country has one in zone-countries.js', async ({ page }) => {
+    await page.goto('/atomic-clock/');
+    expect(await page.evaluate(() => Intl.supportedValuesOf('timeZone').filter(z => /^(Africa|America|Antarctica|Asia|Atlantic|Australia|Europe|Indian|Pacific)\//.test(z) && !/^[A-Z]{2}$/.test(ZoneCountries.of(z))))).toEqual([]);
+    expect(await page.evaluate(() => ['Europe/Berlin', 'Europe/Kiev', 'Asia/Calcutta', 'America/New_York', 'Etc/UTC'].map(z => ZoneCountries.of(z)))).toEqual(['DE', 'UA', 'IN', 'US', '']);
+  });
+
+  test('the offsets in the picker follow a clock change while the app is open', async ({ page }) => {
+    await stopClock(page, '2027-03-28T00:59:50Z');
+    await page.goto('/atomic-clock/');
+    await expect(page.locator('#zoneSel .meta')).toHaveText('UTC+1');
+    await page.clock.runFor(15_000);
+    await expect(page.locator('#zoneSel .meta')).toHaveText('UTC+2');
   });
 
   test('clock change in autumn goes back; the clock ticks with the seconds', async ({ page }) => {
@@ -117,11 +162,11 @@ test.describe('without server', () => {
     await stopClock(page, '2027-01-15T11:00:00Z');
     await page.goto('/atomic-clock/');
     await expect(page.locator('#worldEmpty')).toBeVisible();
-    await page.selectOption('#addSel', 'Asia/Tokyo');
+    await pickEntry(page, '#addSel', 'Asia/Tokyo');
     await page.click('#btnAdd');
-    await page.selectOption('#addSel', 'America/Los_Angeles');
+    await pickEntry(page, '#addSel', 'America/Los_Angeles');
     await page.click('#btnAdd');
-    await page.selectOption('#addSel', 'Asia/Tokyo');
+    await pickEntry(page, '#addSel', 'Asia/Tokyo');
     await page.click('#btnAdd');
     await expect(page.locator('#toast')).toHaveText('Tokyo ist schon in der Liste.');
     const rows = page.locator('#worldList li');
@@ -212,7 +257,9 @@ test.describe('English', () => {
     await expect(page.locator('#time')).toHaveText('22:05:10');
     await expect(page.locator('#date')).toHaveText('Friday, 15 January 2027');
     await expect(page.locator('#dstText')).toHaveText('Next clock change: Sun 28 Mar, 02:00 → 03:00 (clocks go forward 1 h)');
-    await expect(page.locator('#zoneSel optgroup[label="Europe"]')).toHaveCount(1);
-    await expect(page.locator('#zoneSel option[value="local"]')).toHaveText('Device (Europe/Berlin)');
+    await expect(page.locator('#zoneSel .name')).toHaveText('Device (Europe/Berlin)');
+    await page.click('#zoneSel');
+    await expect(page.getByRole('dialog').getByRole('heading', { name: 'Europe' })).toBeVisible();
+    await page.keyboard.press('Escape');
   });
 });

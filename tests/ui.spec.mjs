@@ -10,7 +10,6 @@ const LONG_SELECTS = [
   { app: '*', sel: '.speech-set select', why: 'voices: grouped by device and AI, rarely changed' },
   { app: 'unit-converter', sel: 'select[data-in]', why: 'units: known names, the app has a search of its own' },
   // Until they are converted (issue #494), one pull request each
-  { app: 'atomic-clock', sel: '#zoneSel, #addSel', why: '#494' },
   { app: 'translator', sel: '#src, #tgt', why: '#494' },
 ];
 const longSelects = (page, except) => page.evaluate(([min, skip]) => [...document.querySelectorAll('select')]
