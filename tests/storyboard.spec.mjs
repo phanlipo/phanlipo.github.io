@@ -83,7 +83,7 @@ test.describe('storyboard', () => {
   test('slides are drawn in the corporate design: colours, logo position, without design neutral', async ({ page }) => {
     await load(page);
     // title slide: primary colour; logo (red) in the top right corner
-    expect(near(await pixel(page, 0.5, 0.05), hex('#123456'))).toBe(true);
+    await expect.poll(async () => near(await pixel(page, 0.5, 0.05), hex('#123456'))).toBe(true);   // drawn in the next frame
     // logo box: 88 of 720 units, 38.4 units from the edges → centre at 1280 - 38.4 - 44 = 1197.6, 38.4 + 44 = 82.4
     expect(near(await pixel(page, 1197.6 / 1280, 82.4 / 720), [255, 0, 0], 10)).toBe(true);
     await page.click('#btnNext');
@@ -110,7 +110,7 @@ test.describe('storyboard', () => {
 
   test('the design can come inside the storyboard; formats change the shape of the slide', async ({ page }) => {
     await load(page, null, { ...BOARD, format: '9:16', design: DESIGN });
-    expect(near(await pixel(page, 0.5, 0.05), hex('#123456'))).toBe(true);
+    await expect.poll(async () => near(await pixel(page, 0.5, 0.05), hex('#123456'))).toBe(true);   // drawn in the next frame
     const box = await page.locator('#canvas').boundingBox();
     expect(box.height / box.width).toBeCloseTo(16 / 9, 1);
   });
