@@ -21,7 +21,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can change the question and the button labels, answer yes (with the celebration), try to press No (the button runs away) and read the state.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-YC/hhVaOz1p/INOk+CvZxdgAS6LVppYzHNgiXymtzgM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-1IpwcNUQ+xwlUC7K9tyvf380KeO9zwnO+qkz8lhbksQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -216,7 +216,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:8px;display:flex;fle
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version f850bd32b36c</p>
+  <p class="footer-version">Version 230ab1cd6307</p>
   <!-- footer:end -->
 </footer>
 
@@ -318,7 +318,8 @@ function distTo(x,y){
   const dx=Math.max(r.left-x,0,x-r.right),dy=Math.max(r.top-y,0,y-r.bottom);
   return Math.hypot(dx,dy);
 }
-function placeAt(cx,cy){ btnNo.style.left=(cx-btnNo.offsetWidth/2)+'px'; btnNo.style.top=(cy-btnNo.offsetHeight/2)+'px'; }
+let spot=[0,0]; // where the button is flying to (centre in the arena)
+function placeAt(cx,cy){ spot=[cx,cy]; btnNo.style.left=(cx-btnNo.offsetWidth/2)+'px'; btnNo.style.top=(cy-btnNo.offsetHeight/2)+'px'; }
 function flee(reason){
   if(answered)return;
   const now=performance.now();
@@ -360,11 +361,12 @@ function flee(reason){
   if(settings.sound&&Tools.audio.ready())Tools.audio.tone({freq:660,to:1320,ms:90,type:'triangle',vol:.08});
   Tools.diag.log('no escaped',{reason,escapes,scale:Math.round(scale*100)/100});
 }
-// Keep a flying button inside the arena when the screen size changes
+// Keep a flying button inside the arena when the screen size changes. Starts from its target, not from where it is
+// right now: a size change during the flight would otherwise stop it halfway
 function clampNo(){
   if(!flying)return;
   const a=arena.getBoundingClientRect(),w=btnNo.offsetWidth*scale,h=btnNo.offsetHeight*scale;
-  const cx=btnNo.offsetLeft+btnNo.offsetWidth/2,cy=btnNo.offsetTop+btnNo.offsetHeight/2;
+  const [cx,cy]=spot;
   placeAt(Tools.clamp(cx,w/2,Math.max(w/2,a.width-w/2)),Tools.clamp(cy,h/2,Math.max(h/2,a.height-h/2)));
 }
 if('ResizeObserver' in window)new ResizeObserver(clampNo).observe(arena);
