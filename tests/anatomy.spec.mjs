@@ -171,6 +171,9 @@ test.describe('3D view', () => {
       const p = await pointOf(page, i); await page.mouse.click(p.x, p.y);
       await expect(page.locator('#info')).toBeVisible();
       await page.click('#btnHide');
+      // The message with "Undo" covers the buttons below it for 6 s and more; any next message replaces it
+      await expect(page.locator('#toast .toast-action')).toBeVisible();
+      await page.evaluate(() => Tools.toast('ok'));
     }
     await expect.poll(() => page.evaluate(() => window.__anatomy.viewer.hidden.size)).toBe(2);
     await page.click('#btnShowAll');

@@ -152,7 +152,11 @@ test.describe('page', () => {
     expect(Math.abs(y - 2)).toBeLessThan(0.15);
     // A real touch drag far away from the target: 38 px right and 19 px up at 375 / 19.4 = 19.3 px per metre
     const cdp = await page.context().newCDPSession(page), touch = (type, px, py) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: px, y: py }] });
-    await touch('touchStart', 100, 300); await touch('touchMove', 120, 290); await touch('touchMove', 138, 281); await touch('touchEnd');
+    await touch('touchStart', 100, 300); await touch('touchMove', 120, 290); await touch('touchMove', 138, 281);
+    // The finger rests before it lifts, as when aiming. Lifted in full motion it is a fling for Chrome, which swallows
+    // a tap that follows within a moment – here the one on the shoot button.
+    await page.waitForTimeout(150);
+    await touch('touchEnd');
     const before = [x, y];
     [x, y] = await targetOf(page);
     expect(Math.abs(x - before[0] - 38 / 19.3)).toBeLessThan(0.15);
