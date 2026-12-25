@@ -210,7 +210,7 @@ test.describe('German', () => {
       navigator.clipboard.readText = () => Promise.reject(new DOMException('denied', 'NotAllowedError'));
     });
     await tap(page, 'paste');
-    await expect(page.locator('.toast')).toContainText('lange auf den Zettel tippen');
+    await expect(page.locator('#message')).toContainText('lange auf den Zettel tippen');
     await expect(pad(page)).toHaveValue('100 − 49,90 €');
     await page.evaluate(() => { navigator.clipboard.readText = window.__readText; });
     // The diagnostics name the failure, never the pad's content

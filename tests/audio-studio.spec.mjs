@@ -162,7 +162,7 @@ test('volume: −6 dB on a selection, normalize, clipping warning', async ({ pag
   // +20 dB clips: hint, and the file is limited to full scale
   await page.locator('#gain').fill('20');
   await page.click('#btnGain');
-  await expect(page.locator('#toast')).toContainText('übersteuert');
+  await expect(page.locator('#toast')).toContainText('Übersteuert');
   w = wavInfo((await exportFile(page)).buf);
   expect(peakOf(w.samples)).toBeLessThanOrEqual(1);
   // Slider at 0: nothing happens

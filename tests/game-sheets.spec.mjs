@@ -190,9 +190,9 @@ test('JSON import rejects faulty files and says where; export gives back the sam
   await page.setInputFiles('#pickJson', json('kaputt.json', '{"title": "x",'));
   await expect(page.locator('#message')).toContainText('Die Datei enthält keine gültige Vorlage. Kein gültiges JSON.');
   await page.setInputFiles('#pickJson', json('falsch.json', { title: 'Leisten', type: 'tracks', tracks: [{ label: 'A', numbers: [1] }] }));
-  await expect(page.locator('#toast')).toContainText('„tracks[0].numbers“: 2 bis 13 Einträge.');
+  await expect(page.locator('#message')).toContainText('„tracks[0].numbers“: 2 bis 13 Einträge.');
   await page.setInputFiles('#pickJson', json('farbe.json', { title: 'Leisten', type: 'tracks', tracks: [{ label: 'A', color: 'pink', numbers: [1, 2] }] }));
-  await expect(page.locator('#toast')).toContainText('„tracks[0].color“: Farbe aus red, yellow, green, blue, purple, orange, gray.');
+  await expect(page.locator('#message')).toContainText('„tracks[0].color“: Farbe aus red, yellow, green, blue, purple, orange, gray.');
   expect(await load(page, T)).toBeNull();
 
   const tpl = { format: 'phanlipo-game-sheet', version: 1, title: 'Abendrunde', type: 'rounds', players: { min: 2, max: 4 }, rounds: 5, subColumns: [], total: true };

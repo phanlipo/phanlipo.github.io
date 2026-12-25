@@ -389,7 +389,7 @@ test('download failed: message, photos stay for setting the eyes by hand', async
   await onDialog(page, d => d.accept());
   await page.goto(URL_);
   await page.setInputFiles('#inPick', [png('a.png', await photo(page, { eyes: [[160, 120], [240, 120]] }))]);
-  await expect(page.locator('.toast')).toHaveText('Download fehlgeschlagen – Internetverbindung prüfen.');
+  await expect(page.locator('#message')).toHaveText('Download fehlgeschlagen – Internetverbindung prüfen.');
   await expect(page.locator('#photos li')).toHaveCount(1);
   await expect(page.locator('#noFaceText')).toHaveText('1 Foto(s) noch nicht durchsucht.');
   expect(await page.evaluate(() => Tools.diag.text())).toContain('model error {"code":"download"');
@@ -487,7 +487,7 @@ test.describe('real face worker (MediaPipe)', () => {
     await page.goto(URL_);
     const file = png('a.png', await photo(page, { eyes: [[160, 120], [240, 120]] }));
     await page.setInputFiles('#inPick', [file]);
-    await expect(page.locator('.toast')).toHaveText('Die Gesichtserkennung ließ sich auf diesem Gerät nicht starten.', { timeout: 60000 });
+    await expect(page.locator('#message')).toHaveText('Die Gesichtserkennung ließ sich auf diesem Gerät nicht starten.', { timeout: 60000 });
     await expect(page.locator('#photos li')).toHaveCount(1);
     expect(await page.evaluate(() => Tools.diag.text())).toContain('model error {"code":"engine"');
 
@@ -512,7 +512,7 @@ test.describe('real face worker (MediaPipe)', () => {
     await page.reload();
     await page.locator('#photos li .thumb').first().click();
     await page.click('#edAuto');
-    await expect(page.locator('.toast')).toHaveText('Die Gesichtserkennung ließ sich auf diesem Gerät nicht starten.', { timeout: 60000 });
+    await expect(page.locator('#message')).toHaveText('Die Gesichtserkennung ließ sich auf diesem Gerät nicht starten.', { timeout: 60000 });
     await context.setOffline(false);
     await page.click('#edCancel');
 

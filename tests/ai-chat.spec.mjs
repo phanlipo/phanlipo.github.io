@@ -331,7 +331,7 @@ test('share target: shared text and link land in the input, ready for an own que
   await expect(page).toHaveURL(/\/ai-chat\/$/);
   await expect(page.locator('#input')).toHaveValue('Artikel\nLesenswert: https://example.org/a\n\n');
   await expect(page.locator('#input')).toBeFocused();
-  await expect(page.locator('#toast')).toContainText('Geteilter Text übernommen');
+  await expect(page.locator('#toast')).toContainText('Text übernommen');
   await page.locator('#input').pressSequentially('Fasse das zusammen');
   await page.click('#btnSend');
   // The page posts to the worker after asking for a wake lock – wait for it

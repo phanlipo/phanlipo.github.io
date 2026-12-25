@@ -182,7 +182,7 @@ test('people: add, rename; someone in an expense cannot be removed', async ({ pa
   await openMenuAt(page, '#peoplePage summary');
   await page.locator('#peoplePage summary').click();
   await page.locator('#peopleList [data-del="b"]').click();
-  await expect(page.locator('#toast')).toContainText('Ben kommt noch in Ausgaben vor');
+  await expect(page.locator('#toast')).toContainText('Ben steht noch in Ausgaben');
   await expect(page.locator('#peopleList .name')).toHaveCount(4);
   await onDialog(page, d => d.accept('Benni'), { once: true });
   await page.locator('#peopleList [data-rename="b"]').click();

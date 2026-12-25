@@ -300,7 +300,7 @@ test('photos and files: to everyone and to one person, unchanged bytes, kept aft
   const huge = testInfo.outputPath('riesig.bin');
   writeFileSync(huge, Buffer.alloc(50 * 1024 * 1024 + 1));
   await b.locator('#fileIn').setInputFiles(huge);
-  await expect(b.locator('#toast')).toHaveText('riesig.bin ist zu groß (höchstens 50 MB).');
+  await expect(b.locator('#message')).toHaveText('riesig.bin ist zu groß (höchstens 50 MB).');
 
   // Deleting all messages also removes the files
   await openMenu(a);

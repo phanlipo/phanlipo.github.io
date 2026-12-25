@@ -350,7 +350,7 @@ test.describe('menu', () => {
     await expect(code(page)).toHaveValue('print(1)');
     await openMenuAt(page, '#fileInput');
     await page.locator('#fileInput').setInputFiles({ name: 'bild.txt', mimeType: 'text/plain', buffer: Buffer.from([80, 75, 0, 0, 1, 2]) });
-    await expect(page.locator('.toast')).toContainText('keine Textdatei');
+    await expect(page.locator('#message')).toContainText('keine Textdatei');
     await expect(code(page)).toHaveValue('print(1)');
   });
 

@@ -222,7 +222,7 @@ test('binary and too big files are refused; several files at once', async ({ pag
   await expect(page.locator('#message')).toHaveText('bild.png: keine Textdatei (z. B. Bild, PDF oder Archiv).');
   await expect(page.locator('#start')).toBeVisible();
   await openFile(page, 'gross.log', Buffer.alloc(2 * 1024 * 1024 + 1, 0x61));
-  await expect(page.locator('#toast')).toHaveText('gross.log: zu groß (höchstens 2 MB).');
+  await expect(page.locator('#message')).toContainText('gross.log: zu groß (höchstens 2 MB).');
   await page.setInputFiles('#fileInput', [
     { name: 'a.json', mimeType: 'application/json', buffer: Buffer.from('{}') },
     { name: 'b.yaml', mimeType: 'application/yaml', buffer: Buffer.from('a: 1') },

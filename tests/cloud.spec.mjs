@@ -543,7 +543,7 @@ test('todo-notes: a note deleted on another device closes its editor here', asyn
   await expect.poll(() => fake.live('todo-notes', 'notes')['n.l1']).toBeUndefined();
   await syncNow(page);
   await expect(page.locator('#editor')).toBeHidden();
-  await expect(page.locator('.toast')).toContainText('auf einem anderen Gerät gelöscht');
+  await expect(page.locator('#message')).toContainText('auf einem anderen Gerät gelöscht');
   await expect(page.locator('#notes')).not.toContainText('Einkauf');
   await ctx.close();
 });

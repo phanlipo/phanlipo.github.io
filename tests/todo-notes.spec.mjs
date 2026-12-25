@@ -331,7 +331,7 @@ test('a binary file has no preview; too large files are refused; search and filt
   await page.setInputFiles('#pickNewFile', [{ name: 'dump.bin', mimeType: 'application/octet-stream', buffer: Buffer.from([0, 1, 2, 3, 255, 0, 7]) },
     { name: 'riesig.log', mimeType: 'text/plain', buffer: Buffer.alloc(10 * 1024 * 1024 + 1, 65) }]);
   await expect(editor(page)).toBeVisible();
-  await expect(page.locator('#toast')).toContainText('„riesig.log“ ist größer als 10 MB');
+  await expect(page.locator('#message')).toContainText('„riesig.log“ ist größer als 10 MB');
   await expect(fileRow(page)).toHaveCount(1);
   await fileRow(page).click();
   await expect(page.locator('#fvText')).toBeHidden();

@@ -128,7 +128,7 @@ test('iPhone: asks for motion access; denied keeps swinging off', async ({ page 
   await page.goto('/whip/');
   await page.evaluate(() => { window.__answer = 'denied'; });
   await page.click('#btnSwing');
-  await expect(page.locator('.toast').last()).toContainText('nicht erlaubt');
+  await expect(page.locator('#message')).toContainText('nicht erlaubt');
   await expect(page.locator('#btnSwing')).toHaveAttribute('aria-pressed', 'false');
   await page.evaluate(() => { window.__answer = 'granted'; });
   await page.click('#btnSwing');

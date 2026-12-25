@@ -113,7 +113,7 @@ test.describe('Android phone', () => {
     await page.goto('/cast-demo/');
     await page.getByRole('button', { name: 'Auf Fernseher zeigen' }).click();
     await page.getByRole('button', { name: 'Vollbild starten' }).click();
-    await expect(page.locator('.toast')).toContainText('Handy bitte drehen');
+    await expect(page.locator('#toast')).toHaveText('Bitte das Handy quer drehen');
     await expect(page.locator('#screen')).toHaveClass(/\btv\b/);
   });
 });

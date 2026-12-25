@@ -331,7 +331,7 @@ test('the whole image is used when no sheet is found; a non-image is rejected', 
   await page.click('#edDone');
 
   await page.setInputFiles('#inPick', { name: 'notiz.png', mimeType: 'image/png', buffer: Buffer.from('kein Bild') });
-  await expect(page.locator('.toast')).toContainText('„notiz.png“ konnte nicht gelesen werden');
+  await expect(page.locator('#message')).toContainText('„notiz.png“ konnte nicht gelesen werden');
   await expect(page.locator('#pageCount')).toHaveText('1');
 });
 

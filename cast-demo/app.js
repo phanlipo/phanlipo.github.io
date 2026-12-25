@@ -8,7 +8,7 @@ Tools.i18n({
     'st.android':'Tipp: Erst die Bildschirmübertragung starten, dann Vollbild.',
     'st.ios':'Tipp: Mit Apple TV über die Bildschirmsynchronisierung, dann Vollbild.',
     'st.desktop':'Tipp: In Chrome über ⋮ → Streamen den Tab übertragen, dann Vollbild.',
-    'tv.noLandscape':'Querformat ließ sich nicht festlegen – Handy bitte drehen.',
+    'tv.noLandscape':'Bitte das Handy quer drehen',
     'cast.stop':'Streaming beenden','live':'LIVE',
     'st.idle':'','st.loading':'Cast wird geladen …','st.choosing':'Fernseher wählen …',
     'st.connecting':'Verbinde mit {tv} …','st.streaming':'Live auf {tv}','st.tv':'Fernseher',
@@ -36,7 +36,7 @@ Tools.i18n({
     'st.android':'Tip: first start the screen casting, then full screen.',
     'st.ios':'Tip: with an Apple TV via Screen Mirroring, then full screen.',
     'st.desktop':'Tip: in Chrome cast the tab via ⋮ → Cast, then full screen.',
-    'tv.noLandscape':'Could not lock landscape – please turn the phone.',
+    'tv.noLandscape':'Please turn the phone sideways',
     'set.direct':'Stream directly','set.quality':'Picture quality','q.480':'480p – needs little Wi-Fi','q.720':'720p – default','q.1080':'1080p – needs good Wi-Fi',
     'set.local':'Also play the music on the phone while streaming','set.tvLog':'Show a log on the TV (troubleshooting)',
     'set.stun':'Connection helper (Google STUN server) – only if it does not work without',
@@ -316,7 +316,7 @@ $('btnTvGo').addEventListener('click',async()=>{
   dlg.close();
   if(settings.autoMusic) musicOn();   // still inside the tap: browsers start sound only after a gesture
   const r=await TvMode.enter(screenEl);
-  if(!r.landscape&&platform!=='desktop'&&matchMedia('(orientation: portrait)').matches) Tools.message({text:t('tv.noLandscape')});
+  if(!r.landscape&&platform!=='desktop'&&matchMedia('(orientation: portrait)').matches) Tools.toast(t('tv.noLandscape'));
 });
 $('btnTvExit').addEventListener('click',()=>TvMode.exit());
 

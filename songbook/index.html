@@ -21,7 +21,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can list the songs, open one and control playback.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-gBd291iBYqv7eh6tEf1h7VWIpQvnUdMyiDqoaPXpGo8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-/0WOGx8kQIAr59vbpMJZLmprBvXCmMbFyGgyLzZm0oo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -313,7 +313,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 71375f50b112</p>
+  <p class="footer-version">Version 637a0bc100e8</p>
   <!-- footer:end -->
 </footer>
 
@@ -972,7 +972,7 @@ function applyAbc(text,opts={}){
     ed('edBy').value=draft.credits.melody||'';ed('edWords').value='';
     ed('edAbcBox').open=false;
     checkDraft();
-    if(warn.length)Tools.message({kind:'warn',title:t('abc.done'),text:warn.map(w=>t(w)).join(' ')}); else Tools.toast(t('abc.done'));
+    if(warn.length)Tools.message({kind:'warn',key:'abc',title:t('abc.done'),text:warn.map(w=>t(w)).join(' ')}); else Tools.toast(t('abc.done'));
     Tools.diag.log('abc imported',{notes:draft.melody.split(' ').length,verses:draft.lyrics.length,warn});
   }catch(e){
     Tools.failed(String(e.message||e));

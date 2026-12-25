@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "sea-battle";
-const VERSION = '5f41d798c83e';
+const VERSION = '03afa42e2ee2';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",

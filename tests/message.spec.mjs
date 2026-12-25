@@ -169,6 +169,25 @@ test.describe('message', () => {
     await expect(page.locator('body>.message-slot #message')).toBeVisible();
   });
 
+  test('in a dialog without a head bar it appears below the heading, not after closing', async ({ page }) => {
+    await page.goto('/duty-roster/');
+    for (const row of [false, true]) {
+      await page.evaluate(row => {
+        const d = document.createElement('dialog');
+        d.className = 'dialog'; d.id = 'dlg';
+        d.innerHTML = `<div class="dialog-body"><div ${row ? 'style="display:flex"' : ''}><h2>Titel</h2><span>x</span></div><button>Weiter</button></div>`;
+        document.body.append(d); d.showModal(); Tools.failed('Ging nicht.');
+      }, row);
+      await expect(page.locator('#dlg #message')).toContainText('Ging nicht.');
+      const [h, m, b] = [await page.locator('#dlg h2').boundingBox(), await page.locator('#message').boundingBox(), await page.locator('#dlg button', { hasText: 'Weiter' }).boundingBox()];
+      expect(m.y).toBeGreaterThanOrEqual(h.y + h.height - 1);
+      expect(m.y + m.height).toBeLessThanOrEqual(b.y + 1);
+      await page.locator('.message-x').click();
+      await expect(page.locator('#message')).toHaveCount(0);
+      await page.evaluate(() => document.querySelector('#dlg').remove());
+    }
+  });
+
   test('Tools.failed: several files at once share one card, a later failure replaces it', async ({ page }) => {
     await page.goto('/template/');
     await page.evaluate(() => { Tools.failed([]); });
@@ -180,6 +199,9 @@ test.describe('message', () => {
     await page.locator('h1').click();   // a tap: the next try
     await page.evaluate(() => { Tools.failed('F fehlt.'); });
     await expect(page.locator('#message p')).toHaveText('F fehlt.');
+    await page.locator('h1').click();
+    await page.evaluate(() => { Tools.message({ kind: 'warn', text: 'Fast alles geladen.' }); });   // the next try worked
+    await expect(page.locator('#message p')).toHaveText('Fast alles geladen.');
     await page.locator('.message-x').click();
     await expect(page.locator('#message')).toHaveCount(0);
   });

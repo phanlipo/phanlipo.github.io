@@ -279,7 +279,7 @@ Die Apps werden für das Handy entworfen (375 px). Auf breiteren Bildschirmen ge
 - **Bühnen-Apps:** Die Fläche wird kleiner wie beim Drehen des Geräts (`resize`); Zeichnungen und Spielstände müssen das aushalten.
 - **Kopfleiste ausgeblendet** (laufendes Spiel mit `body.playing`, Lesen): Nachrichten warten, bis sie wieder da ist. Nur `urgent` (drohender Datenverlust, `Tools.notSaved`) erscheint sofort.
 - **Vollbild:** Den Hinweis, wie man es verlässt, zeigt der Browser; Apps fügen keinen eigenen hinzu. Nachrichten warten danach 5 s, kurze Toasts stehen entsprechend länger. Im Vollbild eines einzelnen Elements erscheinen Meldungen in diesem Element.
-- **Dialog oder Menü offen:** Meldungen erscheinen darin, eine Karte wandert beim Schließen zurück auf die Seite.
+- **Dialog oder Menü offen:** Meldungen erscheinen darin (unter der Kopfzeile oder der Überschrift), eine Karte wandert beim Schließen zurück auf die Seite.
 - **Wischen** beginnt nicht in den äußeren 24 px (Zurück-Geste); ✕ und Escape gehen immer. Der Fokus bleibt, wo er ist.
 - **„Rückgängig“ bleibt stehen**, auch wenn danach ein einfacher Toast kommt. Toasts mit Knopf weichen Bedienelementen aus, die später unter ihnen auftauchen.
 - **Übergang:** Ein Toast über 40 Zeichen wird von selbst zur Karte und verschwindet nach der Lesezeit (6 bis 12 s). Das trifft nur Texte, die durch eingesetzte Namen länger werden.

@@ -144,7 +144,13 @@ window.Tools = (function () {
   // Where a card gets its own room: after the head of the open dialog or below the header; null = not now
   function cardPlace() {
     const d = topDialog();
-    if (d) return d.querySelector(':scope>.menu-head,:scope>.dialog-head,:scope>form>.dialog-head');
+    if (d) {
+      const head = d.querySelector(':scope>.menu-head,:scope>.dialog-head,:scope>form>.dialog-head');
+      // Without such a head: below the heading, or below the row it stands in. A question waits for its answer first.
+      let el = head || (d.querySelector('.ask-text') ? null : d.querySelector('h2'));
+      while (!head && el && el.parentElement !== d && /flex$/.test(getComputedStyle(el.parentElement).display) && getComputedStyle(el.parentElement).flexDirection.startsWith('row')) el = el.parentElement;
+      return el;
+    }
     if (fsEl() && fsEl() !== document.documentElement && fsEl() !== document.body) return null;
     const h = document.querySelector('body>header');
     return headerShown(h) ? h : null;
@@ -256,6 +262,8 @@ window.Tools = (function () {
     o = Object.assign({ kind: 'info' }, typeof o === 'string' ? { text: o } : o);
     if (!(o.kind in MSG_RANK)) o.kind = 'info';
     o.key = o.key || o.title + '\n' + o.text;
+    // The next try worked: its message does not wait behind the failure before
+    if (o.key !== 'failed' && lastTouch > failAt) for (const m of msgs.filter(m => m.key === 'failed')) msgs.splice(msgs.indexOf(m), 1);
     const old = msgs.findIndex(m => m.key === o.key);
     if (old >= 0) {
       const m = msgs[old];

@@ -209,7 +209,7 @@ test('share link: the event travels in the link and is converted to the recipien
   await expect(other.locator('#desc')).toHaveValue('Zeile 1\nZeile 2');
   await expect(other.locator('#repeat')).toHaveValue('MONTHLY');
   await expect(other.locator('#count')).toHaveValue('3');
-  await expect(other.locator('#toast')).toContainText('Termin aus dem Link übernommen');
+  await expect(other.locator('#message')).toContainText('Termin aus dem Link übernommen');
   await expect(other.locator('#tzHint')).toHaveText('Zeitzone: America/New_York');
   // The link is used up: the address no longer carries it, and the event is not in the recipient's list yet
   expect(new URL(other.url()).hash).toBe('');

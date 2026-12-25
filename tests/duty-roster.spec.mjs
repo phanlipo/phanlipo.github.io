@@ -103,7 +103,7 @@ test('staff: several times per day, gaps are breaks, legal warnings, week total,
   await setBlocks(blocks, ['08:00-12:00', '11:00-14:00']);
   await expect(net).toHaveText('Zeiten überschneiden sich');
   await page.click('#staffForm button[type=submit]');
-  await expect(page.locator('#dfErr')).toHaveText('Bitte die Zeiten prüfen: Ende nach Beginn, keine Überschneidungen.');
+  await expect(page.locator('#sfErr')).toHaveText('Bitte die Zeiten prüfen: Ende nach Beginn, keine Überschneidungen.');
   await setBlocks(blocks, ['08:00-12:00', '15:00-18:00']);
   await expect(net).toHaveText('7 h Arbeitszeit · 3 h Pause');
   await expect(net).not.toHaveClass(/warn/);

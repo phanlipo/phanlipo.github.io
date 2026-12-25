@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "calc-pad";
-const VERSION = '176b73b46677';
+const VERSION = '7906eff51dbf';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",

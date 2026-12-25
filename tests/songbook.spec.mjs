@@ -601,8 +601,8 @@ CDEF|
     await openMenuAt(page, '#abcFile');
     await page.setInputFiles('#abcFile', { name: 'kuckuck.abc', mimeType: 'text/plain', buffer: Buffer.from(KUCKUCK) });
     await expect(page.locator('#editor')).toBeVisible();
-    await expect(page.locator('#toast')).toContainText('ABC übernommen');
-    await expect(page.locator('#toast')).toContainText('mehrere Lieder');
+    await expect(page.locator('#message')).toContainText('ABC übernommen');
+    await expect(page.locator('#message')).toContainText('mehrere Lieder');
     await expect(page.locator('#edName')).toHaveValue('Kuckuck');
     await expect(page.locator('#edMeter')).toHaveValue('3/4');
     await expect(page.locator('#edUpbeat')).toHaveValue('1');
@@ -627,8 +627,8 @@ CDEF|
     await page.fill('#edAbc', 'X:1\nT:Zwei Stimmen\nM:2/4\nL:1/8\nK:G\nV:1\nfg [ab]c|\nV:2\nDD DD|\n');
     await page.click('#edAbcApply');
     await expect(page.locator('#edMelody')).toHaveValue('F#5:.5 G5:.5 B5:.5 C5:.5');
-    await expect(page.locator('#toast')).toContainText('oberste Stimme');
-    await expect(page.locator('#toast')).toContainText('höchste Ton');
+    await expect(page.locator('#message')).toContainText('oberste Stimme');
+    await expect(page.locator('#message')).toContainText('höchste Ton');
     await page.click('#edCancel');
   });
 

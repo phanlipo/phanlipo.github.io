@@ -196,7 +196,7 @@ test('JSON export and import as a new profile', async ({ page }) => {
   expect(await cells(page, 1)).toEqual(['29.10.2026, 08:30', '80,1', '64']);
   // Not a profile file: refused, nothing added
   await page.setInputFiles('#fileImport', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"format":"other"}') });
-  await expect(page.locator('.toast')).toContainText('kein Profil');
+  await expect(page.locator('#message')).toContainText('kein Profil');
   await expect(page.locator('#profileSel option')).toHaveCount(2);
 });
 
