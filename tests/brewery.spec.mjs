@@ -40,7 +40,10 @@ test.describe('theme', () => {
 });
 
 test.describe('page', () => {
-  test.beforeEach(async ({ page }) => { await page.clock.install({ time: NOW }); });
+  test.beforeEach(async ({ page }) => {
+    await page.clock.install({ time: NOW });
+    await page.addInitScript(() => { Math.random = () => 0.5; });   // same prices and luck in every run
+  });
   // Change the saved game, then load the page with it
   async function withGame(page, change) {
     await page.goto('/brewery/');

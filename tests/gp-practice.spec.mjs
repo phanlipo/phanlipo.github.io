@@ -1,0 +1,115 @@
+// Hausarztpraxis: the theme fits the rules (ids, words, every surgery can be perfect and is reachable), and the page:
+// first surgery to first bill, a course and a machine unlocking codes, funding and hiring a doctor in training,
+// automation bringing patients, a branch. The rules themselves: tycoon.spec.mjs.
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import { test, expect, switchLang } from './helpers.mjs';
+
+const ctx = { Math, Date }; ctx.window = ctx; vm.createContext(ctx);
+for (const f of ['assets/shared/tycoon.js', 'assets/shared/tycoon-ui.js', 'gp-practice/theme.js']) vm.runInContext(readFileSync(f, 'utf8'), ctx);
+const { Tycoon, TycoonUI, PracticeTheme: theme } = ctx;
+const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem('gp-practice.game.v1')));
+
+test('theme: ids exist, every ideal can be set, needs can be met, words in both languages', () => {
+  const has = (list, id) => expect(theme[list].map(x => x.id), id).toContain(id);
+  for (const x of [...theme.products, ...theme.staff, ...theme.extras]) for (const kind in x.needs || {}) for (const id of Array.isArray(x.needs[kind]) ? x.needs[kind] : Object.keys(x.needs[kind])) has(kind, id);
+  for (const x of theme.staff) { if (x.from) has('staff', x.from); if (x.grows) has('staff', x.grows.into); }
+  for (const x of theme.extras) { has('groups', x.group); expect(theme.stages[x.stage]).toBeTruthy(); }
+  for (const g of theme.goals) { const [kind, id] = g.stat.split(':'); if (id) has(kind === 'hired' ? 'staff' : 'groups', id); }
+  for (const x of theme.tours) for (const id in x.finds) has('materials', id);
+  for (const p of theme.products) {
+    expect(Object.values(p.ideal).reduce((a, x) => a + x[2], 0)).toBeLessThanOrEqual(90);
+    const ideal = Object.fromEntries(Object.entries(p.ideal).map(([id, x]) => [id, x[0]]));
+    expect({ ...Tycoon.create(theme).cleanValues(ideal) }).toEqual(ideal);
+    expect(Tycoon.taste(theme, p.id, ideal)).toBe(100);
+  }
+  // everything automated together makes 100 %
+  expect([...theme.staff, ...theme.extras].reduce((a, x) => a + (x.effects.auto || 0), 0)).toBeCloseTo(1, 6);
+  expect(Object.keys(theme.text.de).sort()).toEqual(Object.keys(theme.text.en).sort());
+  for (const k of Object.keys(theme.text.de)) if (!k.startsWith('ty.wish')) expect(TycoonUI.TEXT.de, k).toHaveProperty([k]);
+  for (const p of theme.params) for (const k of ['High', 'Low']) expect(theme.text.de[`ty.wish${k}.${p.id}`]).toBeTruthy();
+  expect(Tycoon.create(theme).missing({})).toMatchObject({ cost: 0, short: {} });
+});
+
+test.describe('page', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.clock.install({ time: new Date(2026, 5, 10, 8) });
+    await page.addInitScript(() => { Math.random = () => 0.5; });   // same prices and luck in every run
+  });
+  async function withGame(page, change) {
+    await page.goto('/gp-practice/');
+    await page.evaluate(src => {
+      const s = JSON.parse(localStorage.getItem('gp-practice.game.v1'));
+      localStorage.setItem('gp-practice.game.v1', JSON.stringify(Object.assign(s, src)));
+    }, change);
+    await page.reload();
+  }
+
+  test('first surgery: treat, read the reviews, bill; then patients are missing and cannot be bought', async ({ page }) => {
+    await page.goto('/gp-practice/');
+    await page.click('[data-open="make"]');
+    await page.click('[data-do="batch"]');
+    await page.clock.fastForward('10:01');
+    await page.click('#ty-kettles [data-do^="collect:"]');
+    await expect(page.locator('#ty-sliders .notice')).toContainText('das Wartezimmer läuft über (deutlich)');   // 14 min, ideal 8
+    await expect(page.locator('#ty-start')).toContainText('Es fehlt: 16 Patienten');
+    await page.click('[data-tab="market"]');
+    await expect(page.locator('[data-do^="buy:patient"]')).toHaveCount(0);
+    await page.click('#ty-stock [data-do^="sell:"]:last-child');
+    await expect(page.locator('#toast')).toContainText('abgerechnet');
+    expect((await saved(page)).stats.sold).toBeGreaterThanOrEqual(17);   // 20, or 17 if the card reader failed
+  });
+
+  test('course and machine together unlock ultrasound', async ({ page }) => {
+    await withGame(page, { money: 5000000, stage: 1 });
+    await page.click('[data-open="make"]');
+    await expect(page.locator('[data-do="kind:sono"]')).toContainText('Braucht: Ultraschall-Kurs Abdomen, Ultraschallgerät');
+    await page.click('[data-tab="grow"]');
+    await page.click('[data-do="learn:sono"]');
+    await page.click('[data-do="extra:ultrasound"]');
+    await page.clock.fastForward('01:30:01');
+    await page.click('[data-tab="make"]');
+    await page.click('[data-do="kind:sono"]');
+    await expect(page.locator('#ty-sliders')).toContainText('Ziffer 33042');
+  });
+
+  test('funding: licence, application, then a doctor in training for a quarter fills a third room', async ({ page }) => {
+    await withGame(page, { money: 2000000, stage: 1 });
+    await page.click('[data-open="team"]');
+    await expect(page.locator('#ty-staff')).toContainText('Braucht: Weiterbildungsbefugnis');
+    await page.click('[data-tab="grow"]');
+    await page.click('[data-do="learn:teach"]');
+    await page.clock.fastForward('01:00:01');
+    await page.click('[data-tab="team"]');
+    await expect(page.locator('[data-do="hire:trainee"]')).toContainText('6.000 €');
+    await page.click('[data-do="grant:trainee"]');
+    await page.clock.fastForward('45:01');
+    await expect(page.locator('#ty-staff')).toContainText('Förderung bewilligt: Kosten und Lohn sinken auf 25 %.');
+    await expect(page.locator('[data-do="hire:trainee"]')).toContainText('1.500 €');
+    await page.click('[data-do="hire:trainee"]');
+    await page.clock.fastForward('30:01');
+    await expect(page.locator('#ty-staff')).toContainText('Erfahrung: 0 von 25, dann Angestellte Fachärzt:in');
+    await page.click('[data-tab="make"]');
+    await expect(page.locator('#ty-kettles')).toContainText('Zimmer: 3, besetzbar mit deinem Team: 3');
+  });
+
+  test('automation brings patients while the app is closed; branches need employed GPs; English', async ({ page }) => {
+    await withGame(page, { money: 90000000, stage: 2, rep: 400, materials: { patient: 0, supplies: 50 } });
+    await page.click('[data-open="grow"]');
+    await expect(page.locator('[data-do="extra:village"]')).toHaveCount(0);
+    await page.click('[data-do="extra:booking"]');
+    await page.click('[data-do="extra:aiphone"]');
+    await page.clock.fastForward('01:00:00');
+    // 60 % of two rooms × 35 patients an hour
+    await expect.poll(async () => page.evaluate(() => Tools.mcp.tools().find(x => x.name === 'gp_practice_get_state').execute({}).then(r => r.materials.patient))).toBe(42);
+    await page.click('[data-tab="gather"]');
+    await expect(page.locator('#ty-tours')).toContainText('Automatisierung: 60 %');
+    const s = await saved(page);
+    await withGame(page, { ...s, staff: { ...s.staff, doctor: 1 } });
+    await page.click('[data-tab="grow"]');
+    await page.click('[data-do="extra:village"]');
+    await expect(page.locator('#ty-stage')).toContainText('Zimmer: 6');
+    await switchLang(page, 'en');
+    await expect(page.locator('#ty-extras')).toContainText('AI phone agent');
+  });
+});

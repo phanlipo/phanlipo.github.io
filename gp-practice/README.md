@@ -1,0 +1,13 @@
+# Hausarztpraxis – Aufbau
+
+Aufbauspiel auf dem gemeinsamen Kern `assets/shared/tycoon.js` + `tycoon-ui.js` (Aufbau und Regeln: `brewery/README.md`). Hier liegt nur das Thema. (`.md` wird nicht veröffentlicht.)
+
+- **Ziffern:** jede Sprechstunde in `products` hat `needs` (Kurs, Gerät, VERAH). Die EBM-Ziffern gibt es, Beträge, Zeiten und Voraussetzungen sind fürs Spiel erfunden – das muss in der Hilfe stehen bleiben.
+- **Zimmer:** nutzbar ist das Kleinere aus Zimmern (`slots` der Stufe + `rooms` der Standorte) und Besetzung (`hands`: du 2, in Weiterbildung +1, Fachärzt:in +2). Wer nur ein fehlendes Zimmer besetzen würde, lässt sich nicht einstellen.
+- **Förderung:** Antrag (45 min) → eine Bewilligung je Kopf, Kosten und Lohn auf 25 %. Nach 25 Sprechstunden wird daraus eine angestellte Fachärzt:in mit vollem Lohn.
+- **Löhne** gehen je abgerechneter Behandlung ab, höchstens 75 % des Preises. So kostet Wegbleiben nichts und niemand bleibt stecken.
+- **Automatisierung** (`auto`, höchstens 100 %): Bei 100 % kommt je Stunde und besetzbarem Zimmer eine volle Sprechstunde Patienten, bis zwei Runden warten.
+
+Gespeichert: `gp-practice.game.v1`, `gp-practice.view.v1`. Kennungen in `theme.js` nie umbenennen.
+
+Tempo mit einem einfachen Bot nachgeprüft: Platz 1 bei stündlichem Spielen nach etwa 9 Tagen, bei drei Besuchen am Tag nach gut 3 Wochen.

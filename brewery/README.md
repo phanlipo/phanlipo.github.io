@@ -15,7 +15,7 @@ theme.js                      window.BreweryTheme: alles rund ums Bier (Waren, R
 2. `theme.js` kopieren und füllen. Felder: Kopf von `tycoon.js` (Regeln) und `tycoon-ui.js` (Wörter, Icons, Bild). `scene` darf fehlen, Wörter ohne Eintrag in `text` kommen aus `TEXT` in `tycoon-ui.js`. Die Sätze der Jury (`ty.wishHigh.<param>`, `ty.wishLow.<param>`) sind Pflicht.
 3. In `index.html`: eigene Texte der Seite mit `Tools.i18n`, dann `TycoonUI.start({ theme, storage: '<app>' })`.
 
-Anzahl von Waren, Runden, Rezeptwerten, Sorten, Weiterbildungen, Stufen, Konkurrenten und Zielen ist frei. `tests/tycoon.spec.mjs` spielt Regeln und Oberfläche mit einem Flohmarkt-Thema ohne ein Wort Bier. Braucht ein Thema eine neue Regel, kommt sie als weiteres Feld in `tycoon.js`, nicht als Sonderfall für eine App.
+Anzahl von Waren, Runden, Rezeptwerten, Sorten, Weiterbildungen, Stufen, Konkurrenten und Zielen ist frei. `tests/tycoon.spec.mjs` spielt Regeln und Oberfläche mit einem Flohmarkt-Thema ohne ein Wort Bier. Ein zweites Beispiel mit Personal, Förderung, Automatisierung und Standorten ist `gp-practice` (`staff`, `stream`, `hands`, `groups`, `needs`). Braucht ein Thema eine neue Regel, kommt sie als weiteres Feld in `tycoon.js`, nicht als Sonderfall für eine App.
 
 ## Regeln in Kürze
 

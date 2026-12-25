@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Hausarztpraxis</title>
+<meta name="description" content="Aufbauspiel vom Einzelzimmer über der Bäckerei zum Gesundheitszentrum: Sprechstunden halten, Ziffern abrechnen, MFA, VERAH und Ärzt:innen in Weiterbildung mit Förderung einstellen, Telefon und Termine automatisieren, Standorte eröffnen. Läuft in echter Zeit weiter – ohne Konto, offline.">
+<meta name="tool:tags" content="Freizeit, Spiele, Medizin">
+<meta name="tool:features" content="KI-Agent">
+<meta name="tool:webmcp" content="get_state, start_tour, start_batch, collect_batch, buy_material, sell_batch">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann den Spielstand lesen, Patienten gewinnen, Praxisbedarf kaufen, Sprechstunden beginnen und abschließen und Behandlungen abrechnen. Einstellungen, Förderanträge, Kurse, Anschaffungen und Umzüge bleiben dir überlassen.">
+<meta name="tool:webmcp-help-en" content="An AI agent can read the game, gain patients, buy supplies, start and finish surgeries and bill treatments. Hiring, funding, courses, purchases and moving are left to you.">
+<meta name="tool:icon" content="stethoscope">
+<meta name="tool:color" content="#0b6e6e">
+<meta name="tool:short-name" content="Praxis">
+<meta name="tool:title-en" content="GP Practice">
+<meta name="tool:description-en" content="Build-up game from one room above the bakery to a health centre: hold surgeries, bill codes, hire assistants, nurses and doctors in training with funding, automate phone and bookings, open branches. Goes on in real time – no account, offline.">
+<meta name="tool:short-name-en" content="GP Practice">
+<meta name="tool:storage" content="gp-practice.">
+<meta name="tool:shortcuts" content="make: stethoscope: Sprechstunde | Surgery; market: receipt-euro: Abrechnen | Billing; gather: phone: Termine | Bookings">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-LHTftLyhO+VDusy9MBZl/JW6nQT/tRDGTuz83RMeA/o='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Praxis">
+<meta name="theme-color" content="#0b6e6e">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+/* Accent = tool:color (light); a lighter shade of it for dark mode. The screens and their look come from
+   assets/shared/tycoon-ui.js, everything about the practice from theme.js */
+:root{--accent:#0b6e6e;--accent-text:#ffffff}
+@media (prefers-color-scheme: dark){:root{--accent:#5cc8c4;--accent-text:#04211f}}
+</style>
+</head>
+<body>
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Hausarztpraxis</span></h1>
+  <p class="sub" data-i18n="sub">Vom Einzelzimmer zum Gesundheitszentrum.</p>
+</header>
+
+<main id="game"></main>
+
+<div class="menu-list" data-menu>
+  <button type="button" id="btnReset" class="danger"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#restore"/></svg><span data-i18n="reset">Neu anfangen</span></button>
+</div>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+  <div data-lang="de">
+  <p>Mach aus einem Zimmer über der Bäckerei ein Gesundheitszentrum und überhole die vier anderen Praxen in der Rangliste. Alles braucht echte Zeit: kurz reinschauen, etwas anstoßen, später wiederkommen.</p>
+  <h3>So geht’s</h3>
+  <ul>
+    <li><b>Termine:</b> Patienten gewinnst du anfangs selbst am Telefon. Telefonist:in, Online-Buchung und KI-Telefonagent erhöhen die Automatisierung – dann kommen sie von allein.</li>
+    <li><b>Praxis:</b> Sprechstunde wählen und Zeit, Untersuchung, Gespräch und Dokumentation einstellen. Danach sagen dir die Bewertungen, was nicht gepasst hat.</li>
+    <li><b>Abrechnen:</b> Was eine Ziffer bringt, wechselt täglich. Rechnest du viel von einer Ziffer auf einmal ab, greift die Plausibilitätsprüfung und es gibt weniger. Mehrere Ziffern lohnen sich.</li>
+    <li><b>Zusatzqualifikationen:</b> Kurse bringen neue Ziffern, manche brauchen auch ein Gerät oder eine VERAH.</li>
+    <li><b>Team:</b> Eine MFA kannst du zur VERAH fortbilden. Für Ärzt:innen in Weiterbildung brauchst du die Weiterbildungsbefugnis; mit bewilligter Förderung kosten sie nur ein Viertel. Nach 25 Sprechstunden werden sie Fachärzt:innen in deiner Praxis.</li>
+    <li><b>Zimmer und Standorte:</b> Jedes Zimmer braucht jemanden, der es besetzt. Du selbst schaffst zwei, angestellte Fachärzt:innen auch, in Weiterbildung ist es eins. Zweigstandorte brauchen angestellte Fachärzt:innen.</li>
+    <li><b>Zirkel:</b> Einmal am Tag stellst du im Qualitätszirkel Fälle vor. Die Themen der nächsten zwei Tage kennst du schon.</li>
+  </ul>
+  <h3>Wenn die App zu ist</h3>
+  <p>Sprechstunden, Kurse und Einstellungen laufen nach der Uhr des Handys weiter und werden beim nächsten Öffnen nachgerechnet. Benachrichtigungen gibt es nicht, dafür wäre ein Server nötig. Du verpasst nichts: Fertiges wartet, und Löhne fallen nur an, wenn du abrechnest.</p>
+  <h3>Gut zu wissen</h3>
+  <p>Ein Spiel, keine Abrechnungs-, Förder- oder medizinische Beratung. Die genannten Ziffern gibt es im EBM, Voraussetzungen sind aber stark vereinfacht und alle Beträge, Zeiten und Regeln erfunden. Praxen und Personen sind frei erdacht.</p>
+  <h3>Gespeichert</h3>
+  <p>Der Spielstand bleibt nur in diesem Browser (sichern und übertragen unter „Daten sichern“). Nichts wird an einen Server geschickt; das Spiel läuft auch offline.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>Turn one room above the bakery into a health centre and overtake the four other practices in the ranking. Everything takes real time: look in, start something, come back later.</p>
+  <h3>How to play</h3>
+  <ul>
+    <li><b>Bookings:</b> At first you gain patients on the phone yourself. A telephonist, online booking and an AI phone agent raise automation – then they come by themselves.</li>
+    <li><b>Surgery:</b> Choose a surgery and set time, examination, conversation and records. Afterwards the reviews tell you what was off.</li>
+    <li><b>Billing:</b> What a code pays changes daily. Bill a lot of one code at once and the plausibility check pays less. Several codes are worth it.</li>
+    <li><b>Extra qualifications:</b> Courses bring new codes, some also need a machine or a VERAH nurse.</li>
+    <li><b>Team:</b> You can train a medical assistant to become a VERAH nurse. Doctors in training need your training licence; with approved funding they cost only a quarter. After 25 surgeries they become GPs in your practice.</li>
+    <li><b>Rooms and branches:</b> Every room needs somebody to run it. You manage two, so does an employed GP, a doctor in training one. Branches need employed GPs.</li>
+    <li><b>Circle:</b> Once a day you present cases to the quality circle. You already know the topics of the next two days.</li>
+  </ul>
+  <h3>While the app is closed</h3>
+  <p>Surgeries, courses and hiring go on by the phone’s clock and are worked out the next time you open the app. There are no notifications, that would need a server. You miss nothing: finished work waits, and wages are only due when you bill.</p>
+  <h3>Good to know</h3>
+  <p>A game, no advice on billing, funding or medicine. The codes named exist in the German fee schedule (EBM), but requirements are much simplified and all amounts, times and rules are made up. Practices and people are fictional.</p>
+  <h3>Stored</h3>
+  <p>The game stays only in this browser (back it up or move it under “Back up data”). Nothing is sent to a server; the game also works offline.</p>
+  </div>
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann den Spielstand lesen, Patienten gewinnen, Praxisbedarf kaufen, Sprechstunden beginnen und abschließen und Behandlungen abrechnen. Einstellungen, Förderanträge, Kurse, Anschaffungen und Umzüge bleiben dir überlassen. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can read the game, gain patients, buy supplies, start and finish surgeries and bill treatments. Hiring, funding, courses, purchases and moving are left to you. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <!-- Troubleshooting: keep in every app. The button copies Tools.diag.text() (see assets/common.js). -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version 3f7ccf753962</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script src="../assets/shared/toolbox.js"></script>
+<script src="../assets/shared/tycoon.js"></script>
+<script src="../assets/shared/tycoon-ui.js"></script>
+<script src="theme.js"></script>
+<script>
+Tools.i18n({de:{},en:{title:'GP Practice',reset:'Start again',sub:'From a single room to a health centre.'}});
+TycoonUI.start({theme:PracticeTheme,storage:'gp-practice'});
+</script>
+</body>
+</html>

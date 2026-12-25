@@ -4067,6 +4067,24 @@ test.describe('brewery tools', () => {
   });
 });
 
+test.describe('gp-practice tools', () => {
+  test('hold a surgery and bill it; patients cannot be bought', async ({ page }) => {
+    await page.clock.install({ time: new Date(2026, 5, 10, 8) });
+    await open(page, '/gp-practice/');
+    let r = await call(page, 'gp_practice_get_state', {});
+    expect(r.result).toMatchObject({ place: 'One-room practice', slots: 1, automation_percent: 0, staff: { mfa: 0, trainee: 0 }, materials: { patient: 24 } });
+    expect((await call(page, 'gp_practice_start_batch', { product: 'sono' })).error).toContain('needs: sono, ultrasound');
+    expect(await call(page, 'gp_practice_buy_material', { material: 'patient', lots: 1 })).toMatchObject({ ok: false });
+    r = await call(page, 'gp_practice_start_batch', { product: 'acute', time: 8, exam: 4, talk: 3, docs: 4 });
+    expect(r.result.minutes).toBe(10);
+    await page.clock.fastForward('10:01');
+    r = await call(page, 'gp_practice_collect_batch', { batch: r.result.batch });
+    expect(r.result.quality).toBeGreaterThanOrEqual(85);   // perfect recipe, at most 15 points of bad luck
+    r = await call(page, 'gp_practice_sell_batch', { lot: r.result.lot, units: r.result.units });
+    expect(r.result.earned_cents).toBeGreaterThan(10000);
+  });
+});
+
 test.describe('quiz-ladder tools', () => {
   const seed = (page, game, extra = {}) => page.addInitScript(([g, e]) => localStorage.setItem('quiz-ladder.state.v1',
     JSON.stringify({ recent: [], ...e, game: g && { step: 0, qid: 'spider-legs', order: [1, 0, 2, 3], hidden: [], tried: [], jokers: { cut: true, swap: true, retry: true }, armed: false, used: [], phase: 'ask', result: null, ...g } })), [game, extra]);
