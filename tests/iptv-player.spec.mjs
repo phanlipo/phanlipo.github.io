@@ -1,6 +1,6 @@
 // IPTV player: playlists, channels, playback (browser's own HLS player and hls.js), favourites, own channels –
 // from stand-in servers (tests/iptv-mock.mjs).
-import { test, expect, openMenuAt, closeMenu, switchLang, onDialog } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, switchLang, onDialog, pickEntry } from './helpers.mjs';
 import { LIST_ORIGIN, NOCORS_ORIGIN, TV_ORIGIN, SUGGEST_DE, IPTV_PROBLEMS, PLAYLIST, mockIptv } from './iptv-mock.mjs';
 
 const URL_ = '/iptv-player/';
@@ -40,7 +40,10 @@ test.describe('iptv-player', () => {
     await expect(row(page, 'Erstes').locator('.badge')).toHaveText('ET');
     await expect(page.locator('#status')).toContainText('4 Sender · aktualisiert');
     await expect(page.locator('#status')).toContainText('1 Sender mit http:// ausgeblendet');
-    await expect(page.locator('#groupSel option')).toHaveText(['Alle Kategorien (4)', 'Nachrichten (2)', 'Sport (1)', 'Ohne Kategorie (1)']);
+    await expect(page.locator('#groupSel')).toHaveText('Alle Kategorien4 Sender');
+    await page.click('#groupSel');
+    await expect(page.locator('dialog.picker .picker-list .open')).toHaveText(['Alle Kategorien4 Sender', 'Nachrichten2 Sender', 'Sport1 Sender', 'Ohne Kategorie1 Sender']);
+    await page.keyboard.press('Escape');
     // Only one list: no choice of list; the player waits for a tap
     await expect(page.locator('#listSelField')).toBeHidden();
     await expect(page.locator('#playerCard')).toBeHidden();
@@ -57,18 +60,21 @@ test.describe('iptv-player', () => {
     await mockIptv(page);
     await page.goto(URL_);
     await addList(page, `${LIST_ORIGIN}/tv.m3u`);
-    await page.selectOption('#groupSel', 'Nachrichten');
+    await pickEntry(page, '#groupSel', 'Nachrichten');
     await expect(names(page)).toHaveText(['Erstes Testprogramm (1080p)', 'Kaputter Sender [Geo-blocked]']);
-    await page.selectOption('#groupSel', { label: 'Ohne Kategorie (1)' });
+    await page.click('#groupSel');
+    await page.getByRole('dialog').getByRole('searchbox').fill('ohne');
+    await page.getByRole('dialog').getByRole('button', { name: 'Ohne Kategorie' }).click();
+    await expect(page.locator('#groupSel .name')).toHaveText('Ohne Kategorie');
     await expect(names(page)).toHaveText(['Relativ']);
-    await page.selectOption('#groupSel', '');
+    await pickEntry(page, '#groupSel', '');
     await page.fill('#q', 'sport LIVE');
     await expect(names(page)).toHaveText(['Sport, live']);
     await page.fill('#q', 'nichts da');
     await expect(page.locator('#chsEmpty')).toHaveText('Kein Sender passt zur Suche.');
     // The category is remembered
     await page.fill('#q', '');
-    await page.selectOption('#groupSel', 'Sport');
+    await pickEntry(page, '#groupSel', 'Sport');
     await page.reload();
     await expect(names(page)).toHaveText(['Sport, live']);
   });
@@ -364,11 +370,11 @@ test.describe('iptv-player (English)', () => {
     await expect(page.locator('#suggest button').first()).toHaveText('Germany');
     await addList(page, `${LIST_ORIGIN}/tv.m3u`);
     await expect(page.locator('#status')).toContainText('1 channels with http:// hidden');
-    await expect(page.locator('#groupSel option').first()).toHaveText('All categories (4)');
+    await expect(page.locator('#groupSel')).toHaveText('All categories4 channels');
     await row(page, 'Kaputter').locator('.open').click();
     await expect(page.locator('#msgText')).toContainText('cannot be played', { timeout: 15000 });
     await switchLang(page, 'de');
     await expect(page.locator('#msgText')).toContainText('nicht abspielen');
-    await expect(page.locator('#groupSel option').first()).toHaveText('Alle Kategorien (4)');
+    await expect(page.locator('#groupSel')).toHaveText('Alle Kategorien4 Sender');
   });
 });

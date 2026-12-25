@@ -2,7 +2,7 @@
 // radar drawn at the right place on the map, first start with only the form (no requests), places (coordinates,
 // search, location, rename, remove with undo), forecast, warnings, offline copy, map only after consent, English.
 // Bright Sky and Nominatim are stand-ins (weather-mock.mjs).
-import { test, expect, openMenuAt, onDialog, switchLang, axe } from './helpers.mjs';
+import { test, expect, openMenuAt, onDialog, switchLang, axe, diagText } from './helpers.mjs';
 import { mockWeather, band, grid, WEATHER_PROBLEMS, NOW, PLACE } from './weather-mock.mjs';
 
 const URL_ = '/weather/';
@@ -136,7 +136,7 @@ test.describe('first start', () => {
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('weather.places.v1'))[0])).toMatchObject({ lat: 52.27, lon: 10.52 });
     expect(seen).toContain('/current_weather?lat=52.27&lon=10.52');
     // the position never appears in the diagnostics
-    expect(await page.evaluate(() => Tools.diag.text())).not.toContain('52.26');
+    expect(await diagText(page)).not.toContain('52.26');
   });
 });
 

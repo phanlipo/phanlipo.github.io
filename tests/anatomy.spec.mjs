@@ -17,10 +17,23 @@ const visible = page => page.evaluate(() => new Promise(r => requestAnimationFra
   .then(() => page.evaluate(() => window.__anatomy.viewer.visibleParts()));
 /** Screen point (page coordinates) of a visible part, or null */
 async function pointOf(page, i) {
-  const v = (await visible(page)).find(p => p.i === i);
-  if (!v) return null;
-  const r = await page.locator('#cv').boundingBox();
-  return { x: r.x + v.x, y: r.y + v.y, px: v.px };
+  await visible(page);
+  // visibleParts looks at a picture 200 points wide, on a wide screen its point can lie up to 6 px beside a thin part
+  // (a rib): look in full resolution and take the nearest point where a tap really meets the part
+  const v = await page.evaluate(i => {
+    const { viewer } = window.__anatomy, v = viewer.visibleParts(viewer.canvas.clientWidth).find(p => p.i === i);
+    if (!v) return null;
+    const near = [];
+    for (let dx = -4; dx <= 4; dx++) for (let dy = -4; dy <= 4; dy++) near.push([dx, dy]);
+    near.sort((a, b) => Math.hypot(...a) - Math.hypot(...b));
+    const r = viewer.canvas.getBoundingClientRect();
+    for (const [dx, dy] of near) {
+      const x = Math.round(r.x + v.x) + dx, y = Math.round(r.y + v.y) + dy;   // the mouse knows whole pixels only
+      if (viewer.pickAt(x - r.x, y - r.y) === i) return { x, y, px: v.px };
+    }
+    return { x: r.x + v.x, y: r.y + v.y, px: v.px };
+  }, i);
+  return v;
 }
 const camera = page => page.evaluate(() => window.__anatomy.viewer.state());
 const settings = page => page.evaluate(() => JSON.parse(localStorage.getItem('anatomy.settings.v1')));

@@ -47,6 +47,14 @@ test('categories, search and random', async ({ page }) => {
   await page.fill('#q', 'strasse markt');
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toContainText('Weihnachten');
+  // apostrophes neither: "grauset's" (Erlkönig) – the search is the one of the picker
+  await page.click('#cats [data-cat="all"]');
+  for (const q of ['grausets', 'grauset’s', "grauset's"]) {
+    await page.fill('#q', q);
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toContainText('Erlkönig');
+  }
+  await page.click('#cats [data-cat="weihnachten"]');
   await page.fill('#q', 'xyz');
   await expect(page.locator('#empty')).toBeVisible();
   await expect(page.locator('#empty')).toContainText('Kein Gedicht passt zur Suche.');

@@ -1239,7 +1239,7 @@ test.describe('translator tools', () => {
     // Shown in the app, languages taken over
     await expect(page.locator('#input')).toHaveValue('Hallo Welt');
     await expect(page.locator('#output')).toHaveValue('[en] Hallo Welt');
-    await expect(page.locator('#tgt')).toHaveValue('en');
+    await expect(page.locator('#tgt')).toHaveAttribute('data-value', 'en');
     // Detected source language
     const d = await call(page, P + 'translate_text', { text: 'Bonjour', source_language: 'auto', target_language: 'de' });
     expect(d.result).toMatchObject({ translation: '[de] Bonjour', source_language: 'fr' });

@@ -121,8 +121,11 @@ test('one name spins freely; more than 12 names are cut to 12', async ({ page })
 });
 
 test('tapping the table spins; a fast swipe spins in its direction; a slow drag only turns the bottle', async ({ page }) => {
+  // The speed of a swipe and the 0.8 s of a spin are measured on a clock that only the test moves on
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.clock.install({ time: 0 });
   await page.goto('/spin-the-bottle/');
+  await page.clock.pauseAt(60_000);
   const box = await page.locator('#ring').boundingBox();
   const cx = box.x + box.width / 2, cy = box.y + box.height / 2, r = box.width * 0.35;
   const at = deg => [cx + r * Math.sin(deg * Math.PI / 180), cy - r * Math.cos(deg * Math.PI / 180)];
@@ -131,26 +134,28 @@ test('tapping the table spins; a fast swipe spins in its direction; a slow drag 
   // Tap
   await page.mouse.click(...at(0));
   await expect(table).toHaveAttribute('data-spinning', 'true');
-  await expect(table).toHaveAttribute('data-spinning', 'false', { timeout: 3000 });
+  await page.clock.runFor(1000);
+  await expect(table).toHaveAttribute('data-spinning', 'false');
   await expect(page.locator('#status')).toHaveText('Gestoppt – wen trifft’s?');
 
   // Fast swipes, clockwise and counter-clockwise (screen: top → right is clockwise)
   for (const [dir, sign] of [['cw', 1], ['ccw', -1]]) {
     await page.mouse.move(...at(0));
     await page.mouse.down();
-    for (let d = 10; d <= 120; d += 10) await page.mouse.move(...at(sign * d));
+    for (let d = 10; d <= 120; d += 10) { await page.clock.runFor(10); await page.mouse.move(...at(sign * d)); }
     await page.mouse.up();
     await expect(table).toHaveAttribute('data-spinning', 'true');
     await expect(table).toHaveAttribute('data-dir', dir);
-    await expect(table).toHaveAttribute('data-spinning', 'false', { timeout: 3000 });
+    await page.clock.runFor(1000);
+    await expect(table).toHaveAttribute('data-spinning', 'false');
   }
 
   // Slow drag by 90°: no spin, the bottle follows the finger
   const before = await angle(page);
   await page.mouse.move(...at(0));
   await page.mouse.down();
-  for (let d = 5; d <= 90; d += 5) { await page.mouse.move(...at(d)); await page.waitForTimeout(40); }
-  await page.waitForTimeout(200);
+  for (let d = 5; d <= 90; d += 5) { await page.clock.runFor(40); await page.mouse.move(...at(d)); }
+  await page.clock.runFor(200);
   await page.mouse.up();
   await expect(page.locator('#status')).toHaveText('Mit mehr Schwung wischen!');
   await expect(table).toHaveAttribute('data-spinning', 'false');
