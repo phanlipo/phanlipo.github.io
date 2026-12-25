@@ -3,6 +3,7 @@
 // a routed Nominatim), GeoJSON, map tiles only after switching on (then offline from the cache), the measure and
 // map-type choices next to zoom, earlier satellite images (routed Esri Wayback) with compare, English.
 import { test, expect, openMenuAt, closeMenu, onDialog, switchLang, clipboardText, mockLaunchQueue, diagText } from './helpers.mjs';
+import { tilesComplete } from './map-tiles.mjs';
 
 const URL_ = '/map-measure/';
 const A = 6378137, F = 1 / 298.257223563, E2 = F * (2 - F);
@@ -442,9 +443,8 @@ test.describe('map tiles', () => {
     await expect.poll(() => asked.length).toBeGreaterThan(0);
     expect(asked.every(u => /^https:\/\/tile\.openstreetmap\.org\/\d+\/\d+\/\d+\.png$/.test(u))).toBe(true);
     await expect(page.getByRole('link', { name: 'OpenStreetMap-Mitwirkende' })).toHaveAttribute('href', 'https://www.openstreetmap.org/copyright');
-    await expect.poll(() => page.evaluate(() => MeasureMap.cachedCount())).toBeGreaterThan(0);
+    await tilesComplete(asked, () => page.evaluate(() => MeasureMap.cachedCount()));
     // Offline: the same view comes from the cache, nothing new is asked
-    await page.waitForTimeout(300);
     const before = asked.length;
     await context.setOffline(true);
     await page.reload();
