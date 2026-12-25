@@ -33,7 +33,7 @@
 :root{--accent:#b4400f;--accent-text:#ffffff}
 @media (prefers-color-scheme: dark){:root{--accent:#ff9d6b;--accent-text:#2b0f02}}
 main{display:flex;flex-direction:column}
-.game-hud{display:grid;grid-template-columns:44px 1fr 44px;gap:4px 8px;padding:4px max(8px,env(safe-area-inset-right)) 6px max(8px,env(safe-area-inset-left))}
+.game-hud{display:grid;grid-template-columns:44px 1fr 44px;gap:4px 8px;padding:4px max(8px,var(--edge-r)) 6px max(8px,var(--edge-l))}
 .game-hud p{text-align:center}
 .game-hud .time{font-size:24px;font-weight:800;line-height:1.1;color:var(--accent)}
 .game-hud .goal{font-size:13px;color:var(--muted)}
@@ -47,7 +47,7 @@ main{display:flex;flex-direction:column}
 body:not(.playing) .world>canvas:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 /* Controls: leaning at the left thumb, brake and gas at the right one; held down, several at once */
 .pads{position:absolute;inset-inline:0;bottom:0;display:flex;justify-content:space-between;gap:10px;pointer-events:none;
-  padding:0 max(8px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
+  padding:0 max(8px,var(--edge-r)) max(10px,var(--edge-b)) max(8px,var(--edge-l))}
 .pads[hidden]{display:none}
 .pads>div{display:flex;gap:6px;flex:0 1 210px;min-width:0}
 .pad{pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;
@@ -65,7 +65,7 @@ body:not(.playing) .world>canvas:focus-visible{outline:2px solid var(--accent);o
 .medal.m1{background:#d5dae0;border-color:#69727d}.medal.m2{background:#cf8a4e;border-color:#6e3f16}
 /* Choosing a track fills the whole area; the start button stays at the bottom */
 .game-panel.full{inset:0;margin:0;width:auto;height:auto;max-height:none;border-radius:0;border:0;box-shadow:none;background:var(--bg);
-  align-content:start;padding:10px max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left))}
+  align-content:start;padding:10px max(12px,var(--edge-r)) 0 max(12px,var(--edge-l))}
 .game-panel.full>h2{display:none}
 .pick{grid-template-columns:minmax(0,1fr);align-content:start}
 .info{display:grid;gap:6px;padding:10px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
@@ -79,7 +79,7 @@ body:not(.playing) .world>canvas:focus-visible{outline:2px solid var(--accent);o
 .tracks button[aria-pressed="true"] small{color:inherit}
 .tracks button:disabled{background:var(--surface-2);color:var(--muted);cursor:not-allowed}
 .tracks button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.go{position:sticky;bottom:0;padding:8px 0 max(10px,env(safe-area-inset-bottom));background:var(--bg)}
+.go{position:sticky;bottom:0;padding:8px 0 max(10px,var(--edge-b));background:var(--bg)}
 @container world (min-width:560px){
   .pick{grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-areas:"info list" "go list";grid-template-rows:auto 1fr;column-gap:14px}
   .info{grid-area:info}.tracks{grid-area:list;align-content:start;padding-bottom:10px}.go{grid-area:go;align-self:start}
@@ -92,8 +92,6 @@ body:not(.playing) .world>canvas:focus-visible{outline:2px solid var(--accent);o
 }
 body.choosing .game-hud{display:none}
 body.stage.playing>header{display:none}
-/* While riding the HUD is the top edge of the screen: keep it away from rounded display corners */
-body.stage.playing .game-hud{padding:max(8px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) 6px max(20px,env(safe-area-inset-left))}
 </style>
 </head>
 <body class="stage choosing" data-fullscreen-button>
@@ -264,7 +262,7 @@ body.stage.playing .game-hud{padding:max(8px,env(safe-area-inset-top)) max(20px,
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 9c5dff7c64da</p>
+  <p class="footer-version">Version 83eea77b7f35</p>
   <!-- footer:end -->
 </footer>
 

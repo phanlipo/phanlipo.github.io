@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "qr-code";
-const VERSION = 'c8e363a69d40';
+const VERSION = 'e0673fbf29f3';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",

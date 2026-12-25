@@ -313,6 +313,7 @@ Markup: `<section class="card" data-menu data-icon="settings">` mit `<h2>` – `
 - Kein Emoji in Texten und Beschriftungen (Deutsch, Englisch, geöffnetes Menü), außer in Nutzereingaben und markierten Datensätzen (`data-emoji-content`).
 - Alle `<use>` verweisen auf vorhandene Symbole im Sprite.
 - Kopfleiste bei 375 px mit sichtbarem ↻: Titel nicht abgeschnitten, nichts überlappt oder läuft über.
+- Vollbild-Apps: Texte und Knöpfe liegen hochkant und quer weder unter runden Displayecken noch unter der Kamera (`--edge-*`, AGENTS.md „Rand im Vollbild“).
 - Icon-Knöpfe (`.head-btn`, `.toolbar`, `.btn.icon`): zugänglicher Name, Icon aus dem Sprite, 44 px, Icon passend zum Lexikon.
 - Werkzeugleiste: Wörter sichtbar ab 64 px je Eintrag, sonst nur Icons (Wort bleibt zugänglicher Name).
 - Aktionen zu einem Ergebnis: Kein Behälter außer `.toolbar` hat 2 oder mehr Nebenknöpfe mit Text (`.btn` ohne `.primary` und `.icon`; Icon-Knöpfe je Listeneintrag bleiben `.btn.icon`) mit Ergebnis-Icons (`copy`, `share`, `download`, `printer`, `volume`, `external-link`, `file-export`, `eraser`, `trash`) – geprüft in `tests/ui.spec.mjs` für jede App im Zustand nach dem Laden.

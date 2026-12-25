@@ -37,7 +37,7 @@
 :root.sans{--rd-font:system-ui,-apple-system,'Segoe UI',Roboto,'Noto Sans',sans-serif}
 
 /* ---------- Library ---------- */
-#shelf{max-width:900px;margin-inline:auto;padding:12px;display:grid;gap:12px;align-content:start}
+#shelf{max-width:900px;margin-inline:auto;padding:12px max(12px,var(--edge-r)) 12px max(12px,var(--edge-l));display:grid;gap:12px;align-content:start}
 #shelf[hidden]{display:none}
 #emptyLib .empty-state .ic{color:var(--accent)}
 #emptyLib .row{justify-content:center}
@@ -74,8 +74,8 @@
 body.reading>header{position:fixed;inset-inline:0;inset-block-start:0;z-index:5;transition:transform .2s ease,opacity .2s ease}
 body:not(.reading) .rd-only,body.reading .lib-only{display:none}
 #bookName{font-size:16px}
-#reader{padding-block:calc(64px + env(safe-area-inset-top)) calc(84px + env(safe-area-inset-bottom));
-  padding-inline:max(18px,env(safe-area-inset-left)) max(18px,env(safe-area-inset-right))}
+#reader{padding-block:calc(64px + var(--edge-t)) calc(84px + var(--edge-b));
+  padding-inline:max(18px,var(--edge-l)) max(18px,var(--edge-r))}
 #reader[hidden]{display:none}
 .book-text{font-family:var(--rd-font);font-size:var(--rd-size);line-height:var(--rd-lh);color:var(--text);max-width:36em;margin-inline:auto;
   overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto}
@@ -101,22 +101,22 @@ body:not(.reading) .rd-only,body.reading .lib-only{display:none}
 #endNote{text-align:center;color:var(--muted);margin:24px 0 0}
 /* Pages: CSS columns one screen wide, scrolled sideways by whole pages */
 body.paged.reading>main{overflow:hidden}
-body.paged #reader{height:100%;box-sizing:border-box;padding-block:calc(28px + env(safe-area-inset-top)) calc(36px + env(safe-area-inset-bottom))}
+body.paged #reader{height:100%;box-sizing:border-box;padding-block:calc(28px + var(--edge-t)) calc(36px + var(--edge-b))}
 body.paged #text{height:100%;max-width:none;margin:0;column-width:var(--col-w,320px);column-gap:var(--col-gap,36px);column-fill:auto;overflow:hidden}
 body.paged #text img{max-height:calc(var(--page-h,500px) - 2em);object-fit:contain}
 /* Turning pages: swipes belong to the page (otherwise the browser takes the gesture and cancels it); pinch zoom stays */
 body.paged #reader{touch-action:pinch-zoom}
 body.paged .sec-nav,body.paged #endNote{display:none}
-#pageNo{position:fixed;inset-block-end:calc(8px + env(safe-area-inset-bottom));inset-inline:0;text-align:center;font-size:13px;color:var(--muted);
+#pageNo{position:fixed;inset-block-end:calc(8px + var(--edge-b));inset-inline:0;text-align:center;font-size:13px;color:var(--muted);
   font-variant-numeric:tabular-nums;pointer-events:none;z-index:1}
 body:not(.paged) #pageNo,body:not(.reading) #pageNo{display:none}
 #bar{position:fixed;inset-inline:0;inset-block-end:0;z-index:5;display:flex;align-items:center;gap:6px;background:var(--surface);
-  border-block-start:1px solid var(--border);padding-block:6px max(6px,env(safe-area-inset-bottom));
-  padding-inline:max(6px,env(safe-area-inset-left)) max(6px,env(safe-area-inset-right));transition:transform .2s ease,opacity .2s ease}
+  border-block-start:1px solid var(--border);padding-block:6px max(6px,var(--edge-b));
+  padding-inline:max(6px,var(--edge-l)) max(6px,var(--edge-r));transition:transform .2s ease,opacity .2s ease}
 #bar[hidden]{display:none}
 #bar input[type=range]{flex:1;min-width:0}
 #posLabel{flex:none;min-width:4.2em;text-align:center;font-size:14px;font-variant-numeric:tabular-nums}
-body.edge-gap #bar{padding-block-end:max(28px,env(safe-area-inset-bottom))}
+body.edge-gap #bar{padding-block-end:max(28px,var(--edge-b))}
 body.bars-hidden.reading>header{transform:translateY(-110%);opacity:0;pointer-events:none}
 body.bars-hidden #bar{transform:translateY(110%);opacity:0;pointer-events:none}
 @media (prefers-reduced-motion: reduce){body.reading>header,#bar{transition:none}}
@@ -439,7 +439,7 @@ body.bars-hidden #bar{transform:translateY(110%);opacity:0;pointer-events:none}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version eab1d3126e59</p>
+  <p class="footer-version">Version b33a6fb78706</p>
   <!-- footer:end -->
 </footer>
 
