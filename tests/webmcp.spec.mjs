@@ -2563,6 +2563,8 @@ test.describe('poems tools', () => {
     expect(r.result.poems.map(p => p.id)).toEqual(['knecht-ruprecht', 'vom-christkind', 'advent-rilke', 'weihnachtslied-storm', 'weihnachten-ringelnatz']);   // "Winterwalde", "Tannenwalde", "Wälderduft" too
     expect(r.result.poems[0]).toEqual({ id: 'knecht-ruprecht', title: 'Knecht Ruprecht', author: 'Theodor Storm', language: 'de', categories: ['weihnachten', 'kinder'], favorite: false });
     expect((await call(page, 'poems_list_poems', { category: 'xmas' })).ok).toBe(false);
+    r = await call(page, 'poems_list_poems', { language: 'ru', query: 'sail' });
+    expect(r.result.poems).toEqual([{ id: 'parus', title: 'Парус', title_translated: 'The Sail', author: 'Mikhail Lermontov', language: 'ru', categories: ['natur'], favorite: false }]);
     r = await call(page, 'poems_open_poem', { id: 'wandrers-nachtlied' });
     expect(r.result).toMatchObject({ title: 'Wandrers Nachtlied', years: '1749–1832', excerpt: false });
     expect(r.result.text.split('\n')[0]).toBe('Über allen Gipfeln');

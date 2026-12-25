@@ -17,8 +17,13 @@ test('the collection: unique ids, known categories, public domain authors, no em
   expect(new Set(POEMS.map(p => p.id)).size).toBe(POEMS.length);
   for (const p of POEMS) {
     expect(p.id, p.id).toMatch(/^[a-z0-9-]+$/);
-    expect(['de', 'en'], p.id).toContain(p.lang);
-    expect(p.cats.length, p.id).toBeGreaterThan(0);
+    expect(['de', 'en', 'ru'], p.id).toContain(p.lang);
+    if (p.lang === 'ru') {
+      expect(p.tr.de && p.tr.en && p.authorEn && p.authorOrig, p.id).toBeTruthy();
+      expect(p.title + p.authorOrig + p.text, p.id).not.toMatch(/[a-z]/i);   // no Latin look-alikes
+    }
+    // Russian poems are found by the filter "Russisch" even without an occasion
+    if (p.lang !== 'ru') expect(p.cats.length, p.id).toBeGreaterThan(0);
     for (const c of p.cats) expect(CATS, `${p.id}: ${c}`).toContain(c);
     expect(p.text, p.id).toBe(p.text.trim());
     expect(p.text, p.id).not.toMatch(/\n\s*\n\s*\n|[ \t]\n/);
@@ -259,6 +264,46 @@ test('English poems use the English voice; speed and voice come from the shared 
   ]);
   // one setting for every app that reads aloud
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tools.speech.v1')))).toEqual({ de: 'anna', en: 'daniel', rate: 0.7 });
+});
+
+test('Russian poems: filter, translated title, search in both scripts, Russian device voice', async ({ page }) => {
+  await mockSpeech(page);
+  await page.addInitScript(() => { const v = speechSynthesis.getVoices(); v.push({ name: 'Milena', lang: 'ru-RU', voiceURI: 'milena', localService: true, default: false }); });
+  await page.setViewportSize({ width: 375, height: 740 });
+  await page.goto(URL_);
+  const rows = page.locator('#list .open');
+  await page.click('#cats [data-cat="russisch"]');
+  await expect(rows).toHaveCount(POEMS.filter(p => p.lang === 'ru').length);
+  await expect(page.locator('#list .open[data-id="parus"]')).toContainText('Das Segel · Michail Lermontow');
+  await expect(page.locator('#list .open[data-id="parus"] .lang')).toHaveText('RU');
+  for (const q of ['das segel', 'lermontov sail', 'парус одинокий']) {
+    await page.fill('#q', q);
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toHaveAttribute('data-id', 'parus');
+  }
+  await rows.first().click();
+  await expect(page.locator('#pTr')).toHaveText('Das Segel');
+  await expect(page.locator('#pText')).toHaveAttribute('lang', 'ru');
+  await page.click('#btnRead');
+  await page.evaluate(() => window.__endLine());
+  await expect.poll(() => page.evaluate(() => window.__spoken.map(s => [s.text, s.lang, s.voice]))).toEqual([['Парус', 'ru-RU', 'Milena'], ['Михаил Лермонтов', 'ru-RU', 'Milena']]);
+  // English: names in English spelling
+  await page.click('#btnRead');
+  await switchLang(page, 'en');
+  await expect(page.locator('#pTr')).toHaveText('The Sail');
+  await expect(page.locator('#btnAuthor')).toHaveText('Mikhail Lermontov');
+});
+
+test('a Russian poem without a Russian voice: the button is off and says why, German poems still work', async ({ page }) => {
+  await mockSpeech(page);
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await page.goto(URL_);
+  await page.click('#list .open[data-id="parus"]');
+  await expect(page.locator('#btnRead')).toBeDisabled();
+  await expect(page.locator('#speechStatus')).toContainText('fehlt eine russische Stimme');
+  await page.click('#list .open[data-id="ameisen"]');
+  await expect(page.locator('#btnRead')).toBeEnabled();
+  await expect(page.locator('#speechStatus')).toHaveText('');
 });
 
 test('without speech synthesis the button is off and says why', async ({ page }) => {
