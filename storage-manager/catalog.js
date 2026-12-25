@@ -506,6 +506,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "brewery",
+   "title": "Hobbybrauerei",
+   "titleEn": "Home Brewery",
+   "color": "#8a5a00",
+   "storage": [
+    "brewery."
+   ]
+  },
+  {
    "id": "iptv-player",
    "title": "IPTV-Player",
    "titleEn": "IPTV Player",

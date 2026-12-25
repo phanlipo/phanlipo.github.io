@@ -1,0 +1,30 @@
+# Hobbybrauerei – Aufbau
+
+Aufbauspiel mit echten Wartezeiten: Leergut sammeln, brauen, verkaufen, ausbauen, Wettbewerbe. Einzelspieler, ohne Server; die Konkurrenz spielt der Computer. (`.md` wird nicht veröffentlicht.)
+
+```
+index.html                    Kopf, Hilfe, Menü; startet TycoonUI mit dem Thema
+theme.js                      window.BreweryTheme: alles rund ums Bier (Waren, Rezept, Sorten, Zahlen, Texte, Bild)
+../assets/shared/tycoon.js    window.Tycoon: Regeln ohne DOM und ohne Thema (Zeit, Qualität, Markt, Ausbau, Wettbewerb)
+../assets/shared/tycoon-ui.js window.TycoonUI: Übersicht und fünf Bereiche, Speichern, WebMCP – für jedes Thema
+```
+
+## Neues Spiel mit anderem Thema
+
+1. App wie in `AGENTS.md` „Neue App“ anlegen, `index.html` von hier übernehmen (Meta-Angaben, Farbe, Hilfe anpassen; `tool:webmcp` bleibt gleich).
+2. `theme.js` kopieren und füllen. Felder: Kopf von `tycoon.js` (Regeln) und `tycoon-ui.js` (Wörter, Icons, Bild). `scene` darf fehlen, Wörter ohne Eintrag in `text` kommen aus `TEXT` in `tycoon-ui.js`. Die Sätze der Jury (`ty.wishHigh.<param>`, `ty.wishLow.<param>`) sind Pflicht.
+3. In `index.html`: eigene Texte der Seite mit `Tools.i18n`, dann `TycoonUI.start({ theme, storage: '<app>' })`.
+
+Anzahl von Waren, Runden, Rezeptwerten, Sorten, Weiterbildungen, Stufen, Konkurrenten und Zielen ist frei. `tests/tycoon.spec.mjs` spielt Regeln und Oberfläche mit einem Flohmarkt-Thema ohne ein Wort Bier. Braucht ein Thema eine neue Regel, kommt sie als weiteres Feld in `tycoon.js`, nicht als Sonderfall für eine App.
+
+## Regeln in Kürze
+
+- **Zeit:** gerechnet wird beim Öffnen und jede Sekunde aus der Uhr (`sync`). Wegbleiben schadet nie. Uhr zurückgestellt: Laufendes behält seine Restzeit.
+- **Qualität:** 100 minus Abweichung vom Ideal je Rezeptwert (in Toleranzen, `taste`), minus etwas Pech, plus Weiterbildung und Reife (höchstens 5). Die Verkostung nennt Abweichungen ab 0,6 Toleranzen, ab 2 „deutlich“.
+- **Markt:** Preise hängen vom Tag und Spielstand ab (`hash`), Neuladen ändert nichts. Jede verkaufte Einheit drückt den Preis; Halbwertszeit 2 Stunden. Auf gesättigtem Markt gibt es auch weniger Ruf.
+- **Zufall** steht im Spielstand (`rng`), Neuladen würfelt nicht neu.
+- **Wettbewerb:** einer am Tag, drei Tage bekannt; die Jury wünscht einen Wert um zwei Toleranzen verschoben und wertet ihn doppelt.
+
+Gespeichert: `brewery.game.v1` (Spielstand) und `brewery.view.v1` (offener Bereich, eingestellte Rezepte). Kennungen in `theme.js` (`wheat`, `craft` …) stehen im Spielstand und dürfen nicht umbenannt werden; Unbekanntes lässt `restore` weg.
+
+Tempo mit einem einfachen Bot nachgeprüft: Bei stündlichem Spielen ist die Garage nach gut 2 Tagen, das Brauhaus nach 5–6 Tagen erreicht, bei drei Besuchen am Tag nach etwa 5 bzw. 15 Tagen.
