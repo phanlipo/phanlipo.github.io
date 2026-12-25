@@ -128,6 +128,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "bowling",
+   "title": "Bowling & Kegeln",
+   "titleEn": "Bowling & Ninepins",
+   "color": "#8c2f39",
+   "storage": [
+    "bowling."
+   ]
+  },
+  {
    "id": "brew-calculator",
    "title": "Brau-Rechner",
    "titleEn": "Brewing Calculator",
