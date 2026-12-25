@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "dice-coin";
-const VERSION = 'fd5b1e38753c';
+const VERSION = '874bb57ff0c5';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",

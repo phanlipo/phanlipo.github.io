@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "face-timelapse";
-const VERSION = '8c33b4583b70';
+const VERSION = 'd67b99ad9c86';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",

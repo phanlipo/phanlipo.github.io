@@ -37,8 +37,8 @@ export const test = base.extend({
         if (window.STORAGE_CATALOG) prefixes.push(...window.STORAGE_CATALOG.apps.flatMap(a => a.storage));
         // Profile & Konto (profiles) deletes a profile with its data in every app with profiles
         if (window.PROFILE_APPS) prefixes.push(...window.PROFILE_APPS.flatMap(a => a.storage || []));
-        // Shared by all apps on purpose (language, appearance, view, recently used, favourites, speech output, local profiles and the account for shared profiles, see AGENTS.md) – not part of any app's backup
-        const shared = ['tools.lang.v1', 'tools.theme.v1', 'tools.layout.v1', 'tools.recent.v1', 'tools.favorites.v1', 'tools.home-view.v1', 'tools.speech.v1', 'tools.profiles.v1', 'tools.account.v1'];
+        // Shared by all apps on purpose (language, appearance, view, recently used, favourites, favourite songs, speech output, local profiles and the account for shared profiles, see AGENTS.md) – not part of any app's backup
+        const shared = ['tools.lang.v1', 'tools.theme.v1', 'tools.layout.v1', 'tools.recent.v1', 'tools.favorites.v1', 'tools.song-favorites.v1', 'tools.home-view.v1', 'tools.speech.v1', 'tools.profiles.v1', 'tools.account.v1'];
         return Object.keys(localStorage).filter(k => !shared.includes(k) && !prefixes.some(p => k.startsWith(p)));
       }).catch(() => []);
       problems.push(...undeclared.map(k => `undeclared localStorage key: ${k}`));
