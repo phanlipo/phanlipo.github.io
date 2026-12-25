@@ -225,6 +225,7 @@ test('a shared video of the playlist starts with that part – before and after 
   expect(new URL(seen.embed[0]).pathname).toBe(`/embed/${VIDEOS[1].id}`);
   await expect(part(page, 2)).toHaveClass(/current/);
   await advance(frame, 40);
+  await expect(page.locator('#tPos')).toHaveText('0:40');   // the page has got all messages before it is left
   // Known: shared part 3 → starts there; part 2 again later → continues at 0:40
   await page.goto(`/playlist-player/?url=${encodeURIComponent(`https://m.youtube.com/watch?v=${VIDEOS[2].id}&list=${LIST}&index=3`)}`);
   await playerFrame(page);
