@@ -22,7 +22,7 @@
 <meta name="tool:share-target" content="image/*, .jpg, .jpeg, .png, .webp, .gif, .heic, .heif">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-emO/GdUR4ThIG5FIG5H8Affd4fNrHTtdvqqfDj7hMUQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-nhjo6Y2gCItvUWoe1wfqlDIm5apmYw2C2sACD0X/6U8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -202,7 +202,7 @@ main{display:flex;flex-direction:column}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version af5b845f0b5b</p>
+  <p class="footer-version">Version d5cf019a1ce0</p>
   <!-- footer:end -->
 </footer>
 
@@ -482,7 +482,7 @@ function savePicture(){
   let ok=png.length<=PNG_MAX&&put(png),as='png';
   if(!ok){ok=put(paper.toDataURL('image/jpeg',0.92));as='jpeg';}
   if(ok&&as!==savedAs){savedAs=as;Tools.diag.log('picture saved as',as);}
-  if(!ok&&!saveFailed){saveFailed=true;Tools.toast(t('saveFail'),4000);Tools.diag.log('save failed',{w:W,h:H});}
+  if(!ok&&!saveFailed){saveFailed=true;Tools.notSaved(t('saveFail'));Tools.diag.log('save failed',{w:W,h:H});}
   if(ok)saveFailed=false;
 }
 // Save right away when the app goes to the background
@@ -521,7 +521,7 @@ async function insertImage(f,{ask=true}={}){
     Tools.diag.log('picture inserted',{w:iw,h:ih,type:f.type||'?',heic,bytes:f.size});
   }catch(e){
     Tools.diag.log('insert failed',{type:f.type||'?',heic,bytes:f.size},e);
-    Tools.toast(t(heic?'img.heicFail':'img.fail'),heic?7000:4000);
+    Tools.toast(t(heic?'img.heicFail':'img.fail'));
   }finally{
     if(im){if(im.src.close)im.src.close();if(im.url)URL.revokeObjectURL(im.url);}
     inserting=false;

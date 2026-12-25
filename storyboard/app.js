@@ -141,7 +141,7 @@ async function use(dText, bText, parsed, { keepSlide = false } = {}) {
   designText = dText; boardText = bText;
   design = parsed.design; board = parsed.board;
   const okD = Tools.save(K.design, designText), okB = Tools.save(K.board, boardText);
-  if (!okD || !okB) { Tools.toast(t('tooBig')); log('storage full', { design: designText.length, board: boardText.length }); }
+  if (!okD || !okB) { Tools.notSaved(t('tooBig')); log('storage full', { design: designText.length, board: boardText.length }); }
   idx = keepSlide ? Math.min(idx, board.slides.length - 1) : 0;
   settings.slide = idx; saveSettings();
   await decodeImages();

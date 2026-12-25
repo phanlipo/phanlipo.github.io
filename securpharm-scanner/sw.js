@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "securpharm-scanner";
-const VERSION = '51edbece3b4c';
+const VERSION = '946c85c44013';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",

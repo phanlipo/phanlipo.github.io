@@ -22,7 +22,7 @@
 <meta name="tool:storage" content="business-card.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-Xw0FgQXAo5I03hdHdoUGqUO33VL1BD9nYEAgkfqIjmE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-DmiM8NOwpy14aQxkZZQzYkZXVamSWV9aw3ztv16Mpyc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -34,7 +34,7 @@
 :root{--accent:#0f766e;--accent-text:#ffffff}
 @media (prefers-color-scheme: dark){:root{--accent:#5eead4;--accent-text:#042f2e}}
 main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
-@media (min-height:700px){.preview{position:sticky;top:0;z-index:5;box-shadow:0 4px 12px rgba(0,0,0,.12)}}
+@media (min-height:700px){.preview{position:sticky;top:var(--msg-h,0px);z-index:5;box-shadow:0 4px 12px rgba(0,0,0,.12)}}
 @media (min-width:900px){
   main{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}
   .preview{grid-row:span 4;position:sticky;top:12px}
@@ -460,7 +460,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 132361af9728</p>
+  <p class="footer-version">Version 5d01232f5f0a</p>
   <!-- footer:end -->
 </footer>
 
@@ -711,7 +711,7 @@ async function addPicture(file){
   const id='img-'+uid();
   imgs.set(id,c);
   const kept=blob&&await Tools.keep.put(id,blob);
-  if(!kept&&!keepWarned){keepWarned=true;Tools.toast(t('img.notKept'));}
+  if(!kept&&!keepWarned){keepWarned=true;Tools.notSaved(t('img.notKept'));}
   Tools.diag.log('picture added',{w0,h0,w,h,type:file.type||'?',bytes:file.size,stored:blob?blob.size:0,kept:!!kept});
   setStatus('');
   return {id,w,h};

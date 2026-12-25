@@ -341,7 +341,7 @@ progress::-moz-progress-bar{background:var(--accent);border-radius:4px}
 .tool-overview h2{font-size:14px;color:var(--muted);margin:8px 2px 4px;font-weight:600}
 .tool-overview .tiles>button{min-height:84px;font-size:13px;font-weight:600;box-shadow:var(--shadow);hyphens:auto;overflow-wrap:anywhere}
 .tool-overview .tiles>button:hover{border-color:var(--accent)}
-.tabbar{position:sticky;inset-block-start:0;z-index:10;display:flex;align-items:stretch;min-width:0;background:var(--bg);border-block-end:1px solid var(--border);margin:-12px -12px 0;padding:4px 4px 0}
+.tabbar{position:sticky;inset-block-start:var(--msg-h,0px);z-index:10;display:flex;align-items:stretch;min-width:0;background:var(--bg);border-block-end:1px solid var(--border);margin:-12px -12px 0;padding:4px 4px 0}
 .tabbar>.back{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:none;min-width:60px;min-height:54px;padding:0 6px;border:0;border-inline-end:1px solid var(--border);background:none;color:var(--text);font:inherit;font-size:12px;cursor:pointer}
 .tabbar .tabs{position:relative;display:flex;gap:2px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;scroll-behavior:smooth}
 .tabbar .tabs::-webkit-scrollbar{display:none}
@@ -388,13 +388,33 @@ details.sub>summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;
 .badge.err{color:var(--err);border-color:var(--err)}
 .kbd,code{font-family:var(--mono);background:var(--surface-2);border:1px solid var(--border);border-radius:4px;padding-inline:4px;font-size:.85em}
 
-/* ---------- Toast (created by Tools.toast) ---------- */
-.toast{position:fixed;inset-block-end:20px;inset-inline-start:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding-block:8px;padding-inline:16px;border-radius:999px;opacity:0;transition:opacity .2s;pointer-events:none;font-size:14px;z-index:20;max-width:calc(100% - 32px);text-align:center}
-.toast.show{opacity:1}
-.toast.has-action{display:flex;width:max-content;align-items:center;gap:4px;padding-block:4px;padding-inline:16px 4px;border-radius:12px;text-align:start}
+/* ---------- Notes: short toast and message card (Tools.toast, Tools.undo, Tools.message; UI-KONZEPT.md 4d) ---------- */
+.toast:not(.message){position:fixed;inset-block-end:max(20px,var(--edge-b));inset-inline-start:50%;transform:translateX(-50%);width:max-content;max-width:min(480px,calc(100% - 24px));background:var(--text);color:var(--bg);padding-block:8px;padding-inline:16px;border-radius:12px;opacity:0;transition:opacity .2s;pointer-events:none;font-size:14px;z-index:20;text-align:center;overflow-wrap:anywhere}
+.toast:not(.message).show{opacity:1}
+.toast.has-action{display:flex;align-items:center;gap:4px;padding-block:4px;padding-inline:16px 4px;text-align:start}
 .toast.has-action.show{pointer-events:auto}
-.toast-action{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding-inline:10px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap}
+.toast-action{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding-inline:10px;border:0;border-radius:8px;background:none;color:inherit;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap}
 .toast-action:hover,.toast-action:focus-visible{background:color-mix(in srgb,var(--bg) 18%,transparent);outline:0}
+/* The card has its own room below the header (or the head of a dialog) and moves the page down; on a scrolled page it
+   sticks to the top. .over: no room there (full screen of one element, running game) and too important to wait. */
+.message-slot{flex:none;position:sticky;inset-block-start:0;z-index:15;box-sizing:border-box;width:100%;overflow:hidden;
+  padding-block:8px;padding-inline:max(12px,var(--edge-l)) max(12px,var(--edge-r));background:var(--bg)}
+.message-slot.over{position:fixed;inset-inline:0;padding-block-start:max(8px,var(--edge-t));background:none;z-index:30}
+.message{--k:var(--accent);display:grid;grid-template-columns:auto minmax(0,1fr) 44px;gap:0 12px;align-items:start;box-sizing:border-box;max-width:480px;max-height:45vh;max-height:45dvh;margin-inline:auto;overflow-y:auto;
+  padding-block:10px;padding-inline:12px 2px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-inline-start:5px solid var(--k);border-radius:12px;box-shadow:var(--shadow);
+  font-size:14px;text-align:start;touch-action:pan-y;user-select:none;-webkit-user-select:none;transition:transform .16s ease,opacity .16s ease}
+.message.warn{--k:var(--warn)}.message.err{--k:var(--err)}.message.ok{--k:var(--ok)}
+.message>.ic{width:24px;height:24px;color:var(--k)}
+.message>div{padding-block:1px;overflow-wrap:anywhere}
+.message b{display:block;font-size:16px;line-height:1.4}
+.message p{margin:0;white-space:pre-line}
+.message b+p{margin-block-start:2px;color:var(--muted)}
+.message-action{margin-block-start:8px;min-height:44px}
+.message-x{margin-block:-10px;color:var(--muted)}
+/* Fields that get the focus end up below the card – but focusing its own buttons must not scroll the page */
+html{scroll-padding-block-start:var(--msg-h,0px)}
+.message-slot *{scroll-margin-block-start:calc(-1*var(--msg-h,0px))}
+@media print{.toast,.message-slot{display:none!important}}
 
 /* ---------- Dialog (UI-KONZEPT.md) ----------
    Questions come from Tools.confirm / Tools.prompt. Own dialogs (a form, a picture, a password) use the same frame:

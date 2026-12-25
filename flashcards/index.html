@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="flashcards.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-/HTZ59qMcA7yg9XaJKd9p2uh7lVtgFAW2rt68Ew55B8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PkqQaZ02H+uLRZLseNWv85HwyGUw8Wy/ChpyEqBL6wM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -289,7 +289,7 @@ main{max-width:760px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 591ad88319bc</p>
+  <p class="footer-version">Version aee1fed6df4d</p>
   <!-- footer:end -->
 </footer>
 
@@ -309,7 +309,7 @@ Tools.i18n({
     resetQ:'Lernstand aller {n} Karten in „{name}“ zurücksetzen? Alle Karten gelten dann wieder als neu.',resetDone:'Lernstand zurückgesetzt',
     imported:'{decks} Stapel, {cards} Karten geladen',importedSkip:'{decks} Stapel, {cards} Karten geladen ({skip} schon vorhanden)',
     importErr:'Die Datei ist keine passende JSON-Datei mit Karteikarten.',importBig:'Die Datei ist zu groß (höchstens 5 MB).',
-    importLimit:'Nicht alles geladen: höchstens 100 Stapel und 5000 Karten je Stapel.',storeFull:'Speicher voll – nicht gespeichert. Bitte Stapel als JSON sichern und alte löschen.',
+    importLimit:'Nicht alles geladen: höchstens 100 Stapel und 5000 Karten je Stapel.',storeFull:'Der Speicher im Browser ist voll. Bitte Stapel als JSON sichern und alte löschen.',
     exampleName:'Beispiel: Hauptstädte',
     'mcp.add':'Karten eingetragen','mcp.list':'Stapel gelesen','mcp.get':'Karten gelesen'},
   en:{title:'Flashcards',sub:'Learning with the learning box.',setupH:'Create your first deck',deckName:'Name of the deck',deckNamePh:'e.g. French vocabulary',
@@ -332,7 +332,7 @@ Tools.i18n({
     resetQ:'Reset the progress of all {n} cards in “{name}”? All cards then count as new again.',resetDone:'Progress reset',
     imported:'Loaded {decks} decks, {cards} cards',importedSkip:'Loaded {decks} decks, {cards} cards ({skip} already there)',
     importErr:'The file is not a suitable JSON file with flashcards.',importBig:'The file is too large (at most 5 MB).',
-    importLimit:'Not everything loaded: at most 100 decks and 5000 cards per deck.',storeFull:'Storage full – not saved. Please save decks as JSON and delete old ones.',
+    importLimit:'Not everything loaded: at most 100 decks and 5000 cards per deck.',storeFull:'The browser storage is full. Please save decks as JSON and delete old ones.',
     exampleName:'Example: capitals',
     'mcp.add':'cards added','mcp.list':'decks read','mcp.get':'cards read'}
 });
@@ -372,7 +372,7 @@ function cleanStore(s){
 const store=cleanStore(Tools.load(LS_DECKS,{decks:[]}));
 const set=Object.assign({current:null,dir:'front',shuffle:true,repeat:true},Tools.load(LS_SET,{}));
 if(!['front','back','mixed'].includes(set.dir))set.dir='front';
-function save(){ if(!Tools.save(LS_DECKS,store)){Tools.toast(t('storeFull'),4000);Tools.diag.log('save failed (quota?)');return false;} return true; }
+function save(){ if(!Tools.save(LS_DECKS,store)){Tools.notSaved(t('storeFull'));Tools.diag.log('save failed (quota?)');return false;} return true; }
 const saveSet=()=>Tools.save(LS_SET,set);
 
 const deck=()=>store.decks.find(d=>d.id===set.current)||store.decks[0]||null;
@@ -521,13 +521,13 @@ $('setupForm').addEventListener('submit',e=>{
 $('btnNewDeck').addEventListener('click',async()=>{
   const v=await Tools.prompt(t('newDeckQ'),{value:''}); if(v==null)return;
   const name=str(v,MAX_NAME), err=checkName(name);
-  if(err){Tools.toast(t(err),3000);return;}
+  if(err){Tools.toast(t(err));return;}
   mode='deck'; shown=PAGE; $('search').value=''; newDeck(name); renderAll(); Tools.menu.close(); $('addFront').focus();
 });
 async function renameDeck(x){
   const v=await Tools.prompt(t('renameQ',{name:x.name}),{value:x.name}); if(v==null)return;
   const name=str(v,MAX_NAME), err=checkName(name,x);
-  if(err){Tools.toast(t(err),3000);return;}
+  if(err){Tools.toast(t(err));return;}
   x.name=name; save(); renderAll();
 }
 function deleteDeck(x){
@@ -718,7 +718,7 @@ function importData(j,fallbackName){
 async function importFile(f){
   if(!f)return;
   Tools.diag.log('import',{size:f.size,type:f.type});
-  if(f.size>MAX_FILE){Tools.toast(t('importBig'),4000);return;}
+  if(f.size>MAX_FILE){Tools.toast(t('importBig'));return;}
   const backup=JSON.stringify(store);
   try{
     const j=JSON.parse(await f.text());
@@ -730,7 +730,7 @@ async function importFile(f){
     Tools.diag.log('imported',r);
   }catch(e){
     Object.assign(store,JSON.parse(backup));
-    Tools.toast(t('importErr'),4000); Tools.diag.log('import failed',e);
+    Tools.toast(t('importErr')); Tools.diag.log('import failed',e);
   }
 }
 for(const inp of document.querySelectorAll('.js-import'))inp.addEventListener('change',()=>{ const f=inp.files[0]; inp.value=''; importFile(f); });

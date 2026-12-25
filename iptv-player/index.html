@@ -26,7 +26,7 @@
 <meta name="referrer" content="no-referrer">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-1KKDA9mW8Dde7zdJrnlRmn8tfx4rDFHcLuDGz+WUW9g='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream: https:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-b29IR8uFpaoMQbdNjUNt0rgoKdOTaF1c7vb0VrSa2oM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream: https:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -302,7 +302,7 @@ main>*{min-width:0}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 4ce2809a2c40</p>
+  <p class="footer-version">Version 7f86632942ac</p>
   <!-- footer:end -->
 </footer>
 
@@ -527,7 +527,7 @@ async function openFile(f){
   }catch(x){
     Tools.diag.log('file failed',{code:x.code||x.name});
     err.textContent=errText(x);
-    if(!err.getClientRects().length)Tools.toast(err.textContent,4000);   // dropped while the form is closed in the menu
+    if(!err.getClientRects().length)Tools.toast(err.textContent);   // dropped while the form is closed in the menu
   }
 }
 $('fileIn').addEventListener('change',()=>{ const f=$('fileIn').files[0]; $('fileIn').value=''; openFile(f); });

@@ -188,7 +188,8 @@ Neue gemeinsame Klassen, damit Apps keine eigenen Varianten mehr bauen müssen. 
 | **Gesperrt** | `.btn:disabled` grau statt blasser Akzent, dazu `.notice.info` mit Grund | Leitlinie 8 |
 | **Ankreuzfeld** `.check` | `<label class="check"><input type="checkbox"><span>Töne an<small>Erklärung</small></span></label>` | Kasten (22 px) links, Text rechts, Zeile 44 px; Erklärung als `<small>` darunter. Mehrere untereinander in `.checks`. Gilt auch für Radios mit Erklärung (Format-, Modellwahl); 2–4 kurze Optionen ohne Erklärung bleiben `.seg`. Test: jedes Ankreuzfeld steckt in `label.check` (oder `.seg`/`.chips`/`.tiles`) |
 | **Rückfrage** `Tools.confirm` / `Tools.prompt` | `if (!await Tools.confirm(t('delQ'), { action: 'delete' })) return;` | statt `confirm()`/`prompt()` des Browsers: Dialog im Stil der App (Blatt von unten auf dem Handy, kleines Fenster ab 641 px). `action` benennt den Knopf: `ok`, `delete`, `reset`, `leave` (rot), `replace`, `load`, `download`; `ok`/`cancel` für eigene Wörter. Kein `confirm()`/`prompt()` mehr im Code |
-| **Rückgängig** `Tools.undo(text, fn)` | Hinweis unten mit Knopf „Rückgängig“ (6 s) | **Einen einzelnen Eintrag** (Zettel, Datei, Skript, Vorlage, Datenpunkt) sofort löschen und Rückgängig anbieten statt nachzufragen. Rückfrage bleibt für Löschen von vielem (Verlauf leeren, alles zurücksetzen), für Downloads und für Verlassen einer Mehrspieler-Runde. `Tools.toast(text, { action: { label, icon, run } })` für andere Aktionen |
+| **Meldung** `Tools.toast` / `Tools.message` / `Tools.notSaved` | `Tools.toast(t('copied'))` · `Tools.message({ kind: 'err', title, text, action })` | kurz und flüchtig oder als große Karte zum Wegwischen, siehe **4d** |
+| **Rückgängig** `Tools.undo(text, fn)` | kurzer Toast mit Knopf „Rückgängig“ (mindestens 6 s, siehe 4d) | **Einen einzelnen Eintrag** (Zettel, Datei, Skript, Vorlage, Datenpunkt) sofort löschen und Rückgängig anbieten statt nachzufragen. Rückfrage bleibt für Löschen von vielem (Verlauf leeren, alles zurücksetzen), für Downloads und für Verlassen einer Mehrspieler-Runde. `Tools.toast(text, { action: { label, icon, run } })` für andere Aktionen |
 | **Dialog** `dialog.dialog` | `.dialog-head` (Titel + ✕ mit `data-close`), `.dialog-body`, `.dialog-actions` | eigene Dialoge (Formular, Passwort, Bild, Anleitung) im selben Rahmen wie die Rückfrage: Blatt von unten auf dem Handy, Fenster ab 641 px, `.wide` bis 900 px, `.full` ganzer Bildschirm. `[data-close]` und Tippen auf den Hintergrund schließen (`data-keep` verhindert Letzteres). Hauptaktion rechts, Gefährliches `.danger` ganz links |
 | **Liste zum Verwalten** `.list-rows` | `<ul class="list-rows"><li><button class="open"><span class="name">…</span><span class="meta">…</span></button><button class="btn icon">trash</button></li></ul>` | gespeicherte Dinge (Dateien, Skripte, Zettel, Verlauf, Personen): eine Zeile je Eintrag, getrennt durch Linien, `.open` öffnet, `.name` mit … gekürzt (`.wrap` bricht um), `.meta` als kleine zweite Zeile, `li.current` fett; `.boxed` für Zeilen mit eigenem Kasten (Personen, Dateien eines Auftrags); `li.muted` für „Noch keine …“ |
 | **Schieberegler** `input[type=range]` | `<div class="form-field range"><label for="v">Lautstärke <output>80 %</output></label><input type="range" id="v"></div>` | jeder Regler volle Breite, 44 px zum Greifen, Akzentfarbe direkt aus `base.css`; Wert rechts neben der Beschriftung (Ziffern gleich breit). In einer `.row` nimmt der Regler den freien Platz |
@@ -239,6 +240,48 @@ Die Apps werden für das Handy entworfen (375 px). Auf breiteren Bildschirmen ge
 5. **Maus und Tastatur:** Icon-Knöpfe haben `title` (Hinweis beim Darüberfahren), Hover-Farben kommen aus `base.css`. Tastenkürzel (z. B. Strg+B, Escape schließt „Mehr“) sind willkommen, aber nie der einzige Weg zu einer Funktion. Rückgängig/Wiederholen immer über `Tools.undoKeys({ undo, redo })` (Strg/⌘+Z, Strg/⌘+Umschalt+Z, Strg+Y).
 6. **Ansicht wählbar (Auto / Mobil / Desktop):** im Block „Allgemein“ des Menüs neben Sprache und Darstellung, für alle Apps gemeinsam (`tools.layout.v1`). *Mobil* zeigt auf breiten Fenstern die Handy-Ansicht als 430 px breite Spalte in der Mitte: `common.js` schreibt Breiten- und Ausrichtungs-Bedingungen der `@media`-Regeln auf Handy-Werte um (zusammen mit der Darstellung), rechnet `vw` in px der Spalte um, und `matchMedia`/`innerWidth` antworten für die Spalte; Menü und Dialoge bleiben in der Spalte, Bühnen-Apps behalten ihre festen Leisten darin. *Desktop* setzt auf schmalen Geräten den Viewport auf 1100 px mit passendem Zoom (wie „Desktop-Website“ im Browser). Ein Wechsel, der auf dem Gerät etwas ändert, öffnet die Seite neu; sonst bleibt alles, wie es ist. Apps brauchen dafür nichts – außer die Breite nie über `screen.width` oder `document.documentElement.clientWidth` abzufragen.
 7. **Getestet** wird mit 375 px (Handy, Standard der Prüfungen), allgemein bei 768 und 1280 px (`tests/ui.spec.mjs`: kein seitliches Scrollen, kompakte Leisten) und, wo sich das Verhalten mit der Breite ändert, zusätzlich mit 768 px und 1280 px (Beispiel `tests/markdown-editor.spec.mjs`).
+
+---
+
+## 4d. Meldungen: kurzer Toast oder große Nachricht
+
+**Darf man es verpassen? Dann kurz. Sonst Nachricht.** Beide Formen kommen fertig aus `common.js`; Aussehen, Ort, Dauer und Schließen regeln Apps nie selbst.
+
+| | **Kurz** `Tools.toast(text)`, `Tools.undo(text, fn)` | **Nachricht** `Tools.message({ title, text, kind, icon, action, urgent, key })` |
+|---|---|---|
+| Zweck | bestätigt, was man gerade getan hat („Text kopiert“) | sagt etwas, das man lesen soll („Nicht gespeichert“, „Dein Team hat gearbeitet“) |
+| Text | ein Satz, **höchstens 40 Zeichen** in jeder Sprache | Überschrift bis 40, Text bis etwa 140 Zeichen, höchstens ein Knopf |
+| Ort | unten, über Leisten und Knöpfen, lässt Tippen durch | **oben unter der Kopfleiste mit eigenem Platz:** schiebt den Inhalt nach unten und verdeckt nichts |
+| Verschwindet | von allein, Dauer nach Textlänge (mindestens 2,5 s, mit Knopf 6 s) | erst mit ✕, Wischen zur Seite oder ihrem Knopf |
+
+**Was wohin gehört**
+
+| Fall | Baustein |
+|---|---|
+| Das Ergebnis ist ohnehin zu sehen (Liste ändert sich, Punkte steigen) | keine Meldung |
+| Bestätigung, deren Ergebnis man nicht sieht | `Tools.toast` |
+| Einzelner Eintrag gelöscht | `Tools.undo` |
+| Daten ließen sich nicht speichern | **immer** `Tools.notSaved(text)`: Überschrift „Nicht gespeichert“, der Text sagt Folge und Abhilfe |
+| Etwas anderes ging schief und hat keinen festen Platz auf der Seite | `Tools.message({ kind: 'err', … })`, wenn möglich mit Knopf zur Lösung |
+| Zusammenfassung nach Abwesenheit, etwas Langes ist fertig | `Tools.message({ kind: 'info' oder 'ok', … })` |
+| Einschränkung, die weiter gilt | `.notice.warn` an der Stelle |
+| Eingabe fehlt oder ist falsch | `.form-error` am Feld |
+| Entscheidung nötig, vorher geht es nicht weiter | `Tools.confirm` |
+
+**Was die Bausteine von selbst tun**
+
+- **Eine Karte zur Zeit**, Fehler zuerst, die übrigen warten. Gleicher `key` (sonst gleicher Text) erscheint nicht doppelt. `Tools.message` liefert `{ close }`, um eine Meldung zu entfernen, wenn das Problem behoben ist.
+- **Keine Fehltipper:** Karten kommen und gehen nicht, solange ein Finger auf dem Bildschirm ist oder jemand schreibt.
+- **Gescrollte Seite:** Die Karte bleibt oben haften, der Inhalt rückt um genau ihre Höhe. Eigene Leisten mit `position: sticky` am oberen Rand nehmen `top: var(--msg-h, 0px)`.
+- **Bühnen-Apps:** Die Fläche wird kleiner wie beim Drehen des Geräts (`resize`); Zeichnungen und Spielstände müssen das aushalten.
+- **Kopfleiste ausgeblendet** (laufendes Spiel mit `body.playing`, Lesen): Nachrichten warten, bis sie wieder da ist. Nur `urgent` (drohender Datenverlust, `Tools.notSaved`) erscheint sofort.
+- **Vollbild:** Den Hinweis, wie man es verlässt, zeigt der Browser; Apps fügen keinen eigenen hinzu. Nachrichten warten danach 5 s, kurze Toasts stehen entsprechend länger. Im Vollbild eines einzelnen Elements erscheinen Meldungen in diesem Element.
+- **Dialog oder Menü offen:** Meldungen erscheinen darin, eine Karte wandert beim Schließen zurück auf die Seite.
+- **Wischen** beginnt nicht in den äußeren 24 px (Zurück-Geste); ✕ und Escape gehen immer. Der Fokus bleibt, wo er ist.
+- **„Rückgängig“ bleibt stehen**, auch wenn danach ein einfacher Toast kommt.
+- **Übergang:** Ein Toast über 40 Zeichen wird von selbst zur Karte und verschwindet nach der Lesezeit (6 bis 12 s). Das gilt nur für alte Texte.
+
+**Geprüft:** Verhalten in `tests/message.spec.mjs`; für jede App, dass eine Nachricht kein Bedienelement unerreichbar macht (`tests/ui.spec.mjs`); Textlänge und keine eigene Dauer in `tests/build.spec.mjs`. Die Liste `LONG_TOASTS` dort zählt alte Texte je App und darf nur kürzer werden.
 
 ---
 

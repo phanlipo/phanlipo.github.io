@@ -22,7 +22,7 @@
 <meta name="tool:share-target" content="image/*, .jpg, .jpeg, .png, .webp, .heic, .heif">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-8wqEr8n3x1H0j5d0yjHF70X6jXHxdbvS0AjEU1vmhbQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ShZDqFUfsVdiAZS8/pDHsGP02HRclzoGJ/+rZdAp04o='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -310,7 +310,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 982f9a55ee1a</p>
+  <p class="footer-version">Version 5e825e1a62f6</p>
   <!-- footer:end -->
 </footer>
 
@@ -497,7 +497,7 @@ async function doEnsure(){
     await new Promise((res,rej)=>{loadWait={res,rej};getWorker().postMessage({type:'load'});});
     return true;
   }catch(code){
-    Tools.toast(t(code==='download'?'dlFail':'engineFail'),6000);
+    Tools.toast(t(code==='download'?'dlFail':'engineFail'));
     return false;
   }finally{loadWait=null;$('addInfo').textContent='';}
 }
@@ -627,7 +627,7 @@ let adding=false;
 async function addFiles(files){
   files=[...files];if(!files.length)return;
   const room=MAX_PHOTOS-photos.length;
-  if(files.length>room){Tools.toast(t('add.max',{n:MAX_PHOTOS}),5000);files=files.slice(0,Math.max(0,room));}
+  if(files.length>room){Tools.toast(t('add.max',{n:MAX_PHOTOS}));files=files.slice(0,Math.max(0,room));}
   if(!files.length)return;
   adding=true;
   const info=$('addInfo'),prog=$('addProg');
@@ -651,7 +651,7 @@ async function addFiles(files){
         renderAll();
       }catch(e){
         Tools.diag.log('add failed',{type:f.type||'?',heic,bytes:f.size},e);
-        Tools.toast(t(heic?'add.heicFail':'add.fail',{name:f.name||'?'}),heic?6000:4000);
+        Tools.toast(t(heic?'add.heicFail':'add.fail',{name:f.name||'?'}));
       }
       prog.value=i+1;
     }

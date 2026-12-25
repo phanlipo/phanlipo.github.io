@@ -22,7 +22,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can read whether a device is connected and which files and texts were sent or received. It cannot send, connect or save files.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-yih1e4/lT7q0oo3FJb3fy7/BHvmwjW2OzKuIq0lFJmc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-DqbqtVaS0pgnIb8pYwy+oACuQetQluncFiePXu8+Ims='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -265,7 +265,7 @@ textarea.code{min-height:84px;word-break:break-all}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version c6140c24a10a</p>
+  <p class="footer-version">Version 6a2ec4ed18b8</p>
   <!-- footer:end -->
 </footer>
 
@@ -423,7 +423,7 @@ function lost(reason){
   const was=conn.connected()||panel==='connHost'||panel==='connGuest'||panel==='connOn';
   conn.close();conn.stopScan();dropRunning();
   showPanel('connLobby');
-  if(was){setStatus('lobbyStatus',t(reason),'err');Tools.toast(t(reason),3000);}
+  if(was){setStatus('lobbyStatus',t(reason),'err');Tools.toast(t(reason));}
 }
 function leave(){
   Tools.diag.log('leave');

@@ -52,7 +52,7 @@
       'ty.crowded': 'Dafür fehlt ein freier Platz.',
       'ty.pause': 'Pausieren', 'ty.resume': 'Weiterarbeiten', 'ty.pauseLabel': '{name}: Pausieren', 'ty.resumeLabel': '{name}: Weiterarbeiten', 'ty.onBreak': 'macht Pause – du übernimmst selbst',
       'ty.ordersH': 'Anweisungen', 'ty.ordersText': 'Dein Team arbeitet auch, wenn die App zu ist, bis zu 48 Stunden am Stück.', 'ty.planNext': 'Als Nächstes herstellen', 'ty.planAuto': 'Was gerade am meisten bringt', 'ty.planNone': 'Stell zuerst selbst etwas her. Dein Team arbeitet nach deinem besten Rezept.', 'ty.reserve': 'Geldreserve in €, an die der Einkauf nicht geht',
-      'ty.stockFull': 'Das Lager ist voll, deshalb setzt dein Team gerade nichts Neues an. Verkauf etwas oder stell Verschiedenes her.', 'ty.workedToast': 'Dein Team hat inzwischen gearbeitet. Mehr unter Neuigkeiten.',
+      'ty.stockFull': 'Das Lager ist voll, deshalb setzt dein Team gerade nichts Neues an. Verkauf etwas oder stell Verschiedenes her.', 'ty.workedH': 'Dein Team hat gearbeitet', 'ty.toNews': 'Neuigkeiten ansehen',
       'ty.log.worked': 'Dein Team: {what}.', 'ty.did.started': '{n} angesetzt', 'ty.did.made': '{units} fertig', 'ty.did.sold': '{units} verkauft für {money}', 'ty.did.spent': 'für {money} eingekauft',
       'ty.log.hired': 'Neu im Team: {staff}.', 'ty.log.granted': 'Förderung bewilligt: {staff}.', 'ty.log.grown': '{staff} ist jetzt {into}.',
       'mcp.ty': 'Zug im Spiel',
@@ -89,7 +89,7 @@
       'ty.crowded': 'There is no free place for that.',
       'ty.pause': 'Pause', 'ty.resume': 'Back to work', 'ty.pauseLabel': '{name}: Pause', 'ty.resumeLabel': '{name}: Back to work', 'ty.onBreak': 'on a break – you do it yourself',
       'ty.ordersH': 'Orders', 'ty.ordersText': 'Your team also works while the app is closed, up to 48 hours at a stretch.', 'ty.planNext': 'Make next', 'ty.planAuto': 'Whatever pays best right now', 'ty.planNone': 'Make something yourself first. Your team works from your best recipe.', 'ty.reserve': 'Reserve in € that purchasing leaves alone',
-      'ty.stockFull': 'The stock is full, so your team starts nothing new at the moment. Sell something or make different things.', 'ty.workedToast': 'Your team has been working. More under News.',
+      'ty.stockFull': 'The stock is full, so your team starts nothing new at the moment. Sell something or make different things.', 'ty.workedH': 'Your team has been working', 'ty.toNews': 'See the news',
       'ty.log.worked': 'Your team: {what}.', 'ty.did.started': '{n} started', 'ty.did.made': '{units} finished', 'ty.did.sold': '{units} sold for {money}', 'ty.did.spent': '{money} spent on material',
       'ty.log.hired': 'New in the team: {staff}.', 'ty.log.granted': 'Funding approved: {staff}.', 'ty.log.grown': '{staff} is now {into}.',
       'mcp.ty': 'move in the game',
@@ -181,12 +181,11 @@
     // A sentence with a running countdown in it; the time itself is filled in by tick()
     const timed = (key, end) => esc(t(key, { time: '\u0001' })).replace('\u0001', `<span data-until="${end}"></span>`);
     const bar = (j, label) => `<progress max="1" data-at="${j.at}" data-end="${j.end}" aria-label="${esc(label)}"></progress>`;
+    // What the team did: "12 Sude angesetzt, 300 Flaschen verkauft für 280 €"
+    const didText = v => [v.started && t('ty.did.started', { n: count(v.started) }), v.made && t('ty.did.made', { units: units(v.made) }), v.sold && t('ty.did.sold', { units: units(v.sold), money: money(v.money) }), v.spent && t('ty.did.spent', { money: money(v.spent) })].filter(Boolean).join(', ');
     function newsText(e) {
       const v = e.v || {}, w = {};
-      if (e.k === 'worked') {
-        const did = [v.started && t('ty.did.started', { n: count(v.started) }), v.made && t('ty.did.made', { units: units(v.made) }), v.sold && t('ty.did.sold', { units: units(v.sold), money: money(v.money) }), v.spent && t('ty.did.spent', { money: money(v.spent) })];
-        return t('ty.log.worked', { what: did.filter(Boolean).join(', ') });
-      }
+      if (e.k === 'worked') return t('ty.log.worked', { what: didText(v) });
       for (const k in v) w[k] = typeof v[k] === 'number' ? count(v[k]) : v[k];
       if ('money' in v) w.money = money(v.money);
       if (v.product) w.product = nameOf(theme.products, v.product);
@@ -502,7 +501,12 @@
     let failed = false;
     function save() {
       const ok = T.save(GAME, s());
-      if (ok === false && !failed) { failed = true; T.toast(t('ty.saveFail'), 4000); T.diag.log('save failed'); }
+      if (ok === false && !failed) { failed = true; T.notSaved(t('ty.saveFail')); T.diag.log('save failed'); }
+    }
+    function showNews() {
+      const back = document.querySelector('[data-overview]');
+      if (back && back.getClientRects().length) back.click();
+      T.$('ty-news').scrollIntoView({ block: 'start', behavior: T.reducedMotion() ? 'auto' : 'smooth' });
     }
     // After every move and every second: save if something happened, tell it, draw
     function update(changed) {
@@ -510,13 +514,15 @@
       if (changed || worked || news.length) save();
       if (news.length) {
         T.diag.log('news', news.map(e => e.k).join(' '));
-        const top = news.filter(e => e.k !== 'start').slice(-2);
-        if (top.length) T.toast(top.map(e => (e.k === 'worked' ? t('ty.workedToast') : newsText(e))).join(' '), 3500);
+        // Back after a while: what the team did is worth reading. Of the rest only the newest, all of it is in the news.
+        const team = news.filter(e => e.k === 'worked').pop(), top = news.filter(e => e.k !== 'start' && e.k !== 'worked').pop();
+        if (team) T.message({ key: 'team', icon: 'users', title: t('ty.workedH'), text: didText(team.v) + '.', action: { label: t('ty.toNews'), run: showNews } });
+        if (top) T.toast(newsText(top));
       }
       render();
     }
     function done(r, say) {
-      if (!r.ok) T.toast(problem(r), 2500); else if (say) T.toast(say, 2000);
+      if (!r.ok) T.toast(problem(r)); else if (say) T.toast(say);
       update(r.ok);
       return r;
     }

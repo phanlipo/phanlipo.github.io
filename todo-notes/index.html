@@ -25,7 +25,7 @@
 <meta name="tool:shortcuts" content="list: list-check: Neue Liste | New list; note: notes: Neue Notiz | New note">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-Er0xRdcsEiuxBYEmSqauZyeNgD2MRjg0GbjfJYLwgLA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tysoyarvdaqlgpxkiixs.supabase.co wss://tysoyarvdaqlgpxkiixs.supabase.co; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-WzZcNvSmr3MCF9nV1flO35Ha0sUCQbXiu8bKw9e0eSc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tysoyarvdaqlgpxkiixs.supabase.co wss://tysoyarvdaqlgpxkiixs.supabase.co; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -326,7 +326,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 49bc91d62af9</p>
+  <p class="footer-version">Version b69ce3d37253</p>
   <!-- footer:end -->
 </footer>
 
@@ -471,7 +471,7 @@ async function keepBlob(id,blob){
   have.add(id);
   if(await Tools.keep.put(id,blob)) return true;
   mem.set(id,blob);
-  if(!keepWarned){keepWarned=true;Tools.toast(t('img.notKept'),6000);}
+  if(!keepWarned){keepWarned=true;Tools.notSaved(t('img.notKept'));}
   return false;
 }
 const blobOf=async id=>mem.get(id)||await Tools.keep.get(id);
@@ -515,9 +515,9 @@ async function addPictures(n,files){
   let added=0;
   for(const f of files){
     if(n.imgs.length>=MAX_IMGS){Tools.toast(t('img.max',{n:MAX_IMGS}));break;}
-    if(files.length===1||!added) Tools.toast(t('img.loading'),1500);
+    if(files.length===1||!added) Tools.toast(t('img.loading'));
     try{n.imgs.push(await addPicture(f));added++;}
-    catch(e){Tools.toast(e&&e.msg||t('img.fail',{name:f.name||'?'}),5000);}
+    catch(e){Tools.toast(e&&e.msg||t('img.fail',{name:f.name||'?'}));}
   }
   if(added){touch(n);save();syncFiles();}
   return added;
@@ -528,7 +528,7 @@ async function addFiles(n,files){
   let added=0;
   for(const f of files){
     if(n.files.length>=MAX_FILES){Tools.toast(t('file.max',{n:MAX_FILES}));break;}
-    if(f.size>MAX_FILE){Tools.toast(t('file.big',{name:f.name||'?',mb:Tools.fmt(MAX_FILE/1048576,0)}),5000);continue;}
+    if(f.size>MAX_FILE){Tools.toast(t('file.big',{name:f.name||'?',mb:Tools.fmt(MAX_FILE/1048576,0)}));continue;}
     const id='f-'+Tools.uid();
     const kept=await keepBlob(id,new Blob([f],{type:f.type||''}));
     n.files.push({id,name:(f.name||'file').slice(0,200),type:(f.type||'').slice(0,100),size:f.size});
@@ -909,7 +909,7 @@ function moveItem(id,delta){
   applyOpenOrder(ids);
   renderEditor();
   const it=cur.items.find(x=>x.id===id);
-  Tools.toast(t('itemMoved',{text:it.text,n:j+1,total:ids.length}),1500);
+  Tools.toast(t('itemMoved',{text:it.text,n:j+1,total:ids.length}));
 }
 $('edOpen').addEventListener('keydown',e=>{
   const g=e.target.closest('.grip');
@@ -1190,7 +1190,7 @@ loadKept().then(async missing=>{
     }
     if(changed) save();
     const {i,f}=missing;
-    if(i||f) Tools.toast(i&&f?t('both.missing',{i:Tools.fmt(i,0),f:Tools.fmt(f,0)}):i?t('img.missing',{n:Tools.fmt(i,0)}):t('file.missingN',{n:Tools.fmt(f,0)}),6000);
+    if(i||f) Tools.toast(i&&f?t('both.missing',{i:Tools.fmt(i,0),f:Tools.fmt(f,0)}):i?t('img.missing',{n:Tools.fmt(i,0)}):t('file.missingN',{n:Tools.fmt(f,0)}));
   }
   render();
   if(cur) renderEditor();

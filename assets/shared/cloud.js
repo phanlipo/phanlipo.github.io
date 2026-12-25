@@ -67,7 +67,7 @@
       noAccount: 'Für diese Adresse gibt es kein Konto. Konten gibt es nur auf Einladung.', tooMany: 'Zu viele Versuche – bitte kurz warten.',
       badCode: 'Code falsch oder abgelaufen.', signedIn: 'Angemeldet', signedOut: 'Abgemeldet',
       logoutQ: 'Abmelden?\nDie geteilten Profile verschwinden von diesem Gerät, auf dem Server bleiben sie. Änderungen, die noch nicht abgeglichen sind, gehen verloren.',
-      offline: 'Keine Verbindung – später nochmal versuchen.', failed: 'Hat nicht geklappt ({code}).',
+      offline: 'Keine Verbindung – später nochmal versuchen.', oops: 'Hat nicht geklappt', failed: 'Fehlercode: {code}',
       profiles: '{n} geteilte Profile', profiles1: '1 geteiltes Profil', profiles0: 'Noch in keinem geteilten Profil.',
       'st.signedOut': 'Geteilt · bitte anmelden', 'st.notShared': 'Geteilt · {topic} hier nicht freigegeben',
       'st.syncing': 'Geteilt · wird abgeglichen …', 'st.synced': 'Geteilt · abgeglichen {time}', 'st.offline': 'Geteilt · offline, wird später abgeglichen',
@@ -96,7 +96,7 @@
       noAccount: 'There is no account for this address. Accounts are by invitation only.', tooMany: 'Too many attempts – please wait a moment.',
       badCode: 'Wrong or expired code.', signedIn: 'Signed in', signedOut: 'Signed out',
       logoutQ: 'Sign out?\nThe shared profiles disappear from this device; they stay on the server. Changes not matched yet are lost.',
-      offline: 'No connection – please try again later.', failed: 'That did not work ({code}).',
+      offline: 'No connection – please try again later.', oops: 'That did not work', failed: 'Error code: {code}',
       profiles: '{n} shared profiles', profiles1: '1 shared profile', profiles0: 'Not in any shared profile yet.',
       'st.signedOut': 'Shared · please sign in', 'st.notShared': 'Shared · {topic} not released here',
       'st.syncing': 'Shared · matching …', 'st.synced': 'Shared · matched {time}', 'st.offline': 'Shared · offline, will match later',
@@ -223,6 +223,10 @@
     return lastProfiles;
   }
 
+  // A problem stays until it is read; the next successful step takes it away (done)
+  let problem = null;
+  const oops = text => { problem = T.message({ kind: 'err', key: 'cloud', title: tr('oops'), text }); };
+  const done = text => { if (problem) problem.close(); problem = null; T.toast(text); };
   function errorText(e) {
     if (e && e.code === 'offline') return tr('offline');
     return tr('failed', { code: (e && (e.code || e.status)) || '?' });
@@ -232,12 +236,12 @@
     if (!await T.confirm(tr('consent'), { ok: tr('login') })) return false;
     const email = ((await T.prompt(tr('emailQ'), { type: 'email', autocomplete: 'email', maxlength: 254 })) || '').trim();
     if (!email) return false;
-    if (!validEmail(email)) { T.toast(tr('badEmail')); return false; }
+    if (!validEmail(email)) { oops(tr('badEmail')); return false; }
     try {
       await request('/auth/v1/otp', { method: 'POST', body: { email, create_user: false }, auth: false });
     } catch (e) {
       T.diag.log('cloud: code request failed', { code: e.code, status: e.status });
-      T.toast(e.status === 429 || e.code === 'over_email_send_rate_limit' ? tr('tooMany')
+      oops(e.status === 429 || e.code === 'over_email_send_rate_limit' ? tr('tooMany')
         : e.status === 400 || e.status === 422 || e.code === 'otp_disabled' || e.code === 'signup_disabled' ? tr('noAccount') : errorText(e));
       return false;
     }
@@ -249,12 +253,12 @@
       storeAccount(sessionFrom(j));
     } catch (e) {
       T.diag.log('cloud: verify failed', { code: e.code, status: e.status });
-      T.toast(e.status === 429 ? tr('tooMany') : e.code === 'offline' ? tr('offline') : tr('badCode'));
+      oops(e.status === 429 ? tr('tooMany') : e.code === 'offline' ? tr('offline') : tr('badCode'));
       return false;
     }
     T.diag.log('cloud: signed in');
-    T.toast(tr('signedIn'));
-    try { await loadProfiles(); } catch (e) { T.toast(errorText(e)); }
+    done(tr('signedIn'));
+    try { await loadProfiles(); } catch (e) { oops(errorText(e)); }
     renderAccount();
     for (const tp of topics) tp.sync();
     for (const r of rooms) r.check();
@@ -270,7 +274,7 @@
       new Promise(r => setTimeout(r, 3000))]);
     lastProfiles = null;
     T.diag.log('cloud: signed out');
-    T.toast(tr('signedOut'));
+    done(tr('signedOut'));
     T.profiles.setShared([]);
     renderAccount();
     for (const r of rooms) r.check();
@@ -301,7 +305,7 @@
     on('cloudInvite', () => invitePerson());
     for (const b of slot.querySelectorAll('[data-manage]')) b.addEventListener('click', () => manage(b.dataset.manage));
     on('cloudRefresh', async () => {
-      try { await loadProfiles(); renderAccount(); for (const tp of topics) tp.sync(); } catch (e) { T.toast(errorText(e)); }
+      try { await loadProfiles(); renderAccount(); for (const tp of topics) tp.sync(); } catch (e) { oops(errorText(e)); }
     });
   }
   function mount(el, fn) {
@@ -333,13 +337,13 @@
   async function inviteAccount(email) {
     await request('/functions/v1/invite', { method: 'POST', body: { email } });
     T.diag.log('cloud: person invited');
-    T.toast(tr('invited', { email }));
+    done(tr('invited', { email }));
   }
   async function invitePerson() {
     const email = ((await T.prompt(tr('inviteQ'), { type: 'email', autocomplete: 'off', maxlength: 254, ok: tr('inviteOk') })) || '').trim();
     if (!email) return;
-    if (!validEmail(email)) { T.toast(tr('badEmail')); return; }
-    try { await inviteAccount(email); } catch (e) { T.toast(actionError(e)); }
+    if (!validEmail(email)) { oops(tr('badEmail')); return; }
+    try { await inviteAccount(email); } catch (e) { oops(actionError(e)); }
   }
 
   async function createProfile() {
@@ -348,10 +352,10 @@
     try {
       const row = wrote(await rest('profiles', { method: 'POST', prefer: 'return=representation', body: { name } }))[0];
       T.diag.log('cloud: profile created');
-      T.toast(tr('created', { name }));
+      done(tr('created', { name }));
       await refreshAll();
       manage(hex(row.id));
-    } catch (e) { T.toast(actionError(e)); }
+    } catch (e) { oops(actionError(e)); }
   }
 
   let dlg = null;
@@ -442,7 +446,7 @@
         } else if (t.matches('.cm-scope')) {
           await rest(`topics?profile_id=eq.${profile}&app=eq.${t.dataset.app}&topic=eq.${t.dataset.topic}`, { method: 'PATCH', prefer: 'return=representation', body: { edit_scope: t.value } }).then(wrote);
         }
-      } catch (err) { T.toast(actionError(err)); loadMembers(); loadTopics(); }
+      } catch (err) { oops(actionError(err)); loadMembers(); loadTopics(); }
     };
     dlg.onclick = async e => {
       const rm = e.target.closest('.cm-remove');
@@ -454,9 +458,9 @@
         await loadMembers();
         T.undo(tr('removed', { name }), async () => {
           try { await rest('members', { method: 'POST', prefer: 'return=representation', body: { profile_id: profile, user_id: user, role } }).then(wrote); await loadMembers(); }
-          catch (err) { T.toast(actionError(err)); }
+          catch (err) { oops(actionError(err)); }
         });
-      } catch (err) { T.toast(actionError(err)); }
+      } catch (err) { oops(actionError(err)); }
     };
     const addForm = $d('#cmAdd');
     if (addForm) addForm.addEventListener('submit', async e => {
@@ -482,7 +486,7 @@
         }
         T.diag.log('cloud: member added');
         $d('#cmEmail').value = '';
-        T.toast(tr('added', { name: found.display_name }));
+        done(tr('added', { name: found.display_name }));
         await loadMembers();
       } catch (x) { fail(actionError(x)); }
     });
@@ -494,7 +498,7 @@
         await rest(`profiles?id=eq.${profile}`, { method: 'PATCH', prefer: 'return=representation', body: { name } }).then(wrote);
         await refreshAll();
         manage(id);
-      } catch (e) { T.toast(actionError(e)); }
+      } catch (e) { oops(actionError(e)); }
     });
     click('#cmLeave', async () => {
       if (!await T.confirm(tr('leaveQ', { name: p.name }), { ok: tr('leave'), action: 'leave' })) return;
@@ -502,9 +506,9 @@
         await rest(`members?profile_id=eq.${profile}&user_id=eq.${a.user.id}`, { method: 'DELETE', prefer: 'return=representation' }).then(wrote);
         T.diag.log('cloud: left profile');
         dlg.close();
-        T.toast(tr('left', { name: p.name }));
+        done(tr('left', { name: p.name }));
         await refreshAll();
-      } catch (e) { T.toast(actionError(e)); }
+      } catch (e) { oops(actionError(e)); }
     });
     click('#cmDelete', async () => {
       if (!await T.confirm(tr('delQ', { name: p.name }), { action: 'delete' })) return;
@@ -512,9 +516,9 @@
         await rest(`profiles?id=eq.${profile}`, { method: 'DELETE', prefer: 'return=representation' }).then(wrote);
         T.diag.log('cloud: profile deleted');
         dlg.close();
-        T.toast(tr('deleted', { name: p.name }));
+        done(tr('deleted', { name: p.name }));
         await refreshAll();
-      } catch (e) { T.toast(actionError(e)); }
+      } catch (e) { oops(actionError(e)); }
     });
     if (!dlg.open) dlg.showModal();
     loadMembers();
@@ -664,7 +668,7 @@
         }
         T.save(STORE, st);
         if (fromServer) opt.set(fromMap(local));
-        if (denied) T.toast(tr('denied'));
+        if (denied) oops(tr('denied'));
         T.diag.log('cloud: matched', { topic: name, sent, denied, fromServer });
         setInfo({ state: 'synced', at: Date.now() });
       } catch (e) {

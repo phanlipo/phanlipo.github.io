@@ -32,7 +32,7 @@ test.describe('recommend this app', () => {
     expect(shared.url).toBeUndefined();
 
     await page.getByRole('button', { name: 'Empfehlung kopieren' }).click();
-    await expect(page.locator('#toast')).toHaveText('Text kopiert – jetzt einfügen und verschicken.');
+    await expect(page.locator('#toast')).toHaveText('Text kopiert – jetzt einfügen');
     expect(await clipboardText(page)).toBe(expected);
   });
 

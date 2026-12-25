@@ -23,7 +23,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can play rounds and read the score. The computer has still chosen beforehand. With two players the agent picks your sign and waits for the other one; it cannot connect devices.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ksaAO9mX3AcvMrrdMt/78D9z52IxEffDE5dWCOtd7js='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tysoyarvdaqlgpxkiixs.supabase.co wss://tysoyarvdaqlgpxkiixs.supabase.co; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-3Kuv+FuI5GMjpg6jrfxi4xYbdL4BTQmnbatMdFI8dSw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tysoyarvdaqlgpxkiixs.supabase.co wss://tysoyarvdaqlgpxkiixs.supabase.co; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -401,7 +401,7 @@ textarea.code{min-height:84px;word-break:break-all}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 52a2f2f3865c</p>
+  <p class="footer-version">Version 272681f6d372</p>
   <!-- footer:end -->
 </footer>
 
@@ -688,7 +688,7 @@ function lostConnection(reason){
   const was=inNet()||panel==='connHost'||panel==='connGuest';
   closeConn();stopScan();endNet(reason);
   showPanel('connLobby');clearArena();renderAll();
-  if(was){setStatus('lobbyStatus',t(reason),'err');Tools.toast(t(reason),3000);}
+  if(was){setStatus('lobbyStatus',t(reason),'err');Tools.toast(t(reason));}
 }
 function onOpen(){
   send({t:'hello',v:1});
@@ -772,7 +772,7 @@ async function onReveal(m){
   if(r!==net.round||ph!==net.peerHash)return;
   if(!ok){
     Tools.diag.log('reveal does not match commitment',{round:r});
-    Tools.toast(t('net.cheat'),3500);
+    Tools.toast(t('net.cheat'));
     net.round++;resetNetRound();clearArena();renderMode();
     return;
   }
@@ -809,7 +809,7 @@ function onMessage(m){
       if(conn.role()==='guest'&&VARIANTS[m.v]&&Number.isInteger(m.r)){
         const changed=m.v!==state.variant;
         setNetVariant(String(m.v),m.r);
-        if(changed)Tools.toast(t('net.variantBy',{v:t('vname.'+m.v)}),2500);
+        if(changed)Tools.toast(t('net.variantBy',{v:t('vname.'+m.v)}));
       }
       break;
     case 'wantVariant':if(conn.role()==='host'&&VARIANTS[m.v]&&m.v!==state.variant)requestVariant(String(m.v));break;

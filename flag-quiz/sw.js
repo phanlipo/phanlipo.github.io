@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "flag-quiz";
-const VERSION = 'cb052e721bdc';
+const VERSION = '4bbbf682b08c';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",

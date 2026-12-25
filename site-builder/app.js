@@ -219,7 +219,7 @@ footer:
         const r = await prepareImage(f);
         const name = imageName(f, r.ext);
         const file = new File([r.file], name, { type: r.file.type });
-        if (!await Tools.keep.put('img/' + name, file)) Tools.toast(t('imgNoKeep'));
+        if (!await Tools.keep.put('img/' + name, file)) Tools.notSaved(t('imgNoKeep'));
         addUpload(name, file, r.size);
         added.push(name);
         Tools.diag.log('image added', { bytes: file.size, w: r.size.w, h: r.size.h, type: file.type });

@@ -81,7 +81,7 @@ test('sign in with a code: only invited addresses, then the shared profiles join
   const answers = [];
   await onDialog(page, d => { answers.push(d.message()); if (d.type() === 'confirm') d.accept(); else d.accept('fremd@example.org'); });
   await page.click('#cloudLogin');
-  await expect(page.locator('.toast')).toContainText('nur auf Einladung');
+  await expect(page.locator('#message')).toContainText('nur auf Einladung');
   expect(answers[0]).toContain('Supabase');
   expect(fake.requests).toEqual(['POST /auth/v1/otp']);
 
@@ -147,7 +147,7 @@ test('a wrong code does not sign in', async ({ page }) => {
   const queue = [null, 'anna@example.org', '000000'];
   await onDialog(page, d => { const v = queue.shift(); if (v === null) d.accept(); else d.accept(v); });
   await page.click('#cloudLogin');
-  await expect(page.locator('.toast')).toContainText('Code falsch');
+  await expect(page.locator('#message')).toContainText('Code falsch');
   expect(await page.evaluate(() => localStorage.getItem('tools.account.v1'))).toBeNull();
 });
 
@@ -223,7 +223,7 @@ test('view only: a change is taken back with a message', async ({ page, browser 
   await expect(status(ben)).toContainText('nur ansehen');
   await ben.locator('#entries [data-edit="e1"]').click();
   await ben.click('#entryDelete');
-  await expect(ben.locator('.toast')).toContainText('Keine Berechtigung');
+  await expect(ben.locator('#message')).toContainText('Keine Berechtigung');
   await expect(ben.locator('#entries')).toContainText('Pizza');
   expect(fake.live('split-costs', 'expenses')['e.e1']).toEqual(PIZZA);
   await ctx.close();
@@ -335,7 +335,7 @@ test('an admin adds members by e-mail, changes roles, removes with undo and rele
   await expect.poll(() => fake.members.find(m => m.user_id === BEN).role).toBe('editor');
   // The last admin cannot step down
   await memberRow(page, 'Anna').getByRole('combobox').selectOption('viewer');
-  await expect(page.locator('.toast')).toContainText('mindestens einen Admin');
+  await expect(page.locator('#message')).toContainText('mindestens einen Admin');
   expect(fake.members.find(m => m.user_id === ANNA).role).toBe('admin');
   await expect(memberRow(page, 'Anna').getByRole('combobox')).toHaveValue('admin');
 
@@ -708,19 +708,19 @@ test('the operator invites a person by e-mail address', async ({ page }) => {
   };
   // The browser itself stops addresses without @ in the dialog; this one only our check
   await inviteAs('a@b');
-  await expect(page.locator('.toast')).toContainText('gültige E-Mail-Adresse');
+  await expect(page.locator('#message')).toContainText('gültige E-Mail-Adresse');
   expect(fake.requests.some(r => r.includes('/functions/'))).toBe(false);
   await inviteAs('neu@example.org');
   await expect(page.locator('.toast')).toContainText('Einladung an neu@example.org verschickt');
   expect(fake.users.some(u => u.email === 'neu@example.org')).toBe(true);
   await inviteAs('anna@example.org');
-  await expect(page.locator('.toast')).toContainText('schon ein Konto');
+  await expect(page.locator('#message')).toContainText('schon ein Konto');
   fake.inviteError = { status: 429, code: 'over_email_send_rate_limit' };
   await inviteAs('zwei@example.org');
-  await expect(page.locator('.toast')).toContainText('Zu viele Versuche');
+  await expect(page.locator('#message')).toContainText('Zu viele Versuche');
   fake.inviteError = { status: 502, code: 'invite_failed' };
   await inviteAs('zwei@example.org');
-  await expect(page.locator('.toast')).toContainText('Einladen hat nicht geklappt');
+  await expect(page.locator('#message')).toContainText('Einladen hat nicht geklappt');
 });
 
 test('adding an unknown address to a profile: the operator can invite right there, an admin cannot', async ({ page }) => {

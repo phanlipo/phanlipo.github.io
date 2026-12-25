@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "molecule-viewer";
-const VERSION = '719b937df137';
+const VERSION = '9b35efa0d9ec';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",

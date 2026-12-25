@@ -110,7 +110,12 @@ test.describe('page', () => {
     await page.goto('about:blank');
     await page.clock.fastForward('10:00:00');
     await page.goto('/brewery/');
-    await expect(page.locator('#toast')).toContainText('Dein Team hat inzwischen gearbeitet');
+    await expect(page.locator('#message')).toContainText('Dein Team hat gearbeitet');
+    await expect(page.locator('#message')).toContainText('angesetzt');
+    await page.locator('#message').getByRole('button', { name: 'Neuigkeiten ansehen' }).click();
+    await expect(page.locator('#ty-news')).toBeInViewport();
+    await expect(page.locator('#message')).toHaveCount(0);
+    await page.click('[data-open="team"]');
     const after = await saved(page);
     expect(after.stats.batches).toBeGreaterThan(before.stats.batches + 3);
     expect(after.stats.sold).toBeGreaterThan(before.stats.sold + 100);

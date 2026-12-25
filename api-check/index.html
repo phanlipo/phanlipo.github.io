@@ -23,7 +23,7 @@
 <meta name="tool:connect" content="https: http://localhost:* http://127.0.0.1:*">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-aRtMNpQARajMtXzm9Q8ho2W5fJz/b5oGFewLtnIdtEA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-XSG3ynhGnrKjSWfXgs35inlUzlVBu5HaDnj7xLRxvZA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -338,7 +338,7 @@ pre.body{margin:0;max-height:60vh;overflow:auto;background:var(--surface-2);bord
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 12d7f0a8410c</p>
+  <p class="footer-version">Version f5e8fae3764e</p>
   <!-- footer:end -->
 </footer>
 
@@ -353,7 +353,7 @@ Tools.i18n({
     specSummary:'{kind} · {title} · {n} Endpunkte', noSpec:'Ohne Spezifikation – nur freie Anfragen.',
     free:'Freie Anfrage', freeSum:'Methode und Pfad selbst eingeben', untagged:'Weitere', more:'… {n} weitere – Filter verfeinern.', noMatch:'Kein Endpunkt passt.',
     saved:'Konfiguration gespeichert', deleted:'Konfiguration gelöscht', confirmDelete:'Konfiguration „{name}“ löschen?', reloaded:'Spezifikation neu geladen',
-    loading:'Lädt …', saveFail:'Speichern fehlgeschlagen – der Speicher des Browsers ist voll.',
+    loading:'Lädt …', saveFail:'Der Speicher des Browsers ist voll.',
     errNoSpec:'Keine OpenAPI- oder Swagger-Spezifikation (Feld „openapi“ bzw. „swagger: 2.0“ fehlt).',
     errJson:'JSON fehlerhaft: {m}', errYaml:'YAML fehlerhaft: {m}', errTooBig:'Die Spezifikation ist zu groß zum Speichern ({n} MB, höchstens 3 MB).',
     errFetchSpec:'Spezifikation nicht ladbar ({m}). Oft erlaubt der Server keinen Abruf aus dem Browser (CORS) – dann als Datei oder Text einfügen.',
@@ -387,7 +387,7 @@ Tools.i18n({
     specSummary:'{kind} · {title} · {n} endpoints', noSpec:'Without a spec – free requests only.',
     free:'Free request', freeSum:'Enter method and path yourself', untagged:'Other', more:'… {n} more – refine the filter.', noMatch:'No endpoint matches.',
     saved:'Configuration saved', deleted:'Configuration deleted', confirmDelete:'Delete configuration “{name}”?', reloaded:'Spec reloaded',
-    loading:'Loading …', saveFail:'Saving failed – the browser storage is full.',
+    loading:'Loading …', saveFail:'The browser storage is full.',
     errNoSpec:'Not an OpenAPI or Swagger spec (field “openapi” or “swagger: 2.0” missing).',
     errJson:'Invalid JSON: {m}', errYaml:'Invalid YAML: {m}', errTooBig:'The spec is too large to save ({n} MB, at most 3 MB).',
     errFetchSpec:'Could not load the spec ({m}). Often the server does not allow fetching from the browser (CORS) – then add it as a file or text.',
@@ -422,7 +422,7 @@ const cur=()=>configs.find(c=>c.id===state.cur)||null;
 const str=x=>typeof x==='string'?x:'';
 function persist(){
   const ok=Tools.save(LS_CFG,configs.map(c=>c.saveAuth?c:Object.assign({},c,{auth:{type:'none'}})));
-  if(!ok) Tools.toast(t('saveFail'),4000);
+  if(!ok) Tools.notSaved(t('saveFail'));
   return ok;
 }
 const saveState=()=>Tools.save(LS_STATE,state);
@@ -966,10 +966,10 @@ function renderHist(){
 }
 function openHist(i){
   const h=hist[i]; if(!h) return;
-  if(!configs.some(c=>c.id===h.cfg)){ Tools.toast(t('histMissing'),3000); return; }
+  if(!configs.some(c=>c.id===h.cfg)){ Tools.toast(t('histMissing')); return; }
   if(state.cur!==h.cfg) selectConfig(h.cfg);
   const op=h.op==='free'?FREE:findOp(h.op);
-  if(!op){ Tools.toast(t('histOpNotFound'),3000); return; }
+  if(!op){ Tools.toast(t('histOpNotFound')); return; }
   openOp(op,h.values||{});
   Tools.menu.close();
   $('reqCard').scrollIntoView({block:'start'});

@@ -23,7 +23,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can read the running game from your point of view (your cards, the table, allowed moves) and make a move for you. It cannot connect devices.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-S4GPVgPNbCMHmZ5Wjx9j/G6CMcUXlrhNSFgBke4jR+U='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tysoyarvdaqlgpxkiixs.supabase.co wss://tysoyarvdaqlgpxkiixs.supabase.co; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-yaMPCePsME5Bflsegyj52MYvTSJC5F71n+34DcY0rP0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tysoyarvdaqlgpxkiixs.supabase.co wss://tysoyarvdaqlgpxkiixs.supabase.co; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -555,7 +555,7 @@ textarea.code{min-height:84px;word-break:break-all}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 98cac9360b81</p>
+  <p class="footer-version">Version ac13061c38d4</p>
   <!-- footer:end -->
 </footer>
 
@@ -1035,7 +1035,7 @@ function onHostMessage(seat,m){
   if(i<0)return;
   switch(m.t){
     case 'hello':
-      if(m.app!=='card-games'){Tools.diag.log('hello from other app');seat.peer.close();S.seats.splice(i,1);renderRoom();Tools.toast(t('wrongApp'),3000);return;}
+      if(m.app!=='card-games'){Tools.diag.log('hello from other app');seat.peer.close();S.seats.splice(i,1);renderRoom();Tools.toast(t('wrongApp'));return;}
       seat.name=typeof m.name==='string'?m.name.trim().slice(0,16):'';
       seat.hello=true;seat.peer.name=seat.name;
       Tools.toast(t('joined',{p:seat.name||t('guest')}));
@@ -1059,12 +1059,12 @@ function peerGone(seat){
   const name=seat.name||t('guest');
   if(S.state&&!GAMES[S.game].result(S.state)){
     seat.kind='bot';seat.peer=null;seat.bot=S.seats.filter(s=>s.bot).length+1;
-    Tools.toast(t('leftGame',{p:name}),3000);
+    Tools.toast(t('leftGame',{p:name}));
     changed();
   }else{
     S.seats.splice(i,1);
     let k=0;for(const x of S.seats)if(x.kind==='bot')x.bot=++k;
-    Tools.toast(t('left',{p:name}),3000);
+    Tools.toast(t('left',{p:name}));
     if(screen==='scrRoom')renderRoom();
   }
   Tools.diag.log('guest gone',{inGame:!!S.state});
@@ -1114,7 +1114,7 @@ function guestLost(reason){
   Tools.diag.log('guest lost',reason);
   closeAll();
   show('scrLobby');renderLobby();
-  setStatus('lobbyStatus',t(reason),'err');Tools.toast(t(reason),3000);
+  setStatus('lobbyStatus',t(reason),'err');Tools.toast(t(reason));
 }
 
 /* ================= After a reload =================

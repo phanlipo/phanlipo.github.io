@@ -94,33 +94,273 @@ window.Tools = (function () {
   }
 
   /* ---------- UI ---------- */
-  /* Toast: a short note at the bottom. toast(text, ms) or toast(text, { ms, action: { label, icon, run } }) –
-     with an action (e.g. Tools.undo) the note carries a button and stays 6 s. */
-  function toast(msg, opts) {
-    const o = typeof opts === 'object' && opts ? opts : { ms: opts };
-    let t = $('toast');
-    if (!t) {
-      t = document.createElement('div');
-      t.id = 'toast'; t.className = 'toast'; t.setAttribute('role', 'status');
-      document.body.append(t);
+  /* ---------- Notes to the user: two forms (UI-KONZEPT.md 4d) ----------
+     May the user miss it? Then short, otherwise a message.
+       Tools.toast(text)                    short: confirms what was just done, at most 40 characters, at the bottom,
+                                            goes by itself (time follows the length of the text), lets taps through
+       Tools.undo(text, run)                short with "Rückgängig", at least 6 s, no plain toast replaces it
+       Tools.toast(text, { action: { label, icon, run } })   the same with another button
+       Tools.message({ title, text, kind, icon, action, urgent, key })   something to read: a card over the full width
+         below the header that takes its own room (moves the page down instead of covering it) and stays until it is
+         closed with ✕, by a swipe or with its button. kind: info (default), ok, warn, err. urgent: data would be lost –
+         shown even in a running game or full screen without header. key: replaces an open one with the same key.
+         Returns { close }, for a problem that is solved.
+       Tools.notSaved(text)                 the message for data that could not be stored
+     One card at a time: errors first, the others wait. It never comes or goes while a finger is down or somebody is
+     typing, and waits while the header is hidden (running game, reading in full screen).
+     A toast above 40 characters turns into such a card by itself, but goes after the time needed to read it; where
+     no card can be shown it stays at the bottom. New texts are kept short (checked in tests/build.spec.mjs). */
+  const TOAST_MAX = 40;
+  const msgs = [];                       // open messages, the most important first
+  const MSG_RANK = { err: 0, warn: 1, info: 2, ok: 2 };
+  const MSG_ICON = { err: 'alert-triangle', warn: 'alert-triangle', info: 'info-circle', ok: 'circle-check' };
+  let msgSlot = null, msgShown = null, msgPoll = 0, longToast = null, fsSince = -1e9;
+
+  // Is somebody touching or typing right now? Moving the page then would make them hit the wrong thing.
+  const pointers = new Set();
+  let lastTyped = -1e9, lastTouch = -1e9;
+  const now = () => performance.now();
+  addEventListener('pointerdown', e => { if (e.isTrusted) pointers.add(e.pointerId); }, true);
+  for (const type of ['pointerup', 'pointercancel']) addEventListener(type, e => {
+    pointers.delete(e.pointerId); lastTouch = now();
+    if (msgSlot || msgs.length || longToast) setTimeout(renderMessages, 50);
+  }, true);
+  addEventListener('input', e => {
+    if (e.isTrusted && e.target.matches && e.target.matches('textarea,[contenteditable],input:not([type=range],[type=checkbox],[type=radio],[type=color],[type=file])')) lastTyped = now();
+  }, true);
+  const busy = () => pointers.size > 0 || now() - lastTyped < 800;
+
+  const topDialog = () => { try { return [...document.querySelectorAll('dialog:modal')].pop() || null; } catch (_) { return null; } };
+  // Only what lies inside a full-screen element is visible (not for the page as a whole)
+  const fsBox = () => { const el = fsEl(); return el && el !== document.documentElement && el !== document.body && !/^(VIDEO|CANVAS|IMG|IFRAME)$/.test(el.tagName) ? el : null; };
+  function headerShown(h) {
+    if (!h || !h.getClientRects().length) return false;
+    const s = getComputedStyle(h);
+    return s.visibility !== 'hidden' && +s.opacity > .5 && (!document.body.classList.contains('stage') || h.getBoundingClientRect().bottom > 0);
+  }
+  // Where a card gets its own room: after the head of the open dialog or below the header; null = not now
+  function cardPlace() {
+    const d = topDialog();
+    if (d) return d.querySelector(':scope>.menu-head,:scope>.dialog-head,:scope>form>.dialog-head');
+    if (fsEl() && fsEl() !== document.documentElement && fsEl() !== document.body) return null;
+    const h = document.querySelector('body>header');
+    return headerShown(h) ? h : null;
+  }
+
+  function fillCard(el, o, close) {
+    el.textContent = '';
+    el.insertAdjacentHTML('beforeend', icon(o.icon || MSG_ICON[o.kind] || MSG_ICON.info));
+    const box = document.createElement('div');
+    if (o.title) { const b = document.createElement('b'); b.textContent = o.title; box.append(b); }
+    if (o.text) { const p = document.createElement('p'); p.textContent = o.text; box.append(p); }
+    if (o.action) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'btn message-action';
+      b.innerHTML = (o.action.icon ? icon(o.action.icon) : '') + '<span></span>';
+      b.lastChild.textContent = o.action.label;
+      b.addEventListener('click', () => { const a = o.action; close(); a.run(); });
+      box.append(b);
     }
-    // An open modal dialog (e.g. the menu) lies above the page – show the toast inside it so it stays visible
-    let host = document.body;
-    try { host = [...document.querySelectorAll('dialog:modal')].pop() || document.body; } catch (_) {}
-    if (t.parentNode !== host) host.append(t);
-    t.textContent = msg;
-    t.classList.toggle('has-action', !!o.action);
+    const x = document.createElement('button');
+    x.type = 'button'; x.className = 'head-btn message-x'; x.innerHTML = icon('x');
+    x.setAttribute('aria-label', t('msg.close')); x.title = t('msg.close');
+    x.addEventListener('click', () => close());
+    el.append(box, x);
+  }
+  // Swipe sideways closes; it follows the finger and springs back when let go too early. Not from the outer 24 px:
+  // there Android and iPhone have their back gesture. Keyboard: ✕ or Escape inside the card.
+  function swipeCard(el, close) {
+    let id = null, x0 = 0, dx = 0, t0 = 0;
+    el.addEventListener('pointerdown', e => {
+      if (id != null || e.button > 0 || e.target.closest('button') || e.clientX < 24 || e.clientX > innerWidth - 24) return;
+      id = e.pointerId; x0 = e.clientX; dx = 0; t0 = now(); el.style.transition = 'none';
+      try { el.setPointerCapture(id); } catch (_) {}
+    });
+    el.addEventListener('pointermove', e => {
+      if (e.pointerId !== id) return;
+      dx = e.clientX - x0;
+      if (Math.abs(dx) > 6) { el.style.transform = `translateX(${dx}px)`; el.style.opacity = String(Math.max(.2, 1 - Math.abs(dx) / 320)); }
+    });
+    const end = e => {
+      if (e.pointerId !== id) return;
+      id = null; el.style.transition = '';
+      const far = e.type === 'pointerup' && (Math.abs(dx) > 90 || (Math.abs(dx) > 40 && Math.abs(dx) / (now() - t0) > .5));
+      if (!far) { el.style.transform = el.style.opacity = ''; return; }
+      el.style.transform = `translateX(${dx > 0 ? 110 : -110}%)`; el.style.opacity = '0';
+      setTimeout(close, reducedMotion() ? 0 : 160);
+    };
+    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+    let back = null;
+    el.addEventListener('focusin', e => { if (!el.contains(e.relatedTarget)) back = e.relatedTarget; });
+    el.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); } });
+    el._refocus = () => { if (el.contains(document.activeElement) && back && back.isConnected) back.focus(); };
+  }
+
+  // Puts the card that is due into the page, or takes it out. force: the user closed one – no waiting.
+  function renderMessages(force) {
+    const place = cardPlace(), first = msgs[0] || null;
+    const free = place && (topDialog() || now() - fsSince > 5000);   // the browser's own hint how to leave full screen comes first
+    if (longToast && !place) { const o = longToast; longToast = null; if (o.el) o.el.remove(); shortToast(o.text, o.opts); }
+    let want = longToast || (first && (free || first.urgent) ? first : null);
+    if (want && !place && !want.urgent) want = null;
+    clearTimeout(msgPoll);
+    if (msgs.length || longToast) msgPoll = setTimeout(renderMessages, 500);
+    const over = !place, host = over ? fsBox() || topDialog() || document.body : place.parentNode;
+    const stays = msgShown === want && (!want || (msgSlot && msgSlot.isConnected && (over ? msgSlot.parentNode === host : msgSlot.previousElementSibling === place)));
+    if (stays) { if (want) measureMessage(); return; }
+    // A card that has lost its place (header gone, dialog closed) goes at once, everything else waits for a quiet moment
+    const lost = msgShown && msgSlot && (!msgSlot.isConnected || !msgSlot.getClientRects().length || !place);
+    if (force !== true && !lost && busy()) return;
+    const inPage = () => !!msgSlot && msgSlot.parentNode === document.body && !msgSlot.classList.contains('over');
+    const before = inPage();
+    // The page moves by exactly the height of the card, also when it is scrolled: then the card covers nothing
+    const root = document.documentElement;
+    root.style.overflowAnchor = 'none';
+    setTimeout(() => { root.style.overflowAnchor = ''; }, 100);
+    if (msgShown && msgShown.el && msgShown !== want) { if (msgShown.el._refocus) msgShown.el._refocus(); msgShown.el.remove(); }
+    msgShown = want;
+    if (!want) { if (msgSlot) msgSlot.remove(); msgSlot = null; } else {
+      if (!msgSlot) { msgSlot = document.createElement('div'); msgSlot.className = 'message-slot'; }
+      msgSlot.classList.toggle('over', over);
+      if (over) host.append(msgSlot); else place.after(msgSlot);
+      if (!want.el) buildCard(want);
+      if (want.el.parentNode !== msgSlot) msgSlot.append(want.el);
+      if (want === longToast) toastTime(want.el, want.ms);
+    }
+    measureMessage();
+    if ((before || inPage()) && document.body.classList.contains('stage')) window.dispatchEvent(new Event('resize'));
+  }
+  function buildCard(o) {
+    const el = document.createElement('div'), isToast = o === longToast;
+    if (isToast) { dropToast(); el.id = 'toast'; el.className = 'toast message info show'; } else { el.id = 'message'; el.className = 'message ' + o.kind; }
+    el.setAttribute('role', o.kind === 'err' ? 'alert' : 'status');
+    o.el = el;
+    fillCard(el, o, o.close); swipeCard(el, o.close);
+  }
+  // --msg-h: bars that stick to the top (.tabbar) and fields that get the focus stay below the card
+  function measureMessage() {
+    const on = msgSlot && msgSlot.parentNode === document.body && !msgSlot.classList.contains('over');
+    const h = document.querySelector('body>header');
+    if (on) msgSlot.style.marginTop = h && getComputedStyle(h).position === 'fixed' ? h.offsetHeight + 'px' : '';
+    const px = (on ? msgSlot.offsetHeight : 0) + 'px', root = document.documentElement.style;
+    if (px === '0px') root.removeProperty('--msg-h'); else if (root.getPropertyValue('--msg-h') !== px) root.setProperty('--msg-h', px);
+  }
+  addEventListener('resize', () => { if (msgSlot) measureMessage(); });
+  // The dialog that held the card closes: back to the page before the dialog is removed
+  document.addEventListener('close', () => { if (msgSlot || msgs.length || longToast) renderMessages(true); }, true);
+
+  function message(o) {
+    o = Object.assign({ kind: 'info' }, typeof o === 'string' ? { text: o } : o);
+    if (!(o.kind in MSG_RANK)) o.kind = 'info';
+    o.key = o.key || o.title + '\n' + o.text;
+    const old = msgs.findIndex(m => m.key === o.key);
+    if (old >= 0) {
+      const m = msgs[old];
+      if (m.title === o.title && m.text === o.text && m.kind === o.kind) { m.action = o.action; return { close: m.close }; }
+      msgs.splice(old, 1);
+    }
+    o.close = () => { const i = msgs.indexOf(o); if (i >= 0) { msgs.splice(i, 1); renderMessages(true); } };
+    const rank = m => (m.urgent ? -1 : MSG_RANK[m.kind]);
+    let i = msgs.findIndex(m => rank(m) > rank(o));
+    if (i < 0) i = msgs.length;
+    msgs.splice(i, 0, o);
+    diagLog('message', o.kind);
+    renderMessages();
+    return { close: o.close };
+  }
+
+  // The one wording and look for data that could not be stored (Tools.save or Tools.keep.put said no). text: what that
+  // means here and what helps; without it: the storage is full.
+  const notSaved = text => message({ kind: 'err', urgent: true, key: 'save', title: t('msg.notSaved'), text: text || t('msg.full') });
+
+  function dropToast() { const el = $('toast'); if (el) { clearTimeout(el._t); el.remove(); } }
+  // Hide after ms, but not while a finger, the mouse or the keyboard focus is on it
+  function toastTime(el, ms) {
+    clearTimeout(el._t);
+    el._t = setTimeout(() => {
+      if (el.matches(':hover') || el.contains(document.activeElement)) { toastTime(el, 1000); return; }
+      // a long one moves the page back when it goes: not right after a tap, the next one may be on its way
+      if (longToast && longToast.el === el) { if (busy() || now() - lastTouch < 600) toastTime(el, 300); else longToast.close(); } else el.classList.remove('show');
+    }, ms);
+  }
+  function toast(msg, opts) {
+    const o = typeof opts === 'object' && opts ? opts : { ms: opts }, text = String(msg == null ? '' : msg);
+    if (longToast) { const l = longToast; longToast = null; if (l.el) clearTimeout(l.el._t); }
+    if (text.length > TOAST_MAX && !o.action && cardPlace()) {
+      const l = { text, kind: 'info', opts: o, ms: Math.max(o.ms || 0, 6000, Math.min(12000, 2000 + 60 * text.length)) };
+      l.close = () => {
+        if (longToast !== l) return;
+        longToast = null; renderMessages(true);
+      };
+      longToast = l;
+      keepUndo();
+      renderMessages();
+    } else {
+      if (msgShown && !msgs.includes(msgShown)) renderMessages(true);
+      shortToast(text, o);
+    }
+  }
+  // "Rückgängig" stays its 6 s: a plain toast goes below it instead of replacing it
+  function keepUndo() {
+    const el = $('toast');
+    if (!el || !el.classList.contains('show') || !el.classList.contains('has-action')) return null;
+    for (const k of document.querySelectorAll('.toast.kept')) k.remove();
+    el.removeAttribute('id'); el.classList.add('kept');
+    return el;
+  }
+  function shortToast(text, o) {
+    const kept = o.action ? null : keepUndo();
+    if (o.action) for (const k of document.querySelectorAll('.toast.kept')) k.remove();
+    let el = $('toast');
+    if (el && el.classList.contains('message')) { dropToast(); el = null; }
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'toast'; el.className = 'toast'; el.setAttribute('role', 'status');
+    }
+    // An open modal dialog (e.g. the menu) or full-screen element lies above the page – the toast goes inside it to stay visible
+    const host = topDialog() || fsBox() || document.body;
+    if (el.parentNode !== host) host.append(el);
+    el.textContent = text;
+    el.classList.toggle('has-action', !!o.action);
     if (o.action) {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'toast-action';
       b.innerHTML = (o.action.icon ? icon(o.action.icon) : '') + '<span></span>';
       b.lastChild.textContent = o.action.label;
-      b.addEventListener('click', () => { t.classList.remove('show'); clearTimeout(toast._t); o.action.run(); }, { once: true });
-      t.append(' ', b);
+      b.addEventListener('click', () => { b.blur(); el.classList.remove('show'); clearTimeout(el._t); o.action.run(); }, { once: true });
+      el.append(' ', b);
     }
-    t.classList.add('show');
-    clearTimeout(toast._t);
-    toast._t = setTimeout(() => t.classList.remove('show'), o.ms || (o.action ? 6000 : 1500));
+    el.classList.add('show');
+    placeToast(el, 0);
+    if (kept) { if (kept.parentNode !== host) host.append(kept); placeToast(kept, innerHeight - el.getBoundingClientRect().top + 8); }
+    let ms = Math.max(o.ms || 0, o.action ? 6000 : 2500, Math.min(o.action ? 9000 : 8000, 2000 + 50 * text.length));
+    // still there when the browser's hint how to leave full screen is gone
+    if (now() - fsSince < 5000) ms = Math.max(ms, 5000 - (now() - fsSince) + 2000);
+    toastTime(el, ms);
+  }
+  // Above the bar at the bottom instead of on it: moves up until no control lies underneath. Finds none within the
+  // lower 45 % of the screen (a page full of buttons)? Then at the usual place – without a button it lets taps through.
+  function placeToast(el, min) {
+    el.style.insetBlockEnd = '';
+    const usual = Math.max(min, parseFloat(getComputedStyle(el).bottom) || 20), sel = 'button,a[href],input,select,textarea,[role=button],[role=slider],[tabindex="0"]';
+    let bottom = usual;
+    for (let i = 0; i < 6; i++) {
+      el.style.insetBlockEnd = bottom + 'px';
+      const r = el.getBoundingClientRect();
+      let top = Infinity;
+      for (const fx of [.02, .25, .5, .75, .98]) for (const y of [r.top + 1, (r.top + r.bottom) / 2, r.bottom - 1]) {
+        for (const hit of document.elementsFromPoint(r.left + r.width * fx, y)) {
+          if (hit.closest('.toast')) continue;
+          const c = hit.closest(sel);
+          if (c && !c.disabled) top = Math.min(top, (c.closest('.toolbar,.tabbar,.dialog-actions') || c).getBoundingClientRect().top);
+          break;
+        }
+      }
+      if (top === Infinity) return;
+      bottom += r.bottom - top + 8;
+      if (bottom > innerHeight * .45) break;
+    }
+    el.style.insetBlockEnd = usual > min || !min ? '' : min + 'px';
   }
   // Removed something at once instead of asking first: say so and offer to take it back
   function undo(msg, run) { toast(msg, { action: { label: t('ask.undo'), icon: 'arrow-back-up', run } }); }
@@ -244,7 +484,7 @@ window.Tools = (function () {
 
   // Shared texts: footer, language switch, data backup section, service worker hint
   Object.assign(dict.de, {
-    'sw.updated': 'Neue Version geladen – oben ↻ tippen zum Aktualisieren',
+    'sw.updated': 'Neue Version da – oben ↻ tippen',
     'sw.reload': 'Neu laden – neue Version',
     'fs.on': 'Vollbild', 'fs.off': 'Vollbild beenden',
     'data.saved': 'Sicherung gespeichert', 'data.loaded': 'Sicherung geladen', 'data.cleared': 'Daten gelöscht',
@@ -262,7 +502,7 @@ window.Tools = (function () {
     'media.mic.busy': 'Das Mikrofon wird gerade von einer anderen App benutzt.',
     'media.mic.failed': 'Das Mikrofon ließ sich nicht starten ({e}).',
     'drop.replace': 'Diese Datei öffnen? Deine Änderungen an der jetzigen gehen verloren.',
-    'share.fail': 'Teilen hat nicht geklappt.', 'share.again': 'Fertig – zum Teilen bitte noch einmal tippen.',
+    'share.fail': 'Teilen hat nicht geklappt.', 'share.again': 'Fertig – zum Teilen nochmal tippen',
     'data.shareTitle': 'Sicherung: {title}', 'data.shareFail': 'Teilen nicht möglich – bitte „Sicherung speichern“ verwenden.',
     'data.tooBig': 'Die Datei ist zu groß.', 'data.noJson': 'Die Datei ist keine gültige JSON-Sicherung.',
     'data.unknownDate': 'unbekanntem Datum',
@@ -276,6 +516,7 @@ window.Tools = (function () {
     'data.errForeign': 'Die Sicherung enthält unbekannte Einträge und wurde nicht geladen.',
     'data.errWrite': 'Speichern nicht möglich (Speicher voll oder gesperrt).',
     'diag.copied': 'Diagnose kopiert', 'diag.fail': 'Kopieren nicht möglich',
+    'msg.close': 'Meldung schließen', 'msg.notSaved': 'Nicht gespeichert', 'msg.full': 'Der Speicher im Browser ist voll.',
     'ask.ok': 'OK', 'ask.cancel': 'Abbrechen', 'ask.delete': 'Löschen', 'ask.reset': 'Zurücksetzen', 'ask.leave': 'Verlassen',
     'ask.replace': 'Ersetzen', 'ask.load': 'Laden', 'ask.download': 'Herunterladen', 'ask.undo': 'Rückgängig',
     'lang.label': 'Sprache', 'settings.h': 'Einstellungen', 'settings.general': 'Allgemein',
@@ -286,7 +527,7 @@ window.Tools = (function () {
     'prof.active': 'aktiv', 'prof.shared': 'geteilt',
   });
   Object.assign(dict.en, {
-    'sw.updated': 'New version loaded – tap ↻ at the top to update',
+    'sw.updated': 'New version ready – tap ↻ at the top',
     'sw.reload': 'Reload – new version',
     'fs.on': 'Full screen', 'fs.off': 'Exit full screen',
     'lang.label': 'Language',
@@ -326,6 +567,7 @@ window.Tools = (function () {
     'diag.h': 'Troubleshooting',
     'diag.intro': 'Something does not work? First make the problem happen, then copy the diagnostics and pass them on. They contain the browser, app version, state and a log of the last steps – nothing you entered.',
     'diag.copy': 'Copy diagnostics', 'diag.copied': 'Diagnostics copied', 'diag.fail': 'Copying not possible',
+    'msg.close': 'Close message', 'msg.notSaved': 'Not saved', 'msg.full': 'The browser storage is full.',
     'ask.ok': 'OK', 'ask.cancel': 'Cancel', 'ask.delete': 'Delete', 'ask.reset': 'Reset', 'ask.leave': 'Leave',
     'ask.replace': 'Replace', 'ask.load': 'Load', 'ask.download': 'Download', 'ask.undo': 'Undo',
     'settings.h': 'Settings', 'settings.general': 'General',
@@ -774,7 +1016,7 @@ window.Tools = (function () {
       if (!hadController || updateReady) return;
       diagLog('update: new version active, reload offered');
       showUpdate();
-      toast(t('sw.updated'), 5000);
+      toast(t('sw.updated'));
     });
     navigator.serviceWorker.register('sw.js', { scope: './' })
       .then(reg => {
@@ -1387,7 +1629,7 @@ window.Tools = (function () {
     'appShare.home': 'Schau dir gerne mal das App-Regal an: {url}\n\nEine Sammlung kleiner Web-Apps für Alltag, Arbeit und Freizeit – vom Visitenkarten-Generator bis zum Spieleabend.\n\nKostenlos und ohne Anmeldung – läuft direkt im Browser, jede App lässt sich auch aufs Handy holen.',
     'appShare.share': 'Teilen', 'appShare.shareLong': 'Empfehlung teilen',
     'appShare.copy': 'Kopieren', 'appShare.copyLong': 'Empfehlung kopieren',
-    'appShare.copied': 'Text kopiert – jetzt einfügen und verschicken.', 'appShare.fail': 'Kopieren nicht möglich',
+    'appShare.copied': 'Text kopiert – jetzt einfügen', 'appShare.fail': 'Kopieren nicht möglich',
   });
   Object.assign(dict.en, {
     'appShare.h': 'Recommend this app',
@@ -1396,7 +1638,7 @@ window.Tools = (function () {
     'appShare.home': 'Have a look at the App Shelf: {url}\n\nA collection of small web apps for everyday life, work and leisure – from a business card designer to games night.\n\nFree and without sign-up – runs right in the browser, and every app can be added to your phone too.',
     'appShare.share': 'Share', 'appShare.shareLong': 'Share recommendation',
     'appShare.copy': 'Copy', 'appShare.copyLong': 'Copy recommendation',
-    'appShare.copied': 'Text copied – now paste and send it.', 'appShare.fail': 'Copying not possible',
+    'appShare.copied': 'Text copied – now paste it', 'appShare.fail': 'Copying not possible',
   });
   function appShareUrl() {
     return location.origin + location.pathname.replace(/index\.html$/, '');
@@ -1929,7 +2171,7 @@ window.Tools = (function () {
   const fsClass = () => document.documentElement.classList.toggle('is-fullscreen', fsActive());
   fsClass();
   // The browser's own resize event comes before the class: pages that measure on resize measure again
-  fsOnChange(() => { fsClass(); window.dispatchEvent(new Event('resize')); });
+  fsOnChange(() => { fsClass(); fsSince = fsEl() ? now() : -1e9; if (msgs.length || longToast) renderMessages(true); window.dispatchEvent(new Event('resize')); });
 
   /* Full screen button in the header for every app with <body data-fullscreen-button> (feature "Vollbild"):
      maximize ↔ minimize, first among the quick actions (UI-KONZEPT.md: view before result). It is the one way out
@@ -2035,7 +2277,7 @@ window.Tools = (function () {
   else setupDiagUi();
 
   return {
-    $, load, save, remove, toast, undo, confirm: confirmAsk, prompt: promptAsk, esc, icon, copyText, fmt, parseNum, takeSharedFile, takeSharedFiles, takeSharedText, handOff, fileHandle, shortcut, badge, vibrate,
+    $, load, save, remove, toast, undo, message, notSaved, confirm: confirmAsk, prompt: promptAsk, esc, icon, copyText, fmt, parseNum, takeSharedFile, takeSharedFiles, takeSharedText, handOff, fileHandle, shortcut, badge, vibrate,
     randomInt, random, uid, clamp, reducedMotion, canShareFile, share, search, fmtSize, download: downloadFile, canvasBlob, undoKeys,
     csv: { file: csvFile, text: csvText, num: csvNum }, isoDate, isoStamp, getMedia, mediaError, dropFiles,
     audio: { context: audioContext, unlock: audioUnlock, ready: audioReady, tone },

@@ -22,7 +22,7 @@
 <meta name="tool:storage" content="baby-card.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-cJBjWDM4YJJuNyBW/pKArw/KQlConxi02YkFRiwUwGo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-r+NL+ijG/jA5WCoSCWPiCfxWbABg1Nx7I1Opblkm2rc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -287,7 +287,7 @@ fieldset.group>legend{font-size:13px;font-weight:600;color:var(--muted);margin-b
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 3cb02308cbdf</p>
+  <p class="footer-version">Version c5d2ae69cecf</p>
   <!-- footer:end -->
 </footer>
 
@@ -472,7 +472,7 @@ async function setPhotoFile(file){
   card.photo={x:0.5,y:0.5,zoom:1};
   saveNow();
   const kept=blob&&await Tools.keep.put('photo',blob);
-  if(!kept) Tools.toast(t('photo.notKept'));
+  if(!kept) Tools.notSaved(t('photo.notKept'));
   showPhoto(blob);
   Tools.diag.log('photo set',{w0,h0,w,h,type:file.type||'?',bytes:file.size,stored:blob?blob.size:0,kept:!!kept});
   photoStatus('');

@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "horse-jump";
-const VERSION = 'bcd9252a3792';
+const VERSION = '961286ef832d';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",

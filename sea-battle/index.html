@@ -23,7 +23,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can read the game (your own fleet and the known squares of the opponent) and fire when it is your turn. It cannot connect devices.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-k1xtS2fAKHalct7MQ+LlJMUklEhuRhtGrlPesT9MKdc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tysoyarvdaqlgpxkiixs.supabase.co wss://tysoyarvdaqlgpxkiixs.supabase.co; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-Rj4xgSP7wMBe2jlPlzHMtnmK2E/xBS8UQyAPilbfemc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tysoyarvdaqlgpxkiixs.supabase.co wss://tysoyarvdaqlgpxkiixs.supabase.co; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -395,7 +395,7 @@ button.cell:focus-visible{outline:2px solid var(--accent);outline-offset:1px;z-i
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 6797a4d8b947</p>
+  <p class="footer-version">Version 94a7a2df7fe6</p>
   <!-- footer:end -->
 </footer>
 
@@ -497,7 +497,7 @@ function lostConnection(reason){
   const wasGame=['scrSetup','scrPlay'].includes(screen)||screen==='scrGuest'||screen==='scrHost';
   closeConn();resetGame();
   stopScan();show('scrLobby');
-  if(wasGame){setStatus('lobbyStatus',t(reason),'err');Tools.toast(t(reason),3000);}
+  if(wasGame){setStatus('lobbyStatus',t(reason),'err');Tools.toast(t(reason));}
 }
 function onOpen(){
   send({t:'hello',v:1});
@@ -732,7 +732,7 @@ function onMessage(m){
     case 'shot':onShot(m.i);break;
     case 'res':onResult(m);break;
     case 'reveal':if(Array.isArray(m.cells))m.cells.filter(Number.isInteger).forEach(c=>game.revealed.add(c));renderPlay();break;
-    case 'again':if(game.over){startSetup();Tools.toast(t('newRound'),2500);}break;
+    case 'again':if(game.over){startSetup();Tools.toast(t('newRound'));}break;
     case 'bye':lostConnection('peerLeft');break;
     default:Tools.diag.log('unknown message',String(m.t).slice(0,20));
   }
