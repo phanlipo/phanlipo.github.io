@@ -144,10 +144,10 @@ test('files of an earlier version: asks only for what is missing, removes what i
   await paint(page);
   await expect(page.locator('#status')).toHaveText('Fertig in 2,5 s.');
   expect(asked).toEqual(['Für das nächste Bild fehlen noch Teile des KI-Modells (ca. 43 MB), die die App von Hugging Face lädt. Die Beschreibung bleibt auf dem Gerät. Jetzt laden?']);
-  // (the stand-in worker downloads nothing) – the unused old file is gone
-  const left = await page.evaluate(async () => (await (await caches.open('transformers-cache')).keys()).map(r => r.url));
-  for (const u of old) expect(left).not.toContain(u);
-  expect(left).toHaveLength(5);
+  // (the stand-in worker downloads nothing) – the unused old files are gone, removed in the background after the picture
+  const left = () => page.evaluate(async () => (await (await caches.open('transformers-cache')).keys()).map(r => r.url));
+  await expect.poll(async () => (await left()).filter(u => old.includes(u))).toEqual([]);
+  expect(await left()).toHaveLength(5);
 });
 
 test('stop: cancels the picture, nothing is added', async ({ page }) => {
