@@ -534,6 +534,8 @@ test('wide screen in landscape: two pages side by side, the label names both, sw
   await page.goto(URL_);
   await openPdf(page);
   const box = n => pages(page).nth(n - 1).boundingBox();
+  // Page 2 under page 1, both measured at the same moment: the label can be right before the pages are laid out again
+  const below = () => pages(page).evaluateAll(([a, b]) => b.getBoundingClientRect().top > a.getBoundingClientRect().bottom);
   const [p1, p2, p3] = [await box(1), await box(2), await box(3)];
   expect(Math.abs(p1.y - p2.y)).toBeLessThanOrEqual(1);          // 1 and 2 in one row
   expect(p2.x).toBeGreaterThan(p1.x + p1.width);
@@ -552,17 +554,15 @@ test('wide screen in landscape: two pages side by side, the label names both, sw
   await page.locator('#optSpread').uncheck();
   await closeMenu(page);
   await expect(page.locator('#pageLabel')).toHaveText('5 / 5');
-  const [q1, q2] = [await box(1), await box(2)];
-  expect(q2.y).toBeGreaterThan(q1.y + q1.height);
+  await expect.poll(below).toBe(true);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('pdf-viewer.settings.v1')).spread)).toBe(false);
   // Portrait (narrow) never side by side, even when switched on
   await openSettings(page);
   await page.locator('#optSpread').check();
   await closeMenu(page);
   await page.setViewportSize({ width: 800, height: 1100 });
+  await expect.poll(below).toBe(true);
   await expect(page.locator('#pageLabel')).toHaveText('5 / 5');
-  const [r1, r2] = [await box(1), await box(2)];
-  expect(r2.y).toBeGreaterThan(r1.y + r1.height);
 });
 
 const kept = page => page.evaluate(async () => {
