@@ -91,6 +91,8 @@ test('layers can be hidden, filtered, all switched off and on again', async ({ p
 
   await page.fill('#layerFilter', 'möb');
   await expect(page.locator('#layerList .lname')).toHaveText(['Möbel']);
+  await page.fill('#layerFilter', 'mobel'); // umlauts do not matter (Tools.search)
+  await expect(page.locator('#layerList .lname')).toHaveText(['Möbel']);
   await page.click('#layersNone'); // only the filtered layers
   await expect.poll(async () => (await pixels(page, 'green')).n).toBe(0);
   await expect.poll(async () => (await pixels(page, 'red')).n).toBeGreaterThan(200);

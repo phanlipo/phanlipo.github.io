@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="nfc-tags.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Glue/+6e/YMHUjdIcH4i46YPTDS5mKS1JFmS2NarsMo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-g4HoPQBtTrgmqrwcllEEgEbKRCivq3MvVtetNGco6C4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -244,7 +244,7 @@ main{max-width:720px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 32f2e88fbae2</p>
+  <p class="footer-version">Version f2837bda36f6</p>
   <!-- footer:end -->
 </footer>
 
@@ -607,13 +607,13 @@ Tools.mcp.register({
   name:'get_tag_history',title:'Read the tag history',label:'mcp.history',readOnly:true,untrusted:true,
   description:'Reads the history of NFC tags read in the app, newest first: time, serial number and decoded records (Wi-Fi passwords withheld). Optional search text filters by record content.',
   inputSchema:{type:'object',properties:{
-    search:{type:'string',maxLength:100,description:'Only tags whose records contain this text (case-insensitive).'},
+    search:{type:'string',maxLength:100,description:'Only tags whose records contain all these words (case and accents do not matter).'},
     limit:{type:'integer',minimum:1,maximum:100,description:'Maximum number of tags. Default 20.'}
   },additionalProperties:false},
   execute:({search='',limit=20})=>{
-    const q=search.trim().toLowerCase();
     let h=loadHist().map(tagForAgent);
-    if(q)h=h.filter(x=>JSON.stringify(x.records).toLowerCase().includes(q));
+    const hit=Tools.search.query(search);
+    h=h.filter(x=>hit(JSON.stringify(x.records)));
     return {enabled:settings.history,total:h.length,tags:h.slice(0,limit)};
   }
 });

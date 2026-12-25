@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="dwg-viewer.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-MIRpYdPsjN9E4wI6PqgQ8J+eGn04xhCR7NQCNVb1Bpo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-9zf9cGgUYPu/OTXBiPqVSU+otgey+CU3b/uBnoi76x4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -117,7 +117,7 @@ dl.info dd{margin:0;overflow-wrap:anywhere}
   <summary data-i18n="layersH">Ebenen</summary>
   <p class="layer-sum" id="layerSum" data-i18n="noDrawing">Noch keine Zeichnung geöffnet.</p>
   <div class="layer-tools" id="layerTools" hidden>
-    <div class="form-field"><label for="layerFilter" data-i18n="filter">Ebenen filtern</label><input type="search" id="layerFilter" autocomplete="off"></div>
+    <div class="form-field"><label for="layerFilter" data-i18n="filter">Ebenen filtern</label><div class="search-field"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg><input type="search" id="layerFilter" enterkeyhint="search" autocomplete="off"></div></div>
     <button type="button" class="btn" id="layersAll"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#eye"/></svg><span data-i18n="allOn">Alle zeigen</span></button>
     <button type="button" class="btn" id="layersNone"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#eye-off"/></svg><span data-i18n="allOff">Alle ausblenden</span></button>
   </div>
@@ -233,7 +233,7 @@ dl.info dd{margin:0;overflow-wrap:anywhere}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 29e49a3d041b</p>
+  <p class="footer-version">Version 641a9296910c</p>
   <!-- footer:end -->
 </footer>
 
@@ -843,12 +843,12 @@ function renderLayers(){
   const list=$('layerList');list.replaceChildren();
   $('layerTools').hidden=!cur;
   if(!cur){$('layerSum').textContent=t('noDrawing');return;}
-  const m=cur.model,q=$('layerFilter').value.trim().toLowerCase();
+  const m=cur.model,q=$('layerFilter').value.trim(),hit=Tools.search.query(q);
   const order=m.layers.map((l,i)=>i).filter(i=>m.layers[i].count>0||!q).sort((a,b)=>m.layers[a].name.localeCompare(m.layers[b].name,Tools.locale(),{numeric:true}));
   let shown=0;
   for(const i of order){
     const l=m.layers[i];
-    if(q&&!l.name.toLowerCase().includes(q))continue;
+    if(!hit(l.name))continue;
     if(!l.count)continue;
     const lab=document.createElement('label');lab.className='check';
     const cb=document.createElement('input');cb.type='checkbox';cb.checked=!!cur.visible[i];cb.dataset.layer=String(i);
@@ -874,8 +874,8 @@ $('layerList').addEventListener('change',e=>{
 $('layerFilter').addEventListener('input',renderLayers);
 function setAllLayers(on){
   if(!cur)return;
-  const q=$('layerFilter').value.trim().toLowerCase();
-  cur.model.layers.forEach((l,i)=>{if(!q||l.name.toLowerCase().includes(q))cur.visible[i]=on?1:0;});
+  const hit=Tools.search.query($('layerFilter').value);
+  cur.model.layers.forEach((l,i)=>{if(hit(l.name))cur.visible[i]=on?1:0;});
   renderLayers();render();
 }
 $('layersAll').addEventListener('click',()=>setAllLayers(true));
@@ -1015,13 +1015,13 @@ Tools.mcp.register({
   name:'find_text',title:'Find text',label:'mcp.find',untrusted:true,
   description:'Searches the texts of the open drawing (case-insensitive) and zooms the view to a match, so the user sees that place (e.g. a room name). Returns the matches; which selects the match to show (1-based, default 1).',
   inputSchema:{type:'object',properties:{
-    query:{type:'string',minLength:1,maxLength:200,description:'Text to look for.'},
+    query:{type:'string',minLength:1,maxLength:200,description:'Words to look for: a text must contain all of them (case and accents do not matter).'},
     which:{type:'integer',minimum:1,maximum:10000,description:'Which match to show (1-based). Default 1.'}
   },required:['query'],additionalProperties:false},
   execute:({query,which=1})=>{
     if(!cur)noFile();
-    const m=cur.model,q=query.toLowerCase();
-    const hits=m.texts.filter(tx=>tx.s.toLowerCase().includes(q));
+    const m=cur.model,hit=Tools.search.query(query);
+    const hits=m.texts.filter(tx=>hit(tx.s));
     if(!hits.length)return {count:0,matches:[]};
     if(which>hits.length)throw new Error('There are only '+hits.length+' matches.');
     const tx=hits[which-1];

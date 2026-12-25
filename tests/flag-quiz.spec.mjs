@@ -77,6 +77,8 @@ test.describe('data', () => {
     expect(codes('sao tome')).toEqual(['st']);
     expect(codes('Tokyo')).toEqual(['jp']);
     expect(codes('ivory')).toEqual(['ci']);
+    expect(codes('tokio japan')).toEqual(['jp']); // every word, capital and country
+    expect(codes('st. lucia')).toEqual(['lc']);
     expect(codes('guinea', 'oceania')).toEqual(['pg']);
     expect(codes('')).toHaveLength(197);
   });

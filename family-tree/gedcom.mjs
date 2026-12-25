@@ -321,7 +321,8 @@ export function lifeSpan(p) {
   if (ds) return `† ${ds}`;
   return dead ? '†' : '';
 }
-export const fold = s => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/ß/g, 'ss');
+// Same rules as Tools.search (common.js), which this file cannot use: it also runs in Node
+export const fold = s => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/ß/g, 'ss').replace(/[’‘']/g, '');
 /** People matching every word of the query (names, married names, years, birth place), sorted by surname, given name, birth */
 export function search(m, query) {
   const words = fold(query).split(/\s+/).filter(Boolean);

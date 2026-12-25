@@ -32,6 +32,8 @@ test('overview: groups of tiles, search by quantity, unit name or symbol', async
   await expect(page.locator('#groups [data-open="length"]')).toBeVisible();
   await expect(page.locator('#groups [data-open="mass"]')).toBeHidden();
   await expect(page.locator('#groups h2:visible')).not.toContainText(['Alltag']);
+  await page.fill('#q', 'pascal drück');
+  await expect(page.locator('#groups .tiles > button:visible')).toHaveText(['Druck']);
   await page.fill('#q', 'xyz123');
   await expect(page.locator('#noHit')).toBeVisible();
   await page.fill('#q', '');
