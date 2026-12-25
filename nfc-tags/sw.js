@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "nfc-tags";
-const VERSION = 'd5bef8b05cc3';
+const VERSION = '40d5ea2b0e38';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",

@@ -14,6 +14,7 @@
        groups: () => [{ id, name }],                      // optional: categories in their order; without entries left out
        items: () => [{ id, group, name, meta, search }],  // meta: small second line, search: more words to find it by
        detail: item => 'UTC+1',     // optional: second line of the button, '' = none (default: name of the category)
+       favorites: { list: () => [id], toggle: id => … },  // optional: a star on every entry, category "Favourites"
        value: () => id,             // the current choice (null = none: the button shows title())
        onPick: id => …,
      });
@@ -23,6 +24,9 @@
    Entries without a category ("Automatic", "None") stand at the top, before the first category. The sheet exists only
    while it is open, so a page may throw its button away and build it again (init again); the focus then goes to the
    new button with the same id. A button with disabled does not open.
+
+   Favourites (UI-KONZEPT.md: only where people come back to the same few entries): the app keeps the list. An entry
+   whose star was just removed stays in the open list, so a slip of the finger is undone with a second tap.
 
    Search: every word must occur (umlauts and accents do not matter), over all categories. Entries whose name
    matches come first. The keyboard opens by itself only where there is a real one (not on phones).
@@ -34,13 +38,14 @@
   const norm = s => String(s).toLocaleLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss').replace(/[’‘']/g, '');
   const words = query => norm(query).split(/\s+/).filter(Boolean);
   const matches = (text, ws) => ws.every(w => text.includes(w));
-  const TEXT = { de: { all: 'Alle', close: 'Schließen', cats: 'Kategorie' }, en: { all: 'All', close: 'Close', cats: 'Category' } };
+  const TEXT = { de: { all: 'Alle', close: 'Schließen', cats: 'Kategorie', fav: 'Favoriten', star: 'Favorit: {name}' }, en: { all: 'All', close: 'Close', cats: 'Category', fav: 'Favourites', star: 'Favourite: {name}' } };
   const x = k => (TEXT[T.lang()] || TEXT.de)[k];
+  const FAV = '*favorites';   // category of the starred entries
   let count = 0;
 
   function init(opt) {
     const btn = opt.button, n = ++count;
-    let cat = 'all', dlg = null, entries = [];
+    let cat = 'all', dlg = null, entries = [], favs = new Set();
     const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
     const part = s => dlg.querySelector(s);
     const groups = () => opt.groups ? opt.groups() : [];
@@ -72,6 +77,14 @@
         part('.dialog-body').scrollTop = 0;
       });
       part('.picker-list').addEventListener('click', e => {
+        const star = e.target.closest('[data-fav]');
+        if (star) {
+          opt.favorites.toggle(star.dataset.fav);
+          loadFavs();
+          star.setAttribute('aria-pressed', String(favs.has(star.dataset.fav)));
+          renderChips();
+          return;
+        }
         const b = e.target.closest('[data-pick]');
         if (!b) return;
         const id = b.dataset.pick;
@@ -82,7 +95,10 @@
       });
     }
 
+    function loadFavs() { favs = new Set(opt.favorites ? opt.favorites.list() : []); }
+
     function load() {
+      loadFavs();
       entries = opt.items().map(i => ({ ...i, inName: norm(i.name), all: norm([i.name, i.meta, i.search].filter(Boolean).join(' ')) }));
     }
 
@@ -90,13 +106,21 @@
       part('h2').textContent = opt.title();
       for (const a of ['aria-label', 'title']) part('[data-close]').setAttribute(a, x('close'));
       part('label').textContent = opt.hint();
+      part('.chips').setAttribute('aria-label', x('cats'));
+      renderChips();
+    }
+
+    function renderChips() {
       const chips = part('.chips');
-      chips.setAttribute('aria-label', x('cats'));
       const used = groups().filter(g => entries.some(i => i.group === g.id));
+      // The open category stays when its last star goes
+      if (opt.favorites && (cat === FAV || entries.some(i => favs.has(i.id)))) used.unshift({ id: FAV, name: x('fav'), icon: 'star' });
       if (!used.some(g => g.id === cat)) cat = 'all';
       chips.hidden = !used.length;
       chips.replaceChildren(...[{ id: 'all', name: x('all') }, ...used].map(g => {
-        const b = el('button', '', g.name);
+        const b = el('button');
+        if (g.icon) b.innerHTML = T.icon(g.icon);
+        b.append(el('span', '', g.name));
         b.type = 'button'; b.dataset.cat = g.id; b.setAttribute('aria-pressed', String(g.id === cat));
         return b;
       }));
@@ -104,7 +128,7 @@
 
     function renderList() {
       const ws = words(part('input').value), cur = opt.value(), gs = groups();
-      const hits = entries.filter(i => (cat === 'all' || i.group === cat) && matches(i.all, ws));
+      const hits = entries.filter(i => (cat === 'all' || (cat === FAV ? favs.has(i.id) : i.group === cat)) && matches(i.all, ws));
       const row = i => {
         const li = el('li'), b = el('button', 'open');
         b.type = 'button'; b.dataset.pick = i.id;
@@ -112,6 +136,13 @@
         if (i.meta) b.append(el('span', 'meta', i.meta));
         li.append(b);
         if (i.id === cur) { b.setAttribute('aria-current', 'true'); li.insertAdjacentHTML('beforeend', T.icon('check')); }
+        if (opt.favorites) {
+          const star = el('button', 'btn icon fav'), name = x('star').replace('{name}', () => i.name);
+          star.type = 'button'; star.dataset.fav = i.id; star.innerHTML = T.icon('star');
+          star.setAttribute('aria-pressed', String(favs.has(i.id)));
+          star.setAttribute('aria-label', name); star.title = name;
+          li.append(star);
+        }
         return li;
       };
       const list = rows => { const ul = el('ul', 'list-rows wrap'); ul.append(...rows.map(row)); return ul; };

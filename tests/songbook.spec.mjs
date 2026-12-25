@@ -333,10 +333,85 @@ test.describe('choosing a song', () => {
     await expect(page.locator('#song')).toBeFocused();
   });
 
+  const FAV = 'tools.song-favorites.v1';
+  const star = (page, id) => page.locator(`dialog.picker [data-fav="${id}"]`);
+  const favChip = page => page.locator('dialog.picker .chips button', { hasText: 'Favoriten' });
+  const stored = page => page.evaluate(k => JSON.parse(localStorage.getItem(k)), FAV);
+
+  test('favourites: a star per song, a category after "all", removing keeps the row until the list is shown again', async ({ page }) => {
+    await page.goto(URL_);
+    await page.click('#song');
+    await expect(favChip(page)).toHaveCount(0);
+    await expect(star(page, 'stille-nacht')).toHaveAccessibleName('Favorit: Stille Nacht');
+    await star(page, 'stille-nacht').click();
+    await star(page, 'jakob').click();
+    await expect(star(page, 'stille-nacht')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('dialog.picker')).toBeVisible();                       // a star does not choose the song
+    await expect(page.locator('#songTitle')).toHaveText('Alle meine Entchen');
+    expect(await stored(page)).toEqual(['stille-nacht', 'jakob']);
+    await expect(page.locator('dialog.picker .chips button').nth(1)).toHaveText('Favoriten');
+    await favChip(page).click();
+    await expect(names(page)).toHaveText(['Bruder Jakob', 'Stille Nacht']);           // order of the book
+    await expect(page.locator('dialog.picker .picker-count')).toHaveText('2 Lieder');
+    await search(page).fill('nacht');
+    await expect(names(page)).toHaveText(['Stille Nacht']);
+    await search(page).fill('');
+    // Both stars off by mistake: the rows stay, one tap brings a star back
+    await star(page, 'jakob').click();
+    await star(page, 'stille-nacht').click();
+    expect(await stored(page)).toEqual([]);
+    await expect(names(page)).toHaveCount(2);
+    await expect(favChip(page)).toHaveAttribute('aria-pressed', 'true');
+    await star(page, 'stille-nacht').click();
+    await page.click('dialog.picker [data-cat="all"]');
+    await favChip(page).click();
+    await expect(names(page)).toHaveText(['Stille Nacht']);
+    await page.click('dialog.picker [data-pick="stille-nacht"]');
+    await expect(page.locator('#songTitle')).toHaveText('Stille Nacht');
+    await page.reload();
+    await page.click('#song');
+    await expect(star(page, 'stille-nacht')).toHaveAttribute('aria-pressed', 'true');
+    await page.click('dialog.picker [data-close]');
+    await openMenu(page);
+    await switchLang(page, 'en');
+    await closeMenu(page);
+    await page.click('#song');
+    await expect(star(page, 'stille-nacht')).toHaveAccessibleName('Favourite: Silent Night');
+    await expect(page.locator('dialog.picker .chips button').nth(1)).toHaveText('Favourites');
+  });
+
+  test('favourites are the same in Liederbuch, Karaoke and Klavier; one that an app does not list is not shown there', async ({ page }) => {
+    await page.addInitScript(k => { if (!sessionStorage.seeded) { sessionStorage.seeded = 1; localStorage.setItem(k, '["u-own-song"]'); } }, FAV);
+    await page.goto('/karaoke/');
+    await page.click('#song');
+    await expect(favChip(page)).toHaveCount(0);
+    await star(page, 'stille-nacht').click();
+    expect(await stored(page)).toEqual(['u-own-song', 'stille-nacht']);
+    await page.goto('/piano/');
+    await openMenuAt(page, '#songPick');
+    await page.click('#songPick');
+    await favChip(page).click();
+    await expect(names(page)).toHaveText(['Stille Nacht']);
+    await star(page, 'stille-nacht').click();
+    await page.goto(URL_);
+    await page.click('#song');
+    await expect(star(page, 'stille-nacht')).toHaveAttribute('aria-pressed', 'false');
+    expect(await stored(page)).toEqual(['u-own-song']);
+  });
+
+  test('broken stored favourites: the list opens and a star works again', async ({ page }) => {
+    await page.addInitScript(k => { if (!sessionStorage.seeded) { sessionStorage.seeded = 1; localStorage.setItem(k, '{"a":1}'); } }, FAV);
+    await page.goto(URL_);
+    await page.click('#song');
+    await star(page, 'stille-nacht').click();
+    expect(await stored(page)).toEqual(['stille-nacht']);
+  });
+
   for (const scheme of ['light', 'dark']) test(`the open sheet: accessible, big targets, nothing wider than the phone (${scheme})`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: scheme });
     await page.goto(URL_);
     await page.click('#song');
+    await star(page, 'stille-nacht').click();
     const small = await page.locator('dialog.picker button').evaluateAll(bs => bs.filter(b => b.getBoundingClientRect().height < 43.5).map(b => b.textContent));
     expect(small).toEqual([]);
     expect(await page.evaluate(() => { const b = document.querySelector('dialog.picker .dialog-body'); return b.scrollWidth - b.clientWidth; })).toBeLessThanOrEqual(0);
@@ -453,6 +528,9 @@ CDEF|
     await expect(page.locator('#song .name')).toHaveText('Mein neues Lied');
     await page.click('#song');
     await expect(page.locator('dialog.picker [data-pick]')).toHaveCount(await page.evaluate(() => Songs.list.length + 1));
+    // An own song can be a favourite; deleting it takes it off the list
+    await page.locator('dialog.picker li', { hasText: 'Mein neues Lied' }).locator('[data-fav]').click();
+    expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tools.song-favorites.v1')))).toEqual([expect.stringMatching(/^u-/)]);
     await page.click('dialog.picker [data-close]');
 
     await page.click('#btnEdit');
@@ -465,6 +543,7 @@ CDEF|
     await expect(page.locator('dialog.picker [data-cat="own"]')).toHaveCount(0);
     await page.click('dialog.picker [data-close]');
     expect(await page.evaluate(() => localStorage.getItem('songbook.songs.v1'))).toBe('[]');
+    expect(await page.evaluate(() => localStorage.getItem('tools.song-favorites.v1'))).toBe('[]');
   });
 
   test('a tied note sounds once, for both lengths', async ({ page }) => {

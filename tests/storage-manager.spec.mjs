@@ -138,7 +138,7 @@ test('deleting an app removes its data, files and maps but nothing of other apps
 
 test('backup of all apps: one file, loading it restores only the chosen apps', async ({ page }, info) => {
   await seed(page, { keys: {
-    'text-to-image.settings.v1': '{"mark":true}', 'weather.places.v1': '["Berlin"]', 'tools.theme.v1': '"dark"', 'removed-app.x.v1': '1',
+    'text-to-image.settings.v1': '{"mark":true}', 'weather.places.v1': '["Berlin"]', 'tools.theme.v1': '"dark"', 'tools.song-favorites.v1': '["stille-nacht"]', 'removed-app.x.v1': '1',
   } });
   await page.reload();
   await expect(page.locator('#lastBackup')).toHaveText('Noch keine Gesamtsicherung gespeichert.');
@@ -152,6 +152,7 @@ test('backup of all apps: one file, loading it restores only the chosen apps', a
   expect(backup.apps.weather.data).toEqual({ 'weather.places.v1': '["Berlin"]' });
   expect(backup.apps['storage-manager']).toBeUndefined();   // the date of this backup is saved right after the file
   expect(backup.common.data['tools.theme.v1']).toBe('"dark"');
+  expect(backup.common.data['tools.song-favorites.v1']).toBe('["stille-nacht"]');   // shared by songbook, karaoke, piano
   expect(JSON.stringify(backup)).not.toContain('removed-app');
   await expect(page.locator('#lastBackup')).toHaveText(/^Letzte Gesamtsicherung: /);
 

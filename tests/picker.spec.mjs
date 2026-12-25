@@ -69,6 +69,7 @@ test('without categories: one list in its order, no chips', async ({ page }) => 
   await page.click('#zone');
   await expect(page.locator('dialog.picker .chips')).toBeHidden();
   await expect(page.locator('dialog.picker h3')).toHaveCount(0);
+  await expect(page.locator('dialog.picker [data-fav]')).toHaveCount(0);   // stars only where the app wants them
   await expect(names(page)).toHaveText(ZONES.map(z => z.name));
 });
 
