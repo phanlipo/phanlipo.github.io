@@ -78,7 +78,8 @@ test('Yes shows confetti and the celebration; Ask again starts over', async ({ p
   await no.focus();
   await page.keyboard.press('Enter');
   await page.keyboard.press('Enter');
-  await page.click('#btnYes');
+  // By keyboard: the No button sits at a random spot and would run away once more from a mouse passing close by
+  await page.locator('#btnYes').press('Enter');
   await expect(page.locator('#party')).toBeVisible();
   await expect(page.locator('#play')).toBeHidden();
   await expect(page.locator('#confetti')).toHaveAttribute('data-active', 'true');

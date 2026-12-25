@@ -828,6 +828,12 @@ test.describe('AI reading voice', () => {
         window.__audio.push({ rate: this.sampleRate, length: data.length, start: Array.from(data.slice(0, 7)) });
         return copy.call(this, data, ...rest);
       };
+      window.__ended = 0;
+      const start = AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start = function (...args) {
+        this.addEventListener('ended', () => { window.__ended++; });
+        return start.apply(this, args);
+      };
       window.__device = 0;
       if (window.speechSynthesis) { const speak = speechSynthesis.speak.bind(speechSynthesis); speechSynthesis.speak = u => { window.__device++; return speak(u); }; }
     });
@@ -862,6 +868,7 @@ test.describe('AI reading voice', () => {
     // Another speed: no second question, the length scale follows
     await onDialog(page, d => { asked = 'again'; d.dismiss(); });
     asked = '';
+    await expect.poll(() => page.evaluate(() => window.__ended)).toBe(1);   // while it plays, the button would stop it
     await page.locator('.speech-set input[type=range]').fill('1.5');
     await page.click('.speech-set button[data-test="de"]');
     await expect.poll(() => page.evaluate(() => window.__audio.length), { timeout: 30000 }).toBe(2);
