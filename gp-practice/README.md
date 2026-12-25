@@ -10,4 +10,4 @@ Aufbauspiel auf dem gemeinsamen Kern `assets/shared/tycoon.js` + `tycoon-ui.js` 
 
 Gespeichert: `gp-practice.game.v1`, `gp-practice.view.v1`. Kennungen in `theme.js` nie umbenennen.
 
-Tempo mit einem einfachen Bot nachgeprüft: Platz 1 bei stündlichem Spielen nach etwa 9 Tagen, bei drei Besuchen am Tag nach gut 3 Wochen.
+Tempo mit einem einfachen Bot nachgeprüft: Platz 1 bei stündlichem Spielen nach etwa 12 Tagen, bei drei Besuchen am Tag nach gut 3 Wochen.

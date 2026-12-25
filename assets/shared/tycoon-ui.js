@@ -50,6 +50,10 @@
       'ty.hiringNow': 'fängt an in {time}', 'ty.grantNow': 'Antrag läuft noch {time}', 'ty.hireBusy': 'Immer nur eine Einstellung oder ein Antrag zur Zeit.', 'ty.teamFull': 'voll besetzt', 'ty.growing': 'Erfahrung: {n} von {max}, dann {name}',
       'ty.needs': 'Braucht: {what}', 'ty.slotsHands': 'Plätze: {rooms}, besetzbar: {n}, je {size} Stück', 'ty.autoH': 'Automatisierung: {n} %', 'ty.autoText': 'Bringt etwa {n} je Stunde von allein, bis {max} warten.', 'ty.missRep': 'Es fehlen {n} Ruf.',
       'ty.crowded': 'Dafür fehlt ein freier Platz.',
+      'ty.pause': 'Pausieren', 'ty.resume': 'Weiterarbeiten', 'ty.pauseLabel': '{name}: Pausieren', 'ty.resumeLabel': '{name}: Weiterarbeiten', 'ty.onBreak': 'macht Pause – du übernimmst selbst',
+      'ty.ordersH': 'Anweisungen', 'ty.ordersText': 'Dein Team arbeitet auch, wenn die App zu ist, bis zu 48 Stunden am Stück.', 'ty.planNext': 'Als Nächstes herstellen', 'ty.planAuto': 'Was gerade am meisten bringt', 'ty.planNone': 'Stell zuerst selbst etwas her. Dein Team arbeitet nach deinem besten Rezept.', 'ty.reserve': 'Geldreserve in €, an die der Einkauf nicht geht',
+      'ty.stockFull': 'Das Lager ist voll, deshalb setzt dein Team gerade nichts Neues an. Verkauf etwas oder stell Verschiedenes her.', 'ty.workedToast': 'Dein Team hat inzwischen gearbeitet. Mehr unter Neuigkeiten.',
+      'ty.log.worked': 'Dein Team: {what}.', 'ty.did.started': '{n} angesetzt', 'ty.did.made': '{units} fertig', 'ty.did.sold': '{units} verkauft für {money}', 'ty.did.spent': 'für {money} eingekauft',
       'ty.log.hired': 'Neu im Team: {staff}.', 'ty.log.granted': 'Förderung bewilligt: {staff}.', 'ty.log.grown': '{staff} ist jetzt {into}.',
       'mcp.ty': 'Zug im Spiel',
     },
@@ -83,6 +87,10 @@
       'ty.hiringNow': 'starts in {time}', 'ty.grantNow': 'application takes another {time}', 'ty.hireBusy': 'Only one hiring or application at a time.', 'ty.teamFull': 'fully staffed', 'ty.growing': 'Experience: {n} of {max}, then {name}',
       'ty.needs': 'Needs: {what}', 'ty.slotsHands': 'Places: {rooms}, can be staffed: {n}, {size} pieces each', 'ty.autoH': 'Automation: {n}%', 'ty.autoText': 'Brings about {n} an hour by itself, until {max} are waiting.', 'ty.missRep': '{n} fame short.',
       'ty.crowded': 'There is no free place for that.',
+      'ty.pause': 'Pause', 'ty.resume': 'Back to work', 'ty.pauseLabel': '{name}: Pause', 'ty.resumeLabel': '{name}: Back to work', 'ty.onBreak': 'on a break – you do it yourself',
+      'ty.ordersH': 'Orders', 'ty.ordersText': 'Your team also works while the app is closed, up to 48 hours at a stretch.', 'ty.planNext': 'Make next', 'ty.planAuto': 'Whatever pays best right now', 'ty.planNone': 'Make something yourself first. Your team works from your best recipe.', 'ty.reserve': 'Reserve in € that purchasing leaves alone',
+      'ty.stockFull': 'The stock is full, so your team starts nothing new at the moment. Sell something or make different things.', 'ty.workedToast': 'Your team has been working. More under News.',
+      'ty.log.worked': 'Your team: {what}.', 'ty.did.started': '{n} started', 'ty.did.made': '{units} finished', 'ty.did.sold': '{units} sold for {money}', 'ty.did.spent': '{money} spent on material',
       'ty.log.hired': 'New in the team: {staff}.', 'ty.log.granted': 'Funding approved: {staff}.', 'ty.log.grown': '{staff} is now {into}.',
       'mcp.ty': 'move in the game',
     },
@@ -117,6 +125,7 @@
 .ty-list .wide{grid-column:1/-1;min-width:0}
 .ty-list progress{margin-block:4px 2px;background:var(--border)}
 .ty-list .btn{white-space:nowrap}
+#ty-orders:empty{display:none}
 .ty-acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px}
 .ty-acts .btn{flex:1 1 auto;padding-inline:10px}
 .ty-need{display:flex;flex-wrap:wrap;gap:4px 16px;margin:8px 0;padding:0;list-style:none;font-size:14px}
@@ -138,7 +147,7 @@
 
   const ALL_AREAS = ['gather', 'make', 'market', 'team', 'grow', 'contest'];
   // Regions are drawn on their own and only when their markup changed, so a slider in use is never replaced
-  const REGIONS = { overview: ['scene', 'goal', 'work', 'news'], gather: ['tours'], make: ['kettles', 'kinds', 'sliders', 'start'], market: ['stock', 'materials'], team: ['staff'], grow: ['stage', 'skills', 'extras'], contest: ['today', 'coming', 'board'] };
+  const REGIONS = { overview: ['scene', 'goal', 'work', 'news'], gather: ['tours'], make: ['kettles', 'kinds', 'sliders', 'start'], market: ['stock', 'materials'], team: ['orders', 'staff'], grow: ['stage', 'skills', 'extras'], contest: ['today', 'coming', 'board'] };
 
   function start(opt) {
     const { theme } = opt, T = root.Tools, t = T.t, esc = T.esc, icon = (name, cls) => T.icon(name, cls);
@@ -174,6 +183,10 @@
     const bar = (j, label) => `<progress max="1" data-at="${j.at}" data-end="${j.end}" aria-label="${esc(label)}"></progress>`;
     function newsText(e) {
       const v = e.v || {}, w = {};
+      if (e.k === 'worked') {
+        const did = [v.started && t('ty.did.started', { n: count(v.started) }), v.made && t('ty.did.made', { units: units(v.made) }), v.sold && t('ty.did.sold', { units: units(v.sold), money: money(v.money) }), v.spent && t('ty.did.spent', { money: money(v.spent) })];
+        return t('ty.log.worked', { what: did.filter(Boolean).join(', ') });
+      }
       for (const k in v) w[k] = typeof v[k] === 'number' ? count(v[k]) : v[k];
       if ('money' in v) w.money = money(v.money);
       if (v.product) w.product = nameOf(theme.products, v.product);
@@ -221,7 +234,7 @@
       <div id="gather" class="ty-panel" role="tabpanel" aria-labelledby="tab-gather" hidden>${region('tours')}</div>
       <div id="make" class="ty-panel" role="tabpanel" aria-labelledby="tab-make" hidden><div class="ty-cols">${region('kettles')}<section class="card"><div id="ty-kinds"></div><div id="ty-sliders"></div><div id="ty-start"></div></section></div></div>
       <div id="market" class="ty-panel" role="tabpanel" aria-labelledby="tab-market" hidden><div class="ty-cols">${region('stock')}${region('materials')}</div></div>
-      ${theme.staff ? `<div id="team" class="ty-panel" role="tabpanel" aria-labelledby="tab-team" hidden>${region('staff')}</div>` : ''}
+      ${theme.staff ? `<div id="team" class="ty-panel" role="tabpanel" aria-labelledby="tab-team" hidden>${region('orders')}${region('staff')}</div>` : ''}
       <div id="grow" class="ty-panel" role="tabpanel" aria-labelledby="tab-grow" hidden>${region('stage')}<div class="ty-cols">${region('skills')}${region('extras')}</div></div>
       <div id="contest" class="ty-panel" role="tabpanel" aria-labelledby="tab-contest" hidden><div class="ty-cols">${region('today')}${region('board')}</div>${region('coming')}</div>`;
     /* ---------- The regions ---------- */
@@ -272,7 +285,7 @@
         if (st.tour) { const x = find(theme.tours, st.tour.id); out.push(item(icon(x.icon), L(x.name), metaLine(timed('ty.back', st.tour.end)), '', `<div class="wide">${bar(st.tour, L(x.name))}</div>`)); }
         if (st.training) { const x = find(theme.skills, st.training.id); out.push(item(icon(x.icon), L(x.name), metaLine(timed('ty.learning', st.training.end)), '', `<div class="wide">${bar(st.training, L(x.name))}</div>`)); }
         if (st.hiring) { const x = find(theme.staff, st.hiring.id); out.push(item(icon(x.icon), L(x.name), metaLine(timed(st.hiring.grant ? 'ty.grantNow' : 'ty.hiringNow', st.hiring.end)), '', `<div class="wide">${bar(st.hiring, L(x.name))}</div>`)); }
-        return h2(t('ty.runningH')) + (out.length ? `<ul class="ty-list">${out.join('')}</ul>` : `<div class="empty-state">${icon('hourglass')}<p>${esc(t('ty.idle'))}</p></div>`);
+        return h2(t('ty.runningH')) + (out.length ? `<ul class="ty-list">${out.join('')}</ul>` : `<div class="empty-state">${icon('hourglass')}<p>${esc(t(game.canDo('start') && game.stockFull() ? 'ty.stockFull' : 'ty.idle'))}</p></div>`);
       },
       news() {
         const when = ms => { const d = new Date(ms); return root.Tycoon.dayOf(ms) === game.day() ? d.toLocaleTimeString(T.locale(), { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString(T.locale(), { day: '2-digit', month: '2-digit' }); };
@@ -365,6 +378,16 @@
           return item(icon(x.icon), L(x.name), metaLine(`${esc(t('ty.level', { n: l, max: x.max }))} · ${state}`), '', `<div class="wide"><p class="meta">${esc(L(x.text))}</p>${on ? bar(job, L(x.name)) : ''}${side ? `<div class="ty-acts">${side}</div>` : ''}</div>`);
         }).join('')}</ul>${job ? `<p class="muted">${esc(t('ty.learnBusy'))}</p>` : ''}`;
       },
+      // Only what the player tells the staff; drawn on its own, so typing is not interrupted
+      orders() {
+        if (!game.canDo('start') && !game.canDo('buy')) return '';
+        const known = theme.products.filter(p => game.unlocked(p) && s().best[p.id]), plan = s().plan;
+        const pick = known.length
+          ? `<div class="form-field"><label for="ty-plan">${esc(t('ty.planNext'))}</label><select id="ty-plan"><option value="">${esc(t('ty.planAuto'))}</option>${known.map(p => `<option value="${p.id}"${p.id === plan.product ? ' selected' : ''}>${esc(L(p.name))}</option>`).join('')}</select></div>`
+          : `<p class="notice info">${icon('info-circle')}<span>${esc(t('ty.planNone'))}</span></p>`;
+        const reserve = game.canDo('buy') ? `<div class="form-field"><label for="ty-reserve">${esc(t('ty.reserve'))}</label><input id="ty-reserve" type="text" inputmode="numeric" autocomplete="off" value="${esc(count(plan.reserve / 100))}"></div>` : '';
+        return `${h2(t('ty.ordersH'))}<p class="muted">${esc(t('ty.ordersText'))}</p>${game.canDo('start') && game.stockFull() ? `<p class="notice warn">${icon('alert-triangle')}<span>${esc(t('ty.stockFull'))}</span></p>` : ''}${pick}${reserve}`;
+      },
       staff() {
         const st = s(), job = st.hiring;
         return `${h2(t('ty.teamH'))}<p class="muted">${esc(t('ty.teamIntro', { money: cents(game.wage()) }))}</p>${job ? `<p class="muted">${esc(t('ty.hireBusy'))}</p>` : ''}<ul class="ty-list">${theme.staff.map(x => {
@@ -373,6 +396,11 @@
           const meta = [t('ty.heads', { n: st.staff[x.id], max: x.max }), t('ty.wage', { money: cents(x.wage) })];
           const lines = [`<p class="meta">${esc(L(x.text))}</p>`], acts = [];
           if (x.grows && st.staff[x.id]) lines.push(`<p class="meta">${esc(t('ty.growing', { n: st.grown[x.id] || 0, max: x.grows.batches, name: nameOf(theme.staff, x.grows.into) }))}</p>`);
+          const rest = st.paused.includes(x.id);
+          if (x.does && st.staff[x.id]) {
+            if (rest) lines.push(`<p class="meta no">${esc(t('ty.onBreak'))}</p>`);
+            acts.push(btn(`pause:${x.id}`, t(rest ? 'ty.resume' : 'ty.pause'), { ico: icon(rest ? 'player-play' : 'player-pause'), aria: t(rest ? 'ty.resumeLabel' : 'ty.pauseLabel', { name }) }));
+          }
           if (on) lines.push(`<p class="meta">${timed(job.grant ? 'ty.grantNow' : 'ty.hiringNow', job.end)}</p>${bar(job, name)}`);
           else if (h.full) lines.push(`<p class="meta">${esc(t('ty.teamFull'))}</p>`);
           else if (lack.length) lines.push(`<p class="meta no">${esc(needText(lack))}</p>`);
@@ -478,12 +506,12 @@
     }
     // After every move and every second: save if something happened, tell it, draw
     function update(changed) {
-      const news = game.takeNews();
-      if (changed || news.length) save();
+      const news = game.takeNews(), worked = game.takeWorked();
+      if (changed || worked || news.length) save();
       if (news.length) {
         T.diag.log('news', news.map(e => e.k).join(' '));
         const top = news.filter(e => e.k !== 'start').slice(-2);
-        if (top.length) T.toast(top.map(newsText).join(' '), 3500);
+        if (top.length) T.toast(top.map(e => (e.k === 'worked' ? t('ty.workedToast') : newsText(e))).join(' '), 3500);
       }
       render();
     }
@@ -506,6 +534,7 @@
       learn: id => done(game.startTraining(id)),
       hire: id => done(game.hire(id)),
       grant: id => done(game.applyGrant(id)),
+      pause: id => done(game.pause(id)),
       upgrade: () => done(game.upgrade()),
       extra: id => done(game.buyExtra(id)),
       enter: id => done(game.enterContest(Number(id))),
@@ -522,6 +551,15 @@
       const p = product();
       view.recipes[p.id] = game.cleanValues({ ...recipe(p), [id]: Number(e.target.value) });
       fillSliders(); draw('start');
+    });
+    main.addEventListener('change', e => {
+      if (e.target.id === 'ty-plan') done(game.setPlan({ product: e.target.value }));
+      if (e.target.id === 'ty-reserve') {
+        // Whole euros; "1.000" and "1,000" are a thousand, cents are dropped
+        const v = Number(e.target.value.replace(/[.,]\d{0,2}\s*€?\s*$/, '').replace(/\D/g, ''));
+        if (/\d/.test(e.target.value)) done(game.setPlan({ reserve: Math.min(v, 1e9) * 100 }));
+        drawn.orders = null; draw('orders');   // shows the number as it was understood
+      }
     });
     main.addEventListener('change', e => { if (e.target.dataset && e.target.dataset.param) saveView(); });
     document.getElementById('btnReset').addEventListener('click', async () => {

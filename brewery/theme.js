@@ -13,6 +13,7 @@
       { id: 'yeast', icon: 'flask', name: ['Hefe', 'Yeast'], unit: ['g', 'g'], lot: 10, price: 90 },
     ],
     pack: 'bottle',
+    stream: { material: 'bottle', perHour: 1 },
 
     tours: [
       { id: 'park', icon: 'trees', name: ['Runde durch den Park', 'Round through the park'], minutes: 5, finds: { bottle: [9, 14] } },
@@ -51,6 +52,15 @@
       { id: 'clean', icon: 'wash', name: ['Hygiene', 'Hygiene'], text: ['Weniger Pech beim Brauen, bessere Qualität.', 'Less bad luck when brewing, better quality.'], max: 4, cost: 1500, minutes: 10, effects: { calm: 0.2, quality: 0.5 } },
       { id: 'trade', icon: 'coins', name: ['Handeln', 'Bargaining'], text: ['Teurer verkaufen, billiger einkaufen.', 'Sell for more, buy for less.'], max: 5, cost: 1500, minutes: 10, effects: { sell: 0.05, buy: 0.04 } },
       { id: 'collect', icon: 'recycle', name: ['Leergut-Blick', 'Eye for empties'], text: ['Du findest auf jeder Runde mehr Flaschen.', 'You find more bottles on every round.'], max: 5, cost: 1000, minutes: 10, effects: { gather: 0.25 } },
+    ],
+    staff: [
+      { id: 'helper', icon: 'recycle', name: ['Aushilfe', 'Helper'], text: ['Sammelt laufend Leergut, damit du nicht mehr los musst.', 'Keeps collecting empties, so you need not go out any more.'], cost: 4000, minutes: 10, wage: 3, max: 2, needs: { stage: 1 }, effects: { auto: 0.5 } },
+      { id: 'cellar', icon: 'bottle', name: ['Kellermeister:in', 'Cellar master'], text: ['Füllt jeden fertigen Sud von allein ab.', 'Bottles every finished batch without being asked.'], cost: 8000, minutes: 20, wage: 5, max: 1, needs: { stage: 1 }, does: ['collect'], effects: {} },
+      { id: 'buyer', icon: 'shopping-cart', name: ['Einkäufer:in', 'Purchaser'], text: ['Kauft nach, was für den nächsten Sud fehlt.', 'Buys what the next batch lacks.'], cost: 12000, minutes: 20, wage: 4, max: 1, needs: { stage: 1 }, does: ['buy'], effects: { buy: 0.05 } },
+      { id: 'trainee', icon: 'school', name: ['Azubi', 'Apprentice'], text: ['Packt mit an. Beantrage zuerst die Förderung, dann kostet die Ausbildung nur ein Viertel.', 'Lends a hand. Apply for the funding first, then the training costs only a quarter.'], cost: 60000, minutes: 30, wage: 6, max: 1, needs: { stage: 1, skills: { craft: 1 } }, grant: { minutes: 45, share: 0.25 }, grows: { into: 'brewer', batches: 15 }, effects: { speed: 0.03 } },
+      { id: 'brewer', icon: 'chef-hat', name: ['Braumeister:in', 'Master brewer'], text: ['Setzt freie Kessel neu an, nach deinem besten Rezept.', 'Refills free kettles from your best recipe.'], cost: 90000, minutes: 60, wage: 10, max: 1, needs: { stage: 2 }, does: ['start'], effects: { quality: 1 } },
+      { id: 'qa', icon: 'clipboard-check', name: ['Qualitätssicherung', 'Quality control'], text: ['Weniger Pannen, 1 Punkt mehr Qualität.', 'Fewer mishaps, 1 more point of quality.'], cost: 40000, minutes: 40, wage: 5, max: 1, needs: { stage: 2 }, effects: { calm: 0.15, quality: 1 } },
+      { id: 'seller', icon: 'building-store', name: ['Verkäufer:in', 'Salesperson'], text: ['Verkauft, bis der Preis nachgibt. Holt 10 % weniger heraus als du und hebt Flaschen für Wettbewerbe auf.', 'Sells until the price gives way. Gets 10% less than you and keeps bottles for contests.'], cost: 60000, minutes: 40, wage: 6, max: 1, needs: { stage: 2 }, does: ['sell'], effects: {} },
     ],
     extras: [
       { id: 'cart', icon: 'garden-cart', name: ['Bollerwagen', 'Handcart'], text: ['30 % mehr Leergut pro Runde.', '30% more empties per round.'], cost: 2500, stage: 0, effects: { gather: 0.3 } },
@@ -97,10 +107,12 @@
       { stat: 'stage', n: 2, money: 20000, text: ['Baue die Scheune zur Brauerei um.', 'Turn the barn into a brewery.'] },
       { stat: 'quality', n: 95, money: 30000, text: ['Braue ein Bier mit mindestens 95 Punkten.', 'Brew a beer with at least 95 points.'] },
       { stat: 'stage', n: 3, money: 100000, text: ['Eröffne dein eigenes Brauhaus.', 'Open your own brewhouse.'] },
+      { stat: 'hired:brewer', n: 1, money: 100000, text: ['Hol dir eine Braumeister:in ins Team.', 'Get a master brewer for your team.'] },
+      { stat: 'staff', n: 6, money: 200000, text: ['Beschäftige sechs Leute.', 'Employ six people.'] },
     ],
 
-    // Icons of the five areas and of a finished product
-    icons: { gather: { icon: 'recycle' }, make: { icon: 'cooker' }, market: { icon: 'building-store' }, grow: { icon: 'hammer' }, contest: { icon: 'trophy' } },
+    // Icons of the areas and of a finished product
+    icons: { gather: { icon: 'recycle' }, make: { icon: 'cooker' }, market: { icon: 'building-store' }, team: { icon: 'users' }, grow: { icon: 'hammer' }, contest: { icon: 'trophy' } },
     // Words of the screens (keys in tycoon-ui.js); {n}, {name} … are filled in there
     text: {
       de: {
@@ -118,6 +130,9 @@
         'ty.wishHigh.hops': 'Die Jury mag es herber, mit mehr Hopfen.', 'ty.wishLow.hops': 'Die Jury mag es milder, mit weniger Hopfen.',
         'ty.wishHigh.yeast': 'Die Jury mag es hefiger, mit mehr Hefe.', 'ty.wishLow.yeast': 'Die Jury mag es klarer, mit weniger Hefe.',
         'ty.wishHigh.temp': 'Die Jury mag es fruchtiger, also wärmer vergoren.', 'ty.wishLow.temp': 'Die Jury mag es sauberer, also kühler vergoren.',
+        'ty.teamIntro': 'Löhne gehen von jeder verkauften Flasche ab, zurzeit {money}. Ohne Verkauf kostet dein Team nichts.', 'ty.wage': 'Lohn {money} je Flasche',
+        'ty.autoH': 'Leergut von allein: {n} %', 'ty.autoText': 'Etwa {n} je Stunde bringt deine Aushilfe, bis {max} da sind.', 'ty.planNext': 'Nächster Sud', 'ty.planNone': 'Brau zuerst selbst etwas. Dein Team arbeitet nach deinem besten Rezept.',
+        'ty.stockFull': 'Das Bierlager ist voll, deshalb setzt dein Team gerade nichts Neues an. Verkauf etwas oder braue verschiedene Sorten.', 'ty.did.started': 'Sude angesetzt: {n}', 'ty.did.made': '{units} abgefüllt',
         'ty.enter': '{n} Flaschen einreichen', 'ty.noEntry': 'Du brauchst {n} Flaschen {name} aus einem Sud.',
         'ty.log.start': 'Oma hat dir ihren Einkochtopf vermacht. Dazu Zutaten für einen ersten Sud – mach was draus!',
         'ty.log.lost': 'Zu früh abgefüllt: {n} Flaschen sind geplatzt.', 'ty.log.pests': 'Mäuse waren am Malz: {n} Flaschen weniger. Eine Katze würde helfen.',
@@ -141,6 +156,9 @@
         'ty.wishHigh.hops': 'The jury likes it more bitter, with more hops.', 'ty.wishLow.hops': 'The jury likes it milder, with fewer hops.',
         'ty.wishHigh.yeast': 'The jury likes it yeastier, with more yeast.', 'ty.wishLow.yeast': 'The jury likes it clearer, with less yeast.',
         'ty.wishHigh.temp': 'The jury likes it fruitier, so fermented warmer.', 'ty.wishLow.temp': 'The jury likes it cleaner, so fermented cooler.',
+        'ty.teamIntro': 'Wages come off every bottle sold, at the moment {money}. Without sales your team costs nothing.', 'ty.wage': 'wage {money} per bottle',
+        'ty.autoH': 'Empties by themselves: {n}%', 'ty.autoText': 'Your helper brings about {n} an hour, until {max} are there.', 'ty.planNext': 'Next batch', 'ty.planNone': 'Brew something yourself first. Your team works from your best recipe.',
+        'ty.stockFull': 'The beer store is full, so your team starts nothing new at the moment. Sell something or brew different beers.', 'ty.did.started': 'batches started: {n}', 'ty.did.made': '{units} filled',
         'ty.enter': 'Enter {n} bottles', 'ty.noEntry': 'You need {n} bottles of {name} from one batch.',
         'ty.log.start': 'Grandma left you her preserving pot, plus ingredients for a first batch – make something of it!',
         'ty.log.lost': 'Bottled too early: {n} bottles burst.', 'ty.log.pests': 'Mice got at the malt: {n} bottles fewer. A cat would help.',

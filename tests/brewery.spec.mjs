@@ -39,6 +39,21 @@ test.describe('theme', () => {
   });
 });
 
+// tests/fixtures/tycoon/brewery.json was saved by the game as first published, before there was staff
+const OLD = JSON.parse(readFileSync('tests/fixtures/tycoon/brewery.json', 'utf8'));
+test('a game saved before there was staff goes on unchanged', () => {
+  const ctx = { Math, Date }; ctx.window = ctx; vm.createContext(ctx);
+  for (const f of ['assets/shared/tycoon.js', 'brewery/theme.js']) vm.runInContext(readFileSync(f, 'utf8'), ctx);
+  const g = ctx.Tycoon.create(ctx.BreweryTheme, { state: OLD, now: () => OLD.seen });
+  const now = JSON.parse(JSON.stringify(g.state));
+  for (const k in OLD) expect(now[k], k).toEqual(OLD[k]);
+  expect(Object.values(now.staff).every(n => n === 0)).toBe(true);
+  expect(g.slots()).toBe(2);
+  expect(g.wage()).toBe(0);
+  // goals are counted by position: the ones of the old game must stay where they were
+  expect(ctx.BreweryTheme.goals.slice(0, 13).map(x => `${x.stat} ${x.n}`)).toEqual(['tours 1', 'batches 1', 'sold 20', 'skills 1', 'quality 80', 'contests 1', 'stage 1', 'extras 2', 'wins 1', 'sold 1000', 'stage 2', 'quality 95', 'stage 3']);
+});
+
 test.describe('page', () => {
   test.beforeEach(async ({ page }) => {
     await page.clock.install({ time: NOW });
@@ -77,6 +92,38 @@ test.describe('page', () => {
     await page.click('#ty-stock [data-do^="sell:"]:last-child');
     await expect(page.locator('#ty-stock')).toContainText('Noch kein Bier im Lager');
     expect((await saved(page)).money).toBeGreaterThan(before);
+  });
+
+  test('an old game hires a team: it brews, bottles and sells while the app is closed; orders and breaks', async ({ page }) => {
+    await withGame(page, { ...OLD, money: 5000000, stage: 2, rep: 100, seen: Date.now() });
+    await page.click('[data-open="team"]');
+    await expect(page.locator('#ty-orders')).toBeEmpty();
+    for (const id of ['cellar', 'buyer', 'seller', 'brewer']) {
+      await page.click(`[data-do="hire:${id}"]`);
+      await page.clock.fastForward('01:00:01');
+    }
+    await page.fill('#ty-reserve', '1.000,50');
+    await page.locator('#ty-reserve').press('Tab');
+    await page.selectOption('#ty-plan', 'lager');
+    const before = await saved(page);
+    expect(before.plan).toEqual({ product: 'lager', reserve: 100000 });
+    await page.goto('about:blank');
+    await page.clock.fastForward('10:00:00');
+    await page.goto('/brewery/');
+    await expect(page.locator('#toast')).toContainText('Dein Team hat inzwischen gearbeitet');
+    const after = await saved(page);
+    expect(after.stats.batches).toBeGreaterThan(before.stats.batches + 3);
+    expect(after.stats.sold).toBeGreaterThan(before.stats.sold + 100);
+    expect(after.batches.filter(b => b.staff).every(b => b.p === 'lager')).toBe(true);
+    await expect(page.locator('#ty-reserve')).toHaveValue('1.000');
+    await page.click('[data-overview]');
+    await expect(page.locator('#ty-news')).toContainText('Dein Team: Sude angesetzt:');
+    await page.click('[data-open="team"]');
+    await page.click('[data-do="pause:brewer"]');
+    await expect(page.locator('#ty-staff')).toContainText('macht Pause');
+    await expect(page.locator('[data-do="pause:brewer"]')).toHaveAccessibleName('Braumeister:in: Weiterarbeiten');
+    await switchLang(page, 'en');
+    await expect(page.locator('#ty-orders')).toContainText('Next batch');
   });
 
   test('recipe: sliders by keyboard, buying what is missing, then brewing with exactly that', async ({ page }) => {
