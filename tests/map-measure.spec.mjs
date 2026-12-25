@@ -2,7 +2,7 @@
 // moving, inserting and removing points, undo, keeping measurements, GPS points, search (coordinates and
 // a routed Nominatim), GeoJSON, map tiles only after switching on (then offline from the cache), the measure and
 // map-type choices next to zoom, earlier satellite images (routed Esri Wayback) with compare, English.
-import { test, expect, openMenuAt, closeMenu, onDialog, switchLang, clipboardText, mockLaunchQueue } from './helpers.mjs';
+import { test, expect, openMenuAt, closeMenu, onDialog, switchLang, clipboardText, mockLaunchQueue, diagText } from './helpers.mjs';
 
 const URL_ = '/map-measure/';
 const A = 6378137, F = 1 / 298.257223563, E2 = F * (2 - F);
@@ -370,7 +370,7 @@ test.describe('measuring', () => {
       expect((await current(page)).points).toEqual([{ lat: 50.71, lon: 7.11 }]);
       await page.getByRole('button', { name: 'Mein Standort' }).click();
       await expect.poll(async () => (await page.evaluate(() => JSON.parse(localStorage.getItem('map-measure.view.v1')))).lat).toBeCloseTo(50.71, 4);
-      expect(await page.evaluate(() => Tools.diag.text())).not.toContain('50.71');
+      expect(await diagText(page)).not.toContain('50.71');
     });
   });
   test.describe('location denied', () => {
