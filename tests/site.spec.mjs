@@ -30,15 +30,6 @@ test('repository files are not published, only what the pages need', async ({ re
   }
 });
 
-// One test per app: a single test over all apps outgrew the test time limit as apps were added
-for (const app of apps()) {
-  test(`${app.folder}: no subtitle in the header`, async ({ page }) => {
-    await page.setViewportSize(VIEWPORTS.mobile);
-    await page.goto(`/${app.folder}/`);
-    const sub = page.locator('header .sub');
-    if (await sub.count()) await expect(sub, app.folder).toBeHidden();
-  });
-}
 test('the start page shows its subtitle in the header', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS.mobile);
   await page.goto('/');
@@ -462,72 +453,83 @@ for (const app of apps()) {
   test.describe(app.folder, () => {
     const url = `/${app.folder}/`;
 
-    for (const [name, viewport] of Object.entries(VIEWPORTS)) {
-      test(`loads cleanly, no horizontal scrolling (${name})`, async ({ page }) => {
-        await page.setViewportSize(viewport);
-        await page.goto(url);
-        await expect(page.locator('h1')).toBeVisible();
-        await expect(page).toHaveTitle(app.title);
-        // App icon next to the title, decorative (the title is the name)
-        const logo = page.locator('header h1 img.app-logo');
-        await expect(logo).toHaveAttribute('src', 'icon.svg');
-        await expect(logo).toHaveAttribute('alt', '');
-        expect(await logo.evaluate(i => i.complete && i.naturalWidth > 0 && i.getBoundingClientRect().width === 32)).toBe(true);
-        await expectNoHorizontalScroll(page);
-      });
+    // Loads without errors (page fixture) and shows its name and icon; no horizontal scrolling
+    async function expectLoaded(page) {
+      await expect(page.locator('h1')).toBeVisible();
+      await expect(page).toHaveTitle(app.title);
+      // App icon next to the title, decorative (the title is the name)
+      const logo = page.locator('header h1 img.app-logo');
+      await expect(logo).toHaveAttribute('src', 'icon.svg');
+      await expect(logo).toHaveAttribute('alt', '');
+      expect(await logo.evaluate(i => i.complete && i.naturalWidth > 0 && i.getBoundingClientRect().width === 32)).toBe(true);
+      await expectNoHorizontalScroll(page);
     }
+    const accent = page => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim().toLowerCase());
+    const toolColor = async request =>
+      (await (await request.get(url)).text()).match(/<meta name="tool:color" content="([^"]+)"/)[1].toLowerCase();
 
-    test('accent colour matches the icon colour (tool:color)', async ({ page, request }) => {
-      const html = await (await request.get(url)).text();
-      const color = html.match(/<meta name="tool:color" content="([^"]+)"/)[1].toLowerCase();
-      const accent = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim().toLowerCase());
+    // The page as it loads, checked on one page load per appearance (a load per rule cost more than the rules)
+    test('loads cleanly on a phone: noindex, strict CSP, accent colour, version, help and footer', async ({ page, request }) => {
+      await page.setViewportSize(VIEWPORTS.mobile);
       await page.goto(url);
-      expect(await accent()).toBe(color);
-      // Dark mode uses its own (lighter) shade, not the shared default blue – unless the app is that blue
-      await page.emulateMedia({ colorScheme: 'dark' });
-      const dark = await accent();
-      expect(dark).not.toBe(color);
-      if (color !== '#0b5cad') expect(dark).not.toBe('#5aa2ef');
+      await expectLoaded(page);
+
+      await test.step('no subtitle in the header', async () => {
+        const sub = page.locator('header .sub');
+        if (await sub.count()) await expect.soft(sub).toBeHidden();
+      });
+
+      await test.step('accent colour matches the icon colour (tool:color)', async () => {
+        expect.soft(await accent(page)).toBe(await toolColor(request));
+      });
+
+      await test.step('not indexed, strict CSP, footer shows the offline cache version', async () => {
+        await expect.soft(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+        const policy = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
+        expect.soft(policy).toContain("default-src 'self'");
+        expect.soft(policy).toContain("object-src 'none'");
+        expect.soft(policy).not.toMatch(/script-src[^;]*'unsafe-inline'/);
+        // Only own server, unless the page declares more in <meta name="tool:connect"> (api-check) or shares topics
+        // with <meta name="tool:cloud"> (the Supabase project of shared profiles, split-costs)
+        const connect = await page.evaluate(() => document.querySelector('meta[name="tool:connect"]')?.content);
+        const cloud = await page.evaluate(() => !!document.querySelector('meta[name="tool:cloud"]'));
+        expect.soft(policy).toContain(`connect-src 'self'${cloud ? ` ${CLOUD_ORIGIN} ${CLOUD_ORIGIN.replace('https:', 'wss:')}` : ''}${connect ? ' ' + connect.trim().split(/\s+/).join(' ') : ''};`);
+        const sw = await (await request.get(`${url}sw.js`)).text();
+        const version = sw.match(/const VERSION = '([0-9a-f]+)'/)[1];
+        await expect.soft(page.locator('footer .footer-version')).toHaveText(`Version ${version}`);
+      });
+
+      await test.step('help is collapsed, shared footer is present', async () => {
+        const help = page.locator('details.help');
+        await expect(help).toHaveCount(1);
+        expect.soft(await help.evaluate(d => d.open)).toBe(false);
+        await expect.soft(help.locator('summary')).toHaveText('Hilfe & Fehlersuche');
+        await expect.soft(page.locator('footer .footer-common')).toContainText('KI-generiert');
+        await openMenu(page); // stage apps: the footer is in the menu
+        // Licences of the bundled libraries (MIT/Apache-2.0 ask for the licence text to be available)
+        await expect.soft(page.locator('footer .footer-common').getByRole('link', { name: 'Open-Source-Lizenzen' }))
+          .toHaveAttribute('href', 'https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md');
+        await expect.soft(page.locator('footer .footer-home').getByRole('link', { name: 'Alle Tools auf phanlipo.github.io' }))
+          .toHaveAttribute('href', 'https://phanlipo.github.io/');
+      });
     });
 
-    test('not indexed, strict CSP, footer shows the offline cache version', async ({ page, request }) => {
-      await page.goto(url);
-      await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
-      const policy = await page.locator('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
-      expect(policy).toContain("default-src 'self'");
-      expect(policy).toContain("object-src 'none'");
-      expect(policy).not.toMatch(/script-src[^;]*'unsafe-inline'/);
-      // Only own server, unless the page declares more in <meta name="tool:connect"> (api-check) or shares topics
-      // with <meta name="tool:cloud"> (the Supabase project of shared profiles, split-costs)
-      const connect = await page.evaluate(() => document.querySelector('meta[name="tool:connect"]')?.content);
-      const cloud = await page.evaluate(() => !!document.querySelector('meta[name="tool:cloud"]'));
-      expect(policy).toContain(`connect-src 'self'${cloud ? ` ${CLOUD_ORIGIN} ${CLOUD_ORIGIN.replace('https:', 'wss:')}` : ''}${connect ? ' ' + connect.trim().split(/\s+/).join(' ') : ''};`);
-      const sw = await (await request.get(`${url}sw.js`)).text();
-      const version = sw.match(/const VERSION = '([0-9a-f]+)'/)[1];
-      await expect(page.locator('footer .footer-version')).toHaveText(`Version ${version}`);
-    });
-
-    test('dark mode has a dark background', async ({ page }) => {
+    // Light on a computer is loaded by ui.spec.mjs ("wide screens")
+    test('loads cleanly on a computer in dark mode: dark background, own accent shade', async ({ page, request }) => {
+      await page.setViewportSize(VIEWPORTS.desktop);
       await page.emulateMedia({ colorScheme: 'dark' });
       await page.goto(url);
+      await expectLoaded(page);
       const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
       const [r, g, b] = bg.match(/\d+/g).map(Number);
-      expect((0.2126 * r + 0.7152 * g + 0.0722 * b) / 255, `body background ${bg}`).toBeLessThan(0.3);
-    });
-
-    test('help is collapsed, shared footer is present', async ({ page }) => {
-      await page.goto(url);
-      const help = page.locator('details.help');
-      await expect(help).toHaveCount(1);
-      expect(await help.evaluate(d => d.open)).toBe(false);
-      await expect(help.locator('summary')).toHaveText('Hilfe & Fehlersuche');
-      await expect(page.locator('footer .footer-common')).toContainText('KI-generiert');
-      await openMenu(page); // stage apps: the footer is in the menu
-      // Licences of the bundled libraries (MIT/Apache-2.0 ask for the licence text to be available)
-      await expect(page.locator('footer .footer-common').getByRole('link', { name: 'Open-Source-Lizenzen' }))
-        .toHaveAttribute('href', 'https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md');
-      await expect(page.locator('footer .footer-home').getByRole('link', { name: 'Alle Tools auf phanlipo.github.io' }))
-        .toHaveAttribute('href', 'https://phanlipo.github.io/');
+      expect.soft((0.2126 * r + 0.7152 * g + 0.0722 * b) / 255, `body background ${bg}`).toBeLessThan(0.3);
+      // Its own (lighter) shade, not the shared default blue – unless the app is that blue
+      const [color, dark] = [await toolColor(request), await accent(page)];
+      expect.soft(dark).not.toBe(color);
+      if (color !== '#0b5cad') expect.soft(dark).not.toBe('#5aa2ef');
+      // The appearance also follows the system while the page is open
+      await page.emulateMedia({ colorScheme: 'light' });
+      expect.soft(await accent(page)).toBe(color);
     });
 
     test('is an installable PWA and works offline', async ({ page, context }) => {
@@ -582,9 +584,12 @@ for (const app of apps()) {
       await page.evaluate(([own]) => {
         localStorage.setItem(own, JSON.stringify({ hello: 'Grüße', n: 1 }));
       }, [own]);
+      await openBackup(page);
+      return { own };
+    }
+    async function openBackup(page) {
       await openMenuAt(page, 'details.data summary');
       await page.locator('details.data summary').click();
-      return { own };
     }
 
     async function exportBackup(page) {
@@ -601,57 +606,62 @@ for (const app of apps()) {
     const importFile = (page, buffer) =>
       page.setInputFiles('details.data input[type=file]', { name: 'backup.json', mimeType: 'application/json', buffer });
 
-    test('export contains only this app’s data, import restores it', async ({ page }) => {
+    // One flow instead of three tests that each load the page and open the menu again
+    test('rejects foreign files, exports only this app’s data, import restores it, clear removes only it', async ({ page }) => {
       const { own } = await prepare(page);
-      const file = await exportBackup(page);
-      const backup = JSON.parse(file.toString('utf8'));
-      expect(backup).toMatchObject({ format: 'phanlipo-tools-backup', formatVersion: 1, app: app.folder, title: app.title });
-      expect(Date.parse(backup.exportedAt)).not.toBeNaN();
-      expect(JSON.parse(backup.data[own])).toEqual({ hello: 'Grüße', n: 1 });
-      const prefixes = await page.evaluate(() => Tools.data.prefixes());
-      for (const k of Object.keys(backup.data)) expect(prefixes.some(p => k.startsWith(p)), k).toBe(true);
 
-      // Change the data, then import the backup again
-      await page.evaluate(([own]) => localStorage.setItem(own, '"changed"'), [own]);
-      await onDialog(page, d => d.accept(), { once: true });
-      await importFile(page, file);
-      await page.waitForEvent('load');
-      expect(await page.evaluate(([own]) => localStorage.getItem(own), [own])).toBe(JSON.stringify({ hello: 'Grüße', n: 1 }));
-    });
+      await test.step('rejects invalid files and backups of other apps', async () => {
+        const before = await page.evaluate(() => JSON.stringify(Tools.data.exportData().data));
+        const info = page.locator('[data-data="info"]');
 
-    test('rejects invalid files and backups of other apps', async ({ page }) => {
-      const { own } = await prepare(page);
-      const before = await page.evaluate(() => JSON.stringify(Tools.data.exportData().data));
-      const info = page.locator('[data-data="info"]');
+        await importFile(page, Buffer.from('not json'));
+        await expect(info).toHaveText('Die Datei ist keine gültige JSON-Sicherung.');
 
-      await importFile(page, Buffer.from('not json'));
-      await expect(info).toHaveText('Die Datei ist keine gültige JSON-Sicherung.');
+        const other = { format: 'phanlipo-tools-backup', formatVersion: 1, app: 'other-app', title: 'Andere App', exportedAt: new Date().toISOString(), data: {} };
+        await importFile(page, Buffer.from(JSON.stringify(other)));
+        await expect(info).toContainText('Andere App');
 
-      const other = { format: 'phanlipo-tools-backup', formatVersion: 1, app: 'other-app', title: 'Andere App', exportedAt: new Date().toISOString(), data: {} };
-      await importFile(page, Buffer.from(JSON.stringify(other)));
-      await expect(info).toContainText('Andere App');
+        const foreign = { ...other, app: app.folder, data: { [own]: '1', 'someone.else': '2' } };
+        await importFile(page, Buffer.from(JSON.stringify(foreign)));
+        await expect(info).toContainText('unbekannte Einträge');
 
-      const foreign = { ...other, app: app.folder, data: { [own]: '1', 'someone.else': '2' } };
-      await importFile(page, Buffer.from(JSON.stringify(foreign)));
-      await expect(info).toContainText('unbekannte Einträge');
+        const newer = { ...other, app: app.folder, formatVersion: 99 };
+        await importFile(page, Buffer.from(JSON.stringify(newer)));
+        await expect(info).toContainText('neueren Version');
 
-      const newer = { ...other, app: app.folder, formatVersion: 99 };
-      await importFile(page, Buffer.from(JSON.stringify(newer)));
-      await expect(info).toContainText('neueren Version');
+        expect(await page.evaluate(() => JSON.stringify(Tools.data.exportData().data))).toBe(before);
+      });
 
-      expect(await page.evaluate(() => JSON.stringify(Tools.data.exportData().data))).toBe(before);
-    });
+      await test.step('export contains only this app’s data, import restores it', async () => {
+        const file = await exportBackup(page);
+        const backup = JSON.parse(file.toString('utf8'));
+        expect(backup).toMatchObject({ format: 'phanlipo-tools-backup', formatVersion: 1, app: app.folder, title: app.title });
+        expect(Date.parse(backup.exportedAt)).not.toBeNaN();
+        expect(JSON.parse(backup.data[own])).toEqual({ hello: 'Grüße', n: 1 });
+        const prefixes = await page.evaluate(() => Tools.data.prefixes());
+        for (const k of Object.keys(backup.data)) expect(prefixes.some(p => k.startsWith(p)), k).toBe(true);
 
-    test('clear removes this app’s data only', async ({ page }) => {
-      const { own } = await prepare(page);
-      // A key of another app on the same domain must survive (removed again before the end of the test)
-      await page.evaluate(() => localStorage.setItem('zzOtherApp.data.v1', 'keep'));
-      await onDialog(page, d => d.accept(), { once: true });
-      await page.click('[data-data="clear"]');
-      await page.waitForEvent('load');
-      const state = await page.evaluate(([own]) => ({ own: localStorage.getItem(own), other: localStorage.getItem('zzOtherApp.data.v1') }), [own]);
-      expect(state).toEqual({ own: null, other: 'keep' });
-      await page.evaluate(() => localStorage.removeItem('zzOtherApp.data.v1'));
+        // Change the data, then import the backup again
+        await page.evaluate(([own]) => localStorage.setItem(own, '"changed"'), [own]);
+        await onDialog(page, d => d.accept(), { once: true });
+        const loaded = page.waitForEvent('load');
+        await importFile(page, file);
+        await loaded;
+        expect(await page.evaluate(([own]) => localStorage.getItem(own), [own])).toBe(JSON.stringify({ hello: 'Grüße', n: 1 }));
+      });
+
+      await test.step('clear removes this app’s data only', async () => {
+        await openBackup(page); // the import has reloaded the page
+        // A key of another app on the same domain must survive (removed again before the end of the test)
+        await page.evaluate(() => localStorage.setItem('zzOtherApp.data.v1', 'keep'));
+        await onDialog(page, d => d.accept(), { once: true });
+        const loaded = page.waitForEvent('load');
+        await page.click('[data-data="clear"]');
+        await loaded;
+        const state = await page.evaluate(([own]) => ({ own: localStorage.getItem(own), other: localStorage.getItem('zzOtherApp.data.v1') }), [own]);
+        expect(state).toEqual({ own: null, other: 'keep' });
+        await page.evaluate(() => localStorage.removeItem('zzOtherApp.data.v1'));
+      });
     });
   });
 }

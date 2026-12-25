@@ -20,12 +20,37 @@ test('the Edge Function invite runs its own spec', () => {
 });
 
 test('shared basics, build scripts, test setup and unknown or removed folders run everything', () => {
-  for (const f of ['assets/common.js', 'assets/base.css', 'scripts/build.mjs', 'scripts/vendor.json', 'tests/helpers.mjs',
+  for (const f of ['assets/common.js', 'assets/base.css', 'scripts/build.mjs', 'scripts/lib.mjs', 'scripts/sbom.mjs', 'scripts/partials/footer.html', 'scripts/vendor.json', 'tests/helpers.mjs',
     'tests/server.mjs', 'playwright.config.mjs', 'package-lock.json', '.github/workflows/test.yml', 'robots.txt',
     'removed-app/index.html', 'assets/shared/cast-receiver.html']) {
     expect(select([f]).all, f).toBe(true);
   }
   expect(select(['sea-battle/index.html', 'assets/common.js']).all).toBe(true);
+});
+
+test('build inputs that reach only some apps run those apps', () => {
+  // one changed library: its users, not everybody (without the previous version of the file: everything, see above)
+  const vendor = JSON.parse(readFileSync(new URL('../scripts/vendor.json', import.meta.url), 'utf8'));
+  const before = JSON.stringify({ ...vendor, katex: { ...vendor.katex, version: '0.0.1' } });
+  const lib = select(['scripts/vendor.json'], { baseText: () => before });
+  expect(lib.all).toBeFalsy();
+  expect(lib.apps).toContain('brew-calculator');
+  expect(lib.apps).not.toContain('dice-coin');
+  expect(lib.specs).toEqual(['vendor-health.spec.mjs']);
+  // a library loaded only on use (precache: false) counts too
+  const flags = select(['scripts/vendor.json'], { baseText: () => JSON.stringify({ ...vendor, 'flag-icons': undefined }) });
+  expect(flags.apps).toContain('quartet');
+  expect(select(['scripts/models.json']).apps).toEqual(['storage-manager']);
+  const help = select(['scripts/partials/help-reconnect.html']);
+  expect(help.all).toBeFalsy();
+  expect(help.apps).toContain('sea-battle');
+  expect(help.apps).not.toContain('dice-coin');
+});
+
+test('scripts the build does not import run only the specs that use them', () => {
+  expect(select(['scripts/chain-data.mjs']).partial).toContain('chain-data.spec.mjs');
+  const none = select(['scripts/moto-solve.mjs', '.gitignore']);
+  expect([none.all, none.apps, none.specs, none.partial]).toEqual([undefined, [], [], []]);
 });
 
 test('an app runs its own tests, the general tests named after it, the start page and the build check', () => {
@@ -100,8 +125,8 @@ test('with every app selected, general specs that use an app as example run whol
   expect(matches(every, 'menu.spec.mjs closes with Escape and the back button')).toBe(true);
 });
 
-test('runners: the whole suite on 4 (the first of 3 parts hit the 15-minute job limit), small selections on fewer', () => {
-  expect(runners({ all: true })).toBe(4);
+test('runners: the whole suite on 6, small selections on fewer', () => {
+  expect(runners({ all: true })).toBe(6);
   const sel = n => ({ apps: Array.from({ length: n }, (_, i) => 'app' + i), specs: [], partial: [] });
   expect(runners(sel(1))).toBe(1);
   expect(runners(sel(7))).toBe(1);
@@ -109,6 +134,7 @@ test('runners: the whole suite on 4 (the first of 3 parts hit the 15-minute job 
   expect(runners(sel(19))).toBe(2);
   expect(runners(sel(20))).toBe(3);
   expect(runners(sel(40))).toBe(4);
+  expect(runners(sel(80))).toBe(6);
   // the workflow takes the numbers from select.mjs, it has no fixed count of its own
   const wf = readFileSync(new URL('../.github/workflows/test.yml', import.meta.url), 'utf8');
   expect(wf).toContain('fromJSON(needs.select.outputs.shards)');

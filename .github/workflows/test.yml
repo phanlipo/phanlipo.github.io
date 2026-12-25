@@ -1,7 +1,8 @@
 # Runs the browser tests (tests/, Playwright) for every pull request and every push to main.
 # Pull requests run only the tests their changes need (tests/select.mjs: one app → its tests, shared
 # basics → everything, documentation → none); pushes to main and manual runs always run everything,
-# so whatever the selection misses turns main red right after the merge.
+# so whatever the selection misses turns main red right after the merge. One exception: when a pull request
+# has already passed the whole suite on exactly the same files (same git tree), the push to main does not repeat it.
 # Only Chromium here; the basic check in WebKit and Firefox runs separately (browsers.yml).
 # In CI every test gets one retry (playwright.config.mjs); tests that pass only on the retry are listed
 # as warnings and in the job summary (tests/flaky-summary.mjs) – fix them like red tests.
@@ -26,7 +27,11 @@ jobs:
     name: Tests auswählen
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # look for the mark "whole suite passed" of a pull request (artifact list)
     outputs:
+      tree: ${{ steps.select.outputs.tree }}
       mode: ${{ steps.select.outputs.mode }}
       grep: ${{ steps.select.outputs.grep }}
       shards: ${{ steps.select.outputs.shards }}
@@ -47,14 +52,31 @@ jobs:
         id: select
         env:
           EVENT: ${{ github.event_name }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          REPO_ID: ${{ github.repository_id }}
         run: |
+          tree=$(git rev-parse 'HEAD^{tree}')
+          echo "tree=$tree" >> "$GITHUB_OUTPUT"
           if [ "$EVENT" = pull_request ]; then
             node tests/select.mjs --base HEAD^1
+            exit 0
+          fi
+          # Push to main: the job "test" of a pull request leaves the artifact full-suite-<tree> after a green run
+          # of everything. Only marks from this repository count (not from forks); any error → run everything.
+          seen=0
+          if [ "$EVENT" = push ]; then
+            seen=$(gh api "repos/$REPO/actions/artifacts?name=full-suite-$tree" \
+              --jq "[.artifacts[] | select(.expired | not) | select(.workflow_run.head_repository_id == $REPO_ID)] | length") || seen=0
+          fi
+          if [ "$seen" -gt 0 ] 2>/dev/null; then
+            echo "A pull request has passed the whole suite on the same files ($tree) – nothing to repeat" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "mode=none" >> "$GITHUB_OUTPUT"
           else
             node tests/select.mjs --all
           fi
 
-  # The suite is split over up to 4 runners in parallel (tests/shard.mjs), each with 4 workers.
+  # The suite is split over up to 6 runners in parallel (tests/shard.mjs), each with 4 workers.
   shard:
     name: Tests ${{ matrix.shard }}/${{ needs.select.outputs.total }}
     needs: select
@@ -145,3 +167,19 @@ jobs:
           test "$SELECT" = success && test "$LINT" = success
           if [ "$MODE" = none ]; then exit 0; fi
           test "$SHARDS" = success
+      # The mark for the push to main (job "select"). Only a helper: without it main simply runs everything.
+      - name: Mark the files as fully tested
+        if: github.event_name == 'pull_request' && needs.select.outputs.mode == 'all'
+        continue-on-error: true
+        env:
+          TREE: ${{ needs.select.outputs.tree }}
+        run: echo "$TREE" > "$RUNNER_TEMP/full-suite.txt"
+      - name: Upload the mark
+        if: github.event_name == 'pull_request' && needs.select.outputs.mode == 'all'
+        continue-on-error: true
+        timeout-minutes: 2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: full-suite-${{ needs.select.outputs.tree }}
+          path: ${{ runner.temp }}/full-suite.txt
+          retention-days: 7
