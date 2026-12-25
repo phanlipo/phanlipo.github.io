@@ -57,12 +57,14 @@ for (const app of apps()) {
   test.describe(`${app.folder} · menu`, () => {
     const url = `/${app.folder}/`;
 
-    test('menu button at the right of the header, fits at 375 px', async ({ page }) => {
-      await page.setViewportSize(VIEWPORTS.mobile);
+    // One page load for the whole look at the menu: button, content, ways to close it, settings
+    test('button fits at 375 px; menu holds settings, data backup, help and footer; opens and closes', async ({ page }) => {
+      await page.setViewportSize(PHONES.portrait);
       await page.goto(url);
-      const btn = page.locator('body > header .menu-btn');
-      await expect(btn).toBeVisible();
-      const b = await btn.boundingBox();
+      const menu = page.locator('#appMenu');
+      const btn = page.getByRole('button', { name: 'Menü', exact: true });
+      await expect(page.locator('body > header .menu-btn')).toBeVisible();
+      const b = await page.locator('body > header .menu-btn').boundingBox();
       expect(b.width).toBeGreaterThanOrEqual(44);
       expect(b.height).toBeGreaterThanOrEqual(44);
       expect(b.x + b.width).toBeLessThanOrEqual(375);
@@ -77,13 +79,7 @@ for (const app of apps()) {
       });
       expect(overlap).toBe(false);
       await expectNoHorizontalScroll(page);
-    });
 
-    test('menu holds settings, data backup, help and footer; opens and closes', async ({ page }) => {
-      await page.setViewportSize(PHONES.portrait);
-      await page.goto(url);
-      const menu = page.locator('#appMenu');
-      const btn = page.getByRole('button', { name: 'Menü', exact: true });
       await expect(menu).toBeHidden();
       await expect(btn).toHaveAttribute('aria-expanded', 'false');
       // Everything apart from the interaction is in the menu, nothing of it is left on the page
@@ -128,11 +124,8 @@ for (const app of apps()) {
       await expect(menu).toBeHidden();
       // Every close took its history entry along – none is left over
       await expect.poll(() => page.evaluate(() => history.state && history.state.toolsMenu)).toBeFalsy();
-    });
 
-    test('settings: one place with language and appearance', async ({ page }) => {
-      await page.setViewportSize(PHONES.portrait);
-      await page.goto(url);
+      // Settings: one place with language and appearance.
       // At most one settings section of the app; the shared block sits in it or in the sub page "Settings"
       expect(await page.locator('[data-menu][data-icon="settings"]').count()).toBeLessThanOrEqual(1);
       await expect(page.locator('#menuTheme')).toHaveCount(1);
@@ -221,7 +214,8 @@ for (const app of apps()) {
       });
     });
 
-    test.describe('English', () => {
+    // The words of the menu frame in every app: i18n.spec.mjs ("every text has an English version")
+    if (MECHANICS.has(app.folder)) test.describe('English', () => {
       test.use({ locale: 'en-US' });
       test('menu in English', async ({ page }) => {
         await page.goto(url);

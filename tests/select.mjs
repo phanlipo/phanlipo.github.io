@@ -16,7 +16,7 @@
 //                    anyway), tests/live/ and tests/manual/ (not part of this suite), supabase/ (database
 //                    and auth setup with its own pgTAP tests, no page loads it yet), assets/icons.svg
 //                    (build.mjs stops in CI when the sprite does not match the pages), the generated
-//                    NOTICE.md and sbom.cdx.json
+//                    NOTICE.md and sbom.cdx.json, .gitignore, .gitattributes
 //   - its spec:      supabase/functions/invite/*.mjs → invite-function.spec.mjs (runs it in Node)
 //   - nothing:       what build.mjs generates in an app folder (sw.js, manifest, icons, the marked parts of
 //                    index.html such as the footer with the cache version): it changes in every app at once
@@ -30,14 +30,19 @@
 //                    (tests/durations.json, the weights of tests/shard.mjs → shard.spec.mjs)
 //   - start page:    index.html, manifest.webmanifest, icon* at the top → the start page tests, which run
 //                    with every selection anyway (the tool list changes with almost every app PR)
-//   - everything:    assets/base.css, assets/common.js, scripts/, tests/helpers.mjs, tests/server.mjs,
+//   - build inputs of a few apps: scripts/vendor.json → the apps that use a changed entry, scripts/models.json →
+//                    storage-manager (its catalog; the rest is NOTICE.md), scripts/partials/help-<x>.html → the
+//                    apps with that section (<!-- <x>:start -->)
+//   - scripts the build does not import (generators such as moto-solve.mjs, vendor.mjs): the specs that name them;
+//                    what they write is a changed file of its own
+//   - everything:    assets/base.css, assets/common.js, other files in scripts/, tests/helpers.mjs, tests/server.mjs,
 //                    playwright.config.mjs, package.json, package-lock.json, test.yml, robots.txt, a deleted
 //                    app folder, unknown files
 // Every selection also runs build.spec.mjs (build check, vendor rules), select.spec.mjs and the start
 // page tests.
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, readFileSync, readdirSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { basename, join, posix } from 'node:path';
 import { ROOT, allPages } from '../scripts/lib.mjs';
 
 // Cheap checks that run with every selection: build check and vendor rules, this selection itself
@@ -65,6 +70,20 @@ const GENERATED_IN_APP = /^(sw\.js|manifest\.webmanifest|icon(-180|-192|-512|-ma
 // Parts of a page build.mjs writes (<!-- footer:start --> … <!-- footer:end --> …): the footer shows the
 // cache version, so it too changes in every app at once
 const withoutGenerated = text => text.replace(/<!-- ([a-z]+):start -->[\s\S]*?<!-- \1:end -->/g, '');
+
+// The scripts every build runs: build.mjs and what it imports, directly or through another script
+function buildScripts() {
+  const found = new Set(), todo = ['scripts/build.mjs'];
+  while (todo.length) {
+    const f = todo.pop();
+    if (found.has(f)) continue;
+    found.add(f);
+    for (const m of read(f).matchAll(/(?:from|import)\s*\(?\s*['"](\.[^'"]+)['"]/g)) todo.push(posix.join(posix.dirname(f), m[1]));
+  }
+  return found;
+}
+// Entries of a JSON object that differ between two versions (new, changed or removed)
+const changedKeys = (a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])].filter(k => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
 
 // baseText(file) returns a file as it was before the changes (null: new file); without it every changed
 // page counts as changed by hand.
@@ -108,8 +127,11 @@ export function select(files, { baseText = () => null } = {}) {
         if (!t.endsWith('.spec.mjs')) todo.push(t);
       }
     }
-    return [...found].filter(t => t.endsWith('.spec.mjs'));
+    // select.spec.mjs names many files as examples and runs with every selection anyway
+    return [...found].filter(t => t.endsWith('.spec.mjs') && t !== 'select.spec.mjs');
   };
+
+  const inBuild = files.some(f => f.startsWith('scripts/')) ? buildScripts() : new Set();
 
   for (const f of files) {
     const parts = f.split('/');
@@ -117,7 +139,7 @@ export function select(files, { baseText = () => null } = {}) {
     if (f.startsWith('supabase/functions/invite/') && f.endsWith('.mjs')) {
       addSpecs(f, ['invite-function.spec.mjs']);
     } else if (f.endsWith('.md') || f === 'LICENSE' || f === 'NOTICE.md' || f === 'sbom.cdx.json' || f === 'eslint.config.mjs'
-      || f === 'assets/icons.svg' || ['.githooks', '.claude', 'supabase'].includes(top)
+      || f === '.gitignore' || f === '.gitattributes' || f === 'assets/icons.svg' || ['.githooks', '.claude', 'supabase'].includes(top)
       || (top === '.github' && f !== '.github/workflows/test.yml')
       || (top === 'tests' && ['live', 'manual'].includes(parts[1]))) {
       reasons.push(`${f}: not needed by the tests`);
@@ -131,6 +153,23 @@ export function select(files, { baseText = () => null } = {}) {
       if (own) pickedSpecs.add(spec);
       if (!users.length && !own) everything(f, 'no app caches it');
       else addApps(f, users, `cached by${own ? ` (and ${spec})` : ''}`);
+    } else if (f === 'scripts/vendor.json' && existsSync(join(ROOT, f)) && baseText(f)) {
+      const libs = changedKeys(JSON.parse(baseText(f)), JSON.parse(read(f)));
+      addSpecs(f, ['vendor-health.spec.mjs']);
+      addApps(f, [...folders].filter(a => libs.some(l => swOf[a].includes(`../assets/vendor/${l}/`))), `use ${libs.join(', ') || 'no changed entry'}`);
+    } else if (f === 'scripts/models.json' && existsSync(join(ROOT, f))) {
+      addApps(f, ['storage-manager'], 'its catalog');
+    } else if (/^scripts\/partials\/help-[a-z]+\.html$/.test(f) && existsSync(join(ROOT, f))) {
+      const mark = `<!-- ${/help-([a-z]+)/.exec(f)[1]}:start -->`;
+      const users = [...folders].filter(a => read(`${a}/index.html`).includes(mark));
+      if (!users.length) everything(f, 'no app has the section');
+      else addApps(f, users, 'section in');
+      const own = importers(basename(f)); // specs about the section itself
+      if (own.length) addUsers(f, own);
+    } else if (top === 'scripts' && f.endsWith('.mjs') && existsSync(join(ROOT, f)) && !inBuild.has(f)) {
+      const users = importers(parts.slice(1).join('/'));
+      if (users.length) addUsers(f, users);
+      else reasons.push(`${f}: not part of the build, no spec uses it`);
     } else if (folders.has(top) && parts.length === 2 && GENERATED_IN_APP.test(parts[1])) {
       reasons.push(`${f}: generated by build.mjs`);
     } else if (folders.has(top) && f.endsWith('.html') && existsSync(join(ROOT, f))
@@ -185,13 +224,13 @@ export function grepFor({ apps, specs, partial, others }) {
   return parts.join('|');
 }
 
-// Runners for the Chromium tests: the whole suite (~7000 tests) on 4, one app (~100) fits on one. Playwright splits
-// by test count, not by time: with 3 runners the first third (the heavy a–m apps: OCR, camera, video) took ~15 minutes
-// and hit the job limit (December 2026), the other two 7–8 minutes.
+// Runners for the Chromium tests: the whole suite on 6, one app fits on one. The tests are split by expected time
+// (shard.mjs); a runner needs about 20 s to start, and GitHub's runners differ by up to 40 % in speed, so more and
+// smaller parts also shorten the wait for the slowest one (4 runners: 9–13 minutes, December 2026).
 export function runners(sel) {
-  if (sel.all) return 4;
+  if (sel.all) return 6;
   const n = sel.apps.length + sel.specs.length + sel.partial.length;
-  return n < 8 ? 1 : n < 20 ? 2 : n < 40 ? 3 : 4;
+  return n < 8 ? 1 : n < 20 ? 2 : n < 40 ? 3 : n < 80 ? 4 : 6;
 }
 
 if (process.argv[1] === import.meta.filename) {

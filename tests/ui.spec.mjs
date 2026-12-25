@@ -1,7 +1,12 @@
 // Shared UI rules of every app (UI-KONZEPT.md): Tabler icons from the shared sprite instead of emoji,
 // header quick actions that leave the title readable, icon-only buttons with a name and the icon of the lexicon,
 // toolbars that show their words only while there is room.
-import { test, expect, apps, VIEWPORTS, openMenu, switchLang } from './helpers.mjs';
+import { readFileSync } from 'node:fs';
+import { test, expect, apps, VIEWPORTS, openMenu, closeMenu, switchLang } from './helpers.mjs';
+
+// Apps with the shared full screen button of the header (<body … data-fullscreen-button>)
+const wantsFullscreen = app => /^<body\b[^>]*\bdata-fullscreen-button\b/m
+  .test(readFileSync(new URL(`../${app.folder}/index.html`, import.meta.url), 'utf8'));
 
 // From this many entries a choice is a Picker (assets/shared/picker.js, UI-KONZEPT.md "Große Auswahl"), not a <select>.
 // Exceptions with their reason; app '*' = every app. An entry of one app must still be needed, else its test fails.
@@ -93,126 +98,134 @@ for (const app of apps()) {
   test.describe(`${app.folder} · ui`, () => {
     const url = `/${app.folder}/`;
 
-    test('no emoji in the interface (German and English)', async ({ page }) => {
-      await page.goto(url);
-      expect(await findEmoji(page), 'emoji in texts or labels').toEqual([]);
-      await openMenu(page);
-      expect(await findEmoji(page), 'emoji in the menu').toEqual([]);
-      if (await page.locator('[data-set-lang="en"]').count()) {
-        await switchLang(page, 'en');
-        expect(await findEmoji(page), 'emoji in English').toEqual([]);
-      }
-    });
-
-    test('icons come from the shared sprite and exist there', async ({ page, request }) => {
-      await page.goto(url);
-      const sprite = await (await request.get('/assets/icons.svg')).text();
-      const ids = new Set([...sprite.matchAll(/<symbol id="([a-z0-9-]+)"/g)].map(m => m[1]));
-      const refs = await page.evaluate(() => [...document.querySelectorAll('use')].map(u => u.getAttribute('href') || ''));
-      const missing = refs.filter(h => /icons\.svg#/.test(h)).map(h => h.replace(/^.*#/, '')).filter(n => !ids.has(n));
-      expect(missing, 'icons missing in assets/icons.svg').toEqual([]);
-    });
-
-    test('choice switches (.seg) fit their texts at 375 px, on the page and in the menu', async ({ page }) => {
+    // Everything that only looks at the page, on one page load (AGENTS.md "Tests"): a load of its own for each of these
+    // rules cost more than the rules themselves (~10 loads × 160 apps). expect.soft: every broken rule is reported, not
+    // only the first. Order: the page as it loads, then the menu, the update button and English, which change it.
+    test('page rules: icons, buttons, fields, header at 375 px, no emoji (German and English)', async ({ page, request }) => {
+      const check = expect.soft;
       await page.setViewportSize(VIEWPORTS.mobile);
       await page.goto(url);
       // A button whose content is wider than the button overlaps its neighbours (e.g. five options in one row)
       const squeezed = () => page.evaluate(() => [...document.querySelectorAll('.seg > :is(button, label, a)')]
         .filter(el => el.getClientRects().length && el.scrollWidth > el.clientWidth + 1)
         .map(el => `${el.closest('[id]')?.id || ''}: ${el.textContent.trim()}`));
-      expect(await squeezed(), 'on the page').toEqual([]);
-      await openMenu(page);
-      expect(await squeezed(), 'in the menu').toEqual([]);
-    });
 
-    test('header: quick actions leave the title readable at 375 px, also with the update button', async ({ page }) => {
-      await page.setViewportSize(VIEWPORTS.mobile);
-      await page.goto(url);
-      await page.evaluate(() => {
-        const u = document.querySelector('.update-btn');
-        if (u) { u.hidden = false; document.body.classList.add('update-ready'); }
+      await test.step('icons come from the shared sprite and exist there', async () => {
+        const sprite = await (await request.get('/assets/icons.svg')).text();
+        const ids = new Set([...sprite.matchAll(/<symbol id="([a-z0-9-]+)"/g)].map(m => m[1]));
+        const refs = await page.evaluate(() => [...document.querySelectorAll('use')].map(u => u.getAttribute('href') || ''));
+        const missing = refs.filter(h => /icons\.svg#/.test(h)).map(h => h.replace(/^.*#/, '')).filter(n => !ids.has(n));
+        check(missing, 'icons missing in assets/icons.svg').toEqual([]);
       });
-      // The page fits its title to the room left (common.js) – give it a frame to react
-      await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
-      const m = await page.evaluate(() => {
-        const h1 = document.querySelector('body > header h1');
-        const span = h1.querySelector('span') || h1;
-        const r = span.getBoundingClientRect();
-        const btns = [...document.querySelectorAll('body > header .head-btn')].filter(b => b.checkVisibility()).map(b => b.getBoundingClientRect());
-        return {
-          truncated: span.scrollWidth > span.clientWidth + 1, width: r.width, natural: span.scrollWidth,
-          font: parseFloat(getComputedStyle(span).fontSize),
-          overlap: btns.some(b => b.left < r.right - 1 && b.right > r.left + 1 && b.top < r.bottom - 1 && b.bottom > r.top + 1),
-          outside: btns.some(b => b.right > innerWidth + 0.5 || b.left < -0.5),
-          headerOverflow: document.querySelector('body > header').scrollWidth > document.querySelector('body > header').clientWidth + 1,
-        };
-      });
-      expect(m.truncated, 'title cut off – move a quick action into the menu').toBe(false);
-      expect(m.font, 'title shrunk below 14 px – move a quick action into the menu').toBeGreaterThanOrEqual(14);
-      expect(m.width, 'title narrower than 96 px').toBeGreaterThanOrEqual(Math.min(96, m.natural) - 1);
-      expect(m.overlap, 'buttons over the title').toBe(false);
-      expect(m.outside, 'buttons outside the screen').toBe(false);
-      expect(m.headerOverflow, 'header overflows').toBe(false);
-    });
 
-    test('multi-line text fields follow the standard (16 px text on phones, padding, 44 px, inside the screen)', async ({ page }) => {
-      await page.setViewportSize(VIEWPORTS.mobile);
-      await page.goto(url);
-      const fields = await page.evaluate(() => [...document.querySelectorAll('textarea')].filter(el => el.checkVisibility()).map(el => {
-        const cs = getComputedStyle(el), r = el.getBoundingClientRect();
-        return { id: el.id || el.className, font: parseFloat(cs.fontSize), pad: parseFloat(cs.paddingInlineStart), h: r.height, right: r.right };
-      }));
-      for (const f of fields) {
-        expect(f.font, `${f.id}: font size (iOS zooms below 16 px)`).toBeGreaterThanOrEqual(16);
-        expect(f.pad, `${f.id}: padding`).toBeGreaterThanOrEqual(8);
-        expect(f.h, `${f.id}: height`).toBeGreaterThanOrEqual(43.5);
-        expect(f.right, `${f.id}: inside the screen`).toBeLessThanOrEqual(375.5);
-      }
-    });
-
-    test('checkboxes and radios with words sit in label.check (or in .seg/.chips/.tiles)', async ({ page }) => {
-      await page.goto(url);
-      // All of the page, also in the menu and hidden views – the rule is about the markup
-      const bad = await page.evaluate(() => [...document.querySelectorAll('input[type=checkbox],input[type=radio]')].filter(el => {
-        if (el.closest('.seg,.chips,.tiles,.toolbar,table,.menu-list,[data-data],[data-diag]')) return false;
-        const cs = getComputedStyle(el);
-        if (cs.opacity === '0' || cs.appearance === 'none' || el.classList.contains('sr-only')) return false; // drawn by the page itself
-        return !el.closest('label.check');
-      }).map(el => el.id || el.name || el.outerHTML.slice(0, 80)));
-      expect(bad, 'use <label class="check"><input …><span>…</span></label> (base.css)').toEqual([]);
-    });
-
-    test(`no <select> with ${LONG_SELECT} or more entries (Picker instead)`, async ({ page }) => {
-      await page.goto(url);
-      const mine = LONG_SELECTS.filter(x => x.app === '*' || x.app === app.folder);
-      expect(await longSelects(page, mine), 'use assets/shared/picker.js (UI-KONZEPT.md "Große Auswahl")').toEqual([]);
-      for (const x of mine.filter(y => y.app !== '*'))
-        await expect.poll(() => mostEntries(page, x.sel), `${x.sel}: exception no longer needed, remove it from LONG_SELECTS`).toBeGreaterThanOrEqual(LONG_SELECT);
-    });
-
-    test('actions on a result: from 2 secondary buttons in a .toolbar, not a row of buttons', async ({ page }) => {
-      await page.goto(url);
-      expect(await resultActionRows(page), 'use <div class="toolbar"> with icon + short word (UI-KONZEPT.md 4)').toEqual([]);
-    });
-
-    test('icon-only buttons: name, sprite icon of the lexicon, 44 px', async ({ page }) => {
-      await page.setViewportSize(VIEWPORTS.mobile);
-      await page.goto(url);
-      for (const b of await iconButtons(page)) {
-        expect(b.name, `${b.cls}: accessible name`).not.toBe('');
-        expect(b.sprite, `${b.name}: icon from assets/icons.svg`).toBe(true);
-        expect(b.w, `${b.name}: width`).toBeGreaterThanOrEqual(43.5);
-        expect(b.h, `${b.name}: height`).toBeGreaterThanOrEqual(43.5);
-        if (/\bhead-btn\b|\bicon\b/.test(b.cls)) {
-          const rule = LEXICON.find(([re]) => re.test(b.name));
-          if (rule) expect(rule[1], `${b.name}: icon of the lexicon (UI-KONZEPT.md)`).toContain(b.icon);
+      await test.step('icon-only buttons: name, sprite icon of the lexicon, 44 px', async () => {
+        for (const b of await iconButtons(page)) {
+          check(b.name, `${b.cls}: accessible name`).not.toBe('');
+          check(b.sprite, `${b.name}: icon from assets/icons.svg`).toBe(true);
+          check(b.w, `${b.name}: width`).toBeGreaterThanOrEqual(43.5);
+          check(b.h, `${b.name}: height`).toBeGreaterThanOrEqual(43.5);
+          if (/\bhead-btn\b|\bicon\b/.test(b.cls)) {
+            const rule = LEXICON.find(([re]) => re.test(b.name));
+            if (rule) check(rule[1], `${b.name}: icon of the lexicon (UI-KONZEPT.md)`).toContain(b.icon);
+          }
         }
-      }
+      });
+
+      await test.step('multi-line text fields: 16 px text on phones, padding, 44 px, inside the screen', async () => {
+        const fields = await page.evaluate(() => [...document.querySelectorAll('textarea')].filter(el => el.checkVisibility()).map(el => {
+          const cs = getComputedStyle(el), r = el.getBoundingClientRect();
+          return { id: el.id || el.className, font: parseFloat(cs.fontSize), pad: parseFloat(cs.paddingInlineStart), h: r.height, right: r.right };
+        }));
+        for (const f of fields) {
+          check(f.font, `${f.id}: font size (iOS zooms below 16 px)`).toBeGreaterThanOrEqual(16);
+          check(f.pad, `${f.id}: padding`).toBeGreaterThanOrEqual(8);
+          check(f.h, `${f.id}: height`).toBeGreaterThanOrEqual(43.5);
+          check(f.right, `${f.id}: inside the screen`).toBeLessThanOrEqual(375.5);
+        }
+      });
+
+      await test.step('checkboxes and radios with words sit in label.check (or in .seg/.chips/.tiles)', async () => {
+        // All of the page, also in the menu and hidden views – the rule is about the markup
+        const bad = await page.evaluate(() => [...document.querySelectorAll('input[type=checkbox],input[type=radio]')].filter(el => {
+          if (el.closest('.seg,.chips,.tiles,.toolbar,table,.menu-list,[data-data],[data-diag]')) return false;
+          const cs = getComputedStyle(el);
+          if (cs.opacity === '0' || cs.appearance === 'none' || el.classList.contains('sr-only')) return false; // drawn by the page itself
+          return !el.closest('label.check');
+        }).map(el => el.id || el.name || el.outerHTML.slice(0, 80)));
+        check(bad, 'use <label class="check"><input …><span>…</span></label> (base.css)').toEqual([]);
+      });
+
+      await test.step(`no <select> with ${LONG_SELECT} or more entries (Picker instead)`, async () => {
+        const mine = LONG_SELECTS.filter(x => x.app === '*' || x.app === app.folder);
+        check(await longSelects(page, mine), 'use assets/shared/picker.js (UI-KONZEPT.md "Große Auswahl")').toEqual([]);
+        for (const x of mine.filter(y => y.app !== '*'))
+          await check.poll(() => mostEntries(page, x.sel), `${x.sel}: exception no longer needed, remove it from LONG_SELECTS`).toBeGreaterThanOrEqual(LONG_SELECT);
+      });
+
+      await test.step('actions on a result: from 2 secondary buttons in a .toolbar, not a row of buttons', async () => {
+        check(await resultActionRows(page), 'use <div class="toolbar"> with icon + short word (UI-KONZEPT.md 4)').toEqual([]);
+      });
+
+      // UI-KONZEPT.md 4c: on a computer Ctrl/⌘+Z works wherever the app has an undo button (Tools.undoKeys)
+      await test.step('undo/redo buttons answer to Ctrl/⌘+Z', async () => {
+        for (const id of ['btnUndo', 'btnRedo']) {
+          const b = page.locator(`#${id}`);
+          if (await b.count()) await check(b, `#${id}: Tools.undoKeys({ undo, redo })`).toHaveAttribute('aria-keyshortcuts', /Control\+/);
+        }
+      });
+
+      await test.step('full screen button only where the page asks for it', async () => {
+        expect(await page.evaluate(() => document.fullscreenEnabled), 'the browser could show the button').toBe(true);
+        await check(page.locator('body > header .fs-btn')).toHaveCount(wantsFullscreen(app) ? 1 : 0);
+      });
+
+      await test.step('no emoji, choice switches (.seg) fit their texts – on the page and in the menu', async () => {
+        check(await findEmoji(page), 'emoji in texts or labels').toEqual([]);
+        check(await squeezed(), 'squeezed on the page').toEqual([]);
+        await openMenu(page);
+        check(await findEmoji(page), 'emoji in the menu').toEqual([]);
+        check(await squeezed(), 'squeezed in the menu').toEqual([]);
+        await closeMenu(page);
+      });
+
+      await test.step('header: quick actions leave the title readable, also with the update button', async () => {
+        await page.evaluate(() => {
+          const u = document.querySelector('.update-btn');
+          if (u) { u.hidden = false; document.body.classList.add('update-ready'); }
+        });
+        // The page fits its title to the room left (common.js) – give it a frame to react
+        await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+        const m = await page.evaluate(() => {
+          const h1 = document.querySelector('body > header h1');
+          const span = h1.querySelector('span') || h1;
+          const r = span.getBoundingClientRect();
+          const btns = [...document.querySelectorAll('body > header .head-btn')].filter(b => b.checkVisibility()).map(b => b.getBoundingClientRect());
+          return {
+            truncated: span.scrollWidth > span.clientWidth + 1, width: r.width, natural: span.scrollWidth,
+            font: parseFloat(getComputedStyle(span).fontSize),
+            overlap: btns.some(b => b.left < r.right - 1 && b.right > r.left + 1 && b.top < r.bottom - 1 && b.bottom > r.top + 1),
+            outside: btns.some(b => b.right > innerWidth + 0.5 || b.left < -0.5),
+            headerOverflow: document.querySelector('body > header').scrollWidth > document.querySelector('body > header').clientWidth + 1,
+          };
+        });
+        check(m.truncated, 'title cut off – move a quick action into the menu').toBe(false);
+        check(m.font, 'title shrunk below 14 px – move a quick action into the menu').toBeGreaterThanOrEqual(14);
+        check(m.width, 'title narrower than 96 px').toBeGreaterThanOrEqual(Math.min(96, m.natural) - 1);
+        check(m.overlap, 'buttons over the title').toBe(false);
+        check(m.outside, 'buttons outside the screen').toBe(false);
+        check(m.headerOverflow, 'header overflows').toBe(false);
+      });
+
+      await test.step('no emoji in English', async () => {
+        if (!(await page.locator('[data-set-lang="en"]').count())) return;
+        await switchLang(page, 'en');
+        check(await findEmoji(page), 'emoji in English').toEqual([]);
+      });
     });
 
     // AGENTS.md "Vollbild": apps with <body data-fullscreen-button> get the shared header button (common.js) –
     // the way out of full screen on tablets without a back gesture
-    test('full screen button in the header switches full screen on and off', async ({ page }) => {
+    if (wantsFullscreen(app)) test('full screen button in the header switches full screen on and off', async ({ page }) => {
       await page.addInitScript(() => {
         let el = null;
         const set = v => { el = v; document.dispatchEvent(new Event('fullscreenchange')); };
@@ -222,9 +235,7 @@ for (const app of apps()) {
         document.exitFullscreen = () => { set(null); return Promise.resolve(); };
       });
       await page.goto(url);
-      const wanted = await page.evaluate(() => document.body.hasAttribute('data-fullscreen-button'));
       const btn = page.locator('body > header .fs-btn');
-      if (!wanted) { await expect(btn).toHaveCount(0); return; }
       await expect(btn).toBeVisible();
       await expect(btn).toHaveAttribute('aria-label', 'Vollbild');
       await expect(page.locator('body > header .stage-actions > .head-btn:not([hidden])').first()).toHaveClass(/fs-btn/);
@@ -237,15 +248,6 @@ for (const app of apps()) {
       await expect(btn).toHaveAttribute('aria-label', 'Vollbild');
       await switchLang(page, 'en');
       await expect(btn).toHaveAttribute('aria-label', 'Full screen');
-    });
-
-    // UI-KONZEPT.md 4c: on a computer Ctrl/⌘+Z works wherever the app has an undo button (Tools.undoKeys)
-    test('undo/redo buttons answer to Ctrl/⌘+Z', async ({ page }) => {
-      await page.goto(url);
-      for (const id of ['btnUndo', 'btnRedo']) {
-        const b = page.locator(`#${id}`);
-        if (await b.count()) await expect(b, `#${id}: Tools.undoKeys({ undo, redo })`).toHaveAttribute('aria-keyshortcuts', /Control\+/);
-      }
     });
 
     // UI-KONZEPT.md 4c: on a tablet or computer nothing scrolls sideways, the bars stay compact and no main button

@@ -132,10 +132,11 @@ Ziel: keine ungepflegte oder verwundbare Bibliothek ausliefern. Einzige von Hand
 - **Fehler nie durch Abschwächen, Überspringen oder Löschen eines Tests „beheben“.** Erwartete Werte unabhängig nachrechnen.
 - **Testauswahl im PR** (`tests/select.mjs`): Ist eine App von einer Datei abhängig, die die Regeln nicht sehen, und wird `main` deshalb erst nach dem Merge rot, die Regel in `select.mjs` ergänzen (mit Test in `select.spec.mjs`) – nicht auf die volle Suite zurückschalten.
 - **Schlank halten:** Pflicht-Check „test“ = ESLint + Chromium. WebKit/Firefox (`browsers.spec.mjs`, macOS-Runner, oft nicht verfügbar) laufen nur wöchentlich und per Knopfdruck im Workflow „WebKit & Firefox“ (`browsers.yml`) und blockieren nichts; vor Änderungen speziell für Safari/Firefox dort von Hand auf dem Branch starten. Rot nur wegen fehlendem Runner → später neu starten, nichts reparieren. Keine neuen Pflicht-Jobs auf knappen Runnern.
+- **Allgemeine Prüfungen je App kosten 160-mal:** Eine neue Regel, die die Seite nur ansieht, kommt als `test.step` mit `expect.soft` in den vorhandenen Test derselben Ansicht (`ui.spec.mjs` „page rules“, `site.spec.mjs` „loads cleanly …“, `menu.spec.mjs`), nicht als eigener Test mit eigenem Seitenaufruf. Was nur `common.js`/`base.css` betrifft und in jeder App gleich abläuft, an typischen Apps prüfen (`MECHANICS` in `menu.spec.mjs`).
 - In CI ein zweiter Versuch je Test; wer erst dann grün wird, ist **wackelig** und wird wie ein roter Test behandelt: Ursache beheben (auf Zustände statt feste Zeiten warten, Zufall festlegen), nie Retries oder Timeouts erhöhen.
 - Helfer aus `tests/helpers.mjs` nutzen: `openMenu`/`closeMenu`, `switchLang`, `clipboardText` (nie die echte Zwischenablage), `mockLaunchQueue`. Englische Tests mit `test.use({ locale: 'en-US' })`. Externe Dienste werden blockiert bzw. per Route simuliert; echte Downloads nur in `tests/manual/`.
 
-**Vor dem Commit** (in CI laufen bei PRs die Tests, die `tests/select.mjs` aus den geänderten Dateien auswählt, auf `main` die volle Suite; lokal > 10 Minuten):
+**Vor dem Commit** (in CI laufen bei PRs die Tests, die `tests/select.mjs` aus den geänderten Dateien auswählt, auf `main` die volle Suite, außer ein PR hat sie auf genau demselben Stand schon bestanden; lokal > 10 Minuten):
 
 - Immer: `npm run lint` und `node scripts/build.mjs --check` („Up to date“). ESLint-Meldungen beheben statt Regeln abzuschalten.
 - App geändert: `npm run test:app -- <ordner>` (fachliche + alle allgemeinen Prüfungen für diese App).

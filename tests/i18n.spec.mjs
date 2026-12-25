@@ -53,7 +53,7 @@ test.describe('browser language English', () => {
   });
 
   for (const folder of translated) {
-    test(`${folder}: every text has an English version`, async ({ page }) => {
+    test(`${folder}: every text has an English version; the language is not part of the app’s data`, async ({ page }) => {
       await page.setViewportSize(VIEWPORTS.mobile);
       await page.goto(`/${folder}/`);
       await expect(page.locator('html')).toHaveAttribute('lang', 'en');
@@ -64,7 +64,10 @@ test.describe('browser language English', () => {
       // Help: only the English block, German summary translated
       const help = page.locator('details.help');
       await expect(help.locator('summary')).toHaveText('Help & troubleshooting');
+      await expect(page.getByRole('button', { name: 'Menu', exact: true })).toHaveAttribute('title', 'Menu');
       await openMenu(page);
+      await expect(page.getByRole('heading', { name: 'Menu', exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Close menu' })).toBeVisible();
       await help.locator('summary').click();
       // Every language block (the app's own and generated ones such as "AI agents")
       for (const en of await help.locator('[data-lang="en"]').all()) await expect(en).toBeVisible();
@@ -72,6 +75,18 @@ test.describe('browser language English', () => {
       expect(await help.locator('[data-lang="en"]').count()).toBeGreaterThan(0);
       await expect(page.locator('details.data summary')).toHaveText('Back up & transfer data');
       await expectNoHorizontalScroll(page);
+
+      // Switching inside the menu translates it too; the choice belongs to all apps: not in the backup of this app,
+      // still there after its data is deleted
+      expect(await storedLang(page)).toBeNull();
+      await openSettings(page);
+      await page.getByRole('button', { name: 'Deutsch' }).click();
+      await expect(page.getByRole('heading', { name: 'Menü', exact: true })).toBeVisible();
+      await expect(page.locator('.menu-btn')).toHaveAttribute('aria-label', 'Menü');
+      const exported = await page.evaluate(() => Tools.data.exportData());
+      expect(Object.keys(exported.data)).not.toContain('tools.lang.v1');
+      await page.evaluate(() => Tools.data.clearData());
+      expect(await storedLang(page)).toBe('"de"');
     });
   }
 
@@ -126,18 +141,6 @@ test.describe('language switch', () => {
       expect(box.height).toBeGreaterThanOrEqual(44);
     }
   });
-
-  for (const folder of translated) {
-    test(`${folder}: language is not part of the app backup and survives deleting the app data`, async ({ page }) => {
-      await page.goto(`/${folder}/`);
-      await openSettings(page); // the language switch is in the menu (Settings)
-      await page.getByRole('button', { name: 'English' }).click();
-      const exported = await page.evaluate(() => Tools.data.exportData());
-      expect(Object.keys(exported.data)).not.toContain('tools.lang.v1');
-      await page.evaluate(() => Tools.data.clearData());
-      expect(await storedLang(page)).toBe('"en"');
-    });
-  }
 });
 
 test('manifests carry the English names', async ({ request }) => {
