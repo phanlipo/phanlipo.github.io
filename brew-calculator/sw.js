@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "brew-calculator";
-const VERSION = '01e142e9c82c';
+const VERSION = 'd186a304db9b';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",

@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "songbook";
-const VERSION = 'da83153cfdf4';
+const VERSION = 'd2cc962251bc';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",
@@ -18,6 +18,7 @@ const FILES = [
   "../assets/icons.svg",
   "../assets/shared/piano-sound.js",
   "../assets/shared/picker.js",
+  "../assets/shared/song-picker.js",
   "../assets/shared/songs.js",
   "../assets/vendor/abcjs/abcjs-basic-min.js"
 ];

@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "collage-maker";
-const VERSION = '2efe5d9c4447';
+const VERSION = '10135bcb6460';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",

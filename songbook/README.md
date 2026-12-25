@@ -1,6 +1,6 @@
 # Liederbuch
 
-Lieder: `assets/shared/songs.js` (Format und Regeln im Kopf der Datei), Auswahl: `assets/shared/picker.js` (Baustein „Große Auswahl“ in `UI-KONZEPT.md`). Beides nutzen auch Karaoke und Klavier.
+Lieder: `assets/shared/songs.js` (Format und Regeln im Kopf der Datei), Auswahl: `assets/shared/song-picker.js` (auf `picker.js`, Baustein „Große Auswahl“ in `UI-KONZEPT.md`). Alles nutzen auch Karaoke und Klavier.
 
 ## Nationalhymnen: Stand und nächste Schritte
 
