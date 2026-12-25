@@ -8,7 +8,7 @@
 <title>MovePlay</title>
 <meta name="description" content="Bewegungsspiele vor der Kamera für Kinder und Familien, allein oder zu zweit: Simon sagt, Hampelmann, Ducken &amp; Springen, Blasen fangen, Stopptanz, Posen nachmachen – die App erkennt Springen, Ducken, Armeheben und Klatschen.">
 <meta name="tool:tags" content="Freizeit, Spiele, Kinder">
-<meta name="tool:features" content="Kamera, KI-Agent, Download nötig">
+<meta name="tool:features" content="Kamera, Vollbild, KI-Agent, Download nötig">
 <meta name="tool:icon" content="stretching">
 <meta name="tool:color" content="#5f3dc4">
 <meta name="tool:short-name" content="MovePlay">
@@ -33,7 +33,7 @@
 :root{--accent:#5f3dc4;--accent-text:#ffffff}
 @media (prefers-color-scheme: dark){:root{--accent:#b197fc;--accent-text:#1c1240}}
 /* Stage layout: the camera picture with the game fills the screen; settings in the menu */
-main{max-width:1200px;width:100%;margin-inline:auto;padding:8px;display:flex;flex-direction:column;gap:8px}
+main{max-width:1200px;width:100%;margin-inline:auto;padding:8px max(8px,var(--edge-r)) 8px max(8px,var(--edge-l));display:flex;flex-direction:column;gap:8px}
 .view{flex:1;min-height:200px;position:relative;border-radius:var(--radius);overflow:hidden;background:#000;color:#fff}
 .view canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
 #video{position:absolute;width:2px;height:2px;opacity:0;pointer-events:none}
@@ -92,9 +92,11 @@ main{max-width:1200px;width:100%;margin-inline:auto;padding:8px;display:flex;fle
 .busy[hidden]{display:none}
 .head-btn[hidden]{display:none}
 .card h2{margin-block-end:8px}
+/* Nothing below the content keeps the distance to the display corners, so <main> does (base.css sets it only for the safe area) */
+body.stage>main{padding-block-end:var(--edge-b)}
 </style>
 </head>
-<body class="stage">
+<body class="stage" data-fullscreen-button>
 <header>
   <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">MovePlay</span></h1>
   <p class="sub" data-i18n="sub">Bewegungsspiele vor der Kamera</p>
@@ -293,6 +295,24 @@ main{max-width:1200px;width:100%;margin-inline:auto;padding:8px;display:flex;fle
   </ul>
   </div>
   <!-- speech:end -->
+  <!-- fullscreen:start -->
+  <div data-lang="de">
+  <h3>Vollbild</h3>
+  <ul>
+    <li>Das Symbol oben in der Kopfleiste schaltet das Vollbild ein und wieder aus – dann verschwinden Status-, Navigations- und Adressleiste. Das funktioniert auch auf Tablets ohne Zurück-Geste. Ist die Kopfleiste ausgeblendet (etwa während eines Spiels), erst pausieren bzw. auf den Bildschirm tippen.</li>
+    <li>Außerdem beenden die Zurück-Geste und am Computer die Escape-Taste das Vollbild. Als App installiert startet sie gleich ohne Leisten; dann gibt es nichts umzuschalten.</li>
+    <li>iPhone: Safari erlaubt Webseiten kein Vollbild. Zum Home-Bildschirm hinzugefügt zeigt die App aber keine Safari-Leisten.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Full screen</h3>
+  <ul>
+    <li>The icon at the top of the header turns full screen on and off again – status, navigation and address bar disappear. This also works on tablets without a back gesture. If the header is hidden (during a game, say), pause first or tap the screen.</li>
+    <li>The back gesture and, on a computer, the Escape key end full screen too. Installed as an app, it starts without bars right away; then there is nothing to switch.</li>
+    <li>iPhone: Safari does not allow full screen for web pages. Added to the home screen, the app shows no Safari bars, though.</li>
+  </ul>
+  </div>
+  <!-- fullscreen:end -->
   <!-- agent:start -->
   <div data-lang="de">
   <h3>KI-Agenten (WebMCP)</h3>
@@ -313,7 +333,7 @@ main{max-width:1200px;width:100%;margin-inline:auto;padding:8px;display:flex;fle
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 48651c1e3ecb</p>
+  <p class="footer-version">Version ac6c04efd70f</p>
   <!-- footer:end -->
 </footer>
 
