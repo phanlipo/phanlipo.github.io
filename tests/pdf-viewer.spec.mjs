@@ -915,7 +915,7 @@ async function recognise(page, how = 'toast') {
     await page.click('#btnOcr');
   }
   await expect(page.locator('#ocrStatus')).toBeVisible();
-  await expect(page.locator('#message')).toContainText('Text auf 1 Seite(n) erkannt', { timeout: 150000 });
+  await expect(page.locator('#toast')).toHaveText('Text auf 1 Seite(n) erkannt', { timeout: 150000 });
   await expect(page.locator('#ocrStatus')).toBeHidden();
 }
 
@@ -962,7 +962,9 @@ test.describe('text recognition not available', () => {
   await openScan(page);
   await menuWithBars(page);
   await page.click('#btnOcr');
+  // the bars slide away while reading; the failure is shown anyway
   await expect(page.locator('#message')).toContainText('Texterkennung nicht möglich', { timeout: 60000 });
+  expect(await hidden(page)).toBe(false);
   await expect(page.locator('#ocrStatus')).toBeHidden();
   await menuWithBars(page);
   await expect(page.locator('#btnOcr')).toBeEnabled();     // can be tried again

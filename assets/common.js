@@ -210,8 +210,10 @@ window.Tools = (function () {
     const place = cardPlace(), first = msgs[0] || null;
     const free = place && (topDialog() || now() - fsSince > 5000);   // the browser's own hint how to leave full screen comes first
     if (longToast && !place) { const o = longToast; longToast = null; if (o.el) o.el.remove(); shortToast(o.text, o.opts); }
-    let want = longToast || (first && (free || first.urgent) ? first : null);
-    if (want && !place && !want.urgent) want = null;
+    // Header hidden while reading: a failure shows at once. In a running game or behind a question it waits.
+    const atOnce = m => m.urgent || (m.kind === 'err' && !place && now() - fsSince > 5000 && !document.body.classList.contains('playing') && !document.querySelector('dialog[open] .ask-text'));
+    let want = longToast || (first && (free || atOnce(first)) ? first : null);
+    if (want && !place && !atOnce(want)) want = null;
     clearTimeout(msgPoll);
     if (msgs.length || longToast) msgPoll = setTimeout(renderMessages, 500);
     const over = !place, host = over ? fsBox() || topDialog() || document.body : place.parentNode;

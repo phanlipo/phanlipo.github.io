@@ -277,7 +277,7 @@ Die Apps werden für das Handy entworfen (375 px). Auf breiteren Bildschirmen ge
 - **Keine Fehltipper:** Karten kommen und gehen nicht, solange ein Finger auf dem Bildschirm ist oder jemand schreibt.
 - **Gescrollte Seite:** Die Karte bleibt oben haften, der Inhalt rückt um genau ihre Höhe. Eigene Leisten mit `position: sticky` am oberen Rand nehmen `top: var(--msg-h, 0px)`.
 - **Bühnen-Apps:** Die Fläche wird kleiner wie beim Drehen des Geräts (`resize`); Zeichnungen und Spielstände müssen das aushalten.
-- **Kopfleiste ausgeblendet** (laufendes Spiel mit `body.playing`, Lesen): Nachrichten warten, bis sie wieder da ist. Nur `urgent` (drohender Datenverlust, `Tools.notSaved`) erscheint sofort.
+- **Kopfleiste ausgeblendet** (laufendes Spiel mit `body.playing`, Lesen): Nachrichten warten, bis sie wieder da ist. Sofort erscheinen `urgent` (drohender Datenverlust, `Tools.notSaved`) und, außer im laufenden Spiel, Fehler.
 - **Vollbild:** Den Hinweis, wie man es verlässt, zeigt der Browser; Apps fügen keinen eigenen hinzu. Nachrichten warten danach 5 s, kurze Toasts stehen entsprechend länger. Im Vollbild eines einzelnen Elements erscheinen Meldungen in diesem Element.
 - **Dialog oder Menü offen:** Meldungen erscheinen darin (unter der Kopfzeile oder der Überschrift), eine Karte wandert beim Schließen zurück auf die Seite.
 - **Wischen** beginnt nicht in den äußeren 24 px (Zurück-Geste); ✕ und Escape gehen immer. Der Fokus bleibt, wo er ist.

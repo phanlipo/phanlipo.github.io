@@ -22,7 +22,7 @@
 <meta name="tool:share-target" content="application/pdf, .pdf">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-RsYhlL2NdpZCauxsAghLOttBa3Pa/UyqwZJfeOC8geg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-F87a3tBXyjX4DGGhZQ9sVveG7kh8ddfWy8PGHo5dPc0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -384,7 +384,7 @@ body.edge-gap #cropBar{padding-block-end:max(28px,var(--edge-b))}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 68b2215c93f9</p>
+  <p class="footer-version">Version 67bf3ff46865</p>
   <!-- footer:end -->
 </footer>
 
@@ -404,7 +404,7 @@ Tools.i18n({
     'find.count':'{n} / {total}','find.busy':'…','toc.page':'S. {n}','toc.pageAria':'Seite {n}','mcp.find':'Suche gestartet',
     'ocr.runN':'Text erkennen ({n} gescannte Seite(n))','ocr.hint':'Gescannt: {n} Seite(n) ohne Text',
     'ocr.start':'Text erkennen','ocr.loading':'Texterkennung wird geladen …','ocr.status':'Seite {page} wird erkannt ({i} von {total})',
-    'ocr.done':'Text auf {n} Seite(n) erkannt – die Erkennung kann Fehler enthalten.','ocr.fail':'Texterkennung nicht möglich.',
+    'ocr.done':'Text auf {n} Seite(n) erkannt','ocr.fail':'Texterkennung nicht möglich.',
     'ocr.offline':'Die Texterkennung braucht beim ersten Mal Internet (ca. 5 MB).','ocr.cancelled':'Texterkennung abgebrochen.',
     'ocr.none':'Alle Seiten haben schon Text.',
     share:'Teilen …',saveDots:'Speichern …','sh.menu':'Seite oder Ausschnitt teilen …','sh.menuSave':'Seite oder Ausschnitt speichern …',
@@ -436,7 +436,7 @@ Tools.i18n({
     'toc.h':'Contents','toc.page':'p. {n}','toc.pageAria':'page {n}','mcp.find':'started a search',
     'ocr.run':'Recognise text (scanned pages)','ocr.runN':'Recognise text ({n} scanned page(s))','ocr.hint':'Scanned: {n} page(s) without text',
     'ocr.start':'Recognise text','ocr.loading':'Loading text recognition …','ocr.status':'Recognising page {page} ({i} of {total})',
-    'ocr.done':'Text recognised on {n} page(s) – the recognition may contain mistakes.','ocr.fail':'Text recognition is not possible.',
+    'ocr.done':'Text recognised on {n} page(s)','ocr.fail':'Text recognition is not possible.',
     'ocr.offline':'Text recognition needs the internet the first time (about 5 MB).','ocr.cancelled':'Text recognition cancelled.',
     'ocr.none':'All pages already have text.','hand.edit':'Open in “Edit PDF”','hand.word':'Convert to Word','ocr.progress':'Progress of the text recognition','ocr.cancel':'Cancel text recognition',
     'set.ocrLang':'Language of the text recognition','lang.de':'German','lang.en':'English',
@@ -1181,8 +1181,9 @@ async function startOcr(){
   }catch(e){if(tok===ocrToken) error=e; Tools.diag.log('ocr failed',e);}
   if(tok!==ocrToken) return;            // cancelled or another document
   ocrBusy=false; $('ocrStatus').hidden=true; updateOcrBtn();
-  if(error) Tools.failed(done||navigator.onLine!==false?t('ocr.fail'):t('ocr.offline'));
-  else Tools.message({kind:'ok',text:t('ocr.done',{n:done})});
+  // While reading the bars are away and a message would wait for them: a failure brings them back, the end is a toast
+  if(error){clearTimeout(hideTimer);showBars(true);Tools.failed(done||navigator.onLine!==false?t('ocr.fail'):t('ocr.offline'));}
+  else Tools.toast(t('ocr.done',{n:done}));
   if(done&&findOpen()&&$('findInput').value.trim()) runFind($('findInput').value);
 }
 function cancelOcr(){

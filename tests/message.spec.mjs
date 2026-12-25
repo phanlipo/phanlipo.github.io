@@ -291,6 +291,19 @@ test.describe('stage, games and full screen', () => {
     await expect(page.locator('.message-slot:not(.over) #message')).toContainText('Info');
   });
 
+  test('header hidden while reading: a failure shows at once, other messages wait for the header', async ({ page }) => {
+    await page.goto('/template/');
+    await page.evaluate(() => { document.querySelector('body>header').style.visibility = 'hidden'; Tools.message({ text: 'Fertig.' }); });
+    await page.waitForTimeout(700);
+    await expect(page.locator('#message')).toHaveCount(0);
+    await page.evaluate(() => { Tools.failed('Vorlesen ging nicht.'); });
+    await expect(page.locator('.message-slot.over #message')).toContainText('Vorlesen ging nicht.');
+    await page.locator('.message-x').click();
+    await expect(page.locator('#message')).toHaveCount(0);
+    await page.evaluate(() => { document.querySelector('body>header').style.visibility = ''; });
+    await expect(page.locator('#message')).toContainText('Fertig.');
+  });
+
   test('full screen of one element: toasts and urgent messages appear inside it, others wait', async ({ page }) => {
     await page.goto('/template/');
     await page.evaluate(() => {
