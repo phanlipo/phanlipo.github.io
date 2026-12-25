@@ -207,7 +207,7 @@ test.describe('3D view', () => {
     expect((await settings(page)).labels).toBe(true);
   });
 
-  test('layers switch on and off, load once, and are remembered with the skin opacity', async ({ page }) => {
+  test('layers switch on and off and load once; see-through skin lets taps through', async ({ page }) => {
     const requests = [];
     page.on('request', r => { if (r.url().includes('/models/')) requests.push(r.url().split('/').pop()); });
     await page.click('#layers [data-layer="muscles"]');
@@ -226,6 +226,12 @@ test.describe('3D view', () => {
     expect(pt).not.toBeNull();
     await page.mouse.click(pt.x, pt.y);
     await expect(page.locator('#infoName')).toHaveText('Gerader Schenkelmuskel');
+  });
+
+  // On its own: drawing several layers without a graphics card takes up to a second per picture
+  test('layers and the skin opacity are remembered; without a layer there is a hint', async ({ page }) => {
+    for (const l of ['skin', 'muscles']) await page.click(`#layers [data-layer="${l}"]`);
+    await ready(page, ['skin', 'muscles', 'skeleton']);
     await openMenuAt(page, '#optSkin');
     await page.locator('#optSkin').fill('70');
     await expect(page.locator('#optSkinOut')).toHaveText('70 %');

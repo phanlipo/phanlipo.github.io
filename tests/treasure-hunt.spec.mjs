@@ -3,6 +3,7 @@
 // Expected values (distances, battle damage) are recomputed independently here.
 import { readFileSync } from 'node:fs';
 import { test, expect, axe, openMenuAt, closeMenu, switchLang, onDialog } from './helpers.mjs';
+import { tilesComplete } from './map-tiles.mjs';
 
 const URL_ = '/treasure-hunt/';
 const R = 6371008.8, rad = d => d * Math.PI / 180;
@@ -618,7 +619,7 @@ test.describe('map', () => {
     await expect.poll(() => asked.length).toBeGreaterThan(0);
     expect(asked.every(u => /^https:\/\/tile\.openstreetmap\.org\/1[5-8]\/\d+\/\d+\.png$/.test(u))).toBe(true);
     await expect(page.getByRole('link', { name: 'OpenStreetMap' })).toHaveAttribute('href', 'https://www.openstreetmap.org/copyright');
-    await expect.poll(() => page.evaluate(() => HuntMap.cachedCount())).toBeGreaterThan(0);
+    await tilesComplete(asked, () => page.evaluate(() => HuntMap.cachedCount()));
     // Offline: the same view comes from the cache, nothing new is requested
     const before = asked.length;
     await context.setOffline(true);
