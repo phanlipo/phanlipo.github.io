@@ -220,6 +220,7 @@
   $('btnStart').addEventListener('click', () => { unlock(); newGame(); cv.focus({ preventScroll: true }); });
   $('btnNew').addEventListener('click', async () => {
     if (phase === 'play' && match.players.some(p => p.rolls.length) && !await Tools.confirm(t('newQ'), { action: 'reset' })) return;
+    Tools.menu.close();
     stopLoop(); world = null; last = null; act = 'aim'; cam = 0; drag = null;
     setPhase('idle'); saveGame(); match = R.create(settings.game, 1); render(); draw();
   });

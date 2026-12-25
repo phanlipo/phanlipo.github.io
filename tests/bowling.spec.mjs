@@ -266,6 +266,7 @@ test.describe('page', () => {
       await gutterBall(page); await page.clock.runFor(2500);
     }
     await expect(page.locator('#msg')).toHaveText('Spieler 2: in die Vollen, Wurf 1 von 20');
+    await openMenuAt(page, '#btnNew');
     await onDialog(page, d => d.dismiss(), { once: true });
     await page.click('#btnNew');
     await expect(page.locator('#panel')).toBeHidden();
