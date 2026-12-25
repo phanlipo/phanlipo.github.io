@@ -20,6 +20,48 @@ async function fakeMic(page, amp = AMP) {
     };
   }, { F, amp });
 }
+// On a busy computer the browser sometimes drops 10 ms of the fake microphone before the app gets them. So the export is
+// compared with the sound that arrived (nothing lost or changed by the app), the pitch is taken from a part without a gap.
+async function micLog(page) {
+  await page.addInitScript(() => {
+    window.__heard = [];
+    const Node = window.AudioWorkletNode;
+    window.AudioWorkletNode = class extends Node {
+      constructor(...a) {
+        super(...a);
+        this.port.addEventListener('message', e => { if (e.data && e.data.data) window.__heard.push([e.data.frame, Array.from(e.data.data)]); });
+      }
+    };
+  });
+}
+/** The sound that arrived at the app, every sample at its frame */
+async function heard(page) {
+  const blocks = await page.evaluate(() => window.__heard), first = blocks[0][0], [lastFrame, last] = blocks.at(-1);
+  const out = new Float32Array(lastFrame + last.length - first);
+  for (const [frame, data] of blocks) out.set(data, frame - first);
+  return out;
+}
+/** Is the part [a, b) of the export exactly in the sound that arrived (16 bit)? */
+function isPartOf(samples, a, b, source) {
+  const same = (at, i) => Math.abs(source[at + i - a] - samples[i]) < 1e-4;
+  for (let at = 0; at + b - a <= source.length; at++) {
+    let i = a;
+    while (i < b && same(at, i)) i++;
+    if (i === b) return true;
+  }
+  return false;
+}
+/** The longest part without a gap (more than 8 silent samples in a row) */
+function withoutGap(samples) {
+  let best = [0, 0], from = 0, zeros = 0;
+  for (let i = 0; i <= samples.length; i++) {
+    if (i < samples.length && Math.abs(samples[i]) < 1e-4) { zeros++; continue; }
+    if (zeros > 8) { if (i - zeros - from > best[1] - best[0]) best = [from, i - zeros]; from = i; }
+    zeros = 0;
+  }
+  if (samples.length - from > best[1] - best[0]) best = [from, samples.length];
+  return samples.slice(...best);
+}
 const looper = page => page.locator('#looper');
 const state = (page, s, timeout = 5000) => expect(looper(page)).toHaveAttribute('data-state', s, { timeout });
 const tracks = (page, n, timeout = 5000) => expect(looper(page)).toHaveAttribute('data-tracks', String(n), { timeout });
@@ -208,6 +250,7 @@ test('in time: cancel during count-in', async ({ page }) => {
 
 test('WAV export: exact length, the recorded tone, volume, mute, rounds', async ({ page }) => {
   await fakeMic(page);
+  await micLog(page);
   await page.goto('/loop-station/');
   await tempoMode(page, { countIn: false, click: false });
   await page.click('#btnRec');
@@ -217,7 +260,9 @@ test('WAV export: exact length, the recorded tone, volume, mute, rounds', async 
   expect(wav).toMatchObject({ format: 1, channels: 1, bits: 16 });
   expect(wav.frames).toBe(wav.rate); // one round of 1 s
   // The fake microphone: 440 Hz at amplitude 0.5, recorded without changes
-  expect(toneHz(wav.samples, wav.rate)).toBeCloseTo(F, -1);
+  const edge = Math.round(wav.rate * 0.005); // short fades at both ends
+  expect(isPartOf(wav.samples, edge, wav.frames - edge, await heard(page)), 'the export is the sound that arrived').toBe(true);
+  expect(toneHz(withoutGap(wav.samples), wav.rate)).toBeCloseTo(F, -1);
   expect(peak(wav.samples)).toBeCloseTo(AMP, 1);
   // Volume 50 → a quarter of the amplitude (the slider is squared, so it feels even)
   await page.locator('#tracks [aria-label="Lautstärke Spur 1"]').fill('50');

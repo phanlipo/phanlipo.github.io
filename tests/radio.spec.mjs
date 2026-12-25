@@ -1,5 +1,5 @@
 // Radio: stations, player, reconnecting and playlists with stand-in servers (nothing leaves the machine).
-import { test, expect, openMenuAt, switchLang } from './helpers.mjs';
+import { test, expect, openMenuAt, menuClosed, switchLang } from './helpers.mjs';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { ROOT } from '../scripts/lib.mjs';
@@ -68,6 +68,7 @@ test.describe('radio', () => {
     await page.click('#btnAdd');
     await expect(page.locator('#nowTitle')).toHaveText('Welle Zwei');
     expect(seen).toEqual([]);
+    await menuClosed(page); // adding closes the menu
     await page.reload();
     await expect(names(page)).toHaveText(['Radio Bollerwagen', 'Welle Zwei']);
     await page.click('#btnPlay');
