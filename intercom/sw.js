@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "intercom";
-const VERSION = '16b2c52c954d';
+const VERSION = '7d6394d9b9a9';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",

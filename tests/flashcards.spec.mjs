@@ -173,17 +173,17 @@ test('JSON export holds cards and progress; importing it again adds nothing twic
   // The same file plus one new card: merged into the deck of the same name
   json.decks[0].cards.push({ front: 'Maus', back: 'mouse' });
   await page.setInputFiles('#fileMenu', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(json)) });
-  await expect(page.locator('.toast')).toHaveText('1 Stapel, 1 Karten geladen (2 schon vorhanden)');
+  await expect(page.locator('.toast')).toHaveText('1 Karten neu, 2 schon da');
   await expect(page.locator('#stTotal')).toHaveText('3');
   expect((await decks(page)).decks).toHaveLength(1);
 });
 
 test('simple JSON shapes are accepted, wrong files are refused', async ({ page }) => {
   await importJson(page, '{ nope');
-  await expect(page.locator('.toast')).toHaveText('Die Datei ist keine passende JSON-Datei mit Karteikarten.');
+  await expect(page.locator('#message')).toHaveText('Die Datei ist keine passende JSON-Datei mit Karteikarten.');
   await expect(page.locator('#setup')).toBeVisible();
   await importJson(page, { format: 'flashcards', formatVersion: 99, decks: [] });
-  await expect(page.locator('.toast')).toHaveText('Die Datei ist keine passende JSON-Datei mit Karteikarten.');
+  await expect(page.locator('#message')).toHaveText('Die Datei ist keine passende JSON-Datei mit Karteikarten.');
   // Plain list: deck named after the file, several field names and pairs
   await importJson(page, [{ question: '2+2', answer: '4' }, { q: '3·3', a: '9' }, ['Rom', 'Italien'], { term: 'H2O', definition: 'Wasser' }, { front: '', back: 'x' }], 'Mathe.json');
   await expect(page.locator('#deckName')).toHaveText('Mathe');

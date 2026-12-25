@@ -325,7 +325,7 @@ test('tags and details; files the app cannot show still show their tags', async 
   // with a good file among bad ones the good one opens and the rest is counted
   await open(page, 'not-dicom.dcm', 'ct.dcm');
   await opened(page);
-  await expect(page.locator('.toast').last()).toContainText('Übersprungen (kein DICOM oder beschädigt): 1');
+  await expect(page.locator('#message')).toContainText('Übersprungen (kein DICOM oder beschädigt): 1');
 });
 
 test('opened files survive a reload; closing removes them; no sample files', async ({ page }) => {

@@ -300,7 +300,7 @@ async function bookFile(id) {
 async function saveBook(id) {
   const e = library.find(x => x.id === id);
   const f = await bookFile(id);
-  if (!e || !f) { Tools.toast(t('missing')); return; }
+  if (!e || !f) { Tools.failed(t('missing')); return; }
   Tools.download(f, safeName(e.title));
   Tools.diag.log('book saved', { size: f.size });
 }
@@ -1087,7 +1087,7 @@ $('mSave').addEventListener('click', () => { if (cur) { Tools.menu.close(); save
 $('mShare').addEventListener('click', async () => {
   if (!cur) return;
   const f = await bookFile(cur.id);
-  if (!f) { Tools.toast(t('missing')); return; }
+  if (!f) { Tools.failed(t('missing')); return; }
   await Tools.share({ files: [new File([f], safeName(cur.entry.title), { type: 'application/epub+zip' })], title: cur.entry.title });
 });
 $('mInfo').addEventListener('click', () => {

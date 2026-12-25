@@ -20,7 +20,7 @@
 <meta name="tool:storage" content="unit-converter.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-TBqgxp5j5RySPZegQUaj7Pxg0DBm9dZ97JXgv+FsONA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-xB1zO9aPnwCAYS2kWiGuD0NXmYV2Ntg2Ww8LaBGyZrg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -158,7 +158,7 @@ input.mono,.mono{font-family:var(--mono)}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version c7e32702f3bb</p>
+  <p class="footer-version">Version e9a8d1b3800b</p>
   <!-- footer:end -->
 </footer>
 
@@ -171,7 +171,7 @@ input.mono,.mono{font-family:var(--mono)}
 'use strict';
 Tools.i18n({
   de:{
-    value:'Wert',from:'Von',to:'Nach',swap:'Tauschen',copyRes:'Kopieren',copied:'Kopiert',copyFail:'Kopieren nicht möglich',
+    value:'Wert',from:'Von',to:'Nach',swap:'Tauschen',copyRes:'Kopieren',copied:'Kopiert',
     sign:'Vorzeichen wechseln',all:'Alle Einheiten',unit:'Einheit',si:'SI-Einheiten',other:'Andere Einheiten',approx:'Näherungswert',
     resIn:'Ergebnis in {u}',factor:'Umrechnung',ref:'SI-Einheit: {u}',refOther:'Bezugseinheit: {u}',
     missing:'Bitte einen Wert eingeben.',invalid:'Diese Umrechnung ist für den Wert nicht möglich (z. B. 0 bei Verbrauch).',
@@ -191,7 +191,7 @@ Tools.i18n({
   en:{
     title:'Unit Converter',sub:'Convert SI units and well-known other units.',ov:'Overview',tabs:'Choose quantity',search:'Search quantity or unit',
     searchPh:'e.g. psi, inch, kWh',noHit:'No matching quantity or unit.',reset:'Reset this conversion',
-    value:'Value',from:'From',to:'To',swap:'Swap',copyRes:'Copy',copied:'Copied',copyFail:'Copying not possible',
+    value:'Value',from:'From',to:'To',swap:'Swap',copyRes:'Copy',copied:'Copied',
     sign:'Change sign',all:'All units',unit:'Unit',si:'SI units',other:'Other units',approx:'approximate value',
     resIn:'Result in {u}',factor:'Conversion',ref:'SI unit: {u}',refOther:'Reference unit: {u}',
     missing:'Please enter a value.',invalid:'This conversion is not possible for the value (e.g. 0 for fuel consumption).',
@@ -548,7 +548,7 @@ document.querySelectorAll('section.panel').forEach(p=>{
     p.querySelector('[data-swap]').addEventListener('click',()=>{const x=kst();[x.from,x.to]=[x.to,x.from];update(id);});
     p.querySelector('[data-copy]').addEventListener('click',async()=>{
       if(results.clothing==null)return;
-      Tools.toast(t(await Tools.copyText(results.clothing)?'copied':'copyFail'));
+      Tools.copied(await Tools.copyText(results.clothing),t('copied'));
     });
     return;
   }
@@ -564,7 +564,7 @@ document.querySelectorAll('section.panel').forEach(p=>{
     const r=results[id];
     if(r==null)return;
     const ok=await Tools.copyText(id==='numeral'?r:copyNum(r));
-    Tools.toast(t(ok?'copied':'copyFail'));
+    Tools.copied(ok,t('copied'));
   });
 });
 const box=Toolbox.init({

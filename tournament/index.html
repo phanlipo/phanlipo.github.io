@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="tournament.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-HU3oTb3N0Q/wACymRxXqkCcKEV2qqKotkMdCOAt+XDE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-e+scmlw+L9FX+soTfAzkIfl6qhd1zMwJX41jXw5+vdA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -320,7 +320,7 @@ table.standings{border-collapse:collapse;width:100%;font-size:14px;font-variant-
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version db05473671e7</p>
+  <p class="footer-version">Version 6171e7abcc5b</p>
   <!-- footer:end -->
 </footer>
 
@@ -338,8 +338,8 @@ Tools.i18n({
     dupName:'„{name}“ ist schon eingetragen.',tooMany:'Höchstens {n} Mitspieler.',
     removed:'„{name}“ entfernt',noPlayers:'Noch keine Mitspieler.',scoreBad:'Bitte für beide Teams eine Zahl von 0 bis 999 eintragen.',
     noDraw:'Im K.-o.-System braucht es einen Sieger – kein Unentschieden.',resultCleared:'Ergebnis von Spiel {n} gelöscht',
-    reset:'Spätere Spiele dieses Zweigs zurückgesetzt.',newQ:'Neues Turnier anfangen? Spielplan und Ergebnisse dieses Turniers gehen verloren; die Mitspieler bleiben.',
-    newOk:'Neues Turnier',copied:'Kopiert',copyFail:'Kopieren nicht möglich',scheduleH:'Spielplan',
+    reset:'Spätere Spiele zurückgesetzt',newQ:'Neues Turnier anfangen? Spielplan und Ergebnisse dieses Turniers gehen verloren; die Mitspieler bleiben.',
+    newOk:'Neues Turnier',copied:'Kopiert',scheduleH:'Spielplan',
     rateS:'Stärke',rateG:'Tor',rateD:'Abwehr',rateA:'Sturm',strength:'Stärke {n}',posG:'Tor: {n}',posD:'Abwehr: {n}',posA:'Sturm: {n}',
     countBadge:'{p} von {n}',defaultProfile:'Standard',profileBtn:'Profil: {name}',profileMeta:'{n} Mitspieler',profileRunning:'Turnier läuft',
     profileActive:'gewählt',rename:'Umbenennen',profileQ:'Name des Profils, z. B. „Fußball Montag“:',profileDup:'„{name}“ gibt es schon.',
@@ -374,8 +374,8 @@ Tools.i18n({
     dupName:'“{name}” is already entered.',tooMany:'At most {n} players.',
     removed:'“{name}” removed',noPlayers:'No players yet.',scoreBad:'Please enter a number from 0 to 999 for both teams.',
     noDraw:'A knockout needs a winner – no draw.',resultCleared:'Result of match {n} deleted',
-    reset:'Later matches of this branch were reset.',newQ:'Start a new tournament? The schedule and results of this tournament are lost; the players stay.',
-    newOk:'New tournament',copied:'Copied',copyFail:'Copying not possible',scheduleH:'Schedule',
+    reset:'Later matches reset',newQ:'Start a new tournament? The schedule and results of this tournament are lost; the players stay.',
+    newOk:'New tournament',copied:'Copied',scheduleH:'Schedule',
     'mcp.result':'result entered'}
 });
 const t=Tools.t, T=window.Tournament, $=Tools.$;
@@ -829,7 +829,7 @@ function asText(){
 }
 $('btnCopy').addEventListener('click',async()=>{
   const ok=await Tools.copyText(asText());
-  Tools.toast(t(ok?'copied':'copyFail'));
+  Tools.copied(ok,t('copied'));
   Tools.menu.close();
 });
 $('btnNew').addEventListener('click',async()=>{

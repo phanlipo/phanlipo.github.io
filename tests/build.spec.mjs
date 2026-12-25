@@ -157,19 +157,9 @@ for (const [name, [own, instead, reasons]] of Object.entries(OWN_WAY)) test(`app
 });
 
 // UI-KONZEPT.md 4d: a toast is a short confirmation. Texts above 40 characters belong into Tools.message, on the page or
-// have to be shortened. LONG_TOASTS: texts from before the rule (keys per folder) – the numbers may only go down.
+// have to be shortened; what went wrong goes through Tools.failed, Tools.notSaved or Tools.copied and stays.
 const TOAST_MAX = 40;
-const LONG_TOASTS = {
-  'age-gender': 4, 'ai-chat': 2, anatomy: 1, 'api-check': 2, 'appointment-card': 1, 'audio-studio': 1,
-  'bike-computer': 2, 'board-games': 3, 'book-reader': 1, 'business-card': 2, 'calc-pad': 1, 'calendar-events': 1,
-  'camera-effects': 2, 'card-games': 2, 'cast-demo': 1, 'code-editor': 3, 'collage-maker': 1, 'data-logger': 2,
-  'dicom-viewer': 1, 'dots-and-boxes': 1, 'duty-roster': 4, 'face-swap': 3, 'face-timelapse': 1, flashcards: 2,
-  'font-creator': 2, 'function-plotter': 1, 'iptv-player': 1, kamishibai: 4, 'loop-station': 1,
-  'mailto-generator': 1, 'map-measure': 3, 'marble-maze': 1, 'markdown-editor': 2, minesweeper: 1, 'nfc-tags': 3,
-  'pdf-viewer': 4, pdf2word: 1, piano: 2, planets: 2, profiles: 1, quartet: 2, 'rock-paper-scissors': 1, sensors: 1,
-  songbook: 2, 'split-costs': 1, storyboard: 2, 'text-to-image': 1, 'text-to-speech': 1, timesheet: 1,
-  'todo-notes': 7, tournament: 1, 'trip-log': 2, whip: 1, 'white-elephant-dice': 2
-};
+const WENT_WRONG = /fehlgeschlagen|nicht geklappt|ließ(?:en)? sich nicht|lässt sich nicht|konnten? nicht|nicht erlaubt|beschädigt|(?:Kopieren|Speichern|Teilen) nicht möglich/;
 function toastCalls(src) {
   const out = [];
   for (const m of src.matchAll(/\btoast\(/g)) {
@@ -180,18 +170,20 @@ function toastCalls(src) {
   }
   return out;
 }
-function longToasts(sources) {
+function toastTexts(sources) {
   const texts = new Map(), keys = new Set();
   for (const s of sources) {
     for (const [, q, bare, text] of s.matchAll(/(?:'([\w.-]+)'|(?<![\w'.])(\w+))\s*:\s*'((?:[^'\\]|\\.)*)'/g)) {
       const k = q || bare;
-      texts.set(k, Math.max(texts.get(k) || 0, text.length));
+      texts.set(k, [...(texts.get(k) || []), text]);
     }
-    for (const call of toastCalls(s)) for (const [, k] of call.matchAll(/\b(?:t|tr)\('([\w.-]+)'/g)) keys.add(k);
+    for (const call of toastCalls(s)) for (const [, k] of call.matchAll(/'([\w.-]+)'/g)) keys.add(k);   // also t(ok ? 'a' : 'b')
   }
-  return [...keys].filter(k => texts.get(k) > TOAST_MAX);
+  return [...keys].filter(k => texts.has(k)).map(k => [k, texts.get(k)]);
 }
-test('toasts are short (at most 40 characters) and set no time of their own', () => {
+const longToasts = sources => toastTexts(sources).filter(([, all]) => all.some(x => x.length > TOAST_MAX)).map(([k]) => k);
+const wrongToasts = sources => toastTexts(sources).filter(([, all]) => all.some(x => WENT_WRONG.test(x))).map(([k]) => k);
+test('toasts are short (at most 40 characters), report no failure and set no time of their own', () => {
   const byFolder = new Map(), timed = [];
   for (const f of publishedFiles()) {
     if (!/\.(html|m?js)$/.test(f) || f.startsWith('assets/vendor/') || f.endsWith('/sw.js')) continue;
@@ -200,15 +192,14 @@ test('toasts are short (at most 40 characters) and set no time of their own', ()
     if (f !== 'assets/common.js') timed.push(...toastCalls(src).filter(c => /,\s*(?:\d{3,5}|\{\s*ms\s*:[^}]*\})\s*$/.test(c)).map(c => `${f}: ${c}`));
   }
   expect(timed, 'the time follows the length of the text (common.js)').toEqual([]);
-  const found = {};
-  for (const [folder, sources] of byFolder) { const n = longToasts(sources).length; if (n) found[folder] = n; }
-  const more = Object.keys(found).filter(k => found[k] > (LONG_TOASTS[k] || 0)).map(k => `${k}: ${longToasts(byFolder.get(k)).join(', ')} (allowed ${LONG_TOASTS[k] || 0})`);
-  expect(more, 'new long toasts: shorten them or use Tools.message').toEqual([]);
-  const fewer = Object.keys(LONG_TOASTS).filter(k => (found[k] || 0) < LONG_TOASTS[k]).map(k => `${k}: ${found[k] || 0}`);
-  expect(fewer, 'fewer than listed: lower the number in LONG_TOASTS').toEqual([]);
+  const list = find => [...byFolder].flatMap(([folder, sources]) => find(sources).map(k => `${folder}: ${k}`));
+  expect(list(longToasts), 'long toasts: shorten them or use Tools.message').toEqual([]);
+  expect(list(wrongToasts), 'something went wrong: Tools.failed, Tools.notSaved or Tools.copied').toEqual([]);
 });
 test('the check for long toasts finds one in either language', () => {
   const src = "Tools.toast(t('a')); Tools.toast(t('b'),4000); x={a:'" + 'x'.repeat(41) + "',b:'kurz',c:'" + 'y'.repeat(50) + "'}";
   expect(longToasts([src])).toEqual(['a']);
   expect(longToasts([src.replace("b:'kurz'", "b:'kurz'},en={b:'" + 'z'.repeat(45) + "'")])).toEqual(['a', 'b']);
+  expect(longToasts([src.replace("Tools.toast(t('b'),4000)", "Tools.toast(t(ok ? 'b' : 'c'))")])).toEqual(['a', 'c']);
+  expect(wrongToasts(["Tools.toast(t(ok?'a':'b')); x={a:'Kopiert',b:'Speichern hat nicht geklappt'}"])).toEqual(['b']);
 });

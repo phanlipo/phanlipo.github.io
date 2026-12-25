@@ -21,7 +21,7 @@
 <meta name="tool:share-target" content="application/zip, application/xml, text/plain, .zip, .xml, .txt">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Z4ETILA/4HbiX4YUY2QOn81szJ9a5zpQsFHLkzBtmJ8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-7pp6tXCP/Gb+LBteo78yat+b+TqMF6A4oSXNJJoQfBc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -241,7 +241,7 @@ main{max-width:900px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 8c2ea7a55955</p>
+  <p class="footer-version">Version 400064eb397b</p>
   <!-- footer:end -->
 </footer>
 
@@ -270,7 +270,7 @@ Tools.i18n({
     meta:'Weitere Angaben', name:'Name', value:'Wert',
     'role.primary':'Primärkode','role.star':'Stern-Kode','role.add':'Zusatzkode','role.primary2':'Primärkode 2','role.more':'Weiterer Kode',
     alphaId:'Alpha-ID', orpha:'ORPHAcode', invalid:'nicht mehr gültig', validity:'Gültigkeit', valid:'gültig',
-    notLoaded:'nicht geladen', copied:'Kopiert', copyFail:'Kopieren nicht möglich',
+    notLoaded:'nicht geladen', copied:'Kopiert',
     remove:'{name} entfernen', removed:'{name} entfernt', filesNone:'Noch keine Dateien.', fileMeta:'{file} · {n} Einträge',
     roots:'Kapitel', listOnly:'Begriff, Alpha-ID oder Kode eingeben.',
     qual:'Beurteilungsmerkmal', elsewhere:'{n} Treffer in {name}',
@@ -316,7 +316,7 @@ Tools.i18n({
     meta:'More details', name:'Name', value:'Value',
     'role.primary':'Primary code','role.star':'Asterisk code','role.add':'Additional code','role.primary2':'Primary code 2','role.more':'Further code',
     alphaId:'Alpha-ID', orpha:'ORPHAcode', invalid:'no longer valid', validity:'Validity', valid:'valid',
-    notLoaded:'not loaded', copied:'Copied', copyFail:'Copying not possible',
+    notLoaded:'not loaded', copied:'Copied',
     remove:'Remove {name}', removed:'{name} removed', filesNone:'No files yet.', fileMeta:'{file} · {n} entries',
     roots:'Chapters', listOnly:'Type a term, Alpha-ID or code.',
     qual:'Qualifier', elsewhere:'{n} results in {name}',
@@ -677,7 +677,7 @@ window.addEventListener('popstate',()=>{
 });
 $('btnBack').addEventListener('click',closeDetail);
 const detailText=()=>{ const {ds,it}=view.detail; return ds.kind==='claml'?it.code+(it.usage||'')+' '+it.title:it.text+(it.codes.length?' ('+it.codes.map(c=>showCode(c.code)).join(', ')+')':''); };
-$('btnCopy').addEventListener('click',async()=>{ Tools.toast(await Tools.copyText(detailText())?t('copied'):t('copyFail')); });
+$('btnCopy').addEventListener('click',async()=>{ Tools.copied(await Tools.copyText(detailText()),t('copied')); });
 $('btnShare').addEventListener('click',async()=>{ await Tools.share({text:detailText()}); });
 
 /* ---------- Reading files (worker) ---------- */

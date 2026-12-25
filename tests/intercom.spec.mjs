@@ -300,7 +300,7 @@ test('photos and files: to everyone and to one person, unchanged bytes, kept aft
   const huge = testInfo.outputPath('riesig.bin');
   writeFileSync(huge, Buffer.alloc(50 * 1024 * 1024 + 1));
   await b.locator('#fileIn').setInputFiles(huge);
-  await expect(b.locator('#toast')).toHaveText('riesig.bin ist zu groß (höchstens 50 MB).');
+  await expect(b.locator('#message')).toHaveText('riesig.bin ist zu groß (höchstens 50 MB).');
 
   // Deleting all messages also removes the files
   await openMenu(a);
@@ -617,7 +617,7 @@ test('microphone not allowed: message, nothing is sent', async ({ page: a, brows
   await invite(a, b);
   await a.evaluate(() => { window.__denyMic = true; });
   await a.locator('#btnTalk').click();
-  await expect(a.locator('#toast')).toHaveText('Kein Zugriff auf das Mikrofon. In den Website-Einstellungen des Browsers erlauben und nochmal versuchen.');
+  await expect(a.locator('#message')).toHaveText('Kein Zugriff auf das Mikrofon. In den Website-Einstellungen des Browsers erlauben und nochmal versuchen.');
   await expect(a.locator('#btnTalk')).toHaveAttribute('data-state', 'off');
   await expect(b.locator('#talking')).toHaveText('');
   expect(problems).toEqual([]);

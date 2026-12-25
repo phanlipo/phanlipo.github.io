@@ -126,7 +126,7 @@ test('a browser that refuses to share .docx (Chrome on Android) saves the file i
   await expect(page.locator('#btnShare')).toBeVisible({ timeout: 120000 });
   const [download] = await Promise.all([page.waitForEvent('download'), page.click('#btnShare')]);
   expect(download.suggestedFilename()).toBe('vertrag.docx');
-  await expect(page.locator('#toast')).toContainText('kann Word-Dateien nicht teilen');
+  await expect(page.locator('#message')).toContainText('kann Word-Dateien nicht teilen');
   await expect(page.locator('#btnShare')).toBeHidden();
   await page.click('#btnRun');                              // stays hidden after the next conversion
   await expect(page.locator('#btnSave')).toBeVisible({ timeout: 120000 });

@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="data-logger.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-bSGO8Tei948js7oHwqC4Y18VWSlp6L8cu0Utkgd0fa8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-xqwsECfDELvBqMhyn7VczSONFUYlI/38HNDfQkmMLFA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -219,7 +219,7 @@ td.del button:hover{color:var(--err)}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version f09cc65a273c</p>
+  <p class="footer-version">Version 4d6d7c75d04a</p>
   <!-- footer:end -->
 </footer>
 
@@ -239,7 +239,7 @@ Tools.i18n({
     aria:'Kurve {name}: {n} Werte von {from} bis {to}, kleinster {min}, größter {max}, letzter {last}',
     more:'Alle {n} anzeigen',nothing:'Keine Werte im gewählten Zeitraum.',
     pngSaved:'Bild gespeichert',jsonSaved:'JSON gespeichert',csvSaved:'CSV gespeichert',fileFail:'Speichern hat nicht geklappt.',shareFail:'Teilen hat nicht geklappt.',
-    imported:'Profil „{name}“ mit {n} Datenpunkten geladen',importErr:'Diese Datei ist kein Profil aus dem Datensammler.',
+    imported:'Profil „{name}“ geladen',importErr:'Diese Datei ist kein Profil aus dem Datensammler.',
     exportRange:'Zeitraum: {range}',csvTime:'Zeit',delCol:'Löschen',
     'mcp.list':'Profile gelesen','mcp.add':'Datenpunkt eingetragen','mcp.get':'Werte gelesen'
   },
@@ -264,7 +264,7 @@ Tools.i18n({
     aria:'Curve {name}: {n} values from {from} to {to}, minimum {min}, maximum {max}, latest {last}',
     more:'Show all {n}',nothing:'No values in the chosen period.',
     pngSaved:'Image saved',jsonSaved:'JSON saved',csvSaved:'CSV saved',fileFail:'Saving did not work.',shareFail:'Sharing did not work.',
-    imported:'Profile “{name}” with {n} data points loaded',importErr:'This file is not a Data Logger profile.',
+    imported:'Profile “{name}” loaded',importErr:'This file is not a Data Logger profile.',
     exportRange:'Period: {range}',csvTime:'Time',delCol:'Delete',
     'mcp.list':'profiles read','mcp.add':'data point added','mcp.get':'values read'
   }
@@ -719,7 +719,7 @@ $('btnPng').addEventListener('click',async()=>{
     const f=await pngFile(p);
     if(!f){Tools.toast(t('nothing'));return;}
     download(f);Tools.toast(t('pngSaved'));Tools.diag.log('png saved',{bytes:f.size});
-  }catch(e){Tools.toast(t('fileFail'));Tools.diag.log('png failed',e);}
+  }catch(e){Tools.failed(t('fileFail'));Tools.diag.log('png failed',e);}
 });
 const canShareFiles=Tools.canShareFile('x.png','image/png');
 $('btnShare').hidden=!canShareFiles;
@@ -730,7 +730,7 @@ $('btnShare').addEventListener('click',async()=>{
     if(!f){Tools.toast(t('nothing'));return;}
     await navigator.share({files:[f],title:pName(p)});
     Tools.diag.log('png shared');
-  }catch(e){if(e&&e.name==='AbortError')return;Tools.toast(t('shareFail'));Tools.diag.log('share failed',e);}
+  }catch(e){if(e&&e.name==='AbortError')return;Tools.failed(t('shareFail'));Tools.diag.log('share failed',e);}
 });
 function profileJson(p){
   return {format:FORMAT,formatVersion:FORMAT_VERSION,app:'data-logger',exportedAt:new Date().toISOString(),
@@ -768,7 +768,7 @@ $('fileImport').addEventListener('change',async()=>{
     store.profiles.push(p);set.active=p.id;shownAll=false;save();saveSet();renderAll();
     Tools.toast(t('imported',{name:pName(p),n:Tools.fmt(p.points.length,0)}));
     Tools.diag.log('profile imported',{metrics:p.metrics.length,points:p.points.length});
-  }catch(e){Tools.toast(t('importErr'));Tools.diag.log('import failed',e);}
+  }catch(e){Tools.failed(t('importErr'));Tools.diag.log('import failed',e);}
 });
 
 /* ---------- Start ---------- */

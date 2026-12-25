@@ -21,7 +21,7 @@
      SpeechUI.models(host, { onDelete })       only the list of AI voices (size, delete); onDelete(engine | null)
      SpeechUI.reader({ worker, log, device, notify })  worker: 'tts-worker.js' in the app folder (AI voices; without
                                                one, or with device: true, always a device voice – quick for short game
-                                               calls); notify(msg, isError) shows problems (default: Tools.toast)
+                                               calls); notify(msg, isError) shows problems (default: a message)
        .speak(texts, { lang, onPart, rateScale, pitch }) → Promise<'done' | 'stopped' | 'cancelled' | 'failed'>
            texts: strings (split into sentences) or [{ text, pause }] (kept as they are, onPart(i) counts them)
            lang: 'de', 'en' (the chosen voice) or any other tag such as 'fr-FR' (the device voice for it)
@@ -124,7 +124,7 @@ window.SpeechUI = (() => {
 
   /* ---------- Reading ---------- */
   const clients = new Set();
-  function reader({ worker = null, log = Tools.diag.log, device = false, notify = msg => Tools.toast(msg) } = {}) {
+  function reader({ worker = null, log = Tools.diag.log, device = false, notify = (msg, err) => (err ? Tools.failed(msg) : Tools.message(msg)) } = {}) {
     const client = worker && !device ? Speech.client({ onnx: worker, log }) : null;
     if (client) clients.add(client);
     const r = Speech.reader({ client, log });

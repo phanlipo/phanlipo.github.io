@@ -116,7 +116,7 @@ test.describe('detection download', () => {
     await preset(page, EXACT);
     await page.goto(URL_);
     await startCamera(page);
-    await expect(page.locator('#toast')).toHaveText('Download fehlgeschlagen – Internetverbindung prüfen.');
+    await expect(page.locator('#message')).toHaveText('Download fehlgeschlagen – Internetverbindung prüfen.');
     await expectColor(page, at(80, 60), RED);
   });
 });

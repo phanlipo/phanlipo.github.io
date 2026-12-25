@@ -209,7 +209,7 @@ test('share link: the event travels in the link and is converted to the recipien
   await expect(other.locator('#desc')).toHaveValue('Zeile 1\nZeile 2');
   await expect(other.locator('#repeat')).toHaveValue('MONTHLY');
   await expect(other.locator('#count')).toHaveValue('3');
-  await expect(other.locator('#toast')).toContainText('Termin aus dem Link übernommen');
+  await expect(other.locator('#message')).toContainText('Termin aus dem Link übernommen');
   await expect(other.locator('#tzHint')).toHaveText('Zeitzone: America/New_York');
   // The link is used up: the address no longer carries it, and the event is not in the recipient's list yet
   expect(new URL(other.url()).hash).toBe('');
@@ -294,7 +294,7 @@ test('opening an .ics file: every event goes into the list, the first into the f
 test('a file without events is reported; entries can be deleted from the list', async ({ page }) => {
   await page.goto('/calendar-events/');
   await page.setInputFiles('#fileInput', { name: 'leer.ics', mimeType: 'text/calendar', buffer: Buffer.from('BEGIN:VCALENDAR\r\nEND:VCALENDAR\r\n') });
-  await expect(page.locator('#toast')).toHaveText('Keine Termine in der Datei gefunden.');
+  await expect(page.locator('#message')).toHaveText('Keine Termine in der Datei gefunden.');
   await page.setInputFiles('#fileInput', { name: 'a.ics', mimeType: 'text/calendar', buffer: Buffer.from(ICS_FILE) });
   await expect(page.locator('#list li')).toHaveCount(2);
   await page.getByRole('button', { name: 'Löschen: Weihnachten' }).click();

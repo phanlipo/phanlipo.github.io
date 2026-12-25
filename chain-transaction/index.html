@@ -20,7 +20,7 @@
 <meta name="tool:storage" content="chain-transaction.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-iMCMKNenxxGFdD+um+fAl5qiI2U4F9jGFPhqOyZQ2Sg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Om7RRC6EF6C3CwQwlpVZIo/0RsiEBg8IuETW/MesXiY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -264,7 +264,7 @@ main{max-width:920px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 4e890cbc2b7a</p>
+  <p class="footer-version">Version 565953353d35</p>
   <!-- footer:end -->
 </footer>
 
@@ -413,7 +413,7 @@ Tools.i18n({
     'alt.asSupplier.vat':'mit USt-IdNr. aus {from}','alt.asSupplier.import':'meldet die Einfuhr selbst an','alt.asCustomer.vat':'mit USt-IdNr. aus {c}','alt.asCustomer.import':'{imp} meldet die Einfuhr an',
     'alt.current':'aktuelle Eingabe','alt.moved':'bewegt: Lieferung {k}','alt.exempt':'steuerfrei','alt.notExempt':'nicht steuerfrei','alt.triangle':'Dreiecksgeschäft',
     'alt.noReg':'keine Registrierung im Ausland','alt.regs':'Registrierung: {list}','alt.in':'{p} in {c}',
-    'copied':'Auswertung kopiert','copyFail':'Kopieren nicht möglich','reset.done':'Neuer Fall','undo':'Rückgängig','example.done':'Beispiel geladen',
+    'copied':'Auswertung kopiert','reset.done':'Neuer Fall','undo':'Rückgängig','example.done':'Beispiel geladen',
     'mcp.analyze':'Fall eingetragen',
     'role.private':'Privatperson','tr.distance':'Ort {c} · innergemeinschaftlicher Fernverkauf: {rate} Umsatzsteuer {c}, Meldung über OSS möglich',
     'sum.oss':'{p} versteuert in {c}, kann das aber über den One-Stop-Shop (OSS) im eigenen Land melden – keine Registrierung in {c} nötig.',
@@ -588,7 +588,7 @@ Tools.i18n({
     'alt.asSupplier.vat':'with VAT ID of {from}','alt.asSupplier.import':'declares the import itself','alt.asCustomer.vat':'with VAT ID of {c}','alt.asCustomer.import':'{imp} declares the import',
     'alt.current':'current input','alt.moved':'moved: supply {k}','alt.exempt':'exempt','alt.notExempt':'not exempt','alt.triangle':'triangulation',
     'alt.noReg':'no registration abroad','alt.regs':'registration: {list}','alt.in':'{p} in {c}',
-    copied:'Assessment copied',copyFail:'Copying not possible','reset.done':'New case',undo:'Undo','example.done':'Example loaded',
+    copied:'Assessment copied','reset.done':'New case',undo:'Undo','example.done':'Example loaded',
     'mcp.analyze':'Case entered',
     b2c:'Last customer is a private person<small>Consumer without VAT ID – then the rules for distance sales apply, and triangulation is not possible.</small>',
     'ex.distance':'Example: distance sale to a consumer',
@@ -995,7 +995,7 @@ addEventListener('beforeprint',renderReport);
 $('btnCopy').addEventListener('click',async()=>{
   const parts=[$('h-result'),$('result'),$('h-why'),$('why'),$('h-duties'),$('duties')].map(el=>el.innerText.trim());
   const ok=await Tools.copyText(parts.join('\n\n'));
-  Tools.toast(t(ok?'copied':'copyFail'));
+  Tools.copied(ok,t('copied'));
 });
 for(const b of document.querySelectorAll('[data-example]'))b.addEventListener('click',()=>{
   S=clone(EXAMPLES[b.dataset.example]); changed(); Tools.menu.close(); Tools.toast(t('example.done'));

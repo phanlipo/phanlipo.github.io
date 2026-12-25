@@ -11,7 +11,7 @@
       introTilt: 'Handy so halten, wie es bequem ist, „Spielen“ tippen und neigen – die Murmel muss ins grüne Ziel.',
       introTouch: 'Auf das Labyrinth tippen und den Finger in die Richtung ziehen, in die die Murmel rollen soll.',
       best: 'Bestzeit: {t}', bestNone: 'Noch keine Bestzeit.', sec: '{s} s', falls: '{n}× ins Loch',
-      fallsShort: '{n}', noSensor: 'Kein Neigungssensor gefunden – steuere mit dem Finger.',
+      fallsShort: '{n}', noSensor: 'Kein Neigungssensor gefunden – steuere mit dem Finger.', noTilt: 'Kein Sensor – steuere mit dem Finger',
       denied: 'Zugriff auf Bewegung und Ausrichtung abgelehnt. Seite neu öffnen und erlauben – oder mit dem Finger steuern.',
       sayStart: 'Level {n}. Neige das Handy, um die Murmel ins Ziel zu rollen.', sayFall: 'Ins Loch gefallen. Zurück zum Start.',
       sayWon: 'Geschafft in {t}.', recalDone: 'Ausgerichtet', clearQ: 'Alle Bestzeiten löschen und nur noch Level 1 freigeben?',
@@ -32,7 +32,7 @@
       introTilt: 'Hold the phone however is comfortable, tap “Play” and tilt – the marble has to reach the green goal.',
       introTouch: 'Touch the maze and drag your finger in the direction the marble should roll.',
       best: 'Best time: {t}', bestNone: 'No best time yet.', sec: '{s} s', falls: '{n}× into a hole',
-      fallsShort: '{n}', noSensor: 'No tilt sensor found – steer with your finger.',
+      fallsShort: '{n}', noSensor: 'No tilt sensor found – steer with your finger.', noTilt: 'No sensor – steer with your finger',
       denied: 'Access to motion and orientation was declined. Open the page again and allow it – or steer with your finger.',
       sayStart: 'Level {n}. Tilt the phone to roll the marble to the goal.', sayFall: 'Fell into a hole. Back to the start.',
       sayWon: 'Done in {t}.', recalDone: 'Levelled', clearQ: 'Delete all best times and unlock only level 1 again?',
@@ -301,7 +301,7 @@
     }
     // No sensor values 1.5 s after the start: say so once (the finger works anyway)
     if (phase === 'play' && settings.control === 'tilt' && !sensor.seen && !sensor.missing && game.time - sensor.since > 1.5) {
-      sensor.missing = true; Tools.toast(t('noSensor')); Tools.diag.log('no sensor data');
+      sensor.missing = true; Tools.toast(t('noTilt'));   // short: a message would wait until the game is over Tools.diag.log('no sensor data');
     }
     renderHud(); draw();
     if (phase === 'play') raf = requestAnimationFrame(frame);

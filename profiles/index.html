@@ -21,7 +21,7 @@
 <meta name="tool:cloud" content="*">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Ipy4X203z07pHBKtSuJ7Yh7L3D3KU6l8/4J4xj8yDLQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tysoyarvdaqlgpxkiixs.supabase.co wss://tysoyarvdaqlgpxkiixs.supabase.co; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-9ZAlkMaaD6jyiZsurSimEz7CoJVYJPCBQHD8cuC2bTU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tysoyarvdaqlgpxkiixs.supabase.co wss://tysoyarvdaqlgpxkiixs.supabase.co; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -144,7 +144,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 6adcdeb4160e</p>
+  <p class="footer-version">Version 2cb827e31523</p>
   <!-- footer:end -->
 </footer>
 
@@ -232,7 +232,7 @@ function render(){ renderLocal(); renderApps(); renderBack(); }
 function problem(r){
   if(r.error==='dup')Tools.toast(t('dup',{name:r.name}));
   else if(r.error==='full')Tools.toast(t('full',{n:r.max}));
-  else if(r.error==='write')Tools.toast(t('write'));
+  else if(r.error==='write')Tools.notSaved(t('write'));
 }
 Tools.$('btnNew').addEventListener('click',async()=>{
   if(P.list().length>=P.MAX){Tools.toast(t('full',{n:P.MAX}));return;}

@@ -22,7 +22,7 @@
 <meta name="tool:share-target" content="audio/*, video/*, .mp3, .m4a, .aac, .wav, .ogg, .opus, .oga, .flac, .webm, .mp4">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-oZceDnHLyqWYeyA9gcWDCjnPJUL0E4M4xwytcvD5tpo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-O5jakMP3xWFkj6MvTxurT0H29OgEO5hlSS3S8SlUni8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -282,7 +282,7 @@ audio{display:block;width:100%;margin-block:10px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 54f471de75a5</p>
+  <p class="footer-version">Version 1331ca7a8ddb</p>
   <!-- footer:end -->
 </footer>
 
@@ -303,10 +303,10 @@ Tools.i18n({
     'e.memory': 'Die Datei ist zu groß für den Arbeitsspeicher dieses Geräts.',
     'e.encode': 'Dieses Format kann der Browser nicht erzeugen – bitte WAV wählen.',
     loadingMp3: 'Lade den MP3-Encoder …', 'e.mp3load': 'Der MP3-Encoder ließ sich nicht laden. Bitte einmal mit Internet öffnen – danach geht MP3 auch offline.',
-    'e.all': 'Dann bliebe nichts übrig – erst einen Bereich auswählen.',
+    'e.all': 'Dann bliebe nichts – erst auswählen.',
     'e.silent': 'Die Auswahl ist stumm.', 'e.isMono': 'Die Datei ist schon Mono.', 'e.gain0': 'Erst den Regler verschieben.',
     'e.badTime': 'Ungültige Zeit – z. B. 1:23,5 oder 83,5',
-    clipped: 'Achtung: übersteuert – lieber etwas leiser.',
+    clipped: 'Übersteuert – lieber etwas leiser.',
     'done.keep': 'Gekürzt', 'done.cut': 'Herausgeschnitten', 'done.gain': 'Lautstärke {db} dB', 'done.norm': 'Normalisiert ({db} dB)',
     'done.fadeIn': 'Eingeblendet', 'done.fadeOut': 'Ausgeblendet', 'done.mono': 'In Mono umgewandelt', 'done.undo': 'Rückgängig gemacht',
     working: 'Erstelle die Datei … {p} %', resampling: 'Rechne auf 48 kHz um …', done: 'Fertig.',
@@ -337,7 +337,7 @@ Tools.i18n({
     'e.all': 'Nothing would be left – select a range first.',
     'e.silent': 'The selection is silent.', 'e.isMono': 'The file is mono already.', 'e.gain0': 'Move the slider first.',
     'e.badTime': 'Invalid time – e.g. 1:23.5 or 83.5',
-    clipped: 'Careful: clipping – better a bit quieter.',
+    clipped: 'Clipping – better a bit quieter.',
     'done.keep': 'Trimmed', 'done.cut': 'Cut out', 'done.gain': 'Volume {db} dB', 'done.norm': 'Normalized ({db} dB)',
     'done.fadeIn': 'Faded in', 'done.fadeOut': 'Faded out', 'done.mono': 'Converted to mono', 'done.undo': 'Undone',
     working: 'Creating the file … {p} %', resampling: 'Resampling to 48 kHz …', done: 'Done.',
@@ -643,7 +643,7 @@ async function play() {
     const tick = () => { if (!playing) return; playPos = Math.min(sel.b, a + (actx.currentTime - t0) * audio.rate); draw(); raf = requestAnimationFrame(tick); };
     tick();
     Tools.diag.log('play', { s: +secs(n).toFixed(2), ctxRate: actx.sampleRate });
-  } catch (e) { Tools.diag.log('play failed', { name: e.name, msg: String(e.message).slice(0, 200) }); toast(t('failed', { m: e.message })); stopPlay(); }
+  } catch (e) { Tools.diag.log('play failed', { name: e.name, msg: String(e.message).slice(0, 200) }); Tools.failed(t('failed', { m: e.message })); stopPlay(); }
 }
 $('btnPlay').addEventListener('click', play);
 
@@ -740,11 +740,11 @@ function edit(name, arg) {
 function uiEdit(name, arg) {
   try {
     const r = edit(name, arg);
-    if (r) toast(r.clipped ? r.msg + ' – ' + t('clipped') : r.msg, r.clipped ? 4000 : 2000);
+    if (r) toast(r.clipped ? t('clipped') : r.msg);
     if (name === 'gain' && r) { $('gain').value = '0'; renderGain(); }
   } catch (e) {
-    if (!e.code) { console.warn(e); toast(t('failed', { m: e.message })); return; }
-    toast(t('e.' + e.code));
+    if (!e.code) { console.warn(e); Tools.failed(t('failed', { m: e.message })); return; }
+    if (/^(all|silent|isMono|gain0|badTime)$/.test(e.code)) toast(t('e.' + e.code)); else Tools.failed(t('e.' + e.code));
   }
 }
 function updateUi() {

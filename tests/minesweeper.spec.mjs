@@ -1,7 +1,7 @@
 // Minensuche: rules engine (safe first tap, counts, flood fill, chord, win, restore) checked against an
 // independent implementation; on the page tapping, flag mode, long press, right-click, keyboard, win/loss
 // with statistics, persistence, new game with undo, size in the menu and English.
-import { test, expect, openMenuAt, onDialog, switchLang } from './helpers.mjs';
+import { test, expect, openMenuAt, menuClosed, onDialog, switchLang } from './helpers.mjs';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
@@ -250,6 +250,7 @@ test('the size is chosen in the menu, starts a new board and is kept', async ({ 
   await expect(page.locator('#board .cell')).toHaveCount(192);
   await expect(page.locator('#lvlName')).toHaveText('Schwer');
   await expect(page.locator('#minesLeftN')).toHaveText('38');
+  await menuClosed(page);
   await page.reload();
   await expect(page.locator('#board .cell')).toHaveCount(192);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('minesweeper.settings.v1')).level)).toBe('hard');

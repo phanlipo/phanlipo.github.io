@@ -22,7 +22,7 @@
 <meta name="tool:share-target" content="audio/*, audio/ogg, audio/opus, .opus, .ogg, .oga, .m4a, .mp3, .wav, .webm">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-K4vXTj5IouDaD/hTA8+t0yR9xm64CTZmxRrT+fY87aM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-abSeH+3X/UCpeSeMI3i9XUVpu4WX5e1/ecFecBWrNQA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -234,7 +234,7 @@ textarea#text{min-height:180px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 2b77a11bc1ef</p>
+  <p class="footer-version">Version 57c7a35a0c29</p>
   <!-- footer:end -->
 </footer>
 
@@ -254,7 +254,7 @@ Tools.i18n({
     gpu: 'Grafikkarte', cpu: 'Prozessor', transcribing: 'Transkribiere mit {dev} … {t}', preparing: 'Modell wird vorbereitet …',
     resultMeta: '{model} · {dev} · {s} s für {d} min Audio', done: 'Fertig.', doneEmpty: 'Fertig – es wurde keine Sprache erkannt.',
     loadFail: 'Das Modell konnte nicht geladen werden. Für den ersten Download ist eine Internetverbindung nötig. ({m})', runFail: 'Fehler bei der Transkription: {m}',
-    running: 'Läuft …', starting: 'Starte …', noText: 'Noch kein Text', textCopied: 'Text kopiert', copyFail: 'Kopieren nicht möglich',
+    running: 'Läuft …', starting: 'Starte …', noText: 'Noch kein Text', textCopied: 'Text kopiert',
     fileName: 'transkript', fromHistory: 'Aus dem Verlauf: {f}', delEntry: 'Eintrag löschen', noTranscripts: 'Noch keine Transkripte.', confirmClear: 'Verlauf löschen?',
     sharedTaken: 'Geteilte Datei übernommen', usage: ' · Speicher der Seite insgesamt: {u}', modelFiles: '{n} Modelldateien gespeichert', noModel: 'Noch kein Modell heruntergeladen',
     confirmModels: 'Heruntergeladene Modelle löschen? Beim nächsten Transkribieren werden sie neu geladen.', modelsDeleted: 'Modelle gelöscht',
@@ -275,7 +275,7 @@ Tools.i18n({
     gpu: 'graphics card', cpu: 'processor', transcribing: 'Transcribing with {dev} … {t}', preparing: 'Preparing model …',
     resultMeta: '{model} · {dev} · {s} s for {d} min of audio', done: 'Done.', doneEmpty: 'Done – no speech was recognised.',
     loadFail: 'The model could not be loaded. The first download needs an internet connection. ({m})', runFail: 'Transcription error: {m}',
-    running: 'Running …', starting: 'Starting …', noText: 'No text yet', textCopied: 'Text copied', copyFail: 'Copying is not possible',
+    running: 'Running …', starting: 'Starting …', noText: 'No text yet', textCopied: 'Text copied',
     fileName: 'transcript', fromHistory: 'From the history: {f}', delEntry: 'Delete entry', noTranscripts: 'No transcripts yet.', confirmClear: 'Clear history?',
     sharedTaken: 'Shared file taken over', usage: ' · storage used by the page in total: {u}', modelFiles: '{n} model files stored', noModel: 'No model downloaded yet',
     confirmModels: 'Delete the downloaded models? They will be downloaded again the next time you transcribe.', modelsDeleted: 'Models deleted',
@@ -474,7 +474,7 @@ function showResult(text, chunks) {
 $('btnCopy').addEventListener('click', async () => {
   const txt = $('text').value.trim();
   if (!txt) return toast(t('noText'));
-  toast(t(await copyText(txt) ? 'textCopied' : 'copyFail'));
+  Tools.copied(await copyText(txt),t('textCopied'));
 });
 const txtFile = () => new File([$('text').value.trim() + '\n'], ((audio && audio.name) || t('fileName')).replace(/\.[^.]+$/, '') + '.txt', { type: 'text/plain' });
 $('btnSaveTxt').addEventListener('click', () => {

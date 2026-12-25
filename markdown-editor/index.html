@@ -22,7 +22,7 @@
 <meta name="tool:storage" content="markdown-editor.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-8dzy4wJeoIAB4G+6u5FytqXt3ibS+IMY0VsUGJVE/0Q='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-z4KCe6Vnwydm4GXkMH7ZVkSjWAM+udPM4tHgujfBP08='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -281,7 +281,7 @@ main{display:flex;flex-direction:column;gap:8px;padding:8px;padding-inline:max(8
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 0f4633a7120e</p>
+  <p class="footer-version">Version 3f3a4c46e6fd</p>
   <!-- footer:end -->
 </footer>
 
@@ -1035,7 +1035,7 @@ async function openFile(file){
     Tools.toast(t('opened',{name:displayName(f)}));
     Tools.diag.log('file opened',{bytes:file.size,type:file.type||'?'});
     return f;
-  }catch(e){Tools.diag.log('open failed',e);Tools.toast(e.message);return null;}
+  }catch(e){Tools.diag.log('open failed',e);Tools.failed(e.message);return null;}
 }
 Tools.dropFiles(files=>openFile(files[0]));
 $('btnOpen').addEventListener('click',()=>{
@@ -1094,9 +1094,9 @@ async function openLinked(h,file){
 async function pickOpen(){
   let h,file;
   try{[h]=await window.showOpenFilePicker(PICK);}
-  catch(e){if(e.name!=='AbortError'){Tools.diag.log('open picker failed',e);Tools.toast(t('readFail'));}return;}
+  catch(e){if(e.name!=='AbortError'){Tools.diag.log('open picker failed',e);Tools.failed(t('readFail'));}return;}
   try{file=await h.getFile();}
-  catch(e){Tools.diag.log('open picker read failed',e);Tools.toast(t('readFail'));return;}
+  catch(e){Tools.diag.log('open picker read failed',e);Tools.failed(t('readFail'));return;}
   await openLinked(h,file);
 }
 async function writable(h){
@@ -1117,9 +1117,9 @@ async function saveDoc(as){
     let h=l&&l.handle;
     if(!h){
       try{h=await window.showSaveFilePicker(Object.assign({suggestedName:fileName(f)},PICK));}
-      catch(e){if(e.name!=='AbortError'){Tools.diag.log('save picker failed',e);Tools.toast(t('writeFail'));}return;}
+      catch(e){if(e.name!=='AbortError'){Tools.diag.log('save picker failed',e);Tools.notSaved(t('writeFail'));}return;}
     }
-    if(!await writable(h)){Tools.diag.log('save: no permission');Tools.toast(t('noPermission'));return;}
+    if(!await writable(h)){Tools.diag.log('save: no permission');Tools.notSaved(t('noPermission'));return;}
     const text=f.text,w=await h.createWritable();
     try{await w.write(text);await w.close();}
     catch(e){try{await w.abort();}catch(_){}throw e;}
@@ -1135,7 +1135,7 @@ async function saveDoc(as){
     Tools.diag.log(as?'saved as':'saved',{chars:text.length});
   }catch(e){
     Tools.diag.log('save failed',e);
-    Tools.toast(t(e&&e.name==='NotAllowedError'?'noPermission':'writeFail'));
+    Tools.notSaved(t(e&&e.name==='NotAllowedError'?'noPermission':'writeFail'));
   }finally{saving=false;}
 }
 $('btnSaveAs').hidden=!FSA.save;

@@ -22,7 +22,7 @@
 <meta name="tool:share-target" content=".kdbx">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-aaY30kkbq+JPQgc1/n9AL7O8kg6r8lfBAsCDIRCBm+g='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-+ZK1yV29d7SCMmwHttSlepKdrgNYPgujHv8+kR6XNkw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -259,7 +259,7 @@ main{max-width:720px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 7165fe6a0875</p>
+  <p class="footer-version">Version 52b32241f89c</p>
   <!-- footer:end -->
 </footer>
 
@@ -273,7 +273,7 @@ Tools.i18n({
   de:{
     results:'Treffer: {n}', noResults:'Keine Treffer.', emptyGroup:'Diese Gruppe ist leer.',
     groupMeta:'{n} Einträge', groupMeta1:'1 Eintrag', copyPw:'Passwort kopieren: {t}', copyField:'{f} kopieren', show:'{f} zeigen', hide:'{f} verbergen',
-    copied:'{f} kopiert', copiedClear:'{f} kopiert – wird in 30 s geleert', copyFail:'Kopieren nicht möglich',
+    copied:'{f} kopiert', copiedClear:'{f} kopiert – wird in 30 s geleert',
     f_user:'Benutzername', f_pw:'Passwort', f_url:'Adresse', f_notes:'Notizen', f_otp:'Einmalcode', f_tags:'Tags', f_expires:'Läuft ab',
     otpLeft:'noch {s} s', expired:'abgelaufen', untitled:'(ohne Titel)', working:'Entschlüssele …', slow:'Entschlüssele … (starke Schlüsselableitung, das dauert etwas)',
     locked:'Gesperrt', lockedAuto:'Automatisch gesperrt', 'mcp.find':'Einträge gesucht', 'mcp.show':'Eintrag angezeigt', 'mcp.lock':'gesperrt',
@@ -295,7 +295,7 @@ Tools.i18n({
     optKeep:'Keep the database file on this device (encrypted, without password and key file)', forget:'Forget the kept file',
     results:'Results: {n}', noResults:'No results.', emptyGroup:'This group is empty.',
     groupMeta:'{n} entries', groupMeta1:'1 entry', copyPw:'Copy password: {t}', copyField:'Copy {f}', show:'Show {f}', hide:'Hide {f}',
-    copied:'{f} copied', copiedClear:'{f} copied – cleared in 30 s', copyFail:'Copying not possible',
+    copied:'{f} copied', copiedClear:'{f} copied – cleared in 30 s',
     f_user:'User name', f_pw:'Password', f_url:'Address', f_notes:'Notes', f_otp:'One-time code', f_tags:'Tags', f_expires:'Expires',
     otpLeft:'{s} s left', expired:'expired', untitled:'(no title)', working:'Decrypting …', slow:'Decrypting … (strong key derivation, this takes a while)',
     locked:'Locked', lockedAuto:'Locked automatically', 'mcp.find':'searched entries', 'mcp.show':'showed an entry', 'mcp.lock':'locked',
@@ -587,7 +587,7 @@ function renderAll(){ renderLock(); $('vaultCard').hidden=!db; renderList(); ren
 let clipTimer=null;
 async function copy(value,label,secret=true){
   const ok=await Tools.copyText(value);
-  if(!ok){ Tools.toast(t('copyFail')); return; }
+  if(!ok){ Tools.copied(false); return; }
   Tools.diag.log('copied',{secret});
   clearTimeout(clipTimer);
   if(settings.clearClip&&secret){

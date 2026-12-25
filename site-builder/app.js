@@ -26,7 +26,7 @@
       loaded: 'Geladen: {name}', exampleLoaded: 'Beispiel geladen', blankLoaded: 'Leere Vorlage geladen',
       replaceQ: 'Den jetzigen YAML-Text ersetzen? Speichere ihn vorher, wenn du ihn noch brauchst.',
       resetQ: 'Den YAML-Text löschen und neu beginnen?',
-      copied: 'YAML kopieren: erledigt', copyFail: 'Kopieren hat nicht geklappt',
+      copied: 'YAML kopieren: erledigt',
       exported: 'Website gespeichert: {name}', applied: 'Design ins YAML übernommen',
       scale: 'Breite {w} px, verkleinert auf {p} %', scaleFull: 'Breite {w} px',
       presetFile: 'Aus der Datei', fresh: 'Frisch', warm: 'Warm', classic: 'Klassisch', calm: 'Ruhig', bold: 'Kräftig',
@@ -75,7 +75,7 @@
       loaded: 'Loaded: {name}', exampleLoaded: 'Example loaded', blankLoaded: 'Empty template loaded',
       replaceQ: 'Replace the current YAML text? Save it first if you still need it.',
       resetQ: 'Delete the YAML text and start over?',
-      copied: 'YAML copied', copyFail: 'Copying did not work',
+      copied: 'YAML copied',
       exported: 'Website saved: {name}', applied: 'Design applied to YAML',
       scale: 'Width {w} px, scaled to {p} %', scaleFull: 'Width {w} px',
       presetFile: 'From the file', fresh: 'Fresh', warm: 'Warm', classic: 'Classic', calm: 'Calm', bold: 'Bold',
@@ -214,6 +214,7 @@ footer:
   }
   async function uploadImages(files) {
     const added = [];
+    const bad = [];
     for (const f of files) {
       try {
         const r = await prepareImage(f);
@@ -224,9 +225,10 @@ footer:
         added.push(name);
         Tools.diag.log('image added', { bytes: file.size, w: r.size.w, h: r.size.h, type: file.type });
       } catch (e) {
-        Tools.toast(t(e.message === 'tooBig' ? 'imgTooBig' : 'imgBad', { name: f.name || '?' }));
+        bad.push(t(e.message === 'tooBig' ? 'imgTooBig' : 'imgBad', { name: f.name || '?' }));
       }
     }
+    Tools.failed(bad);
     if (added.length) { Tools.toast(t('imgAdded', { names: added.join(', ') })); renderImages(); renderPreview(); }
     return added;
   }
@@ -399,7 +401,7 @@ footer:
     const err = $('setupError');
     err.hidden = true;
     if (!file) return;
-    const fail = msg => { if (yamlText == null) { err.textContent = msg; err.hidden = false; } else Tools.toast(msg); };
+    const fail = msg => { if (yamlText == null) { err.textContent = msg; err.hidden = false; } else Tools.failed(msg); };
     if (file.size > MAX_BYTES) { fail(t('tooBig')); return; }
     let text;
     try { text = await file.text(); } catch (e) { Tools.diag.log('file read failed', e); fail(t('fileError')); return; }
@@ -482,7 +484,7 @@ footer:
   });
   $('btnCopy').addEventListener('click', async () => {
     const ok = await Tools.copyText(yamlText || '');
-    Tools.toast(t(ok ? 'copied' : 'copyFail'));
+    Tools.copied(ok,t('copied'));
   });
   $('btnExport').addEventListener('click', async () => {
     const f = await htmlFile();

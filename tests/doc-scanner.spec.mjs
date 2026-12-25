@@ -331,7 +331,7 @@ test('the whole image is used when no sheet is found; a non-image is rejected', 
   await page.click('#edDone');
 
   await page.setInputFiles('#inPick', { name: 'notiz.png', mimeType: 'image/png', buffer: Buffer.from('kein Bild') });
-  await expect(page.locator('.toast')).toContainText('„notiz.png“ konnte nicht gelesen werden');
+  await expect(page.locator('#message')).toContainText('„notiz.png“ konnte nicht gelesen werden');
   await expect(page.locator('#pageCount')).toHaveText('1');
 });
 
@@ -461,7 +461,7 @@ test.describe('HEIC decoder cannot load', () => {
   // context.route also catches requests of the service worker
   await context.route('**/assets/vendor/libheif/**', r => r.abort());
   await page.setInputFiles('#inPick', { name: 'IMG_0002.HEIC', mimeType: 'image/heic', buffer: readFileSync(new URL('./fixtures/photo.heic', import.meta.url)) });
-  await expect(page.locator('#toast')).toContainText('HEIC-Foto „IMG_0002.HEIC“ konnte nicht gelesen werden');
+  await expect(page.locator('#message')).toContainText('HEIC-Foto „IMG_0002.HEIC“ konnte nicht gelesen werden');
   await expect(page.locator('#pageCount')).toHaveText('0');
   });
 });

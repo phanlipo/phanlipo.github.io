@@ -148,7 +148,7 @@ test.describe('kamishibai', () => {
     await expect(page.locator('#meta')).toHaveText('Reihenfolge · Bild 1 von 2');
     await expect(page.locator('#txt')).toHaveText('Blue first.');
     await picIs(page, [40, 60]);
-    await expect(page.locator('#toast')).toContainText('Ein Bild steht nicht in story.json');
+    await expect(page.locator('#message')).toContainText('Ein Bild steht nicht in story.json');
     await openMenuAt(page, '#edLang');
     await expect(page.locator('#edLang [data-lang-v="en"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#edCredit')).toHaveValue('© Test');

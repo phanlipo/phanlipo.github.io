@@ -380,7 +380,7 @@ test.describe('measuring', () => {
       await context.clearPermissions();
       await start(page);
       await page.getByRole('button', { name: 'Standort: Punkt hier setzen' }).click();
-      await expect(page.locator('#toast')).toContainText('Standort nicht erlaubt');
+      await expect(page.locator('#message')).toContainText('Standort nicht erlaubt');
       expect(await current(page)).toBeNull();
     });
   });
@@ -792,7 +792,7 @@ test.describe('places and tracks', () => {
     expect(await tracksOf(page)).toHaveLength(2);
     // a file that is not one
     await page.locator('#fileInput').setInputFiles({ name: 'kaputt.gpx', mimeType: 'application/gpx+xml', buffer: Buffer.from('<gpx><trk>') });
-    await expect(page.locator('#toast')).toHaveText('„kaputt.gpx“ ist keine lesbare GPX-, KML- oder GeoJSON-Datei');
+    await expect(page.locator('#message')).toHaveText('„kaputt.gpx“ ist keine lesbare GPX-, KML- oder GeoJSON-Datei');
   });
 
   test('a single track: tap it to see length and actions, save it as GPX, delete', async ({ page }) => {

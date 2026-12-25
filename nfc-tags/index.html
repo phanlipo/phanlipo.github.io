@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="nfc-tags.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-KNnxJi7Uid8wD3xa9D7VUGsQDPQymQ8R9J3O0BgGYLo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-4HL8PQ/ddBRLHICIEGswBOjVZmfhiKncW4aWPpDRS4o='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -244,7 +244,7 @@ main{max-width:720px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 2311628df673</p>
+  <p class="footer-version">Version 6d0d72f78d22</p>
   <!-- footer:end -->
 </footer>
 
@@ -268,7 +268,7 @@ Tools.i18n({
     'r.contact':'Kontakt','r.wifi':'WLAN','r.mime':'Daten ({t})','r.binary':'Binärdaten ({t})','r.poster':'Smart Poster','r.empty':'Leerer Eintrag','r.other':'Eintrag ({t})',
     lang:'Sprache: {l}',bytes:'{n} Bytes',cut:'gekürzt',name:'Name',tel:'Telefon',email:'E-Mail',org:'Firma',web:'Website',
     ssid:'Netzwerk',auth:'Sicherheit',key:'Passwort','auth.wpa2':'WPA2/WPA3','auth.wpa':'WPA','auth.open':'offen','auth.other':'andere',
-    showKey:'Passwort zeigen',copy:'Kopieren',copied:'Kopiert',copyFail:'Kopieren nicht möglich',open:'Öffnen',call:'Anrufen',mailTo:'E-Mail schreiben',
+    showKey:'Passwort zeigen',copy:'Kopieren',copied:'Kopiert',open:'Öffnen',call:'Anrufen',mailTo:'E-Mail schreiben',
     useWrite:'Zum Schreiben übernehmen',taken:'Ins Schreib-Formular übernommen',
     holdWrite:'Halte jetzt den Tag an die Rückseite des Handys, um ihn zu beschreiben.',holdErase:'Halte jetzt den Tag an das Handy, um ihn zu leeren.',
     holdLock:'Halte jetzt den Tag an das Handy, um ihn zu sperren.',written:'Tag beschrieben',erased:'Tag geleert',locked:'Tag schreibgeschützt',
@@ -304,7 +304,7 @@ Tools.i18n({
     'r.contact':'Contact','r.wifi':'Wi-Fi','r.mime':'Data ({t})','r.binary':'Binary data ({t})','r.poster':'Smart poster','r.empty':'Empty record','r.other':'Record ({t})',
     lang:'Language: {l}',bytes:'{n} bytes',cut:'shortened',name:'Name',tel:'Phone',email:'Email',org:'Company',web:'Website',
     ssid:'Network',auth:'Security',key:'Password','auth.wpa2':'WPA2/WPA3','auth.wpa':'WPA','auth.open':'open','auth.other':'other',
-    showKey:'Show password',copy:'Copy',copied:'Copied',copyFail:'Copying not possible',open:'Open',call:'Call',mailTo:'Write email',
+    showKey:'Show password',copy:'Copy',copied:'Copied',open:'Open',call:'Call',mailTo:'Write email',
     useWrite:'Use for writing',taken:'Put into the write form',
     holdWrite:'Now hold the tag to the back of the phone to write it.',holdErase:'Now hold the tag to the phone to erase it.',
     holdLock:'Now hold the tag to the phone to lock it.',written:'Tag written',erased:'Tag erased',locked:'Tag locked',
@@ -364,7 +364,7 @@ async function startScan(){
   try{
     const reader=new window.NDEFReader();
     reader.addEventListener('reading',e=>{ if(scanCtl===ctl)onTag(e); });
-    reader.addEventListener('readingerror',()=>{ if(scanCtl!==ctl)return; Tools.diag.log('reading error'); Tools.toast(t('readErr')); });
+    reader.addEventListener('readingerror',()=>{ if(scanCtl!==ctl)return; Tools.diag.log('reading error'); Tools.failed(t('readErr')); });
     await reader.scan({signal:ctl.signal});
     if(scanCtl!==ctl)return;
     scanState='scanning'; Tools.diag.log('scan started');
@@ -406,7 +406,7 @@ function show(tag){
 }
 function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;}
 function btn(label,ic,fn){const b=el('button','btn');b.type='button';b.innerHTML=icon(ic);b.append(el('span','',label));b.addEventListener('click',fn);return b;}
-function copyBtn(text){return btn(t('copy'),'copy',async()=>{Tools.toast(t(await Tools.copyText(text)?'copied':'copyFail'));});}
+function copyBtn(text){return btn(t('copy'),'copy',async()=>{Tools.copied(await Tools.copyText(text),t('copied'));});}
 function linkBtn(href,label,ic){const a=el('a','btn');a.href=href;a.target='_blank';a.rel='noopener noreferrer';a.innerHTML=icon(ic);a.append(el('span','',label));return a;}
 const RICON={text:'file-text',url:'link',tel:'phone',mail:'mail',sms:'message',geo:'map-pin',contact:'address-book',wifi:'wifi',mime:'file',binary:'file',poster:'link',empty:'file',other:'file'};
 function recordTitle(r){
@@ -489,7 +489,7 @@ for(const i of document.querySelectorAll('[data-f]'))i.addEventListener('input',
 // One pending operation (write, erase, lock) at a time; scanning stops meanwhile
 function abortOp(){ if(opCtl){const c=opCtl;opCtl=null;op=null;c.abort();} $('waitBox').hidden=true; }
 async function runOp(kind,fn){
-  if(!supported){Tools.toast(t('noNfc'));return false;}
+  if(!supported){Tools.failed(t('noNfc'));return false;}
   stopScan(); abortOp();
   const ctl=new AbortController(); opCtl=ctl; op=kind;
   $('waitText').textContent=t({write:'holdWrite',erase:'holdErase',lock:'holdLock'}[kind]);
@@ -509,7 +509,7 @@ async function runOp(kind,fn){
     Tools.diag.log(kind+' failed',{name:lastOpError});
     const msg=errText(e);
     if(kind==='write'){$('writeErr').textContent=msg;$('writeErr').hidden=false;}
-    else Tools.toast(msg);
+    else Tools.failed(msg);
     return false;
   }finally{
     if(opCtl===ctl){opCtl=null;op=null;$('waitBox').hidden=true;}
@@ -524,21 +524,21 @@ $('btnWrite').addEventListener('click',()=>{
 });
 $('btnErase').addEventListener('click',async()=>{
   Tools.menu.close();
-  if(!supported){Tools.toast(t('noNfc'));return;}
+  if(!supported){Tools.failed(t('noNfc'));return;}
   if(!await Tools.confirm(t('eraseQ'),{action:'delete'}))return;
   runOp('erase',(r,signal)=>r.write({records:[{recordType:'empty'}]},{signal,overwrite:true}));
 });
 $('btnLock').addEventListener('click',async()=>{
   Tools.menu.close();
-  if(!supported){Tools.toast(t('noNfc'));return;}
-  if(typeof window.NDEFReader.prototype.makeReadOnly!=='function'){Tools.toast(t('noLock'));return;}
+  if(!supported){Tools.failed(t('noNfc'));return;}
+  if(typeof window.NDEFReader.prototype.makeReadOnly!=='function'){Tools.failed(t('noLock'));return;}
   if(!await Tools.confirm(t('lockQ'),{ok:t('lock')}))return;
   runOp('lock',(r,signal)=>r.makeReadOnly({signal}));
 });
 
 /* ---------- History ---------- */
 function loadHist(){const h=Tools.load(LS_HIST,[]);return Array.isArray(h)?h.filter(x=>x&&Array.isArray(x.records)&&typeof x.ts==='number'):[];}
-function saveHist(h){if(!Tools.save(LS_HIST,h.slice(0,MAX_HIST))){Tools.diag.log('history save failed');Tools.toast(t('histFail'));}}
+function saveHist(h){if(!Tools.save(LS_HIST,h.slice(0,MAX_HIST))){Tools.diag.log('history save failed');Tools.notSaved(t('histFail'));}}
 function addHist(tag){ if(!settings.history)return; const h=loadHist(); h.unshift(tag); saveHist(h); renderHist(); }
 function summary(tag){
   const r=tag.records[0];

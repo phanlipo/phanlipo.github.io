@@ -23,7 +23,7 @@
 <meta name="tool:share-target" content="image/*, .jpg, .jpeg, .png, .webp, .heic, .heif">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-/0BzwCn3lnhroAYHaWYEnvhHHdNiX0zLYtvbzp2Bo/E='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-mE6CNL7Y7mUOeNwpFtgxOhqGL8VtMrkR9JWLf5124P4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -330,7 +330,7 @@ h3.sub-h{font-size:15px;margin:16px 0 0}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 7077d386838e</p>
+  <p class="footer-version">Version 541b881e055d</p>
   <!-- footer:end -->
 </footer>
 
@@ -371,7 +371,7 @@ de:{
   'b.ok':'Prüfziffer ok','b.bad':'Prüfziffer falsch',
   'l.open':'Link öffnen','l.call':'Anrufen','l.sms':'SMS schreiben','l.mail':'E-Mail schreiben','l.map':'In Karten-App öffnen','l.osm':'OpenStreetMap',
   'a.vcard':'Kontakt speichern','a.ics':'In Kalender übernehmen','a.copyPass':'Passwort kopieren','a.copyAll':'Alles kopieren','a.share':'Teilen …',
-  show:'Zeigen',hide:'Verbergen',copied:'Kopiert: {v}',copiedHidden:'{l} kopiert',copyFail:'Kopieren nicht möglich',tapCopy:'Tippen zum Kopieren',
+  show:'Zeigen',hide:'Verbergen',copied:'Kopiert: {v}',copiedHidden:'{l} kopiert',tapCopy:'Tippen zum Kopieren',
   'm.format':'Format','m.content':'Inhaltsart','m.ec':'Fehlerkorrektur','m.version':'Version / Größe','m.symId':'Symbologie-Kennung','m.eci':'Zeichensatz-Angabe (ECI)',
   'm.mirrored':'Gespiegelt','m.inverted':'Hell auf dunkel','m.sequence':'Teil','m.chars':'Zeichen','m.bytes':'Bytes','m.source':'Quelle','m.time':'Gelesen',
   'ct.Text':'Text','ct.Binary':'Binärdaten','ct.Mixed':'Gemischt','ct.GS1':'GS1','ct.ISO15434':'ISO 15434','ct.UnknownECI':'Unbekannter Zeichensatz',
@@ -423,7 +423,7 @@ en:{
   'b.ok':'check digit ok','b.bad':'check digit wrong',
   'l.open':'Open link','l.call':'Call','l.sms':'Write SMS','l.mail':'Write email','l.map':'Open in maps app','l.osm':'OpenStreetMap',
   'a.vcard':'Save contact','a.ics':'Add to calendar','a.copyPass':'Copy password','a.copyAll':'Copy all','a.share':'Share …',
-  show:'Show',hide:'Hide',copied:'Copied: {v}',copiedHidden:'{l} copied',copyFail:'Copying is not possible',tapCopy:'Tap to copy',
+  show:'Show',hide:'Hide',copied:'Copied: {v}',copiedHidden:'{l} copied',tapCopy:'Tap to copy',
   'm.format':'Format','m.content':'Content type','m.ec':'Error correction','m.version':'Version / size','m.symId':'Symbology identifier','m.eci':'Character set given (ECI)',
   'm.mirrored':'Mirrored','m.inverted':'Light on dark','m.sequence':'Part','m.chars':'Characters','m.bytes':'Bytes','m.source':'Source','m.time':'Read',
   'ct.Text':'Text','ct.Binary':'Binary data','ct.Mixed':'Mixed','ct.GS1':'GS1','ct.ISO15434':'ISO 15434','ct.UnknownECI':'Unknown character set',
@@ -539,7 +539,7 @@ async function copy(text,label,el,hidden){
   if(await Tools.copyText(text)){
     if(el){el.classList.add('copied');setTimeout(()=>el.classList.remove('copied'),700);}
     Tools.toast(hidden?t('copiedHidden',{l:label}):t('copied',{v:text.length>60?text.slice(0,59)+'…':text}));
-  }else Tools.toast(t('copyFail'));
+  }else Tools.copied(false);
 }
 const MASK='••••••••';
 function fieldRow(f,box){
@@ -887,7 +887,7 @@ if(navigator.clipboard&&navigator.clipboard.readText){
 
 /* ---------- History ---------- */
 function loadHist(){const h=Tools.load(LS_HIST,[]);return Array.isArray(h)?h.filter(x=>x&&typeof x.text==='string'):[];}
-function saveHist(h){if(!Tools.save(LS_HIST,h.slice(0,MAX_HIST))){Tools.diag.log('history save failed');Tools.toast(t('histFail'));}}
+function saveHist(h){if(!Tools.save(LS_HIST,h.slice(0,MAX_HIST))){Tools.diag.log('history save failed');Tools.notSaved(t('histFail'));}}
 const HIST_FIELDS=['format','contentType','ecLevel','version','symId','hasECI','isMirrored','isInverted','seqIndex','seqSize','src','ts'];
 function addHist(res){
   if(!settings.history)return;

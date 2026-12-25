@@ -125,10 +125,10 @@ test('the last song stays after a reload; closing it returns to free play', asyn
 test('broken and non-MIDI files show a message', async ({ page }) => {
   await page.goto(URL_);
   await page.setInputFiles('#file', { name: 'x.mid', mimeType: 'audio/midi', buffer: Buffer.from('hello, not a midi file') });
-  await expect(page.locator('#toast')).toHaveText('Das ist keine MIDI-Datei.');
+  await expect(page.locator('#message')).toHaveText('Das ist keine MIDI-Datei.');
   const cut = testSong().subarray(0, 40);
   await page.setInputFiles('#file', { name: 'y.mid', mimeType: 'audio/midi', buffer: cut });
-  await expect(page.locator('#toast')).toHaveText(/beschädigt|keine Klavier-Noten/);
+  await expect(page.locator('#message')).toHaveText(/beschädigt|keine Klavier-Noten/);
   await expect(page.locator('#empty')).toBeVisible();
 });
 

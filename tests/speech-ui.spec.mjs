@@ -64,7 +64,7 @@ test('a voice chosen in Text zu Sprache reads in the other apps, with the shared
   const use = page.getByRole('button', { name: 'Diese Stimme für alle Apps verwenden, die vorlesen' });
   await expect(use).toHaveAttribute('aria-pressed', 'false');
   await use.click();
-  await expect(page.getByText('Petra liest jetzt in allen Apps (Deutsch)')).toBeVisible();
+  await expect(page.getByText('Petra liest jetzt überall (Deutsch)')).toBeVisible();
   await expect(use).toHaveAttribute('aria-pressed', 'true');
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('tools.speech.v1')))).toEqual({ de: 'petra', en: '', rate: 1 });
 

@@ -219,10 +219,10 @@ test('TextFiles: detection, indentation, decoding and encoding (independent expe
 
 test('binary and too big files are refused; several files at once', async ({ page }) => {
   await openFile(page, 'bild.png', Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0x0D]), 'image/png');
-  await expect(page.locator('#toast')).toHaveText('bild.png: keine Textdatei (z. B. Bild, PDF oder Archiv).');
+  await expect(page.locator('#message')).toHaveText('bild.png: keine Textdatei (z. B. Bild, PDF oder Archiv).');
   await expect(page.locator('#start')).toBeVisible();
   await openFile(page, 'gross.log', Buffer.alloc(2 * 1024 * 1024 + 1, 0x61));
-  await expect(page.locator('#toast')).toHaveText('gross.log: zu groß (höchstens 2 MB).');
+  await expect(page.locator('#message')).toContainText('gross.log: zu groß (höchstens 2 MB).');
   await page.setInputFiles('#fileInput', [
     { name: 'a.json', mimeType: 'application/json', buffer: Buffer.from('{}') },
     { name: 'b.yaml', mimeType: 'application/yaml', buffer: Buffer.from('a: 1') },
@@ -335,7 +335,7 @@ test('JSON: "Formatieren" lays it out, invalid JSON is reported', async ({ page 
   await expect(code(page)).toHaveValue('{"a":[1,2],"b":{"c":"ä"}}\n');
   await code(page).fill('{"a":}');
   await useTool(page, 'format');
-  await expect(page.locator('#toast')).toContainText('Kein gültiges JSON');
+  await expect(page.locator('#message')).toContainText('Kein gültiges JSON');
   await expect(code(page)).toHaveValue('{"a":}');
   // Only offered for JSON
   await page.locator('#name').fill('d.txt');

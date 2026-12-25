@@ -23,7 +23,7 @@
 <meta name="tool:connect" content="https: http://localhost:* http://127.0.0.1:*">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-IBodGgsf4bWbyPPyKeihWuAaazRoVsOYtL0P87ykmHM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Vm1jbtmfyXUoL6c6lNJmo04U1VqndCqY8QWCkRaEs+U='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https: http://localhost:* http://127.0.0.1:*; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -311,7 +311,7 @@ textarea#srcJson{min-height:10em}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 1affdccb4d0a</p>
+  <p class="footer-version">Version 877f1a66500e</p>
   <!-- footer:end -->
 </footer>
 
@@ -339,7 +339,7 @@ de:{
   'tab.like':'♥ Gefällt mir ({n})','tab.nope':'✕ Weg ({n})',
   'res.none':'Keine Datenquelle gewählt.','res.empty':'Noch nichts in dieser Liste.','res.more':'… und {n} weitere (alle in „Liste kopieren“).',
   'res.toLike':'{name}: auf „gefällt mir“ ändern','res.toNope':'{name}: auf „weg“ ändern','res.unrate':'{name}: Bewertung entfernen','res.view':'{name} groß anzeigen','close':'Schließen',
-  'res.copied':'{n} Einträge kopiert.','res.copyFail':'Kopieren nicht möglich.','res.resetQ':'Alle Bewertungen von „{prof}“ für „{src}“ zurücksetzen?','res.resetDone':'Zurückgesetzt.',
+  'res.copied':'{n} Einträge kopiert.','res.resetQ':'Alle Bewertungen von „{prof}“ für „{src}“ zurücksetzen?','res.resetDone':'Zurückgesetzt.',
   'res.unknown':'(nicht in der geladenen Liste)',
   saveFail:'Ist der Speicher im Browser voll?',
   'e.empty':'Bitte zuerst JSON eintragen.','e.big':'Die JSON ist zu groß (höchstens 512 KB).','e.parse':'Keine gültige JSON: {msg}',
@@ -381,7 +381,7 @@ en:{
   'tab.like':'♥ Liked ({n})','tab.nope':'✕ Passed ({n})',
   'res.none':'No data source selected.','res.empty':'Nothing in this list yet.','res.more':'… and {n} more (all in “Copy list”).',
   'res.toLike':'{name}: change to “like”','res.toNope':'{name}: change to “pass”','res.unrate':'{name}: remove rating','res.view':'Show {name} large','close':'Close',
-  'res.copied':'{n} entries copied.','res.copyFail':'Copying is not possible.','res.resetQ':'Reset all ratings of “{prof}” for “{src}”?','res.resetDone':'Reset.',
+  'res.copied':'{n} entries copied.','res.resetQ':'Reset all ratings of “{prof}” for “{src}”?','res.resetDone':'Reset.',
   'res.unknown':'(not in the loaded list)',
   saveFail:'Is the browser storage full?',
   'e.empty':'Please enter JSON first.','e.big':'The JSON is too large (at most 512 KB).','e.parse':'Not valid JSON: {msg}',
@@ -946,7 +946,7 @@ $('btnCopy').addEventListener('click',async()=>{
   const all=resultEntries(def,resTab);
   const text=all.map(it=>it.title?`${it.title} (${it.id})`:it.id).join('\n');
   const ok=await Tools.copyText(text);
-  Tools.toast(ok?t('res.copied',{n:n0(all.length)}):t('res.copyFail'));
+  Tools.copied(ok,t('res.copied',{n:n0(all.length)}));
 });
 $('btnResetSrc').addEventListener('click',async ()=>{
   const def=curDef();if(!def)return;
@@ -1023,7 +1023,6 @@ async function addDef(def){
   if(!saveSources()){sources=Tools.load(K.sources,[]);info(t('saveFail'),true);return false;}
   const name=pickLang(def.title);
   info(t(isApi(def)?'src.addedApi':'src.added',{name}));
-  Tools.toast(t(isApi(def)?'src.addedApi':'src.added',{name}));
   Tools.diag.log('source added',{kind:isApi(def)?'api':'items',replaced:i>=0,sources:sources.length});
   await selectSource(def.id);
   return true;

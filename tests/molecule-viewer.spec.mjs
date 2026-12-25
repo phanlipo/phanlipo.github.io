@@ -273,7 +273,7 @@ test.describe('own structures', () => {
 
   test('a damaged file shows an error; a damaged kept file is dropped at start', async ({ page }) => {
     await openFile(page, fileOf('kaputt.xyz', '5\nnur zwei\nC 0 0 0\n'));
-    await expect(page.locator('#toast')).toContainText('konnte nicht gelesen werden');
+    await expect(page.locator('#message')).toContainText('konnte nicht gelesen werden');
     await expect(page.locator('#molName')).toHaveText('Coffein');
     await page.evaluate(async () => {
       const c = await caches.open('file:molecule-viewer');

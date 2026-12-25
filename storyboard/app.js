@@ -26,7 +26,7 @@ Tools.i18n({
     'st.fail': 'Das ging schief: {msg}', 'st.voiceFail': 'Die KI-Stimme ging nicht ({msg}).', 'st.declined': 'Ohne Download der Stimme kein Ton im Video.',
     'pdf.slide': 'Folie', 'pdf.none': '(kein Sprechertext)', file: 'Storyboard',
     tooBig: 'Zu groß für den Browser-Speicher – die Folien gelten nur bis zum Neuladen. Kleinere Bilder verwenden.',
-    applied: 'Übernommen', closed: 'Storyboard geschlossen', copied: 'Anleitung kopiert – jetzt in einen Chatbot einfügen.',
+    applied: 'Übernommen', closed: 'Storyboard geschlossen', copied: 'Kopiert – jetzt im Chatbot einfügen',
     replacedByAgent: 'Ein KI-Agent hat das Storyboard ersetzt', designByAgent: 'Ein KI-Agent hat das Design geändert',
     'info.board': '{title}: {n} Folien, etwa {min} Min.', 'info.design': 'Design: {name}', 'info.noDesign': 'Ohne eigenes Design (neutrale Farben).',
     'info.logo': 'Logo', 'mcp.show': 'Folie gezeigt',
@@ -64,7 +64,7 @@ Tools.i18n({
     'st.fail': 'That went wrong: {msg}', 'st.voiceFail': 'The AI voice did not work ({msg}).', 'st.declined': 'Without downloading the voice there is no sound in the video.',
     'pdf.slide': 'Slide', 'pdf.none': '(no speaker text)', file: 'Storyboard',
     tooBig: 'Too large for browser storage – the slides only last until the page is reloaded. Use smaller images.',
-    applied: 'Applied', closed: 'Storyboard closed', copied: 'Instructions copied – now paste them into a chatbot.',
+    applied: 'Applied', closed: 'Storyboard closed', copied: 'Copied – now paste into a chatbot',
     replacedByAgent: 'An AI agent replaced the storyboard', designByAgent: 'An AI agent changed the design',
     'info.board': '{title}: {n} slides, about {min} min.', 'info.design': 'Design: {name}', 'info.noDesign': 'No own design (neutral colours).',
     'info.logo': 'Logo', 'mcp.show': 'Slide shown',
@@ -131,7 +131,7 @@ async function decodeImages() {
     const img = new Image();
     img.src = url;
     try { await img.decode(); next.set(url, img); }
-    catch (e) { log('image not decodable', { type: url.slice(5, url.indexOf(';')) }); Tools.toast(t('err.imgDecode')); }
+    catch (e) { log('image not decodable', { type: url.slice(5, url.indexOf(';')) }); Tools.failed(t('err.imgDecode')); }
   }
   images = next;
 }
@@ -365,7 +365,7 @@ $('file').addEventListener('change', async () => {
     $(field).value = text;
     log('file opened', { target: openTarget, bytes: f.size });
     $({ designText: 'designErr', boardText: 'boardErr', designEdit: 'designEditErr', boardEdit: 'boardEditErr' }[field]).textContent = '';
-  } catch (e) { log('file not readable', e); Tools.toast(t('err.file')); }
+  } catch (e) { log('file not readable', e); Tools.failed(t('err.file')); }
 });
 $('btnExample').addEventListener('click', () => {
   $('designText').value = JSON.stringify(SB.exampleDesign(), null, 2);

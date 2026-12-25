@@ -162,7 +162,7 @@ test('volume: −6 dB on a selection, normalize, clipping warning', async ({ pag
   // +20 dB clips: hint, and the file is limited to full scale
   await page.locator('#gain').fill('20');
   await page.click('#btnGain');
-  await expect(page.locator('#toast')).toContainText('übersteuert');
+  await expect(page.locator('#toast')).toContainText('Übersteuert');
   w = wavInfo((await exportFile(page)).buf);
   expect(peakOf(w.samples)).toBeLessThanOrEqual(1);
   // Slider at 0: nothing happens
@@ -189,7 +189,7 @@ test('mono mixes both channels; whole file selected → keep and cut refuse', as
   await page.goto(URL_);
   await open(page);
   await page.click('#btnKeep');
-  await expect(page.locator('#toast')).toHaveText('Dann bliebe nichts übrig – erst einen Bereich auswählen.');
+  await expect(page.locator('#toast')).toHaveText('Dann bliebe nichts – erst auswählen.');
   await page.click('#btnMono');
   await expect(page.locator('#fileInfo')).toContainText('Mono, 48,0 kHz');
   await expect(page.locator('#btnMono')).toBeDisabled();

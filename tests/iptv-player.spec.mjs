@@ -225,7 +225,7 @@ test.describe('iptv-player', () => {
 
     // A stream address in the playlist field: added as own channel, named after the server
     await addList(page, `${LIST_ORIGIN}/live/index.m3u8`);
-    await expect(page.locator('.toast').last()).toContainText('einzelner Stream');
+    await expect(page.locator('.toast').last()).toContainText('Einzelner Stream');
     await expect(names(page)).toHaveText(['Mein Kanal', 'lists.example.test']);
     await row(page, 'lists.example.test').getByRole('button', { name: '„lists.example.test“ löschen' }).click();
     await expect(names(page)).toHaveText(['Mein Kanal']);

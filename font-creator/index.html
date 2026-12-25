@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="font-creator.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-VBRqVScAXmBCWmDc+j44yv80U3KIqn6cRfGsLkIG5Ns='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-hv709qo0qC7DA73YEemulkxka23+xpKB3rw6f60hKck='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -257,7 +257,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version b1bf6df250e1</p>
+  <p class="footer-version">Version 98f2b8717641</p>
   <!-- footer:end -->
 </footer>
 
@@ -273,7 +273,7 @@ Tools.i18n({
     missing:'Im Beispiel noch nicht gezeichnet: {list}',missingNone:'Alle Zeichen im Beispiel sind gezeichnet.',
     defaultName:'Meine Schrift',defaultSample:'Franz jagt im komplett verwahrlosten Taxi quer durch Bayern.\n0123456789 – Äpfel, Öl & Übermut!',
     cleared:'Zeichen „{c}“ gelöscht',clearAllQ:'Alle {n} gezeichneten Zeichen löschen?',allCleared:'Alle Zeichen gelöscht',
-    addQ:'Welches Zeichen soll dazukommen?',addBad:'Bitte genau ein Zeichen eingeben (keine Emoji, kein Leerzeichen).',added:'„{c}“ hinzugefügt',
+    addQ:'Welches Zeichen soll dazukommen?',addBad:'Bitte genau ein Zeichen, keine Emoji',added:'„{c}“ hinzugefügt',
     nothing:'Zeichne zuerst mindestens ein Zeichen.',saved:'Schrift gespeichert',shareFail:'Teilen nicht möglich',shareRefused:'Dieser Browser kann Schriftdateien nicht teilen – die Schrift wurde stattdessen gespeichert (Downloads). Von dort kannst du sie teilen.',buildFail:'Die Schrift konnte nicht erstellt werden.',
     'mcp.select':'Zeichen gewählt','mcp.sample':'Beispieltext geändert',
     'pdf.reading':'PDF wird gelesen …','pdf.readingPage':'Lese Seite {n} von {total} …','pdf.making':'PDF wird erstellt …',
@@ -296,7 +296,7 @@ Tools.i18n({
     missing:'Not drawn yet in the sample: {list}',missingNone:'All characters in the sample are drawn.',
     defaultName:'My Font',defaultSample:'The quick brown fox jumps over the lazy dog.\n0123456789 – Hello, World & friends!',
     cleared:'Character “{c}” deleted',clearAllQ:'Delete all {n} drawn characters?',allCleared:'All characters deleted',
-    addQ:'Which character should be added?',addBad:'Please enter exactly one character (no emoji, no space).',added:'“{c}” added',
+    addQ:'Which character should be added?',addBad:'Exactly one character, no emoji',added:'“{c}” added',
     nothing:'Draw at least one character first.',saved:'Font saved',shareFail:'Sharing is not possible',shareRefused:'This browser cannot share font files – the font was saved instead (Downloads). You can share it from there.',buildFail:'The font could not be made.',
     'mcp.select':'character picked','mcp.sample':'sample text changed',
     'pdf.h':'PDF in your font','pdf.intro':'The text of a PDF is set anew in your font and saved as a PDF ready to print.',
@@ -609,8 +609,8 @@ $('btnShare').addEventListener('click',async()=>{
   catch(e){
     if(e.name==='AbortError')return;
     Tools.diag.log('share failed',{error:e.name});
-    if(e.name==='NotAllowedError'){ $('btnShare').hidden=true; Tools.download(f); Tools.toast(t('shareRefused')); }
-    else Tools.toast(t('shareFail'));
+    if(e.name==='NotAllowedError'){ $('btnShare').hidden=true; Tools.download(f); Tools.message({text:t('shareRefused')}); }
+    else Tools.failed(t('shareFail'));
   }
 });
 

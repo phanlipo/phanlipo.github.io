@@ -22,7 +22,7 @@
 <meta name="tool:shortcuts" content="meal: tools-kitchen-2: Mahlzeit | Meal; drink: glass-full: Getränk | Drink; symptom: mood-sick: Beschwerden | Symptoms">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-bxdQXnJLxsWt+UigpZvcbQ4O0+VGTfouG7xc425oClA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-vwkGIxLOdRTijylTuY95Wf8TLWKT/dDSt4WtasEezx0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -315,7 +315,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 6de6de40979c</p>
+  <p class="footer-version">Version c29c52321284</p>
   <!-- footer:end -->
 </footer>
 
@@ -346,7 +346,7 @@ Tools.i18n({
     symLine:'{name}: {n}× ({s} davon stark)',symLineNoStrong:'{name}: {n}×',times:'{n}×',
     weightLine:'{a} → {b}',weightOne:'{a}',dayNoteLine:'Tagesnotiz: {t}',weightIn:'Gewicht {v}',
     other:'Sonstiges',
-    copied:'Übersicht kopiert',copyFail:'Kopieren nicht möglich',csvSaved:'CSV gespeichert',
+    copied:'Übersicht kopiert',csvSaved:'CSV gespeichert',
     csvHead:'Datum|Uhrzeit|Art|Was|Menge|ml|Beschwerden|Stärke|Notiz',csvFile:'ernaehrungstagebuch-{a}-bis-{b}.csv',
     textTitle:'Ernährungstagebuch','mcp.add':'Eintrag gespeichert','mcp.note':'Tagesnotiz gespeichert','mcp.q':'Frage notiert'
   },
@@ -383,7 +383,7 @@ Tools.i18n({
     symLine:'{name}: {n}× ({s} of them severe)',symLineNoStrong:'{name}: {n}×',times:'{n}×',
     weightLine:'{a} → {b}',weightOne:'{a}',dayNoteLine:'Note: {t}',weightIn:'Weight {v}',
     other:'Other',
-    copied:'Summary copied',copyFail:'Copying not possible',csvSaved:'CSV saved',
+    copied:'Summary copied',csvSaved:'CSV saved',
     csvHead:'Date|Time|Type|What|Amount|ml|Symptoms|Severity|Note',csvFile:'food-diary-{a}-to-{b}.csv',
     textTitle:'Food diary','mcp.add':'entry saved','mcp.note':'note for the day saved','mcp.q':'question added'
   }
@@ -840,7 +840,7 @@ $('btnShare').addEventListener('click',async()=>{
 });
 $('btnCopy').addEventListener('click',async()=>{
   const ok=await Tools.copyText(reportText());
-  Tools.toast(ok?t('copied'):t('copyFail'));
+  Tools.copied(ok,t('copied'));
   Tools.diag.log('report copied',{ok});
 });
 $('btnCsv').addEventListener('click',()=>{

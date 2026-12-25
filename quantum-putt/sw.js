@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "quantum-putt";
-const VERSION = 'afc4d54f0fa1';
+const VERSION = '96f265b08fb8';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",

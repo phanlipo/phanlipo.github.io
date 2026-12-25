@@ -21,7 +21,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can change the question and the button labels, answer yes (with the celebration), try to press No (the button runs away) and read the state.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-1IpwcNUQ+xwlUC7K9tyvf380KeO9zwnO+qkz8lhbksQ='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-EzrSUiv4Y3T7ibnaGFcHCCn/U/zdUaRbq3wC8OWNovc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -216,7 +216,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:8px;display:flex;fle
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 70159d9fb4b2</p>
+  <p class="footer-version">Version 1930fbaa9bf0</p>
   <!-- footer:end -->
 </footer>
 
@@ -229,7 +229,7 @@ Tools.i18n({
     taunts:'Sicher?|Wirklich?|Überleg nochmal|Nicht doch!|Zu langsam!|Daneben!|Fast!|Nö, nö|Hihi|Versuch’s weiter|Keine Chance|Ja ist schöner',
     echoQ:'„{q}“ – {a}!',escapes1:'Der Nein-Knopf ist einmal geflüchtet.',escapesN:'Der Nein-Knopf ist {n}× geflüchtet.',
     escapes0:'Ganz ohne Zögern – wie schön!',px:'{n} px',pct:'{n} %',off:'aus',onClick:'nur beim Klicken',
-    linkCopied:'Link kopiert',copyFailed:'Kopieren hat nicht geklappt',defaultsDone:'Standard wiederhergestellt',
+    linkCopied:'Link kopiert',defaultsDone:'Standard wiederhergestellt',
     sharedQ:'Geteilte Frage','mcp.set_question':'Frage geändert','mcp.answer_yes':'Ja geantwortet','mcp.press_no':'Nein versucht'},
   en:{title:'Yes or No',sub:'No is not really an option',edit:'Change question',again:'Ask again',share:'Share question',
     settings:'Question & settings',fQuestion:'Question',fYes:'Text on the Yes button',fNo:'Text on the No button',
@@ -242,7 +242,7 @@ Tools.i18n({
     taunts:'Sure?|Really?|Think again|Oh, come on!|Too slow!|Missed!|Almost!|Nope|Hehe|Keep trying|No chance|Yes is nicer',
     echoQ:'“{q}” – {a}!',escapes1:'The No button ran away once.',escapesN:'The No button ran away {n} times.',
     escapes0:'Without any hesitation – lovely!',px:'{n} px',pct:'{n} %',off:'off',onClick:'only on click',
-    linkCopied:'Link copied',copyFailed:'Copying did not work',defaultsDone:'Defaults restored',
+    linkCopied:'Link copied',defaultsDone:'Defaults restored',
     sharedQ:'Shared question','mcp.set_question':'Question changed','mcp.answer_yes':'Answered yes','mcp.press_no':'Tried no'}
 });
 const t=Tools.t,$=Tools.$;
@@ -492,7 +492,7 @@ function confetti(){
 /* ---------- Share the question as a link ---------- */
 async function copyLink(){
   const ok=await Tools.copyText(linkFor());
-  Tools.toast(t(ok?'linkCopied':'copyFailed'));
+  Tools.copied(ok,t('linkCopied'));
   Tools.diag.log('link copied',{ok});
 }
 $('btnShare').addEventListener('click',async()=>{

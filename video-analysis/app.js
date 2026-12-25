@@ -20,7 +20,7 @@ Tools.i18n({
     'hint.tracked': '{n} Bilder automatisch verfolgt.', stop: 'Stopp', auto: 'Automatisch verfolgen',
     detected: '(erkannt: {f})', noScale: 'ohne Maßstab – Werte in Pixeln', scaleInfo: 'Maßstab {px} px = {len}',
     points: '{n} Punkte', point1: '1 Punkt', clearAsk: 'Alle Messpunkte dieses Videos löschen?', closeAsk: 'Video schließen? Punkte und Maßstab werden verworfen.',
-    copied: 'Tabelle kopieren', copyOk: 'Tabelle kopiert', copyFail: 'Kopieren nicht möglich', restored: 'Letztes Video wiederhergestellt',
+    copied: 'Tabelle kopieren', copyOk: 'Tabelle kopiert', restored: 'Letztes Video wiederhergestellt',
     keptBad: 'Das gespeicherte Video ließ sich nicht öffnen und wurde verworfen.',
     'fit.few': 'Für diese Ausgleichskurve sind mehr Punkte nötig.', 'fit.fail': 'Keine Ausgleichskurve gefunden.',
     'fit.lin': 'y = a + b·{x}', 'fit.quad': 'y = c₀ + c₁·{x} + c₂·{x}²', 'fit.sine': 'y = A·sin(ω{x} + φ) + c',
@@ -51,7 +51,7 @@ Tools.i18n({
     'hint.tracked': '{n} frames tracked automatically.', stop: 'Stop',
     detected: '(detected: {f})', noScale: 'no scale – values in pixels', scaleInfo: 'scale {px} px = {len}',
     points: '{n} points', point1: '1 point', clearAsk: 'Delete all points of this video?', closeAsk: 'Close the video? Points and scale are discarded.',
-    copied: 'Copy table', copyOk: 'Table copied', copyFail: 'Copying is not possible', restored: 'Last video restored',
+    copied: 'Copy table', copyOk: 'Table copied', restored: 'Last video restored',
     keptBad: 'The kept video could not be opened and was discarded.',
     'fit.few': 'This fit needs more points.', 'fit.fail': 'No fit found.',
     'fit.lin': 'y = a + b·{x}', 'fit.quad': 'y = c₀ + c₁·{x} + c₂·{x}²', 'fit.sine': 'y = A·sin(ω{x} + φ) + c',
@@ -638,7 +638,7 @@ $('csv').addEventListener('click', () => {
 });
 $('copy').addEventListener('click', async () => {
   const ok = await Tools.copyText(Tools.csv.text(tableRows(), { sep: '\t' }));
-  Tools.toast(t(ok === false ? 'copyFail' : 'copyOk'));
+  Tools.copied(ok!==false,t('copyOk'));
 });
 $('clearPts').addEventListener('click', async () => {
   if (!await Tools.confirm(t('clearAsk'), { action: 'delete' })) return;

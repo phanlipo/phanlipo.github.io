@@ -291,7 +291,7 @@ $('btnSetHome').addEventListener('click', () => {
 });
 $('btnCopy').addEventListener('click', async () => {
   const ok = await Tools.copyText(personText());
-  Tools.toast(t(ok ? 'copiedOk' : 'copyFail'));
+  Tools.copied(ok,t('copiedOk'));
 });
 
 /* ---------- Overview (menu) ---------- */

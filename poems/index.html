@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="poems.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-CfHNnvIW7rXS6QewWeHNFTtdT1t0Nz2tHrqdbqKavfI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-23cDoDtKfuuSJqO2ZygMFniicrPDsuma8P9k+svHSP8='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -237,7 +237,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version fe2c0ea2e7e4</p>
+  <p class="footer-version">Version dec1d12012aa</p>
   <!-- footer:end -->
 </footer>
 
@@ -256,7 +256,7 @@ Tools.i18n({
     trad:'Volksgut',count:'{n} Gedichte',count1:'1 Gedicht',noFav:'Noch keine Favoriten. Tippe bei einem Gedicht auf den Stern.',
     noMatch:'Kein Gedicht passt zur Suche.',excerpt:'Auszug',read:'Vorlesen',stop:'Stopp',by:'von',
     noSpeech:'Dieser Browser kann nicht vorlesen.',reading:'Liest vor … Zeile {i} von {n}',done:'Fertig vorgelesen.',
-    favAdded:'Als Favorit gemerkt',favRemoved:'Aus den Favoriten entfernt',copied:'Gedicht kopiert',copyFail:'Kopieren nicht möglich',
+    favAdded:'Als Favorit gemerkt',favRemoved:'Aus den Favoriten entfernt',copied:'Gedicht kopiert',
     favOf:'Favorit: {t}',lines:'{n} Zeilen',lines1:'1 Zeile','in.en':'Englisch','in.ru':'Russisch',noRussian:'Auf diesem Gerät fehlt eine russische Stimme. Du kannst sie in den Einstellungen des Geräts nachladen.',authorAll:'Alle Gedichte von {a}',
     'mcp.open':'Gedicht geöffnet','mcp.read':'Vorlesen','mcp.fav':'Favorit geändert'
   },
@@ -272,7 +272,7 @@ Tools.i18n({
     trad:'Traditional',count:'{n} poems',count1:'1 poem',noFav:'No favourites yet. Tap the star on a poem.',
     noMatch:'No poem matches the search.',excerpt:'Excerpt',read:'Read aloud',stop:'Stop',by:'by',
     noSpeech:'This browser cannot read aloud.',reading:'Reading … line {i} of {n}',done:'Finished reading.',
-    favAdded:'Kept as a favourite',favRemoved:'Removed from favourites',copied:'Poem copied',copyFail:'Copying is not possible',
+    favAdded:'Kept as a favourite',favRemoved:'Removed from favourites',copied:'Poem copied',
     favOf:'Favourite: {t}',lines:'{n} lines',lines1:'1 line','in.en':'English','in.ru':'Russian',noRussian:'This device has no Russian voice. You can add one in the settings of the device.',authorAll:'All poems by {a}',
     'mcp.open':'Poem opened','mcp.read':'Reading aloud','mcp.fav':'Favourite changed'
   }
@@ -429,7 +429,7 @@ window.addEventListener('popstate',()=>{
 
 /* ---------- Copy, share, print ---------- */
 const poemText=p=>`${p.title}\n${author(p)}\n\n${p.text}`;
-$('btnCopy').addEventListener('click',async()=>{ if(current) Tools.toast(await Tools.copyText(poemText(current))?t('copied'):t('copyFail')); });
+$('btnCopy').addEventListener('click',async()=>{ if(current) Tools.copied(await Tools.copyText(poemText(current)),t('copied')); });
 if('share' in navigator) $('btnShare').hidden=false;
 $('btnShare').addEventListener('click',async()=>{
   if(!current) return;
@@ -457,7 +457,7 @@ $('optFollow').addEventListener('change',e=>{ settings.follow=e.target.checked; 
 const hasSpeech=Speech.hasBrowser();
 SpeechUI.adopt({de:settings.voiceDe,en:settings.voiceEn});
 SpeechUI.settings($('speechSet'),{ai:'tts-worker.js'});
-const speech=SpeechUI.reader({worker:'tts-worker.js',notify:(msg,err)=>{ if(err) speechStatus(msg,true); else Tools.toast(msg); }});
+const speech=SpeechUI.reader({worker:'tts-worker.js',notify:(msg,err)=>{ if(err) speechStatus(msg,true); else Tools.message(msg); }});
 SpeechUI.onChange(()=>renderRead());
 if(hasSpeech&&speechSynthesis.addEventListener) speechSynthesis.addEventListener('voiceschanged',()=>renderRead());
 

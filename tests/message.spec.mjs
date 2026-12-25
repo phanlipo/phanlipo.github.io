@@ -169,6 +169,53 @@ test.describe('message', () => {
     await expect(page.locator('body>.message-slot #message')).toBeVisible();
   });
 
+  test('in a dialog without a head bar it appears below the heading, not after closing', async ({ page }) => {
+    await page.goto('/duty-roster/');
+    for (const row of [false, true]) {
+      await page.evaluate(row => {
+        const d = document.createElement('dialog');
+        d.className = 'dialog'; d.id = 'dlg';
+        d.innerHTML = `<div class="dialog-body"><div ${row ? 'style="display:flex"' : ''}><h2>Titel</h2><span>x</span></div><button>Weiter</button></div>`;
+        document.body.append(d); d.showModal(); Tools.failed('Ging nicht.');
+      }, row);
+      await expect(page.locator('#dlg #message')).toContainText('Ging nicht.');
+      const [h, m, b] = [await page.locator('#dlg h2').boundingBox(), await page.locator('#message').boundingBox(), await page.locator('#dlg button', { hasText: 'Weiter' }).boundingBox()];
+      expect(m.y).toBeGreaterThanOrEqual(h.y + h.height - 1);
+      expect(m.y + m.height).toBeLessThanOrEqual(b.y + 1);
+      await page.locator('.message-x').click();
+      await expect(page.locator('#message')).toHaveCount(0);
+      await page.evaluate(() => document.querySelector('#dlg').remove());
+    }
+  });
+
+  test('Tools.failed: several files at once share one card, a later failure replaces it', async ({ page }) => {
+    await page.goto('/template/');
+    await page.evaluate(() => { Tools.failed([]); });
+    await expect(page.locator('#message')).toHaveCount(0);
+    await page.evaluate(() => { Tools.failed(['A fehlt.', 'B fehlt.']); Tools.failed('B fehlt.'); Tools.failed('C fehlt.'); Tools.failed('D fehlt.'); Tools.failed('E fehlt.'); });
+    await expect(page.locator('#message')).toHaveCount(1);
+    await expect(page.locator('#message p')).toHaveText('A fehlt. B fehlt. C fehlt. (und 2 weitere)');
+    await expect(page.locator('#message')).toHaveAttribute('role', 'alert');
+    await page.locator('h1').click();   // a tap: the next try
+    await page.evaluate(() => { Tools.failed('F fehlt.'); });
+    await expect(page.locator('#message p')).toHaveText('F fehlt.');
+    await page.locator('h1').click();
+    await page.evaluate(() => { Tools.message({ kind: 'warn', text: 'Fast alles geladen.' }); });   // the next try worked
+    await expect(page.locator('#message p')).toHaveText('Fast alles geladen.');
+    await page.locator('.message-x').click();
+    await expect(page.locator('#message')).toHaveCount(0);
+  });
+
+  test('Tools.copied: short when it worked, a message when not – gone with the next success', async ({ page }) => {
+    await page.goto('/template/');
+    await page.evaluate(() => { Tools.copied(false, 'Text kopiert'); });
+    await expect(page.locator('#message')).toContainText('Nicht kopiert');
+    await expect(page.locator('#toast')).toHaveCount(0);
+    await page.evaluate(() => { Tools.copied(true, 'Text kopiert'); });
+    await expect(page.locator('#toast')).toHaveText('Text kopiert');
+    await expect(page.locator('#message')).toHaveCount(0);
+  });
+
   test('Tools.notSaved: one wording for data that could not be stored', async ({ page }) => {
     await page.goto('/template/');
     await page.evaluate(() => { Tools.notSaved(); });
@@ -242,6 +289,19 @@ test.describe('stage, games and full screen', () => {
     await page.locator('.message-x').click();
     await page.evaluate(() => document.body.classList.remove('playing'));
     await expect(page.locator('.message-slot:not(.over) #message')).toContainText('Info');
+  });
+
+  test('header hidden while reading: a failure shows at once, other messages wait for the header', async ({ page }) => {
+    await page.goto('/template/');
+    await page.evaluate(() => { document.querySelector('body>header').style.visibility = 'hidden'; Tools.message({ text: 'Fertig.' }); });
+    await page.waitForTimeout(700);
+    await expect(page.locator('#message')).toHaveCount(0);
+    await page.evaluate(() => { Tools.failed('Vorlesen ging nicht.'); });
+    await expect(page.locator('.message-slot.over #message')).toContainText('Vorlesen ging nicht.');
+    await page.locator('.message-x').click();
+    await expect(page.locator('#message')).toHaveCount(0);
+    await page.evaluate(() => { document.querySelector('body>header').style.visibility = ''; });
+    await expect(page.locator('#message')).toContainText('Fertig.');
   });
 
   test('full screen of one element: toasts and urgent messages appear inside it, others wait', async ({ page }) => {

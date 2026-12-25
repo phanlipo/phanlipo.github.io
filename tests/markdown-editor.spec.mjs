@@ -582,7 +582,7 @@ test.describe('save into the file (File System Access)', () => {
     await raw(page).fill('y');
     await expect(saveBtn(page)).toHaveClass(/unsaved/);
     await saveBtn(page).click();
-    await expect(page.locator('.toast').last()).toContainText('nicht erlaubt');
+    await expect(page.locator('#message')).toContainText('nicht erlaubt');
     expect(await written(page)).toEqual([]);
     await expect(saveBtn(page)).toHaveClass(/unsaved/);
   });

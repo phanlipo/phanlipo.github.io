@@ -161,7 +161,7 @@ test('new tracks: end after one round, undo/redo, delete and bring back, at most
   const ids = await page.locator('#tracks li.track').evaluateAll(els => els.map(e => e.dataset.id));
   await page.click('#tracks [aria-label="Spur 1 löschen"]');
   await tracks(page, 1);
-  await expect(page.locator('#toast')).toHaveText('Spur 1 gelöscht – Rückgängig holt sie zurück.');
+  await expect(page.locator('#toast')).toHaveText('Spur 1 gelöscht');
   expect(await page.locator('#tracks li.track').getAttribute('data-id')).toBe(ids[1]);
   await page.click('#btnUndo');
   expect(await page.locator('#tracks li.track').evaluateAll(els => els.map(e => e.dataset.id))).toEqual(ids);

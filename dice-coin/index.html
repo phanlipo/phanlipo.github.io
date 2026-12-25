@@ -20,7 +20,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can roll dice, flip coins and read the history. The result appears here and in the history; it does not change settings such as sound or shaking.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-H63EdR1IW+q0ZPYZaNIXbLhvxTGy2x8zEppdZxBQBTg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pk5OerbUUwilkDWPVf0kH2sDJbsQrP67BV7OuwsvwQA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -329,7 +329,7 @@ details summary{cursor:pointer;font-weight:600;min-height:32px;display:flex;alig
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 3fedeaa2d08b</p>
+  <p class="footer-version">Version 9bdd20947390</p>
   <!-- footer:end -->
 </footer>
 
@@ -355,7 +355,7 @@ de:{
   'preset.load':'Vorlage laden','preset.del':'Vorlage löschen','preset.delAria':'Vorlage {name} löschen','preset.deleted':'Vorlage „{name}“ gelöscht',
   'preset.loaded':'Vorlage „{name}“ geladen','preset.saved':'Vorlage „{name}“ gespeichert','preset.none':'Keine Vorlagen gespeichert.',
   confirmFactory:'Alle Einstellungen auf Standard zurücksetzen? Vorlagen und Verlauf bleiben erhalten.',
-  confirmClearHist:'Verlauf löschen?',histEmpty:'Verlauf ist leer',histCopied:'Verlauf kopiert',copyFail:'Kopieren nicht möglich',
+  confirmClearHist:'Verlauf löschen?',histEmpty:'Verlauf ist leer',histCopied:'Verlauf kopiert',
   'mcp.roll':'gewürfelt','mcp.flip':'Münzen geworfen','mcp.history':'Verlauf gelesen'
 },
 en:{
@@ -384,7 +384,7 @@ en:{
   'preset.load':'Load preset','preset.del':'Delete preset','preset.delAria':'Delete preset {name}','preset.deleted':'Preset “{name}” deleted',
   'preset.loaded':'Preset “{name}” loaded','preset.saved':'Preset “{name}” saved','preset.none':'No saved presets.',
   confirmFactory:'Reset all settings to default? Presets and history are kept.',
-  confirmClearHist:'Clear history?',histEmpty:'History is empty',histCopied:'History copied',copyFail:'Copying is not possible',
+  confirmClearHist:'Clear history?',histEmpty:'History is empty',histCopied:'History copied',
   'mcp.roll':'dice rolled','mcp.flip':'coins flipped','mcp.history':'history read'
 }});
 const t=Tools.t,D=s=>t('d',{s});
@@ -635,8 +635,8 @@ $('optShake').addEventListener('change',async e=>{
     let res;try{res=await DeviceMotionEvent.requestPermission();}catch(err){res='error: '+(err&&err.name||err);}
     Tools.diag.log('motion permission',{result:res});
     on=res==='granted';
-    if(!on)toast(t('noMotion'));
-  }else if(on&&typeof DeviceMotionEvent==='undefined'){Tools.diag.log('no motion sensor');toast(t('noSensor'));on=false;}
+    if(!on)Tools.failed(t('noMotion'));
+  }else if(on&&typeof DeviceMotionEvent==='undefined'){Tools.diag.log('no motion sensor');Tools.failed(t('noSensor'));on=false;}
   cfg.fx.shake=on;setShake(on);save();render();
 });
 // iOS needs a fresh permission per page load; other browsers can listen right away
@@ -689,7 +689,7 @@ $('btnClearHist').addEventListener('click',async ()=>{if(!hist.length||!await To
 $('btnCopyHist').addEventListener('click',async()=>{
   const txt=hist.map(h=>new Date(h.t).toLocaleString(Tools.locale())+'\t'+h.text).join('\n');
   if(!txt){toast(t('histEmpty'));return;}
-  try{await navigator.clipboard.writeText(txt);toast(t('histCopied'));}catch(_){toast(t('copyFail'));}
+  try{await navigator.clipboard.writeText(txt);toast(t('histCopied'));}catch(_){Tools.copied(false);}
 });
 
 /* ---------- WebMCP: tools for AI agents in the browser (see AGENTS.md "WebMCP") ----------

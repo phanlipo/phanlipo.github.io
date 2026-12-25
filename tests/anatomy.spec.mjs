@@ -314,7 +314,7 @@ test.describe('3D view', () => {
     await page.click('#layers [data-layer="skeleton"]');
     await page.click('#btnQuiz');
     await expect(page.locator('#quiz')).toBeHidden();
-    await expect(page.locator('.toast')).toContainText('erst eine Ebene einschalten');
+    await expect(page.locator('#message')).toContainText('erst eine Ebene einschalten');
   });
 
   test('Latin as main name (setting)', async ({ page }) => {
@@ -367,7 +367,7 @@ test.describe('missing model file', () => {
   await page.goto('/anatomy/');
   await ready(page);
   await page.click('#layers [data-layer="nerves"]');
-  await expect(page.locator('.toast')).toHaveText('Nerven & Sinne ließ sich nicht laden.');
+  await expect(page.locator('#message')).toHaveText('Nerven & Sinne ließ sich nicht laden.');
   await expect(page.locator('#status')).toBeHidden();
   const pt = await pointOf(page, find('Femur', 'l'));
   await page.mouse.click(pt.x, pt.y);

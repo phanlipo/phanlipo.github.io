@@ -24,7 +24,7 @@
 <meta name="tool:connect" content="https://tile.openstreetmap.org https://server.arcgisonline.com">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-AeUOHuIoYa8MP+QwE/kc3x1AKJIOsj6njxin5a1w01Y='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tile.openstreetmap.org https://server.arcgisonline.com; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-TKQLWdEluYbrBchva+xPz8SfTVKUPheJMmSdATaiERw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tile.openstreetmap.org https://server.arcgisonline.com; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -398,7 +398,7 @@ main{display:flex;flex-direction:column;padding:12px;padding-inline:max(12px,env
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version aaefa3cd81a3</p>
+  <p class="footer-version">Version 151231bf2482</p>
   <!-- footer:end -->
 </footer>
 
@@ -780,7 +780,7 @@ async function importFile(file) {
     renderHome();
   } catch (e) {
     log('import failed', { error: e.message });
-    Tools.toast(t({ json: 'imp.json', format: 'imp.format', version: 'imp.version', big: 'imp.big' }[e.message] || 'imp.format'));
+    Tools.failed(t({ json: 'imp.json', format: 'imp.format', version: 'imp.version', big: 'imp.big' }[e.message] || 'imp.format'));
   }
 }
 $('fileHunt').addEventListener('change', e => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) importFile(f); });
@@ -877,7 +877,7 @@ async function createExample() {
   const h = exampleHunt(pos);
   if (!saveHunt(h)) return;
   log('example created', { gps: !!pos });
-  Tools.toast(t(pos ? 'home.exampleOk' : 'home.exampleNoGps'));
+  if (pos) Tools.toast(t('home.exampleOk')); else Tools.message({ text: t('home.exampleNoGps') });
   renderHome();
 }
 
@@ -1085,7 +1085,7 @@ $('fileImg').addEventListener('change', async e => {
     if (heic && Heic.info().native !== true && !Heic.info().worker) Tools.toast(t('ed.imgHeic'));
     const url = await readImage(f); setPath(edObj(), imgPath, url); log('image added', { heic, kb: Math.round(url.length / 1024) }); saveSoon(); renderEditor();
   }
-  catch (err) { log('image failed', { heic, error: err.message }); Tools.toast(t(heic ? 'ed.imgHeicErr' : 'ed.imgErr')); }
+  catch (err) { log('image failed', { heic, error: err.message }); Tools.failed(t(heic ? 'ed.imgHeicErr' : 'ed.imgErr')); }
 });
 
 async function edAction(act, i) {
@@ -1124,7 +1124,7 @@ async function edAction(act, i) {
     case 'ed-here': {
       Tools.toast(t('ed.coordsWait'));
       currentPosition(20000).then(p => {
-        if (!p || !ed || edObj() !== o) { if (!p) Tools.toast(t('ed.coordsErr')); return; }
+        if (!p || !ed || edObj() !== o) { if (!p) Tools.failed(t('ed.coordsErr')); return; }
         o.lat = +p.lat.toFixed(6); o.lon = +p.lon.toFixed(6);
         saveSoon(); renderEditor();
         Tools.toast(t('ed.coordsOk', { n: Math.round(p.acc) }));
@@ -1136,7 +1136,7 @@ async function edAction(act, i) {
       try {
         const n = E.normalize(JSON.parse($('edJson').value), P.TYPES);
         n.id = h.id; ed.h = n; saveHunt(n); Tools.toast(t('ed.jsonOk'));
-      } catch (e) { Tools.toast(t('ed.jsonErr', { m: e.message })); return; }
+      } catch (e) { Tools.failed(t('ed.jsonErr', { m: e.message })); return; }
       break;
     default: return;
   }

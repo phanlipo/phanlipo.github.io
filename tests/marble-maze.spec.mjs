@@ -286,7 +286,7 @@ test.describe('page', () => {
     await page.goto('/marble-maze/');
     await page.click('#btnStart');
     await page.clock.runFor(2000);
-    await expect(page.locator('#toast')).toHaveText('Kein Neigungssensor gefunden – steuere mit dem Finger.');
+    await expect(page.locator('#toast')).toHaveText('Kein Sensor – steuere mit dem Finger');
     expect((await diag(page)).sensor).toBe('missing');
     await finger(page, 'pointerdown', 150, 300);
     await finger(page, 'pointermove', 230, 300);

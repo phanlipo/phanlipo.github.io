@@ -22,7 +22,7 @@
 <meta name="tool:share-text" content="true">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-6UTuP0WiCry8/fLOTPDhDp5pcnfJ6yLgLUOoHiC7IBU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-47LFV5p3B2FOrKILtdz7CUmrDLgM3eoXXB7xMoc/flM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -250,7 +250,7 @@ select{min-height:44px;padding-inline:10px;width:100%}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 106742e56242</p>
+  <p class="footer-version">Version 18b1aa9358f6</p>
   <!-- footer:end -->
 </footer>
 
@@ -267,7 +267,7 @@ Tools.i18n({
     info: '{n} × {n} Module · {b} Byte{s}', aria: 'QR-Code für: {c}', ariaWifi: 'QR-Code für das WLAN „{c}“',
     tooLong: 'Zu lang für einen QR-Code. Text kürzen oder eine niedrigere Fehlerkorrektur wählen.',
     emptyText: 'Link oder Text eingeben – der QR-Code erscheint hier.', emptyWifi: 'Netzwerkname eingeben – der QR-Code erscheint hier.',
-    clipEmpty: 'Zwischenablage ist leer', clipDenied: 'Kein Zugriff auf die Zwischenablage', linkCopied: 'Link kopiert', copyFail: 'Kopieren nicht möglich',
+    clipEmpty: 'Zwischenablage ist leer', clipDenied: 'Kein Zugriff auf die Zwischenablage', linkCopied: 'Link kopiert',
     shareFail: 'Teilen nicht möglich', saveFail: 'Speichern nicht möglich', imgCopied: 'Bild kopiert', kept: 'Im Verlauf gespeichert',
     shareTitle: 'QR-Code', slugWifi: 'wlan', 'kind.wifi': 'WLAN', 'kind.link': 'Link', 'kind.text': 'Text',
     noEntries: 'Noch keine Einträge.', delEntry: 'Eintrag löschen: {e}', confirmClear: 'Ganzen Verlauf löschen?', sharedTaken: 'Geteilter Link übernommen',
@@ -286,7 +286,7 @@ Tools.i18n({
     info: '{n} × {n} modules · {b} byte{s}', aria: 'QR code for: {c}', ariaWifi: 'QR code for the Wi-Fi “{c}”',
     tooLong: 'Too long for a QR code. Shorten the text or choose a lower error correction.',
     emptyText: 'Enter a link or text – the QR code appears here.', emptyWifi: 'Enter a network name – the QR code appears here.',
-    clipEmpty: 'Clipboard is empty', clipDenied: 'No access to the clipboard', linkCopied: 'Link copied', copyFail: 'Copying is not possible',
+    clipEmpty: 'Clipboard is empty', clipDenied: 'No access to the clipboard', linkCopied: 'Link copied',
     shareFail: 'Sharing is not possible', saveFail: 'Saving is not possible', imgCopied: 'Image copied', kept: 'Kept in history',
     shareTitle: 'QR code', slugWifi: 'wifi', 'kind.wifi': 'Wi-Fi', 'kind.link': 'Link', 'kind.text': 'Text',
     noEntries: 'No entries yet.', delEntry: 'Delete entry: {e}', confirmClear: 'Clear the whole history?', sharedTaken: 'Shared link taken over',
@@ -454,7 +454,7 @@ if (navigator.clipboard && navigator.clipboard.readText) {
       const t = await navigator.clipboard.readText();
       if (!t) { toast(tr('clipEmpty')); return; }
       s.type = 'text'; s.text = t; fillForm(); changed();
-    } catch (e) { Tools.diag.log('clipboard read failed', { error: e && e.name }); toast(tr('clipDenied')); }
+    } catch (e) { Tools.diag.log('clipboard read failed', { error: e && e.name }); Tools.failed(tr('clipDenied')); }
   });
 }
 
@@ -467,7 +467,7 @@ function pageLink(entry) {
 }
 $('btnCopyLink').addEventListener('click', async () => {
   if (!shown) return;
-  toast(tr(await Tools.copyText($('pageLink').value) ? 'linkCopied' : 'copyFail'));
+  Tools.copied(await Tools.copyText($('pageLink').value),tr('linkCopied'));
 });
 $('pageLink').addEventListener('focus', e => e.target.select());
 
@@ -500,7 +500,7 @@ $('btnShare').addEventListener('click', async () => {
   } catch (e) {
     if (e && e.name === 'AbortError') return;
     Tools.diag.log('share failed', { error: e && e.name });
-    toast(tr('shareFail'));
+    Tools.failed(tr('shareFail'));
   }
 });
 $('btnSave').addEventListener('click', async () => {
@@ -511,7 +511,7 @@ $('btnSave').addEventListener('click', async () => {
     Tools.download(file);
     Tools.diag.log('png saved', { bytes: file.size });
     addHist(entry);
-  } catch (e) { Tools.diag.log('save failed', { error: e && (e.name || e.message) }); toast(tr('saveFail')); }
+  } catch (e) { Tools.diag.log('save failed', { error: e && (e.name || e.message) }); Tools.failed(tr('saveFail')); }
 });
 if (navigator.clipboard && navigator.clipboard.write && window.ClipboardItem) {
   $('btnCopy').hidden = false;
@@ -523,7 +523,7 @@ if (navigator.clipboard && navigator.clipboard.write && window.ClipboardItem) {
       await navigator.clipboard.write([new ClipboardItem({ 'image/png': pngFile() })]);
       toast(tr('imgCopied'));
       addHist(entry);
-    } catch (e) { Tools.diag.log('copy image failed', { error: e && e.name }); toast(tr('copyFail')); }
+    } catch (e) { Tools.diag.log('copy image failed', { error: e && e.name }); Tools.copied(false); }
   });
 }
 $('btnKeep').addEventListener('click', () => { if (shown) { addHist(shown.entry); toast(tr('kept')); } });

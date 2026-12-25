@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="mail-account-qr.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-6W1ZxnkYFjron6fiwxhaevY6dSzfV/iGjnbjhg0vLEw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-yy0wf50ktgl3LnaKIhfilk4Jm5f5Tb1mgHCXyi+1jXY='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -260,7 +260,7 @@ textarea#pasteIn{min-height:96px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 2c98f78573f2</p>
+  <p class="footer-version">Version 426595147284</p>
   <!-- footer:end -->
 </footer>
 
@@ -280,7 +280,7 @@ Tools.i18n({
     'err.email':'Bitte eine gültige E-Mail-Adresse eintragen (nur Zeichen ohne Umlaute).','err.inHost':'Bitte den Server für den Posteingang eintragen.',
     'err.inPort':'Port für den Posteingang: 1 bis 65535.','err.outHost':'Bitte den Server für den Postausgang eintragen.',
     'err.outPort':'Port für den Postausgang: 1 bis 65535.','err.lineBreak':'Zeilenumbrüche sind nicht erlaubt.','err.max':'Höchstens {n} Konten.',
-    edit:'Bearbeiten: {name}',del:'Löschen: {name}',deleted:'Konto entfernt',copied:'Kopiert',copyFailed:'Kopieren nicht möglich',
+    edit:'Bearbeiten: {name}',del:'Löschen: {name}',deleted:'Konto entfernt',copied:'Kopiert',
     saveQ:'Der Code enthält Passwörter. Wer das Bild hat, kann sich anmelden. Trotzdem als Bild speichern?',
     imap:'IMAP',pop3:'POP3',smtp:'SMTP',noPw:'– (wird auf dem Handy gefragt)',hasPw:'••••••••',
     showPw:'Passwort zeigen',hidePw:'Passwort verbergen',copyVal:'{what} kopieren',
@@ -322,7 +322,7 @@ Tools.i18n({
     'err.email':'Please enter a valid email address (no accented letters).','err.inHost':'Please enter the server for incoming mail.',
     'err.inPort':'Port for incoming mail: 1 to 65535.','err.outHost':'Please enter the server for outgoing mail.',
     'err.outPort':'Port for outgoing mail: 1 to 65535.','err.lineBreak':'Line breaks are not allowed.','err.max':'At most {n} accounts.',
-    edit:'Edit: {name}',del:'Delete: {name}',deleted:'Account removed',copied:'Copied',copyFailed:'Copying not possible',
+    edit:'Edit: {name}',del:'Delete: {name}',deleted:'Account removed',copied:'Copied',
     saveQ:'The code contains passwords. Whoever has the picture can sign in. Save it as a picture anyway?',
     imap:'IMAP',pop3:'POP3',smtp:'SMTP',noPw:'– (asked on the phone)',hasPw:'••••••••',
     showPw:'Show password',hidePw:'Hide password',copyVal:'Copy {what}',
@@ -453,7 +453,7 @@ $('btnSaveImg').addEventListener('click',async()=>{
   const b=await Tools.canvasBlob($('qr'),'image/png');
   if(b)Tools.download(b,'mail-account-qr'+(codes.length>1?'-'+(codeIdx+1):'')+'.png');
 });
-$('btnCopyCode').addEventListener('click',async()=>{ Tools.toast(t(await Tools.copyText(codes[codeIdx]||'')?'copied':'copyFailed')); });
+$('btnCopyCode').addEventListener('click',async()=>{ Tools.copied(await Tools.copyText(codes[codeIdx]||''),t('copied')); });
 
 function renderList(){
   const ul=$('accList'); ul.innerHTML='';
@@ -543,7 +543,7 @@ function row(dl,label,value,opts){
   if(value&&opts.copy!==false){
     const c=document.createElement('button'); c.type='button'; c.className='btn icon'; c.innerHTML=Tools.icon('copy');
     const name=t('copyVal',{what:opts.what||label}); c.setAttribute('aria-label',name); c.title=name;
-    c.addEventListener('click',async()=>{ Tools.toast(t(await Tools.copyText(String(value))?'copied':'copyFailed')); });
+    c.addEventListener('click',async()=>{ Tools.copied(await Tools.copyText(String(value)),t('copied')); });
     dd.append(c);
   }
   if(opts.note){ const n=document.createElement('small'); n.className='muted'; n.textContent=' '+opts.note; v.append(n); }

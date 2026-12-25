@@ -336,11 +336,11 @@ test.describe('app', () => {
   test('aligning without compass data gives up with a note; refused access is said too', async ({ page, context }) => {
     await page.click('#viewSel [data-v="sky"]');
     await page.click('#btnOrient');
-    await expect(page.locator('#toast')).toHaveText('Zugriff auf den Kompass nicht erlaubt.');
+    await expect(page.locator('#message')).toHaveText('Zugriff auf den Kompass nicht erlaubt.');
     await expect(page.locator('#btnOrient')).toHaveAttribute('aria-pressed', 'false');
     await grantSensors(context);
     await page.click('#btnOrient');
-    await expect(page.locator('#toast')).toHaveText('Der Kompass des Geräts liefert keine Richtung.', { timeout: 6000 });
+    await expect(page.locator('#message')).toHaveText('Der Kompass des Geräts liefert keine Richtung.', { timeout: 6000 });
     await expect(page.locator('#btnOrient')).toHaveAttribute('aria-pressed', 'false');
   });
 

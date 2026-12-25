@@ -120,6 +120,6 @@ test('Tools.handOff without storage: a note, the page stays', async ({ page }) =
   await page.goto('/template/');
   await page.evaluate(() => { caches.open = () => Promise.reject(new Error('no storage')); });
   expect(await page.evaluate(() => Tools.handOff('image-converter', new File(['x'], 'a.txt')))).toBe(false);
-  await expect(page.locator('.toast')).toHaveText('Übergeben hat nicht geklappt.');
+  await expect(page.locator('#message')).toHaveText('Übergeben hat nicht geklappt.');
   await expect(page).toHaveURL(/\/template\/$/);
 });

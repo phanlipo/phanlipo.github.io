@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "dwg-viewer";
-const VERSION = '80b19f4a5610';
+const VERSION = '2b3fb5c043fc';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",

@@ -296,7 +296,7 @@ test('two devices: a reveal that does not match the commitment is rejected', asy
   await guest.evaluate(() => { window.__tamper = m => (m.t === 'reveal' ? { ...m, m: 'papier' } : m); });
   await guest.click('#choices [data-move="stein"]');
   await host.click('#choices [data-move="stein"]');
-  await expect(host.locator('.toast')).toContainText('passt nicht zu seiner Wahl');
+  await expect(host.locator('.toast')).toContainText('Unerlaubter Zug');
   await expect(host.locator('#sWin')).toHaveText('0');
   await expect(host.locator('#sLose')).toHaveText('0');
   await expect(host.locator('#last li')).toHaveCount(0);

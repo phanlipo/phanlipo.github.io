@@ -25,7 +25,7 @@
 <meta name="tool:shortcuts" content="list: list-check: Neue Liste | New list; note: notes: Neue Notiz | New note">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-WzZcNvSmr3MCF9nV1flO35Ha0sUCQbXiu8bKw9e0eSc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tysoyarvdaqlgpxkiixs.supabase.co wss://tysoyarvdaqlgpxkiixs.supabase.co; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-hL/a1BWPgZoQv9cPy9LfvJ/GjDtcDXjtgKZKBkJEUmo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tysoyarvdaqlgpxkiixs.supabase.co wss://tysoyarvdaqlgpxkiixs.supabase.co; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -326,7 +326,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version db6fa34c3818</p>
+  <p class="footer-version">Version 6e6c72ff1830</p>
   <!-- footer:end -->
 </footer>
 
@@ -361,7 +361,7 @@ Tools.i18n({
     'file.cut':'Vorschau gekürzt auf die ersten {kb} kB – „Speichern“ gibt die ganze Datei.',
     'file.gone':'Die Datei ist auf diesem Gerät nicht (mehr) vorhanden.','file.wait':'Die Datei wird noch geladen. Bitte gleich noch einmal versuchen.',
     'file.deleted':'Datei gelöscht.','file.lines':'{n} Zeilen','file.added':'{n} Datei(en) angehängt.',
-    'shared.added':'Geteilte Bilder als neue Notiz angelegt.','shared.files':'Geteilte Dateien als neue Notiz angelegt.',
+    'shared.added':'Geteilte Bilder als neue Notiz angelegt.','shared.files':'Geteilte Dateien als Notiz angelegt',
     'cloud.gone':'Diese Notiz wurde auf einem anderen Gerät gelöscht.',
     'mcp.add':'Notiz angelegt','mcp.items':'Einträge hinzugefügt','mcp.check':'Eintrag abgehakt'},
   en:{title:'To-dos & Notes',sub:'Lists, notes, photos and files in one place',newH:'New',newList:'List',newNote:'Note',newPhoto:'Photo',
@@ -397,7 +397,7 @@ Tools.i18n({
     'file.cut':'Preview cut to the first {kb} kB – “Save” gives the whole file.',
     'file.gone':'The file is not (or no longer) on this device.','file.wait':'The file is still loading. Please try again in a moment.',
     'file.deleted':'File deleted.','file.lines':'{n} lines','file.added':'{n} file(s) attached.',
-    'shared.added':'Shared pictures added as a new note.','shared.files':'Shared files added as a new note.',
+    'shared.added':'Shared pictures added as a new note.','shared.files':'Shared files added as a note',
     'cloud.gone':'This note was deleted on another device.',
     'mcp.add':'note created','mcp.items':'entries added','mcp.check':'entry ticked off'}
 });
@@ -513,12 +513,14 @@ async function addPictures(n,files){
   files=[...files].filter(Boolean);
   if(!files.length) return 0;
   let added=0;
+  const bad=[];
   for(const f of files){
     if(n.imgs.length>=MAX_IMGS){Tools.toast(t('img.max',{n:MAX_IMGS}));break;}
     if(files.length===1||!added) Tools.toast(t('img.loading'));
     try{n.imgs.push(await addPicture(f));added++;}
-    catch(e){Tools.toast(e&&e.msg||t('img.fail',{name:f.name||'?'}));}
+    catch(e){bad.push(e&&e.msg||t('img.fail',{name:f.name||'?'}));}
   }
+  Tools.failed(bad);
   if(added){touch(n);save();syncFiles();}
   return added;
 }
@@ -526,9 +528,10 @@ async function addPictures(n,files){
 async function addFiles(n,files){
   files=[...files].filter(Boolean);
   let added=0;
+  const bad=[];
   for(const f of files){
     if(n.files.length>=MAX_FILES){Tools.toast(t('file.max',{n:MAX_FILES}));break;}
-    if(f.size>MAX_FILE){Tools.toast(t('file.big',{name:f.name||'?',mb:Tools.fmt(MAX_FILE/1048576,0)}));continue;}
+    if(f.size>MAX_FILE){bad.push(t('file.big',{name:f.name||'?',mb:Tools.fmt(MAX_FILE/1048576,0)}));continue;}
     const id='f-'+Tools.uid();
     const kept=await keepBlob(id,new Blob([f],{type:f.type||''}));
     n.files.push({id,name:(f.name||'file').slice(0,200),type:(f.type||'').slice(0,100),size:f.size});
@@ -536,6 +539,7 @@ async function addFiles(n,files){
     Tools.diag.log('file attached',{type:f.type||'?',bytes:f.size,kept});
   }
   if(added){touch(n);save();syncFiles();}
+  Tools.failed(bad);
   return added;
 }
 // Keep names that a note of any profile of this app refers to: Tools.keep is one store for all profiles
@@ -1132,7 +1136,7 @@ $('edFiles').addEventListener('click',e=>{
 });
 async function fvFile(){
   const f=fvMeta(), blob=f&&await blobOf(f.id);
-  if(!blob){Tools.toast(t('file.gone'));return null;}
+  if(!blob){Tools.failed(t('file.gone'));return null;}
   return new File([blob],f.name,{type:f.type||blob.type||'application/octet-stream'});
 }
 $('fvCopy').addEventListener('click',async()=>{if(fvText!=null&&await Tools.copyText(fvText))Tools.toast(t('copied'));});
@@ -1190,7 +1194,7 @@ loadKept().then(async missing=>{
     }
     if(changed) save();
     const {i,f}=missing;
-    if(i||f) Tools.toast(i&&f?t('both.missing',{i:Tools.fmt(i,0),f:Tools.fmt(f,0)}):i?t('img.missing',{n:Tools.fmt(i,0)}):t('file.missingN',{n:Tools.fmt(f,0)}));
+    if(i||f) Tools.message({kind:'warn',text:i&&f?t('both.missing',{i:Tools.fmt(i,0),f:Tools.fmt(f,0)}):i?t('img.missing',{n:Tools.fmt(i,0)}):t('file.missingN',{n:Tools.fmt(f,0)})});
   }
   render();
   if(cur) renderEditor();
@@ -1323,7 +1327,7 @@ cloud=Cloud.topic('notes',{
     const old=new Map(notes.map(n=>[n.id,n]));
     notes=next.map(n=>{const o=old.get(n.id);return o?Object.assign(o,n):n;});
     Tools.save(LS,notes);
-    if(cur&&!notes.includes(cur)){cur=null;dlg.close();Tools.toast(t('cloud.gone'));}
+    if(cur&&!notes.includes(cur)){cur=null;dlg.close();Tools.message({text:t('cloud.gone')});}
     render();
     if(cur) renderEditor();
   },

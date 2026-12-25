@@ -115,7 +115,7 @@ test('page selection: rotate, remove, keep only, wrong input, undo', async ({ pa
   await page.goto(URL_);
   await openFiles(page, [A(), B()], 5);
   // wrong input changes nothing
-  for (const [input, msg] of [['', 'Bitte zuerst Seiten eintragen'], ['2-x', 'nicht verstanden'], ['4-2', 'nicht verstanden'], ['1, 6', 'nur 5 Seite(n)']]) {
+  for (const [input, msg] of [['', 'Erst Seiten eintragen'], ['2-x', 'Auswahl unklar'], ['4-2', 'Auswahl unklar'], ['1, 6', 'nur 5 Seite(n)']]) {
     await page.fill('#range', input);
     await page.click('#btnDelSel');
     await expect(page.locator('.toast')).toContainText(msg);

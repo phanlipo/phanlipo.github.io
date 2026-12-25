@@ -21,7 +21,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can read which faces are saved and how many are found in the picture, choose between swapping and a saved face, and set the mix, skin tone and soft edge. It cannot turn on the camera, take photos, save faces or download anything.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-2azbIpyiQ//sXyFmbgT5IEoikCvLJISBStqUixQPie0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-ZBOKKDTZqAGX694R4Ulq15y6d3Dwpy5DRW2jxMkpbHs='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -232,7 +232,7 @@ dialog#photo img{display:block;width:100%;max-height:60dvh;object-fit:contain;bo
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 847c4fcbbbd8</p>
+  <p class="footer-version">Version 386d6d86f80b</p>
   <!-- footer:end -->
 </footer>
 
@@ -259,7 +259,7 @@ Tools.i18n({
     'models.have':'Heruntergeladen: Gesichtserkennung ({mb} MB).',
     confirmDel:'Heruntergeladene Gesichtserkennung löschen? Beim nächsten Start wird sie neu geladen.',deleted:'Gelöscht',
     reading:'Suche Gesicht …',noFace:'Kein Gesicht gefunden.',badPhoto:'Das Foto lässt sich nicht lesen.',heic:'Lade HEIC-Decoder …',
-    added:'Gesicht {n} gespeichert',full:'Höchstens {n} Gesichter – erst eins im Menü löschen.',camOff:'Erst die Kamera starten.',
+    added:'Gesicht {n} gespeichert',full:'Höchstens {n} – erst ein Gesicht löschen',camOff:'Erst die Kamera starten.',
     keepFail:'Das Gesicht ließ sich auf diesem Gerät nicht speichern.',
     'faces.empty':'Noch keine Gesichter gespeichert. Unten „Foto“ oder „Aus Kamera“ tippen.','faces.del':'Löschen: Gesicht {n}','faces.removed':'Gesicht {n} gelöscht',
     'faces.meta':'{w} × {h} Pixel',
@@ -285,7 +285,7 @@ Tools.i18n({
     'models.have':'Downloaded: face detection ({mb} MB).',
     confirmDel:'Delete the downloaded face detection? It is downloaded again on the next start.',deleted:'Deleted',
     reading:'Looking for a face …',noFace:'No face found.',badPhoto:'The photo cannot be read.',heic:'Loading HEIC decoder …',
-    added:'Face {n} saved',full:'At most {n} faces – delete one in the menu first.',camOff:'Start the camera first.',
+    added:'Face {n} saved',full:'At most {n} – delete a face first',camOff:'Start the camera first.',
     keepFail:'The face could not be saved on this device.',
     'faces.empty':'No faces saved yet. Tap “Photo” or “From camera” below.','faces.del':'Delete: face {n}','faces.removed':'Face {n} deleted',
     'faces.meta':'{w} × {h} pixels',
@@ -507,7 +507,7 @@ function getWorker(){
       ready=true;loadP?.res(true);busyText('');refreshModels();status();
     }else if(d.type==='error'){
       Tools.diag.log('model error',{code:d.code,e:String(d.message||'').slice(0,200)});
-      loadP?.res(false);loadP=null;busyText('');Tools.toast(d.code==='download'?t('dlFail'):t('engineFail'));status();
+      loadP?.res(false);loadP=null;busyText('');Tools.failed(d.code==='download'?t('dlFail'):t('engineFail'));status();
     }else if(d.type==='log')Tools.diag.log('worker: '+d.msg,d.data);
   };
   worker.onerror=e=>{Tools.diag.log('worker error',{e:String(e.message||'').slice(0,200)});e.preventDefault?.();
@@ -567,7 +567,7 @@ async function faceFromPicture(bitmap){
     const found=await detectStill(small);
     const lm=largest(found);
     Tools.diag.log('photo faces',{n:found.length});
-    if(!lm){Tools.toast(t('noFace'));return;}
+    if(!lm){Tools.failed(t('noFace'));return;}
     const f=await addFace(bitmap,lm);
     if(!f)return;
     s.source='face-'+f.id;save();render();
@@ -581,7 +581,7 @@ async function faceFromFile(file){
   try{
     if(await Heic.isHeicFile(file)){if(Heic.info().native!==true&&!Heic.info().worker)busyText(t('heic'));bitmap=await Heic.decode(file);}
     else bitmap=await createImageBitmap(file,{imageOrientation:'from-image'});
-  }catch(err){busyText('');Tools.diag.log('photo unreadable',{name:err?.name});Tools.toast(t('badPhoto'));return;}
+  }catch(err){busyText('');Tools.diag.log('photo unreadable',{name:err?.name});Tools.failed(t('badPhoto'));return;}
   busyText('');
   await faceFromPicture(bitmap);
 }
@@ -654,7 +654,7 @@ $('btnPhoto').addEventListener('click',async()=>{
   if(!running)return;
   draw(out.width,out.height);
   photoBlob=await Tools.canvasBlob(out,'image/jpeg',.92);
-  if(!photoBlob){Tools.toast(t('photoFail'));return;}
+  if(!photoBlob){Tools.failed(t('photoFail'));return;}
   if(photoUrl)URL.revokeObjectURL(photoUrl);
   photoUrl=URL.createObjectURL(photoBlob);
   $('photoImg').src=photoUrl;

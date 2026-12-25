@@ -4,7 +4,7 @@
 // fix Math.random so that a throw does not deviate.
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { test, expect, openMenuAt, onDialog } from './helpers.mjs';
+import { test, expect, openMenuAt, menuClosed, onDialog } from './helpers.mjs';
 
 const ctx = {};
 for (const f of ['engine.js', 'rules.js']) vm.runInNewContext(readFileSync(`bowling/${f}`, 'utf8'), { self: ctx, Math, Object });
@@ -228,6 +228,7 @@ test.describe('page', () => {
     await onDialog(page, d => d.accept(), { once: true });
     await page.click('#btnClearBest');
     await expect(page.locator('#toast')).toHaveText('Bestwerte gelöscht');
+    await menuClosed(page);
     await page.evaluate(([k, g]) => localStorage.setItem(k, g), [LS_GAME, JSON.stringify({ ...game, bumped: true })]);
     await page.reload();
     await gutterBall(page);

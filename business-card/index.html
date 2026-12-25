@@ -22,7 +22,7 @@
 <meta name="tool:storage" content="business-card.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-DmiM8NOwpy14aQxkZZQzYkZXVamSWV9aw3ztv16Mpyc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-/1J4mJ2pmw7Ork6LOe3luVY1SwirPCTyGDMPU0tMDEM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -460,7 +460,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 1611db80a6e4</p>
+  <p class="footer-version">Version e26cca5d9448</p>
   <!-- footer:end -->
 </footer>
 
@@ -737,7 +737,7 @@ async function loadPictures(){
   // Pictures no design refers to any more (removed, replaced, other template)
   for(const n of await Tools.keep.names()) if(!used.has(n)) await Tools.keep.remove(n);
   Tools.diag.log('pictures loaded',{used:used.size,missing});
-  if(missing) Tools.toast(t('img.missing'));
+  if(missing) Tools.failed(t('img.missing'));
 }
 
 /* ================= QR / vCard ================= */
@@ -957,7 +957,7 @@ $('selBox').addEventListener('input',e=>{
 $('vcFill').addEventListener('click',()=>{
   const el=sel(); if(!el) return;
   const {email,tel,url}=contactFromTexts();
-  if(!email&&!tel&&!url){Tools.toast(t('vc.nothing'));return;}
+  if(!email&&!tel&&!url){Tools.message({text:t('vc.nothing')});return;}
   el.vc=Object.assign({},el.vc,email?{email}:{},tel?{tel}:{},url?{url}:{});
   changed();syncProps();Tools.toast(t('vc.filled'));
 });
@@ -1575,13 +1575,13 @@ async function contactFile(){
 $('contactSave').addEventListener('click',async()=>{
   if(!ctData||!ctData.qr) return;
   try{download(await contactFile());Tools.toast(t('ct.saved'));Tools.diag.log('contact qr saved');}
-  catch(e){Tools.diag.log('contact qr failed',String(e&&e.message||e));Tools.toast(t('out.fail'));}
+  catch(e){Tools.diag.log('contact qr failed',String(e&&e.message||e));Tools.failed(t('out.fail'));}
 });
 $('contactShare').hidden=!canShareFiles;
 $('contactShare').addEventListener('click',async()=>{
   if(!ctData||!ctData.qr) return;
   try{const f=await contactFile();await navigator.share({files:[f],title:ctData.vc.n||t('ct.title')});Tools.diag.log('contact qr shared');}
-  catch(e){if(e.name!=='AbortError'){Tools.diag.log('contact share failed',e.name);Tools.toast(t('out.shareFail'));}}
+  catch(e){if(e.name!=='AbortError'){Tools.diag.log('contact share failed',e.name);Tools.failed(t('out.shareFail'));}}
 });
 $('contactPlace').addEventListener('click',()=>{
   if(!ctData||!ctData.qr) return;

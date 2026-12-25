@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="cookbook.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-jOsRTSuoLKTdbVVcjCsMHeNuBRrmBRv9jVvznuyNHMc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-nPqqvriRp/OCQg6NZigreJUixmqbm6CeBt5ikkTCoeo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -275,7 +275,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 0cc5f1132bae</p>
+  <p class="footer-version">Version b8f5884493df</p>
   <!-- footer:end -->
 </footer>
 
@@ -293,7 +293,7 @@ Tools.i18n({
     'cat.sosse':'Soßen','cat.beilage':'Beilagen','cat.kuchen':'Kuchen','cat.kekse':'Kekse','cat.marmelade':'Marmelade','cat.getraenk':'Getränke','cat.sonst':'Sonstiges',
     count:'{n} Rezepte',count1:'1 Rezept',noFav:'Noch keine Favoriten. Tippe bei einem Rezept auf den Stern.',noOwn:'Noch keine eigenen Rezepte.',
     noMatch:'Kein Rezept passt zur Suche.',minutes:'ca. {n} Min.',kidsTag:'Mit Kindern',ownTag:'Eigenes',
-    favAdded:'Als Favorit gemerkt',favRemoved:'Aus den Favoriten entfernt',favOf:'Favorit: {t}',copied:'Rezept kopiert',copyFail:'Kopieren nicht möglich',
+    favAdded:'Als Favorit gemerkt',favRemoved:'Aus den Favoriten entfernt',favOf:'Favorit: {t}',copied:'Rezept kopiert',
     addH:'Eigenes Rezept',editH:'Rezept bearbeiten',errTitle:'Bitte einen Namen eingeben.',errIng:'Bitte mindestens eine Zutat eingeben.',
     errSteps:'Bitte mindestens einen Schritt eingeben.',errN:'Menge zwischen 1 und 100 eingeben.',errTime:'Minuten zwischen 1 und 1440 eingeben.',
     saved:'Rezept gespeichert',deleted:'„{t}“ gelöscht',ingFor:'Zutaten für {n}',ingOf:'{a} {n}',stepOf:'Schritt {i}',awakeOn:'Bildschirm bleibt an',
@@ -314,7 +314,7 @@ Tools.i18n({
     'cat.sosse':'Sauces','cat.beilage':'Sides','cat.kuchen':'Cakes','cat.kekse':'Biscuits','cat.marmelade':'Jam','cat.getraenk':'Drinks','cat.sonst':'Other',
     count:'{n} recipes',count1:'1 recipe',noFav:'No favourites yet. Tap the star on a recipe.',noOwn:'No recipes of your own yet.',
     noMatch:'No recipe matches the search.',minutes:'about {n} min',kidsTag:'With kids',ownTag:'My own',
-    favAdded:'Kept as a favourite',favRemoved:'Removed from favourites',favOf:'Favourite: {t}',copied:'Recipe copied',copyFail:'Copying is not possible',
+    favAdded:'Kept as a favourite',favRemoved:'Removed from favourites',favOf:'Favourite: {t}',copied:'Recipe copied',
     addH:'Your own recipe',editH:'Edit recipe',errTitle:'Please enter a name.',errIng:'Please enter at least one ingredient.',
     errSteps:'Please enter at least one step.',errN:'Enter an amount from 1 to 100.',errTime:'Enter minutes from 1 to 1440.',
     saved:'Recipe saved',deleted:'“{t}” deleted',ingFor:'Ingredients for {n}',ingOf:'{a} {n}',stepOf:'Step {i}',awakeOn:'The screen stays on',
@@ -555,7 +555,7 @@ function recipeText(r=current){
   for(const s of v.steps) out.push(/:$/.test(s)&&s.length<=60?`\n${s}`:`${++i}. ${s}`);
   return out.join('\n');
 }
-$('btnCopy').addEventListener('click',async()=>{ if(current) Tools.toast(await Tools.copyText(recipeText())?t('copied'):t('copyFail')); });
+$('btnCopy').addEventListener('click',async()=>{ if(current) Tools.copied(await Tools.copyText(recipeText()),t('copied')); });
 if('share' in navigator) $('btnShare').hidden=false;
 $('btnShare').addEventListener('click',async()=>{
   if(!current) return;

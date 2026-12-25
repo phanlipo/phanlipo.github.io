@@ -21,7 +21,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can enter participants and rules, do the draw and read the status (who has already looked). It never gets the assignment itself.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-e2BV7jAHOsbob2bofEZgIbxXPldGFh8xbeMCM6owevI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-heiDS80OAegntCyhvmUtdsXOBTwUttoWDvBj1+DPVEI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -257,7 +257,7 @@ main>div{display:grid;gap:12px;min-width:0}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 314be05a139a</p>
+  <p class="footer-version">Version 0d0e203175ea</p>
   <!-- footer:end -->
 </footer>
 
@@ -274,7 +274,7 @@ Tools.i18n({
     impossible:'Mit diesen Regeln ist keine Auslosung möglich – bitte Ausschlüsse lockern.',
     drawn:'Ausgelost!',seen:'{n} von {total} haben nachgesehen',drawnAt:'Ausgelost am {d}.',
     revealH:'Gib das Handy an {name}',showBtn:'Ich bin {name} – zeigen',seenWarn:'{name} hat schon nachgesehen. Nur zeigen, wenn {name} es vergessen hat.',
-    share:'Teilen',copy:'Kopieren',copied:'Link kopiert',copyFail:'Kopieren nicht möglich',sent:'verschickt',
+    share:'Teilen',copy:'Kopieren',copied:'Link kopiert',sent:'verschickt',
     shareText:'Hallo {name}, hier ist dein Wichtel-Los – nur du darfst es öffnen:',shareTitle:'Wichtel-Los für {name}',
     linkHello:'Hallo {name}!',
     confirmRedraw:'Wirklich neu auslosen? Wer schon nachgesehen hat oder einen Link bekommen hat, hat dann ein falsches Los.',
@@ -302,7 +302,7 @@ Tools.i18n({
     impossible:'No draw is possible with these rules – please relax the exclusions.',
     drawn:'Done!',seen:'{n} of {total} have looked',drawnAt:'Drawn on {d}.',
     revealH:'Hand the phone to {name}',showBtn:'I am {name} – show',seenWarn:'{name} has already looked. Only show it if {name} forgot.',
-    share:'Share',copy:'Copy',copied:'Link copied',copyFail:'Copying is not possible',sent:'sent',
+    share:'Share',copy:'Copy',copied:'Link copied',sent:'sent',
     shareText:'Hi {name}, here is your Secret Santa match – only you may open it:',shareTitle:'Secret Santa match for {name}',
     linkHello:'Hi {name}!',
     confirmRedraw:'Really draw again? Anyone who has already looked or received a link will then have a wrong match.',
@@ -513,7 +513,7 @@ $('links').addEventListener('click',async e=>{
   if(s){
     if(await Tools.share({title:t('shareTitle',{name}),text:t('shareText',{name}),url})!=='ok') return;
   }else{
-    if(!await Tools.copyText(t('shareText',{name})+' '+url)){Tools.toast(t('copyFail'));return;}
+    if(!await Tools.copyText(t('shareText',{name})+' '+url)){Tools.copied(false);return;}
     Tools.toast(t('copied'));Tools.diag.log('link copied');
   }
   d.sent[i]=true;save();renderResult();
@@ -522,7 +522,7 @@ $('btnRedraw').addEventListener('click',async ()=>{
   if(!await Tools.confirm(t('confirmRedraw'), { action: 'reset' }))return;
   // Draw again with the same participants and rules as the current draw
   const r=draw();
-  if(r.error){Tools.toast(t(r.error));return;}
+  if(r.error){Tools.failed(t(r.error));return;}
   render();Tools.toast(t('drawn'));
 });
 $('btnEdit').addEventListener('click',async ()=>{

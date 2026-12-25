@@ -21,7 +21,7 @@
 <meta name="tool:shortcuts" content="loan: building-bank: Kredit | Loan; save: trending-up: Sparplan | Savings plan; profit: receipt: Marge | Margin">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-EXG1VotTN1I6YhwAGeq8d6udIrCulutuc6FNk3HhS7g='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-N7QGVR9R8iJMX/GC/pU+uI0InSsvqD+Fdal48PxkF68='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -431,7 +431,7 @@ table.tbl{border-collapse:collapse;width:100%;font-size:14px;font-variant-numeri
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version ec5a1a7a6fbf</p>
+  <p class="footer-version">Version 912152554adb</p>
   <!-- footer:end -->
 </footer>
 
@@ -470,7 +470,7 @@ Tools.i18n({
     't.n':'N – Anzahl Zahlungen','t.iy':'I/Y – Zins in % pro Jahr','t.pv':'PV – Barwert (heute)','t.pmt':'PMT – Zahlung je Periode','t.fv':'FV – Endwert',
     't.cpt':'Berechnen','t.cptFor':'Berechnen: {k}','sign':'Vorzeichen wechseln: {k}','t.computed':'{k} = {v}',
     'c.flow':'CF{n} – Zahlung','c.n':'Anzahl','c.del':'Zahlung CF{n} löschen','c.deleted':'Zahlung CF{n} gelöscht',
-    'copied':'Tabelle kopiert','copyFail':'Kopieren nicht möglich','resetDone':'Rechner zurückgesetzt',
+    'copied':'Tabelle kopiert','resetDone':'Rechner zurückgesetzt',
     'mcp.save':'Sparplan berechnet','mcp.loan':'Kredit berechnet','mcp.tvm':'Zeitwert berechnet','mcp.cf':'Cashflow berechnet','mcp.rate':'Zins umgerechnet'
   },
   en:{
@@ -530,7 +530,7 @@ Tools.i18n({
     't.n':'N – number of payments','t.iy':'I/Y – interest in % per year','t.pv':'PV – present value (today)','t.pmt':'PMT – payment per period','t.fv':'FV – future value',
     't.cpt':'Compute','t.cptFor':'Compute: {k}','sign':'Change sign: {k}','t.computed':'{k} = {v}',
     'c.flow':'CF{n} – cash flow','c.n':'Count','c.del':'Delete cash flow CF{n}','c.deleted':'Cash flow CF{n} deleted',
-    'copied':'Table copied','copyFail':'Copying not possible','resetDone':'Calculator reset',
+    'copied':'Table copied','resetDone':'Calculator reset',
     'mcp.save':'savings plan calculated','mcp.loan':'loan calculated','mcp.tvm':'time value calculated','mcp.cf':'cash flows calculated','mcp.rate':'rate converted'
   }
 });
@@ -841,7 +841,7 @@ document.addEventListener('click',e=>{
   const copyBtn=e.target.closest('[data-copy]');
   if(copyBtn){
     const txt=csv(copyBtn.dataset.copy);
-    Tools.copyText(txt).then(ok=>{Tools.toast(t(ok?'copied':'copyFail'));Tools.diag.log('table copy',{table:copyBtn.dataset.copy,ok});});
+    Tools.copyText(txt).then(ok=>{Tools.copied(ok,t('copied'));Tools.diag.log('table copy',{table:copyBtn.dataset.copy,ok});});
   }
 });
 // Cash flow rows

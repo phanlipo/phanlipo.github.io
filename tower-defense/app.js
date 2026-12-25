@@ -24,7 +24,7 @@
       waveSay: 'Welle {w} beginnt.', waveDoneSay: 'Welle {w} überstanden: +{b} Gold.', leakSay: 'Ein Angreifer ist durchgekommen. Noch {n} Leben.',
       overSay: 'Spiel vorbei nach {w} Wellen.', wonSay: 'Gewonnen: alle {n} Wellen überstanden.',
       clearQ: 'Alle Bestwerte löschen?', cleared: 'Bestwerte gelöscht', newQ: 'Laufendes Spiel abbrechen und neu beginnen?',
-      speedA: 'Tempo {s}', speedSay: 'Tempo {s}.', autoOn: 'Auto an: die nächste Welle kommt von selbst.', autoOff: 'Auto aus',
+      speedA: 'Tempo {s}', speedSay: 'Tempo {s}.', autoOn: 'Auto an: Wellen starten von selbst', autoOff: 'Auto aus',
       'mcp.set': 'Spiel eingestellt', 'mcp.new': 'Neues Spiel'
     },
     en: {
@@ -54,7 +54,7 @@
       waveSay: 'Wave {w} begins.', waveDoneSay: 'Wave {w} survived: +{b} gold.', leakSay: 'An attacker got through. {n} lives left.',
       overSay: 'Game over after {w} waves.', wonSay: 'You won: all {n} waves survived.',
       clearQ: 'Delete all best results?', cleared: 'Best results deleted', newQ: 'Abandon the running game and start again?',
-      speedA: 'Speed {s}', speedSay: 'Speed {s}.', autoOn: 'Auto on: the next wave comes by itself.', autoOff: 'Auto off',
+      speedA: 'Speed {s}', speedSay: 'Speed {s}.', autoOn: 'Auto on: waves start by themselves', autoOff: 'Auto off',
       'mcp.set': 'game set up', 'mcp.new': 'new game'
     }
   });

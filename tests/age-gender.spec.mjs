@@ -164,7 +164,7 @@ test.describe('with the fake face worker and the tiny model', () => {
     await onDialog(page, d => d.accept());
     await page.goto(URL_);
     await startCamera(page);
-    await expect(page.locator('.toast')).toHaveText(/Download fehlgeschlagen/);
+    await expect(page.locator('#message')).toHaveText(/Download fehlgeschlagen/);
     await expect(page.locator('#dlBox')).toBeVisible();
     expect(await page.evaluate(() => Tools.diag.text())).toContain('model error {"code":"download"');
 
