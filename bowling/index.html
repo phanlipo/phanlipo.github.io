@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Bowling &amp; Kegeln</title>
+<meta name="description" content="Kugel über die Bahn wischen und Pins umwerfen: Bowling mit zehn Frames oder Kegeln in die Vollen und Abräumen – allein, gegen den Computer in drei Stärken oder zu viert an einem Gerät.">
+<meta name="tool:tags" content="Freizeit, Spiele, Sport">
+<meta name="tool:features" content="Vollbild, KI-Agent">
+<meta name="tool:webmcp" content="get_state, set_game, new_game">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann Spielstand, Würfe und Bestwerte lesen, Bowling oder Kegeln, Spielart und Stärke des Computers einstellen und ein neues Spiel beginnen. Werfen musst du selbst.">
+<meta name="tool:webmcp-help-en" content="An AI agent can read the score, the throws and the best results, set bowling or ninepins, the mode and the computer's strength and start a new game. The throws are up to you.">
+<meta name="tool:icon" content="bowling">
+<meta name="tool:color" content="#8c2f39">
+<meta name="tool:short-name" content="Bowling">
+<meta name="tool:title-en" content="Bowling &amp; Ninepins">
+<meta name="tool:description-en" content="Swipe the ball down the lane and knock over the pins: ten-frame bowling or German ninepins – alone, against the computer at three strengths or up to four of you on one device.">
+<meta name="tool:short-name-en" content="Bowling">
+<meta name="tool:storage" content="bowling.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Bowling">
+<meta name="theme-color" content="#8c2f39">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+:root{--accent:#8c2f39;--accent-text:#ffffff;
+  --hall:#d9c7b4;--hall-2:#f1e6d8;--floor:#a9835c;--mask:#8c2f39;--mask-2:#f3d9a4;--pit:#241c1a;--lane:#e2b777;--lane-2:#d3a462;--lane-line:#8a5f2c;--gutter:#5f5750;--gutter-2:#443d38;
+  --bumper:#3b7dbb;--pin:#fdfbf6;--pin-edge:#6e625a;--pin-band:#c4202f;--king:#f2c14b;--ball:#23408f;--ball-2:#5e7fd6;--kball:#7a2a1c;--kball-2:#c06a4e;--hole:#0c132b;--aim:#b3122a;--shadow:rgba(40,20,5,.28)}
+@media (prefers-color-scheme: dark){:root{--accent:#f2a0a8;--accent-text:#3a0a10;
+  --hall:#1d1a26;--hall-2:#2c2636;--floor:#3a2c22;--mask:#6e2430;--mask-2:#e9c98c;--pit:#0b0909;--lane:#a67c46;--lane-2:#956c39;--lane-line:#4f3514;--gutter:#36302c;--gutter-2:#221e1b;
+  --bumper:#4f94d4;--pin:#efebe3;--pin-edge:#4a423c;--ball:#4263c4;--ball-2:#8ba6ee;--kball:#a5452f;--kball-2:#dc8d70;--aim:#fff2a8;--shadow:rgba(0,0,0,.4)}}
+main{display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);grid-template-areas:"info" "lane" "pad"}
+.info{grid-area:info;display:grid;grid-template-columns:minmax(0,1fr);gap:4px;width:100%;max-width:640px;margin-inline:auto;padding:6px max(8px,var(--edge-r)) 4px max(8px,var(--edge-l));font-variant-numeric:tabular-nums}
+.players{display:flex;gap:4px}
+.pl{flex:1;min-width:0;display:flex;align-items:baseline;justify-content:space-between;gap:4px;padding:3px 6px;border:2px solid transparent;border-radius:10px;background:var(--surface)}
+.pl[aria-current="true"]{border-color:var(--accent)}
+.pl .name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.pl b{font-size:17px}
+.players.many .pl{flex-direction:column;align-items:center;gap:0;line-height:1.2}
+.players.many .name{max-width:100%}
+/* Score sheet of the player whose turn it is: ten frames or four blocks of five throws */
+.sheet{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--surface);text-align:center}
+.sheet.frames{grid-template-columns:repeat(9,minmax(0,1fr)) minmax(0,1.5fr)}
+.sheet>div{padding:2px 1px;border-inline-start:1px solid var(--border);line-height:1.25}
+.sheet>div:first-child{border-inline-start:0}
+.sheet .now{background:color-mix(in srgb,var(--accent) 16%,var(--surface))}
+.sheet .marks{min-height:1.25em;font-size:13px;white-space:pre}
+.sheet .no{color:var(--muted)}
+.sheet .sum{min-height:1.25em;font-size:14px;font-weight:700}
+.msg{margin:0;min-height:1.4em;font-size:14px;line-height:1.4;text-align:center}
+.lane{grid-area:lane;position:relative;min-height:200px;overflow:hidden}
+.lane canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;
+  -webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.lane canvas:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+/* Which pins stand, seen from above */
+.rack{position:absolute;top:max(8px,var(--edge-t));inset-inline-end:max(8px,var(--edge-r));width:64px;height:58px;padding:6px;border-radius:10px;background:color-mix(in srgb,var(--surface) 90%,transparent)}
+.rack circle{fill:none;stroke:var(--muted);stroke-width:1}
+.rack .up{fill:var(--accent);stroke:var(--accent)}
+.flash{position:absolute;inset-inline:0;top:34%;margin:0;text-align:center;font-size:44px;font-weight:800;line-height:1.1;color:#fff;-webkit-text-stroke:6px #5a1320;paint-order:stroke fill;pointer-events:none}
+@media (prefers-reduced-motion: no-preference){.flash{animation:pop .3s ease-out}@keyframes pop{from{transform:scale(.4);opacity:0}}}
+.pad{grid-area:pad;display:flex;align-items:center;gap:16px;width:100%;max-width:640px;margin-inline:auto;
+  padding:8px max(12px,var(--edge-r)) max(12px,var(--edge-b)) max(12px,var(--edge-l))}
+.pad .spin{flex:1;min-width:0}
+.pad .spin>div{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--muted)}
+.pad .spin label{font-weight:600;color:var(--text)}
+.pad .btn{min-height:56px;min-width:128px;font-size:17px}
+.game-panel{width:min(360px,calc(100% - 24px));background:var(--surface)}
+#modes button{gap:4px;padding-inline:4px;font-size:15px}
+.places{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-variant-numeric:tabular-nums}
+.places li{display:flex;gap:8px;padding:4px 8px;border-radius:8px;background:var(--bg)}
+.places .name{flex:1;min-width:0;text-align:start;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+main.setup{grid-template-rows:0 minmax(0,1fr) 0}
+main.setup :is(.info,.pad,.rack){display:none}
+@media (orientation:landscape) and (max-height:500px){
+  main:not(.setup){grid-template:auto 1fr/minmax(0,1fr) minmax(290px,42%);grid-template-areas:"lane info" "lane pad"}
+  /* The column stands at the right edge only */
+  .info{padding-inline-start:12px}
+  .pad{padding-inline-start:12px;align-self:end}
+  .rack{inset-inline-end:8px}
+  /* Start card in two columns, so that the button is in sight */
+  .game-panel{width:min(620px,calc(100% - 24px));grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:center;gap:8px 12px}
+  .game-panel>*{grid-column:1}
+  .game-panel>:is(h2,.places){grid-column:1/-1}
+  .game-panel>:is(#modes,#levels,#counts,.btn){grid-column:2}
+  .game-panel>:is(#games,#modes){grid-row:3}
+  .game-panel>:is(#rules,#levels,#counts){grid-row:4}
+  .game-panel>:is(.best,.btn){grid-row:5}
+}
+</style>
+</head>
+<body class="stage" data-fullscreen-button>
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Bowling &amp; Kegeln</span></h1>
+</header>
+<main class="setup" id="main">
+  <div class="info">
+    <div class="players" id="players"></div>
+    <div class="sheet" id="sheet" role="img"></div>
+    <p class="msg" id="msg" role="status"></p>
+  </div>
+  <section class="lane" id="lane" aria-label="Bahn" data-i18n-attr="aria-label:laneL" data-phase="idle" data-act="aim">
+    <canvas id="cv" tabindex="0" role="img" aria-label="Bahn mit Kugel – nach oben wischen wirft, Pfeiltasten verschieben die Kugel, Leertaste zielt und wirft" data-i18n-attr="aria-label:cvLabel"></canvas>
+    <svg class="rack" id="rack" viewBox="0 0 52 46" role="img" aria-label=""></svg>
+    <p class="flash" id="flash" aria-hidden="true" hidden></p>
+    <div class="game-panel" id="panel">
+      <h2 id="panelTitle"></h2>
+      <ol class="places" id="places" hidden></ol>
+      <div class="seg" role="group" aria-label="Spiel" data-i18n-attr="aria-label:gameL" id="games">
+        <button type="button" data-v="bowling" aria-pressed="true"><span data-i18n="bowling">Bowling</span></button>
+        <button type="button" data-v="kegeln" aria-pressed="false"><span data-i18n="kegeln">Kegeln</span></button>
+      </div>
+      <p class="muted" id="rules"></p>
+      <div class="seg" role="group" aria-label="Mitspieler" data-i18n-attr="aria-label:modeL" id="modes">
+        <button type="button" data-v="solo" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#user"/></svg><span data-i18n="solo">Allein</span></button>
+        <button type="button" data-v="cpu" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#device-desktop"/></svg><span data-i18n="computer">Computer</span></button>
+        <button type="button" data-v="group" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#users"/></svg><span data-i18n="group">Gruppe</span></button>
+      </div>
+      <div class="seg" role="group" aria-label="Stärke des Computers" data-i18n-attr="aria-label:levelL" id="levels" hidden>
+        <button type="button" data-v="easy" aria-pressed="false"><span data-i18n="easy">Leicht</span></button>
+        <button type="button" data-v="medium" aria-pressed="true"><span data-i18n="medium">Mittel</span></button>
+        <button type="button" data-v="hard" aria-pressed="false"><span data-i18n="hard">Schwer</span></button>
+      </div>
+      <div class="seg" role="group" aria-label="Anzahl der Spieler" data-i18n-attr="aria-label:countL" id="counts" hidden>
+        <button type="button" data-v="2" aria-pressed="true">2</button>
+        <button type="button" data-v="3" aria-pressed="false">3</button>
+        <button type="button" data-v="4" aria-pressed="false">4</button>
+      </div>
+      <p class="best" id="best"></p>
+      <button type="button" class="btn primary block" id="btnStart"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-play"/></svg><span id="startLabel" data-i18n="play">Spielen</span></button>
+    </div>
+  </section>
+  <div class="pad" role="group" aria-label="Wurf" data-i18n-attr="aria-label:padL">
+    <div class="spin">
+      <div><span data-i18n="left">links</span><label for="spin" data-i18n="spin">Drall</label><span data-i18n="right">rechts</span></div>
+      <input type="range" id="spin" min="-100" max="100" step="10" value="0">
+    </div>
+    <button type="button" class="btn primary" id="btnThrow"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#target"/></svg><span id="throwLabel">Zielen</span></button>
+  </div>
+</main>
+
+<section class="card" data-menu data-icon="settings" aria-labelledby="h-settings">
+  <h2 id="h-settings" data-i18n="settingsH">Einstellungen</h2>
+  <label class="check"><input type="checkbox" id="optBumpers"><span data-i18n="bumpers">Bande statt Rinne (für Kinder; zählt nicht als Bestwert)</span></label>
+  <label class="check"><input type="checkbox" id="optSound"><span data-i18n="sound">Töne</span></label>
+  <label class="check"><input type="checkbox" id="optVibrate"><span data-i18n="vibrate">Vibrieren, wenn die Kugel trifft</span></label>
+  <h3 data-i18n="namesH">Namen in der Gruppe</h3>
+  <div id="names"></div>
+</section>
+<div class="menu-list" data-menu>
+  <button type="button" id="btnNew"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#restore"/></svg><span data-i18n="newGame">Neues Spiel</span></button>
+  <button type="button" id="btnClearBest" class="danger"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="clearBest">Bestwerte löschen</span></button>
+</div>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+  <div data-lang="de">
+  <p>Wische die Kugel über die Bahn und wirf möglichst viele Pins oder Kegel um. Die kleine Tafel oben rechts zeigt von oben, welche noch stehen.</p>
+  <h3>Werfen</h3>
+  <ul>
+    <li><b>Kugel verschieben:</b> auf der Bahn nach links oder rechts ziehen.</li>
+    <li><b>Wischen:</b> nach oben wischen, dorthin, wo die Kugel hinrollen soll. Die Linie zeigt die Richtung, das Tempo beim Loslassen bestimmt, wie schnell die Kugel rollt. Zum Abbrechen den Finger wieder nach unten ziehen.</li>
+    <li><b>Ohne Wischen:</b> „Zielen“ antippen, dann schwenkt die Linie hin und her; „Werfen“ wirft in genau diese Richtung mit mittlerem Tempo.</li>
+    <li><b>Drall:</b> Die Kugel läuft in einem Bogen nach links oder rechts, vor allem auf dem letzten Stück und umso mehr, je langsamer sie rollt.</li>
+    <li><b>Tasten:</b> Pfeile links/rechts verschieben die Kugel, die Leertaste zielt und wirft (vorher einmal die Bahn anklicken).</li>
+    <li>Ein Treffer genau auf den vorderen Pin lässt oft außen welche stehen – besser knapp daneben zielen. Ganz genau gleich rollt keine Kugel zweimal.</li>
+  </ul>
+  <h3>Bowling</h3>
+  <p>Zehn Frames mit je zwei Würfen auf zehn Pins. Alle mit dem ersten Wurf ist ein <em>Strike</em> (X): 10 Punkte plus die nächsten zwei Würfe. Alle mit zwei Würfen ist ein <em>Spare</em> (/): 10 Punkte plus der nächste Wurf. Im zehnten Frame gibt es dafür bis zu drei Würfe. Höchstens 300 Punkte.</p>
+  <h3>Kegeln</h3>
+  <p>20 Würfe auf neun Kegel, immer fünf am Stück. <em>In die Vollen</em> (Wurf 1–10): Nach jedem Wurf stehen wieder alle neun. <em>Abräumen</em> (Wurf 11–20): Umgeworfene bleiben weg, bis alle liegen, erst dann wird neu aufgestellt. Jeder Kegel zählt einen Punkt. „Kranz“ heißt: Nur der König in der Mitte steht noch. Ein „Pudel“ ist ein Wurf in die Rinne.</p>
+  <h3>Gespeichert</h3>
+  <p>Das laufende Spiel, Bestwerte, Namen und Einstellungen bleiben nur in diesem Browser (sichern und übertragen unter „Daten sichern“). Ein Spiel geht nach dem Schließen dort weiter, wo du aufgehört hast. Nichts wird an einen Server geschickt; die App läuft auch offline.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>Swipe the ball down the lane and knock over as many pins as you can. The small board at the top right shows from above which ones still stand.</p>
+  <h3>Throwing</h3>
+  <ul>
+    <li><b>Move the ball:</b> drag left or right on the lane.</li>
+    <li><b>Swipe:</b> swipe up towards where the ball should roll. The line shows the direction; your speed when letting go decides how fast the ball rolls. To cancel, pull the finger back down.</li>
+    <li><b>Without swiping:</b> tap “Aim” and the line swings from side to side; “Throw” throws in exactly that direction at medium speed.</li>
+    <li><b>Spin:</b> the ball runs in a curve to the left or right, mostly on the last part of the lane and more so the slower it rolls.</li>
+    <li><b>Keys:</b> left/right arrows move the ball, Space aims and throws (click the lane once first).</li>
+    <li>Hitting the front pin head-on often leaves some standing at the sides – aim slightly next to it. No ball rolls exactly the same way twice.</li>
+  </ul>
+  <h3>Bowling</h3>
+  <p>Ten frames of two throws each at ten pins. All with the first throw is a <em>strike</em> (X): 10 points plus the next two throws. All with two throws is a <em>spare</em> (/): 10 points plus the next throw. The tenth frame then has up to three throws. 300 points at most.</p>
+  <h3>Ninepins</h3>
+  <p>The German game: 20 throws at nine pins, always five in a row. <em>Full</em> (throws 1–10): all nine stand again after every throw. <em>Clearing</em> (throws 11–20): fallen pins stay away until all are down, only then are they set up again. Every pin is one point. A “wreath” means only the king in the middle still stands.</p>
+  <h3>Stored</h3>
+  <p>The running game, best results, names and settings stay only in this browser (back them up or move them under “Back up data”). A game continues where you left off after closing. Nothing is sent to a server; the app also works offline.</p>
+  </div>
+  <!-- vibrate:start -->
+  <div data-lang="de">
+  <h3>Vibration</h3>
+  <ul>
+    <li>Android zählt kurze Vibrationen (bis 1 Sekunde), wie diese App sie nutzt, zum haptischen Feedback. Spürst du nichts, in den Einstellungen unter <em>Ton &amp; Vibration → Vibration &amp; haptisches Feedback</em> den Regler <em>Haptisches Feedback</em> (je nach Handy „Berührungsfeedback“) über null stellen. Auch Lautlos-, Nicht-stören- und Energiesparmodus können Vibration abschalten.</li>
+    <li>Ausprobieren lässt es sich mit <a href="../sensors/?shortcut=vibe">Handy-Sensoren → Vibration testen</a>. iPhone und iPad können im Browser nicht vibrieren.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Vibration</h3>
+  <ul>
+    <li>Android counts short vibrations (up to 1 second), as this app uses them, as haptic feedback. If you feel nothing, open the settings under <em>Sound &amp; vibration → Vibration &amp; haptics</em> and move the <em>Haptic feedback</em> slider (on some phones “Touch feedback”) above zero. Silent, do-not-disturb and battery saver mode can switch vibration off too.</li>
+    <li>You can try it with <a href="../sensors/?shortcut=vibe">Phone Sensors → Vibration test</a>. iPhone and iPad cannot vibrate in the browser.</li>
+  </ul>
+  </div>
+  <!-- vibrate:end -->
+  <!-- fullscreen:start -->
+  <div data-lang="de">
+  <h3>Vollbild</h3>
+  <ul>
+    <li>Das Symbol oben in der Kopfleiste schaltet das Vollbild ein und wieder aus – dann verschwinden Status-, Navigations- und Adressleiste. Das funktioniert auch auf Tablets ohne Zurück-Geste. Ist die Kopfleiste ausgeblendet (etwa während eines Spiels), erst pausieren bzw. auf den Bildschirm tippen.</li>
+    <li>Außerdem beenden die Zurück-Geste und am Computer die Escape-Taste das Vollbild. Als App installiert startet sie gleich ohne Leisten; dann gibt es nichts umzuschalten.</li>
+    <li>iPhone: Safari erlaubt Webseiten kein Vollbild. Zum Home-Bildschirm hinzugefügt zeigt die App aber keine Safari-Leisten.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Full screen</h3>
+  <ul>
+    <li>The icon at the top of the header turns full screen on and off again – status, navigation and address bar disappear. This also works on tablets without a back gesture. If the header is hidden (during a game, say), pause first or tap the screen.</li>
+    <li>The back gesture and, on a computer, the Escape key end full screen too. Installed as an app, it starts without bars right away; then there is nothing to switch.</li>
+    <li>iPhone: Safari does not allow full screen for web pages. Added to the home screen, the app shows no Safari bars, though.</li>
+  </ul>
+  </div>
+  <!-- fullscreen:end -->
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann Spielstand, Würfe und Bestwerte lesen, Bowling oder Kegeln, Spielart und Stärke des Computers einstellen und ein neues Spiel beginnen. Werfen musst du selbst. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can read the score, the throws and the best results, set bowling or ninepins, the mode and the computer's strength and start a new game. The throws are up to you. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version 34890b6f9b06</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script src="engine.js"></script>
+<script src="rules.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

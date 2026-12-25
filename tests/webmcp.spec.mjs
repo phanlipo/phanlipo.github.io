@@ -7197,3 +7197,25 @@ test.describe('timesheet tools', () => {
     await expect(page.locator('#panel-year')).toBeVisible();
   });
 });
+
+test.describe('bowling tools', () => {
+  test('get_state, set_game and new_game; a running game keeps its settings', async ({ page }) => {
+    await page.clock.install({ time: 0 });
+    await page.addInitScript(() => localStorage.setItem('bowling.settings.v1', JSON.stringify({ sound: false, vibrate: false, best: { kegeln: 91 } })));
+    await open(page, '/bowling/');
+    let r = await call(page, 'bowling_get_state', {});
+    expect(r).toEqual({ ok: true, result: { phase: 'idle', game: 'bowling', mode: 'alone', level: 'medium', turn: null, ball_rolling: false, pins_standing: null,
+      players: null, winners: null, next_game: { game: 'bowling', mode: 'alone', level: 'medium', players: 2 }, best: { bowling: null, ninepins: 91 } } });
+    r = await call(page, 'bowling_set_game', { game: 'ninepins', mode: 'group', players: 3 });
+    expect(r.result).toMatchObject({ phase: 'idle', game: 'ninepins', mode: 'group' });
+    await expect(page.locator('#toast')).toHaveText('KI-Agent: Spiel eingestellt');
+    await expect(page.locator('#counts [data-v="3"]')).toHaveAttribute('aria-pressed', 'true');
+    for (const bad of [{ players: 5 }, { level: 'pro' }, { speed: 9 }]) expect((await call(page, 'bowling_set_game', bad)).ok).toBe(false);
+    r = await call(page, 'bowling_new_game', {});
+    expect(r.result).toMatchObject({ phase: 'play', game: 'ninepins', turn: 'player_1', pins_standing: [1, 2, 3, 4, 5, 6, 7, 8, 9],
+      players: [1, 2, 3].map(i => ({ name: `player_${i}`, score: 0, throws: [] })) });
+    await expect(page.locator('#panel')).toBeHidden();
+    r = await call(page, 'bowling_set_game', { game: 'bowling', mode: 'computer', level: 'hard' });
+    expect(r.result).toMatchObject({ phase: 'play', game: 'ninepins', mode: 'group', next_game: { game: 'bowling', mode: 'computer', level: 'hard' } });
+  });
+});
