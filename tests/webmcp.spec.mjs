@@ -4036,6 +4036,37 @@ test.describe('chess tools', () => {
   });
 });
 
+test.describe('brewery tools', () => {
+  test('brew, wait, bottle and sell; limits like the UI', async ({ page }) => {
+    await page.clock.install({ time: new Date(2026, 5, 10, 8) });
+    await open(page, '/brewery/');
+    let r = await call(page, 'brewery_get_state', {});
+    expect(r.result).toMatchObject({ money_cents: 800, place: 'Kitchen', slots: 1, materials: { bottle: 8, malt: 2200 }, batches: [], stock: [] });
+    expect(await call(page, 'brewery_start_batch', { product: 'pils' })).toMatchObject({ ok: false });
+    expect(await call(page, 'brewery_start_batch', { product: 'wheat', temp: 90 })).toMatchObject({ ok: false });
+    r = await call(page, 'brewery_start_batch', { product: 'wheat', temp: 21, hops: 1.5, malt: 200 });
+    expect(r.result.minutes).toBe(10);
+    const { batch } = r.result;
+    await expect(page.locator('#ty-o-temp')).toHaveText('21 °C');
+    await expect(page.locator('#ty-kettles')).toContainText('Weizen');
+    expect(await call(page, 'brewery_start_tour', { tour: 'street' })).toEqual({ ok: true, result: { minutes: 30 } });
+    expect(await call(page, 'brewery_start_tour', { tour: 'park' })).toMatchObject({ ok: false });
+    await page.clock.fastForward('07:00');
+    expect(await call(page, 'brewery_collect_batch', { batch })).toMatchObject({ ok: false, error: 'Too early to collect.' });
+    await page.clock.fastForward('25:00');
+    r = await call(page, 'brewery_collect_batch', { batch });
+    expect(r.ok).toBe(true);
+    expect(r.result.quality).toBeGreaterThan(80);
+    const { lot, units } = r.result;
+    expect(await call(page, 'brewery_sell_batch', { lot, units: units + 1 })).toMatchObject({ ok: false });
+    r = await call(page, 'brewery_sell_batch', { lot, units });
+    expect(r.result.earned_cents).toBeGreaterThan(500);
+    expect((await call(page, 'brewery_buy_material', { material: 'malt', lots: 100 })).error).toContain('Not enough money');
+    r = await call(page, 'brewery_buy_material', { material: 'malt', lots: 1 });
+    expect(r.result.cost_cents).toBeGreaterThan(0);
+  });
+});
+
 test.describe('quiz-ladder tools', () => {
   const seed = (page, game, extra = {}) => page.addInitScript(([g, e]) => localStorage.setItem('quiz-ladder.state.v1',
     JSON.stringify({ recent: [], ...e, game: g && { step: 0, qid: 'spider-legs', order: [1, 0, 2, 3], hidden: [], tried: [], jokers: { cut: true, swap: true, retry: true }, armed: false, used: [], phase: 'ask', result: null, ...g } })), [game, extra]);

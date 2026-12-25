@@ -1,0 +1,149 @@
+// Hobbybrauerei: the theme fits the rules (ids, icons, words in both languages, every beer can be perfect), and the
+// page: a first evening from empties to sold beer, buying what is missing, bottling early, training and moving,
+// a contest, the game after a reload, starting again, two tabs. The rules themselves: tycoon.spec.mjs.
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import { test, expect, openMenuAt, onDialog, switchLang } from './helpers.mjs';
+
+const ctx = { Math, Date }; ctx.window = ctx; vm.createContext(ctx);
+for (const f of ['assets/shared/tycoon.js', 'assets/shared/tycoon-ui.js', 'brewery/theme.js']) vm.runInContext(readFileSync(f, 'utf8'), ctx);
+const { Tycoon, TycoonUI, BreweryTheme: theme } = ctx;
+const NOW = new Date(2026, 5, 10, 8);
+const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem('brewery.game.v1')));
+
+test.describe('theme', () => {
+  test('ids exist, weights add up to at most 90, every ideal can be set on the sliders', () => {
+    const has = (list, id) => expect(list.map(x => x.id), id).toContain(id);
+    for (const x of theme.tours) for (const id in x.finds) has(theme.materials, id);
+    for (const p of theme.params) if (p.material) has(theme.materials, p.material);
+    has(theme.materials, theme.pack); has(theme.skills, theme.craft);
+    const max = theme.skills.find(x => x.id === theme.craft).max;
+    for (const p of theme.products) {
+      expect(p.level).toBeLessThanOrEqual(max);
+      expect(Object.values(p.ideal).reduce((a, x) => a + x[2], 0)).toBeLessThanOrEqual(90);
+      const ideal = Object.fromEntries(Object.entries(p.ideal).map(([id, x]) => [id, x[0]]));
+      expect({ ...Tycoon.create(theme).cleanValues(ideal) }).toEqual(ideal);
+      expect(Tycoon.taste(theme, p.id, ideal)).toBe(100);
+    }
+    for (const x of theme.extras) expect(theme.stages[x.stage]).toBeTruthy();
+  });
+  test('all words in both languages, the jury has a sentence for every value', () => {
+    for (const dict of [TycoonUI.TEXT, theme.text]) expect(Object.keys(dict.de).sort()).toEqual(Object.keys(dict.en).sort());
+    for (const p of theme.params) for (const k of ['High', 'Low']) expect(theme.text.de[`ty.wish${k}.${p.id}`]).toBeTruthy();
+    for (const l of ['materials', 'tours', 'params', 'products', 'skills', 'extras', 'stages', 'rivals', 'ranks']) for (const x of theme[l]) expect(x.name.filter(Boolean)).toHaveLength(2);
+  });
+  test('the start material is enough for the first batch, and one short round for its bottles', () => {
+    const g = Tycoon.create(theme);
+    expect(g.missing({}).cost).toBe(0);
+    expect(theme.start.materials.bottle + theme.tours[0].finds.bottle[0] + 3).toBeGreaterThanOrEqual(theme.stages[0].size);
+  });
+});
+
+test.describe('page', () => {
+  test.beforeEach(async ({ page }) => { await page.clock.install({ time: NOW }); });
+  // Change the saved game, then load the page with it
+  async function withGame(page, change) {
+    await page.goto('/brewery/');
+    await page.evaluate(src => {
+      const s = JSON.parse(localStorage.getItem('brewery.game.v1'));
+      Object.assign(s, src);
+      localStorage.setItem('brewery.game.v1', JSON.stringify(s));
+    }, change);
+    await page.reload();
+  }
+
+  test('first evening: collect empties, brew, bottle, read the tasting, sell; it survives a reload', async ({ page }) => {
+    await page.goto('/brewery/');
+    await expect(page.locator('#ty-money')).toHaveText('8,00 €');
+    await page.click('[data-open="make"]');
+    await page.click('[data-do="batch"]');
+    await expect(page.locator('#ty-kettles')).toContainText('gärt noch');
+    await expect(page.locator('#ty-start')).toContainText('Es fehlen');   // the material is used up, 8 € are not enough
+    await page.click('[data-tab="gather"]');
+    await page.click('[data-do="tour:street"]');
+    await page.clock.fastForward('30:01');
+    await expect(page.locator('#toast')).toContainText('Leerflaschen mitgebracht');
+    await page.reload();
+    await page.click('[data-tab="make"]');
+    await page.click('#ty-kettles [data-do^="collect:"]');
+    // 4 g/l hops and 16 °C for a wheat beer (ideal 1.5 and 21): both clearly off
+    await expect(page.locator('#ty-sliders .notice')).toContainText('zu bitter (deutlich)');
+    await expect(page.locator('#ty-sliders .notice')).toContainText('zu kalt vergoren, unfertig (deutlich)');
+    await page.click('[data-tab="market"]');
+    const before = (await saved(page)).money;
+    await page.click('#ty-stock [data-do^="sell:"]:last-child');
+    await expect(page.locator('#ty-stock')).toContainText('Noch kein Bier im Lager');
+    expect((await saved(page)).money).toBeGreaterThan(before);
+  });
+
+  test('recipe: sliders by keyboard, buying what is missing, then brewing with exactly that', async ({ page }) => {
+    await withGame(page, { money: 5000, materials: { bottle: 40, malt: 0, hops: 0, yeast: 0 } });
+    await page.click('[data-open="make"]');
+    await page.locator('#ty-p-temp').focus();
+    for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight');
+    await expect(page.locator('#ty-o-temp')).toHaveText('21 °C');
+    await page.clock.runFor(3000);   // the clock redraws, the slider keeps focus and value
+    await expect(page.locator('#ty-p-temp')).toBeFocused();
+    await expect(page.locator('#ty-start')).toContainText('Malz: 2,2 kg (da: 0,0 kg)');
+    await page.click('[data-do="missing"]');
+    await page.click('[data-do="batch"]');
+    expect((await saved(page)).batches[0]).toMatchObject({ p: 'wheat', v: { temp: 21, malt: 220 }, n: 20 });
+    // 6 of 10 minutes: bottling early is offered with a warning and costs half of the bottles
+    await page.clock.fastForward('06:01');
+    await expect(page.locator('#ty-kettles')).toContainText('Zu früh: etwa 10 Flaschen platzen');
+    await page.click('#ty-kettles [data-do^="collect:"]');
+    await expect(page.locator('#toast')).toContainText('geplatzt');
+  });
+
+  test('training unlocks the next beer, moving into the garage gives a second kettle', async ({ page }) => {
+    await withGame(page, { money: 30000, rep: 12 });
+    await page.click('[data-open="make"]');
+    await expect(page.locator('[data-do="kind:lager"]')).toBeDisabled();
+    await page.click('[data-tab="grow"]');
+    await page.click('[data-do="learn:craft"]');
+    await page.click('[data-do="upgrade"]');
+    await expect(page.locator('#ty-stage')).toContainText('Kessel: 2, je 40 Flaschen');
+    await page.click('[data-do="extra:cat"]');
+    await expect(page.locator('#ty-extras')).toContainText('vorhanden');
+    await page.clock.fastForward('15:01');
+    await page.click('[data-tab="make"]');
+    await page.click('[data-do="kind:lager"]');
+    await expect(page.locator('[data-do="kind:lager"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#ty-sliders')).toContainText('Mild und malzig');
+  });
+
+  test('contest: today’s beer can be entered once and shows the table', async ({ page }) => {
+    await withGame(page, { lots: [{ id: 50, p: 'wheat', v: { malt: 200, hops: 1.5, yeast: 1.2, temp: 21 }, n: 8, q: 100, adj: 0 }] });
+    await expect(page.locator('#ty-tag-contest')).toHaveText('heute');
+    await page.click('[data-open="contest"]');
+    await page.click('[data-do="enter:50"]');
+    await expect(page.locator('#ty-today .ty-rank li')).toHaveCount(5);
+    await expect(page.locator('#ty-today h3')).toContainText('Ergebnis: Platz');
+    expect((await saved(page)).lots[0].n).toBe(2);
+    await expect(page.locator('[data-do^="enter:"]')).toHaveCount(0);
+  });
+
+  test('starting again asks first; English', async ({ page }) => {
+    await withGame(page, { money: 7777 });
+    await onDialog(page, d => d.dismiss(), { once: true });
+    await openMenuAt(page, '#btnReset');
+    await page.click('#btnReset');
+    await expect(page.locator('#ty-money')).toHaveText('77,77 €');
+    await onDialog(page, d => d.accept(), { once: true });
+    await page.click('#btnReset');
+    await expect(page.locator('#ty-money')).toHaveText('8,00 €');
+    await switchLang(page, 'en');
+    await expect(page.locator('#ty-goal')).toContainText('Collect empty bottles on a round.');
+    await expect(page.locator('[data-open="make"]')).toContainText('Brew');
+  });
+
+  test('a second tab takes over the game instead of overwriting it', async ({ page, context }) => {
+    await page.goto('/brewery/');
+    const other = await context.newPage();
+    await other.goto('/brewery/');
+    await other.click('[data-open="market"]');
+    await other.click('[data-do="buy:bottle:1"]');
+    await expect(page.locator('#ty-money')).not.toHaveText('8,00 €');
+    expect((await saved(page)).materials.bottle).toBe(18);
+  });
+});
