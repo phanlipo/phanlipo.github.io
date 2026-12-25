@@ -1143,6 +1143,373 @@ Erreicht den Hof mit Müh und Not;
 In seinen Armen das Kind war tot.`,
 },
 {
+  id: 'zauberlehrling', title: 'Der Zauberlehrling', author: 'Johann Wolfgang von Goethe', life: '1749–1832', lang: 'de', cats: ['ballade', 'kinder'],
+  text: `Hat der alte Hexenmeister
+Sich doch einmal wegbegeben!
+Und nun sollen seine Geister
+Auch nach meinem Willen leben.
+Seine Wort' und Werke
+Merkt' ich, und den Brauch,
+Und mit Geistesstärke
+Tu' ich Wunder auch.
+
+Walle! walle
+Manche Strecke,
+Daß, zum Zwecke,
+Wasser fließe,
+Und mit reichem vollem Schwalle
+Zu dem Bade sich ergieße.
+
+Und nun komm, du alter Besen!
+Nimm die schlechten Lumpenhüllen;
+Bist schon lange Knecht gewesen;
+Nun erfülle meinen Willen!
+Auf zwei Beinen stehe,
+Oben sei ein Kopf,
+Eile nun und gehe
+Mit dem Wassertopf!
+
+Walle! walle
+Manche Strecke,
+Daß, zum Zwecke,
+Wasser fließe,
+Und mit reichem vollem Schwalle
+Zu dem Bade sich ergieße.
+
+Seht, er läuft zum Ufer nieder;
+Wahrlich! ist schon an dem Flusse,
+Und mit Blitzesschnelle wieder
+Ist er hier mit raschem Gusse.
+Schon zum zweitenmale!
+Wie das Becken schwillt!
+Wie sich jede Schale
+Voll mit Wasser füllt!
+
+Stehe! stehe!
+Denn wir haben
+Deiner Gaben
+Vollgemessen! –
+Ach, ich merk' es! Wehe! wehe!
+Hab' ich doch das Wort vergessen!
+
+Ach das Wort, worauf am Ende
+Er das wird, was er gewesen.
+Ach, er läuft und bringt behende!
+Wärst du doch der alte Besen!
+Immer neue Güsse
+Bringt er schnell herein,
+Ach! und hundert Flüsse
+Stürzen auf mich ein.
+
+Nein, nicht länger
+Kann ich's lassen;
+Will ihn fassen.
+Das ist Tücke!
+Ach! nun wird mir immer bänger!
+Welche Miene! welche Blicke!
+
+O, du Ausgeburt der Hölle!
+Soll das ganze Haus ersaufen?
+Seh' ich über jede Schwelle
+Doch schon Wasserströme laufen.
+Ein verruchter Besen,
+Der nicht hören will!
+Stock, der du gewesen,
+Steh doch wieder still!
+
+Willst's am Ende
+Gar nicht lassen?
+Will dich fassen,
+Will dich halten,
+Und das alte Holz behende
+Mit dem scharfen Beile spalten.
+
+Seht, da kommt er schleppend wieder!
+Wie ich mich nun auf dich werfe,
+Gleich, o Kobold, liegst du nieder;
+Krachend trifft die glatte Schärfe.
+Wahrlich! brav getroffen!
+Seht, er ist entzwei!
+Und nun kann ich hoffen,
+Und ich atme frei!
+
+Wehe! wehe!
+Beide Teile
+Stehn in Eile
+Schon als Knechte
+Völlig fertig in die Höhe!
+Helft mir, ach! ihr hohen Mächte!
+
+Und sie laufen! Naß und nässer
+Wird's im Saal und auf den Stufen.
+Welch entsetzliches Gewässer!
+Herr und Meister! hör' mich rufen! –
+Ach da kommt der Meister!
+Herr, die Not ist groß!
+Die ich rief, die Geister,
+Werd' ich nun nicht los.
+
+„In die Ecke,
+Besen! Besen!
+Seid's gewesen.
+Denn als Geister
+Ruft euch nur, zu seinem Zwecke,
+Erst hervor der alte Meister.“`,
+},
+{
+  id: 'heinzelmaennchen', title: 'Die Heinzelmännchen zu Köln', author: 'August Kopisch', life: '1799–1853', lang: 'de', cats: ['ballade', 'lustig', 'kinder'],
+  text: `Wie war zu Köln es doch vordem,
+Mit Heinzelmännchen so bequem!
+Denn, war man faul: … man legte sich
+Hin auf die Bank und pflegte sich:
+Da kamen bei Nacht,
+Ehe man's gedacht,
+Die Männlein und schwärmten
+Und klappten und lärmten
+Und rupften
+Und zupften
+Und hüpften und trabten
+Und putzten und schabten …
+Und eh ein Faulpelz noch erwacht, …
+War all sein Tagewerk … bereits gemacht!
+
+Die Zimmerleute streckten sich
+Hin auf die Spän' und reckten sich;
+Indessen kam die Geisterschar
+Und sah was da zu zimmern war:
+Nahm Meißel und Beil
+Und die Säg' in Eil:
+Sie sägten und stachen
+Und hieben und brachen,
+Berappten
+Und kappten,
+Visierten wie Falken
+Und setzten die Balken …
+Eh sich's der Zimmermann versah …
+Klapp, stand das ganze Haus … schon fertig da!
+
+Beim Bäckermeister war nicht Not,
+Die Heinzelmännchen backten Brot.
+Die faulen Burschen legten sich,
+Die Heinzelmännchen regten sich –
+Und ächzten daher
+Mit den Säcken schwer!
+Und kneteten tüchtig
+Und wogen es richtig
+Und hoben
+Und schoben
+Und fegten und backten
+Und klopften und hackten.
+Die Burschen schnarchten noch im Chor:
+Da rückte schon das Brot, … das neue, vor!
+
+Beim Fleischer ging es just so zu:
+Gesell und Bursche lag in Ruh.
+Indessen kamen die Männlein her
+Und hackten das Schwein die Kreuz und Quer.
+Das ging so geschwind,
+Wie die Mühl' im Wind:
+Die klappten mit Beilen,
+Die schnitzten an Speilen,
+Die spülten,
+Die wühlten
+Und mengten und mischten
+Und stopften und wischten.
+Tat der Gesell die Augen auf:
+Wapp! hing die Wurst da schon im Ausverkauf!
+
+Beim Schenken war es so: es trank
+Der Küfer bis er niedersank,
+Am hohlen Fasse schlief er ein,
+Die Männlein sorgten um den Wein
+Und schwefelten fein
+Alle Fässer ein.
+Und rollten und hoben
+Mit Winden und Kloben,
+Und schwenkten
+Und senkten
+Und gossen und panschten
+Und mengten und manschten.
+Und eh der Küfer noch erwacht:
+War schon der Wein geschönt und fein gemacht!
+
+Einst hatt' ein Schneider große Pein:
+Der Staatsrock sollte fertig sein;
+Warf hin das Zeug und legte sich
+Hin auf das Ohr und pflegte sich.
+Da schlüpften sie frisch
+In den Schneidertisch;
+Und schnitten und rückten
+Und nähten und stickten,
+Und faßten
+Und paßten
+Und strichen und guckten
+Und zupften und ruckten,
+Und eh mein Schneiderlein erwacht:
+War Bürgermeisters Rock bereits gemacht!
+
+Neugierig war des Schneiders Weib,
+Und macht sich diesen Zeitvertreib:
+Streut Erbsen hin die andre Nacht,
+Die Heinzelmännchen kommen sacht;
+Eins fähret nun aus,
+Schlägt hin im Haus,
+Die gleiten von Stufen
+Und plumpen in Kufen,
+Die fallen
+Mit Schallen,
+Die lärmen und schreien
+Und vermaledeien!
+Sie springt hinunter auf den Schall
+Mit Licht: husch, husch, husch, husch! – verschwinden all!
+
+O weh, nun sind sie alle fort
+Und keines ist mehr hier am Ort!
+Man kann nicht mehr wie sonsten ruh'n,
+Man muß nun Alles selber tun!
+Ein Jeder muß fein
+Selbst fleißig sein,
+Und kratzen und schaben
+Und rennen und traben
+Und schniegeln
+Und biegeln
+Und klopfen und hacken
+Und kochen und backen.
+Ach, daß es noch wie damals wär!
+Doch kommt die schöne Zeit nicht wieder her!`,
+},
+{
+  id: 'knabe-im-moor', title: 'Der Knabe im Moor', author: 'Annette von Droste-Hülshoff', life: '1797–1848', lang: 'de', cats: ['ballade', 'natur'],
+  text: `O, schaurig ist's, übers Moor zu gehn,
+Wenn es wimmelt vom Heiderauche,
+Sich wie Phantome die Dünste drehn
+Und die Ranke häkelt am Strauche,
+Unter jedem Tritte ein Quellchen springt,
+Wenn aus der Spalte es zischt und singt –
+O, schaurig ist's, übers Moor zu gehn,
+Wenn das Röhricht knistert im Hauche!
+
+Fest hält die Fibel das zitternde Kind
+Und rennt, als ob man es jage;
+Hohl über die Fläche sauset der Wind –
+Was raschelt drüben am Hage?
+Das ist der gespenstige Gräberknecht,
+Der dem Meister die besten Torfe verzecht;
+Hu, hu, es bricht wie ein irres Rind!
+Hinducket das Knäblein zage.
+
+Vom Ufer starret Gestumpf hervor,
+Unheimlich nicket die Föhre,
+Der Knabe rennt, gespannt das Ohr,
+Durch Riesenhalme wie Speere;
+Und wie es rieselt und knittert darin!
+Das ist die unselige Spinnerin,
+Das ist die gebannte Spinnlenor',
+Die den Haspel dreht im Geröhre!
+
+Voran, voran, nur immer im Lauf,
+Voran, als woll' es ihn holen;
+Vor seinem Fuße brodelt es auf,
+Es pfeift ihm unter den Sohlen
+Wie eine gespenstige Melodei;
+Das ist der Geigenmann ungetreu,
+Das ist der diebische Fiedler Knauf,
+Der den Hochzeitheller gestohlen!
+
+Da birst das Moor, ein Seufzer geht
+Hervor aus der klaffenden Höhle;
+Weh, weh, da ruft die verdammte Margret:
+„Ho, ho, meine arme Seele!“
+Der Knabe springt wie ein wundes Reh,
+Wär' nicht Schutzengel in seiner Näh',
+Seine bleichenden Knöchelchen fände spät
+Ein Gräber im Moorgeschwehle.
+
+Da mählich gründet der Boden sich,
+Und drüben, neben der Weide,
+Die Lampe flimmert so heimatlich,
+Der Knabe steht an der Scheide.
+Tief atmet er auf, zum Moor zurück
+Noch immer wirft er den scheuen Blick:
+Ja, im Geröhre war's fürchterlich,
+O, schaurig war's in der Heide!`,
+},
+{
+  id: 'john-maynard', title: 'John Maynard', author: 'Theodor Fontane', life: '1819–1898', lang: 'de', cats: ['ballade'],
+  text: `John Maynard!
+
+„Wer ist John Maynard?“
+
+„John Maynard war unser Steuermann,
+Aushielt er bis er das Ufer gewann,
+Er hat uns gerettet, er trägt die Kron',
+Er starb für uns, unsre Liebe sein Lohn.
+John Maynard.“
+
+Die „Schwalbe“ fliegt über den Erie-See,
+Gischt schäumt um den Bug wie Flocken von Schnee,
+Von Detroit fliegt sie nach Buffalo –
+Die Herzen aber sind frei und froh,
+Und die Passagiere, mit Kindern und Frau'n
+Im Dämmerlicht schon das Ufer schau'n
+Und plaudernd an John Maynard heran
+Tritt alles: „Wie weit noch, Steuermann?“
+Der schaut nach vorn und schaut in die Rund':
+„Noch dreißig Minuten … Halbe Stund'.“
+
+Alle Herzen sind froh, alle Herzen sind frei –
+Da klingt's aus dem Schiffsraum her wie Schrei,
+„Feuer“ war es, was da klang,
+Ein Qualm aus Kajütt' und Luke drang,
+Ein Qualm, dann Flammen lichterloh,
+Und noch zwanzig Minuten bis Buffalo.
+
+Und die Passagiere, buntgemengt,
+Am Bugspriet stehn sie zusammengedrängt,
+Am Bugspriet vorn ist noch Luft und Licht,
+Am Steuer aber lagert sich's dicht,
+Und ein Jammern wird laut: „Wo sind wir? wo?“
+Und noch fünfzehn Minuten bis Buffalo.
+
+Der Zugwind wächst, doch die Qualmwolke steht,
+Der Kapitän nach dem Steuer späht,
+Er sieht nicht mehr seinen Steuermann,
+Aber durchs Sprachrohr fragt er an:
+„Noch da, John Maynard?“
+„Ja, Herr. Ich bin.“
+„Auf den Strand. In die Brandung.“
+„Ich halte drauf hin.“
+Und das Schiffsvolk jubelt: „Halt aus. Halloh.“
+Und noch zehn Minuten bis Buffalo.
+
+„Noch da, John Maynard?“ Und Antwort schallt's
+Mit ersterbender Stimme: „Ja, Herr, ich halt's.“
+Und in die Brandung, was Klippe was Stein,
+Jagt er die „Schwalbe“ mitten hinein,
+Soll Rettung kommen, so kommt sie nur so.
+Rettung: der Strand von Buffalo.
+
+Das Schiff geborsten. Das Feuer verschweelt.
+Gerettet alle. Nur Einer fehlt!
+
+Alle Glocken gehn; ihre Töne schwell'n
+Himmelan aus Kirchen und Kapell'n,
+Ein Klingen und Läuten, sonst schweigt die Stadt,
+Ein Dienst nur, den sie heute hat:
+Zehntausend folgen oder mehr
+Und kein Aug' im Zuge, das tränenleer.
+
+Sie lassen den Sarg in Blumen hinab,
+Mit Blumen schließen sie das Grab,
+Und mit goldner Schrift in den Marmorstein
+Schreibt die Stadt ihren Dankspruch ein:
+„Hier ruht John Maynard. In Qualm und Brand,
+Hielt er das Steuer fest in der Hand,
+Er hat uns gerettet, er trägt die Kron',
+Er starb für uns, unsre Liebe sein Lohn.
+John Maynard.“`,
+},
+{
   id: 'loreley', title: 'Die Loreley', author: 'Heinrich Heine', life: '1797–1856', lang: 'de', cats: ['ballade'],
   text: `Ich weiß nicht, was soll es bedeuten,
 Daß ich so traurig bin;
@@ -1999,6 +2366,43 @@ Der Architekt jedoch entfloh
 nach Afri- od- Ameriko.`,
 },
 {
+  id: 'nasobem', title: 'Das Nasobēm', author: 'Christian Morgenstern', life: '1871–1914', lang: 'de', cats: ['lustig', 'tiere', 'kinder'],
+  text: `Auf seinen Nasen schreitet
+einher das Nasobēm,
+von seinem Kind begleitet.
+Es steht noch nicht im Brehm.
+
+Es steht noch nicht im Meyer.
+Und auch im Brockhaus nicht.
+Es trat aus meiner Leyer
+zum ersten Mal ans Licht.
+
+Auf seinen Nasen schreitet
+(wie schon gesagt) seitdem,
+von seinem Kind begleitet,
+einher das Nasobēm.`,
+},
+{
+  id: 'lalula', title: 'Das große Lalulā', author: 'Christian Morgenstern', life: '1871–1914', lang: 'de', cats: ['lustig'],
+  text: `Kroklokwafzi? Sem̄emem̄i!
+Seiokrontro – prafriplo:
+Bifzi, bafzi; hulalem̄i:
+quasti basti bo …
+Lalu lalu lalu lalu la!
+
+Hontraruru miromente
+zasku zes rü rü?
+Entepente, leiolente
+klekwapufzi lü?
+Lalu lalu lalu lalu la!
+
+Simarar kos malzipempu
+silzuzankunkrei (;)!
+Marjomar dos: Quempu Lempu
+Siri Suri Sei []!
+Lalu lalu lalu lalu la!`,
+},
+{
   id: 'ameisen', title: 'Die Ameisen', author: 'Joachim Ringelnatz', life: '1883–1934', lang: 'de', cats: ['lustig', 'tiere', 'kinder'],
   text: `In Hamburg lebten zwei Ameisen,
 Die wollten nach Australien reisen.
@@ -2006,6 +2410,15 @@ Bei Altona auf der Chaussee
 Da taten ihnen die Beine weh,
 Und da verzichteten sie weise
 Dann auf den letzten Teil der Reise.`,
+},
+{
+  id: 'bumerang', title: 'Bumerang', author: 'Joachim Ringelnatz', life: '1883–1934', lang: 'de', cats: ['lustig', 'kinder'],
+  text: `War einmal ein Bumerang;
+War ein Weniges zu lang.
+Bumerang flog ein Stück,
+Aber kam nicht mehr zurück.
+Publikum – noch stundenlang –
+Wartete auf Bumerang.`,
 },
 {
   id: 'struwwelpeter', title: 'Der Struwwelpeter', author: 'Heinrich Hoffmann', life: '1809–1894', lang: 'de', cats: ['kinder', 'lustig'],
@@ -2131,6 +2544,43 @@ They danced by the light of the moon,
 The moon,
 The moon,
 They danced by the light of the moon.`,
+},
+{
+  id: 'jabberwocky', title: 'Jabberwocky', author: 'Lewis Carroll', life: '1832–1898', lang: 'en', cats: ['lustig', 'kinder'],
+  text: `’Twas brillig, and the slithy toves
+Did gyre and gimble in the wabe;
+All mimsy were the borogoves,
+And the mome raths outgrabe.
+
+“Beware the Jabberwock, my son!
+The jaws that bite, the claws that catch!
+Beware the Jubjub bird, and shun
+The frumious Bandersnatch!”
+
+He took his vorpal sword in hand:
+Long time the manxome foe he sought—
+So rested he by the Tumtum tree,
+And stood awhile in thought.
+
+And as in uffish thought he stood,
+The Jabberwock, with eyes of flame,
+Came whiffling through the tulgey wood,
+And burbled as it came!
+
+One, two! One, two! And through and through
+The vorpal blade went snicker-snack!
+He left it dead, and with its head
+He went galumphing back.
+
+“And hast thou slain the Jabberwock?
+Come to my arms, my beamish boy!
+O frabjous day! Callooh! Callay!”
+He chortled in his joy.
+
+’Twas brillig, and the slithy toves
+Did gyre and gimble in the wabe;
+All mimsy were the borogoves,
+And the mome raths outgrabe.`,
 },
 {
   id: 'the-star', title: 'The Star', author: 'Jane Taylor', life: '1783–1824', lang: 'en', cats: ['abend', 'kinder'],
