@@ -860,11 +860,11 @@ test('table of contents: bookmarks of the PDF in the menu, a tap goes to the pag
     ],
   });
   await openPdf(page, { name: 'buch.pdf', mimeType: 'application/pdf', buffer: pdf }, 5);
-  await openMenuAt(page, '#tocPage');
-  await expect(page.locator('#tocPage')).toBeVisible();
-  await page.locator('#tocPage > summary').click();
+  // The entries come a moment after the pages; only then openMenuAt can open their page
   const rows = page.locator('#tocList button');
   await expect(rows).toHaveCount(4);
+  await openMenuAt(page, '#tocPage');
+  await expect(rows.first()).toBeVisible();
   await expect(rows.locator('.toc-title')).toHaveText(['Kapitel 1', 'Teil 1.1', 'Kapitel 2', 'Anhang (A)']);
   await expect(rows.locator('.toc-page')).toHaveText(['S. 2', 'S. 3', 'S. 4', 'S. 5']);
   // the sub entry is indented
