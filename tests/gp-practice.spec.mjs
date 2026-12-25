@@ -31,6 +31,18 @@ test('theme: ids exist, every ideal can be set, needs can be met, words in both 
   expect(Tycoon.create(theme).missing({})).toMatchObject({ cost: 0, short: {} });
 });
 
+// tests/fixtures/tycoon/gp-practice.json was saved by the game as first published, before staff worked by itself
+test('a game saved before staff worked by itself goes on: the assistant now finishes surgeries', () => {
+  const old = JSON.parse(readFileSync('tests/fixtures/tycoon/gp-practice.json', 'utf8')), clock = { now: old.seen };
+  const g = Tycoon.create(theme, { state: old, now: () => clock.now });
+  const now = JSON.parse(JSON.stringify(g.state));
+  for (const k in old) if (k !== 'staff') expect(now[k], k).toEqual(old[k]);
+  expect(now.staff).toEqual({ ...old.staff, billing: 0, manager: 0 });
+  clock.now += 10 * 60000; g.sync();
+  expect(g.state.stats.batches).toBe(old.stats.batches + 1);
+  expect(theme.goals.slice(-3).map(x => x.stat)).toEqual(['stage', 'group:site', 'hired:billing']);
+});
+
 test.describe('page', () => {
   test.beforeEach(async ({ page }) => {
     await page.clock.install({ time: new Date(2026, 5, 10, 8) });

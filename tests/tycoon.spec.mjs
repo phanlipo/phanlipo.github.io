@@ -309,6 +309,146 @@ test.describe('staff, funding and automation', () => {
   });
 });
 
+// Staff that works by itself (does), online and while the app is closed
+test.describe('staff that works by itself', () => {
+  const crew = {
+    ...theme,
+    staff: [['packer', 'collect'], ['maker', 'start'], ['buyer', 'buy'], ['seller', 'sell']].map(([id, task]) => ({ id, name: [id, id], cost: 0, minutes: 1, wage: 0, max: 1, does: [task], effects: {} })),
+    goals: [],
+  };
+  function open(staff, change = {}, state = null) {
+    const clock = { now: state ? state.seen : new Date(2026, 5, 10, 8).getTime() };
+    const g = T.create(crew, { seed: 1, state, now: () => clock.now }), s = g.state;
+    Object.assign(s, change);
+    for (const id of staff) s.staff[id] = 1;
+    g.takeNews();
+    return { g, s, clock, wait: min => { clock.now += min * MIN; g.sync(); } };
+  }
+  const best = { chair: { v: GOOD, q: 100 } };
+  const contestsOff = s => { for (const c of s.contests) c.done = { place: 1, money: 0, table: [{ me: true, id: null, score: 1 }] }; };
+
+  test('nobody works without staff, a best recipe or a head who is not on a break', () => {
+    const a = open([], { best, materials: { wood: 500, box: 500 } });
+    a.wait(600);
+    expect(a.s.batches).toHaveLength(0);
+    const b = open(['maker'], { materials: { wood: 500, box: 500 } });
+    b.wait(600);
+    expect(b.s.batches).toHaveLength(0);
+    const c = open(['maker'], { best, materials: { wood: 500, box: 500 } });
+    expect(c.g.pause('maker')).toMatchObject({ ok: true, paused: true });
+    c.wait(600);
+    expect(c.s.batches).toHaveLength(0);
+    c.g.pause('maker'); c.wait(1);
+    expect(c.s.batches).toHaveLength(1);
+    expect(c.s.batches[0].v).toEqual(GOOD);
+    expect(c.g.pause('packer')).toMatchObject({ ok: false });   // not hired
+  });
+
+  test('away: batch after batch, each on time, until the stock is full or the material is gone', () => {
+    const { g, s, wait } = open(['packer', 'maker'], { best, materials: { wood: 60, box: 500 }, extras: ['dog'] });
+    wait(0);   // first batch starts at 0
+    wait(250);
+    // 100 minutes each: collected at 100 and 200, the third runs since 200; market 10, so 2 × 10 in stock are the limit
+    expect(s.stats.batches).toBe(2);
+    expect(s.materials.wood).toBe(60 - 2 * 20);
+    expect(s.batches).toHaveLength(0);
+    expect(g.stockFull()).toBe(true);
+    expect(g.takeNews().map(e => [e.k, e.v.started, e.v.made])).toEqual([['worked', 1, 20]]);
+    expect(g.takeWorked()).toBe(true);
+    expect(g.takeWorked()).toBe(false);
+    // stock sold by hand: goes on at once, with the last material
+    s.lots.length = 0; wait(1);
+    expect(s.batches).toHaveLength(1);
+    s.lots.length = 0; wait(100); s.lots.length = 0; wait(100);
+    expect(s.materials.wood).toBe(0);
+    expect(s.batches).toHaveLength(0);
+  });
+
+  test('works 48 hours at a stretch, then waits for the player', () => {
+    const { s, wait } = open(['packer', 'maker'], { best, materials: { wood: 9000, box: 9000 }, stage: 1 });
+    s.sat = {};
+    const { g } = open([]);
+    expect(g.canDo('start')).toBe(false);
+    wait(0);
+    s.batches.forEach(b => { b.end = b.at + 49 * 60 * MIN; });   // ready only after the staff has stopped
+    wait(72 * 60);
+    expect(s.stats.batches).toBe(0);
+    wait(0);
+    expect(s.stats.batches).toBe(2);   // … and is collected as soon as somebody looks in
+  });
+
+  test('buys only what the next batch needs and never touches the reserve', () => {
+    // 20 kg wood a batch = 2 lots
+    const { g, s, wait } = open(['buyer'], { best, money: 5000, materials: { wood: 0, box: 0 } });
+    const cost = 2 * g.materialPrice('wood');
+    g.setPlan({ reserve: 5000 - cost + 1 });
+    wait(1);
+    expect(s.money).toBe(5000);
+    g.setPlan({ reserve: 5000 - cost });
+    wait(1);
+    expect(s.money).toBe(5000 - cost);
+    expect(s.materials.wood).toBe(20);
+    wait(60);
+    expect(s.materials.wood).toBe(20);   // no hoarding
+    // boxes only when a finished batch waits for them, and somebody packs
+    g.setPlan({ reserve: 0 });
+    s.staff.packer = 1;
+    g.startBatch('chair', GOOD); wait(100);
+    expect(s.stats.batches).toBe(1);
+    expect(s.materials.box).toBe(0);
+  });
+
+  test('sells the best first for 90 %, up to half the market, and keeps units for contests', () => {
+    const { g, s, wait } = open(['seller'], { stage: 1 });
+    contestsOff(s);
+    s.lots.push({ id: 90, p: 'chair', v: GOOD, n: 15, q: 60, adj: 0 }, { id: 91, p: 'chair', v: GOOD, n: 15, q: 100, adj: 0 });
+    s.money = 0; s.sat = {};
+    const full = g.quote(s.lots[1], 15);
+    s.sat = { chair: 15 };
+    const rest = g.quote(s.lots[0], 10);
+    s.sat = {};
+    wait(0);
+    expect(s.lots.map(l => [l.id, l.n])).toEqual([[90, 5]]);
+    expect(s.money).toBe(Math.round(full * 0.9) + Math.round(rest * 0.9));
+    expect(s.stats.sold).toBe(25);   // market 50
+    // a contest today wants chairs: two of the best lot stay
+    const b = open(['seller'], { stage: 1 });
+    contestsOff(b.s);
+    Object.assign(b.s.contests[0], { p: 'chair', done: null });
+    b.s.lots.push({ id: 90, p: 'chair', v: GOOD, n: 8, q: 60, adj: 0 }, { id: 91, p: 'chair', v: GOOD, n: 8, q: 100, adj: 0 });
+    b.wait(0);
+    expect(b.s.lots.map(l => [l.id, l.n])).toEqual([[91, 2]]);
+  });
+
+  test('makes the planned product, otherwise what pays best; the player’s last try stays readable', () => {
+    const both = { chair: { v: GOOD, q: 100 }, table: { v: { sand: 30, wax: 20 }, q: 100 } };
+    const { g, s, wait } = open(['maker', 'packer'], { best: both, stage: 1, materials: { wood: 900, box: 900 } });
+    s.skills.join = 1;
+    s.last = { chair: { v: { sand: 1, wax: 1 }, q: 5 } };
+    expect(g.planned().id).toBe('table');   // 3000 against 1000 each
+    g.setPlan({ product: 'chair' });
+    expect(g.setPlan({ product: 'sofa' })).toMatchObject({ ok: false });
+    wait(1);
+    expect(s.batches.map(b => b.p)).toEqual(['chair', 'chair']);
+    wait(100);
+    expect(s.stats.batches).toBe(2);
+    expect(s.last.chair.q).toBe(5);
+    expect(s.best.chair.v).toEqual(GOOD);
+    // all of it survives a reload
+    g.pause('maker');
+    expect(plain(open([], {}, plain(s)).s)).toEqual(plain(s));
+  });
+
+  test('news: one line an hour, no matter how much is done', () => {
+    const { g, s, wait } = open(['packer', 'maker', 'seller', 'buyer'], { best, money: 100000, stage: 1 });
+    const before = s.log.length;
+    for (let i = 0; i < 55; i++) wait(1);
+    expect(s.log.filter(e => e.k === 'worked')).toHaveLength(1);
+    expect(s.log.length).toBeLessThanOrEqual(before + 1);
+    expect(g.takeNews()).toHaveLength(0);   // nothing to announce while the player watches
+  });
+});
+
 test('the screens work with any theme: names, areas and a whole round of play', async ({ page }) => {
   await page.route('**/brewery/theme.js', r => r.fulfill({ contentType: 'text/javascript', body: MARKET }));
   await page.clock.install({ time: new Date(2026, 5, 10, 8) });

@@ -6,7 +6,7 @@ Aufbauspiel mit echten Wartezeiten: Leergut sammeln, brauen, verkaufen, ausbauen
 index.html                    Kopf, Hilfe, Menü; startet TycoonUI mit dem Thema
 theme.js                      window.BreweryTheme: alles rund ums Bier (Waren, Rezept, Sorten, Zahlen, Texte, Bild)
 ../assets/shared/tycoon.js    window.Tycoon: Regeln ohne DOM und ohne Thema (Zeit, Qualität, Markt, Ausbau, Wettbewerb)
-../assets/shared/tycoon-ui.js window.TycoonUI: Übersicht und fünf Bereiche, Speichern, WebMCP – für jedes Thema
+../assets/shared/tycoon-ui.js window.TycoonUI: Übersicht und fünf Bereiche (mit Personal sechs), Speichern, WebMCP – für jedes Thema
 ```
 
 ## Neues Spiel mit anderem Thema
@@ -23,8 +23,10 @@ Anzahl von Waren, Runden, Rezeptwerten, Sorten, Weiterbildungen, Stufen, Konkurr
 - **Qualität:** 100 minus Abweichung vom Ideal je Rezeptwert (in Toleranzen, `taste`), minus etwas Pech, plus Weiterbildung und Reife (höchstens 5). Die Verkostung nennt Abweichungen ab 0,6 Toleranzen, ab 2 „deutlich“.
 - **Markt:** Preise hängen vom Tag und Spielstand ab (`hash`), Neuladen ändert nichts. Jede verkaufte Einheit drückt den Preis; Halbwertszeit 2 Stunden. Auf gesättigtem Markt gibt es auch weniger Ruf.
 - **Zufall** steht im Spielstand (`rng`), Neuladen würfelt nicht neu.
+- **Personal, das selbst arbeitet** (`does`): abschließen, ansetzen, einkaufen, verkaufen. Die Zeit seit dem letzten Öffnen spielt `sync` Ereignis für Ereignis nach, höchstens 48 Stunden. Es braut nur, was der Spieler schon gebraut hat, mit dessen bestem Rezept, verkauft zu 90 % bis zum halben Markt und lässt Flaschen für bekannte Wettbewerbe liegen. In den Neuigkeiten steht eine Zeile je Stunde.
+- **Alte Spielstände:** neue Felder ergänzt `fresh`, Ziele zählen nach Position – neue nur ans Ende. Echte alte Stände liegen in `tests/fixtures/tycoon/`.
 - **Wettbewerb:** einer am Tag, drei Tage bekannt; die Jury wünscht einen Wert um zwei Toleranzen verschoben und wertet ihn doppelt.
 
 Gespeichert: `brewery.game.v1` (Spielstand) und `brewery.view.v1` (offener Bereich, eingestellte Rezepte). Kennungen in `theme.js` (`wheat`, `craft` …) stehen im Spielstand und dürfen nicht umbenannt werden; Unbekanntes lässt `restore` weg.
 
-Tempo mit einem einfachen Bot nachgeprüft: Bei stündlichem Spielen ist die Garage nach gut 2 Tagen, das Brauhaus nach 5–6 Tagen erreicht, bei drei Besuchen am Tag nach etwa 5 bzw. 15 Tagen.
+Tempo mit einem einfachen Bot nachgeprüft: Bei stündlichem Spielen ist die Garage nach gut 2 Tagen, das Brauhaus nach 5–6 Tagen erreicht, bei drei Besuchen am Tag nach etwa 5 bzw. 15 Tagen. Mit Personal bleibt das Tempo fast gleich; es spart vor allem Klicks.
