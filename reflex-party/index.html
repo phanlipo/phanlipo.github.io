@@ -38,7 +38,7 @@
   --ink-red:#ff7b7b;--ink-blue:#8db0ff;--ink-green:#5ee08f;--ink-purple:#d6a4ff;
   --lamp-off:#111111;--pip:#111111;--die:#f2f2f2;--good:#4cc27e;--bad:#ff6b6b}}
 
-main{display:flex;flex-direction:column;padding:8px;gap:8px;max-width:900px;margin-inline:auto}
+main{display:flex;flex-direction:column;padding:max(8px,var(--edge-t)) max(8px,var(--edge-r)) max(8px,var(--edge-b)) max(8px,var(--edge-l));gap:8px;max-width:900px;margin-inline:auto}
 .setup{display:grid;gap:12px;align-content:start}
 .setup h2{margin:0}
 .setup h3{font-size:16px;margin:4px 0 -4px}
@@ -126,6 +126,8 @@ body.stage.playing>header{display:none}
 .best{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 .best th,.best td{text-align:start;padding:6px 4px;border-bottom:1px solid var(--border)}
 .best .num{text-align:end}
+/* Nothing below the content keeps the distance to the display corners, so <main> does (base.css sets it only for the safe area) */
+body.stage>main{padding-block-end:var(--edge-b)}
 </style>
 </head>
 <body class="stage" data-fullscreen-button>
@@ -367,7 +369,7 @@ body.stage.playing>header{display:none}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 75e1dae446c2</p>
+  <p class="footer-version">Version d9e09f055d32</p>
   <!-- footer:end -->
 </footer>
 

@@ -32,7 +32,7 @@
 <style>
 :root{--accent:#c2410c;--accent-text:#ffffff}
 @media (prefers-color-scheme: dark){:root{--accent:#fb923c;--accent-text:#11161d}}
-main{display:flex;flex-direction:column;gap:10px;padding:10px;max-width:1100px;margin-inline:auto}
+main{display:flex;flex-direction:column;gap:10px;padding:10px max(10px,var(--edge-r)) max(10px,var(--edge-b)) max(10px,var(--edge-l));max-width:1100px;margin-inline:auto}
 .dash{flex:1;min-height:0;display:grid;grid-template-rows:auto 1fr;gap:10px}
 .speed{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 12px;
   background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);min-width:0}
@@ -72,6 +72,8 @@ main{display:flex;flex-direction:column;gap:10px;padding:10px;max-width:1100px;m
 .list-rows .name{display:block}
 .hint{margin:8px 0 0;color:var(--muted);font-size:14px}
 .ride-tools{margin-block-start:12px}
+/* Nothing below the content keeps the distance to the display corners, so <main> does (base.css sets it only for the safe area) */
+body.stage>main{padding-block-end:var(--edge-b)}
 </style>
 </head>
 <body class="stage" data-fullscreen-button>
@@ -241,7 +243,7 @@ main{display:flex;flex-direction:column;gap:10px;padding:10px;max-width:1100px;m
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 2ae33cb10fbb</p>
+  <p class="footer-version">Version 4c2f41d466e2</p>
   <!-- footer:end -->
 </footer>
 

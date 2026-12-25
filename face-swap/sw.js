@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "face-swap";
-const VERSION = '6e4d16e76a54';
+const VERSION = '1f73c7edd3a3';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",

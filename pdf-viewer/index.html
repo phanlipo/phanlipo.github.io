@@ -37,7 +37,7 @@
 body.stage>header{position:fixed;inset-inline:0;inset-block-start:0;z-index:5;transition:transform .2s ease,opacity .2s ease}
 #docName{font-size:16px}
 body.stage>main{padding:0;overflow:auto;touch-action:pan-x pan-y;background:var(--surface-2);
-  padding-block:calc(60px + env(safe-area-inset-top)) calc(76px + env(safe-area-inset-bottom))}
+  padding-block:calc(60px + var(--edge-t)) calc(76px + var(--edge-b))}
 body.stage.empty>main{display:flex;flex-direction:column;justify-content:center}
 #pages{display:flex;flex-direction:column;gap:8px;padding:8px;transform-origin:0 0}
 /* Two pages side by side (wide screens in landscape, UI-KONZEPT.md 4c): pairs 1–2, 3–4 … */
@@ -77,17 +77,17 @@ body.night .page{filter:invert(1) hue-rotate(180deg)}
 #emptyMsg{min-height:1.4em;margin:0}
 #emptyMsg.err{color:var(--err)}
 #bar{position:fixed;inset-inline:0;inset-block-end:0;z-index:5;display:flex;align-items:center;gap:10px;background:var(--surface);
-  border-block-start:1px solid var(--border);padding-block:6px max(6px,env(safe-area-inset-bottom));
-  padding-inline:max(14px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right));transition:transform .2s ease,opacity .2s ease}
+  border-block-start:1px solid var(--border);padding-block:6px max(6px,var(--edge-b));
+  padding-inline:max(14px,var(--edge-l)) max(8px,var(--edge-r));transition:transform .2s ease,opacity .2s ease}
 #bar input[type=range]{flex:1;min-width:0}
 #pageLabel{flex:none;min-width:5.5em;text-align:center;font-variant-numeric:tabular-nums}
 /* Full screen (no navigation bar): keep the slider out of the edge where a swipe brings back the system bars */
-body.edge-gap #bar{padding-block-end:max(28px,env(safe-area-inset-bottom))}
-body.edge-gap.stage>main{padding-block-end:calc(98px + env(safe-area-inset-bottom))}
+body.edge-gap #bar{padding-block-end:max(28px,var(--edge-b))}
+body.edge-gap.stage>main{padding-block-end:calc(98px + var(--edge-b))}
 body.bars-hidden>header{transform:translateY(-110%);opacity:0;pointer-events:none}
 body.bars-hidden #bar{transform:translateY(110%);opacity:0;pointer-events:none}
 /* Page number while scrolling with hidden bars */
-#badge{position:fixed;inset-block-end:calc(16px + env(safe-area-inset-bottom));inset-inline-start:50%;transform:translateX(-50%);z-index:4;
+#badge{position:fixed;inset-block-end:calc(16px + var(--edge-b));inset-inline-start:50%;transform:translateX(-50%);z-index:4;
   background:var(--text);color:var(--bg);border-radius:999px;padding:4px 12px;font-size:14px;font-variant-numeric:tabular-nums;
   opacity:0;transition:opacity .3s;pointer-events:none}
 #badge.on{opacity:.85}
@@ -105,13 +105,13 @@ body.bars-hidden #bar{transform:translateY(110%);opacity:0;pointer-events:none}
 .hlLayer div{position:absolute;background:rgba(255,196,0,.45);border-radius:2px}
 .hlLayer div.cur{background:rgba(255,110,0,.55);box-shadow:0 0 0 2px #d14900}
 /* Text recognition: progress above the bottom bar, stays while the bars hide */
-#ocrStatus{position:fixed;inset-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right));inset-block-end:calc(84px + env(safe-area-inset-bottom));
+#ocrStatus{position:fixed;inset-inline:max(8px,var(--edge-l)) max(8px,var(--edge-r));inset-block-end:calc(84px + var(--edge-b));
   z-index:6;margin-inline:auto;max-width:480px;display:flex;align-items:center;gap:8px;padding:4px 4px 4px 14px;
   background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.25)}
 #ocrStatus[hidden]{display:none}
 #ocrStatus progress{flex:1;min-width:40px}
 #ocrText{flex:2;min-width:0;font-size:14px;font-variant-numeric:tabular-nums}
-body.edge-gap #ocrStatus{inset-block-end:calc(106px + env(safe-area-inset-bottom))}
+body.edge-gap #ocrStatus{inset-block-end:calc(106px + var(--edge-b))}
 /* Table of contents (bookmarks of the PDF) */
 /* Settings: language of the text recognition in one line (the settings page has to fit on a phone screen) */
 .ocr-lang{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin-block:4px}
@@ -133,10 +133,10 @@ body.night.cropping .page.crop-page{filter:none}   /* the picture comes without 
 .crop-h[data-h="nw"]{left:0;top:0;cursor:nwse-resize}.crop-h[data-h="ne"]{right:0;top:0;cursor:nesw-resize}
 .crop-h[data-h="sw"]{left:0;bottom:0;cursor:nesw-resize}.crop-h[data-h="se"]{right:0;bottom:0;cursor:nwse-resize}
 #cropHint{position:fixed;inset-inline:0;inset-block-start:0;z-index:6;margin:0;background:var(--surface);border-block-end:1px solid var(--border);
-  padding-block:calc(10px + env(safe-area-inset-top)) 10px;padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right));text-align:center;font-size:15px}
+  padding-block:calc(10px + var(--edge-t)) 10px;padding-inline:max(16px,var(--edge-l)) max(16px,var(--edge-r));text-align:center;font-size:15px}
 #cropBar{position:fixed;inset-inline:0;inset-block-end:0;z-index:6;background:var(--surface);border-block-start:1px solid var(--border);
-  padding-block:4px max(4px,env(safe-area-inset-bottom));padding-inline:max(8px,env(safe-area-inset-left)) max(8px,env(safe-area-inset-right))}
-body.edge-gap #cropBar{padding-block-end:max(28px,env(safe-area-inset-bottom))}
+  padding-block:4px max(4px,var(--edge-b));padding-inline:max(8px,var(--edge-l)) max(8px,var(--edge-r))}
+body.edge-gap #cropBar{padding-block-end:max(28px,var(--edge-b))}
 :is(#cropHint,#cropBar)[hidden]{display:none}
 .toc button{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:6px 8px;padding-inline-start:calc(8px + var(--lvl,0) * 16px);
   background:none;border:0;border-block-end:1px solid var(--border);color:var(--text);font:inherit;text-align:start;cursor:pointer}
@@ -384,7 +384,7 @@ body.edge-gap #cropBar{padding-block-end:max(28px,env(safe-area-inset-bottom))}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version c56d565b554e</p>
+  <p class="footer-version">Version 8e9fbbb07f91</p>
   <!-- footer:end -->
 </footer>
 

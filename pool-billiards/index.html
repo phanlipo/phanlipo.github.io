@@ -39,7 +39,7 @@
   --cue:#a9814b;--shadow:rgba(0,0,0,.5)}}
 main{display:flex;flex-direction:column}
 /* Players: name, group and the balls still to pot; the one whose turn it is in the accent colour */
-.players{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px 8px 0}
+.players{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:6px max(8px,var(--edge-r)) 0 max(8px,var(--edge-l))}
 .pl{min-width:0;display:grid;gap:1px;padding:3px 8px;border:2px solid transparent;border-radius:10px;background:var(--surface)}
 .pl[aria-current="true"]{border-color:var(--accent)}
 .pl-head{display:flex;align-items:baseline;gap:6px;min-width:0}
@@ -55,7 +55,7 @@ main{display:flex;flex-direction:column}
   -webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .table canvas:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 /* Cue control at the bottom (thumb): turn finely – pull back the cue on the power bar and let go – turn finely */
-.cue-bar{display:flex;align-items:center;gap:8px;padding:8px;padding-block-end:max(8px,env(safe-area-inset-bottom));max-width:640px;width:100%;margin-inline:auto}
+.cue-bar{display:flex;align-items:center;gap:8px;padding:8px max(8px,var(--edge-r)) max(8px,var(--edge-b)) max(8px,var(--edge-l));max-width:640px;width:100%;margin-inline:auto}
 .power{position:relative;flex:1;height:52px;border-radius:12px;border:1px solid var(--border);background:var(--surface);overflow:hidden;
   touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
 .power:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -234,7 +234,7 @@ main{display:flex;flex-direction:column}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version ea14b2847c37</p>
+  <p class="footer-version">Version 5bd6074f1b76</p>
   <!-- footer:end -->
 </footer>
 

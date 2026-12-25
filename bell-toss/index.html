@@ -51,7 +51,7 @@ main{display:flex;flex-direction:column}
 .field canvas:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 /* Aiming with the thumb: arc slider and shoot button; on a phone held sideways in a column at the right */
 .pad{display:flex;align-items:center;gap:16px;width:100%;max-width:640px;margin-inline:auto;
-  padding:8px max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+  padding:8px max(12px,var(--edge-r)) max(12px,var(--edge-b)) max(12px,var(--edge-l))}
 .pad .arc{flex:1;min-width:0}
 .pad .arc>div{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--muted)}
 .pad .arc label{font-weight:600;color:var(--text)}
@@ -59,7 +59,8 @@ main{display:flex;flex-direction:column}
 .play{flex:1;min-height:0;display:flex;flex-direction:column}
 @media (orientation:landscape) and (max-height:500px){
   .play{flex-direction:row}
-  .pad{flex:none;width:176px;flex-direction:column;justify-content:flex-end;align-items:stretch;margin:0}
+  /* The column stands at the right edge only: no margin for the left one, 152 px stay for slider and button */
+  .pad{flex:none;width:calc(164px + max(12px,var(--edge-r)));padding-inline-start:12px;flex-direction:column;justify-content:flex-end;align-items:stretch;margin:0}
   .pad .arc{flex:none}
 }
 .tip{position:absolute;inset-inline:12px;top:12px;margin-inline:auto;width:fit-content;max-width:440px;padding:8px 14px;border-radius:12px;font-size:15px;text-align:center;
@@ -225,7 +226,7 @@ main{display:flex;flex-direction:column}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 64242418678b</p>
+  <p class="footer-version">Version 35fd701a625e</p>
   <!-- footer:end -->
 </footer>
 

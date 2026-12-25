@@ -1925,6 +1925,12 @@ window.Tools = (function () {
     try { fsMq && fsMq.addEventListener('change', run); } catch (_) {}
   }
 
+  // Class for the wider margins at the rounded corners of the display (--edge-* in base.css)
+  const fsClass = () => document.documentElement.classList.toggle('is-fullscreen', fsActive());
+  fsClass();
+  // The browser's own resize event comes before the class: pages that measure on resize measure again
+  fsOnChange(() => { fsClass(); window.dispatchEvent(new Event('resize')); });
+
   /* Full screen button in the header for every app with <body data-fullscreen-button> (feature "Vollbild"):
      maximize ↔ minimize, first among the quick actions (UI-KONZEPT.md: view before result). It is the one way out
      of full screen that works everywhere – tablets often have no back gesture. Hidden where the page cannot switch

@@ -34,14 +34,15 @@
 <style>
 :root{--accent:#155e75;--accent-text:#ffffff}
 @media (prefers-color-scheme: dark){:root{--accent:#67c3dc;--accent-text:#06232c}}
-main{display:flex;flex-direction:column;gap:10px;padding:10px 12px}
+main{display:flex;flex-direction:column;gap:10px;padding:10px max(12px,var(--edge-r)) 10px max(12px,var(--edge-l))}
 .screen{position:relative;flex:1;min-height:160px;display:grid;place-items:center;border-radius:12px;background:#000;overflow:hidden}
 .screen canvas{width:100%;height:100%;object-fit:contain;display:block;touch-action:manipulation;cursor:crosshair}
 .screen:fullscreen{border-radius:0}
 .screen.tv-fill{position:fixed;inset:0;z-index:50;border-radius:0}
 .status{margin:0;min-height:1.4em;font-size:14px;color:var(--muted);text-align:center}
-.scenes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.scenes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .scenes button,.controls .btn{min-height:48px}
+.scenes button{padding-inline:4px}
 .scenes button[aria-pressed="true"],.tv-bar button[aria-pressed="true"]{background:var(--accent);color:var(--accent-text);border-color:var(--accent);font-weight:600}
 .controls{display:grid;grid-template-columns:1fr 1.4fr;gap:8px}
 .controls .btn{display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px}
@@ -52,7 +53,7 @@ main{display:flex;flex-direction:column;gap:10px;padding:10px 12px}
   .controls{grid-template-columns:1fr}
 }
 /* Bar over the picture in TV mode: fades out, a tap on the picture brings it back */
-.tv-bar{display:none;position:absolute;inset-inline:0;inset-block-end:0;padding:12px max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));
+.tv-bar{display:none;position:absolute;inset-inline:0;inset-block-end:0;padding:12px max(12px,var(--edge-r)) max(12px,var(--edge-b)) max(12px,var(--edge-l));
   gap:8px;flex-wrap:wrap;justify-content:center;background:linear-gradient(transparent,rgba(0,0,0,.7));transition:opacity .3s}
 .screen.tv .tv-bar{display:flex}
 .screen.tv.bar-hidden .tv-bar{opacity:0;pointer-events:none}
@@ -66,6 +67,8 @@ main{display:flex;flex-direction:column;gap:10px;padding:10px 12px}
 #tvDlg .btn{min-height:48px;justify-content:center;display:inline-flex;align-items:center;text-decoration:none}
 .status.live{color:var(--ok);font-weight:600}
 #appId{font-family:var(--mono);text-transform:uppercase;letter-spacing:.08em;max-width:12em}
+/* Nothing below the content keeps the distance to the display corners, so <main> does (base.css sets it only for the safe area) */
+body.stage>main{padding-block-end:var(--edge-b)}
 </style>
 </head>
 <body class="stage">
@@ -262,7 +265,7 @@ main{display:flex;flex-direction:column;gap:10px;padding:10px 12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 2c141b4b8ee0</p>
+  <p class="footer-version">Version 3d7d1e2d5fc9</p>
   <!-- footer:end -->
 </footer>
 

@@ -27,6 +27,15 @@
 html{-webkit-text-size-adjust:100%}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 var(--font)}
+/* Distance that text and buttons keep from the edges of the screen (AGENTS.md "Rand im Vollbild"): the camera
+   cut-out (safe area) and, in full screen, the rounded corners of the display, which no browser reports. Pictures
+   may reach the edge. Use: padding-inline:max(8px,var(--edge-l)) max(8px,var(--edge-r)) – and only on the side that
+   touches the edge. .is-fullscreen is set by common.js (full screen by button), the media query is the installed app. */
+:root{--corner-x:0px;--corner-y:0px;
+  --edge-l:max(var(--corner-x),env(safe-area-inset-left));--edge-r:max(var(--corner-x),env(safe-area-inset-right));
+  --edge-t:max(var(--corner-y),env(safe-area-inset-top));--edge-b:max(var(--corner-y),env(safe-area-inset-bottom))}
+:root.is-fullscreen{--corner-x:20px;--corner-y:12px}
+@media (display-mode:fullscreen){:root{--corner-x:20px;--corner-y:12px}}
 /* View "Mobil" on a wide screen (setting in the menu, common.js; UI-KONZEPT.md 4c): the page as a phone column in
    the middle. Widths in @media rules and vw are rewritten by common.js; a stage keeps its fixed bars in the column. */
 html[data-layout="mobile"]{background:var(--surface-2)}
@@ -36,7 +45,7 @@ html[data-layout="mobile"] :is(dialog.dialog,.menu-sheet){max-width:430px;margin
 button{font:inherit}
 
 /* ---------- Header & footer ---------- */
-header{background:var(--surface);border-block-end:1px solid var(--border);padding-block:12px;padding-inline:16px}
+header{background:var(--surface);border-block-end:1px solid var(--border);padding-block:12px;padding-inline:max(16px,var(--edge-l)) max(16px,var(--edge-r))}
 header h1{font-size:20px;margin:0}
 /* App icon next to the title (every app: <h1><img class="app-logo" src="icon.svg" alt=""><span>Title</span></h1>) */
 header h1:has(>.app-logo){display:flex;align-items:center;gap:10px;min-width:0}
@@ -480,16 +489,16 @@ body.stage{display:flex;flex-direction:column;min-height:100vh;min-height:var(--
 body.stage.has-menu{height:100vh;height:var(--app-h,100dvh);overflow:hidden;overscroll-behavior:none}
 html:has(>body.stage.has-menu){overscroll-behavior:none}
 body.stage>header{flex:none;display:flex;align-items:center;gap:8px;min-height:52px;
-  padding-block:max(4px,env(safe-area-inset-top)) 4px;padding-inline:max(14px,env(safe-area-inset-left)) max(4px,env(safe-area-inset-right))}
+  padding-block:max(4px,var(--edge-t)) 4px;padding-inline:max(14px,var(--edge-l)) max(4px,var(--edge-r))}
 body.stage>header h1{flex:1;min-width:0;font-size:18px}
 body.stage>header h1>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* Content that does not fit (e.g. landscape on a phone) scrolls inside main, the page itself stays put */
 body.stage>main{position:relative;flex:1;min-height:0;width:100%;overflow-y:auto;overscroll-behavior:contain;padding-block-end:env(safe-area-inset-bottom)}
 .stage-actions{flex:none;display:flex;align-items:center;gap:2px}
 /* Card layout (every other app): the menu button sits at the right of the header, whatever else is in it */
-body.has-menu:not(.stage)>header{position:relative;padding-inline-end:60px}
-body.has-menu.update-ready:not(.stage)>header{padding-inline-end:108px}
-body.has-menu:not(.stage)>header>.stage-actions{position:absolute;inset-block-start:50%;inset-inline-end:8px;transform:translateY(-50%)}
+body.has-menu:not(.stage)>header{position:relative;padding-inline-end:calc(52px + max(8px,var(--edge-r)))}
+body.has-menu.update-ready:not(.stage)>header{padding-inline-end:calc(100px + max(8px,var(--edge-r)))}
+body.has-menu:not(.stage)>header>.stage-actions{position:absolute;inset-block-start:50%;inset-inline-end:max(8px,var(--edge-r));transform:translateY(-50%)}
 /* Icon buttons in the header and the menu (44 px touch target) */
 .head-btn{width:44px;height:44px;display:grid;place-items:center;padding:0;border:0;border-radius:10px;background:none;color:var(--text);cursor:pointer;flex:none}
 .head-btn:hover{background:var(--surface-2)}
@@ -505,7 +514,7 @@ body.has-menu:not(.stage)>header>.stage-actions{position:absolute;inset-block-st
   background:var(--bg);color:var(--text);border-radius:16px 16px 0 0;box-shadow:0 -4px 24px rgba(0,0,0,.3);overflow:hidden}
 .menu-sheet[open]{display:flex;flex-direction:column}
 .menu-sheet::backdrop{background:rgba(0,0,0,.45)}
-.menu-head{flex:none;display:flex;align-items:center;gap:8px;padding-block:4px;padding-inline:16px 4px;background:var(--surface);border-block-end:1px solid var(--border)}
+.menu-head{flex:none;display:flex;align-items:center;gap:8px;padding-block:4px;padding-inline:16px max(4px,var(--edge-r));background:var(--surface);border-block-end:1px solid var(--border)}
 .menu-head h2{flex:1;margin:0;font-size:17px}
 /* flex-basis auto, not 0: older Safari (iOS ≤ 16) collapses a 0 basis in a dialog without fixed height to nothing */
 .menu-body{position:relative;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-auto-rows:max-content;gap:12px;align-content:start;
@@ -591,13 +600,13 @@ body.has-menu:not(.stage)>header>.stage-actions{position:absolute;inset-block-st
    <div class="game-hud"><p class="meta">Level 1</p><p class="score">120</p><p class="meta">Best 300</p></div>
    <div class="game-panel" id="panel"><h2>…</h2><p class="big">120</p><p class="best">…</p><button class="btn primary">…</button></div>
    The panel lies centred on the element with the picture (position:relative); apps set only what differs. */
-.game-hud{display:flex;align-items:center;gap:8px;min-height:48px;padding:4px max(8px,env(safe-area-inset-right)) 4px max(8px,env(safe-area-inset-left));font-variant-numeric:tabular-nums}
+.game-hud{display:flex;align-items:center;gap:8px;min-height:48px;padding:4px max(8px,var(--edge-r)) 4px max(8px,var(--edge-l));font-variant-numeric:tabular-nums}
 .game-hud p{margin:0}
 .game-hud .score{flex:1;text-align:center;font-size:22px;font-weight:800;color:var(--accent)}
 .game-hud .meta{color:var(--muted);font-size:14px;min-width:5em}
 .game-hud .meta:last-child{text-align:end}
 .game-hud .btn.icon{border-radius:50%}
-body.stage.playing .game-hud{padding-top:max(4px,env(safe-area-inset-top))}
+body.stage.playing .game-hud{padding-top:max(4px,var(--edge-t))}
 .game-panel{position:absolute;inset:0;margin:auto;width:min(340px,calc(100% - 32px));height:fit-content;max-height:calc(100% - 24px);overflow:auto;display:grid;gap:12px;padding:16px;border-radius:14px;background:color-mix(in srgb,var(--surface) 96%,transparent);border:1px solid var(--border);box-shadow:0 6px 24px rgba(0,0,0,.18);text-align:center}
 .game-panel[hidden],.game-panel [hidden]{display:none}
 .game-panel :is(h2,h3,p){margin:0}

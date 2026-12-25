@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { test, expect, apps, VIEWPORTS, openMenu, closeMenu, switchLang } from './helpers.mjs';
 
 // Apps with the shared full screen button of the header (<body … data-fullscreen-button>)
+const canFullscreen = app => wantsFullscreen(app) || app.features.includes('Vollbild');
 const wantsFullscreen = app => /^<body\b[^>]*\bdata-fullscreen-button\b/m
   .test(readFileSync(new URL(`../${app.folder}/index.html`, import.meta.url), 'utf8'));
 
@@ -93,6 +94,31 @@ const iconButtons = page => page.evaluate(() => {
         sprite: !!use && /icons\.svg#/.test(use.getAttribute('href') || '') };
     });
 });
+
+// Texts and controls that a display with corners of 40 px radius cuts off, or that lie in the camera area at the left.
+// What scrolls may pass the corners at the top and bottom, not the sides.
+const outsideDisplay = (page, left) => page.evaluate(([R, left]) => {
+  const W = innerWidth, H = innerHeight, out = [];
+  const check = (r, what, scrolls) => {
+    if (r.width < 2 || r.height < 2 || r.bottom <= 0 || r.top >= H) return;
+    const side = r.left < left - 0.5 || r.right > W + 0.5 || r.top < -0.5 || (!scrolls && r.bottom > H + 0.5);
+    const corner = !scrolls && [[r.left, r.top], [r.right, r.top], [r.left, r.bottom], [r.right, r.bottom]].some(([x, y]) => {
+      const dx = Math.max(R - x, x - (W - R), 0), dy = Math.max(R - y, y - (H - R), 0);
+      return dx > 0 && dy > 0 && Math.hypot(dx, dy) > R;
+    });
+    if (side || corner) out.push(`${what}: ${[r.left, r.top, r.right, r.bottom].map(Math.round).join('/')} of ${W}×${H}`);
+  };
+  const shown = el => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && !el.closest('dialog, .sr-only, .toast');
+  const scrolls = el => { for (let p = el.parentElement; p; p = p.parentElement) if (p.scrollHeight > p.clientHeight + 1 && (p === document.scrollingElement || /auto|scroll/.test(getComputedStyle(p).overflowY))) return true; return false; };
+  for (const el of document.querySelectorAll('button, a[href], input, select, .app-logo')) if (shown(el)) check(el.getBoundingClientRect(), el.id || el.className || el.tagName, scrolls(el));
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    if (!n.data.trim() || !shown(n.parentElement)) continue;
+    const range = document.createRange(); range.selectNodeContents(n);
+    for (const r of range.getClientRects()) check(r, `“${n.data.trim().slice(0, 30)}”`, scrolls(n.parentElement));
+  }
+  return out;
+}, [40, left]);
 
 for (const app of apps()) {
   test.describe(`${app.folder} · ui`, () => {
@@ -248,6 +274,28 @@ for (const app of apps()) {
       await expect(btn).toHaveAttribute('aria-label', 'Vollbild');
       await switchLang(page, 'en');
       await expect(btn).toHaveAttribute('aria-label', 'Full screen');
+    });
+
+    // AGENTS.md "Rand im Vollbild": phones have rounded displays and cameras in the picture – in full screen text and
+    // buttons keep away from both (--edge-* in base.css), upright and held sideways, before and during the game
+    if (canFullscreen(app)) test('full screen: text and buttons keep clear of rounded corners and the camera', async ({ page }) => {
+      const cdp = await page.context().newCDPSession(page);
+      for (const [name, viewport, insets] of [['upright', { width: 375, height: 740 }, { top: 0, left: 0 }], ['sideways', { width: 800, height: 360 }, { top: 0, left: 48 }]]) {
+        await page.setViewportSize(viewport);
+        await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { ...insets, right: 0, bottom: 0 } });
+        await page.goto(url);
+        await page.evaluate(() => {
+          Object.defineProperty(document, 'fullscreenElement', { get: () => document.documentElement, configurable: true });
+          document.dispatchEvent(new Event('fullscreenchange'));
+        });
+        for (const playing of [false, true]) {
+          const start = page.locator('.game-panel:visible .btn.primary:visible').first();
+          if (playing && !await start.isVisible()) break;   // no game with a start card
+          if (playing) await start.click();
+          await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));
+          expect.soft(await outsideDisplay(page, insets.left), `${name}, ${playing ? 'playing' : 'start'}`).toEqual([]);
+        }
+      }
     });
 
     // UI-KONZEPT.md 4c: on a tablet or computer nothing scrolls sideways, the bars stay compact and no main button
