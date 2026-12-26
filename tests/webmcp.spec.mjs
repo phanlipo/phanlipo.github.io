@@ -2608,6 +2608,28 @@ test.describe('poems tools', () => {
   });
 });
 
+test.describe('proverbs tools', () => {
+  test('list_proverbs, open_proverb and set_favorite', async ({ page }) => {
+    await fakeModelContext(page);
+    await page.goto('/proverbs/');
+    let r = await call(page, 'proverbs_list_proverbs', { topic: 'reden', query: 'silver' });
+    expect(r.result.proverbs).toEqual([{ id: 'reden-ist-silber', text: 'Reden ist Silber, Schweigen ist Gold.', literal: 'Talking is silver, silence is gold.',
+      meaning: expect.stringContaining('keeping quiet'), topics: ['reden'], favorite: false }]);
+    expect((await call(page, 'proverbs_list_proverbs', { topic: 'fav' })).ok).toBe(false);
+    r = await call(page, 'proverbs_open_proverb', { id: 'grube-graebt' });
+    expect(r.result).toMatchObject({ origin: 'Bible, Proverbs 26:27.', english_counterpart: 'Hoist with his own petard.' });
+    await expect(page.locator('#iText')).toHaveText('Wer andern eine Grube gräbt, fällt selbst hinein.');
+    await expect(page.locator('#toast')).toHaveText('KI-Agent: Sprichwort geöffnet');
+    expect((await call(page, 'proverbs_open_proverb', { id: 'nope' })).error).toMatch(/Unknown proverb/);
+    r = await call(page, 'proverbs_open_proverb', {});
+    await expect(page.locator('#dayText')).toHaveText(r.result.text);
+    r = await call(page, 'proverbs_set_favorite', { id: 'grube-graebt', favorite: true });
+    expect(r.result).toEqual({ id: 'grube-graebt', favorite: true });
+    r = await call(page, 'proverbs_list_proverbs', { favorites_only: true });
+    expect(r.result.proverbs.map(p => p.id)).toEqual(['grube-graebt']);
+  });
+});
+
 test.describe('cookbook tools', () => {
   test('list_recipes, open_recipe with servings and add_recipe', async ({ page }) => {
     await fakeModelContext(page);

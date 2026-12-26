@@ -1226,6 +1226,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "proverbs",
+   "title": "Sprichwörter",
+   "titleEn": "German Proverbs",
+   "color": "#24603f",
+   "storage": [
+    "proverbs."
+   ]
+  },
+  {
    "id": "horse-jump",
    "title": "Springreiten",
    "titleEn": "Show Jumping",

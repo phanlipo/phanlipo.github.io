@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Sprichwörter</title>
+<meta name="description" content="Über 160 deutsche Sprichwörter einfach erklärt – was sie bedeuten, woher sie kommen und wie man sie auf Englisch sagt, mit Sprichwort des Tages, Themen, Suche und Favoriten.">
+<meta name="tool:tags" content="Freizeit, Lernen, Sprache">
+<meta name="tool:features" content="Kopieren, KI-Agent">
+<meta name="tool:webmcp" content="list_proverbs, open_proverb, set_favorite">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann die Sprichwörter auflisten und durchsuchen, eines mit seiner Erklärung öffnen und als Favorit markieren.">
+<meta name="tool:webmcp-help-en" content="An AI agent can list and search the proverbs, open one with its explanation and mark it as a favourite.">
+<meta name="tool:icon" content="quote">
+<meta name="tool:color" content="#24603f">
+<meta name="tool:short-name" content="Sprichwort">
+<meta name="tool:title-en" content="German Proverbs">
+<meta name="tool:description-en" content="More than 160 German proverbs explained simply – what they mean, where they come from and the English counterpart, with a proverb of the day, topics, search and favourites.">
+<meta name="tool:short-name-en" content="Proverbs">
+<meta name="tool:storage" content="proverbs.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-VqpcpnSja1PfhaZ4yLPxx5SIzxWAl7+KZlkidIEf9UM='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Sprichwort">
+<meta name="theme-color" content="#24603f">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+/* Page-specific styles only. Shared tokens and components live in assets/base.css. */
+:root{--accent:#24603f;--accent-text:#ffffff}
+@media (prefers-color-scheme: dark){:root{--accent:#86c9a3;--accent-text:#0c1a12}}
+main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
+@media (min-width:861px){main.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  #itemCard{position:sticky;top:calc(12px + var(--msg-h, 0px))}
+  #btnBack{display:none}}
+/* Phone: either the list or the proverb (the back gesture returns to the list) */
+@media (max-width:860px){body[data-view="list"] #itemCard{display:none}body[data-view="item"] #listCard{display:none}}
+.day{display:block;width:100%;margin:0 0 12px;padding:12px 14px;font:inherit;color:inherit;text-align:start;cursor:pointer;background:color-mix(in srgb,var(--accent) 10%,var(--surface));border:1px solid var(--accent);border-radius:12px}
+.day .eyebrow{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--accent)}
+.day .saying{display:block;margin-top:4px;font-size:20px;line-height:1.35}
+.saying{font-family:Georgia,'Times New Roman',serif;overflow-wrap:anywhere}
+.search-row{display:flex;gap:8px;align-items:flex-end}
+.search-row .form-field{flex:1;margin:0}
+.chips{margin-block:12px 8px}
+.list-rows .name{white-space:normal;overflow:visible}
+.list-rows .meta{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.fav[aria-pressed="true"] .ic{fill:currentColor;color:var(--accent)}
+.count{margin:4px 0 0;font-size:13px;color:var(--muted)}
+.back{margin-block-end:12px}
+.item-head{display:flex;align-items:flex-start;gap:8px}
+.item-head h2{flex:1;min-width:0;margin:0;font-size:26px;line-height:1.3;font-weight:600}
+.cats{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 0;padding:0;list-style:none}
+.cats li{padding:2px 8px;border-radius:999px;background:var(--surface-2);border:1px solid var(--border);font-size:13px}
+#item h3{font-size:14px;margin:16px 0 4px;color:var(--muted)}
+#item p{margin:0;line-height:1.5}
+#iMeaning{font-size:18px}
+.item-tools{margin-block-start:16px}
+</style>
+</head>
+<body data-view="list">
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Sprichwörter</span></h1>
+  <p class="sub" data-i18n="sub">Bekannte Sprichwörter einfach erklärt</p>
+</header>
+
+<main class="cols">
+  <section class="card" id="listCard" aria-labelledby="h-list">
+    <h2 id="h-list" class="sr-only" tabindex="-1" data-i18n="title">Sprichwörter</h2>
+    <button type="button" class="day" id="btnDay"><span class="eyebrow"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#calendar-event"/></svg><span data-i18n="day">Sprichwort des Tages</span></span><span class="saying" id="dayText" lang="de"></span></button>
+    <div class="search-row">
+      <div class="form-field">
+        <label for="q" data-i18n="search">Suchen (Sprichwort, Bedeutung)</label>
+        <div class="search-field"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg><input type="search" id="q" autocomplete="off" enterkeyhint="search" maxlength="100"></div>
+      </div>
+      <button type="button" class="btn" id="btnRandom" title="Zufälliges Sprichwort" data-i18n-attr="title:randomTitle"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#dice-5"/></svg><span data-i18n="random">Zufall</span></button>
+    </div>
+    <div class="chips" id="cats" role="group" aria-label="Thema" data-i18n-attr="aria-label:topic"></div>
+    <ul class="list-rows" id="list"></ul>
+    <div class="empty-state" id="empty" hidden>
+      <svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#mood-empty"/></svg>
+      <p id="emptyText"></p>
+    </div>
+    <p class="count" id="count" role="status"></p>
+  </section>
+
+  <section class="card" id="itemCard" aria-labelledby="iText">
+    <button type="button" class="btn back" id="btnBack"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-left"/></svg><span data-i18n="back">Alle Sprichwörter</span></button>
+    <article id="item">
+      <div class="item-head">
+        <h2 id="iText" class="saying" lang="de" tabindex="-1"></h2>
+        <button type="button" class="btn icon fav" id="btnFav" aria-pressed="false" aria-label="Favorit" title="Favorit" data-i18n-attr="aria-label:fav; title:fav"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#star"/></svg></button>
+      </div>
+      <ul class="cats" id="iCats"></ul>
+      <div id="boxLit"><h3 data-i18n="lit">Wörtlich</h3><p id="iLit"></p></div>
+      <h3 data-i18n="meaning">Bedeutung</h3><p id="iMeaning"></p>
+      <div id="boxFrom"><h3 data-i18n="from">Herkunft</h3><p id="iFrom"></p></div>
+      <div id="boxEq"><h3 data-i18n="eq">Auf Englisch sagt man</h3><p id="iEq" lang="en"></p></div>
+      <div class="toolbar item-tools">
+        <button type="button" id="btnPrev" aria-label="Zurück zum vorigen Sprichwort" title="Zurück zum vorigen Sprichwort" data-i18n-attr="aria-label:prevTitle; title:prevTitle"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-left"/></svg><span class="tb-label" data-i18n="prev">Zurück</span></button>
+        <button type="button" id="btnNext" aria-label="Weiter zum nächsten Sprichwort" title="Weiter zum nächsten Sprichwort" data-i18n-attr="aria-label:nextTitle; title:nextTitle"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-right"/></svg><span class="tb-label" data-i18n="next">Weiter</span></button>
+        <button type="button" id="btnCopy" aria-label="Sprichwort mit Erklärung kopieren" title="Sprichwort mit Erklärung kopieren" data-i18n-attr="aria-label:copyTitle; title:copyTitle"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#copy"/></svg><span class="tb-label" data-i18n="copy">Kopieren</span></button>
+        <button type="button" id="btnShare" aria-label="Sprichwort mit Erklärung teilen" title="Sprichwort mit Erklärung teilen" data-i18n-attr="aria-label:shareTitle; title:shareTitle" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#share"/></svg><span class="tb-label" data-i18n="share">Teilen</span></button>
+      </div>
+    </article>
+  </section>
+</main>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+  <div data-lang="de">
+  <p>Eine Sammlung bekannter deutscher Sprichwörter mit kurzer Erklärung – zum Stöbern, Nachschlagen und Deutschlernen.</p>
+  <h3>Bedienung</h3>
+  <ul>
+    <li>Tippe auf ein Sprichwort, um die ganze Erklärung zu sehen: Bedeutung, Herkunft (soweit bekannt) und das englische Gegenstück, falls es eines gibt.</li>
+    <li>Oben steht jeden Tag ein anderes <em>Sprichwort des Tages</em>. <em>Zufall</em> öffnet eines aus der aktuellen Auswahl, <em>Zurück</em> und <em>Weiter</em> blättern darin.</li>
+    <li>Wähle ein Thema oder suche nach einem Wort. Die Suche schaut auch in die Erklärungen und ins Englische: „Geduld“ findet also auch Sprichwörter, in denen das Wort nicht vorkommt.</li>
+    <li>Mit dem Stern merkst du dir ein Sprichwort; <em>Favoriten</em> zeigt nur diese.</li>
+  </ul>
+  <h3>Gut zu wissen</h3>
+  <p>Sprichwörter gibt es oft in mehreren Fassungen, und bei vielen ist die Herkunft unsicher; dann steht es dabei oder die Angabe fehlt. Die Stellen aus der Bibel beziehen sich auf die übliche Zählung.</p>
+  <h3>Gespeichert</h3>
+  <p>Favoriten und das gewählte Thema bleiben nur in diesem Browser gespeichert (sichern und übertragen unter „Daten sichern“). Nichts wird an einen Server geschickt; die App läuft auch offline.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>A collection of well-known German proverbs with short explanations – for browsing, looking up and learning German.</p>
+  <h3>How to use</h3>
+  <ul>
+    <li>Tap a proverb to see the full explanation: literal translation, meaning, origin (where known) and the English counterpart if there is one.</li>
+    <li>At the top there is a different <em>proverb of the day</em> every day. <em>Random</em> opens one from the current selection, <em>Back</em> and <em>Next</em> leaf through it.</li>
+    <li>Pick a topic or search for a word. The search also looks at the explanations and translations, so “patience” finds proverbs that do not contain the word.</li>
+    <li>The star keeps a proverb; <em>Favourites</em> shows only those.</li>
+  </ul>
+  <h3>Good to know</h3>
+  <p>Proverbs often exist in several versions, and the origin of many is uncertain; in that case it says so or is left out. Bible passages use the common numbering.</p>
+  <h3>Stored</h3>
+  <p>Favourites and the chosen topic stay only in this browser (back them up or move them under “Back up data”). Nothing is sent to a server; the app also works offline.</p>
+  </div>
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann die Sprichwörter auflisten und durchsuchen, eines mit seiner Erklärung öffnen und als Favorit markieren. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can list and search the proverbs, open one with its explanation and mark it as a favourite. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <!-- Troubleshooting: keep in every app. The button copies Tools.diag.text() (see assets/common.js). -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version debc22d59b7a</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="proverbs.js"></script>
+<script src="../assets/common.js"></script>
+<script>
+(function(){
+'use strict';
+Tools.i18n({
+  de:{
+    'cat.all':'Alle','cat.fav':'Favoriten','cat.reden':'Reden & Schweigen','cat.wahrheit':'Wahrheit & Lüge','cat.arbeit':'Arbeit & Fleiß',
+    'cat.lernen':'Lernen','cat.geduld':'Zeit & Geduld','cat.miteinander':'Miteinander','cat.liebe':'Liebe & Familie','cat.geld':'Geld',
+    'cat.mut':'Mut & Glück','cat.vorsicht':'Vorsicht','cat.essen':'Essen & Trinken','cat.tiere':'Tiere','cat.natur':'Natur & Wetter',
+    count:'{n} Sprichwörter',count1:'1 Sprichwort',noFav:'Noch keine Favoriten. Tippe bei einem Sprichwort auf den Stern.',
+    noMatch:'Kein Sprichwort passt zur Suche.',favOf:'Favorit: {t}',copied:'Sprichwort kopiert',
+    'mcp.open':'Sprichwort geöffnet','mcp.fav':'Favorit geändert'
+  },
+  en:{
+    title:'German Proverbs',sub:'Well-known German proverbs explained simply',day:'Proverb of the day',search:'Search (proverb, meaning)',
+    random:'Random',randomTitle:'Random proverb',topic:'Topic',back:'All proverbs',fav:'Favourite',lit:'Literally',meaning:'Meaning',
+    from:'Origin',eq:'In English you say',prev:'Back',prevTitle:'Back to the previous proverb',next:'Next',nextTitle:'Next proverb',
+    copy:'Copy',copyTitle:'Copy proverb with explanation',share:'Share',shareTitle:'Share proverb with explanation',
+    'cat.all':'All','cat.fav':'Favourites','cat.reden':'Talk & silence','cat.wahrheit':'Truth & lies','cat.arbeit':'Work & diligence',
+    'cat.lernen':'Learning','cat.geduld':'Time & patience','cat.miteinander':'Living together','cat.liebe':'Love & family','cat.geld':'Money',
+    'cat.mut':'Courage & luck','cat.vorsicht':'Caution','cat.essen':'Food & drink','cat.tiere':'Animals','cat.natur':'Nature & weather',
+    count:'{n} proverbs',count1:'1 proverb',noFav:'No favourites yet. Tap the star on a proverb.',
+    noMatch:'No proverb matches the search.',favOf:'Favourite: {t}',copied:'Proverb copied',
+    'mcp.open':'Proverb opened','mcp.fav':'Favourite changed'
+  }
+});
+const t=Tools.t, $=Tools.$;
+const DATA=window.PROVERBS;
+const ALL=[...DATA].sort((a,b)=>a.text.localeCompare(b.text,'de'));
+const byId=new Map(ALL.map(p=>[p.id,p]));
+// Topic chips; "all" and "fav" are filters, the rest are keys of proverb.cats
+const TOPICS=['reden','wahrheit','arbeit','lernen','geduld','miteinander','liebe','geld','mut','vorsicht','essen','tiere','natur'];
+const CATS=['all','fav',...TOPICS];
+
+/* ---------- Stored data ---------- */
+const LS_FAV='proverbs.favorites.v1', LS_SET='proverbs.settings.v1';
+const favs=new Set((Tools.load(LS_FAV,[])||[]).filter(id=>typeof id==='string'));
+const settings=Object.assign({cat:'all'},Tools.load(LS_SET,{}));
+if(!CATS.includes(settings.cat)) settings.cat='all';
+const save=(key,value)=>{ if(!Tools.save(key,value)) Tools.notSaved(); };
+
+/* ---------- State ---------- */
+let query='';
+let current=null;   // proverb shown
+const wide=()=>matchMedia('(min-width:861px)').matches;
+const meaning=p=>Tools.lang()==='en'?p.en:p.de;
+const searchText=new Map(ALL.map(p=>[p.id,Tools.search.norm([p.text,p.de,p.lit,p.en,p.eq].filter(Boolean).join(' '))]));
+function filtered(cat=settings.cat,q=query){
+  const words=Tools.search.words(q);
+  return ALL.filter(p=>(cat==='all'||(cat==='fav'?favs.has(p.id):p.cats.includes(cat)))&&Tools.search.matches(searchText.get(p.id),words));
+}
+// Same proverb all day (local date) on every device. Steps of 71 (coprime to the number of proverbs unless
+// that is a multiple of 71) mix the topics and show every proverb once before one comes back.
+function ofTheDay(d=new Date()){
+  const day=Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);
+  return DATA[day*71%DATA.length];
+}
+
+/* ---------- List ---------- */
+function renderDay(){ $('dayText').textContent=ofTheDay().text; }
+function renderCats(){
+  $('cats').innerHTML=CATS.map(c=>`<button type="button" data-cat="${c}" aria-pressed="${c===settings.cat}">${c==='fav'?Tools.icon('star'):''}<span>${Tools.esc(t('cat.'+c))}</span></button>`).join('');
+}
+function renderList(){
+  const list=filtered();
+  $('list').innerHTML=list.map(p=>{
+    const on=current&&current.id===p.id, fav=Tools.esc(t('favOf',{t:p.text}));
+    return `<li${on?' class="current"':''}>
+    <button type="button" class="open" data-id="${p.id}"${on?' aria-current="true"':''}><span class="name" lang="de">${Tools.esc(p.text)}</span><span class="meta">${Tools.esc(meaning(p))}</span></button>
+    <button type="button" class="btn icon fav" data-fav="${p.id}" aria-pressed="${favs.has(p.id)}" aria-label="${fav}" title="${fav}">${Tools.icon('star')}</button></li>`;
+  }).join('');
+  $('empty').hidden=!!list.length;
+  $('emptyText').textContent=settings.cat==='fav'&&!query.trim()?t('noFav'):t('noMatch');
+  $('count').textContent=!list.length?'':list.length===1?t('count1'):t('count',{n:Tools.fmt(list.length,0)});
+  $('btnPrev').disabled=$('btnNext').disabled=!list.some(p=>p!==current);
+}
+$('cats').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-cat]'); if(!b) return;
+  settings.cat=b.dataset.cat; save(LS_SET,settings);
+  for(const o of $('cats').querySelectorAll('button'))o.setAttribute('aria-pressed',String(o===b));
+  renderList();
+});
+$('list').addEventListener('click',e=>{
+  const f=e.target.closest('button[data-fav]');
+  if(f){
+    toggleFav(f.dataset.fav);
+    // The rows were drawn again: keep the keyboard focus on the same star (gone in the favourites view)
+    ($('list').querySelector(`[data-fav="${f.dataset.fav}"]`)||$('h-list')).focus({preventScroll:true});
+    return;
+  }
+  const o=e.target.closest('button.open');
+  if(o) openItem(o.dataset.id);
+});
+let qTimer=0;
+$('q').addEventListener('input',e=>{ clearTimeout(qTimer); qTimer=setTimeout(()=>{ query=e.target.value; renderList(); },120); });
+$('btnDay').addEventListener('click',()=>openItem(ofTheDay().id));
+$('btnRandom').addEventListener('click',()=>{
+  const list=filtered(), pool=(list.length?list:ALL).filter(p=>p!==current);
+  openItem((pool.length?pool:list)[Tools.randomInt(pool.length||list.length)].id);
+});
+
+/* ---------- Favourites ---------- */
+function toggleFav(id,on=!favs.has(id)){
+  if(on) favs.add(id); else favs.delete(id);
+  save(LS_FAV,[...favs]);
+  Tools.diag.log('favourite',{id,on,count:favs.size});
+  renderList(); renderItem();
+  return on;
+}
+$('btnFav').addEventListener('click',()=>toggleFav(current.id));
+
+/* ---------- One proverb ---------- */
+function renderItem(){
+  const p=current; if(!p) return;
+  const en=Tools.lang()==='en';
+  $('iText').textContent=p.text;
+  $('btnFav').setAttribute('aria-pressed',String(favs.has(p.id)));
+  $('iCats').innerHTML=p.cats.map(c=>`<li>${Tools.esc(t('cat.'+c))}</li>`).join('');
+  $('boxLit').hidden=!en; $('iLit').textContent=en?p.lit:'';
+  $('iMeaning').textContent=meaning(p);
+  $('boxFrom').hidden=!p.from; $('iFrom').textContent=p.from?p.from[en?'en':'de']:'';
+  $('boxEq').hidden=!p.eq; $('iEq').textContent=p.eq||'';
+}
+function openItem(id,{history:hist=true,focus=true}={}){
+  const p=byId.get(id); if(!p) return null;
+  current=p;
+  const wasList=document.body.dataset.view==='list';
+  document.body.dataset.view='item';
+  if(hist&&!wide()){
+    try{ if(wasList) history.pushState({proverb:id},''); else history.replaceState({proverb:id},''); }catch(_){}
+  }
+  renderItem(); renderList();
+  Tools.diag.log('open proverb',{id,wide:wide()});
+  if(!wide()) window.scrollTo(0,0);
+  if(focus) $('iText').focus({preventScroll:true});
+  return p;
+}
+function showList(){
+  document.body.dataset.view='list';
+  // Back on the row just read – never on the search field, which opens the keyboard on a phone
+  const row=current&&$('list').querySelector(`button.open[data-id="${current.id}"]`);
+  if(row) row.scrollIntoView({block:'center'});
+  (row||$('h-list')).focus({preventScroll:true});
+}
+$('btnBack').addEventListener('click',()=>{ if(history.state&&history.state.proverb) history.back(); else showList(); });
+window.addEventListener('popstate',()=>{
+  const s=history.state;
+  // The menu's entries come back here too: only a change of proverb or the way back to the list counts
+  if(s&&byId.has(s.proverb)){ if(!current||current.id!==s.proverb||document.body.dataset.view==='list') openItem(s.proverb,{history:false,focus:false}); }
+  else if(document.body.dataset.view==='item'&&!wide()) showList();
+});
+// Leaf through the current selection, round and round; focus stays on the button for the next tap
+function step(by){
+  const list=filtered(); if(!list.length) return;
+  const i=list.indexOf(current);
+  openItem(list[i<0?(by>0?0:list.length-1):(i+by+list.length)%list.length].id,{focus:false});
+}
+$('btnPrev').addEventListener('click',()=>step(-1));
+$('btnNext').addEventListener('click',()=>step(1));
+
+/* ---------- Copy, share ---------- */
+const asText=p=>`${p.text}\n\n${meaning(p)}`;
+$('btnCopy').addEventListener('click',async()=>Tools.copied(await Tools.copyText(asText(current)),t('copied')));
+$('btnShare').hidden=!('share' in navigator);
+$('btnShare').addEventListener('click',()=>Tools.share({title:current.text,text:asText(current)}));
+
+/* ---------- Start ---------- */
+function renderAll(){ renderDay(); renderCats(); renderItem(); renderList(); }
+// A reload on a phone keeps the proverb that was open; otherwise the one of the day fills the second column
+const open=history.state&&byId.get(history.state.proverb);
+current=open||ofTheDay();
+if(open) document.body.dataset.view='item';
+renderAll();
+Tools.onLang(renderAll);
+// Left open overnight: the next day has its own proverb
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden) renderDay(); });
+Tools.diag.info(()=>({proverbs:ALL.length,favourites:favs.size,topic:settings.cat,shown:current.id,view:document.body.dataset.view}));
+
+/* ---------- WebMCP ---------- */
+const info=p=>({id:p.id,text:p.text,literal:p.lit,meaning:p.en,topics:p.cats,favorite:favs.has(p.id)});
+const known=id=>{ if(!byId.has(id)) throw new Error('Unknown proverb id: '+id); return byId.get(id); };
+Tools.mcp.register({
+  name:'list_proverbs',title:'List proverbs',readOnly:true,
+  description:'Lists the German proverbs of the app with id, German text, literal translation, meaning, topics and whether the user marked them as favourite. Optionally filtered by topic, favourites or a search over proverb and explanation (German and English). Does not change the view.',
+  inputSchema:{type:'object',properties:{
+    topic:{type:'string',enum:TOPICS,description:'Only proverbs on this topic (reden = talking and silence, wahrheit = truth and lies, arbeit = work, lernen = learning, geduld = time and patience, miteinander = living together, liebe = love and family, geld = money, mut = courage and luck, vorsicht = caution, essen = food and drink, tiere = animals, natur = nature and weather).'},
+    favorites_only:{type:'boolean',description:'Only proverbs marked as favourite.'},
+    query:{type:'string',maxLength:100,description:'Words that must all appear in the proverb, its translation or its explanation.'}
+  },additionalProperties:false},
+  execute:({topic='all',favorites_only,query:q=''})=>({proverbs:filtered(topic,q).filter(p=>!favorites_only||favs.has(p.id)).map(info)})
+});
+Tools.mcp.register({
+  name:'open_proverb',title:'Open a proverb',label:'mcp.open',
+  description:'Shows a proverb with its explanation in the app and returns all details: meaning in English and German, origin and English counterpart (null if there is none). Without an id the proverb of the day is opened.',
+  inputSchema:{type:'object',properties:{id:{type:'string',maxLength:80,description:'Id from list_proverbs. Default: the proverb of the day.'}},additionalProperties:false},
+  execute:({id})=>{
+    const p=openItem(known(id??ofTheDay().id).id,{focus:false});
+    return Object.assign(info(p),{meaning_german:p.de,origin:p.from?p.from.en:null,english_counterpart:p.eq||null});
+  }
+});
+Tools.mcp.register({
+  name:'set_favorite',title:'Mark a favourite',label:'mcp.fav',
+  description:'Marks a proverb as favourite or removes the mark. The change is saved and shown in the app.',
+  inputSchema:{type:'object',properties:{
+    id:{type:'string',maxLength:80,description:'Id of the proverb.'},
+    favorite:{type:'boolean',description:'true = mark as favourite, false = remove the mark.'}
+  },required:['id','favorite'],additionalProperties:false},
+  execute:({id,favorite})=>({id,favorite:toggleFav(known(id).id,favorite)})
+});
+})();
+</script>
+</body>
+</html>
