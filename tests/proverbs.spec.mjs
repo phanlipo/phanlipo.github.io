@@ -1,4 +1,4 @@
-// Sprichwörter (proverbs/): data checks of the collection, topics, search, favourites, proverb of the day,
+// Sprichwörter (proverbs/): data checks of the collection, topics, search, favourites, saying of the day,
 // leafing, phone back gesture, copy, English view.
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
@@ -9,12 +9,14 @@ const PHONE = { width: 375, height: 740 };
 const sandbox = { window: {} };
 vm.runInNewContext(readFileSync(new URL('../proverbs/proverbs.js', import.meta.url), 'utf8'), sandbox);
 const PROVERBS = sandbox.window.PROVERBS;
-const DAILY = PROVERBS.filter(p => !p.cats.includes('redewendung'));   // idioms are never the proverb of the day
-const TOPICS = ['redewendung', 'reden', 'wahrheit', 'arbeit', 'lernen', 'geduld', 'miteinander', 'liebe', 'geld', 'mut', 'vorsicht', 'essen', 'tiere', 'natur'];
+const IDIOMS = PROVERBS.filter(p => p.cats.includes('redewendung'));
+const SAYINGS = PROVERBS.filter(p => p.cats.includes('spruch'));
+const TOPICS = ['redewendung', 'spruch', 'reden', 'wahrheit', 'arbeit', 'lernen', 'geduld', 'miteinander', 'liebe', 'geld', 'mut', 'vorsicht', 'essen', 'tiere', 'natur'];
 
 test('the collection: unique, complete in both languages, known topics', () => {
-  expect(DAILY.length).toBeGreaterThan(160);   // the description says "more than 160" proverbs and 50 idioms
-  expect(PROVERBS.length - DAILY.length).toBeGreaterThanOrEqual(50);
+  expect(PROVERBS.length - IDIOMS.length - SAYINGS.length).toBeGreaterThanOrEqual(180);   // the description says 180 proverbs and 80 idioms
+  expect(IDIOMS.length).toBeGreaterThanOrEqual(80);
+  expect(IDIOMS.filter(p => SAYINGS.includes(p))).toEqual([]);   // an entry is one or the other
   expect(new Set(PROVERBS.map(p => p.id)).size).toBe(PROVERBS.length);
   expect(new Set(PROVERBS.map(p => p.text)).size).toBe(PROVERBS.length);
   for (const p of PROVERBS) {
@@ -58,14 +60,17 @@ test('topics and search, also in the explanation', async ({ page }) => {
   expect(PROVERBS.find(p => p.text === text).cats).toContain('tiere');
 });
 
-test('idioms: found by search and as a topic of their own', async ({ page }) => {
+test('idioms and modern sayings: found by search and as topics of their own', async ({ page }) => {
   await page.goto(URL_);
   const names = page.locator('#list .name');
   await page.fill('#q', 'ass im ärmel');
   await expect(names).toHaveText(['Ein Ass im Ärmel haben.']);
   await page.fill('#q', '');
   await page.click('#cats [data-cat="redewendung"]');
-  await expect(names).toHaveCount(PROVERBS.length - DAILY.length);
+  await expect(names).toHaveCount(IDIOMS.length);
+  await page.click('#cats [data-cat="spruch"]');
+  await expect(names).toHaveCount(SAYINGS.length);
+  await expect(names.filter({ hasText: 'Machen ist wie wollen, nur krasser.' })).toHaveCount(1);
 });
 
 test('phone: open the explanation, back gesture and button, reload keeps it', async ({ page }) => {
@@ -128,21 +133,21 @@ test('favourites are kept and can be filtered', async ({ page }) => {
   await expect(page.locator('#list .name')).toHaveText(['Reden ist Silber, Schweigen ist Gold.']);
 });
 
-test('proverb of the day: changes at midnight, every proverb comes up once per round', async ({ page }) => {
+test('saying of the day: changes at midnight, every entry (idioms and modern sayings too) comes up once per round', async ({ page }) => {
   await page.clock.install({ time: new Date('2027-03-01T08:00:00') });
   await page.goto(URL_);
   // wide screens show it right away next to the list
   const first = await page.locator('#dayText').textContent();
   await expect(page.locator('#iText')).toHaveText(first);
   const seen = new Set();
-  for (let i = 0; i < DAILY.length; i++) {
+  for (let i = 0; i < PROVERBS.length; i++) {
     await page.clock.setFixedTime(new Date(2027, 2, 1 + i, 23, 59));
     seen.add(await page.evaluate(() => {
       document.dispatchEvent(new Event('visibilitychange'));
       return document.getElementById('dayText').textContent;
     }));
   }
-  expect([...seen].sort()).toEqual(DAILY.map(p => p.text).sort());
+  expect([...seen].sort()).toEqual(PROVERBS.map(p => p.text).sort());
 });
 
 test('copy takes proverb and explanation; English shows the literal translation', async ({ page }) => {
