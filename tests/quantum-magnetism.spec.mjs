@@ -259,10 +259,17 @@ test.describe('page', () => {
     await page.click('#size [data-v="0"]');
     await page.click('#chartMode [data-chart="scan"]');
     await expect(page.locator('#chartEmpty')).toBeVisible();
+    // The smallest lattice is scanned in under a second – the states on the way are recorded, not caught in passing
+    await page.evaluate(() => {
+      const btn = document.getElementById('btnScan'), badge = document.getElementById('badge');
+      window.seen = { pressed: [], badge: [] };
+      new MutationObserver(() => window.seen.pressed.push(btn.getAttribute('aria-pressed'))).observe(btn, { attributes: true, attributeFilter: ['aria-pressed'] });
+      new MutationObserver(() => window.seen.badge.push(badge.textContent)).observe(badge, { childList: true, characterData: true, subtree: true });
+    });
     await page.click('#btnScan');
-    await expect(page.locator('#btnScan')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('#badge')).toContainText('Scan');
-    await expect(page.locator('#btnScan')).toHaveAttribute('aria-pressed', 'false', { timeout: 60000 });
+    await expect.poll(() => page.evaluate(() => window.seen.pressed.includes('true') && window.seen.pressed.at(-1)), { timeout: 60000 }).toBe('false');
+    expect((await page.evaluate(() => window.seen.badge)).filter(x => /^Scan \d+\/\d+ · T = /.test(x)).length).toBeGreaterThan(1);
+    await expect(page.locator('#btnScan')).toHaveAttribute('aria-pressed', 'false');
     await expect(page.locator('.toast').filter({ hasText: 'Temperatur-Scan fertig' })).toBeVisible();
     await expect(page.locator('#chartEmpty')).toBeHidden();
     await expect(page.locator('#legend')).toContainText('kritische Temperatur 2,269');
@@ -271,9 +278,15 @@ test.describe('page', () => {
   });
 
   test('moving the temperature slider stops a running scan', async ({ page }) => {
-    await page.click('#btnScan');
-    await expect(page.locator('#btnScan')).toHaveAttribute('aria-pressed', 'true');
-    await page.locator('#rT').fill('1');
+    // Start and slider in one go: the scan takes under a second and could be over before a second command arrives
+    expect(await page.evaluate(() => {
+      const btn = document.getElementById('btnScan'), slider = document.getElementById('rT');
+      btn.click();
+      const started = btn.getAttribute('aria-pressed');
+      slider.value = '1';
+      slider.dispatchEvent(new Event('input', { bubbles: true }));
+      return started;
+    })).toBe('true');
     await expect(page.locator('#btnScan')).toHaveAttribute('aria-pressed', 'false');
     await expect(page.locator('.toast').filter({ hasText: 'Scan abgebrochen' })).toBeVisible();
   });
