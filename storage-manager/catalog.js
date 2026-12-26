@@ -416,6 +416,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "garden-dash",
+   "title": "Gartenflitzer",
+   "titleEn": "Garden Dash",
+   "color": "#3f7a1f",
+   "storage": [
+    "garden-dash."
+   ]
+  },
+  {
    "id": "poems",
    "title": "Gedichte",
    "titleEn": "Poems",
