@@ -7290,3 +7290,32 @@ test.describe('bowling tools', () => {
     expect(r.result).toMatchObject({ phase: 'play', game: 'ninepins', mode: 'group', next_game: { game: 'bowling', mode: 'computer', level: 'hard' } });
   });
 });
+
+test.describe('iq-test tools', () => {
+  test('start_test, choose_answer and get_state: no solution while running, never replaces a running test', async ({ page }) => {
+    await open(page, '/iq-test/');
+    let r = await call(page, 'iq_test_get_state', {});
+    expect(r.result).toEqual({ phase: 'choosing', test: 'standard' });
+    expect((await call(page, 'iq_test_choose_answer', { letter: 'A' })).error).toMatch(/No test is running/);
+    r = await call(page, 'iq_test_start_test', { test: 'standard' });
+    expect(r.result).toMatchObject({ phase: 'running', test: 'standard', tasks: 24, task: 1, answered: 0, chosen: null });
+    expect(r.result.shown.cells).toHaveLength(9);
+    expect(r.result.shown.cells[8]).toBe('gap');
+    expect(r.result.options.map(o => o.letter)).toEqual(['A', 'B', 'C', 'D', 'E', 'F']);
+    for (const k of ['answer', 'right', 'explanation']) expect(r.result).not.toHaveProperty(k);
+    await expect(page.locator('#count')).toHaveText('Aufgabe 1 von 24');
+    expect((await call(page, 'iq_test_start_test', { test: 'children_4_6' })).error).toMatch(/running/);
+    expect((await call(page, 'iq_test_choose_answer', { letter: 'G' })).error).toMatch(/only 6/);
+    r = await call(page, 'iq_test_choose_answer', { letter: 'B' });
+    expect(r.result).toMatchObject({ task: 2, answered: 1 });
+    expect(r.result).not.toHaveProperty('right');
+    await expect(page.locator('#count')).toHaveText('Aufgabe 2 von 24');
+    for (let i = 0; i < 23; i++) r = await call(page, 'iq_test_choose_answer', { letter: 'A' });
+    expect(r.result).toMatchObject({ phase: 'finished', total: 24, mensa_threshold: 130, time_limit: true });
+    await expect(page.locator('#result')).toBeVisible();
+    r = await call(page, 'iq_test_start_test', { test: 'children_4_6' });
+    expect(r.result).toMatchObject({ phase: 'running', tasks: 10, seconds_left: null });
+    r = await call(page, 'iq_test_choose_answer', { letter: 'A' });
+    expect(typeof r.result.right).toBe('boolean');
+  });
+});
