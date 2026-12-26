@@ -1,4 +1,4 @@
-// Gartenflitzer: rules checked against values worked out here (jump, duck, obstacles, clover, dandelion, points) and a
+// Gartenflitzer: rules checked against values worked out here (jump, duck, obstacles, decks, finds, points) and a
 // bot proving that random paths can be run. In the page: swipes, taps, keys, pause, end with best score, English.
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
@@ -66,6 +66,69 @@ test.describe('engine', () => {
     expect([g.y, g.over]).toEqual([0, null]);
   });
 
+  test('magnet: berries from the outer lanes come along for 8 s, afterwards they stay', () => {
+    const g = path({ type: 'magnet', z: 3, lane: 0, y: 0.5 }, { type: 'berry', z: 20, lane: -1, y: 0.5 }, { type: 'berry', z: 30, lane: 1, y: 1.9 });
+    expect(run(g, 3.5)).toEqual(['magnet', 'berry', 'berry']);
+    run(g, 5);
+    expect(g.magnet).toBe(0);
+    g.items = [{ type: 'berry', z: g.d + 5, lane: 1, y: 0.5 }];
+    expect(run(g, 1)).toEqual([]);
+  });
+
+  test('honey: a berry counts 10 instead of 5 points', () => {
+    const g = path({ type: 'honey', z: 3, lane: 0, y: 0.5 }, { type: 'berry', z: 6, lane: 0, y: 0.5 });
+    expect(run(g, 1)).toEqual(['honey', 'berry']);
+    expect(E.score(g)).toBe(21);                 // 11 m + 10
+    run(g, 10);
+    const before = E.score(g) - E.metres(g);
+    g.items = [{ type: 'berry', z: g.d + 3, lane: 0, y: 0.5 }];
+    run(g, 0.5);
+    expect(E.score(g) - E.metres(g) - before).toBe(5);
+  });
+
+  test('snail: 65 % of the speed for 6 s', () => {
+    const g = path({ type: 'snail', z: 0.5, lane: 0, y: 0.5 });
+    expect(run(g, 0.1)).toEqual(['snail']);
+    expect(E.speed(g)).toBeCloseTo(11 * 0.65, 1);  // 7.15 m/s
+    run(g, 6);
+    expect(E.speed(g)).toBeGreaterThan(11);
+  });
+
+  test('ramp: up onto the deck, along it and off the end; berries on top', () => {
+    const g = path({ type: 'deck', z: 8, len: 12, ramp: 3, lane: 0 }, { type: 'berry', z: 14, lane: 0, y: 1.8 });
+    run(g, 0.59);                                // about 6.5 m: in the middle of the ramp from 5 to 8 m
+    expect(g.y).toBeCloseTo((g.d - 5) / 3 * 1.3, 5);
+    run(g, 0.7);
+    expect([g.y, g.berries]).toEqual([1.3, 1]);
+    run(g, 1.1);
+    expect([g.y, g.over]).toEqual([0, null]);
+  });
+
+  test('deck without a ramp: a wall in front, reached by a jump; its side only holds the mouse back', () => {
+    const wall = lane => path({ type: 'deck', z: 11, len: 20, ramp: 0, lane });
+    let g = wall(0); run(g, 1.3); expect(g.over).toBe('deck');
+    g = wall(0); run(g, 0.75); E.jump(g); run(g, 0.7); expect([g.y, g.over]).toEqual([1.3, null]);
+    g = wall(1); run(g, 1.3);
+    expect(E.move(g, 1)).toBe(false);
+    run(g, 0.3);
+    expect([g.x, g.over]).toEqual([0, null]);
+    g = wall(0); g.clover = true;                // the clover saves it: on top of the deck
+    run(g, 1.3);
+    expect([g.y, g.clover, g.over]).toEqual([1.3, false, null]);
+  });
+
+  test('pumpkin and mower come closer and meet the mouse at the given place; only the mower can be jumped', () => {
+    const roll = type => path({ type, meet: 11, from: 6, z: 17, lane: 0 });
+    let g = roll('pumpkin');
+    run(g, 0.1); expect(g.items[0].z).toBe(17);  // 9.9 m to go · 0.7 > 6: still waiting
+    run(g, 0.5); expect(g.items[0].z).toBeCloseTo(11 + (11 - g.d) * 0.7, 5);
+    run(g, 0.7); expect(g.over).toBe('pumpkin');
+    g = roll('pumpkin'); run(g, 0.7); E.jump(g); run(g, 0.6); expect(g.over).toBe('pumpkin');
+    g = roll('mower'); run(g, 1.3); expect(g.over).toBe('mower');
+    g = roll('mower'); run(g, 0.7); E.jump(g); run(g, 0.6); expect(g.over).toBe(null);
+    g = roll('pumpkin'); E.move(g, -1); run(g, 1.3); expect(g.over).toBe(null);
+  });
+
   test('1 point per metre, 5 per berry; berries in other lanes stay', () => {
     const g = path({ type: 'berry', z: 5, lane: 0, y: 0.5 }, { type: 'berry', z: 6, lane: 1, y: 0.5 });
     run(g, 1);                                   // 11 m, a little more as it gets faster
@@ -74,25 +137,32 @@ test.describe('engine', () => {
   });
 
   for (const level of ['calm', 'normal', 'wild']) {
-    test(`random paths (${level}) can be run and never have three pots side by side`, () => {
+    for (const up of [true, false]) test(`random paths (${level}) can be run ${up ? 'over the decks' : 'on the ground'}, never with three lanes blocked`, () => {
       for (let seed = 1; seed <= 25; seed++) {
         const g = E.createGame({ rng: lcg(seed), level });
-        let mostPots = 0;                        // expect() in every step would take minutes
+        let mostTall = 0, decks = 0;                        // expect() in every step would take minutes
         while (!g.over && g.d < 2500) {
-          const ahead = g.items.filter(o => o.y === undefined && o.z > g.d - 0.6);
+          const ahead = g.items.filter(o => o.row !== undefined && (o.meet || o.z) + (o.len || 0) > g.d - 0.6);
           if (ahead.length) {
-            const z = ahead[0].z, row = ahead.filter(o => o.z === z), kind = l => row.find(o => o.lane === l)?.type;
-            mostPots = Math.max(mostPots, row.filter(o => o.type === 'pot').length);
-            const lane = [-1, 0, 1].filter(l => kind(l) !== 'pot').sort((a, b) => Math.abs(a - g.lane) - Math.abs(b - g.lane))[0];
-            if (lane !== g.lane) E.move(g, Math.sign(lane - g.lane));
-            const eta = (z - g.d) / E.speed(g);
-            if (kind(lane) === 'stone' && eta < 0.31 && eta > 0) E.jump(g);
-            if (kind(lane) === 'ivy' && eta < 0.2 && eta > 0 && !g.duck) E.duck(g);
+            const row = ahead.filter(o => o.row === Math.min(...ahead.map(o => o.row)));
+            const kind = l => row.find(o => o.lane === l && !o.ramp)?.type, tall = k => ['pot', 'pumpkin', 'deck'].includes(k);
+            mostTall = Math.max(mostTall, [-1, 0, 1].filter(l => tall(kind(l))).length);
+            const isDeck = row.some(o => o.type === 'deck'), ramp = row.find(o => o.ramp);
+            if (isDeck) decks++;
+            // Decks: up the ramp, or (other run) along the ground
+            const free = isDeck && up ? [ramp?.lane ?? g.lane] : [-1, 0, 1].filter(l => !tall(kind(l)) && !(isDeck && ramp?.lane === l));
+            const lane = free.sort((a, b) => Math.abs(a - g.lane) - Math.abs(b - g.lane))[0];
+            if (lane !== undefined && lane !== g.lane) E.move(g, Math.sign(lane - g.lane));
+            const o = row.find(o => o.lane === g.lane && o.type !== 'deck');
+            const eta = o ? ((o.meet || o.z) - g.d) / E.speed(g) : 9;
+            if (['stone', 'mower'].includes(o?.type) && eta < 0.31 && eta > 0) E.jump(g);
+            if (o?.type === 'ivy' && eta < 0.2 && eta > 0 && !g.duck) E.duck(g);
           }
           g.clover = false;                      // without help
           E.step(g, E.DT + 1e-12);
         }
-        expect(mostPots).toBe(2);
+        expect(mostTall).toBe(2);
+        expect(decks).toBeGreaterThan(0);
         expect(g.over, `seed ${seed}, ${Math.round(g.d)} m`).toBe(null);
       }
     });
@@ -121,6 +191,7 @@ test.describe('page', () => {
     await expect(page.locator('#field')).toHaveAttribute('data-phase', 'play');
     await expect(page.locator('body > header')).toBeHidden();
     await expect(page.locator('#tapHint')).toBeVisible();
+    await expect(page.locator('#powers span:visible')).toHaveCount(0);
     await swipe(page, -60, 5);
     expect(await diag(page)).toMatchObject({ lane: -1 });
     await tap(page, 350, 400);

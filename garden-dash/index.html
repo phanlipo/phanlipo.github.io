@@ -33,9 +33,11 @@
 :root{--accent:#3f7a1f;--accent-text:#ffffff}
 @media (prefers-color-scheme: dark){:root{--accent:#a5d977;--accent-text:#14260a}}
 main{display:flex;flex-direction:column}
-.power{display:flex;align-items:center;gap:6px;color:var(--accent);min-width:5em}
-.power[hidden],.power [hidden]{display:none}
-.power progress{width:clamp(48px,16vw,120px)}
+/* Active finds at the top of the picture, each with the time left */
+.powers{position:absolute;inset-block-start:8px;inset-inline-start:max(8px,var(--edge-l));display:flex;gap:6px;pointer-events:none}
+.powers span{display:flex;flex-direction:column;align-items:center;gap:3px;width:44px;padding:5px;border-radius:10px;background:rgba(16,28,12,.85);color:#fff}
+.powers [hidden]{display:none}
+.powers i{align-self:flex-start;height:4px;border-radius:2px;background:#b6e88a}
 .field{position:relative;flex:1;min-height:220px}
 .field canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;
   -webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
@@ -58,15 +60,18 @@ body.stage.playing>header{display:none}
 <main>
   <div class="game-hud">
     <button type="button" class="btn icon pause-in" id="btnPause" aria-label="Pause" title="Pause" data-i18n-attr="aria-label:pause; title:pause" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-pause"/></svg></button>
-    <div class="power" id="power" hidden>
-      <span id="hudClover" role="img" aria-label="Kleeblatt schützt" title="Kleeblatt schützt" data-i18n-attr="aria-label:cloverL; title:cloverL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#clover"/></svg></span>
-      <progress id="floatBar" max="100" value="0" aria-label="Pusteblume" data-i18n-attr="aria-label:floatL"></progress>
-    </div>
     <p class="score" id="hudScore" title="Punkte" data-i18n-attr="title:scoreLabel"></p>
     <p class="meta" id="hudBest" title="Bestwert" data-i18n-attr="title:bestLabel"></p>
   </div>
   <section class="field" id="field" aria-label="Gartenweg" data-i18n-attr="aria-label:fieldL" data-phase="idle">
     <canvas id="cv" tabindex="0" role="img" aria-label="Gartenweg mit der Maus – wischen oder Pfeiltasten zum Ausweichen, Springen und Ducken" data-i18n-attr="aria-label:cvLabel"></canvas>
+    <div class="powers" id="powers">
+      <span id="pwClover" role="img" aria-label="Kleeblatt schützt" data-i18n-attr="aria-label:cloverL" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#clover"/></svg></span>
+      <span id="pwFloat" role="img" aria-label="Pusteblume" data-i18n-attr="aria-label:floatL" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#wind"/></svg><i></i></span>
+      <span id="pwMagnet" role="img" aria-label="Beeren-Magnet" data-i18n-attr="aria-label:magnetL" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#magnet"/></svg><i></i></span>
+      <span id="pwHoney" role="img" aria-label="Honigtopf: Beeren zählen doppelt" data-i18n-attr="aria-label:honeyL" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#multiplier-2x"/></svg><i></i></span>
+      <span id="pwSnail" role="img" aria-label="Schnecke: langsamer" data-i18n-attr="aria-label:snailL" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#hourglass"/></svg><i></i></span>
+    </div>
     <p class="tap-hint" id="tapHint" data-i18n="tapHint" hidden>Wischen: ausweichen, springen, ducken</p>
     <p class="sr-only" id="status" role="status"></p>
     <div class="game-panel" id="panel">
@@ -123,8 +128,14 @@ body.stage.playing>header{display:none}
     <li><b>Blumentopf:</b> zu hoch, also Spur wechseln.</li>
     <li><b>Steine:</b> darüber springen.</li>
     <li><b>Efeu:</b> darunter ducken.</li>
-    <li><b>Kleeblatt:</b> fängt einen Zusammenstoß ab.</li>
-    <li><b>Pusteblume:</b> trägt die Maus 5 Sekunden lang über alles hinweg, dort oben hängen viele Beeren.</li>
+    <li><b>Kürbis:</b> rollt dir entgegen, also Spur wechseln.</li>
+    <li><b>Mähroboter:</b> fährt dir entgegen; überspringen oder ausweichen.</li>
+    <li><b>Holzsteg:</b> über die helle Rampe läufst du von selbst hinauf, oben liegen Beeren. Stege ohne Rampe sind eine Wand: nur mit einem Sprung oder vom Steg daneben kommst du hinauf.</li>
+    <li><b>Kleeblatt:</b> fängt einen Zusammenstoß ab. Solange du es hast, trägt die Maus es auf dem Kopf.</li>
+    <li><b>Pusteblume:</b> trägt die Maus 5 Sekunden lang über alles hinweg, dort oben schweben viele Beeren.</li>
+    <li><b>Beeren-Magnet:</b> zieht 8 Sekunden lang Beeren aus allen Spuren an.</li>
+    <li><b>Honigtopf:</b> 10 Sekunden lang zählt jede Beere doppelt.</li>
+    <li><b>Schnecke:</b> 6 Sekunden lang geht alles langsamer.</li>
     <li><b>Punkte:</b> 1 je Meter und 5 je Beere. Bestwerte werden je Schwierigkeit gemerkt.</li>
   </ul>
   <p>Während des Spiels ist die Kopfleiste ausgeblendet; auf Android und am Computer schaltet „Spielen“ das Vollbild ein (abschaltbar in den Einstellungen).</p>
@@ -145,8 +156,14 @@ body.stage.playing>header{display:none}
     <li><b>Flowerpot:</b> too tall, so change lanes.</li>
     <li><b>Stones:</b> jump over them.</li>
     <li><b>Ivy:</b> duck under it.</li>
-    <li><b>Clover:</b> absorbs one collision.</li>
+    <li><b>Pumpkin:</b> rolls towards you, so change lanes.</li>
+    <li><b>Robot mower:</b> drives towards you; jump over it or dodge.</li>
+    <li><b>Wooden deck:</b> the light ramp takes you up by itself, with berries on top. Decks without a ramp are a wall: you only get up with a jump or from the deck beside it.</li>
+    <li><b>Clover:</b> absorbs one collision. While you have it, the mouse wears it on its head.</li>
     <li><b>Dandelion:</b> carries the mouse over everything for 5 seconds, with lots of berries up there.</li>
+    <li><b>Berry magnet:</b> pulls in berries from all lanes for 8 seconds.</li>
+    <li><b>Honey pot:</b> every berry counts double for 10 seconds.</li>
+    <li><b>Snail:</b> everything goes slower for 6 seconds.</li>
     <li><b>Points:</b> 1 per metre and 5 per berry. Best scores are kept per difficulty.</li>
   </ul>
   <p>While you play, the header is hidden; on Android and on a computer “Play” switches to full screen (can be turned off in the settings).</p>
@@ -206,7 +223,7 @@ body.stage.playing>header{display:none}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 77788fcad354</p>
+  <p class="footer-version">Version 03dc31faef31</p>
   <!-- footer:end -->
 </footer>
 
