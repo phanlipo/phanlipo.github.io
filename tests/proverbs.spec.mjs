@@ -14,8 +14,8 @@ const SAYINGS = PROVERBS.filter(p => p.cats.includes('spruch'));
 const TOPICS = ['redewendung', 'spruch', 'reden', 'wahrheit', 'arbeit', 'lernen', 'geduld', 'miteinander', 'liebe', 'geld', 'mut', 'vorsicht', 'essen', 'tiere', 'natur'];
 
 test('the collection: unique, complete in both languages, known topics', () => {
-  expect(PROVERBS.length - IDIOMS.length - SAYINGS.length).toBeGreaterThan(160);   // the description says "more than 160" proverbs and 50 idioms
-  expect(IDIOMS.length).toBeGreaterThanOrEqual(50);
+  expect(PROVERBS.length - IDIOMS.length - SAYINGS.length).toBeGreaterThanOrEqual(180);   // the description says 180 proverbs and 80 idioms
+  expect(IDIOMS.length).toBeGreaterThanOrEqual(80);
   expect(IDIOMS.filter(p => SAYINGS.includes(p))).toEqual([]);   // an entry is one or the other
   expect(new Set(PROVERBS.map(p => p.id)).size).toBe(PROVERBS.length);
   expect(new Set(PROVERBS.map(p => p.text)).size).toBe(PROVERBS.length);
