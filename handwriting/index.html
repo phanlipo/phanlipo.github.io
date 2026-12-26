@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Handschrift zu Text</title>
+<meta name="description" content="Handschrift erkennen und in Text umwandeln – aus einem Foto, einer Bild- oder PDF-Datei oder direkt mit Finger und Stift geschrieben. Läuft auf dem Gerät, nichts wird hochgeladen.">
+<meta name="tool:tags" content="Alltag, Dokumente, KI">
+<meta name="tool:features" content="Kamera, Datei öffnen, Teilen an App, KI-Agent, Download nötig">
+<meta name="tool:icon" content="writing">
+<meta name="tool:color" content="#4338ca">
+<meta name="tool:short-name" content="Handschrift">
+<meta name="tool:title-en" content="Handwriting to Text">
+<meta name="tool:description-en" content="Recognise handwriting and turn it into text – from a photo, an image or PDF file, or written right here with finger or pen. Runs on the device, nothing is uploaded.">
+<meta name="tool:short-name-en" content="Handwriting">
+<meta name="tool:storage" content="handwriting.">
+<meta name="tool:webmcp" content="get_text, recognize">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann den erkannten Text mit den unsicheren Wörtern lesen und die Erkennung für das starten, was du schon ausgewählt oder geschrieben hast.">
+<meta name="tool:webmcp-help-en" content="An AI agent can read the recognised text with its unsure words and start the recognition of what you have already chosen or written.">
+<meta name="tool:share-target" content="image/*, .jpg, .jpeg, .png, .webp, .heic, .heif, application/pdf, .pdf">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-cuYYPDWbhja6GgK1BFFyuszv5J4R57XNMMmsNO8rO68='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Handschrift">
+<meta name="theme-color" content="#4338ca">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+:root{--accent:#4338ca;--accent-text:#ffffff;--page-width:1100px}
+@media (prefers-color-scheme: dark){:root{--accent:#a5b4fc;--accent-text:#14123a}}
+main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;gap:12px}
+.pane{display:grid;gap:12px;margin-top:12px;min-width:0}
+.pane[hidden]{display:none}
+#btnRead{margin-top:12px}
+/* Picture with the lines found; ink canvas: always white paper, also in dark mode */
+.pic{position:relative;justify-self:center;max-width:100%;line-height:0;border:1px solid var(--border);border-radius:8px;overflow:hidden;background:#fff}
+.pic canvas{display:block;max-width:100%;max-height:60vh}
+.pic svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.pic polygon{fill:rgba(67,56,202,.10);stroke:#4338ca;stroke-width:1.5;vector-effect:non-scaling-stroke}
+.pic polygon.unsure{fill:rgba(217,119,6,.18);stroke:#b45309}
+.pager{display:flex;align-items:center;justify-content:center;gap:8px}
+.pager[hidden]{display:none}
+#ink{display:block;width:100%;height:300px;border:1px solid var(--border);border-radius:8px;touch-action:none;cursor:crosshair;
+  background:#fff repeating-linear-gradient(#fff 0 98px,#c7d2fe 98px 100px)}
+.busy progress{display:block;width:100%;margin-top:4px}
+.busy{margin-top:12px}
+#text{min-height:220px}
+#resultBox{display:grid;gap:12px;min-width:0}
+#resultBox[hidden]{display:none}
+#resultBox .form-field{margin:0}
+#checks{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px}
+#checks button{display:grid;gap:6px;width:100%;min-height:44px;padding:8px;text-align:start;font:inherit;color:var(--text);background:var(--surface-2);border:1px solid var(--border);border-radius:8px;cursor:pointer}
+#checks button:hover{border-color:var(--accent)}
+#checks canvas{display:block;max-width:100%;max-height:64px;justify-self:start;background:#fff;border-radius:4px}
+#checks mark{background:var(--warn-bg);color:var(--text);border-bottom:2px solid var(--warn)}
+#checks span{overflow-wrap:anywhere}
+#btnAll{margin-top:8px}
+#btnAll[hidden]{display:none}
+h3.check-h{margin:0;font-size:16px}
+</style>
+</head>
+<body>
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Handschrift zu Text</span></h1>
+  <p class="sub" data-i18n="sub">Aus Foto, Datei oder selbst geschrieben – alles bleibt auf dem Gerät.</p>
+</header>
+
+<main class="cols">
+  <section class="card" aria-labelledby="h-src">
+    <h2 id="h-src"><span class="step">1</span><span data-i18n="src.h">Handschrift</span></h2>
+    <div class="seg" role="group" aria-label="Quelle" data-i18n-attr="aria-label:src.kind" id="mode">
+      <button type="button" aria-pressed="true" data-mode="photo"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#photo"/></svg><span data-i18n="src.photo">Foto &amp; Datei</span></button>
+      <button type="button" aria-pressed="false" data-mode="ink"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#writing"/></svg><span data-i18n="src.ink">Schreiben</span></button>
+    </div>
+    <div class="pane" id="panePhoto">
+      <button type="button" class="btn primary block" id="btnCamera"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#camera"/></svg><span data-i18n="add.camera">Foto aufnehmen</span></button>
+      <button type="button" class="dropzone" id="btnPick"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#file-upload"/></svg><strong data-i18n="add.pick">Bilder oder PDF wählen</strong><span class="dz-hint" data-i18n="add.hint">oder hierher ziehen</span></button>
+      <input type="file" id="inCamera" accept="image/*" capture="environment" hidden>
+      <input type="file" id="inPick" accept="image/*,.heic,.heif,application/pdf,.pdf" multiple hidden>
+      <div class="pic" id="pic" hidden><canvas id="photo" role="img" aria-label="Gewähltes Bild" data-i18n-attr="aria-label:photo.alt"></canvas><svg id="boxes" aria-hidden="true" preserveAspectRatio="none"></svg></div>
+      <div class="pager" id="pager" hidden>
+        <button type="button" class="btn icon" id="btnPrev" aria-label="Vorherige Seite" title="Vorherige Seite" data-i18n-attr="aria-label:prev; title:prev"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-left"/></svg></button>
+        <span id="pageNo"></span>
+        <button type="button" class="btn icon" id="btnNext" aria-label="Nächste Seite" title="Nächste Seite" data-i18n-attr="aria-label:next; title:next"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-right"/></svg></button>
+      </div>
+      <div class="toolbar" id="photoTools" hidden>
+        <button type="button" id="btnRotate" aria-label="Seite nach rechts drehen" title="Seite nach rechts drehen" data-i18n-attr="aria-label:rotateL; title:rotateL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#rotate-clockwise"/></svg><span class="tb-label" data-i18n="rotate">Drehen</span></button>
+        <button type="button" id="btnAdd" aria-label="Seite hinzufügen" title="Seite hinzufügen" data-i18n-attr="aria-label:addL; title:addL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#plus"/></svg><span class="tb-label" data-i18n="add">Seite</span></button>
+        <button type="button" id="btnRemove" aria-label="Alle Seiten entfernen" title="Alle Seiten entfernen" data-i18n-attr="aria-label:removeL; title:removeL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span class="tb-label" data-i18n="remove">Entfernen</span></button>
+      </div>
+    </div>
+    <div class="pane" id="paneInk" hidden>
+      <canvas id="ink" role="img" aria-label="Schreibfläche" data-i18n-attr="aria-label:ink.alt"></canvas>
+      <div class="toolbar">
+        <button type="button" id="btnUndo" aria-label="Zurück: letzten Strich rückgängig machen" title="Zurück: letzten Strich rückgängig machen" data-i18n-attr="aria-label:undoL; title:undoL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrow-back-up"/></svg><span class="tb-label" data-i18n="undo">Zurück</span></button>
+        <button type="button" id="btnRedo" aria-label="Vor: Strich wiederherstellen" title="Vor: Strich wiederherstellen" data-i18n-attr="aria-label:redoL; title:redoL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrow-forward-up"/></svg><span class="tb-label" data-i18n="redo">Vor</span></button>
+        <button type="button" id="btnInkClear" aria-label="Schreibfläche leeren" title="Schreibfläche leeren" data-i18n-attr="aria-label:clearL; title:clearL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#eraser"/></svg><span class="tb-label" data-i18n="clear">Leeren</span></button>
+      </div>
+    </div>
+    <button type="button" class="btn primary block" id="btnRead" disabled><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#file-text"/></svg><span data-i18n="read">Text erkennen</span></button>
+    <p class="muted" id="need" data-i18n="need" hidden>Erst etwas auf die Fläche schreiben.</p>
+    <div class="busy" id="busy" role="status" hidden><span id="busyText"></span><progress id="busyBar" max="100" aria-labelledby="busyText"></progress></div>
+  </section>
+
+  <section class="card" aria-labelledby="h-out">
+    <h2 id="h-out"><span class="step">2</span><span data-i18n="out.h">Text</span></h2>
+    <div class="empty-state" id="empty"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#file-text"/></svg><p data-i18n="out.empty">Hier erscheint der erkannte Text. Er lässt sich danach verbessern.</p></div>
+    <div id="resultBox" hidden>
+      <div class="form-field"><label for="text" data-i18n="out.label">Erkannter Text</label><textarea id="text" spellcheck="true"></textarea></div>
+      <div class="toolbar">
+        <button type="button" id="btnCopy" aria-label="Kopieren" title="Kopieren" data-i18n-attr="aria-label:copy; title:copy"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#copy"/></svg><span class="tb-label" data-i18n="copy">Kopieren</span></button>
+        <button type="button" id="btnShare" aria-label="Teilen" title="Teilen" data-i18n-attr="aria-label:share; title:share"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#share"/></svg><span class="tb-label" data-i18n="share">Teilen</span></button>
+        <button type="button" id="btnSave" aria-label="Speichern als Textdatei" title="Speichern als Textdatei" data-i18n-attr="aria-label:saveL; title:saveL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#download"/></svg><span class="tb-label" data-i18n="save">Speichern</span></button>
+        <button type="button" id="btnFlow" aria-label="Fließtext: Zeilenumbrüche entfernen" title="Fließtext: Zeilenumbrüche entfernen" data-i18n-attr="aria-label:flowL; title:flowL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#text-wrap"/></svg><span class="tb-label" data-i18n="flow">Fließtext</span></button>
+        <button type="button" id="btnClear" aria-label="Leeren: Text löschen" title="Leeren: Text löschen" data-i18n-attr="aria-label:clearTextL; title:clearTextL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#eraser"/></svg><span class="tb-label" data-i18n="clear">Leeren</span></button>
+      </div>
+      <div id="checkBox" hidden>
+        <h3 class="check-h" data-i18n="check.h">Bitte prüfen</h3>
+        <p class="muted" data-i18n="check.intro">Hier war die Erkennung unsicher. Antippen markiert die Zeile im Text.</p>
+        <ul id="checks"></ul>
+        <button type="button" class="btn" id="btnAll" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-down"/></svg><span id="btnAllText"></span></button>
+      </div>
+      <p class="notice info"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#info-circle"/></svg><span data-i18n="check.note">Handschrift wird nie fehlerfrei erkannt. Namen, Zahlen und Dosierungen immer mit dem Original vergleichen.</span></p>
+    </div>
+  </section>
+</main>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+  <div data-lang="de">
+  <p>Wandelt Handgeschriebenes in Text um, den man kopieren, teilen und weiterbearbeiten kann: Notizen, Briefe, Rezeptkarten, Tafelbilder. Gedruckter Text wird auch erkannt.</p>
+  <h3>Bedienung</h3>
+  <ul>
+    <li><b>Foto &amp; Datei:</b> Foto aufnehmen oder Bilder (auch HEIC) und PDF wählen, hineinziehen oder mit Strg+V einfügen, zusammen höchstens 20 Seiten. Liegt eine Seite quer, erst <b>Drehen</b>. Die gefundenen Zeilen werden im Bild umrandet.</li>
+    <li><b>Schreiben:</b> mit Finger, Stift oder Maus auf die Fläche schreiben und <b>Text erkennen</b> tippen. Der Text wird unten angehängt und die Fläche wird frei für die nächsten Wörter; <b>Zurück</b> holt das Geschriebene wieder.</li>
+    <li><b>Bitte prüfen</b> zeigt Zeilen mit unsicheren Wörtern neben dem Original. Auch andere Wörter können falsch sein.</li>
+    <li><b>Fließtext</b> entfernt die Zeilenumbrüche und fügt getrennte Wörter zusammen.</li>
+  </ul>
+  <h3>Wie gut klappt es?</h3>
+  <p>Ordentliche Druck- oder Schreibschrift wird überwiegend richtig gelesen. Im Test mit deutschen Handschriften vieler Personen war etwa jeder achte Buchstabe falsch, damit hatte fast jedes zweite Wort einen kleinen Fehler. Verbessern gehört also dazu. Alte Schriften (Kurrent, Sütterlin), Formeln und Tabellen kann die App nicht. Am besten hilft:</p>
+  <ul>
+    <li>gerade von oben fotografieren, gleichmäßiges Licht, das Blatt füllt das Bild;</li>
+    <li>dunkler Stift auf hellem Papier, Abstand zwischen den Zeilen;</li>
+    <li>auf der Schreibfläche groß und waagerecht schreiben.</li>
+  </ul>
+  <h3>KI-Modell &amp; Download</h3>
+  <p>Beim ersten Erkennen lädt die App nach Rückfrage zwei Modelle (PP-OCRv6 small von PaddlePaddle, Apache-2.0, zusammen 31 MB) von Hugging Face und einmalig die Rechen-Engine (ONNX Runtime, 27 MB) von dieser Seite. Bilder oder Texte werden dabei nicht mitgeschickt. Danach geht es offline. Löschen lassen sich die Modelle in <a href="../storage-manager/">Speicher &amp; Daten</a>.</p>
+  <h3>Gespeichert</h3>
+  <p>Der Text, die gewählten Seiten und das Geschriebene bleiben nur auf diesem Gerät, damit sie ein Neuladen überstehen. <b>Entfernen</b> und <b>Leeren</b> löschen sie. In einer Sicherung ist nur der Text.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>Turns handwriting into text you can copy, share and edit: notes, letters, recipe cards, whiteboards. Printed text is recognised too.</p>
+  <h3>How to use</h3>
+  <ul>
+    <li><b>Photo &amp; file:</b> take a photo or choose images (HEIC too) and PDFs, drag them in or paste with Ctrl+V, at most 20 pages in total. If a page lies on its side, <b>Rotate</b> it first. The lines found are outlined in the picture.</li>
+    <li><b>Write:</b> write on the area with finger, pen or mouse and tap <b>Recognise text</b>. The text is added at the end and the area is free for the next words; <b>Undo</b> brings your writing back.</li>
+    <li><b>Please check</b> shows lines with unsure words next to the original. Other words can be wrong as well.</li>
+    <li><b>Reflow</b> removes the line breaks and joins hyphenated words.</li>
+  </ul>
+  <h3>How well does it work?</h3>
+  <p>Tidy print or cursive is mostly read correctly. In a test with German handwriting of many people about one letter in eight was wrong, so almost every second word had a small mistake. Expect to correct some. Old scripts (Kurrent, Sütterlin), formulas and tables are beyond the app. What helps most:</p>
+  <ul>
+    <li>photograph straight from above, even light, the sheet fills the picture;</li>
+    <li>a dark pen on light paper, space between the lines;</li>
+    <li>on the writing area, write large and level.</li>
+  </ul>
+  <h3>AI model &amp; download</h3>
+  <p>For the first recognition the app asks and then loads two models (PP-OCRv6 small by PaddlePaddle, Apache-2.0, 31 MB together) from Hugging Face and once the engine (ONNX Runtime, 27 MB) from this site. No pictures or texts are sent along. After that it works offline. The models can be deleted in <a href="../storage-manager/">Storage &amp; Data</a>.</p>
+  <h3>Stored</h3>
+  <p>The text, the chosen pages and what you wrote stay only on this device, so they survive a reload. <b>Remove</b> and <b>Clear</b> delete them. A backup contains only the text.</p>
+  </div>
+  <!-- files:start -->
+  <div data-lang="de">
+  <h3>Dateien an die App geben</h3>
+  <ul>
+    <li><b>Android:</b> App installieren (☰ → <i>Als App installieren</i>). Dann die Datei in Galerie, Dateien-, Mail- oder Messenger-App <i>teilen</i> und „Handschrift“ wählen – das klappt auch offline.</li>
+    <li><b>Windows/Computer:</b> Als installierte App (Chrome oder Edge) steht sie unter <i>Öffnen mit</i> (Rechtsklick auf die Datei); als Standard-App öffnet sie Dateien per Doppelklick. Mit Edge erscheint sie auch im Teilen-Menü von Windows.</li>
+    <li><b>iPhone/iPad:</b> Teilen an Web-Apps und <i>Öffnen mit</i> gibt es dort nicht – die Datei hier in der App auswählen.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Giving files to the app</h3>
+  <ul>
+    <li><b>Android:</b> install the app (☰ → <i>Install as an app</i>). Then <i>share</i> the file from the gallery, files, mail or messenger app and pick “Handwriting” – this works offline too.</li>
+    <li><b>Windows/computer:</b> as an installed app (Chrome or Edge) it is listed under <i>Open with</i> (right-click the file); set as default app, it opens files with a double-click. With Edge it also appears in the Windows share menu.</li>
+    <li><b>iPhone/iPad:</b> sharing to web apps and <i>Open with</i> do not exist there – choose the file here in the app.</li>
+  </ul>
+  </div>
+  <!-- files:end -->
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann den erkannten Text mit den unsicheren Wörtern lesen und die Erkennung für das starten, was du schon ausgewählt oder geschrieben hast. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can read the recognised text with its unsure words and start the recognition of what you have already chosen or written. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <!-- Troubleshooting: keep in every app. The button copies Tools.diag.text() (see assets/common.js). -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version 5ad8ff757d4d</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script src="../assets/shared/heic.js"></script>
+<script src="reader.js"></script>
+<script>
+(function(){
+'use strict';
+Tools.i18n({
+  de:{
+    page:'Seite {n} von {total}',
+    opening:'Datei wird geöffnet …',openFail:'„{name}“ konnte nicht geöffnet werden.',tooMany:'Höchstens {n} Seiten auf einmal – der Rest wurde weggelassen.',
+    'dl.confirm':'Zum Erkennen lädt die App einmalig etwa {mb} MB (KI-Modell und Rechen-Engine). Danach geht es offline. Jetzt laden?',
+    'dl.busy':'KI-Modell wird geladen: {a} von {b} MB','dl.start':'Erkennung wird gestartet …',
+    'read.find':'Zeilen werden gesucht …','read.line':'Zeile {i} von {n} wird gelesen …','read.pages':'Seite {p} von {total}: ',
+    none:'Kein Text gefunden. Hilfreich: näher heran, gerade fotografieren, Seite richtig herum drehen.',noneInk:'Kein Text erkannt. Am besten groß, deutlich und waagerecht schreiben.',
+    'err.download':'Das KI-Modell konnte nicht geladen werden. Beim ersten Mal wird Internet gebraucht.','err.engine':'Die Erkennung lässt sich in diesem Browser nicht starten.',
+    'err.memory':'Der Speicher reicht nicht. Andere Tabs schließen und noch einmal versuchen.','err.run':'Beim Erkennen ist etwas schiefgegangen. Bitte noch einmal versuchen.',
+    'check.all':'Alle {n} Zeilen zeigen',copied:'Text kopiert',replaced:'Text ersetzt',cleared:'Text gelöscht',removed:'Seiten entfernt',flowed:'Umbrüche entfernt',file:'handschrift','mcp.read':'Text erkannt'
+  },
+  en:{
+    title:'Handwriting to Text',sub:'From a photo, a file or written here – everything stays on the device.',
+    'src.h':'Handwriting','src.kind':'Source','src.photo':'Photo & file','src.ink':'Write',
+    'add.camera':'Take photo','add.pick':'Choose images or PDF','add.hint':'or drag them here','photo.alt':'Chosen picture','ink.alt':'Writing area',
+    prev:'Previous page',next:'Next page',rotate:'Rotate',rotateL:'Rotate page to the right',add:'Page',addL:'Page: add another',remove:'Remove',removeL:'Remove all pages',
+    undo:'Undo',undoL:'Undo the last stroke',redo:'Redo',redoL:'Redo the stroke',clear:'Clear',clearL:'Clear the writing area',clearTextL:'Clear the text',
+    read:'Recognise text','out.h':'Text','out.empty':'The recognised text appears here. You can correct it afterwards.','out.label':'Recognised text',
+    copy:'Copy',share:'Share',save:'Save',saveL:'Save as a text file',flow:'Reflow',flowL:'Reflow: remove line breaks',
+    'check.h':'Please check','check.intro':'The recognition was unsure here. Tap to select the line in the text.',
+    'check.note':'Handwriting is never recognised without mistakes. Always compare names, numbers and doses with the original.',
+    need:'Write something on the area first.','check.all':'Show all {n} lines',page:'Page {n} of {total}',
+    opening:'Opening the file …',openFail:'“{name}” could not be opened.',tooMany:'At most {n} pages at once – the rest was left out.',
+    'dl.confirm':'To recognise text the app downloads about {mb} MB once (AI model and engine). After that it works offline. Download now?',
+    'dl.busy':'Loading the AI model: {a} of {b} MB','dl.start':'Starting the recognition …',
+    'read.find':'Looking for lines …','read.line':'Reading line {i} of {n} …','read.pages':'Page {p} of {total}: ',
+    none:'No text found. What helps: move closer, photograph straight, turn the page the right way up.',noneInk:'No text recognised. Write large, clearly and level.',
+    'err.download':'The AI model could not be loaded. The first time needs the internet.','err.engine':'The recognition cannot start in this browser.',
+    'err.memory':'Not enough memory. Close other tabs and try again.','err.run':'Something went wrong while recognising. Please try again.',
+    copied:'Text copied',replaced:'Text replaced',cleared:'Text cleared',removed:'Pages removed',flowed:'Line breaks removed',file:'handwriting','mcp.read':'Text recognised'
+  }
+});
+const t=Tools.t, $=Tools.$;
+const LS='handwriting.state.v1';
+const MAX_PAGES=20, MAX_SIDE=2600;      // enough for small writing on a full A4 page, and small enough for phones
+const state=Object.assign({mode:'photo',text:''},Tools.load(LS,{}));
+if(!['photo','ink'].includes(state.mode)) state.mode='photo';
+if(typeof state.text!=='string') state.text='';
+const save=()=>{ if(!Tools.save(LS,state)) Tools.notSaved(); };
+
+let pages=[], cur=0, nextId=1;          // { id, canvas, rows: result of the recognition or null }
+let checks=[];                          // unsure lines: { line, words, crop (canvas) }
+let work=null;                          // what runs now: { text(), value } – shown as progress
+
+/* ---------- View ---------- */
+function render(){
+  const photo=state.mode==='photo', busy=!!work, ready=photo?pages.length>0:strokes.length>0;
+  for(const b of document.querySelectorAll('#mode button')){ b.setAttribute('aria-pressed',String(b.dataset.mode===state.mode)); b.disabled=busy; }
+  $('panePhoto').hidden=!photo; $('paneInk').hidden=photo;
+  $('btnCamera').hidden=$('btnPick').hidden=pages.length>0;
+  $('pic').hidden=$('photoTools').hidden=!pages.length;
+  $('pager').hidden=pages.length<2;
+  $('pageNo').textContent=t('page',{n:cur+1,total:pages.length});
+  $('btnPrev').disabled=cur<=0; $('btnNext').disabled=cur>=pages.length-1;
+  for(const id of ['btnRotate','btnRemove','btnCamera','btnPick']) $(id).disabled=busy;
+  $('btnAdd').disabled=busy||pages.length>=MAX_PAGES;
+  $('btnUndo').disabled=busy||!past.length; $('btnRedo').disabled=busy||!future.length; $('btnInkClear').disabled=busy||!strokes.length;
+  $('btnRead').hidden=photo&&!pages.length;      // one main action at a time: first "Foto aufnehmen"
+  $('btnRead').disabled=busy||!ready;
+  $('need').hidden=photo||ready||busy;
+  $('busy').hidden=!busy;
+  if(busy){ $('busyText').textContent=work.text(); if(work.value==null) $('busyBar').removeAttribute('value'); else $('busyBar').value=work.value; }
+  $('empty').hidden=!!state.text; $('resultBox').hidden=!state.text;
+  if($('text').value!==state.text) $('text').value=state.text;
+}
+const progress=(text,value=null)=>{ work={text,value}; render(); };
+
+function showPage(){
+  const p=pages[cur], c=$('photo'), svg=$('boxes');
+  svg.replaceChildren();
+  if(!p){ c.width=c.height=1; render(); return; }
+  c.width=p.canvas.width; c.height=p.canvas.height; c.getContext('2d').drawImage(p.canvas,0,0);
+  svg.setAttribute('viewBox',`0 0 ${c.width} ${c.height}`);
+  for(const part of (p.rows||[]).flat()){
+    const el=document.createElementNS('http://www.w3.org/2000/svg','polygon');
+    el.setAttribute('points',corners(part.box).map(q=>q.map(v=>v.toFixed(1)).join(',')).join(' '));
+    if(part.words.some(w=>w.sure<Reader.UNSURE)) el.setAttribute('class','unsure');
+    svg.append(el);
+  }
+  render();
+}
+function corners({cx,cy,w,h,a}){
+  const c=Math.cos(a), s=Math.sin(a);
+  return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,y])=>[cx+x*w/2*c-y*h/2*s,cy+x*w/2*s+y*h/2*c]);
+}
+$('btnPrev').addEventListener('click',()=>{ cur--; showPage(); });
+$('btnNext').addEventListener('click',()=>{ cur++; showPage(); });
+for(const b of document.querySelectorAll('#mode button')) b.addEventListener('click',()=>{ state.mode=b.dataset.mode; save(); render(); drawInk(); });
+
+/* ---------- Pages: photos, images, PDF ---------- */
+function newCanvas(w,h){ const c=document.createElement('canvas'); c.width=Math.max(1,Math.round(w)); c.height=Math.max(1,Math.round(h)); return c; }
+function paper(img,w,h){
+  const f=Math.min(1,MAX_SIDE/Math.max(w,h)), c=newCanvas(w*f,h*f), g=c.getContext('2d',{willReadFrequently:true});
+  g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height);      // transparent PNGs: on white paper
+  g.imageSmoothingQuality='high'; g.drawImage(img,0,0,c.width,c.height);
+  return c;
+}
+async function loadImage(file){
+  const heic=await Heic.load(file);
+  if(heic) return heic;
+  const url=URL.createObjectURL(file), img=new Image();
+  try{ img.src=url; await img.decode(); return img; } finally{ URL.revokeObjectURL(url); }
+}
+async function pdfPages(file,room){
+  const {openPdf,closePdf}=await import('../assets/shared/pdf-open.mjs');
+  const {doc}=await openPdf(new Uint8Array(await file.arrayBuffer()),{name:file.name}), out=[];
+  try{
+    for(let i=1;i<=Math.min(doc.numPages,room);i++){
+      const page=await doc.getPage(i), v1=page.getViewport({scale:1});
+      const viewport=page.getViewport({scale:Math.min(200/72,MAX_SIDE/Math.max(v1.width,v1.height))}), c=newCanvas(viewport.width,viewport.height);
+      await page.render({canvasContext:c.getContext('2d',{willReadFrequently:true}),viewport,background:'white'}).promise;
+      out.push(c);
+    }
+    return {out,more:doc.numPages>room};
+  } finally{ closePdf(doc); }
+}
+async function addFiles(files){
+  files=[...files];
+  if(!files.length||work) return;
+  state.mode='photo'; save(); progress(()=>t('opening'));
+  const failed=[], before=pages.length; let more=false;
+  try{
+    const {isPdfFile}=await import('../assets/shared/pdf-open.mjs');
+    for(const f of files){
+      const room=MAX_PAGES-pages.length;
+      if(room<=0){ more=true; break; }
+      try{
+        if(await isPdfFile(f)){ const r=await pdfPages(f,room); more=more||r.more; for(const c of r.out) pages.push({id:nextId++,canvas:c,rows:null}); }
+        else{ const img=await loadImage(f); pages.push({id:nextId++,canvas:paper(img,img.naturalWidth||img.width,img.naturalHeight||img.height),rows:null}); }
+      }catch(e){ Tools.diag.log('open failed',e.code||e.name,{type:f.type}); if(e.code!=='password') failed.push(t('openFail',{name:f.name})); }
+    }
+  } finally{ work=null; }
+  Tools.diag.log('pages added',{n:pages.length-before,total:pages.length});
+  if(pages.length>before) cur=before;
+  showPage();
+  if(failed.length) Tools.failed(failed);
+  if(more) Tools.message({kind:'info',text:t('tooMany',{n:MAX_PAGES})});
+  if(pages.length>before) await keepPages();
+}
+const pick=id=>$(id).click();
+$('btnCamera').addEventListener('click',()=>pick('inCamera'));
+$('btnPick').addEventListener('click',()=>pick('inPick'));
+$('btnAdd').addEventListener('click',()=>pick('inPick'));
+for(const id of ['inCamera','inPick']) $(id).addEventListener('change',e=>{ const f=[...e.target.files]; e.target.value=''; addFiles(f); });
+Tools.dropFiles(addFiles,{zone:$('btnPick'),paste:true,when:()=>!work});
+$('btnRotate').addEventListener('click',()=>{
+  const p=pages[cur], c=newCanvas(p.canvas.height,p.canvas.width), g=c.getContext('2d',{willReadFrequently:true});
+  g.translate(c.width,0); g.rotate(Math.PI/2); g.drawImage(p.canvas,0,0);
+  p.canvas=c; p.rows=null; p.kept=false; showPage(); keepPages();
+});
+$('btnRemove').addEventListener('click',()=>{
+  const old=pages, at=cur;
+  pages=[]; cur=0; showPage(); keepPages();
+  Tools.undo(t('removed'),()=>{ pages=[...old,...pages].slice(0,MAX_PAGES); for(const p of pages) p.kept=false; cur=Math.min(at,pages.length-1); showPage(); keepPages(); });
+});
+
+/* Pages and ink survive a reload (Tools.keep); one save after the other */
+let keeping=Promise.resolve();
+const keepPages=()=>keeping=keeping.then(async()=>{
+  if(!Tools.keep.supported()) return;
+  for(const p of pages) if(!p.kept){ const b=await Tools.canvasBlob(p.canvas,'image/jpeg',0.92); p.kept=!!b&&await Tools.keep.put('page-'+p.id,b); }
+  await Tools.keep.putJson('pages',pages.filter(p=>p.kept).map(p=>p.id));
+  const names=new Set(pages.map(p=>'page-'+p.id));
+  for(const n of await Tools.keep.names()) if(n.startsWith('page-')&&!names.has(n)) await Tools.keep.remove(n);
+}).catch(e=>Tools.diag.log('keep failed',e));
+async function restore(){
+  const ink=await Tools.keep.json('ink',null);
+  if(Array.isArray(ink)&&!strokes.length) strokes=ink.filter(s=>Array.isArray(s)&&s.length>1&&s.every(Number.isFinite));
+  const ids=await Tools.keep.json('pages',[]);
+  for(const id of Array.isArray(ids)?ids:[]){
+    const f=await Tools.keep.get('page-'+id);
+    if(!f) continue;
+    try{ const img=await loadImage(f); pages.push({id,canvas:paper(img,img.naturalWidth||img.width,img.naturalHeight||img.height),rows:null,kept:true}); nextId=Math.max(nextId,id+1); }
+    catch(e){ Tools.diag.log('kept page broken'); await Tools.keep.remove('page-'+id); }
+  }
+}
+
+/* ---------- Writing area: strokes as [x, y, x, y, …] in CSS pixels ---------- */
+const ink=$('ink'), PEN=4;
+let strokes=[], past=[], future=[], stroke=null, pen=null;     // past/future: earlier and undone lists of strokes
+function paint(g,list){
+  g.lineWidth=PEN; g.lineCap=g.lineJoin='round'; g.strokeStyle=g.fillStyle='#1e1b4b';
+  for(const s of list){
+    g.beginPath(); g.moveTo(s[0],s[1]);
+    if(s.length<4){ g.arc(s[0],s[1],PEN/2,0,7); g.fill(); continue; }
+    // Smooth: curves through the middle of neighbouring points
+    for(let i=2;i<s.length-2;i+=2) g.quadraticCurveTo(s[i],s[i+1],(s[i]+s[i+2])/2,(s[i+1]+s[i+3])/2);
+    g.lineTo(s[s.length-2],s[s.length-1]); g.stroke();
+  }
+}
+function drawInk(){
+  const r=ink.getBoundingClientRect(), d=Math.min(3,devicePixelRatio||1);
+  if(!r.width) return;
+  const w=Math.round(ink.clientWidth*d), h=Math.round(ink.clientHeight*d);
+  if(ink.width!==w||ink.height!==h){ ink.width=w; ink.height=h; }
+  const g=ink.getContext('2d');
+  g.setTransform(d,0,0,d,0,0); g.clearRect(0,0,r.width,r.height);
+  paint(g,stroke?[...strokes,stroke]:strokes);
+}
+let inkTimer=0;
+function setInk(list,{step=true}={}){
+  if(step){ past.push(strokes); if(past.length>200) past.shift(); future=[]; }
+  strokes=list; drawInk(); render();
+  clearTimeout(inkTimer); inkTimer=setTimeout(()=>Tools.keep.putJson('ink',strokes),300);
+}
+const at=e=>{ const r=ink.getBoundingClientRect(); return [Math.round((e.clientX-r.left-ink.clientLeft)*10)/10,Math.round((e.clientY-r.top-ink.clientTop)*10)/10]; };
+ink.addEventListener('pointerdown',e=>{
+  if(work||pen!=null||e.button) return;
+  e.preventDefault(); pen=e.pointerId; try{ ink.setPointerCapture(pen); }catch(_){}
+  stroke=at(e); drawInk();
+});
+ink.addEventListener('pointermove',e=>{
+  if(e.pointerId!==pen) return;
+  const list=e.getCoalescedEvents?e.getCoalescedEvents():[];
+  for(const p of list.length?list:[e]) stroke.push(...at(p));
+  drawInk();
+});
+for(const n of ['pointerup','pointercancel']) ink.addEventListener(n,e=>{
+  if(e.pointerId!==pen) return;
+  const s=stroke; pen=stroke=null; setInk([...strokes,s]);
+});
+new ResizeObserver(drawInk).observe(ink);
+$('btnUndo').addEventListener('click',()=>{ future.push(strokes); setInk(past.pop(),{step:false}); });
+$('btnRedo').addEventListener('click',()=>{ past.push(strokes); setInk(future.pop(),{step:false}); });
+$('btnInkClear').addEventListener('click',()=>setInk([]));
+Tools.undoKeys({undo:$('btnUndo'),redo:$('btnRedo')});
+// The strokes as a picture: white paper with a margin, so the line finder sees whole letters
+function inkCanvas(){
+  let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+  for(const s of strokes) for(let i=0;i<s.length;i+=2){ x0=Math.min(x0,s[i]); x1=Math.max(x1,s[i]); y0=Math.min(y0,s[i+1]); y1=Math.max(y1,s[i+1]); }
+  const m=40, c=newCanvas(x1-x0+2*m,y1-y0+2*m), g=c.getContext('2d',{willReadFrequently:true});
+  g.fillStyle='#fff'; g.fillRect(0,0,c.width,c.height); g.translate(m-x0,m-y0); paint(g,strokes);
+  return c;
+}
+
+/* ---------- Recognition (read-worker.js) ---------- */
+let worker=null, seq=0, job=null;
+const MB=1048576, ORT_URL=new URL('../assets/vendor/onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm',location.href).href;
+const cached=async url=>{ try{ return !!await caches.match(url); }catch(_){ return false; } };
+async function missingBytes(){
+  let n=0;
+  for(const m of Object.values(Reader.MODELS)) if(!await cached(m.url)) n+=m.bytes;
+  // The engine alone needs no question: it comes from this site like the rest of the app
+  return n&&!await cached(ORT_URL)?n+27*MB:n;
+}
+function send(msg,transfer){
+  if(!worker){
+    worker=new Worker('read-worker.js');
+    worker.onmessage=({data})=>{
+      if(data.type==='log') return Tools.diag.log(data.msg,data.data||'');
+      if(!job) return;
+      if(data.type==='progress') progress(()=>t('dl.busy',{a:Tools.fmt(data.loaded/MB,0),b:Tools.fmt(data.total/MB,0)}),data.loaded/data.total*100);
+      else if(data.type==='step') job.step(data);
+      else if(data.type==='error') job.reject(Object.assign(new Error(data.detail),{code:data.code}));
+      else job.resolve(data);
+    };
+    worker.onerror=e=>{ Tools.diag.log('worker error',e.message||'load failed'); worker=null; if(job) job.reject(Object.assign(new Error('worker'),{code:'engine'})); };
+  }
+  return new Promise((resolve,reject)=>{ job={resolve,reject,step(){}}; if(msg.step){ job.step=msg.step; delete msg.step; } worker.postMessage(msg,transfer||[]); }).finally(()=>{ job=null; });
+}
+async function readCanvas(c,prefix){
+  const px=c.getContext('2d',{willReadFrequently:true}).getImageData(0,0,c.width,c.height).data.buffer;
+  progress(()=>prefix()+t('read.find'));
+  const r=await send({type:'read',id:++seq,pixels:px,w:c.width,h:c.height,step:d=>progress(()=>prefix()+t('read.line',{i:d.done+1,n:d.total}),d.done/d.total*100)},[px]);
+  Tools.diag.log('read',{w:c.width,h:c.height,lines:r.rows.length,ms:r.ms});
+  return r.rows;
+}
+const lineText=row=>row.map(p=>p.words.map(w=>w.text).join(' ')).join(' ');
+function unsureLines(rows,canvas){
+  return rows.filter(r=>r.some(p=>p.words.some(w=>w.sure<Reader.UNSURE))).map(row=>({line:lineText(row),words:row.flatMap(p=>p.words),crop:cropRow(canvas,row)}));
+}
+function cropRow(canvas,row){
+  const pts=row.flatMap(p=>corners(p.box)), xs=pts.map(p=>p[0]), ys=pts.map(p=>p[1]);
+  const x=Math.max(0,Math.min(...xs)), y=Math.max(0,Math.min(...ys)), w=Math.min(canvas.width,Math.max(...xs))-x, h=Math.min(canvas.height,Math.max(...ys))-y;
+  const f=Math.min(1,900/w,128/h), c=newCanvas(w*f,h*f);
+  c.getContext('2d').drawImage(canvas,x,y,w,h,0,0,c.width,c.height);
+  return c;
+}
+// Reads what is chosen; ask: false = never ask for the download (AI agents). Resolves to true when text was found
+async function recognise({ask=true}={}){
+  if(work) return false;
+  const photo=state.mode==='photo';
+  if(photo?!pages.length:!strokes.length) return false;
+  progress(()=>t('dl.start'));
+  try{
+    const n=await missingBytes();
+    if(n){
+      if(!ask) return false;
+      if(!await Tools.confirm(t('dl.confirm',{mb:Tools.fmt(Math.ceil(n/MB),0)}),{action:'download'})) return false;
+    }
+    await send({type:'load'});
+    let text, found=[];
+    if(photo){
+      const total=pages.length, parts=[];
+      for(let i=0;i<total;i++){
+        const p=pages[i];
+        cur=i; p.rows=null; showPage();
+        p.rows=await readCanvas(p.canvas,()=>total>1?t('read.pages',{p:i+1,total}):'');
+        showPage();
+        parts.push(p.rows.map(lineText).join('\n')); found.push(...unsureLines(p.rows,p.canvas));
+      }
+      text=parts.filter(Boolean).join('\n\n');
+    }else{
+      const c=inkCanvas(), rows=await readCanvas(c,()=>'');
+      text=rows.map(lineText).join('\n'); found=unsureLines(rows,c);
+    }
+    if(photo){ cur=0; showPage(); }
+    work=null;
+    if(!text){ render(); Tools.message({kind:'info',text:t(photo?'none':'noneInk')}); return false; }
+    if(photo){
+      const old=state.text, oldChecks=checks;
+      setText(text,found);
+      if(old&&old!==text) Tools.undo(t('replaced'),()=>setText(old,oldChecks));
+    }else{
+      setText(state.text?state.text.replace(/\s+$/,'')+'\n'+text:text,[...checks,...found]);
+      setInk([]);
+    }
+    return true;
+  }catch(e){
+    Tools.diag.log('read failed',e.code||'',e.message);
+    Tools.failed(t('err.'+(['download','engine','memory'].includes(e.code)?e.code:'run')));
+    return false;
+  }finally{ work=null; render(); }
+}
+$('btnRead').addEventListener('click',()=>recognise());
+
+/* ---------- Text ---------- */
+function setText(text,list){ state.text=text; if(list){ checks=list; all=false; } save(); render(); renderChecks(); }
+// A line disappears from the list as soon as it was changed in the text
+const openChecks=()=>{ const lines=new Set(state.text.split('\n').map(l=>l.trim())); return checks.filter(c=>lines.has(c.line)); };
+const FIRST=6;                          // a long list only on request
+let shown='', all=false;
+function renderChecks(){
+  const open=openChecks(), list=all?open:open.slice(0,FIRST), key=list.map(c=>c.line).join('\n');
+  $('checkBox').hidden=!open.length;
+  $('btnAll').hidden=list.length===open.length; $('btnAllText').textContent=t('check.all',{n:open.length});
+  if(key===shown&&$('checks').children.length===list.length) return;
+  shown=key;
+  $('checks').replaceChildren(...list.map(c=>{
+    const li=document.createElement('li'), b=document.createElement('button'), s=document.createElement('span');
+    b.type='button'; c.crop.setAttribute('aria-hidden','true');
+    c.words.forEach((w,i)=>{ if(i) s.append(' '); if(w.sure<Reader.UNSURE){ const m=document.createElement('mark'); m.textContent=w.text; s.append(m); } else s.append(w.text); });
+    b.append(c.crop,s); li.append(b);
+    b.addEventListener('click',()=>{
+      const el=$('text'); let from=0;
+      for(const l of el.value.split('\n')){ if(l.trim()===c.line) break; from+=l.length+1; }
+      el.focus(); el.setSelectionRange(from,from+c.line.length);
+      el.scrollIntoView({block:'center',behavior:Tools.reducedMotion()?'auto':'smooth'});
+    });
+    return li;
+  }));
+}
+$('btnAll').addEventListener('click',()=>{ all=true; renderChecks(); });
+$('text').addEventListener('input',()=>{
+  state.text=$('text').value; save(); renderChecks();
+  // Emptied by hand: stay in the field, the empty state comes when leaving it
+  if(state.text) render();
+});
+$('text').addEventListener('blur',render);
+$('btnCopy').addEventListener('click',async()=>Tools.copied(await Tools.copyText(state.text),t('copied')));
+$('btnShare').addEventListener('click',()=>Tools.share({text:state.text}));
+$('btnShare').hidden=!navigator.share;
+$('btnSave').addEventListener('click',()=>{ const name=`${t('file')}-${Tools.isoDate()}.txt`; Tools.download(new File([state.text],name,{type:'text/plain;charset=utf-8'}),name); });
+$('btnFlow').addEventListener('click',()=>{
+  const old=state.text, text=Reader.flow(old);
+  if(text===old) return;
+  setText(text); Tools.undo(t('flowed'),()=>setText(old));
+});
+$('btnClear').addEventListener('click',()=>{ const old=state.text, list=checks; setText('',[]); Tools.undo(t('cleared'),()=>setText(old,list)); });
+
+/* ---------- Start ---------- */
+Tools.diag.info(async()=>({mode:state.mode,pages:pages.map(p=>`${p.canvas.width}×${p.canvas.height}`),strokes:strokes.length,textLength:state.text.length,unsureLines:openChecks().length,
+  models:!await missingBytes(),worker:!!worker,heic:Heic.info()}));
+Tools.onLang(()=>{ render(); renderChecks(); });
+render();
+(async()=>{
+  await restore(); showPage(); drawInk();
+  const shared=await Tools.takeSharedFiles();
+  if(shared.length) addFiles(shared);
+})();
+
+/* ---------- WebMCP ---------- */
+Tools.mcp.register({
+  name:'get_text',title:'Read recognised text',readOnly:true,untrusted:true,
+  description:'Returns the text recognised from the handwriting (with the corrections of the user), the words the recognition was unsure about, and what is ready to be recognised: number of photo or PDF pages, or strokes on the writing area.',
+  execute:()=>({source:state.mode==='photo'?'photo':'writing',pages:pages.length,strokes:strokes.length,busy:!!work,text:state.text,
+    unsure_words:openChecks().flatMap(c=>c.words.filter(w=>w.sure<Reader.UNSURE).map(w=>w.text))})
+});
+Tools.mcp.register({
+  name:'recognize',title:'Recognise handwriting',label:'mcp.read',untrusted:true,
+  description:'Recognises the handwriting the user has already chosen (photo or PDF pages) or written on the writing area, as if the user pressed the button. Photo text replaces the current text, writing is added at its end. Fails when nothing is chosen or the AI model is not on the device yet (only the user can start that download).',
+  execute:async()=>{
+    if(work) throw new Error('The app is busy. Try again in a moment.');
+    if(state.mode==='photo'?!pages.length:!strokes.length) throw new Error('Nothing to recognise: the user has to take a photo, choose a file or write something first.');
+    if(await missingBytes()) throw new Error('The AI model is not on this device yet. The user has to press "Text erkennen" once and confirm the download.');
+    if(!await recognise({ask:false})) throw new Error('No text was recognised.');
+    return {text:state.text};
+  }
+});
+})();
+</script>
+</body>
+</html>

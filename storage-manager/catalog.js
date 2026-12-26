@@ -488,6 +488,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "handwriting",
+   "title": "Handschrift zu Text",
+   "titleEn": "Handwriting to Text",
+   "color": "#4338ca",
+   "storage": [
+    "handwriting."
+   ]
+  },
+  {
    "id": "sensors",
    "title": "Handy-Sensoren",
    "titleEn": "Phone Sensors",
@@ -1785,6 +1794,22 @@ window.STORAGE_CATALOG = {
    "match": [
     "https://huggingface.co/phanlipo/stable-audio-3-small-sfx-onnx/"
    ]
+  },
+  {
+   "name": "PP-OCRv6 small (Textzeilen finden und lesen, ONNX)",
+   "by": "PaddlePaddle (Baidu)",
+   "license": "Apache-2.0",
+   "url": "https://huggingface.co/PaddlePaddle/PP-OCRv6_small_rec_onnx",
+   "apps": [
+    "handwriting"
+   ],
+   "allApps": false,
+   "purpose": "Handschrift und Druckschrift erkennen",
+   "purposeEn": "Recognise handwriting and printed text",
+   "match": [
+    "https://huggingface.co/PaddlePaddle/PP-OCRv6_small_det_onnx/",
+    "https://huggingface.co/PaddlePaddle/PP-OCRv6_small_rec_onnx/"
+   ]
   }
  ],
  "vendors": {
@@ -1815,6 +1840,7 @@ window.STORAGE_CATALOG = {
     "photo-editor",
     "poems",
     "face-aging",
+    "handwriting",
     "kamishibai",
     "ai-chat",
     "music-generator",
@@ -1913,6 +1939,7 @@ window.STORAGE_CATALOG = {
     "face-aging",
     "face-timelapse",
     "face-swap",
+    "handwriting",
     "paint",
     "object-finder",
     "securpharm-scanner",
