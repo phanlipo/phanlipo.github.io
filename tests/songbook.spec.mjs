@@ -10,17 +10,25 @@ test.use({ viewport: VIEWPORTS.mobile });
 const score = page => page.locator('#score');
 const labelsOf = (page, i) => page.locator(`#score [data-i="${i}"] .abcjs-annotation`);
 
-// The checks over every song run in groups of 8 songs (anthems are long), one test each: the song list keeps growing, a single test
-// over all of them would run into the time limit on a slow runner. The ids come from the shared song file itself.
-const SONG_IDS = (() => {
+// The checks over every song run in groups, one test each: the song list keeps growing, a single test over all of them
+// would run into the time limit on a slow runner. A group is full by the size of its scores (notes and syllables), not
+// by the number of songs: the long anthems stand next to each other. The ids come from the shared song file itself.
+const SONGS = (() => {
   const sandbox = { window: {} };
   vm.runInNewContext(readFileSync(new URL('../assets/shared/songs.js', import.meta.url), 'utf8'), sandbox);
-  return sandbox.window.Songs.list.map(s => s.id);
+  const words = text => text.trim().split(/\s+/).length;
+  return sandbox.window.Songs.list.map(s => ({ id: s.id, size: words(s.melody) + s.lyrics.reduce((n, v) => n + v.trim().split(/[\s-]+/).length, 0) }));
 })();
-const GROUP = 8;
+const SONG_IDS = SONGS.map(s => s.id);
+const GROUP_SONGS = 8, GROUP_SIZE = 800;
 const songGroups = [];
-for (let i = 0; i < SONG_IDS.length; i += GROUP) songGroups.push(SONG_IDS.slice(i, i + GROUP));
-const groupName = (ids, i) => `(songs ${i * GROUP + 1}–${i * GROUP + ids.length} of ${SONG_IDS.length})`;
+let groupSize = Infinity;
+for (const { id, size } of SONGS) {
+  if (groupSize + size > GROUP_SIZE || songGroups.at(-1).length === GROUP_SONGS) { songGroups.push([]); groupSize = 0; }
+  songGroups.at(-1).push(id);
+  groupSize += size;
+}
+const groupName = ids => `(songs ${SONG_IDS.indexOf(ids[0]) + 1}–${SONG_IDS.indexOf(ids.at(-1)) + 1} of ${SONG_IDS.length})`;
 
 test('the song groups of the tests cover exactly the songs of the page', async ({ page }) => {
   await page.goto(URL_);
@@ -57,7 +65,7 @@ async function checkLayout(page, id) {
 
 // Each song is drawn once per screen size and all its checks run on that drawing (they used to draw every song four
 // times, once per check)
-for (const [g, ids] of songGroups.entries()) test(`every song on a phone: bars fit the meter, each note is drawn, each verse has one syllable per note, every syllable under its own note, lyrics and numbers never overlap ${groupName(ids, g)}`, async ({ page }) => {
+for (const ids of songGroups) test(`every song on a phone: bars fit the meter, each note is drawn, each verse has one syllable per note, every syllable under its own note, lyrics and numbers never overlap ${groupName(ids)}`, async ({ page }) => {
   await page.goto(URL_);
   for (const id of ids) {
     await pick(page, id);
@@ -85,7 +93,7 @@ for (const [g, ids] of songGroups.entries()) test(`every song on a phone: bars f
   }
 });
 
-for (const [g, ids] of songGroups.entries()) test(`lyrics and numbers never overlap on a computer (larger notes) ${groupName(ids, g)}`, async ({ page }) => {
+for (const ids of songGroups) test(`lyrics and numbers never overlap on a computer (larger notes) ${groupName(ids)}`, async ({ page }) => {
   await page.setViewportSize(VIEWPORTS.desktop);
   await page.goto(URL_);
   for (const id of ids) {
