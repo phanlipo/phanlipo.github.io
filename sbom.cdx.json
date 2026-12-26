@@ -2,7 +2,7 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:633508ae-362a-8bb7-a1e8-50f703749627",
+  "serialNumber": "urn:uuid:2668f41b-1400-87a4-8331-7b72914ad73d",
   "version": 1,
   "metadata": {
     "lifecycles": [
@@ -759,6 +759,18 @@
         {
           "type": "website",
           "url": "https://phanlipo.github.io/gp-practice/"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "app:handwriting",
+      "name": "handwriting",
+      "description": "Handschrift zu Text",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://phanlipo.github.io/handwriting/"
         }
       ]
     },
@@ -5721,7 +5733,7 @@
         },
         {
           "name": "phanlipo:used-by",
-          "value": "age-gender, ai-chat, book-reader, face-aging, kamishibai, music-generator, photo-editor, poems, storyboard, text-to-image, text-to-speech, translator, treasure-hunt, voice-clone, voice-memo, voice-transcriber, weather"
+          "value": "age-gender, ai-chat, book-reader, face-aging, handwriting, kamishibai, music-generator, photo-editor, poems, storyboard, text-to-image, text-to-speech, translator, treasure-hunt, voice-clone, voice-memo, voice-transcriber, weather"
         },
         {
           "name": "phanlipo:offline-cache",
@@ -5881,7 +5893,7 @@
         },
         {
           "name": "phanlipo:used-by",
-          "value": "font-creator, pdf-edit, pdf-viewer, pdf2word"
+          "value": "font-creator, handwriting, pdf-edit, pdf-viewer, pdf2word"
         },
         {
           "name": "phanlipo:offline-cache",
@@ -7596,7 +7608,7 @@
         },
         {
           "name": "phanlipo:used-by",
-          "value": "appointment-card, baby-card, business-card, code-scanner, collage-maker, doc-scanner, face-aging, face-swap, face-timelapse, image-converter, object-finder, paint, photo-editor, securpharm-scanner, site-builder, todo-notes, treasure-hunt"
+          "value": "appointment-card, baby-card, business-card, code-scanner, collage-maker, doc-scanner, face-aging, face-swap, face-timelapse, handwriting, image-converter, object-finder, paint, photo-editor, securpharm-scanner, site-builder, todo-notes, treasure-hunt"
         },
         {
           "name": "phanlipo:offline-cache",
@@ -8764,6 +8776,7 @@
         "app:function-plotter",
         "app:game-sheets",
         "app:gp-practice",
+        "app:handwriting",
         "app:hangman",
         "app:horse-jump",
         "app:image-converter",
@@ -9180,6 +9193,14 @@
     {
       "ref": "app:gp-practice",
       "dependsOn": []
+    },
+    {
+      "ref": "app:handwriting",
+      "dependsOn": [
+        "vendor:libheif",
+        "vendor:onnxruntime-web",
+        "vendor:pdfjs"
+      ]
     },
     {
       "ref": "app:hangman",

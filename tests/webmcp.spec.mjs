@@ -15,6 +15,7 @@ import { fakeWorker as fakeFaceWorker, photo as facePhoto, withExifDate } from '
 import * as Aging from './face-aging-fakes.mjs';
 import * as Swap from './face-swap-fakes.mjs';
 import * as AgeG from './age-gender-fakes.mjs';
+import * as Hand from './handwriting-fakes.mjs';
 import * as Painter from './text-to-image-fakes.mjs';
 import * as Music from './music-generator-fakes.mjs';
 import { fakeYoutube, playerFrame, LIST, LIST_TITLE, VIDEOS } from './fake-youtube.mjs';
@@ -1893,6 +1894,27 @@ test.describe('age-gender tools', () => {
     expect(await page.evaluate(k => JSON.parse(localStorage.getItem(k)).gender, AgeG.LS)).toBe(false);
     // Only the download question the user answered by starting the camera
     expect(dialogs).toHaveLength(1);
+  });
+});
+
+test.describe('handwriting tools', () => {
+  test.use({ allowedProblems: Hand.PROBLEMS });
+  test('get_text, recognize: only what the user chose, never the download', async ({ page, context }) => {
+    const asked = await Hand.fakeModels(context);
+    await onDialog(page, d => d.accept());
+    await open(page, '/handwriting/');
+    expect((await call(page, 'handwriting_get_text', {})).result).toEqual({ source: 'photo', pages: 0, strokes: 0, busy: false, text: '', unsure_words: [] });
+    expect((await call(page, 'handwriting_recognize', {})).error).toMatch(/Nothing to recognise/);
+    await page.setInputFiles('#inPick', Hand.file(await Hand.picture(page, [3])));
+    await expect(page.locator('#pic')).toBeVisible();
+    expect((await call(page, 'handwriting_recognize', {})).error).toMatch(/not on this device/);
+    expect(asked.n).toBe(0);
+    await page.click('#btnRead');                             // the user loads the model
+    await expect(page.locator('#text')).toHaveValue('!!!', { timeout: 30000 });
+    await page.click('#btnClear');
+    expect((await call(page, 'handwriting_recognize', {})).result).toEqual({ text: '!!!' });
+    await expect(page.locator('#text')).toHaveValue('!!!');
+    expect((await call(page, 'handwriting_get_text', {})).result).toMatchObject({ pages: 1, text: '!!!', unsure_words: ['!!!'] });
   });
 });
 
