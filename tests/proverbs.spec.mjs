@@ -9,10 +9,12 @@ const PHONE = { width: 375, height: 740 };
 const sandbox = { window: {} };
 vm.runInNewContext(readFileSync(new URL('../proverbs/proverbs.js', import.meta.url), 'utf8'), sandbox);
 const PROVERBS = sandbox.window.PROVERBS;
-const TOPICS = ['reden', 'wahrheit', 'arbeit', 'lernen', 'geduld', 'miteinander', 'liebe', 'geld', 'mut', 'vorsicht', 'essen', 'tiere', 'natur'];
+const DAILY = PROVERBS.filter(p => !p.cats.includes('redewendung'));   // idioms are never the proverb of the day
+const TOPICS = ['redewendung', 'reden', 'wahrheit', 'arbeit', 'lernen', 'geduld', 'miteinander', 'liebe', 'geld', 'mut', 'vorsicht', 'essen', 'tiere', 'natur'];
 
 test('the collection: unique, complete in both languages, known topics', () => {
-  expect(PROVERBS.length).toBeGreaterThan(160);   // the description says "more than 160"
+  expect(DAILY.length).toBeGreaterThan(160);   // the description says "more than 160" proverbs and 50 idioms
+  expect(PROVERBS.length - DAILY.length).toBeGreaterThanOrEqual(50);
   expect(new Set(PROVERBS.map(p => p.id)).size).toBe(PROVERBS.length);
   expect(new Set(PROVERBS.map(p => p.text)).size).toBe(PROVERBS.length);
   for (const p of PROVERBS) {
@@ -46,7 +48,7 @@ test('topics and search, also in the explanation', async ({ page }) => {
   await page.fill('#q', 'petard');
   await expect(rows.locator('.name')).toHaveText(['Wer andern eine Grube gräbt, fällt selbst hinein.']);
   await page.click('#cats [data-cat="tiere"]');
-  await expect(page.locator('#empty')).toContainText('Kein Sprichwort passt zur Suche.');
+  await expect(page.locator('#empty')).toContainText('Kein Eintrag passt zur Suche.');
   await page.fill('#q', '');
   await expect(rows).toHaveCount(PROVERBS.filter(p => p.cats.includes('tiere')).length);
   await page.reload();
@@ -54,6 +56,16 @@ test('topics and search, also in the explanation', async ({ page }) => {
   await page.click('#btnRandom');
   const text = await page.locator('#iText').textContent();
   expect(PROVERBS.find(p => p.text === text).cats).toContain('tiere');
+});
+
+test('idioms: found by search and as a topic of their own', async ({ page }) => {
+  await page.goto(URL_);
+  const names = page.locator('#list .name');
+  await page.fill('#q', 'ass im ärmel');
+  await expect(names).toHaveText(['Ein Ass im Ärmel haben.']);
+  await page.fill('#q', '');
+  await page.click('#cats [data-cat="redewendung"]');
+  await expect(names).toHaveCount(PROVERBS.length - DAILY.length);
 });
 
 test('phone: open the explanation, back gesture and button, reload keeps it', async ({ page }) => {
@@ -123,14 +135,14 @@ test('proverb of the day: changes at midnight, every proverb comes up once per r
   const first = await page.locator('#dayText').textContent();
   await expect(page.locator('#iText')).toHaveText(first);
   const seen = new Set();
-  for (let i = 0; i < PROVERBS.length; i++) {
+  for (let i = 0; i < DAILY.length; i++) {
     await page.clock.setFixedTime(new Date(2027, 2, 1 + i, 23, 59));
     seen.add(await page.evaluate(() => {
       document.dispatchEvent(new Event('visibilitychange'));
       return document.getElementById('dayText').textContent;
     }));
   }
-  expect(seen.size).toBe(PROVERBS.length);
+  expect([...seen].sort()).toEqual(DAILY.map(p => p.text).sort());
 });
 
 test('copy takes proverb and explanation; English shows the literal translation', async ({ page }) => {
