@@ -55,6 +55,9 @@ test('first start: empty library with classics; a classic opens in the reader an
 });
 
 test('every bundled classic opens with author, title and text', async ({ page }) => {
+  // Without the menu's opening animation: a click during it is retried by Playwright with growing pauses, each time
+  // scrolling the row elsewhere, finally under the sticky head – almost a second per book, too long for 25 books
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   const names = await page.locator('#classicsMain .name').allTextContents();
   for (const name of names) {
     await page.click('#btnAdd');
