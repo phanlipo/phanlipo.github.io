@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>IQ-Test</title>
+<meta name="description" content="Bilder, Zahlen, Wörter, Raum und Logik: Standardtest, schwerer Test mit Mensa-Grenze (IQ 130) und Kindermodus. Mit Schätzung, Lösungen und immer neuen Aufgaben.">
+<meta name="tool:tags" content="Freizeit, Lernen, Kinder">
+<meta name="tool:features" content="Verlauf, Kopieren, KI-Agent">
+<meta name="tool:webmcp" content="get_state, start_test, choose_answer">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann einen Test starten, die aktuelle Aufgabe als Text lesen, eine Antwort wählen und das Ergebnis lesen. Einen laufenden Test bricht er nicht ab.">
+<meta name="tool:webmcp-help-en" content="An AI agent can start a test, read the current task as text, choose an answer and read the result. It never cancels a running test.">
+<meta name="tool:icon" content="brain">
+<meta name="tool:color" content="#5b3fa6">
+<meta name="tool:short-name" content="IQ-Test">
+<meta name="tool:title-en" content="IQ Test">
+<meta name="tool:description-en" content="Pictures, numbers, words, space and logic: standard test, hard test with the Mensa threshold (IQ 130) and a children’s mode. With estimate, solutions and new tasks every time.">
+<meta name="tool:short-name-en" content="IQ Test">
+<meta name="tool:storage" content="iq-test.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="IQ-Test">
+<meta name="theme-color" content="#5b3fa6">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+:root{--accent:#5b3fa6;--accent-text:#ffffff;--page-width:620px;
+  --k-circle:#c62828;--k-square:#1d5fbf;--k-triangle:#1d7a3a;--k-diamond:#8e24aa;--k-star:#a35a00}
+@media (prefers-color-scheme: dark){:root{--accent:#c0aef5;--accent-text:#1d1238;
+  --k-circle:#ff8a80;--k-square:#7db4f5;--k-triangle:#6fd38c;--k-diamond:#dc9bea;--k-star:#f5c04f}}
+main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;gap:12px}
+main>.card{display:grid;gap:12px;padding:12px}
+main>.card[hidden]{display:none}
+main .card h2,main .card h3{margin:0;font-size:17px}
+main .card p,main>.card>.notice{margin:0}
+.facts{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.facts li{display:flex;gap:10px;align-items:flex-start}
+.facts .ic{flex:none;margin-top:1px;color:var(--accent)}
+
+/* ---------- One task ---------- */
+.task-head{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--muted);font-size:14px}
+.task-head b{color:var(--text);font-variant-numeric:tabular-nums;font-size:16px}
+.task-head b.late{color:var(--err)}
+.ask{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ask h2:focus{outline:none}
+.fig{display:block;width:100%;height:auto}
+.unit{fill:currentColor;stroke:var(--surface);stroke-width:2}
+.k-circle{color:var(--k-circle)}.k-square{color:var(--k-square)}.k-triangle{color:var(--k-triangle)}.k-diamond{color:var(--k-diamond)}.k-star{color:var(--k-star)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:min(100%,264px);margin-inline:auto}
+.grid.two{grid-template-columns:repeat(2,1fr);width:min(100%,216px)}
+.row-pic{display:grid;grid-template-columns:repeat(auto-fit,minmax(38px,1fr));gap:4px}
+.cell{aspect-ratio:1;display:grid;place-items:center;padding:6px;border:1px solid var(--border);border-radius:8px;background:var(--surface)}
+.row-pic .cell{padding:3px}
+.cell.gap{border:2px dashed var(--accent);color:var(--accent);font-size:26px;font-weight:700}
+.one{width:132px;margin-inline:auto}
+.nums{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.nums span{min-width:44px;padding:8px 6px;text-align:center;border:1px solid var(--border);border-radius:8px;background:var(--surface-2)}
+.nums .gap{border:2px dashed var(--accent);color:var(--accent);background:none}
+.words{text-align:center;font-size:20px;line-height:1.6;overflow-wrap:anywhere}
+.hints{margin:0;padding-inline-start:22px;font-size:17px;line-height:1.6}
+.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.opts.four,.opts.text{grid-template-columns:repeat(2,1fr)}
+.opts.four{width:min(100%,320px);margin-inline:auto}
+.opt{position:relative;display:flex;align-items:center;justify-content:center;min-width:0;min-height:52px;margin:0;padding:10px;border:2px solid var(--border);border-radius:12px;
+  background:var(--surface);color:var(--text);font:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.opt.pic{padding:16px 10px 8px}
+.opt.pic .fig{max-width:92px}
+.opt.num{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums;padding-inline:26px 8px}
+.opt.txt{padding-inline:28px 8px;overflow-wrap:anywhere;hyphens:auto}
+.opt i{position:absolute;inset-block-start:4px;inset-inline-start:8px;font-style:normal;font-size:13px;font-weight:700;color:var(--muted)}
+.opt[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent)}
+.opt[aria-pressed="true"] i{color:var(--accent)}
+.opt:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.opt:disabled{cursor:default}
+.opt .mark{position:absolute;inset-block-start:3px;inset-inline-end:4px;width:22px;height:22px}
+.opt.right{border-color:var(--ok);background:var(--ok-bg);box-shadow:none}.opt.right .mark{color:var(--ok)}
+.opt.wrong{border-color:var(--err);box-shadow:none}.opt.wrong .mark{color:var(--err)}
+.nav{display:grid;grid-template-columns:1fr 2fr;gap:8px}
+.nav.solo{grid-template-columns:1fr}
+
+/* ---------- Result ---------- */
+.big{text-align:center}
+.big strong{display:block;font-size:56px;line-height:1.1;font-variant-numeric:tabular-nums}
+.stars{display:flex;justify-content:center;gap:6px;color:var(--border)}
+.stars .ic{width:56px;height:56px}
+.stars .on{color:var(--k-star);fill:currentColor}
+.curve{display:block;width:100%;height:auto;max-width:460px;margin-inline:auto}
+.curve text{font-size:12px;fill:var(--muted);text-anchor:middle}
+.areas{display:grid;gap:10px}
+.areas div>span{display:flex;justify-content:space-between;gap:8px;margin-bottom:4px}
+</style>
+</head>
+<body>
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">IQ-Test</span></h1>
+  <p class="sub" data-i18n="sub">Bilder, Zahlen, Wörter, Raum, Logik</p>
+</header>
+
+<main>
+  <section class="card" id="start" aria-labelledby="h-start">
+    <h2 id="h-start" data-i18n="startH">Welcher Test?</h2>
+    <div class="seg" id="modes" role="group" aria-labelledby="h-start">
+      <button type="button" data-mode="standard" data-i18n="m.standard">Standard</button>
+      <button type="button" data-mode="mensa" data-i18n="m.mensa">Mensa-Art</button>
+      <button type="button" data-mode="kids"><span data-i18n="m.kids">Kinder</span></button>
+    </div>
+    <div class="seg" id="ages" role="group" aria-label="Alter" data-i18n-attr="aria-label:ageL">
+      <button type="button" data-age="kids" data-i18n="age.kids">4–6 Jahre</button>
+      <button type="button" data-age="kids2" data-i18n="age.kids2">7–10 Jahre</button>
+    </div>
+    <ul class="facts" id="facts"></ul>
+    <label class="check" id="untimedRow"><input type="checkbox" id="optUntimed"><span data-i18n="untimed">Ohne Zeitlimit</span></label>
+    <button type="button" class="btn primary block" id="btnStart"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-play"/></svg><span data-i18n="start">Test starten</span></button>
+    <p class="notice info" id="disclaimer"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#info-circle"/></svg><span></span></p>
+  </section>
+
+  <section class="card" id="task" aria-labelledby="question" hidden>
+    <div class="task-head"><span id="count"></span><b id="clock" role="timer" aria-label="Restzeit" data-i18n-attr="aria-label:clockL"></b></div>
+    <span class="meter" aria-hidden="true"><i id="bar"></i></span>
+    <div class="ask"><h2 id="question" tabindex="-1"></h2>
+      <button type="button" class="btn icon" id="btnSpeak" aria-label="Vorlesen" title="Vorlesen" data-i18n-attr="aria-label:speak; title:speak"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#volume"/></svg></button></div>
+    <div id="stem"></div>
+    <div class="opts" id="opts" role="group" aria-label="Antworten" data-i18n-attr="aria-label:optsL"></div>
+    <p class="notice" id="feedback" role="status" hidden></p>
+    <div class="nav" id="nav">
+      <button type="button" class="btn" id="btnBack"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-left"/></svg><span data-i18n="back">Zurück</span></button>
+      <button type="button" class="btn primary" id="btnNext"></button>
+    </div>
+    <button type="button" class="btn block" id="btnToResult"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg><span data-i18n="toResult">Lösungen schließen</span></button>
+  </section>
+
+  <section class="card" id="result" aria-labelledby="h-result" hidden>
+    <h2 id="h-result" tabindex="-1" data-i18n="resultH">Dein Ergebnis</h2>
+    <div id="score"></div>
+    <div id="verdict" class="areas"></div>
+    <h3 id="h-areas" data-i18n="areasH">Nach Bereichen</h3>
+    <div class="areas" id="areas"></div>
+    <div class="toolbar">
+      <button type="button" id="btnReview" aria-label="Lösungen ansehen" title="Lösungen ansehen" data-i18n-attr="aria-label:reviewL; title:reviewL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#eye"/></svg><span class="tb-label" data-i18n="review">Lösungen</span></button>
+      <button type="button" id="btnCopy" aria-label="Ergebnis kopieren" title="Ergebnis kopieren" data-i18n-attr="aria-label:copyL; title:copyL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#copy"/></svg><span class="tb-label" data-i18n="copy">Kopieren</span></button>
+    </div>
+    <button type="button" class="btn primary block" id="btnAgain"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-play"/></svg><span data-i18n="again">Neuer Test</span></button>
+  </section>
+</main>
+
+<div class="menu-list" data-menu id="runMenu" hidden>
+  <button type="button" id="btnQuit" class="danger"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-stop"/></svg><span data-i18n="quit">Test abbrechen</span></button>
+</div>
+<section class="card" data-menu data-icon="settings" aria-labelledby="h-set">
+  <h2 id="h-set" data-i18n="settings">Einstellungen</h2>
+  <label class="check"><input type="checkbox" id="optRead"><span data-i18n="optRead">Im Kindermodus jede Frage vorlesen</span></label>
+  <div id="speechSet"></div>
+</section>
+<section class="card" data-menu data-icon="history" aria-labelledby="h-hist">
+  <h2 id="h-hist" data-i18n="history">Verlauf</h2>
+  <ul class="list-rows wrap" id="hist"></ul>
+  <div class="row"><button type="button" class="btn danger" id="btnClear"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="clear">Verlauf löschen</span></button></div>
+</section>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+  <div data-lang="de">
+  <p>Denkaufgaben wie in Intelligenztests – zum Üben und aus Neugier. Jeder Test wird neu zusammengestellt.</p>
+  <h3>Bedienung</h3>
+  <ul>
+    <li><b>Standard:</b> 24 Aufgaben in 20 Minuten. <b>Mensa-Art:</b> 36 Aufgaben in 30 Minuten, deutlich schwerer. Beide werden von vorn nach hinten schwieriger.</li>
+    <li>Antwort antippen, dann „Weiter“. Du kannst Aufgaben überspringen und mit „Zurück“ ändern. Falsche Antworten geben keinen Abzug – Raten lohnt sich.</li>
+    <li>Die Zeit läuft auch weiter, wenn du die App schließt. Wer mehr Zeit braucht, schaltet das Limit vor dem Start aus.</li>
+    <li>Am Ende zeigt „Lösungen“ jede Aufgabe mit Erklärung.</li>
+    <li><b>Kinder:</b> ohne Uhr, mit Rückmeldung nach jeder Aufgabe, Sternen am Ende und Lautsprecher zum Vorlesen (mit der Stimme des Geräts). Einen IQ-Wert gibt es für Kinder absichtlich nicht: Dafür bräuchte es Vergleichswerte für jedes Alter.</li>
+  </ul>
+  <h3>Was der Wert bedeutet</h3>
+  <ul>
+    <li>Die IQ-Skala hat den Mittelwert 100; etwa zwei Drittel aller Menschen liegen zwischen 85 und 115.</li>
+    <li><b>Es ist nur eine Schätzung.</b> Echte Tests werden an vielen Menschen geeicht. Dieser nicht: Wie schwer jede Aufgabe ist, ist angenommen. Daraus und aus deinen Antworten rechnet die App den wahrscheinlichsten Wert und den Bereich, in dem er nach diesem Modell mit 90 % Wahrscheinlichkeit liegt.</li>
+    <li>Müdigkeit, Übung und Ablenkung verändern das Ergebnis. Es taugt nicht für Diagnosen, Schule oder Bewerbungen.</li>
+  </ul>
+  <h3>Mensa</h3>
+  <ul>
+    <li>Mensa nimmt Menschen auf, die in einem anerkannten Intelligenztest besser abschneiden als 98 % der Bevölkerung – auf dieser Skala etwa ab IQ 130. Diese Grenze zeigt die App.</li>
+    <li>Die Aufgaben sind eigene, keine von Mensa, und das Ergebnis zählt dort nicht. Den echten, beaufsichtigten Test bietet der Verein selbst an. Diese App gehört nicht zu Mensa.</li>
+  </ul>
+  <h3>Gespeichert</h3>
+  <p>Laufender Test, Ergebnisse und Einstellungen bleiben nur in diesem Browser gespeichert (sichern und übertragen unter „Daten sichern“). Nichts wird an einen Server geschickt; die App läuft auch offline.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>Puzzles like those in intelligence tests – for practice and out of curiosity. Every test is put together anew.</p>
+  <h3>How to use</h3>
+  <ul>
+    <li><b>Standard:</b> 24 tasks in 20 minutes. <b>Mensa style:</b> 36 tasks in 30 minutes, much harder. Both get harder from start to end.</li>
+    <li>Tap an answer, then “Next”. You can skip tasks and change answers with “Back”. Wrong answers cost nothing – guessing pays.</li>
+    <li>The clock keeps running when you close the app. If you need more time, switch the limit off before you start.</li>
+    <li>At the end “Solutions” shows every task with an explanation.</li>
+    <li><b>Children:</b> no clock, feedback after every task, stars at the end and a loudspeaker for reading aloud (with the device’s voice). There is no IQ value for children on purpose: that would need reference values for every age.</li>
+  </ul>
+  <h3>What the value means</h3>
+  <ul>
+    <li>The IQ scale has an average of 100; about two thirds of all people are between 85 and 115.</li>
+    <li><b>It is only an estimate.</b> Real tests are calibrated with many people. This one is not: how hard each task is has been assumed. From that and your answers the app works out the most likely value and the range that holds it with 90 % probability according to this model.</li>
+    <li>Tiredness, practice and distraction change the result. It is not suitable for diagnoses, school or job applications.</li>
+  </ul>
+  <h3>Mensa</h3>
+  <ul>
+    <li>Mensa admits people who do better in a recognised intelligence test than 98 % of the population – on this scale from about IQ 130. The app shows this threshold.</li>
+    <li>The tasks are our own, none are from Mensa, and the result does not count there. The society itself offers the real, supervised test. This app is not affiliated with Mensa.</li>
+  </ul>
+  <h3>Stored</h3>
+  <p>The running test, results and settings stay only in this browser (back them up or move them under “Back up data”). Nothing is sent to a server; the app also works offline.</p>
+  </div>
+  <!-- speech:start -->
+  <div data-lang="de">
+  <h3>Sprachausgabe</h3>
+  <ul>
+    <li>Stimme und Tempo stellst du im Menü unter <em>Einstellungen › Sprachausgabe</em> ein. Die Wahl gilt für alle Apps auf dieser Seite, die vorlesen (Gedichte, Bücher lesen, Schatzsuche, Wetter, Übersetzer, Text zu Sprache, Reflex-Party, Move &amp; Play, IQ-Test).</li>
+    <li><b>Stimmen des Geräts</b> brauchen keinen Download. Bessere Stimmen lassen sich im Gerät nachladen: Android unter <em>Einstellungen › Text-in-Sprache</em> (dort auch die Sprachdaten für Deutsch installieren), iPhone unter <em>Einstellungen › Bedienungshilfen › Gesprochene Inhalte › Stimmen</em>. Stimmen mit „online“ schicken den Text an den Anbieter der Stimme. Klappt das Vorlesen nicht, liegt es meist an dieser Einstellung.</li>
+    <li><b>KI-Stimmen</b> (Piper, Kokoro, Supertonic) klingen natürlicher und rechnen direkt im Browser – der Text verlässt das Gerät nicht. Das Modell (20–400 MB) kommt einmalig von huggingface.co, erst nachdem du zugestimmt hast; der Dienst erfährt dabei nur, welche Stimme geladen wird. Danach geht sie offline und in allen Apps. Geladene Stimmen löschst du unter <em>Sprachausgabe</em>.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Speech output</h3>
+  <ul>
+    <li>Choose voice and speed in the menu under <em>Settings › Speech output</em>. The choice applies to every app on this site that reads aloud (Poems, Book Reader, Treasure Hunt, Weather, Translator, Text to Speech, Reflex Party, Move &amp; Play, IQ Test).</li>
+    <li><b>Voices of the device</b> need no download. Better voices can be added on the device: Android under <em>Settings › Text-to-speech</em> (install the language data there too), iPhone under <em>Settings › Accessibility › Spoken Content › Voices</em>. Voices marked “online” send the text to the provider of the voice. If reading aloud does not work, this setting is usually the cause.</li>
+    <li><b>AI voices</b> (Piper, Kokoro, Supertonic) sound more natural and run right in the browser – the text does not leave the device. The model (20–400 MB) comes once from huggingface.co, only after you agreed; the service only learns which voice is downloaded. After that it works offline and in every app. Delete downloaded voices under <em>Speech output</em>.</li>
+  </ul>
+  </div>
+  <!-- speech:end -->
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann einen Test starten, die aktuelle Aufgabe als Text lesen, eine Antwort wählen und das Ergebnis lesen. Einen laufenden Test bricht er nicht ab. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can start a test, read the current task as text, choose an answer and read the result. It never cancels a running test. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version e3fa4c528cb5</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script src="../assets/shared/speech.js"></script>
+<script src="../assets/shared/speech-ui.js"></script>
+<script src="words.js"></script>
+<script src="engine.js"></script>
+<script src="figures.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

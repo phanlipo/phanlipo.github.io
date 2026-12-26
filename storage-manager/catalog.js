@@ -542,6 +542,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "iq-test",
+   "title": "IQ-Test",
+   "titleEn": "IQ Test",
+   "color": "#5b3fa6",
+   "storage": [
+    "iq-test."
+   ]
+  },
+  {
    "id": "yes-or-no",
    "title": "Ja oder Nein",
    "titleEn": "Yes or No",
