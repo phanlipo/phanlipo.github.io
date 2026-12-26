@@ -5283,7 +5283,7 @@ test.describe('garden-dash tools', () => {
     await expect(page.locator('#toast')).toHaveText('KI-Agent: Schwierigkeit eingestellt');
     expect(await call(page, 'garden_dash_set_level', { level: 'turbo' })).toMatchObject({ ok: false });
     r = await call(page, 'garden_dash_new_game', {});
-    expect(r.result).toMatchObject({ phase: 'play', score: 0, metres: 0, berries: 0, clover: false, level: 'wild' });
+    expect(r.result).toMatchObject({ phase: 'play', score: 0, metres: 0, berries: 0, clover: false, active: [], level: 'wild' });
     r = await call(page, 'garden_dash_set_level', { level: 'normal' });
     expect(r.result).toMatchObject({ phase: 'play', level: 'wild', next_level: 'normal' });
   });
