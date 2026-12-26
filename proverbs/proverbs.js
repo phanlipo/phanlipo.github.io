@@ -1,5 +1,5 @@
 /* German proverbs and idioms with explanations for the app Sprichwörter (proverbs/).
-   The proverbs are traditional; the explanations were written for this app.
+   Almost all proverbs are traditional (modern sayings say so in “from”); the explanations were written for this app.
    Fields: id = stable key (favourites are stored by it – never change an id), text = the proverb (German),
    cats = topics (keys from TOPICS in index.html; idioms have 'redewendung' first), de / en = what it means, lit = literal English translation,
    eq = proverb with the same meaning in English (only where one is in real use),
@@ -111,6 +111,11 @@ window.PROVERBS = [
   de: 'Ohne eigenes Zutun gibt es kein Ergebnis.',
   lit: 'From nothing comes nothing.', en: 'Without any effort of your own there is no result.', eq: 'Nothing comes from nothing.',
   from: { de: 'Ein Gedanke der antiken Philosophie, lateinisch „Ex nihilo nihil fit“.', en: 'An idea of ancient philosophy, in Latin “Ex nihilo nihil fit”.' } },
+{ id: 'machen-wie-wollen', text: 'Machen ist wie wollen, nur krasser.', cats: ['arbeit', 'mut'],
+  de: 'Etwas nur zu wollen reicht nicht: Es zählt erst, wenn man es wirklich tut. Ein scherzhafter Ansporn, endlich anzufangen.',
+  lit: 'Doing is like wanting, only more awesome.', en: 'Just wanting something is not enough: it only counts once you really do it. A joking nudge to finally get started.',
+  eq: 'Actions speak louder than words.',
+  from: { de: 'Ein moderner Spruch, kein altes Sprichwort: Er war spätestens im März 2014 auf Twitter zu lesen, als dort viele Sätze nach dem Muster „X ist wie Y, nur Z“ umliefen. Wer ihn erfunden hat, ist nicht bekannt. Oft wird er Hans-Uwe L. Köhler zugeschrieben, dessen Buch mit diesem Untertitel aber erst 2017 erschien.', en: 'A modern saying, not an old proverb: it was on Twitter by March 2014 at the latest, when many lines of the pattern “X is like Y, only Z” were going around. Who coined it is not known. It is often attributed to Hans-Uwe L. Köhler, but his book with this subtitle only came out in 2017.' } },
 { id: 'viele-haende', text: 'Viele Hände machen bald ein Ende.', cats: ['arbeit', 'miteinander'],
   de: 'Wenn viele mithelfen, ist auch eine große Arbeit schnell geschafft.',
   lit: 'Many hands soon make an end.', en: 'When many people help, even a big job is finished quickly.', eq: 'Many hands make light work.' },
