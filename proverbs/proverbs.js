@@ -1,7 +1,7 @@
 /* German proverbs and idioms with explanations for the app Sprichwörter (proverbs/).
-   Almost all proverbs are traditional (modern sayings say so in “from”); the explanations were written for this app.
+   The proverbs are traditional; the explanations were written for this app.
    Fields: id = stable key (favourites are stored by it – never change an id), text = the proverb (German),
-   cats = topics (keys from TOPICS in index.html; idioms have 'redewendung' first), de / en = what it means, lit = literal English translation,
+   cats = topics (keys from TOPICS in index.html; idioms have 'redewendung' first, modern sayings 'spruch'), de / en = what it means, lit = literal English translation,
    eq = proverb with the same meaning in English (only where one is in real use),
    from = { de, en } where it comes from (only where that is known; say so if it is merely likely). */
 window.PROVERBS = [
@@ -111,11 +111,6 @@ window.PROVERBS = [
   de: 'Ohne eigenes Zutun gibt es kein Ergebnis.',
   lit: 'From nothing comes nothing.', en: 'Without any effort of your own there is no result.', eq: 'Nothing comes from nothing.',
   from: { de: 'Ein Gedanke der antiken Philosophie, lateinisch „Ex nihilo nihil fit“.', en: 'An idea of ancient philosophy, in Latin “Ex nihilo nihil fit”.' } },
-{ id: 'machen-wie-wollen', text: 'Machen ist wie wollen, nur krasser.', cats: ['arbeit', 'mut'],
-  de: 'Etwas nur zu wollen reicht nicht: Es zählt erst, wenn man es wirklich tut. Ein scherzhafter Ansporn, endlich anzufangen.',
-  lit: 'Doing is like wanting, only more awesome.', en: 'Just wanting something is not enough: it only counts once you really do it. A joking nudge to finally get started.',
-  eq: 'Actions speak louder than words.',
-  from: { de: 'Ein moderner Spruch, kein altes Sprichwort: Er war spätestens im März 2014 auf Twitter zu lesen, als dort viele Sätze nach dem Muster „X ist wie Y, nur Z“ umliefen. Wer ihn erfunden hat, ist nicht bekannt. Oft wird er Hans-Uwe L. Köhler zugeschrieben, dessen Buch mit diesem Untertitel aber erst 2017 erschien.', en: 'A modern saying, not an old proverb: it was on Twitter by March 2014 at the latest, when many lines of the pattern “X is like Y, only Z” were going around. Who coined it is not known. It is often attributed to Hans-Uwe L. Köhler, but his book with this subtitle only came out in 2017.' } },
 { id: 'viele-haende', text: 'Viele Hände machen bald ein Ende.', cats: ['arbeit', 'miteinander'],
   de: 'Wenn viele mithelfen, ist auch eine große Arbeit schnell geschafft.',
   lit: 'Many hands soon make an end.', en: 'When many people help, even a big job is finished quickly.', eq: 'Many hands make light work.' },
@@ -567,7 +562,7 @@ window.PROVERBS = [
   de: 'Scherz über Bauernregeln: Die Vorhersage stimmt immer, weil sie alles offenlässt.',
   lit: 'If the rooster crows on the dung heap, the weather will change or stay as it is.', en: 'A joke about weather lore: the forecast is always right because it leaves everything open.' },
 
-/* ---------- Idioms (topic “redewendung”; never the proverb of the day) ---------- */
+/* ---------- Idioms (topic “redewendung”) ---------- */
 { id: 'ass-im-aermel', text: 'Ein Ass im Ärmel haben.', cats: ['redewendung', 'mut'],
   de: 'Noch einen Trumpf besitzen, von dem die anderen nichts wissen, und ihn im richtigen Moment ausspielen können.',
   lit: 'To have an ace in the sleeve.', en: 'To hold a hidden advantage that others do not know about and can be played at the right moment.',
@@ -773,4 +768,32 @@ window.PROVERBS = [
   de: 'Vor lauter Einzelheiten das Ganze oder das Naheliegende nicht erkennen.',
   lit: 'Not to see the forest for all the trees.', en: 'To miss the whole or the obvious because of all the details.',
   eq: 'Not to see the wood for the trees.' },
+
+/* ---------- Modern sayings (topic “spruch”: quotes, slogans, jokes of recent decades) ---------- */
+{ id: 'machen-wie-wollen', text: 'Machen ist wie wollen, nur krasser.', cats: ['spruch', 'arbeit', 'mut'],
+  de: 'Etwas nur zu wollen reicht nicht: Es zählt erst, wenn man es wirklich tut. Ein scherzhafter Ansporn, endlich anzufangen.',
+  lit: 'Doing is like wanting, only more awesome.', en: 'Just wanting something is not enough: it only counts once you really do it. A joking nudge to finally get started.',
+  eq: 'Actions speak louder than words.',
+  from: { de: 'Ein moderner Spruch, kein altes Sprichwort: Er war spätestens im März 2014 auf Twitter zu lesen, als dort viele Sätze nach dem Muster „X ist wie Y, nur Z“ umliefen. Wer ihn erfunden hat, ist nicht bekannt. Oft wird er Hans-Uwe L. Köhler zugeschrieben, dessen Buch mit diesem Untertitel aber erst 2017 erschien.', en: 'A modern saying, not an old proverb: it was on Twitter by March 2014 at the latest, when many lines of the pattern “X is like Y, only Z” were going around. Who coined it is not known. It is often attributed to Hans-Uwe L. Köhler, but his book with this subtitle only came out in 2017.' } },
+{ id: 'zu-spaet-kommt', text: 'Wer zu spät kommt, den bestraft das Leben.', cats: ['spruch', 'geduld'],
+  de: 'Wer nicht rechtzeitig handelt oder sich Veränderungen verweigert, muss die Folgen tragen. Oft auch im Scherz, wenn jemand unpünktlich ist.',
+  lit: 'Life punishes those who come too late.', en: 'Those who do not act in time or refuse to change have to bear the consequences. Often a joke about someone who is late, too.',
+  from: { de: 'Wird Michail Gorbatschow bei seinem Besuch in Ost-Berlin im Oktober 1989 zugeschrieben. Wörtlich ist der Satz nicht belegt; die griffige Fassung geht wohl auf seinen Sprecher Gennadi Gerassimow zurück.', en: 'Attributed to Mikhail Gorbachev on his visit to East Berlin in October 1989. There is no record of these exact words; the catchy version probably goes back to his spokesman Gennadi Gerasimov.' } },
+{ id: 'nach-dem-spiel', text: 'Nach dem Spiel ist vor dem Spiel.', cats: ['spruch', 'arbeit'],
+  de: 'Kaum ist eine Aufgabe geschafft, beginnt schon die Vorbereitung auf die nächste.',
+  lit: 'After the match is before the match.', en: 'No sooner is one task done than the preparation for the next one begins.',
+  from: { de: 'Wird Sepp Herberger zugeschrieben, dem Trainer der deutschen Fußball-Weltmeister von 1954.', en: 'Attributed to Sepp Herberger, coach of the German team that won the 1954 football World Cup.' } },
+{ id: 'geht-nicht', text: 'Geht nicht, gibt’s nicht.', cats: ['spruch', 'arbeit', 'mut'],
+  de: 'Für jedes Problem findet sich eine Lösung, wenn man nur will. „Das geht nicht“ gilt nicht als Antwort.',
+  lit: '“Can’t be done” doesn’t exist.', en: 'There is a solution to every problem if you really want one. “It can’t be done” is not accepted as an answer.',
+  eq: 'There’s no such thing as can’t.',
+  from: { de: 'Wer ihn geprägt hat, ist nicht bekannt. Die Baumarktkette Praktiker warb bis Ende 2005 damit.', en: 'Who coined it is not known. The DIY chain Praktiker used it as its slogan until the end of 2005.' } },
+{ id: 'ponyhof', text: 'Das Leben ist kein Ponyhof.', cats: ['spruch', 'arbeit', 'tiere'],
+  de: 'Es geht nicht immer nach Wunsch, und manches Unangenehme muss einfach sein.',
+  lit: 'Life is not a pony farm.', en: 'Things do not always go the way you want, and some unpleasant things simply have to be done.',
+  eq: 'Life is no picnic.' },
+{ id: 'goennt-sich', text: 'Man gönnt sich ja sonst nichts.', cats: ['spruch', 'geld', 'essen'],
+  de: 'Augenzwinkernde Ausrede, wenn man sich etwas Teures oder Überflüssiges leistet.',
+  lit: 'One doesn’t treat oneself to anything else, after all.', en: 'A tongue-in-cheek excuse for buying yourself something expensive or unnecessary.',
+  from: { de: 'Bekannt durch die Werbung für den Schnaps Malteserkreuz Aquavit, unter anderem mit dem Schauspieler Günter Strack.', en: 'Made famous by advertisements for the spirit Malteserkreuz Aquavit, among others with the actor Günter Strack.' } },
 ];
