@@ -29,7 +29,7 @@ test.beforeEach(async ({ page }) => { await page.goto('/book-reader/'); });
 
 test('first start: empty library with classics; a classic opens in the reader and stays in the library', async ({ page }) => {
   await expect(page.locator('#emptyLib')).toBeVisible();
-  await expect(page.locator('#classicsMain li')).toHaveCount(8);
+  await expect(page.locator('#classicsMain li')).toHaveCount(25);
   await page.locator('#classicsMain button', { hasText: 'Die Verwandlung' }).click();
   await expect(page.locator('body')).toHaveClass(/reading/);
   await expect(page.locator('#bookName')).toHaveText('Die Verwandlung');
@@ -60,22 +60,31 @@ test('every bundled classic opens with author, title and text', async ({ page })
     await page.click('#btnAdd');
     await page.locator('#classicsMenu button', { hasText: name }).click();
     await expect(page.locator('#bookName')).toHaveText(name);
-    expect((await text(page).textContent()).length).toBeGreaterThan(1500);
+    // Plays start with the list of characters, two novels with a dedication or preface: the text follows after it
+    const first = await text(page).locator('h2').first().textContent();
+    if (/^(Personen|Dramatis Personæ|Dedication|Preface)/.test(first)) {
+      await showBars(page);
+      await page.click('#barNext');
+      await expect(text(page).locator('h2').first()).not.toHaveText(first);
+    }
+    expect((await text(page).textContent()).length, name).toBeGreaterThan(1500);
     await page.click('#btnLib');
   }
-  await expect(page.locator('#books li')).toHaveCount(8);
+  await expect(page.locator('#books li')).toHaveCount(25);
 });
 
 test('the bundled classics are text only: no pictures, no Project Gutenberg licence text, sensible contents', async ({ page }) => {
   const files = await page.evaluate(() => [...document.querySelectorAll('#classicsMain button[data-classic]')].length);
-  expect(files).toBe(8);
+  expect(files).toBe(25);
   const report = await page.evaluate(async () => {
     const out = {};
-    for (const f of ['grimm-maerchen', 'hauff-maerchen', 'bechstein-maerchen', 'lutherbibel-1912', 'luther-lieder', 'die-verwandlung', 'das-urteil', 'immensee']) {
+    for (const f of ['grimm-maerchen', 'hauff-maerchen', 'bechstein-maerchen', 'lutherbibel-1912', 'luther-lieder', 'die-verwandlung', 'das-urteil', 'immensee',
+      'runenberg', 'des-lebens-ueberfluss', 'bergwerke-zu-falun', 'nathan-der-weise', 'wilhelm-tell', 'zerbrochne-krug', 'woyzeck', 'kleider-machen-leute',
+      'schimmelreiter', 'tonio-kroeger', 'robinson-crusoe', 'macbeth', 'romeo-and-juliet', 'christmas-carol', 'treasure-island', 'jekyll-and-hyde', 'great-gatsby']) {
       const book = await Epub.open(new Uint8Array(await (await fetch(`classics/${f}.epub`)).arrayBuffer()));
       let text = '';
       for (let i = 0; i < book.spine.length; i++) text += Epub.textOf((await Epub.section(book, i)).body) + '\n';
-      out[f] = { title: book.meta.title, sections: book.spine.length, toc: book.toc.length, sub: book.toc.filter(e => e.level > 0).length,
+      out[f] = { title: book.meta.title, lang: book.meta.language, sections: book.spine.length, toc: book.toc.length, sub: book.toc.filter(e => e.level > 0).length,
         images: book.zip.names().filter(n => /\.(png|jpe?g|gif|svg|webp)$/i.test(n)).length, gutenberg: /gutenberg/i.test(text), length: text.length };
     }
     return out;
@@ -89,6 +98,30 @@ test('the bundled classics are text only: no pictures, no Project Gutenberg lice
   expect(report['luther-lieder']).toMatchObject({ title: 'Geistliche Lieder', sections: 39 });
   // 66 books with their 1189 chapters
   expect(report['lutherbibel-1912']).toMatchObject({ title: 'Lutherbibel 1912', sections: 66, toc: 66 + 1189, sub: 1189 });
+  // School reading: acts and scenes as in the printed plays, chapters as in the novels
+  expect(report['nathan-der-weise']).toMatchObject({ sections: 1 + 5, sub: 6 + 9 + 10 + 8 + 8 });
+  expect(report['wilhelm-tell']).toMatchObject({ sections: 1 + 5, sub: 4 + 2 + 3 + 3 + 3 });
+  expect(report['zerbrochne-krug']).toMatchObject({ sections: 1 + 13 });
+  expect(report['macbeth']).toMatchObject({ lang: 'en', sections: 1 + 5, sub: 7 + 4 + 6 + 3 + 8 });
+  expect(report['romeo-and-juliet']).toMatchObject({ lang: 'en', sections: 1 + 5, sub: 1 + 5 + 6 + 5 + 5 + 3 });
+  expect(report['treasure-island']).toMatchObject({ lang: 'en', sections: 1 + 34 });
+  expect(report['great-gatsby']).toMatchObject({ lang: 'en', sections: 1 + 9 });
+  expect(report['tonio-kroeger']).toMatchObject({ lang: 'de', sections: 9 });
+});
+
+test('classics are listed in groups; a play opens with its acts and scenes', async ({ page }) => {
+  await expect(page.locator('#classicsMain h3')).toHaveText(['Märchen', 'Schullektüren auf Deutsch', 'Schullektüren auf Englisch', 'Bibel und Kirchenlieder']);
+  await expect(page.getByRole('list', { name: 'Schullektüren auf Englisch' }).first().locator('.name')).toHaveText(
+    ['Macbeth', 'Romeo and Juliet', 'A Christmas Carol', 'Treasure Island', 'The Strange Case of Dr Jekyll and Mr Hyde', 'The Great Gatsby']);
+  await page.locator('#classicsMain button', { hasText: 'Wilhelm Tell' }).click();
+  await expect(text(page).locator('h2')).toHaveText('Personen');
+  await page.click('#btnToc');
+  await page.locator('#tocList button', { hasText: 'Vierter Aufzug' }).first().click();
+  await expect(text(page).locator('h2')).toHaveText('Vierter Aufzug');
+  await expect(text(page).locator('h3')).toHaveText(['Erste Szene', 'Zweite Szene', 'Dritte Szene']);
+  // Alignment written by the app's own EPUB writer is kept: stage directions are centred
+  await expect(text(page).locator('p').first()).toHaveCSS('text-align', 'center');
+  await expect(text(page)).toContainText('Durch diese hohle Gasse muß er kommen');
 });
 
 test('contents: choice of levels per book, a single group opens with its arrow', async ({ page }) => {

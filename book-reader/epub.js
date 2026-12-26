@@ -170,12 +170,13 @@ const BLOCKS = new Set('p div h1 h2 h3 h4 h5 h6 blockquote pre ul ol li dl dt dd
 Epub.BLOCKS = BLOCKS;
 
 Epub.alignClass = alignClass;
+// ta-c/ta-r: written by Epub.build itself
 function alignClass(el) {
   const st = (el.getAttribute && el.getAttribute('style')) || '';
   const al = (el.getAttribute && el.getAttribute('align')) || '';
   const cls = (el.getAttribute && el.getAttribute('class')) || '';
   const m = /text-align\s*:\s*(center|right|end)/i.exec(st);
-  const v = m ? m[1].toLowerCase() : al.toLowerCase() || (/\b(center|centered|centre|zentriert)\b/i.test(cls) ? 'center' : (/\bright\b/i.test(cls) ? 'right' : ''));
+  const v = m ? m[1].toLowerCase() : al.toLowerCase() || (/\b(center|centered|centre|zentriert|ta-c)\b/i.test(cls) ? 'center' : (/\b(right|ta-r)\b/i.test(cls) ? 'right' : ''));
   return v === 'center' ? 'ta-c' : v === 'right' || v === 'end' ? 'ta-r' : '';
 }
 
