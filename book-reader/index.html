@@ -6,14 +6,14 @@
 <meta name="color-scheme" content="light dark">
 <!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
 <title>Bücher lesen</title>
-<meta name="description" content="E-Books (EPUB) lesen – eigene Dateien oder gemeinfreie Klassiker wie Grimms Märchen und die Lutherbibel, mit Kapiteln, Suche, Lesezeichen und Blättern. Offline, ohne Konto.">
+<meta name="description" content="E-Books (EPUB) lesen – eigene Dateien oder gemeinfreie Klassiker wie Grimms Märchen, Schullektüren (Deutsch, Englisch) und die Lutherbibel, mit Kapiteln, Suche, Lesezeichen und Blättern. Offline, ohne Konto.">
 <meta name="tool:tags" content="Freizeit, Lernen">
 <meta name="tool:features" content="Datei öffnen, Teilen an App, Vollbild, KI-Agent">
 <meta name="tool:icon" content="book">
 <meta name="tool:color" content="#8a4b1f">
 <meta name="tool:short-name" content="Bücher">
 <meta name="tool:title-en" content="Book Reader">
-<meta name="tool:description-en" content="Read e-books (EPUB) – your own files or public-domain classics such as Grimm's fairy tales and the Luther Bible, with chapters, search, bookmarks and page turning. Offline, no account.">
+<meta name="tool:description-en" content="Read e-books (EPUB) – your own files or public-domain classics such as Grimm's fairy tales, school reading (German, English) and the Luther Bible, with chapters, search, bookmarks and page turning. Offline, no account.">
 <meta name="tool:short-name-en" content="Books">
 <meta name="tool:storage" content="book-reader.">
 <meta name="tool:share-target" content="application/epub+zip, .epub">
@@ -81,6 +81,7 @@ body:not(.reading) .rd-only,body.reading .lib-only{display:none}
   overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto}
 .book-text p{margin:0 0 .65em}
 .book-text.justify p{text-align:justify}
+.classics :is(h3,h4){margin:16px 0 0;font-size:14px;color:var(--muted)}
 .book-text :is(h1,h2,h3,h4,h5,h6){line-height:1.25;text-align:center;margin:1.1em 0 .8em;font-weight:600;break-after:avoid}
 .book-text h1{font-size:1.5em}.book-text h2{font-size:1.3em}.book-text h3{font-size:1.15em}.book-text :is(h4,h5,h6){font-size:1em}
 .book-text :is(.ta-c,.ta-c p){text-align:center}.book-text :is(.ta-r,.ta-r p){text-align:right}
@@ -182,8 +183,8 @@ body.bars-hidden #bar{transform:translateY(110%);opacity:0;pointer-events:none}
     </div>
     <section class="card" id="startCard" aria-labelledby="h-start" hidden>
       <h2 id="h-start" data-i18n="classicsH">Klassiker zum Start</h2>
-      <p class="form-hint" data-i18n="classicsHint">Märchen, Bibel, Kirchenlieder und Erzählungen – gemeinfrei, schon in der App, auch offline.</p>
-      <ul class="list-rows wrap" id="classicsMain"></ul>
+      <p class="form-hint" data-i18n="classicsHint">Märchen, Schullektüren auf Deutsch und Englisch, Bibel und Kirchenlieder – gemeinfrei, schon in der App, auch offline.</p>
+      <div class="classics" id="classicsMain"></div>
     </section>
     <div id="libWrap" hidden>
       <button type="button" class="continue" id="btnContinue" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#book"/></svg><span><small data-i18n="continue">Weiterlesen</small><b id="continueTitle"></b><small id="continueMeta"></small></span></button>
@@ -274,7 +275,7 @@ body.bars-hidden #bar{transform:translateY(110%);opacity:0;pointer-events:none}
   <p id="wsInfo" class="form-hint" role="status" aria-live="polite"></p>
   <ul class="list-rows wrap result-list" id="wsResults"></ul>
   <h3 data-i18n="classicsH">Klassiker zum Start</h3>
-  <ul class="list-rows wrap" id="classicsMenu"></ul>
+  <div class="classics" id="classicsMenu"></div>
   <h3 data-i18n="urlH">EPUB aus dem Netz</h3>
   <form id="urlForm" novalidate>
     <div class="form-field">
@@ -344,7 +345,13 @@ body.bars-hidden #bar{transform:translateY(110%);opacity:0;pointer-events:none}
   <ul>
     <li><strong>EPUB öffnen:</strong> über <em>+</em> oder per Ziehen auf die Bibliothek (Computer). Auf Android lässt sich eine EPUB-Datei auch aus dem Dateimanager oder Browser an die installierte App teilen.</li>
     <li><strong>Gemeinfreie Bücher:</strong> Unter <em>+ → Gemeinfreie Bücher</em> nach Titel oder Autor suchen und ein Ergebnis laden. Die App fragt dafür Wikisource (de.wikisource.org bzw. en.wikisource.org) – erst wenn du auf <em>Suchen</em> bzw. <em>Herunterladen</em> tippst, und nur mit deinen Suchwörtern. Werke mit Kapitel-Unterseiten werden Kapitel für Kapitel geladen. Wikisource enthält auch Lexikonartikel und Autorenseiten; die Wortzahl hilft, das eigentliche Werk zu finden.</li>
-    <li><strong>Klassiker zum Start</strong> sind schon in der App enthalten und laden ohne Netz: Grimms Märchen (Auswahl, alphabetisch), Hauffs Märchen (Almanache 1826 und 1828), Ludwig Bechsteins Märchenbuch, die Lutherbibel 1912, Martin Luthers geistliche Lieder sowie Erzählungen von Kafka und Storm. Vorlagen: Project Gutenberg (Märchen und Lieder, für die App ohne Bilder neu gesetzt), eBible.org (Bibel) und Wikisource.</li>
+    <li><strong>Klassiker zum Start</strong> sind schon in der App enthalten und laden ohne Netz:
+      <ul>
+        <li><strong>Märchen:</strong> Grimms Märchen (Auswahl, alphabetisch), Hauffs Märchen (Almanache 1826 und 1828), Ludwig Bechsteins Märchenbuch.</li>
+        <li><strong>Schullektüren:</strong> Erzählungen, Novellen und Dramen auf Deutsch und Englisch, jeweils ungekürzt. <em>Robinson Crusoe</em> ist die deutsche Übersetzung von 1829 in alter Rechtschreibung. <em>Treasure Island</em> (Die Schatzinsel) gibt es nur im englischen Original, weil bei den frei verfügbaren Übersetzungen die Rechte unklar sind. <em>Woyzeck</em> ist ein Fragment: Andere Ausgaben ordnen die Szenen anders. Im Unterricht zählt die Ausgabe, die deine Lehrkraft nennt – Seitenzahlen und Schreibweisen können abweichen.</li>
+        <li><strong>Bibel und Lieder:</strong> Lutherbibel 1912 und Martin Luthers geistliche Lieder.</li>
+      </ul>
+      Vorlagen, für die App ohne Bilder neu gesetzt: Project Gutenberg, eBible.org (Bibel), Wikisource (Kafka, Immensee) und das TextGrid Repository (Tieck, Hoffmann, Keller, Der Schimmelreiter, Lessing, Schiller, Robinson Crusoe; <a href="https://creativecommons.org/licenses/by/3.0/de/" target="_blank" rel="noopener noreferrer">CC BY 3.0 DE</a>).</li>
     <li><strong>Project Gutenberg, Standard Ebooks</strong> und andere Sammlungen: EPUB im Browser herunterladen und hier öffnen. Unter <em>EPUB aus dem Netz</em> lässt sich eine Adresse auch direkt laden – das klappt nur, wenn der Server es erlaubt (CORS).</li>
     <li><strong>Kopierschutz (DRM):</strong> Gekaufte Bücher mit Kopierschutz kann die App nicht öffnen.</li>
   </ul>
@@ -367,7 +374,13 @@ body.bars-hidden #bar{transform:translateY(110%);opacity:0;pointer-events:none}
   <ul>
     <li><strong>Open EPUB:</strong> via <em>+</em> or by dragging onto the library (computer). On Android you can also share an EPUB file from the file manager or browser to the installed app.</li>
     <li><strong>Public-domain books:</strong> Under <em>+ → Public-domain books</em>, search for a title or author and load a result. For this the app asks Wikisource (de.wikisource.org or en.wikisource.org) – only when you tap <em>Search</em> or <em>Download</em>, and only with your search words. Works with chapter subpages are loaded chapter by chapter. Wikisource also holds encyclopedia articles and author pages; the word count helps to find the actual work.</li>
-    <li><strong>Classics to start with</strong> come with the app and load without a network: Grimm's fairy tales (a selection, alphabetical), Hauff's fairy tales (almanacs of 1826 and 1828), Ludwig Bechstein's book of fairy tales, the Luther Bible of 1912, Martin Luther's hymns and stories by Kafka and Storm (all in German). Sources: Project Gutenberg (fairy tales and hymns, reset for the app without pictures), eBible.org (Bible) and Wikisource.</li>
+    <li><strong>Classics to start with</strong> come with the app and load without a network:
+      <ul>
+        <li><strong>Fairy tales</strong> (in German): Grimm (a selection, alphabetical), Hauff (almanacs of 1826 and 1828), Ludwig Bechstein.</li>
+        <li><strong>School reading:</strong> stories, novellas and plays in German and English, all unabridged. <em>Robinson Crusoe</em> is the German translation of 1829 in old spelling. <em>Woyzeck</em> is a fragment: other editions order the scenes differently. For lessons, use the edition your teacher names – page numbers and spelling can differ.</li>
+        <li><strong>Bible and hymns</strong> (in German): the Luther Bible of 1912 and Martin Luther's hymns.</li>
+      </ul>
+      Sources, reset for the app without pictures: Project Gutenberg, eBible.org (Bible), Wikisource (Kafka, Immensee) and the TextGrid Repository (Tieck, Hoffmann, Keller, Der Schimmelreiter, Lessing, Schiller, Robinson Crusoe; <a href="https://creativecommons.org/licenses/by/3.0/de/" target="_blank" rel="noopener noreferrer">CC BY 3.0 DE</a>).</li>
     <li><strong>Project Gutenberg, Standard Ebooks</strong> and other collections: download the EPUB in the browser and open it here. Under <em>EPUB from the web</em> you can also load an address directly – this only works if the server allows it (CORS).</li>
     <li><strong>Copy protection (DRM):</strong> the app cannot open bought books with copy protection.</li>
   </ul>
@@ -439,7 +452,7 @@ body.bars-hidden #bar{transform:translateY(110%);opacity:0;pointer-events:none}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version f459767498ea</p>
+  <p class="footer-version">Version 941553401c40</p>
   <!-- footer:end -->
 </footer>
 

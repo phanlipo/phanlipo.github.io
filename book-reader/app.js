@@ -26,13 +26,14 @@ Tools.i18n({
     removeMark: 'Lesezeichen löschen', fsFail: 'Vollbild ist hier nicht möglich.',
     iTitle: 'Titel', iAuthor: 'Autor', iLang: 'Sprache', iSource: 'Quelle', iChapters: 'Abschnitte', iSize: 'Größe', iAdded: 'Hinzugefügt', iDesc: 'Beschreibung',
     readAloud: 'Vorlesen', readStop: 'Vorlesen beenden',
+    'group.tales': 'Märchen', 'group.german': 'Schullektüren auf Deutsch', 'group.english': 'Schullektüren auf Englisch', 'group.faith': 'Bibel und Kirchenlieder',
     'mcp.open': 'Buch geöffnet', 'mcp.goto': 'Kapitel aufgeschlagen', 'mcp.search': 'im Buch gesucht', 'mcp.mark': 'Lesezeichen gesetzt',
   },
   en: {
     title: 'Book Reader', lib: 'Library', add: 'Add books', toc: 'Contents and bookmarks', find: 'Search the book', findKey: 'Search the book (Ctrl + F)',
     mark: 'Bookmark', fs: 'Full screen', view: 'Books', emptyText: 'No books yet. Open an EPUB file or get a public-domain classic.',
     openEpub: 'Open EPUB', findFree: 'Find public-domain books', classicsH: 'Classics to start with',
-    classicsHint: 'Fairy tales, the Bible, hymns and stories – public domain, already inside the app, offline too.', continue: 'Continue reading', myBooks: 'My books',
+    classicsHint: 'Fairy tales, school reading in German and English, the Bible and hymns – public domain, already inside the app, offline too.', continue: 'Continue reading', myBooks: 'My books',
     filter: 'Search the library', filterPh: 'Title or author …', noMatch: 'No book matches the search.', prevCh: 'Previous chapter', nextCh: 'Next chapter',
     theEnd: 'End of the book', pos: 'Position in the book', tocH: 'Contents', levels: 'Levels', levelsAll: 'All', subShow: 'Show sub-entries: {t}', subHide: 'Hide sub-entries: {t}', close: 'Close', tocView: 'View', chapters: 'Chapters', marks: 'Bookmarks',
     findTerm: 'Search term', findPh: 'Search …', search: 'Search', dropHint: 'or drag here – several at once too',
@@ -63,6 +64,7 @@ Tools.i18n({
     removeMark: 'Delete bookmark', fsFail: 'Full screen is not possible here.',
     iTitle: 'Title', iAuthor: 'Author', iLang: 'Language', iSource: 'Source', iChapters: 'Sections', iSize: 'Size', iAdded: 'Added', iDesc: 'Description',
     readAloud: 'Read aloud', readStop: 'Stop reading aloud',
+    'group.tales': 'Fairy tales', 'group.german': 'School reading in German', 'group.english': 'School reading in English', 'group.faith': 'Bible and hymns',
     'mcp.open': 'book opened', 'mcp.goto': 'chapter opened', 'mcp.search': 'searched the book', 'mcp.mark': 'bookmark set',
   },
 });
@@ -88,16 +90,34 @@ const saveSettings = () => Tools.save(SET, settings);
 const fileKey = id => `book-${id}.epub`, coverKey = id => `cover-${id}.jpg`;
 const memFiles = new Map();   // books that could not be kept (no Cache Storage / storage full)
 
-// Classics that come with the app (made from Wikisource with this app, see README.md)
+// Classics that come with the app (how they were made: README.md), listed by group
+const GROUPS = ['tales', 'german', 'english', 'faith'];
 const CLASSICS = [
-  { file: 'classics/grimm-maerchen.epub', title: 'Grimms Märchen', author: 'Brüder Grimm', ident: 'urn:book-reader:grimm-maerchen' },
-  { file: 'classics/hauff-maerchen.epub', title: 'Hauffs Märchen', author: 'Wilhelm Hauff', ident: 'urn:book-reader:hauff-maerchen' },
-  { file: 'classics/bechstein-maerchen.epub', title: 'Ludwig Bechsteins Märchenbuch', author: 'Ludwig Bechstein', ident: 'urn:book-reader:bechstein-maerchen' },
-  { file: 'classics/lutherbibel-1912.epub', title: 'Lutherbibel 1912', author: 'Martin Luther', ident: 'urn:book-reader:lutherbibel-1912' },
-  { file: 'classics/luther-lieder.epub', title: 'Geistliche Lieder', author: 'Martin Luther', ident: 'urn:book-reader:luther-lieder' },
-  { file: 'classics/die-verwandlung.epub', title: 'Die Verwandlung', author: 'Franz Kafka', ident: 'urn:wikisource:de:Die Verwandlung (Franz Kafka)' },
-  { file: 'classics/das-urteil.epub', title: 'Das Urteil', author: 'Franz Kafka', ident: 'urn:wikisource:de:Das Urteil' },
-  { file: 'classics/immensee.epub', title: 'Immensee', author: 'Theodor Storm', ident: 'urn:wikisource:de:Immensee' },
+  { file: 'classics/grimm-maerchen.epub', title: 'Grimms Märchen', author: 'Brüder Grimm', ident: 'urn:book-reader:grimm-maerchen', group: 'tales' },
+  { file: 'classics/hauff-maerchen.epub', title: 'Hauffs Märchen', author: 'Wilhelm Hauff', ident: 'urn:book-reader:hauff-maerchen', group: 'tales' },
+  { file: 'classics/bechstein-maerchen.epub', title: 'Ludwig Bechsteins Märchenbuch', author: 'Ludwig Bechstein', ident: 'urn:book-reader:bechstein-maerchen', group: 'tales' },
+  { file: 'classics/runenberg.epub', title: 'Der Runenberg', author: 'Ludwig Tieck', ident: 'urn:book-reader:runenberg', group: 'german' },
+  { file: 'classics/des-lebens-ueberfluss.epub', title: 'Des Lebens Überfluß', author: 'Ludwig Tieck', ident: 'urn:book-reader:des-lebens-ueberfluss', group: 'german' },
+  { file: 'classics/bergwerke-zu-falun.epub', title: 'Die Bergwerke zu Falun', author: 'E. T. A. Hoffmann', ident: 'urn:book-reader:bergwerke-zu-falun', group: 'german' },
+  { file: 'classics/nathan-der-weise.epub', title: 'Nathan der Weise', author: 'Gotthold Ephraim Lessing', ident: 'urn:book-reader:nathan-der-weise', group: 'german' },
+  { file: 'classics/wilhelm-tell.epub', title: 'Wilhelm Tell', author: 'Friedrich Schiller', ident: 'urn:book-reader:wilhelm-tell', group: 'german' },
+  { file: 'classics/zerbrochne-krug.epub', title: 'Der zerbrochne Krug', author: 'Heinrich von Kleist', ident: 'urn:book-reader:zerbrochne-krug', group: 'german' },
+  { file: 'classics/woyzeck.epub', title: 'Woyzeck', author: 'Georg Büchner', ident: 'urn:book-reader:woyzeck', group: 'german' },
+  { file: 'classics/kleider-machen-leute.epub', title: 'Kleider machen Leute', author: 'Gottfried Keller', ident: 'urn:book-reader:kleider-machen-leute', group: 'german' },
+  { file: 'classics/schimmelreiter.epub', title: 'Der Schimmelreiter', author: 'Theodor Storm', ident: 'urn:book-reader:schimmelreiter', group: 'german' },
+  { file: 'classics/immensee.epub', title: 'Immensee', author: 'Theodor Storm', ident: 'urn:wikisource:de:Immensee', group: 'german' },
+  { file: 'classics/tonio-kroeger.epub', title: 'Tonio Kröger', author: 'Thomas Mann', ident: 'urn:book-reader:tonio-kroeger', group: 'german' },
+  { file: 'classics/die-verwandlung.epub', title: 'Die Verwandlung', author: 'Franz Kafka', ident: 'urn:wikisource:de:Die Verwandlung (Franz Kafka)', group: 'german' },
+  { file: 'classics/das-urteil.epub', title: 'Das Urteil', author: 'Franz Kafka', ident: 'urn:wikisource:de:Das Urteil', group: 'german' },
+  { file: 'classics/robinson-crusoe.epub', title: 'Robinson Crusoe', author: 'Daniel Defoe', ident: 'urn:book-reader:robinson-crusoe', group: 'german' },
+  { file: 'classics/macbeth.epub', title: 'Macbeth', author: 'William Shakespeare', ident: 'urn:book-reader:macbeth', group: 'english' },
+  { file: 'classics/romeo-and-juliet.epub', title: 'Romeo and Juliet', author: 'William Shakespeare', ident: 'urn:book-reader:romeo-and-juliet', group: 'english' },
+  { file: 'classics/christmas-carol.epub', title: 'A Christmas Carol', author: 'Charles Dickens', ident: 'urn:book-reader:christmas-carol', group: 'english' },
+  { file: 'classics/treasure-island.epub', title: 'Treasure Island', author: 'Robert Louis Stevenson', ident: 'urn:book-reader:treasure-island', group: 'english' },
+  { file: 'classics/jekyll-and-hyde.epub', title: 'The Strange Case of Dr Jekyll and Mr Hyde', author: 'Robert Louis Stevenson', ident: 'urn:book-reader:jekyll-and-hyde', group: 'english' },
+  { file: 'classics/great-gatsby.epub', title: 'The Great Gatsby', author: 'F. Scott Fitzgerald', ident: 'urn:book-reader:great-gatsby', group: 'english' },
+  { file: 'classics/lutherbibel-1912.epub', title: 'Lutherbibel 1912', author: 'Martin Luther', ident: 'urn:book-reader:lutherbibel-1912', group: 'faith' },
+  { file: 'classics/luther-lieder.epub', title: 'Geistliche Lieder', author: 'Martin Luther', ident: 'urn:book-reader:luther-lieder', group: 'faith' },
 ];
 
 const errText = e => {
@@ -196,20 +216,26 @@ $('books').addEventListener('click', e => {
 $('btnContinue').addEventListener('click', () => openBook($('btnContinue').dataset.id));
 
 function renderClassics() {
-  for (const id of ['classicsMain', 'classicsMenu']) {
-    $(id).replaceChildren(...CLASSICS.map((c, i) => {
-      const li = document.createElement('li');
-      const b = document.createElement('button');
-      b.type = 'button'; b.className = 'open'; b.dataset.classic = String(i);
-      const inLib = library.find(e => e.ident === c.ident);
-      const name = document.createElement('span'); name.className = 'name'; name.textContent = c.title;
-      const meta = document.createElement('span'); meta.className = 'meta'; meta.textContent = c.author + ' · ' + (inLib ? t('inLib') : t('addClassic'));
-      b.append(name, meta);
-      const ic = document.createElement('span'); ic.innerHTML = Tools.icon(inLib ? 'book' : 'plus'); ic.setAttribute('aria-hidden', 'true');
-      li.append(b, ic);
-      return li;
+  for (const [id, tag] of [['classicsMain', 'h3'], ['classicsMenu', 'h4']]) {
+    $(id).replaceChildren(...GROUPS.flatMap(g => {
+      const h = document.createElement(tag); h.id = `${id}-${g}`; h.textContent = t('group.' + g);
+      const ul = document.createElement('ul'); ul.className = 'list-rows wrap'; ul.setAttribute('aria-labelledby', h.id);
+      ul.append(...CLASSICS.map((c, i) => c.group === g ? classicRow(c, i) : null).filter(Boolean));
+      return [h, ul];
     }));
   }
+}
+function classicRow(c, i) {
+  const li = document.createElement('li');
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'open'; b.dataset.classic = String(i);
+  const inLib = library.find(e => e.ident === c.ident);
+  const name = document.createElement('span'); name.className = 'name'; name.textContent = c.title;
+  const meta = document.createElement('span'); meta.className = 'meta'; meta.textContent = c.author + ' · ' + (inLib ? t('inLib') : t('addClassic'));
+  b.append(name, meta);
+  const ic = document.createElement('span'); ic.innerHTML = Tools.icon(inLib ? 'book' : 'plus'); ic.setAttribute('aria-hidden', 'true');
+  li.append(b, ic);
+  return li;
 }
 async function addClassic(i) {
   const c = CLASSICS[i];

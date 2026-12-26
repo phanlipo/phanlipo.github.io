@@ -2,20 +2,37 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "book-reader";
-const VERSION = 'f459767498ea';
+const VERSION = '941553401c40';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",
   "index.html",
   "app.js",
   "classics/bechstein-maerchen.epub",
+  "classics/bergwerke-zu-falun.epub",
+  "classics/christmas-carol.epub",
   "classics/das-urteil.epub",
+  "classics/des-lebens-ueberfluss.epub",
   "classics/die-verwandlung.epub",
+  "classics/great-gatsby.epub",
   "classics/grimm-maerchen.epub",
   "classics/hauff-maerchen.epub",
   "classics/immensee.epub",
+  "classics/jekyll-and-hyde.epub",
+  "classics/kleider-machen-leute.epub",
   "classics/luther-lieder.epub",
   "classics/lutherbibel-1912.epub",
+  "classics/macbeth.epub",
+  "classics/nathan-der-weise.epub",
+  "classics/robinson-crusoe.epub",
+  "classics/romeo-and-juliet.epub",
+  "classics/runenberg.epub",
+  "classics/schimmelreiter.epub",
+  "classics/tonio-kroeger.epub",
+  "classics/treasure-island.epub",
+  "classics/wilhelm-tell.epub",
+  "classics/woyzeck.epub",
+  "classics/zerbrochne-krug.epub",
   "epub.js",
   "icon-180.png",
   "icon-192.png",
