@@ -11,7 +11,7 @@ Alles läuft im Browser, ohne Server und ohne Build-Schritt. Daten bleiben im `l
 | Seite | Ordner | Beschreibung |
 |---|---|---|
 | [4 gewinnt](https://phanlipo.github.io/four-in-a-row/) | `four-in-a-row/` | Steine einwerfen, vier in eine Reihe bringen – zu zweit an einem Handy oder gegen den Computer, mit Punktestand. |
-| [Affentour](https://phanlipo.github.io/monkey-ride/) | `monkey-ride/` | Jump ’n’ Run mit einem kleinen Affen: laufen, springen und auf Fisch, Wildschwein, Lore, Tukan und Rakete durch 12 Level reiten – mit Bananen und versteckten goldenen Bananen. |
+| [Affentour](https://phanlipo.github.io/monkey-ride/) | `monkey-ride/` | Jump ’n’ Run mit einem kleinen Affen: laufen, springen und auf Fisch, Wildschwein, Lore, Tukan und Rakete durch 12 Level reiten – mit Partnern, Fässern, Bonusräumen, Bossen und einem Laden für gesammelte Bananen. |
 | [Airhockey](https://phanlipo.github.io/air-hockey/) | `air-hockey/` | Airhockey auf dem Handy oder Tablet: allein gegen den Computer in drei Stärken oder zu zweit an einem Gerät – jeder mit einem Finger auf seiner Hälfte. |
 | [Alter & Geschlecht](https://phanlipo.github.io/age-gender/) | `age-gender/` | Kamera aufs Gesicht richten – eine KI schätzt live Alter und Geschlecht, auch für mehrere Personen gleichzeitig. Rechnet ganz auf dem Gerät, das Kamerabild verlässt es nicht. |
 | [Anatomie 3D](https://phanlipo.github.io/anatomy/) | `anatomy/` | Den menschlichen Körper in 3D erkunden: Skelett mit allen Knochen, Muskeln, Organe, Gefäße und Nerven – drehen, antippen, Namen lernen. |
