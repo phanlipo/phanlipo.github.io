@@ -20,7 +20,7 @@
   const TALL = { pumpkin: 1.6, pot: 2.3 };             // out of reach of one jump from the path, not of two
   const POWERS = ['clover', 'puff', 'magnet', 'honey', 'snail', 'cheese', 'hopper', 'bloom'];
   const GRACE = 1.2;                                   // seconds without collisions after a bump or a flight
-  const BERRY_POINTS = 5, AHEAD = 80, FIRST_ROW = 32, POWER_EVERY = 6;
+  const BERRY_POINTS = 5, AHEAD = 80, FIRST_ROW = 32, POWER_EVERY = 6, CHOICE_EVERY = 1000;
   // speed/top: metres per second at the start and at most; react: seconds between two rows
   const LEVELS = {
     calm: { speed: 8, top: 13, react: 1.6 },
@@ -31,7 +31,7 @@
 
   function createGame({ rng = Math.random, level = 'normal' } = {}) {
     const g = {
-      level, rng, d: 0, x: 0, lane: 0, y: 0, vy: 0, air: false, floor: 0, duck: 0, float: 0, magnet: 0, honey: 0, snail: 0, cheese: 0, hopper: 0, twice: false, nextPower: POWER_EVERY, lastPower: '', safe: 0, clover: false, berries: 0, bonus: 0,
+      level, rng, d: 0, x: 0, lane: 0, y: 0, vy: 0, air: false, floor: 0, duck: 0, float: 0, magnet: 0, honey: 0, snail: 0, cheese: 0, hopper: 0, twice: false, nextPower: POWER_EVERY, nextChoice: CHOICE_EVERY, lastPower: '', safe: 0, clover: false, berries: 0, bonus: 0,
       over: null, acc: 0, items: [], nextRow: FIRST_ROW, rows: 0,
     };
     extend(g);
@@ -85,6 +85,13 @@
   function extend(g) {
     while (g.nextRow < g.d + AHEAD) {
       const z = g.nextRow, v = speedAt(g, z), gap = v * LEVELS[g.level].react;
+      if (score(g) >= g.nextChoice) {                  // a clear stretch with three finds to choose from
+        while (g.nextChoice <= score(g)) g.nextChoice += CHOICE_EVERY;
+        const left = POWERS.slice();
+        for (const lane of LANES) g.items.push({ type: left.splice(Math.floor(g.rng() * left.length), 1)[0], z, lane, y: 0.5, choice: true });
+        g.nextRow += gap;
+        continue;
+      }
       if (g.rows >= 6 && g.rows % 5 === 1) { g.nextRow += decks(g, v, gap) + gap; g.rows++; continue; }
       const row = rowFor(g);
       row.forEach((type, i) => { if (type) put(g, type, z, LANES[i], gap); });
@@ -182,10 +189,13 @@
       o.lane += (g.x - o.lane) * 9 * DT; o.y += (g.y + 0.5 - o.y) * 9 * DT;
     }
     for (const o of g.items) {
+      if (o.choice && !o.told && o.z - g.d < 30) { for (const p of g.items) if (p.choice) p.told = true; ev.push('choice'); }
       if (o.gone || Math.abs(o.z - g.d) > 1) continue;
       if (o.y !== undefined) {                         // something to collect
-        if (Math.abs(o.z - g.d) > 0.6 || Math.abs(o.lane - g.x) > 0.5 || Math.abs(o.y - 0.5 - g.y) > 0.9) continue;
-        o.gone = true; ev.push(o.type);
+        if (Math.abs(o.z - g.d) > 0.6 || Math.abs(o.lane - g.x) > 0.5 || (!o.choice && Math.abs(o.y - 0.5 - g.y) > 0.9)) continue;
+        o.gone = true;
+        if (o.choice) for (const p of g.items) if (p.choice && p.z === o.z) p.gone = true;   // only one of the three
+        ev.push(o.type);
         if (o.type === 'berry') { g.berries++; if (g.honey > 0) g.bonus += BERRY_POINTS; }
         else if (o.type === 'clover') g.clover = true;
         else if (o.type === 'magnet') g.magnet = MAGNET_T;

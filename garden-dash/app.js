@@ -14,7 +14,7 @@
       overSay: 'Spiel vorbei: {s} Punkte.', bumpSay: 'Das Kleeblatt hat dich geschützt.',
       got_clover: 'Kleeblatt: schützt einmal', got_puff: 'Pusteblume: flieg den Beeren nach', got_magnet: 'Magnet: zieht Beeren an',
       got_honey: 'Honig: Beeren zählen doppelt', got_snail: 'Schnecke: alles langsamer',
-      got_cheese: 'Käse: renn alles um!', got_hopper: 'Grashüpfer: spring in der Luft nochmal', got_bloom: 'Zauberblüte: Hindernisse werden Beeren',
+      choice: 'Such dir eins aus!', got_cheese: 'Käse: renn alles um!', got_hopper: 'Grashüpfer: spring in der Luft nochmal', got_bloom: 'Zauberblüte: Hindernisse werden Beeren',
       clearQ: 'Alle Bestwerte löschen?', cleared: 'Bestwerte gelöscht', newQ: 'Laufendes Spiel abbrechen und neu beginnen?',
       'mcp.set': 'Schwierigkeit eingestellt', 'mcp.new': 'Neues Spiel'
     },
@@ -36,7 +36,7 @@
       overSay: 'Game over: {s} points.', bumpSay: 'The clover protected you.',
       got_clover: 'Clover: protects you once', got_puff: 'Dandelion: fly after the berries', got_magnet: 'Magnet: pulls in berries',
       got_honey: 'Honey: berries count double', got_snail: 'Snail: everything slower',
-      got_cheese: 'Cheese: run everything over!', got_hopper: 'Grasshopper: jump again in the air', got_bloom: 'Blossom: obstacles turn into berries',
+      choice: 'Pick one!', got_cheese: 'Cheese: run everything over!', got_hopper: 'Grasshopper: jump again in the air', got_bloom: 'Blossom: obstacles turn into berries',
       clearQ: 'Delete all best scores?', cleared: 'Best scores deleted', newQ: 'Abandon the running game and start again?',
       'mcp.set': 'difficulty set', 'mcp.new': 'new game'
     }
@@ -219,6 +219,7 @@
       for (const s of sparks) { s.life -= dt; s.x += s.vx * dt; s.y += s.vy * dt; }
       sparks = sparks.filter(s => s.life > 0);
       for (const ev of E.step(game, dt)) {
+        if (ev === 'choice') { note = 'choice'; hint = 2.5; say(t(note)); beep(659, 0.1, 0.05); beep(880, 0.14, 0.05, 0.1); }
         if (GOT.includes(ev)) { note = 'got_' + ev; hint = 2; say(t(note)); }
         if (ev === 'berry') { const k = game.berries % 5; beep(660 + k * 70, 0.06, 0.05); burst('#c8325a', 4); }
         else if (ev === 'clover') { beep(523, 0.08, 0.07); beep(784, 0.14, 0.07, 0.08); buzz(30); burst('#4fae3a', 8); }

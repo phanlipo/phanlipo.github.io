@@ -161,6 +161,27 @@ test.describe('engine', () => {
     expect(g.items.map(o => o.type)).toEqual(['berry', 'deck', 'pot']);
   });
 
+  test('every 1000 points: three different finds side by side, only one can be taken, also in the air', () => {
+    for (const lane of [-1, 0, 1]) {
+      const g = E.createGame({ rng: lcg(3 + lane) });
+      g.items = []; g.berries = 199;             // 995 points
+      g.nextRow = 85.5;                          // rows are built 80 m ahead: due at 5.5 m = 1000 points
+      expect(run(g, 0.2)).toEqual([]);
+      expect(g.items.some(o => o.choice)).toBe(false);
+      run(g, 0.4);
+      const three = g.items.filter(o => o.choice);
+      expect(three.map(o => o.lane)).toEqual([-1, 0, 1]);
+      expect(new Set(three.map(o => o.type)).size).toBe(3);
+      expect(g.nextChoice).toBe(2000);
+      g.items = three; g.nextRow = 1e9;
+      if (lane) E.move(g, lane);
+      g.d = three[0].z - 10;
+      const ev = run(g, 0.7); E.jump(g); ev.push(...run(g, 0.4));
+      expect(ev.slice(0, 2)).toEqual(['choice', three[lane + 1].type]);
+      expect(g.items.some(o => o.choice)).toBe(false);
+    }
+  });
+
   test('1 point per metre, 5 per berry; berries in other lanes stay', () => {
     const g = path({ type: 'berry', z: 5, lane: 0, y: 0.5 }, { type: 'berry', z: 6, lane: 1, y: 0.5 });
     run(g, 1);                                   // 11 m, a little more as it gets faster
