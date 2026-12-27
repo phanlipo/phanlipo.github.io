@@ -221,6 +221,21 @@ test.describe('staff, funding and automation', () => {
     return { g, s: g.state, wait: min => { clock.now += min * MIN; g.sync(); } };
   }
 
+  test('staff with the effect size: bigger batches need more material; a running batch keeps its number', () => {
+    const big = { ...shop, staff: shop.staff.map(x => (x.id === 'helper' ? { ...x, effects: { size: 0.1 } } : x)) };
+    const now = new Date(2026, 5, 10, 8).getTime(), g = T.create(big, { seed: 1, now: () => now }), s = g.state;
+    s.materials.box = 100; s.materials.wood = 100; s.stage = 1;
+    expect(g.size()).toBe(20);
+    expect(g.needs(GOOD).box).toBe(20);
+    expect(g.startBatch('chair', GOOD).ok).toBe(true);
+    s.staff.helper = 2;
+    expect([g.size(), g.size(big.stages[0]), g.needs(GOOD).box]).toEqual([24, 12, 24]);
+    expect(s.batches[0].n).toBe(20);
+    s.batches.length = 0;
+    expect(g.startBatch('chair', GOOD).ok).toBe(true);
+    expect([s.batches[0].n, s.materials.box]).toEqual([24, 100 - 20 - 24]);
+  });
+
   test('hiring takes time, one at a time; training changes a member over; wages come off each unit', () => {
     const { g, s, wait } = open();
     s.money = 1000;
