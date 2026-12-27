@@ -22,7 +22,7 @@
 <meta name="tool:share-target" content="audio/*, audio/ogg, audio/opus, .opus, .ogg, .oga, .m4a, .mp3, .wav, .webm">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-MDfu9hS79RzqyZVsIURQtujh+vYvcaKLAlpELAaMh8s='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-SLLs2V3N+p7S772uS83ov/tXH7bh94QBEj0xzPFCrK0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -254,7 +254,7 @@ textarea#text{min-height:180px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 978acf14c524</p>
+  <p class="footer-version">Version d41fc89a158a</p>
   <!-- footer:end -->
 </footer>
 
@@ -431,9 +431,12 @@ function handle(m) {
     $('progress').value = Math.min(100, m.loaded / m.total * 100);
     // Small totals = only config files so far; show numbers once the model files are counted
     status(t('loadingModel') + (m.total > 5e6 ? t('ofTotal', { a: mb(m.loaded), b: mb(m.total) }) : '') + t('firstTime'));
+    job.load = m.total > 5e6 ? Math.min(100, Math.floor(m.loaded / m.total * 100)) : null;
+    drawPip('pipLoad');
   } else if (m.type === 'status' && m.status === 'transcribing') {
     Tools.diag.log('transcribing', { device: m.device });
     job.device = m.device;
+    job.load = null;
     clearInterval(timer);
     tick(); timer = setInterval(tick, 1000);
   } else if (m.type === 'status' && m.status === 'loading') {
@@ -441,7 +444,9 @@ function handle(m) {
     clearInterval(timer);
     $('progressBox').hidden = false;
     status(t('preparing'));
+    job.load = null;
     drawPip('pipLoad');
+    timer = setInterval(drawPip, 1000, 'pipLoad');   // no messages while the model starts: the time shows it is working
   } else if (m.type === 'piece') {
     job.next = m.next;
     job.seconds += m.seconds;
@@ -479,7 +484,7 @@ function handle(m) {
    then useless. Finished pieces stay here, a new worker goes on after them – at once, or when the app is back in front.
    Leaving the app explains the loss, so only losses without it count towards MAX_RETRIES (per piece). */
 const MAX_RETRIES = 2;
-let job = null;          // { model, label, language, gpu, next, texts, chunks, seconds, started, device, left, retries, waiting }
+let job = null;          // { model, label, language, gpu, load (download in %, null = unknown), next, texts, chunks, seconds, started, device, left, retries, waiting }
 const devName = d => t(d === 'webgpu' ? 'gpu' : 'cpu');
 const percent = () => Math.round(job.next / audio.samples.length * 100);
 function tick() {
@@ -537,7 +542,7 @@ $('btnRun').addEventListener('click', async () => {
   if (!audio || busy) return;
   busy = true;
   const model = $('model').value;
-  job = { model, label: modelLabel(), language: $('language').value, gpu: useGPU(model), next: 0, texts: [], chunks: [], seconds: 0, started: Date.now(), device: null, left: false, retries: 0, waiting: false };
+  job = { model, label: modelLabel(), language: $('language').value, gpu: useGPU(model), load: null, next: 0, texts: [], chunks: [], seconds: 0, started: Date.now(), device: null, left: false, retries: 0, waiting: false };
   $('btnRun').disabled = true;
   $('btnRunLabel').textContent = t('running');
   $('text').readOnly = true;   // finished pieces appear there, corrections come after the last one
@@ -564,15 +569,18 @@ function drawPip(key = pipKey) {
   pipKey = key;
   if (!canPip) return;
   // After the end the job is gone: full bar when done, the last state after an error
-  if (key === 'pipDone') pipPct = 100; else if (job) pipPct = percent();
+  if (key === 'pipDone') pipPct = 100; else if (job) pipPct = key === 'pipLoad' ? job.load || 0 : percent();
+  // Everything downloaded, but the model still has to start
+  const starting = key === 'pipLoad' && job && job.load === 100;
   const W = canvas.width, H = canvas.height;
   ctx.fillStyle = '#18181b'; ctx.fillRect(0, 0, W, H);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillStyle = '#d4d4d8'; ctx.font = '600 34px system-ui, sans-serif';
-  ctx.fillText(t(key), W / 2, 56, W - 32);
+  ctx.fillText(t(starting ? 'preparing' : key), W / 2, 56, W - 32);
   ctx.fillStyle = '#ffffff'; ctx.font = '800 96px system-ui, sans-serif';
-  // Until the first piece is done there is no percentage: the running time shows that it is working
-  ctx.fillText(job && !job.next ? mmss((Date.now() - job.started) / 1000) : pipPct + ' %', W / 2, H / 2 + 10, W - 32);
+  // Without a percentage (model starts, first piece) the running time shows that it is working
+  const timeOnly = job && (key === 'pipLoad' ? job.load === null || starting : !job.next);
+  ctx.fillText(timeOnly ? mmss((Date.now() - job.started) / 1000) : pipPct + ' %', W / 2, H / 2 + 10, W - 32);
   ctx.fillStyle = '#3f3f46'; ctx.fillRect(24, H - 44, W - 48, 14);
   ctx.fillStyle = '#5eead4'; ctx.fillRect(24, H - 44, (W - 48) * pipPct / 100, 14);
 }

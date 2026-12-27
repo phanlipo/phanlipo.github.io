@@ -280,6 +280,31 @@ test('mini window shows the progress and keeps going while the app is in the bac
   await expect(page.locator('#btnPip')).toBeHidden();
 });
 
+test('mini window shows the download of the model, then the time until the first piece', async ({ page }) => {
+  await mockPip(page);
+  // Stand-in for worker.js: sends what the test tells it to
+  await page.context().route('**/voice-transcriber/worker.js', r => r.fulfill({ contentType: 'text/javascript', body: `
+    self.onmessage = ({ data: { id } }) => {
+      new BroadcastChannel('say').onmessage = e => self.postMessage({ id, ...e.data });
+      self.postMessage({ type: 'status', id, status: 'loading', device: 'wasm' });
+    };` }));
+  await start(page);
+  await expect(page.locator('#status')).toHaveText('Modell wird vorbereitet …');
+  const say = m => page.evaluate(m => { (window.__say ||= new BroadcastChannel('say')).postMessage(m); }, m);
+  const drawn = () => page.evaluate(() => window.__drawn.slice(-2).join(' | '));
+  await page.click('#btnPip');
+  // Size of the model not known yet: the time runs
+  await expect.poll(drawn).toMatch(/^Modell wird geladen … \| 0:0[1-9]$/);
+  await say({ type: 'progress', loaded: 30e6, total: 75e6 });
+  await expect.poll(drawn).toBe('Modell wird geladen … | 40 %');
+  await say({ type: 'progress', loaded: 60e6, total: 75e6 });
+  await expect.poll(drawn).toBe('Modell wird geladen … | 80 %');
+  await say({ type: 'progress', loaded: 75e6, total: 75e6 });
+  await expect.poll(drawn).toMatch(/^Modell wird vorbereitet … \| 0:\d\d$/);
+  await say({ type: 'status', status: 'transcribing', device: 'wasm' });
+  await expect.poll(drawn).toMatch(/^Transkribiere … \| 0:\d\d$/);
+});
+
 test('history shows, opens and deletes transcripts', async ({ page }) => {
   await page.goto(URL_);
   await page.evaluate(() => localStorage.setItem('voice-transcriber.history.v1', JSON.stringify([
