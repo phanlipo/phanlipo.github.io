@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "voice-memo";
-const VERSION = 'a91d18ed2cc6';
+const VERSION = '30959eed89ca';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",
@@ -16,7 +16,8 @@ const FILES = [
   "worker.js",
   "../assets/base.css",
   "../assets/common.js",
-  "../assets/icons.svg"
+  "../assets/icons.svg",
+  "../assets/shared/pip-document.js"
 ];
 // Large libraries: folder -> cache name (contains the library version, survives app updates)
 const RUNTIME = {

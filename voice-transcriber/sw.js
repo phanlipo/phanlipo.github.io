@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "voice-transcriber";
-const VERSION = 'd41fc89a158a';
+const VERSION = 'ddfd3a6e0a6a';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",
@@ -18,6 +18,7 @@ const FILES = [
   "../assets/base.css",
   "../assets/common.js",
   "../assets/icons.svg",
+  "../assets/shared/pip-video.js",
   "../assets/vendor/ogg-opus-decoder/ogg-opus-decoder.min.js"
 ];
 // Large libraries: folder -> cache name (contains the library version, survives app updates)
