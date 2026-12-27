@@ -72,6 +72,22 @@ test.describe('on 10 January 2027', () => {
     await expect(page.locator('#calH')).toHaveText('Dezember 2026');
   });
 
+  test('the date field jumps to any day; empty or out of range changes nothing', async ({ page }) => {
+    const date = page.locator('#date');
+    await expect(date).toHaveValue('2027-01-10');
+    await date.fill('2028-02-29');
+    await expect(page.locator('#dayH')).toHaveText('Dienstag, 29. Februar 2028');
+    await expect(page.locator('#calH')).toHaveText('Februar 2028');
+    for (const wrong of ['', '1999-12-31', '2101-01-01']) {
+      await date.fill(wrong);
+      await expect(page.locator('#dayH')).toHaveText('Dienstag, 29. Februar 2028');
+      await date.blur();
+      await expect(date).toHaveValue('2028-02-29');
+    }
+    await page.click('#btnNext');
+    await expect(date).toHaveValue('2028-03-01');
+  });
+
   test('month and whole year; tapping a day opens it', async ({ page }) => {
     const rows = page.locator('#list .open');
     await expect(rows).toHaveCount(31);

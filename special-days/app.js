@@ -11,7 +11,7 @@ Tools.i18n({
   },
   en: {
     title: 'Special Days', sub: 'What is celebrated today?', prev: 'Back', prevT: 'Back to the day before', today: 'Today', todayT: 'Show today', next: 'Next', nextT: 'Next day',
-    copy: 'Copy', copyT: 'Copy the day with all entries', share: 'Share', shareT: 'Share the day with all entries',
+    date: 'Date', copy: 'Copy', copyT: 'Copy the day with all entries', share: 'Share', shareT: 'Share the day with all entries',
     search: 'Search the whole year', searchP: 'Search the whole year, e.g. apple', topic: 'Topic', viewL: 'Period', month: 'Month', year: 'Whole year', empty: 'No day matches.',
     'topic.all': 'All', 'topic.food': 'Food & drink', 'topic.nature': 'Animals & nature', 'topic.fun': 'Curious', 'topic.culture': 'Culture & customs',
     'topic.science': 'Science & technology', 'topic.health': 'Health', 'topic.people': 'People', 'topic.memory': 'Remembrance',
@@ -70,6 +70,7 @@ function find(year, { q = '', topic = 'all', month = 0 } = {}) {
 function renderDay() {
   $('when').textContent = relative(day);
   $('dayH').textContent = longDate(day);
+  if ($('date').value !== day) $('date').value = day;
   $('entries').innerHTML = entriesOf(day).map(e => `<li>${Tools.icon(iconOf[e.topic])}<div><b>${Tools.esc(name(e))}</b><small>${Tools.esc(t('topic.' + e.topic))} · ${Tools.esc(t('from.' + e.origin))}</small>${note(e) ? `<p>${Tools.esc(note(e))}</p>` : ''}</div></li>`).join('');
   $('btnToday').disabled = day === today;
   $('btnPrev').disabled = !inRange(shift(day, -1));
@@ -85,6 +86,10 @@ const step = n => openDay(shift(day, n));
 $('btnPrev').addEventListener('click', () => step(-1));
 $('btnNext').addEventListener('click', () => step(1));
 $('btnToday').addEventListener('click', () => { openDay(today); $('dayH').focus({ preventScroll: true }); });
+
+// Typing on a computer passes through half-finished years (0002, 0020 …): only a date in range opens; leaving the field shows the open day again
+$('date').addEventListener('change', e => { const v = e.target.value; if (v && inRange(v) && v !== day) openDay(v); });
+$('date').addEventListener('blur', () => { $('date').value = day; });
 
 const dayText = () => `${longDate(day)}\n${entriesOf(day).map(e => `• ${name(e)}`).join('\n')}`;
 $('btnCopy').addEventListener('click', async () => { Tools.copied(await Tools.copyText(dayText()), t('copied')); });
