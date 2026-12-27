@@ -1068,4 +1068,8 @@ window.PROVERBS = [
   de: 'Tröstende Worte, wenn jemand Sorgen hat.',
   lit: 'Everything will be fine.', en: 'Comforting words when someone is worried.',
   eq: 'Everything will be all right.' },
+{ id: 'indianer-schmerz', text: 'Indianer kennen keinen Schmerz.', cats: ['spruch', 'mut'],
+  de: 'Aufforderung, tapfer zu sein und nicht zu jammern, früher vor allem zu Kindern gesagt. Heute gilt der Spruch vielen als überholt: Er beruht auf einem Klischee über die Ureinwohner Amerikas, und Schmerz darf man zeigen.',
+  lit: 'Indians know no pain.', en: 'A call to be brave and not complain, in the past said mostly to children. Many now find it outdated: it rests on a cliché about Native Americans, and there is nothing wrong with showing pain.',
+  eq: 'Big boys don’t cry.' },
 ];
