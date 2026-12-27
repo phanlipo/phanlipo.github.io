@@ -1,10 +1,14 @@
 // Speech-to-text worker: runs Whisper (transformers.js) off the main thread.
-// Messages in:  { type: 'transcribe', id, audio: Float32Array (16 kHz mono), model, language, allowGPU }
+// Messages in:  { type: 'transcribe', id, audio: Float32Array (16 kHz mono), from, model, language, allowGPU }
+//               from = first sample to convert (> 0: go on after an interruption)
 // Messages out: { type: 'progress', id, loaded, total }   model download
 //               { type: 'status', id, status: 'loading' | 'transcribing', device }
-//               { type: 'result', id, text, chunks, device, seconds }
-//               { type: 'error', id, message, stage }
+//               { type: 'piece', id, text, chunks, next, device, seconds }   one piece is done (pieces.mjs);
+//                 next = first sample of the next piece, times in chunks count from the start of the audio
+//               { type: 'result', id, device }   all pieces are done
+//               { type: 'error', id, message, stage, device }
 import { pipeline, env } from '../assets/vendor/transformers/transformers.min.js';
+import { pieceEnd } from './pieces.mjs';
 
 // Models come from the Hugging Face Hub and are kept by transformers.js in the
 // browser's Cache Storage ("transformers-cache") – after the first download they work offline.
@@ -17,6 +21,7 @@ env.backends.onnx.wasm.wasmPaths = {
 };
 env.backends.onnx.wasm.proxy = false;
 
+const RATE = 16000;
 let loaded = { key: null, pipe: null, device: null };
 
 async function hasWebGPU() {
@@ -59,27 +64,32 @@ async function getPipeline(model, allowGPU, id) {
 
 self.onmessage = async ({ data }) => {
   if (data.type !== 'transcribe') return;
-  const { id } = data;
-  let stage = 'load';
+  const { id, audio } = data;
+  let stage = 'load', device = null;
   try {
-    const { pipe, device } = await getPipeline(data.model, data.allowGPU !== false, id);
+    const got = await getPipeline(data.model, data.allowGPU !== false, id);
+    device = got.device;
     stage = 'transcribe';
     self.postMessage({ type: 'status', id, status: 'transcribing', device });
-    const started = performance.now();
-    const out = await pipe(data.audio, {
-      task: 'transcribe',
-      language: data.language || null,     // null = detect automatically
-      chunk_length_s: 30,
-      stride_length_s: 5,
-      return_timestamps: true,
-    });
-    self.postMessage({
-      type: 'result', id, device,
-      text: (out.text || '').trim(),
-      chunks: (out.chunks || []).map(c => ({ from: c.timestamp?.[0] ?? null, to: c.timestamp?.[1] ?? null, text: c.text.trim() })),
-      seconds: (performance.now() - started) / 1000,
-    });
+    for (let from = data.from || 0; from < audio.length;) {
+      const next = pieceEnd(audio, from), at = from / RATE, end = next / RATE;
+      const started = performance.now();
+      const out = await got.pipe(audio.slice(from, next), {
+        task: 'transcribe',
+        language: data.language || null,     // null = detect automatically
+        return_timestamps: true,
+      });
+      const time = s => typeof s === 'number' ? Math.min(end, at + s) : null;
+      self.postMessage({
+        type: 'piece', id, device, next,
+        text: (out.text || '').trim(),
+        chunks: (out.chunks || []).map(c => ({ from: time(c.timestamp?.[0]), to: time(c.timestamp?.[1]), text: c.text.trim() })),
+        seconds: (performance.now() - started) / 1000,
+      });
+      from = next;
+    }
+    self.postMessage({ type: 'result', id, device });
   } catch (e) {
-    self.postMessage({ type: 'error', id, stage, message: String(e && e.message || e) });
+    self.postMessage({ type: 'error', id, stage, device, message: String(e && e.message || e) });
   }
 };

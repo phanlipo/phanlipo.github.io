@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "voice-transcriber";
-const VERSION = '57c7a35a0c29';
+const VERSION = '978acf14c524';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",
@@ -13,6 +13,7 @@ const FILES = [
   "icon-maskable-512.png",
   "icon.svg",
   "manifest.webmanifest",
+  "pieces.mjs",
   "worker.js",
   "../assets/base.css",
   "../assets/common.js",
@@ -74,6 +75,18 @@ self.addEventListener('fetch', event => {
       }
     } catch (_) {}
     return Response.redirect(new URL('./?shared=1', self.location).href, 303);
+  })());
+});
+
+// Notifications (feature "Benachrichtigung"): a tap on one brings the open app to the front or opens it
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const start = new URL('./', self.location).href;
+    const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const win = wins.find(c => c.url.startsWith(start));
+    if (win) return win.focus();
+    return self.clients.openWindow(start);
   })());
 });
 

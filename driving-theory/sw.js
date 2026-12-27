@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "driving-theory";
-const VERSION = '59e144e0d697';
+const VERSION = 'f03cad016de2';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",
