@@ -6,17 +6,17 @@
 <meta name="color-scheme" content="light dark">
 <!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
 <title>Affentour</title>
-<meta name="description" content="Jump ’n’ Run mit einem kleinen Affen: laufen, springen und auf Fisch, Wildschwein, Lore, Tukan und Rakete durch 12 Level reiten – mit Bananen und versteckten goldenen Bananen.">
+<meta name="description" content="Jump ’n’ Run mit einem kleinen Affen: laufen, springen und auf Fisch, Wildschwein, Lore, Tukan und Rakete durch 12 Level reiten – mit Partnern, Fässern, Bonusräumen, Bossen und einem Laden für gesammelte Bananen.">
 <meta name="tool:tags" content="Freizeit, Spiele, Kinder">
 <meta name="tool:features" content="Vollbild, KI-Agent">
 <meta name="tool:webmcp" content="get_state, set_difficulty, start_level">
-<meta name="tool:webmcp-help" content="Ein KI-Agent kann Spielstand und Bestwerte lesen, die Schwierigkeit einstellen und ein freigeschaltetes Level starten. Laufen und springen musst du selbst.">
-<meta name="tool:webmcp-help-en" content="An AI agent can read the game and the best results, set the difficulty and start an unlocked level. Running and jumping is up to you.">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann Spielstand, Bestwerte und Bananenkasse lesen, die Schwierigkeit einstellen und ein freigeschaltetes Level starten. Laufen, springen und einkaufen musst du selbst.">
+<meta name="tool:webmcp-help-en" content="An AI agent can read the game, the best results and the banana purse, set the difficulty and start an unlocked level. Running, jumping and shopping is up to you.">
 <meta name="tool:icon" content="run">
 <meta name="tool:color" content="#8a4b14">
 <meta name="tool:short-name" content="Affentour">
 <meta name="tool:title-en" content="Monkey Tour">
-<meta name="tool:description-en" content="Jump and run with a little monkey: run, jump and ride a fish, wild boar, mine cart, toucan and rocket through 12 levels – with bananas and hidden golden bananas.">
+<meta name="tool:description-en" content="Jump and run with a little monkey: run, jump and ride a fish, wild boar, mine cart, toucan and rocket through 12 levels – with partners, barrels, bonus rooms, bosses and a shop for the bananas you collect.">
 <meta name="tool:short-name-en" content="Monkey Tour">
 <meta name="tool:storage" content="monkey-ride.">
 <!-- head:start -->
@@ -41,6 +41,18 @@ main:has(.field[data-phase=idle]) .game-hud{display:none}
 .hearts .ic{width:20px;height:20px;display:block}
 .hearts .on{color:var(--heart)}
 .hearts .on .ic{fill:currentColor}
+[hidden]{display:none!important}
+.hearts b{margin-inline-start:4px;font-size:18px;color:var(--text)}
+.boss-hp{display:flex;color:var(--border)}
+.boss-hp .on{color:var(--heart)}
+.boss-hp .ic{width:22px;height:22px;display:block}
+.room-left{display:flex;align-items:center;gap:4px;font-size:20px;font-weight:800;min-width:3.2em;justify-content:flex-end}
+.room-left.hurry{color:var(--heart)}
+/* Letters to collect: over the picture, in the card after the level */
+.letters{display:flex;justify-content:center;gap:4px}
+.letters span{display:grid;place-items:center;width:26px;height:26px;border-radius:6px;background:rgba(38,22,8,.62);color:#fff;font-weight:800;font-size:15px}
+.letters .on{background:#ffd33d;color:#4a2a00}
+.field>.letters{position:absolute;inset-inline:0;inset-block-start:8px;pointer-events:none}
 .golds canvas{width:24px;height:24px}
 .golds .off{opacity:.45;filter:grayscale(1)}
 .game-panel .golds{justify-content:center;gap:6px}
@@ -48,7 +60,7 @@ main:has(.field[data-phase=idle]) .game-hud{display:none}
 .field{position:relative;flex:1;min-height:200px}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 #cv:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-.tap-hint{position:absolute;inset-inline:0;inset-block-start:12px;margin:0 auto;width:fit-content;max-width:calc(100% - 40px);text-align:center;padding:8px 16px;border-radius:18px;background:rgba(38,22,8,.86);color:#fff;font-weight:600;pointer-events:none}
+.tap-hint{position:absolute;inset-inline:0;inset-block-start:42px;margin:0 auto;width:fit-content;max-width:calc(100% - 40px);text-align:center;padding:8px 16px;border-radius:18px;background:rgba(38,22,8,.86);color:#fff;font-weight:600;pointer-events:none}
 .tap-hint[hidden]{display:none}
 /* Thumbs: walking on the left, jumping on the right */
 .pad{display:flex;justify-content:space-between;gap:16px;padding:8px max(12px,var(--edge-r)) max(12px,var(--edge-b)) max(12px,var(--edge-l));touch-action:none}
@@ -59,17 +71,32 @@ main:has(.field[data-phase=idle]) .game-hud{display:none}
 .pad #kJump{flex:0 1 160px}
 .pad .down{background:var(--accent);color:var(--accent-text)}
 body.stage.playing>header{display:none}
-.levels{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.levels{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .lvl{min-height:46px;padding:0;margin:0;display:grid;place-content:center;justify-items:center;gap:3px;border:1px solid var(--border);border-radius:10px;background:var(--surface-2);color:var(--text);font:inherit;font-weight:700;cursor:pointer}
 .lvl:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
 .lvl[aria-pressed=true]{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
 .lvl:disabled{color:var(--muted);background:transparent;border-style:dashed;cursor:default}
 .lvl i{display:block;height:5px;border-radius:3px;background:currentColor;width:0}
 .lvl i[data-n="1"]{width:6px}.lvl i[data-n="2"]{width:16px}.lvl i[data-n="3"]{width:28px}
-#info{white-space:pre-line;font-size:14px;color:var(--muted)}
+.lvl .ic{width:22px;height:22px;display:block}
+.partners button{flex-direction:column;gap:0;font-size:13px;padding:2px}
+.partners canvas{width:30px;height:30px}
+.partners button:disabled{font-size:13px}
+#panelText{white-space:pre-line}
+.wallet{display:flex;align-items:center;justify-content:center;gap:6px;font-size:20px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums}
+#btnShop .num{font-variant-numeric:tabular-nums;font-weight:800}
+/* Shop: the same cards as the garage of uphill-rally */
+.ups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0;padding:0;list-style:none}
+.ups li{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr auto;align-items:start;gap:6px 8px;padding:8px;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+.ups .ic.big{width:28px;height:28px;color:var(--accent)}
+.ups b,.ups .upd{display:block}
+.ups .upd{font-size:13px;line-height:1.3;color:var(--muted)}
+.ups .btn{grid-column:1/-1;width:100%;margin:0;font-variant-numeric:tabular-nums}
+.ups .why{grid-column:1/-1;font-size:13px;color:var(--muted);text-align:center}
+#info,#partnerInfo{white-space:pre-line;font-size:14px;color:var(--muted)}
 /* Phone held sideways: the buttons lie over the picture */
 @media (max-height:460px){.pad{position:absolute;inset:auto 0 0;pointer-events:none}.pad>*{pointer-events:auto}.pad .btn{background:color-mix(in srgb,var(--surface) 72%,transparent);min-height:68px}.pad .down{background:var(--accent)}
-  .game-panel{gap:8px;padding:10px 16px;width:min(520px,calc(100% - 32px))}.levels{grid-template-columns:repeat(12,minmax(0,1fr));gap:4px}.lvl{min-height:44px}.game-panel[data-idle] #panelText{display:none}}
+  .game-panel{gap:8px;padding:10px 16px;width:min(520px,calc(100% - 32px))}.levels{grid-template-columns:repeat(8,minmax(0,1fr));gap:4px}.lvl{min-height:44px}.game-panel[data-idle] #panelText{display:none}.game-panel #btnStart{position:sticky;bottom:0}}
 </style>
 </head>
 <body class="stage" data-fullscreen-button>
@@ -84,15 +111,19 @@ body.stage.playing>header{display:none}
       <div class="hearts" id="hearts" role="img"></div>
       <p class="score" id="hudBananas" role="img"></p>
       <div class="golds" id="hudGold" role="img"></div>
+      <div class="boss-hp" id="hudBoss" role="img" hidden></div>
+      <div class="room-left" id="hudRoom" role="img" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#stopwatch"/></svg><span id="roomLeft"></span></div>
     </div>
   </div>
   <section class="field" id="field" aria-label="Level" data-i18n-attr="aria-label:fieldL" data-phase="idle">
     <canvas id="cv" tabindex="0" role="img" aria-label="Level mit dem Affen – Pfeiltasten laufen, Leertaste springt" data-i18n-attr="aria-label:cvLabel"></canvas>
+    <div class="letters" id="letters" role="img" hidden></div>
     <p class="tap-hint" id="tapHint" hidden></p>
     <p class="sr-only" id="status" role="status"></p>
     <div class="game-panel" id="panel">
       <h2 id="panelTitle" data-i18n="title">Affentour</h2>
       <div class="golds" id="panelGold" role="img" hidden></div>
+      <div class="letters" id="panelLetters" role="img" hidden></div>
       <p id="panelText"></p>
       <div class="seg" role="group" aria-label="Schwierigkeit" data-i18n-attr="aria-label:diffL" id="diff">
         <button type="button" data-diff="easy" aria-pressed="true" title="5 Herzen" data-i18n-attr="title:easyT"><span data-i18n="easy">Leicht</span></button>
@@ -100,7 +131,10 @@ body.stage.playing>header{display:none}
       </div>
       <div class="levels" id="levels" role="group" aria-label="Level" data-i18n-attr="aria-label:levels"></div>
       <p id="info"></p>
+      <div class="partners seg" id="partners" role="group" aria-label="Partner" data-i18n-attr="aria-label:partnerL" hidden></div>
+      <p id="partnerInfo" hidden></p>
       <button type="button" class="btn primary block" id="btnStart"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-play"/></svg><span id="startLabel">Spielen</span></button>
+      <button type="button" class="btn block" id="btnShop"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#shopping-cart"/></svg><span data-i18n="shop">Laden</span><span class="num" id="wallet">0</span></button>
       <button type="button" class="btn block" id="btnAgain" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#restore"/></svg><span data-i18n="again">Nochmal</span></button>
       <button type="button" class="btn block" id="btnLevels" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#layout-grid"/></svg><span data-i18n="toLevels">Level wählen</span></button>
     </div>
@@ -113,6 +147,16 @@ body.stage.playing>header{display:none}
     <button type="button" class="btn" id="kJump" aria-label="Springen" title="Springen" data-i18n-attr="aria-label:jump; title:jump"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrow-big-up"/></svg></button>
   </div>
 </main>
+
+<dialog class="dialog" id="shopDlg" aria-labelledby="shopH">
+  <div class="dialog-head"><h2 id="shopH" data-i18n="shop">Laden</h2><button type="button" class="head-btn" data-close aria-label="Schließen" title="Schließen" data-i18n-attr="aria-label:close; title:close"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg></button></div>
+  <div class="dialog-body">
+    <p class="wallet" title="Deine Bananen" data-i18n-attr="title:walletL"><span data-i18n="walletL">Deine Bananen</span><span id="shopWallet">0</span></p>
+    <p class="muted" data-i18n="shopIntro">Bananen kommen in die Kasse, wenn du die Fahne erreichst.</p>
+    <ul class="ups" id="ups"></ul>
+    <p class="sr-only" id="shopInfo" role="status"></p>
+  </div>
+</dialog>
 
 <section class="card" data-menu data-icon="settings" aria-labelledby="h-settings">
   <h2 id="h-settings" data-i18n="settingsH">Einstellungen</h2>
@@ -150,14 +194,34 @@ body.stage.playing>header{display:none}
   </ul>
   <h3>Reittiere und Fahrzeuge</h3>
   <ul>
-    <li><b>Wildschwein:</b> schneller als zu Fuß, rennt Kisten, Schnecken und Bienen um.</li>
-    <li><b>Fisch:</b> Springen halten taucht auf, loslassen sinkt. Am Ende aus dem Wasser springen.</li>
+    <li><b>Wildschwein:</b> schneller als zu Fuß, rennt Kisten, Schnecken und Bienen um. Es läuft auch danach mit dir weiter, bis dich etwas trifft.</li>
+    <li><b>Fisch:</b> Springen halten taucht auf, loslassen sinkt. Am Ende aus dem Wasser springen. Ohne Fisch schwimmst du selbst, nur langsamer: immer wieder springen.</li>
     <li><b>Lore:</b> rollt von selbst. Über Lücken und Felsen springen.</li>
     <li><b>Tukan:</b> jedes Springen ist ein Flügelschlag, halten gleitet.</li>
     <li><b>Rakete:</b> fliegt von selbst. Halten steigt, loslassen sinkt.</li>
   </ul>
+  <p>Unter einem gelben Pfeil wartet ein Tier oder Fahrzeug. Berühre es, dann geht es zusammen ins Wasser, in die Luft oder auf die Schiene.</p>
+  <h3>Partner</h3>
+  <p>In Holzkäfigen warten Freunde. Einmal befreit, kannst du sie auf der Startkarte für jedes Level mitnehmen. Sie helfen, solange du zu Fuß bist.</p>
+  <ul>
+    <li><b>Frosch Quaki:</b> springt in der Luft ein zweites Mal.</li>
+    <li><b>Flughörnchen Fips:</b> Springen halten, dann gleitet ihr weit.</li>
+    <li><b>Gürteltier Rollo:</b> rollt Kisten, Schnecken und Bienen einfach um.</li>
+  </ul>
+  <h3>Fässer</h3>
+  <p>Spring in ein Fass. Es dreht sich Schritt für Schritt weiter, der Pfeil zeigt die Richtung. Springen schießt dich hinaus, ins nächste Fass oder auf festen Boden. In den Labyrinthen gibt es mehrere Wege.</p>
+  <h3>Bonusräume</h3>
+  <ul>
+    <li>In jedem Level sind zwei Eingänge versteckt: unter der Erde, hoch oben, im Wasser oder in einem Fass-Labyrinth. Ein Schild zeigt, welches Tier oder welchen Partner du dafür brauchst.</li>
+    <li>Drinnen läuft die Zeit: Bananen sammeln, Gegner besiegen, Kisten zerschlagen, den Stern holen oder durchhalten. Geschafft gibt es 15 Bananen extra. Ein Treffer beendet nur den Bonusraum und kostet kein Herz; du darfst es gleich noch einmal versuchen.</li>
+  </ul>
+  <h3>Bosse</h3>
+  <p>Nach Level 4, 8 und 12 wartet ein Boss (Krone). Weiche aus, bis er schwindlig, müde oder aus seinem Loch gekommen ist, und spring ihm dann auf den Kopf.</p>
+  <h3>Laden</h3>
+  <p>Erreichst du die Fahne, kommen alle Bananen aus dem Level in deine Kasse. Dafür gibt es Extra-Herzen, Bananenmagnet, Sanduhr, Spürnase und Schutzblasen. Es geht nur um gesammelte Bananen, nie um echtes Geld.</p>
   <h3>Unterwegs</h3>
   <ul>
+    <li>Sammle die vier Buchstaben <b>A F F E</b>: Dafür gibt es 20 Bananen und ein Herz.</li>
     <li>Schnecken, Bienen und Fledermäusen kannst du auf den Kopf springen. Igel, Dornen, Quallen, Seeigel, Felsen und Minen tun weh.</li>
     <li>Kisten zerbrechen, wenn du aus der Höhe darauf oder von unten dagegen springst; darin stecken zwei Bananen. Fliegenpilze sind Trampoline.</li>
     <li>Jeder Treffer und jeder Sturz kostet ein Herz (leicht: 5, normal: 3). Je 50 Bananen gibt es eines zurück. Nach einem Sturz geht es am Anfang des Abschnitts weiter.</li>
@@ -165,7 +229,7 @@ body.stage.playing>header{display:none}
     <li>In jedem Level gibt es <b>drei goldene Bananen</b>. Du musst nicht alle in einem Durchgang finden; sie zählen, sobald du das Ziel erreichst.</li>
   </ul>
   <h3>Gespeichert</h3>
-  <p>Geschaffte Level, goldene Bananen, Bestwerte und Einstellungen bleiben nur in diesem Browser (sichern und übertragen unter „Daten sichern“), nicht ein angefangenes Level. Nichts wird an einen Server geschickt; die App läuft auch offline.</p>
+  <p>Geschaffte Level, goldene Bananen, Bonusräume, Partner, Bananenkasse, Einkäufe, Bestwerte und Einstellungen bleiben nur in diesem Browser (sichern und übertragen unter „Daten sichern“), nicht ein angefangenes Level. Nichts wird an einen Server geschickt; die App läuft auch offline.</p>
   </div>
   <div data-lang="en" lang="en" hidden>
 <p>A little monkey is on a big banana tour. Take it to the yellow banana flag – on foot and on everything that waits along the way.</p>
@@ -178,14 +242,34 @@ body.stage.playing>header{display:none}
   </ul>
   <h3>Rides</h3>
   <ul>
-    <li><b>Wild boar:</b> faster than on foot, knocks over crates, snails and bees.</li>
-    <li><b>Fish:</b> hold jump to rise, let go to sink. At the end, leap out of the water.</li>
+    <li><b>Wild boar:</b> faster than on foot, knocks over crates, snails and bees. It stays with you afterwards until something hits you.</li>
+    <li><b>Fish:</b> hold jump to rise, let go to sink. At the end, leap out of the water. Without the fish you swim by yourself, only slower: jump again and again.</li>
     <li><b>Mine cart:</b> rolls by itself. Jump over gaps and rocks.</li>
     <li><b>Toucan:</b> every jump is a beat of its wings, holding glides.</li>
     <li><b>Rocket:</b> flies by itself. Hold to climb, let go to sink.</li>
   </ul>
+  <p>An animal or vehicle waits below a yellow arrow. Touch it, and together you go into the water, into the air or onto the rails.</p>
+  <h3>Partners</h3>
+  <p>Friends are waiting in wooden cages. Once freed, you can take them along to any level from the start card. They help while you are on foot.</p>
+  <ul>
+    <li><b>Croaky the frog:</b> jumps a second time in the air.</li>
+    <li><b>Flip the flying squirrel:</b> hold jump and you glide a long way.</li>
+    <li><b>Rollo the armadillo:</b> simply knocks over crates, snails and bees.</li>
+  </ul>
+  <h3>Barrels</h3>
+  <p>Jump into a barrel. It turns step by step, the arrow shows the direction. Jump shoots you out, into the next barrel or onto solid ground. The mazes have several ways.</p>
+  <h3>Bonus rooms</h3>
+  <ul>
+    <li>Two entrances are hidden in every level: below the ground, high up, under water or in a barrel maze. A sign shows which animal or partner you need.</li>
+    <li>Inside, the clock is running: collect bananas, beat foes, smash crates, get the star or hold out. Success gives 15 extra bananas. A hit only ends the bonus room and costs no heart; you may try again right away.</li>
+  </ul>
+  <h3>Bosses</h3>
+  <p>A boss (crown) waits after levels 4, 8 and 12. Dodge until it is dizzy, tired or out of its hole, then jump on its head.</p>
+  <h3>Shop</h3>
+  <p>When you reach the flag, all bananas from the level go into your purse. They buy extra hearts, a banana magnet, an hourglass, a keen nose and bubbles. It is only about bananas you collect, never about real money.</p>
   <h3>On the way</h3>
   <ul>
+    <li>Collect the four letters <b>A P E S</b>: they give 20 bananas and a heart.</li>
     <li>You can jump on the heads of snails, bees and bats. Hedgehogs, thorns, jellyfish, sea urchins, rocks and mines hurt.</li>
     <li>Crates break when you jump on them from a height or against them from below; two bananas are inside. Toadstools are trampolines.</li>
     <li>Every hit and every fall costs a heart (easy: 5, normal: 3). Every 50 bananas give one back. After a fall you go on at the start of that part.</li>
@@ -193,7 +277,7 @@ body.stage.playing>header{display:none}
     <li>There are <b>three golden bananas</b> in every level. You don’t have to find them all in one go; they count once you reach the goal.</li>
   </ul>
   <h3>Stored</h3>
-  <p>Finished levels, golden bananas, best results and settings stay only in this browser (back them up or move them under “Back up data”), not a level in progress. Nothing is sent to a server; the app also works offline.</p>
+  <p>Finished levels, golden bananas, bonus rooms, partners, banana purse, purchases, best results and settings stay only in this browser (back them up or move them under “Back up data”), not a level in progress. Nothing is sent to a server; the app also works offline.</p>
   </div>
   <!-- vibrate:start -->
   <div data-lang="de">
@@ -232,11 +316,11 @@ body.stage.playing>header{display:none}
   <!-- agent:start -->
   <div data-lang="de">
   <h3>KI-Agenten (WebMCP)</h3>
-  <p>Ein KI-Agent kann Spielstand und Bestwerte lesen, die Schwierigkeit einstellen und ein freigeschaltetes Level starten. Laufen und springen musst du selbst. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  <p>Ein KI-Agent kann Spielstand, Bestwerte und Bananenkasse lesen, die Schwierigkeit einstellen und ein freigeschaltetes Level starten. Laufen, springen und einkaufen musst du selbst. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
   </div>
   <div data-lang="en" lang="en" hidden>
   <h3>AI agents (WebMCP)</h3>
-  <p>An AI agent can read the game and the best results, set the difficulty and start an unlocked level. Running and jumping is up to you. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  <p>An AI agent can read the game, the best results and the banana purse, set the difficulty and start an unlocked level. Running, jumping and shopping is up to you. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
   </div>
   <!-- agent:end -->
   <h3 data-i18n="diag.h">Fehlersuche</h3>
@@ -248,11 +332,12 @@ body.stage.playing>header{display:none}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version acac6f653389</p>
+  <p class="footer-version">Version fc89845b0b7d</p>
   <!-- footer:end -->
 </footer>
 
 <script src="../assets/common.js"></script>
+<script src="bosses.js"></script>
 <script src="engine.js"></script>
 <script src="levels.js"></script>
 <script src="draw.js"></script>

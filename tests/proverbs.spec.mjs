@@ -11,23 +11,27 @@ vm.runInNewContext(readFileSync(new URL('../proverbs/proverbs.js', import.meta.u
 const PROVERBS = sandbox.window.PROVERBS;
 const IDIOMS = PROVERBS.filter(p => p.cats.includes('redewendung'));
 const SAYINGS = PROVERBS.filter(p => p.cats.includes('spruch'));
-const TOPICS = ['redewendung', 'spruch', 'reden', 'wahrheit', 'arbeit', 'lernen', 'geduld', 'miteinander', 'liebe', 'geld', 'mut', 'vorsicht', 'essen', 'tiere', 'natur'];
+const QUOTES = PROVERBS.filter(p => p.cats.includes('zitat'));
+const TOPICS = ['redewendung', 'spruch', 'zitat', 'reden', 'wahrheit', 'arbeit', 'lernen', 'geduld', 'miteinander', 'liebe', 'geld', 'mut', 'vorsicht', 'essen', 'tiere', 'natur'];
 
 test('the collection: unique, complete in both languages, known topics', () => {
-  expect(PROVERBS.length - IDIOMS.length - SAYINGS.length).toBeGreaterThanOrEqual(180);   // the description says 180 proverbs and 80 idioms
+  const only = QUOTES.filter(p => p.cats[0] === 'zitat');   // quotes that are neither proverb nor saying
+  expect(PROVERBS.length - IDIOMS.length - SAYINGS.length - only.length).toBeGreaterThanOrEqual(180);   // the description says 180 proverbs and 80 idioms
   expect(IDIOMS.length).toBeGreaterThanOrEqual(80);
   expect(IDIOMS.filter(p => SAYINGS.includes(p))).toEqual([]);   // an entry is one or the other
   expect(new Set(PROVERBS.map(p => p.id)).size).toBe(PROVERBS.length);
   expect(new Set(PROVERBS.map(p => p.text)).size).toBe(PROVERBS.length);
   for (const p of PROVERBS) {
     expect(p.id, p.id).toMatch(/^[a-z0-9-]+$/);
-    expect(p.text, p.id).toMatch(/[.!]$/);
+    expect(p.text, p.id).toMatch(/[.!?…]$/);
     for (const k of ['text', 'de', 'en', 'lit']) {
       expect(p[k], `${p.id}.${k}`).toBeTruthy();
       expect(p[k], `${p.id}.${k}`).toBe(p[k].trim());
       expect(p[k], `${p.id}.${k}`).not.toMatch(/['"]| {2}/);   // typographic quotes only
     }
     expect(p.de.length, p.id).toBeGreaterThan(30);
+    expect(Boolean(p.by), `${p.id}: a quote names who said it`).toBe(p.cats.includes('zitat'));
+    if (p.by) expect(p.by.de && p.by.en && p.from, p.id).toBeTruthy();
     if (p.from) expect(p.from.de && p.from.en, p.id).toBeTruthy();
     expect(p.cats.length, p.id).toBeGreaterThan(0);
     for (const c of p.cats) expect(TOPICS, p.id).toContain(c);
@@ -71,6 +75,28 @@ test('idioms and modern sayings: found by search and as topics of their own', as
   await page.click('#cats [data-cat="spruch"]');
   await expect(names).toHaveCount(SAYINGS.length);
   await expect(names.filter({ hasText: 'Machen ist wie wollen, nur krasser.' })).toHaveCount(1);
+});
+
+test('quotes: a topic of their own, found by author, author shown in the list, the entry and the copy', async ({ page }) => {
+  await page.goto(URL_);
+  const names = page.locator('#list .name');
+  await page.click('#cats [data-cat="zitat"]');
+  await expect(names).toHaveCount(QUOTES.length);
+  await expect(page.locator('#list .by')).toHaveCount(QUOTES.length);
+  await page.fill('#q', 'shakespeare');
+  await expect(names).toHaveText(['Etwas ist faul im Staate Dänemarks.', 'Sein oder Nichtsein, das ist hier die Frage.']);
+  await page.click('#list .open[data-id="sein-nichtsein"]');
+  await expect(page.locator('#iBy')).toHaveText('William Shakespeare, „Hamlet“');
+  await page.click('#btnCopy');
+  await expect.poll(() => clipboardText(page)).toContain('Frage.\n(William Shakespeare, „Hamlet“)\n\nHamlet fragt sich');
+  await switchLang(page, 'en');
+  await expect(page.locator('#iBy')).toHaveText('William Shakespeare, “Hamlet”');
+  // a proverb has no author line
+  await page.click('#cats [data-cat="all"]');
+  await page.fill('#q', 'reden silber');
+  await page.click('#list .open[data-id="reden-ist-silber"]');
+  await expect(page.locator('#iBy')).toBeHidden();
+  await expect(page.locator('#list .by')).toHaveCount(0);
 });
 
 test('phone: open the explanation, back gesture and button, reload keeps it', async ({ page }) => {

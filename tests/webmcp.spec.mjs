@@ -2616,6 +2616,8 @@ test.describe('proverbs tools', () => {
     expect(r.result.proverbs).toEqual([{ id: 'reden-ist-silber', text: 'Reden ist Silber, Schweigen ist Gold.', literal: 'Talking is silver, silence is gold.',
       meaning: expect.stringContaining('keeping quiet'), topics: ['reden'], favorite: false }]);
     expect((await call(page, 'proverbs_list_proverbs', { topic: 'fav' })).ok).toBe(false);
+    r = await call(page, 'proverbs_list_proverbs', { topic: 'zitat', query: 'hamlet nichtsein' });
+    expect(r.result.proverbs).toMatchObject([{ id: 'sein-nichtsein', author: 'William Shakespeare, “Hamlet”' }]);
     r = await call(page, 'proverbs_open_proverb', { id: 'grube-graebt' });
     expect(r.result).toMatchObject({ origin: 'Bible, Proverbs 26:27.', english_counterpart: 'Hoist with his own petard.' });
     await expect(page.locator('#iText')).toHaveText('Wer andern eine Grube gräbt, fällt selbst hinein.');
@@ -7430,7 +7432,8 @@ test.describe('monkey-ride tools', () => {
     let r = await call(page, 'monkey_ride_get_state', {});
     expect(r.result).toMatchObject({ phase: 'idle', level: 1, difficulty: 'easy', hearts: null, result: null });
     expect(r.result.levels).toHaveLength(12);
-    expect(r.result.levels[0]).toEqual({ level: 1, rides: ['wild boar'], unlocked: true, finished: true, golden_bananas: 2, most_bananas: 40, best_seconds: 61.5 });
+    expect(r.result.levels[0]).toEqual({ level: 1, rides: ['wild boar'], unlocked: true, finished: true, golden_bananas: 2, bonus_rooms: 0, all_letters: false, most_bananas: 40, best_seconds: 61.5 });
+    expect(r.result).toMatchObject({ bananas_in_purse: 40, partner: null, boss: null, bosses: [1, 2, 3].map(boss => ({ boss, unlocked: false, beaten: false })) });
     expect(r.result.levels[2]).toMatchObject({ rides: ['mine cart'], unlocked: false, finished: false, most_bananas: null });
     r = await call(page, 'monkey_ride_set_difficulty', { difficulty: 'normal' });
     expect(r.result.difficulty).toBe('normal');
