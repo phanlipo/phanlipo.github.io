@@ -1,6 +1,7 @@
 /* Which special day is when – window.SpecialDays, without DOM (needs days.js and assets/shared/holidays.js for Easter).
      SpecialDays.TOPICS, SpecialDays.ENTRIES   → [{ when, topic, origin, de, en, noteDe, noteEn }, …]
      SpecialDays.dateOf(when, year)            → 'YYYY-MM-DD' or null (29 February in other years)
+     SpecialDays.shift('YYYY-MM-DD', n)        → the day n days later
      SpecialDays.of(year)                      → Map 'YYYY-MM-DD' → entries, every day of the year in order */
 (function (root) {
   'use strict';
@@ -52,5 +53,6 @@
     cache.set(year, days);
     return days;
   }
-  root.SpecialDays = { TOPICS, ENTRIES, dateOf, of };
+  const shift = (day, n) => key(plus(new Date(day + 'T00:00:00Z'), n));
+  root.SpecialDays = { TOPICS, ENTRIES, dateOf, of, shift };
 })(typeof self !== 'undefined' ? self : globalThis);

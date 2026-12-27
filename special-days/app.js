@@ -41,7 +41,7 @@ let calYear = +day.slice(0, 4), calMonth = +day.slice(5, 7);   // what the calen
 
 /* ---------- Dates: 'YYYY-MM-DD', calculated and shown in UTC ---------- */
 const utc = key => new Date(key + 'T00:00:00Z');
-const shift = (key, n) => { const d = utc(key); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const shift = S.shift;
 const inRange = key => +key.slice(0, 4) >= MIN_YEAR && +key.slice(0, 4) <= MAX_YEAR;
 const show = (key, options) => utc(key).toLocaleDateString(Tools.locale(), { timeZone: 'UTC', ...options });
 const longDate = key => show(key, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });

@@ -149,6 +149,7 @@ const OWN_WAY = {
     assets: 'holidays.js calculates with days in UTC on purpose',
     'food-check': 'date from the database, already in UTC',
     'medical-calculator': 'calculates with days in UTC on purpose',
+    'special-days': 'calculates with days in UTC on purpose',
     timesheet: 'calculates with days in UTC on purpose'
   }]
 };

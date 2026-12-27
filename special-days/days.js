@@ -1,5 +1,6 @@
 /* The special days of the app "Tag des …" (special-days/), hand-picked. Sources: the lists of commemoration and action
-   days in the German and of food days in the English Wikipedia, plus well-known unofficial days.
+   days in the German and of food days in the English Wikipedia, plus well-known unofficial days
+   (cross-checked with feiertage-deutschland.de and karrierebibel.de where those list them).
    One line per day:  when topic origin | German name | English name | German note | English note   (notes are optional)
      when    MM-DD              the same date every year
              MM/n/w             n-th weekday of the month (w: 0 = Sunday … 6 = Saturday; n = -1: the last one)
@@ -34,12 +35,14 @@ window.SPECIAL_DAYS = `
 01-16 fun us|Tag des Drachen|Appreciate a Dragon Day
 01-17 food int|Tag der italienischen Küche|International Day of Italian Cuisines
 01-18 culture us|Tag von Winnie Puuh|Winnie the Pooh Day|Geburtstag des Autors A. A. Milne.|Birthday of the author A. A. Milne.
+01-18 fun int|Tag des Schneemanns|World Day of the Snowman
 01-19 food us|Tag des Popcorns|Popcorn Day
 01-20 nature int|Tag der Pinguine|Penguin Awareness Day
 01-20 food us|Tag der Käseliebhaber|Cheese Lovers Day
 01/3/0 people int|Weltreligionstag|World Religion Day
 01/3/6 culture de|Tag des deutschen Schlagers|Day of German Schlager Music
 01-21 people int|Weltknuddeltag|National Hugging Day|1986 vom amerikanischen Pfarrer Kevin Zaborney erfunden.|Invented in 1986 by the American pastor Kevin Zaborney.
+01-21 fun int|Tag der Jogginghose|International Sweatpants Day
 01-22 people de|Deutsch-Französischer Tag|Franco-German Day|Erinnert an den Élysée-Vertrag vom 22. Januar 1963.|Recalls the Élysée Treaty of 22 January 1963.
 01-23 culture us|Tag der Handschrift|National Handwriting Day
 01-23 food us|Tag des Pie|Pie Day
@@ -88,10 +91,12 @@ window.SPECIAL_DAYS = `
 02-19 food us|Tag der Pfefferminzschokolade|Chocolate Mint Day
 02-20 people un|Welttag der sozialen Gerechtigkeit|World Day of Social Justice
 02-20 nature us|Tag der Liebe zum Haustier|Love Your Pet Day
+02-20 food de|Tag des Toast Hawaii|Toast Hawaii Day (Germany)
 02-21 culture un|Internationaler Tag der Muttersprache|International Mother Language Day
 02-21 people int|Weltgästeführertag|International Tourist Guide Day
 02-22 people int|Thinking Day der Pfadfinderinnen und Pfadfinder|World Thinking Day|Gemeinsamer Geburtstag von Robert und Olave Baden-Powell.|Shared birthday of Robert and Olave Baden-Powell.
 02-22 food us|Tag der Margarita|Margarita Day
+02-22 food de|Tag der Weißwurst|Weisswurst Day (Germany)
 02-23 food us|Tag des Bananenbrots|Banana Bread Day
 02-24 food us|Tag der Tortilla-Chips|Tortilla Chip Day
 02-25 food us|Tag der Muschelsuppe|Clam Chowder Day
@@ -222,6 +227,7 @@ Y+88 culture int|Welttag des Klaviers|World Piano Day|Der 88. Tag des Jahres, we
 04-29 health int|Tag der Immunologie|Day of Immunology
 04-30 culture un|Internationaler Tag des Jazz|International Jazz Day
 04-30 people de|Tag der gewaltfreien Erziehung|Day of Non-violent Upbringing
+04-30 culture int|Walpurgisnacht|Walpurgis Night
 05-01 people int|Tag der Arbeit|International Workers’ Day
 05/1/0 fun int|Weltlachtag|World Laughter Day
 05/1/2 health int|Welt-Asthma-Tag|World Asthma Day
@@ -280,6 +286,7 @@ E+50 culture de|Deutscher Mühlentag|German Mill Day
 05-25 people eu|Tag der Nachbarn|European Neighbours’ Day
 05-26 fun us|Tag des Papierfliegers|Paper Airplane Day
 05-27 health us|Tag der Sonnencreme|Sunscreen Day
+05-27 fun int|Welttag des Purzelbaums|World Somersault Day
 05-28 fun int|Weltspieltag|World Play Day
 05-28 health int|Internationaler Tag der Frauengesundheit|International Day of Action for Women’s Health
 05-28 health int|World Blood Cancer Day|World Blood Cancer Day
@@ -327,6 +334,7 @@ E+50 culture de|Deutscher Mühlentag|German Mill Day
 06-16 culture int|Bloomsday|Bloomsday|Der Roman „Ulysses“ von James Joyce spielt am 16. Juni 1904.|The novel Ulysses by James Joyce is set on 16 June 1904.
 06-17 memory de|Gedenktag an den Volksaufstand in der DDR|Anniversary of the 1953 uprising in East Germany
 06-17 nature un|Welttag gegen Wüstenbildung und Dürre|World Day to Combat Desertification and Drought
+06-17 nature int|Welttag der Krokodile|World Crocodile Day
 06-18 food un|Tag der nachhaltigen Gastronomie|Sustainable Gastronomy Day
 06-18 food int|Internationaler Tag des Sushis|International Sushi Day
 06-18 people int|Autistic Pride Day|Autistic Pride Day
@@ -346,6 +354,7 @@ E+50 culture de|Deutscher Mühlentag|German Mill Day
 06-24 people un|Internationaler Tag der Frauen in der Diplomatie|International Day of Women in Diplomacy
 06-25 people un|Tag des Seefahrers|Day of the Seafarer
 06-25 food us|Tag des Welses|Catfish Day
+06-25 culture int|Global Beatles Day|Global Beatles Day
 06-26 people un|Internationaler Tag gegen Drogenmissbrauch|International Day Against Drug Abuse and Illicit Trafficking
 06-26 people un|Internationaler Tag zur Unterstützung der Folteropfer|International Day in Support of Victims of Torture
 06-27 people un|Tag der kleinen und mittleren Unternehmen|Micro-, Small and Medium-sized Enterprises Day
@@ -466,6 +475,7 @@ E+50 culture de|Deutscher Mühlentag|German Mill Day
 08-31 people un|Internationaler Tag der Menschen afrikanischer Abstammung|International Day for People of African Descent
 08-31 food us|Tag des Studentenfutters|Trail Mix Day
 09-01 memory de|Antikriegstag|Anti-War Day (Germany)|Am 1. September 1939 begann mit dem deutschen Überfall auf Polen der Zweite Weltkrieg.|On 1 September 1939 the Second World War began with the German invasion of Poland.
+09-01 culture int|Welttag des Briefschreibens|World Letter Writing Day
 09/1/0 culture eu|Europäischer Tag der jüdischen Kultur|European Day of Jewish Culture
 09/2/0 culture de|Tag des offenen Denkmals|Open Monument Day (Germany)
 09/2/6 health int|Internationaler Tag der Ersten Hilfe|World First Aid Day
@@ -512,6 +522,7 @@ E+50 culture de|Deutscher Mühlentag|German Mill Day
 09-21 health int|Welt-Alzheimertag|World Alzheimer’s Day
 09-22 people int|Autofreier Tag|World Car Free Day
 09-22 fun int|Hobbit-Tag|Hobbit Day|Bilbo und Frodo Beutlin haben am 22. September Geburtstag.|Bilbo and Frodo Baggins share their birthday on 22 September.
+09-22 nature int|Welt-Nashorn-Tag|World Rhino Day
 09-23 people un|Internationaler Tag der Gebärdensprachen|International Day of Sign Languages
 09-23 people int|Tag der Bisexualität|Bi Visibility Day
 09-24 health de|Tag der Sauna|Sauna Day (Germany)
@@ -544,6 +555,7 @@ E+50 culture de|Deutscher Mühlentag|German Mill Day
 10-04 food int|Tag der Zimtschnecke|Cinnamon Bun Day|Kommt aus Schweden: Kanelbullens dag.|Comes from Sweden: Kanelbullens dag.
 10-05 people un|Weltlehrertag|World Teachers’ Day
 10-05 health de|Tag der Epilepsie|Epilepsy Day (Germany)
+10-05 fun int|Tag der Seifenblasen|Soap Bubble Day
 10-06 people de|Deutsch-Amerikanischer Tag|German-American Day|Am 6. Oktober 1683 gründeten deutsche Auswanderer Germantown in Pennsylvania.|On 6 October 1683 German emigrants founded Germantown, Pennsylvania.
 10-06 nature un|Internationaler Tag der geologischen Vielfalt|International Geodiversity Day
 10-07 nature un|Weltbaumwolltag|World Cotton Day
@@ -575,6 +587,7 @@ E+50 culture de|Deutscher Mühlentag|German Mill Day
 10-21 food uk|Tag des Apfels (Großbritannien)|Apple Day (UK)
 10-21 fun int|Zurück-in-die-Zukunft-Tag|Back to the Future Day|Am 21. Oktober 2015 kommt Marty McFly im zweiten Film in der Zukunft an.|In the second film Marty McFly arrives in the future on 21 October 2015.
 10-22 health int|Welttag des Stotterns|International Stuttering Awareness Day
+10-22 fun int|Caps Lock Day|Caps Lock Day
 10-23 science int|Tag des Mols|Mole Day|Zu Ehren der Avogadro-Zahl 6,02 · 10²³ aus der Chemie.|In honour of Avogadro’s number 6.02 × 10²³ from chemistry.
 10-23 food int|Welt-Speiseinsekten-Tag|World Edible Insect Day
 10-24 people un|Tag der Vereinten Nationen|United Nations Day
@@ -631,6 +644,7 @@ A-7 memory de|Totensonntag|Sunday of the Dead (Germany)
 11-17 people int|Weltstudententag|International Students’ Day
 11-17 health int|Welt-Frühgeborenen-Tag|World Prematurity Day
 11-17 food us|Tag des Baklavas|Baklava Day
+11-17 fun int|Wookiee Life Day|Wookiee Life Day
 11-18 culture un|Internationaler Tag der islamischen Kunst|International Day of Islamic Art
 11-18 fun us|Micky-Maus-Tag|Mickey Mouse Day|Am 18. November 1928 lief „Steamboat Willie“ zum ersten Mal.|Steamboat Willie premiered on 18 November 1928.
 11-19 health un|Welttoilettentag|World Toilet Day
@@ -664,6 +678,7 @@ A-7 memory de|Totensonntag|Sunday of the Dead (Germany)
 12-03 people un|Internationaler Tag der Menschen mit Behinderungen|International Day of Persons with Disabilities
 12-04 people un|Internationaler Tag der Banken|International Day of Banks
 12-04 food us|Tag des Kekses|Cookie Day
+12-04 culture de|Barbaratag|Saint Barbara’s Day
 12-05 people un|Internationaler Tag des Ehrenamtes|International Volunteer Day
 12-05 nature un|Weltbodentag|World Soil Day
 12-05 fun int|Tag des Ninjas|Day of the Ninja
