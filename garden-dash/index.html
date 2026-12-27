@@ -34,7 +34,7 @@
 @media (prefers-color-scheme: dark){:root{--accent:#a5d977;--accent-text:#14260a}}
 main{display:flex;flex-direction:column}
 /* Active finds at the top of the picture, each with the time left */
-.powers{position:absolute;inset-block-start:8px;inset-inline-start:max(8px,var(--edge-l));display:flex;gap:6px;pointer-events:none}
+.powers{position:absolute;inset-block-start:8px;inset-inline:max(8px,var(--edge-l)) max(8px,var(--edge-r));display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
 .powers span{display:flex;flex-direction:column;align-items:center;gap:3px;width:44px;padding:5px;border-radius:10px;background:rgba(16,28,12,.85);color:#fff}
 .powers [hidden]{display:none}
 .powers i{align-self:flex-start;height:4px;border-radius:2px;background:#b6e88a}
@@ -71,6 +71,8 @@ body.stage.playing>header{display:none}
       <span id="pwMagnet" role="img" aria-label="Beeren-Magnet" data-i18n-attr="aria-label:magnetL" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#magnet"/></svg><i></i></span>
       <span id="pwHoney" role="img" aria-label="Honigtopf: Beeren zählen doppelt" data-i18n-attr="aria-label:honeyL" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#multiplier-2x"/></svg><i></i></span>
       <span id="pwSnail" role="img" aria-label="Schnecke: langsamer" data-i18n-attr="aria-label:snailL" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#hourglass"/></svg><i></i></span>
+      <span id="pwCheese" role="img" aria-label="Käse: alles umrennen" data-i18n-attr="aria-label:cheeseL" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#cheese"/></svg><i></i></span>
+      <span id="pwHopper" role="img" aria-label="Grashüpfer: Doppelsprung" data-i18n-attr="aria-label:hopperL" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevrons-up"/></svg><i></i></span>
     </div>
     <p class="tap-hint" id="tapHint" data-i18n="tapHint" hidden>Wischen: ausweichen, springen, ducken</p>
     <p class="sr-only" id="status" role="status"></p>
@@ -136,6 +138,9 @@ body.stage.playing>header{display:none}
     <li><b>Beeren-Magnet:</b> zieht 8 Sekunden lang Beeren aus allen Spuren an.</li>
     <li><b>Honigtopf:</b> 10 Sekunden lang zählt jede Beere doppelt.</li>
     <li><b>Schnecke:</b> 6 Sekunden lang geht alles langsamer.</li>
+    <li><b>Käse:</b> macht die Maus 6 Sekunden lang groß und stark. Sie rennt alles um und bekommt dafür je 10 Punkte.</li>
+    <li><b>Grashüpfer:</b> 12 Sekunden lang kannst du in der Luft ein zweites Mal springen. So kommst du auch über Kürbisse und Blumentöpfe.</li>
+    <li><b>Zauberblüte:</b> verwandelt alle Hindernisse kurz vor dir in Beeren (Stege bleiben stehen).</li>
     <li><b>Punkte:</b> 1 je Meter und 5 je Beere. Bestwerte werden je Schwierigkeit gemerkt.</li>
   </ul>
   <p>Während des Spiels ist die Kopfleiste ausgeblendet; auf Android und am Computer schaltet „Spielen“ das Vollbild ein (abschaltbar in den Einstellungen).</p>
@@ -164,6 +169,9 @@ body.stage.playing>header{display:none}
     <li><b>Berry magnet:</b> pulls in berries from all lanes for 8 seconds.</li>
     <li><b>Honey pot:</b> every berry counts double for 10 seconds.</li>
     <li><b>Snail:</b> everything goes slower for 6 seconds.</li>
+    <li><b>Cheese:</b> makes the mouse big and strong for 6 seconds. It runs everything over, for 10 points each.</li>
+    <li><b>Grasshopper:</b> for 12 seconds you can jump a second time in the air. That takes you over pumpkins and flowerpots too.</li>
+    <li><b>Magic blossom:</b> turns all obstacles just ahead into berries (decks stay).</li>
     <li><b>Points:</b> 1 per metre and 5 per berry. Best scores are kept per difficulty.</li>
   </ul>
   <p>While you play, the header is hidden; on Android and on a computer “Play” switches to full screen (can be turned off in the settings).</p>
@@ -223,7 +231,7 @@ body.stage.playing>header{display:none}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 03dc31faef31</p>
+  <p class="footer-version">Version 47f86000983c</p>
   <!-- footer:end -->
 </footer>
 

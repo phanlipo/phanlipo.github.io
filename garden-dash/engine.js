@@ -15,9 +15,12 @@
   const FLOAT_T = 5, FLOAT_H = 3, FLOAT_V = 7;         // dandelion: seconds, height, metres per second up and down
   const MAGNET_T = 8, HONEY_T = 10, SNAIL_T = 6;       // seconds the other finds last
   const PULL = 9, SLOW = 0.65;                         // the magnet reaches this many metres ahead; the snail slows to 65 %
-  const POWERS = ['clover', 'puff', 'magnet', 'honey', 'snail'];
+  const CHEESE_T = 6, HOPPER_T = 12;                   // cheese: run everything over; grasshopper: jump again in the air
+  const SMASH_POINTS = 10, BLOOM = 45;                 // per thing run over; the flower turns everything this far ahead into berries
+  const TALL = { pumpkin: 1.6, pot: 2.3 };             // out of reach of one jump from the path, not of two
+  const POWERS = ['clover', 'puff', 'magnet', 'honey', 'snail', 'cheese', 'hopper', 'bloom'];
   const GRACE = 1.2;                                   // seconds without collisions after a bump or a flight
-  const BERRY_POINTS = 5, AHEAD = 80, FIRST_ROW = 32, POWER_EVERY = 8;
+  const BERRY_POINTS = 5, AHEAD = 80, FIRST_ROW = 32, POWER_EVERY = 6;
   // speed/top: metres per second at the start and at most; react: seconds between two rows
   const LEVELS = {
     calm: { speed: 8, top: 13, react: 1.6 },
@@ -28,7 +31,7 @@
 
   function createGame({ rng = Math.random, level = 'normal' } = {}) {
     const g = {
-      level, rng, d: 0, x: 0, lane: 0, y: 0, vy: 0, air: false, floor: 0, duck: 0, float: 0, magnet: 0, honey: 0, snail: 0, safe: 0, clover: false, berries: 0, bonus: 0,
+      level, rng, d: 0, x: 0, lane: 0, y: 0, vy: 0, air: false, floor: 0, duck: 0, float: 0, magnet: 0, honey: 0, snail: 0, cheese: 0, hopper: 0, twice: false, nextPower: POWER_EVERY, lastPower: '', safe: 0, clover: false, berries: 0, bonus: 0,
       over: null, acc: 0, items: [], nextRow: FIRST_ROW, rows: 0,
     };
     extend(g);
@@ -87,8 +90,10 @@
       row.forEach((type, i) => { if (type) put(g, type, z, LANES[i], gap); });
       g.rows++;
       const open = LANES.filter((l, i) => row[i] !== 'pot' && row[i] !== 'pumpkin'), lane = open[Math.floor(g.rng() * open.length)];
-      if (g.rows % POWER_EVERY === 0) {
-        g.items.push({ type: POWERS[Math.floor(g.rng() * POWERS.length)], z: z - gap * 0.45, lane, y: 0.5 });
+      if (g.rows >= g.nextPower) {                     // never the same find twice in a row
+        const others = POWERS.filter(p => p !== g.lastPower);
+        g.lastPower = others[Math.floor(g.rng() * others.length)]; g.nextPower += POWER_EVERY;
+        g.items.push({ type: g.lastPower, z: z - gap * 0.45, lane, y: 0.5 });
       } else if (g.rng() < 0.65) {
         if (row[lane + 1] === 'stone' || row[lane + 1] === 'mower') { // berries show the jump
           for (let k = 1; k <= 5; k++) g.items.push({ type: 'berry', z: z + (k / 6 - 0.5) * JUMP_T * v, lane, y: 0.5 + arc(k / 6 * JUMP_T) });
@@ -104,12 +109,16 @@
     if (g.over || lane === g.lane) return false;
     // The side of a deck is a wall: stay where you are instead of crashing
     const side = ground(g, lane, g.d + speed(g) * LANE_T * 0.6);
-    if (g.safe <= 0 && !side.ramp && side.h - g.y > STEP) return false;
+    if (g.safe <= 0 && g.cheese <= 0 && !side.ramp && side.h - g.y > STEP) return false;
     g.lane = lane;
     return true;
   }
   function jump(g) {
-    if (g.over || g.float > 0 || g.air) return false;
+    if (g.over || g.float > 0) return false;
+    if (g.air) {
+      if (g.hopper <= 0 || g.twice) return false;
+      g.twice = true;
+    }
     g.air = true; g.vy = LIFT_OFF; g.duck = 0;
     return true;
   }
@@ -134,7 +143,7 @@
   }
   function hits(g, o) {
     if (o.type === 'deck' || Math.abs(o.z - g.d) > DEPTH || Math.abs(o.lane - g.x) > WIDTH) return false;
-    if (o.type === 'pot' || o.type === 'pumpkin') return true;
+    if (TALL[o.type]) return g.y < TALL[o.type];
     if (o.type === 'stone' || o.type === 'mower') return g.y < STONE_H;
     return g.y < IVY_TOP && !(g.duck > 0 && g.y < 0.3);
   }
@@ -149,7 +158,8 @@
     for (const o of g.items) if (o.meet) o.z = rolling(o, g.d);
     const dx = g.lane - g.x, sx = DT / LANE_T;
     g.x = Math.abs(dx) <= sx ? g.lane : g.x + Math.sign(dx) * sx;
-    for (const k of ['safe', 'magnet', 'honey', 'snail']) g[k] = Math.max(0, g[k] - DT);
+    if (g.cheese > 0 && g.cheese <= DT) g.safe = GRACE; // small again: a moment to get ready
+    for (const k of ['safe', 'magnet', 'honey', 'snail', 'cheese', 'hopper']) g[k] = Math.max(0, g[k] - DT);
     const floor = ground(g, g.x, g.d);
     g.floor = floor.h;
     if (g.float > 0) {
@@ -157,13 +167,13 @@
       g.y = Math.min(FLOAT_H, g.y + FLOAT_V * DT);
       g.vy = 0; g.air = true; g.safe = GRACE;
     } else {
-      if (!floor.ramp && floor.h - g.y > STEP && g.safe <= 0 && bump(g, { type: 'deck' }, ev)) return;
+      if (!floor.ramp && floor.h - g.y > STEP && g.safe <= 0 && g.cheese <= 0 && bump(g, { type: 'deck' }, ev)) return;
       if (!g.air && g.y > g.floor + 0.02) {            // down the ramp or off the end of a deck
         g.air = true; g.vy = 0;
       }
       if (g.air) {
         g.y += g.vy * DT - GRAVITY * DT * DT / 2; g.vy -= GRAVITY * DT;
-        if (g.y <= g.floor && g.vy <= 0) { g.y = g.floor; g.air = false; g.vy = 0; ev.push('land'); }
+        if (g.y <= g.floor && g.vy <= 0) { g.y = g.floor; g.air = false; g.twice = false; g.vy = 0; ev.push('land'); }
         else g.y = Math.max(g.y, g.floor);
       } else { g.y = g.floor; g.duck = Math.max(0, g.duck - DT); }
     }
@@ -181,10 +191,23 @@
         else if (o.type === 'magnet') g.magnet = MAGNET_T;
         else if (o.type === 'honey') g.honey = HONEY_T;
         else if (o.type === 'snail') g.snail = SNAIL_T;
+        else if (o.type === 'cheese') g.cheese = CHEESE_T;
+        else if (o.type === 'hopper') g.hopper = HOPPER_T;
+        else if (o.type === 'bloom') bloom(g);
         else takeOff(g);
+      } else if (g.cheese > 0 && hits(g, o)) {
+        o.gone = true; g.bonus += SMASH_POINTS; ev.push('smash');
       } else if (g.safe <= 0 && hits(g, o)) {
         if (bump(g, o, ev)) return;
       }
+    }
+  }
+  // Flower: everything in the way ahead becomes a berry; decks stay
+  function bloom(g) {
+    for (const o of g.items) {
+      if (o.row === undefined || o.type === 'deck' || o.z < g.d || o.z > g.d + BLOOM) continue;
+      o.type = 'berry'; o.y = 0.5;
+      delete o.row; delete o.meet; delete o.from;
     }
   }
   // Dandelion: up above everything, with a winding trail of berries
@@ -206,5 +229,5 @@
     return ev;
   }
 
-  root.GardenEngine = { createGame, step, move, jump, duck, speed, metres, score, LEVELS, DT, JUMP_T, JUMP_H, DUCK_T, FLOAT_T, MAGNET_T, HONEY_T, SNAIL_T, DECK_H };
+  root.GardenEngine = { createGame, step, move, jump, duck, speed, metres, score, LEVELS, DT, JUMP_T, JUMP_H, DUCK_T, FLOAT_T, MAGNET_T, HONEY_T, SNAIL_T, CHEESE_T, HOPPER_T, DECK_H };
 })(typeof self !== 'undefined' ? self : this);
