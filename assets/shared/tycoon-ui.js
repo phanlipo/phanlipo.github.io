@@ -296,7 +296,7 @@
         const intro = t('ty.gatherIntro');
         let auto = '';
         if (theme.stream) {
-          const full = game.slots() * game.stage().size, share = game.automation(), m = theme.stream.material;
+          const full = game.slots() * game.size(), share = game.automation(), m = theme.stream.material;
           auto = `<h3>${esc(t('ty.autoH', { n: count(share * 100) }))}</h3><div class="meter" aria-hidden="true"><i style="width:${Math.round(share * 100)}%"></i></div><p class="muted">${esc(t('ty.autoText', { n: goods(m, Math.round(theme.stream.perHour * full * share)), max: count(full * 2) }))} ${esc(t('ty.inStock', { n: amount(m, s().materials[m]) }))}</p>`;
         }
         return `${h2(t('ty.gatherH'))}${intro ? `<p class="muted">${esc(intro)}</p>` : ''}${job ? `<p class="muted">${esc(t('ty.tourBusy'))}</p>` : ''}<ul class="ty-list">${theme.tours.map(x => {
@@ -308,8 +308,8 @@
       },
 
       kettles() {
-        const st = game.stage(), free = game.slots() - s().batches.length;
-        return `${h2(t('ty.makeH'))}<p class="muted">${esc(slotText(game.rooms(), game.slots(), st.size))}</p><ul class="ty-list">${s().batches.map(kettleItem).join('')}${free > 0 ? `<li class="off">${icon('circle-dashed')}<div class="name">${esc(t('ty.empty'))}${free > 1 ? ` × ${count(free)}` : ''}</div></li>` : ''}</ul>`;
+        const free = game.slots() - s().batches.length;
+        return `${h2(t('ty.makeH'))}<p class="muted">${esc(slotText(game.rooms(), game.slots(), game.size()))}</p><ul class="ty-list">${s().batches.map(kettleItem).join('')}${free > 0 ? `<li class="off">${icon('circle-dashed')}<div class="name">${esc(t('ty.empty'))}${free > 1 ? ` × ${count(free)}` : ''}</div></li>` : ''}</ul>`;
       },
       kinds() {
         const cur = product();
@@ -326,14 +326,14 @@
           ${best ? `<div class="ty-acts">${btn(`best:${p.id}`, t('ty.best', { q: best.q }), { ico: icon('star') })}</div>` : ''}`;
       },
       start() {
-        const p = product(), v = recipe(p), need = game.needs(v), lack = game.missing(v), st = game.stage();
+        const p = product(), v = recipe(p), need = game.needs(v), lack = game.missing(v);
         const full = s().batches.length >= game.slots(), short = Object.keys(lack.short);
         const list = Object.keys(need).map(id => `<li${s().materials[id] < need[id] ? ' class="no"' : ''}>${esc(nameOf(theme.materials, id))}: ${esc(amount(id, need[id]))} (${esc(t('ty.have', { n: amount(id, s().materials[id]) }))})</li>`);
         const main = lack.cost
           ? btn('missing', t('ty.buyMissing', { money: money(lack.cost) }), { ico: icon('shopping-cart'), off: s().money < lack.cost, primary: true })
           : btn('batch', t('ty.start'), { ico: icon('player-play'), off: full || short.length > 0, primary: true });
         const note = short.length ? t('ty.missMaterial', { what: short.map(id => goods(id, lack.short[id])).join(', ') }) : lack.cost && s().money < lack.cost ? t('ty.missMoney', { money: money(lack.cost - s().money) }) : full && !lack.cost ? t('ty.full') : '';
-        return `<p>${esc(t('ty.takes', { time: span(Math.round(game.duration(p) / 60000)), units: units(st.size) }))}</p><p class="muted">${esc(t('ty.need'))}</p><ul class="ty-need">${list.join('')}</ul>${note ? `<p class="muted">${esc(note)}</p>` : ''}${main.replace('class="btn', 'class="btn block')}`;
+        return `<p>${esc(t('ty.takes', { time: span(Math.round(game.duration(p) / 60000)), units: units(game.size()) }))}</p><p class="muted">${esc(t('ty.need'))}</p><ul class="ty-need">${list.join('')}</ul>${note ? `<p class="muted">${esc(note)}</p>` : ''}${main.replace('class="btn', 'class="btn block')}`;
       },
 
       stock() {
@@ -358,8 +358,8 @@
 
       stage() {
         const st = game.stage(), next = theme.stages[s().stage + 1];
-        const slots = x => t('ty.slots', { n: count(x.slots), size: count(x.size) });
-        const nowSlots = theme.hands ? slotText(game.rooms(), game.slots(), st.size) : slots(st);
+        const slots = x => t('ty.slots', { n: count(x.slots), size: count(game.size(x)) });
+        const nowSlots = theme.hands ? slotText(game.rooms(), game.slots(), game.size()) : slots(st);
         let more = `<p class="notice ok">${icon('circle-check')}<span>${esc(t('ty.biggest'))}</span></p>`;
         if (next) {
           const off = s().rep < next.rep || s().money < next.cost;
@@ -609,7 +609,7 @@
           game.sync();
           const st = s(), c = game.today(), g = theme.goals[st.goal];
           return {
-            money_cents: st.money, fame: Math.floor(st.rep), place: en(game.stage()), slots: game.slots(), units_per_batch: game.stage().size, ...(theme.staff ? { staff: { ...st.staff } } : {}), ...(theme.stream ? { automation_percent: Math.round(game.automation() * 100) } : {}), materials: { ...st.materials },
+            money_cents: st.money, fame: Math.floor(st.rep), place: en(game.stage()), slots: game.slots(), units_per_batch: game.size(), ...(theme.staff ? { staff: { ...st.staff } } : {}), ...(theme.stream ? { automation_percent: Math.round(game.automation() * 100) } : {}), materials: { ...st.materials },
             material_lots: theme.materials.filter(m => m.buy !== false).map(m => ({ id: m.id, lot: m.lot, price_cents: game.materialPrice(m.id) })),
             tour: st.tour && { id: st.tour.id, minutes_left: Math.ceil((st.tour.end - st.seen) / 60000) },
             batches: st.batches.map(b => ({ id: b.id, product: b.p, units: b.n, ready: game.outlook(b).ready, minutes_left: Math.max(0, Math.ceil((b.end - st.seen) / 60000)) })),

@@ -45,7 +45,7 @@
     icons, text, agent, scene: for the screens, see tycoon-ui.js
    Effects (shares, added up): gather (more finds), sell (higher prices), buy (cheaper), speed (shorter production),
    quality (points), calm (less bad luck), protect (> 0: no pests), rooms (more places), hands (places that can be staffed),
-   reach (bigger market), auto (automation, 1 = 100 %).
+   reach (bigger market), size (more units per batch), auto (automation, 1 = 100 %).
    needs: { stage: index, skills: { id: level }, staff: { id: heads }, extras: [ids] } – all of it.
    Saved games refer to ids and to the position in goals: never rename ids, add new goals only at the end. */
 (function (root) {
@@ -225,6 +225,8 @@
     }
     const rooms = () => stage().slots + effect('rooms');
     const slots = () => (theme.hands ? Math.min(rooms(), theme.hands + effect('hands')) : rooms());
+    // Units per batch, also of another stage (to compare); running batches keep the number they started with
+    const size = (at = stage()) => Math.round(at.size * (1 + effect('size')));
     const market = () => stage().market * (1 + effect('reach'));
     const automation = () => Math.min(1, effect('auto'));
     // Wages in cents per unit sold; a funded head costs only the share of its grant
@@ -276,7 +278,7 @@
       goals();
     }
     function stream(now) {
-      const m = theme.stream.material, full = slots() * stage().size;
+      const m = theme.stream.material, full = slots() * size();
       const room = Math.max(0, full * STREAM_BATCHES - s.materials[m]);
       const come = s.streamRest + (now - s.streamAt) / HOUR * theme.stream.perHour * full * automation();
       const n = Math.min(room, Math.floor(come));
@@ -486,8 +488,8 @@
     }
     function needs(values) {
       const v = cleanValues(values), out = {};
-      for (const id in theme.uses) out[id] = Math.ceil(theme.uses[id] * stage().size);
-      for (const p of theme.params) if (p.material) out[p.material] = (out[p.material] || 0) + Math.ceil(v[p.id] * p.per * stage().size - 1e-9);
+      for (const id in theme.uses) out[id] = Math.ceil(theme.uses[id] * size());
+      for (const p of theme.params) if (p.material) out[p.material] = (out[p.material] || 0) + Math.ceil(v[p.id] * p.per * size() - 1e-9);
       return out;
     }
     // What is missing for a recipe, in lots to buy, and what that costs
@@ -515,7 +517,7 @@
       const v = cleanValues(values), need = needs(v);
       for (const m in need) if (s.materials[m] < need[m]) return no('material', { material: m, missing: need[m] - s.materials[m] });
       for (const m in need) s.materials[m] -= need[m];
-      const b = { id: s.nextId++, p: p.id, v, n: stage().size, at: s.seen, end: s.seen + duration(p),
+      const b = { id: s.nextId++, p: p.id, v, n: size(), at: s.seen, end: s.seen + duration(p),
         luck: Math.round(random() * BAD_LUCK * Math.max(0, 1 - effect('calm')) * 10) / 10,
         pest: random() < PEST_RISK && !(effect('protect') > 0) };
       s.batches.push(b);
@@ -694,7 +696,7 @@
     return {
       theme, state: s, sync, takeNews: () => news.splice(0), takeWorked: () => { const w = worked; worked = false; return w; },
       startTour, startTraining, startBatch, collect, buy, buyMissing, sellMaterial, sell, upgrade, buyExtra, hire, applyGrant, pause, setPlan, enterContest,
-      effect, canDo, planned, stockFull, lacking, hiring, rooms, slots, market, automation, wage, stage, day, unlocked, training, cleanValues, needs, missing, duration, outlook, materialPrice, materialValue,
+      effect, canDo, planned, stockFull, lacking, hiring, rooms, slots, size, market, automation, wage, stage, day, unlocked, training, cleanValues, needs, missing, duration, outlook, materialPrice, materialValue,
       demand, quote, stat, standing, rank, today,
       hints: (product, values) => hints(theme, byId(theme.products, product), values),
     };

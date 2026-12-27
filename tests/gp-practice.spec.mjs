@@ -31,6 +31,15 @@ test('theme: ids exist, every ideal can be set, needs can be met, words in both 
   expect(Tycoon.create(theme).missing({})).toMatchObject({ cost: 0, short: {} });
 });
 
+test('balance: every surgery earns at least half as much per hour as a walk-in clinic; staff fits more patients in', () => {
+  const perHour = p => p.price * 60 / p.minutes, acute = perHour(theme.products.find(p => p.id === 'acute'));
+  for (const p of theme.products) expect(perHour(p), p.id).toBeGreaterThanOrEqual(acute / 2);
+  const g = Tycoon.create(theme);
+  expect(g.size()).toBe(20);
+  g.state.staff.mfa = 4; g.state.staff.verah = 2;
+  expect(g.size()).toBe(32);
+});
+
 // tests/fixtures/tycoon/gp-practice.json was saved by the game as first published, before staff worked by itself
 test('a game saved before staff worked by itself goes on: the assistant now finishes surgeries', () => {
   const old = JSON.parse(readFileSync('tests/fixtures/tycoon/gp-practice.json', 'utf8')), clock = { now: old.seen };
@@ -103,6 +112,16 @@ test.describe('page', () => {
     await expect(page.locator('#ty-staff')).toContainText('Erfahrung: 0 von 25, dann Angestellte Fachärzt:in');
     await page.click('[data-tab="make"]');
     await expect(page.locator('#ty-kettles')).toContainText('Zimmer: 3, besetzbar mit deinem Team: 3');
+  });
+
+  test('more assistants: more patients in every surgery, shown in the rooms and in the recipe', async ({ page }) => {
+    await withGame(page, { stage: 1, staff: { mfa: 2 }, materials: { patient: 100, supplies: 50 } });
+    await page.click('[data-open="make"]');
+    await expect(page.locator('#ty-kettles')).toContainText('je 30 Patienten');
+    await page.click('[data-do="batch"]');
+    expect((await saved(page)).batches[0].n).toBe(30);
+    await page.click('[data-tab="grow"]');
+    await expect(page.locator('#ty-stage')).toContainText('Zimmer: 5, je 42 Patienten');   // the next place, with the same team
   });
 
   test('automation brings patients while the app is closed; branches need employed GPs; English', async ({ page }) => {
