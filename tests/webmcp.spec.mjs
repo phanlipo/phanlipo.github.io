@@ -7444,3 +7444,18 @@ test.describe('monkey-ride tools', () => {
     expect((await call(page, 'monkey_ride_start_level', { level: 1 })).error).toMatch(/being played/);
   });
 });
+
+test.describe('special-days tools', () => {
+  test('show_day opens a date, find_days searches the year in the app', async ({ page }) => {
+    await open(page, '/special-days/');
+    let r = await call(page, 'special_days_show_day', { date: '2027-04-23' });
+    expect(r.result.special_days.map(d => d.name)).toEqual(['World Book and Copyright Day', 'German Beer Day']);
+    await expect(page.locator('#entries b')).toHaveText(['Welttag des Buches', 'Tag des Deutschen Bieres']);
+    expect((await call(page, 'special_days_show_day', { date: '2027-02-29' })).error).toMatch(/No such date/);
+    expect((await call(page, 'special_days_show_day', { date: '1990-01-01' })).error).toMatch(/2000 to 2100/);
+    r = await call(page, 'special_days_find_days', { query: 'beer day', topic: 'food', year: 2027 });
+    expect(r.result.special_days.map(d => d.date)).toEqual(['2027-04-23', '2027-06-15', '2027-08-06', '2027-10-09']);
+    await expect(page.locator('#q')).toHaveValue('beer day');
+    await expect(page.locator('#list .open')).toHaveCount(r.result.total);
+  });
+});
