@@ -139,6 +139,12 @@ const OWN_WAY = {
     'markdown-editor': 'pasting and dropping formatted text in the editor',
     'todo-notes': 'files belong to the open note in the dialog'
   }],
+  pipVideo: [/\.requestPictureInPicture\(|webkitSetPresentationMode/, 'assets/shared/pip-video.js', {
+    assets: 'the shared script itself',
+    intercom: 'the picture of the video call',
+    'iptv-player': 'the video being watched',
+  }],
+  pipDocument: [/documentPictureInPicture\.requestWindow/, 'assets/shared/pip-document.js', { assets: 'the shared script itself' }],
   date: [/toISOString\(\)\.slice\(0, ?1[09]\)/, 'Tools.isoDate / Tools.isoStamp', {
     assets: 'holidays.js calculates with days in UTC on purpose',
     'food-check': 'date from the database, already in UTC',

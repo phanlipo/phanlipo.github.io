@@ -100,7 +100,7 @@ Verbindliche Zuordnung von Bedeutung zu Tabler-Name. Alle Namen sind gegen `@tab
 | Zurück / Weiter (Seite, Woche, Oktave) | `chevron-left` / `chevron-right` | `piano`, `duty-roster` |
 | Aufklappen | `chevron-down` | (▸ ▾ als Zeichen in `<summary>`) |
 | Vollbild / Vollbild beenden | `maximize` / `minimize` | Kopfleiste per `data-fullscreen-button` (`common.js`), z. B. `air-hockey`, `fireplace`; in eigener Leiste `pdf-viewer` |
-| Mini-Fenster im Vordergrund (Document Picture-in-Picture) | `picture-in-picture` | `voice-memo` |
+| Mini-Fenster im Vordergrund (Bild in Bild, beide Arten, siehe 4e) | `picture-in-picture` | `voice-memo`, `timer`, `voice-transcriber` |
 | Alles zeigen, Einpassen | `focus-centered` | `mind-map` |
 | Vergrößern / Verkleinern | `zoom-in` / `zoom-out` | – („+“/„−“ als Text in `function-plotter`) |
 | Neu laden (Update) | `refresh` – in der Kopfleiste nur dafür | `common.js` |
@@ -285,6 +285,28 @@ Die Apps werden für das Handy entworfen (375 px). Auf breiteren Bildschirmen ge
 - **Übergang:** Ein Toast über 40 Zeichen wird von selbst zur Karte und verschwindet nach der Lesezeit (6 bis 12 s). Das trifft nur Texte, die durch eingesetzte Namen länger werden.
 
 **Geprüft:** Verhalten in `tests/message.spec.mjs`; für jede App, dass eine Nachricht kein Bedienelement unerreichbar macht (`tests/ui.spec.mjs`); Textlänge, keine eigene Dauer und keine Fehler als Toast in `tests/build.spec.mjs`. Muster in `template/`.
+
+---
+
+## 4e. Mini-Fenster (Bild in Bild): zeigen oder bedienen
+
+Zwei Techniken des Browsers mit verschiedenem Zweck. Sie bleiben getrennt, jede hat einen gemeinsamen Baustein.
+
+| | **Zeigen** – `assets/shared/pip-video.js` | **Bedienen** – `assets/shared/pip-document.js` |
+|---|---|---|
+| Technik | Bild in Bild eines stummen Videos, gespeist aus einem Canvas | Document Picture-in-Picture |
+| Inhalt | gezeichnetes Bild: Wort, große Zahl, Balken | echter Teil der Seite mit Knöpfen und Feldern |
+| Bedienbar | nein (höchstens Abspielen/Anhalten) | ja |
+| Wo | Android, Computer; Safari, soweit es das anbietet | nur Computer mit Chrome oder Edge |
+| Wofür | Fortschritt langer Arbeit, laufende Zeit; hält die App auf Android meist am Laufen | neben anderen Programmen weiterarbeiten |
+| Beispiele | `voice-transcriber` (Fortschritt), `timer` (eigenes Bild) | `voice-memo` |
+
+**Welche?** Muss man im Fenster etwas tippen oder antippen → Bedienen. Sonst → Zeigen. Beides zusammen ist möglich.
+
+1. **Knopf** „Mini-Fenster“ mit `picture-in-picture` und `aria-pressed`; ohne Unterstützung bleibt er verborgen. Beim Fortschritt erscheint er mit Beginn der Arbeit unter Balken und Statuszeile.
+2. **Fortschritt** immer über `PipVideo.progress`: jeder Schritt einzeln (Modell laden, vorbereiten, rechnen, fertig, Fehler). Prozent, wenn bekannt, sonst läuft die Zeit – nie eine stehende Anzeige.
+3. **Kurze Wörter:** höchstens etwa 25 Zeichen, keine Inhalte des Nutzers (das Fenster liegt über fremden Apps).
+4. **Fertig oder Fehler** bleibt im Fenster stehen, bis man es schließt.
 
 ---
 

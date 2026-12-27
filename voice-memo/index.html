@@ -21,7 +21,7 @@
 <meta name="tool:storage" content="voice-memo.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-OoIZZCNgUg0yW7hlv+3jUidIf6EhhLpyp8amU4qoGAU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-SK/mOaPAu+Rdy+rRzyDRHRygrI2oc3bEFFVuEel3ljw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -243,11 +243,12 @@ body.pip .memo .toolbar>button{min-height:44px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version a91d18ed2cc6</p>
+  <p class="footer-version">Version 30959eed89ca</p>
   <!-- footer:end -->
 </footer>
 
 <script src="../assets/common.js"></script>
+<script src="../assets/shared/pip-document.js"></script>
 <script>
 (function(){
 'use strict';
@@ -824,58 +825,14 @@ el.btnClear.addEventListener('click', () => {
   Tools.undo(t('deleted'), () => { el.text.value = old; saveText(); setStatus('restored'); });
 });
 
-/* ---------- Mini window: Document Picture-in-Picture (Chrome/Edge on computers) ----------
-   A small window that stays above all other windows. The memo element moves into it (event listeners
-   move along), the page's style rules are copied, and closing the window brings the memo back. */
-let pipWin = null;
-function pipStyles() {
-  if (!pipWin) return;
-  const d = pipWin.document;
-  for (const s of d.head.querySelectorAll('style')) s.remove();
-  // Copied as they are now: common.js has already applied light/dark and the view to the rules
-  for (const sheet of document.styleSheets) {
-    try {
-      const st = d.createElement('style');
-      st.textContent = [...sheet.cssRules].map(r => r.cssText).join('\n');
-      d.head.append(st);
-    } catch (_) {}
-  }
-  for (const a of document.documentElement.attributes) d.documentElement.setAttribute(a.name, a.value);
-}
-async function openPip() {
-  if (pipWin) { pipWin.close(); return; }
-  if (state === 'recording') return;
-  let w;
-  try { w = await window.documentPictureInPicture.requestWindow({ width: 340, height: 300 }); }
-  catch (e) { Tools.diag.log('mini window failed', { error: e && e.name }); setStatus('pipFail', 'err'); return; }
-  pipWin = w;
-  w.document.title = document.title;
-  w.document.body.className = 'pip';
-  pipStyles();
-  w.document.body.append(el.memo);
-  el.memoHome.hidden = true;
-  el.pipNote.hidden = false;
-  el.btnPip.setAttribute('aria-pressed', 'true');
-  Tools.diag.log('mini window open');
-  w.addEventListener('pagehide', () => {
-    if (pipWin !== w) return;
-    pipWin = null;
-    // A recording in the closed window ends with it (its audio context is gone)
-    if (state === 'recording') finishRecording(null);
-    el.memoHome.append(el.memo);
-    el.memoHome.hidden = false;
-    el.pipNote.hidden = true;
-    el.btnPip.setAttribute('aria-pressed', 'false');
-    Tools.diag.log('mini window closed');
-  });
-}
-if ('documentPictureInPicture' in window) {
-  el.btnPip.hidden = false;
-  el.btnPip.setAttribute('aria-pressed', 'false');
-  el.btnPip.addEventListener('click', openPip);
-  el.btnPipBack.addEventListener('click', () => { if (pipWin) pipWin.close(); });
-  Tools.theme.onChange(pipStyles);
-}
+/* ---------- Mini window: Document Picture-in-Picture (Chrome/Edge on computers), assets/shared/pip-document.js ---------- */
+const mini = PipDocument.create({
+  button: el.btnPip, element: el.memo, home: el.memoHome, note: el.pipNote, back: el.btnPipBack, width: 340, height: 300,
+  canOpen: () => state !== 'recording',
+  // A recording in the closed window ends with it (its audio context is gone)
+  onClose: () => { if (state === 'recording') finishRecording(null); },
+  onError: () => setStatus('pipFail', 'err'),
+});
 
 /* ---------- Start ---------- */
 setState('idle');
@@ -885,7 +842,7 @@ detectGPU();
 Tools.diag.info(async () => ({
   settings: { language: settings.language || 'auto', model: settings.model, autoCopy: settings.autoCopy, append: settings.append, live: settings.live, engine: engine() },
   browserSR: hasBrowserSR, pieces: session ? { total: session.pieces.length, done: session.next } : null,
-  state, webgpu: hasGPU, worker: !!worker, miniWindow: !!pipWin, pipSupported: 'documentPictureInPicture' in window,
+  state, webgpu: hasGPU, worker: !!worker, miniWindow: mini.isOpen(), pipSupported: mini.supported,
   modelCached: await modelCached(settings.model), textChars: el.text.value.length, history: loadHist().length,
 }));
 Tools.onLang(() => { setState(state); setStatus(statusKey, statusKind, statusArgs); labelModels(); updateModelInfo(); renderHist(); renderEngine(); });
