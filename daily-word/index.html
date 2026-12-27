@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Fünf Buchstaben</title>
+<meta name="description" content="Jeden Tag ein neues Wort mit fünf Buchstaben: sechs Versuche, Farben zeigen, was stimmt. Für alle dasselbe Wort, mit Statistik, Serie und teilbarem Ergebnis – oder üben, so oft du willst.">
+<meta name="tool:tags" content="Freizeit, Spiele, Sprache">
+<meta name="tool:features" content="KI-Agent, Kopieren">
+<meta name="tool:webmcp" content="get_game, guess_word, new_practice_word">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann deine Versuche und die Statistik lesen, ein Wort raten und ein neues Übungswort beginnen. Die Lösung bekommt er erst, wenn das Spiel vorbei ist.">
+<meta name="tool:webmcp-help-en" content="An AI agent can read your guesses and the statistics, guess a word and start a new practice word. It only gets the solution once the game is over.">
+<meta name="tool:icon" content="abc">
+<meta name="tool:color" content="#1f6f5c">
+<meta name="tool:short-name" content="5 Buchstaben">
+<meta name="tool:title-en" content="Five Letters">
+<meta name="tool:description-en" content="A new five-letter word every day: six guesses, colours show what fits. The same word for everyone, with statistics, streak and a result to share – or practise as often as you like.">
+<meta name="tool:short-name-en" content="Five Letters">
+<meta name="tool:storage" content="daily-word.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="5 Buchstaben">
+<meta name="theme-color" content="#1f6f5c">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+:root{--accent:#1f6f5c;--accent-text:#ffffff;--hit:#1f6f3a;--hit-t:#ffffff;--near:#f2c14e;--near-t:#2b1e00;--miss:#6a7076;--miss-t:#ffffff}
+@media (prefers-color-scheme: dark){:root{--accent:#7fd6bd;--accent-text:#08251d;--hit:#7ed491;--hit-t:#06230f;--near:#f2c14e;--near-t:#2b1e00;--miss:#40464d;--miss-t:#e6e9ec}}
+main{display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px max(8px,var(--edge-r)) max(8px,var(--edge-b)) max(8px,var(--edge-l))}
+main>*{width:100%;max-width:520px}
+.top{display:flex;align-items:center;gap:10px}
+.top .seg{flex:1}.top .seg button{flex:1}
+.top p{margin:0;color:var(--muted);font-variant-numeric:tabular-nums}
+/* The grid takes the room that is left; its cells stay square */
+.grid-wrap{flex:1;min-height:150px;container-type:size;display:grid;place-items:center}
+.grid{--c:min(64px,calc((100cqh - 25px)/6),calc((100cqw - 20px)/5));display:grid;gap:5px}
+.gr{display:grid;grid-template-columns:repeat(5,var(--c));gap:5px}
+.gr span{height:var(--c);display:grid;place-items:center;border:2px solid var(--border);border-radius:6px;background:var(--surface);font-size:calc(var(--c)*.55);font-weight:800;line-height:1}
+.gr [data-m=typed]{border-color:var(--muted)}
+/* Not by colour alone: right = square, elsewhere = round */
+.gr [data-m=hit]{background:var(--hit);color:var(--hit-t);border-color:var(--hit)}
+.gr [data-m=near]{background:var(--near);color:var(--near-t);border-color:var(--near);border-radius:50%}
+.gr [data-m=miss]{background:var(--miss);color:var(--miss-t);border-color:var(--miss)}
+.gr .flip{animation:flip .35s both}
+.gr.shake{animation:shake .3s}
+@keyframes flip{from{transform:scaleY(0)}}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@media (prefers-reduced-motion: reduce){.gr .flip,.gr.shake{animation:none}}
+.msg{margin:0;min-height:26px;text-align:center;font-weight:600}
+.msg.bad{color:var(--err)}
+.keys{display:grid;gap:6px}
+.keys[hidden]{display:none}
+.kr{display:flex;gap:4px;justify-content:center}
+.key{flex:1 1 0;min-width:0;max-width:52px;height:50px;padding:0;margin:0;border:1px solid var(--border);border-radius:7px;background:var(--surface-2);color:var(--text);font:inherit;font-size:18px;font-weight:700;
+  cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.key.wide{flex:0 0 auto;min-width:52px;max-width:none;padding:0 8px;font-size:15px}
+.key.go{background:var(--accent);color:var(--accent-text);border-color:var(--accent)}
+.key:focus-visible{outline:3px solid var(--accent);outline-offset:1px}
+.key[data-m=hit]{background:var(--hit);color:var(--hit-t)}
+.key[data-m=near]{background:var(--near);color:var(--near-t);border-radius:22px}
+.key[data-m=miss]{background:var(--miss);color:var(--miss-t);text-decoration:line-through}
+.after{display:grid;gap:10px;text-align:center}
+.after[hidden],.after [hidden]{display:none}
+.after p{margin:0;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.stats .stat-box span{font-size:13px;color:var(--muted)}
+.dist{list-style:none;margin:0;padding:0;display:grid;gap:5px;font-variant-numeric:tabular-nums}
+.dist li{display:flex;align-items:center;gap:8px}
+.dist i{height:16px;min-width:3px;border-radius:3px;background:var(--accent);max-width:calc(100% - 60px)}
+/* Phone held sideways: keys beside the grid */
+@media (max-height:460px) and (min-width:640px){main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);grid-template-rows:auto auto 1fr;column-gap:16px}
+  main>*{max-width:none}.grid-wrap{grid-row:1/4;grid-column:1;height:calc(100% - max(8px,var(--edge-b)));min-height:0}.top,.msg,.keys,.after{grid-column:2}.key{height:44px;max-width:none}}
+</style>
+</head>
+<body class="stage">
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Fünf Buchstaben</span></h1>
+
+</header>
+<main>
+  <div class="top">
+    <div class="seg" role="group" aria-label="Spiel" data-i18n-attr="aria-label:modeL" id="mode">
+      <button type="button" data-mode="daily" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#calendar"/></svg><span data-i18n="daily">Heute</span></button>
+      <button type="button" data-mode="practice" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#dice-5"/></svg><span data-i18n="practice">Üben</span></button>
+    </div>
+    <p id="which"></p>
+  </div>
+  <div class="grid-wrap"><div class="grid" id="grid" role="group" aria-label="Versuche" data-i18n-attr="aria-label:gridL"></div></div>
+  <p class="msg" id="msg" role="status"></p>
+  <div class="keys" id="keys" role="group" aria-label="Buchstaben" data-i18n-attr="aria-label:keysL"></div>
+  <div class="after" id="after" hidden>
+    <p id="next"></p>
+    <div class="toolbar" id="afterBar">
+      <button type="button" id="btnShare" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#share"/></svg><span data-i18n="share">Teilen</span></button>
+      <button type="button" id="btnCopy"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#copy"/></svg><span data-i18n="copy">Kopieren</span></button>
+    </div>
+    <button type="button" class="btn primary block" id="btnNext"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#dice-5"/></svg><span data-i18n="newWord">Neues Wort</span></button>
+  </div>
+</main>
+
+<section class="card" data-menu data-icon="chart-bar" aria-labelledby="h-stats">
+  <h2 id="h-stats" data-i18n="statsH">Statistik</h2>
+  <div class="stats">
+    <div class="stat-box"><b id="sPlayed"></b><span data-i18n="played">Gespielt</span></div>
+    <div class="stat-box"><b id="sWon"></b><span data-i18n="wonPc">Gelöst</span></div>
+    <div class="stat-box"><b id="sStreak"></b><span data-i18n="streak">Serie</span></div>
+    <div class="stat-box"><b id="sBest"></b><span data-i18n="best">Beste</span></div>
+  </div>
+  <h3 data-i18n="distH">Gelöst mit so vielen Versuchen</h3>
+  <ol class="dist" id="dist"></ol>
+</section>
+<section class="card" data-menu data-icon="settings" aria-labelledby="h-settings">
+  <h2 id="h-settings" data-i18n="settingsH">Einstellungen</h2>
+  <label class="check"><input type="checkbox" id="optSound"><span data-i18n="sound">Töne</span></label>
+  <label class="check"><input type="checkbox" id="optVibrate"><span data-i18n="vibrate">Vibrieren</span></label>
+</section>
+<div class="menu-list" data-menu>
+  <button type="button" id="btnGiveUp"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#flag"/></svg><span data-i18n="giveUp">Übungswort aufgeben</span></button>
+  <button type="button" id="btnClearStats" class="danger"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="clearStats">Statistik löschen</span></button>
+</div>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+  <div data-lang="de">
+<p>Finde das gesuchte Wort mit fünf Buchstaben. Du hast sechs Versuche; nach jedem siehst du, welche Buchstaben passen.</p>
+  <h3>So geht es</h3>
+  <ul>
+    <li>Ein Wort mit fünf Buchstaben eintippen und „Raten“ drücken – auf den Tasten der App oder am Computer mit der Tastatur.</li>
+    <li><b>Grün und eckig:</b> Buchstabe und Platz stimmen. <b>Gelb und rund:</b> Der Buchstabe kommt vor, aber an anderer Stelle. <b>Grau:</b> kommt nicht (noch einmal) vor.</li>
+    <li>Raten kannst du nur Wörter aus der Wortliste, auch gebeugte Formen wie „GEHST“. Wörter mit ß sind nicht dabei; Ä, Ö und Ü sind eigene Buchstaben.</li>
+    <li><b>Heute:</b> jeden Tag um Mitternacht ein neues Wort, für alle dasselbe. Nur dieses Spiel zählt für Statistik und Serie.</li>
+    <li><b>Üben:</b> beliebig viele zufällige Wörter. „Übungswort aufgeben“ im Menü zeigt die Lösung.</li>
+    <li><b>Teilen</b> und <b>Kopieren</b> geben nur Formen weiter (■ richtig, ● an anderer Stelle, □ nicht im Wort), nie die Buchstaben.</li>
+    <li>Mit der Sprache der App wechselt auch die Sprache der Wörter. Jede Sprache hat ihr eigenes Tageswort und ihre eigene Statistik.</li>
+  </ul>
+  <h3>Gespeichert</h3>
+  <p>Angefangene Wörter, Statistik und Einstellungen bleiben nur in diesem Browser (sichern und übertragen unter „Daten sichern“). Nichts wird an einen Server geschickt; das Wort des Tages ergibt sich aus dem Datum, deshalb läuft die App auch offline.</p>
+  <h3>Wortlisten</h3>
+  <p>Die erlaubten Wörter stammen aus den Listen <em>all-the-german-words</em> und <em>word-list</em> (beide MIT-Lizenz). Die Lösungen sind von Hand ausgesucht.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+<p>Find the hidden word with five letters. You have six guesses; after each one you see which letters fit.</p>
+  <h3>How it works</h3>
+  <ul>
+    <li>Type a word with five letters and press “Guess” – on the keys of the app or with the keyboard of a computer.</li>
+    <li><b>Green and square:</b> letter and place are right. <b>Yellow and round:</b> the letter is in the word, but in another place. <b>Grey:</b> it is not in the word (again).</li>
+    <li>You can only guess words from the word list, inflected forms included.</li>
+    <li><b>Today:</b> a new word every day at midnight, the same for everyone. Only this game counts for the statistics and the streak.</li>
+    <li><b>Practice:</b> as many random words as you like. “Give up practice word” in the menu shows the solution.</li>
+    <li><b>Share</b> and <b>Copy</b> only pass on shapes (■ right, ● in another place, □ not in the word), never the letters.</li>
+    <li>The language of the words follows the language of the app. Each language has its own daily word and its own statistics.</li>
+  </ul>
+  <h3>Stored</h3>
+  <p>Words you have started, statistics and settings stay only in this browser (back them up or move them under “Back up data”). Nothing is sent to a server; the word of the day follows from the date, so the app also works offline.</p>
+  <h3>Word lists</h3>
+  <p>The allowed words come from the lists <em>all-the-german-words</em> and <em>word-list</em> (both MIT licence). The solutions are picked by hand.</p>
+  </div>
+  <!-- vibrate:start -->
+  <div data-lang="de">
+  <h3>Vibration</h3>
+  <ul>
+    <li>Android zählt kurze Vibrationen (bis 1 Sekunde), wie diese App sie nutzt, zum haptischen Feedback. Spürst du nichts, in den Einstellungen unter <em>Ton &amp; Vibration → Vibration &amp; haptisches Feedback</em> den Regler <em>Haptisches Feedback</em> (je nach Handy „Berührungsfeedback“) über null stellen. Auch Lautlos-, Nicht-stören- und Energiesparmodus können Vibration abschalten.</li>
+    <li>Ausprobieren lässt es sich mit <a href="../sensors/?shortcut=vibe">Handy-Sensoren → Vibration testen</a>. iPhone und iPad können im Browser nicht vibrieren.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Vibration</h3>
+  <ul>
+    <li>Android counts short vibrations (up to 1 second), as this app uses them, as haptic feedback. If you feel nothing, open the settings under <em>Sound &amp; vibration → Vibration &amp; haptics</em> and move the <em>Haptic feedback</em> slider (on some phones “Touch feedback”) above zero. Silent, do-not-disturb and battery saver mode can switch vibration off too.</li>
+    <li>You can try it with <a href="../sensors/?shortcut=vibe">Phone Sensors → Vibration test</a>. iPhone and iPad cannot vibrate in the browser.</li>
+  </ul>
+  </div>
+  <!-- vibrate:end -->
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann deine Versuche und die Statistik lesen, ein Wort raten und ein neues Übungswort beginnen. Die Lösung bekommt er erst, wenn das Spiel vorbei ist. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can read your guesses and the statistics, guess a word and start a new practice word. It only gets the solution once the game is over. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version 080f46207a0b</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script src="words.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

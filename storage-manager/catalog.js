@@ -11,6 +11,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "monkey-ride",
+   "title": "Affentour",
+   "titleEn": "Monkey Tour",
+   "color": "#8a4b14",
+   "storage": [
+    "monkey-ride."
+   ]
+  },
+  {
    "id": "air-hockey",
    "title": "Airhockey",
    "titleEn": "Air Hockey",
@@ -281,6 +290,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "gem-swap",
+   "title": "Edelstein-Tausch",
+   "titleEn": "Gem Swap",
+   "color": "#8a2f8f",
+   "storage": [
+    "gem-swap."
+   ]
+  },
+  {
    "id": "unit-converter",
    "title": "Einheitenrechner",
    "titleEn": "Unit Converter",
@@ -386,6 +404,15 @@ window.STORAGE_CATALOG = {
    "color": "#1d4ed8",
    "storage": [
     "driving-theory."
+   ]
+  },
+  {
+   "id": "daily-word",
+   "title": "Fünf Buchstaben",
+   "titleEn": "Five Letters",
+   "color": "#1f6f5c",
+   "storage": [
+    "daily-word."
    ]
   },
   {
@@ -890,6 +917,15 @@ window.STORAGE_CATALOG = {
    "color": "#0e7490",
    "storage": [
     "object-finder."
+   ]
+  },
+  {
+   "id": "fruit-merge",
+   "title": "Obstkorb",
+   "titleEn": "Fruit Basket",
+   "color": "#b3421e",
+   "storage": [
+    "fruit-merge."
    ]
   },
   {

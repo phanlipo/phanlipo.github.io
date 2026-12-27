@@ -7361,3 +7361,83 @@ test.describe('iq-test tools', () => {
     expect(typeof r.result.right).toBe('boolean');
   });
 });
+
+test.describe('daily-word tools', () => {
+  test('get_game hides the solution, guess_word plays, new_practice_word starts a random word', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('daily-word.state.v1', JSON.stringify({ mode: 'practice', sound: false, practice: { de: { word: 'KATZE', guesses: [] } } })));
+    await open(page, '/daily-word/');
+    let r = await call(page, 'daily_word_get_game', {});
+    expect(r.result).toMatchObject({ game: 'practice', number: null, word_language: 'de', status: 'playing', guesses: [], guesses_left: 6, solution: null });
+    expect((await call(page, 'daily_word_guess_word', { word: 'XQJYX' })).error).toMatch(/not in the word list/);
+    r = await call(page, 'daily_word_guess_word', { word: 'tanne' });
+    expect(r.result.guesses).toEqual([{ word: 'TANNE', marks: ['elsewhere', 'right', 'not_in_word', 'not_in_word', 'right'] }]);
+    expect(JSON.stringify(r.result)).not.toContain('KATZE');
+    await expect(page.locator('.gr').first()).toHaveText('TANNE');
+    expect((await call(page, 'daily_word_new_practice_word', {})).error).toMatch(/still being guessed/);
+    r = await call(page, 'daily_word_guess_word', { word: 'KATZE' });
+    expect(r.result).toMatchObject({ status: 'won', solution: 'KATZE', guesses_left: 0 });
+    expect((await call(page, 'daily_word_guess_word', { word: 'TANNE' })).error).toMatch(/over/);
+    r = await call(page, 'daily_word_new_practice_word', {});
+    expect(r.result).toMatchObject({ status: 'playing', guesses: [], solution: null });
+  });
+});
+
+test.describe('gem-swap tools', () => {
+  test('get_state, start_level and swap_gems; locked and running levels are refused', async ({ page }) => {
+    await page.clock.install({ time: 0 });
+    await page.addInitScript(() => localStorage.setItem('gem-swap.state.v1', JSON.stringify({ stars: [2, 1], sound: false, vibrate: false })));
+    await open(page, '/gem-swap/');
+    let r = await call(page, 'gem_swap_get_state', {});
+    expect(r.result).toMatchObject({ phase: 'idle', mode: 'levels', level: 1, levels_unlocked: 3, levels_total: 40, score: 0 });
+    expect((await call(page, 'gem_swap_swap_gems', { column: 1, row: 1, direction: 'right' })).error).toMatch(/No game is running/);
+    expect((await call(page, 'gem_swap_start_level', { level: 4 })).error).toMatch(/still locked/);
+    r = await call(page, 'gem_swap_start_level', { level: 2 });
+    expect(r.result).toMatchObject({ phase: 'play', level: 2 });
+    expect(r.result.board).toHaveLength(8);
+    const before = r.result.moves_left;
+    expect((await call(page, 'gem_swap_swap_gems', { column: 1, row: 1, direction: 'left' })).error).toMatch(/nothing/);
+    const [a, b] = await page.evaluate(async () => JSON.parse((await Tools.diag.text()).match(/^hint: (.*)$/m)[1]));
+    r = await call(page, 'gem_swap_swap_gems', { column: a % 7 + 1, row: Math.floor(a / 7) + 1, direction: b === a + 1 ? 'right' : 'down' });
+    expect(r.result.moves_left).toBe(before - 1);
+    expect(r.result.score).toBeGreaterThanOrEqual(30);
+    expect((await call(page, 'gem_swap_start_level', { level: 1 })).error).toMatch(/being played/);
+  });
+});
+
+test.describe('fruit-merge tools', () => {
+  test('get_state, new_game and drop_fruit; a game in progress is not abandoned', async ({ page }) => {
+    await page.clock.install({ time: 0 });
+    await open(page, '/fruit-merge/');
+    let r = await call(page, 'fruit_merge_get_state', {});
+    expect(r.result).toMatchObject({ phase: 'idle', score: null, best_score: null, can_drop: false, fruit: [] });
+    expect((await call(page, 'fruit_merge_drop_fruit', { x: 3 })).error).toMatch(/No game is running/);
+    r = await call(page, 'fruit_merge_new_game', {});
+    const { current_fruit, next_fruit } = r.result;
+    expect(r.result).toMatchObject({ phase: 'play', score: 0, can_drop: true });
+    r = await call(page, 'fruit_merge_drop_fruit', { x: 3 });
+    expect(r.result).toMatchObject({ fruit: [{ kind: current_fruit, x: 3 }], current_fruit: next_fruit, can_drop: false });
+    expect((await call(page, 'fruit_merge_drop_fruit', { x: 3 })).error).toMatch(/still falling/);
+    expect((await call(page, 'fruit_merge_drop_fruit', { x: 30 })).ok).toBe(false);
+    expect((await call(page, 'fruit_merge_new_game', {})).error).toMatch(/in progress/);
+  });
+});
+
+test.describe('monkey-ride tools', () => {
+  test('get_state, set_difficulty and start_level; locked and running levels are refused', async ({ page }) => {
+    await page.clock.install({ time: 0 });
+    await page.addInitScript(() => localStorage.setItem('monkey-ride.state.v1', JSON.stringify({ sound: false, vibrate: false, levels: [{ done: true, gold: [true, false, true], bananas: 40, time: 61.5 }] })));
+    await open(page, '/monkey-ride/');
+    let r = await call(page, 'monkey_ride_get_state', {});
+    expect(r.result).toMatchObject({ phase: 'idle', level: 1, difficulty: 'easy', hearts: null, result: null });
+    expect(r.result.levels).toHaveLength(12);
+    expect(r.result.levels[0]).toEqual({ level: 1, rides: ['wild boar'], unlocked: true, finished: true, golden_bananas: 2, most_bananas: 40, best_seconds: 61.5 });
+    expect(r.result.levels[2]).toMatchObject({ rides: ['mine cart'], unlocked: false, finished: false, most_bananas: null });
+    r = await call(page, 'monkey_ride_set_difficulty', { difficulty: 'normal' });
+    expect(r.result.difficulty).toBe('normal');
+    await expect(page.locator('[data-diff="normal"]')).toHaveAttribute('aria-pressed', 'true');
+    expect((await call(page, 'monkey_ride_start_level', { level: 3 })).error).toMatch(/still locked/);
+    r = await call(page, 'monkey_ride_start_level', { level: 2 });
+    expect(r.result).toMatchObject({ phase: 'play', level: 2, hearts: 3, bananas: 0, ride: 'on foot' });
+    expect((await call(page, 'monkey_ride_start_level', { level: 1 })).error).toMatch(/being played/);
+  });
+});
