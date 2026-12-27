@@ -2,12 +2,13 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "monkey-ride";
-const VERSION = 'acac6f653389';
+const VERSION = 'fc89845b0b7d';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",
   "index.html",
   "app.js",
+  "bosses.js",
   "draw.js",
   "engine.js",
   "icon-180.png",
