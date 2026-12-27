@@ -6,22 +6,22 @@
 <meta name="color-scheme" content="light dark">
 <!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
 <title>Sprichwörter</title>
-<meta name="description" content="180 deutsche Sprichwörter, 80 Redewendungen und viele moderne Sprüche einfach erklärt – was sie bedeuten, woher sie kommen und wie man sie auf Englisch sagt, mit Satz des Tages, Themen, Suche und Favoriten.">
+<meta name="description" content="180 deutsche Sprichwörter, 80 Redewendungen, moderne Sprüche und berühmte Zitate einfach erklärt – was sie bedeuten, woher sie kommen und wie man sie auf Englisch sagt, mit Satz des Tages, Themen, Suche und Favoriten.">
 <meta name="tool:tags" content="Freizeit, Lernen, Sprache">
 <meta name="tool:features" content="Kopieren, KI-Agent">
 <meta name="tool:webmcp" content="list_proverbs, open_proverb, set_favorite">
-<meta name="tool:webmcp-help" content="Ein KI-Agent kann die Sprichwörter, Redewendungen und Sprüche auflisten und durchsuchen, einen Eintrag mit seiner Erklärung öffnen und als Favorit markieren.">
-<meta name="tool:webmcp-help-en" content="An AI agent can list and search the proverbs, idioms and modern sayings, open one with its explanation and mark it as a favourite.">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann die Sprichwörter, Redewendungen, Sprüche und Zitate auflisten und durchsuchen, einen Eintrag mit seiner Erklärung öffnen und als Favorit markieren.">
+<meta name="tool:webmcp-help-en" content="An AI agent can list and search the proverbs, idioms, modern sayings and quotes, open one with its explanation and mark it as a favourite.">
 <meta name="tool:icon" content="quote">
 <meta name="tool:color" content="#24603f">
 <meta name="tool:short-name" content="Sprichwort">
 <meta name="tool:title-en" content="German Proverbs">
-<meta name="tool:description-en" content="180 German proverbs, 80 idioms and many modern sayings explained simply – what they mean, where they come from and the English counterpart, with a saying of the day, topics, search and favourites.">
+<meta name="tool:description-en" content="180 German proverbs, 80 idioms, modern sayings and famous quotes explained simply – what they mean, where they come from and the English counterpart, with a saying of the day, topics, search and favourites.">
 <meta name="tool:short-name-en" content="Proverbs">
 <meta name="tool:storage" content="proverbs.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-QutvOSbKJ7qKPE4fTXj02NcyvjPu2NYNhDqs7/QVPCc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-53/qiHBk8oU5BbWrIvhzjDq1mPrpe/lm8KDpnU+/dHc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -43,6 +43,10 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
 .day .eyebrow{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--accent)}
 .day .saying{display:block;margin-top:4px;font-size:20px;line-height:1.35}
 .saying{font-family:Georgia,'Times New Roman',serif;overflow-wrap:anywhere}
+.by{display:block;font-size:14px;color:var(--muted);overflow-wrap:anywhere}
+.by:empty{display:none}
+.day .by{margin-top:4px;color:inherit}
+#item .by{margin-top:6px;font-size:16px}
 .search-row{display:flex;gap:8px;align-items:flex-end}
 .search-row .form-field{flex:1;margin:0}
 .chips{margin-block:12px 8px}
@@ -64,13 +68,13 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
 <body data-view="list">
 <header>
   <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Sprichwörter</span></h1>
-  <p class="sub" data-i18n="sub">Sprichwörter, Redewendungen, Sprüche erklärt</p>
+  <p class="sub" data-i18n="sub">Sprichwörter, Sprüche und Zitate erklärt</p>
 </header>
 
 <main class="cols">
   <section class="card" id="listCard" aria-labelledby="h-list">
     <h2 id="h-list" class="sr-only" tabindex="-1" data-i18n="title">Sprichwörter</h2>
-    <button type="button" class="day" id="btnDay"><span class="eyebrow"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#calendar-event"/></svg><span data-i18n="day">Satz des Tages</span></span><span class="saying" id="dayText" lang="de"></span></button>
+    <button type="button" class="day" id="btnDay"><span class="eyebrow"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#calendar-event"/></svg><span data-i18n="day">Satz des Tages</span></span><span class="saying" id="dayText" lang="de"></span><span class="by" id="dayBy"></span></button>
     <div class="search-row">
       <div class="form-field">
         <label for="q" data-i18n="search">Suchen (Wort, Bedeutung)</label>
@@ -94,6 +98,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
         <h2 id="iText" class="saying" lang="de" tabindex="-1"></h2>
         <button type="button" class="btn icon fav" id="btnFav" aria-pressed="false" aria-label="Favorit" title="Favorit" data-i18n-attr="aria-label:fav; title:fav"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#star"/></svg></button>
       </div>
+      <p class="by" id="iBy"></p>
       <ul class="cats" id="iCats"></ul>
       <div id="boxLit"><h3 data-i18n="lit">Wörtlich</h3><p id="iLit"></p></div>
       <h3 data-i18n="meaning">Bedeutung</h3><p id="iMeaning"></p>
@@ -125,43 +130,45 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
 <details class="help card">
   <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
   <div data-lang="de">
-  <p>Eine Sammlung bekannter deutscher Sprichwörter, Redewendungen und moderner Sprüche mit kurzer Erklärung – zum Stöbern, Nachschlagen und Deutschlernen.</p>
+  <p>Eine Sammlung bekannter deutscher Sprichwörter, Redewendungen, moderner Sprüche und berühmter Zitate mit kurzer Erklärung – zum Stöbern, Nachschlagen und Deutschlernen.</p>
   <h3>Bedienung</h3>
   <ul>
     <li>Tippe auf ein Sprichwort, um die ganze Erklärung zu sehen: Bedeutung, Herkunft (soweit bekannt) und das englische Gegenstück, falls es eines gibt.</li>
     <li>Oben steht jeden Tag ein anderer <em>Satz des Tages</em>, bunt gemischt aus allen Einträgen. <em>Zufall</em> öffnet einen aus der aktuellen Auswahl, <em>Zurück</em> und <em>Weiter</em> blättern darin.</li>
     <li>Unter <em>Redewendungen</em> stehen feste Wendungen wie „ein Ass im Ärmel haben“, die man in eigene Sätze einbaut, unter <em>Sprüche</em> neuere Sätze aus Sport, Politik, Werbung und Internet.</li>
+    <li>Unter <em>Zitate</em> stehen berühmte Sätze aus Büchern, Politik, Sport und Unterhaltung. Wer es gesagt hat, steht direkt darunter; du kannst auch nach dem Namen suchen.</li>
     <li>Wähle ein Thema oder suche nach einem Wort. Die Suche schaut auch in die Erklärungen und ins Englische: „Geduld“ findet also auch Sprichwörter, in denen das Wort nicht vorkommt.</li>
     <li>Mit dem Stern merkst du dir ein Sprichwort; <em>Favoriten</em> zeigt nur diese.</li>
   </ul>
   <h3>Gut zu wissen</h3>
-  <p>Sprichwörter gibt es oft in mehreren Fassungen, und bei vielen ist die Herkunft unsicher; dann steht es dabei oder die Angabe fehlt. Die Stellen aus der Bibel beziehen sich auf die übliche Zählung.</p>
+  <p>Sprichwörter gibt es oft in mehreren Fassungen, und bei vielen ist die Herkunft unsicher; dann steht es dabei oder die Angabe fehlt. Viele berühmte Zitate hat die genannte Person nie nachweislich gesagt; dann steht „zugeschrieben“ dabei. Die Stellen aus der Bibel beziehen sich auf die übliche Zählung.</p>
   <h3>Gespeichert</h3>
   <p>Favoriten und das gewählte Thema bleiben nur in diesem Browser gespeichert (sichern und übertragen unter „Daten sichern“). Nichts wird an einen Server geschickt; die App läuft auch offline.</p>
   </div>
   <div data-lang="en" lang="en" hidden>
-  <p>A collection of well-known German proverbs, idioms and modern sayings with short explanations – for browsing, looking up and learning German.</p>
+  <p>A collection of well-known German proverbs, idioms, modern sayings and famous quotes with short explanations – for browsing, looking up and learning German.</p>
   <h3>How to use</h3>
   <ul>
     <li>Tap a proverb to see the full explanation: literal translation, meaning, origin (where known) and the English counterpart if there is one.</li>
     <li>At the top there is a different <em>saying of the day</em> every day, a colourful mix of all entries. <em>Random</em> opens one from the current selection, <em>Back</em> and <em>Next</em> leaf through it.</li>
     <li><em>Idioms</em> holds set phrases such as “ein Ass im Ärmel haben” that are built into your own sentences, <em>Modern sayings</em> holds newer lines from sport, politics, advertising and the internet.</li>
+    <li><em>Quotes</em> holds famous lines from books, politics, sport and entertainment. Who said it is shown right below; you can search for the name, too.</li>
     <li>Pick a topic or search for a word. The search also looks at the explanations and translations, so “patience” finds proverbs that do not contain the word.</li>
     <li>The star keeps a proverb; <em>Favourites</em> shows only those.</li>
   </ul>
   <h3>Good to know</h3>
-  <p>Proverbs often exist in several versions, and the origin of many is uncertain; in that case it says so or is left out. Bible passages use the common numbering.</p>
+  <p>Proverbs often exist in several versions, and the origin of many is uncertain; in that case it says so or is left out. Many famous quotes were never provably said by the person named; those are marked “attributed”. Bible passages use the common numbering.</p>
   <h3>Stored</h3>
   <p>Favourites and the chosen topic stay only in this browser (back them up or move them under “Back up data”). Nothing is sent to a server; the app also works offline.</p>
   </div>
   <!-- agent:start -->
   <div data-lang="de">
   <h3>KI-Agenten (WebMCP)</h3>
-  <p>Ein KI-Agent kann die Sprichwörter, Redewendungen und Sprüche auflisten und durchsuchen, einen Eintrag mit seiner Erklärung öffnen und als Favorit markieren. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  <p>Ein KI-Agent kann die Sprichwörter, Redewendungen, Sprüche und Zitate auflisten und durchsuchen, einen Eintrag mit seiner Erklärung öffnen und als Favorit markieren. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
   </div>
   <div data-lang="en" lang="en" hidden>
   <h3>AI agents (WebMCP)</h3>
-  <p>An AI agent can list and search the proverbs, idioms and modern sayings, open one with its explanation and mark it as a favourite. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  <p>An AI agent can list and search the proverbs, idioms, modern sayings and quotes, open one with its explanation and mark it as a favourite. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
   </div>
   <!-- agent:end -->
   <!-- Troubleshooting: keep in every app. The button copies Tools.diag.text() (see assets/common.js). -->
@@ -174,7 +181,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 2ffc89fd9c3d</p>
+  <p class="footer-version">Version 6e8d2ff21cba</p>
   <!-- footer:end -->
 </footer>
 
@@ -185,7 +192,7 @@ main{max-width:1100px;margin-inline:auto;padding:12px;display:grid;gap:12px}
 'use strict';
 Tools.i18n({
   de:{
-    'cat.all':'Alle','cat.fav':'Favoriten','cat.redewendung':'Redewendungen','cat.spruch':'Sprüche','cat.reden':'Reden & Schweigen','cat.wahrheit':'Wahrheit & Lüge','cat.arbeit':'Arbeit & Fleiß',
+    'cat.all':'Alle','cat.fav':'Favoriten','cat.redewendung':'Redewendungen','cat.spruch':'Sprüche','cat.zitat':'Zitate','cat.reden':'Reden & Schweigen','cat.wahrheit':'Wahrheit & Lüge','cat.arbeit':'Arbeit & Fleiß',
     'cat.lernen':'Lernen','cat.geduld':'Zeit & Geduld','cat.miteinander':'Miteinander','cat.liebe':'Liebe & Familie','cat.geld':'Geld',
     'cat.mut':'Mut & Glück','cat.vorsicht':'Vorsicht','cat.essen':'Essen & Trinken','cat.tiere':'Tiere','cat.natur':'Natur & Wetter',
     count:'{n} Einträge',count1:'1 Eintrag',noFav:'Noch keine Favoriten. Tippe bei einem Sprichwort auf den Stern.',
@@ -193,11 +200,11 @@ Tools.i18n({
     'mcp.open':'Sprichwort geöffnet','mcp.fav':'Favorit geändert'
   },
   en:{
-    title:'German Proverbs',sub:'German proverbs, idioms and sayings explained',day:'Saying of the day',search:'Search (word, meaning)',
+    title:'German Proverbs',sub:'German proverbs, sayings and quotes explained',day:'Saying of the day',search:'Search (word, meaning)',
     random:'Random',randomTitle:'Random proverb',topic:'Topic',back:'Back to the list',fav:'Favourite',lit:'Literally',meaning:'Meaning',
     from:'Origin',eq:'In English you say',prev:'Back',prevTitle:'Back to the previous proverb',next:'Next',nextTitle:'Next proverb',
     copy:'Copy',copyTitle:'Copy proverb with explanation',share:'Share',shareTitle:'Share proverb with explanation',
-    'cat.all':'All','cat.fav':'Favourites','cat.redewendung':'Idioms','cat.spruch':'Modern sayings','cat.reden':'Talk & silence','cat.wahrheit':'Truth & lies','cat.arbeit':'Work & diligence',
+    'cat.all':'All','cat.fav':'Favourites','cat.redewendung':'Idioms','cat.spruch':'Modern sayings','cat.zitat':'Quotes','cat.reden':'Talk & silence','cat.wahrheit':'Truth & lies','cat.arbeit':'Work & diligence',
     'cat.lernen':'Learning','cat.geduld':'Time & patience','cat.miteinander':'Living together','cat.liebe':'Love & family','cat.geld':'Money',
     'cat.mut':'Courage & luck','cat.vorsicht':'Caution','cat.essen':'Food & drink','cat.tiere':'Animals','cat.natur':'Nature & weather',
     count:'{n} entries',count1:'1 entry',noFav:'No favourites yet. Tap the star on a proverb.',
@@ -210,7 +217,7 @@ const DATA=window.PROVERBS;
 const ALL=[...DATA].sort((a,b)=>a.text.localeCompare(b.text,'de'));
 const byId=new Map(ALL.map(p=>[p.id,p]));
 // Topic chips; "all" and "fav" are filters, the rest are keys of proverb.cats
-const TOPICS=['redewendung','spruch','reden','wahrheit','arbeit','lernen','geduld','miteinander','liebe','geld','mut','vorsicht','essen','tiere','natur'];
+const TOPICS=['redewendung','spruch','zitat','reden','wahrheit','arbeit','lernen','geduld','miteinander','liebe','geld','mut','vorsicht','essen','tiere','natur'];
 const CATS=['all','fav',...TOPICS];
 
 /* ---------- Stored data ---------- */
@@ -224,13 +231,14 @@ const save=(key,value)=>{ if(!Tools.save(key,value)) Tools.notSaved(); };
 let query='';
 let current=null;   // proverb shown
 const wide=()=>matchMedia('(min-width:861px)').matches;
+const author=p=>p.by?p.by[Tools.lang()==='en'?'en':'de']:'';   // who said it (quotes)
 const meaning=p=>Tools.lang()==='en'?p.en:p.de;
-const searchText=new Map(ALL.map(p=>[p.id,Tools.search.norm([p.text,p.de,p.lit,p.en,p.eq].filter(Boolean).join(' '))]));
+const searchText=new Map(ALL.map(p=>[p.id,Tools.search.norm([p.text,p.de,p.lit,p.en,p.eq,p.by&&p.by.de,p.by&&p.by.en].filter(Boolean).join(' '))]));
 function filtered(cat=settings.cat,q=query){
   const words=Tools.search.words(q);
   return ALL.filter(p=>(cat==='all'||(cat==='fav'?favs.has(p.id):p.cats.includes(cat)))&&Tools.search.matches(searchText.get(p.id),words));
 }
-// Same entry all day (local date) on every device, from all entries: proverbs, idioms and modern sayings. Steps of 71
+// Same entry all day (local date) on every device, from all entries: proverbs, idioms, sayings and quotes. Steps of 71
 // (coprime to the number of entries unless that is a multiple of 71) mix them and show each once before one comes back.
 function ofTheDay(d=new Date()){
   const day=Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5);
@@ -238,7 +246,7 @@ function ofTheDay(d=new Date()){
 }
 
 /* ---------- List ---------- */
-function renderDay(){ $('dayText').textContent=ofTheDay().text; }
+function renderDay(){ const p=ofTheDay(); $('dayText').textContent=p.text; $('dayBy').textContent=author(p); }
 function renderCats(){
   $('cats').innerHTML=CATS.map(c=>`<button type="button" data-cat="${c}" aria-pressed="${c===settings.cat}">${c==='fav'?Tools.icon('star'):''}<span>${Tools.esc(t('cat.'+c))}</span></button>`).join('');
 }
@@ -247,7 +255,7 @@ function renderList(){
   $('list').innerHTML=list.map(p=>{
     const on=current&&current.id===p.id, fav=Tools.esc(t('favOf',{t:p.text}));
     return `<li${on?' class="current"':''}>
-    <button type="button" class="open" data-id="${p.id}"${on?' aria-current="true"':''}><span class="name" lang="de">${Tools.esc(p.text)}</span><span class="meta">${Tools.esc(meaning(p))}</span></button>
+    <button type="button" class="open" data-id="${p.id}"${on?' aria-current="true"':''}><span class="name" lang="de">${Tools.esc(p.text)}</span>${p.by?`<span class="by">${Tools.esc(author(p))}</span>`:''}<span class="meta">${Tools.esc(meaning(p))}</span></button>
     <button type="button" class="btn icon fav" data-fav="${p.id}" aria-pressed="${favs.has(p.id)}" aria-label="${fav}" title="${fav}">${Tools.icon('star')}</button></li>`;
   }).join('');
   $('empty').hidden=!!list.length;
@@ -294,7 +302,7 @@ $('btnFav').addEventListener('click',()=>toggleFav(current.id));
 function renderItem(){
   const p=current; if(!p) return;
   const en=Tools.lang()==='en';
-  $('iText').textContent=p.text;
+  $('iText').textContent=p.text; $('iBy').textContent=author(p);
   $('btnFav').setAttribute('aria-pressed',String(favs.has(p.id)));
   $('iCats').innerHTML=p.cats.map(c=>`<li>${Tools.esc(t('cat.'+c))}</li>`).join('');
   $('boxLit').hidden=!en; $('iLit').textContent=en?p.lit:'';
@@ -340,7 +348,7 @@ $('btnPrev').addEventListener('click',()=>step(-1));
 $('btnNext').addEventListener('click',()=>step(1));
 
 /* ---------- Copy, share ---------- */
-const asText=p=>`${p.text}\n\n${meaning(p)}`;
+const asText=p=>`${p.text}${p.by?`\n(${author(p)})`:''}\n\n${meaning(p)}`;
 $('btnCopy').addEventListener('click',async()=>Tools.copied(await Tools.copyText(asText(current)),t('copied')));
 $('btnShare').hidden=!('share' in navigator);
 $('btnShare').addEventListener('click',()=>Tools.share({title:current.text,text:asText(current)}));
@@ -358,13 +366,13 @@ document.addEventListener('visibilitychange',()=>{ if(!document.hidden) renderDa
 Tools.diag.info(()=>({proverbs:ALL.length,favourites:favs.size,topic:settings.cat,shown:current.id,view:document.body.dataset.view}));
 
 /* ---------- WebMCP ---------- */
-const info=p=>({id:p.id,text:p.text,literal:p.lit,meaning:p.en,topics:p.cats,favorite:favs.has(p.id)});
+const info=p=>({id:p.id,text:p.text,...(p.by&&{author:p.by.en}),literal:p.lit,meaning:p.en,topics:p.cats,favorite:favs.has(p.id)});
 const known=id=>{ if(!byId.has(id)) throw new Error('Unknown proverb id: '+id); return byId.get(id); };
 Tools.mcp.register({
   name:'list_proverbs',title:'List proverbs',readOnly:true,
-  description:'Lists the German proverbs, idioms and modern sayings of the app with id, German text, literal translation, meaning, topics and whether the user marked them as favourite. Optionally filtered by topic, favourites or a search over proverb and explanation (German and English). Does not change the view.',
+  description:'Lists the German proverbs, idioms, modern sayings and famous quotes of the app with id, German text, author (quotes only), literal translation, meaning, topics and whether the user marked them as favourite. Optionally filtered by topic, favourites or a search over proverb and explanation (German and English). Does not change the view.',
   inputSchema:{type:'object',properties:{
-    topic:{type:'string',enum:TOPICS,description:'Only proverbs on this topic (redewendung = idioms rather than proverbs, spruch = modern sayings, quotes and slogans, reden = talking and silence, wahrheit = truth and lies, arbeit = work, lernen = learning, geduld = time and patience, miteinander = living together, liebe = love and family, geld = money, mut = courage and luck, vorsicht = caution, essen = food and drink, tiere = animals, natur = nature and weather).'},
+    topic:{type:'string',enum:TOPICS,description:'Only proverbs on this topic (redewendung = idioms rather than proverbs, spruch = modern sayings and slogans, zitat = famous quotes from books, politics, sport and entertainment, reden = talking and silence, wahrheit = truth and lies, arbeit = work, lernen = learning, geduld = time and patience, miteinander = living together, liebe = love and family, geld = money, mut = courage and luck, vorsicht = caution, essen = food and drink, tiere = animals, natur = nature and weather).'},
     favorites_only:{type:'boolean',description:'Only proverbs marked as favourite.'},
     query:{type:'string',maxLength:100,description:'Words that must all appear in the proverb, its translation or its explanation.'}
   },additionalProperties:false},
