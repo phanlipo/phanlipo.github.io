@@ -1343,6 +1343,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "special-days",
+   "title": "Tag des …",
+   "titleEn": "Special Days",
+   "color": "#a21caf",
+   "storage": [
+    "special-days."
+   ]
+  },
+  {
    "id": "appointment-card",
    "title": "Terminzettel",
    "titleEn": "Appointment Cards",

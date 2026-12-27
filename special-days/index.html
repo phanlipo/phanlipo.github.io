@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Tag des …</title>
+<meta name="description" content="Jahreskalender der besonderen Tage: Was wird heute gefeiert? Vom Tag des Apfels bis zum Tag des Bieres, für jeden Tag im Jahr – mit Suche, Themen und kurzen Erklärungen.">
+<meta name="tool:tags" content="Freizeit, Lernen">
+<meta name="tool:features" content="KI-Agent, Kopieren">
+<meta name="tool:webmcp" content="show_day, find_days">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann einen Tag öffnen und lesen, was dann gefeiert wird, und im Kalender nach besonderen Tagen suchen.">
+<meta name="tool:webmcp-help-en" content="An AI agent can open a date and read what is celebrated then, and search the calendar for special days.">
+<meta name="tool:icon" content="calendar-star">
+<meta name="tool:color" content="#a21caf">
+<meta name="tool:short-name" content="Tag des …">
+<meta name="tool:title-en" content="Special Days">
+<meta name="tool:description-en" content="Year calendar of special days: what is celebrated today? From Apple Day to Beer Day, something for every day of the year – with search, topics and short explanations.">
+<meta name="tool:short-name-en" content="Special Days">
+<meta name="tool:storage" content="special-days.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Tag des …">
+<meta name="theme-color" content="#a21caf">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+/* Accent = tool:color (light); a lighter shade of it for dark mode */
+:root{--accent:#a21caf;--accent-text:#ffffff;--page-width:1100px}
+@media (prefers-color-scheme: dark){:root{--accent:#eba0f5;--accent-text:#2d0833}}
+main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;gap:12px}
+.card>*{min-width:0}
+/* The open day */
+.when{margin:0;color:var(--muted);font-size:14px;font-weight:600}
+#dayCard h2{font-size:24px;line-height:1.2;margin:0 0 8px;display:block}
+.entries{list-style:none;margin:0 0 12px;padding:0}
+.entries li{display:flex;gap:12px;padding-block:12px;border-block-start:1px solid var(--border)}
+.entries .ic{width:26px;height:26px;color:var(--accent);margin-block-start:1px}
+.entries b{display:block;font-size:17px;line-height:1.3;overflow-wrap:anywhere}
+.entries li:first-child b{font-size:20px}
+.entries p{margin:4px 0 0;font-size:15px}
+.entries small{display:block;color:var(--muted);font-size:13px;margin-block-start:2px}
+/* The calendar */
+.period{display:flex;align-items:center;gap:8px;margin-block:12px 4px}
+.period h2{flex:1;margin:0;font-size:18px;justify-content:center;text-align:center}
+#calCard .chips{margin-block:10px}
+#list h3{margin:16px 0 0;font-size:15px;color:var(--muted)}
+#list .open{display:flex;align-items:center;gap:12px;padding-block:6px}
+.date{flex:none;width:44px;text-align:center;line-height:1.15}
+.date b{display:block;font-size:19px;font-variant-numeric:tabular-nums}
+.date small{color:var(--muted);font-size:13px}
+.names{flex:1;min-width:0}
+li.sun .date b{color:var(--err)}
+li.today .date{border-radius:8px;background:var(--accent);color:var(--accent-text)}
+li.today .date :is(b,small){color:inherit}
+.count{margin:8px 0 0;color:var(--muted);font-size:14px}
+@media (min-width:861px){#dayCard{position:sticky;top:calc(var(--msg-h,0px) + 12px)}}
+</style>
+</head>
+<body>
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Tag des …</span></h1>
+  <p class="sub" data-i18n="sub">Was wird heute gefeiert?</p>
+</header>
+
+<main class="cols">
+  <section class="card" id="dayCard" aria-labelledby="dayH">
+    <p class="when" id="when"></p>
+    <h2 id="dayH" tabindex="-1"></h2>
+    <ul class="entries" id="entries"></ul>
+    <div class="toolbar">
+      <button type="button" id="btnPrev" aria-label="Zurück zum Tag davor" title="Zurück zum Tag davor" data-i18n-attr="aria-label:prevT; title:prevT"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-left"/></svg><span data-i18n="prev">Zurück</span></button>
+      <button type="button" id="btnToday" aria-label="Heute anzeigen" title="Heute anzeigen" data-i18n-attr="aria-label:todayT; title:todayT"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#calendar"/></svg><span data-i18n="today">Heute</span></button>
+      <button type="button" id="btnNext" aria-label="Weiter zum nächsten Tag" title="Weiter zum nächsten Tag" data-i18n-attr="aria-label:nextT; title:nextT"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-right"/></svg><span data-i18n="next">Weiter</span></button>
+      <button type="button" id="btnCopy" aria-label="Kopieren: Tag mit allen Einträgen" title="Kopieren: Tag mit allen Einträgen" data-i18n-attr="aria-label:copyT; title:copyT"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#copy"/></svg><span data-i18n="copy">Kopieren</span></button>
+      <button type="button" id="btnShare" aria-label="Teilen: Tag mit allen Einträgen" title="Teilen: Tag mit allen Einträgen" data-i18n-attr="aria-label:shareT; title:shareT" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#share"/></svg><span data-i18n="share">Teilen</span></button>
+    </div>
+  </section>
+
+  <section class="card" id="calCard" aria-labelledby="calH">
+    <div class="search-field"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg><input type="search" id="q" autocomplete="off" enterkeyhint="search" maxlength="100" placeholder="Im ganzen Jahr suchen, z. B. Apfel" aria-label="Im ganzen Jahr suchen" data-i18n-attr="placeholder:searchP; aria-label:search"></div>
+    <div class="chips" id="topics" role="group" aria-label="Thema" data-i18n-attr="aria-label:topic"></div>
+    <div class="seg" id="view" role="group" aria-label="Zeitraum" data-i18n-attr="aria-label:viewL">
+      <button type="button" data-view="month" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#calendar-event"/></svg><span data-i18n="month">Monat</span></button>
+      <button type="button" data-view="year" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#calendar"/></svg><span data-i18n="year">Ganzes Jahr</span></button>
+    </div>
+    <div class="period">
+      <button type="button" class="btn icon" id="btnBack"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-left"/></svg></button>
+      <h2 id="calH" aria-live="polite"></h2>
+      <button type="button" class="btn icon" id="btnFwd"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-right"/></svg></button>
+    </div>
+    <div id="list"></div>
+    <div class="empty-state" id="empty" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#mood-empty"/></svg><p data-i18n="empty">Kein Tag passt dazu.</p></div>
+    <p class="count" id="count" role="status"></p>
+  </section>
+</main>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+  <div data-lang="de">
+  <p>Ein Kalender der besonderen Tage: Aktionstage, Welttage, Gedenktage und kuriose Feiertage. Jeder Tag im Jahr hat mindestens einen Eintrag.</p>
+  <h3>Bedienung</h3>
+  <ul>
+    <li>Oben (am Computer links) steht der heutige Tag. <em>Zurück</em> und <em>Weiter</em> blättern tageweise, <em>Heute</em> springt zurück.</li>
+    <li>Im Kalender kannst du einen Monat oder das ganze Jahr ansehen. Tippe auf einen Tag, um alle Einträge mit Erklärung zu sehen.</li>
+    <li>Mit einem Thema wie <em>Essen &amp; Trinken</em> siehst du nur die passenden Tage. Die Suche schaut immer ins ganze Jahr, auch in die Erklärungen.</li>
+    <li>Tage wie „erster Freitag im August“ oder Muttertag rechnet die App für jedes Jahr aus.</li>
+  </ul>
+  <h3>Gut zu wissen</h3>
+  <p>Unter jedem Eintrag steht, woher er kommt. Viele Tage sind offiziell, etwa die der Vereinten Nationen. Andere hat sich ein Verein, eine Firma oder ein Fan ausgedacht; besonders die Essenstage stammen oft aus den USA. Manche haben anderswo ein anderes Datum, und einzelne Aktionstage werden kurzfristig verlegt. Die Auswahl ist nicht vollständig.</p>
+  <p>Quellen: vor allem die Listen der Gedenk- und Aktionstage in der deutschen und der Essenstage („food days“) in der englischen Wikipedia, dazu bekannte inoffizielle Tage.</p>
+  <h3>Gespeichert</h3>
+  <p>Nur das gewählte Thema und die Ansicht (Monat oder Jahr) bleiben in diesem Browser. Nichts wird an einen Server geschickt; die App läuft auch offline.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>A calendar of special days: awareness days, world days, days of remembrance and curious holidays. Every day of the year has at least one entry.</p>
+  <h3>How to use</h3>
+  <ul>
+    <li>Today is at the top (on a computer on the left). <em>Back</em> and <em>Next</em> go day by day, <em>Today</em> jumps back.</li>
+    <li>The calendar shows a month or the whole year. Tap a day to see all its entries with explanations.</li>
+    <li>With a topic such as <em>Food &amp; drink</em> you only see matching days. The search always covers the whole year, explanations included.</li>
+    <li>Days such as “first Friday in August” or Mother’s Day are worked out for every year.</li>
+  </ul>
+  <h3>Good to know</h3>
+  <p>Each entry says where it comes from. Many days are official, such as those of the United Nations. Others were made up by a club, a company or a fan; the food days in particular often come from the USA. Some have a different date elsewhere, and a few are moved at short notice. The selection is not complete.</p>
+  <p>Sources: mainly the lists of commemoration and action days in the German Wikipedia and of food days in the English one, plus well-known unofficial days.</p>
+  <h3>Stored</h3>
+  <p>Only the chosen topic and view (month or year) stay in this browser. Nothing is sent to a server; the app also works offline.</p>
+  </div>
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann einen Tag öffnen und lesen, was dann gefeiert wird, und im Kalender nach besonderen Tagen suchen. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can open a date and read what is celebrated then, and search the calendar for special days. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version f153179c74ec</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script src="../assets/shared/holidays.js"></script>
+<script src="days.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
