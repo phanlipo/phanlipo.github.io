@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "proverbs";
-const VERSION = '280bac7f8033';
+const VERSION = '2ffc89fd9c3d';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",
