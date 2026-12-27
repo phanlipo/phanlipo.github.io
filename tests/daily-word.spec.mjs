@@ -2,7 +2,7 @@
 // In the page: keys and keyboard, the word of the day at midnight, practice, sharing without letters, English.
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { test, expect, openMenuAt, onDialog, closeMenu, switchLang, clipboardText } from './helpers.mjs';
+import { test, expect, openMenuAt, onDialog, closeMenu, menuClosed, switchLang, clipboardText } from './helpers.mjs';
 
 const E = (() => { const c = {}; for (const f of ['words', 'engine']) vm.runInNewContext(readFileSync(`daily-word/${f}.js`, 'utf8'), { self: c, Math, Date }); return Object.assign(c.DailyEngine, { words: c.DailyWords }); })();
 const M = (g, s) => E.mark(g, s).map(m => m[0]).join('');
@@ -115,7 +115,7 @@ test.describe('page', () => {
     await onDialog(page, d => d.accept(), { once: true });
     await openMenuAt(page, '#btnClearStats');
     await page.click('#btnClearStats');
-    await closeMenu(page);
+    await menuClosed(page);   // the app closes it itself
     const st = await page.evaluate(() => JSON.parse(localStorage.getItem('daily-word.state.v1')).stats.de);
     expect(st).toMatchObject({ played: 0, won: 0, last: 27 });
   });
