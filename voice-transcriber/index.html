@@ -8,7 +8,7 @@
 <title>Sprache zu Text</title>
 <meta name="description" content="Sprachnachrichten (z. B. WhatsApp-Opus-Dateien) direkt im Browser in Text umwandeln – mit dem Whisper-Modell, ohne Upload: Das Audio verlässt das Gerät nicht.">
 <meta name="tool:tags" content="Alltag, KI, Sprache">
-<meta name="tool:features" content="Datei öffnen, Teilen an App, Kopieren, Verlauf, Download nötig, KI-Agent">
+<meta name="tool:features" content="Datei öffnen, Teilen an App, Benachrichtigung, Kopieren, Verlauf, Download nötig, KI-Agent">
 <meta name="tool:icon" content="microphone">
 <meta name="tool:color" content="#0f766e">
 <meta name="tool:short-name" content="Transkript">
@@ -22,7 +22,7 @@
 <meta name="tool:share-target" content="audio/*, audio/ogg, audio/opus, .opus, .ogg, .oga, .m4a, .mp3, .wav, .webm">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-abSeH+3X/UCpeSeMI3i9XUVpu4WX5e1/ecFecBWrNQA='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-MDfu9hS79RzqyZVsIURQtujh+vYvcaKLAlpELAaMh8s='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -41,6 +41,10 @@ select{min-height:44px;padding-inline:10px;width:100%}
 .btn.big{width:100%;min-height:54px;font-size:18px}
 .progress{margin-block-start:10px}
 .status{font-size:14px;margin-block:6px 0;min-height:1.4em}
+#notifyHint{margin-block-end:10px}
+#btnPip{margin-block-start:10px}
+/* The video only feeds the mini window (picture in picture), the page shows the progress itself */
+#pipVideo{position:fixed;inset-block-end:0;inset-inline-start:0;width:2px;height:2px;opacity:0;pointer-events:none}
 textarea#text{min-height:180px}
 .chunks{list-style:none;margin:6px 0 0;padding:0;font-size:14px}
 .chunks li{display:flex;gap:10px;padding-block:4px;border-block-end:1px solid var(--border)}
@@ -96,12 +100,15 @@ textarea#text{min-height:180px}
         <option value="cpu" data-i18n="dev.cpu">Prozessor – kleinerer Download</option>
       </select>
     </label>
+    <label class="check" id="notifyRow"><input type="checkbox" id="notify"><span data-i18n="notify">Benachrichtigen, wenn der Text fertig ist</span></label>
+    <p class="form-hint" id="notifyHint" hidden></p>
     <p class="notice info" id="runHint"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#info-circle"/></svg><span data-i18n="runHint">Erst oben eine Audiodatei wählen.</span></p>
     <button type="button" class="btn primary big block" id="btnRun" disabled><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#text-recognition"/></svg><span id="btnRunLabel">Transkribieren</span></button>
     <div class="progress" id="progressBox" hidden>
       <progress id="progress" max="100"></progress>
     </div>
     <p class="status" id="status" role="status"></p>
+    <button type="button" class="btn block" id="btnPip" hidden aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#picture-in-picture"/></svg><span data-i18n="pip">Mini-Fenster</span></button>
     <details id="modelBox">
       <summary data-i18n="models">Heruntergeladene Modelle</summary>
       <p class="muted" id="modelInfo"></p>
@@ -133,6 +140,7 @@ textarea#text{min-height:180px}
     </div>
   </section>
 </main>
+<video id="pipVideo" muted playsinline aria-hidden="true" tabindex="-1"></video>
 
 <!-- data:start -->
 <details class="data card">
@@ -169,7 +177,13 @@ textarea#text{min-height:180px}
   <ul>
     <li>Die Sprache fest einzustellen ist genauer und schneller als „Automatisch erkennen“.</li>
     <li>Das Ergebnis lässt sich im Textfeld korrigieren und dann kopieren, speichern oder teilen.</li>
-    <li>Während der Umwandlung die Seite geöffnet lassen (das Display bleibt dafür an, wo der Browser das erlaubt).</li>
+  </ul>
+  <h3>Im Hintergrund</h3>
+  <ul>
+    <li><strong>Mini-Fenster:</strong> Der Knopf erscheint, sobald die Umwandlung läuft. Er legt den Fortschritt als kleines Fenster (Bild in Bild) über andere Apps, damit die Umwandlung meist weiterläuft. Vor dem Wechsel in eine andere App antippen.</li>
+    <li><strong>Ohne Mini-Fenster</strong> oder bei gesperrtem Bildschirm kann das Handy die App anhalten. Fertige Teile bleiben erhalten: Kommst du zurück, geht es von selbst weiter. Beendet das Handy die App ganz, beginnt die Umwandlung von vorn.</li>
+    <li><strong>Benachrichtigung:</strong> Sie meldet, wenn der Text fertig ist oder die Umwandlung wartet. Sie hält die App nicht am Laufen. Auf Android klappt das meist nur in der installierten App.</li>
+    <li>Solange die App vorne ist, bleibt das Display an, wo der Browser das erlaubt.</li>
   </ul>
   <p class="note">Spracherkennung macht Fehler – besonders bei Namen, Dialekt und Hintergrundgeräuschen. Wichtige Inhalte bitte gegenhören.</p>
   </div>
@@ -193,7 +207,13 @@ textarea#text{min-height:180px}
   <ul>
     <li>Setting the language is more accurate and faster than “Detect automatically”. It starts with the language of the app.</li>
     <li>The result can be corrected in the text field and then copied, saved or shared.</li>
-    <li>Keep the page open while converting (the screen stays on where the browser allows it).</li>
+  </ul>
+  <h3>In the background</h3>
+  <ul>
+    <li><strong>Mini window:</strong> the button appears once the conversion is running. It puts the progress in a small window (picture in picture) on top of other apps, so that the conversion usually keeps running. Tap it before you switch to another app.</li>
+    <li><strong>Without the mini window</strong> or with the screen locked, the phone may suspend the app. Finished parts are kept: when you come back, it continues by itself. If the phone closes the app completely, the conversion starts over.</li>
+    <li><strong>Notification:</strong> it tells you when the text is ready or the conversion is waiting. It does not keep the app running. On Android this mostly works only in the installed app.</li>
+    <li>While the app is in front, the screen stays on where the browser allows it.</li>
   </ul>
   <p class="note">Speech recognition makes mistakes – especially with names, dialect and background noise. Please listen again to important content.</p>
   </div>
@@ -234,7 +254,7 @@ textarea#text{min-height:180px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 57c7a35a0c29</p>
+  <p class="footer-version">Version 978acf14c524</p>
   <!-- footer:end -->
 </footer>
 
@@ -254,6 +274,11 @@ Tools.i18n({
     gpu: 'Grafikkarte', cpu: 'Prozessor', transcribing: 'Transkribiere mit {dev} … {t}', preparing: 'Modell wird vorbereitet …',
     resultMeta: '{model} · {dev} · {s} s für {d} min Audio', done: 'Fertig.', doneEmpty: 'Fertig – es wurde keine Sprache erkannt.',
     loadFail: 'Das Modell konnte nicht geladen werden. Für den ersten Download ist eine Internetverbindung nötig. ({m})', runFail: 'Fehler bei der Transkription: {m}',
+    gpuFail: 'Die Grafikkarte hat die Umwandlung abgebrochen. Nochmal versuchen oder bei „Rechnen mit“ den Prozessor wählen.',
+    waiting: 'Im Hintergrund angehalten – geht weiter, sobald die App wieder vorne ist.', percent: '{s} · {p} %',
+    pipFail: 'Das Mini-Fenster ließ sich nicht öffnen.', pipRun: 'Transkribiere …', pipLoad: 'Modell wird geladen …', pipWait: 'Angehalten', pipDone: 'Fertig', pipErr: 'Fehler',
+    nDone: 'Der Text ist fertig.', nEmpty: 'Fertig – es wurde keine Sprache erkannt.', nWait: 'Angehalten – zum Weitermachen die App öffnen.', nFail: 'Die Umwandlung hat nicht geklappt.',
+    notifyDenied: 'Benachrichtigungen sind für diese Seite blockiert – in den Browser-Einstellungen erlauben.',
     running: 'Läuft …', starting: 'Starte …', noText: 'Noch kein Text', textCopied: 'Text kopiert',
     fileName: 'transkript', fromHistory: 'Aus dem Verlauf: {f}', delEntry: 'Eintrag löschen', noTranscripts: 'Noch keine Transkripte.', confirmClear: 'Verlauf löschen?',
     sharedTaken: 'Geteilte Datei übernommen', usage: ' · Speicher der Seite insgesamt: {u}', modelFiles: '{n} Modelldateien gespeichert', noModel: 'Noch kein Modell heruntergeladen',
@@ -275,6 +300,11 @@ Tools.i18n({
     gpu: 'graphics card', cpu: 'processor', transcribing: 'Transcribing with {dev} … {t}', preparing: 'Preparing model …',
     resultMeta: '{model} · {dev} · {s} s for {d} min of audio', done: 'Done.', doneEmpty: 'Done – no speech was recognised.',
     loadFail: 'The model could not be loaded. The first download needs an internet connection. ({m})', runFail: 'Transcription error: {m}',
+    gpuFail: 'The graphics card stopped the conversion. Try again or choose the processor under “Compute with”.',
+    waiting: 'Suspended in the background – continues once the app is in front again.', percent: '{s} · {p} %',
+    pip: 'Mini window', pipFail: 'The mini window could not be opened.', pipRun: 'Transcribing …', pipLoad: 'Loading model …', pipWait: 'Suspended', pipDone: 'Done', pipErr: 'Error',
+    notify: 'Notify me when the text is ready', nDone: 'The text is ready.', nEmpty: 'Done – no speech was recognised.', nWait: 'Suspended – open the app to continue.', nFail: 'The conversion did not work.',
+    notifyDenied: 'Notifications are blocked for this site – allow them in the browser settings.',
     running: 'Running …', starting: 'Starting …', noText: 'No text yet', textCopied: 'Text copied',
     fileName: 'transcript', fromHistory: 'From the history: {f}', delEntry: 'Delete entry', noTranscripts: 'No transcripts yet.', confirmClear: 'Clear history?',
     sharedTaken: 'Shared file taken over', usage: ' · storage used by the page in total: {u}', modelFiles: '{n} model files stored', noModel: 'No model downloaded yet',
@@ -301,7 +331,7 @@ let worker = null, runId = 0, busy = false, timer = null;
 
 /* ---------- Settings ---------- */
 // Recognition language: until the user chooses one, it follows the language of the app
-const settings = Object.assign({ model: 'onnx-community/whisper-base', language: Tools.lang() === 'en' ? 'english' : 'german', device: 'auto' }, load(LS_SET, {}));
+const settings = Object.assign({ model: 'onnx-community/whisper-base', language: Tools.lang() === 'en' ? 'english' : 'german', device: 'auto', notify: false }, load(LS_SET, {}));
 if ([...$('model').options].some(o => o.value === settings.model)) $('model').value = settings.model;
 if ([...$('language').options].some(o => o.value === settings.language)) $('language').value = settings.language;
 if ([...$('device').options].some(o => o.value === settings.device)) $('device').value = settings.device;
@@ -389,7 +419,7 @@ function getWorker() {
   worker = new Worker('worker.js', { type: 'module' });
   worker.onmessage = ({ data }) => { if (data.id === runId) handle(data); };
   Tools.diag.log('worker started');
-  worker.onerror = e => { Tools.diag.log('worker error', { error: e.message || '?' }); finish(); status(t('noStart') + (e.message ? ': ' + e.message : '.'), 'err'); worker = null; };
+  worker.onerror = e => { Tools.diag.log('worker error', { error: e.message || '?' }); finish(); status(t('noStart') + (e.message ? ': ' + e.message : '.'), 'err'); worker = null; drawPip('pipErr'); notify('nFail'); };
   return worker;
 }
 
@@ -402,56 +432,208 @@ function handle(m) {
     // Small totals = only config files so far; show numbers once the model files are counted
     status(t('loadingModel') + (m.total > 5e6 ? t('ofTotal', { a: mb(m.loaded), b: mb(m.total) }) : '') + t('firstTime'));
   } else if (m.type === 'status' && m.status === 'transcribing') {
-    $('progress').removeAttribute('value'); // indeterminate
-    $('progressBox').hidden = false;
-    const started = Date.now(), dev = t(m.device === 'webgpu' ? 'gpu' : 'cpu');
     Tools.diag.log('transcribing', { device: m.device });
+    job.device = m.device;
     clearInterval(timer);
-    const tick = () => status(t('transcribing', { dev, t: mmss((Date.now() - started) / 1000) }));
     tick(); timer = setInterval(tick, 1000);
   } else if (m.type === 'status' && m.status === 'loading') {
     Tools.diag.log('model loading');
+    clearInterval(timer);
     $('progressBox').hidden = false;
     status(t('preparing'));
+    drawPip('pipLoad');
+  } else if (m.type === 'piece') {
+    job.next = m.next;
+    job.seconds += m.seconds;
+    job.retries = 0;
+    if (m.text) job.texts.push(m.text);
+    job.chunks.push(...m.chunks);
+    Tools.diag.log('piece done', { percent: percent(), seconds: Math.round(m.seconds) });
+    showResult(job.texts.join(' '), job.chunks);
+    $('resultMeta').textContent = '';
+    tick();
   } else if (m.type === 'result') {
-    Tools.diag.log('transcript done', { device: m.device, seconds: Math.round(m.seconds), chars: (m.text || '').length, chunks: (m.chunks || []).length });
+    const text = job.texts.join(' ');
+    Tools.diag.log('transcript done', { device: m.device, seconds: Math.round(job.seconds), chars: text.length, chunks: job.chunks.length });
+    showResult(text, job.chunks);
+    $('resultMeta').textContent = t('resultMeta', { model: job.label, dev: devName(m.device), s: fmt(job.seconds, 0), d: mmss(audio.duration) });
+    if (text) addHist({ t: Date.now(), file: audio.name, duration: audio.duration, model: job.model, text, chunks: job.chunks });
     finish();
-    showResult(m.text, m.chunks);
-    $('resultMeta').textContent = t('resultMeta', { model: modelLabel(), dev: t(m.device === 'webgpu' ? 'gpu' : 'cpu'), s: fmt(m.seconds, 0), d: mmss(audio.duration) });
-    status(t(m.text ? 'done' : 'doneEmpty'), m.text ? 'ok' : 'warn');
-    if (m.text) addHist({ t: Date.now(), file: audio.name, duration: audio.duration, model: $('model').value, text: m.text, chunks: m.chunks });
+    status(t(text ? 'done' : 'doneEmpty'), text ? 'ok' : 'warn');
+    drawPip('pipDone');
+    notify(text ? 'nDone' : 'nEmpty');
     updateModelInfo();
   } else if (m.type === 'error') {
-    Tools.diag.log('transcribe failed', { stage: m.stage, error: String(m.message || '').slice(0, 160), online: navigator.onLine });
+    Tools.diag.log('transcribe failed', { stage: m.stage, device: m.device, error: String(m.message || '').slice(0, 400), online: navigator.onLine, hidden: document.hidden, left: job.left });
+    const gpu = m.stage === 'transcribe' && m.device === 'webgpu';
+    if (gpu && (job.left || job.retries < MAX_RETRIES)) return interrupted();
+    if (gpu) dropWorker();   // its graphics device is gone, the next run needs a new one
     finish();
-    status(m.stage === 'load'
-      ? t('loadFail', { m: m.message })
-      : t('runFail', { m: m.message }), 'err');
+    status(m.stage === 'load' ? t('loadFail', { m: m.message }) : gpu ? t('gpuFail') : t('runFail', { m: m.message }), 'err');
+    drawPip('pipErr');
+    notify('nFail');
   }
 }
 
+/* The run in progress. Android takes the graphics card away from apps in the background; the model in the worker is
+   then useless. Finished pieces stay here, a new worker goes on after them – at once, or when the app is back in front.
+   Leaving the app explains the loss, so only losses without it count towards MAX_RETRIES (per piece). */
+const MAX_RETRIES = 2;
+let job = null;          // { model, label, language, gpu, next, texts, chunks, seconds, started, device, left, retries, waiting }
+const devName = d => t(d === 'webgpu' ? 'gpu' : 'cpu');
+const percent = () => Math.round(job.next / audio.samples.length * 100);
+function tick() {
+  const s = t('transcribing', { dev: devName(job.device), t: mmss((Date.now() - job.started) / 1000) });
+  $('progressBox').hidden = false;
+  if (job.next) $('progress').value = percent();
+  else $('progress').removeAttribute('value'); // indeterminate until the first piece is done
+  status(job.next ? t('percent', { s, p: percent() }) : s);
+  drawPip('pipRun');
+}
+function dropWorker() { if (worker) { worker.terminate(); worker = null; } }
+function startWorker() {
+  job.left = false;
+  job.waiting = false;
+  runId++;
+  // Copy: the worker gets its own buffer, the page keeps the audio for another run
+  const samples = audio.samples.slice();
+  getWorker().postMessage({ type: 'transcribe', id: runId, audio: samples, from: job.next, model: job.model, language: job.language, allowGPU: job.gpu }, [samples.buffer]);
+}
+function interrupted() {
+  dropWorker();
+  clearInterval(timer);
+  if (!job.left) job.retries++;
+  if (document.hidden && !inPip()) {
+    job.waiting = true;
+    Tools.diag.log('waiting for the app to come back', { percent: percent() });
+    status(t('waiting'), 'warn');
+    drawPip('pipWait');
+    notify('nWait');
+    return;
+  }
+  Tools.diag.log('continue', { percent: percent(), retries: job.retries });
+  startWorker();
+}
+document.addEventListener('visibilitychange', () => {
+  if (!busy) return;
+  Tools.diag.log(document.hidden ? 'background' : 'foreground', { pip: inPip() });
+  if (document.hidden) job.left = true;
+  else if (job.waiting) { Tools.diag.log('continue', { percent: percent() }); startWorker(); }
+});
+
 function finish() {
   busy = false;
+  job = null;
   clearInterval(timer);
+  $('text').readOnly = false;
   $('progressBox').hidden = true;
   $('btnRun').disabled = !audio;
   $('btnRunLabel').textContent = t('run');
+  renderPip();
   Tools.wakeLock.release('work');
 }
 
 $('btnRun').addEventListener('click', async () => {
   if (!audio || busy) return;
   busy = true;
+  const model = $('model').value;
+  job = { model, label: modelLabel(), language: $('language').value, gpu: useGPU(model), next: 0, texts: [], chunks: [], seconds: 0, started: Date.now(), device: null, left: false, retries: 0, waiting: false };
   $('btnRun').disabled = true;
   $('btnRunLabel').textContent = t('running');
+  $('text').readOnly = true;   // finished pieces appear there, corrections come after the last one
   status(t('starting'));
+  preparePip();
+  renderPip();
   await Tools.wakeLock.hold('work');
-  runId++;
-  Tools.diag.log('transcribe start', { model: $('model').value, language: $('language').value, gpu: useGPU($('model').value), seconds: Math.round(audio.duration) });
-  // Copy: the worker gets its own buffer, the page keeps the audio for another run
-  const samples = audio.samples.slice();
-  getWorker().postMessage({ type: 'transcribe', id: runId, audio: samples, model: $('model').value, language: $('language').value, allowGPU: useGPU($('model').value) }, [samples.buffer]);
+  Tools.diag.log('transcribe start', { model, language: job.language, gpu: job.gpu, seconds: Math.round(audio.duration) });
+  startWorker();
 });
+
+/* ---------- Mini window (picture in picture) ----------
+   As in the app "timer": a canvas shows the progress, its stream feeds a silent video, and the video goes into the
+   browser's picture-in-picture window. With it the app counts as visible on Android and keeps running. */
+const video = $('pipVideo'), canvas = document.createElement('canvas');
+canvas.width = 480; canvas.height = 270;
+const ctx = canvas.getContext('2d');
+const pipStd = () => !!(document.pictureInPictureEnabled && 'requestPictureInPicture' in video);
+const pipWebkit = () => typeof video.webkitSetPresentationMode === 'function' && typeof video.webkitSupportsPresentationMode === 'function' && video.webkitSupportsPresentationMode('picture-in-picture');
+const canPip = !!ctx && 'captureStream' in canvas && (pipStd() || pipWebkit());
+function inPip() { return document.pictureInPictureElement === video || video.webkitPresentationMode === 'picture-in-picture'; }
+let pipKey = 'pipLoad', pipPct = 0;
+function drawPip(key = pipKey) {
+  pipKey = key;
+  if (!canPip) return;
+  // After the end the job is gone: full bar when done, the last state after an error
+  if (key === 'pipDone') pipPct = 100; else if (job) pipPct = percent();
+  const W = canvas.width, H = canvas.height;
+  ctx.fillStyle = '#18181b'; ctx.fillRect(0, 0, W, H);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#d4d4d8'; ctx.font = '600 34px system-ui, sans-serif';
+  ctx.fillText(t(key), W / 2, 56, W - 32);
+  ctx.fillStyle = '#ffffff'; ctx.font = '800 96px system-ui, sans-serif';
+  // Until the first piece is done there is no percentage: the running time shows that it is working
+  ctx.fillText(job && !job.next ? mmss((Date.now() - job.started) / 1000) : pipPct + ' %', W / 2, H / 2 + 10, W - 32);
+  ctx.fillStyle = '#3f3f46'; ctx.fillRect(24, H - 44, W - 48, 14);
+  ctx.fillStyle = '#5eead4'; ctx.fillRect(24, H - 44, (W - 48) * pipPct / 100, 14);
+}
+const playPip = () => video.play().catch(e => Tools.diag.log('video play failed', { error: e && e.name }));
+function preparePip() {
+  if (!canPip) return;
+  if (!video.srcObject) {
+    try { video.srcObject = canvas.captureStream(); } catch (e) { Tools.diag.log('capture failed', { error: e && e.name }); return; }
+  }
+  drawPip('pipLoad');
+  if (video.paused) playPip();
+}
+function renderPip() {
+  $('btnPip').hidden = !(canPip && (busy || inPip()));
+  $('btnPip').setAttribute('aria-pressed', String(inPip()));
+  if (!busy && !inPip()) video.pause();
+}
+async function togglePip() {
+  try {
+    if (inPip()) {
+      if (document.pictureInPictureElement) await document.exitPictureInPicture(); else video.webkitSetPresentationMode('inline');
+    } else if (pipStd()) await video.requestPictureInPicture();
+    else video.webkitSetPresentationMode('picture-in-picture');
+  } catch (e) { Tools.diag.log('pip failed', { error: e && e.name }); Tools.failed(t('pipFail')); }
+}
+if (canPip) {
+  $('btnPip').addEventListener('click', togglePip);
+  for (const ev of ['enterpictureinpicture', 'leavepictureinpicture', 'webkitpresentationmodechanged'])
+    video.addEventListener(ev, () => { Tools.diag.log(inPip() ? 'pip on' : 'pip off'); renderPip(); });
+  // Browsers pause silent videos in the background; back in front the window must be ready again
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && busy && video.paused) playPip(); });
+}
+
+/* ---------- Notification (never with the text itself: it would show on the lock screen) ---------- */
+const hasNotif = 'Notification' in window;
+function renderNotify() {
+  const denied = hasNotif && Notification.permission === 'denied';
+  $('notifyRow').hidden = !hasNotif;
+  $('notify').checked = hasNotif && settings.notify && Notification.permission === 'granted';
+  $('notify').disabled = denied;
+  $('notifyHint').hidden = !denied;
+  $('notifyHint').textContent = denied ? t('notifyDenied') : '';
+}
+$('notify').addEventListener('change', async () => {
+  settings.notify = $('notify').checked;
+  if (settings.notify && Notification.permission === 'default') {
+    try { await Notification.requestPermission(); } catch (e) { Tools.diag.log('notification permission failed', { error: e && e.name }); }
+  }
+  settings.notify = settings.notify && Notification.permission === 'granted';
+  save(LS_SET, settings);
+  Tools.diag.log('notifications', { on: settings.notify, permission: Notification.permission });
+  renderNotify();
+});
+async function notify(key) {
+  if (!settings.notify || !hasNotif || Notification.permission !== 'granted' || !(document.hidden || inPip())) return;
+  try {
+    const reg = navigator.serviceWorker && await navigator.serviceWorker.getRegistration();
+    if (reg) { await reg.showNotification(t('title'), { body: t(key), tag: 'transcript', renotify: true, icon: 'icon-192.png' }); Tools.diag.log('notified', { key }); }
+  } catch (e) { Tools.diag.log('notify failed', { error: e && e.name }); }
+}
+renderNotify();
 
 const modelLabel = () => $('model').selectedOptions[0].textContent.split(' (')[0];
 
@@ -551,7 +733,8 @@ takeSharedFile().then(f => { if (f) { Tools.diag.log('shared file taken'); toast
 Tools.diag.info(async () => {
   let modelFiles = 0;
   try { if (await caches.has(MODEL_CACHE)) modelFiles = (await (await caches.open(MODEL_CACHE)).keys()).length; } catch (_) {}
-  return { settings: { model: settings.model, language: settings.language, device: settings.device }, webgpu: hasGPU, busy, worker: !!worker,
+  return { settings: { model: settings.model, language: settings.language, device: settings.device, notify: settings.notify }, webgpu: hasGPU, busy, waiting: !!(job && job.waiting), worker: !!worker,
+    pip: { supported: canPip, open: inPip() }, notifications: hasNotif ? Notification.permission : 'unsupported',
     audio: audio ? { seconds: Math.round(audio.duration), decoder: audio.decoder } : null, modelFiles, history: hist.length };
 });
 
@@ -578,12 +761,12 @@ $('btnDeleteModels').addEventListener('click', async () => {
    Read only: transcripts are untrusted content. Starting a transcription stays with the user (large download). */
 Tools.mcp.register({
   name: 'get_transcript', title: 'Current transcript', label: 'mcp.transcript', readOnly: true, untrusted: true,
-  description: 'Returns the transcript currently shown in the app (including corrections the user typed), e.g. of a voice message, to summarise it or answer questions about it.',
+  description: 'Returns the transcript currently shown in the app (including corrections the user typed), e.g. of a voice message, to summarise it or answer questions about it. complete is false while the transcription is still running (text so far).',
   inputSchema: { type: 'object', properties: {}, additionalProperties: false },
   execute: () => {
     const text = $('text').value.trim();
     if (!text) throw new Error('No transcript yet – the user has to choose an audio file and press "Transkribieren" in the app.');
-    return { text, file_name: audio ? audio.name : null };
+    return { text, file_name: audio ? audio.name : null, complete: !busy };
   },
 });
 Tools.mcp.register({
@@ -598,7 +781,7 @@ Tools.mcp.register({
   }),
 });
 // Language switched: model labels, run button, history and model info are generated
-Tools.onLang(() => { labelModels(false); $('btnRunLabel').textContent = t(busy ? 'running' : 'run'); renderHist(); if ($('modelBox').open) updateModelInfo(); });
+Tools.onLang(() => { labelModels(false); $('btnRunLabel').textContent = t(busy ? 'running' : 'run'); renderHist(); renderNotify(); drawPip(); if ($('modelBox').open) updateModelInfo(); });
 })();
 </script>
 </body>
