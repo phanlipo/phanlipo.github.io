@@ -2616,6 +2616,8 @@ test.describe('proverbs tools', () => {
     expect(r.result.proverbs).toEqual([{ id: 'reden-ist-silber', text: 'Reden ist Silber, Schweigen ist Gold.', literal: 'Talking is silver, silence is gold.',
       meaning: expect.stringContaining('keeping quiet'), topics: ['reden'], favorite: false }]);
     expect((await call(page, 'proverbs_list_proverbs', { topic: 'fav' })).ok).toBe(false);
+    r = await call(page, 'proverbs_list_proverbs', { topic: 'zitat', query: 'hamlet nichtsein' });
+    expect(r.result.proverbs).toMatchObject([{ id: 'sein-nichtsein', author: 'William Shakespeare, “Hamlet”' }]);
     r = await call(page, 'proverbs_open_proverb', { id: 'grube-graebt' });
     expect(r.result).toMatchObject({ origin: 'Bible, Proverbs 26:27.', english_counterpart: 'Hoist with his own petard.' });
     await expect(page.locator('#iText')).toHaveText('Wer andern eine Grube gräbt, fällt selbst hinein.');
