@@ -129,6 +129,59 @@ test.describe('engine', () => {
     g = roll('pumpkin'); E.move(g, -1); run(g, 1.3); expect(g.over).toBe(null);
   });
 
+  test('cheese: runs obstacles over for 10 points each, also a deck front does not stop it; then small again', () => {
+    const g = path({ type: 'cheese', z: 2, lane: 0, y: 0.5 }, { type: 'pot', z: 11, lane: 0 }, { type: 'ivy', z: 20, lane: 0 }, { type: 'deck', z: 30, len: 10, ramp: 0, lane: 0 });
+    expect(run(g, 3).filter(e => e !== 'land')).toEqual(['cheese', 'smash', 'smash']);
+    expect([g.y, g.over]).toEqual([1.3, null]);
+    expect(E.score(g) - E.metres(g)).toBe(20);
+    run(g, 5);                                   // the 6 s and the moment of grace are over
+    g.items = [{ type: 'pot', z: g.d + 5, lane: 0 }];
+    run(g, 1);
+    expect(g.over).toBe('pot');
+  });
+
+  test('grasshopper: a second jump in the air clears a pumpkin and a pot, a third is not possible', () => {
+    for (const thing of [{ type: 'pumpkin', meet: 11, from: 6, z: 17, lane: 0 }, { type: 'pot', z: 11, lane: 0 }]) {
+      const g = path(thing);
+      g.hopper = 12;
+      run(g, 0.4); E.jump(g); run(g, 0.3);
+      expect(E.jump(g)).toBe(true);
+      expect(E.jump(g)).toBe(false);
+      run(g, 0.31);
+      expect(g.y).toBeCloseTo(3, 1);             // twice 1.5 m
+      run(g, 0.7);
+      expect([g.y, g.over]).toEqual([0, null]);
+    }
+  });
+
+  test('blossom: obstacles up to 45 m ahead become berries, decks and everything further stay', () => {
+    const g = path({ type: 'bloom', z: 2, lane: 0, y: 0.5 }, { type: 'pot', z: 11, lane: 0, row: 1 }, { type: 'mower', meet: 20, from: 6, z: 26, lane: 1, row: 2 },
+      { type: 'deck', z: 30, len: 5, ramp: 3, lane: 1, row: 3 }, { type: 'pot', z: 60, lane: 0, row: 4 });
+    expect(run(g, 1.3)).toEqual(['bloom', 'berry']);
+    expect(g.items.map(o => o.type)).toEqual(['berry', 'deck', 'pot']);
+  });
+
+  test('every 1000 points: three different finds side by side, only one can be taken, also in the air', () => {
+    for (const lane of [-1, 0, 1]) {
+      const g = E.createGame({ rng: lcg(3 + lane) });
+      g.items = []; g.berries = 199;             // 995 points
+      g.nextRow = 85.5;                          // rows are built 80 m ahead: due at 5.5 m = 1000 points
+      expect(run(g, 0.2)).toEqual([]);
+      expect(g.items.some(o => o.choice)).toBe(false);
+      run(g, 0.4);
+      const three = g.items.filter(o => o.choice);
+      expect(three.map(o => o.lane)).toEqual([-1, 0, 1]);
+      expect(new Set(three.map(o => o.type)).size).toBe(3);
+      expect(g.nextChoice).toBe(2000);
+      g.items = three; g.nextRow = 1e9;
+      if (lane) E.move(g, lane);
+      g.d = three[0].z - 10;
+      const ev = run(g, 0.7); E.jump(g); ev.push(...run(g, 0.4));
+      expect(ev.slice(0, 2)).toEqual(['choice', three[lane + 1].type]);
+      expect(g.items.some(o => o.choice)).toBe(false);
+    }
+  });
+
   test('1 point per metre, 5 per berry; berries in other lanes stay', () => {
     const g = path({ type: 'berry', z: 5, lane: 0, y: 0.5 }, { type: 'berry', z: 6, lane: 1, y: 0.5 });
     run(g, 1);                                   // 11 m, a little more as it gets faster

@@ -14,6 +14,7 @@
       overSay: 'Spiel vorbei: {s} Punkte.', bumpSay: 'Das Kleeblatt hat dich geschützt.',
       got_clover: 'Kleeblatt: schützt einmal', got_puff: 'Pusteblume: flieg den Beeren nach', got_magnet: 'Magnet: zieht Beeren an',
       got_honey: 'Honig: Beeren zählen doppelt', got_snail: 'Schnecke: alles langsamer',
+      choice: 'Such dir eins aus!', got_cheese: 'Käse: renn alles um!', got_hopper: 'Grashüpfer: spring in der Luft nochmal', got_bloom: 'Zauberblüte: Hindernisse werden Beeren',
       clearQ: 'Alle Bestwerte löschen?', cleared: 'Bestwerte gelöscht', newQ: 'Laufendes Spiel abbrechen und neu beginnen?',
       'mcp.set': 'Schwierigkeit eingestellt', 'mcp.new': 'Neues Spiel'
     },
@@ -21,7 +22,7 @@
       title: 'Garden Dash', pause: 'Pause', newGame: 'New game', fieldL: 'Garden path',
       cvLabel: 'Garden path with the mouse – swipe or use the arrow keys to dodge, jump and duck',
       levelL: 'Difficulty', scoreLabel: 'Points', bestLabel: 'Best score', cloverL: 'Clover protects you', floatL: 'Dandelion', magnetL: 'Berry magnet',
-      honeyL: 'Honey pot: berries count double', snailL: 'Snail: slower',
+      honeyL: 'Honey pot: berries count double', snailL: 'Snail: slower', cheeseL: 'Cheese: run everything over', hopperL: 'Grasshopper: double jump',
       calm: 'Calm', normal: 'Medium', wild: 'Wild', play: 'Play',
       settingsH: 'Settings', sound: 'Sounds', fsOpt: 'Full screen while playing (no status and navigation bar)',
       vibrate: 'Vibrate when collecting and bumping', clearBest: 'Delete best scores',
@@ -35,6 +36,7 @@
       overSay: 'Game over: {s} points.', bumpSay: 'The clover protected you.',
       got_clover: 'Clover: protects you once', got_puff: 'Dandelion: fly after the berries', got_magnet: 'Magnet: pulls in berries',
       got_honey: 'Honey: berries count double', got_snail: 'Snail: everything slower',
+      choice: 'Pick one!', got_cheese: 'Cheese: run everything over!', got_hopper: 'Grasshopper: jump again in the air', got_bloom: 'Blossom: obstacles turn into berries',
       clearQ: 'Delete all best scores?', cleared: 'Best scores deleted', newQ: 'Abandon the running game and start again?',
       'mcp.set': 'difficulty set', 'mcp.new': 'new game'
     }
@@ -59,7 +61,7 @@
 
   function newGame() {
     game = E.createGame({ level: settings.level });
-    newRecord = false; sparks = []; hold = 0; hint = 4; note = 'tapHint'; lift = 0;
+    newRecord = false; sparks = []; hold = 0; hint = 4; note = 'tapHint'; lift = 0; grow = 0;
     setPhase('play');
     Tools.diag.log('new game', { level: game.level });
   }
@@ -90,7 +92,8 @@
     text('hudScore', show ? pts(s) : '');
     text('hudBest', show && b ? t('bestShort', { s: pts(Math.max(b, s)) }) : '');
     $('pwClover').hidden = !show || !game.clover;
-    for (const [id, left, all] of [['pwFloat', game.float, E.FLOAT_T], ['pwMagnet', game.magnet, E.MAGNET_T], ['pwHoney', game.honey, E.HONEY_T], ['pwSnail', game.snail, E.SNAIL_T]]) {
+    for (const [id, left, all] of [['pwFloat', game.float, E.FLOAT_T], ['pwMagnet', game.magnet, E.MAGNET_T], ['pwHoney', game.honey, E.HONEY_T], ['pwSnail', game.snail, E.SNAIL_T],
+      ['pwCheese', game.cheese, E.CHEESE_T], ['pwHopper', game.hopper, E.HOPPER_T]]) {
       $(id).hidden = !show || left <= 0;
       $(id).lastElementChild.style.width = Math.round(left / all * 100) + '%';
     }
@@ -155,7 +158,7 @@
     if (phase !== 'play' || hold > 0) return;
     unlockAudio();
     if (what === 'left' || what === 'right') { if (E.move(game, what === 'left' ? -1 : 1)) beep(330, 0.04, 0.03); }
-    else if (what === 'jump') { if (E.jump(game)) { beep(392, 0.07, 0.05); beep(587, 0.08, 0.04, 0.05); } }
+    else if (what === 'jump') { if (E.jump(game)) { const up = game.twice ? 1.5 : 1; beep(392 * up, 0.07, 0.05); beep(587 * up, 0.08, 0.04, 0.05); if (game.twice) burst('#7cc44a', 6); } }
     else if (E.duck(game)) beep(220, 0.08, 0.05);
     if (note === 'tapHint' && hint > 1.2) hint = 1.2;
   }
@@ -200,7 +203,7 @@
 
   /* ---------- Loop ---------- */
   let raf = 0, last = 0, clock = 0, sparks = [], hold = 0;   // hold: seconds until the mouse runs on after a pause
-  let hint = 0, note = 'tapHint', lift = 0;            // text over the picture and its seconds; camera height gained in flight
+  let hint = 0, note = 'tapHint', lift = 0, grow = 0;  // text over the picture and its seconds; camera height gained in flight; cheese size 0–1
   function startLoop() { if (!raf) raf = requestAnimationFrame(frame); }
   function stopLoop() { if (raf) cancelAnimationFrame(raf); raf = 0; }
   function frame(now) {
@@ -212,9 +215,11 @@
     else {
       clock += dt; hint = Math.max(0, hint - dt);
       lift += ((game.float > 0 ? 2.4 : game.floor * 0.8) - lift) * Math.min(1, dt * 4);
+      grow += ((game.cheese > 0 ? 1 : 0) - grow) * Math.min(1, dt * 8);
       for (const s of sparks) { s.life -= dt; s.x += s.vx * dt; s.y += s.vy * dt; }
       sparks = sparks.filter(s => s.life > 0);
       for (const ev of E.step(game, dt)) {
+        if (ev === 'choice') { note = 'choice'; hint = 2.5; say(t(note)); beep(659, 0.1, 0.05); beep(880, 0.14, 0.05, 0.1); }
         if (GOT.includes(ev)) { note = 'got_' + ev; hint = 2; say(t(note)); }
         if (ev === 'berry') { const k = game.berries % 5; beep(660 + k * 70, 0.06, 0.05); burst('#c8325a', 4); }
         else if (ev === 'clover') { beep(523, 0.08, 0.07); beep(784, 0.14, 0.07, 0.08); buzz(30); burst('#4fae3a', 8); }
@@ -222,6 +227,10 @@
         else if (ev === 'magnet') { beep(330, 0.1, 0.07); beep(494, 0.16, 0.07, 0.09); buzz(30); burst('#d8433b', 8); }
         else if (ev === 'honey') { beep(587, 0.08, 0.07); beep(880, 0.14, 0.06, 0.08); buzz(30); burst('#f0a92a', 8); }
         else if (ev === 'snail') { beep(494, 0.12, 0.07); beep(330, 0.2, 0.07, 0.12); buzz(30); burst('#b98a5a', 8); }
+        else if (ev === 'cheese') { [392, 494, 587].forEach((f, i) => beep(f, 0.12, 0.08, i * 0.07)); buzz([40, 40, 40]); burst('#f6c945', 10); }
+        else if (ev === 'hopper') { beep(784, 0.06, 0.06); beep(1175, 0.08, 0.06, 0.08); buzz(30); burst('#7cc44a', 8); }
+        else if (ev === 'bloom') { [659, 784, 988, 1319].forEach((f, i) => beep(f, 0.12, 0.05, i * 0.07)); buzz(30); burst('#e88bd0', 12); }
+        else if (ev === 'smash') { beep(165, 0.1, 0.12); beep(110, 0.12, 0.1, 0.04); buzz(40); burst('#c5562b', 10); }
         else if (ev === 'bump') { beep(247, 0.1, 0.1); beep(370, 0.14, 0.08, 0.1); buzz([60, 40, 60]); burst('#4fae3a', 10); say(t('bumpSay')); }
         else if (ev === 'over') { gameOver(); return; }
       }
@@ -229,7 +238,7 @@
     renderHud(); draw();
     raf = requestAnimationFrame(frame);
   }
-  const GOT = ['clover', 'puff', 'magnet', 'honey', 'snail'];
+  const GOT = ['clover', 'puff', 'magnet', 'honey', 'snail', 'cheese', 'hopper', 'bloom'];
   // Sparks live in lane/height units beside the mouse
   function burst(color, n) {
     if (calm.matches) return;
@@ -360,6 +369,23 @@
       oval(-0.05, -0.02, 0.22, 0.22, '#b5673a'); oval(-0.05, 0, 0.13, 0.13, '#e0a070'); oval(-0.05, 0.02, 0.06, 0.06, '#b5673a');
       ctx.strokeStyle = '#8a6a3a'; ctx.lineWidth = 0.03; ctx.beginPath(); ctx.moveTo(0.23, -0.1); ctx.lineTo(0.19, -0.25); ctx.moveTo(0.28, -0.1); ctx.lineTo(0.33, -0.24); ctx.stroke();
     },
+    cheese() {
+      oval(0, 0, 0.44, 0.44, 'rgba(255,255,255,.75)');
+      poly('#ffdf7a', -0.3, -0.02, 0.2, -0.26, 0.3, -0.02); poly('#f0b52e', -0.3, -0.02, 0.3, -0.02, 0.3, 0.24, -0.3, 0.24);
+      oval(-0.14, 0.12, 0.06, 0.06, '#c98a14'); oval(0.12, 0.08, 0.075, 0.07, '#c98a14'); oval(0.1, -0.12, 0.05, 0.03, '#d9a02a');
+    },
+    hopper() {
+      oval(0, 0, 0.44, 0.44, 'rgba(255,255,255,.75)');
+      ctx.strokeStyle = '#3f7d22'; ctx.lineWidth = 0.05; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.beginPath(); ctx.moveTo(-0.02, 0.08); ctx.lineTo(-0.2, -0.24); ctx.lineTo(-0.3, 0.24); ctx.moveTo(0.1, 0.1); ctx.lineTo(0.12, 0.24);
+      ctx.moveTo(0.24, -0.06); ctx.quadraticCurveTo(0.26, -0.24, 0.12, -0.3); ctx.stroke();
+      oval(-0.03, 0.06, 0.27, 0.09, '#6fb83c', -0.15); oval(0.23, 0, 0.1, 0.11, '#7cc44a'); oval(0.26, -0.02, 0.03, 0.03, '#1c2a10');
+    },
+    bloom() {
+      oval(0, 0, 0.44, 0.44, 'rgba(255,255,255,.75)');
+      for (let i = 0; i < 6; i++) oval(Math.cos(i * 1.047) * 0.2, Math.sin(i * 1.047) * 0.2, 0.13, 0.13, i % 2 ? '#e88bd0' : '#b06be0');
+      oval(0, 0, 0.12, 0.12, '#ffe45c');
+    },
     // Beside the path: seen from a mouse, the flowers are as tall as trees
     side0() { for (let i = -2; i < 3; i++) poly(i % 2 ? '#4d9438' : '#3d7f2e', i * 0.22 - 0.1, 0, i * 0.22 + 0.1, 0, i * 0.4, -1.5 - (i & 1) * 0.6); },
     side1() { poly('#3d7f2e', -0.06, 0, 0.06, 0, 0.04, -2.8, -0.04, -2.8); oval(0.3, -1.2, 0.34, 0.12, '#4d9438', -0.5); for (let i = 0; i < 6; i++) oval(Math.cos(i * 1.047) * 0.36, -2.8 + Math.sin(i * 1.047) * 0.36, 0.25, 0.25, '#f4f0ff'); oval(0, -2.8, 0.24, 0.24, '#f4c430'); },
@@ -446,12 +472,14 @@
     if (game.safe > 0 && game.float <= 0 && Math.sin(clock * 30) > 0.2) ctx.globalAlpha = 0.45;      // cannot be hit just now
     place(game.x, game.y + (air ? 0 : Math.abs(run) * 0.05), 0, () => {
       ctx.rotate((game.lane - game.x) * 0.22);
+      ctx.scale(1 + grow * 0.35, 1 + grow * 0.35);
       if (down) ctx.scale(1.2, 0.58);
       if (game.float > 0) {                                                                          // riding on the dandelion, so the way ahead stays free
         ctx.save(); ctx.translate(0, 0.3); ctx.scale(1.6, 1.3); SHAPES.puff(); ctx.restore();
       }
+      const feet = game.hopper > 0 ? '#5fae34' : '#e79aa2';                                          // grasshopper: green feet
       const step = air ? 0.05 : run * 0.1;
-      oval(-0.2, -0.06 - Math.max(0, step), 0.13, 0.08, '#e79aa2'); oval(0.2, -0.06 - Math.max(0, -step), 0.13, 0.08, '#e79aa2');
+      oval(-0.2, -0.06 - Math.max(0, step), 0.13, 0.08, feet); oval(0.2, -0.06 - Math.max(0, -step), 0.13, 0.08, feet);
       oval(-0.27, -1.22, 0.24, 0.24, '#6d5a4e'); oval(0.27, -1.22, 0.24, 0.24, '#6d5a4e');
       oval(-0.27, -1.21, 0.15, 0.15, '#e9b3b0'); oval(0.27, -1.21, 0.15, 0.15, '#e9b3b0');
       oval(0, -0.46, 0.38, 0.42, '#86705f'); oval(0, -0.98, 0.3, 0.27, '#927b69');
@@ -470,21 +498,21 @@
   renderSettings(); renderPanel(); renderHud(); resize();
 
   Tools.diag.info(() => ({ phase, level: game.level, score: E.score(game), berries: game.berries, metres: +game.d.toFixed(1),
-    lane: game.lane, y: +game.y.toFixed(2), ducked: game.duck > 0, clover: game.clover, float: +game.float.toFixed(1), magnet: +game.magnet.toFixed(1), honey: +game.honey.toFixed(1), snail: +game.snail.toFixed(1), over: game.over }));
+    lane: game.lane, y: +game.y.toFixed(2), ducked: game.duck > 0, clover: game.clover, float: +game.float.toFixed(1), magnet: +game.magnet.toFixed(1), honey: +game.honey.toFixed(1), snail: +game.snail.toFixed(1), cheese: +game.cheese.toFixed(1), hopper: +game.hopper.toFixed(1), over: game.over }));
 
   /* ---------- WebMCP ---------- */
   const state = () => {
     const idle = phase === 'idle';
     return {
       phase, score: idle ? null : E.score(game), metres: idle ? null : E.metres(game), berries: idle ? null : game.berries,
-      clover: idle ? null : game.clover, active: idle ? [] : [['dandelion', game.float], ['magnet', game.magnet], ['honey', game.honey], ['snail', game.snail]].filter(p => p[1] > 0).map(p => p[0]), level: idle ? settings.level : game.level,
+      clover: idle ? null : game.clover, active: idle ? [] : [['dandelion', game.float], ['magnet', game.magnet], ['honey', game.honey], ['snail', game.snail], ['cheese', game.cheese], ['grasshopper', game.hopper]].filter(p => p[1] > 0).map(p => p[0]), level: idle ? settings.level : game.level,
       result: phase === 'over' ? game.over : null, next_level: settings.level,
       best_scores: LEVELS.map(l => ({ level: l, score: best(l) || null })),
     };
   };
   Tools.mcp.register({
     name: 'get_state', title: 'Read game state', readOnly: true,
-    description: 'Reads the running game: phase (idle, play, paused, over), points (1 per metre, 5 per berry, 10 with honey), metres, berries, whether a clover absorbs the next collision, the active finds (dandelion: flying, magnet: pulls in berries, honey: berries count double, snail: slower), difficulty (calm, normal, wild), what ended a finished game (pot, stone, ivy, pumpkin, mower, deck), the difficulty of the next game and the best score per difficulty.',
+    description: 'Reads the running game: phase (idle, play, paused, over), points (1 per metre, 5 per berry, 10 with honey), metres, berries, whether a clover absorbs the next collision, the active finds (dandelion: flying, magnet: pulls in berries, honey: berries count double, snail: slower, cheese: runs obstacles over for 10 points each, grasshopper: double jump), difficulty (calm, normal, wild), what ended a finished game (pot, stone, ivy, pumpkin, mower, deck), the difficulty of the next game and the best score per difficulty.',
     execute: state
   });
   Tools.mcp.register({
