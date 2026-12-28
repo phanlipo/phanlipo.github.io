@@ -20,7 +20,7 @@
 <meta name="tool:storage" content="storage-manager.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-boMfl9RT4XGCTAe1ztdTKLD0eil22N9HxJKMZvAxgtc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-iUOXQenRN3Fu3OaBghPafR/O2k87ZZUqXPYcYfd16H0='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -210,7 +210,7 @@ main{position:relative}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 9a855c13674c</p>
+  <p class="footer-version">Version 006c446e0cdb</p>
   <!-- footer:end -->
 </footer>
 
@@ -238,7 +238,7 @@ Tools.i18n({
     backupFile:'alle-apps-sicherung',backupSaved:'Sicherung gespeichert',backupTitle:'Sicherung aller Apps',
     common:'Allgemeine Einstellungen',
     errJson:'Das ist keine Sicherungsdatei (kein JSON).',errFormat:'Das ist keine Sicherung dieser Seite.',errNewer:'Diese Sicherung stammt aus einer neueren Version. Bitte die Seite neu laden.',
-    errEmpty:'In der Sicherung ist nichts, was sich hier laden lässt.',errBig:'Die Datei ist zu groß für eine Sicherung.',errWrite:'Der Speicher ist voll – {name} wurde nicht geladen.',
+    errEmpty:'In der Sicherung ist nichts, was sich hier laden lässt.',errBig:'Die Datei ist zu groß für eine Sicherung.',
     restoreFrom:'Gespeichert am {when}. Welche Apps sollen ihre Daten zurückbekommen?',unknownDate:'unbekannt',
     restored:'{n} geladen',entries:'{n} Einträge',entry1:'1 Eintrag',
     dBrowser:'Browser',dGpu:'Grafik (WebGPU)',dMem:'Arbeitsspeicher',dCores:'Prozessorkerne',dFree:'Speicher frei',
@@ -278,7 +278,7 @@ Tools.i18n({
     backupFile:'all-apps-backup',backupSaved:'Backup saved',backupTitle:'Backup of all apps',
     common:'General settings',
     errJson:'This is not a backup file (no JSON).',errFormat:'This is not a backup of this site.',errNewer:'This backup comes from a newer version. Please reload the page.',
-    errEmpty:'The backup holds nothing that can be loaded here.',errBig:'The file is too large for a backup.',errWrite:'Storage is full – {name} was not loaded.',
+    errEmpty:'The backup holds nothing that can be loaded here.',errBig:'The file is too large for a backup.',
     restoreFrom:'Saved on {when}. Which apps should get their data back?',unknownDate:'unknown',
     restored:'{n} loaded',entries:'{n} entries',entry1:'1 entry',
     dBrowser:'Browser',dGpu:'Graphics (WebGPU)',dMem:'Memory',dCores:'Processor cores',dFree:'Free storage',
@@ -553,7 +553,7 @@ function parseBackup(b){
   const parts=[];
   const take=(id,data,check)=>{
     if(!data||typeof data!=='object'||Array.isArray(data))return;
-    const entries=Object.entries(data).filter(([k,v])=>typeof v==='string'&&check(k));
+    const entries=Object.entries(data).filter(([k,v])=>typeof v==='string'&&!k.includes('.local.')&&check(k));
     if(entries.length)parts.push({id,entries});
   };
   if(b.app==='all'){
@@ -584,23 +584,17 @@ input.addEventListener('change',async()=>{
   dlg.addEventListener('close',()=>{
     if(dlg.returnValue!=='load')return;
     const chosen=[...dlg.querySelectorAll('[data-part]')].filter(x=>x.checked).map(x=>parts[+x.dataset.part]);
-    let n=0;
-    for(const p of chosen){
-      const owned=p.id==='*'?COMMON_KEYS:[];
-      if(p.id!=='*')try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(ownerOfKey(k)===p.id)owned.push(k); } }catch(_){}
-      const before=owned.map(k=>[k,localStorage.getItem(k)]).filter(x=>x[1]!==null);
-      try{
-        for(const k of owned)if(!k.includes('.local.'))localStorage.removeItem(k);
-        for(const [k,v] of p.entries)if(!k.includes('.local.'))localStorage.setItem(k,v);
-        n++;
-      }catch(_){
-        for(const [k] of p.entries)try{ localStorage.removeItem(k); }catch(__){}
-        for(const [k,v] of before)try{ localStorage.setItem(k,v); }catch(__){}
-        $('restoreErr').textContent=t('errWrite',{name:partName(p.id)});
-      }
+    const n=chosen.length;
+    if(!n)return;
+    const ids=new Set(chosen.map(p=>p.id));
+    try{
+      Tools.data.restoreEntries(k=>ids.has(COMMON_KEYS.includes(k)?'*':ownerOfKey(k)),chosen.flatMap(p=>p.entries));
+    }catch(e){
+      $('restoreErr').textContent=e.message;
+      return;
     }
     Tools.diag.log('restored',{parts:n,of:chosen.length});
-    if(n){ Tools.toast(t('restored',{n:Tools.fmt(n,0)})); setTimeout(()=>location.reload(),600); }
+    Tools.toast(t('restored',{n:Tools.fmt(n,0)})); setTimeout(()=>location.reload(),600);
   },{once:true});
 });
 

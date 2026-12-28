@@ -275,3 +275,26 @@ test.describe('English', () => {
     await expect(page.locator('#modelList > li')).toContainText('KI-Stimmen Deutsch · Genutzt von Text zu Sprache und Sprachausgabe aller Apps');
   });
 });
+
+test('restoring several apps rolls back all selections on quota failure and keeps device data', async ({ page }) => {
+  await page.goto('/storage-manager/');
+  const keys = { 'weather.places.v1': '["Berlin"]', 'weather.local.id': 'device', 'text-to-image.settings.v1': '{}' };
+  await seed(page, { keys });
+  const backup = { format: 'phanlipo-tools-backup', formatVersion: 1, app: 'all', apps: {
+    weather: { data: { 'weather.places.v1': '["Bonn"]', 'weather.local.id': 'foreign' } },
+    'text-to-image': { data: { 'text-to-image.settings.v1': '{"mark":false}' } },
+  } };
+  await page.evaluate(() => {
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) {
+      if (k === 'text-to-image.settings.v1') throw new DOMException('Full', 'QuotaExceededError');
+      return write.call(this, k, v);
+    };
+  });
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), page.click('#btnRestore')]);
+  await chooser.setFiles({ name: 'backup.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(backup)) });
+  await page.click('#btnRestoreGo');
+  await expect(page.locator('#restoreErr')).toContainText('Speicher');
+  await expect(page.locator('#toast')).not.toBeVisible();
+  expect(await page.evaluate(() => ({ ...localStorage }))).toMatchObject(keys);
+});

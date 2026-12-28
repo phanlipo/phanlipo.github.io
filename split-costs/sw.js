@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "split-costs";
-const VERSION = 'a54c44301703';
+const VERSION = 'ff9b76c949d1';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",
