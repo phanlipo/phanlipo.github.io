@@ -22,7 +22,7 @@
 <meta name="tool:cloud" content="expenses: Abrechnung | Settlement (all)">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-2aDiLVvUqxUbGrk9rzGPnKo0SsctKkOxbtlSleNtFRc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tysoyarvdaqlgpxkiixs.supabase.co wss://tysoyarvdaqlgpxkiixs.supabase.co; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Y+L3Jo3VBa5lXu5glaWM8c1Z/wWTbL/t+MAhpwn3Rj4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tysoyarvdaqlgpxkiixs.supabase.co wss://tysoyarvdaqlgpxkiixs.supabase.co; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -235,7 +235,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version b6f24c8ec6f5</p>
+  <p class="footer-version">Version a54c44301703</p>
   <!-- footer:end -->
 </footer>
 
@@ -293,7 +293,7 @@ const LS='split-costs.group.v1';
 let data=S.normalize(Tools.load(LS,null));
 // Shared profiles (cloud.js): the group (names, currency) and every entry are records of the topic "expenses"
 let shared=null;
-const save=()=>{ Tools.save(LS,data); if(shared)shared.changed(); };
+const save=()=>{ const saved=Tools.save(LS,data); if(shared)shared.changed(saved); };
 
 function today(){
   const d=new Date(), p=n=>String(n).padStart(2,'0');
@@ -608,7 +608,7 @@ Tools.onLang(()=>{ render(); if(dlg.open)syncKind(); });
 // Data restored from a backup or changed in another tab
 shared=Cloud.topic('expenses',{
   get:()=>data,
-  set:next=>{ data=next; Tools.save(LS,data); if(data.people.length>=2)setupOpen=false; render(); },
+  set:next=>{ if(!Tools.save(LS,next))return false; data=next; if(data.people.length>=2)setupOpen=false; render(); },
   toRecords:d=>{ const o={group:{currency:d.currency,people:d.people}}; for(const e of d.entries)o['e.'+e.id]=e; return o; },
   fromRecords:m=>{ const g=m.group||{}; return S.normalize({currency:g.currency,people:g.people,entries:Object.keys(m).filter(k=>k.startsWith('e.')).map(k=>m[k])}); }
 });

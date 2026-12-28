@@ -34,9 +34,9 @@
        fromRecords: map => data,                 // the other way round (map: { key: payload })
        merge: (base, server, local) => payload,  // optional: one record changed here and on the server
      });
-     topic.changed()   after every local change (debounced)
+     topic.changed(saved)   pass the result of saving each local change (debounced)
      topic.sync()      match now; also at start, when the page becomes visible, back online and every minute
-     topic.info()      { state, role, at } – state: local | signedOut | notShared | syncing | synced | offline | error
+     topic.info()      { state, role, at } – state: local | signedOut | notShared | syncing | synced | storage | offline | error
      While the page is shown, a Realtime connection announces changes of other devices within a second or two;
      without it (blocked, offline, page hidden) the minute's match catches up.
 
@@ -71,6 +71,7 @@
       profiles: '{n} geteilte Profile', profiles1: '1 geteiltes Profil', profiles0: 'Noch in keinem geteilten Profil.',
       'st.signedOut': 'Geteilt · bitte anmelden', 'st.notShared': 'Geteilt · {topic} hier nicht freigegeben',
       'st.syncing': 'Geteilt · wird abgeglichen …', 'st.synced': 'Geteilt · abgeglichen {time}', 'st.offline': 'Geteilt · offline, wird später abgeglichen',
+      'st.storage': 'Geteilt · Speicherfehler, bitte Speicherplatz prüfen',
       'st.error': 'Geteilt · Abgleich gestört', 'st.viewer': 'nur ansehen', denied: 'Keine Berechtigung – Änderung zurückgenommen.',
       'role.admin': 'Admin', 'role.editor': 'Bearbeiten', 'role.viewer': 'Ansehen',
       manage: 'Verwalten', yourRole: 'Deine Rolle: {role}', create: 'Geteiltes Profil anlegen', createQ: 'Name des geteilten Profils',
@@ -100,6 +101,7 @@
       profiles: '{n} shared profiles', profiles1: '1 shared profile', profiles0: 'Not in any shared profile yet.',
       'st.signedOut': 'Shared · please sign in', 'st.notShared': 'Shared · {topic} not released here',
       'st.syncing': 'Shared · matching …', 'st.synced': 'Shared · matched {time}', 'st.offline': 'Shared · offline, will match later',
+      'st.storage': 'Shared · could not save, check storage space',
       'st.error': 'Shared · matching failed', 'st.viewer': 'view only', denied: 'Not allowed – change taken back.',
       'role.admin': 'Admin', 'role.editor': 'Edit', 'role.viewer': 'View',
       manage: 'Manage', yourRole: 'Your role: {role}', create: 'Create shared profile', createQ: 'Name of the shared profile',
@@ -535,7 +537,7 @@
     if (!TOPICS[name]) throw new Error(`cloud: topic "${name}" is missing in <meta name="tool:cloud">`);
     const STORE = `${PREFIX}cloud.${name}.v1`;
     let info = { state: 'local', role: null, at: null };
-    let running = null, again = false, timer = 0;
+    let running = null, again = false, timer = 0, unsaved = false;
     const label = () => (TOPICS[name][T.lang()] || TOPICS[name].de);
 
     function setInfo(next) {
@@ -580,6 +582,7 @@
       const active = T.profiles.active();
       if (!active.cloud) { setInfo({ state: 'local', role: null }); return; }
       if (!account()) { setInfo({ state: 'signedOut', role: null }); return; }
+      if (unsaved) { setInfo({ state: 'storage' }); return; }
       const profile = uuid(active.id);
       setInfo({ state: 'syncing' });
       try {
@@ -591,7 +594,8 @@
         info.role = role || null;
 
         const st = loadState();
-        const local = toMap(opt.get());
+        const start = toMap(opt.get());
+        const local = new Map(start);
         let fromServer = false;
         // 1. Fetch what changed on the server (a minute of overlap: rows of slow transactions, dedup by version)
         const since = st.since ? new Date(new Date(st.since).getTime() - 60000).toISOString() : null;
@@ -627,6 +631,7 @@
           if (lj === (b ? b.j : null)) continue;
           let row = null;
           for (let attempt = 0; attempt < 3 && !row; attempt++) {
+            if (unsaved) throw new CloudError('storage');
             try {
               if (!b) {
                 if (lj === null) break;
@@ -666,14 +671,31 @@
             sent++;
           }
         }
-        T.save(STORE, st);
-        if (fromServer) opt.set(fromMap(local));
+        if (unsaved) throw new CloudError('storage');
+        // Edits can arrive during any request, even before the editor's debounce fires.
+        // Replay only those edits over the result. The next match sends them against st.base.
+        const current = toMap(opt.get());
+        for (const key of new Set([...start.keys(), ...current.keys()])) {
+          const before = start.get(key) ?? null, now = current.get(key) ?? null;
+          if (before === now) continue;
+          if (now === null) local.delete(key);
+          else {
+            const matched = local.get(key) ?? null;
+            local.set(key, matched === before ? now : merge(before, matched, now));
+          }
+          again = true;
+        }
+        // Never advance the checkpoint ahead of durable app data. A reload would
+        // otherwise interpret stale local data as a new edit and upload it.
+        if (fromServer && opt.set(fromMap(local)) === false) throw new CloudError('storage');
+        if (!T.save(STORE, st)) throw new CloudError('storage');
         if (denied) oops(tr('denied'));
         T.diag.log('cloud: matched', { topic: name, sent, denied, fromServer });
         setInfo({ state: 'synced', at: Date.now() });
       } catch (e) {
         T.diag.log('cloud: match failed', { topic: name, code: e.code, status: e.status });
-        if (e.code === 'signedOut') setInfo({ state: 'signedOut', role: null });
+        if (unsaved || e.code === 'storage') setInfo({ state: 'storage' });
+        else if (e.code === 'signedOut') setInfo({ state: 'signedOut', role: null });
         else setInfo({ state: e.code === 'offline' ? 'offline' : 'error' });
       }
     }
@@ -686,8 +708,10 @@
       });
       return running;
     }
-    function changed() {
+    function changed(saved) {
       if (!T.profiles.active().cloud) return;
+      unsaved = saved === false;
+      if (unsaved) { setInfo({ state: 'storage' }); return; }
       clearTimeout(timer);
       timer = setTimeout(sync, 800);
     }

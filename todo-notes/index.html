@@ -25,7 +25,7 @@
 <meta name="tool:shortcuts" content="list: list-check: Neue Liste | New list; note: notes: Neue Notiz | New note">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-hL/a1BWPgZoQv9cPy9LfvJ/GjDtcDXjtgKZKBkJEUmo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tysoyarvdaqlgpxkiixs.supabase.co wss://tysoyarvdaqlgpxkiixs.supabase.co; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-DvtjA6b6FL5GpBVbnBqUCU7e9VN0G1sGtm5HaQ9zErI='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://tysoyarvdaqlgpxkiixs.supabase.co wss://tysoyarvdaqlgpxkiixs.supabase.co; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -326,7 +326,7 @@ main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;ga
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 3deb7e5cdd6c</p>
+  <p class="footer-version">Version 2de7b7418659</p>
   <!-- footer:end -->
 </footer>
 
@@ -427,7 +427,7 @@ let notes=(()=>{const v=Tools.load(LS,[]);return Array.isArray(v)?v.filter(n=>n&
 const settings=Object.assign({filter:'all'},Tools.load(LS_SET,{}));
 if(!FILTERS.includes(settings.filter)) settings.filter='all';
 let saveTimer=0, cloud=null;
-function saveNow(){clearTimeout(saveTimer);saveTimer=0;Tools.save(LS,notes);if(cloud)cloud.changed();}
+function saveNow(){clearTimeout(saveTimer);saveTimer=0;const saved=Tools.save(LS,notes);if(cloud)cloud.changed(saved);}
 function save(later){if(!later){saveNow();return;}clearTimeout(saveTimer);saveTimer=setTimeout(saveNow,400);}
 window.addEventListener('pagehide',()=>{if(saveTimer)saveNow();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&saveTimer)saveNow();});
@@ -1323,10 +1323,10 @@ async function runFiles(){
 cloud=Cloud.topic('notes',{
   get:()=>notes,
   set:next=>{
+    if(!Tools.save(LS,next))return false;
     // Keep the note objects (editor, undo) – only their content changes
     const old=new Map(notes.map(n=>[n.id,n]));
     notes=next.map(n=>{const o=old.get(n.id);return o?Object.assign(o,n):n;});
-    Tools.save(LS,notes);
     if(cur&&!notes.includes(cur)){cur=null;dlg.close();Tools.message({text:t('cloud.gone')});}
     render();
     if(cur) renderEditor();
