@@ -33,11 +33,12 @@
                 for it and changes over; grant { minutes, share } = funding the player can apply for before hiring, one
                 per head: cost and wage fall to that share; grows { into, batches } = becomes other staff after so many batches
                 does [tasks] = works without the player, also while the app is closed (at most AWAY_MAX at a stretch):
+                'optimize' improves one setting every three completed batches of the same product
                 'collect' finished batches · 'start' the planned product with the player's best recipe · 'buy' what the next
                 batch needs, down to the player's reserve · 'sell' until the price drops, a little below what the player gets
      hands      places the player can fill without help; places in use = the smaller of rooms and hands (optional)
      stream     { material, perHour } arrives by itself, at 100 % automation perHour × the size of all places (optional),
-                until enough for STREAM_BATCHES rounds is waiting
+                until enough for STREAM_BATCHES rounds is waiting. With capacity, scale to the fastest product instead.
      stages     { id, icon, name, text, slots, size, market, prize, cost, rep }   first = start (cost 0, rep 0)
      rivals     { id, name, text, rep, skill }
      contest    { units, money: [1st, 2nd, 3rd], rep: [1st, 2nd, 3rd] }      money × stage.prize
@@ -145,7 +146,7 @@
       materials: Object.fromEntries(theme.materials.map(m => [m.id, nat((theme.start.materials || {})[m.id], 0)])),
       skills: Object.fromEntries(theme.skills.map(s => [s.id, 0])), extras: [],
       staff: Object.fromEntries((theme.staff || []).map(x => [x.id, 0])), hired: {}, grants: {}, funded: {}, grown: {}, hiring: null, streamAt: now, streamRest: 0, plan: { product: '', reserve: 0 }, paused: [],
-      tour: null, training: null, batches: [], lots: [], best: {}, last: {},
+      tour: null, training: null, batches: [], lots: [], best: {}, last: {}, tuning: {},
       sat: {}, satAt: now, contests: [],
       // Added later; a game saved before simply starts with these
       jobs: { day: 0, next: 0, skips: 0, open: [], taken: null, done: 0 }, regulars: Object.fromEntries((theme.regulars || []).map(g => [g.id, { points: 0, day: 0, best: {} }])),
@@ -189,6 +190,10 @@
       for (const k of ['best', 'last']) {
         const b = obj(saved[k])[p.id];
         if (b && valuesOk(theme, b.v)) s[k][p.id] = { v: b.v, q: clamp(nat(b.q, 0), 0, 100) };
+      }
+      const tune = obj(saved.tuning)[p.id];
+      if (s.best[p.id] && tune && valuesOk(theme, tune.v)) {
+        s.tuning[p.id] = { v: tune.v, count: nat(tune.count, 0), progress: Math.min(2, nat(tune.progress, 0)) };
       }
       const sat = num(obj(saved.sat)[p.id], 0);
       if (sat > 0) s.sat[p.id] = sat;
@@ -319,11 +324,19 @@
       if (theme.duels) offerDuel();
       goals();
     }
+    function streamRates() {
+      const full = slots() * size(), config = theme.stream.capacity;
+      if (!config) return { rate: theme.stream.perHour * full * automation(), limit: full * STREAM_BATCHES };
+      const fastest = theme.products.filter(unlocked).sort((a, b) => a.minutes - b.minutes)[0];
+      const peak = full * HOUR / duration(fastest);
+      const base = config.base + config.bonus * clamp(s.rep / config.fame, 0, 1);
+      return { rate: peak * (base + (1 - base) * automation()), limit: full * config.rounds };
+    }
     function stream(now) {
-      const m = theme.stream.material, full = slots() * size();
-      const room = Math.max(0, full * STREAM_BATCHES - s.materials[m]);
-      const come = s.streamRest + (now - s.streamAt) / HOUR * theme.stream.perHour * full * automation();
-      const n = Math.min(room, Math.floor(come));
+      const m = theme.stream.material, { rate, limit } = streamRates();
+      const room = Math.max(0, limit - s.materials[m]);
+      const come = s.streamRest + (now - s.streamAt) * rate / HOUR;
+      const n = Math.min(room, Math.floor(come + 1e-9));
       s.materials[m] += n; s.streamRest = n < room ? clamp(come - n, 0, 1) : 0; s.streamAt = now;
     }
     function finishHiring() {
@@ -466,6 +479,32 @@
       return known.find(p => p.id === s.plan.product) || (short && wanted) || known.sort((a, b) => pays(b) - pays(a))[0] || null;
     }
     function note(what, n) { shift = shift || { started: 0, made: 0, sold: 0, money: 0, spent: 0 }; shift[what] += n; worked = true; }
+    // Keep actual records separate from settings that have yet to be tried.
+    function teamValues(p) {
+      const best = s.best[p.id].v, tune = s.tuning[p.id];
+      return tune && taste(theme, p, tune.v) >= taste(theme, p, best) ? tune.v : best;
+    }
+    function optimize(p, values, base) {
+      if (!canDo('optimize')) return;
+      const previous = s.best[p.id] ? teamValues(p) : values;
+      const tune = s.tuning[p.id] ||= { v: previous, progress: 0, count: 0 };
+      tune.v = base > taste(theme, p, previous) ? values : previous;
+      const score = taste(theme, p, tune.v);
+      if (score === 100) { tune.progress = 0; return; }
+      if (++tune.progress < 3) return;
+      tune.progress = 0;
+      // Even at the capped penalty, a step towards the target shortens the distance.
+      const off = offsets(theme, p, tune.v);
+      let gain = -1, next;
+      for (const x of theme.params) {
+        if (!off[x.id]) continue;
+        const v = cleanValues({ ...tune.v, [x.id]: tune.v[x.id] - Math.sign(off[x.id]) * x.step });
+        if (Math.abs(offsets(theme, p, v)[x.id]) >= Math.abs(off[x.id])) continue;
+        const delta = taste(theme, p, v) - score;
+        if (delta >= 0 && delta > gain) { gain = delta; next = v; }
+      }
+      if (next) { tune.v = next; tune.count++; }
+    }
     function staffBuys(lots) {
       const cost = Object.keys(lots).reduce((sum, id) => sum + lots[id] * materialPrice(id), 0);
       if (!cost || !canDo('buy') || s.money - cost < s.plan.reserve) return;
@@ -481,11 +520,11 @@
       }
       if (canDo('sell')) staffSells();
       const next = planned();
-      if (next) staffBuys(missing(s.best[next.id].v).lots);
+      if (next) staffBuys(missing(teamValues(next)).lots);
       while (canDo('start') && s.batches.length < slots() && !stockFull()) {
         const p = planned();
         if (!p) break;
-        const v = s.best[p.id].v;
+        const v = teamValues(p);
         staffBuys(missing(v).lots);
         const r = startNow(p, v);
         if (!r.ok) break;
@@ -611,6 +650,7 @@
       s.batches.splice(s.batches.indexOf(b), 1);
       const lot = { id: s.nextId++, p: b.p, v: b.v, n, q, adj };
       s.lots.push(lot);
+      optimize(product, b.v, base);
       const better = !s.best[b.p] || q > s.best[b.p].q;
       if (better) s.best[b.p] = { v: b.v, q };
       if (!b.staff || !s.last[b.p]) s.last[b.p] = { v: b.v, q };   // what the player tried last stays readable
@@ -951,7 +991,7 @@
       theme, state: s, sync, takeNews: () => news.splice(0), takeWorked: () => { const w = worked; worked = false; return w; },
       startTour, startTraining, startBatch, collect, buy, buyMissing, sellMaterial, sell, upgrade, buyExtra, hire, applyGrant, pause, setPlan, enterContest,
       takeJob, skipJob, deliverJob, dropJob, serve, startRace, enterDuel, takeOver, eventOf, jobPay, jobStock, liking, likes, loyalty, appetite, servePay, duelPay, stakes, takeover,
-      effect, canDo, planned, stockFull, lacking, hiring, rooms, slots, size, market, automation, wage, stage, day, unlocked, training, cleanValues, needs, missing, duration, outlook, materialPrice, materialValue,
+      effect, canDo, teamValues, planned, stockFull, lacking, hiring, rooms, slots, size, market, automation, streamRates, wage, stage, day, unlocked, training, cleanValues, needs, missing, duration, outlook, materialPrice, materialValue,
       demand, quote, stat, standing, rank, today,
       hints: (product, values) => hints(theme, byId(theme.products, product), values),
     };

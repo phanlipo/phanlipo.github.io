@@ -7,7 +7,7 @@ Aufbauspiel auf dem gemeinsamen Kern `assets/shared/tycoon.js` + `tycoon-ui.js` 
 - **Dauer und Andrang:** Patienten kommen reichlich, knapp ist die Zeit im Zimmer. Deshalb bringt jede Sprechstunde je Stunde mindestens halb so viel wie die Akut-Sprechstunde (Test „balance“), und jede MFA und VERAH macht jede Sprechstunde um 10 % größer (Wirkung `size`).
 - **Förderung:** Antrag (45 min) → eine Bewilligung je Kopf, Kosten und Lohn auf 25 %. Nach 25 Sprechstunden wird daraus eine angestellte Fachärzt:in mit vollem Lohn.
 - **Löhne** gehen je abgerechneter Behandlung ab, höchstens 75 % des Preises. So kostet Wegbleiben nichts und niemand bleibt stecken.
-- **Automatisierung** (`auto`, höchstens 100 %): Bei 100 % kommt je Stunde und besetzbarem Zimmer eine volle Sprechstunde Patienten, bis zwei Runden warten.
+- **Automatisierung** (`auto`, höchstens 100 %): Der Zulauf deckt anfangs 25 % des Bedarfs der schnellsten verfügbaren Sprechstunde in allen besetzbaren Zimmern. Bis 400 Ruf steigt der Anteil linear auf 37,5 %. Automatisierung deckt den entsprechenden Anteil der Lücke bis zur Vollauslastung. Nach sechs wartenden Runden stoppt der automatische Zulauf. Manuell gewonnene Patienten bleiben erhalten.
 
 Gespeichert: `gp-practice.game.v1`, `gp-practice.view.v1`. Kennungen in `theme.js` nie umbenennen.
 

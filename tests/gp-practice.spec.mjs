@@ -55,7 +55,7 @@ test('a game saved before staff worked by itself goes on: the assistant now fini
   const g = Tycoon.create(theme, { state: old, now: () => clock.now });
   const now = JSON.parse(JSON.stringify(g.state));
   for (const k in old) if (k !== 'staff') expect(now[k], k).toEqual(old[k]);
-  expect(now.staff).toEqual({ ...old.staff, billing: 0, manager: 0 });
+  expect(now.staff).toEqual({ ...old.staff, billing: 0, manager: 0, optimizer: 0 });
   clock.now += 10 * 60000; g.sync();
   expect(g.state.stats.batches).toBe(old.stats.batches + 1);
   expect(theme.goals.slice(13, 16).map(x => x.stat)).toEqual(['stage', 'group:site', 'hired:billing']);
@@ -93,7 +93,7 @@ test.describe('page', () => {
     await page.clock.fastForward('10:01');
     await page.click('#ty-kettles [data-do^="collect:"]');
     await expect(page.locator('#ty-sliders .notice')).toContainText('das Wartezimmer läuft über (deutlich)');   // 14 min, ideal 8
-    await expect(page.locator('#ty-start')).toContainText('Es fehlt: 16 Patienten');
+    await expect(page.locator('#ty-start')).toContainText('Es fehlt: 11 Patienten');
     await page.click('[data-tab="market"]');
     await expect(page.locator('[data-do^="buy:patient"]')).toHaveCount(0);
     await page.click('#ty-stock [data-do^="sell:"]:last-child');
@@ -151,10 +151,12 @@ test.describe('page', () => {
     await page.click('[data-do="extra:booking"]');
     await page.click('[data-do="extra:aiphone"]');
     await page.clock.fastForward('01:00:00');
-    // 60 % of two rooms × 35 patients an hour
-    await expect.poll(async () => page.evaluate(() => Tools.mcp.tools().find(x => x.name === 'gp_practice_get_state').execute({}).then(r => r.materials.patient))).toBe(42);
+    // 37.5% base plus 60% of the remainder: 75% of 2 rooms × 35 patients × 6 rounds
+    await expect.poll(async () => page.evaluate(() => Tools.mcp.tools().find(x => x.name === 'gp_practice_get_state').execute({}).then(r => r.materials.patient))).toBe(315);
     await page.click('[data-tab="gather"]');
     await expect(page.locator('#ty-tours')).toContainText('Automatisierung: 60 %');
+    await expect(page.locator('#ty-tours')).toContainText('Zulauf pro Stunde: 315 Patienten');
+    await expect(page.locator('#ty-tours')).toContainText('Akut-Sprechstunde): 420');
     const s = await saved(page);
     await withGame(page, { ...s, staff: { ...s.staff, doctor: 1 } });
     await page.click('[data-tab="grow"]');
@@ -163,4 +165,61 @@ test.describe('page', () => {
     await switchLang(page, 'en');
     await expect(page.locator('#ty-extras')).toContainText('AI phone agent');
   });
+});
+
+test('quality manager keeps the record, pauses and resumes after reload, then improves automatic starts', () => {
+  let time = Date.now();
+  const now = () => time;
+  let g = Tycoon.create(theme, { now });
+  const v = { time: 9, exam: 4, talk: 3, docs: 4 };
+  g.state.best.acute = { v, q: 100 };
+  g.state.staff.optimizer = 1;
+  for (const m of theme.materials) g.state.materials[m.id] = 10000;
+  function finish() {
+    const batch = g.startBatch('acute', v);
+    expect(batch.ok).toBe(true);
+    time = batch.end;
+    expect(g.collect(batch.id).ok).toBe(true);
+  }
+  finish();
+  finish();
+  g.pause('optimizer');
+  finish();
+  g = Tycoon.create(theme, { now, state: JSON.parse(JSON.stringify(g.state)) });
+  expect(g.state.tuning.acute).toEqual({ v, progress: 2, count: 0 });
+  g.pause('optimizer');
+  finish();
+  const ideal = { ...v, time: 8 };
+  expect(g.state.tuning.acute).toEqual({ v: ideal, progress: 0, count: 1 });
+  expect(g.state.best.acute).toEqual({ v, q: 100 });
+  expect(g.state.last.acute.v).toEqual(v);
+  g.state.staff.doctor = 1;
+  g.sync();
+  expect(g.state.batches[0]).toMatchObject({ staff: true, v: ideal });
+});
+
+test('full automation fills six rounds of staffed rooms at the accelerated pace and preserves extra patients', () => {
+  let time = Date.now();
+  const g = Tycoon.create(theme, { now: () => time });
+  expect(g.streamRates()).toEqual({ rate: 30, limit: 120 });
+  g.state.stage = 2;
+  g.state.staff.phone = 1;
+  g.state.staff.mfa = 1;
+  g.state.extras = ['booking', 'checkin', 'aiphone', 'workflow'];
+  g.state.materials.patient = 0;
+  const full = g.slots() * g.size();
+  expect(g.slots()).toBe(2);
+  expect(g.automation()).toBeCloseTo(1);
+  const duration = g.duration(theme.products.find(p => p.id === 'acute'));
+  expect(duration).toBe(8 * 60000);
+  time += duration;
+  g.sync();
+  expect(g.state.materials.patient).toBe(full);
+  time += duration * 8;
+  g.sync();
+  expect(g.state.materials.patient).toBe(full * 6);
+  g.state.materials.patient += 15;
+  time += duration;
+  g.sync();
+  expect(g.state.materials.patient).toBe(full * 6 + 15);
 });
