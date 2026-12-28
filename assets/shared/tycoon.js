@@ -9,7 +9,8 @@
    Actions return { ok: true, … } or { ok: false, why: 'money' | 'material' | 'busy' | 'full' | 'level' | 'rep' | … }:
      startTour(id) · startTraining(skill) · startBatch(product, params) · collect(batchId) · buy(material, lots)
      hire(staffId) · applyGrant(staffId) · pause(staffId) · setPlan({ product, reserve }) · sellMaterial(material, n) · sell(lotId, n) · upgrade() · buyExtra(id) · enterContest(lotId)
-   Waiting is never punished: finished batches stay (and get a little better), nothing spoils or gets lost.
+     takeJob(id) · skipJob(id) · deliverJob() · dropJob() · serve(groupId, lotId) · startRace(stake) · enterDuel(lotId, stake) · takeOver(rivalId)
+   Waiting is never punished (unless the player bets on a race): finished batches stay (and get a little better), nothing spoils or gets lost.
 
    Money is counted in cents. Names and texts are pairs [German, English]. The theme:
      start      { money, materials: { id: amount } }
@@ -40,6 +41,16 @@
      stages     { id, icon, name, text, slots, size, market, prize, cost, rep }   first = start (cost 0, rep 0)
      rivals     { id, name, text, rep, skill }
      contest    { units, money: [1st, 2nd, 3rd], rep: [1st, 2nd, 3rd] }      money × stage.prize
+     events     { id, icon, name, text, demand?: { product: factor }, price?: { material: factor }, gather?: factor }   optional:
+                one a day, the next day is known; each comes once before any comes again
+     jobs       { id, icon, name, text, products? }   optional: customers who order a number of units with a least quality at
+                a fixed price. JOBS offers a day, one taken at a time, no deadline; products = what they may ask for
+     regulars   { id, icon, name, text, products, wish: { param, dir }, stage }   optional: groups with a taste of their own
+                (like a jury), who take some units once a day; good deliveries make them loyal: they take and pay more
+     duels      { money, rep, wins, hours }   optional: one rival a day challenges the player, either by quality or as a race to
+                sell so many units within hours. Losing costs nothing but the stake (index in STAKES), which the player
+                chooses – none unless they say so – and gets back twice when winning. After wins duels won against a rival, and with
+                more fame, the player can take the business over: rival.takeover { cost, text, effects }
      ranks      { rep, name }                                               titles by reputation
      goals      { stat, n, money, text }                                    one after the other, see stat()
     icons, text, agent, scene: for the screens, see tycoon-ui.js
@@ -71,6 +82,14 @@
   const STAFF_FLOOD = 0.5, STAFF_LEAST = 0.1;   // sells up to this saturation, in portions of at least this (shares of the market)
   const STOCK_BATCHES = 2;    // starts nothing new while the stock holds this many times the market
   const WAGE_LIMIT = 0.75;    // wages never take more than this share of a price
+
+  const JOBS = 3, JOB_SKIPS = 3;          // offers a day, and how many the player may exchange
+  const JOB_PRICE = 1.3;      // orders pay this much more than an empty market on a normal day
+  const LIKE_MIN = 60;        // regulars take nothing they like less
+  const REGULAR_SHARE = 0.15; // a group takes this share of the market a day, one fifth more per level
+  const REGULAR_PRICE = 1.1, REGULAR_RAISE = 0.05;   // what they pay, and how much more per level
+  const STAKES = [0, 1, 2.5];  // what the player can bet on a duel, in prizes of the duel
+  const LOYAL = [2, 5, 10, 18, 30];       // full, perfect deliveries until each level
 
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
   const byId = (list, id) => list.find(x => x.id === id) || null;
@@ -127,7 +146,10 @@
       skills: Object.fromEntries(theme.skills.map(s => [s.id, 0])), extras: [],
       staff: Object.fromEntries((theme.staff || []).map(x => [x.id, 0])), hired: {}, grants: {}, funded: {}, grown: {}, hiring: null, streamAt: now, streamRest: 0, plan: { product: '', reserve: 0 }, paused: [],
       tour: null, training: null, batches: [], lots: [], best: {}, last: {},
-      sat: {}, satAt: now, contests: [], rivals: Object.fromEntries(theme.rivals.map(r => [r.id, r.rep])),
+      sat: {}, satAt: now, contests: [],
+      // Added later; a game saved before simply starts with these
+      jobs: { day: 0, next: 0, skips: 0, open: [], taken: null, done: 0 }, regulars: Object.fromEntries((theme.regulars || []).map(g => [g.id, { points: 0, day: 0, best: {} }])),
+      duel: null, duels: {}, owned: [], rivals: Object.fromEntries(theme.rivals.map(r => [r.id, r.rep])),
       stats: { tours: 0, batches: 0, sold: 0, earned: 0, contests: 0, wins: 0, quality: 0 }, log: [],
     };
   }
@@ -174,6 +196,22 @@
     s.contests = list(saved.contests).filter(c => byId(theme.products, c.p) && byId(theme.params, c.param) && Number.isInteger(c.day) && Math.abs(c.dir) === 1)
       .map(c => ({ day: c.day, p: c.p, param: c.param, dir: c.dir, done: list(obj(c.done).table).length ? c.done : null }));
     for (const r of theme.rivals) s.rivals[r.id] = Math.max(0, num(obj(saved.rivals)[r.id], r.rep));
+    const jobs = obj(saved.jobs), job1 = j => (j && byId(theme.jobs || [], j.from) && byId(theme.products, j.p) && nat(j.n, 0) > 0 ? { id: nat(j.id, 0), from: j.from, p: j.p, n: nat(j.n, 1), q: clamp(nat(j.q, 0), 0, 100) } : null);
+    for (const k of ['day', 'next', 'skips', 'done']) s.jobs[k] = nat(jobs[k], 0);
+    s.jobs.open = list(jobs.open).map(job1).filter(Boolean);
+    s.jobs.taken = job1(jobs.taken);
+    for (const g of theme.regulars || []) {
+      const old = obj(obj(saved.regulars)[g.id]), best = {};
+      for (const p of g.products) { const b = obj(old.best)[p]; if (b && valuesOk(theme, b.v)) best[p] = { v: b.v, q: clamp(nat(b.q, 0), 0, 100) }; }
+      s.regulars[g.id] = { points: Math.max(0, num(old.points, 0)), day: nat(old.day, 0), best };
+    }
+    const d = saved.duel;
+    if (theme.duels && d && typeof d === 'object' && byId(theme.rivals, d.rival) && byId(theme.products, d.p) && ['taste', 'race'].includes(d.kind) && nat(d.n, 0) > 0) {
+      const running = num(d.at, null) !== null && num(d.end, null) !== null;
+      s.duel = { day: nat(d.day, 0), rival: d.rival, kind: d.kind, p: d.p, n: nat(d.n, 1), at: running ? d.at : null, end: running ? d.end : null, sold: nat(d.sold, 0), stake: nat(d.stake, 0), done: d.done && typeof d.done === 'object' ? d.done : null };
+    }
+    for (const x of theme.rivals) if (nat(obj(saved.duels)[x.id], 0)) s.duels[x.id] = nat(saved.duels[x.id], 0);
+    s.owned = theme.rivals.filter(x => x.takeover && Array.isArray(saved.owned) && saved.owned.includes(x.id)).map(x => x.id);
     for (const k in s.stats) s.stats[k] = nat(obj(saved.stats)[k], 0);
     s.log = list(saved.log).filter(e => typeof e.k === 'string' && num(e.t, null) !== null).slice(0, LOG_MAX);
     return s;
@@ -205,6 +243,7 @@
       for (const x of theme.skills) sum += (x.effects[name] || 0) * s.skills[x.id];
       for (const x of theme.extras) if (s.extras.includes(x.id)) sum += x.effects[name] || 0;
       for (const x of theme.staff || []) sum += (x.effects[name] || 0) * s.staff[x.id];
+      for (const x of theme.rivals) if (s.owned.includes(x.id)) sum += x.takeover.effects[name] || 0;
       return sum;
     }
     // What is missing for { skills, staff, extras }: [{ kind, id, n }]
@@ -245,7 +284,7 @@
       // Clock set back: running work keeps its remaining time instead of taking days
       if (now < s.seen) {
         const back = s.seen - now;
-        for (const j of [s.tour, s.training, s.hiring, ...s.batches]) if (j) { j.at -= back; j.end -= back; }
+        for (const j of [s.tour, s.training, s.hiring, racing(), ...s.batches]) if (j) { j.at -= back; j.end -= back; }
         s.satAt = Math.min(s.satAt, now); s.streamAt = Math.min(s.streamAt, now);
       }
       // With staff at work the time away is played through event by event, otherwise it is one step
@@ -258,7 +297,7 @@
     // The next moment something happens, at most end
     function nextEvent(end) {
       let t = Math.min(end, (Math.floor(s.seen / TICK) + 1) * TICK);
-      for (const j of [s.tour, s.training, s.hiring, ...s.batches]) if (j && j.end > s.seen) t = Math.min(t, j.end);
+      for (const j of [s.tour, s.training, s.hiring, racing(), ...s.batches]) if (j && j.end > s.seen) t = Math.min(t, j.end);
       return t;
     }
     function step(now) {
@@ -275,6 +314,9 @@
       }
       if (s.hiring && now >= s.hiring.end) finishHiring();
       contests();
+      if (racing() && now >= s.duel.end) endDuel(false);
+      if (theme.jobs) offerJobs();
+      if (theme.duels) offerDuel();
       goals();
     }
     function stream(now) {
@@ -293,10 +335,10 @@
     function join(id) { s.staff[id]++; s.hired[id] = (s.hired[id] || 0) + 1; }
     function finishTour() {
       const job = s.tour, tour = byId(theme.tours, job.id); s.tour = null;
-      const found = {};
+      const found = {}, luck = (eventOf(dayOf(job.end)) || {}).gather || 1;
       for (const id in tour.finds) {
         const [lo, hi] = tour.finds[id];
-        found[id] = Math.round((lo + random() * (hi - lo)) * (1 + effect('gather')));
+        found[id] = Math.round((lo + random() * (hi - lo)) * (1 + effect('gather')) * luck);
         s.materials[id] += found[id];
       }
       s.stats.tours++;
@@ -309,6 +351,10 @@
       if (name === 'skills') return Object.values(s.skills).reduce((a, b) => a + b, 0);
       if (name === 'extras') return s.extras.length;
       if (name === 'staff') return Object.values(s.staff).reduce((a, b) => a + b, 0);
+      if (name === 'jobs') return s.jobs.done;
+      if (name === 'loyal') return Math.max(0, ...(theme.regulars || []).map(g => loyalty(g.id).level));
+      if (name === 'duels') return Object.values(s.duels).reduce((a, b) => a + b, 0);
+      if (name === 'owned') return s.owned.length;
       if (name === 'auto') return Math.round(automation() * 100);
       if (name.startsWith('hired:')) return s.hired[name.slice(6)] || 0;
       if (name.startsWith('group:')) return theme.extras.filter(x => x.group === name.slice(6) && s.extras.includes(x.id)).length;
@@ -407,14 +453,17 @@
       s.plan = { product, reserve: nat(reserve, 0) };
       return { ok: true };
     }
-    const stockFull = () => stocked() >= market() * STOCK_BATCHES;   // then the staff starts nothing new
+    // then the staff starts nothing new; what it keeps for customers does not count
+    const stockFull = () => stocked() - Object.values(keptFor({})).reduce((a, b) => a + b, 0) >= market() * STOCK_BATCHES;
     const stocked = id => [...s.lots, ...s.batches].reduce((sum, x) => sum + (!id || x.p === id ? x.n : 0), 0);
     // What the staff makes next: the player's choice, or what pays best with what is already around. Only what the player
     // has made before, because the staff works from the best recipe so far.
     function planned() {
       const known = theme.products.filter(p => unlocked(p) && s.best[p.id]);
-      const pays = p => p.price * demand(p.id) * (0.3 + 0.9 * Math.pow(s.best[p.id].q / 100, 1.5)) / (1 + ((s.sat[p.id] || 0) + stocked(p.id)) / market());
-      return known.find(p => p.id === s.plan.product) || known.sort((a, b) => pays(b) - pays(a))[0] || null;
+      const pays = p => p.price * demand(p.id) * worth(s.best[p.id].q) / (1 + ((s.sat[p.id] || 0) + stocked(p.id)) / market());
+      const job = s.jobs.taken, wanted = job && known.find(p => p.id === job.p && s.best[p.id].q >= job.q);
+      const short = wanted && jobStock() + s.batches.reduce((sum, b) => sum + (b.p === job.p ? b.n : 0), 0) < job.n;
+      return known.find(p => p.id === s.plan.product) || (short && wanted) || known.sort((a, b) => pays(b) - pays(a))[0] || null;
     }
     function note(what, n) { shift = shift || { started: 0, made: 0, sold: 0, money: 0, spent: 0 }; shift[what] += n; worked = true; }
     function staffBuys(lots) {
@@ -444,6 +493,17 @@
         note('started', 1);
       }
     }
+    // Units of each lot the staff leaves for the order taken and for the next visit of each group of regulars
+    function keptFor(keep) {
+      const free = l => l.n - (keep[l.id] || 0), take = (l, n) => { keep[l.id] = (keep[l.id] || 0) + n; return n; };
+      const job = s.jobs.taken;
+      if (job) { let n = job.n; for (const l of jobLots()) if (n > 0 && free(l) > 0) n -= take(l, Math.min(n, free(l))); }
+      for (const g of theme.regulars || []) if (s.stage >= g.stage) {
+        const l = s.lots.filter(x => free(x) > 0 && likes(g, x)).sort((a, b) => liking(g, b) - liking(g, a))[0];
+        if (l) take(l, Math.min(free(l), appetite(g)));
+      }
+      return keep;
+    }
     // Sells the best first, but leaves enough of the best lot for each contest that is known and not entered yet
     function staffSells() {
       const keep = {};
@@ -451,6 +511,7 @@
         const best = s.lots.filter(l => l.p === c.p && l.n >= theme.contest.units).sort((a, b) => b.q - a.q)[0];
         if (best) keep[best.id] = theme.contest.units;
       }
+      keptFor(keep);
       for (const lot of [...s.lots].sort((a, b) => b.q - a.q)) {
         const free = lot.n - (keep[lot.id] || 0), n = Math.min(free, Math.floor(market() * STAFF_FLOOD - (s.sat[lot.p] || 0)));
         if (n < 1 || n < Math.min(free, market() * STAFF_LEAST)) continue;
@@ -563,11 +624,26 @@
       return { ok: true, lot: lot.id, units: n, quality: q, lost: o.lost, pests, better };
     }
 
+    /* ---------- Event of the day ----------
+       Depends only on the day and the game, like the prices: all events in shuffled order, then again. */
+    const eventCache = new Map();
+    function eventOf(d) {
+      const all = theme.events || [];
+      if (!all.length) return null;
+      if (eventCache.has(d)) return eventCache.get(d);   // asked for with every price
+      const key = x => hash(`${s.seed}:${Math.floor(d / all.length)}:event:${x.id}`);
+      const e = [...all].sort((a, b) => key(a) - key(b))[d % all.length];
+      if (eventCache.size > 50) eventCache.clear();
+      eventCache.set(d, e);
+      return e;
+    }
+    const eventShare = (kind, id, d = day()) => { const e = eventOf(d); return (e && e[kind] && e[kind][id]) || 1; };
+
     /* ---------- Market ---------- */
     const daily = (id, lo, hi, d = day()) => lo + hash(`${s.seed}:${d}:${id}`) * (hi - lo);
-    const materialPrice = (id, d) => Math.max(1, Math.round(byId(theme.materials, id).price * daily(id, 0.8, 1.25, d) * Math.max(0.5, 1 - effect('buy'))));
+    const materialPrice = (id, d) => Math.max(1, Math.round(byId(theme.materials, id).price * daily(id, 0.8, 1.25, d) * eventShare('price', id, d) * Math.max(0.5, 1 - effect('buy'))));
     // Selling: a share of the price of the day per piece – not raised by the player's discounts for buying
-    const materialValue = (id, n) => { const m = byId(theme.materials, id); return Math.floor(n * m.price * daily(id, 0.8, 1.25) * SELL_BACK * (1 + effect('sell')) / m.lot); };
+    const materialValue = (id, n) => { const m = byId(theme.materials, id); return Math.floor(n * m.price * daily(id, 0.8, 1.25) * eventShare('price', id) * SELL_BACK * (1 + effect('sell')) / m.lot); };
     function buy(id, lots = 1) {
       catchUp();
       const m = byId(theme.materials, id);
@@ -595,11 +671,14 @@
       goals();
       return { ok: true, money };
     }
-    const demand = (id, d) => daily('want:' + id, 0.75, 1.35, d);
+    const demand = (id, d) => daily('want:' + id, 0.75, 1.35, d) * eventShare('demand', id, d);
+    const worth = q => 0.3 + 0.9 * Math.pow(q / 100, 1.5);
+    // Money for n units at a fixed price, after wages
+    const fixed = (unit, n) => Math.round(n * Math.max(unit * (1 - WAGE_LIMIT), unit - wage()));
     // Money for n units of a lot: every sold unit lowers the price, which recovers within hours
     function quote(lot, n) {
       const p = byId(theme.products, lot.p), size = market(), pay = wage();
-      const unit = p.price * (0.3 + 0.9 * Math.pow(lot.q / 100, 1.5)) * demand(p.id) * (1 + effect('sell'));
+      const unit = p.price * worth(lot.q) * demand(p.id) * (1 + effect('sell'));
       let sum = 0;
       for (let i = 0; i < n; i++) { const price = unit / (1 + ((s.sat[p.id] || 0) + i) / size); sum += Math.max(price * (1 - WAGE_LIMIT), price - pay); }
       return Math.round(sum);
@@ -621,8 +700,183 @@
       s.stats.sold += n; s.stats.earned += money;
       if (!staff) tell('sold', { product: lot.p, n, money });
       takeFrom(lot, n);
+      raced(lot.p, n);
       goals();
       return { ok: true, money };
+    }
+    // Units that go to a customer at a fixed price; the market does not notice them
+    function handOver(product, n, q, money) {
+      s.rep += n * q / 100 * 0.1; s.money += money;
+      s.stats.sold += n; s.stats.earned += money;
+      raced(product, n);
+    }
+
+    /* ---------- Orders ----------
+       JOBS offers a day; the one taken stays until it is delivered or given back, whatever the day. */
+    function offerJobs() {
+      const j = s.jobs;
+      if (j.day === day()) return;
+      j.day = day(); j.skips = JOB_SKIPS; j.open = [];
+      for (let i = 0; i < JOBS; i++) j.open.push(newJob());
+    }
+    function newJob() {
+      const j = s.jobs, id = ++j.next, roll = what => hash(`${s.seed}:job:${id}:${what}`), pick = (list, what) => list[Math.floor(roll(what) * list.length)];
+      const open = theme.products.filter(unlocked), asks = c => open.filter(p => !c.products || c.products.includes(p.id));
+      const all = theme.jobs.filter(c => asks(c).length), other = all.filter(c => ![...j.open, j.taken].some(o => o && o.from === c.id));
+      // At the first stage one batch is always enough, so a beginner does not run out of money saving up for an order
+      const from = pick(other.length ? other : all, 'from');
+      return { id, from: from.id, p: pick(asks(from), 'product').id, n: Math.max(5, Math.round(size() * (0.5 + (s.stage ? 1.5 : 0.5) * roll('n')) / 5) * 5), q: Math.min(90, Math.round((55 + 5 * s.stage + 25 * roll('q')) / 5) * 5) };
+    }
+    const jobPay = j => { const p = byId(theme.products, j.p); return fixed(p.price * worth(j.q) * JOB_PRICE * (1 + effect('sell')), j.n); };
+    // Lots good enough for the order taken, the plainest first
+    const jobLots = () => { const j = s.jobs.taken; return j ? s.lots.filter(l => l.p === j.p && l.q >= j.q).sort((a, b) => a.q - b.q) : []; };
+    const jobStock = () => jobLots().reduce((sum, l) => sum + l.n, 0);
+    function takeJob(id) {
+      catchUp();
+      const j = byId(s.jobs.open, id);
+      if (!j) return no('unknown');
+      if (s.jobs.taken) return no('busy');
+      s.jobs.open = s.jobs.open.filter(x => x !== j); s.jobs.taken = j;
+      return { ok: true };
+    }
+    function skipJob(id) {
+      catchUp();
+      const i = s.jobs.open.findIndex(x => x.id === id);
+      if (i < 0) return no('unknown');
+      if (!s.jobs.skips) return no('done');
+      s.jobs.skips--; s.jobs.open[i] = newJob();
+      return { ok: true };
+    }
+    function dropJob() {
+      catchUp();
+      if (!s.jobs.taken) return no('unknown');
+      s.jobs.taken = null;
+      return { ok: true };
+    }
+    function deliverJob() {
+      catchUp();
+      const j = s.jobs.taken;
+      if (!j) return no('unknown');
+      if (jobStock() < j.n) return no('stock', { missing: j.n - jobStock() });
+      const money = jobPay(j);
+      let rest = j.n;
+      for (const l of jobLots()) { const n = Math.min(rest, l.n); if (n) takeFrom(l, n); rest -= n; }
+      s.jobs.taken = null; s.jobs.done++;
+      tell('job', { job: j.from, product: j.p, n: j.n, money });
+      handOver(j.p, j.n, j.q, money);
+      goals();
+      return { ok: true, money };
+    }
+
+    /* ---------- Regulars ---------- */
+    // How much a group likes a lot (0–100): the usual quality, with one value wanted differently
+    const liking = (g, lot) => clamp(Math.round(taste(theme, byId(theme.products, lot.p), lot.v, g.wish) + lot.adj), 0, 100);
+    const likes = (g, lot) => g.products.includes(lot.p) && liking(g, lot) >= LIKE_MIN;
+    function loyalty(id) {
+      const { points } = s.regulars[id], level = LOYAL.filter(n => points >= n - 1e-9).length;
+      return { level, max: LOYAL.length, share: level === LOYAL.length ? 1 : (points - (LOYAL[level - 1] || 0)) / (LOYAL[level] - (LOYAL[level - 1] || 0)) };
+    }
+    const appetite = g => Math.max(1, Math.round(market() * REGULAR_SHARE * (1 + 0.2 * loyalty(g.id).level)));
+    const servePay = (g, lot, n) => fixed(byId(theme.products, lot.p).price * worth(liking(g, lot)) * (REGULAR_PRICE + REGULAR_RAISE * loyalty(g.id).level) * (1 + effect('sell')), n);
+    function serve(groupId, lotId) {
+      catchUp();
+      const g = byId(theme.regulars || [], groupId), lot = byId(s.lots, lotId);
+      if (!g || !lot) return no('unknown');
+      if (s.stage < g.stage) return no('stage', { stage: theme.stages[g.stage].id });
+      const r = s.regulars[g.id];
+      if (r.day === day()) return no('done');
+      if (!g.products.includes(lot.p)) return no('product');
+      if (!likes(g, lot)) return no('taste');
+      const most = appetite(g), n = Math.min(lot.n, most), q = liking(g, lot), money = servePay(g, lot, n), before = loyalty(g.id).level;
+      r.day = day(); r.points += n / most * q / 100;
+      if (!r.best[lot.p] || q > r.best[lot.p].q) r.best[lot.p] = { v: lot.v, q };
+      takeFrom(lot, n);
+      tell('served', { group: g.id, product: lot.p, n, money });
+      const { level } = loyalty(g.id);
+      if (level > before) tell('loyal', { group: g.id, level });
+      handOver(lot.p, n, q, money);
+      goals();
+      return { ok: true, n, money, liking: q };
+    }
+
+    /* ---------- Duels and taking rivals over ---------- */
+    const racing = () => (s.duel && s.duel.at !== null && !s.duel.done ? s.duel : null);
+    function offerDuel() {
+      if (s.duel && (s.duel.day === day() || racing())) return;
+      const roll = what => hash(`${s.seed}:${day()}:duel:${what}`), pick = (list, what) => list[Math.floor(roll(what) * list.length)];
+      // Those who still have to be beaten, the two closest in fame first
+      const others = theme.rivals.filter(x => !s.owned.includes(x.id)), unbeaten = others.filter(x => (s.duels[x.id] || 0) < theme.duels.wins);
+      const near = [...(unbeaten.length ? unbeaten : others.length ? others : theme.rivals)].sort((a, b) => Math.abs(s.rivals[a.id] - s.rep) - Math.abs(s.rivals[b.id] - s.rep)).slice(0, 2);
+      const kind = roll('kind') < 0.5 ? 'taste' : 'race';
+      s.duel = { day: day(), rival: pick(near, 'rival').id, kind, p: pick(theme.products.filter(unlocked), 'product').id,
+        n: kind === 'taste' ? theme.contest.units : Math.max(5, Math.round(market() * (0.4 + 0.4 * roll('n')) / 5) * 5), at: null, end: null, sold: 0, stake: 0, done: null };
+    }
+    const duelPay = () => Math.round(theme.duels.money * stage().prize);
+    function endDuel(win, score, other) {
+      const d = s.duel, money = win ? duelPay() + d.stake : 0;   // what the player is better off by; the stake was paid before
+      d.done = { win, money, ...(score === undefined ? {} : { score, other }) };
+      if (win) { s.duels[d.rival] = (s.duels[d.rival] || 0) + 1; s.money += money + d.stake; s.rep += theme.duels.rep; }
+      tell(win ? 'duelWon' : d.stake ? 'betLost' : 'duelLost', { rival: d.rival, money: win ? money : d.stake });
+      return { ok: true, win, money, score, other };
+    }
+    const stakes = () => STAKES.map(x => Math.round(duelPay() * x));
+    // Takes the stake; null = fine, otherwise the refusal
+    function bet(index) {
+      const stake = stakes()[index];
+      if (stake === undefined) return no('unknown');
+      if (stake > s.money) return no('money', { missing: stake - s.money });
+      s.money -= stake; s.duel.stake = stake;
+      return null;
+    }
+    function startRace(stake = 0) {
+      catchUp();
+      const d = s.duel;
+      if (!d || d.kind !== 'race') return no('unknown');
+      if (d.at !== null || d.done) return no('done');
+      const refused = bet(stake);
+      if (refused) return refused;
+      d.at = s.seen; d.end = s.seen + theme.duels.hours * HOUR;
+      return { ok: true, end: d.end };
+    }
+    function raced(product, n) {
+      const d = racing();
+      if (!d || d.p !== product) return;
+      d.sold += n;
+      if (d.sold >= d.n) endDuel(true);
+    }
+    function enterDuel(lotId, stake = 0) {
+      catchUp();
+      const d = s.duel, lot = byId(s.lots, lotId);
+      if (!d || d.kind !== 'taste' || !lot) return no('unknown');
+      if (d.done) return no('done');
+      if (lot.p !== d.p) return no('product');
+      if (lot.n < d.n) return no('stock');
+      const refused = bet(stake);
+      if (refused) return refused;
+      const score = lot.q, other = clamp(Math.round(byId(theme.rivals, d.rival).skill - 10 + random() * 20), 0, 100);
+      takeFrom(lot, d.n);
+      const r = endDuel(score >= other, score, other);   // a tie goes to the player
+      goals();
+      return r;
+    }
+    // What is missing to take a rival over: { owned, wins, need, fame, cost, ready }
+    function takeover(id) {
+      const x = byId(theme.rivals, id), wins = Math.min(s.duels[id] || 0, theme.duels.wins), fame = Math.max(0, Math.ceil(s.rivals[id] - s.rep));
+      return { owned: s.owned.includes(id), wins, need: theme.duels.wins, fame, cost: x.takeover.cost, ready: wins >= theme.duels.wins && !fame };
+    }
+    function takeOver(id) {
+      catchUp();
+      const x = byId(theme.rivals, id);
+      if (!theme.duels || !x || !x.takeover) return no('unknown');
+      const o = takeover(id);
+      if (o.owned) return no('max');
+      if (o.wins < o.need) return no('duels', { missing: o.need - o.wins });
+      if (o.fame) return no('rep', { missing: o.fame });
+      if (s.money < o.cost) return no('money', { missing: o.cost - s.money });
+      s.money -= o.cost; s.owned.push(id);
+      tell('takenOver', { rival: id });
+      goals();
+      return { ok: true };
     }
 
     /* ---------- Growing ---------- */
@@ -696,6 +950,7 @@
     return {
       theme, state: s, sync, takeNews: () => news.splice(0), takeWorked: () => { const w = worked; worked = false; return w; },
       startTour, startTraining, startBatch, collect, buy, buyMissing, sellMaterial, sell, upgrade, buyExtra, hire, applyGrant, pause, setPlan, enterContest,
+      takeJob, skipJob, deliverJob, dropJob, serve, startRace, enterDuel, takeOver, eventOf, jobPay, jobStock, liking, likes, loyalty, appetite, servePay, duelPay, stakes, takeover,
       effect, canDo, planned, stockFull, lacking, hiring, rooms, slots, size, market, automation, wage, stage, day, unlocked, training, cleanValues, needs, missing, duration, outlook, materialPrice, materialValue,
       demand, quote, stat, standing, rank, today,
       hints: (product, values) => hints(theme, byId(theme.products, product), values),

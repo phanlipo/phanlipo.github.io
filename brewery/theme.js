@@ -77,12 +77,43 @@
     ],
 
     rivals: [
-      { id: 'uwe', name: ['Uwes Kellerbräu', 'Uwe’s Cellar Brew'], text: ['Braut nach Gefühl. Meist ist es das falsche.', 'Brews by feel. Usually the wrong one.'], rep: 20, skill: 52 },
-      { id: 'hip', name: ['Bart & Hopfen', 'Beard & Hops'], text: ['Alles mit Mango, Preise wie beim Juwelier.', 'Mango in everything, priced like jewellery.'], rep: 90, skill: 64 },
-      { id: 'nuns', name: ['Klosterbräu St. Hopfgunde', 'St Hopfgunde Abbey'], text: ['Schwester Agathe schmeckt jeden Fehler.', 'Sister Agathe tastes every mistake.'], rep: 350, skill: 76 },
-      { id: 'big', name: ['Goldkrone AG', 'Goldkrone plc'], text: ['Zwölf Anwälte, ein Braumeister.', 'Twelve lawyers, one brewmaster.'], rep: 1000, skill: 82 },
+      { id: 'uwe', name: ['Uwes Kellerbräu', 'Uwe’s Cellar Brew'], text: ['Braut nach Gefühl. Meist ist es das falsche.', 'Brews by feel. Usually the wrong one.'], rep: 20, skill: 52,
+        takeover: { cost: 60000, text: ['Uwes Keller gehört dazu: 1 Kessel mehr.', 'Uwe’s cellar joins you: 1 more kettle.'], effects: { rooms: 1 } } },
+      { id: 'hip', name: ['Bart & Hopfen', 'Beard & Hops'], text: ['Alles mit Mango, Preise wie beim Juwelier.', 'Mango in everything, priced like jewellery.'], rep: 90, skill: 64,
+        takeover: { cost: 250000, text: ['Die Etiketten bleiben: 5 % mehr Geld für jede Flasche.', 'You keep the labels: 5% more money for every bottle.'], effects: { sell: 0.05 } } },
+      { id: 'nuns', name: ['Klosterbräu St. Hopfgunde', 'St Hopfgunde Abbey'], text: ['Schwester Agathe schmeckt jeden Fehler.', 'Sister Agathe tastes every mistake.'], rep: 350, skill: 76,
+        takeover: { cost: 800000, text: ['Schwester Agathe kostet mit: 2 Punkte mehr Qualität.', 'Sister Agathe tastes along: 2 more points of quality.'], effects: { quality: 2 } } },
+      { id: 'big', name: ['Goldkrone AG', 'Goldkrone plc'], text: ['Zwölf Anwälte, ein Braumeister.', 'Twelve lawyers, one brewmaster.'], rep: 1000, skill: 82,
+        takeover: { cost: 3000000, text: ['Lastwagen und Regalplätze: 30 % mehr Nachfrage.', 'Lorries and shelf space: 30% more demand.'], effects: { reach: 0.3 } } },
     ],
     contest: { units: 6, money: [2000, 1000, 500], rep: [15, 8, 4] },
+
+    // One a day; the numbers are factors on that day
+    events: [
+      { id: 'heat', icon: 'sun', name: ['Hitzewelle', 'Heatwave'], text: ['Alle wollen etwas Leichtes und Kaltes.', 'Everybody wants something light and cold.'], demand: { wheat: 1.4, lager: 1.3, bock: 0.7 } },
+      { id: 'football', icon: 'ball-football', name: ['Großer Fußballabend', 'Big football night'], text: ['Die ganze Stadt schaut zu, danach stehen überall Flaschen.', 'The whole town is watching and leaves bottles everywhere.'], demand: { lager: 1.3, pils: 1.4 }, gather: 1.4 },
+      { id: 'rain', icon: 'cloud-rain', name: ['Dauerregen', 'Endless rain'], text: ['Zeit für etwas Kräftiges am Ofen.', 'Time for something strong by the stove.'], demand: { wheat: 0.8, bock: 1.4 }, gather: 0.8 },
+      { id: 'harvest', icon: 'wheat', name: ['Gute Gerstenernte', 'Good barley harvest'], text: ['Der Mälzer weiß nicht, wohin damit.', 'The maltster is running out of space.'], price: { malt: 0.6 } },
+      { id: 'hops', icon: 'leaf', name: ['Hopfen ist knapp', 'Hops are scarce'], text: ['Herbes Bier wird teurer – beim Einkauf wie am Tresen.', 'Bitter beer gets dearer, to brew and to drink.'], demand: { paleale: 1.3, pils: 1.2 }, price: { hops: 1.6 } },
+      { id: 'fair', icon: 'confetti', name: ['Stadtfest', 'Town fair'], text: ['Alle Straßen voll, alle Kehlen trocken.', 'Crowded streets, dry throats.'], demand: { wheat: 1.25, lager: 1.25, paleale: 1.25, pils: 1.25, bock: 1.25 }, gather: 1.5 },
+      { id: 'report', icon: 'device-tv', name: ['Fernsehbericht über Craft-Bier', 'Craft beer on television'], text: ['Plötzlich reden alle über Hopfenaromen.', 'Suddenly everybody talks about hop aromas.'], demand: { paleale: 1.5, lager: 0.9 } },
+      { id: 'bottles', icon: 'bottle', name: ['Flaschenmangel', 'Bottle shortage'], text: ['Die Großen kaufen das Leergut weg. Übrige Flaschen bringen gutes Geld.', 'The big ones buy up all the empties. Spare bottles fetch good money.'], price: { bottle: 1.5 } },
+    ],
+    jobs: [
+      { id: 'fire', icon: 'firetruck', name: ['Freiwillige Feuerwehr', 'Volunteer fire brigade'], text: ['Nach der Übung muss auch der innere Brand gelöscht werden.', 'After the drill there is one more fire to put out.'] },
+      { id: 'wedding', icon: 'heart', name: ['Hochzeit im Gemeindehaus', 'Wedding at the parish hall'], text: ['Der Wein ist nur für die Schwiegermutter.', 'The wine is only for the mother-in-law.'] },
+      { id: 'garden', icon: 'plant-2', name: ['Kleingartenverein', 'Allotment club'], text: ['Die Hecken sind auf den Zentimeter gleich, der Durst auch.', 'The hedges are all the same height, and so is the thirst.'], products: ['wheat', 'lager'] },
+      { id: 'bowling', icon: 'bowling', name: ['Kegelclub „Alle Neune“', 'Bowling club “All Nine”'], text: ['Ohne Bier trifft hier niemand etwas. Mit auch nicht.', 'Nobody hits a thing here without beer. Nor with it.'], products: ['lager', 'pils'] },
+      { id: 'choir', icon: 'music', name: ['Männerchor', 'Men’s choir'], text: ['Die Stimmen müssen geölt werden.', 'Voices need oiling.'], products: ['wheat', 'pils', 'bock'] },
+      { id: 'startup', icon: 'rocket', name: ['Start-up im Hinterhof', 'Start-up in the backyard'], text: ['Es gibt keinen Umsatz, aber einen Kühlschrank.', 'No revenue, but a fridge.'], products: ['paleale', 'wheat'] },
+    ],
+    regulars: [
+      { id: 'beergarden', icon: 'umbrella', name: ['Biergarten am Fluss', 'Riverside beer garden'], text: ['Mag es schlank, mit etwas weniger Malz.', 'Likes it lean, with a little less malt.'], products: ['wheat', 'lager'], wish: { param: 'malt', dir: -1 }, stage: 0 },
+      { id: 'table', icon: 'cards', name: ['Stammtisch im Ochsen', 'Regulars’ table at the Ox'], text: ['Mag es kräftig, mit mehr Malz.', 'Likes it hearty, with more malt.'], products: ['lager', 'pils', 'bock'], wish: { param: 'malt', dir: 1 }, stage: 1 },
+      { id: 'craftbar', icon: 'beer', name: ['Craft-Bar „Dolde“', 'Craft bar “The Cone”'], text: ['Mehr Hopfen. Noch mehr Hopfen.', 'More hops. Even more hops.'], products: ['wheat', 'paleale', 'pils'], wish: { param: 'hops', dir: 1 }, stage: 1 },
+      { id: 'restaurant', icon: 'tools-kitchen-2', name: ['Restaurant „Zur Linde“', 'Linden Tree restaurant'], text: ['Das Bier soll klar im Glas stehen: weniger Hefe.', 'The beer must be clear in the glass: less yeast.'], products: ['lager', 'pils', 'bock'], wish: { param: 'yeast', dir: -1 }, stage: 2 },
+    ],
+    duels: { money: 1000, rep: 8, wins: 3, hours: 12 },
 
     ranks: [
       { rep: 0, name: ['Topfgucker', 'Pot watcher'] },
@@ -109,6 +140,11 @@
       { stat: 'stage', n: 3, money: 100000, text: ['Eröffne dein eigenes Brauhaus.', 'Open your own brewhouse.'] },
       { stat: 'hired:brewer', n: 1, money: 100000, text: ['Hol dir eine Braumeister:in ins Team.', 'Get a master brewer for your team.'] },
       { stat: 'staff', n: 6, money: 200000, text: ['Beschäftige sechs Leute.', 'Employ six people.'] },
+      { stat: 'jobs', n: 3, money: 100000, text: ['Liefere drei Aufträge aus.', 'Deliver three orders.'] },
+      { stat: 'duels', n: 1, money: 100000, text: ['Gewinne ein Duell gegen eine andere Brauerei.', 'Win a duel against another brewery.'] },
+      { stat: 'loyal', n: 3, money: 200000, text: ['Bring eine Stammkundschaft auf Treuestufe 3.', 'Bring a group of regulars to loyalty level 3.'] },
+      { stat: 'owned', n: 1, money: 300000, text: ['Übernimm eine andere Brauerei.', 'Take over another brewery.'] },
+      { stat: 'owned', n: 4, money: 1500000, text: ['Übernimm alle vier Brauereien.', 'Take over all four breweries.'] },
     ],
 
     // Icons of the areas and of a finished product
@@ -140,6 +176,8 @@
         'ty.log.won': 'Dein Brauhaus ist die Nummer 1 der Stadt! Du kannst einfach weiterbrauen.',
         'ty.resetQ': 'Brauerei aufgeben und wieder mit Omas Einkochtopf anfangen? Geld, Bier und Ausbau gehen verloren.',
         'ty.sceneBusy': 'Kessel in Betrieb: {n}',
+        'ty.gatherFactor': 'Leergut auf Runden {f} %', 'ty.regularsIntro': 'Jede Gruppe nimmt einmal am Tag Bier ab und hat ihren eigenen Geschmack. Je besser es ihr schmeckt, desto treuer wird sie: Sie nimmt mehr und zahlt mehr. Treue geht nie verloren.',
+        'ty.duelTaste': '{name} fordert dich heraus: Wer braut die Sorte {product} besser? Du reichst {n} Flaschen ein.', 'ty.duelEnter': '{n} Flaschen einreichen', 'ty.duelEnterLabel': '{n} Flaschen einreichen, Qualität {q}', 'ty.duelNone': 'Du brauchst {n} Flaschen {name} aus einem Sud.', 'ty.duelRace': '{name} wettet, dass du es nicht schaffst, in {hours} Stunden {n} Flaschen {product} zu verkaufen.',
       },
       en: {
         'ty.gather': 'Empties', 'ty.make': 'Brew', 'ty.market': 'Market', 'ty.grow': 'Expand', 'ty.contest': 'Contest',
@@ -166,6 +204,8 @@
         'ty.log.won': 'Your brewhouse is number 1 in town! Just keep brewing if you like.',
         'ty.resetQ': 'Give up the brewery and start again with Grandma’s preserving pot? Money, beer and buildings will be lost.',
         'ty.sceneBusy': 'kettles in use: {n}',
+        'ty.gatherFactor': 'Empties on rounds {f}%', 'ty.regularsIntro': 'Each group takes beer once a day and has a taste of its own. The more they like it, the more loyal they get: they take more and pay more. Loyalty is never lost.',
+        'ty.duelTaste': '{name} challenges you: who has the better {product}? You enter {n} bottles.', 'ty.duelEnter': 'Enter {n} bottles', 'ty.duelEnterLabel': 'Enter {n} bottles, quality {q}', 'ty.duelNone': 'You need {n} bottles of {name} from one batch.', 'ty.duelRace': '{name} bets that you cannot sell {n} bottles of {product} within {hours} hours.',
       },
     },
     // What AI agents read about the game (English)

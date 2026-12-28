@@ -28,6 +28,15 @@ test('theme: ids exist, every ideal can be set, needs can be met, words in both 
   expect(Object.keys(theme.text.de).sort()).toEqual(Object.keys(theme.text.en).sort());
   for (const k of Object.keys(theme.text.de)) if (!k.startsWith('ty.wish')) expect(TycoonUI.TEXT.de, k).toHaveProperty([k]);
   for (const p of theme.params) for (const k of ['High', 'Low']) expect(theme.text.de[`ty.wish${k}.${p.id}`]).toBeTruthy();
+  // events, orders, regulars, duels: ids exist, every product is asked for, something fits a beginner
+  const ids = theme.products.map(p => p.id), first = theme.products.filter(p => !p.level && !p.needs).map(p => p.id);
+  for (const e of theme.events) { for (const id in e.demand || {}) expect(ids).toContain(id); for (const id in e.price || {}) expect(theme.materials.map(m => m.id)).toContain(id); }
+  for (const x of [...theme.jobs, ...theme.regulars]) for (const id of x.products || []) expect(ids).toContain(id);
+  for (const id of ids) for (const list of [theme.jobs, theme.regulars]) if (list === theme.jobs || theme.pack) expect(list.some(x => !x.products || x.products.includes(id)), id).toBe(true);
+  expect(theme.jobs.filter(c => !c.products || c.products.some(id => first.includes(id))).length).toBeGreaterThanOrEqual(3);
+  expect(theme.regulars.some(r => r.stage === 0 && r.products.some(id => first.includes(id)))).toBe(true);
+  for (const r of theme.regulars) { expect(theme.params.map(p => p.id)).toContain(r.wish.param); expect(theme.stages[r.stage]).toBeTruthy(); }
+  for (const r of theme.rivals) expect(r.takeover.text).toHaveLength(2);
   expect(Tycoon.create(theme).missing({})).toMatchObject({ cost: 0, short: {} });
 });
 
@@ -49,8 +58,19 @@ test('a game saved before staff worked by itself goes on: the assistant now fini
   expect(now.staff).toEqual({ ...old.staff, billing: 0, manager: 0 });
   clock.now += 10 * 60000; g.sync();
   expect(g.state.stats.batches).toBe(old.stats.batches + 1);
-  expect(theme.goals.slice(-3).map(x => x.stat)).toEqual(['stage', 'group:site', 'hired:billing']);
+  expect(theme.goals.slice(13, 16).map(x => x.stat)).toEqual(['stage', 'group:site', 'hired:billing']);
 });
+
+// The same games: nothing the player has is lost by events, orders, regulars and duels, and they start at once
+function keepsOld(Tycoon, theme, old, expect) {
+  const g = Tycoon.create(theme, { state: old, now: () => old.seen }), now = JSON.parse(JSON.stringify(g.state));
+  expect(now).toMatchObject({ duels: {}, owned: [], jobs: { taken: null, done: 0 } });
+  expect(now.jobs.open).toHaveLength(3);
+  expect(now.duel).toMatchObject({ done: null, stake: 0 });
+  for (const r of theme.regulars) expect(now.regulars[r.id]).toEqual({ points: 0, day: 0, best: {} });
+  expect(g.takeNews()).toHaveLength(0);
+}
+test('a game saved before there were orders and duels loses nothing', () => keepsOld(Tycoon, theme, JSON.parse(readFileSync('tests/fixtures/tycoon/gp-practice.json', 'utf8')), expect));
 
 test.describe('page', () => {
   test.beforeEach(async ({ page }) => {
