@@ -5364,6 +5364,29 @@ test.describe('retro-handheld tools', () => {
   });
 });
 
+test.describe('gnome-boom tools', () => {
+  test('get_state, set_game and new_game; a running game keeps its settings', async ({ page }) => {
+    await page.clock.install({ time: 0 });
+    await page.addInitScript(() => localStorage.setItem('gnome-boom.settings.v1', JSON.stringify({ best: 1200, reached: 3, sound: false, vibrate: false, record: { easy: { w: 2, l: 1 } } })));
+    await open(page, '/gnome-boom/');
+    let r = await call(page, 'gnome_boom_get_state', {});
+    expect(r).toEqual({ ok: true, result: { phase: 'idle', mode: null, level: null, lives: null, score: null, monsters_left: null, round: null, rounds_won: null,
+      next_game: { mode: 'adventure', computer_strength: 'easy', computer_opponents: 0, rounds_to_win: 3 }, best_score: 1200, highest_level: 3,
+      record_against_computer: { easy: { wins: 2, losses: 1 }, medium: { wins: 0, losses: 0 }, hard: { wins: 0, losses: 0 } } } });
+    expect(await call(page, 'gnome_boom_set_game', { computer_opponents: 2 })).toMatchObject({ ok: false });
+    expect(await call(page, 'gnome_boom_set_game', { mode: 'two_players', computer_opponents: 3 })).toMatchObject({ ok: false });
+    expect(await call(page, 'gnome_boom_set_game', { mode: 'computer', computer_opponents: 0 })).toMatchObject({ ok: false });
+    r = await call(page, 'gnome_boom_set_game', { mode: 'computer', computer_opponents: 3, computer_strength: 'hard', rounds_to_win: 5 });
+    expect(r.result.next_game).toEqual({ mode: 'computer', computer_strength: 'hard', computer_opponents: 3, rounds_to_win: 5 });
+    await expect(page.locator('#foes [data-n="3"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#toast')).toHaveText('KI-Agent: Spiel eingestellt');
+    r = await call(page, 'gnome_boom_new_game', {});
+    expect(r.result).toMatchObject({ phase: 'play', mode: 'computer', round: 1, rounds_won: { blue: 0, red: 0, yellow: 0, green: 0 } });
+    r = await call(page, 'gnome_boom_set_game', { mode: 'adventure' });
+    expect(r.result).toMatchObject({ phase: 'play', mode: 'computer', next_game: { mode: 'adventure' } });
+  });
+});
+
 test.describe('jelly-volleyball tools', () => {
   test('get_state, set_game and new_game; a running game keeps its settings', async ({ page }) => {
     await page.clock.install({ time: 0 });

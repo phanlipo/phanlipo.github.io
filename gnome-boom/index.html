@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Wichtel-Wumms</title>
+<meta name="description" content="Bomben-Labyrinth: Kisten sprengen, Extras sammeln, der Explosion ausweichen – als Abenteuer gegen Monster, gegen bis zu drei Computer-Wichtel oder zu zweit an einem Gerät.">
+<meta name="tool:tags" content="Freizeit, Spiele, Kinder">
+<meta name="tool:features" content="Vollbild, KI-Agent">
+<meta name="tool:webmcp" content="get_state, set_game, new_game">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann Spielstand, Bestwert und Bilanz lesen, Spielart, Stärke und Zahl der Computer-Gegner und die Runden bis zum Sieg einstellen und ein neues Spiel beginnen. Spielen musst du selbst.">
+<meta name="tool:webmcp-help-en" content="An AI agent can read the game, the best score and the record, set the mode, the strength and number of computer opponents and the rounds needed to win, and start a new game. Playing is up to you.">
+<meta name="tool:icon" content="bomb">
+<meta name="tool:color" content="#4a4fb0">
+<meta name="tool:short-name" content="Wichtelwumms">
+<meta name="tool:title-en" content="Gnome Boom">
+<meta name="tool:description-en" content="Bomb maze: blow up crates, collect extras, dodge the blast – as an adventure against monsters, against up to three computer gnomes or two of you on one device.">
+<meta name="tool:short-name-en" content="Gnome Boom">
+<meta name="tool:storage" content="gnome-boom.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Wichtelwumms">
+<meta name="theme-color" content="#4a4fb0">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+:root{--accent:#4a4fb0;--accent-text:#ffffff;
+  --g-grass:#cfe3b4;--g-grass2:#c3daa5;--g-stone:#8f97a3;--g-stone2:#6b7380;--g-crate:#d3a468;--g-crate2:#94652f;--g-iron:#2b2f3a;
+  --g-fire:#e8541d;--g-fire2:#ffb52e;--g-fire3:#fff0a8;--g-card:#ffffff;--g-ink:#2b2f3a;--g-skin:#f3c9a5;--g-beard:#ffffff;
+  --g-slug:#7d9440;--g-shell:#b0603a;--g-ghost:#7d62b8;--g-hunter:#4b3a57;--g-door:#8a5a2b;--g-p0:#2f6fd6;--g-p1:#cf3340;--g-p2:#c98a00;--g-p3:#1f8a55}
+@media (prefers-color-scheme: dark){:root{--accent:#a9adff;--accent-text:#14163a;
+  --g-grass:#22301d;--g-grass2:#283823;--g-stone:#6d7684;--g-stone2:#4a515d;--g-crate:#a87b45;--g-crate2:#66431f;--g-iron:#0c0e14;
+  --g-fire:#f2652c;--g-fire2:#ffb52e;--g-fire3:#fff0a8;--g-card:#e9ecf2;--g-ink:#10131a;--g-skin:#e8bb95;--g-beard:#f2f2f2;
+  --g-slug:#a4bd5c;--g-shell:#cd7a50;--g-ghost:#b9a2ee;--g-hunter:#a583bb;--g-door:#a06c38;--g-p0:#5c98ff;--g-p1:#ff6470;--g-p2:#f0b429;--g-p3:#3fbf7f}}
+main{display:flex;flex-direction:column}
+.game-hud .wins{flex:1;display:flex;justify-content:center;gap:10px;font-size:18px}
+.game-hud .meta{min-width:4.5em}
+.game-hud .lives{display:flex;align-items:center;justify-content:flex-end;gap:4px}
+.game-hud .lives .ic{color:var(--g-p1)}
+.game-hud [hidden]{display:none}
+.win{display:inline-flex;align-items:center;gap:4px}
+.win.out{text-decoration:line-through}
+.hat{width:0;height:0;border:8px solid transparent;border-top-width:0;border-bottom:14px solid var(--c)}
+.field{position:relative;flex:1;min-height:200px}
+.field canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;user-select:none;-webkit-user-select:none;
+  -webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.field canvas:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.foes{display:flex;align-items:center;gap:8px;font-size:14px}
+.game-panel .foes .seg{flex:1}
+.game-panel .big{font-size:32px}
+#modes button{flex-direction:column;gap:2px;padding:6px 2px;font-size:14px}
+/* Steering cross on the left, bomb on the right; for two, one block per player with the bomb in the corner of the cross */
+.pad{display:flex;justify-content:space-between;align-items:center;gap:8px;touch-action:none;
+  padding:8px max(8px,var(--edge-r)) max(10px,var(--edge-b)) max(8px,var(--edge-l))}
+.pad .btn{min-width:0;min-height:0;padding:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.pad .btn .ic{width:28px;height:28px}
+.pad .btn.on{background:color-mix(in srgb,var(--accent) 26%,var(--surface))}
+.player{flex:none;display:flex;align-items:center}
+.player[hidden],.stats[hidden]{display:none}
+.cross{display:grid;grid-template:repeat(3,54px)/repeat(3,58px);touch-action:none}
+.cross [data-d="0"]{grid-area:1/2}.cross [data-d="3"]{grid-area:2/1}.cross [data-d="2"]{grid-area:3/2}.cross [data-d="1"]{grid-area:2/3}
+.pad:not(.two) #pad0{display:contents}
+.pad .bomb-btn{width:92px;height:92px;border-radius:50%;border-width:2px}
+.pad .bomb-btn .ic{width:44px;height:44px}
+.pad:not(.two) .bomb-btn{order:3}
+.stats{display:grid;gap:4px;margin:0;padding:0;list-style:none;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+.stats li{display:flex;align-items:center;gap:6px}
+.stats .ic{width:18px;height:18px}
+.pad.two .player{position:relative}
+.pad.two .cross{grid-template:repeat(3,52px)/repeat(3,56px)}
+.pad.two .bomb-btn{position:absolute;inset-block-start:0;inset-inline-end:0;width:52px;height:52px}
+.pad.two .bomb-btn .ic{width:28px;height:28px}
+.pad.two #pad0 .btn{border-color:var(--g-p0)}.pad.two #pad1 .btn{border-color:var(--g-p1)}
+@media (max-width:360px){.cross{grid-template-columns:repeat(3,50px)}.pad.two .cross{grid-template-columns:repeat(3,48px)}.pad.two .bomb-btn{width:46px}}
+/* Phone held sideways and computer: controls left and right of the field instead of below */
+@media (orientation:landscape) and (min-width:560px){
+  main{display:grid;grid-template:auto minmax(0,1fr)/auto minmax(0,1fr) auto}
+  .game-hud{grid-area:1/2;min-height:40px}.field{grid-area:2/2;min-height:0}
+  .pad,.pad:not(.two) #pad0{display:contents}
+  .pad .cross,.pad.two .player{align-self:end}
+  .pad:not(.two) .cross{grid-area:2/1;margin:0 8px max(10px,var(--edge-b)) max(8px,var(--edge-l))}
+  .cross{grid-template:repeat(3,52px)/repeat(3,54px)}
+  .pad:not(.two) .bomb-btn{grid-area:2/3;align-self:end;margin:0 max(16px,var(--edge-r)) max(34px,var(--edge-b)) 24px}
+  .stats{grid-area:2/3;align-self:start;justify-self:center;margin-top:8px}
+  .pad.two #pad0{grid-area:2/1;margin:0 8px max(10px,var(--edge-b)) max(8px,var(--edge-l))}
+  .pad.two #pad1{grid-area:2/3;margin:0 max(8px,var(--edge-r)) max(10px,var(--edge-b)) 8px}
+}
+body.stage.playing>header{display:none}
+</style>
+</head>
+<body class="stage" data-fullscreen-button>
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Wichtel-Wumms</span></h1>
+  <div class="stage-actions"></div>
+</header>
+<main>
+  <div class="game-hud">
+    <button type="button" class="btn icon pause-in" id="btnPause" aria-label="Pause" title="Pause" data-i18n-attr="aria-label:pause; title:pause" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-pause"/></svg></button>
+    <p class="meta" id="hudLeft"></p>
+    <p class="score" id="hudScore" title="Punkte" data-i18n-attr="title:scoreLabel"></p>
+    <p class="wins" id="hudWins" hidden><span class="win" style="--c:var(--g-p0)" hidden><i class="hat" aria-hidden="true"></i><b></b></span><span class="win" style="--c:var(--g-p1)" hidden><i class="hat" aria-hidden="true"></i><b></b></span><span class="win" style="--c:var(--g-p2)" hidden><i class="hat" aria-hidden="true"></i><b></b></span><span class="win" style="--c:var(--g-p3)" hidden><i class="hat" aria-hidden="true"></i><b></b></span></p>
+    <p class="meta lives" id="hudLives" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#heart"/></svg><span id="livesN"></span></p>
+    <p class="meta" id="hudRight"></p>
+  </div>
+  <section class="field" id="field" aria-label="Spielfeld" data-i18n-attr="aria-label:fieldL" data-phase="idle">
+    <canvas id="cv" tabindex="0" role="img" aria-label="Labyrinth mit Wichteln, Kisten und Bomben" data-i18n-attr="aria-label:cvLabel"></canvas>
+    <p class="sr-only" id="status" role="status"></p>
+    <div class="game-panel" id="panel">
+      <h2 id="panelTitle" data-i18n="title">Wichtel-Wumms</h2>
+      <p class="big" id="panelScore" hidden></p>
+      <p id="panelText"></p>
+      <div class="seg" role="group" aria-label="Spielart" data-i18n-attr="aria-label:modeL" id="modes">
+        <button type="button" data-mode="adventure" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#map-2"/></svg><span data-i18n="adventure">Abenteuer</span></button>
+        <button type="button" data-mode="cpu" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#device-desktop"/></svg><span data-i18n="cpu">Computer</span></button>
+        <button type="button" data-mode="two" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#users"/></svg><span data-i18n="two">Zu zweit</span></button>
+      </div>
+      <div class="seg" role="group" aria-label="Start" data-i18n-attr="aria-label:startL" id="starts">
+        <button type="button" data-reached="false" id="start1" aria-pressed="true">Level 1</button>
+        <button type="button" data-reached="true" id="startN" aria-pressed="false">Level 1</button>
+      </div>
+      <div class="seg" role="group" aria-label="Stärke des Computers" data-i18n-attr="aria-label:strengthL" id="strength">
+        <button type="button" data-level="easy" aria-pressed="true"><span data-i18n="easy">Leicht</span></button>
+        <button type="button" data-level="medium" aria-pressed="false"><span data-i18n="medium">Mittel</span></button>
+        <button type="button" data-level="hard" aria-pressed="false"><span data-i18n="hard">Schwer</span></button>
+      </div>
+      <div class="foes" id="foesRow"><span data-i18n="foesL">Computer-Gegner</span>
+      <div class="seg" role="group" aria-label="Computer-Gegner" data-i18n-attr="aria-label:foesL" id="foes">
+        <button type="button" data-n="0" aria-pressed="false">0</button>
+        <button type="button" data-n="1" aria-pressed="false">1</button>
+        <button type="button" data-n="2" aria-pressed="false">2</button>
+        <button type="button" data-n="3" aria-pressed="false">3</button>
+      </div>
+      </div>
+      <p class="best" id="best"></p>
+      <button type="button" class="btn primary block" id="btnStart"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-play"/></svg><span id="startLabel" data-i18n="play">Spielen</span></button>
+    </div>
+  </section>
+  <div class="pad" id="pad" role="group" aria-label="Steuerung" data-i18n-attr="aria-label:padL">
+    <div class="player" id="pad0">
+      <div class="cross" data-p="0">
+        <button type="button" class="btn" data-d="0" aria-label="Hoch" title="Hoch" data-i18n-attr="aria-label:upL; title:upL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrow-up"/></svg></button>
+        <button type="button" class="btn" data-d="3" aria-label="Links" title="Links" data-i18n-attr="aria-label:leftL; title:leftL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrow-left"/></svg></button>
+        <button type="button" class="btn" data-d="2" aria-label="Runter" title="Runter" data-i18n-attr="aria-label:downL; title:downL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrow-down"/></svg></button>
+        <button type="button" class="btn" data-d="1" aria-label="Rechts" title="Rechts" data-i18n-attr="aria-label:rightL; title:rightL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrow-right"/></svg></button>
+      </div>
+      <button type="button" class="btn bomb-btn" data-p="0" aria-label="Bombe legen" title="Bombe legen" data-i18n-attr="aria-label:bombL; title:bombL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#bomb"/></svg></button>
+    </div>
+    <ul class="stats" id="stats" aria-label="Deine Ausrüstung" data-i18n-attr="aria-label:statsL">
+      <li><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#bomb"/></svg><span id="stBombs"></span></li>
+      <li><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#flame"/></svg><span id="stRange"></span></li>
+      <li><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#bolt"/></svg><span id="stSpeed"></span></li>
+    </ul>
+    <div class="player" id="pad1" hidden>
+      <div class="cross" data-p="1">
+        <button type="button" class="btn" data-d="0" aria-label="Rot hoch" title="Rot hoch" data-i18n-attr="aria-label:up1L; title:up1L"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrow-up"/></svg></button>
+        <button type="button" class="btn" data-d="3" aria-label="Rot links" title="Rot links" data-i18n-attr="aria-label:left1L; title:left1L"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrow-left"/></svg></button>
+        <button type="button" class="btn" data-d="2" aria-label="Rot runter" title="Rot runter" data-i18n-attr="aria-label:down1L; title:down1L"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrow-down"/></svg></button>
+        <button type="button" class="btn" data-d="1" aria-label="Rot rechts" title="Rot rechts" data-i18n-attr="aria-label:right1L; title:right1L"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#arrow-right"/></svg></button>
+      </div>
+      <button type="button" class="btn bomb-btn" data-p="1" aria-label="Rot legt Bombe" title="Rot legt Bombe" data-i18n-attr="aria-label:bomb1L; title:bomb1L"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#bomb"/></svg></button>
+    </div>
+  </div>
+</main>
+
+<section class="card" data-menu data-icon="settings" aria-labelledby="h-settings">
+  <h2 id="h-settings" data-i18n="settingsH">Einstellungen</h2>
+  <fieldset class="seg-group"><legend data-i18n="roundsL">Runden bis zum Sieg (Duell)</legend>
+    <div class="seg" id="optRounds">
+      <button type="button" aria-pressed="false" data-v="1">1</button>
+      <button type="button" aria-pressed="true" data-v="3">3</button>
+      <button type="button" aria-pressed="false" data-v="5">5</button>
+    </div>
+  </fieldset>
+  <label class="check"><input type="checkbox" id="optSound"><span data-i18n="sound">Töne</span></label>
+  <label class="check" id="fsRow"><input type="checkbox" id="optFullscreen"><span data-i18n="fsOpt">Beim Spielen Vollbild (ohne Status- und Navigationsleiste)</span></label>
+  <label class="check"><input type="checkbox" id="optVibrate"><span data-i18n="vibrate">Vibrieren bei Treffern</span></label>
+</section>
+<div class="menu-list" data-menu>
+  <button type="button" id="btnNew"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#restore"/></svg><span data-i18n="newGame">Neues Spiel</span></button>
+  <button type="button" id="btnClearBest" class="danger"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="clearBest">Bestwerte löschen</span></button>
+</div>
+
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+  <div data-lang="de">
+  <p>Gartenwichtel legen Bomben in einem Labyrinth. Eine Bombe explodiert nach gut zwei Sekunden in alle vier Richtungen, zerlegt Kisten und zündet andere Bomben – bring dich vorher um eine Ecke in Sicherheit, auch vor deiner eigenen.</p>
+  <h3>Spielarten</h3>
+  <ul>
+    <li><b>Abenteuer:</b> Erwische alle Monster mit Bomben und geh dann durch die Tür, die unter einer Kiste versteckt ist. Du hast drei Leben; jedes dritte Level bringt eines dazu (höchstens fünf). Schnecken kriechen umher, Geister schweben durch Kisten (ab Level 3), Fledermäuse jagen dich, wenn sie einen Weg finden (ab Level 5). Ab dem zweiten erreichten Level kannst du auch dort wieder anfangen.</li>
+    <li><b>Computer:</b> Gegen ein bis drei Computer-Wichtel in drei Stärken; wer als Letzter steht, gewinnt die Runde. Bist du raus, läuft der Rest der Runde schneller ab.</li>
+    <li><b>Zu zweit:</b> Zwei an einem Gerät, auf Wunsch mit Computer-Wichteln. Am besten quer halten.</li>
+    <li>Im Duell fallen nach 90 Sekunden Mauern vom Rand nach innen, damit jede Runde ein Ende hat. Wie viele Runden zum Sieg nötig sind, steht in den Einstellungen.</li>
+  </ul>
+  <h3>Steuerung</h3>
+  <ul>
+    <li><b>Handy:</b> Daumen auf das Kreuz und zum nächsten Pfeil gleiten, ohne abzusetzen; der andere Daumen legt Bomben.</li>
+    <li><b>Tastatur:</b> Pfeiltasten oder <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>, Bombe mit Leertaste oder <kbd>Enter</kbd>. Zu zweit: Blau <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> und Leertaste, Rot Pfeiltasten und <kbd>Enter</kbd>. <kbd>P</kbd> oder <kbd>Esc</kbd> hält an.</li>
+    <li><b>Pause:</b> der runde Knopf oben links. Verlässt du die App, hält das Spiel von selbst an.</li>
+  </ul>
+  <h3>Extras aus den Kisten</h3>
+  <ul>
+    <li><b>Bombe:</b> eine mehr gleichzeitig. <b>Flamme:</b> ein Feld mehr Reichweite. <b>Blitz:</b> schneller laufen.</li>
+    <li><b>Stiefel:</b> gegen eine Bombe laufen schießt sie weg. <b>Schild:</b> fängt einen Treffer ab.</li>
+    <li>Extras, die offen liegen, verbrennen in der nächsten Explosion. Wer im Abenteuer ein Leben verliert, verliert je eine Stufe Bombe, Flamme und Blitz.</li>
+  </ul>
+  <h3>Gespeichert</h3>
+  <p>Einstellungen, Bestwert, höchstes Level und die Bilanz gegen den Computer bleiben nur in diesem Browser (sichern und übertragen unter „Daten sichern“), nicht das laufende Spiel. Nichts wird an einen Server geschickt; die App läuft auch offline.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>Garden gnomes place bombs in a maze. A bomb goes off after a good two seconds in all four directions, breaks crates and sets off other bombs – get around a corner in time, away from your own bombs too.</p>
+  <h3>Modes</h3>
+  <ul>
+    <li><b>Adventure:</b> catch all monsters with bombs, then leave through the door hidden under a crate. You have three lives; every third level adds one (five at most). Slugs crawl about, ghosts float through crates (from level 3), bats chase you when they find a way (from level 5). Once you have reached the second level you can also start again from the highest one.</li>
+    <li><b>Computer:</b> against one to three computer gnomes at three strengths; the last one standing wins the round. When you are out, the rest of the round runs faster.</li>
+    <li><b>Two of us:</b> two on one device, with computer gnomes if you like. Best held sideways.</li>
+    <li>In a duel walls fall from the edge inwards after 90 seconds, so every round comes to an end. The settings say how many rounds are needed to win.</li>
+  </ul>
+  <h3>Controls</h3>
+  <ul>
+    <li><b>Phone:</b> put a thumb on the cross and slide to the next arrow without lifting it; the other thumb places bombs.</li>
+    <li><b>Keyboard:</b> arrow keys or <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd>, bomb with the space bar or <kbd>Enter</kbd>. For two: blue <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> and space bar, red arrow keys and <kbd>Enter</kbd>. <kbd>P</kbd> or <kbd>Esc</kbd> pauses.</li>
+    <li><b>Pause:</b> the round button at the top left. If you leave the app, the game pauses by itself.</li>
+  </ul>
+  <h3>Extras from the crates</h3>
+  <ul>
+    <li><b>Bomb:</b> one more at a time. <b>Flame:</b> one more cell of range. <b>Bolt:</b> run faster.</li>
+    <li><b>Boot:</b> walk into a bomb to kick it away. <b>Shield:</b> takes one hit for you.</li>
+    <li>Extras lying in the open burn in the next blast. Losing a life in the adventure costs one step each of bomb, flame and bolt.</li>
+  </ul>
+  <h3>Stored</h3>
+  <p>Settings, best score, highest level and your record against the computer stay only in this browser (back them up or move them under “Back up data”), not the running game. Nothing is sent to a server; the app also works offline.</p>
+  </div>
+  <!-- vibrate:start -->
+  <div data-lang="de">
+  <h3>Vibration</h3>
+  <ul>
+    <li>Android zählt kurze Vibrationen (bis 1 Sekunde), wie diese App sie nutzt, zum haptischen Feedback. Spürst du nichts, in den Einstellungen unter <em>Ton &amp; Vibration → Vibration &amp; haptisches Feedback</em> den Regler <em>Haptisches Feedback</em> (je nach Handy „Berührungsfeedback“) über null stellen. Auch Lautlos-, Nicht-stören- und Energiesparmodus können Vibration abschalten.</li>
+    <li>Ausprobieren lässt es sich mit <a href="../sensors/?shortcut=vibe">Handy-Sensoren → Vibration testen</a>. iPhone und iPad können im Browser nicht vibrieren.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Vibration</h3>
+  <ul>
+    <li>Android counts short vibrations (up to 1 second), as this app uses them, as haptic feedback. If you feel nothing, open the settings under <em>Sound &amp; vibration → Vibration &amp; haptics</em> and move the <em>Haptic feedback</em> slider (on some phones “Touch feedback”) above zero. Silent, do-not-disturb and battery saver mode can switch vibration off too.</li>
+    <li>You can try it with <a href="../sensors/?shortcut=vibe">Phone Sensors → Vibration test</a>. iPhone and iPad cannot vibrate in the browser.</li>
+  </ul>
+  </div>
+  <!-- vibrate:end -->
+  <!-- fullscreen:start -->
+  <div data-lang="de">
+  <h3>Vollbild</h3>
+  <ul>
+    <li>Das Symbol oben in der Kopfleiste schaltet das Vollbild ein und wieder aus – dann verschwinden Status-, Navigations- und Adressleiste. Das funktioniert auch auf Tablets ohne Zurück-Geste. Ist die Kopfleiste ausgeblendet (etwa während eines Spiels), erst pausieren bzw. auf den Bildschirm tippen.</li>
+    <li>Außerdem beenden die Zurück-Geste und am Computer die Escape-Taste das Vollbild. Als App installiert startet sie gleich ohne Leisten; dann gibt es nichts umzuschalten.</li>
+    <li>iPhone: Safari erlaubt Webseiten kein Vollbild. Zum Home-Bildschirm hinzugefügt zeigt die App aber keine Safari-Leisten.</li>
+  </ul>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>Full screen</h3>
+  <ul>
+    <li>The icon at the top of the header turns full screen on and off again – status, navigation and address bar disappear. This also works on tablets without a back gesture. If the header is hidden (during a game, say), pause first or tap the screen.</li>
+    <li>The back gesture and, on a computer, the Escape key end full screen too. Installed as an app, it starts without bars right away; then there is nothing to switch.</li>
+    <li>iPhone: Safari does not allow full screen for web pages. Added to the home screen, the app shows no Safari bars, though.</li>
+  </ul>
+  </div>
+  <!-- fullscreen:end -->
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann Spielstand, Bestwert und Bilanz lesen, Spielart, Stärke und Zahl der Computer-Gegner und die Runden bis zum Sieg einstellen und ein neues Spiel beginnen. Spielen musst du selbst. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can read the game, the best score and the record, set the mode, the strength and number of computer opponents and the rounds needed to win, and start a new game. Playing is up to you. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version 2685a1f9cafb</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script src="engine.js"></script>
+<script src="draw.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
