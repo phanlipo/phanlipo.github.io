@@ -139,3 +139,10 @@ test('runners: the whole suite on 6, small selections on fewer', () => {
   const wf = readFileSync(new URL('../.github/workflows/test.yml', import.meta.url), 'utf8');
   expect(wf).toContain('fromJSON(needs.select.outputs.shards)');
 });
+
+test('Codex setup selects only its smoke test besides the standard checks', () => {
+  const sel = select(['.codex/hooks/session-start.sh']);
+  expect(sel.all).toBeFalsy();
+  expect(sel.specs).toEqual(['codex-setup.spec.mjs']);
+  expect(sel.apps).toEqual([]);
+});

@@ -2,7 +2,9 @@
 
 Sammlung kleiner Web-Tools, veröffentlicht über GitHub Pages: **https://phanlipo.github.io/**
 
-Alles läuft im Browser, ohne Server und ohne Build-Schritt. Daten bleiben im `localStorage` des jeweiligen Browsers.
+Die Apps laufen direkt im Browser. Daten liegen standardmäßig lokal im Browser. Bei geteilten Profilen werden freigegebene Daten über Supabase abgeglichen. Einige Funktionen benötigen externe Dienste oder laden Modelle nach. Details stehen in der Hilfe der jeweiligen App.
+
+Für Codex Cloud im Repository-Stamm `bash .codex/hooks/session-start.sh` als Setup ausführen. Beispiel für einen Test mit automatischer Chromium-Erkennung: `bash .codex/hooks/session-start.sh npm test -- tests/timer.spec.mjs`.
 
 ## Seiten
 
