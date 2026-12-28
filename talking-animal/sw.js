@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "talking-animal";
-const VERSION = 'a5d624ece7ea';
+const VERSION = 'b76e692d91d8';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",

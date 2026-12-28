@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "mind-map";
-const VERSION = '48f2d45740bb';
+const VERSION = 'cdfcfa95d6e9';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",

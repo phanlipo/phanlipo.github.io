@@ -217,3 +217,41 @@ test.describe('English', () => {
     await expect(local(page).nth(1)).toContainText('not in use in any app yet');
   });
 });
+
+test('failed profile import preserves existing data, device keys and cached files', async ({ page }) => {
+  await page.goto('/split-costs/');
+  await preset(page, [], {}, { [KEY]: GROUP });
+  const result = await page.evaluate(async ({ key, id, list }) => {
+    const device = 'split-costs.local.id';
+    localStorage.setItem(device, 'original');
+    await Tools.keep.put('photo', new Blob(['image']));
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) {
+      if (k === list) throw new DOMException('Full', 'QuotaExceededError');
+      return write.call(this, k, v);
+    };
+    let error = '';
+    try {
+      Tools.data.importData({ format: 'phanlipo-tools-backup', formatVersion: 1, app: 'split-costs',
+        profiles: [{ id, name: 'Familie' }], data: { [key]: '{}', [device]: 'foreign' } });
+    } catch (e) { error = e.message; }
+    return { error, device: localStorage.getItem(device), file: !!(await Tools.keep.get('photo')) };
+  }, { key: KEY, id: ID, list: LIST });
+  expect(result.error).toContain('Speicher');
+  expect(result.device).toBe('original');
+  expect(result.file).toBe(true);
+  expect(await json(page, KEY)).toEqual(GROUP);
+});
+
+test('failed saves show one persistent warning even when the caller ignores the result', async ({ page }) => {
+  await page.goto('/split-costs/');
+  expect(await page.evaluate(() => {
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) {
+      if (k === 'split-costs.example') throw new DOMException('Full', 'QuotaExceededError');
+      return write.call(this, k, v);
+    };
+    return [Tools.save('split-costs.example', 1), Tools.save('split-costs.example', 2)];
+  })).toEqual([false, false]);
+  await expect(page.locator('#message')).toContainText('Nicht gespeichert');
+});

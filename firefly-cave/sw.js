@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "firefly-cave";
-const VERSION = '3c1459f1154d';
+const VERSION = '672c08047e51';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",

@@ -11,8 +11,20 @@ window.Tools = (function () {
       return v == null ? fallback : JSON.parse(v);
     } catch (_) { return fallback; }
   }
+  let warningPending = false;
   function save(key, value) {
-    try { localStorage.setItem(profileKey(key), JSON.stringify(value)); return true; } catch (_) { return false; }
+    try { localStorage.setItem(profileKey(key), JSON.stringify(value)); return true; }
+    catch (_) {
+      // Let callers provide more specific guidance first. Coalesce repeated failures.
+      if (!warningPending) {
+        warningPending = true;
+        setTimeout(() => {
+          if (!msgs.some(m => m.key === 'save')) notSaved(t('data.errWrite'));
+          warningPending = false;
+        }, 0);
+      }
+      return false;
+    }
   }
   function remove(key) {
     try { localStorage.removeItem(profileKey(key)); } catch (_) {}
@@ -551,6 +563,7 @@ window.Tools = (function () {
     'data.errNotIn': 'In dieser Sicherung aller Apps sind keine Daten dieser App.',
     'data.errEmpty': 'Die Sicherung enthält keine Daten.',
     'data.errForeign': 'Die Sicherung enthält unbekannte Einträge und wurde nicht geladen.',
+    'data.errRollback': 'Wiederherstellung fehlgeschlagen. Die bisherigen Daten konnten nur teilweise zurückgesetzt werden.',
     'data.errWrite': 'Speichern nicht möglich (Speicher voll oder gesperrt).',
     'diag.copied': 'Diagnose kopiert',
     'msg.close': 'Meldung schließen', 'msg.notSaved': 'Nicht gespeichert', 'msg.full': 'Der Speicher im Browser ist voll.',
@@ -601,6 +614,7 @@ window.Tools = (function () {
     'data.errNotIn': 'This backup of all apps holds no data of this app.',
     'data.errEmpty': 'The backup contains no data.',
     'data.errForeign': 'The backup contains unknown entries and was not loaded.',
+    'data.errRollback': 'Restore failed. Some previous data could not be recovered.',
     'data.errWrite': 'Saving is not possible (storage full or blocked).',
     'diag.h': 'Troubleshooting',
     'diag.intro': 'Something does not work? First make the problem happen, then copy the diagnostics and pass them on. They contain the browser, app version, state and a log of the last steps – nothing you entered.',
@@ -1153,21 +1167,39 @@ window.Tools = (function () {
     return entries.filter(([k]) => !deviceOnly(k));
   }
 
-  // Replaces this app's data with the backup (validated first). Returns the number of entries.
+  // Apply one selection across all chosen apps. Never touch device-only keys or
+  // cached files (neither is in the JSON backup). Free space before growing values.
+  function restoreEntries(owns, entries, finish) {
+    const done = [];
+    const write = (k, value) => value === null ? localStorage.removeItem(k) : localStorage.setItem(k, value);
+    try {
+      const next = new Map(entries.filter(([k]) => !deviceOnly(k)));
+      const changes = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!deviceOnly(k) && owns(k) && !next.has(k)) next.set(k, null);
+      }
+      for (const [k, value] of next) {
+        const old = localStorage.getItem(k);
+        if (value !== old) changes.push({ k, old, value });
+      }
+      const size = (k, value) => value === null ? 0 : k.length + value.length;
+      const delta = c => size(c.k, c.value) - size(c.k, c.old);
+      changes.sort((a, b) => delta(a) - delta(b));
+      for (const c of changes) { write(c.k, c.value); done.push(c); }
+      if (finish) finish();
+    } catch (e) {
+      let incomplete = false;
+      for (const c of done.reverse()) {
+        try { write(c.k, c.old); } catch (_) { incomplete = true; }
+      }
+      throw new Error(t(incomplete ? 'data.errRollback' : 'data.errWrite'));
+    }
+  }
+
   function importData(backup) {
     const entries = validateBackup(backup);
-    const before = ownKeys().map(k => [k, localStorage.getItem(k)]);
-    try {
-      clearData();
-      for (const [k, v] of before) if (deviceOnly(k)) localStorage.setItem(k, v);
-      for (const [k, v] of entries) localStorage.setItem(k, v);
-      importProfiles(backup);
-    } catch (e) {
-      // Roll back to the previous state (e.g. storage full)
-      clearData();
-      for (const [k, v] of before) { try { localStorage.setItem(k, v); } catch (_) {} }
-      throw new Error(t('data.errWrite'));
-    }
+    restoreEntries(ownsKey, entries, () => importProfiles(backup));
     return entries.length;
   }
   // Profile names from a backup (exportData): unknown ones join the list, known ones keep their current name
@@ -1180,7 +1212,7 @@ window.Tools = (function () {
       if (!p || !PROFILE_ID.test(p.id) || s.list.some(x => x.id === p.id) || s.list.length >= MAX_PROFILES) continue;
       s.list.push({ id: p.id, name: String(p.name == null ? '' : p.name).trim().slice(0, MAX_PROFILE_NAME) || p.id });
     }
-    profilesStore(s);
+    if (!profilesStore(s)) throw new Error(t('data.errWrite'));
   }
   function clearData() {
     // Raw keys of every profile (remove() would map them into the current profile)
@@ -2328,7 +2360,7 @@ window.Tools = (function () {
     menu: { open: menuOpen, close: menuClose, element: () => menuEl },
     keep: { supported: keepSupported, put: keepPut, putJson: keepPutJson, get: keepGet, json: keepJson, remove: keepRemove, clear: keepClear, names: keepNames },
     fullscreen: { supported: fsSupported, active: fsActive, system: fsSystem, enter: fsEnter, exit: fsExit, toggle: fsToggle, onChange: fsOnChange },
-    data: { exportData, validateBackup, importData, clearData, keys: ownKeys, prefixes: storagePrefixes, appId },
+    data: { exportData, validateBackup, importData, restoreEntries, clearData, keys: ownKeys, prefixes: storagePrefixes, appId },
     profiles: { enabled: profilesOn, key: profileKey, KEY: PROFILES_KEY,
       active: () => ({ id: profileId, name: profileName(profilesState(), profileId),
         cloud: !!profileId && !!(profilesState().list.find(p => p.id === profileId) || {}).cloud }),
