@@ -25,8 +25,13 @@ Anzahl von Waren, Runden, Rezeptwerten, Sorten, Weiterbildungen, Stufen, Konkurr
 - **Zufall** steht im Spielstand (`rng`), Neuladen würfelt nicht neu.
 - **Personal, das selbst arbeitet** (`does`): abschließen, ansetzen, einkaufen, verkaufen. Die Zeit seit dem letzten Öffnen spielt `sync` Ereignis für Ereignis nach, höchstens 48 Stunden. Es braut nur, was der Spieler schon gebraut hat, mit dessen bestem Rezept, verkauft zu 90 % bis zum halben Markt und lässt Flaschen für bekannte Wettbewerbe liegen. In den Neuigkeiten steht eine Zeile je Stunde.
 - **Alte Spielstände:** neue Felder ergänzt `fresh`, Ziele zählen nach Position – neue nur ans Ende. Echte alte Stände liegen in `tests/fixtures/tycoon/`.
+- **Ereignis des Tages** (`events`): Faktoren auf Nachfrage, Einkaufspreise und Funde. Hängt wie die Preise nur vom Tag und Spielstand ab; jedes kommt einmal, bevor sich eines wiederholt.
+- **Aufträge** (`jobs`): drei am Tag, drei Tauschversuche, einer zur Zeit, ohne Frist. 30 % über dem Preis eines leeren Marktes und ohne ihn zu füllen. Die Zahl der Angebote ist begrenzt, damit man nicht so lange tauscht, bis das Lager passt. Auf der ersten Stufe reicht immer ein Sud.
+- **Stammkunden** (`regulars`): Geschmack wie eine Jury (ein Wert verschoben und doppelt gewertet). Mit dem Marktrezept gefällt es ihnen zu etwa 85 von 100; für mehr braucht es einen eigenen Sud. Treue sinkt nie.
+- **Duelle** (`duels`): eins am Tag, nach Qualität oder als Verkauf in 12 Stunden. Der Einsatz ist freiwillig und immer mit „Ohne“ vorgewählt – das Einzige im Spiel, das man durch Wegbleiben verlieren kann. Nach drei Siegen und mit mehr Ruf Übernahme (`takeover`); Übernommene bleiben in Wettbewerb und Rangliste.
+- **Personal** hebt auf, was Auftrag und Stammkunden brauchen, und stellt ohne feste Anweisung zuerst her, was dem Auftrag fehlt. Aufgehobenes zählt nicht als volles Lager.
 - **Wettbewerb:** einer am Tag, drei Tage bekannt; die Jury wünscht einen Wert um zwei Toleranzen verschoben und wertet ihn doppelt.
 
 Gespeichert: `brewery.game.v1` (Spielstand) und `brewery.view.v1` (offener Bereich, eingestellte Rezepte). Kennungen in `theme.js` (`wheat`, `craft` …) stehen im Spielstand und dürfen nicht umbenannt werden; Unbekanntes lässt `restore` weg.
 
-Tempo mit einem einfachen Bot nachgeprüft: Bei stündlichem Spielen ist die Garage nach gut 2 Tagen, das Brauhaus nach 5–6 Tagen erreicht, bei drei Besuchen am Tag nach etwa 5 bzw. 15 Tagen. Mit Personal bleibt das Tempo fast gleich; es spart vor allem Klicks.
+Tempo mit einem einfachen Bot nachgeprüft: Bei stündlichem Spielen ist die Garage nach gut 2 Tagen, das Brauhaus nach 5–6 Tagen erreicht, bei drei Besuchen am Tag nach etwa 5 bzw. 15 Tagen. Mit Personal bleibt das Tempo fast gleich; es spart vor allem Klicks. Ereignisse, Aufträge, Stammkunden und Duelle ändern es kaum; alle vier Übernahmen dauern nach Platz 1 noch gut eine Woche.

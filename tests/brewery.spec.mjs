@@ -26,11 +26,21 @@ test.describe('theme', () => {
       expect(Tycoon.taste(theme, p.id, ideal)).toBe(100);
     }
     for (const x of theme.extras) expect(theme.stages[x.stage]).toBeTruthy();
+
+    // events, orders, regulars, duels: ids exist, every product is asked for, something fits a beginner
+    const ids = theme.products.map(p => p.id), first = theme.products.filter(p => !p.level && !p.needs).map(p => p.id);
+    for (const e of theme.events) { for (const id in e.demand || {}) expect(ids).toContain(id); for (const id in e.price || {}) expect(theme.materials.map(m => m.id)).toContain(id); }
+    for (const x of [...theme.jobs, ...theme.regulars]) for (const id of x.products || []) expect(ids).toContain(id);
+    for (const id of ids) for (const list of [theme.jobs, theme.regulars]) if (list === theme.jobs || theme.pack) expect(list.some(x => !x.products || x.products.includes(id)), id).toBe(true);
+    expect(theme.jobs.filter(c => !c.products || c.products.some(id => first.includes(id))).length).toBeGreaterThanOrEqual(3);
+    expect(theme.regulars.some(r => r.stage === 0 && r.products.some(id => first.includes(id)))).toBe(true);
+    for (const r of theme.regulars) { expect(theme.params.map(p => p.id)).toContain(r.wish.param); expect(theme.stages[r.stage]).toBeTruthy(); }
+    for (const r of theme.rivals) expect(r.takeover.text).toHaveLength(2);
   });
   test('all words in both languages, the jury has a sentence for every value', () => {
     for (const dict of [TycoonUI.TEXT, theme.text]) expect(Object.keys(dict.de).sort()).toEqual(Object.keys(dict.en).sort());
     for (const p of theme.params) for (const k of ['High', 'Low']) expect(theme.text.de[`ty.wish${k}.${p.id}`]).toBeTruthy();
-    for (const l of ['materials', 'tours', 'params', 'products', 'skills', 'extras', 'stages', 'rivals', 'ranks']) for (const x of theme[l]) expect(x.name.filter(Boolean)).toHaveLength(2);
+    for (const l of ['materials', 'tours', 'params', 'products', 'skills', 'extras', 'stages', 'rivals', 'ranks', 'events', 'jobs', 'regulars']) for (const x of theme[l]) expect(x.name.filter(Boolean)).toHaveLength(2);
   });
   test('the start material is enough for the first batch, and one short round for its bottles', () => {
     const g = Tycoon.create(theme);
@@ -53,6 +63,17 @@ test('a game saved before there was staff goes on unchanged', () => {
   // goals are counted by position: the ones of the old game must stay where they were
   expect(ctx.BreweryTheme.goals.slice(0, 13).map(x => `${x.stat} ${x.n}`)).toEqual(['tours 1', 'batches 1', 'sold 20', 'skills 1', 'quality 80', 'contests 1', 'stage 1', 'extras 2', 'wins 1', 'sold 1000', 'stage 2', 'quality 95', 'stage 3']);
 });
+
+// The same games: nothing the player has is lost by events, orders, regulars and duels, and they start at once
+function keepsOld(Tycoon, theme, old, expect) {
+  const g = Tycoon.create(theme, { state: old, now: () => old.seen }), now = JSON.parse(JSON.stringify(g.state));
+  expect(now).toMatchObject({ duels: {}, owned: [], jobs: { taken: null, done: 0 } });
+  expect(now.jobs.open).toHaveLength(3);
+  expect(now.duel).toMatchObject({ done: null, stake: 0 });
+  for (const r of theme.regulars) expect(now.regulars[r.id]).toEqual({ points: 0, day: 0, best: {} });
+  expect(g.takeNews()).toHaveLength(0);
+}
+test('a game saved before there were orders and duels loses nothing', () => keepsOld(Tycoon, theme, OLD, expect));
 
 test.describe('page', () => {
   test.beforeEach(async ({ page }) => {
@@ -176,6 +197,46 @@ test.describe('page', () => {
     await expect(page.locator('#ty-today h3')).toContainText('Ergebnis: Platz');
     expect((await saved(page)).lots[0].n).toBe(2);
     await expect(page.locator('[data-do^="enter:"]')).toHaveCount(0);
+  });
+
+  test('order, regulars and duel: accept, deliver, serve, bet and win; the rival is taken over; it survives a reload', async ({ page }) => {
+    const v = { malt: 200, hops: 1.5, yeast: 1.2, temp: 21 }, day = Math.round(Date.UTC(2026, 5, 10) / 864e5);
+    await withGame(page, { ...OLD, stage: 1, rep: 100, money: 9000000, seen: NOW.getTime(), satAt: NOW.getTime(), sat: {}, batches: [], tour: null, training: null, contests: [],
+      lots: [{ id: 50, p: 'wheat', v, n: 200, q: 95, adj: 0 }],
+      jobs: { day, next: 9, skips: 2, open: [{ id: 7, from: 'fire', p: 'wheat', n: 30, q: 80 }], taken: null, done: 0 },
+      duel: { day, rival: 'uwe', kind: 'race', p: 'wheat', n: 10, at: null, end: null, sold: 0, stake: 0, done: null }, duels: { uwe: 2 } });
+    await expect(page.locator('#ty-event li')).toHaveCount(2);
+    await page.click('[data-open="market"]');
+    await page.getByRole('button', { name: 'Annehmen: Freiwillige Feuerwehr' }).click();
+    await expect(page.locator('#ty-jobs')).toContainText('Passend im Lager: 30 von 30');
+    await page.click('[data-tab="contest"]');
+    await expect(page.locator('#ty-duel')).toContainText('Ohne Einsatz kannst du kein Geld verlieren.');
+    await expect(page.locator('[data-do="stake:0"]')).toHaveAttribute('aria-pressed', 'true');
+    await page.click('[data-do="stake:1"]');
+    await expect(page.locator('#ty-duel')).toContainText('Verlierst du, ist er weg.');
+    const before = (await saved(page)).money;
+    await page.click('[data-do="race"]');
+    expect((await saved(page)).money).toBe(before - 4000);   // prize 10 € × 4 in the garage
+    await page.reload();
+    await expect(page.locator('#ty-duel')).toContainText('Verkauft: 0 von 10');
+    await page.click('[data-tab="market"]');
+    await page.click('[data-do="jobdone"]');   // 30 bottles for the fire brigade win the bet as well
+    await page.click('[data-do="serve:beergarden:50"]');
+    await expect(page.locator('#ty-regulars')).toContainText('Für heute versorgt');
+    await page.click('[data-tab="contest"]');
+    await expect(page.locator('#ty-duel')).toContainText('Gewonnen!');
+    await page.click('[data-do="takeover:uwe"]');
+    await expect(page.locator('#ty-board')).toContainText('gehört zu dir');
+    await page.click('[data-tab="make"]');
+    await expect(page.locator('#ty-kettles')).toContainText('Kessel: 3');
+    await page.click('[data-do="kind:wheat"]');
+    await expect(page.locator('[data-do="groupbest:beergarden:wheat"]')).toContainText('Biergarten');
+    const s = await saved(page);
+    expect(s).toMatchObject({ owned: ['uwe'], duels: { uwe: 3 }, jobs: { done: 1, taken: null } });
+    await page.reload();
+    await switchLang(page, 'en');
+    await page.click('[data-tab="market"]');
+    await expect(page.locator('#ty-regulars')).toContainText('Served for today');
   });
 
   test('starting again asks first; English', async ({ page }) => {

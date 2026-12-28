@@ -464,6 +464,200 @@ test.describe('staff that works by itself', () => {
   });
 });
 
+// Events, orders, regulars, duels and takeovers: optional, on top of the market theme
+test.describe('events, orders, regulars and duels', () => {
+  const town = {
+    ...theme, goals: [],
+    events: [{ id: 'rush', name: ['a', 'a'], text: ['a', 'a'], demand: { chair: 1.5 }, gather: 2 }, { id: 'glut', name: ['b', 'b'], text: ['b', 'b'], price: { wood: 0.5 } }],
+    jobs: [{ id: 'inn', name: ['Gasthof', 'Inn'], text: ['', ''] }, { id: 'hall', name: ['Halle', 'Hall'], text: ['', ''], products: ['table'] }],
+    regulars: [{ id: 'club', name: ['Verein', 'Club'], text: ['', ''], products: ['chair'], wish: { param: 'sand', dir: 1 }, stage: 0 }, { id: 'later', name: ['Später', 'Later'], text: ['', ''], products: ['chair'], wish: { param: 'wax', dir: 1 }, stage: 1 }],
+    duels: { money: 400, rep: 8, wins: 2, hours: 12 },
+    rivals: [{ ...theme.rivals[0], takeover: { cost: 700, text: ['Mehr Platz.', 'More room.'], effects: { rooms: 1 } } }],
+  };
+  function open(state = null, t = town) {
+    const clock = { now: state ? state.seen : new Date(2026, 5, 10, 8).getTime() };
+    const g = T.create(t, { seed: 1, state, now: () => clock.now });
+    g.takeNews();
+    return { g, s: g.state, clock, wait: min => { clock.now += min * MIN; g.sync(); } };
+  }
+  const lot = (id, n, q = 100, v = GOOD) => ({ id, p: 'chair', v, n, q, adj: 0 });
+  const DAY = 24 * 60;
+
+  test('events: every one comes once before any comes again, tomorrow is known, factors work on that day only', () => {
+    const { g, s } = open(), none = open(null, { ...town, events: undefined });
+    const d = g.day(), first = d - d % 2;
+    for (let i = 0; i < 10; i += 2) expect([g.eventOf(first + i).id, g.eventOf(first + i + 1).id].sort()).toEqual(['glut', 'rush']);
+    const rush = [d, d + 1].find(x => g.eventOf(x).id === 'rush'), glut = [d, d + 1].find(x => g.eventOf(x).id === 'glut') || d - 1;
+    expect(g.demand('chair', rush)).toBeCloseTo(none.g.demand('chair', rush) * 1.5, 6);
+    expect(g.demand('table', rush)).toBeCloseTo(none.g.demand('table', rush), 6);
+    if (g.eventOf(glut).id === 'glut') expect(Math.abs(g.materialPrice('wood', glut) - none.g.materialPrice('wood', glut) / 2)).toBeLessThanOrEqual(0.5);
+    expect(none.g.eventOf(d)).toBe(null);
+    // a round that ends on the day of the rush brings twice as much
+    const a = open();
+    while (a.g.eventOf(a.g.day()).id !== 'rush') a.wait(DAY);
+    const before = a.s.materials.wood;
+    a.g.startTour('cellar'); a.wait(10);
+    expect(a.s.materials.wood).toBe(before + 8);
+    expect(open(plain(s)).g.eventOf(d).id).toBe(g.eventOf(d).id);   // the same after a reload
+  });
+
+  test('orders: three a day, three exchanges, one at a time; fixed price from the plainest suitable lots', () => {
+    const { g, s, wait } = open();
+    expect(s.jobs.open).toHaveLength(3);
+    for (const j of s.jobs.open) {   // only the inn: tables are not learnt yet; one batch of 10 is always enough
+      expect(j).toMatchObject({ from: 'inn', p: 'chair' });
+      expect(j.n).toBeLessThanOrEqual(10);
+    }
+    for (let i = 0; i < 3; i++) expect(g.skipJob(s.jobs.open[0].id).ok).toBe(true);
+    expect(g.skipJob(s.jobs.open[0].id)).toMatchObject({ ok: false, why: 'done' });
+    const j = s.jobs.open[0];
+    expect(g.takeJob(j.id).ok).toBe(true);
+    expect(s.jobs.open).toHaveLength(2);
+    expect(g.takeJob(s.jobs.open[0].id)).toMatchObject({ ok: false, why: 'busy' });
+    Object.assign(s.jobs.taken, { n: 10, q: 80 });
+    s.lots.push(lot(90, 8, 79), lot(91, 8, 100), lot(92, 6, 85));
+    // 10 × 1000 × (0.3 + 0.9 × 0.8^1.5) × 1.3
+    const pay = Math.round(10 * 1000 * (0.3 + 0.9 * Math.pow(0.8, 1.5)) * 1.3), before = s.money;
+    expect(g.jobPay(s.jobs.taken)).toBe(pay);
+    wait(DAY * 5);   // no deadline
+    expect(s.jobs.taken).toMatchObject({ n: 10 });
+    expect(s.jobs).toMatchObject({ skips: 3, day: g.day() });
+    expect(g.deliverJob()).toEqual({ ok: true, money: pay });
+    expect(s.money).toBe(before + pay);
+    expect(s.lots.map(l => [l.id, l.n])).toEqual([[90, 8], [91, 4]]);
+    expect(s.sat.chair || 0).toBe(0);   // the market does not notice
+    expect(g.stat('jobs')).toBe(1);
+    // too little in stock changes nothing; an order can be given back
+    g.takeJob(s.jobs.open[0].id);
+    s.lots.length = 0;
+    expect(g.deliverJob()).toMatchObject({ ok: false, why: 'stock' });
+    expect(g.dropJob().ok).toBe(true);
+    expect(s.jobs.taken).toBe(null);
+  });
+
+  test('regulars: own taste, once a day, loyalty rises and is never lost', () => {
+    const { g, s, wait } = open(), club = town.regulars[0];
+    const wanted = { sand: 24, wax: 10 };
+    s.lots.push(lot(90, 50, 80, wanted), lot(91, 5, 100, { sand: 0, wax: 40 }));
+    expect(g.liking(club, s.lots[0])).toBe(100);
+    expect(g.liking(club, lot(1, 1))).toBe(Math.round(100 - 80 * Math.pow(0.5, 1.5)));
+    expect(g.serve('later', 90)).toMatchObject({ ok: false, why: 'stage' });
+    expect(g.serve('club', 91)).toMatchObject({ ok: false, why: 'taste' });
+    // market 10: 15 % are 2 units (1.5 rounded), at 1.2 × 1.1 of the price
+    expect(g.serve('club', 90)).toMatchObject({ ok: true, n: 2, liking: 100, money: Math.round(2 * 1000 * 1.2 * 1.1) });
+    expect(g.serve('club', 90)).toMatchObject({ ok: false, why: 'done' });
+    expect(plain(s.regulars.club.best.chair)).toEqual({ v: wanted, q: 100 });
+    expect(g.loyalty('club').level).toBe(0);
+    wait(DAY); g.serve('club', 90);
+    expect(g.loyalty('club')).toMatchObject({ level: 1, share: 0 });
+    expect(g.stat('loyal')).toBe(1);
+    expect(g.takeNews().map(e => e.k)).toContain('loyal');
+    wait(DAY * 100);
+    expect(g.loyalty('club').level).toBe(1);
+  });
+
+  // The offer of the day, set to what the test needs
+  const offer = (s, change) => Object.assign(s.duel, { kind: 'race', p: 'chair', n: 5, at: null, end: null, sold: 0, stake: 0, done: null }, change);
+
+  test('duel as a race: sales count, a stake comes back twice or is lost, without one nothing is lost', () => {
+    const { g, s, wait } = open();
+    s.lots.push(lot(90, 50));
+    offer(s);
+    expect(plain(g.stakes())).toEqual([0, 400, 1000]);
+    s.money = 900;
+    expect(g.startRace(2)).toMatchObject({ ok: false, why: 'money', missing: 100 });
+    expect(g.startRace(7)).toMatchObject({ ok: false });
+    expect(s.duel.at).toBe(null);
+    expect(g.startRace(1).ok).toBe(true);
+    expect(s.money).toBe(500);
+    expect(g.startRace(1)).toMatchObject({ ok: false, why: 'done' });
+    const early = g.sell(90, 4).money;
+    expect(s.duel.done).toBe(null);
+    const last = g.sell(90, 1).money;
+    // stake back, the same again, and the prize
+    expect(s.money).toBe(500 + early + last + 400 + 400 + 400);
+    expect(plain(s.duel.done)).toEqual({ win: true, money: 800 });
+    expect(g.stat('duels')).toBe(1);
+    const id = s.duel.day;
+    wait(60); expect(s.duel.day).toBe(id);   // one a day
+    wait(DAY); expect(s.duel).toMatchObject({ day: g.day(), done: null, stake: 0 });
+    // lost with a stake: only the stake
+    offer(s); s.money = 1000;
+    g.startRace(1); g.takeNews();
+    wait(12 * 60 - 1); expect(s.duel.done).toBe(null);
+    wait(1); expect(s.duel.done).toMatchObject({ win: false, money: 0 });
+    expect(s.money).toBe(600);
+    expect(g.takeNews().filter(e => e.k === 'betLost').map(e => e.v.money)).toEqual([400]);
+    // lost without one: nothing
+    wait(DAY); offer(s); g.startRace(); const fame = s.rep; g.takeNews(); wait(12 * 60);
+    expect(g.takeNews().map(e => e.k)).toEqual(['duelLost']);
+    expect(s.duel).toMatchObject({ day: g.day(), at: null, done: null });   // over midnight: already the next one
+    expect([s.money, s.rep]).toEqual([600, fame]);
+    expect(g.stat('duels')).toBe(1);
+  });
+
+  test('duel by quality; a race keeps its time over midnight, a clock set back and a reload', () => {
+    const { g, s } = open();
+    s.lots.push(lot(90, 6));
+    offer(s, { kind: 'taste', n: 2 });
+    expect(g.startRace()).toMatchObject({ ok: false });
+    expect(g.enterDuel(90)).toMatchObject({ ok: true, win: true, score: 100, money: 400 });   // the rival has 20 at most
+    expect(s.lots[0].n).toBe(4);
+    expect(g.enterDuel(90)).toMatchObject({ ok: false, why: 'done' });
+    const b = open();
+    b.wait(12 * 60);   // 20:00
+    offer(b.s); b.g.startRace(1); b.wait(5 * 60);   // 01:00 the next day
+    expect(b.s.duel).toMatchObject({ stake: 400, done: null });
+    b.clock.now -= 3 * DAY * MIN; b.g.sync();
+    expect(b.s.duel.end - b.clock.now).toBe(7 * 60 * MIN);
+    expect(plain(open(plain(b.s)).s)).toEqual(plain(b.s));
+  });
+
+  test('takeover: wins, more fame and money; the effect stays, the rival still enters contests', () => {
+    const { g, s } = open();
+    s.duels.eva = 1; s.rep = 3; s.money = 600;
+    expect(g.takeOver('eva')).toMatchObject({ ok: false, why: 'duels', missing: 1 });
+    s.duels.eva = 2;
+    expect(g.takeOver('eva')).toMatchObject({ ok: false, why: 'rep', missing: 2 });
+    s.rep = 5;
+    expect(g.takeOver('eva')).toMatchObject({ ok: false, why: 'money', missing: 100 });
+    s.money = 700;
+    expect(g.slots()).toBe(1);
+    expect(g.takeOver('eva').ok).toBe(true);
+    expect([s.money, g.slots(), g.stat('owned')]).toEqual([0, 2, 1]);
+    expect(g.takeOver('eva')).toMatchObject({ ok: false, why: 'max' });
+    expect(g.standing()).toHaveLength(2);
+    expect(plain(open(plain(s)).s)).toEqual(plain(s));
+  });
+
+  test('staff keeps what an order and the regulars need, and makes what the order lacks', () => {
+    const crew = { ...town, staff: [['maker', 'start'], ['seller', 'sell']].map(([id, task]) => ({ id, name: [id, id], cost: 0, minutes: 1, wage: 0, max: 1, does: [task], effects: {} })) };
+    const { g, s, wait } = open(null, crew);
+    for (const c of s.contests) c.done = { place: 1, money: 0, table: [{ me: true, id: null, score: 1 }] };
+    s.stage = 1; s.staff.seller = 1;
+    s.jobs.taken = { id: 99, from: 'inn', p: 'chair', n: 6, q: 80 };
+    s.lots.push(lot(90, 12, 90), lot(91, 12, 70, { sand: 24, wax: 10 }));
+    wait(0);
+    // lot 91: eight (15 % of 50) for the club; lot 90: six for the order, the other six for the group from stage 1,
+    // which would take eight but does not like lot 91 (100 − 14 − 28 = 58 points)
+    expect(s.lots.map(l => [l.id, l.n])).toEqual([[90, 12], [91, 8]]);
+    s.lots.length = 0; s.staff = { maker: 1, seller: 0 }; s.skills.join = 1;
+    s.best = { chair: { v: GOOD, q: 100 }, table: { v: { sand: 30, wax: 20 }, q: 100 } };
+    expect(g.planned().id).toBe('chair');   // although tables pay three times as much
+    s.jobs.taken = null;
+    expect(g.planned().id).toBe('table');
+  });
+
+  test('damaged saves: unknown customers, groups and rivals are left out', () => {
+    const a = plain(open().s);
+    const { s } = open({ ...a, jobs: { day: a.jobs.day, open: [{ from: 'gone', p: 'chair', n: 5 }, ...a.jobs.open], taken: 'x', skips: 1 }, regulars: { club: { points: 'x', best: { chair: { v: { sand: 900 } } } }, old: 1 }, duel: { rival: 'gone' }, duels: { gone: 4, eva: 1 }, owned: ['gone'] });
+    expect(s.jobs).toMatchObject({ taken: null, skips: 1 });
+    expect(s.jobs.open).toHaveLength(3);
+    expect(plain(s.regulars)).toEqual({ club: { points: 0, day: 0, best: {} }, later: { points: 0, day: 0, best: {} } });
+    expect([plain(s.duels), plain(s.owned), s.duel.rival]).toEqual([{ eva: 1 }, [], 'eva']);
+  });
+});
+
 test('the screens work with any theme: names, areas and a whole round of play', async ({ page }) => {
   await page.route('**/brewery/theme.js', r => r.fulfill({ contentType: 'text/javascript', body: MARKET }));
   await page.clock.install({ time: new Date(2026, 5, 10, 8) });
