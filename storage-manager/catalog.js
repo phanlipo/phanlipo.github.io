@@ -1496,6 +1496,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "gnome-boom",
+   "title": "Wichtel-Wumms",
+   "titleEn": "Gnome Boom",
+   "color": "#4a4fb0",
+   "storage": [
+    "gnome-boom."
+   ]
+  },
+  {
    "id": "secret-santa",
    "title": "Wichteln",
    "titleEn": "Secret Santa",
