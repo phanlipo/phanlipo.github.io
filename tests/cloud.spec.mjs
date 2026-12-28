@@ -746,3 +746,65 @@ test('adding an unknown address to a profile: the operator can invite right ther
   await expect(page.locator('#cloudProfiles')).toBeVisible();
   await expect(page.locator('#cloudInvite')).toHaveCount(0);
 });
+
+for (const notes of [false, true]) {
+  const app = notes ? 'todo-notes' : 'split-costs';
+  const topic = notes ? 'notes' : 'expenses';
+  const key = notes ? NOTES : KEY;
+  const titles = async page => {
+    const data = await stored(page, key);
+    return (notes ? data : data.entries).map(x => x.title).sort();
+  };
+  async function remoteEdit(page) {
+    const fake = notes ? notesServer() : server();
+    if (notes) await notesDevice(page, fake, ANNA, [LIST]);
+    else await device(page, fake, ANNA, { ...GROUP, entries: [PIZZA] });
+    const row = fake.records.find(r => r.key === (notes ? 'n.l1' : 'e.e1'));
+    row.payload = { ...row.payload, title: 'Samstag' };
+    row.version++;
+    return fake;
+  }
+
+  test(`${app}: local edits survive a delayed remote response`, async ({ page }) => {
+    const fake = await remoteEdit(page);
+    let release;
+    const hold = new Promise(resolve => { release = resolve; });
+    const request = page.waitForRequest(ORIGIN + '/**/records?*');
+    await page.route(ORIGIN + '/**/records?*', async route => { await hold; await route.fallback(); }, { times: 1 });
+    await syncNow(page);
+    await request;
+    try {
+      if (notes) {
+        await page.click('#btnNewNote');
+        await page.fill('#edTitle', 'Kino');
+        await page.locator('#editor .dialog-head [data-close]').click();
+      } else {
+        await page.click('#btnAdd');
+        await page.fill('#entryTitle', 'Kino');
+        await page.fill('#entryAmount', '20');
+        await page.selectOption('#entryPayer', { label: 'Ben' });
+        await page.click('#entryForm button[type=submit]');
+      }
+      await expect.poll(() => titles(page)).toContain('Kino');
+    } finally { release(); }
+    await expect.poll(() => titles(page)).toEqual(['Kino', 'Samstag']);
+    await expect.poll(() => Object.values(fake.live(app, topic)).map(x => x.title)).toContain('Kino');
+  });
+
+  test(`${app}: failed local persistence never rolls back the server after reload`, async ({ page }) => {
+    const fake = await remoteEdit(page);
+    await page.evaluate(k => {
+      const write = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (name, value) {
+        if (name === k) throw new DOMException('Full', 'QuotaExceededError');
+        return write.call(this, name, value);
+      };
+    }, key);
+    await syncNow(page);
+    await expect(status(page)).toContainText('Speicherfehler');
+    await page.reload();
+    await expect(status(page)).toContainText(/abgeglichen \d/);
+    expect(await titles(page)).toEqual(['Samstag']);
+    expect(Object.values(fake.live(app, topic)).map(x => x.title)).toContain('Samstag');
+  });
+}
