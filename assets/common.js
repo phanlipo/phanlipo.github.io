@@ -11,20 +11,8 @@ window.Tools = (function () {
       return v == null ? fallback : JSON.parse(v);
     } catch (_) { return fallback; }
   }
-  let warningPending = false;
   function save(key, value) {
-    try { localStorage.setItem(profileKey(key), JSON.stringify(value)); return true; }
-    catch (_) {
-      // Let callers provide more specific guidance first. Coalesce repeated failures.
-      if (!warningPending) {
-        warningPending = true;
-        setTimeout(() => {
-          if (!msgs.some(m => m.key === 'save')) notSaved(t('data.errWrite'));
-          warningPending = false;
-        }, 0);
-      }
-      return false;
-    }
+    try { localStorage.setItem(profileKey(key), JSON.stringify(value)); return true; } catch (_) { return false; }
   }
   function remove(key) {
     try { localStorage.removeItem(profileKey(key)); } catch (_) {}
@@ -297,6 +285,21 @@ window.Tools = (function () {
   // The one wording and look for data that could not be stored (Tools.save or Tools.keep.put said no). text: what that
   // means here and what helps; without it: the storage is full.
   const notSaved = text => message({ kind: 'err', urgent: true, key: 'save', title: t('msg.notSaved'), text: text || t('msg.full') });
+
+  // Warn for app data. Internal best-effort writes (e.g. recently used apps)
+  // stay silent. Give the app a chance to provide specific guidance first.
+  let warningPending = false;
+  function saveAppData(key, value) {
+    const saved = save(key, value);
+    if (!saved && !warningPending) {
+      warningPending = true;
+      setTimeout(() => {
+        if (!msgs.some(m => m.key === 'save')) notSaved(t('data.errWrite'));
+        warningPending = false;
+      }, 0);
+    }
+    return saved;
+  }
 
   // Something went wrong and has no fixed place on the page. Several at once (a list, or calls without a tap in
   // between: many files) share one card that names the first three. After a tap the newest replaces them: the next try.
@@ -2348,7 +2351,7 @@ window.Tools = (function () {
   else setupDiagUi();
 
   return {
-    $, load, save, remove, toast, undo, message, notSaved, failed, copied, confirm: confirmAsk, prompt: promptAsk, esc, icon, copyText, fmt, parseNum, takeSharedFile, takeSharedFiles, takeSharedText, handOff, fileHandle, shortcut, badge, vibrate,
+    $, load, save: saveAppData, remove, toast, undo, message, notSaved, failed, copied, confirm: confirmAsk, prompt: promptAsk, esc, icon, copyText, fmt, parseNum, takeSharedFile, takeSharedFiles, takeSharedText, handOff, fileHandle, shortcut, badge, vibrate,
     randomInt, random, uid, clamp, reducedMotion, canShareFile, share, search, fmtSize, download: downloadFile, canvasBlob, undoKeys,
     csv: { file: csvFile, text: csvText, num: csvNum }, isoDate, isoStamp, getMedia, mediaError, dropFiles,
     audio: { context: audioContext, unlock: audioUnlock, ready: audioReady, tone },
