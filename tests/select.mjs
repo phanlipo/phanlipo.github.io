@@ -136,7 +136,9 @@ export function select(files, { baseText = () => null } = {}) {
   for (const f of files) {
     const parts = f.split('/');
     const top = parts[0];
-    if (f.startsWith('supabase/functions/invite/') && f.endsWith('.mjs')) {
+    if (top === '.codex') {
+      addSpecs(f, ['codex-setup.spec.mjs']);
+    } else if (f.startsWith('supabase/functions/invite/') && f.endsWith('.mjs')) {
       addSpecs(f, ['invite-function.spec.mjs']);
     } else if (f.endsWith('.md') || f === 'LICENSE' || f === 'NOTICE.md' || f === 'sbom.cdx.json' || f === 'eslint.config.mjs'
       || f === '.gitignore' || f === '.gitattributes' || f === 'assets/icons.svg' || ['.githooks', '.claude', 'supabase'].includes(top)
