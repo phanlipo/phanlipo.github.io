@@ -93,7 +93,7 @@ test.describe('page', () => {
     await page.clock.fastForward('10:01');
     await page.click('#ty-kettles [data-do^="collect:"]');
     await expect(page.locator('#ty-sliders .notice')).toContainText('das Wartezimmer läuft über (deutlich)');   // 14 min, ideal 8
-    await expect(page.locator('#ty-start')).toContainText('Es fehlt: 16 Patienten');
+    await expect(page.locator('#ty-start')).toContainText('Es fehlt: 11 Patienten');
     await page.click('[data-tab="market"]');
     await expect(page.locator('[data-do^="buy:patient"]')).toHaveCount(0);
     await page.click('#ty-stock [data-do^="sell:"]:last-child');
@@ -151,10 +151,12 @@ test.describe('page', () => {
     await page.click('[data-do="extra:booking"]');
     await page.click('[data-do="extra:aiphone"]');
     await page.clock.fastForward('01:00:00');
-    // 60 % of two rooms × 35 patients an hour
-    await expect.poll(async () => page.evaluate(() => Tools.mcp.tools().find(x => x.name === 'gp_practice_get_state').execute({}).then(r => r.materials.patient))).toBe(42);
+    // 37.5% base plus 60% of the remainder: 75% of 2 rooms × 35 patients × 6 rounds
+    await expect.poll(async () => page.evaluate(() => Tools.mcp.tools().find(x => x.name === 'gp_practice_get_state').execute({}).then(r => r.materials.patient))).toBe(315);
     await page.click('[data-tab="gather"]');
     await expect(page.locator('#ty-tours')).toContainText('Automatisierung: 60 %');
+    await expect(page.locator('#ty-tours')).toContainText('Zulauf pro Stunde: 315 Patienten');
+    await expect(page.locator('#ty-tours')).toContainText('Akut-Sprechstunde): 420');
     const s = await saved(page);
     await withGame(page, { ...s, staff: { ...s.staff, doctor: 1 } });
     await page.click('[data-tab="grow"]');
@@ -194,4 +196,30 @@ test('quality manager keeps the record, pauses and resumes after reload, then im
   g.state.staff.doctor = 1;
   g.sync();
   expect(g.state.batches[0]).toMatchObject({ staff: true, v: ideal });
+});
+
+test('full automation fills six rounds of staffed rooms at the accelerated pace and preserves extra patients', () => {
+  let time = Date.now();
+  const g = Tycoon.create(theme, { now: () => time });
+  expect(g.streamRates()).toEqual({ rate: 30, limit: 120 });
+  g.state.stage = 2;
+  g.state.staff.phone = 1;
+  g.state.staff.mfa = 1;
+  g.state.extras = ['booking', 'checkin', 'aiphone', 'workflow'];
+  g.state.materials.patient = 0;
+  const full = g.slots() * g.size();
+  expect(g.slots()).toBe(2);
+  expect(g.automation()).toBeCloseTo(1);
+  const duration = g.duration(theme.products.find(p => p.id === 'acute'));
+  expect(duration).toBe(8 * 60000);
+  time += duration;
+  g.sync();
+  expect(g.state.materials.patient).toBe(full);
+  time += duration * 8;
+  g.sync();
+  expect(g.state.materials.patient).toBe(full * 6);
+  g.state.materials.patient += 15;
+  time += duration;
+  g.sync();
+  expect(g.state.materials.patient).toBe(full * 6 + 15);
 });

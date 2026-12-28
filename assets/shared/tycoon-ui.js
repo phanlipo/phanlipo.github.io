@@ -319,8 +319,10 @@
         const intro = t('ty.gatherIntro');
         let auto = '';
         if (theme.stream) {
-          const full = game.slots() * game.size(), share = game.automation(), m = theme.stream.material;
-          auto = `<h3>${esc(t('ty.autoH', { n: count(share * 100) }))}</h3><div class="meter" aria-hidden="true"><i style="width:${Math.round(share * 100)}%"></i></div><p class="muted">${esc(t('ty.autoText', { n: goods(m, Math.round(theme.stream.perHour * full * share)), max: count(full * 2) }))} ${esc(t('ty.inStock', { n: amount(m, s().materials[m]) }))}</p>`;
+          const { rate, limit } = game.streamRates(), share = game.automation(), m = theme.stream.material;
+          const plan = game.planned() || product();
+          const need = Math.round(game.slots() * game.size() * 3600000 / game.duration(plan));
+          auto = `<h3>${esc(t('ty.autoH', { n: count(share * 100) }))}</h3><div class="meter" aria-hidden="true"><i style="width:${Math.round(share * 100)}%"></i></div><p class="muted">${esc(t('ty.autoText', { n: goods(m, Math.round(rate)), max: count(limit), plan: L(plan.name), need: count(need) }))} ${esc(t('ty.inStock', { n: amount(m, s().materials[m]) }))}</p>`;
         }
         return `${h2(t('ty.gatherH'))}${intro ? `<p class="muted">${esc(intro)}</p>` : ''}${job ? `<p class="muted">${esc(t('ty.tourBusy'))}</p>` : ''}<ul class="ty-list">${theme.tours.map(x => {
           const on = job && job.id === x.id;

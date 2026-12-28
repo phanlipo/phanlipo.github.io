@@ -15,7 +15,7 @@
     pack: null,
     uses: { patient: 1 },
     hands: 2,
-    stream: { material: 'patient', perHour: 1 },
+    stream: { material: 'patient', capacity: { base: 0.25, bonus: 0.125, fame: 400, rounds: 6 } },
 
     tours: [
       { id: 'phone', icon: 'phone', name: ['Selbst ans Telefon gehen', 'Answer the phone yourself'], minutes: 5, finds: { patient: [14, 20] } },
@@ -167,7 +167,7 @@
     text: {
       de: {
         'ty.gather': 'Termine', 'ty.make': 'Praxis', 'ty.market': 'Abrechnen', 'ty.grow': 'Ausbau', 'ty.contest': 'Zirkel',
-        'ty.idle': 'Gerade ist nichts los. Hol dir Patienten oder halte Sprechstunde.', 'ty.gatherH': 'Patienten gewinnen', 'ty.gatherIntro': 'Ohne Termine keine Sprechstunde. Mit Personal und IT kommen sie später von allein.', 'ty.tourBusy': 'Du bist gerade beschäftigt.', 'ty.back': 'fertig in {time}',
+        'ty.idle': 'Gerade ist nichts los. Hol dir Patienten oder halte Sprechstunde.', 'ty.gatherH': 'Patienten gewinnen', 'ty.gatherIntro': 'Patienten kommen von Anfang an. Ruf, Personal und IT erhöhen den Zulauf.', 'ty.tourBusy': 'Du bist gerade beschäftigt.', 'ty.back': 'fertig in {time}',
         'ty.makeH': 'Behandlungszimmer', 'ty.recipeH': 'Neue Sprechstunde', 'ty.start': 'Sprechstunde beginnen', 'ty.collect': 'Abschließen', 'ty.collectEarly': 'Jetzt schon Schluss machen',
         'ty.running': 'läuft noch {time}', 'ty.ready': 'alle behandelt', 'ty.empty': 'Zimmer frei', 'ty.full': 'Kein Zimmer frei, das besetzt werden kann.',
         'ty.earlyWarn': 'Zu früh: etwa {n} Patienten gehen unbehandelt nach Hause, die anderen sind verärgert.', 'ty.restHint': 'Kann warten – in Ruhe nachdokumentiert wird die Qualität etwas besser.', 'ty.notYet': 'Schluss machen geht frühestens in {time}.',
@@ -177,7 +177,7 @@
         'ty.stockH': 'Offene Abrechnung', 'ty.stockEmpty': 'Nichts abzurechnen. Halte eine Sprechstunde!', 'ty.sellFor': 'Abrechnen:', 'ty.sellLabel': '{what} abrechnen: {n} für {money}', 'ty.materialsH': 'Praxisbedarf & Wartezimmer',
         'ty.demandHigh': 'heute gut bezahlt', 'ty.demandLow': 'heute schlecht bezahlt', 'ty.demandOk': 'normal bezahlt', 'ty.flooded': 'Plausibilitätsprüfung: Von dieser Ziffer kam viel auf einmal, es gibt weniger. Warte ein paar Stunden.',
         'ty.stageH': 'Deine Praxis', 'ty.skillsH': 'Zusatzqualifikationen', 'ty.teamIntro': 'Löhne gehen von jeder abgerechneten Behandlung ab, zurzeit {money}. Ist nichts zu tun, kosten sie nichts.', 'ty.wage': 'Lohn {money} je Behandlung',
-        'ty.crowded': 'Dafür fehlt ein freies Zimmer. Zieh um oder eröffne einen Standort.', 'ty.autoText': 'Etwa {n} je Stunde kommen von allein, bis {max} warten.', 'ty.learnBusy': 'Immer nur ein Kurs zur Zeit.',
+        'ty.crowded': 'Dafür fehlt ein freies Zimmer. Zieh um oder eröffne einen Standort.', 'ty.autoText': 'Zulauf pro Stunde: {n}, bis {max} warten. Bedarf pro Stunde bei voller Belegung ({plan}): {need}.', 'ty.learnBusy': 'Immer nur ein Kurs zur Zeit.',
         'ty.planNext': 'Nächste Sprechstunde', 'ty.planNone': 'Halte zuerst selbst eine Sprechstunde. Dein Team übernimmt deine beste Einstellung.', 'ty.stockFull': 'Zu viel ist noch nicht abgerechnet, deshalb beginnt dein Team gerade keine neue Sprechstunde. Rechne etwas ab oder biete Verschiedenes an.', 'ty.did.started': 'Sprechstunden begonnen: {n}', 'ty.did.made': '{units} behandelt', 'ty.did.sold': '{units} abgerechnet für {money}',
         'ty.contestIntro': 'Jeden Tag bespricht der Qualitätszirkel ein Thema. Die nächsten Tage kennst du schon.', 'ty.enter': '{n} Fälle vorstellen', 'ty.enterLabel': '{n} Fälle vorstellen, Qualität {q}', 'ty.noEntry': 'Du brauchst {n} noch nicht abgerechnete Fälle: {name}.', 'ty.prize': 'Fördergeld: {a} · {b} · {c}',
         'ty.wishHigh.time': 'Der Zirkel wünscht sich mehr Zeit je Patient.', 'ty.wishLow.time': 'Der Zirkel wünscht sich zügigere Termine.', 'ty.wishHigh.exam': 'Der Zirkel wünscht sich gründlichere Untersuchungen.', 'ty.wishLow.exam': 'Der Zirkel wünscht sich weniger Apparatemedizin.',
@@ -192,7 +192,7 @@
       },
       en: {
         'ty.gather': 'Bookings', 'ty.make': 'Surgery', 'ty.market': 'Billing', 'ty.grow': 'Expand', 'ty.contest': 'Circle',
-        'ty.idle': 'Nothing is going on. Find patients or hold a surgery.', 'ty.gatherH': 'Find patients', 'ty.gatherIntro': 'No surgery without bookings. With staff and IT they will come by themselves later.', 'ty.tourBusy': 'You are busy right now.', 'ty.back': 'done in {time}',
+        'ty.idle': 'Nothing is going on. Find patients or hold a surgery.', 'ty.gatherH': 'Find patients', 'ty.gatherIntro': 'Patients arrive from the start. Fame, staff and IT increase arrivals.', 'ty.tourBusy': 'You are busy right now.', 'ty.back': 'done in {time}',
         'ty.makeH': 'Treatment rooms', 'ty.recipeH': 'New surgery', 'ty.start': 'Start the surgery', 'ty.collect': 'Finish', 'ty.collectEarly': 'Close early',
         'ty.running': 'runs for another {time}', 'ty.ready': 'everyone treated', 'ty.empty': 'Room free', 'ty.full': 'No room is free that can be staffed.',
         'ty.earlyWarn': 'Too early: about {n} patients go home untreated and the others are annoyed.', 'ty.restHint': 'Can wait – finishing the records in peace makes quality a little better.', 'ty.notYet': 'You can close in {time} at the earliest.',
@@ -202,7 +202,7 @@
         'ty.stockH': 'Open bills', 'ty.stockEmpty': 'Nothing to bill. Hold a surgery!', 'ty.sellFor': 'Bill:', 'ty.sellLabel': 'Bill {what}: {n} for {money}', 'ty.materialsH': 'Supplies & waiting room',
         'ty.demandHigh': 'well paid today', 'ty.demandLow': 'badly paid today', 'ty.demandOk': 'normal pay', 'ty.flooded': 'Plausibility check: a lot of this code at once, so it pays less. Wait a few hours.',
         'ty.stageH': 'Your practice', 'ty.skillsH': 'Extra qualifications', 'ty.teamIntro': 'Wages come off every treatment billed, at the moment {money}. While there is nothing to do they cost nothing.', 'ty.wage': 'wage {money} per treatment',
-        'ty.crowded': 'There is no free room for that. Move or open a branch.', 'ty.autoText': 'About {n} an hour come by themselves, until {max} are waiting.', 'ty.learnBusy': 'Only one course at a time.',
+        'ty.crowded': 'There is no free room for that. Move or open a branch.', 'ty.autoText': 'Arrivals per hour: {n}, until {max} are waiting. Hourly need with all rooms in use ({plan}): {need}.', 'ty.learnBusy': 'Only one course at a time.',
         'ty.planNext': 'Next surgery', 'ty.planNone': 'Hold a surgery yourself first. Your team takes over your best settings.', 'ty.stockFull': 'Too much is still unbilled, so your team starts no new surgery at the moment. Bill something or offer different kinds.', 'ty.did.started': 'surgeries started: {n}', 'ty.did.made': '{units} treated', 'ty.did.sold': '{units} billed for {money}',
         'ty.contestIntro': 'Every day the quality circle discusses one topic. You already know the next days.', 'ty.enter': 'Present {n} cases', 'ty.enterLabel': 'Present {n} cases, quality {q}', 'ty.noEntry': 'You need {n} cases not billed yet: {name}.', 'ty.prize': 'Grant: {a} · {b} · {c}',
         'ty.wishHigh.time': 'The circle wants more time per patient.', 'ty.wishLow.time': 'The circle wants quicker appointments.', 'ty.wishHigh.exam': 'The circle wants more thorough examinations.', 'ty.wishLow.exam': 'The circle wants less high-tech medicine.',

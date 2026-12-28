@@ -38,7 +38,7 @@
                 batch needs, down to the player's reserve · 'sell' until the price drops, a little below what the player gets
      hands      places the player can fill without help; places in use = the smaller of rooms and hands (optional)
      stream     { material, perHour } arrives by itself, at 100 % automation perHour × the size of all places (optional),
-                until enough for STREAM_BATCHES rounds is waiting
+                until enough for STREAM_BATCHES rounds is waiting. With capacity, scale to the fastest product instead.
      stages     { id, icon, name, text, slots, size, market, prize, cost, rep }   first = start (cost 0, rep 0)
      rivals     { id, name, text, rep, skill }
      contest    { units, money: [1st, 2nd, 3rd], rep: [1st, 2nd, 3rd] }      money × stage.prize
@@ -324,11 +324,19 @@
       if (theme.duels) offerDuel();
       goals();
     }
+    function streamRates() {
+      const full = slots() * size(), config = theme.stream.capacity;
+      if (!config) return { rate: theme.stream.perHour * full * automation(), limit: full * STREAM_BATCHES };
+      const fastest = theme.products.filter(unlocked).sort((a, b) => a.minutes - b.minutes)[0];
+      const peak = full * HOUR / duration(fastest);
+      const base = config.base + config.bonus * clamp(s.rep / config.fame, 0, 1);
+      return { rate: peak * (base + (1 - base) * automation()), limit: full * config.rounds };
+    }
     function stream(now) {
-      const m = theme.stream.material, full = slots() * size();
-      const room = Math.max(0, full * STREAM_BATCHES - s.materials[m]);
-      const come = s.streamRest + (now - s.streamAt) / HOUR * theme.stream.perHour * full * automation();
-      const n = Math.min(room, Math.floor(come));
+      const m = theme.stream.material, { rate, limit } = streamRates();
+      const room = Math.max(0, limit - s.materials[m]);
+      const come = s.streamRest + (now - s.streamAt) * rate / HOUR;
+      const n = Math.min(room, Math.floor(come + 1e-9));
       s.materials[m] += n; s.streamRest = n < room ? clamp(come - n, 0, 1) : 0; s.streamAt = now;
     }
     function finishHiring() {
@@ -983,7 +991,7 @@
       theme, state: s, sync, takeNews: () => news.splice(0), takeWorked: () => { const w = worked; worked = false; return w; },
       startTour, startTraining, startBatch, collect, buy, buyMissing, sellMaterial, sell, upgrade, buyExtra, hire, applyGrant, pause, setPlan, enterContest,
       takeJob, skipJob, deliverJob, dropJob, serve, startRace, enterDuel, takeOver, eventOf, jobPay, jobStock, liking, likes, loyalty, appetite, servePay, duelPay, stakes, takeover,
-      effect, canDo, teamValues, planned, stockFull, lacking, hiring, rooms, slots, size, market, automation, wage, stage, day, unlocked, training, cleanValues, needs, missing, duration, outlook, materialPrice, materialValue,
+      effect, canDo, teamValues, planned, stockFull, lacking, hiring, rooms, slots, size, market, automation, streamRates, wage, stage, day, unlocked, training, cleanValues, needs, missing, duration, outlook, materialPrice, materialValue,
       demand, quote, stat, standing, rank, today,
       hints: (product, values) => hints(theme, byId(theme.products, product), values),
     };
