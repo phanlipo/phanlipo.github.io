@@ -12,3 +12,9 @@ Aufbauspiel auf dem gemeinsamen Kern `assets/shared/tycoon.js` + `tycoon-ui.js` 
 Gespeichert: `gp-practice.game.v1`, `gp-practice.view.v1`. Kennungen in `theme.js` nie umbenennen.
 
 Tempo mit einem einfachen Bot nachgeprüft: Platz 1 bei stündlichem Spielen nach etwa 4 Tagen, bei drei Besuchen am Tag nach etwa 10 Tagen.
+
+## Versorgung & Verträge
+
+Alle Beträge, Fallquoten und Fristen sind erfundene Spielwerte. Beim Abrechnen (auch durch das Team) wird zuerst jeder fünfte Akutfall der HZV zugeordnet. Dieser Fall zählt weder zum regulären Honorar noch zu den Zuschlägen oder zur Plausibilitätsprüfung. Die HZV zahlt 10 € sofort und je 5 € an den nächsten zwei Kalendertagen. Pro aktivem Vertrag kommen rechnerisch 0,05 Patienten je Stunde zusätzlich. Die übrigen Akutfälle zählen für die Hausarztvermittlung, alle regulären Fälle für KIM. Aufträge und feste Gruppen haben ihre eigenen Preise.
+
+Die Zähler und offenen Folgezahlungen stehen im Spielstand unter `services`. Alte Spielstände beginnen ohne gebuchte Dienste. Der Kauf gilt ab der nächsten Abrechnung, auch für noch offene Fälle.

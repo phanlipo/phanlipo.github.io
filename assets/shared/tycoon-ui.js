@@ -43,6 +43,7 @@
       'ty.missMoney': 'Es fehlen {money}.', 'ty.missMaterial': 'Es fehlt: {what}.', 'ty.cannot': 'Das geht gerade nicht.', 'ty.bought': 'Gekauft: {what}', 'ty.soldMat': 'Verkauft für {money}',
       'ty.log.start': 'Es geht los!', 'ty.log.found': '{tour}: {found} mitgebracht.', 'ty.log.trained': '{skill}: Stufe {level} geschafft.', 'ty.log.unlocked': 'Neu gelernt: {product}.',
       'ty.log.goal': 'Ziel erreicht! {money} Belohnung.', 'ty.log.collected': '{n} Stück {product}, Qualität {q}.', 'ty.log.lost': 'Zu früh abgeholt: {n} Stück verloren.', 'ty.log.pests': 'Schädlinge: {n} Stück weniger.',
+      'ty.log.renewal': '{extra} · Folgezahlung: {money}.', 'ty.service': '{name} · Gesamt: {n} · Noch {left} bis zum nächsten Fall', 'ty.due': 'Aktiv: {n} · Morgen: {money}',
       'ty.log.sold': '{n} Stück {product} für {money} verkauft.', 'ty.log.moved': 'Umgezogen: {stage}!', 'ty.log.extra': 'Neu dabei: {extra}.', 'ty.log.contest': 'Wettbewerb {product}: Platz {place}, {money} Preisgeld.', 'ty.log.won': 'Du bist die Nummer 1!',
       'ty.resetQ': 'Den ganzen Spielstand löschen und neu anfangen?', 'ty.saveFail': 'Der Spielstand konnte nicht gespeichert werden.',
       'ty.team': 'Team', 'ty.teamH': 'Dein Team', 'ty.teamIntro': 'Löhne gehen von jedem Verkauf ab, zurzeit {money} je Stück. Wer nichts zu tun hat, kostet nichts.', 'ty.heads': '{n} von {max}', 'ty.wage': 'Lohn {money} je Stück',
@@ -89,6 +90,7 @@
       'ty.missMoney': '{money} short.', 'ty.missMaterial': 'Missing: {what}.', 'ty.cannot': 'That is not possible right now.', 'ty.bought': 'Bought: {what}', 'ty.soldMat': 'Sold for {money}',
       'ty.log.start': 'Here we go!', 'ty.log.found': '{tour}: brought {found}.', 'ty.log.trained': '{skill}: level {level} reached.', 'ty.log.unlocked': 'Newly learnt: {product}.',
       'ty.log.goal': 'Goal reached! {money} reward.', 'ty.log.collected': '{n} pieces of {product}, quality {q}.', 'ty.log.lost': 'Collected too early: {n} pieces lost.', 'ty.log.pests': 'Pests: {n} pieces fewer.',
+      'ty.log.renewal': '{extra} · Recurring payment: {money}.', 'ty.service': '{name} · Total: {n} · {left} until next case', 'ty.due': 'Active: {n} · Tomorrow: {money}',
       'ty.log.sold': 'Sold {n} pieces of {product} for {money}.', 'ty.log.moved': 'Moved: {stage}!', 'ty.log.extra': 'New: {extra}.', 'ty.log.contest': 'Contest {product}: place {place}, {money} prize money.', 'ty.log.won': 'You are number 1!',
       'ty.resetQ': 'Delete the whole game and start again?', 'ty.saveFail': 'The game could not be saved.',
       'ty.team': 'Team', 'ty.teamH': 'Your team', 'ty.teamIntro': 'Wages come off every sale, at the moment {money} per piece. Nobody costs anything while there is nothing to do.', 'ty.heads': '{n} of {max}', 'ty.wage': 'wage {money} per piece',
@@ -370,7 +372,13 @@
           return item(icon(p.icon), `${L(p.name)} · ${units(l.n)}`, metaLine(`${esc(t('ty.quality', { q: l.q }))} · ${esc(t(d > 1.15 ? 'ty.demandHigh' : d < 0.9 ? 'ty.demandLow' : 'ty.demandOk'))}`), '',
             `<div class="wide"><p class="meta">${esc(t('ty.taster'))}: ${esc(verdict(p.id, l.v))}</p>${flooded ? `<p class="meta no">${esc(t('ty.flooded'))}</p>` : ''}<div class="ty-acts"><span>${esc(t('ty.sellFor'))}</span>${sells.join('')}</div></div>`);
         });
-        return h2(t('ty.stockH')) + (lots.length ? `<ul class="ty-list">${lots.join('')}</ul>` : `<div class="empty-state">${ic('make')}<p>${esc(t('ty.stockEmpty'))}</p></div>`);
+        const summary = theme.extras.filter(x => x.service && s().services[x.id]).map(x => {
+          const ledger = s().services[x.id], active = ledger.due[game.day() + 1] || 0;
+          const line = t('ty.service', { name: L(x.name), n: count(ledger.total), left: x.service.every - ledger.progress });
+          const due = x.service.renewal ? t('ty.due', { n: count(active), money: money(active * x.service.renewal) }) : '';
+          return `<p class="meta">${esc(line)}${due ? `<br>${esc(due)}` : ''}</p>`;
+        }).join('');
+        return h2(t('ty.stockH')) + summary + (lots.length ? `<ul class="ty-list">${lots.join('')}</ul>` : `<div class="empty-state">${ic('make')}<p>${esc(t('ty.stockEmpty'))}</p></div>`);
       },
       materials() {
         return `${h2(t('ty.materialsH'))}<ul class="ty-list">${theme.materials.map(m => {

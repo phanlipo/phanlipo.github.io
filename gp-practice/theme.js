@@ -75,8 +75,17 @@
       { id: 'optimizer', icon: 'clipboard-check', name: ['Qualitätsmanager:in', 'Quality manager'], text: ['Verbessert nach je drei Sprechstunden derselben Art einen Regler für künftige automatische Sprechstunden.', 'Adjusts one setting for future automatic surgeries every three surgeries of the same type.'], cost: 600000, minutes: 60, wage: 60, max: 1, needs: { stage: 2 }, does: ['optimize'], effects: {} },
     ],
 
-    groups: [{ id: 'it', name: ['IT & Automatisierung', 'IT & automation'] }, { id: 'device', name: ['Geräte', 'Equipment'] }, { id: 'site', name: ['Weitere Standorte', 'More branches'] }],
+    groups: [{ id: 'care', name: ['Versorgung & Verträge', 'Care & contracts'] }, { id: 'it', name: ['IT & Automatisierung', 'IT & automation'] }, { id: 'device', name: ['Geräte', 'Equipment'] }, { id: 'site', name: ['Weitere Standorte', 'More branches'] }],
     extras: [
+      { id: 'kim', group: 'care', icon: 'mail', name: ['KIM · eArztbriefe', 'KIM · electronic letters'],
+        text: ['Weniger Dokumentation, 3 % schneller. Je fünf reguläre Fälle wird ein Arztbrief über KIM versandt oder empfangen. Im Spiel bringt das 2 €.', 'Less paperwork, 3% faster. Every five regular cases generate a letter sent or received via KIM, worth €2 in the game.'],
+        cost: 40000, stage: 0, effects: { speed: 0.03 }, service: { every: 5, fee: 200 } },
+      { id: 'referral', group: 'care', icon: 'phone', name: ['Hausarztvermittlung', 'GP referrals'],
+        text: ['Deine MFA organisiert je zehn reguläre Akutfälle einen dringenden Facharzttermin. Im Spiel bringt das 15 € und 1 Ruf.', 'Your assistant arranges an urgent specialist appointment every ten regular walk-in cases, worth €15 and 1 fame in the game.'],
+        cost: 90000, stage: 1, needs: { staff: { mfa: 1 } }, effects: {}, service: { product: 'acute', every: 10, fee: 1500, fame: 1 } },
+      { id: 'hzv', group: 'care', icon: 'users', name: ['Hausarztvertrag (HZV)', 'GP-centred care (HZV)'],
+        text: ['Jeder fünfte Akutfall wechselt automatisch in die HZV. Statt regulärer Abrechnung gibt es im Spiel 10 € sofort und je 5 € an den nächsten zwei Tagen. Aktive Verträge erhöhen den Zulauf.', 'Every fifth walk-in joins HZV automatically. In place of regular billing, the game pays €10 now and €5 on each of the next two days. Active contracts increase arrivals.'],
+        cost: 180000, stage: 1, effects: {}, service: { product: 'acute', every: 5, fee: 1000, renewal: 500, returnRate: 0.05 } },
       { id: 'booking', group: 'it', icon: 'calendar-plus', name: ['Online-Terminbuchung', 'Online booking'], text: ['20 % Automatisierung: Termine kommen auch nachts.', '20% automation: appointments come in at night, too.'], cost: 90000, stage: 0, effects: { auto: 0.2 } },
       { id: 'backup', group: 'it', icon: 'database', name: ['IT-Wartung mit Datensicherung', 'IT support with backups'], text: ['Der Kartenleser fällt nicht mehr mitten in der Sprechstunde aus.', 'The card reader no longer fails in the middle of a surgery.'], cost: 150000, stage: 1, effects: { protect: 1 } },
       { id: 'checkin', group: 'it', icon: 'device-tablet', name: ['Selbst-Anmeldung am Tablet', 'Self check-in on a tablet'], text: ['10 % Automatisierung, Sprechstunden gehen 5 % schneller.', '10% automation, surgeries run 5% faster.'], cost: 300000, stage: 1, effects: { auto: 0.1, speed: 0.05 } },
