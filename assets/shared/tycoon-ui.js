@@ -47,6 +47,7 @@
       'ty.resetQ': 'Den ganzen Spielstand löschen und neu anfangen?', 'ty.saveFail': 'Der Spielstand konnte nicht gespeichert werden.',
       'ty.team': 'Team', 'ty.teamH': 'Dein Team', 'ty.teamIntro': 'Löhne gehen von jedem Verkauf ab, zurzeit {money} je Stück. Wer nichts zu tun hat, kostet nichts.', 'ty.heads': '{n} von {max}', 'ty.wage': 'Lohn {money} je Stück',
       'ty.hire': 'Einstellen · {money}', 'ty.hireLabel': '{name} einstellen für {money}', 'ty.promote': 'Fortbilden · {money}', 'ty.promoteLabel': 'Zu {name} fortbilden für {money}', 'ty.grant': 'Förderung beantragen', 'ty.grantLabel': 'Förderung für {name} beantragen, dauert {time}', 'ty.grantReady': 'Förderung bewilligt: Kosten und Lohn sinken auf {n} %.',
+      'ty.tuning': '{name} · Basisqualität {q}/100 · Anpassungen: {n} · Noch {left} bis zur nächsten Anpassung', 'ty.optimal': '{name} · Basisqualität 100/100 · Anpassungen: {n} · Optimal',
       'ty.hiringNow': 'fängt an in {time}', 'ty.grantNow': 'Antrag läuft noch {time}', 'ty.hireBusy': 'Immer nur eine Einstellung oder ein Antrag zur Zeit.', 'ty.teamFull': 'voll besetzt', 'ty.growing': 'Erfahrung: {n} von {max}, dann {name}',
       'ty.needs': 'Braucht: {what}', 'ty.slotsHands': 'Plätze: {rooms}, besetzbar: {n}, je {size} Stück', 'ty.autoH': 'Automatisierung: {n} %', 'ty.autoText': 'Bringt etwa {n} je Stunde von allein, bis {max} warten.', 'ty.missRep': 'Es fehlen {n} Ruf.',
       'ty.crowded': 'Dafür fehlt ein freier Platz.',
@@ -92,6 +93,7 @@
       'ty.resetQ': 'Delete the whole game and start again?', 'ty.saveFail': 'The game could not be saved.',
       'ty.team': 'Team', 'ty.teamH': 'Your team', 'ty.teamIntro': 'Wages come off every sale, at the moment {money} per piece. Nobody costs anything while there is nothing to do.', 'ty.heads': '{n} of {max}', 'ty.wage': 'wage {money} per piece',
       'ty.hire': 'Hire · {money}', 'ty.hireLabel': 'Hire {name} for {money}', 'ty.promote': 'Train · {money}', 'ty.promoteLabel': 'Train to become {name} for {money}', 'ty.grant': 'Apply for funding', 'ty.grantLabel': 'Apply for funding for {name}, takes {time}', 'ty.grantReady': 'Funding approved: cost and wage fall to {n}%.',
+      'ty.tuning': '{name} · Base quality {q}/100 · Adjustments: {n} · {left} until next adjustment', 'ty.optimal': '{name} · Base quality 100/100 · Adjustments: {n} · Optimal',
       'ty.hiringNow': 'starts in {time}', 'ty.grantNow': 'application takes another {time}', 'ty.hireBusy': 'Only one hiring or application at a time.', 'ty.teamFull': 'fully staffed', 'ty.growing': 'Experience: {n} of {max}, then {name}',
       'ty.needs': 'Needs: {what}', 'ty.slotsHands': 'Places: {rooms}, can be staffed: {n}, {size} pieces each', 'ty.autoH': 'Automation: {n}%', 'ty.autoText': 'Brings about {n} an hour by itself, until {max} are waiting.', 'ty.missRep': '{n} fame short.',
       'ty.crowded': 'There is no free place for that.',
@@ -416,6 +418,16 @@
           const meta = [t('ty.heads', { n: st.staff[x.id], max: x.max }), t('ty.wage', { money: cents(x.wage) })];
           const lines = [`<p class="meta">${esc(L(x.text))}</p>`], acts = [];
           if (x.grows && st.staff[x.id]) lines.push(`<p class="meta">${esc(t('ty.growing', { n: st.grown[x.id] || 0, max: x.grows.batches, name: nameOf(theme.staff, x.grows.into) }))}</p>`);
+          if (x.does?.includes('optimize') && st.staff[x.id]) {
+            for (const p of theme.products) {
+              if (!st.best[p.id]) continue;
+              const tune = st.tuning[p.id], score = root.Tycoon.taste(theme, p.id, game.teamValues(p));
+              const status = t(score === 100 ? 'ty.optimal' : 'ty.tuning', {
+                name: L(p.name), q: Math.floor(score * 10) / 10, n: tune?.count || 0, left: 3 - (tune?.progress || 0),
+              });
+              lines.push(`<p class="meta">${esc(status)}</p>`);
+            }
+          }
           const rest = st.paused.includes(x.id);
           if (x.does && st.staff[x.id]) {
             if (rest) lines.push(`<p class="meta no">${esc(t('ty.onBreak'))}</p>`);

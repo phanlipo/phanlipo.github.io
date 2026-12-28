@@ -119,7 +119,7 @@ test.describe('page', () => {
     await withGame(page, { ...OLD, money: 5000000, stage: 2, rep: 100, seen: Date.now() });
     await page.click('[data-open="team"]');
     await expect(page.locator('#ty-orders')).toBeEmpty();
-    for (const id of ['cellar', 'buyer', 'seller', 'brewer']) {
+    for (const id of ['cellar', 'buyer', 'seller', 'optimizer', 'brewer']) {
       await page.click(`[data-do="hire:${id}"]`);
       await page.clock.fastForward('01:00:01');
     }
@@ -139,6 +139,8 @@ test.describe('page', () => {
     await page.click('[data-open="team"]');
     const after = await saved(page);
     expect(after.stats.batches).toBeGreaterThan(before.stats.batches + 3);
+    await expect(page.locator('#ty-staff')).toContainText('Basisqualität');
+    expect(after.tuning.lager.count).toBeGreaterThan(0);
     expect(after.stats.sold).toBeGreaterThan(before.stats.sold + 100);
     expect(after.batches.filter(b => b.staff).every(b => b.p === 'lager')).toBe(true);
     await expect(page.locator('#ty-reserve')).toHaveValue('1.000');

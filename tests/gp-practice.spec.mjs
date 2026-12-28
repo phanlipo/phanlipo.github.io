@@ -55,7 +55,7 @@ test('a game saved before staff worked by itself goes on: the assistant now fini
   const g = Tycoon.create(theme, { state: old, now: () => clock.now });
   const now = JSON.parse(JSON.stringify(g.state));
   for (const k in old) if (k !== 'staff') expect(now[k], k).toEqual(old[k]);
-  expect(now.staff).toEqual({ ...old.staff, billing: 0, manager: 0 });
+  expect(now.staff).toEqual({ ...old.staff, billing: 0, manager: 0, optimizer: 0 });
   clock.now += 10 * 60000; g.sync();
   expect(g.state.stats.batches).toBe(old.stats.batches + 1);
   expect(theme.goals.slice(13, 16).map(x => x.stat)).toEqual(['stage', 'group:site', 'hired:billing']);
@@ -163,4 +163,35 @@ test.describe('page', () => {
     await switchLang(page, 'en');
     await expect(page.locator('#ty-extras')).toContainText('AI phone agent');
   });
+});
+
+test('quality manager keeps the record, pauses and resumes after reload, then improves automatic starts', () => {
+  let time = Date.now();
+  const now = () => time;
+  let g = Tycoon.create(theme, { now });
+  const v = { time: 9, exam: 4, talk: 3, docs: 4 };
+  g.state.best.acute = { v, q: 100 };
+  g.state.staff.optimizer = 1;
+  for (const m of theme.materials) g.state.materials[m.id] = 10000;
+  function finish() {
+    const batch = g.startBatch('acute', v);
+    expect(batch.ok).toBe(true);
+    time = batch.end;
+    expect(g.collect(batch.id).ok).toBe(true);
+  }
+  finish();
+  finish();
+  g.pause('optimizer');
+  finish();
+  g = Tycoon.create(theme, { now, state: JSON.parse(JSON.stringify(g.state)) });
+  expect(g.state.tuning.acute).toEqual({ v, progress: 2, count: 0 });
+  g.pause('optimizer');
+  finish();
+  const ideal = { ...v, time: 8 };
+  expect(g.state.tuning.acute).toEqual({ v: ideal, progress: 0, count: 1 });
+  expect(g.state.best.acute).toEqual({ v, q: 100 });
+  expect(g.state.last.acute.v).toEqual(v);
+  g.state.staff.doctor = 1;
+  g.sync();
+  expect(g.state.batches[0]).toMatchObject({ staff: true, v: ideal });
 });
