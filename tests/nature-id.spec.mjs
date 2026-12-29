@@ -1,0 +1,84 @@
+import { test, expect, openMenuAt } from './helpers.mjs';
+
+test('local catalog, toxicity and scientific name', async ({page})=>{
+  await page.goto('/nature-id/');
+  await page.fill('#query','fliegenpilz');
+  await expect(page.locator('#manual')).toContainText('Amanita muscaria');
+  await expect(page.locator('#manual')).toContainText('Giftig');
+  await page.fill('#query','Allium ursinum');
+  await expect(page.locator('#manual')).toContainText('Bärlauch');
+  await expect(page.locator('#manual')).toContainText('Maiglöckchen');
+});
+
+test('photo preview and explicit API key',async ({page})=>{
+  await page.goto('/nature-id/');
+  await page.setInputFiles('#gallery','nature-id/icon-192.png');
+  await expect(page.locator('canvas')).toBeVisible();
+  await page.click('#plant summary');
+  await page.click('#send');
+  await expect(page.locator('#key')).toBeFocused();
+  await page.setInputFiles('#gallery',{name:'bad.jpg',mimeType:'image/jpeg',buffer:Buffer.from('bad')});
+  await expect(page.locator('#compare')).toBeHidden();
+  await expect(page.locator('#status')).toContainText('nicht lesbar');
+});
+
+test('optional Pl@ntNet key survives reload and can be removed',async ({page})=>{
+  await page.goto('/nature-id/');
+  await openMenuAt(page,'#savedKey');
+  await page.fill('#savedKey','dummy-test-key');
+  await page.click('#saveKey');
+  await expect(page.locator('#savedKey')).toHaveValue('');
+  await page.reload();
+  await openMenuAt(page,'#deleteKey');
+  await expect(page.locator('#deleteKey')).toBeEnabled();
+  await page.click('#deleteKey');
+  await expect(page.locator('#deleteKey')).toBeDisabled();
+});
+
+test('photo suggestions never show positive edibility claims',async ({page})=>{
+  await page.addInitScript(()=>{
+    window.Worker=class {
+      postMessage({labels}){
+        this.onmessage({data:{results:[{label:labels.find(l=>l.includes('chanterelle')),score:0.98}]}});
+      }
+    };
+  });
+  await page.goto('/nature-id/');
+  await page.setInputFiles('#gallery','nature-id/icon-192.png');
+  await page.click('#compare');
+  await expect(page.locator('#list')).toContainText('Nicht essen');
+  await expect(page.locator('#list')).not.toContainText('Speisepilz');
+});
+
+test('Pl@ntNet only receives a re-encoded image after explicit submission',async ({page})=>{
+  await page.addInitScript(()=>{
+    const original=window.fetch;
+    window.fetch=async (url,options)=>{
+      if(!String(url).startsWith('https://my-api.plantnet.org/'))return original(url,options);
+      window.sentPhoto=[options.body.get('images').type,options.credentials,options.method];
+      return Response.json({results:[{species:{scientificNameWithoutAuthor:'Allium ursinum'}}]});
+    };
+  });
+  await page.goto('/nature-id/');
+  await page.setInputFiles('#gallery','nature-id/icon-192.png');
+  await page.click('#plant summary');
+  await page.fill('#key','dummy-test-key');
+  expect(await page.evaluate(()=>window.sentPhoto)).toBeUndefined();
+  await page.click('#send');
+  await expect(page.locator('#list')).toContainText('Bärlauch');
+  await expect(page.locator('#list')).toContainText('Nicht essen');
+  await expect(page.locator('#key')).toHaveValue('');
+  expect(await page.evaluate(()=>window.sentPhoto)).toEqual(['image/jpeg','omit','POST']);
+});
+
+test('offline profiles show facts and local photographs',async ({page,context})=>{
+  await page.goto('/nature-id/');
+  await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true));
+  await context.setOffline(true);
+  await page.reload();
+  for(const [query,fact,count] of [['buche','Bucheckern',8],['Ingwer','Rhizom',4]]){
+    await page.fill('#query',query);
+    await expect(page.locator('#manual')).toContainText(fact);
+    await expect.poll(()=>page.locator('#manual img').evaluateAll(imgs=>imgs.filter(img=>img.naturalWidth>0).length)).toBe(count);
+  }
+});

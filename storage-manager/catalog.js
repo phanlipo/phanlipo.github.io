@@ -902,6 +902,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "nature-id",
+   "title": "Naturblick",
+   "titleEn": "Nature Lens",
+   "color": "#24634e",
+   "storage": [
+    "nature-id."
+   ]
+  },
+  {
    "id": "nfc-tags",
    "title": "NFC-Tags",
    "titleEn": "NFC Tags",
@@ -1900,6 +1909,21 @@ window.STORAGE_CATALOG = {
     "https://huggingface.co/PaddlePaddle/PP-OCRv6_small_det_onnx/",
     "https://huggingface.co/PaddlePaddle/PP-OCRv6_small_rec_onnx/"
    ]
+  },
+  {
+   "name": "CLIP ViT-B/32 (ONNX, int8)",
+   "by": "OpenAI, ONNX: Xenova",
+   "license": "MIT",
+   "url": "https://huggingface.co/Xenova/clip-vit-base-patch32",
+   "apps": [
+    "nature-id"
+   ],
+   "allApps": false,
+   "purpose": "Naturfotos vergleichen",
+   "purposeEn": "Compare nature photos",
+   "match": [
+    "https://huggingface.co/Xenova/clip-vit-base-patch32/"
+   ]
   }
  ],
  "vendors": {
@@ -1915,6 +1939,7 @@ window.STORAGE_CATALOG = {
    "apps": [
     "ai-chat",
     "music-generator",
+    "nature-id",
     "voice-memo",
     "voice-transcriber",
     "text-to-image",
@@ -1934,6 +1959,7 @@ window.STORAGE_CATALOG = {
     "kamishibai",
     "ai-chat",
     "music-generator",
+    "nature-id",
     "treasure-hunt",
     "voice-memo",
     "voice-transcriber",
@@ -2031,6 +2057,7 @@ window.STORAGE_CATALOG = {
     "face-swap",
     "handwriting",
     "paint",
+    "nature-id",
     "object-finder",
     "securpharm-scanner",
     "treasure-hunt",

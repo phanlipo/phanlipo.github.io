@@ -75,6 +75,7 @@ Liste von Hand gepflegt in `scripts/models.json`.
 | [Stable Audio 3 Small Music (ONNX, 4-Bit)](https://huggingface.co/lsb/stable-audio-3-small-music-onnx) | [Stability AI Community License (Text-Encoder T5Gemma zusätzlich Gemma Terms of Use)](https://huggingface.co/lsb/stable-audio-3-small-music-onnx/blob/main/LICENSE.md) | Stability AI (Stable Audio 3), Google (T5Gemma); ONNX-Umwandlung: lsb | [music-generator](music-generator/) | Musik aus einer Beschreibung erzeugen (Tokenizer, Text-Encoder-Gewichte und Decoder auch für Geräusche) |
 | [Stable Audio 3 Small SFX (ONNX, 4-Bit)](https://huggingface.co/phanlipo/stable-audio-3-small-sfx-onnx) | [Stability AI Community License (Text-Encoder T5Gemma zusätzlich Gemma Terms of Use)](https://huggingface.co/phanlipo/stable-audio-3-small-sfx-onnx/blob/main/LICENSE.md) | Stability AI (Stable Audio 3), Google (T5Gemma); ONNX-Umwandlung: phanlipo (Graphen von lsb) | [music-generator](music-generator/) | Geräusche aus einer Beschreibung erzeugen |
 | [PP-OCRv6 small (Textzeilen finden und lesen, ONNX)](https://huggingface.co/PaddlePaddle/PP-OCRv6_small_rec_onnx), [PP-OCRv6_small_det_onnx](https://huggingface.co/PaddlePaddle/PP-OCRv6_small_det_onnx) | Apache-2.0 | PaddlePaddle (Baidu) | [handwriting](handwriting/) | Handschrift und Druckschrift erkennen |
+| [CLIP ViT-B/32 (ONNX, int8)](https://huggingface.co/Xenova/clip-vit-base-patch32) | [MIT](https://github.com/openai/CLIP/blob/main/LICENSE) | OpenAI, ONNX: Xenova | [nature-id](nature-id/) | Naturfotos vergleichen |
 
 ## Weitere Lizenzdateien
 
