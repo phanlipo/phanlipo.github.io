@@ -1,4 +1,4 @@
-import { test, expect, openMenuAt } from './helpers.mjs';
+import { test, expect, openMenuAt, onDialog } from './helpers.mjs';
 
 test('local catalog, toxicity and scientific name', async ({page})=>{
   await page.goto('/nature-id/');
@@ -149,4 +149,61 @@ test('catalog and photo search preserve state when switching views',async ({page
   await expect(page.locator('#photoView')).toBeHidden();
   await page.click('#photoTab');
   await expect(page.locator('canvas')).toBeVisible();
+});
+
+test('Wikipedia entry persists, is searchable by Latin name and can be removed',async ({page})=>{
+  await page.addInitScript(()=>{
+    const original=window.fetch;
+    window.fetch=(url,options)=>String(url).startsWith('https://de.wikipedia.org/')?
+      Promise.resolve(Response.json({query:{pages:{42:{pageid:42,title:'Echter Lavendel',extract:'Der Echte Lavendel (Lavandula angustifolia) ist ein Halbstrauch.'}}}})):original(url,options);
+  });
+  await page.goto('/nature-id/');
+  await page.fill('#query','Lavendel');
+  await page.click('#wiki');
+  await page.click('#online .catalog-action');
+  await expect(page.locator('#personalTitle')).toContainText('(1)');
+  await page.reload();
+  await page.fill('#query','angustifolia');
+  await expect(page.locator('#manual')).toContainText('Halbstrauch');
+  await page.click('#personalTitle');
+  await page.click('#savedEntries summary');
+  await page.click('#savedEntries .catalog-action');
+  await expect(page.locator('#personalTitle')).toContainText('(0)');
+  await expect(page.locator('#manual article')).toHaveCount(0);
+});
+
+test('confirmed inatVisionAPI upload, shared details and saved photo warning',async ({page})=>{
+  await onDialog(page,d=>d.accept());
+  await page.addInitScript(()=>{
+    const original=window.fetch;
+    window.fetch=async (url,options)=>{
+      if(url==='https://vision.example.org/'){
+        window.inatSent=[options.body.get('image').type,options.body.get('geomodel'),options.credentials];
+        return Response.json([{name:'Fagus sylvatica',combined_score:92}]);
+      }
+      if(String(url).startsWith('https://de.wikipedia.org/'))return Response.json({query:{pages:{9:{pageid:9,title:'Rotbuche',extract:'Europäischer Waldbaum'}}}});
+      return original(url,options);
+    };
+  });
+  await page.goto('/nature-id/');
+  await openMenuAt(page,'#inatUrl');
+  await page.locator('#inatUrl').evaluate(el=>{el.closest('details').open=true;});
+  await page.fill('#inatUrl','https://vision.example.org/');
+  await page.click('#saveInat');
+  await page.reload();
+  await page.click('#photoTab');
+  await page.setInputFiles('#gallery','nature-id/icon-192.png');
+  await page.click('#inat');
+  await expect(page.locator('#list')).toContainText('Bucheckern');
+  expect(await page.evaluate(()=>window.inatSent)).toEqual(['image/jpeg','true','omit']);
+  await expect(page.locator('#list .part-photo')).toHaveCount(8);
+  await page.getByText('Wikipedia-Details laden',{exact:true}).first().click();
+  await expect(page.locator('#list')).toContainText('Europäischer Waldbaum');
+  await page.click('#list .catalog-action');
+  await page.reload();
+  await page.click('#personalTitle');
+  await page.click('#savedEntries summary');
+  await expect(page.locator('#savedEntries')).toContainText('Unbestätigter Fototreffer');
+  await expect(page.locator('#savedEntries')).toContainText('Europäischer Waldbaum');
+  await expect(page.locator('#savedEntries .part-photo')).toHaveCount(8);
 });

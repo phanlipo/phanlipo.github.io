@@ -8,7 +8,7 @@
 <title>Naturblick</title>
 <meta name="description" content="Pflanzen, Pilze, Bäume, Blätter und Insekten per Foto vergleichen und Hinweise zur Essbarkeit lesen.">
 <meta name="tool:tags" content="Freizeit, KI">
-<meta name="tool:connect" content="https://commons.wikimedia.org https://upload.wikimedia.org https://thumb.wikimedia.org https://my-api.plantnet.org https://de.wikipedia.org https://en.wikipedia.org">
+<meta name="tool:connect" content="https:">
 <meta name="tool:features" content="Kamera, KI-Agent, Download nötig">
 <meta name="tool:webmcp" content="get_matches">
 <meta name="tool:webmcp-help" content="Ein KI-Agent kann die angezeigten Vergleichsvorschläge lesen.">
@@ -22,7 +22,7 @@
 <meta name="tool:storage" content="nature-id.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://commons.wikimedia.org https://upload.wikimedia.org https://thumb.wikimedia.org https://my-api.plantnet.org https://de.wikipedia.org https://en.wikipedia.org; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https:; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -67,6 +67,10 @@ article .row{margin:10px 0}article .btn[aria-pressed=true]{background:var(--acce
 .species-entry{border-top:1px solid var(--border)}
 .species-entry summary{padding:13px 0;cursor:pointer;font-weight:600;min-height:44px}
 .species-entry article{border:0;padding-top:0}
+#personal{margin-top:12px;border-block:1px solid var(--border)}
+#personal>summary{cursor:pointer;font-weight:600;min-height:44px;padding:12px 0}
+#personal article,.wiki-details,#inatHost{overflow-wrap:anywhere}
+article .catalog-action,#inat,article .wiki-details{margin-block:10px}
 </style>
 </head>
 <body>
@@ -86,6 +90,7 @@ article .row{margin:10px 0}article .btn[aria-pressed=true]{background:var(--acce
 <div class="row"><button type="button" class="btn" id="beech" data-i18n="beech">Buche</button><button type="button" class="btn" id="ginger" data-i18n="ginger">Ingwer</button>
 <button type="submit" class="btn" id="wiki" disabled><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg><span data-i18n="wiki">Wikipedia durchsuchen</span></button></div>
 </form>
+<details id="personal"><summary id="personalTitle">Mein Katalog</summary><div id="savedEntries"></div></details>
 <p id="count" role="status"></p><div id="online" aria-live="polite"></div><div id="manual"></div></section>
 <div id="photoView" hidden>
 <section class="card" id="pick">
@@ -103,6 +108,8 @@ article .row{margin:10px 0}article .btn[aria-pressed=true]{background:var(--acce
 <small data-i18n="local">Beim lokalen Vergleich bleibt dein Foto auf diesem Gerät. Beim ersten Mal lädt die App etwa 150 MB von Hugging Face.</small>
 <p role="status" id="status"></p>
 <div id="methods"><button hidden class="btn primary block" id="compare"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg><span data-i18n="compare">Lokal vergleichen</span></button></div>
+<button class="btn block" id="inat" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#send"/></svg><span data-i18n="inatSend">Mit inatVisionAPI bestimmen</span></button>
+<small id="inatHost" hidden></small>
 <small hidden id="uploadHint" data-i18n="uploadHint">Pl@ntNet erhält beim Tippen dein verkleinertes Foto ohne EXIF-Daten. Nur für Pflanzen.</small>
 <details id="plant" hidden>
 <summary data-i18n="plant">Pflanze online mit Pl@ntNet bestimmen</summary>
@@ -120,7 +127,7 @@ article .row{margin:10px 0}article .btn[aria-pressed=true]{background:var(--acce
 <section class="card" data-menu data-icon="settings" aria-labelledby="setH">
 <h2 id="setH" data-i18n="settings">Einstellungen</h2>
 <label class="check"><input type="checkbox" id="autoWiki"><span data-i18n="autoWiki">Wikipedia-Bilder automatisch laden</span></label>
-<p class="muted" data-i18n="autoInfo">Ab drei Zeichen sendet die App nach einer kurzen Pause den Suchtext an Wikipedia. Bei Fotoergebnissen erhält Wikipedia die vorgeschlagenen Artnamen. Wikimedia lädt die Bilder und sieht deine IP-Adresse. Dein Foto wird dabei nicht übertragen.</p>
+<p class="muted" data-i18n="autoInfo">Ab drei Zeichen sendet die App nach einer kurzen Pause den Suchtext an Wikipedia. Bei Fototreffern und beim Öffnen gespeicherter Einträge erhält Wikipedia den Artnamen oder die Artikelnummer. Wikimedia lädt die Bilder und sieht deine IP-Adresse. Dein Foto wird dabei nicht übertragen.</p>
 <div class="form-field"><label for="savedKey" data-i18n="keyLabel">Dein API-Schlüssel von Pl@ntNet</label>
 <div class="key-row"><input id="savedKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="btn icon" id="savedKeyEye" aria-label="Schlüssel zeigen" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#eye"/></svg></button></div></div>
 <p data-i18n="storage">Optional für dieses Gerät. Der Schlüssel steht unverschlüsselt im Browserspeicher und in exportierten App-Sicherungen. Auf gemeinsam genutzten Geräten nur direkt beim Foto eingeben.</p>
@@ -129,6 +136,11 @@ article .row{margin:10px 0}article .btn[aria-pressed=true]{background:var(--acce
 <button class="btn danger" id="deleteKey"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="deleteKey">Schlüssel löschen</span></button>
 </div>
 <p role="status" id="keyState"></p>
+<details><summary data-i18n="inatTitle">Eigener inatVisionAPI-Server</summary>
+<p data-i18n="inatInfo">Optional für selbst betriebene Server. Nur beim Tippen auf „Mit inatVisionAPI bestimmen“ geht das verkleinerte Foto ohne EXIF-Daten an diese Adresse. Der Server muss HTTPS und CORS unterstützen.</p>
+<div class="form-field"><label for="inatUrl" data-i18n="inatLabel">Serveradresse (leer zum Deaktivieren)</label><input id="inatUrl" type="url" autocomplete="off" placeholder="https://vision.example.org/"></div>
+<button class="btn" id="saveInat"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#device-floppy"/></svg><span data-i18n="inatSave">Adresse speichern</span></button>
+<p id="inatState" role="status"></p></details>
 </section>
 <!-- data:start -->
 <details class="data card">
@@ -145,8 +157,8 @@ article .row{margin:10px 0}article .btn[aria-pressed=true]{background:var(--acce
 <!-- data:end -->
 <details class="help card">
 <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
-<div data-lang="de"><p>Bei aktivierter Bildautomatik, beim Tippen auf „Wikipedia durchsuchen“ oder Drücken der Eingabetaste erhält Wikipedia den Suchbegriff und deine IP-Adresse. Lokale Treffer erscheinen schon beim Tippen. Artikel sind keine Verzehrberatung. Bei der Bildsuche über Wikimedia Commons erhält Wikimedia den wissenschaftlichen Namen und deine IP-Adresse. Tippe auf ein Bild für Original, Urheber und Lizenz. Wähle ein scharfes Bild bei Tageslicht. Der Vergleich nutzt den mittleren Bildausschnitt. CLIP vergleicht das Foto lokal mit englischen Begriffen. Die Reihenfolge zeigt Ähnlichkeit, keine Sicherheit. Auch alle Vorschläge zusammen können falsch sein.</p><p>Beim ersten Vergleich lädt dein Browser das Modell von Hugging Face und speichert es nach Möglichkeit für die Offline-Nutzung. Bei Problemen WLAN und freien Speicher prüfen. Für Pilze eine Pilzberatungsstelle aufsuchen.</p></div>
-<div data-lang="en" lang="en" hidden><p>Automatic image loading or submitting the search sends the term and your IP address to Wikipedia. Local matches appear as you type. Never use an article to decide what to eat. Wikimedia Commons receives the scientific name and your IP address when you request pictures. Tap an image for credits and license. Choose a sharp photo taken in daylight. CLIP compares the central crop locally with English terms. Ranking indicates similarity only. All suggestions may be wrong.</p><p>On first comparison your browser downloads the model from Hugging Face and caches it for offline use if possible. Check Wi-Fi and available storage if it fails. Consult a mushroom expert for fungi.</p></div>
+<div data-lang="de"><p>„Mein Katalog“ speichert Namen, verfügbare Kurztexte und Quellen nur im Browser. Deine Fotos werden nicht mitgespeichert. Bildabrufe und das Nachladen von Artikeln erfordern Internet. Fototreffer sind unbestätigt.</p><p>Für <a href="https://github.com/inaturalist/inatVisionAPI" rel="noreferrer" target="_blank">inatVisionAPI</a> brauchst du einen eigenen Server mit Modell. Verwende nur vertrauenswürdige HTTPS-Adressen. Prüfe das Ziel vor dem Senden, auch nach einer Datenübertragung.</p><p>Bei aktivierter Bildautomatik, beim Tippen auf „Wikipedia durchsuchen“ oder Drücken der Eingabetaste erhält Wikipedia den Suchbegriff und deine IP-Adresse. Lokale Treffer erscheinen schon beim Tippen. Artikel sind keine Verzehrberatung. Bei der Bildsuche über Wikimedia Commons erhält Wikimedia den wissenschaftlichen Namen und deine IP-Adresse. Tippe auf ein Bild für Original, Urheber und Lizenz. Wähle ein scharfes Bild bei Tageslicht. Der Vergleich nutzt den mittleren Bildausschnitt. CLIP vergleicht das Foto lokal mit englischen Begriffen. Die Reihenfolge zeigt Ähnlichkeit, keine Sicherheit. Auch alle Vorschläge zusammen können falsch sein.</p><p>Beim ersten Vergleich lädt dein Browser das Modell von Hugging Face und speichert es nach Möglichkeit für die Offline-Nutzung. Bei Problemen WLAN und freien Speicher prüfen. Für Pilze eine Pilzberatungsstelle aufsuchen.</p></div>
+<div data-lang="en" lang="en" hidden><p>My catalog stores names, available summaries and sources in this browser without your photos. Online pictures and article updates require internet access. Photo suggestions are unconfirmed. Use only a trusted HTTPS server running inatVisionAPI with a model. Check the destination before sending a photo, including after restoring a backup.</p><p>Automatic image loading or submitting the search sends the term and your IP address to Wikipedia. Local matches appear as you type. Never use an article to decide what to eat. Wikimedia Commons receives the scientific name and your IP address when you request pictures. Tap an image for credits and license. Choose a sharp photo taken in daylight. CLIP compares the central crop locally with English terms. Ranking indicates similarity only. All suggestions may be wrong.</p><p>On first comparison your browser downloads the model from Hugging Face and caches it for offline use if possible. Check Wi-Fi and available storage if it fails. Consult a mushroom expert for fungi.</p></div>
 <!-- agent:start -->
   <div data-lang="de">
   <h3>KI-Agenten (WebMCP)</h3>
@@ -165,7 +177,7 @@ article .row{margin:10px 0}article .btn[aria-pressed=true]{background:var(--acce
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 51477d454fce</p>
+  <p class="footer-version">Version 1361ab171c6d</p>
   <!-- footer:end -->
 </footer>
 
