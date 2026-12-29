@@ -247,10 +247,11 @@ function card(row,automatic=false){
   return article;
 }
 function search(){
-  const q=$('query').value.trim().toLowerCase();
+  const q=$('query').value.trim();
   $('online').replaceChildren();
   $('wiki').disabled=!q;
-  const rows=species.filter(row=>row.slice(0,3).some(s=>s.toLowerCase().includes(q)));
+  const match=Tools.search.query(q);
+  const rows=species.filter(row=>match(row.slice(0,3).join(' ')));
   $('count').textContent=q?Tools.fmt(rows.length,0)+tr(' Treffer',' matches'):Tools.fmt(species.length,0)+tr(' Arten im Katalog',' species in catalog');
   $('manual').replaceChildren(...(q?rows.map(row=>card(row)):[]));
   if(!q){
