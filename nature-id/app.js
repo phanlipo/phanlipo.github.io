@@ -44,7 +44,7 @@ const notes=[
 const $=Tools.$;
 const en=()=>document.documentElement.lang==='en';
 const tr=(de,english)=>en()?english:de;
-Tools.i18n({de:{},en:{catalogTab:'Catalog',photoTab:'Photo search',autoWiki:'Load Wikipedia images automatically',autoInfo:'After a short pause, searches of three or more characters are sent to Wikipedia. For photo results, Wikipedia receives suggested species names. Wikimedia sees your IP address when loading images. Your photo is never sent to Wikipedia.',beech:'Beech',ginger:'Ginger',wiki:'Search Wikipedia',settings:'Settings',keyLabel:'Your Pl@ntNet API key',storage:'Optional for this device. The key is stored in plain text in browser storage and exported backups. On shared devices enter it only when sending a photo.',once:'API key for this request',saveKey:'Save key',deleteKey:'Delete key',title:'Nature Lens',sub:'Compare species by photo',question:'What did you find?',tip:'Take a close-up of a plant, mushroom, leaf, tree or insect. Keep it in the centre.',take:'Take photo',open:'Choose image',local:'Local comparison keeps your photo on this device. First comparison downloads about 150 MB from Hugging Face.',compare:'Compare locally',plant:'Identify a plant online with Pl@ntNet',privacy:'Plants only. Sending shares the resized photo without EXIF and your own API key with my-api.plantnet.org. Enter it once or save it in Settings.',getKey:'Request an API key',send:'Identify with Pl@ntNet',uploadHint:'Tapping Pl@ntNet sends your resized photo without EXIF data. Plants only.',warn:'No clearance for consumption',risk:'Poisonous lookalikes can be very similar. Never eat a specimen based on a photo. Have it checked in person by an expert.',manual:'Look up a species',name:'English or scientific name',possible:'Similar species',limit:'Only a small selection is compared. The actual species may be missing. Edibility notes apply only to the named species.'}});
+Tools.i18n({de:{},en:{inatSend:'Identify with inatVisionAPI',inatTitle:'Your own inatVisionAPI server',inatInfo:'For self-hosted servers. Only tapping Identify with inatVisionAPI and confirming sends a resized photo without EXIF to this address. HTTPS and CORS are required.',inatLabel:'Server address (clear to disable)',inatSave:'Save address',catalogTab:'Catalog',photoTab:'Photo search',autoWiki:'Load Wikipedia images automatically',autoInfo:'After a short pause, searches of three or more characters are sent to Wikipedia. For photo results and opened saved entries, Wikipedia receives species names or article IDs. Wikimedia sees your IP address when loading images. Your photo is never sent to Wikipedia.',beech:'Beech',ginger:'Ginger',wiki:'Search Wikipedia',settings:'Settings',keyLabel:'Your Pl@ntNet API key',storage:'Optional for this device. The key is stored in plain text in browser storage and exported backups. On shared devices enter it only when sending a photo.',once:'API key for this request',saveKey:'Save key',deleteKey:'Delete key',title:'Nature Lens',sub:'Compare species by photo',question:'What did you find?',tip:'Take a close-up of a plant, mushroom, leaf, tree or insect. Keep it in the centre.',take:'Take photo',open:'Choose image',local:'Local comparison keeps your photo on this device. First comparison downloads about 150 MB from Hugging Face.',compare:'Compare locally',plant:'Identify a plant online with Pl@ntNet',privacy:'Plants only. Sending shares the resized photo without EXIF and your own API key with my-api.plantnet.org. Enter it once or save it in Settings.',getKey:'Request an API key',send:'Identify with Pl@ntNet',uploadHint:'Tapping Pl@ntNet sends your resized photo without EXIF data. Plants only.',warn:'No clearance for consumption',risk:'Poisonous lookalikes can be very similar. Never eat a specimen based on a photo. Have it checked in person by an expert.',manual:'Look up a species',name:'English or scientific name',possible:'Similar species',limit:'Only a small selection is compared. The actual species may be missing. Edibility notes apply only to the named species.'}});
 const commons='https://commons.wikimedia.org';
 const profiles={
   'Fagus sylvatica':{
@@ -278,18 +278,146 @@ async function wikiImage(page,host,options){
   box.append(img,saveImage(blob,page.pageimage),document.createTextNode(' · '),source);
   return box;
 }
-async function comparisonImage(article,name,note){
-  const host=wikiHost();
-  const params=new URLSearchParams({action:'query',format:'json',origin:'*',titles:name,redirects:1,prop:'pageimages',piprop:'thumbnail|name',pithumbsize:500,pilicense:'free'});
-  try{
-    const options={credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(20000)};
-    const data=await (await fetch(host+'/w/api.php?'+params,options)).json();
-    if(!article.isConnected||!autoWiki.checked)return;
-    const page=Object.values(data.query?.pages||{})[0];
-    if(!page)return;
-    const image=await wikiImage(page,host,options);
-    if(image&&article.isConnected)note.after(image);
-  }catch{ /* The manual Commons button remains available offline. */ }
+const collectionKey='nature-id.catalog.v1';
+const initial=Tools.load(collectionKey,[]);
+const collection=new Map();
+const catalogControls=new WeakMap();
+function identity(row){
+  return Tools.search.norm(row[2]||row[0]).trim();
+}
+function catalogRow(name,title=name){
+  return species.find(row=>row[2]===name)||[title,title,name,0];
+}
+function wikiRecord(page,host){
+  return {pageid:Number(page.pageid),title:page.title,extract:page.extract||'',lang:host===wikiHostFor('en')?'en':'de'};
+}
+function wikiHostFor(lang){
+  return lang==='en'?'https://en.wikipedia.org':'https://de.wikipedia.org';
+}
+if(Array.isArray(initial)){
+  for(const item of initial){
+    if(!Array.isArray(item?.names)||item.names.length!==3||!item.names.every(n=>typeof n==='string'))continue;
+    const row=catalogRow(item.names[2],item.names[0]);
+    const wiki=item.wiki;
+    const valid=Number.isSafeInteger(wiki?.pageid)&&typeof wiki.title==='string'&&typeof wiki.extract==='string';
+    collection.set(identity(row),{row,wiki:valid?wiki:null,photo:!!item.photo});
+  }
+}
+function persist(){
+  const data=Array.from(collection.values(),item=>({names:item.row.slice(0,3),wiki:item.wiki,photo:item.photo}));
+  if(Tools.save(collectionKey,data))return true;
+  Tools.notSaved();
+  return false;
+}
+function savedRows(){
+  const rows=new Map(species.map(row=>[identity(row),row]));
+  for(const [key,item] of collection)rows.set(key,item.row);
+  return [...rows.values()];
+}
+function updateButtons(){
+  for(const b of document.querySelectorAll('.catalog-action'))updateButton(b);
+}
+function updateButton(b){
+  const stored=collection.has(catalogControls.get(b));
+  b.innerHTML=stored?Tools.icon('bookmark'):Tools.icon('bookmark-plus');
+  b.append(stored?tr('Aus meinem Katalog entfernen','Remove from my catalog'):tr('Zum Katalog hinzufügen','Add to catalog'));
+}
+function personalList(){
+  $('personalTitle').textContent=tr('Mein Katalog','My catalog')+' ('+Tools.fmt(collection.size,0)+')';
+  const entries=[...collection.values()].reverse().map(item=>catalogEntry(item.row));
+  $('savedEntries').replaceChildren(...entries);
+  if(!entries.length)$('savedEntries').textContent=tr('Füge Treffer aus der Namens- oder Fotosuche hinzu.','Add results from a name or photo search.');
+  updateButtons();
+}
+function refreshCollection(){
+  personalList();
+  showLocal();
+  updateButtons();
+}
+function catalogButton(row,photo,record){
+  const key=identity(row);
+  const b=document.createElement('button');
+  b.className='btn catalog-action';
+  catalogControls.set(b,key);
+  updateButton(b);
+  b.onclick=()=>{
+    const old=collection.get(key);
+    if(old)collection.delete(key);
+    else collection.set(key,{row,photo,wiki:record.wiki});
+    if(!persist()){
+      if(old)collection.set(key,old);
+      else collection.delete(key);
+      return;
+    }
+    refreshCollection();
+    if(old)Tools.undo(tr('Eintrag entfernt','Entry removed'),()=>{
+      if(collection.has(key))return;
+      collection.set(key,old);
+      if(!persist())collection.delete(key);
+      refreshCollection();
+    });
+    else Tools.toast(tr('Im Katalog gespeichert','Saved to catalog'));
+  };
+  return b;
+}
+function wikiText(record){
+  const box=document.createElement('div');
+  box.className='wiki-details';
+  const url=wikiHostFor(record.lang)+'/?curid='+record.pageid;
+  const intro=document.createElement('p');
+  intro.textContent=record.extract;
+  const credits=document.createElement('div');
+  credits.className='credits';
+  credits.append(link(url,tr('Artikel öffnen','Open article')),' · ',link(url+'&action=history',tr('Wikipedia-Autoren','Wikipedia contributors')),' · ',link('https://creativecommons.org/licenses/by-sa/4.0/','CC BY-SA 4.0'));
+  box.append(intro,credits);
+  return box;
+}
+function detailsFor(article,row,automatic){
+  const key=identity(row);
+  const saved=collection.get(key);
+  const record={wiki:saved?.wiki||null};
+  const info=document.createElement('div');
+  const more=document.createElement('button');
+  more.className='btn load-details';
+  more.textContent=tr('Wikipedia-Details laden','Load Wikipedia details');
+  const status=document.createElement('p');
+  status.setAttribute('role','status');
+  if(record.wiki)info.append(wikiText(record.wiki));
+  const photo=automatic||!!saved?.photo;
+  article.append(catalogButton(row,photo,record),info,more,status);
+  more.onclick=async()=>{
+    more.disabled=true;
+    status.textContent=tr('Lade Details …','Loading details …');
+    const host=record.wiki?wikiHostFor(record.wiki.lang):wikiHost();
+    const params=new URLSearchParams({action:'query',format:'json',origin:'*',redirects:1,prop:'extracts|pageimages',exintro:1,explaintext:1,exchars:550,piprop:'thumbnail|name',pithumbsize:500,pilicense:'free'});
+    if(record.wiki)params.set('pageids',record.wiki.pageid);
+    else params.set('titles',row[2]);
+    try{
+      const data=await (await get(host+'/w/api.php?'+params)).json();
+      const page=Object.values(data.query?.pages||{})[0];
+      if(!page?.pageid)throw Error();
+      if(!article.isConnected)return;
+      record.wiki=wikiRecord(page,host);
+      const item=collection.get(key);
+      if(item&&!item.wiki){
+        item.wiki=record.wiki;
+        if(!persist())item.wiki=null;
+        else if($('list').contains(article))personalList();
+      }
+      const text=wikiText(record.wiki);
+      info.replaceChildren(text);
+      more.hidden=true;
+      status.textContent='';
+      try{
+        const image=await wikiImage(page,host,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(20000)});
+        if(image)text.prepend(image);
+      }catch{ /* The article remains usable without the thumbnail. */ }
+    }catch{
+      status.textContent=tr('Keine weiteren Details verfügbar.','No additional details available.');
+      more.disabled=false;
+    }
+  };
+
 }
 function card(row,automatic=false){
   const article=document.createElement('article');
@@ -306,9 +434,10 @@ function card(row,automatic=false){
   box.className='photos';
   button.onclick=()=>pictures(row[2],box,button);
   article.append(heading,latin);
+  article.append(note);
+  detailsFor(article,row,automatic);
   profile(article,row[2]);
-  article.append(note,button,box);
-  if(automatic&&autoWiki.checked)comparisonImage(article,row[2],note);
+  article.append(button,box);
   if(!species.slice(18,28).includes(row))partSearch(article,row[2]);
   return article;
 }
@@ -331,10 +460,24 @@ function entry(title,content,expanded=false){
   details.append(summary,content);
   return details;
 }
-function catalogEntry(row,expanded=false){
-  const article=card(row);
+function catalogEntry(row,expanded=false,photo=false){
+  const suggestion=photo||!!collection.get(identity(row))?.photo;
+  const article=card(row,suggestion);
+  if(suggestion&&!photo){
+    const tag=document.createElement('p');
+    tag.textContent=tr('Unbestätigter Fototreffer','Unconfirmed photo suggestion');
+    article.prepend(tag);
+  }
   article.querySelector('h3').remove();
-  return entry(tr(row[0],row[1]),article,expanded);
+  const item=entry(tr(row[0],row[1]),article,expanded);
+  item.addEventListener('toggle',()=>{
+    if(!item.open||!autoWiki.checked||!item.isConnected)return;
+    if(photo||$('savedEntries').contains(item)){
+      const button=article.querySelector('.load-details');
+      if(!button.hidden&&!button.disabled)button.click();
+    }
+  });
+  return item;
 }
 function search(){
   const q=$('query').value.trim();
@@ -343,15 +486,20 @@ function search(){
   if(autoWiki.checked&&q.length>=3)wikiTimer=setTimeout(()=>lookupWiki(),700);
   $('online').replaceChildren();
   $('wiki').disabled=!q;
+  showLocal();
+}
+function showLocal(){
+  const q=$('query').value.trim();
   const match=Tools.search.query(q);
-  const rows=species.filter(row=>match(row.slice(0,3).join(' ')));
-  $('count').textContent=q?Tools.fmt(rows.length,0)+tr(' Treffer',' matches'):Tools.fmt(species.length,0)+tr(' Arten im Katalog',' species in catalog');
+  const catalog=savedRows();
+  const rows=catalog.filter(row=>match(row.slice(0,3).join(' ')+' '+(collection.get(identity(row))?.wiki?.title||'')));
+  $('count').textContent=q?Tools.fmt(rows.length,0)+tr(' Treffer',' matches'):Tools.fmt(catalog.length,0)+tr(' Arten im Katalog',' species in catalog');
   $('manual').replaceChildren(...(q?rows.map((row,i)=>catalogEntry(row,i===0)):[]));
   if(!q){
     const all=document.createElement('button');
     all.className='btn';
     all.textContent=tr('Alle Arten anzeigen','Show all species');
-    all.onclick=()=>$('manual').replaceChildren(...species.map(row=>catalogEntry(row)));
+    all.onclick=()=>$('manual').replaceChildren(...catalog.map(row=>catalogEntry(row)));
     $('manual').append(all);
   }
   if(q&&!rows.length)$('manual').append(link(commons+'/wiki/Special:MediaSearch?type=image&search='+encodeURIComponent(q),tr('Auf Wikimedia Commons suchen','Search Wikimedia Commons')));
@@ -359,9 +507,10 @@ function search(){
 $('query').oninput=search;
 let matches=[],worker,revision=0,provider='none',wikiMatches=0;
 function render(){
+  personalList();
   search();
   $('results').hidden=!matches.length;
-  $('list').replaceChildren(...matches.map(row=>card(row,true)));
+  $('list').replaceChildren(...matches.map(row=>catalogEntry(row,true,true)));
 }
 Tools.onLang(render);
 render();
@@ -379,14 +528,14 @@ for(const label of ['another plant','another mushroom','another insect','a perso
 function fail(){
   worker?.terminate();
   worker=null;
-  $('send').disabled=false;
+  $('inat').disabled=$('send').disabled=false;
   $('compare').disabled=false;
   $('status').textContent=tr('Vergleich fehlgeschlagen. Prüfe Verbindung und Speicher.','Comparison failed. Check connection and memory.');
   Tools.diag.log('comparison failed');
 }
 $('compare').onclick=async()=>{
   const current=revision;
-  $('send').disabled=$('compare').disabled=true;
+  $('inat').disabled=$('send').disabled=$('compare').disabled=true;
   $('status').textContent=tr('Modell wird geladen …','Loading model …');
   try{
     const photo=await Tools.canvasBlob(canvas,'image/jpeg',0.92);
@@ -403,13 +552,13 @@ $('compare').onclick=async()=>{
         $('status').textContent=tr('Vergleiche …','Comparing …');
         return;
       }
-      $('send').disabled=$('compare').disabled=false;
+      $('inat').disabled=$('send').disabled=$('compare').disabled=false;
       const top=data.results[0];
       provider='local';
       matches=top.score>=0.25&&labels.get(top.label)?[...new Set(data.results.slice(0,3).map(item=>labels.get(item.label)).filter(Boolean))]:[];
       $('compare').hidden=true;
       $('status').textContent=matches.length?tr('Vorschläge unten ansehen.','See suggestions below.'):tr('Keine klare Zuordnung. Versuche ein anderes Foto.','No clear match. Try another photo.');
-      $('list').replaceChildren(...matches.map(row=>card(row,true)));
+      $('list').replaceChildren(...matches.map(row=>catalogEntry(row,true,true)));
       $('results').hidden=!matches.length;
       if(matches.length&&!$('photoView').hidden)$('warning').scrollIntoView();
     };
@@ -424,10 +573,11 @@ for(const [id,input] of [['take','camera'],['open','gallery']]){
     if($('photoView').hidden)switchView(true);
     $(input).value='';
     const current=++revision;
-    $('send').disabled=false;
+    $('inat').disabled=$('send').disabled=false;
     if($('compare').disabled){worker?.terminate();worker=null;}
     matches=[];
     provider='none';
+    $('inat').hidden=$('inatHost').hidden=true;
     $('uploadHint').hidden=true;
     $('send').hidden=true;
     $('results').hidden=$('compare').hidden=$('plant').hidden=canvas.hidden=true;
@@ -465,7 +615,7 @@ $('send').onclick=async()=>{
   $('results').hidden=true;
   $('list').replaceChildren();
   Tools.diag.log('Pl@ntNet request');
-  $('compare').disabled=$('send').disabled=true;
+  $('inat').disabled=$('compare').disabled=$('send').disabled=true;
   $('status').textContent=tr('Pl@ntNet sucht …','Searching Pl@ntNet …');
   try{
     const body=new FormData();
@@ -493,7 +643,7 @@ $('send').onclick=async()=>{
       const common=plant.commonNames?.[0]||name;
       return species.find(row=>row[2]===name)||[common,common,name,0];
     });
-    $('list').replaceChildren(...matches.map(row=>card(row,true)));
+    $('list').replaceChildren(...matches.map(row=>catalogEntry(row,true,true)));
     $('results').hidden=!matches.length;
     Tools.diag.log('Pl@ntNet results',{count:matches.length});
     $('status').textContent=matches.length?tr('Vorschläge von Pl@ntNet','Suggestions from Pl@ntNet'):tr('Keine Pflanze erkannt.','No plant recognized.');
@@ -501,10 +651,73 @@ $('send').onclick=async()=>{
   }catch{
     if(current===revision)$('status').textContent=tr('Pl@ntNet nicht verfügbar. Schlüssel, Kontingent und Verbindung prüfen.','Pl@ntNet unavailable. Check key, quota and connection.');
   }finally{
-    if(current===revision)$('compare').disabled=$('send').disabled=false;
+    if(current===revision)$('inat').disabled=$('compare').disabled=$('send').disabled=false;
   }
 };
 Tools.diag.info(()=>({photoProvider:provider,photoMatches:matches.length,wikiMatches,plantNetKeySaved:!!savedKey()}));
+
+const serverKey='nature-id.inat.v1';
+function serverAddress(value){
+  try{
+    const url=new URL(value);
+    if(url.protocol==='https:'&&!url.username&&!url.password&&!url.search&&!url.hash)return url.href;
+  }catch{ /* Invalid or empty address. */ }
+  return '';
+}
+let server=serverAddress(Tools.load(serverKey,''));
+$('inatUrl').value=server;
+function updateInat(){
+  $('inat').hidden=$('inatHost').hidden=!server||canvas.hidden;
+  $('inatHost').textContent=server?tr('Foto senden an ','Send photo to ')+server:'';
+}
+$('saveInat').onclick=()=>{
+  const value=$('inatUrl').value.trim();
+  const address=serverAddress(value);
+  if(value&&!address){
+    $('inatState').textContent=tr('HTTPS-Adresse ohne Zugangsdaten oder Suchparameter eingeben.','Enter an HTTPS address without credentials or query parameters.');
+    return;
+  }
+  if(!Tools.save(serverKey,address))return Tools.notSaved();
+  server=address;
+  updateInat();
+  $('inatState').textContent=address?tr('Adresse gespeichert','Address saved'):tr('Server deaktiviert','Server disabled');
+};
+$('inat').onclick=async()=>{
+  if(!server||canvas.hidden)return;
+  const current=revision;
+  const target=server;
+  if(!await Tools.confirm(tr('Foto ohne EXIF-Daten senden an ','Send photo without EXIF data to ')+target+'?'))return;
+  if(current!==revision||server!==target)return;
+  matches=[];
+  provider='inatVisionAPI';
+  $('results').hidden=true;
+  $('list').replaceChildren();
+  $('inat').disabled=$('compare').disabled=$('send').disabled=true;
+  $('status').textContent=tr('inatVisionAPI sucht …','Searching inatVisionAPI …');
+  try{
+    const body=new FormData();
+    const photo=await Tools.canvasBlob(canvas,'image/jpeg',0.92);
+    if(current!==revision||server!==target)return;
+    body.append('image',photo,'nature.jpg');
+    body.append('geomodel','true');
+    body.append('format','array');
+    const response=await fetch(target,{method:'POST',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',body,signal:AbortSignal.timeout(45000)});
+    if(!response.ok)throw Error();
+    const data=await response.json();
+    if(current!==revision)return;
+    if(!Array.isArray(data))throw Error();
+    matches=data.filter(item=>typeof item?.name==='string'&&item.name.trim()&&item.name.length<150)
+      .sort((a,b)=>b.combined_score-a.combined_score).slice(0,3).map(item=>catalogRow(item.name.trim()));
+    $('list').replaceChildren(...matches.map(row=>catalogEntry(row,true,true)));
+    $('results').hidden=!matches.length;
+    $('status').textContent=matches.length?tr('Vorschläge von inatVisionAPI','Suggestions from inatVisionAPI'):tr('Keine Treffer','No matches');
+    if(matches.length&&!$('photoView').hidden)$('warning').scrollIntoView();
+  }catch{
+    if(current===revision)$('status').textContent=tr('inatVisionAPI nicht erreichbar oder ungültige Antwort. Serveradresse und CORS prüfen.','inatVisionAPI unavailable or invalid response. Check server address and CORS.');
+  }finally{
+    if(current===revision)$('inat').disabled=$('compare').disabled=$('send').disabled=false;
+  }
+};
 
 const keyStorage='nature-id.plantnet.v1';
 function savedKey(){
@@ -512,6 +725,7 @@ function savedKey(){
   return typeof value==='string'?value:'';
 }
 function updateMethods(){
+  updateInat();
   const stored=!!savedKey();
   const send=$('send');
   if(stored)$('methods').prepend(send);
@@ -592,14 +806,11 @@ async function lookupWiki(){
     for(const page of pages){
       if(!output.isConnected)return;
       const article=document.createElement('article');
-      const url=host+'/?curid='+Number(page.pageid);
-      const intro=document.createElement('p');
-      intro.textContent=page.extract||'';
-      const credits=document.createElement('div');
-      credits.className='credits';
-      credits.append(link(url,tr('Artikel öffnen','Open article')),' · ',link(url+'&action=history',tr('Wikipedia-Autoren','Wikipedia contributors')),' · ',link('https://creativecommons.org/licenses/by-sa/4.0/','CC BY-SA 4.0'));
-      article.append(intro,credits);
+      const record=wikiRecord(page,host);
+      const intro=wikiText(record);
       const scientific=page.extract?.match(/\(([A-Z][a-z]+ [a-z-]+)(?=[,) ])/u)?.[1];
+      const row=catalogRow(scientific||page.title,page.title);
+      article.append(catalogButton(row,false,{wiki:record}),intro);
       if(scientific){
         if(!$('manual').textContent.includes(scientific))profile(article,scientific);
         partSearch(article,scientific);
