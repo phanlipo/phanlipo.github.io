@@ -13,7 +13,7 @@ test('local catalog, toxicity and scientific name', async ({page})=>{
 test('photo preview and explicit API key',async ({page})=>{
   await page.goto('/nature-id/');
   await page.setInputFiles('#gallery','nature-id/icon-192.png');
-  await expect(page.locator('canvas')).toBeVisible();
+  await expect(page.locator('#pick canvas')).toBeVisible();
   await page.click('#plant summary');
   await page.click('#send');
   await expect(page.locator('#key')).toBeFocused();
@@ -143,12 +143,12 @@ test('catalog and photo search preserve state when switching views',async ({page
   await page.click('#photoTab');
   await expect(page.locator('#catalog')).toBeHidden();
   await page.setInputFiles('#gallery','nature-id/icon-192.png');
-  await expect(page.locator('canvas')).toBeVisible();
+  await expect(page.locator('#pick canvas')).toBeVisible();
   await page.click('#catalogTab');
   await expect(page.locator('#query')).toHaveValue('Buche');
   await expect(page.locator('#photoView')).toBeHidden();
   await page.click('#photoTab');
-  await expect(page.locator('canvas')).toBeVisible();
+  await expect(page.locator('#pick canvas')).toBeVisible();
 });
 
 test('Wikipedia entry persists, is searchable by Latin name and can be removed',async ({page})=>{
@@ -206,4 +206,70 @@ test('confirmed inatVisionAPI upload, shared details and saved photo warning',as
   await expect(page.locator('#savedEntries')).toContainText('Unbestätigter Fototreffer');
   await expect(page.locator('#savedEntries')).toContainText('Europäischer Waldbaum');
   await expect(page.locator('#savedEntries .part-photo')).toHaveCount(8);
+});
+
+test('iNaturalist lookup is explicit and entries can be saved',async ({page})=>{
+  await page.addInitScript(()=>{
+    window.publicQueries=[];
+    const original=window.fetch;
+    window.fetch=async (url,options)=>{
+      if(!String(url).startsWith('https://api.inaturalist.org/v1/'))return original(url,options);
+      window.publicQueries.push([new URL(url).searchParams.get('q'),options.credentials]);
+      return Response.json({total_results:1,results:[{name:'Vulpes vulpes',preferred_common_name:'Rotfuchs',rank:'species',id:42069}]});
+    };
+  });
+  await page.goto('/nature-id/');
+  await page.fill('#query','Rotfuchs');
+  expect(await page.evaluate(()=>window.publicQueries)).toEqual([]);
+  await page.click('#naturalist');
+  await expect(page.locator('#online')).toContainText('Vulpes vulpes');
+  expect(await page.evaluate(()=>window.publicQueries)).toEqual([['Rotfuchs','omit']]);
+  await page.click('#online .catalog-action');
+  await page.reload();
+  await page.fill('#query','Vulpes');
+  await expect(page.locator('#manual')).toContainText('Rotfuchs');
+});
+
+test('nearby queries require location action and use rounded coordinates and filters',async ({page})=>{
+  await page.addInitScript(()=>{
+    window.calls=[];
+    Object.defineProperty(navigator,'geolocation',{value:{getCurrentPosition(ok){
+      window.calls.push('geo');
+      ok({coords:{latitude:52.5111234,longitude:13.389876}});
+    }}});
+    const original=window.fetch;
+    window.fetch=async (url,options)=>{
+      if(!String(url).startsWith('https://api.inaturalist.org/v1/'))return original(url,options);
+      const u=new URL(url);
+      window.calls.push({path:u.pathname,...Object.fromEntries(u.searchParams)});
+      return Response.json({total_results:1,results:[{id:10,count:1,observed_on:'2026-01-03',geojson:{coordinates:[13.39,52.51]},taxon:{id:5,name:'Aglais io',rank:'species'}}]});
+    };
+  });
+  await page.goto('/nature-id/');
+  await page.click('#nearTab');
+  await page.selectOption('#radius','10');
+  await page.selectOption('#group','47157');
+  await page.selectOption('#period','season');
+  await page.check('#threatened');
+  expect(await page.evaluate(()=>window.calls)).toEqual([]);
+  await page.click('#locate');
+  await expect(page.locator('#sightings')).toContainText('Aglais io');
+  await expect(page.locator('#mapWrap')).toBeHidden();
+  await page.check('#showMap');
+  await expect(page.locator('#nearMap')).toBeVisible();
+  await expect(page.locator('#mapAttr')).toBeHidden();
+  await page.click('#btnLayer');
+  await expect(page.locator('#layerPop button').first()).toHaveAttribute('aria-pressed','true');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#layerPop')).toBeHidden();
+  await page.click('#btnFit');
+  const calls=await page.evaluate(()=>window.calls);
+  expect(calls[0]).toBe('geo');
+  expect(calls[1]).toMatchObject({lat:'52.511',lng:'13.390',taxon_id:'47157',radius:'10',threatened:'true',path:'/v1/observations'});
+  expect(calls[1].month).toBeTruthy();
+  await page.selectOption('#nearMode','rare');
+  await expect(page.locator('#sightings')).toBeEmpty();
+  await page.click('#locate');
+  await expect(page.locator('#sightings')).toContainText('1×');
+  expect(await page.evaluate(()=>window.calls[3])).toMatchObject({order:'asc',path:'/v1/observations/species_counts'});
 });
