@@ -44,7 +44,7 @@ const notes=[
 const $=Tools.$;
 const en=()=>document.documentElement.lang==='en';
 const tr=(de,english)=>en()?english:de;
-Tools.i18n({de:{},en:{inatSend:'Identify with inatVisionAPI',inatTitle:'Your own inatVisionAPI server',inatInfo:'For self-hosted servers. Only tapping Identify with inatVisionAPI and confirming sends a resized photo without EXIF to this address. HTTPS and CORS are required.',inatLabel:'Server address (clear to disable)',inatSave:'Save address',catalogTab:'Catalog',photoTab:'Photo search',autoWiki:'Load Wikipedia images automatically',autoInfo:'After a short pause, searches of three or more characters are sent to Wikipedia. For photo results and opened saved entries, Wikipedia receives species names or article IDs. Wikimedia sees your IP address when loading images. Your photo is never sent to Wikipedia.',beech:'Beech',ginger:'Ginger',wiki:'Search Wikipedia',settings:'Settings',keyLabel:'Your Pl@ntNet API key',storage:'Optional for this device. The key is stored in plain text in browser storage and exported backups. On shared devices enter it only when sending a photo.',once:'API key for this request',saveKey:'Save key',deleteKey:'Delete key',title:'Nature Lens',sub:'Compare species by photo',question:'What did you find?',tip:'Take a close-up of a plant, mushroom, leaf, tree or insect. Keep it in the centre.',take:'Take photo',open:'Choose image',local:'Local comparison keeps your photo on this device. First comparison downloads about 150 MB from Hugging Face.',compare:'Compare locally',plant:'Identify a plant online with Pl@ntNet',privacy:'Plants only. Sending shares the resized photo without EXIF and your own API key with my-api.plantnet.org. Enter it once or save it in Settings.',getKey:'Request an API key',send:'Identify with Pl@ntNet',uploadHint:'Tapping Pl@ntNet sends your resized photo without EXIF data. Plants only.',warn:'No clearance for consumption',risk:'Poisonous lookalikes can be very similar. Never eat a specimen based on a photo. Have it checked in person by an expert.',manual:'Look up a species',name:'English or scientific name',possible:'Similar species',limit:'Only a small selection is compared. The actual species may be missing. Edibility notes apply only to the named species.'}});
+Tools.i18n({de:{},en:{nearMode:'Show',latest:'Recent observations',rare:'Rarely reported',common:'Frequently reported',nearTab:'Nearby',nearTitle:'Nature near me',nearIntro:'Public research-grade observations from iNaturalist. Some locations are intentionally imprecise.',radius:'Radius',group:'Group',allGroups:'All',plants:'Plants',fungi:'Fungi',insects:'Insects',butterflies:'Butterflies and moths',birds:'Birds',mammals:'Mammals',reptiles:'Reptiles',amphibians:'Amphibians',period:'Period',thisMonth:'This month',quarter:'Last 90 days',season:'This calendar month across years',anytime:'All years',threatened:'Only species listed as threatened',locationInfo:'Searching sends your location rounded to three decimal places and filters to iNaturalist. Nature Lens does not store your location.',locate:'Use location and search',showMap:'Show observations on map',layer:'Map type',fit:'Show all observations',pointsOnly:'Observations only',sat:'Satellite · Esri',mapHint:'Observations only · Select a background in Map type. Numbers correspond to list entries.',mapName:'Map of observations',zoomIn:'Zoom in',zoomOut:'Zoom out',inatSend:'Identify with inatVisionAPI',inatTitle:'Your own inatVisionAPI server',inatInfo:'For self-hosted servers. Only tapping Identify with inatVisionAPI and confirming sends a resized photo without EXIF to this address. HTTPS and CORS are required.',inatLabel:'Server address (clear to disable)',inatSave:'Save address',catalogTab:'Catalog',photoTab:'Photo search',autoWiki:'Load Wikipedia images automatically',autoInfo:'After a short pause, searches of three or more characters are sent to Wikipedia. For photo results and opened saved entries, Wikipedia receives species names or article IDs. Wikimedia sees your IP address when loading images. Your photo is never sent to Wikipedia.',beech:'Beech',ginger:'Ginger',wiki:'Search Wikipedia',settings:'Settings',keyLabel:'Your Pl@ntNet API key',storage:'Optional for this device. The key is stored in plain text in browser storage and exported backups. On shared devices enter it only when sending a photo.',once:'API key for this request',saveKey:'Save key',deleteKey:'Delete key',title:'Nature Lens',sub:'Compare species by photo',question:'What did you find?',tip:'Take a close-up of a plant, mushroom, leaf, tree or insect. Keep it in the centre.',take:'Take photo',open:'Choose image',local:'Local comparison keeps your photo on this device. First comparison downloads about 150 MB from Hugging Face.',compare:'Compare locally',plant:'Identify a plant online with Pl@ntNet',privacy:'Plants only. Sending shares the resized photo without EXIF and your own API key with my-api.plantnet.org. Enter it once or save it in Settings.',getKey:'Request an API key',send:'Identify with Pl@ntNet',uploadHint:'Tapping Pl@ntNet sends your resized photo without EXIF data. Plants only.',warn:'No clearance for consumption',risk:'Poisonous lookalikes can be very similar. Never eat a specimen based on a photo. Have it checked in person by an expert.',manual:'Look up a species',name:'English or scientific name',possible:'Similar species',limit:'Only a small selection is compared. The actual species may be missing. Edibility notes apply only to the named species.'}});
 const commons='https://commons.wikimedia.org';
 const profiles={
   'Fagus sylvatica':{
@@ -438,16 +438,24 @@ function card(row,automatic=false){
   detailsFor(article,row,automatic);
   profile(article,row[2]);
   article.append(button,box);
+  const extra=document.createElement('button');
+  extra.className='btn inat-pictures';
+  extra.textContent=tr('Vergleichsbilder von iNaturalist','iNaturalist comparison photos');
+  extra.onclick=()=>window.Naturalist.photos(extra,row[2]);
+  article.append(extra);
   if(!species.slice(18,28).includes(row))partSearch(article,row[2]);
   return article;
 }
-function switchView(photo){
-  $('catalog').hidden=photo;
+function switchView(photo,near=false){
+  $('near').hidden=!near;
+  $('nearTab').setAttribute('aria-pressed',String(near));
+  $('catalog').hidden=photo||near;
   $('photoView').hidden=!photo;
   $('photoTab').setAttribute('aria-pressed',String(photo));
-  $('catalogTab').setAttribute('aria-pressed',String(!photo));
+  $('catalogTab').setAttribute('aria-pressed',String(!photo&&!near));
   window.scrollTo(0,0);
 }
+$('nearTab').onclick=()=>switchView(false,true);
 $('catalogTab').onclick=()=>switchView(false);
 $('photoTab').onclick=()=>switchView(true);
 
@@ -485,7 +493,7 @@ function search(){
   wikiMatches=0;
   if(autoWiki.checked&&q.length>=3)wikiTimer=setTimeout(()=>lookupWiki(),700);
   $('online').replaceChildren();
-  $('wiki').disabled=!q;
+  $('naturalist').disabled=$('wiki').disabled=!q;
   showLocal();
 }
 function showLocal(){
@@ -514,7 +522,7 @@ function render(){
 }
 Tools.onLang(render);
 render();
-const canvas=document.querySelector('canvas');
+const canvas=$('pick').querySelector('canvas');
 // Visual cues help distinguish the common names in the English CLIP prompts.
 const descriptions={
   'Amanita muscaria':'red fly agaric mushroom with white spots on its red cap and a white stem',
@@ -826,3 +834,5 @@ async function lookupWiki(){
     output.append(link(host+'/wiki/Special:Search?search='+encodeURIComponent(term),tr('Suche im Browser öffnen','Open search in browser')));
   }
 }
+
+window.Naturalist.start({$,tr,link,entry,catalogRow,card,stopWiki:()=>clearTimeout(wikiTimer)});
