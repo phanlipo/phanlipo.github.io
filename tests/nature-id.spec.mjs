@@ -273,3 +273,45 @@ test('nearby queries require location action and use rounded coordinates and fil
   await expect(page.locator('#sightings')).toContainText('1×');
   expect(await page.evaluate(()=>window.calls[3])).toMatchObject({order:'asc',path:'/v1/observations/species_counts'});
 });
+
+test.describe('user-selected Hugging Face model',()=>{
+  test.use({allowedProblems:/^external request: https:\/\/huggingface\.co\/example\/species\/resolve\/main\/(labels\.json|model\.onnx)$/});
+  test('custom ONNX model runs locally after explicit download and offline reload',async ({page,context})=>{
+    const requests=[];
+    await context.route('https://huggingface.co/example/species/resolve/main/**',route=>{
+      requests.push(route.request().method());
+      const headers={'access-control-allow-origin':'*'};
+      if(route.request().url().endsWith('labels.json'))return route.fulfill({headers,json:{
+        size:224,mean:[0,0,0],std:[1,1,1],labels:['Fagus sylvatica','Amanita muscaria']
+      }});
+      return route.fulfill({headers,path:'tests/fixtures/tiny-age-gender.onnx'});
+    });
+    await page.goto('/nature-id/');
+    await openMenuAt(page,'#modelRepo');
+    await page.locator('#modelRepo').evaluate(el=>{el.closest('details').open=true;});
+    await page.fill('#modelRepo','../wrong');
+    await page.click('#saveModel');
+    await expect(page.locator('#modelState')).toContainText('Nutzer');
+    await page.fill('#modelRepo','https://huggingface.co/example/species');
+    await page.click('#saveModel');
+    await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true));
+    for(const offline of [false,true]){
+      await context.setOffline(offline);
+      await page.reload();
+      await page.click('#photoTab');
+      await page.setInputFiles('#gallery','nature-id/icon-192.png');
+      if(!offline){
+        await page.click('#speciesModel');
+        await expect(page.locator('#speciesModel')).toBeEnabled();
+        expect(requests).toEqual([]);
+        await onDialog(page,d=>d.accept());
+      }
+      await page.click('#speciesModel');
+      await expect(page.locator('#status')).toContainText('Vorschläge des Artenmodells',{timeout:15000});
+      await expect(page.locator('#list')).toContainText('Bucheckern');
+      await expect(page.locator('#list')).toContainText('Fliegenpilz');
+      expect(requests).toEqual(['GET','GET']);
+    }
+    await context.setOffline(false);
+  });
+});
