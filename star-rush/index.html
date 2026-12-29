@@ -22,7 +22,7 @@
 <meta name="tool:storage" content="star-rush.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-ebGon0d2u3ml6AxtJoOC9/8n6eXz4YNj7ryo3IZQras='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-wzQp3TZSUXqXTVKzgsmb3wUnaCV/Za9L11D2tbXB9to='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -36,6 +36,11 @@
 main{display:flex;flex-direction:column;align-items:center;justify-content:center;background:#080e25;min-height:0}
 #arena{height:min(100%,160vw);aspect-ratio:5/8;position:relative}
 canvas{width:100%;height:100%;display:block;touch-action:none}
+#levels:not([hidden]){display:flex;position:absolute;left:4%;right:4%;top:67%;transform:translateY(-50%);background:#101833;border-radius:16px;border:1px solid #6875ae;padding:3px}
+#levels button{flex:1;min-width:0;min-height:44px;border:0;border-radius:12px;background:transparent;color:#fff;font:bold 14px system-ui;cursor:pointer;padding:0}
+#levels button[aria-pressed=true]{background:#8fffee;color:#081339}
+#levels small{display:block;font:12px system-ui}
+@media(max-height:500px){#levels:not([hidden]){top:55%}#levels button{font-size:11px}}
 #action{position:absolute;bottom:5%;left:50%;transform:translateX(-50%);background:#8fffee;color:#081339;border:0;border-radius:28px;min-height:46px;padding:0 24px;font:bold 17px system-ui;white-space:nowrap;box-shadow:0 4px #159fae,0 0 25px #23ffed55;cursor:pointer}
 #action.play{left:auto;right:2%;top:1%;bottom:auto;transform:none;width:46px;padding:0;background:#212957;color:white;box-shadow:none}
 </style></head>
@@ -45,7 +50,13 @@ canvas{width:100%;height:100%;display:block;touch-action:none}
   <p class="sub" data-i18n="sub">Endlose Wellen im Orbit</p>
 </header>
 
-<main><div id="arena"><canvas role="img" width="840" height="1344"></canvas><button type="button" id="action">Start</button></div></main>
+<main><div id="arena"><canvas role="img" width="840" height="1344"></canvas>
+<div id="levels" role="group">
+  <button type="button" value="easy">Leicht</button>
+  <button type="button" value="normal">Normal</button>
+  <button type="button" value="hard">Schwer</button>
+</div>
+<button type="button" id="action">Start</button></div></main>
 <!-- data:start -->
 <details class="data card">
   <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
@@ -62,10 +73,10 @@ canvas{width:100%;height:100%;display:block;touch-action:none}
 <details class="help card">
   <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
   <div data-lang="de">
-<p>Wische oder ziehe nach links und rechts, alternativ nutze die Pfeiltasten. Deine Schiffe feuern automatisch. Blaue Tore geben Schiffe, goldene erhöhen den Schaden. In der Mitte feuert deine Staffel dreimal so schnell. Jeder Gegner, der die Linie durchbricht, kostet ein Schiff, ein Boss fünf. Nach jedem Boss geht es weiter. Leertaste für Pause.</p>
-<h3>Gespeichert</h3><p>Nur dein Rekord bleibt lokal in diesem Browser.</p></div>
-<div data-lang="en" lang="en" hidden><p>Swipe, drag or use the arrow keys to move. Ships fire automatically. Blue gates add ships and gold gates increase damage. Your squadron fires three times as fast in the center. Each enemy crossing the line costs one ship, a boss costs five. Waves continue after each boss. Space pauses the game.</p>
-<h3>Storage</h3><p>Only your high score is saved in this browser.</p></div>
+<p>Wähle vor dem Start das Tempo der Gegner und Boni. Wische oder ziehe nach links und rechts, alternativ nutze die Pfeiltasten. Deine Schiffe feuern automatisch. Blaue Tore geben Schiffe, goldene erhöhen den Schaden. Nur die Mitte feuert. Außen sammelst du Boni. Violette Tore geben für sechs Sekunden Laser gegen Einzelziele oder Raketen mit Flächenschaden. Jeder Gegner, der die Linie durchbricht, kostet ein Schiff, ein Boss fünf. Nach jedem Boss geht es weiter. Leertaste für Pause.</p>
+<h3>Gespeichert</h3><p>Deine Schwierigkeit und der Rekord je Stufe bleiben in diesem Browser.</p></div>
+<div data-lang="en" lang="en" hidden><p>Choose the speed of enemies and bonuses before starting. Swipe, drag or use the arrow keys to move. Ships fire automatically. Blue gates add ships and gold gates increase damage. Only the center lane fires. Side lanes collect bonuses. Purple gates give six seconds of single-target lasers or explosive rockets. Each enemy crossing the line costs one ship, a boss costs five. Waves continue after each boss. Space pauses the game.</p>
+<h3>Storage</h3><p>This browser stores your difficulty and a high score for each level.</p></div>
   <!-- vibrate:start --><!-- vibrate:end -->
   <!-- agent:start -->
   <div data-lang="de">
@@ -87,7 +98,7 @@ canvas{width:100%;height:100%;display:block;touch-action:none}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 7db69c1214c1</p>
+  <p class="footer-version">Version a2e915079f03</p>
   <!-- footer:end -->
 </footer>
 
@@ -96,48 +107,78 @@ canvas{width:100%;height:100%;display:block;touch-action:none}
 (function(){
 'use strict';
 Tools.i18n({
- de:{start:'Start',pause:'Pause',resume:'Weiter',retry:'Nochmal',wave:'Welle',lost:'Game Over',move:'←  Zum Steuern wischen  →',best:'Rekord',ships:'Schiffe',power:'Schaden',points:'Punkte'},
- en:{title:'Star Rush',sub:'Endless waves in orbit',start:'Start',pause:'Pause',resume:'Resume',retry:'Retry',wave:'Wave',lost:'Game Over',move:'←  Swipe to steer  →',best:'Best',ships:'Ships',power:'Damage',points:'Score'}
+ de:{difficulty:'Gegnertempo',easy:'Leicht',normal:'Normal',hard:'Schwer',start:'Start',pause:'Pause',resume:'Weiter',retry:'Nochmal',wave:'Welle',laser:'Laser',rocket:'Raketen',pulse:'Impuls',collect:'Sammeln',lost:'Game Over',move:'←  Zum Steuern wischen  →',best:'Rekord',ships:'Schiffe',power:'Schaden',points:'Punkte'},
+ en:{difficulty:'Enemy speed',easy:'Easy',normal:'Normal',hard:'Hard',title:'Star Rush',sub:'Endless waves in orbit',start:'Start',pause:'Pause',resume:'Resume',retry:'Retry',wave:'Wave',laser:'Laser',rocket:'Rockets',pulse:'Pulse',collect:'Collect',lost:'Game Over',move:'←  Swipe to steer  →',best:'Best',ships:'Ships',power:'Damage',points:'Score'}
 });
 const t=Tools.t, canvas=document.querySelector('canvas'), c=canvas.getContext('2d'), button=Tools.$('action');
 c.scale(2,2);
 const mint='#58ffe9', gold='#ffda65', red='#ff5777', white='#f3fbff';
-let mode='ready',best=Tools.load('star-rush.best',0),x,time,ships,power,score,targets,shots,sparks,cool,drag,distance,nextWave;
-const keys=new Set();
+const levels=Tools.$('levels');
+const speeds={easy:60,normal:80,hard:100};
+const saved=Tools.load('star-rush.difficulty','normal');
+let difficulty=Object.keys(speeds).includes(saved)?saved:'normal';
+function recordKey(){
+ return difficulty==='hard'?'star-rush.best':'star-rush.best.'+difficulty;
+}
+function renderLevels(){
+ levels.hidden=mode==='play'||mode==='pause';
+ levels.setAttribute('aria-label',t('difficulty'));
+ for(const option of levels.children){
+   option.setAttribute('aria-pressed',String(option.value===difficulty));
+   const speed=document.createElement('small');
+   speed.textContent=speeds[option.value]+' %';
+   option.replaceChildren(t(option.value),speed);
+ }
+}
+for(const option of levels.children){
+ option.onclick=()=>{
+   difficulty=option.value;
+   if(!Tools.save('star-rush.difficulty',difficulty))Tools.notSaved();
+   best=Tools.load(recordKey(),0);
+   renderLevels();
+   draw();
+ };
+}
+let mode='ready',best=Tools.load(recordKey(),0),x,time,ships,power,score,targets,shots,sparks,cool,drag,distance,nextWave;
+let weapon,expires,beams;
 function reset(){
  x=210; time=score=cool=0; ships=3; power=1; shots=[]; sparks=[]; targets=[];
+ weapon='pulse'; expires=0; beams=[];
  distance=nextWave=0;
  spawnWave();
 }
-const spacing=480;
+const spacing=320;
 function spawnWave(){
  const level=nextWave++;
  const y=380+distance-level*spacing;
  const boss=level%5===4;
- const hp=Math.ceil(2+level*1.3+level*level*1.65);
- // Short chains alternate sides. The opposite lane offers a single damage boost.
+ const hp=Math.ceil(2+level*1.3+level*level*.92);
+ // Short chains alternate sides. The opposite lane offers weapons and damage boosts.
  const side=level%2?1:-1;
  for(let j=0;j<4;j++){
    targets.push({x:210+side*154,y:y-j*65,type:'ships',amount:1});
  }
  targets.push({x:210-side*154,y,type:'power',amount:1});
- targets.push({x:210-side*154,y:y-310,type:'power',amount:boss?3:1});
+ targets.push({x:210-side*154,y:y-138,type:'power',amount:boss?3:1});
+ targets.push({x:210-side*154,y:y-69,type:level%2?'laser':'rocket'});
  if(boss){
-   targets.push({x:210,y:y-145,hp:hp*10,max:hp*10,boss:true});
- }else{
-   for(let row=0;row<4;row++){
+   targets.push({x:210,y:y-222,hp:hp*10,max:hp*10,boss:true});
+ }
+ for(let row=0;row<5;row++){
+     if(boss&&row>0&&row<4)continue;
      for(let col=-1;col<=1;col++){
-       targets.push({x:210+col*58+(row%2?10:-10),y:y-94-row*60,hp,max:hp});
+       targets.push({x:210+col*58+(row%2?10:-10),y:y-94-row*64,hp,max:hp});
      }
-   }
  }
 }
 function wave(){return 1+Math.floor(distance/spacing);}
 function change(next){
- mode=next; drag=null; keys.clear();
- if((mode==='lost')&&score>best){
+ const finished=mode==='play'&&next==='lost';
+ mode=next; drag=null;
+ renderLevels();
+ if(finished&&score>best){
    best=score;
-   if(!Tools.save('star-rush.best',best)) Tools.notSaved();
+   if(!Tools.save(recordKey(),best)) Tools.notSaved();
  }
  button.classList.toggle('play',mode==='play');
  const label=t(({ready:'start',play:'pause',pause:'resume'})[mode]||'retry');
@@ -150,7 +191,7 @@ function toggle(){
  change(mode==='play'?'pause':'play');
 }
 button.onclick=toggle;
-function steer(value){ x=Math.min(365,Math.max(55,value)); }
+function steer(value){ x=value<133?56:value>287?364:210; }
 canvas.onpointerdown=e=>{
  if(mode!=='play')return;
  canvas.setPointerCapture(e.pointerId);
@@ -162,10 +203,13 @@ canvas.onpointermove=e=>{
 canvas.onlostpointercapture=()=>{drag=null;};
 window.addEventListener('keydown',e=>{
  if(e.target.closest('dialog,[role="dialog"]'))return;
+ if(levels.contains(e.target))return;
  if(e.code==='Space'){e.preventDefault();if(!e.repeat)toggle();}
- if(e.key==='ArrowRight'||e.key==='ArrowLeft')keys.add(e.key);
+ if(mode==='play'&&!e.repeat&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){
+   e.preventDefault();
+   steer(x+(e.key==='ArrowRight'?154:-154));
+ }
 });
-window.addEventListener('keyup',e=>keys.delete(e.key));
 function pause(){if(mode==='play')change('pause');}
 window.addEventListener('blur',pause);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
@@ -174,24 +218,40 @@ function burst(a,color){
  for(let i=0;i<20;i++)sparks.push({x:a.x,y:a.y,color,dx:Math.random()*330-165,dy:Math.random()*330-165,life:.45});
 }
 function offset(i){return i?((Math.ceil(i/2)-1)%2*28+14)*(i%2?-1:1):0;}
+function hit(a,damage){
+ if(a.done)return;
+ a.hp-=damage;
+ a.flash=time+.055;
+ if(a.hp<=0){
+   a.done=true;
+   score+=a.boss?1000:100;
+   burst(a,red);
+ }
+}
 function update(dt){
  time+=dt;
- steer(x+dt*360*(Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft'))));
- const advance=dt*Math.min(160,96+wave()*2);
+ if(time>=expires)weapon='pulse';
+ beams=beams.filter(b=>b.until>time);
+ const advance=dt*Math.min(160,96+wave()*2)*speeds[difficulty]/100;
  distance+=advance;
  if(distance>=nextWave*spacing-380)spawnWave();
- cool-=dt;
- if(cool<=0){
-   cool+=Math.abs(x-210)<=100 ? .16 : .48;
+ cool=Math.max(0,cool-dt);
+ if(x===210&&cool===0){
+   cool=weapon==='rocket' ? .28 : .16;
    // Combine large fleets into a fixed number of visible volleys.
    const count=Math.min(ships,17);
    const enemies=targets.filter(a=>!a.type&&a.y>=70&&a.y<510).sort((a,b)=>b.y-a.y);
    for(let i=0;i<count;i++){
-     const target=enemies.find(a=>(a.incoming||0)<a.hp);
+     const target=enemies.find(a=>!a.done&&(a.incoming||0)<a.hp);
      if(!target)break;
      const damage=power*Math.ceil((ships-i)/count);
+     if(weapon==='laser'){
+       beams.push({x:x+offset(i),target,until:time+.09});
+       hit(target,damage*2);
+       continue;
+     }
      target.incoming=(target.incoming||0)+damage;
-     shots.push({x:x+offset(i),y:514,target,damage});
+     shots.push({x:x+offset(i),y:514,target,damage,weapon});
    }
  }
  for(const p of sparks){p.x+=p.dx*dt;p.y+=p.dy*dt;p.life-=dt;}
@@ -202,13 +262,13 @@ function update(dt){
    const length=Math.hypot(dx,dy);
    if(length<=dt*920+(a.boss?40:12)){
      b.hit=true;
-     a.hp-=b.damage;
      a.incoming-=b.damage;
-     a.flash=time+.055;
-     if(a.hp<=0){
-       a.done=true;
-       score+=a.boss?1000:100;
-       burst(a,red);
+     hit(a,b.damage);
+     if(b.weapon==='rocket'){
+       burst(a,gold);
+       for(const other of targets){
+         if(!other.type&&other!==a&&other.y>=70&&Math.hypot(other.x-a.x,other.y-a.y)<86)hit(other,b.damage);
+       }
      }
    }else{
      b.x+=dx*dt*920/length;
@@ -221,8 +281,10 @@ function update(dt){
    if(a.type){
      if(a.y>=512){
        a.done=true;
-       if(Math.abs(x-a.x)<=49){
-         if(a.type==='ships')ships+=a.amount;else power+=a.amount;
+       if(x===a.x){
+         if(a.type==='ships')ships+=a.amount;
+         else if(a.type==='power')power+=a.amount;
+         else{weapon=a.type;expires=time+6;}
          burst(a,a.type==='ships'?mint:gold);
        }
      }
@@ -266,7 +328,7 @@ function craft(xx,y,scale,enemy){
  c.restore();
 }
 function draw(){
- const label=t('wave')+' '+wave()+' · '+t('ships')+' '+ships+' · '+t('power')+' '+power+' · '+t('points')+' '+score;
+ const label=t(weapon)+(x===210?'':' · '+t('collect'))+' · '+t('wave')+' '+wave()+' · '+t('ships')+' '+ships+' · '+t('power')+' '+power+' · '+t('points')+' '+score;
  if(canvas.getAttribute('aria-label')!==label)canvas.setAttribute('aria-label',label);
  const sky=c.createLinearGradient(0,0,0,672);
  sky.addColorStop(0,'#090d26');sky.addColorStop(.38,'#42217e');sky.addColorStop(1,'#080e25');
@@ -284,12 +346,12 @@ function draw(){
  for(const a of targets){
    if(a.done||a.y<20)continue;
    if(a.type){
-     const blue=a.type==='ships',color=blue?'#78daff':gold;
+     const blue=a.type==='ships',color=!a.amount?'#efbcff':blue?'#78daff':gold;
      rect(a.x-46,a.y-25,92,54,'#080e25',8);
      rect(a.x-46,a.y-26,92,51,color,8);
-     rect(a.x-43,a.y-23,86,45,blue?'#1254be':'#884011',6);
+     rect(a.x-43,a.y-23,86,45,!a.amount?'#6422a2':blue?'#1254be':'#884011',6);
      rect(a.x-41,a.y-21,82,20,'#ffffff22',5);
-     text('+'+a.amount,a.x,a.y+2,24,white);
+     text(a.amount?'+'+a.amount:'6 s',a.x,a.y+2,24,white);
      text(t(a.type).toUpperCase(),a.x,a.y+17,11,color);
    }else{
      craft(a.x,a.y,a.boss?2:.76,true);
@@ -300,7 +362,17 @@ function draw(){
      if(a.boss)text('BOSS',a.x,bar-6,15);
    }
  }
- for(const b of shots)rect(b.x-2,b.y,4,16,mint,2);
+ for(const b of shots){
+   if(b.weapon==='rocket'){
+     rect(b.x-4,b.y,8,21,'#ff7839',4);
+     rect(b.x-3,b.y,6,12,gold,3);
+   }else rect(b.x-2,b.y,4,16,mint,2);
+ }
+ for(const b of beams){
+   c.beginPath();c.moveTo(b.x,514);c.lineTo(b.target.x,b.target.y);
+   c.strokeStyle='#ed58ff';c.lineWidth=5;c.stroke();
+   c.strokeStyle=white;c.lineWidth=1;c.stroke();
+ }
  for(let i=Math.min(17,ships)-1;i>=0;i--){
    const row=Math.floor((i+3)/4);
    craft(x+offset(i),530+row*21,i?.62:1,false);
@@ -312,14 +384,19 @@ function draw(){
    text(n,65+i*114,54,24,[mint,gold,white][i]);
  }
  rect(15,69,390,4,'#34385e',2);rect(15,69,390*(distance%spacing)/spacing,4,mint,2);
- if(mode==='play')text(t('wave')+' '+wave(),210,656,16);
+ if(mode==='play'){
+   const timer=weapon==='pulse'?'':' '+Math.ceil(expires-time)+' s';
+   text(t('wave')+' '+wave(),60,653,15);
+   text(t(weapon)+timer,210,653,16,weapon==='pulse'?mint:'#efbcff');
+   if(x!==210)text(t('collect'),355,653,14,gold);
+ }
  if(mode==='ready'){
-   text(t('move'),210,448,19);
-   text(t('best')+'  '+best,210,478,15,gold);
+   text(t('move'),210,497,16);
+   text(t('best')+'  '+best,210,383,17,gold);
  }else if(mode!=='play'){
    rect(0,76,420,596,'#080c29cf');
-   text(t(mode),210,313,45,mint);
-   text(t('points')+'  '+score+'     '+t('best')+'  '+best,210,360,19);
+   text(t(mode),210,238,45,mint);
+   text(t('points')+'  '+score+'     '+t('best')+'  '+best,210,294,19);
  }
 }
 let last=0;
