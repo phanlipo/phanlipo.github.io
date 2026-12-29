@@ -37,11 +37,11 @@ async function download(url,limit){
 }
 
 self.onmessage=async({data:{repo,photo,confirmed}})=>{
-  const base='https://huggingface.co/'+repo+'/resolve/main/';
+  const base=repo?'https://huggingface.co/'+repo+'/resolve/main/':new URL('../assets/models/inat-small-v2/',self.location.href).href;
   const config=base+'labels.json',model=base+'model.onnx';
   let stage='download';
   try{
-    const cache=await caches.open('nature-id-models');
+    const cache=await caches.open(repo?'nature-id-models':'transformers-cache');
     let meta=await cache.match(config),weights=await cache.match(model);
     const missing=!meta||!weights;
     if(missing&&!confirmed)return self.postMessage({ask:true});

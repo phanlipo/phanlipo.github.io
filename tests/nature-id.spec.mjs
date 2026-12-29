@@ -315,3 +315,30 @@ test.describe('user-selected Hugging Face model',()=>{
     await context.setOffline(false);
   });
 });
+
+test('built-in iNaturalist Small compares a beech leaf after consent and offline',async ({page,context})=>{
+  test.setTimeout(90000);
+  const files=[];
+  page.on('request',req=>{
+    if(req.url().includes('/assets/models/inat-small-v2/'))files.push(req.url().split('/').pop());
+  });
+  await page.goto('/nature-id/');
+  await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true));
+  for(const offline of [false,true]){
+    await context.setOffline(offline);
+    if(offline)await page.reload();
+    await page.click('#photoTab');
+    await page.setInputFiles('#gallery','nature-id/168928970.jpg');
+    if(!offline){
+      await page.click('#smallModel');
+      await expect(page.locator('#smallModel')).toBeEnabled();
+      expect(files).toEqual([]);
+      await onDialog(page,d=>d.accept());
+    }
+    await page.click('#smallModel');
+    await expect(page.locator('#status')).toContainText('Vorschläge von iNaturalist Small',{timeout:35000});
+    await expect(page.locator('#list article').first()).toContainText('Fagus sylvatica');
+    expect(files).toEqual(['labels.json','model.onnx']);
+  }
+  await context.setOffline(false);
+});
