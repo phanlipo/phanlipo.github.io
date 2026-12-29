@@ -4,6 +4,7 @@ test('swiping right upgrades damage and pause freezes the game', async ({page})=
   await page.clock.install();
   await page.goto('/star-rush/');
   await page.clock.pauseAt(new Date(Date.now()+3000));
+  await page.click('[value=hard]');
   await page.click('#action');
   const box=await page.locator('canvas').boundingBox();
   await page.mouse.move(box.x+box.width/2,box.y+box.height*.7);
@@ -24,6 +25,7 @@ test('collecting side chains keeps the squadron flying past the first boss', asy
   await page.clock.install();
   await page.goto('/star-rush/');
   await page.clock.pauseAt(new Date(Date.now()+3000));
+  await page.click('[value=hard]');
   await page.click('#action');
   const arena=page.locator('canvas');
   // Keep the full game loop and CSS hit area, but rasterize fewer pixels over 1500 frames.
@@ -54,6 +56,7 @@ test('a short swipe snaps to the side and collects rockets without firing',async
   await page.clock.install();
   await page.goto('/star-rush/');
   await page.clock.pauseAt(new Date(Date.now()+3000));
+  await page.click('[value=hard]');
   await page.click('#action');
   const arena=page.locator('canvas');
   const box=await arena.boundingBox();
@@ -66,4 +69,21 @@ test('a short swipe snaps to the side and collects rockets without firing',async
   await page.keyboard.press('ArrowLeft');
   await page.clock.runFor(450);
   await expect(arena).toHaveAccessibleName(/Raketen · Welle .*Punkte [1-9]/);
+});
+
+test('normal is the default and easy persists with slower gates', async ({page})=>{
+  await page.goto('/star-rush/');
+  await expect(page.locator('[value=normal]')).toHaveAttribute('aria-pressed','true');
+  await page.click('[value=easy]');
+  await page.clock.install();
+  await page.reload();
+  await page.clock.pauseAt(new Date(Date.now()+3000));
+  await expect(page.locator('[value=easy]')).toHaveAttribute('aria-pressed','true');
+  await page.click('#action');
+  await expect(page.locator('#levels')).toBeHidden();
+  await page.keyboard.press('ArrowRight');
+  await page.clock.runFor(1900);
+  await expect(page.locator('canvas')).toHaveAccessibleName(/Schaden 1/);
+  await page.clock.runFor(500);
+  await expect(page.locator('canvas')).toHaveAccessibleName(/Schaden 2/);
 });
