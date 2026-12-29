@@ -114,3 +114,24 @@ test('Wikipedia image can be downloaded after it loads',async ({page})=>{
   expect((await download).suggestedFilename()).toBe('Buche.jpg');
   expect(await (await download).failure()).toBeNull();
 });
+
+test('automatic Wikipedia lookup is opt-in, persisted and debounced',async ({page})=>{
+  await page.addInitScript(()=>{
+    window.terms=[];
+    const original=window.fetch;
+    window.fetch=async (url,options)=>{
+      if(!String(url).startsWith('https://de.wikipedia.org/'))return original(url,options);
+      window.terms.push(new URL(url).searchParams.get('gsrsearch'));
+      return Response.json({query:{pages:{}}});
+    };
+  });
+  await page.goto('/nature-id/');
+  await openMenuAt(page,'#autoWiki');
+  await expect(page.locator('#autoWiki')).not.toBeChecked();
+  await page.check('#autoWiki');
+  await page.reload();
+  await page.fill('#query','Buch');
+  await page.fill('#query','Buche');
+  await expect(page.locator('#online')).toContainText('Keine Wikipedia-Treffer');
+  expect(await page.evaluate(()=>window.terms)).toEqual(['Buche']);
+});

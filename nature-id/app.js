@@ -44,7 +44,7 @@ const notes=[
 const $=Tools.$;
 const en=()=>document.documentElement.lang==='en';
 const tr=(de,english)=>en()?english:de;
-Tools.i18n({de:{},en:{beech:'Beech',ginger:'Ginger',wiki:'Search Wikipedia',settings:'Settings',keyLabel:'Your Pl@ntNet API key',storage:'Optional for this device. The key is stored in plain text in browser storage and exported backups. On shared devices enter it only when sending a photo.',once:'API key for this request',saveKey:'Save key',deleteKey:'Delete key',title:'Nature Lens',sub:'Compare species by photo',question:'What did you find?',tip:'Take a close-up of a plant, mushroom, leaf, tree or insect. Keep it in the centre.',take:'Take photo',open:'Choose image',local:'Local comparison keeps your photo on this device. First comparison downloads about 150 MB from Hugging Face.',compare:'Compare locally',plant:'Identify a plant online with Pl@ntNet',privacy:'Plants only. Sending shares the resized photo without EXIF and your own API key with my-api.plantnet.org. Enter it once or save it in Settings.',getKey:'Request an API key',send:'Identify with Pl@ntNet',uploadHint:'Tapping Pl@ntNet sends your resized photo without EXIF data. Plants only.',warn:'No clearance for consumption',risk:'Poisonous lookalikes can be very similar. Never eat a specimen based on a photo. Have it checked in person by an expert.',manual:'Look up a species',name:'English or scientific name',possible:'Similar species',limit:'Only a small selection is compared. The actual species may be missing. Edibility notes apply only to the named species.'}});
+Tools.i18n({de:{},en:{autoWiki:'Load Wikipedia images automatically',autoInfo:'After a short pause, searches of three or more characters are sent to Wikipedia. For photo results, Wikipedia receives suggested species names. Wikimedia sees your IP address when loading images. Your photo is never sent to Wikipedia.',beech:'Beech',ginger:'Ginger',wiki:'Search Wikipedia',settings:'Settings',keyLabel:'Your Pl@ntNet API key',storage:'Optional for this device. The key is stored in plain text in browser storage and exported backups. On shared devices enter it only when sending a photo.',once:'API key for this request',saveKey:'Save key',deleteKey:'Delete key',title:'Nature Lens',sub:'Compare species by photo',question:'What did you find?',tip:'Take a close-up of a plant, mushroom, leaf, tree or insect. Keep it in the centre.',take:'Take photo',open:'Choose image',local:'Local comparison keeps your photo on this device. First comparison downloads about 150 MB from Hugging Face.',compare:'Compare locally',plant:'Identify a plant online with Pl@ntNet',privacy:'Plants only. Sending shares the resized photo without EXIF and your own API key with my-api.plantnet.org. Enter it once or save it in Settings.',getKey:'Request an API key',send:'Identify with Pl@ntNet',uploadHint:'Tapping Pl@ntNet sends your resized photo without EXIF data. Plants only.',warn:'No clearance for consumption',risk:'Poisonous lookalikes can be very similar. Never eat a specimen based on a photo. Have it checked in person by an expert.',manual:'Look up a species',name:'English or scientific name',possible:'Similar species',limit:'Only a small selection is compared. The actual species may be missing. Edibility notes apply only to the named species.'}});
 const commons='https://commons.wikimedia.org';
 const profiles={
   'Fagus sylvatica':{
@@ -252,6 +252,45 @@ async function pictures(name,box,button,part=false){
     button.disabled=false;
   }
 }
+const autoStorage='nature-id.autoWiki.v1';
+const autoWiki=$('autoWiki');
+autoWiki.checked=Tools.load(autoStorage,false)===true;
+let wikiTimer;
+autoWiki.onchange=()=>{
+  if(!Tools.save(autoStorage,autoWiki.checked))Tools.notSaved();
+  render();
+};
+function wikiHost(){
+  return tr('https://de.wikipedia.org','https://en.wikipedia.org');
+}
+async function wikiImage(page,host,options){
+  if(!page.pageimage||!/^https:\/\/(thumb|upload)\.wikimedia\.org\//.test(page.thumbnail?.source))return null;
+  const photo=await fetch(page.thumbnail.source,options);
+  if(!photo.ok)return null;
+  const blob=await photo.blob();
+  const img=new Image();
+  img.className='wiki-image';
+  img.alt=page.title;
+  img.onload=img.onerror=()=>URL.revokeObjectURL(img.src);
+  img.src=URL.createObjectURL(blob);
+  const source=link(host+'/wiki/File:'+encodeURIComponent(page.pageimage),tr('Bildquelle & Lizenz','Image source & license'));
+  const box=document.createElement('div');
+  box.append(img,saveImage(blob,page.pageimage),document.createTextNode(' · '),source);
+  return box;
+}
+async function comparisonImage(article,name,note){
+  const host=wikiHost();
+  const params=new URLSearchParams({action:'query',format:'json',origin:'*',titles:name,redirects:1,prop:'pageimages',piprop:'thumbnail|name',pithumbsize:500,pilicense:'free'});
+  try{
+    const options={credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(20000)};
+    const data=await (await fetch(host+'/w/api.php?'+params,options)).json();
+    if(!article.isConnected||!autoWiki.checked)return;
+    const page=Object.values(data.query?.pages||{})[0];
+    if(!page)return;
+    const image=await wikiImage(page,host,options);
+    if(image&&article.isConnected)note.after(image);
+  }catch{ /* The manual Commons button remains available offline. */ }
+}
 function card(row,automatic=false){
   const article=document.createElement('article');
   const heading=document.createElement('h3');
@@ -269,11 +308,15 @@ function card(row,automatic=false){
   article.append(heading,latin);
   profile(article,row[2]);
   article.append(note,button,box);
+  if(automatic&&autoWiki.checked)comparisonImage(article,row[2],note);
   if(!species.slice(18,28).includes(row))partSearch(article,row[2]);
   return article;
 }
 function search(){
   const q=$('query').value.trim();
+  clearTimeout(wikiTimer);
+  wikiMatches=0;
+  if(autoWiki.checked&&q.length>=3)wikiTimer=setTimeout(()=>lookupWiki(),700);
   $('online').replaceChildren();
   $('wiki').disabled=!q;
   const match=Tools.search.query(q);
@@ -497,11 +540,15 @@ for(const id of ['beech','ginger']){
     search();
   };
 }
-$('lookup').onsubmit=async event=>{
+$('lookup').onsubmit=event=>{
   event.preventDefault();
+  lookupWiki();
+};
+async function lookupWiki(){
+  clearTimeout(wikiTimer);
   const term=$('query').value.trim();
   if(!term)return;
-  const host=tr('https://de.wikipedia.org','https://en.wikipedia.org');
+  const host=wikiHost();
   const output=document.createElement('div');
   $('online').replaceChildren(output);
   output.textContent=tr('Wikipedia wird durchsucht …','Searching Wikipedia …');
@@ -535,22 +582,13 @@ $('lookup').onsubmit=async event=>{
         partSearch(article,scientific);
       }
       output.append(article);
-      if(!page.pageimage||!/^https:\/\/(thumb|upload)\.wikimedia\.org\//.test(page.thumbnail?.source))continue;
       try{
-        const photo=await fetch(page.thumbnail.source,options);
-        if(!photo.ok||!output.isConnected)continue;
-        const img=new Image();
-        img.className='wiki-image';
-        img.alt=page.title;
-        img.onload=img.onerror=()=>URL.revokeObjectURL(img.src);
-        const blob=await photo.blob();
-        img.src=URL.createObjectURL(blob);
-        const source=link(host+'/wiki/File:'+encodeURIComponent(page.pageimage),tr('Bildquelle & Lizenz','Image source & license'));
-        heading.after(img,saveImage(blob,page.pageimage),document.createTextNode(' · '),source);
+        const image=await wikiImage(page,host,options);
+        if(image&&output.isConnected)heading.after(image);
       }catch{ /* Article text is still available. */ }
     }
   }catch{
     output.textContent=tr('Wikipedia nicht erreichbar. ','Wikipedia unavailable. ');
     output.append(link(host+'/wiki/Special:Search?search='+encodeURIComponent(term),tr('Suche im Browser öffnen','Open search in browser')));
   }
-};
+}
