@@ -44,7 +44,7 @@ const notes=[
 const $=Tools.$;
 const en=()=>document.documentElement.lang==='en';
 const tr=(de,english)=>en()?english:de;
-Tools.i18n({de:{},en:{beech:'Beech',ginger:'Ginger',wiki:'Search Wikipedia',settings:'Settings',keyLabel:'Your Pl@ntNet API key',storage:'Optional for this device. The key is stored in plain text in browser storage and exported backups. On shared devices enter it only when sending a photo.',once:'API key for this request',saveKey:'Save key',deleteKey:'Delete key',title:'Nature Lens',sub:'Compare species by photo',question:'What did you find?',tip:'Take a close-up of a plant, mushroom, leaf, tree or insect. Keep it in the centre.',take:'Take photo',open:'Choose image',local:'Local comparison keeps your photo on this device. First comparison downloads about 150 MB from Hugging Face.',compare:'Compare locally',plant:'Identify a plant online with Pl@ntNet',privacy:'Plants only. Sending shares the resized photo without EXIF and your own API key with my-api.plantnet.org. Enter it once or save it in Settings.',getKey:'Request an API key',send:'Send photo to Pl@ntNet',warn:'No clearance for consumption',risk:'Poisonous lookalikes can be very similar. Never eat a specimen based on a photo. Have it checked in person by an expert.',manual:'Look up a species',name:'English or scientific name',possible:'Similar species',limit:'Only a small selection is compared. The actual species may be missing. Edibility notes apply only to the named species.'}});
+Tools.i18n({de:{},en:{catalogTab:'Catalog',photoTab:'Photo search',autoWiki:'Load Wikipedia images automatically',autoInfo:'After a short pause, searches of three or more characters are sent to Wikipedia. For photo results, Wikipedia receives suggested species names. Wikimedia sees your IP address when loading images. Your photo is never sent to Wikipedia.',beech:'Beech',ginger:'Ginger',wiki:'Search Wikipedia',settings:'Settings',keyLabel:'Your Pl@ntNet API key',storage:'Optional for this device. The key is stored in plain text in browser storage and exported backups. On shared devices enter it only when sending a photo.',once:'API key for this request',saveKey:'Save key',deleteKey:'Delete key',title:'Nature Lens',sub:'Compare species by photo',question:'What did you find?',tip:'Take a close-up of a plant, mushroom, leaf, tree or insect. Keep it in the centre.',take:'Take photo',open:'Choose image',local:'Local comparison keeps your photo on this device. First comparison downloads about 150 MB from Hugging Face.',compare:'Compare locally',plant:'Identify a plant online with Pl@ntNet',privacy:'Plants only. Sending shares the resized photo without EXIF and your own API key with my-api.plantnet.org. Enter it once or save it in Settings.',getKey:'Request an API key',send:'Identify with Pl@ntNet',uploadHint:'Tapping Pl@ntNet sends your resized photo without EXIF data. Plants only.',warn:'No clearance for consumption',risk:'Poisonous lookalikes can be very similar. Never eat a specimen based on a photo. Have it checked in person by an expert.',manual:'Look up a species',name:'English or scientific name',possible:'Similar species',limit:'Only a small selection is compared. The actual species may be missing. Edibility notes apply only to the named species.'}});
 const commons='https://commons.wikimedia.org';
 const profiles={
   'Fagus sylvatica':{
@@ -196,6 +196,30 @@ function partSearch(article,name){
     }
   };
 }
+function saveImage(blob,title,compact=false){
+  const button=document.createElement('button');
+  button.className='btn save-image'+(compact?' icon':'');
+  const label=tr('Bild speichern','Save image');
+  button.innerHTML=Tools.icon('download');
+  button.title=label;
+  button.setAttribute('aria-label',label);
+  if(!compact)button.append(label);
+  button.onclick=async()=>{
+    let ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif','image/avif':'avif'}[blob.type.split(';')[0]];
+    if(!ext){
+      const bytes=new Uint8Array(await blob.slice(0,12).arrayBuffer());
+      const starts=(...signature)=>signature.every((value,i)=>bytes[i]===value);
+      if(starts(255,216,255))ext='jpg';
+      else if(starts(137,80,78,71,13,10,26,10))ext='png';
+      else if(starts(71,73,70,56))ext='gif';
+      else if(starts(82,73,70,70)&&String.fromCharCode(...bytes.slice(8))==='WEBP')ext='webp';
+    }
+    if(!ext)return Tools.failed(tr('Unbekanntes Bildformat','Unknown image format'));
+    const name=title.replace(/^File:/,'').replace(/\.[^.]+$/,'').replace(/[^\p{L}\p{N} _-]/gu,'_').slice(0,100);
+    Tools.download(blob,(name||'Naturblick')+'.'+ext);
+  };
+  return button;
+}
 async function pictures(name,box,button,part=false){
   button.disabled=true;
   box.textContent=tr('Bilder werden geladen …','Loading images …');
@@ -215,7 +239,9 @@ async function pictures(name,box,button,part=false){
       img.src=URL.createObjectURL(blob);
       const a=link(commons+'/?curid='+Number(page.pageid),tr('Quelle & Lizenz','Source & license'));
       a.prepend(img);
-      box.append(a);
+      const item=document.createElement('div');
+      item.append(a,saveImage(blob,page.title,true));
+      box.append(item);
     }
     if(!box.childElementCount)throw Error();
     if(part)button.disabled=false;
@@ -225,6 +251,45 @@ async function pictures(name,box,button,part=false){
     box.append(link(commons+'/wiki/Special:MediaSearch?type=image&search='+encodeURIComponent(name),tr('Auf Commons suchen','Search Commons')));
     button.disabled=false;
   }
+}
+const autoStorage='nature-id.autoWiki.v1';
+const autoWiki=$('autoWiki');
+autoWiki.checked=Tools.load(autoStorage,false)===true;
+let wikiTimer;
+autoWiki.onchange=()=>{
+  if(!Tools.save(autoStorage,autoWiki.checked))Tools.notSaved();
+  render();
+};
+function wikiHost(){
+  return tr('https://de.wikipedia.org','https://en.wikipedia.org');
+}
+async function wikiImage(page,host,options){
+  if(!page.pageimage||!/^https:\/\/(thumb|upload)\.wikimedia\.org\//.test(page.thumbnail?.source))return null;
+  const photo=await fetch(page.thumbnail.source,options);
+  if(!photo.ok)return null;
+  const blob=await photo.blob();
+  const img=new Image();
+  img.className='wiki-image';
+  img.alt=page.title;
+  img.onload=img.onerror=()=>URL.revokeObjectURL(img.src);
+  img.src=URL.createObjectURL(blob);
+  const source=link(host+'/wiki/File:'+encodeURIComponent(page.pageimage),tr('Bildquelle & Lizenz','Image source & license'));
+  const box=document.createElement('div');
+  box.append(img,saveImage(blob,page.pageimage),document.createTextNode(' · '),source);
+  return box;
+}
+async function comparisonImage(article,name,note){
+  const host=wikiHost();
+  const params=new URLSearchParams({action:'query',format:'json',origin:'*',titles:name,redirects:1,prop:'pageimages',piprop:'thumbnail|name',pithumbsize:500,pilicense:'free'});
+  try{
+    const options={credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(20000)};
+    const data=await (await fetch(host+'/w/api.php?'+params,options)).json();
+    if(!article.isConnected||!autoWiki.checked)return;
+    const page=Object.values(data.query?.pages||{})[0];
+    if(!page)return;
+    const image=await wikiImage(page,host,options);
+    if(image&&article.isConnected)note.after(image);
+  }catch{ /* The manual Commons button remains available offline. */ }
 }
 function card(row,automatic=false){
   const article=document.createElement('article');
@@ -243,28 +308,56 @@ function card(row,automatic=false){
   article.append(heading,latin);
   profile(article,row[2]);
   article.append(note,button,box);
+  if(automatic&&autoWiki.checked)comparisonImage(article,row[2],note);
   if(!species.slice(18,28).includes(row))partSearch(article,row[2]);
   return article;
 }
+function switchView(photo){
+  $('catalog').hidden=photo;
+  $('photoView').hidden=!photo;
+  $('photoTab').setAttribute('aria-pressed',String(photo));
+  $('catalogTab').setAttribute('aria-pressed',String(!photo));
+  window.scrollTo(0,0);
+}
+$('catalogTab').onclick=()=>switchView(false);
+$('photoTab').onclick=()=>switchView(true);
+
+function entry(title,content,expanded=false){
+  const details=document.createElement('details');
+  details.className='species-entry';
+  details.open=expanded;
+  const summary=document.createElement('summary');
+  summary.textContent=title;
+  details.append(summary,content);
+  return details;
+}
+function catalogEntry(row,expanded=false){
+  const article=card(row);
+  article.querySelector('h3').remove();
+  return entry(tr(row[0],row[1]),article,expanded);
+}
 function search(){
   const q=$('query').value.trim();
+  clearTimeout(wikiTimer);
+  wikiMatches=0;
+  if(autoWiki.checked&&q.length>=3)wikiTimer=setTimeout(()=>lookupWiki(),700);
   $('online').replaceChildren();
   $('wiki').disabled=!q;
   const match=Tools.search.query(q);
   const rows=species.filter(row=>match(row.slice(0,3).join(' ')));
   $('count').textContent=q?Tools.fmt(rows.length,0)+tr(' Treffer',' matches'):Tools.fmt(species.length,0)+tr(' Arten im Katalog',' species in catalog');
-  $('manual').replaceChildren(...(q?rows.map(row=>card(row)):[]));
+  $('manual').replaceChildren(...(q?rows.map((row,i)=>catalogEntry(row,i===0)):[]));
   if(!q){
     const all=document.createElement('button');
     all.className='btn';
     all.textContent=tr('Alle Arten anzeigen','Show all species');
-    all.onclick=()=>$('manual').replaceChildren(...species.map(row=>card(row)));
+    all.onclick=()=>$('manual').replaceChildren(...species.map(row=>catalogEntry(row)));
     $('manual').append(all);
   }
   if(q&&!rows.length)$('manual').append(link(commons+'/wiki/Special:MediaSearch?type=image&search='+encodeURIComponent(q),tr('Auf Wikimedia Commons suchen','Search Wikimedia Commons')));
 }
 $('query').oninput=search;
-let matches=[],worker,revision=0;
+let matches=[],worker,revision=0,provider='none',wikiMatches=0;
 function render(){
   search();
   $('results').hidden=!matches.length;
@@ -312,12 +405,13 @@ $('compare').onclick=async()=>{
       }
       $('send').disabled=$('compare').disabled=false;
       const top=data.results[0];
+      provider='local';
       matches=top.score>=0.25&&labels.get(top.label)?[...new Set(data.results.slice(0,3).map(item=>labels.get(item.label)).filter(Boolean))]:[];
       $('compare').hidden=true;
       $('status').textContent=matches.length?tr('Vorschläge unten ansehen.','See suggestions below.'):tr('Keine klare Zuordnung. Versuche ein anderes Foto.','No clear match. Try another photo.');
       $('list').replaceChildren(...matches.map(row=>card(row,true)));
       $('results').hidden=!matches.length;
-      if(matches.length)$('warning').scrollIntoView();
+      if(matches.length&&!$('photoView').hidden)$('warning').scrollIntoView();
     };
     worker.postMessage({photo,labels:[...labels.keys()]});
   }catch{fail();}
@@ -327,11 +421,15 @@ for(const [id,input] of [['take','camera'],['open','gallery']]){
   $(input).onchange=async()=>{
     const file=$(input).files[0];
     if(!file)return;
+    if($('photoView').hidden)switchView(true);
     $(input).value='';
     const current=++revision;
     $('send').disabled=false;
     if($('compare').disabled){worker?.terminate();worker=null;}
     matches=[];
+    provider='none';
+    $('uploadHint').hidden=true;
+    $('send').hidden=true;
     $('results').hidden=$('compare').hidden=$('plant').hidden=canvas.hidden=true;
     $('scene').hidden=$('compare').disabled=false;
     $('status').textContent='';
@@ -344,7 +442,8 @@ for(const [id,input] of [['take','camera'],['open','gallery']]){
       canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
       image.close();
       $('scene').hidden=true;
-      $('plant').hidden=canvas.hidden=$('compare').hidden=false;
+      canvas.hidden=$('compare').hidden=false;
+      updateMethods();
     } catch{
       $('status').textContent=tr('Bild nicht lesbar.','Cannot read image.');
     }
@@ -360,6 +459,12 @@ $('send').onclick=async()=>{
   }
   const current=revision;
   $('key').value='';
+  showKey('key',false);
+  matches=[];
+  provider='Pl@ntNet';
+  $('results').hidden=true;
+  $('list').replaceChildren();
+  Tools.diag.log('Pl@ntNet request');
   $('compare').disabled=$('send').disabled=true;
   $('status').textContent=tr('Pl@ntNet sucht …','Searching Pl@ntNet …');
   try{
@@ -371,7 +476,16 @@ $('send').onclick=async()=>{
     const response=await fetch('https://my-api.plantnet.org/v2/identify/all?api-key='+encodeURIComponent(key)+'&lang='+tr('de','en'),{
       method:'POST',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',body,signal:AbortSignal.timeout(45000)
     });
-    if(!response.ok&&response.status!==404)throw Error();
+    if(current!==revision)return;
+    Tools.diag.log('Pl@ntNet response',{status:response.status});
+    if(!response.ok&&response.status!==404){
+      $('status').textContent=({
+        401:tr('Pl@ntNet lehnt den Schlüssel ab. Bitte in den Einstellungen prüfen.','Pl@ntNet rejected the key. Check Settings.'),
+        403:tr('Pl@ntNet verweigert den Zugriff. Schlüssel und CORS-Freigabe für diese Website prüfen.','Pl@ntNet denied access. Check key and CORS permissions for this site.'),
+        429:tr('Pl@ntNet-Anfragelimit erreicht. Später erneut versuchen.','Pl@ntNet request limit reached. Try later.')
+      })[response.status]||tr('Pl@ntNet-Fehler ','Pl@ntNet error ')+response.status;
+      return;
+    }
     const data=response.ok?await response.json():{};
     if(current!==revision)return;
     matches=(data.results||[]).slice(0,3).map(({species:plant})=>{
@@ -381,31 +495,59 @@ $('send').onclick=async()=>{
     });
     $('list').replaceChildren(...matches.map(row=>card(row,true)));
     $('results').hidden=!matches.length;
+    Tools.diag.log('Pl@ntNet results',{count:matches.length});
     $('status').textContent=matches.length?tr('Vorschläge von Pl@ntNet','Suggestions from Pl@ntNet'):tr('Keine Pflanze erkannt.','No plant recognized.');
-    if(matches.length)$('warning').scrollIntoView();
+    if(matches.length&&!$('photoView').hidden)$('warning').scrollIntoView();
   }catch{
     if(current===revision)$('status').textContent=tr('Pl@ntNet nicht verfügbar. Schlüssel, Kontingent und Verbindung prüfen.','Pl@ntNet unavailable. Check key, quota and connection.');
   }finally{
     if(current===revision)$('compare').disabled=$('send').disabled=false;
   }
 };
-Tools.diag.info(()=>({matches:matches.length}));
+Tools.diag.info(()=>({photoProvider:provider,photoMatches:matches.length,wikiMatches,plantNetKeySaved:!!savedKey()}));
 
 const keyStorage='nature-id.plantnet.v1';
 function savedKey(){
   const value=Tools.load(keyStorage,'');
   return typeof value==='string'?value:'';
 }
+function updateMethods(){
+  const stored=!!savedKey();
+  const send=$('send');
+  if(stored)$('methods').prepend(send);
+  else $('plant').append(send);
+  send.hidden=canvas.hidden;
+  $('plant').hidden=stored||canvas.hidden;
+  $('uploadHint').hidden=!stored||canvas.hidden;
+  $('compare').classList.toggle('primary',!stored);
+  send.classList.toggle('primary',stored);
+}
+function showKey(id,on){
+  const field=$(id),eye=$(id+'Eye');
+  field.type=on?'text':'password';
+  eye.innerHTML=on?Tools.icon('eye-off'):Tools.icon('eye');
+  eye.setAttribute('aria-pressed',String(on));
+  eye.title=on?tr('Schlüssel verbergen','Hide key'):tr('Schlüssel zeigen','Show key');
+  eye.setAttribute('aria-label',eye.title);
+}
+for(const id of ['key','savedKey']){
+  $(id+'Eye').onclick=()=>showKey(id,$(id).type==='password');
+}
 function keyState(){
+  updateMethods();
+  for(const id of ['key','savedKey'])showKey(id,false);
   const stored=!!savedKey();
   $('keyState').textContent=stored?tr('Schlüssel gespeichert.','Key saved.'):tr('Kein Schlüssel gespeichert.','No key saved.');
   $('deleteKey').disabled=!stored;
-  $('useSaved').textContent=stored?tr('Leer lassen, um den gespeicherten Schlüssel zu verwenden.','Leave blank to use the saved key.'):'';
+
 }
 function storeKey(value){
   if(!Tools.save(keyStorage,value))return Tools.notSaved();
-  $('savedKey').value=$('key').value='';
+  $('savedKey').value=value;
+  $('key').value='';
   keyState();
+  Tools.toast(value?tr('Schlüssel gespeichert','Key saved'):tr('Schlüssel gelöscht','Key deleted'));
+  Tools.diag.log(value?'Pl@ntNet key saved':'Pl@ntNet key removed');
 }
 $('saveKey').onclick=()=>{
   const value=$('savedKey').value.trim();
@@ -413,6 +555,7 @@ $('saveKey').onclick=()=>{
   else $('savedKey').focus();
 };
 $('deleteKey').onclick=()=>storeKey('');
+$('savedKey').value=savedKey();
 Tools.onLang(keyState);
 keyState();
 
@@ -422,11 +565,15 @@ for(const id of ['beech','ginger']){
     search();
   };
 }
-$('lookup').onsubmit=async event=>{
+$('lookup').onsubmit=event=>{
   event.preventDefault();
+  lookupWiki();
+};
+async function lookupWiki(){
+  clearTimeout(wikiTimer);
   const term=$('query').value.trim();
   if(!term)return;
-  const host=tr('https://de.wikipedia.org','https://en.wikipedia.org');
+  const host=wikiHost();
   const output=document.createElement('div');
   $('online').replaceChildren(output);
   output.textContent=tr('Wikipedia wird durchsucht …','Searching Wikipedia …');
@@ -438,41 +585,33 @@ $('lookup').onsubmit=async event=>{
     const data=await response.json();
     if(data.error)throw Error();
     const pages=Object.values(data.query?.pages||{}).sort((a,b)=>a.index-b.index);
+    if(!output.isConnected)return;
+    wikiMatches=pages.length;
+    Tools.diag.log('Wikipedia results',{count:wikiMatches});
     output.textContent=pages.length?tr('Wikipedia · Keine Verzehrfreigabe','Wikipedia · Not a safety assessment'):tr('Keine Wikipedia-Treffer.','No Wikipedia results.');
     for(const page of pages){
       if(!output.isConnected)return;
       const article=document.createElement('article');
-      const heading=document.createElement('h3');
       const url=host+'/?curid='+Number(page.pageid);
-      heading.append(link(url,page.title));
       const intro=document.createElement('p');
       intro.textContent=page.extract||'';
       const credits=document.createElement('div');
       credits.className='credits';
-      credits.append(link(url+'&action=history',tr('Wikipedia-Autoren','Wikipedia contributors')),' · ',link('https://creativecommons.org/licenses/by-sa/4.0/','CC BY-SA 4.0'));
-      article.append(heading,intro,credits);
+      credits.append(link(url,tr('Artikel öffnen','Open article')),' · ',link(url+'&action=history',tr('Wikipedia-Autoren','Wikipedia contributors')),' · ',link('https://creativecommons.org/licenses/by-sa/4.0/','CC BY-SA 4.0'));
+      article.append(intro,credits);
       const scientific=page.extract?.match(/\(([A-Z][a-z]+ [a-z-]+)(?=[,) ])/u)?.[1];
       if(scientific){
-        profile(article,scientific);
+        if(!$('manual').textContent.includes(scientific))profile(article,scientific);
         partSearch(article,scientific);
       }
-      output.append(article);
-      if(!page.pageimage||!/^https:\/\/(thumb|upload)\.wikimedia\.org\//.test(page.thumbnail?.source))continue;
+      output.append(entry(page.title,article,page===pages[0]));
       try{
-        const photo=await fetch(page.thumbnail.source,options);
-        if(!photo.ok||!output.isConnected)continue;
-        const img=new Image();
-        img.className='wiki-image';
-        img.alt=page.title;
-        img.onload=img.onerror=()=>URL.revokeObjectURL(img.src);
-        img.src=URL.createObjectURL(await photo.blob());
-        const source=link(host+'/wiki/File:'+encodeURIComponent(page.pageimage),tr('Bildquelle & Lizenz','Image source & license'));
-        source.prepend(img);
-        heading.after(source);
+        const image=await wikiImage(page,host,options);
+        if(image&&output.isConnected)intro.before(image);
       }catch{ /* Article text is still available. */ }
     }
   }catch{
     output.textContent=tr('Wikipedia nicht erreichbar. ','Wikipedia unavailable. ');
     output.append(link(host+'/wiki/Special:Search?search='+encodeURIComponent(term),tr('Suche im Browser öffnen','Open search in browser')));
   }
-};
+}

@@ -46,7 +46,7 @@ canvas{max-height:36vh;object-fit:contain}
 #pick small{display:block;line-height:1.5}
 #warning{border-left:4px solid var(--accent);line-height:1.5}
 #warning strong{display:block;margin-bottom:4px}
-article{padding:14px 0;border-top:1px solid var(--border)} article p{margin:6px 0 12px} .photos{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.photos a{width:calc(33.33% - 6px);font-size:13px}.photos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px} article h3{margin:0}
+article{padding:14px 0;border-top:1px solid var(--border)} article p{margin:6px 0 12px} .photos{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.photos>div{width:calc(33.33% - 6px);font-size:13px}.photos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px} article h3{margin:0}
 #results h3{margin:0 0 6px}
 #lookup .row{margin-top:10px}
 .gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
@@ -58,6 +58,15 @@ article{padding:14px 0;border-top:1px solid var(--border)} article p{margin:6px 
 .gallery>div{min-width:0}.part-photo img{object-fit:contain;background:var(--bg)}
 dialog.detail-photo{width:min(94vw,800px);text-align:center;font-weight:700}.detail-photo img{display:block;width:100%;max-height:68vh;object-fit:contain;margin:12px auto}
 article .row{margin:10px 0}article .btn[aria-pressed=true]{background:var(--accent);color:var(--accent-text)}
+.key-row{display:flex;align-items:center;gap:8px}.key-row input{min-width:0;flex:1;font-family:monospace}
+#methods{display:flex;gap:8px;flex-wrap:wrap}#methods button{flex:1 1 210px;margin:0}
+#uploadHint{margin-top:8px}.photos .save-image{width:100%;padding-inline:4px}
+#views{position:sticky;top:var(--msg-h,0px);z-index:10;box-shadow:0 0 0 5px var(--bg)}
+#photoView{display:grid;min-width:0;gap:14px}
+#warning,main :focus{scroll-margin-top:65px}
+.species-entry{border-top:1px solid var(--border)}
+.species-entry summary{padding:13px 0;cursor:pointer;font-weight:600;min-height:44px}
+.species-entry article{border:0;padding-top:0}
 </style>
 </head>
 <body>
@@ -66,7 +75,11 @@ article .row{margin:10px 0}article .btn[aria-pressed=true]{background:var(--acce
 <p class="sub" data-i18n="sub">Arten per Foto vergleichen</p>
 </header>
 <main>
-<section class="card">
+<div id="views" class="seg">
+<button id="catalogTab" aria-pressed="true" aria-controls="catalog"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#book"/></svg><span data-i18n="catalogTab">Katalog</span></button>
+<button id="photoTab" aria-pressed="false" aria-controls="photoView"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#camera"/></svg><span data-i18n="photoTab">Fotosuche</span></button>
+</div>
+<section id="catalog" class="card">
 <h2 data-i18n="manual">Art nachschlagen</h2>
 <form id="lookup">
 <div class="form-field"><label for="query" data-i18n="name">Deutscher oder wissenschaftlicher Name</label><div class="search-field"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg><input id="query" type="search" autocomplete="off" maxlength="100"></div></div>
@@ -74,6 +87,7 @@ article .row{margin:10px 0}article .btn[aria-pressed=true]{background:var(--acce
 <button type="submit" class="btn" id="wiki" disabled><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg><span data-i18n="wiki">Wikipedia durchsuchen</span></button></div>
 </form>
 <p id="count" role="status"></p><div id="online" aria-live="polite"></div><div id="manual"></div></section>
+<div id="photoView" hidden>
 <section class="card" id="pick">
 <img id="scene" src="forest.svg" alt="">
 <canvas hidden></canvas>
@@ -88,23 +102,27 @@ article .row{margin:10px 0}article .btn[aria-pressed=true]{background:var(--acce
 </div>
 <small data-i18n="local">Beim lokalen Vergleich bleibt dein Foto auf diesem Gerät. Beim ersten Mal lädt die App etwa 150 MB von Hugging Face.</small>
 <p role="status" id="status"></p>
-<button hidden class="btn primary block" id="compare"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg><span data-i18n="compare">Lokal vergleichen</span></button>
+<div id="methods"><button hidden class="btn primary block" id="compare"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg><span data-i18n="compare">Lokal vergleichen</span></button></div>
+<small hidden id="uploadHint" data-i18n="uploadHint">Pl@ntNet erhält beim Tippen dein verkleinertes Foto ohne EXIF-Daten. Nur für Pflanzen.</small>
 <details id="plant" hidden>
 <summary data-i18n="plant">Pflanze online mit Pl@ntNet bestimmen</summary>
 <p data-i18n="privacy">Nur für Pflanzen. Beim Senden gehen das verkleinerte Foto ohne EXIF-Daten und dein eigener API-Schlüssel an my-api.plantnet.org. Einmalig eingeben oder den Schlüssel unter Einstellungen speichern.</p>
 <a href="https://my.plantnet.org/" target="_blank" rel="noreferrer" data-i18n="getKey">API-Schlüssel anfordern</a>
-<p id="useSaved"></p><div class="form-field"><label for="key" data-i18n="once">API-Schlüssel für diesen Abruf</label><input id="key" type="password" autocomplete="off"></div>
-<button class="btn" id="send"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#send"/></svg><span data-i18n="send">Foto an Pl@ntNet senden</span></button>
+<div class="form-field"><label for="key" data-i18n="once">API-Schlüssel für diesen Abruf</label><div class="key-row"><input id="key" type="password" autocomplete="off"><button type="button" class="btn icon" id="keyEye" aria-label="Schlüssel zeigen" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#eye"/></svg></button></div></div>
+<button class="btn" id="send"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#send"/></svg><span data-i18n="send">Mit Pl@ntNet bestimmen</span></button>
 </details>
 </div></section>
 <aside id="warning" class="card"><strong data-i18n="warn">Keine Verzehrfreigabe</strong><span data-i18n="risk">Auch giftige Doppelgänger können ähnlich aussehen. Iss niemals einen Fund aufgrund eines Fotos. Lass ihn vor Ort fachkundig prüfen.</span></aside>
 <section class="card" hidden id="results"><h2 data-i18n="possible">Ähnliche Arten</h2><p data-i18n="limit">Nur ein Vergleich mit einer kleinen Auswahl. Die tatsächliche Art kann fehlen. Angaben zur Essbarkeit gelten nur für die genannte Art.</p><div id="list"></div></section>
 
+</div>
 </main>
 <section class="card" data-menu data-icon="settings" aria-labelledby="setH">
 <h2 id="setH" data-i18n="settings">Einstellungen</h2>
+<label class="check"><input type="checkbox" id="autoWiki"><span data-i18n="autoWiki">Wikipedia-Bilder automatisch laden</span></label>
+<p class="muted" data-i18n="autoInfo">Ab drei Zeichen sendet die App nach einer kurzen Pause den Suchtext an Wikipedia. Bei Fotoergebnissen erhält Wikipedia die vorgeschlagenen Artnamen. Wikimedia lädt die Bilder und sieht deine IP-Adresse. Dein Foto wird dabei nicht übertragen.</p>
 <div class="form-field"><label for="savedKey" data-i18n="keyLabel">Dein API-Schlüssel von Pl@ntNet</label>
-<input id="savedKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+<div class="key-row"><input id="savedKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="btn icon" id="savedKeyEye" aria-label="Schlüssel zeigen" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#eye"/></svg></button></div></div>
 <p data-i18n="storage">Optional für dieses Gerät. Der Schlüssel steht unverschlüsselt im Browserspeicher und in exportierten App-Sicherungen. Auf gemeinsam genutzten Geräten nur direkt beim Foto eingeben.</p>
 <div class="row">
 <button class="btn" id="saveKey"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#device-floppy"/></svg><span data-i18n="saveKey">Schlüssel speichern</span></button>
@@ -127,8 +145,8 @@ article .row{margin:10px 0}article .btn[aria-pressed=true]{background:var(--acce
 <!-- data:end -->
 <details class="help card">
 <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
-<div data-lang="de"><p>Beim Tippen auf „Wikipedia durchsuchen“ oder Drücken der Eingabetaste erhält Wikipedia den Suchbegriff und deine IP-Adresse. Lokale Treffer erscheinen schon beim Tippen. Artikel sind keine Verzehrberatung. Bei der Bildsuche über Wikimedia Commons erhält Wikimedia den wissenschaftlichen Namen und deine IP-Adresse. Tippe auf ein Bild für Original, Urheber und Lizenz. Wähle ein scharfes Bild bei Tageslicht. Der Vergleich nutzt den mittleren Bildausschnitt. CLIP vergleicht das Foto lokal mit englischen Begriffen. Die Reihenfolge zeigt Ähnlichkeit, keine Sicherheit. Auch alle Vorschläge zusammen können falsch sein.</p><p>Beim ersten Vergleich lädt dein Browser das Modell von Hugging Face und speichert es nach Möglichkeit für die Offline-Nutzung. Bei Problemen WLAN und freien Speicher prüfen. Für Pilze eine Pilzberatungsstelle aufsuchen.</p></div>
-<div data-lang="en" lang="en" hidden><p>Submitting the search sends the term and your IP address to Wikipedia. Local matches appear as you type. Never use an article to decide what to eat. Wikimedia Commons receives the scientific name and your IP address when you request pictures. Tap an image for credits and license. Choose a sharp photo taken in daylight. CLIP compares the central crop locally with English terms. Ranking indicates similarity only. All suggestions may be wrong.</p><p>On first comparison your browser downloads the model from Hugging Face and caches it for offline use if possible. Check Wi-Fi and available storage if it fails. Consult a mushroom expert for fungi.</p></div>
+<div data-lang="de"><p>Bei aktivierter Bildautomatik, beim Tippen auf „Wikipedia durchsuchen“ oder Drücken der Eingabetaste erhält Wikipedia den Suchbegriff und deine IP-Adresse. Lokale Treffer erscheinen schon beim Tippen. Artikel sind keine Verzehrberatung. Bei der Bildsuche über Wikimedia Commons erhält Wikimedia den wissenschaftlichen Namen und deine IP-Adresse. Tippe auf ein Bild für Original, Urheber und Lizenz. Wähle ein scharfes Bild bei Tageslicht. Der Vergleich nutzt den mittleren Bildausschnitt. CLIP vergleicht das Foto lokal mit englischen Begriffen. Die Reihenfolge zeigt Ähnlichkeit, keine Sicherheit. Auch alle Vorschläge zusammen können falsch sein.</p><p>Beim ersten Vergleich lädt dein Browser das Modell von Hugging Face und speichert es nach Möglichkeit für die Offline-Nutzung. Bei Problemen WLAN und freien Speicher prüfen. Für Pilze eine Pilzberatungsstelle aufsuchen.</p></div>
+<div data-lang="en" lang="en" hidden><p>Automatic image loading or submitting the search sends the term and your IP address to Wikipedia. Local matches appear as you type. Never use an article to decide what to eat. Wikimedia Commons receives the scientific name and your IP address when you request pictures. Tap an image for credits and license. Choose a sharp photo taken in daylight. CLIP compares the central crop locally with English terms. Ranking indicates similarity only. All suggestions may be wrong.</p><p>On first comparison your browser downloads the model from Hugging Face and caches it for offline use if possible. Check Wi-Fi and available storage if it fails. Consult a mushroom expert for fungi.</p></div>
 <!-- agent:start -->
   <div data-lang="de">
   <h3>KI-Agenten (WebMCP)</h3>
@@ -147,7 +165,7 @@ article .row{margin:10px 0}article .btn[aria-pressed=true]{background:var(--acce
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 5f959320ebe6</p>
+  <p class="footer-version">Version 51477d454fce</p>
   <!-- footer:end -->
 </footer>
 

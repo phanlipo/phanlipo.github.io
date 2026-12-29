@@ -27,12 +27,23 @@ test('optional Pl@ntNet key survives reload and can be removed',async ({page})=>
   await openMenuAt(page,'#savedKey');
   await page.fill('#savedKey','dummy-test-key');
   await page.click('#saveKey');
-  await expect(page.locator('#savedKey')).toHaveValue('');
+  await expect(page.locator('#savedKey')).toHaveAttribute('type','password');
+  await page.click('#savedKeyEye');
+  await expect(page.locator('#savedKey')).toHaveAttribute('type','text');
+  await expect(page.locator('#savedKey')).toHaveValue('dummy-test-key');
+  await page.fill('#savedKey','edited-key');
+  await page.click('#saveKey');
+  await expect(page.locator('#savedKey')).toHaveAttribute('type','password');
   await page.reload();
+  await page.setInputFiles('#gallery','nature-id/icon-192.png');
+  await expect(page.locator('#methods #send')).toBeVisible();
+  await expect(page.locator('#plant')).toBeHidden();
   await openMenuAt(page,'#deleteKey');
+  await expect(page.locator('#savedKey')).toHaveValue('edited-key');
   await expect(page.locator('#deleteKey')).toBeEnabled();
   await page.click('#deleteKey');
   await expect(page.locator('#deleteKey')).toBeDisabled();
+  await expect(page.locator('#savedKey')).toHaveValue('');
 });
 
 test('photo suggestions never show positive edibility claims',async ({page})=>{
@@ -81,4 +92,61 @@ test('offline profiles show facts and local photographs',async ({page,context})=
     await expect(page.locator('#manual')).toContainText(fact);
     await expect.poll(()=>page.locator('#manual img').evaluateAll(imgs=>imgs.filter(img=>img.naturalWidth>0).length)).toBe(count);
   }
+});
+
+test('Wikipedia image can be downloaded after it loads',async ({page})=>{
+  await page.addInitScript(()=>{
+    const original=window.fetch;
+    window.fetch=async (url,options)=>{
+      if(String(url).startsWith('https://de.wikipedia.org/'))return Response.json({query:{pages:{1:{
+        pageid:1,title:'Buche',pageimage:'Buche.jpg',thumbnail:{source:'https://upload.wikimedia.org/Buche.jpg'}
+      }}}});
+      if(String(url)==='https://upload.wikimedia.org/Buche.jpg')return original('2802555.jpg');
+      return original(url,options);
+    };
+  });
+  await page.goto('/nature-id/');
+  await page.fill('#query','Buche');
+  await page.click('#wiki');
+  await expect.poll(()=>page.locator('.wiki-image').evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
+  const download=page.waitForEvent('download');
+  await page.click('#online .save-image');
+  expect((await download).suggestedFilename()).toBe('Buche.jpg');
+  expect(await (await download).failure()).toBeNull();
+});
+
+test('automatic Wikipedia lookup is opt-in, persisted and debounced',async ({page})=>{
+  await page.addInitScript(()=>{
+    window.terms=[];
+    const original=window.fetch;
+    window.fetch=async (url,options)=>{
+      if(!String(url).startsWith('https://de.wikipedia.org/'))return original(url,options);
+      window.terms.push(new URL(url).searchParams.get('gsrsearch'));
+      return Response.json({query:{pages:{}}});
+    };
+  });
+  await page.goto('/nature-id/');
+  await openMenuAt(page,'#autoWiki');
+  await expect(page.locator('#autoWiki')).not.toBeChecked();
+  await page.check('#autoWiki');
+  await page.reload();
+  await page.fill('#query','Buch');
+  await page.fill('#query','Buche');
+  await expect(page.locator('#online')).toContainText('Keine Wikipedia-Treffer');
+  expect(await page.evaluate(()=>window.terms)).toEqual(['Buche']);
+});
+
+test('catalog and photo search preserve state when switching views',async ({page})=>{
+  await page.setViewportSize({width:375,height:800});
+  await page.goto('/nature-id/');
+  await page.fill('#query','Buche');
+  await page.click('#photoTab');
+  await expect(page.locator('#catalog')).toBeHidden();
+  await page.setInputFiles('#gallery','nature-id/icon-192.png');
+  await expect(page.locator('canvas')).toBeVisible();
+  await page.click('#catalogTab');
+  await expect(page.locator('#query')).toHaveValue('Buche');
+  await expect(page.locator('#photoView')).toBeHidden();
+  await page.click('#photoTab');
+  await expect(page.locator('canvas')).toBeVisible();
 });
