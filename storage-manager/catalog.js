@@ -1570,6 +1570,21 @@ window.STORAGE_CATALOG = {
  ],
  "models": [
   {
+   "name": "iNaturalist Vision Small 2 (ONNX, 8-bit)",
+   "by": "iNaturalist",
+   "license": "MIT",
+   "url": "https://github.com/inaturalist/model-files/releases/tag/v25.01.15",
+   "apps": [
+    "nature-id"
+   ],
+   "allApps": false,
+   "purpose": "Lokale Fotosuche mit 507 Klassen",
+   "purposeEn": "Local photo search across 507 classes",
+   "match": [
+    "https://phanlipo.github.io/assets/models/inat-small-v2/"
+   ]
+  },
+  {
    "name": "SAM – Only a Matter of Style (ONNX, int8)",
    "by": "Yuval Alaluf, Or Patashnik, Daniel Cohen-Or (SAM); NVIDIA (StyleGAN2); ONNX-Umwandlung: phanlipo",
    "license": "MIT (Code) + NVIDIA Source Code License-NC (StyleGAN2-Gewichte, nur nicht-kommerziell)",

@@ -53,6 +53,7 @@ Liste von Hand gepflegt in `scripts/models.json`.
 
 | Modell | Lizenz | Urheber | App | Verwendet für |
 |---|---|---|---|---|
+| [iNaturalist Vision Small 2 (ONNX, 8-bit)](https://github.com/inaturalist/model-files/releases/tag/v25.01.15) | [MIT](https://github.com/inaturalist/model-files/blob/main/LICENSE) | iNaturalist | [nature-id](nature-id/) | Lokale Fotosuche mit 507 Klassen |
 | [SAM – Only a Matter of Style (ONNX, int8)](https://huggingface.co/phanlipo/sam-aging-onnx) | [MIT (Code) + NVIDIA Source Code License-NC (StyleGAN2-Gewichte, nur nicht-kommerziell)](https://huggingface.co/phanlipo/sam-aging-onnx/blob/main/LICENSE.md) | Yuval Alaluf, Or Patashnik, Daniel Cohen-Or (SAM); NVIDIA (StyleGAN2); ONNX-Umwandlung: phanlipo | [face-aging](face-aging/) | Gesicht älter oder jünger machen |
 | [MediaPipe Face Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker) | Apache-2.0 | Google | [camera-effects](camera-effects/), [face-aging](face-aging/), [face-swap](face-swap/), [face-timelapse](face-timelapse/) | Gesichter und Gesichtspunkte finden |
 | [MediaPipe Face Detector (BlazeFace short range)](https://ai.google.dev/edge/mediapipe/solutions/vision/face_detector) | Apache-2.0 | Google | [age-gender](age-gender/) | Gesichter im Kamerabild finden |
