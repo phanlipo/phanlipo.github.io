@@ -1307,6 +1307,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "star-rush",
+   "title": "Star Rush",
+   "titleEn": "Star Rush",
+   "color": "#5835bc",
+   "storage": [
+    "star-rush."
+   ]
+  },
+  {
    "id": "voice-clone",
    "title": "Stimme klonen",
    "titleEn": "Voice Clone",

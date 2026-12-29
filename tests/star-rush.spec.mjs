@@ -1,0 +1,21 @@
+import { test, expect } from './helpers.mjs';
+
+test('swiping right upgrades damage and pause freezes the game', async ({page})=>{
+  await page.clock.install();
+  await page.goto('/star-rush/');
+  await page.clock.pauseAt(new Date(Date.now()+3000));
+  await page.click('#action');
+  const box=await page.locator('canvas').boundingBox();
+  await page.mouse.move(box.x+box.width/2,box.y+box.height*.7);
+  await page.mouse.down();
+  await page.mouse.move(box.x+box.width*.75,box.y+box.height*.7);
+  await page.mouse.up();
+  await page.clock.runFor(1600);
+  await expect(page.locator("canvas")).toHaveAccessibleName(/Schaden 2/);
+  await page.click('#action');
+  await expect(page.locator('#action')).toHaveText('Weiter');
+  const snapshot=()=>page.locator('canvas').evaluate(el=>el.toDataURL());
+  const paused=await snapshot();
+  await page.clock.runFor(500);
+  expect(await snapshot()===paused).toBe(true);
+});

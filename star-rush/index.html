@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Star Rush</title>
+<meta name="description" content="Steuere deine Staffel durch den Orbit und besiege das Mutterschiff.">
+<meta name="tool:tags" content="Freizeit, Spiele">
+<meta name="tool:features" content="KI-Agent">  <!-- Liste in scripts/build.mjs (FEATURES); "KI-Agent" gehört zu tool:webmcp -->
+<meta name="tool:webmcp" content="get_state">  <!-- Namen ohne App-Präfix, genau die per Tools.mcp.register angemeldeten -->
+<!-- Was ein KI-Agent hier kann (Klartext) – build.mjs macht daraus den Hilfe-Abschnitt „KI-Agenten“ -->
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann den Spielstand lesen.">
+<meta name="tool:webmcp-help-en" content="An AI agent can read the game status.">
+<meta name="tool:icon" content="rocket">
+<meta name="tool:color" content="#5835bc">
+<meta name="tool:short-name" content="Star Rush">
+<meta name="tool:title-en" content="Star Rush">
+<meta name="tool:description-en" content="Swipe through orbit with your squadron and defeat the mothership.">
+<meta name="tool:short-name-en" content="Star Rush">
+<meta name="tool:storage" content="star-rush.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-OM0OayGyJoRcBGfc4guAif/HwB1WP0odTr+usnxvozE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Star Rush">
+<meta name="theme-color" content="#5835bc">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+:root{--accent:#5835bc;--accent-text:#fff}
+@media(prefers-color-scheme: dark){:root{--accent:#c0afff;--accent-text:#151428}}
+main{display:flex;flex-direction:column;align-items:center;justify-content:center;background:#080e25;min-height:0}
+#arena{height:min(100%,160vw);aspect-ratio:5/8;position:relative}
+canvas{width:100%;height:100%;display:block;touch-action:none}
+#action{position:absolute;bottom:5%;left:50%;transform:translateX(-50%);background:#8fffee;color:#081339;border:0;border-radius:28px;min-height:46px;padding:0 24px;font:bold 17px system-ui;white-space:nowrap;box-shadow:0 4px #159fae,0 0 25px #23ffed55;cursor:pointer}
+#action.play{left:auto;right:2%;top:1%;bottom:auto;transform:none;width:46px;padding:0;background:#212957;color:white;box-shadow:none}
+</style></head>
+<body class="stage">
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Star Rush</span></h1>
+  <p class="sub" data-i18n="sub">Staffel verstärken und das Mutterschiff besiegen.</p>
+</header>
+
+<main><div id="arena"><canvas role="img" width="840" height="1344"></canvas><button type="button" id="action">Start</button></div></main>
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+  <div data-lang="de">
+<p>Wische oder ziehe nach links und rechts, alternativ nutze die Pfeiltasten. Deine Schiffe feuern automatisch. Türkise Tore geben Schiffe, gelbe erhöhen den Schaden pro Schuss. Kollisionen kosten Schiffe. Besiege den Boss vor dem Zusammenstoß. Leertaste für Pause.</p>
+<h3>Gespeichert</h3><p>Nur dein Rekord bleibt lokal in diesem Browser.</p></div>
+<div data-lang="en" lang="en" hidden><p>Swipe, drag or use the arrow keys to move. Ships fire automatically. Cyan gates add ships and yellow gates increase damage per shot. Collisions cost ships. Destroy the boss before impact. Space pauses the game.</p>
+<h3>Storage</h3><p>Only your high score is saved in this browser.</p></div>
+  <!-- vibrate:start --><!-- vibrate:end -->
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann den Spielstand lesen. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can read the game status. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <!-- Troubleshooting: keep in every app. The button copies Tools.diag.text() (see assets/common.js). -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version eb52f72213b5</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script>
+(function(){
+'use strict';
+Tools.i18n({
+ de:{start:'Start',pause:'Pause',resume:'Weiter',retry:'Nochmal',win:'Sieg!',lost:'Game Over',move:'←  Zum Steuern wischen  →',best:'Rekord',ships:'Schiffe',power:'Schaden',points:'Punkte'},
+ en:{title:'Star Rush',sub:'Grow your squadron and defeat the mothership.',start:'Start',pause:'Pause',resume:'Resume',retry:'Retry',win:'Victory!',lost:'Game Over',move:'←  Swipe to steer  →',best:'Best',ships:'Ships',power:'Damage',points:'Score'}
+});
+const t=Tools.t, canvas=document.querySelector('canvas'), c=canvas.getContext('2d'), button=Tools.$('action');
+c.scale(2,2);
+const mint='#58ffe9', gold='#ffda65', red='#ff5777', white='#f3fbff';
+let mode='ready',best=Tools.load('star-rush.best',0),x,time,ships,power,score,targets,shots,sparks,cool,drag;
+const keys=new Set();
+function reset(){
+ x=210; time=score=cool=0; ships=3; power=1; shots=[]; sparks=[]; targets=[];
+ for(let i=0;i<8;i++){
+   const y=360-i*370;
+   for(const side of [-1,1]){
+     const type=side===(i%2?1:-1)?'ships':'power';
+     targets.push({x:210+side*94,y,type});
+   }
+   for(let j=0;j<3;j++){
+     const hp=3+i*6+(j===1?2:0);
+     targets.push({x:90+120*j,y:y-165-(j===1?55:0),hp,max:hp});
+   }
+ }
+ targets.push({x:210,y:-2670,hp:470,max:470,boss:true});
+}
+function change(next){
+ mode=next; drag=null; keys.clear();
+ if((mode==='win'||mode==='lost')&&score>best){
+   best=score;
+   if(!Tools.save('star-rush.best',best)) Tools.notSaved();
+ }
+ button.classList.toggle('play',mode==='play');
+ const label=t(({ready:'start',play:'pause',pause:'resume'})[mode]||'retry');
+ button.textContent=mode==='play'?'Ⅱ':label;
+ button.setAttribute('aria-label',label);
+ draw();
+}
+function toggle(){
+ if(mode==='win'||mode==='lost') reset();
+ change(mode==='play'?'pause':'play');
+}
+button.onclick=toggle;
+function steer(value){ x=Math.min(365,Math.max(55,value)); }
+canvas.onpointerdown=e=>{
+ if(mode!=='play')return;
+ canvas.setPointerCapture(e.pointerId);
+ drag={id:e.pointerId,start:e.clientX,origin:x};
+};
+canvas.onpointermove=e=>{
+ if(drag?.id===e.pointerId) steer(drag.origin+(e.clientX-drag.start)*500/canvas.clientWidth);
+};
+canvas.onlostpointercapture=()=>{drag=null;};
+window.addEventListener('keydown',e=>{
+ if(e.target.closest('dialog,[role="dialog"]'))return;
+ if(e.code==='Space'){e.preventDefault();if(!e.repeat)toggle();}
+ if(e.key==='ArrowRight'||e.key==='ArrowLeft')keys.add(e.key);
+});
+window.addEventListener('keyup',e=>keys.delete(e.key));
+function pause(){if(mode==='play')change('pause');}
+window.addEventListener('blur',pause);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
+document.querySelector('header').addEventListener('click',pause);
+function burst(a,color){
+ for(let i=0;i<20;i++)sparks.push({x:a.x,y:a.y,color,dx:Math.random()*330-165,dy:Math.random()*330-165,life:.45});
+}
+function offset(i){return i?((Math.ceil(i/2)-1)%2*28+14)*(i%2?-1:1):0;}
+function update(dt){
+ time+=dt;
+ steer(x+dt*360*(Number(keys.has('ArrowRight'))-Number(keys.has('ArrowLeft'))));
+ cool-=dt;
+ if(cool<=0){
+   cool+=.19;
+   for(let i=0;i<ships;i++)shots.push({x:x+offset(i),y:510});
+ }
+ for(const p of sparks){p.x+=p.dx*dt;p.y+=p.dy*dt;p.life-=dt;}
+ sparks=sparks.filter(p=>p.life>0);
+ for(const b of shots)b.y-=700*dt;
+ for(const a of targets){
+   a.y+=dt*(a.boss&&a.y>50?58:115);
+   if(a.y<35)continue;
+   if(a.type){
+     if(a.y>=512){
+       a.done=true;
+       if(Math.abs(x-a.x)<=83){
+         if(a.type==='ships')ships+=2;else power++;
+         burst({x,y:510},a.type==='ships'?mint:gold);
+       }
+     }
+     continue;
+   }
+   if(a.boss)a.x=210+106*Math.sin(time*1.6);
+   const r=a.boss?65:30;
+   for(const b of shots){
+     if(b.y>0&&Math.abs(b.x-a.x)<r&&Math.abs(b.y-a.y)<r){
+       b.y=-100; a.hp-=power; a.flash=time+.055;
+       if(a.hp<=0){
+         a.done=true;score+=a.boss?1000:100;burst(a,red);
+         if(a.boss){change('win');return;}
+         break;
+       }
+     }
+   }
+   if(!a.done&&a.y+r>=512){
+     a.done=true;
+     if(a.boss||Math.abs(x-a.x)<r+35){
+       ships=a.boss?0:Math.max(0,ships-2);burst(a,red);
+       if(!ships){change('lost');return;}
+     }
+   }
+ }
+ targets=targets.filter(a=>!a.done);
+ shots=shots.filter(b=>b.y>0);
+}
+function rect(x0,y,w,h,color,r=0){
+ c.fillStyle=color;c.beginPath();c.roundRect(x0,y,w,h,r);c.fill();
+}
+function text(str,xx,y,size,color=white){
+ c.fillStyle=color;c.font='900 '+size+'px system-ui';c.textAlign='center';c.fillText(str,xx,y);
+}
+function poly(color,...pts){
+ c.fillStyle=color;c.beginPath();
+ for(let i=0;i<pts.length;i+=2)c.lineTo(pts[i],pts[i+1]);
+ c.closePath();c.fill();
+}
+function craft(xx,y,scale,enemy){
+ c.save();c.translate(xx,y);c.scale(scale,enemy?-scale:scale);
+ const light=enemy?red:mint, dark=enemy?'#be174e':'#336afa';
+ c.shadowColor=light;c.shadowBlur=15;
+ if(!enemy)poly(light,-6,12,0,37+6*Math.sin(time*40),6,12);
+ c.shadowBlur=0;
+ for(let i=0;i<2;i++){
+   c.scale(-1,1);
+   poly(dark,4,-8,24,14,24,22,4,14);
+   poly(enemy?'#ff8468':white,6,-6,21,11,7,8);
+   poly(light,17,10,23,-12,24,15);
+   poly('#171941',0,-24,11,16,0,21);
+   poly(enemy?red:white,0,-29,10,12,4,15,0,9);
+ }
+ poly('#152659',0,-17,-5,2,0,6,5,2);
+ poly(enemy?gold:mint,0,-12,-3,1,3,1);
+ c.restore();
+}
+function draw(){
+ const label=t('ships')+' '+ships+' · '+t('power')+' '+power+' · '+t('points')+' '+score;
+ if(canvas.getAttribute('aria-label')!==label)canvas.setAttribute('aria-label',label);
+ const sky=c.createLinearGradient(0,0,0,672);
+ sky.addColorStop(0,'#090d26');sky.addColorStop(.38,'#42217e');sky.addColorStop(1,'#080e25');
+ rect(0,0,420,672,sky);
+ for(let i=1;i<200;i++)rect((i*137.1)%420,(i*i*3.13+time*28)%672,i%3+0.4,2,'#ceddff88');
+ c.save();c.translate(325,150);c.rotate(-.35);
+ const g=c.createLinearGradient(0,-95,0,90);
+ g.addColorStop(0,'#ffb783');g.addColorStop(.4,'#db497f');g.addColorStop(1,'#382078');
+ c.fillStyle=g;c.beginPath();c.arc(0,0,90,0,Math.PI*2);c.fill();
+ c.strokeStyle='#ffbcc880';c.lineWidth=7;c.beginPath();c.ellipse(0,0,140,21,0,0,Math.PI);c.stroke();c.restore();
+ poly('#101540ad',68,75,352,75,435,672,-15,672);
+ for(let i=-2;i<=2;i++)poly('#827aff77',210+i*71,75,211+i*71,75,212+i*112,672,210+i*112,672);
+ for(let i=0;i<12;i++){
+   const y=75+(i*50+time*115)%600;
+   rect(68-(y-75)*.137,y,284+(y-75)*.274,1,'#9678fc55');
+ }
+ for(const a of targets){
+   if(a.done||a.y<20)continue;
+   if(a.type){
+     const color=a.type==='ships'?mint:gold;
+     rect(a.x-83,a.y-39,166,78,color,12);
+     rect(a.x-80,a.y-36,160,72,a.type==='ships'?'#075469':'#763b24',10);
+     rect(a.x-76,a.y-33,152,30,'#ffffff14',7);
+     text(a.type==='ships'?'+2':'+1',a.x,a.y+5,35,color);
+     text(t(a.type).toUpperCase(),a.x,a.y+26,14);
+   }else{
+     craft(a.x,a.y,a.boss?2.45:1,true);
+     if(a.flash>time)rect(a.x-12,a.y-12,24,24,white,12);
+     const width=a.boss?132:55;
+     rect(a.x-width/2,a.y-39,width,6,'#240f32',3);
+     rect(a.x-width/2,a.y-39,width*a.hp/a.max,6,red,3);
+     if(a.boss)text('BOSS',a.x,a.y-46,15);
+   }
+ }
+ for(const b of shots)rect(b.x-2,b.y,4,16,mint,2);
+ for(let i=ships-1;i>=0;i--){
+   const row=Math.floor((i+3)/4);
+   craft(x+offset(i),530+row*21,i?.62:1,false);
+ }
+ for(const p of sparks)rect(p.x,p.y,5,5,p.color);
+ rect(0,0,420,76,'#090e29');
+ for(const [i,n] of [ships,power,score].entries()){
+   text(t(['ships','power','points'][i]).toUpperCase(),65+i*114,24,12,'#bac3e7');
+   text(n,65+i*114,54,24,[mint,gold,white][i]);
+ }
+ rect(15,69,390,4,'#34385e',2);rect(15,69,390*Math.min(1,time/30.5),4,mint,2);
+ if(mode==='ready'){
+   text(t('move'),210,448,19);
+   text(t('best')+'  '+best,210,478,15,gold);
+ }else if(mode!=='play'){
+   rect(0,76,420,596,'#080c29cf');
+   text(t(mode),210,313,45,mint);
+   text(t('points')+'  '+score+'     '+t('best')+'  '+best,210,360,19);
+ }
+}
+let last=0;
+function frame(now){
+ if(mode==='play'){
+   update(Math.min(.04,(now-last)/1000));
+   draw();
+ }
+ last=now;requestAnimationFrame(frame);
+}
+reset();change('ready');requestAnimationFrame(frame);
+Tools.onLang(()=>change(mode));
+Tools.mcp.register({name:'get_state',title:'Read game status',readOnly:true,
+ description:'Read the current game phase, ship count, damage, score and high score.',
+ execute:()=>({mode,ships,power,score,best})});
+})();
+</script>
+</body></html>

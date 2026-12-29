@@ -7482,3 +7482,9 @@ test.describe('special-days tools', () => {
     await expect(page.locator('#list .open')).toHaveCount(r.result.total);
   });
 });
+
+test('star-rush reports the initial squadron', async ({page})=>{
+  await fakeModelContext(page);
+  await page.goto('/star-rush/');
+  expect(await call(page,'star_rush_get_state',{})).toEqual({ok:true,result:{mode:'ready',ships:3,power:1,score:0,best:0}});
+});
