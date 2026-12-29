@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Naturblick</title>
+<meta name="description" content="Pflanzen, Pilze, Bäume, Blätter und Insekten per Foto vergleichen und Hinweise zur Essbarkeit lesen.">
+<meta name="tool:tags" content="Freizeit, KI">
+<meta name="tool:connect" content="https://commons.wikimedia.org https://upload.wikimedia.org https://thumb.wikimedia.org https://my-api.plantnet.org https://de.wikipedia.org https://en.wikipedia.org">
+<meta name="tool:features" content="Kamera, KI-Agent, Download nötig">
+<meta name="tool:webmcp" content="get_matches">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann die angezeigten Vergleichsvorschläge lesen.">
+<meta name="tool:webmcp-help-en" content="An AI agent can read the displayed suggestions.">
+<meta name="tool:icon" content="leaf">
+<meta name="tool:color" content="#24634e">
+<meta name="tool:short-name" content="Naturblick">
+<meta name="tool:title-en" content="Nature Lens">
+<meta name="tool:description-en" content="Compare photos of plants, fungi, trees, leaves and insects and read edibility notes.">
+<meta name="tool:short-name-en" content="Nature Lens">
+<meta name="tool:storage" content="nature-id.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://commons.wikimedia.org https://upload.wikimedia.org https://thumb.wikimedia.org https://my-api.plantnet.org https://de.wikipedia.org https://en.wikipedia.org; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Naturblick">
+<meta name="theme-color" content="#24634e">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+:root{--accent:#24634e;--accent-text:#fff;--page-width:760px}
+@media(prefers-color-scheme: dark){:root{--accent:#96dbb8;--accent-text:#11161d}}
+main{max-width:var(--page-width);margin:auto;padding:14px;display:grid;gap:14px}
+#pick{padding:0;overflow:hidden;text-align:center}
+#scene,canvas{width:100%;display:block}
+#scene{height:clamp(160px,32vw,244px);object-fit:cover}
+canvas{max-height:36vh;object-fit:contain}
+.inner{padding:20px}
+#pick h2{justify-content:center;font: bold clamp(24px,4vw,32px) Georgia,serif;color:var(--accent);margin:0}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin:18px auto 12px}
+.actions button{flex:1 1 190px}
+#pick p{max-width:48ch;margin:10px auto}
+#pick small{display:block;line-height:1.5}
+#warning{border-left:4px solid var(--accent);line-height:1.5}
+#warning strong{display:block;margin-bottom:4px}
+article{padding:14px 0;border-top:1px solid var(--border)} article p{margin:6px 0 12px} .photos{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.photos a{width:calc(33.33% - 6px);font-size:13px}.photos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px} article h3{margin:0}
+#results h3{margin:0 0 6px}
+#lookup .row{margin-top:10px}
+.gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.gallery img,.wiki-image{width:100%;height:clamp(145px,32vw,260px);object-fit:cover;border-radius:10px;display:block;margin-bottom:5px}
+.gallery,.credits{font-size:13px;overflow-wrap:anywhere}
+.wiki-image{object-fit:contain}
+#online:not(:empty){margin:12px 0}
+.part-photo{width:100%;display:block;padding:0 0 6px;background:transparent;color:var(--accent);border:0;font:inherit;font-weight:700;font-size:15px;text-align:left;cursor:zoom-in}
+.gallery>div{min-width:0}.part-photo img{object-fit:contain;background:var(--bg)}
+dialog.detail-photo{width:min(94vw,800px);text-align:center;font-weight:700}.detail-photo img{display:block;width:100%;max-height:68vh;object-fit:contain;margin:12px auto}
+article .row{margin:10px 0}article .btn[aria-pressed=true]{background:var(--accent);color:var(--accent-text)}
+</style>
+</head>
+<body>
+<header>
+<h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Naturblick</span></h1>
+<p class="sub" data-i18n="sub">Arten per Foto vergleichen</p>
+</header>
+<main>
+<section class="card">
+<h2 data-i18n="manual">Art nachschlagen</h2>
+<form id="lookup">
+<div class="form-field"><label for="query" data-i18n="name">Deutscher oder wissenschaftlicher Name</label><input id="query" type="search" autocomplete="off" maxlength="100"></div>
+<div class="row"><button type="button" class="btn" id="beech" data-i18n="beech">Buche</button><button type="button" class="btn" id="ginger" data-i18n="ginger">Ingwer</button>
+<button type="submit" class="btn" id="wiki" disabled><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg><span data-i18n="wiki">Wikipedia durchsuchen</span></button></div>
+</form>
+<p id="count" role="status"></p><div id="online" aria-live="polite"></div><div id="manual"></div></section>
+<section class="card" id="pick">
+<img id="scene" src="forest.svg" alt="">
+<canvas hidden></canvas>
+<div class="inner">
+<h2 data-i18n="question">Was hast du entdeckt?</h2>
+<p data-i18n="tip">Fotografiere eine Pflanze, einen Pilz, ein Blatt, einen Baum oder ein Insekt möglichst nah und mittig.</p>
+<input hidden id="camera" type="file" accept="image/*,.heic,.heif" capture="environment">
+<input hidden id="gallery" type="file" accept="image/*,.heic,.heif">
+<div class="actions">
+<button class="btn primary" id="take"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#camera"/></svg><span data-i18n="take">Foto aufnehmen</span></button>
+<button class="btn" id="open"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#photo"/></svg><span data-i18n="open">Bild auswählen</span></button>
+</div>
+<small data-i18n="local">Beim lokalen Vergleich bleibt dein Foto auf diesem Gerät. Beim ersten Mal lädt die App etwa 150 MB von Hugging Face.</small>
+<p role="status" id="status"></p>
+<button hidden class="btn primary block" id="compare"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg><span data-i18n="compare">Lokal vergleichen</span></button>
+<details id="plant" hidden>
+<summary data-i18n="plant">Pflanze online mit Pl@ntNet bestimmen</summary>
+<p data-i18n="privacy">Nur für Pflanzen. Beim Senden gehen das verkleinerte Foto ohne EXIF-Daten und dein eigener API-Schlüssel an my-api.plantnet.org. Einmalig eingeben oder den Schlüssel unter Einstellungen speichern.</p>
+<a href="https://my.plantnet.org/" target="_blank" rel="noreferrer" data-i18n="getKey">API-Schlüssel anfordern</a>
+<p id="useSaved"></p><div class="form-field"><label for="key" data-i18n="once">API-Schlüssel für diesen Abruf</label><input id="key" type="password" autocomplete="off"></div>
+<button class="btn" id="send"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#send"/></svg><span data-i18n="send">Foto an Pl@ntNet senden</span></button>
+</details>
+</div></section>
+<aside id="warning" class="card"><strong data-i18n="warn">Keine Verzehrfreigabe</strong><span data-i18n="risk">Auch giftige Doppelgänger können ähnlich aussehen. Iss niemals einen Fund aufgrund eines Fotos. Lass ihn vor Ort fachkundig prüfen.</span></aside>
+<section class="card" hidden id="results"><h2 data-i18n="possible">Ähnliche Arten</h2><p data-i18n="limit">Nur ein Vergleich mit einer kleinen Auswahl. Die tatsächliche Art kann fehlen. Angaben zur Essbarkeit gelten nur für die genannte Art.</p><div id="list"></div></section>
+
+</main>
+<section class="card" data-menu data-icon="settings" aria-labelledby="setH">
+<h2 id="setH" data-i18n="settings">Einstellungen</h2>
+<div class="form-field"><label for="savedKey" data-i18n="keyLabel">Dein API-Schlüssel von Pl@ntNet</label>
+<input id="savedKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+<p data-i18n="storage">Optional für dieses Gerät. Der Schlüssel steht unverschlüsselt im Browserspeicher und in exportierten App-Sicherungen. Auf gemeinsam genutzten Geräten nur direkt beim Foto eingeben.</p>
+<div class="row">
+<button class="btn" id="saveKey"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#device-floppy"/></svg><span data-i18n="saveKey">Schlüssel speichern</span></button>
+<button class="btn danger" id="deleteKey"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="deleteKey">Schlüssel löschen</span></button>
+</div>
+<p role="status" id="keyState"></p>
+</section>
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+<summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+<div data-lang="de"><p>Beim Tippen auf „Wikipedia durchsuchen“ oder Drücken der Eingabetaste erhält Wikipedia den Suchbegriff und deine IP-Adresse. Lokale Treffer erscheinen schon beim Tippen. Artikel sind keine Verzehrberatung. Bei der Bildsuche über Wikimedia Commons erhält Wikimedia den wissenschaftlichen Namen und deine IP-Adresse. Tippe auf ein Bild für Original, Urheber und Lizenz. Wähle ein scharfes Bild bei Tageslicht. Der Vergleich nutzt den mittleren Bildausschnitt. CLIP vergleicht das Foto lokal mit englischen Begriffen. Die Reihenfolge zeigt Ähnlichkeit, keine Sicherheit. Auch alle Vorschläge zusammen können falsch sein.</p><p>Beim ersten Vergleich lädt dein Browser das Modell von Hugging Face und speichert es nach Möglichkeit für die Offline-Nutzung. Bei Problemen WLAN und freien Speicher prüfen. Für Pilze eine Pilzberatungsstelle aufsuchen.</p></div>
+<div data-lang="en" lang="en" hidden><p>Submitting the search sends the term and your IP address to Wikipedia. Local matches appear as you type. Never use an article to decide what to eat. Wikimedia Commons receives the scientific name and your IP address when you request pictures. Tap an image for credits and license. Choose a sharp photo taken in daylight. CLIP compares the central crop locally with English terms. Ranking indicates similarity only. All suggestions may be wrong.</p><p>On first comparison your browser downloads the model from Hugging Face and caches it for offline use if possible. Check Wi-Fi and available storage if it fails. Consult a mushroom expert for fungi.</p></div>
+<!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann die angezeigten Vergleichsvorschläge lesen. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can read the displayed suggestions. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version c53cf0529d29</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script src="../assets/shared/heic.js"></script><script src="app.js"></script></body></html>

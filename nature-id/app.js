@@ -1,0 +1,477 @@
+'use strict';
+const species = [
+ ['Löwenzahn','common dandelion','Taraxacum officinale',1],
+ ['Gänseblümchen','common daisy','Bellis perennis',1],
+ ['Große Brennnessel','stinging nettle','Urtica dioica',3],
+ ['Bärlauch','wild garlic','Allium ursinum',4],
+ ['Maiglöckchen','lily of the valley','Convallaria majalis',2],
+ ['Herbstzeitlose','autumn crocus','Colchicum autumnale',2],
+ ['Roter Fingerhut','purple foxglove','Digitalis purpurea',2],
+ ['Sonnenblume','sunflower','Helianthus annuus',5],
+ ['Wald-Erdbeere','wild strawberry','Fragaria vesca',6],
+ ['Heidelbeere','bilberry','Vaccinium myrtillus',6],
+ ['Tollkirsche','deadly nightshade','Atropa belladonna',2],
+ ['Stieleiche','English oak','Quercus robur',0],
+ ['Bergahorn','sycamore maple','Acer pseudoplatanus',0],
+ ['Hängebirke','silver birch','Betula pendula',0],
+ ['Rotbuche','European beech','Fagus sylvatica',0],
+ ['Gewöhnliche Rosskastanie','horse chestnut','Aesculus hippocastanum',2],
+ ['Europäische Eibe','European yew','Taxus baccata',2],
+ ['Gemeine Fichte','Norway spruce','Picea abies',0],
+ ['Fliegenpilz','fly agaric mushroom','Amanita muscaria',2],
+ ['Grüner Knollenblätterpilz','death cap mushroom','Amanita phalloides',2],
+ ['Steinpilz','porcini mushroom','Boletus edulis',7],
+ ['Echter Pfifferling','chanterelle mushroom','Cantharellus cibarius',7],
+ ['Siebenpunkt-Marienkäfer','seven spot ladybug','Coccinella septempunctata',0],
+ ['Westliche Honigbiene','honey bee','Apis mellifera',0],
+ ['Dunkle Erdhummel','buff tailed bumblebee','Bombus terrestris',0],
+ ['Tagpfauenauge','European peacock butterfly','Aglais io',0],
+ ['Admiral','red admiral butterfly','Vanessa atalanta',0],
+ ['Hirschkäfer','stag beetle','Lucanus cervus',0],
+ ['Ingwer','ginger','Zingiber officinale',8]
+];
+const notes=[
+ ['Essbarkeit unbekannt.','Edibility unknown.'],
+ ['Blätter und Blüten gelten als essbar.','Leaves and flowers are considered edible.'],
+ ['Giftig, teils lebensgefährlich.','Poisonous, potentially fatal.'],
+ ['Junge Blätter sind gegart essbar.','Young leaves are edible when cooked.'],
+ ['Blätter gelten als essbar. Tödliche Verwechslungen mit Maiglöckchen oder Herbstzeitlose möglich.','Leaves are considered edible. Potentially fatal confusion with lily of the valley or autumn crocus.'],
+ ['Kerne gelten als essbar.','Seeds are considered edible.'],
+ ['Reife Früchte gelten als essbar.','Ripe fruit is considered edible.'],
+ ['Gegart als Speisepilz bekannt. Fund zur Pilzberatung bringen.','Known as an edible mushroom when cooked. Take your specimen to a mushroom expert.'],
+ ['Das Rhizom des Kultur-Ingwers wird als Gewürz verwendet.','The rhizome of cultivated ginger is used as a spice.']
+];
+const $=Tools.$;
+const en=()=>document.documentElement.lang==='en';
+const tr=(de,english)=>en()?english:de;
+Tools.i18n({de:{},en:{beech:'Beech',ginger:'Ginger',wiki:'Search Wikipedia',settings:'Settings',keyLabel:'Your Pl@ntNet API key',storage:'Optional for this device. The key is stored in plain text in browser storage and exported backups. On shared devices enter it only when sending a photo.',once:'API key for this request',saveKey:'Save key',deleteKey:'Delete key',title:'Nature Lens',sub:'Compare species by photo',question:'What did you find?',tip:'Take a close-up of a plant, mushroom, leaf, tree or insect. Keep it in the centre.',take:'Take photo',open:'Choose image',local:'Local comparison keeps your photo on this device. First comparison downloads about 150 MB from Hugging Face.',compare:'Compare locally',plant:'Identify a plant online with Pl@ntNet',privacy:'Plants only. Sending shares the resized photo without EXIF and your own API key with my-api.plantnet.org. Enter it once or save it in Settings.',getKey:'Request an API key',send:'Send photo to Pl@ntNet',warn:'No clearance for consumption',risk:'Poisonous lookalikes can be very similar. Never eat a specimen based on a photo. Have it checked in person by an expert.',manual:'Look up a species',name:'English or scientific name',possible:'Similar species',limit:'Only a small selection is compared. The actual species may be missing. Edibility notes apply only to the named species.'}});
+const commons='https://commons.wikimedia.org';
+const profiles={
+  'Fagus sylvatica':{
+    photos:[
+      [131610336,'T. Kebert','Ganzer Baum','Whole tree','CC BY-SA 4.0'],
+      [168928970,'Abraham','Blatt','Leaf','CC0'],
+      [114574459,'Krzysztof Golik','Rinde','Bark','CC BY-SA 4.0'],
+      [26847986,'AnRo0002','Frucht im Fruchtbecher','Fruit in its husk','CC0'],
+      [146818241,'Jiròni B.','Knospe','Bud','CC0'],
+      [15128836,'Der Michels','Blüten','Flowers','CC0'],
+      [2802555,'Dick Mudde · Public domain','Sommerwald','Summer forest'],
+      [169202262,'Iaia quark','Herbstlaub','Autumn foliage','CC0']
+    ],
+    facts:[
+      ['Die Rotbuche gehört zur Gattung der Buchen. Sie prägt viele Laubwälder Mitteleuropas und kann über 30 Meter hoch werden.','European beech belongs to the beech genus. It dominates many Central European deciduous forests and can grow over 30 metres tall.'],
+      ['Typisch sind glatte graue Rinde, lange spitze Knospen und ovale Blätter mit leicht welligem Rand. Die dreikantigen Früchte heißen Bucheckern.','Look for smooth grey bark, long pointed buds and oval leaves with slightly wavy edges. The triangular fruits are called beechnuts.'],
+      ['Die Hainbuche hat dagegen deutlich doppelt gesägte Blattränder und gehört zu den Birkengewächsen.','Hornbeam has distinctly double-serrated leaf margins and belongs to the birch family.']
+    ]
+  },
+  'Zingiber officinale':{
+    photos:[
+      [204111595,'Steffen Bauer SaatPilot','Ganze Pflanze','Whole plant','CC BY 4.0'],
+      [4956398,'Bff','Junges Blatt','Young leaf','CC BY-SA 3.0'],
+      [74860811,'SKsiddhartthan','Blüte','Flower','CC BY-SA 4.0'],
+      [154649012,'Burdigo','Rhizom','Rhizome','CC0']
+    ],
+    facts:[
+      ['Ingwer ist eine mehrjährige krautige Pflanze aus der Familie der Ingwergewächse. Er wächst in warmen, feuchten Regionen und wird in vielen tropischen Ländern angebaut.','Ginger is a perennial herb in the ginger family. It grows in warm, humid regions and is cultivated in many tropical countries.'],
+      ['Die langen, schmalen Blätter sitzen an einem Scheinstängel aus dicht anliegenden Blattscheiden.','Long narrow leaves grow on a false stem made of tightly overlapping leaf sheaths.'],
+      ['Die sogenannte Ingwerwurzel ist botanisch ein Rhizom, also ein unterirdischer Spross. Aus seinen Knospen wachsen neue Triebe.','The part called ginger root is actually a rhizome, an underground stem. Its buds form new shoots.']
+    ]
+  }
+};
+function profile(article,name){
+  const data=profiles[name];
+  if(!data)return;
+  const gallery=document.createElement('div');
+  gallery.className='gallery';
+  for(const [id,author,de,english,license] of data.photos){
+    galleryItem(gallery,id+'.jpg',tr(de,english),id,author,license);
+  }
+  article.append(gallery);
+  for(const fact of data.facts){
+    const p=document.createElement('p');
+    p.textContent=tr(...fact);
+    article.append(p);
+  }
+}
+function link(url,label){
+  const a=document.createElement('a');
+  a.href=url;
+  a.rel='noreferrer';
+  a.target='_blank';
+  a.textContent=label;
+  return a;
+}
+  async function get(url){
+    const response=await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(20000)});
+    if(!response.ok)throw Error();
+    return response;
+  }
+function showPhoto(src,label){
+  const dialog=document.createElement('dialog');
+  dialog.className='dialog detail-photo';
+  const img=new Image();
+  img.src=src;
+  img.alt=label;
+  const close=document.createElement('button');
+  close.className='btn block';
+  close.textContent=tr('Schließen','Close');
+  close.onclick=()=>dialog.close();
+  dialog.append(label,img,close);
+  document.body.append(dialog);
+  dialog.onclose=()=>dialog.remove();
+  dialog.showModal();
+}
+function galleryItem(gallery,src,label,id,credit,license){
+  const item=document.createElement('div');
+  const button=document.createElement('button');
+  button.className='part-photo';
+  const img=new Image();
+  img.src=src;
+  img.alt='';
+  button.append(img,label);
+  button.onclick=()=>showPhoto(src,label);
+  item.append(button,link(commons+'/?curid='+Number(id),credit));
+  if(license){
+    const path={'CC0':'publicdomain/zero/1.0','CC BY-SA 4.0':'licenses/by-sa/4.0','CC BY-SA 3.0':'licenses/by-sa/3.0','CC BY 4.0':'licenses/by/4.0'}[license];
+    item.append(' · ',link('https://creativecommons.org/'+path+'/',license));
+  }
+  gallery.append(item);
+}
+const partNames=[
+  [/^(standalone|habit|habitus|whole plants?|plants?)$/i,'Ganze Pflanze','Whole plant'],
+  [/^(leaves|leaf|foliage)$/i,'Blatt','Leaf'],
+  [/^bark$/i,'Rinde','Bark'],
+  [/^(flowers?|inflorescences?)$/i,'Blüte','Flower'],
+  [/^fruits?$/i,'Frucht','Fruit'],
+  [/^buds?$/i,'Knospe','Bud'],
+  [/^seeds?$/i,'Samen','Seeds'],
+  [/^roots?$/i,'Wurzel','Root'],
+  [/^rhizomes?$/i,'Rhizom','Rhizome'],
+  [/^seedlings?$/i,'Keimling','Seedling'],
+  [/^stems?$/i,'Stängel','Stem']
+];
+function partSearch(article,name){
+  if(profiles[name])return;
+  const button=document.createElement('button');
+  button.className='btn';
+  button.textContent=tr('Pflanzenteile auf Commons suchen','Find plant parts on Commons');
+  const box=document.createElement('div');
+  box.setAttribute('role','status');
+  article.append(button,box);
+  button.onclick=async()=>{
+    button.disabled=true;
+    box.textContent=tr('Suche Detailbilder …','Looking for details …');
+    const params=new URLSearchParams({action:'query',format:'json',origin:'*',list:'categorymembers',cmtitle:'Category:'+name,cmtype:'subcat',cmlimit:200});
+    try{
+      const data=await (await get(commons+'/w/api.php?'+params)).json();
+      const names=data.query.categorymembers.map(item=>item.title.slice(9));
+      const controls=document.createElement('div');
+      controls.className='row';
+      const results=document.createElement('div');
+      for(const [pattern,de,english] of partNames){
+        const category=names.find(title=>title.startsWith(name+' (')&&title.endsWith(')')&&pattern.test(title.slice(name.length+2,-1)));
+        if(!category)continue;
+        const part=document.createElement('button');
+        part.className='btn';
+        part.textContent=tr(de,english);
+        part.onclick=()=>{
+          for(const b of controls.children)b.setAttribute('aria-pressed',String(b===part));
+          const photos=document.createElement('div');
+          photos.className='photos';
+          results.replaceChildren(photos);
+          pictures(category,photos,part,true);
+        };
+        controls.append(part);
+      }
+      if(!controls.childElementCount){
+        box.textContent=tr('Keine nach Pflanzenteil sortierten Bilder gefunden.','No images grouped by plant part found.');
+      }else{
+        box.replaceChildren(controls,results);
+        controls.firstChild.click();
+      }
+      button.hidden=true;
+    }catch{
+      box.textContent=tr('Commons nicht erreichbar.','Commons unavailable.');
+      button.disabled=false;
+    }
+  };
+}
+async function pictures(name,box,button,part=false){
+  button.disabled=true;
+  box.textContent=tr('Bilder werden geladen …','Loading images …');
+  const params=new URLSearchParams({action:'query',format:'json',origin:'*',generator:'categorymembers',gcmtitle:'Category:'+name,gcmtype:'file',gcmlimit:10,prop:'imageinfo',iiprop:'url',iiurlwidth:500});
+  try{
+    const data=await (await get(commons+'/w/api.php?'+params)).json();
+    box.replaceChildren();
+    for(const page of Object.values(data.query?.pages||{})){
+      const info=page.imageinfo?.[0];
+      if(box.childElementCount>=3)break;
+      if(!/\.(jpe?g|png|webp)$/i.test(page.title)||!/^https:\/\/(thumb|upload)\.wikimedia\.org\//.test(info?.thumburl))continue;
+      const blob=await (await get(info.thumburl)).blob();
+      if(!box.isConnected)return;
+      const img=new Image();
+      img.alt=page.title;
+      img.onload=img.onerror=()=>URL.revokeObjectURL(img.src);
+      img.src=URL.createObjectURL(blob);
+      const a=link(commons+'/?curid='+Number(page.pageid),tr('Quelle & Lizenz','Source & license'));
+      a.prepend(img);
+      box.append(a);
+    }
+    if(!box.childElementCount)throw Error();
+    if(part)button.disabled=false;
+    else button.hidden=true;
+  }catch{
+    if(!box.childElementCount)box.textContent=tr('Bilder nicht verfügbar. ','Images unavailable. ');
+    box.append(link(commons+'/wiki/Special:MediaSearch?type=image&search='+encodeURIComponent(name),tr('Auf Commons suchen','Search Commons')));
+    button.disabled=false;
+  }
+}
+function card(row,automatic=false){
+  const article=document.createElement('article');
+  const heading=document.createElement('h3');
+  heading.textContent=tr(row[0],row[1]);
+  const latin=document.createElement('i');
+  latin.textContent=row[2];
+  const note=document.createElement('p');
+  note.textContent=automatic&&row[3]!==2?tr('Essbarkeit am Foto nicht beurteilbar. Nicht essen.','Edibility cannot be assessed from a photo. Do not eat.'):tr(...notes[row[3]])+tr(' Keine Verzehrfreigabe.',' Never use this to decide what to eat.');
+  const button=document.createElement('button');
+  button.className='btn';
+  button.textContent=tr('Fotos von Wikimedia Commons','Photos from Wikimedia Commons');
+  const box=document.createElement('div');
+  box.className='photos';
+  button.onclick=()=>pictures(row[2],box,button);
+  article.append(heading,latin);
+  profile(article,row[2]);
+  article.append(note,button,box);
+  if(!species.slice(18,28).includes(row))partSearch(article,row[2]);
+  return article;
+}
+function search(){
+  const q=$('query').value.trim().toLowerCase();
+  $('online').replaceChildren();
+  $('wiki').disabled=!q;
+  const rows=species.filter(row=>row.slice(0,3).some(s=>s.toLowerCase().includes(q)));
+  $('count').textContent=q?Tools.fmt(rows.length,0)+tr(' Treffer',' matches'):Tools.fmt(species.length,0)+tr(' Arten im Katalog',' species in catalog');
+  $('manual').replaceChildren(...(q?rows.map(row=>card(row)):[]));
+  if(!q){
+    const all=document.createElement('button');
+    all.className='btn';
+    all.textContent=tr('Alle Arten anzeigen','Show all species');
+    all.onclick=()=>$('manual').replaceChildren(...species.map(row=>card(row)));
+    $('manual').append(all);
+  }
+  if(q&&!rows.length)$('manual').append(link(commons+'/wiki/Special:MediaSearch?type=image&search='+encodeURIComponent(q),tr('Auf Wikimedia Commons suchen','Search Wikimedia Commons')));
+}
+$('query').oninput=search;
+let matches=[],worker,revision=0;
+function render(){
+  search();
+  $('results').hidden=!matches.length;
+  $('list').replaceChildren(...matches.map(row=>card(row,true)));
+}
+Tools.onLang(render);
+render();
+const canvas=document.querySelector('canvas');
+// Visual cues help distinguish the common names in the English CLIP prompts.
+const descriptions={
+  'Amanita muscaria':'red fly agaric mushroom with white spots on its red cap and a white stem',
+  'Amanita phalloides':'death cap mushroom with a pale olive green cap and white gills',
+  'Boletus edulis':'porcini mushroom with a thick bulbous stalk and a brown cap',
+  'Cantharellus cibarius':'golden yellow chanterelle mushrooms with wavy funnel shaped caps'
+};
+const labels=new Map(species.map(row=>[descriptions[row[2]]||row[1],row]));
+for(const row of species.slice(11,18))labels.set(row[1]+' leaf',row);
+for(const label of ['another plant','another mushroom','another insect','a person','an indoor object','a landscape','another animal'])labels.set(label,null);
+function fail(){
+  worker?.terminate();
+  worker=null;
+  $('send').disabled=false;
+  $('compare').disabled=false;
+  $('status').textContent=tr('Vergleich fehlgeschlagen. Prüfe Verbindung und Speicher.','Comparison failed. Check connection and memory.');
+  Tools.diag.log('comparison failed');
+}
+$('compare').onclick=async()=>{
+  const current=revision;
+  $('send').disabled=$('compare').disabled=true;
+  $('status').textContent=tr('Modell wird geladen …','Loading model …');
+  try{
+    const photo=await Tools.canvasBlob(canvas,'image/jpeg',0.92);
+    if(current!==revision)return;
+    worker??=new Worker('worker.mjs',{type:'module'});
+    worker.onerror=fail;
+    worker.onmessage=({data})=>{
+      if(data.failed)return fail();
+      if(data.percent!=null){
+        $('status').textContent=tr('Modell wird geladen … ','Loading model … ')+Tools.fmt(data.percent,0)+' %';
+        return;
+      }
+      if(data.ready){
+        $('status').textContent=tr('Vergleiche …','Comparing …');
+        return;
+      }
+      $('send').disabled=$('compare').disabled=false;
+      const top=data.results[0];
+      matches=top.score>=0.25&&labels.get(top.label)?[...new Set(data.results.slice(0,3).map(item=>labels.get(item.label)).filter(Boolean))]:[];
+      $('compare').hidden=true;
+      $('status').textContent=matches.length?tr('Vorschläge unten ansehen.','See suggestions below.'):tr('Keine klare Zuordnung. Versuche ein anderes Foto.','No clear match. Try another photo.');
+      $('list').replaceChildren(...matches.map(row=>card(row,true)));
+      $('results').hidden=!matches.length;
+      if(matches.length)$('warning').scrollIntoView();
+    };
+    worker.postMessage({photo,labels:[...labels.keys()]});
+  }catch{fail();}
+};
+for(const [id,input] of [['take','camera'],['open','gallery']]){
+  $(id).onclick=()=>$(input).click();
+  $(input).onchange=async()=>{
+    const file=$(input).files[0];
+    if(!file)return;
+    $(input).value='';
+    const current=++revision;
+    $('send').disabled=false;
+    if($('compare').disabled){worker?.terminate();worker=null;}
+    matches=[];
+    $('results').hidden=$('compare').hidden=$('plant').hidden=canvas.hidden=true;
+    $('scene').hidden=$('compare').disabled=false;
+    $('status').textContent='';
+    try{
+      const image=await Heic.load(file)||await createImageBitmap(file);
+      if(current!==revision){image.close();return;}
+      const scale=Math.min(1,1200/Math.max(image.width,image.height));
+      canvas.width=Math.max(1,Math.round(image.width*scale));
+      canvas.height=Math.max(1,Math.round(image.height*scale));
+      canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+      image.close();
+      $('scene').hidden=true;
+      $('plant').hidden=canvas.hidden=$('compare').hidden=false;
+    } catch{
+      $('status').textContent=tr('Bild nicht lesbar.','Cannot read image.');
+    }
+  };
+}
+Tools.mcp.register({name:'get_matches',title:'Read suggestions',readOnly:true,description:'Read scientific names of current photo suggestions. Never use to determine safety for consumption.',execute:()=>({suggestions:matches.map(row=>row[2])})});
+$('send').onclick=async()=>{
+  const key=$('key').value.trim()||savedKey();
+  if(!key){
+    $('status').textContent=tr('Bitte API-Schlüssel eingeben.','Enter your API key.');
+    $('key').focus();
+    return;
+  }
+  const current=revision;
+  $('key').value='';
+  $('compare').disabled=$('send').disabled=true;
+  $('status').textContent=tr('Pl@ntNet sucht …','Searching Pl@ntNet …');
+  try{
+    const body=new FormData();
+    const photo=await Tools.canvasBlob(canvas,'image/jpeg',0.92);
+    if(current!==revision)return;
+    body.append('images',photo,'plant.jpg');
+    body.append('organs','auto');
+    const response=await fetch('https://my-api.plantnet.org/v2/identify/all?api-key='+encodeURIComponent(key)+'&lang='+tr('de','en'),{
+      method:'POST',credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer',body,signal:AbortSignal.timeout(45000)
+    });
+    if(!response.ok&&response.status!==404)throw Error();
+    const data=response.ok?await response.json():{};
+    if(current!==revision)return;
+    matches=(data.results||[]).slice(0,3).map(({species:plant})=>{
+      const name=plant.scientificNameWithoutAuthor;
+      const common=plant.commonNames?.[0]||name;
+      return species.find(row=>row[2]===name)||[common,common,name,0];
+    });
+    $('list').replaceChildren(...matches.map(row=>card(row,true)));
+    $('results').hidden=!matches.length;
+    $('status').textContent=matches.length?tr('Vorschläge von Pl@ntNet','Suggestions from Pl@ntNet'):tr('Keine Pflanze erkannt.','No plant recognized.');
+    if(matches.length)$('warning').scrollIntoView();
+  }catch{
+    if(current===revision)$('status').textContent=tr('Pl@ntNet nicht verfügbar. Schlüssel, Kontingent und Verbindung prüfen.','Pl@ntNet unavailable. Check key, quota and connection.');
+  }finally{
+    if(current===revision)$('compare').disabled=$('send').disabled=false;
+  }
+};
+Tools.diag.info(()=>({matches:matches.length}));
+
+const keyStorage='nature-id.plantnet.v1';
+function savedKey(){
+  const value=Tools.load(keyStorage,'');
+  return typeof value==='string'?value:'';
+}
+function keyState(){
+  const stored=!!savedKey();
+  $('keyState').textContent=stored?tr('Schlüssel gespeichert.','Key saved.'):tr('Kein Schlüssel gespeichert.','No key saved.');
+  $('deleteKey').disabled=!stored;
+  $('useSaved').textContent=stored?tr('Leer lassen, um den gespeicherten Schlüssel zu verwenden.','Leave blank to use the saved key.'):'';
+}
+function storeKey(value){
+  if(!Tools.save(keyStorage,value))return Tools.notSaved();
+  $('savedKey').value=$('key').value='';
+  keyState();
+}
+$('saveKey').onclick=()=>{
+  const value=$('savedKey').value.trim();
+  if(value)storeKey(value);
+  else $('savedKey').focus();
+};
+$('deleteKey').onclick=()=>storeKey('');
+Tools.onLang(keyState);
+keyState();
+
+for(const id of ['beech','ginger']){
+  $(id).onclick=()=>{
+    $('query').value=$(id).textContent;
+    search();
+  };
+}
+$('lookup').onsubmit=async event=>{
+  event.preventDefault();
+  const term=$('query').value.trim();
+  if(!term)return;
+  const host=tr('https://de.wikipedia.org','https://en.wikipedia.org');
+  const output=document.createElement('div');
+  $('online').replaceChildren(output);
+  output.textContent=tr('Wikipedia wird durchsucht …','Searching Wikipedia …');
+  const params=new URLSearchParams({action:'query',format:'json',origin:'*',generator:'search',gsrsearch:term,gsrnamespace:0,gsrlimit:3,prop:'extracts|pageimages',exintro:1,explaintext:1,exchars:550,exlimit:3,piprop:'thumbnail|name',pithumbsize:500,pilicense:'free'});
+  const options={credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(20000)};
+  try{
+    const response=await fetch(host+'/w/api.php?'+params,options);
+    if(!response.ok)throw Error();
+    const data=await response.json();
+    if(data.error)throw Error();
+    const pages=Object.values(data.query?.pages||{}).sort((a,b)=>a.index-b.index);
+    output.textContent=pages.length?tr('Wikipedia · Keine Verzehrfreigabe','Wikipedia · Not a safety assessment'):tr('Keine Wikipedia-Treffer.','No Wikipedia results.');
+    for(const page of pages){
+      if(!output.isConnected)return;
+      const article=document.createElement('article');
+      const heading=document.createElement('h3');
+      const url=host+'/?curid='+Number(page.pageid);
+      heading.append(link(url,page.title));
+      const intro=document.createElement('p');
+      intro.textContent=page.extract||'';
+      const credits=document.createElement('div');
+      credits.className='credits';
+      credits.append(link(url+'&action=history',tr('Wikipedia-Autoren','Wikipedia contributors')),' · ',link('https://creativecommons.org/licenses/by-sa/4.0/','CC BY-SA 4.0'));
+      article.append(heading,intro,credits);
+      const scientific=page.extract?.match(/\(([A-Z][a-z]+ [a-z-]+)(?=[,) ])/u)?.[1];
+      if(scientific){
+        profile(article,scientific);
+        partSearch(article,scientific);
+      }
+      output.append(article);
+      if(!page.pageimage||!/^https:\/\/(thumb|upload)\.wikimedia\.org\//.test(page.thumbnail?.source))continue;
+      try{
+        const photo=await fetch(page.thumbnail.source,options);
+        if(!photo.ok||!output.isConnected)continue;
+        const img=new Image();
+        img.className='wiki-image';
+        img.alt=page.title;
+        img.onload=img.onerror=()=>URL.revokeObjectURL(img.src);
+        img.src=URL.createObjectURL(await photo.blob());
+        const source=link(host+'/wiki/File:'+encodeURIComponent(page.pageimage),tr('Bildquelle & Lizenz','Image source & license'));
+        source.prepend(img);
+        heading.after(source);
+      }catch{ /* Article text is still available. */ }
+    }
+  }catch{
+    output.textContent=tr('Wikipedia nicht erreichbar. ','Wikipedia unavailable. ');
+    output.append(link(host+'/wiki/Special:Search?search='+encodeURIComponent(term),tr('Suche im Browser öffnen','Open search in browser')));
+  }
+};

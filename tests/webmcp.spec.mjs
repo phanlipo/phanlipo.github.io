@@ -7488,3 +7488,9 @@ test('star-rush reports the initial squadron', async ({page})=>{
   await page.goto('/star-rush/');
   expect(await call(page,'star_rush_get_state',{})).toEqual({ok:true,result:{mode:'ready',ships:3,power:1,score:0,best:0}});
 });
+
+test('nature-id: get_matches has no suggestions before comparison',async ({page})=>{
+  await fakeModelContext(page);
+  await page.goto('/nature-id/');
+  expect(await call(page,'nature_id_get_matches',{})).toEqual({ok:true,result:{suggestions:[]}});
+});
