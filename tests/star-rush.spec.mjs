@@ -36,18 +36,34 @@ test('collecting side chains keeps the squadron flying past the first boss', asy
     await page.mouse.up();
   }
   for(let i=0;i<5;i++){
-    const side=i%2?1:-1;
-    const duration=480000/(98+2*i);
-    await swipe(side);
-    await page.clock.runFor(Math.round(duration*.6));
+    const duration=320000/(98+2*i);
+    await page.clock.runFor(Math.round(duration*.32));
+    await swipe(-1);
+    await page.clock.runFor(Math.round(duration*.54));
     if(i===0)await expect(arena).toHaveAccessibleName(/Schiffe 6/);
-    await swipe(-side);
-    await page.clock.runFor(Math.round(duration*.22));
-    await swipe(-side);
-    await page.clock.runFor(Math.round(duration*.18));
-    await swipe(side);
+    if(i===1)await expect(arena).toHaveAccessibleName(/Laser/);
+    await swipe(1);
+    await page.clock.runFor(Math.round(duration*.14));
   }
   await page.clock.runFor(250);
   await expect(arena).toHaveAccessibleName(/Welle 6/);
   await expect(page.locator('#action')).toHaveAccessibleName('Pause');
+});
+
+test('a short swipe snaps to the side and collects rockets without firing',async ({page})=>{
+  await page.clock.install();
+  await page.goto('/star-rush/');
+  await page.clock.pauseAt(new Date(Date.now()+3000));
+  await page.click('#action');
+  const arena=page.locator('canvas');
+  const box=await arena.boundingBox();
+  await page.mouse.move(box.x+box.width*.5,box.y+box.height*.7);
+  await page.mouse.down();
+  await page.mouse.move(box.x+box.width*.67,box.y+box.height*.7);
+  await page.mouse.up();
+  await page.clock.runFor(2100);
+  await expect(arena).toHaveAccessibleName(/Raketen · Sammeln .*Schaden 2 · Punkte 0/);
+  await page.keyboard.press('ArrowLeft');
+  await page.clock.runFor(450);
+  await expect(arena).toHaveAccessibleName(/Raketen · Welle .*Punkte [1-9]/);
 });
