@@ -135,3 +135,18 @@ test('automatic Wikipedia lookup is opt-in, persisted and debounced',async ({pag
   await expect(page.locator('#online')).toContainText('Keine Wikipedia-Treffer');
   expect(await page.evaluate(()=>window.terms)).toEqual(['Buche']);
 });
+
+test('catalog and photo search preserve state when switching views',async ({page})=>{
+  await page.setViewportSize({width:375,height:800});
+  await page.goto('/nature-id/');
+  await page.fill('#query','Buche');
+  await page.click('#photoTab');
+  await expect(page.locator('#catalog')).toBeHidden();
+  await page.setInputFiles('#gallery','nature-id/icon-192.png');
+  await expect(page.locator('canvas')).toBeVisible();
+  await page.click('#catalogTab');
+  await expect(page.locator('#query')).toHaveValue('Buche');
+  await expect(page.locator('#photoView')).toBeHidden();
+  await page.click('#photoTab');
+  await expect(page.locator('canvas')).toBeVisible();
+});

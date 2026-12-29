@@ -61,6 +61,12 @@ article .row{margin:10px 0}article .btn[aria-pressed=true]{background:var(--acce
 .key-row{display:flex;align-items:center;gap:8px}.key-row input{min-width:0;flex:1;font-family:monospace}
 #methods{display:flex;gap:8px;flex-wrap:wrap}#methods button{flex:1 1 210px;margin:0}
 #uploadHint{margin-top:8px}.photos .save-image{width:100%;padding-inline:4px}
+#views{position:sticky;top:var(--msg-h,0px);z-index:10;box-shadow:0 0 0 5px var(--bg)}
+#photoView{display:grid;min-width:0;gap:14px}
+#warning,main :focus{scroll-margin-top:65px}
+.species-entry{border-top:1px solid var(--border)}
+.species-entry summary{padding:13px 0;cursor:pointer;font-weight:600;min-height:44px}
+.species-entry article{border:0;padding-top:0}
 </style>
 </head>
 <body>
@@ -69,7 +75,11 @@ article .row{margin:10px 0}article .btn[aria-pressed=true]{background:var(--acce
 <p class="sub" data-i18n="sub">Arten per Foto vergleichen</p>
 </header>
 <main>
-<section class="card">
+<div id="views" class="seg">
+<button id="catalogTab" aria-pressed="true" aria-controls="catalog"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#book"/></svg><span data-i18n="catalogTab">Katalog</span></button>
+<button id="photoTab" aria-pressed="false" aria-controls="photoView"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#camera"/></svg><span data-i18n="photoTab">Fotosuche</span></button>
+</div>
+<section id="catalog" class="card">
 <h2 data-i18n="manual">Art nachschlagen</h2>
 <form id="lookup">
 <div class="form-field"><label for="query" data-i18n="name">Deutscher oder wissenschaftlicher Name</label><div class="search-field"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg><input id="query" type="search" autocomplete="off" maxlength="100"></div></div>
@@ -77,6 +87,7 @@ article .row{margin:10px 0}article .btn[aria-pressed=true]{background:var(--acce
 <button type="submit" class="btn" id="wiki" disabled><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg><span data-i18n="wiki">Wikipedia durchsuchen</span></button></div>
 </form>
 <p id="count" role="status"></p><div id="online" aria-live="polite"></div><div id="manual"></div></section>
+<div id="photoView" hidden>
 <section class="card" id="pick">
 <img id="scene" src="forest.svg" alt="">
 <canvas hidden></canvas>
@@ -104,6 +115,7 @@ article .row{margin:10px 0}article .btn[aria-pressed=true]{background:var(--acce
 <aside id="warning" class="card"><strong data-i18n="warn">Keine Verzehrfreigabe</strong><span data-i18n="risk">Auch giftige Doppelgänger können ähnlich aussehen. Iss niemals einen Fund aufgrund eines Fotos. Lass ihn vor Ort fachkundig prüfen.</span></aside>
 <section class="card" hidden id="results"><h2 data-i18n="possible">Ähnliche Arten</h2><p data-i18n="limit">Nur ein Vergleich mit einer kleinen Auswahl. Die tatsächliche Art kann fehlen. Angaben zur Essbarkeit gelten nur für die genannte Art.</p><div id="list"></div></section>
 
+</div>
 </main>
 <section class="card" data-menu data-icon="settings" aria-labelledby="setH">
 <h2 id="setH" data-i18n="settings">Einstellungen</h2>
@@ -153,7 +165,7 @@ article .row{margin:10px 0}article .btn[aria-pressed=true]{background:var(--acce
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 32df4a67ac33</p>
+  <p class="footer-version">Version 51477d454fce</p>
   <!-- footer:end -->
 </footer>
 

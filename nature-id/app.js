@@ -44,7 +44,7 @@ const notes=[
 const $=Tools.$;
 const en=()=>document.documentElement.lang==='en';
 const tr=(de,english)=>en()?english:de;
-Tools.i18n({de:{},en:{autoWiki:'Load Wikipedia images automatically',autoInfo:'After a short pause, searches of three or more characters are sent to Wikipedia. For photo results, Wikipedia receives suggested species names. Wikimedia sees your IP address when loading images. Your photo is never sent to Wikipedia.',beech:'Beech',ginger:'Ginger',wiki:'Search Wikipedia',settings:'Settings',keyLabel:'Your Pl@ntNet API key',storage:'Optional for this device. The key is stored in plain text in browser storage and exported backups. On shared devices enter it only when sending a photo.',once:'API key for this request',saveKey:'Save key',deleteKey:'Delete key',title:'Nature Lens',sub:'Compare species by photo',question:'What did you find?',tip:'Take a close-up of a plant, mushroom, leaf, tree or insect. Keep it in the centre.',take:'Take photo',open:'Choose image',local:'Local comparison keeps your photo on this device. First comparison downloads about 150 MB from Hugging Face.',compare:'Compare locally',plant:'Identify a plant online with Pl@ntNet',privacy:'Plants only. Sending shares the resized photo without EXIF and your own API key with my-api.plantnet.org. Enter it once or save it in Settings.',getKey:'Request an API key',send:'Identify with Pl@ntNet',uploadHint:'Tapping Pl@ntNet sends your resized photo without EXIF data. Plants only.',warn:'No clearance for consumption',risk:'Poisonous lookalikes can be very similar. Never eat a specimen based on a photo. Have it checked in person by an expert.',manual:'Look up a species',name:'English or scientific name',possible:'Similar species',limit:'Only a small selection is compared. The actual species may be missing. Edibility notes apply only to the named species.'}});
+Tools.i18n({de:{},en:{catalogTab:'Catalog',photoTab:'Photo search',autoWiki:'Load Wikipedia images automatically',autoInfo:'After a short pause, searches of three or more characters are sent to Wikipedia. For photo results, Wikipedia receives suggested species names. Wikimedia sees your IP address when loading images. Your photo is never sent to Wikipedia.',beech:'Beech',ginger:'Ginger',wiki:'Search Wikipedia',settings:'Settings',keyLabel:'Your Pl@ntNet API key',storage:'Optional for this device. The key is stored in plain text in browser storage and exported backups. On shared devices enter it only when sending a photo.',once:'API key for this request',saveKey:'Save key',deleteKey:'Delete key',title:'Nature Lens',sub:'Compare species by photo',question:'What did you find?',tip:'Take a close-up of a plant, mushroom, leaf, tree or insect. Keep it in the centre.',take:'Take photo',open:'Choose image',local:'Local comparison keeps your photo on this device. First comparison downloads about 150 MB from Hugging Face.',compare:'Compare locally',plant:'Identify a plant online with Pl@ntNet',privacy:'Plants only. Sending shares the resized photo without EXIF and your own API key with my-api.plantnet.org. Enter it once or save it in Settings.',getKey:'Request an API key',send:'Identify with Pl@ntNet',uploadHint:'Tapping Pl@ntNet sends your resized photo without EXIF data. Plants only.',warn:'No clearance for consumption',risk:'Poisonous lookalikes can be very similar. Never eat a specimen based on a photo. Have it checked in person by an expert.',manual:'Look up a species',name:'English or scientific name',possible:'Similar species',limit:'Only a small selection is compared. The actual species may be missing. Edibility notes apply only to the named species.'}});
 const commons='https://commons.wikimedia.org';
 const profiles={
   'Fagus sylvatica':{
@@ -312,6 +312,30 @@ function card(row,automatic=false){
   if(!species.slice(18,28).includes(row))partSearch(article,row[2]);
   return article;
 }
+function switchView(photo){
+  $('catalog').hidden=photo;
+  $('photoView').hidden=!photo;
+  $('photoTab').setAttribute('aria-pressed',String(photo));
+  $('catalogTab').setAttribute('aria-pressed',String(!photo));
+  window.scrollTo(0,0);
+}
+$('catalogTab').onclick=()=>switchView(false);
+$('photoTab').onclick=()=>switchView(true);
+
+function entry(title,content,expanded=false){
+  const details=document.createElement('details');
+  details.className='species-entry';
+  details.open=expanded;
+  const summary=document.createElement('summary');
+  summary.textContent=title;
+  details.append(summary,content);
+  return details;
+}
+function catalogEntry(row,expanded=false){
+  const article=card(row);
+  article.querySelector('h3').remove();
+  return entry(tr(row[0],row[1]),article,expanded);
+}
 function search(){
   const q=$('query').value.trim();
   clearTimeout(wikiTimer);
@@ -322,12 +346,12 @@ function search(){
   const match=Tools.search.query(q);
   const rows=species.filter(row=>match(row.slice(0,3).join(' ')));
   $('count').textContent=q?Tools.fmt(rows.length,0)+tr(' Treffer',' matches'):Tools.fmt(species.length,0)+tr(' Arten im Katalog',' species in catalog');
-  $('manual').replaceChildren(...(q?rows.map(row=>card(row)):[]));
+  $('manual').replaceChildren(...(q?rows.map((row,i)=>catalogEntry(row,i===0)):[]));
   if(!q){
     const all=document.createElement('button');
     all.className='btn';
     all.textContent=tr('Alle Arten anzeigen','Show all species');
-    all.onclick=()=>$('manual').replaceChildren(...species.map(row=>card(row)));
+    all.onclick=()=>$('manual').replaceChildren(...species.map(row=>catalogEntry(row)));
     $('manual').append(all);
   }
   if(q&&!rows.length)$('manual').append(link(commons+'/wiki/Special:MediaSearch?type=image&search='+encodeURIComponent(q),tr('Auf Wikimedia Commons suchen','Search Wikimedia Commons')));
@@ -387,7 +411,7 @@ $('compare').onclick=async()=>{
       $('status').textContent=matches.length?tr('Vorschläge unten ansehen.','See suggestions below.'):tr('Keine klare Zuordnung. Versuche ein anderes Foto.','No clear match. Try another photo.');
       $('list').replaceChildren(...matches.map(row=>card(row,true)));
       $('results').hidden=!matches.length;
-      if(matches.length)$('warning').scrollIntoView();
+      if(matches.length&&!$('photoView').hidden)$('warning').scrollIntoView();
     };
     worker.postMessage({photo,labels:[...labels.keys()]});
   }catch{fail();}
@@ -397,6 +421,7 @@ for(const [id,input] of [['take','camera'],['open','gallery']]){
   $(input).onchange=async()=>{
     const file=$(input).files[0];
     if(!file)return;
+    if($('photoView').hidden)switchView(true);
     $(input).value='';
     const current=++revision;
     $('send').disabled=false;
@@ -472,7 +497,7 @@ $('send').onclick=async()=>{
     $('results').hidden=!matches.length;
     Tools.diag.log('Pl@ntNet results',{count:matches.length});
     $('status').textContent=matches.length?tr('Vorschläge von Pl@ntNet','Suggestions from Pl@ntNet'):tr('Keine Pflanze erkannt.','No plant recognized.');
-    if(matches.length)$('warning').scrollIntoView();
+    if(matches.length&&!$('photoView').hidden)$('warning').scrollIntoView();
   }catch{
     if(current===revision)$('status').textContent=tr('Pl@ntNet nicht verfügbar. Schlüssel, Kontingent und Verbindung prüfen.','Pl@ntNet unavailable. Check key, quota and connection.');
   }finally{
@@ -567,24 +592,22 @@ async function lookupWiki(){
     for(const page of pages){
       if(!output.isConnected)return;
       const article=document.createElement('article');
-      const heading=document.createElement('h3');
       const url=host+'/?curid='+Number(page.pageid);
-      heading.append(link(url,page.title));
       const intro=document.createElement('p');
       intro.textContent=page.extract||'';
       const credits=document.createElement('div');
       credits.className='credits';
-      credits.append(link(url+'&action=history',tr('Wikipedia-Autoren','Wikipedia contributors')),' · ',link('https://creativecommons.org/licenses/by-sa/4.0/','CC BY-SA 4.0'));
-      article.append(heading,intro,credits);
+      credits.append(link(url,tr('Artikel öffnen','Open article')),' · ',link(url+'&action=history',tr('Wikipedia-Autoren','Wikipedia contributors')),' · ',link('https://creativecommons.org/licenses/by-sa/4.0/','CC BY-SA 4.0'));
+      article.append(intro,credits);
       const scientific=page.extract?.match(/\(([A-Z][a-z]+ [a-z-]+)(?=[,) ])/u)?.[1];
       if(scientific){
-        profile(article,scientific);
+        if(!$('manual').textContent.includes(scientific))profile(article,scientific);
         partSearch(article,scientific);
       }
-      output.append(article);
+      output.append(entry(page.title,article,page===pages[0]));
       try{
         const image=await wikiImage(page,host,options);
-        if(image&&output.isConnected)heading.after(image);
+        if(image&&output.isConnected)intro.before(image);
       }catch{ /* Article text is still available. */ }
     }
   }catch{
