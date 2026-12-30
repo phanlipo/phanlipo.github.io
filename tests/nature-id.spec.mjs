@@ -356,3 +356,52 @@ test.describe('iNaturalist Small on Hugging Face',()=>{
     await context.setOffline(false);
   });
 });
+
+test.describe('BirdNET',()=>{
+  test.use({allowedProblems:/^external request: https:\/\/huggingface\.co\/tphakala\/BirdNET-v2\.4\/resolve\/[a-f0-9]{40}\/(labels\.txt|BirdNET_v2\.4_fp32_foldconv\.onnx)$/});
+  test('voice search confirms download, saves a bird and works offline',async({page,context})=>{
+    test.setTimeout(120000);
+    const requests=[];
+    await context.route('https://huggingface.co/tphakala/BirdNET-v2.4/**',route=>{
+      requests.push(route.request().method());
+      const headers={'access-control-allow-origin':'*'};
+      if(route.request().url().endsWith('labels.txt')){
+        const names=Array(6522).fill('Noise_Noise');
+        names[4771]='Poecile atricapillus_Black-capped Chickadee';
+        return route.fulfill({headers,body:names.join('\n')});
+      }
+      return route.fulfill({headers,path:'tests/fixtures/tiny-bird.onnx'});
+    });
+    // One second of silent mono PCM at 48 kHz. The fixture emits a fixed logit.
+    const buffer=Buffer.alloc(96044);
+    buffer.write('RIFF');buffer.writeUInt32LE(96036,4);buffer.write('WAVEfmt ',8);
+    buffer.writeUInt32LE(16,16);buffer.writeUInt16LE(1,20);buffer.writeUInt16LE(1,22);
+    buffer.writeUInt32LE(48000,24);buffer.writeUInt32LE(96000,28);buffer.writeUInt16LE(2,32);
+    buffer.writeUInt16LE(16,34);buffer.write('data',36);buffer.writeUInt32LE(96000,40);
+    await page.goto('/nature-id/');
+    await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true));
+    for(const offline of [false,true]){
+      if(offline){await context.setOffline(true);await page.reload();}
+      await page.click('#voiceTab');
+      await page.setInputFiles('#birdFile',{name:'sample.wav',mimeType:'audio/wav',buffer});
+      if(!offline){
+        await page.click('#birdRun');
+        await expect(page.locator('#birdRun')).toBeEnabled({timeout:15000});
+        expect(requests).toEqual([]);
+        await onDialog(page,d=>d.accept(),{once:true});
+      }
+      await page.click('#birdRun');
+      await expect(page.locator('#birdList summary')).toHaveText('Schwarzkopfmeise',{timeout:35000});
+      expect(requests).toEqual(['GET','GET']);
+      await page.click('#birdList summary');
+      await expect(page.locator('#birdList a[href*="gbif.org"]')).toHaveAttribute('href',/Poecile%20atricapillus/);
+      if(!offline)await page.click('#birdList .catalog-action');
+      await page.click('#birdClear');
+      await expect(page.locator('#birdAudio')).toBeHidden();
+    }
+    await context.setOffline(false);
+    await page.click('#catalogTab');
+    await page.click('#personalTitle');
+    await expect(page.locator('#savedEntries')).toContainText('Schwarzkopfmeise');
+  });
+});
