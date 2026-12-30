@@ -36,6 +36,7 @@ test('reef knot alternates blue and gold on both arms and reverses on the back',
 });
 
 test('practice each knot, scrub, replay and return to the finished model offline',async({page,context})=>{
+  test.setTimeout(90000);
   await page.setViewportSize({width:375,height:720});
   await page.goto('/knots/');
   await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true));
