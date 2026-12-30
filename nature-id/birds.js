@@ -107,22 +107,37 @@ window.Birds={
         status.textContent=Tools.mediaError(error,'mic').message;
       }
     };
+    const modelChoice=$('soundModel');
+    modelChoice.onchange=()=>{
+      const perch=modelChoice.value==='perch';
+      $('birdCredit').hidden=perch;
+      $('perchInfo').hidden=$('perchCredit').hidden=!perch;
+      if(!mic.disabled){
+        version++;
+        list.replaceChildren();
+        finish('');
+      }
+    };
+    modelChoice.onchange();
     run.onclick=async()=>{
+      const perch=modelChoice.value==='perch';
+      const rate=perch?32000:48000;
+      const engine=perch?'Perch 2.0':'BirdNET';
       const session=version;
       list.replaceChildren();
       player.pause();
       run.disabled=true;
       status.textContent=tr('Audio wird gelesen …','Reading audio …');
-      const fail=()=>finish(tr('BirdNET nicht verfügbar. Verbindung und Speicher prüfen.','BirdNET unavailable. Check connection and storage.'));
+      const fail=()=>finish(engine+tr(' nicht verfügbar. Verbindung und Speicher prüfen.',' unavailable. Check connection and storage.'));
       let decoded;
       try{
-        decoded=await new OfflineAudioContext(1,1,48000).decodeAudioData(await file.arrayBuffer());
+        decoded=await new OfflineAudioContext(1,1,rate).decodeAudioData(await file.arrayBuffer());
       }catch{
         if(version===session)finish(tr('Audio nicht lesbar. Bitte WAV oder MP3 versuchen.','Cannot read audio. Try WAV or MP3.'));
         return;
       }
       if(session!==version)return;
-      const samples=new Float32Array(Math.min(decoded.length,720000));
+      const samples=new Float32Array(Math.min(decoded.length,rate*15));
       for(let c=0;c<decoded.numberOfChannels;c++){
         const channel=decoded.getChannelData(c);
         for(let i=0;i<samples.length;i++)samples[i]+=channel[i]/decoded.numberOfChannels;
@@ -133,16 +148,16 @@ window.Birds={
         task.onmessage=async({data})=>{
           if(session!==version)return;
           if(data.ask){
-            const ok=await Tools.confirm(tr('BirdNET von Hugging Face laden (ca. 53 MB)? Nur nichtkommerziell.','Download BirdNET from Hugging Face (about 53 MB)? Non-commercial use only.'));
+            const ok=await Tools.confirm(perch?tr('Perch 2.0 von Hugging Face laden (ca. 414 MB)? Auf Handys kann der Tab bei Speichermangel schließen.','Download Perch 2.0 from Hugging Face (about 414 MB)? On phones the tab may close if memory runs low.'):tr('BirdNET von Hugging Face laden (ca. 53 MB)? Nur nichtkommerziell.','Download BirdNET from Hugging Face (about 53 MB)? Non-commercial use only.'));
             if(session!==version)return;
             if(!ok)return finish('');
-            Tools.diag.log('BirdNET download');
-            status.textContent=tr('BirdNET lädt …','Loading BirdNET …');
-            task.postMessage({samples,confirmed:true});
-          }else if(data.bytes)status.textContent=Tools.fmt(data.bytes/1e6,1)+' / 53 MB';
+            Tools.diag.log(engine+' download');
+            status.textContent=engine+tr(' lädt …',' loading …');
+            task.postMessage({perch,samples,confirmed:true});
+          }else if(data.bytes)status.textContent=Tools.fmt(data.bytes/1e6,1)+(perch?' / 414 MB':' / 53 MB');
           else if(data.ready)status.textContent=tr('Stimmen werden verglichen …','Comparing sounds …');
           else if(data.failed){
-            Tools.diag.log('BirdNET failed',data.failed);
+            Tools.diag.log(engine+' failed',data.failed);
             fail();
           }else{
             for(const {name,title,de,start} of data.results){
@@ -154,13 +169,13 @@ window.Birds={
                 player.play().catch(()=>Tools.toast(tr('Wiedergabe fehlgeschlagen.','Playback failed.')));
               };
               const item=catalogEntry(catalogRow(name,de||title,title));
-              item.querySelector('article').prepend(play);
+              item.querySelector('.panel-info').prepend(play);
               list.append(item);
             }
             finish((data.results.length?tr('Mögliche Arten','Possible species'):tr('Keine klare Stimme erkannt.','No clear call detected.'))+(data.kept?'':tr(' · Offline-Speicherung fehlgeschlagen',' · Offline storage failed')));
           }
         };
-        task.postMessage({samples});
+        task.postMessage({perch,samples});
       }catch{fail();}
     };
   }

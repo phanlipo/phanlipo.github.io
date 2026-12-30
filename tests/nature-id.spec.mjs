@@ -357,6 +357,16 @@ test.describe('iNaturalist Small on Hugging Face',()=>{
   });
 });
 
+function silentSample(){
+  // One second of silent mono PCM at 48 kHz. The fixture emits a fixed logit.
+  const buffer=Buffer.alloc(96044);
+  buffer.write('RIFF');buffer.writeUInt32LE(96036,4);buffer.write('WAVEfmt ',8);
+  buffer.writeUInt32LE(16,16);buffer.writeUInt16LE(1,20);buffer.writeUInt16LE(1,22);
+  buffer.writeUInt32LE(48000,24);buffer.writeUInt32LE(96000,28);buffer.writeUInt16LE(2,32);
+  buffer.writeUInt16LE(16,34);buffer.write('data',36);buffer.writeUInt32LE(96000,40);
+  return buffer;
+}
+
 test.describe('BirdNET',()=>{
   test.use({allowedProblems:/^external request: https:\/\/huggingface\.co\/tphakala\/BirdNET-v2\.4\/resolve\/[a-f0-9]{40}\/(labels\.txt|BirdNET_v2\.4_fp32_foldconv\.onnx)$/});
   test('voice search confirms download, saves a bird and works offline',async({page,context})=>{
@@ -372,12 +382,7 @@ test.describe('BirdNET',()=>{
       }
       return route.fulfill({headers,path:'tests/fixtures/tiny-bird.onnx'});
     });
-    // One second of silent mono PCM at 48 kHz. The fixture emits a fixed logit.
-    const buffer=Buffer.alloc(96044);
-    buffer.write('RIFF');buffer.writeUInt32LE(96036,4);buffer.write('WAVEfmt ',8);
-    buffer.writeUInt32LE(16,16);buffer.writeUInt16LE(1,20);buffer.writeUInt16LE(1,22);
-    buffer.writeUInt32LE(48000,24);buffer.writeUInt32LE(96000,28);buffer.writeUInt16LE(2,32);
-    buffer.writeUInt16LE(16,34);buffer.write('data',36);buffer.writeUInt32LE(96000,40);
+    const buffer=silentSample();
     await page.goto('/nature-id/');
     await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true));
     for(const offline of [false,true]){
@@ -429,4 +434,58 @@ test('GBIF only loads on demand and links countries for an exact match',async({p
   await page.locator('#manual .gbif').first().click();
   await expect(page.locator('#manual')).toContainText('Keine eindeutige Artzuordnung');
   expect(await page.evaluate(()=>window.gbifCalls.map(c=>c[1]))).toEqual(['omit','omit','omit']);
+});
+
+test('mobile species cards separate pictures, sources and facts without losing state',async({page})=>{
+  await page.setViewportSize({width:360,height:800});
+  await page.goto('/nature-id/');
+  await page.fill('#query','Rotbuche');
+  const card=page.locator('#manual .species-entry').first();
+  await expect(card.locator('.tab-info')).toHaveAttribute('aria-pressed','true');
+  await expect(card.locator('.part-photo:visible')).toHaveCount(3);
+  await expect(card.locator('.facts')).toBeVisible();
+  await expect(card.locator('.references')).toBeHidden();
+  await card.locator('.all-images').click();
+  await expect(card.locator('.part-photo:visible')).toHaveCount(8);
+  await expect(card.locator('.facts')).toBeHidden();
+  await card.locator('.tab-sources').click();
+  await expect(card.locator('.references')).toContainText('T. Kebert');
+  await expect(card.locator('.gallery')).toBeHidden();
+  await expect(card.locator('.catalog-action')).toHaveAccessibleName('Zum Katalog hinzufügen');
+  await expect(card.locator('.tab-sources')).toHaveAttribute('aria-pressed','true');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});
+
+test.describe('Perch 2.0',()=>{
+  test.use({allowedProblems:/^external request: https:\/\/huggingface\.co\/tphakala\/Perch-v2\/resolve\/[a-f0-9]{40}\/(labels\.txt|perch_v2_no_dft\.onnx)$/});
+  test('optional sound model uses the correct label offset and offline cache',async({page,context})=>{
+    test.setTimeout(120000);
+    const calls=[];
+    await context.route('https://huggingface.co/tphakala/Perch-v2/**',route=>{
+      calls.push(route.request().url().split('/').pop());
+      const headers={'access-control-allow-origin':'*'};
+      if(calls.at(-1)==='labels.txt'){
+        const labels=Array(14795).fill('Noise');
+        labels[0]='Abavorana luctuosa';
+        return route.fulfill({headers,body:['inat2024_fsd50k',...labels].join('\n')});
+      }
+      return route.fulfill({headers,path:'tests/fixtures/tiny-perch.onnx'});
+    });
+    await page.goto('/nature-id/');
+    await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true));
+    await onDialog(page,d=>d.accept(),{once:true});
+    for(const offline of [false,true]){
+      if(offline){await context.setOffline(true);await page.reload();}
+      await page.click('#voiceTab');
+      await expect(page.locator('#soundModel')).toHaveValue('bird');
+      await page.selectOption('#soundModel','perch');
+      await expect(page.locator('#perchInfo')).toBeVisible();
+      await page.setInputFiles('#birdFile',{name:'sample.wav',mimeType:'audio/wav',buffer:silentSample()});
+      if(!offline)expect(calls).toEqual([]);
+      await page.click('#birdRun');
+      await expect(page.locator('#birdList summary')).toHaveText('Abavorana luctuosa',{timeout:35000});
+      expect(calls).toEqual(['labels.txt','perch_v2_no_dft.onnx']);
+    }
+    await context.setOffline(false);
+  });
 });

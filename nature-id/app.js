@@ -44,7 +44,7 @@ const notes=[
 const $=Tools.$;
 const en=()=>document.documentElement.lang==='en';
 const tr=(de,english)=>en()?english:de;
-Tools.i18n({de:{},en:{voiceTab:'Sounds',birdTitle:'Identify bird calls',birdInfo:'Record up to 15 seconds or choose an audio file. BirdNET checks the first 15 seconds on your device.',birdMic:'Record',birdOpen:'Audio file',birdStop:'Stop',birdRun:'Identify calls',birdClear:'Remove audio',birdLicense:'Non-commercial use only. About 53 MB from Hugging Face once, then offline.',birdHelp:'Sounds uses the microphone only when tapped. Audio stays local. After confirmation the app downloads BirdNET 2.4 from Hugging Face. Suggestions may be wrong. Times mark the start of a three-second clip. Opening the GBIF distribution sends the scientific name to GBIF. Country links open external maps.',nearMode:'Show',latest:'Recent observations',rare:'Rarely reported',common:'Frequently reported',nearTab:'Nearby',nearTitle:'Nature near me',nearIntro:'Public research-grade observations from iNaturalist. Some locations are intentionally imprecise.',radius:'Radius',group:'Group',allGroups:'All',plants:'Plants',fungi:'Fungi',insects:'Insects',butterflies:'Butterflies and moths',birds:'Birds',mammals:'Mammals',reptiles:'Reptiles',amphibians:'Amphibians',period:'Period',thisMonth:'This month',quarter:'Last 90 days',season:'This calendar month across years',anytime:'All years',threatened:'Only species listed as threatened',locationInfo:'Searching sends your location rounded to three decimal places and filters to iNaturalist. Nature Lens does not store your location.',locate:'Use location and search',showMap:'Show observations on map',layer:'Map type',fit:'Show all observations',pointsOnly:'Observations only',sat:'Satellite · Esri',mapHint:'Observations only · Select a background in Map type. Numbers correspond to list entries.',mapName:'Map of observations',zoomIn:'Zoom in',zoomOut:'Zoom out',inatSend:'Identify with inatVisionAPI',smallInfo:'Photos stay on your device. iNaturalist Small covers 507 classes and downloads about 22 MB once. Even unknown species get suggestions.',speciesCompare:'Compare with species model',modelTitle:'Local species model (ONNX)',modelInfo:'Optional. Use a trusted public Hugging Face repository with model.onnx and labels.json. Changing or clearing this setting deletes the previous download.',modelRepo:'Hugging Face repository',modelSave:'Save model',inatTitle:'Your own inatVisionAPI server',inatInfo:'For self-hosted servers. Only tapping Identify with inatVisionAPI and confirming sends a resized photo without EXIF to this address. HTTPS and CORS are required.',inatLabel:'Server address (clear to disable)',inatSave:'Save address',catalogTab:'Catalog',photoTab:'Photo search',autoWiki:'Load Wikipedia images automatically',autoInfo:'After a short pause, searches of three or more characters are sent to Wikipedia. For photo results and opened saved entries, Wikipedia receives species names or article IDs. Wikimedia sees your IP address when loading images. Your photo is never sent to Wikipedia.',beech:'Beech',ginger:'Ginger',wiki:'Search Wikipedia',settings:'Settings',keyLabel:'Your Pl@ntNet API key',storage:'Optional for this device. The key is stored in plain text in browser storage and exported backups. On shared devices enter it only when sending a photo.',once:'API key for this request',saveKey:'Save key',deleteKey:'Delete key',title:'Nature Lens',sub:'Compare species by photo',question:'What did you find?',tip:'Take a close-up of a plant, mushroom, leaf, tree or insect. Keep it in the centre.',take:'Take photo',open:'Choose image',local:'“Compare locally” downloads about 150 MB from Hugging Face once for CLIP.',compare:'Compare locally',plant:'Identify a plant online with Pl@ntNet',privacy:'Plants only. Sending shares the resized photo without EXIF and your own API key with my-api.plantnet.org. Enter it once or save it in Settings.',getKey:'Request an API key',send:'Identify with Pl@ntNet',uploadHint:'Tapping Pl@ntNet sends your resized photo without EXIF data. Plants only.',manual:'Look up a species',name:'English or scientific name',possible:'Similar species',limit:'The actual species may be missing. Never decide what to eat based on a photo.'}});
+Tools.i18n({de:{},en:{voiceTab:'Sounds',soundModel:'Model',perchOption:'Perch 2.0 · 414 MB (test)',perchInfo:'Also covers other animals. Requires a lot of memory. Switch back to BirdNET if necessary.',birdTitle:'Identify animal calls',birdInfo:'Record up to 15 seconds or choose an audio file. The app checks the first 15 seconds on your device.',birdMic:'Record',birdOpen:'Audio file',birdStop:'Stop',birdRun:'Identify calls',birdClear:'Remove audio',birdLicense:'Non-commercial use only. About 53 MB from Hugging Face once, then offline.',birdHelp:'Sounds uses the microphone only when tapped. Audio stays local. After confirmation the app downloads BirdNET 2.4 or Perch 2.0 from Hugging Face. Suggestions may be wrong. Times mark the start of a three-second (BirdNET) or five-second (Perch) clip. Opening the GBIF distribution sends the scientific name to GBIF. Country links open external maps.',nearMode:'Show',latest:'Recent observations',rare:'Rarely reported',common:'Frequently reported',nearTab:'Nearby',nearTitle:'Nature near me',nearIntro:'Public research-grade observations from iNaturalist. Some locations are intentionally imprecise.',radius:'Radius',group:'Group',allGroups:'All',plants:'Plants',fungi:'Fungi',insects:'Insects',butterflies:'Butterflies and moths',birds:'Birds',mammals:'Mammals',reptiles:'Reptiles',amphibians:'Amphibians',period:'Period',thisMonth:'This month',quarter:'Last 90 days',season:'This calendar month across years',anytime:'All years',threatened:'Only species listed as threatened',locationInfo:'Searching sends your location rounded to three decimal places and filters to iNaturalist. Nature Lens does not store your location.',locate:'Use location and search',showMap:'Show observations on map',layer:'Map type',fit:'Show all observations',pointsOnly:'Observations only',sat:'Satellite · Esri',mapHint:'Observations only · Select a background in Map type. Numbers correspond to list entries.',mapName:'Map of observations',zoomIn:'Zoom in',zoomOut:'Zoom out',inatSend:'Identify with inatVisionAPI',smallInfo:'Photos stay on your device. iNaturalist Small covers 507 classes and downloads about 22 MB once. Even unknown species get suggestions.',speciesCompare:'Compare with species model',modelTitle:'Local species model (ONNX)',modelInfo:'Optional. Use a trusted public Hugging Face repository with model.onnx and labels.json. Changing or clearing this setting deletes the previous download.',modelRepo:'Hugging Face repository',modelSave:'Save model',inatTitle:'Your own inatVisionAPI server',inatInfo:'For self-hosted servers. Only tapping Identify with inatVisionAPI and confirming sends a resized photo without EXIF to this address. HTTPS and CORS are required.',inatLabel:'Server address (clear to disable)',inatSave:'Save address',catalogTab:'Catalog',photoTab:'Photo search',autoWiki:'Load Wikipedia images automatically',autoInfo:'After a short pause, searches of three or more characters are sent to Wikipedia. For photo results and opened saved entries, Wikipedia receives species names or article IDs. Wikimedia sees your IP address when loading images. Your photo is never sent to Wikipedia.',beech:'Beech',ginger:'Ginger',wiki:'Search Wikipedia',settings:'Settings',keyLabel:'Your Pl@ntNet API key',storage:'Optional for this device. The key is stored in plain text in browser storage and exported backups. On shared devices enter it only when sending a photo.',once:'API key for this request',saveKey:'Save key',deleteKey:'Delete key',title:'Nature Lens',sub:'Compare species by photo',question:'What did you find?',tip:'Take a close-up of a plant, mushroom, leaf, tree or insect. Keep it in the centre.',take:'Take photo',open:'Choose image',local:'“Compare locally” downloads about 150 MB from Hugging Face once for CLIP.',compare:'Compare locally',plant:'Identify a plant online with Pl@ntNet',privacy:'Plants only. Sending shares the resized photo without EXIF and your own API key with my-api.plantnet.org. Enter it once or save it in Settings.',getKey:'Request an API key',send:'Identify with Pl@ntNet',uploadHint:'Tapping Pl@ntNet sends your resized photo without EXIF data. Plants only.',manual:'Look up a species',name:'English or scientific name',possible:'Similar species',limit:'The actual species may be missing. Never decide what to eat based on a photo.'}});
 const commons='https://commons.wikimedia.org';
 const profiles={
   'Fagus sylvatica':{
@@ -78,15 +78,13 @@ const profiles={
     ]
   }
 };
-function profile(article,name){
+function profile(article,gallery,sources,name){
   const data=profiles[name];
   if(!data)return;
-  const gallery=document.createElement('div');
-  gallery.className='gallery';
   for(const [id,author,de,english,license] of data.photos){
-    galleryItem(gallery,id+'.jpg',tr(de,english),id,author,license);
+    galleryItem(gallery,id+'.jpg',tr(de,english),id,author,license,sources);
   }
-  article.append(gallery);
+
   for(const fact of data.facts){
     const p=document.createElement('p');
     p.textContent=tr(...fact);
@@ -121,7 +119,7 @@ function showPhoto(src,label){
   dialog.onclose=()=>dialog.remove();
   dialog.showModal();
 }
-function galleryItem(gallery,src,label,id,credit,license){
+function galleryItem(gallery,src,label,id,credit,license,sources){
   const item=document.createElement('div');
   const button=document.createElement('button');
   button.className='part-photo';
@@ -130,11 +128,14 @@ function galleryItem(gallery,src,label,id,credit,license){
   img.alt='';
   button.append(img,label);
   button.onclick=()=>showPhoto(src,label);
-  item.append(button,link(commons+'/?curid='+Number(id),credit));
+  item.append(button);
+  const attribution=document.createElement('p');
+  attribution.append(label+' · ',link(commons+'/?curid='+Number(id),credit));
   if(license){
     const path={'CC0':'publicdomain/zero/1.0','CC BY-SA 4.0':'licenses/by-sa/4.0','CC BY-SA 3.0':'licenses/by-sa/3.0','CC BY 4.0':'licenses/by/4.0'}[license];
-    item.append(' · ',link('https://creativecommons.org/'+path+'/',license));
+    attribution.append(' · ',link('https://creativecommons.org/'+path+'/',license));
   }
+  sources.append(attribution);
   gallery.append(item);
 }
 const partNames=[
@@ -275,7 +276,8 @@ async function wikiImage(page,host,options){
   img.src=URL.createObjectURL(blob);
   const source=link(host+'/wiki/File:'+encodeURIComponent(page.pageimage),tr('Bildquelle & Lizenz','Image source & license'));
   const box=document.createElement('div');
-  box.append(img,saveImage(blob,page.pageimage),document.createTextNode(' · '),source);
+  box.className='wiki-photo';
+  box.append(img,saveImage(blob,page.pageimage),source);
   return box;
 }
 const collectionKey='nature-id.catalog.v1';
@@ -320,7 +322,9 @@ function updateButtons(){
 function updateButton(b){
   const stored=collection.has(catalogControls.get(b));
   b.innerHTML=stored?Tools.icon('bookmark'):Tools.icon('bookmark-plus');
-  b.append(stored?tr('Aus meinem Katalog entfernen','Remove from my catalog'):tr('Zum Katalog hinzufügen','Add to catalog'));
+  b.title=stored?tr('Aus meinem Katalog entfernen','Remove from my catalog'):tr('Zum Katalog hinzufügen','Add to catalog');
+  b.setAttribute('aria-label',b.title);
+  b.setAttribute('aria-pressed',String(stored));
 }
 function personalList(){
   $('personalTitle').textContent=tr('Mein Katalog','My catalog')+' ('+Tools.fmt(collection.size,0)+')';
@@ -360,7 +364,12 @@ function catalogButton(row,photo,record){
   };
   return b;
 }
-function wikiText(record){
+function placeWikiPhoto(article,image){
+  article.querySelector('.references').append(image.querySelector('a'));
+  const target=article.dataset.view==='images'||article.querySelector('.gallery').childElementCount?'.panel-images':'.panel-info';
+  article.querySelector(target).prepend(image);
+}
+function wikiText(record,sources){
   const box=document.createElement('div');
   box.className='wiki-details';
   const url=wikiHostFor(record.lang)+'/?curid='+record.pageid;
@@ -368,23 +377,28 @@ function wikiText(record){
   intro.textContent=record.extract;
   const credits=document.createElement('div');
   credits.className='credits';
-  credits.append(link(url,tr('Artikel öffnen','Open article')),' · ',link(url+'&action=history',tr('Wikipedia-Autoren','Wikipedia contributors')),' · ',link('https://creativecommons.org/licenses/by-sa/4.0/','CC BY-SA 4.0'));
-  box.append(intro,credits);
+  credits.append(link(url,tr('Wikipedia-Artikel','Wikipedia article')),link(url+'&action=history',tr('Wikipedia-Autoren','Wikipedia contributors')),link('https://creativecommons.org/licenses/by-sa/4.0/','CC BY-SA 4.0'));
+  sources.querySelector('.credits')?.remove();
+  sources.prepend(credits);
+  box.append(intro);
   return box;
 }
-function detailsFor(article,row,automatic){
+function detailsFor(article,row,automatic,wiki){
+  const sources=article.querySelector('.references');
   const key=identity(row);
   const saved=collection.get(key);
-  const record={wiki:saved?.wiki||null};
+  const record={wiki:wiki||saved?.wiki||null};
   const info=document.createElement('div');
   const more=document.createElement('button');
   more.className='btn load-details';
   more.textContent=tr('Wikipedia-Details laden','Load Wikipedia details');
   const status=document.createElement('p');
   status.setAttribute('role','status');
-  if(record.wiki)info.append(wikiText(record.wiki));
+  if(record.wiki)info.append(wikiText(record.wiki,sources));
   const photo=automatic||!!saved?.photo;
-  article.append(catalogButton(row,photo,record),info,more,status);
+  article.prepend(catalogButton(row,photo,record));
+  article.querySelector('.panel-info').append(info,more,status);
+  if(wiki)more.hidden=true;
   more.onclick=async()=>{
     more.disabled=true;
     status.textContent=tr('Lade Details …','Loading details …');
@@ -404,13 +418,13 @@ function detailsFor(article,row,automatic){
         if(!persist())item.wiki=null;
         else if($('list').contains(article))personalList();
       }
-      const text=wikiText(record.wiki);
+      const text=wikiText(record.wiki,sources);
       info.replaceChildren(text);
       more.hidden=true;
       status.textContent='';
       try{
         const image=await wikiImage(page,host,{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(20000)});
-        if(image)text.prepend(image);
+        if(image)placeWikiPhoto(article,image);
       }catch{ /* The article remains usable without the thumbnail. */ }
     }catch{
       status.textContent=tr('Keine weiteren Details verfügbar.','No additional details available.');
@@ -432,18 +446,9 @@ function gbifProfile(name){
   status.setAttribute('role','status');
   const search=link('https://www.gbif.org/species/search?q='+encodeURIComponent(name),tr('Art bei GBIF suchen','Search GBIF for this species'));
   area.append(status,search);
-  const section=document.createElement('div');
-  const button=document.createElement('button');
-  button.className='btn gbif';
-  button.textContent=tr('Verbreitung bei GBIF','Distribution on GBIF');
-  button.setAttribute('aria-expanded','false');
-  area.hidden=true;
-  section.append(button,area);
   let busy=false,loaded=false;
-  button.onclick=async()=>{
-    area.hidden=!area.hidden;
-    button.setAttribute('aria-expanded',String(!area.hidden));
-    if(area.hidden||busy||loaded)return;
+  async function load(){
+    if(busy||loaded)return;
     busy=true;
     status.textContent=tr('GBIF-Nachweise werden geladen …','Loading GBIF records …');
     try{
@@ -480,37 +485,85 @@ function gbifProfile(name){
       status.textContent=tr('GBIF nicht erreichbar. Zum erneuten Laden schließen und öffnen.','GBIF unavailable. Close and reopen to retry.');
     }finally{busy=false;}
   };
-  return section;
+  return {area,load};
 }
-function card(row,automatic=false){
+function card(row,automatic=false,wiki=null,plants=species.slice(0,18).includes(row)){
   const article=document.createElement('article');
-  const heading=document.createElement('h3');
-  heading.textContent=tr(row[0],row[1]);
   const latin=document.createElement('i');
-  latin.textContent=row[2];
+  latin.className='latin';
+  latin.textContent=row[2]===row[0]?'':row[2];
+  const nav=document.createElement('div');
+  nav.className='profile-nav';
+  nav.setAttribute('role','group');
+  nav.setAttribute('aria-label',tr('Artprofil','Species profile'));
+  article.append(latin,nav);
+  const panels={};
+  const sources=document.createElement('div');
+  sources.className='references';
+  const gallery=document.createElement('div');
+  gallery.className='gallery';
+  const facts=document.createElement('div');
+  facts.className='facts';
+  const ranges=gbifProfile(row[2]);
+  function select(key){
+    article.dataset.view=key;
+    for(const [id,panel] of Object.entries(panels)){
+      panel.hidden=id!==key;
+      nav.querySelector('.tab-'+id).setAttribute('aria-pressed',String(id===key));
+    }
+    gallery.hidden=key!=='info'&&key!=='images';
+    const preview=article.querySelector('.wiki-photo,.primary-grid');
+    if(preview&&(key==='images'||key==='info'&&!gallery.childElementCount))panels[key].prepend(preview);
+    if(key==='range')ranges.load();
+  }
+  for(const [key,label] of [['info','Info'],['images',tr('Bilder','Images')],['range',tr('Fundorte','Range')],['sources',tr('Quellen','Sources')]]){
+    const tab=document.createElement('button');
+    tab.type='button';
+    tab.className='tab-'+key+(key==='range'?' gbif':'');
+    tab.textContent=label;
+    if(key==='range')tab.title=tr('Verbreitung bei GBIF','Distribution on GBIF');
+    tab.onclick=()=>select(key);
+    nav.append(tab);
+    const panel=panels[key]=document.createElement('div');
+    panel.className='panel-'+key;
+    article.append(panel);
+  }
+  nav.after(gallery);
+  const {info,images,range}=panels;
+  range.append(ranges.area);
+  panels.sources.append(sources);
+  sources.append(link('https://www.inaturalist.org/taxa/search?q='+encodeURIComponent(row[2]),'iNaturalist'),
+    link(commons+'/wiki/Special:MediaSearch?type=image&search='+encodeURIComponent(row[2]),'Wikimedia Commons'));
+  const hint=notes[row[3]];
+  if(hint&&(!automatic||row[3]===2)){
+    const note=document.createElement('p');
+    note.className='species-note';
+    note.textContent=tr(...hint);
+    nav.before(note);
+  }
+  profile(facts,gallery,sources,row[2]);
+  if(gallery.childElementCount){
+    const all=document.createElement('button');
+    all.className='all-images';
+    all.textContent=tr('Alle Bilder','All images')+' ('+gallery.childElementCount+')';
+    all.onclick=()=>select('images');
+    info.append(all);
+  }
+  info.append(facts);
+  detailsFor(article,row,automatic,wiki);
   const button=document.createElement('button');
   button.className='btn';
   button.textContent=tr('Fotos von Wikimedia Commons','Photos from Wikimedia Commons');
   const box=document.createElement('div');
   box.className='photos';
   button.onclick=()=>pictures(row[2],box,button);
-  article.append(heading,latin);
-  const hint=notes[row[3]];
-  if(hint&&(!automatic||row[3]===2)){
-    const note=document.createElement('p');
-    note.textContent=tr(...hint);
-    article.append(note);
-  }
-  detailsFor(article,row,automatic);
-  profile(article,row[2]);
-  article.append(button,box);
   const extra=document.createElement('button');
   extra.className='btn inat-pictures';
   extra.textContent=tr('Vergleichsbilder von iNaturalist','iNaturalist comparison photos');
   extra.onclick=()=>window.Naturalist.photos(extra,row[2]);
-  article.append(extra);
-  if(row[2])article.append(gbifProfile(row[2]));
-  if(!species.slice(18,28).includes(row))partSearch(article,row[2]);
+  images.append(extra,button,box);
+  if(plants)partSearch(images,row[2]);
+  select('info');
   return article;
 }
 function switchView(photo,near=false,voice=false){
@@ -535,7 +588,8 @@ function entry(title,content,expanded=false){
   details.className='species-entry';
   details.open=expanded;
   const summary=document.createElement('summary');
-  summary.textContent=title;
+  summary.innerHTML=Tools.icon('chevron-down');
+  summary.append(title);
   details.append(summary,content);
   return details;
 }
@@ -547,7 +601,7 @@ function catalogEntry(row,expanded=false,photo=false){
     tag.textContent=tr('Unbestätigter Fototreffer','Unconfirmed photo suggestion');
     article.prepend(tag);
   }
-  article.querySelector('h3').remove();
+
   const item=entry(tr(row[0],row[1]),article,expanded);
   item.addEventListener('toggle',()=>{
     if(!item.open||!autoWiki.checked||!item.isConnected)return;
@@ -589,7 +643,7 @@ function render(){
   personalList();
   search();
   $('results').hidden=!matches.length;
-  $('list').replaceChildren(...matches.map(row=>catalogEntry(row,true,true)));
+  $('list').replaceChildren(...matches.map((row,i)=>catalogEntry(row,i===0,true)));
 }
 Tools.onLang(render);
 render();
@@ -672,7 +726,7 @@ async function compareSpecies(repo){
       }else{
         matches=data.names.map(name=>collection.get(Tools.search.norm(name))?.row||catalogRow(name));
         finish((repo?tr('Vorschläge des Artenmodells','Species model suggestions'):tr('Vorschläge von iNaturalist Small','iNaturalist Small suggestions'))+(data.kept?'':tr(' · Offline-Speicherung fehlgeschlagen',' · Offline storage failed')));
-        $('list').replaceChildren(...matches.map(row=>catalogEntry(row,true,true)));
+        $('list').replaceChildren(...matches.map((row,i)=>catalogEntry(row,i===0,true)));
         $('results').hidden=false;
         if(!$('photoView').hidden)$('results').scrollIntoView();
       }
@@ -712,7 +766,7 @@ $('compare').onclick=async()=>{
       matches=top.score>=0.25&&labels.get(top.label)?[...new Set(data.results.slice(0,3).map(item=>labels.get(item.label)).filter(Boolean))]:[];
       $('compare').hidden=true;
       $('status').textContent=matches.length?tr('Vorschläge unten ansehen.','See suggestions below.'):tr('Keine klare Zuordnung. Versuche ein anderes Foto.','No clear match. Try another photo.');
-      $('list').replaceChildren(...matches.map(row=>catalogEntry(row,true,true)));
+      $('list').replaceChildren(...matches.map((row,i)=>catalogEntry(row,i===0,true)));
       $('results').hidden=!matches.length;
       if(matches.length&&!$('photoView').hidden)$('results').scrollIntoView();
     };
@@ -798,7 +852,7 @@ $('send').onclick=async()=>{
       const common=plant.commonNames?.[0]||name;
       return species.find(row=>row[2]===name)||[common,common,name,0];
     });
-    $('list').replaceChildren(...matches.map(row=>catalogEntry(row,true,true)));
+    $('list').replaceChildren(...matches.map((row,i)=>catalogEntry(row,i===0,true)));
     $('results').hidden=!matches.length;
     Tools.diag.log('Pl@ntNet results',{count:matches.length});
     $('status').textContent=matches.length?tr('Vorschläge von Pl@ntNet','Suggestions from Pl@ntNet'):tr('Keine Pflanze erkannt.','No plant recognized.');
@@ -863,7 +917,7 @@ $('inat').onclick=async()=>{
     if(!Array.isArray(data))throw Error();
     matches=data.filter(item=>typeof item?.name==='string'&&item.name.trim()&&item.name.length<150)
       .sort((a,b)=>b.combined_score-a.combined_score).slice(0,3).map(item=>catalogRow(item.name.trim()));
-    $('list').replaceChildren(...matches.map(row=>catalogEntry(row,true,true)));
+    $('list').replaceChildren(...matches.map((row,i)=>catalogEntry(row,i===0,true)));
     $('results').hidden=!matches.length;
     $('status').textContent=matches.length?tr('Vorschläge von inatVisionAPI','Suggestions from inatVisionAPI'):tr('Keine Treffer','No matches');
     if(matches.length&&!$('photoView').hidden)$('results').scrollIntoView();
@@ -962,20 +1016,14 @@ async function lookupWiki(){
     output.textContent=pages.length?'Wikipedia':tr('Keine Wikipedia-Treffer.','No Wikipedia results.');
     for(const page of pages){
       if(!output.isConnected)return;
-      const article=document.createElement('article');
       const record=wikiRecord(page,host);
-      const intro=wikiText(record);
       const scientific=page.extract?.match(/\(([A-Z][a-z]+ [a-z-]+)(?=[,) ])/u)?.[1];
       const row=catalogRow(scientific||page.title,page.title);
-      article.append(catalogButton(row,false,{wiki:record}),intro);
-      if(scientific){
-        if(!$('manual').textContent.includes(scientific))profile(article,scientific);
-        partSearch(article,scientific);
-      }
+      const article=card(row,false,record);
       output.append(entry(page.title,article,page===pages[0]));
       try{
         const image=await wikiImage(page,host,options);
-        if(image&&output.isConnected)intro.before(image);
+        if(image&&output.isConnected)placeWikiPhoto(article,image);
       }catch{ /* Article text is still available. */ }
     }
   }catch{
