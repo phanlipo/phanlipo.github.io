@@ -126,9 +126,18 @@ function viewLabel(){
   $('turn').setAttribute('aria-label',$('turn').title);
 }
 function reset(){yaw=pitch=0;viewLabel();draw();}
+function action(button,icon,name,withText=false){
+  button.title=name;
+  button.setAttribute('aria-label',name);
+  button.classList.toggle('icon',!withText);
+  button.innerHTML=icon;
+  if(withText)button.append(document.createTextNode(name));
+}
 function label(){
   const done=position>=times[active][step+1];
-  $('play').textContent=frame?'Pause':done?(en()?'Replay':'Nochmal'):(en()?'Play':'Abspielen');
+  if(frame)action($('play'),Tools.icon('player-pause'),'Pause');
+  else if(done)action($('play'),Tools.icon('rotate-clockwise'),en()?'Replay step':'Schritt erneut abspielen');
+  else action($('play'),Tools.icon('player-play'),en()?'Play':'Abspielen');
   $('speed').textContent=rate===1?'1×':'½×';
   $('speed').setAttribute('aria-label',(en()?'Speed ':'Tempo ')+$('speed').textContent);
 }
@@ -184,7 +193,9 @@ function guide(){
     (en()?'Step ':'Schritt ')+(step+1)+' / '+steps.length+' · '+directions(steps[step]);
   $('tip').textContent=(!simulated(active)?(en()?'Path demo · ':'Seilverlauf · '):'')+(en()?'Follow the black tip with the white band.':'Folge der schwarzen Spitze mit weißem Ring.');
   $('prev').hidden=intro;
-  $('next').textContent=intro?(en()?'Learn to tie':'Binden lernen'):step===steps.length-1?(en()?'Done':'Fertig'):(en()?'Next':'Weiter');
+  if(intro)action($('next'),Tools.icon('player-play'),en()?'Learn to tie':'Binden lernen',true);
+  else if(step===steps.length-1)action($('next'),Tools.icon('check'),en()?'Done':'Fertig',true);
+  else action($('next'),Tools.icon('player-skip-forward'),en()?'Next step':'Nächster Schritt');
   label();
 }
 function change(n){
