@@ -27,3 +27,16 @@ Im Hauptverzeichnis des Modell-Repositories auf `main` liegen zwei Dateien.
 Die App schneidet mittig ein Quadrat aus, skaliert auf die Seitenlänge `size` (16–1024 Pixel) und berechnet kanalweise `(RGB / 255 - mean) / std`. Sie zeigt bis zu drei Vorschläge. Eine unbekannte Art kann auch dann einen Treffer ergeben, wenn sie im Modell fehlt. Kein Treffer erlaubt eine Aussage über den sicheren Verzehr.
 
 **Fotosuche → Foto wählen → Mit Artenmodell vergleichen** lädt die Dateien nach Bestätigung. Bei erfolgreichem Vergleich speichert die App beide Dateien gemeinsam für weitere Vergleiche im Browser. Für einen neuen Modellstand das Eingabefeld leeren, speichern und das Repository erneut auswählen. Ein Wechsel entfernt den bisherigen Download. Das Foto wird für diesen Vergleich ausschließlich auf dem Gerät verarbeitet.
+
+## Stimmen
+
+[BirdNET 2.4](https://huggingface.co/tphakala/BirdNET-v2.4) läuft als ONNX-Modell im Worker. Powered by BirdNET, K. Lisa Yang Center for Conservation Bioacoustics am Cornell Lab of Ornithology und TU Chemnitz. ONNX-Konvertierung von tphakala. Modell und Namensliste nur für nichtkommerzielle Nutzung unter [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Für `bird-de.json` wurden die deutschen Namen aus [BirdNET-Go](https://github.com/tphakala/birdnet-go/blob/main/internal/classifier/data/labels/V2.4/BirdNET_GLOBAL_6K_V2.4_Labels_de.txt) in unveränderter Reihenfolge extrahiert. Beim Modellwechsel alle 6.522 wissenschaftlichen Namen gegen die neue Klassenliste abgleichen.
+
+Die Aufnahme endet nach 15 Sekunden oder beim Verlassen des Reiters. Dateien bis 25 MB werden lokal dekodiert. Die Analyse nutzt die ersten 15 Sekunden als Mono mit 48 kHz. Pro Art zählt der höchste Sigmoid-Wert aus den 3-Sekunden-Fenstern. Die Anzeige ist auf fünf Vorschläge ab 0,25 begrenzt. Das ist eine für die App gewählte Schwelle, keine bestätigte Bestimmung. Standort und Jahreszeit fließen nicht in die Wertung ein.
+
+## Weitere Datenquellen und Modelle
+
+- [GBIF](https://techdocs.gbif.org/en/openapi/) verknüpft Vorkommensdaten mit Taxonomie. Der Link im Profil sucht nach dem wissenschaftlichen Namen. Für eine Kartenschicht wären eine Auflösung des Taxons und eine gefilterte Abfrage der Fundorte mit Quellenangabe nötig.
+- [BioCLIP 2](https://huggingface.co/mahan-ym/bioclip-2-quantized) liefert in dieser INT8-Fassung Bildvektoren (rund 307 MB Modellgröße). Die App benötigt zusätzlich passende Vergleichsvektoren und eine Ähnlichkeitssuche.
+- [Perch 2](https://huggingface.co/tphakala/Perch-v2) verarbeitet fünf Sekunden bei 32 kHz. Das vollständige ONNX-Modell benötigt rund 409 MB. Der [12-MB-Encoder](https://huggingface.co/BenedictCarling/perch2-int8) allein liefert keine Artnamen.
+- [SpeciesNet](https://huggingface.co/sasakiuri/speciesnet-v4.0.3b-onnx) ist als Bildklassifikator für Wildkameras verfügbar (112 MB FP16, 224 MB FP32). Dafür müssten Zuschnitt, RGB-Eingabe im NHWC-Layout und die Zuordnung der 2.498 Klassen angepasst werden. Die [vollständige Pipeline](https://github.com/google/cameratrapai) nutzt zusätzlich einen Objektdetektor und geografische Filter.

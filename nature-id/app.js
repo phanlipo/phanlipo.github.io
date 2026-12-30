@@ -44,7 +44,7 @@ const notes=[
 const $=Tools.$;
 const en=()=>document.documentElement.lang==='en';
 const tr=(de,english)=>en()?english:de;
-Tools.i18n({de:{},en:{nearMode:'Show',latest:'Recent observations',rare:'Rarely reported',common:'Frequently reported',nearTab:'Nearby',nearTitle:'Nature near me',nearIntro:'Public research-grade observations from iNaturalist. Some locations are intentionally imprecise.',radius:'Radius',group:'Group',allGroups:'All',plants:'Plants',fungi:'Fungi',insects:'Insects',butterflies:'Butterflies and moths',birds:'Birds',mammals:'Mammals',reptiles:'Reptiles',amphibians:'Amphibians',period:'Period',thisMonth:'This month',quarter:'Last 90 days',season:'This calendar month across years',anytime:'All years',threatened:'Only species listed as threatened',locationInfo:'Searching sends your location rounded to three decimal places and filters to iNaturalist. Nature Lens does not store your location.',locate:'Use location and search',showMap:'Show observations on map',layer:'Map type',fit:'Show all observations',pointsOnly:'Observations only',sat:'Satellite · Esri',mapHint:'Observations only · Select a background in Map type. Numbers correspond to list entries.',mapName:'Map of observations',zoomIn:'Zoom in',zoomOut:'Zoom out',inatSend:'Identify with inatVisionAPI',smallInfo:'Photos stay on your device. iNaturalist Small covers 507 classes and downloads about 22 MB once. Even unknown species get suggestions.',speciesCompare:'Compare with species model',modelTitle:'Local species model (ONNX)',modelInfo:'Optional. Use a trusted public Hugging Face repository with model.onnx and labels.json. Changing or clearing this setting deletes the previous download.',modelRepo:'Hugging Face repository',modelSave:'Save model',inatTitle:'Your own inatVisionAPI server',inatInfo:'For self-hosted servers. Only tapping Identify with inatVisionAPI and confirming sends a resized photo without EXIF to this address. HTTPS and CORS are required.',inatLabel:'Server address (clear to disable)',inatSave:'Save address',catalogTab:'Catalog',photoTab:'Photo search',autoWiki:'Load Wikipedia images automatically',autoInfo:'After a short pause, searches of three or more characters are sent to Wikipedia. For photo results and opened saved entries, Wikipedia receives species names or article IDs. Wikimedia sees your IP address when loading images. Your photo is never sent to Wikipedia.',beech:'Beech',ginger:'Ginger',wiki:'Search Wikipedia',settings:'Settings',keyLabel:'Your Pl@ntNet API key',storage:'Optional for this device. The key is stored in plain text in browser storage and exported backups. On shared devices enter it only when sending a photo.',once:'API key for this request',saveKey:'Save key',deleteKey:'Delete key',title:'Nature Lens',sub:'Compare species by photo',question:'What did you find?',tip:'Take a close-up of a plant, mushroom, leaf, tree or insect. Keep it in the centre.',take:'Take photo',open:'Choose image',local:'“Compare locally” downloads about 150 MB from Hugging Face once for CLIP.',compare:'Compare locally',plant:'Identify a plant online with Pl@ntNet',privacy:'Plants only. Sending shares the resized photo without EXIF and your own API key with my-api.plantnet.org. Enter it once or save it in Settings.',getKey:'Request an API key',send:'Identify with Pl@ntNet',uploadHint:'Tapping Pl@ntNet sends your resized photo without EXIF data. Plants only.',manual:'Look up a species',name:'English or scientific name',possible:'Similar species',limit:'The actual species may be missing. Never decide what to eat based on a photo.'}});
+Tools.i18n({de:{},en:{voiceTab:'Sounds',birdTitle:'Identify bird calls',birdInfo:'Record up to 15 seconds or choose an audio file. BirdNET checks the first 15 seconds on your device.',birdMic:'Record',birdOpen:'Audio file',birdStop:'Stop',birdRun:'Identify calls',birdClear:'Remove audio',birdLicense:'Non-commercial use only. About 53 MB from Hugging Face once, then offline.',birdHelp:'Sounds uses the microphone only when tapped. Audio stays local. After confirmation the app downloads BirdNET 2.4 from Hugging Face. Suggestions may be wrong. Times mark the start of a three-second clip. The GBIF link opens an external species search.',nearMode:'Show',latest:'Recent observations',rare:'Rarely reported',common:'Frequently reported',nearTab:'Nearby',nearTitle:'Nature near me',nearIntro:'Public research-grade observations from iNaturalist. Some locations are intentionally imprecise.',radius:'Radius',group:'Group',allGroups:'All',plants:'Plants',fungi:'Fungi',insects:'Insects',butterflies:'Butterflies and moths',birds:'Birds',mammals:'Mammals',reptiles:'Reptiles',amphibians:'Amphibians',period:'Period',thisMonth:'This month',quarter:'Last 90 days',season:'This calendar month across years',anytime:'All years',threatened:'Only species listed as threatened',locationInfo:'Searching sends your location rounded to three decimal places and filters to iNaturalist. Nature Lens does not store your location.',locate:'Use location and search',showMap:'Show observations on map',layer:'Map type',fit:'Show all observations',pointsOnly:'Observations only',sat:'Satellite · Esri',mapHint:'Observations only · Select a background in Map type. Numbers correspond to list entries.',mapName:'Map of observations',zoomIn:'Zoom in',zoomOut:'Zoom out',inatSend:'Identify with inatVisionAPI',smallInfo:'Photos stay on your device. iNaturalist Small covers 507 classes and downloads about 22 MB once. Even unknown species get suggestions.',speciesCompare:'Compare with species model',modelTitle:'Local species model (ONNX)',modelInfo:'Optional. Use a trusted public Hugging Face repository with model.onnx and labels.json. Changing or clearing this setting deletes the previous download.',modelRepo:'Hugging Face repository',modelSave:'Save model',inatTitle:'Your own inatVisionAPI server',inatInfo:'For self-hosted servers. Only tapping Identify with inatVisionAPI and confirming sends a resized photo without EXIF to this address. HTTPS and CORS are required.',inatLabel:'Server address (clear to disable)',inatSave:'Save address',catalogTab:'Catalog',photoTab:'Photo search',autoWiki:'Load Wikipedia images automatically',autoInfo:'After a short pause, searches of three or more characters are sent to Wikipedia. For photo results and opened saved entries, Wikipedia receives species names or article IDs. Wikimedia sees your IP address when loading images. Your photo is never sent to Wikipedia.',beech:'Beech',ginger:'Ginger',wiki:'Search Wikipedia',settings:'Settings',keyLabel:'Your Pl@ntNet API key',storage:'Optional for this device. The key is stored in plain text in browser storage and exported backups. On shared devices enter it only when sending a photo.',once:'API key for this request',saveKey:'Save key',deleteKey:'Delete key',title:'Nature Lens',sub:'Compare species by photo',question:'What did you find?',tip:'Take a close-up of a plant, mushroom, leaf, tree or insect. Keep it in the centre.',take:'Take photo',open:'Choose image',local:'“Compare locally” downloads about 150 MB from Hugging Face once for CLIP.',compare:'Compare locally',plant:'Identify a plant online with Pl@ntNet',privacy:'Plants only. Sending shares the resized photo without EXIF and your own API key with my-api.plantnet.org. Enter it once or save it in Settings.',getKey:'Request an API key',send:'Identify with Pl@ntNet',uploadHint:'Tapping Pl@ntNet sends your resized photo without EXIF data. Plants only.',manual:'Look up a species',name:'English or scientific name',possible:'Similar species',limit:'The actual species may be missing. Never decide what to eat based on a photo.'}});
 const commons='https://commons.wikimedia.org';
 const profiles={
   'Fagus sylvatica':{
@@ -285,8 +285,8 @@ const catalogControls=new WeakMap();
 function identity(row){
   return Tools.search.norm(row[2]||row[0]).trim();
 }
-function catalogRow(name,title=name){
-  return species.find(row=>row[2]===name)||[title,title,name,0];
+function catalogRow(name,title=name,english=title){
+  return species.find(row=>row[2]===name)||[title,english,name,0];
 }
 function wikiRecord(page,host){
   return {pageid:Number(page.pageid),title:page.title,extract:page.extract||'',lang:host===wikiHostFor('en')?'en':'de'};
@@ -297,7 +297,7 @@ function wikiHostFor(lang){
 if(Array.isArray(initial)){
   for(const item of initial){
     if(!Array.isArray(item?.names)||item.names.length!==3||!item.names.every(n=>typeof n==='string'))continue;
-    const row=catalogRow(item.names[2],item.names[0]);
+    const row=catalogRow(item.names[2],item.names[0],item.names[1]);
     const wiki=item.wiki;
     const valid=Number.isSafeInteger(wiki?.pageid)&&typeof wiki.title==='string'&&typeof wiki.extract==='string';
     collection.set(identity(row),{row,wiki:valid?wiki:null,photo:!!item.photo});
@@ -446,18 +446,27 @@ function card(row,automatic=false){
   extra.textContent=tr('Vergleichsbilder von iNaturalist','iNaturalist comparison photos');
   extra.onclick=()=>window.Naturalist.photos(extra,row[2]);
   article.append(extra);
+  if(row[2]){
+    const gbif=link('https://www.gbif.org/species/search?q='+encodeURIComponent(row[2]),tr('Art bei GBIF suchen','Search GBIF for this species'));
+    gbif.className='btn';
+    article.append(gbif);
+  }
   if(!species.slice(18,28).includes(row))partSearch(article,row[2]);
   return article;
 }
-function switchView(photo,near=false){
+function switchView(photo,near=false,voice=false){
+  if(!voice&&!$('voices').hidden)window.Birds.leave();
+  $('voices').hidden=!voice;
+  $('voiceTab').setAttribute('aria-pressed',String(voice));
   $('near').hidden=!near;
   $('nearTab').setAttribute('aria-pressed',String(near));
-  $('catalog').hidden=photo||near;
+  $('catalog').hidden=photo||near||voice;
   $('photoView').hidden=!photo;
   $('photoTab').setAttribute('aria-pressed',String(photo));
-  $('catalogTab').setAttribute('aria-pressed',String(!photo&&!near));
+  $('catalogTab').setAttribute('aria-pressed',String(!photo&&!near&&!voice));
   window.scrollTo(0,0);
 }
+$('voiceTab').onclick=()=>switchView(false,false,true);
 $('nearTab').onclick=()=>switchView(false,true);
 $('catalogTab').onclick=()=>switchView(false);
 $('photoTab').onclick=()=>switchView(true);
@@ -917,3 +926,5 @@ async function lookupWiki(){
 }
 
 window.Naturalist.start({$,tr,link,entry,catalogRow,card,stopWiki:()=>clearTimeout(wikiTimer)});
+
+window.Birds.start({$,tr,catalogEntry,catalogRow,show:() => switchView(false,false,true)});

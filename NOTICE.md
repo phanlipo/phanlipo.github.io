@@ -53,6 +53,7 @@ Liste von Hand gepflegt in `scripts/models.json`.
 
 | Modell | Lizenz | Urheber | App | Verwendet für |
 |---|---|---|---|---|
+| [BirdNET GLOBAL 6K v2.4 (ONNX)](https://huggingface.co/tphakala/BirdNET-v2.4) | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) | Cornell Lab of Ornithology, TU Chemnitz, ONNX: tphakala | [nature-id](nature-id/) | Vogelstimmen erkennen |
 | [iNaturalist Vision Small 2 (ONNX, 8-bit)](https://huggingface.co/phanlipo/inaturalist-small-onnx) | [MIT](https://github.com/inaturalist/model-files/blob/main/LICENSE) | iNaturalist | [nature-id](nature-id/) | Lokale Fotosuche mit 507 Klassen |
 | [SAM – Only a Matter of Style (ONNX, int8)](https://huggingface.co/phanlipo/sam-aging-onnx) | [MIT (Code) + NVIDIA Source Code License-NC (StyleGAN2-Gewichte, nur nicht-kommerziell)](https://huggingface.co/phanlipo/sam-aging-onnx/blob/main/LICENSE.md) | Yuval Alaluf, Or Patashnik, Daniel Cohen-Or (SAM); NVIDIA (StyleGAN2); ONNX-Umwandlung: phanlipo | [face-aging](face-aging/) | Gesicht älter oder jünger machen |
 | [MediaPipe Face Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker) | Apache-2.0 | Google | [camera-effects](camera-effects/), [face-aging](face-aging/), [face-swap](face-swap/), [face-timelapse](face-timelapse/) | Gesichter und Gesichtspunkte finden |

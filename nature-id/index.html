@@ -6,10 +6,10 @@
 <meta name="color-scheme" content="light dark">
 <!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
 <title>Naturblick</title>
-<meta name="description" content="Pflanzen, Pilze, Bäume, Blätter und Insekten per Foto vergleichen und Hinweise zur Essbarkeit lesen.">
+<meta name="description" content="Pflanzen, Pilze und Insekten per Foto vergleichen, Vogelstimmen erkennen und Arten in der Umgebung entdecken.">
 <meta name="tool:tags" content="Freizeit, KI">
 <meta name="tool:connect" content="https:">
-<meta name="tool:features" content="Standort, Kamera, KI-Agent, Download nötig">
+<meta name="tool:features" content="Standort, Kamera, Mikrofon, Datei öffnen, KI-Agent, Download nötig">
 <meta name="tool:webmcp" content="get_matches">
 <meta name="tool:webmcp-help" content="Ein KI-Agent kann die angezeigten Vergleichsvorschläge lesen.">
 <meta name="tool:webmcp-help-en" content="An AI agent can read the displayed suggestions.">
@@ -17,7 +17,7 @@
 <meta name="tool:color" content="#24634e">
 <meta name="tool:short-name" content="Naturblick">
 <meta name="tool:title-en" content="Nature Lens">
-<meta name="tool:description-en" content="Compare photos of plants, fungi, trees, leaves and insects and read edibility notes.">
+<meta name="tool:description-en" content="Compare photos of plants, fungi and insects, identify bird calls and explore nearby species.">
 <meta name="tool:short-name-en" content="Nature Lens">
 <meta name="tool:storage" content="nature-id.">
 <!-- head:start -->
@@ -70,7 +70,10 @@ article .row{margin:10px 0}article .btn[aria-pressed=true]{background:var(--acce
 #personal article,.wiki-details,#inatHost{overflow-wrap:anywhere}
 article .catalog-action,#inat,article .wiki-details{margin-block:10px}
 #views button{padding-inline:3px;gap:4px;font-size:15px}
-@media(max-width:410px){#views .ic{display:none}}
+#birdAudio{width:100%;margin-block:12px}
+#birdClear{margin-top:8px}
+#birdList details{margin-bottom:14px}
+@media(max-width:540px){#views .ic{display:none}#views button{font-size:clamp(12px,3.55vw,15px);padding-inline:1px}}
 .filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px}
 .filters .form-field{min-width:0;margin:0}
 .filters select{width:100%;min-width:0}
@@ -94,6 +97,7 @@ article .catalog-action,#inat,article .wiki-details{margin-block:10px}
 <div id="views" class="seg">
 <button id="catalogTab" aria-pressed="true" aria-controls="catalog"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#book"/></svg><span data-i18n="catalogTab">Katalog</span></button>
 <button id="photoTab" aria-pressed="false" aria-controls="photoView"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#camera"/></svg><span data-i18n="photoTab">Fotosuche</span></button>
+<button id="voiceTab" aria-pressed="false" aria-controls="voices"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#microphone"/></svg><span data-i18n="voiceTab">Stimmen</span></button>
 <button id="nearTab" aria-pressed="false" aria-controls="near"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#map-pin"/></svg><span data-i18n="nearTab">Umgebung</span></button>
 </div>
 <section id="catalog" class="card">
@@ -139,6 +143,22 @@ article .catalog-action,#inat,article .wiki-details{margin-block:10px}
 <section class="card" hidden id="results"><h2 data-i18n="possible">Ähnliche Arten</h2><p data-i18n="limit">Die tatsächliche Art kann fehlen. Entscheide nie anhand eines Fotos, was du isst.</p><div id="list"></div></section>
 
 </div>
+<section id="voices" hidden class="card">
+<h2 data-i18n="birdTitle">Vogelstimmen erkennen</h2>
+<p data-i18n="birdInfo">Nimm bis zu 15 Sekunden auf oder wähle eine Audiodatei. BirdNET prüft bis zu 15 Sekunden ab Beginn der Datei auf deinem Gerät.</p>
+<div class="actions">
+<button class="btn primary" id="birdMic"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#microphone"/></svg><span data-i18n="birdMic">Aufnehmen</span></button>
+<button class="btn" id="birdStop" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-stop"/></svg><span data-i18n="birdStop">Stopp</span></button>
+<button class="btn" id="birdOpen"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#file-music"/></svg><span data-i18n="birdOpen">Audiodatei</span></button>
+<input hidden id="birdFile" type="file" accept="audio/*,.wav,.mp3,.m4a,.ogg,.webm">
+</div>
+<audio id="birdAudio" hidden controls></audio>
+<button class="btn primary block" id="birdRun" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg><span data-i18n="birdRun">Stimmen bestimmen</span></button>
+<button class="btn" id="birdClear" hidden data-i18n="birdClear">Audio entfernen</button>
+<p id="birdStatus" role="status"></p>
+<div id="birdList"></div>
+<small><a href="https://birdnet.cornell.edu/" rel="noreferrer" target="_blank">Powered by BirdNET</a> 2.4 · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noreferrer">CC BY-NC-SA 4.0</a><br><span data-i18n="birdLicense">Nur nichtkommerziell. Einmalig ca. 53 MB von Hugging Face, danach offline.</span></small>
+</section>
 <section id="near" hidden class="card">
 <h2 data-i18n="nearTitle">Natur in meiner Nähe</h2>
 <p data-i18n="nearIntro">Öffentliche Beobachtungen aus iNaturalist mit Forschungsqualität. Einige Fundorte sind absichtlich ungenau.</p>
@@ -212,6 +232,8 @@ article .catalog-action,#inat,article .wiki-details{margin-block:10px}
 <!-- data:end -->
 <details class="help card">
 <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+<p data-i18n="birdHelp">Tippe auf „Aufnehmen“, um das Mikrofon zu starten. Das Audio bleibt lokal. Nach Bestätigung lädt die App BirdNET 2.4 von Hugging Face. Die Vorschläge können falsch sein. Die Zeit markiert den Anfang eines dreisekündigen Ausschnitts. Der GBIF-Link öffnet eine externe Artensuche.</p>
+<p>Powered by BirdNET · K. Lisa Yang Center for Conservation Bioacoustics, Cornell Lab of Ornithology &amp; TU Chemnitz · <a href="https://huggingface.co/tphakala/BirdNET-v2.4" target="_blank" rel="noreferrer">ONNX · tphakala</a> · <a href="https://github.com/tphakala/birdnet-go/blob/main/internal/classifier/data/labels/V2.4/BirdNET_GLOBAL_6K_V2.4_Labels_de.txt" target="_blank" rel="noreferrer">BirdNET-Go · DE</a> · CC BY-NC-SA 4.0</p>
 <div data-lang="de"><p>iNaturalist Small wird nach Bestätigung von Hugging Face geladen und offline gespeichert. Das eigene Artenmodell lädt nach Bestätigung model.onnx (bis 256 MB) und labels.json von Hugging Face und funktioniert danach aus dem Browserspeicher offline. Das Foto bleibt lokal. Die drei besten Vorschläge können alle falsch sein, besonders wenn die Art im Modell fehlt.</p><p>Die öffentliche iNaturalist-Suche benötigt keinen Schlüssel. Bei der Namenssuche geht dein Suchtext, bei Vergleichsbildern der Artname an iNaturalist. In „Umgebung“ werden erst nach deiner Standortabfrage die gerundeten Koordinaten und die Filter übermittelt. Die Liste zeigt bis zu 30 Meldungen oder Arten. „Selten gemeldet“ sortiert aufsteigend nach Zahl der Meldungen im gewählten Gebiet und Zeitraum. Das sagt wenig über die tatsächliche Häufigkeit aus. Die Karte ist bei „Neueste Funde“ verfügbar. Bedrohte Arten sind nicht unbedingt vor Ort selten. Standortangaben können verschleiert sein. Vermeide Störungen von Tieren und Pflanzen.</p><p>„Nur Funde“ zeigt die Punkte ohne Kartenanbieter. Erst bei Wahl einer Hintergrundkarte und nach Bestätigung erhalten OpenStreetMap oder Esri den Kartenausschnitt und deine IP-Adresse. Nur OpenStreetMap-Kacheln werden im lokalen Kartenspeicher abgelegt. Neue Beobachtungen benötigen Internet. Die Zahl am Punkt entspricht der Nummer in der Liste.</p><p>„Mein Katalog“ speichert Namen, verfügbare Kurztexte und Quellen nur im Browser. Deine Fotos werden nicht mitgespeichert. Bildabrufe und das Nachladen von Artikeln erfordern Internet. Fototreffer sind unbestätigt.</p><p>Für <a href="https://github.com/inaturalist/inatVisionAPI" rel="noreferrer" target="_blank">inatVisionAPI</a> brauchst du einen eigenen Server mit Modell. Verwende nur vertrauenswürdige HTTPS-Adressen. Prüfe das Ziel vor dem Senden, auch nach einer Datenübertragung.</p><p>Bei aktivierter Bildautomatik, beim Tippen auf „Wikipedia durchsuchen“ oder Drücken der Eingabetaste erhält Wikipedia den Suchbegriff und deine IP-Adresse. Lokale Treffer erscheinen schon beim Tippen. Artikel sind keine Verzehrberatung. Bei der Bildsuche über Wikimedia Commons erhält Wikimedia den wissenschaftlichen Namen und deine IP-Adresse. Tippe auf ein Bild für Original, Urheber und Lizenz. Wähle ein scharfes Bild bei Tageslicht. Der Vergleich nutzt den mittleren Bildausschnitt. CLIP vergleicht das Foto lokal mit englischen Begriffen. Die Reihenfolge zeigt Ähnlichkeit, keine Sicherheit. Auch alle Vorschläge zusammen können falsch sein.</p><p>Beim ersten Vergleich lädt dein Browser das Modell von Hugging Face und speichert es nach Möglichkeit für die Offline-Nutzung. Bei Problemen WLAN und freien Speicher prüfen. Für Pilze eine Pilzberatungsstelle aufsuchen.</p></div>
 <div data-lang="en" lang="en" hidden><p>After confirmation iNaturalist Small is downloaded from Hugging Face and stored offline. After confirmation the custom species model downloads model.onnx (up to 256 MB) and labels.json from Hugging Face and works offline from browser storage. Photos stay local. All three suggestions may be wrong, especially for species missing from the model.</p><p>Public iNaturalist searches require no key. Name and photo lookups send search terms or species names. Nearby searches send rounded coordinates and filters only after you request your location. Up to 30 observations or taxa are shown. Rarely reported means the fewest reports within the selected period and area. It does not measure true abundance. The map is available for recent observations. Threatened species may be locally common. Positions can be obscured. Avoid disturbing wildlife.</p><p>Points alone require no map provider. Selecting and confirming a background sends the visible area and IP address to OpenStreetMap or Esri. Only OpenStreetMap tiles are cached locally. New sightings require internet access. Numbers refer to list entries.</p><p>My catalog stores names, available summaries and sources in this browser without your photos. Online pictures and article updates require internet access. Photo suggestions are unconfirmed. Use only a trusted HTTPS server running inatVisionAPI with a model. Check the destination before sending a photo, including after restoring a backup.</p><p>Automatic image loading or submitting the search sends the term and your IP address to Wikipedia. Local matches appear as you type. Never use an article to decide what to eat. Wikimedia Commons receives the scientific name and your IP address when you request pictures. Tap an image for credits and license. Choose a sharp photo taken in daylight. CLIP compares the central crop locally with English terms. Ranking indicates similarity only. All suggestions may be wrong.</p><p>On first comparison your browser downloads the model from Hugging Face and caches it for offline use if possible. Check Wi-Fi and available storage if it fails. Consult a mushroom expert for fungi.</p></div>
 <!-- agent:start -->
@@ -232,7 +254,7 @@ article .catalog-action,#inat,article .wiki-details{margin-block:10px}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version d07690a6befd</p>
+  <p class="footer-version">Version 21f3239625db</p>
   <!-- footer:end -->
 </footer>
 
@@ -240,4 +262,4 @@ article .catalog-action,#inat,article .wiki-details{margin-block:10px}
 <script src="../assets/shared/heic.js"></script><script src="../assets/shared/map-tiles.js"></script>
 <script src="../assets/shared/map-view.js"></script>
 <script src="../assets/shared/map-controls.js"></script>
-<script src="naturalist.js"></script><script src="app.js"></script></body></html>
+<script src="birds.js"></script><script src="naturalist.js"></script><script src="app.js"></script></body></html>

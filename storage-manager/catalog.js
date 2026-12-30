@@ -1570,6 +1570,21 @@ window.STORAGE_CATALOG = {
  ],
  "models": [
   {
+   "name": "BirdNET GLOBAL 6K v2.4 (ONNX)",
+   "by": "Cornell Lab of Ornithology, TU Chemnitz, ONNX: tphakala",
+   "license": "CC BY-NC-SA 4.0",
+   "url": "https://huggingface.co/tphakala/BirdNET-v2.4",
+   "apps": [
+    "nature-id"
+   ],
+   "allApps": false,
+   "purpose": "Vogelstimmen erkennen",
+   "purposeEn": "Identify bird calls",
+   "match": [
+    "https://huggingface.co/tphakala/BirdNET-v2.4/"
+   ]
+  },
+  {
    "name": "iNaturalist Vision Small 2 (ONNX, 8-bit)",
    "by": "iNaturalist",
    "license": "MIT",
