@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "nature-id";
-const VERSION = 'c3d144ed7604';
+const VERSION = 'b2959af8c7f3';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",
