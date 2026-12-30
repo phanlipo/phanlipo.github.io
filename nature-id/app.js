@@ -44,7 +44,7 @@ const notes=[
 const $=Tools.$;
 const en=()=>document.documentElement.lang==='en';
 const tr=(de,english)=>en()?english:de;
-Tools.i18n({de:{},en:{voiceTab:'Sounds',birdTitle:'Identify bird calls',birdInfo:'Record up to 15 seconds or choose an audio file. BirdNET checks the first 15 seconds on your device.',birdMic:'Record',birdOpen:'Audio file',birdStop:'Stop',birdRun:'Identify calls',birdClear:'Remove audio',birdLicense:'Non-commercial use only. About 53 MB from Hugging Face once, then offline.',birdHelp:'Sounds uses the microphone only when tapped. Audio stays local. After confirmation the app downloads BirdNET 2.4 from Hugging Face. Suggestions may be wrong. Times mark the start of a three-second clip. The GBIF link opens an external species search.',nearMode:'Show',latest:'Recent observations',rare:'Rarely reported',common:'Frequently reported',nearTab:'Nearby',nearTitle:'Nature near me',nearIntro:'Public research-grade observations from iNaturalist. Some locations are intentionally imprecise.',radius:'Radius',group:'Group',allGroups:'All',plants:'Plants',fungi:'Fungi',insects:'Insects',butterflies:'Butterflies and moths',birds:'Birds',mammals:'Mammals',reptiles:'Reptiles',amphibians:'Amphibians',period:'Period',thisMonth:'This month',quarter:'Last 90 days',season:'This calendar month across years',anytime:'All years',threatened:'Only species listed as threatened',locationInfo:'Searching sends your location rounded to three decimal places and filters to iNaturalist. Nature Lens does not store your location.',locate:'Use location and search',showMap:'Show observations on map',layer:'Map type',fit:'Show all observations',pointsOnly:'Observations only',sat:'Satellite · Esri',mapHint:'Observations only · Select a background in Map type. Numbers correspond to list entries.',mapName:'Map of observations',zoomIn:'Zoom in',zoomOut:'Zoom out',inatSend:'Identify with inatVisionAPI',smallInfo:'Photos stay on your device. iNaturalist Small covers 507 classes and downloads about 22 MB once. Even unknown species get suggestions.',speciesCompare:'Compare with species model',modelTitle:'Local species model (ONNX)',modelInfo:'Optional. Use a trusted public Hugging Face repository with model.onnx and labels.json. Changing or clearing this setting deletes the previous download.',modelRepo:'Hugging Face repository',modelSave:'Save model',inatTitle:'Your own inatVisionAPI server',inatInfo:'For self-hosted servers. Only tapping Identify with inatVisionAPI and confirming sends a resized photo without EXIF to this address. HTTPS and CORS are required.',inatLabel:'Server address (clear to disable)',inatSave:'Save address',catalogTab:'Catalog',photoTab:'Photo search',autoWiki:'Load Wikipedia images automatically',autoInfo:'After a short pause, searches of three or more characters are sent to Wikipedia. For photo results and opened saved entries, Wikipedia receives species names or article IDs. Wikimedia sees your IP address when loading images. Your photo is never sent to Wikipedia.',beech:'Beech',ginger:'Ginger',wiki:'Search Wikipedia',settings:'Settings',keyLabel:'Your Pl@ntNet API key',storage:'Optional for this device. The key is stored in plain text in browser storage and exported backups. On shared devices enter it only when sending a photo.',once:'API key for this request',saveKey:'Save key',deleteKey:'Delete key',title:'Nature Lens',sub:'Compare species by photo',question:'What did you find?',tip:'Take a close-up of a plant, mushroom, leaf, tree or insect. Keep it in the centre.',take:'Take photo',open:'Choose image',local:'“Compare locally” downloads about 150 MB from Hugging Face once for CLIP.',compare:'Compare locally',plant:'Identify a plant online with Pl@ntNet',privacy:'Plants only. Sending shares the resized photo without EXIF and your own API key with my-api.plantnet.org. Enter it once or save it in Settings.',getKey:'Request an API key',send:'Identify with Pl@ntNet',uploadHint:'Tapping Pl@ntNet sends your resized photo without EXIF data. Plants only.',manual:'Look up a species',name:'English or scientific name',possible:'Similar species',limit:'The actual species may be missing. Never decide what to eat based on a photo.'}});
+Tools.i18n({de:{},en:{voiceTab:'Sounds',birdTitle:'Identify bird calls',birdInfo:'Record up to 15 seconds or choose an audio file. BirdNET checks the first 15 seconds on your device.',birdMic:'Record',birdOpen:'Audio file',birdStop:'Stop',birdRun:'Identify calls',birdClear:'Remove audio',birdLicense:'Non-commercial use only. About 53 MB from Hugging Face once, then offline.',birdHelp:'Sounds uses the microphone only when tapped. Audio stays local. After confirmation the app downloads BirdNET 2.4 from Hugging Face. Suggestions may be wrong. Times mark the start of a three-second clip. Opening the GBIF distribution sends the scientific name to GBIF. Country links open external maps.',nearMode:'Show',latest:'Recent observations',rare:'Rarely reported',common:'Frequently reported',nearTab:'Nearby',nearTitle:'Nature near me',nearIntro:'Public research-grade observations from iNaturalist. Some locations are intentionally imprecise.',radius:'Radius',group:'Group',allGroups:'All',plants:'Plants',fungi:'Fungi',insects:'Insects',butterflies:'Butterflies and moths',birds:'Birds',mammals:'Mammals',reptiles:'Reptiles',amphibians:'Amphibians',period:'Period',thisMonth:'This month',quarter:'Last 90 days',season:'This calendar month across years',anytime:'All years',threatened:'Only species listed as threatened',locationInfo:'Searching sends your location rounded to three decimal places and filters to iNaturalist. Nature Lens does not store your location.',locate:'Use location and search',showMap:'Show observations on map',layer:'Map type',fit:'Show all observations',pointsOnly:'Observations only',sat:'Satellite · Esri',mapHint:'Observations only · Select a background in Map type. Numbers correspond to list entries.',mapName:'Map of observations',zoomIn:'Zoom in',zoomOut:'Zoom out',inatSend:'Identify with inatVisionAPI',smallInfo:'Photos stay on your device. iNaturalist Small covers 507 classes and downloads about 22 MB once. Even unknown species get suggestions.',speciesCompare:'Compare with species model',modelTitle:'Local species model (ONNX)',modelInfo:'Optional. Use a trusted public Hugging Face repository with model.onnx and labels.json. Changing or clearing this setting deletes the previous download.',modelRepo:'Hugging Face repository',modelSave:'Save model',inatTitle:'Your own inatVisionAPI server',inatInfo:'For self-hosted servers. Only tapping Identify with inatVisionAPI and confirming sends a resized photo without EXIF to this address. HTTPS and CORS are required.',inatLabel:'Server address (clear to disable)',inatSave:'Save address',catalogTab:'Catalog',photoTab:'Photo search',autoWiki:'Load Wikipedia images automatically',autoInfo:'After a short pause, searches of three or more characters are sent to Wikipedia. For photo results and opened saved entries, Wikipedia receives species names or article IDs. Wikimedia sees your IP address when loading images. Your photo is never sent to Wikipedia.',beech:'Beech',ginger:'Ginger',wiki:'Search Wikipedia',settings:'Settings',keyLabel:'Your Pl@ntNet API key',storage:'Optional for this device. The key is stored in plain text in browser storage and exported backups. On shared devices enter it only when sending a photo.',once:'API key for this request',saveKey:'Save key',deleteKey:'Delete key',title:'Nature Lens',sub:'Compare species by photo',question:'What did you find?',tip:'Take a close-up of a plant, mushroom, leaf, tree or insect. Keep it in the centre.',take:'Take photo',open:'Choose image',local:'“Compare locally” downloads about 150 MB from Hugging Face once for CLIP.',compare:'Compare locally',plant:'Identify a plant online with Pl@ntNet',privacy:'Plants only. Sending shares the resized photo without EXIF and your own API key with my-api.plantnet.org. Enter it once or save it in Settings.',getKey:'Request an API key',send:'Identify with Pl@ntNet',uploadHint:'Tapping Pl@ntNet sends your resized photo without EXIF data. Plants only.',manual:'Look up a species',name:'English or scientific name',possible:'Similar species',limit:'The actual species may be missing. Never decide what to eat based on a photo.'}});
 const commons='https://commons.wikimedia.org';
 const profiles={
   'Fagus sylvatica':{
@@ -419,6 +419,69 @@ function detailsFor(article,row,automatic){
   };
 
 }
+async function gbifRequest(path,params){
+  const response=await fetch('https://api.gbif.org/v1/'+path+'?'+new URLSearchParams(params),{
+    credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(20000)
+  });
+  if(!response.ok)throw Error();
+  return response.json();
+}
+function gbifProfile(name){
+  const area=document.createElement('div');
+  const status=document.createElement('p');
+  status.setAttribute('role','status');
+  const search=link('https://www.gbif.org/species/search?q='+encodeURIComponent(name),tr('Art bei GBIF suchen','Search GBIF for this species'));
+  area.append(status,search);
+  const section=document.createElement('div');
+  const button=document.createElement('button');
+  button.className='btn gbif';
+  button.textContent=tr('Verbreitung bei GBIF','Distribution on GBIF');
+  button.setAttribute('aria-expanded','false');
+  area.hidden=true;
+  section.append(button,area);
+  let busy=false,loaded=false;
+  button.onclick=async()=>{
+    area.hidden=!area.hidden;
+    button.setAttribute('aria-expanded',String(!area.hidden));
+    if(area.hidden||busy||loaded)return;
+    busy=true;
+    status.textContent=tr('GBIF-Nachweise werden geladen …','Loading GBIF records …');
+    try{
+      const taxon=await gbifRequest('species/match',{name,strict:true});
+      const key=taxon.acceptedUsageKey??taxon.usageKey;
+      if(taxon.matchType!=='EXACT'||!Number.isSafeInteger(key)||key<=0||
+        !['SPECIES','SUBSPECIES','VARIETY','FORM'].includes(taxon.rank)){
+        status.textContent=tr('Keine eindeutige Artzuordnung.','No unambiguous species match.');
+        return;
+      }
+      const filters={taxon_key:key,has_coordinate:true,has_geospatial_issue:false,occurrence_status:'present'};
+      const data=await gbifRequest('occurrence/search',{...filters,limit:0,facet:'country',facetLimit:5});
+      if(!Number.isSafeInteger(data.count)||data.count<0)throw Error();
+      const map='https://www.gbif.org/occurrence/map?'+new URLSearchParams(filters);
+      const counts=data.facets?.find(f=>f.field==='COUNTRY')?.counts||[];
+      const countries=new Intl.DisplayNames([Tools.lang()],{type:'region'});
+      const list=document.createElement('ol');
+      for(const row of counts.slice(0,5)){
+        if(!/^[A-Z]{2}$/.test(row.name)||!Number.isSafeInteger(row.count))continue;
+        const item=document.createElement('li');
+        item.append(link(map+'&country='+row.name,countries.of(row.name)||row.name),' · '+Tools.fmt(row.count,0));
+        list.append(item);
+      }
+      status.textContent=Tools.fmt(data.count,0)+tr(' Nachweise mit Koordinaten weltweit',' georeferenced records worldwide');
+      if(list.children.length){
+        const note=document.createElement('small');
+        note.textContent=tr('Die Länder mit den meisten Meldungen. Die Zahlen hängen auch davon ab, wie viel vor Ort erfasst wird.','Countries with the most records. Counts also reflect local recording effort.');
+        area.insertBefore(note,search);
+        area.insertBefore(list,search);
+      }
+      if(data.count)search.replaceWith(link(map,tr('Weltkarte bei GBIF öffnen','Open world map on GBIF')));
+      loaded=true;
+    }catch{
+      status.textContent=tr('GBIF nicht erreichbar. Zum erneuten Laden schließen und öffnen.','GBIF unavailable. Close and reopen to retry.');
+    }finally{busy=false;}
+  };
+  return section;
+}
 function card(row,automatic=false){
   const article=document.createElement('article');
   const heading=document.createElement('h3');
@@ -446,11 +509,7 @@ function card(row,automatic=false){
   extra.textContent=tr('Vergleichsbilder von iNaturalist','iNaturalist comparison photos');
   extra.onclick=()=>window.Naturalist.photos(extra,row[2]);
   article.append(extra);
-  if(row[2]){
-    const gbif=link('https://www.gbif.org/species/search?q='+encodeURIComponent(row[2]),tr('Art bei GBIF suchen','Search GBIF for this species'));
-    gbif.className='btn';
-    article.append(gbif);
-  }
+  if(row[2])article.append(gbifProfile(row[2]));
   if(!species.slice(18,28).includes(row))partSearch(article,row[2]);
   return article;
 }

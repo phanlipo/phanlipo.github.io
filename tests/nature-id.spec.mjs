@@ -405,3 +405,28 @@ test.describe('BirdNET',()=>{
     await expect(page.locator('#savedEntries')).toContainText('Schwarzkopfmeise');
   });
 });
+
+test('GBIF only loads on demand and links countries for an exact match',async({page})=>{
+  await page.addInitScript(()=>{
+    window.gbifCalls=[];
+    const original=window.fetch;
+    window.fetch=(url,options)=>{
+      if(!String(url).startsWith('https://api.gbif.org/'))return original(url,options);
+      window.gbifCalls.push([url,options.credentials]);
+      if(url.includes('species/match'))return Promise.resolve(Response.json({
+        matchType:url.includes('Fagus')?'EXACT':'HIGHERRANK',rank:'SPECIES',usageKey:2882316
+      }));
+      return Promise.resolve(Response.json({count:45,facets:[{field:'COUNTRY',counts:[{name:'DE',count:30}]}]}));
+    };
+  });
+  await page.goto('/nature-id/');
+  await page.fill('#query','Fagus sylvatica');
+  expect(await page.evaluate(()=>window.gbifCalls)).toEqual([]);
+  await page.locator('#manual .gbif').first().click();
+  await expect(page.locator('#manual')).toContainText('45 Nachweise');
+  await expect(page.getByRole('link',{name:'Deutschland'})).toHaveAttribute('href',/taxon_key=2882316.*country=DE/);
+  await page.fill('#query','Quercus robur');
+  await page.locator('#manual .gbif').first().click();
+  await expect(page.locator('#manual')).toContainText('Keine eindeutige Artzuordnung');
+  expect(await page.evaluate(()=>window.gbifCalls.map(c=>c[1]))).toEqual(['omit','omit','omit']);
+});
