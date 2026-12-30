@@ -86,8 +86,7 @@ window.Naturalist={
     window.Naturalist.photos=photos;
     function result(taxon,observation,index,count){
       const name=taxon.preferred_common_name||taxon.name;
-      const article=card(catalogRow(taxon.name,name));
-      article.querySelector('h3').remove();
+      const article=card(catalogRow(taxon.name,name),false,null,taxon.iconic_taxon_name==='Plantae');
       const more=article.querySelector('.inat-pictures');
       more.onclick=()=>photos(more,taxon.name,taxon.id);
       const meta=document.createElement('p');
@@ -101,7 +100,18 @@ window.Naturalist={
         if(observation.obscured)meta.append(tr(' · Standort verschleiert',' · Obscured location'));
       }
       const grid=imageGrid(observation?observation.photos||[]:[taxon.default_photo],name);
-      article.prepend(meta,grid);
+      article.querySelector('.references').prepend(meta);
+      if(grid.childElementCount){
+        grid.classList.add('primary-grid');
+        const sources=article.querySelector('.references');
+        for(const credit of [...grid.children]){
+          const image=credit.querySelector('img');
+          credit.before(image);
+          sources.append(credit);
+        }
+        const target=article.querySelector('.gallery').childElementCount?'.panel-images':'.panel-info';
+        article.querySelector(target).prepend(grid);
+      }
       const date=observation?.observed_on;
       let title=name;
       if(observation)title=(index+1)+'. '+name+(date?' · '+new Date(date+'T12:00:00').toLocaleDateString(Tools.locale()):'');

@@ -53,6 +53,7 @@ Liste von Hand gepflegt in `scripts/models.json`.
 
 | Modell | Lizenz | Urheber | App | Verwendet für |
 |---|---|---|---|---|
+| [Perch 2.0 (ONNX, FP32)](https://huggingface.co/tphakala/Perch-v2) | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) | Google Research, ONNX: justinchuby, tphakala | [nature-id](nature-id/) | Tierstimmen erkennen |
 | [BirdNET GLOBAL 6K v2.4 (ONNX)](https://huggingface.co/tphakala/BirdNET-v2.4) | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) | Cornell Lab of Ornithology, TU Chemnitz, ONNX: tphakala | [nature-id](nature-id/) | Vogelstimmen erkennen |
 | [iNaturalist Vision Small 2 (ONNX, 8-bit)](https://huggingface.co/phanlipo/inaturalist-small-onnx) | [MIT](https://github.com/inaturalist/model-files/blob/main/LICENSE) | iNaturalist | [nature-id](nature-id/) | Lokale Fotosuche mit 507 Klassen |
 | [SAM – Only a Matter of Style (ONNX, int8)](https://huggingface.co/phanlipo/sam-aging-onnx) | [MIT (Code) + NVIDIA Source Code License-NC (StyleGAN2-Gewichte, nur nicht-kommerziell)](https://huggingface.co/phanlipo/sam-aging-onnx/blob/main/LICENSE.md) | Yuval Alaluf, Or Patashnik, Daniel Cohen-Or (SAM); NVIDIA (StyleGAN2); ONNX-Umwandlung: phanlipo | [face-aging](face-aging/) | Gesicht älter oder jünger machen |

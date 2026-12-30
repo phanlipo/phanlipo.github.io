@@ -1570,6 +1570,21 @@ window.STORAGE_CATALOG = {
  ],
  "models": [
   {
+   "name": "Perch 2.0 (ONNX, FP32)",
+   "by": "Google Research, ONNX: justinchuby, tphakala",
+   "license": "Apache-2.0",
+   "url": "https://huggingface.co/tphakala/Perch-v2",
+   "apps": [
+    "nature-id"
+   ],
+   "allApps": false,
+   "purpose": "Tierstimmen erkennen",
+   "purposeEn": "Identify animal calls",
+   "match": [
+    "https://huggingface.co/tphakala/Perch-v2/"
+   ]
+  },
+  {
    "name": "BirdNET GLOBAL 6K v2.4 (ONNX)",
    "by": "Cornell Lab of Ornithology, TU Chemnitz, ONNX: tphakala",
    "license": "CC BY-NC-SA 4.0",
