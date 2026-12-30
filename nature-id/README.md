@@ -47,7 +47,7 @@ Die App schneidet mittig ein Quadrat aus, skaliert auf die Seitenlänge `size` (
 
 Die Aufnahme endet nach 15 Sekunden oder beim Verlassen des Reiters. Dateien bis 25 MB werden lokal dekodiert. BirdNET nutzt die ersten 15 Sekunden als Mono mit 48 kHz. Pro Art zählt der höchste Sigmoid-Wert aus den 3-Sekunden-Fenstern. Die Anzeige ist auf fünf Vorschläge ab 0,25 begrenzt. Das ist eine für die App gewählte Schwelle, keine bestätigte Bestimmung. Standort und Jahreszeit fließen nicht in die Wertung ein.
 
-### Perch 2.0 als optionaler Test
+### Perch 2.0 für Tierlaute
 
 [Perch 2.0](https://huggingface.co/tphakala/Perch-v2) von Google Research läuft mit dem ONNX-Export ohne DFT (FP32, rund 414 MB einschließlich Namensliste). BirdNET bleibt die Voreinstellung. Nur nach Auswahl und Bestätigung wird Perch geladen. Der Browser benötigt beim Start deutlich mehr Arbeitsspeicher als die Downloadgröße. Bei Speicherproblemen den Reiter neu öffnen und BirdNET wählen.
 

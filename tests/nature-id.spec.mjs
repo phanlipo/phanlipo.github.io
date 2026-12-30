@@ -407,7 +407,31 @@ test.describe('BirdNET',()=>{
       expect(requests).toEqual(['GET','GET']);
       await page.click('#birdList summary');
       await expect(page.locator('#birdList a[href*="gbif.org"]')).toHaveAttribute('href',/Poecile%20atricapillus/);
-      if(!offline)await page.click('#birdList .catalog-action');
+      await expect(page.locator('#birdAudio')).toBeVisible();
+      await expect(page.locator('#birdList button').filter({hasText:'Anhören'})).toHaveCount(0);
+      if(!offline){
+        await page.evaluate(()=>{
+          const original=window.fetch;
+          window.fetch=(url,options)=>{
+            if(String(url).startsWith('https://de.wikipedia.org/'))return Promise.resolve(Response.json({query:{pages:{1:{
+              pageid:1,title:'Meise',pageimage:'Meise.jpg',thumbnail:{source:'https://upload.wikimedia.org/Meise.jpg'}
+            }}}}));
+            if(String(url)==='https://upload.wikimedia.org/Meise.jpg')return original('2802555.jpg');
+            return original(url,options);
+          };
+        });
+        await page.click('#birdList .load-details');
+        const image=page.locator('#birdList .wiki-image');
+        await expect(image).toBeVisible();
+        await image.evaluate(async img=>{
+          await img.decode();
+          const copy=new Image();
+          copy.src=img.src;
+          await copy.decode();
+        });
+        await expect(page.locator('#birdList .save-image')).toHaveCount(0);
+        await page.click('#birdList .catalog-action');
+      }
       await page.click('#birdClear');
       await expect(page.locator('#birdAudio')).toBeHidden();
     }

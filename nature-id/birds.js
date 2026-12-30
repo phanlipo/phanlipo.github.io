@@ -3,6 +3,11 @@ window.Birds={
   start({$,tr,catalogEntry,catalogRow,show}){
     const player=$('birdAudio'),mic=$('birdMic'),stop=$('birdStop'),open=$('birdOpen');
     const run=$('birdRun'),clear=$('birdClear'),status=$('birdStatus'),list=$('birdList');
+    function clearResults(){
+      // Keep image URLs usable for long-press saving until the results are removed.
+      for(const img of list.querySelectorAll('img[src^="blob:"]'))URL.revokeObjectURL(img.src);
+      list.replaceChildren();
+    }
     let file,recorder,timer,worker,version=0;
     function finish(message){
       worker?.terminate();
@@ -18,7 +23,7 @@ window.Birds={
       player.removeAttribute('src');
       player.load();
       file=null;
-      list.replaceChildren();
+      clearResults();
       run.hidden=player.hidden=clear.hidden=true;
     }
     function select(blob){
@@ -114,7 +119,7 @@ window.Birds={
       $('perchInfo').hidden=$('perchCredit').hidden=!perch;
       if(!mic.disabled){
         version++;
-        list.replaceChildren();
+        clearResults();
         finish('');
       }
     };
@@ -124,7 +129,7 @@ window.Birds={
       const rate=perch?32000:48000;
       const engine=perch?'Perch 2.0':'BirdNET';
       const session=version;
-      list.replaceChildren();
+      clearResults();
       player.pause();
       run.disabled=true;
       status.textContent=tr('Audio wird gelesen …','Reading audio …');
@@ -161,15 +166,10 @@ window.Birds={
             fail();
           }else{
             for(const {name,title,de,start} of data.results){
-              const play=document.createElement('button');
-              play.className='btn';
-              play.textContent=tr('Anhören ab ','Listen from ')+Tools.fmt(start,1)+' s';
-              play.onclick=()=>{
-                player.currentTime=start;
-                player.play().catch(()=>Tools.toast(tr('Wiedergabe fehlgeschlagen.','Playback failed.')));
-              };
+              const time=document.createElement('small');
+              time.textContent=tr('Ab ','From ')+Tools.fmt(start,1)+' s';
               const item=catalogEntry(catalogRow(name,de||title,title));
-              item.querySelector('.panel-info').prepend(play);
+              item.querySelector('.panel-info').prepend(time);
               list.append(item);
             }
             finish((data.results.length?tr('Mögliche Arten','Possible species'):tr('Keine klare Stimme erkannt.','No clear call detected.'))+(data.kept?'':tr(' · Offline-Speicherung fehlgeschlagen',' · Offline storage failed')));
