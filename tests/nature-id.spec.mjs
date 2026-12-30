@@ -587,3 +587,30 @@ test('saved species use German names without nested disclosures',async({page})=>
   await page.click('#allSpecies');
   await expect(page.locator('#manual summary').first()).toBeVisible();
 });
+
+test('Agroscope warnings are offline, scoped and attributed',async({page,context})=>{
+  await page.goto('/nature-id/');
+  await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true));
+  await context.setOffline(true);
+  await page.reload();
+  const warning=page.locator('#manual .tppt');
+  await page.fill('#query','Maiglöckchen');
+  await expect(warning).toContainText('Mensch und Tier sehr stark giftig');
+  await expect(warning).toContainText('besonders Blüten, Früchte');
+  await page.click('#manual .tab-sources');
+  await expect(page.locator('#manual .references a[href*="agroscope.admin.ch"]')).toContainText('P782');
+  await page.fill('#query','Allium ursinum');
+  await expect(warning).toContainText('Mensch hautreizend');
+  await expect(warning).toContainText('Tiere stark giftig');
+  await expect(warning).toContainText('Tödliche Verwechslungen');
+  await page.fill('#query','Lilium auratum');
+  await expect(warning).toContainText('Katzen sehr stark giftig');
+  await expect(warning).not.toContainText('Tiere');
+  await page.fill('#query','Lilium auratum extra');
+  await expect(warning).toHaveCount(0);
+  await page.fill('#query','Heidelbeere');
+  await expect(warning).toHaveCount(0);
+  await page.fill('#query','Tollkirsche');
+  await expect(warning).toContainText('sehr stark giftig');
+  await context.setOffline(false);
+});
