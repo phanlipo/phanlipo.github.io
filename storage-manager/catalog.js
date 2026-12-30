@@ -1570,6 +1570,51 @@ window.STORAGE_CATALOG = {
  ],
  "models": [
   {
+   "name": "SpeciesNet v4.0.3b (ONNX, FP16)",
+   "by": "Google LLC, ONNX: sasakiuri",
+   "license": "Apache-2.0",
+   "url": "https://huggingface.co/sasakiuri/speciesnet-v4.0.3b-onnx",
+   "apps": [
+    "nature-id"
+   ],
+   "allApps": false,
+   "purpose": "Wildkamerabilder einordnen",
+   "purposeEn": "Classify camera trap photos",
+   "match": [
+    "https://huggingface.co/sasakiuri/speciesnet-v4.0.3b-onnx/"
+   ]
+  },
+  {
+   "name": "BioCLIP 2 (ONNX, INT8)",
+   "by": "Imageomics, ONNX: chichama",
+   "license": "MIT",
+   "url": "https://huggingface.co/chichama/bioclip-2-onnx-int8",
+   "apps": [
+    "nature-id"
+   ],
+   "allApps": false,
+   "purpose": "Naturfotos vergleichen",
+   "purposeEn": "Compare nature photos",
+   "match": [
+    "https://huggingface.co/chichama/bioclip-2-onnx-int8/"
+   ]
+  },
+  {
+   "name": "BioCLIP 2 Europa",
+   "by": "LocalNaturalist, iNaturalist, phanlipo",
+   "license": "MIT",
+   "url": "https://huggingface.co/phanlipo/bioclip2-europe",
+   "apps": [
+    "nature-id"
+   ],
+   "allApps": false,
+   "purpose": "Vergleichsvektoren für 512 Arten",
+   "purposeEn": "Reference vectors for 512 species",
+   "match": [
+    "https://huggingface.co/phanlipo/bioclip2-europe/"
+   ]
+  },
+  {
    "name": "Perch 2.0 (ONNX, FP32)",
    "by": "Google Research, ONNX: justinchuby, tphakala",
    "license": "Apache-2.0",

@@ -520,3 +520,44 @@ test.describe('Perch 2.0',()=>{
     await context.setOffline(false);
   });
 });
+
+test.describe('SpeciesNet and BioCLIP 2',()=>{
+  test.use({allowedProblems:/^external request: https:\/\/huggingface\.co\/(sasakiuri\/speciesnet-v4\.0\.3b-onnx|chichama\/bioclip-2-onnx-int8|phanlipo\/bioclip2-europe)\/resolve\/[a-f0-9]{40}\//});
+  for(const engine of ['wild','bio']){
+    test(engine+' confirms the download and reuses both files offline',async({page,context})=>{
+      test.setTimeout(150000);
+      const files=[];
+      await context.route('https://huggingface.co/**',route=>{
+        const file=route.request().url().split('/').pop();
+        files.push(file);
+        const headers={'access-control-allow-origin':'*'};
+        if(file==='labels.txt')return route.fulfill({headers,body:['id;aves;anseriformes;anatidae;anas;platyrhynchos;mallard',...Array(2497).fill('id;;;;;;blank')].join('\n')});
+        if(file==='europe.json'){
+          const bytes=Buffer.alloc(512*768,1);
+          bytes[0]=127;
+          return route.fulfill({headers,json:{size:224,mean:[0,0,0],std:[1,1,1],vectors:bytes.toString('base64'),labels:['Anas platyrhynchos',...Array(511).fill('Parus major')]}});
+        }
+        return route.fulfill({headers,path:'tests/fixtures/tiny-'+engine+'.onnx'});
+      });
+      await page.goto('/nature-id/');
+      await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true));
+      for(const offline of [false,true]){
+        if(offline){await context.setOffline(true);await page.reload();}
+        await page.click('#photoTab');
+        await page.selectOption('#photoModel',engine);
+        await expect(page.locator('#'+engine+'Info')).toBeVisible();
+        await page.setInputFiles('#gallery','nature-id/168928970.jpg');
+        if(!offline){
+          await page.click('#smallModel');
+          await expect(page.locator('#smallModel')).toBeEnabled();
+          expect(files).toEqual([]);
+          await onDialog(page,d=>d.accept(),{once:true});
+        }
+        await page.click('#smallModel');
+        await expect(page.locator('#list summary').first()).toHaveText('Anas platyrhynchos',{timeout:35000});
+        expect(files).toEqual(engine==='wild'?['labels.txt','speciesnet-v4.0.3b-full_image.fp16.onnx']:['europe.json','bioclip2-image-int8.onnx']);
+      }
+      await context.setOffline(false);
+    });
+  }
+});
