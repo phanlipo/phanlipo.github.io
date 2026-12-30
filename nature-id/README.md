@@ -36,7 +36,7 @@ Die Aufnahme endet nach 15 Sekunden oder beim Verlassen des Reiters. Dateien bis
 
 ## Weitere Datenquellen und Modelle
 
-- [GBIF](https://techdocs.gbif.org/en/openapi/) verknüpft Vorkommensdaten mit Taxonomie. Der Link im Profil sucht nach dem wissenschaftlichen Namen. Für eine Kartenschicht wären eine Auflösung des Taxons und eine gefilterte Abfrage der Fundorte mit Quellenangabe nötig.
+- [GBIF](https://techdocs.gbif.org/en/openapi/) verknüpft Vorkommensdaten mit Taxonomie. Beim Öffnen der Verbreitung im Profil fragt die App nach einer exakten Artzuordnung. Sie zählt weltweit als anwesend gemeldete Nachweise mit Koordinaten ohne markierte Geodatenprobleme. Die fünf meistgemeldeten Länder verlinken auf die gefilterte GBIF-Karte. Es wird kein Gerätestandort benötigt.
 - [BioCLIP 2](https://huggingface.co/mahan-ym/bioclip-2-quantized) liefert in dieser INT8-Fassung Bildvektoren (rund 307 MB Modellgröße). Die App benötigt zusätzlich passende Vergleichsvektoren und eine Ähnlichkeitssuche.
 - [Perch 2](https://huggingface.co/tphakala/Perch-v2) verarbeitet fünf Sekunden bei 32 kHz. Das vollständige ONNX-Modell benötigt rund 409 MB. Der [12-MB-Encoder](https://huggingface.co/BenedictCarling/perch2-int8) allein liefert keine Artnamen.
 - [SpeciesNet](https://huggingface.co/sasakiuri/speciesnet-v4.0.3b-onnx) ist als Bildklassifikator für Wildkameras verfügbar (112 MB FP16, 224 MB FP32). Dafür müssten Zuschnitt, RGB-Eingabe im NHWC-Layout und die Zuordnung der 2.498 Klassen angepasst werden. Die [vollständige Pipeline](https://github.com/google/cameratrapai) nutzt zusätzlich einen Objektdetektor und geografische Filter.
