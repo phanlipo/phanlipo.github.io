@@ -1573,7 +1573,7 @@ window.STORAGE_CATALOG = {
    "name": "iNaturalist Vision Small 2 (ONNX, 8-bit)",
    "by": "iNaturalist",
    "license": "MIT",
-   "url": "https://github.com/inaturalist/model-files/releases/tag/v25.01.15",
+   "url": "https://huggingface.co/phanlipo/inaturalist-small-onnx",
    "apps": [
     "nature-id"
    ],
@@ -1581,7 +1581,7 @@ window.STORAGE_CATALOG = {
    "purpose": "Lokale Fotosuche mit 507 Klassen",
    "purposeEn": "Local photo search across 507 classes",
    "match": [
-    "https://phanlipo.github.io/assets/models/inat-small-v2/"
+    "https://huggingface.co/phanlipo/inaturalist-small-onnx/"
    ]
   },
   {

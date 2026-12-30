@@ -584,7 +584,7 @@ async function compareSpecies(repo){
     task.onerror=failure;
     task.onmessage=async({data})=>{
       if(data.ask){
-        const ok=await Tools.confirm(!repo?tr('iNaturalist Small für die Offline-Fotosuche herunterladen (ca. 22 MB)?','Download iNaturalist Small for offline photo search (about 22 MB)?'):tr('Artenmodell von Hugging Face herunterladen (bis 264 MB)? ','Download species model from Hugging Face (up to 264 MB)? ')+repo);
+        const ok=await Tools.confirm(!repo?tr('iNaturalist Small für die Offline-Fotosuche von Hugging Face herunterladen (ca. 22 MB)?','Download iNaturalist Small from Hugging Face for offline photo search (about 22 MB)?'):tr('Artenmodell von Hugging Face herunterladen (bis 264 MB)? ','Download species model from Hugging Face (up to 264 MB)? ')+repo);
         if(current!==revision)return;
         if(!ok)return finish('');
         Tools.diag.log('species model download');

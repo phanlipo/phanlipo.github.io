@@ -316,29 +316,39 @@ test.describe('user-selected Hugging Face model',()=>{
   });
 });
 
-test('built-in iNaturalist Small compares a beech leaf after consent and offline',async ({page,context})=>{
-  test.setTimeout(90000);
-  const files=[];
-  page.on('request',req=>{
-    if(req.url().includes('/assets/models/inat-small-v2/'))files.push(req.url().split('/').pop());
-  });
-  await page.goto('/nature-id/');
-  await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true));
-  for(const offline of [false,true]){
-    await context.setOffline(offline);
-    if(offline)await page.reload();
-    await page.click('#photoTab');
-    await page.setInputFiles('#gallery','nature-id/168928970.jpg');
-    if(!offline){
+test.describe('iNaturalist Small on Hugging Face',()=>{
+  test.use({allowedProblems:/^external request: https:\/\/huggingface\.co\/phanlipo\/inaturalist-small-onnx\/resolve\/[a-f0-9]{40}\/(labels\.json|model\.onnx)$/});
+  test('built-in iNaturalist Small loads the pinned model after consent and offline',async ({page,context})=>{
+    test.setTimeout(90000);
+    const files=[];
+    await context.route('https://huggingface.co/phanlipo/inaturalist-small-onnx/resolve/*/*',route=>{
+      const url=route.request().url();
+      expect(url).toMatch(/\/resolve\/[a-f0-9]{40}\//);
+      files.push(url.split('/').pop());
+      const headers={'access-control-allow-origin':'*'};
+      if(url.endsWith('labels.json'))return route.fulfill({headers,json:{
+        size:224,mean:[0,0,0],std:[1,1,1],labels:['Fagus sylvatica','Amanita muscaria']
+      }});
+      return route.fulfill({headers,path:'tests/fixtures/tiny-age-gender.onnx'});
+    });
+    await page.goto('/nature-id/');
+    await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true));
+    for(const offline of [false,true]){
+      await context.setOffline(offline);
+      if(offline)await page.reload();
+      await page.click('#photoTab');
+      await page.setInputFiles('#gallery','nature-id/168928970.jpg');
+      if(!offline){
+        await page.click('#smallModel');
+        await expect(page.locator('#smallModel')).toBeEnabled();
+        expect(files).toEqual([]);
+        await onDialog(page,d=>d.accept());
+      }
       await page.click('#smallModel');
-      await expect(page.locator('#smallModel')).toBeEnabled();
-      expect(files).toEqual([]);
-      await onDialog(page,d=>d.accept());
+      await expect(page.locator('#status')).toContainText('Vorschläge von iNaturalist Small',{timeout:35000});
+      await expect(page.locator('#list')).toContainText('Fagus sylvatica');
+      expect(files).toEqual(['labels.json','model.onnx']);
     }
-    await page.click('#smallModel');
-    await expect(page.locator('#status')).toContainText('Vorschläge von iNaturalist Small',{timeout:35000});
-    await expect(page.locator('#list article').first()).toContainText('Fagus sylvatica');
-    expect(files).toEqual(['labels.json','model.onnx']);
-  }
-  await context.setOffline(false);
+    await context.setOffline(false);
+  });
 });
