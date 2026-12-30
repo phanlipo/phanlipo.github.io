@@ -482,6 +482,42 @@ function gbifProfile(name){
   };
   return {area,load};
 }
+function toxicity(name){
+  // TPPT uses the hyphenated spelling. Never infer risk from a genus or a partial match.
+  return window.tppt.plants[name==='Atropa belladonna'?'Atropa bella-donna':name];
+}
+function showToxicity(record,nav,sources){
+  const [human,animal,parts,scope,id]=record;
+  const text=key=>tr(...window.tppt.texts[key]);
+  const box=document.createElement('div');
+  box.className='tppt';
+  function line(label,value){
+    const row=document.createElement('div');
+    const title=document.createElement('strong');
+    title.textContent=label;
+    row.append(title,' ',value);
+    box.append(row);
+  }
+  if(scope){
+    const qualifier=document.createElement('small');
+    qualifier.textContent=text(scope);
+    box.append(qualifier);
+  }
+  if(human&&human===animal)line(tr('Mensch und Tier','Humans and animals'),text(human));
+  else{
+    if(human)line(tr('Mensch','Humans'),text(human));
+    if(animal){
+      const value=text(animal);
+      const split=value.indexOf(': ');
+      if(split>=0)line(value.slice(0,split),value.slice(split+2));
+      else line(tr('Tiere','Animals'),value);
+    }
+  }
+  if(parts)line(tr('Pflanzenteile','Plant parts'),text(parts));
+  nav.before(box);
+  sources.prepend(link('https://www.agroscope.admin.ch/de/giftpflanzen-phytotoxin-datenbank-tppt',
+    tr('Giftigkeit','Toxicity')+' · Agroscope TPPT · '+id+' · Opendata BY'));
+}
 function card(row,automatic=false,wiki=null,plants=species.slice(0,18).includes(row)){
   const article=document.createElement('article');
   const latin=document.createElement('i');
@@ -529,8 +565,15 @@ function card(row,automatic=false,wiki=null,plants=species.slice(0,18).includes(
   panels.sources.append(sources);
   sources.append(link('https://www.inaturalist.org/taxa/search?q='+encodeURIComponent(row[2]),'iNaturalist'),
     link(commons+'/wiki/Special:MediaSearch?type=image&search='+encodeURIComponent(row[2]),'Wikimedia Commons'));
+  const warning=toxicity(row[2]);
+  if(warning)showToxicity(warning,nav,sources);
   const hint=notes[row[3]];
-  if(hint&&(!automatic||row[3]===2)){
+  if(warning&&row[3]===4){
+    const caution=document.createElement('small');
+    caution.textContent=tr('Tödliche Verwechslungen mit Maiglöckchen oder Herbstzeitlose möglich.','Potentially fatal confusion with lily of the valley or autumn crocus.');
+    nav.previousElementSibling.append(caution);
+  }
+  if(!warning&&hint&&(!automatic||row[3]===2)){
     const note=document.createElement('p');
     note.className='species-note';
     note.textContent=tr(...hint);
@@ -634,6 +677,14 @@ function showLocal(){
   $('savedEntries').hidden=!!q||browseAll;
   $('count').hidden=!q;
   const rows=q||browseAll?savedRows().filter(row=>match(row.slice(0,3).join(' ')+' '+(collection.get(identity(row))?.wiki?.title||''))):[];
+  if(q&&!rows.length){
+    const exact=q.toLowerCase();
+    const name=Object.keys(window.tppt.plants).find(key=>key.toLowerCase()===exact);
+    if(name)rows.push(catalogRow(name));
+    else for(const [key,[group,de]] of Object.entries(window.europeSpecies)){
+      if(group==='Plantae'&&de.toLowerCase()===exact&&toxicity(key))rows.push(catalogRow(key));
+    }
+  }
   if(!q)rows.sort((a,b)=>tr(a[0],a[1]).localeCompare(tr(b[0],b[1]),Tools.locale()));
   $('count').textContent=Tools.fmt(rows.length,0)+tr(' Treffer',' matches');
   $('manual').replaceChildren(...rows.map((row,i)=>catalogEntry(row,!!q&&i===0)));
