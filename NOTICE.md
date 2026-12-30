@@ -53,6 +53,9 @@ Liste von Hand gepflegt in `scripts/models.json`.
 
 | Modell | Lizenz | Urheber | App | Verwendet für |
 |---|---|---|---|---|
+| [SpeciesNet v4.0.3b (ONNX, FP16)](https://huggingface.co/sasakiuri/speciesnet-v4.0.3b-onnx) | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) | Google LLC, ONNX: sasakiuri | [nature-id](nature-id/) | Wildkamerabilder einordnen |
+| [BioCLIP 2 (ONNX, INT8)](https://huggingface.co/chichama/bioclip-2-onnx-int8) | [MIT](https://opensource.org/licenses/MIT) | Imageomics, ONNX: chichama | [nature-id](nature-id/) | Naturfotos vergleichen |
+| [BioCLIP 2 Europa](https://huggingface.co/phanlipo/bioclip2-europe) | [MIT](https://opensource.org/licenses/MIT) | LocalNaturalist, iNaturalist, phanlipo | [nature-id](nature-id/) | Vergleichsvektoren für 512 Arten |
 | [Perch 2.0 (ONNX, FP32)](https://huggingface.co/tphakala/Perch-v2) | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) | Google Research, ONNX: justinchuby, tphakala | [nature-id](nature-id/) | Tierstimmen erkennen |
 | [BirdNET GLOBAL 6K v2.4 (ONNX)](https://huggingface.co/tphakala/BirdNET-v2.4) | [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) | Cornell Lab of Ornithology, TU Chemnitz, ONNX: tphakala | [nature-id](nature-id/) | Vogelstimmen erkennen |
 | [iNaturalist Vision Small 2 (ONNX, 8-bit)](https://huggingface.co/phanlipo/inaturalist-small-onnx) | [MIT](https://github.com/inaturalist/model-files/blob/main/LICENSE) | iNaturalist | [nature-id](nature-id/) | Lokale Fotosuche mit 507 Klassen |

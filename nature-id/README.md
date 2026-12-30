@@ -15,7 +15,7 @@ Bei mehreren Fototreffern öffnet die App den ersten Vorschlag. Das Lesezeichen 
 
 ## Integriertes iNaturalist Small
 
-Unter **Fotosuche → iNaturalist Small** lädt Naturblick beim ersten Vergleich nach Bestätigung rund 22 MB von [Hugging Face](https://huggingface.co/phanlipo/inaturalist-small-onnx). Die Dateien bleiben im Modellcache und lassen sich über „Speicher & Daten“ entfernen. Eine Konfiguration ist nicht nötig.
+Unter **Fotosuche → Lokales Fotomodell → iNaturalist Small** lädt Naturblick beim ersten Vergleich nach Bestätigung rund 22 MB von [Hugging Face](https://huggingface.co/phanlipo/inaturalist-small-onnx). Die Dateien bleiben im Modellcache und lassen sich über „Speicher & Daten“ entfernen. Eine Konfiguration ist nicht nötig.
 
 Quelle ist [iNaturalist Vision Small 2](https://github.com/inaturalist/model-files/releases/tag/v25.01.15), eine inoffizielle ONNX-Konvertierung von `INatVision_Small_2_fact256_8bit.tflite` mit 507 Klassen aus `taxonomy.csv` in Reihenfolge von `leaf_class_id`. RGB-Eingabe 299 × 299 im Bereich 0 bis 255. Kein Standortmodell. Durch die unterschiedliche Berechnung quantisierter Schichten können Ergebnisse vom Original abweichen. Rotbuche ist enthalten, Ingwer fehlt. Vorschläge sind keine Verzehrfreigabe.
 
@@ -56,5 +56,5 @@ Der Worker verarbeitet die ersten 15 Sekunden in Fünf-Sekunden-Fenstern bei 32 
 ## Weitere Datenquellen und Modelle
 
 - [GBIF](https://techdocs.gbif.org/en/openapi/) verknüpft Vorkommensdaten mit Taxonomie. Beim Öffnen der Verbreitung im Profil fragt die App nach einer exakten Artzuordnung. Sie zählt weltweit als anwesend gemeldete Nachweise mit Koordinaten ohne markierte Geodatenprobleme. Die fünf meistgemeldeten Länder verlinken auf die gefilterte GBIF-Karte. Es wird kein Gerätestandort benötigt.
-- [BioCLIP 2](https://huggingface.co/mahan-ym/bioclip-2-quantized) liefert in dieser INT8-Fassung Bildvektoren (rund 307 MB Modellgröße). Die App benötigt zusätzlich passende Vergleichsvektoren und eine Ähnlichkeitssuche.
-- [SpeciesNet](https://huggingface.co/sasakiuri/speciesnet-v4.0.3b-onnx) ist als Bildklassifikator für Wildkameras verfügbar (112 MB FP16, 224 MB FP32). Dafür müssten Zuschnitt, RGB-Eingabe im NHWC-Layout und die Zuordnung der 2.498 Klassen angepasst werden. Die [vollständige Pipeline](https://github.com/google/cameratrapai) nutzt zusätzlich einen Objektdetektor und geografische Filter.
+- [BioCLIP 2](https://huggingface.co/chichama/bioclip-2-onnx-int8) vergleicht den normierten Bildvektor mit [512 europäischen Referenzarten](https://huggingface.co/phanlipo/bioclip2-europe) nach Kosinusähnlichkeit. Mit dem INT8-Modell und den quantisierten Textvektoren beträgt der Download rund 309 MB. Arten außerhalb der Auswahl können nicht erkannt werden.
+- [SpeciesNet](https://huggingface.co/sasakiuri/speciesnet-v4.0.3b-onnx) verwendet den Wildkamera-Klassifikator v4.0.3b (FP16, rund 113 MB). Der Worker beschneidet das Bild oben und unten und verarbeitet RGB in 480 × 480 Pixeln (NHWC). Die 2.498 Klassen umfassen auch Tiergruppen und leere Aufnahmen. Objektdetektor und geografische Filter der [Gesamtpipeline](https://github.com/google/cameratrapai) sind nicht enthalten.
