@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
 <!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
-<title>Knoten 3D</title>
+<title>Knoten</title>
 <meta name="description" content="Seilknoten in 3D drehen und Schritt für Schritt üben.">
 <meta name="tool:tags" content="Freizeit, Sport, Lernen">
 <meta name="tool:webmcp" content="list_knots">
@@ -13,10 +13,10 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can read the knots and instructions.">
 <meta name="tool:icon" content="infinity">
 <meta name="tool:color" content="#006958">
-<meta name="tool:short-name" content="Knoten 3D">
-<meta name="tool:title-en" content="3D Knots">
+<meta name="tool:short-name" content="Knoten">
+<meta name="tool:title-en" content="Knots">
 <meta name="tool:description-en" content="Rotate knots in 3D and practise tying them step by step.">
-<meta name="tool:short-name-en" content="3D Knots">
+<meta name="tool:short-name-en" content="Knots">
 <meta name="tool:storage" content="knots.">
 <meta name="tool:features" content="KI-Agent">
 <!-- head:start -->
@@ -25,7 +25,7 @@
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="apple-mobile-web-app-title" content="Knoten 3D">
+<meta name="apple-mobile-web-app-title" content="Knoten">
 <meta name="theme-color" content="#006958">
 <!-- head:end -->
 <link rel="stylesheet" href="../assets/base.css">
@@ -74,31 +74,49 @@ dialog.dialog{width:min(94vw,620px)}
 .controls{justify-content:space-between}
 @media(max-width:700px){.top{margin:8px 0 16px}.search-field{width:100%}#filters button:last-child{margin:0}#filters{margin-bottom:14px}}
 #model.mirrored{transform:scaleX(-1)}
-#detail .view{display:grid;grid-template-columns:repeat(3,1fr);margin-top:5px}
-.view .btn{font-size:14px;padding-inline:5px;min-width:0}
-#mirror[aria-pressed=true]{background:var(--accent);color:var(--accent-text)}
-#learnFirst{color:var(--accent);font:inherit;font-weight:600;cursor:pointer;background:none;border:0;text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:0}
+#detail .plot{position:relative;padding-bottom:24px}
+#detail .view{position:absolute;bottom:2px;right:4px;display:flex;gap:0}
+#detail .view button{background:transparent;border:0;width:44px;height:44px;padding:5px;cursor:pointer;color:var(--text)}
+.view .ic{width:34px;height:34px;padding:7px;border-radius:50%;background:var(--surface);box-shadow:var(--shadow)}
+#mirror .ic{transform:rotate(90deg)}
+.view button:hover .ic,.view button[aria-pressed=true] .ic{color:var(--accent-text);background:var(--accent)}
 #kind{font-weight:600;color:var(--muted);font-size:14px;margin:0}
+#dots{display:flex;justify-content:space-between;background:linear-gradient(var(--border),var(--border)) center/90% 3px no-repeat}
+#dots button{border:0;background:transparent;color:var(--text);font:600 14px var(--font);width:44px;height:44px;cursor:pointer;position:relative;isolation:isolate}
+#dots button:before{content:"";position:absolute;inset:7px;border-radius:50%;border:2px solid var(--border);background:var(--surface);z-index:-1}
+#dots button.past:before{border-color:var(--accent)}
+#dots [aria-current=step]{color:var(--accent-text)}
+#dots [aria-current=step]:before{background:var(--accent);border-color:var(--accent)}
+#exam{margin:-6px 0 18px;font-size:15px}
+#exam a{color:var(--accent)}
+.caption strong{overflow-wrap:anywhere}
+.caption>span{flex:1}
 </style>
 </head>
 <body>
-<header><h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Knoten 3D</span></h1></header>
+<header><h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Knoten</span></h1></header>
 <main>
-<div class="top"><div><h2 data-i18n="library">Knotenbibliothek</h2><p><span data-i18n="intro">Neu beim Knotenbinden?</span> <button id="learnFirst" data-i18n="learnFirst">Mit dem Überhandknoten starten</button></p></div>
+<div class="top"><div><h2 data-i18n="library">Knotenbibliothek</h2></div>
 <div class="search-field"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg><input id="query" type="search" enterkeyhint="search" autocomplete="off" placeholder="Knoten suchen …" aria-label="Knoten suchen" data-i18n-attr="placeholder:search;aria-label:search"></div></div>
 <div id="filters" class="chips wrap"></div>
+<p id="exam" hidden><span data-i18n="exam">Neun Prüfungsaufgaben, zehn Anleitungen. Übe beide Schotsteke. Du musst sechs von sieben Knoten knüpfen und ihre Verwendung erklären.</span> <a href="https://www.gesetze-im-internet.de/spfv/anlage_4.html" target="_blank" rel="noopener" data-i18n="source">Amtliche Prüfungsliste</a></p>
 <div id="grid"></div>
 </main>
 <dialog class="dialog" id="detail" aria-labelledby="name">
-<div class="controls"><h2 id="name"></h2><button class="btn icon" id="close" aria-label="Schließen" data-i18n-attr="aria-label:close"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg></button></div>
-<p id="kind"></p><div class="plot"><canvas id="model" width="504" height="286"></canvas></div>
-<div class="controls view"><button class="btn" id="mirror" aria-pressed="false" data-i18n="mirror">Spiegeln</button><button class="btn" id="turn" data-i18n="turn">180° drehen</button><button class="btn" id="reset" data-i18n="reset">Ansicht zurück</button></div>
+<div class="controls"><h2 id="name"></h2><button class="btn icon" id="close" aria-label="Schließen" title="Schließen" data-i18n-attr="aria-label:close;title:close"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg></button></div>
+<p id="kind"></p><div class="plot"><canvas id="model" width="504" height="286"></canvas>
+<div class="view">
+<button id="mirror" aria-pressed="false" aria-label="Spiegeln" title="Spiegeln" data-i18n-attr="aria-label:mirror;title:mirror"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#flip-vertical"/></svg></button>
+<button id="turn" aria-label="Rückseite" title="Rückseite"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#rotate-360"/></svg></button>
+<button id="reset" aria-label="Ansicht zurücksetzen" title="Ansicht zurücksetzen" data-i18n-attr="aria-label:reset;title:reset"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#restore"/></svg></button>
+</div></div>
 <div id="lesson" hidden>
-<div class="controls"><button id="play" class="btn"></button><input id="seek" type="range" min="0" step="0.01" aria-label="Schrittverlauf" data-i18n-attr="aria-label:seek"><button id="speed" class="btn">1×</button></div>
+<div id="dots"></div>
+<div class="controls"><button id="play" class="btn primary icon"></button><input id="seek" type="range" min="0" step="0.01" aria-label="Gesamter Bindevorgang" data-i18n-attr="aria-label:seek"><button id="speed" class="btn">1×</button></div>
 <small id="tip"></small>
 </div>
 <p id="guide" aria-live="polite"></p>
-<div class="controls"><button id="prev" class="btn" data-i18n="prev">Zurück</button><button id="next" class="btn primary"></button></div>
+<div class="controls"><button id="prev" class="btn icon" aria-label="Zurück" title="Zurück" data-i18n-attr="aria-label:prev;title:prev"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-skip-back"/></svg></button><button id="next" class="btn primary"></button></div>
 <p class="notice" data-i18n="warning">Nur zum Üben. Für Rettung und Personensicherung ist eine praktische Ausbildung erforderlich.</p>
 </dialog>
 <!-- data:start -->
@@ -116,8 +134,8 @@ dialog.dialog{width:min(94vw,620px)}
 <!-- data:end -->
 <details class="help card">
   <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
-<p data-lang="de">Wähle einen Knoten. Tippe auf „Binden lernen“. Jeder Schritt hält am Ende an. „Spiegeln“ tauscht links und rechts in Bild und Text. Ziehe am Modell zum Drehen, am Regler zum Spulen. Tippe auf 1× für Zeitlupe. Der Stern speichert Favoriten lokal im Browser. Die Modelle sind schematisch und nicht für den Einsatz geprüft.</p>
-<p data-lang="en" hidden>Select a knot. Choose “Learn to tie”. Each step pauses at the end. Mirror swaps left and right in both the view and the instructions. Drag to rotate, scrub with the slider and tap 1× for slow motion. Stars save favourites locally. Models are schematic and have not been verified for operational use.</p>
+<p data-lang="de">Wähle einen Knoten. Tippe auf „Binden lernen“. Die nummerierten Punkte springen direkt zu einem Schritt. Der Regler spult durch den ganzen Ablauf. „Rückseite“ zeigt die verdeckten Stränge. Jeder Schritt hält am Ende an. „Spiegeln“ tauscht links und rechts in Bild und Text. Ziehe am Modell zum Drehen, am Regler zum Spulen. Tippe auf 1× für Zeitlupe. Der Stern speichert Favoriten lokal im Browser. Die Modelle sind schematisch und nicht für den Einsatz geprüft.</p>
+<p data-lang="en" hidden>Select a knot. Choose “Learn to tie”. Tap a numbered point to jump to a step or scrub the entire sequence. Back view shows hidden strands. Each step pauses at the end. Mirror swaps left and right in both the view and the instructions. Drag to rotate, scrub with the slider and tap 1× for slow motion. Stars save favourites locally. Models are schematic and have not been verified for operational use.</p>
   <p><a href="MIT-knots.txt">Knots Made Easy · Behnam Azimi · MIT</a></p>
   <!-- agent:start -->
   <div data-lang="de">
@@ -139,7 +157,7 @@ dialog.dialog{width:min(94vw,620px)}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version d76a19f45430</p>
+  <p class="footer-version">Version 255feb5cf7cc</p>
   <!-- footer:end -->
 </footer>
 

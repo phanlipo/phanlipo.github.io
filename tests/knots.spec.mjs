@@ -1,7 +1,7 @@
 import { test, expect } from './helpers.mjs';
 test('find, save, rotate and practise a knot',async({page})=>{
   await page.goto('/knots/');
-  await expect(page.locator('article')).toHaveCount(6);
+  await expect(page.locator('article')).toHaveCount(13);
   await page.fill('#query','Mastwurf');
   await page.click('.mark');
   await page.reload();
@@ -36,6 +36,7 @@ test('reef knot alternates blue and gold on both arms and reverses on the back',
 });
 
 test('practice each knot, scrub, replay and return to the finished model offline',async({page,context})=>{
+  test.setTimeout(90000);
   await page.setViewportSize({width:375,height:720});
   await page.goto('/knots/');
   await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true));
@@ -43,7 +44,7 @@ test('practice each knot, scrub, replay and return to the finished model offline
   await context.setOffline(true);
   await page.reload();
   const picture=()=>page.locator('#model').evaluate(c=>c.toDataURL());
-  for(let i=0;i<6;i++){
+  for(let i=0;i<13;i++){
     await page.locator('.open').nth(i).click();
     const final=await picture();
     await page.click('#next');
@@ -56,19 +57,23 @@ test('practice each knot, scrub, replay and return to the finished model offline
     expect(await picture()).not.toBe(start);
     await page.click('#speed');
     await page.click('#play');
-    await expect(page.locator('#play')).toHaveText('Pause');
+    await expect(page.locator('#play')).toHaveAccessibleName('Pause');
+    await page.locator('#seek').press('Home');
     await page.click('#prev');
     expect(await picture()).toBe(final);
     await page.click('#close');
   }
 });
 
-test('beginner entry, alternate names and left-handed instructions',async({page})=>{
+test('compact library, alternate names and left-handed instructions',async({page})=>{
   await page.goto('/knots/');
   await page.fill('#query','Webeleinstek');
   await expect(page.locator('.open')).toHaveCount(1);
   await expect(page.locator('.open')).toContainText('Mastwurf');
-  await page.click('#learnFirst');
+  await expect(page.locator('header h1')).toHaveText('Knoten');
+  await expect(page.locator('#learnFirst')).toHaveCount(0);
+  await page.fill('#query','Überhandknoten');
+  await page.click('.open');
   await page.click('#next');
   await expect(page.locator('#guide')).toContainText('rechte Spitze');
   await page.click('#mirror');
@@ -76,4 +81,34 @@ test('beginner entry, alternate names and left-handed instructions',async({page}
   await expect(page.locator('#guide')).toContainText('linke Spitze');
   await page.click('#reset');
   await expect(page.locator('#guide')).toContainText('rechte Spitze');
+});
+
+test('SBF Binnen covers all nine tasks with both bends and a continuous timeline',async({page})=>{
+  await page.setViewportSize({width:375,height:740});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/knots/');
+  await page.getByRole('button',{name:'SBF Binnen'}).click();
+  await expect(page.locator('.open strong')).toHaveText(['Achtknoten','Kreuzknoten','Palstek','Einfacher Schotstek','Doppelter Schotstek','Stopperstek','Webleinstek','Webleinstek auf Slip','Rundtörn mit zwei halben Schlägen','Belegen einer Klampe mit Kopfschlag']);
+  await page.locator('.open').nth(2).click();
+  await page.click('#next');
+  await expect(page.locator('#dots button')).toHaveCount(6);
+  const icon=page.locator('#play use');
+  await expect(icon).toHaveAttribute('href',/#player-play$/);
+  await expect(page.locator('#play')).toHaveAccessibleName('Abspielen');
+  await page.click('#play');
+  await expect(icon).toHaveAttribute('href',/#player-pause$/);
+  await page.click('#play');
+  await expect(page.locator('#prev use')).toHaveAttribute('href',/#player-skip-back$/);
+  await expect(page.locator('#next use')).toHaveAttribute('href',/#player-skip-forward$/);
+  await page.locator('#dots button').nth(3).click();
+  await expect(page.locator('#seek')).toHaveValue('3');
+  await expect(page.locator('#guide')).toContainText('Schritt 4 / 6');
+  await page.locator('#seek').press('End');
+  await expect(page.locator('#guide')).toContainText('Schritt 6 / 6');
+  await expect(icon).toHaveAttribute('href',/#rotate-clockwise$/);
+  await page.locator('#seek').press('Home');
+  await expect(page.locator('#guide')).toContainText('Schritt 1 / 6');
+  await page.click('#turn');
+  await expect(page.locator('#turn')).toHaveAccessibleName('Vorderseite');
+  await expect(page.locator('#mirror')).toHaveAttribute('aria-pressed','false');
 });

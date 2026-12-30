@@ -827,9 +827,11 @@ test('tone generator: waveforms, frequency, noise and sweep', async ({ page }) =
   await tab(page, 'Tongenerator');
   // Does not start by itself
   await expect(page.locator('[data-start="tone"]')).toHaveText('Abspielen');
+  await expect(page.locator('[data-start="tone"] use')).toHaveAttribute('href', /#player-play$/);
   expect(await page.evaluate(() => window.__nodes.length)).toBe(0);
   await page.locator('[data-start="tone"]').click();
   await expect(page.locator('[data-start="tone"]')).toHaveText('Stopp');
+  await expect(page.locator('[data-start="tone"] use')).toHaveAttribute('href', /#player-stop$/);
   const last = () => page.evaluate(() => { const n = window.__nodes[window.__nodes.length - 1]; return n.frequency ? { type: n.type, f: n.frequency.value } : { type: 'buffer', loop: n.loop }; });
   expect(await last()).toEqual({ type: 'sine', f: 1000 });
   await page.fill('#toFreq', '440');
@@ -842,6 +844,7 @@ test('tone generator: waveforms, frequency, noise and sweep', async ({ page }) =
   await expect(page.locator('#toFreq')).toBeDisabled();
   await page.locator('[data-start="tone"]').click();
   await expect(page.locator('[data-start="tone"]')).toHaveText('Abspielen');
+  await expect(page.locator('[data-start="tone"] use')).toHaveAttribute('href', /#player-play$/);
   // Sweep stops by itself after the set time
   await page.selectOption('#toType', 'sine');
   await page.check('#toSweep');
