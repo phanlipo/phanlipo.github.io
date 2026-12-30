@@ -17,6 +17,7 @@ test('photo preview and explicit API key',async ({page})=>{
   await page.goto('/nature-id/');
   await page.setInputFiles('#gallery','nature-id/icon-192.png');
   await expect(page.locator('#pick canvas')).toBeVisible();
+  await page.selectOption('#category','Plantae');
   await page.click('#plant summary');
   await page.click('#send');
   await expect(page.locator('#key')).toBeFocused();
@@ -39,6 +40,8 @@ test('optional Pl@ntNet key survives reload and can be removed',async ({page})=>
   await expect(page.locator('#savedKey')).toHaveAttribute('type','password');
   await page.reload();
   await page.setInputFiles('#gallery','nature-id/icon-192.png');
+  await expect(page.locator('#send')).toBeHidden();
+  await page.selectOption('#category','Plantae');
   await expect(page.locator('#methods #send')).toBeVisible();
   await expect(page.locator('#plant')).toBeHidden();
   await openMenuAt(page,'#deleteKey');
@@ -59,6 +62,7 @@ test('photo suggestions never show positive edibility claims',async ({page})=>{
   });
   await page.goto('/nature-id/');
   await page.setInputFiles('#gallery','nature-id/icon-192.png');
+  await page.click('#advanced summary');
   await page.click('#compare');
   await expect(page.locator('#list')).toContainText('Echter Pfifferling');
   await expect(page.locator('#results')).toContainText('Entscheide nie anhand eines Fotos');
@@ -76,6 +80,7 @@ test('Pl@ntNet only receives a re-encoded image after explicit submission',async
   });
   await page.goto('/nature-id/');
   await page.setInputFiles('#gallery','nature-id/icon-192.png');
+  await page.selectOption('#category','Plantae');
   await page.click('#plant summary');
   await page.fill('#key','dummy-test-key');
   expect(await page.evaluate(()=>window.sentPhoto)).toBeUndefined();
@@ -113,10 +118,12 @@ test('Wikipedia image can be downloaded after it loads',async ({page})=>{
   await page.fill('#query','Buche');
   await page.click('#wiki');
   await expect.poll(()=>page.locator('.wiki-image').evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
-  const download=page.waitForEvent('download');
-  await page.click('#online .save-image');
-  expect((await download).suggestedFilename()).toBe('Buche.jpg');
-  expect(await (await download).failure()).toBeNull();
+  await expect(page.locator('#online .save-image')).toHaveCount(0);
+  await page.locator('#online .wiki-image').evaluate(async img=>{
+    const copy=new Image();
+    copy.src=img.src;
+    await copy.decode();
+  });
 });
 
 test('automatic Wikipedia lookup is opt-in, persisted and debounced',async ({page})=>{
@@ -176,7 +183,7 @@ test('Wikipedia entry persists, is searchable by Latin name and can be removed',
   await page.reload();
   await page.fill('#query','angustifolia');
   await expect(page.locator('#manual')).toContainText('Halbstrauch');
-  await page.click('#personalTitle');
+  await page.fill('#query','');
   await page.click('#savedEntries summary');
   await page.click('#savedEntries .catalog-action');
   await expect(page.locator('#personalTitle')).toContainText('(0)');
@@ -204,6 +211,7 @@ test('confirmed inatVisionAPI upload, shared details and saved photo warning',as
   await page.reload();
   await page.click('#photoTab');
   await page.setInputFiles('#gallery','nature-id/icon-192.png');
+  await page.click('#advanced summary');
   await page.click('#inat');
   await expect(page.locator('#list')).toContainText('Bucheckern');
   expect(await page.evaluate(()=>window.inatSent)).toEqual(['image/jpeg','true','omit']);
@@ -212,7 +220,7 @@ test('confirmed inatVisionAPI upload, shared details and saved photo warning',as
   await expect(page.locator('#list')).toContainText('Europäischer Waldbaum');
   await page.click('#list .catalog-action');
   await page.reload();
-  await page.click('#personalTitle');
+  await page.fill('#query','');
   await page.click('#savedEntries summary');
   await expect(page.locator('#savedEntries')).toContainText('Unbestätigter Fototreffer');
   await expect(page.locator('#savedEntries')).toContainText('Europäischer Waldbaum');
@@ -232,7 +240,8 @@ test('iNaturalist lookup is explicit and entries can be saved',async ({page})=>{
   await page.goto('/nature-id/');
   await page.fill('#query','Rotfuchs');
   expect(await page.evaluate(()=>window.publicQueries)).toEqual([]);
-  await page.click('#naturalist');
+  await page.selectOption('#source','inat');
+  await page.click('#wiki');
   await expect(page.locator('#online')).toContainText('Vulpes vulpes');
   expect(await page.evaluate(()=>window.publicQueries)).toEqual([['Rotfuchs','omit']]);
   await page.click('#online .catalog-action');
@@ -311,6 +320,7 @@ test.describe('user-selected Hugging Face model',()=>{
       await page.reload();
       await page.click('#photoTab');
       await page.setInputFiles('#gallery','nature-id/icon-192.png');
+      await page.click('#advanced summary');
       if(!offline){
         await page.click('#speciesModel');
         await expect(page.locator('#speciesModel')).toBeEnabled();
@@ -544,9 +554,10 @@ test.describe('SpeciesNet and BioCLIP 2',()=>{
       for(const offline of [false,true]){
         if(offline){await context.setOffline(true);await page.reload();}
         await page.click('#photoTab');
-        await page.selectOption('#photoModel',engine);
-        await expect(page.locator('#'+engine+'Info')).toBeVisible();
+        await page.selectOption('#category',engine==='bio'?'Aves':'wild');
         await page.setInputFiles('#gallery','nature-id/168928970.jpg');
+        await expect(page.locator('#photoModel')).toHaveValue(engine);
+        await expect(page.locator('#photoModel')).toBeHidden();
         if(!offline){
           await page.click('#smallModel');
           await expect(page.locator('#smallModel')).toBeEnabled();
@@ -554,10 +565,25 @@ test.describe('SpeciesNet and BioCLIP 2',()=>{
           await onDialog(page,d=>d.accept(),{once:true});
         }
         await page.click('#smallModel');
-        await expect(page.locator('#list summary').first()).toHaveText('Anas platyrhynchos',{timeout:35000});
+        await expect(page.locator('#list summary').first()).toHaveText('Stockente',{timeout:35000});
         expect(files).toEqual(engine==='wild'?['labels.txt','speciesnet-v4.0.3b-full_image.fp16.onnx']:['europe.json','bioclip2-image-int8.onnx']);
       }
       await context.setOffline(false);
     });
   }
+});
+
+test('saved species use German names without nested disclosures',async({page})=>{
+  await page.addInitScript(()=>localStorage.setItem('nature-id.catalog.v1',JSON.stringify([{names:Array(3).fill('Garrulus glandarius'),photo:true}])));
+  await page.goto('/nature-id/');
+  await expect(page.locator('#onlineTools')).toBeHidden();
+  await expect(page.locator('#savedEntries summary')).toHaveText('Eichelhäher');
+  await page.click('#savedEntries summary');
+  await expect(page.locator('#savedEntries .latin')).toHaveText('Garrulus glandarius');
+  await page.fill('#query','Eichelhäher');
+  await expect(page.locator('#manual summary')).toHaveText('Eichelhäher');
+  await expect(page.locator('#savedEntries')).toBeHidden();
+  await page.fill('#query','');
+  await page.click('#allSpecies');
+  await expect(page.locator('#manual summary').first()).toBeVisible();
 });

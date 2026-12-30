@@ -3,11 +3,6 @@ window.Birds={
   start({$,tr,catalogEntry,catalogRow,show}){
     const player=$('birdAudio'),mic=$('birdMic'),stop=$('birdStop'),open=$('birdOpen');
     const run=$('birdRun'),clear=$('birdClear'),status=$('birdStatus'),list=$('birdList');
-    function clearResults(){
-      // Keep image URLs usable for long-press saving until the results are removed.
-      for(const img of list.querySelectorAll('img[src^="blob:"]'))URL.revokeObjectURL(img.src);
-      list.replaceChildren();
-    }
     let file,recorder,timer,worker,version=0;
     function finish(message){
       worker?.terminate();
@@ -23,7 +18,7 @@ window.Birds={
       player.removeAttribute('src');
       player.load();
       file=null;
-      clearResults();
+      list.replaceChildren();
       run.hidden=player.hidden=clear.hidden=true;
     }
     function select(blob){
@@ -119,7 +114,7 @@ window.Birds={
       $('perchInfo').hidden=$('perchCredit').hidden=!perch;
       if(!mic.disabled){
         version++;
-        clearResults();
+        list.replaceChildren();
         finish('');
       }
     };
@@ -129,7 +124,7 @@ window.Birds={
       const rate=perch?32000:48000;
       const engine=perch?'Perch 2.0':'BirdNET';
       const session=version;
-      clearResults();
+      list.replaceChildren();
       player.pause();
       run.disabled=true;
       status.textContent=tr('Audio wird gelesen …','Reading audio …');

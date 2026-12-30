@@ -13,9 +13,15 @@ Jeder Treffer aus Katalog, Wikipedia, iNaturalist, Fotosuche, Stimmen und Umgebu
 
 Bei mehreren Fototreffern öffnet die App den ersten Vorschlag. Das Lesezeichen ist in jedem Bereich verfügbar.
 
+## Kategorien und Namen
+
+„Weiß ich noch nicht“ nutzt iNaturalist Small, „Wildkamera“ SpeciesNet. Die übrigen Kategorien grenzen die Rangliste von BioCLIP 2 Europa vor der Auswahl der drei Vorschläge ein. Tiere umfasst auch Vögel und Insekten. Pl@ntNet ist unter „Pflanzen & Bäume“ separat verfügbar. Die manuelle Modellauswahl befindet sich unter „Weitere Optionen“.
+
+Die deutschen Namen und Gruppen in `europe.js` stammen aus der [iNaturalist-Taxa-API](https://api.inaturalist.org/v1/docs/) mit `locale=de` für die Taxon-IDs der 512 europäischen Referenzarten. Der wissenschaftliche Name bleibt Suchbegriff und Speicherschlüssel. Bei weiteren Arten kann ein deutscher Wikipedia-Artikel den Anzeigenamen ergänzen.
+
 ## Integriertes iNaturalist Small
 
-Unter **Fotosuche → Lokales Fotomodell → iNaturalist Small** lädt Naturblick beim ersten Vergleich nach Bestätigung rund 22 MB von [Hugging Face](https://huggingface.co/phanlipo/inaturalist-small-onnx). Die Dateien bleiben im Modellcache und lassen sich über „Speicher & Daten“ entfernen. Eine Konfiguration ist nicht nötig.
+Unter **Fotosuche → Weiß ich noch nicht** lädt Naturblick beim ersten Vergleich nach Bestätigung rund 22 MB von [Hugging Face](https://huggingface.co/phanlipo/inaturalist-small-onnx). Die Dateien bleiben im Modellcache und lassen sich über „Speicher & Daten“ entfernen. Eine Konfiguration ist nicht nötig.
 
 Quelle ist [iNaturalist Vision Small 2](https://github.com/inaturalist/model-files/releases/tag/v25.01.15), eine inoffizielle ONNX-Konvertierung von `INatVision_Small_2_fact256_8bit.tflite` mit 507 Klassen aus `taxonomy.csv` in Reihenfolge von `leaf_class_id`. RGB-Eingabe 299 × 299 im Bereich 0 bis 255. Kein Standortmodell. Durch die unterschiedliche Berechnung quantisierter Schichten können Ergebnisse vom Original abweichen. Rotbuche ist enthalten, Ingwer fehlt. Vorschläge sind keine Verzehrfreigabe.
 
