@@ -1,12 +1,14 @@
 (()=>{
 'use strict';
-Tools.i18n({de:{},en:{seek:'Step progress',title:'3D Knots',library:'Knot library',intro:'New to knots?',learnFirst:'Start with the overhand knot',mirror:'Mirror',search:'Search knots',close:'Close',drag:'Drag to rotate',turn:'Rotate 180°',reset:'Reset view',prev:'Back',warning:'For practice only. Rescue and personal safety require hands-on training.'}});
+Tools.i18n({de:{},en:{seek:'Whole knot timeline',exam:'Nine exam tasks, ten guides. Practise both sheet bends. You must tie six of seven knots and explain their uses.',source:'Official exam list (German)',title:'Knots',library:'Knot library',mirror:'Mirror',search:'Search knots',close:'Close',drag:'Drag to rotate',turn:'Back view',front:'Front view',reset:'Reset view',prev:'Back',warning:'For practice only. Rescue and personal safety require hands-on training.'}});
 const $=Tools.$,key='knots.favourites.v1',saved=new Set(Tools.load(key,[]));
-const labels=()=>Tools.lang()==='de'?['Alle','Bushcraft','Segeln','Feuerwehr','Favoriten']:['All','Bushcraft','Sailing','Fire service','Favourites'];
-const icons=[Tools.icon('layout-grid'),Tools.icon('trees'),Tools.icon('sailboat'),Tools.icon('flame'),Tools.icon('star')];
+const labels=()=>Tools.lang()==='de'?['Alle','Bushcraft','Segeln','Feuerwehr','SBF Binnen','Favoriten']:['All','Bushcraft','Sailing','Fire service','SBF Binnen','Favourites'];
+const icons=[Tools.icon('layout-grid'),Tools.icon('trees'),Tools.icon('sailboat'),Tools.icon('flame'),Tools.icon('anchor'),Tools.icon('star')];
 const times=[
   [0,3.9,7,9.8,13.2,17.2],[0,2.6,5.2,7.3,9.9,13.9],
-  [0,2.6,4,5.4,6.8,9.2],[0,3,4.6,7.6],[0,2,4.5,6],[0,2.3,4.4,6]
+  [0,2.6,4,5.4,6.8,9.2],[0,3,4.6,7.6],[0,2,4.5,6],[0,2.3,4.4,6],
+  [0,3.4,7,9.6,11.9,14.5,18],[0,3,6,9],[0,3,6,9,12],[0,3,6,9,12],
+  [0,3,6,9,12],[0,3,6,9],[0,3,6,9,12]
 ];
 const data=[
 ['123',
@@ -26,18 +28,51 @@ const data=[
 'Cow hitch|Loop around a rail|Fold the rope in half. Hold the fold below and in front of the rail. Point both tips behind it.|Bring both tips up behind the rail and over the top towards you.|Feed both tips through the fold and pull down evenly. The cross strand lies across both ends.'],
 ['23',
 'Rundtörn|Reibung am Poller erhöhen|Halte das lange Ende links unten. Führe die Spitze vorn über die Stange nach hinten.|Hole sie unten nach vorn und lege sie rechts neben der ersten Windung wieder nach oben.|Führe die Spitze über die Stange nach hinten. Halte sie fest. Der Rundtörn allein sichert die Leine nicht.',
-'Round turn|Increase friction on a post|Hold the long end at the lower left. Take the tip up and over the rail.|Bring it forward underneath and up beside the first turn on the right.|Take it over the rail again. Keep hold of the tip. A round turn alone does not secure the line.']
+'Round turn|Increase friction on a post|Hold the long end at the lower left. Take the tip up and over the rail.|Bring it forward underneath and up beside the first turn on the right.|Take it over the rail again. Keep hold of the tip. A round turn alone does not secure the line.'],
+['12',
+'Palstek|Festes Auge zum Festmachen an einem Pfahl|Halte die lange Seite links. Forme ein kleines Auge. Der Strang zur rechten Spitze liegt an der Kreuzung oben.|Lege mit dem freien Ende rechts eine große Schlaufe. Sie bestimmt die Größe des festen Auges.|Stecke die Spitze von unten durch das kleine Auge.|Führe die Spitze hinter dem langen Seilteil herum.|Stecke sie von oben durch dasselbe kleine Auge zurück. Lass genug Ende überstehen.|Halte die Spitze mit dem benachbarten Strang fest und ziehe am langen Teil. Die große Schlaufe behält ihre Größe.',
+'Bowline|Make a fixed loop to place over a post|Keep the long part on the left. Make a small loop with the strand leading to the right tip on top.|Form a large loop to the right with the free end. This sets the final eye size.|Bring the tip up through the small loop.|Pass it behind and around the long part.|Feed it down through the same small loop. Leave a generous tail.|Hold the tail against the adjacent strand and pull the long part. The large loop keeps its size.'],
+...['Einfacher Schotstek','Doppelter Schotstek'].map((name,i)=>['12',
+name+'|'+(i?'Unterschiedlich dicke Leinen mit zusätzlicher Windung verbinden':'Zwei verschieden dicke Leinen verbinden')+'|Falte das dickere gelbe Seil zu einem U, offen nach links. Das kurze Ende liegt unten. Stecke Blau von hinten durch das U.|Führe Blau über den unteren gelben Strang, hinter beiden Strängen herum und oben wieder nach vorn.'+(i?'|Wickle Blau ein zweites Mal in derselben Richtung um beide gelben Stränge. Die Windungen liegen nebeneinander.':'')+'|Schiebe Blau unter dem eigenen blauen Strang durch, über Gelb. Ziehe die langen Teile fest. Beide kurzen Enden liegen auf derselben Seite.',
+(i?'Double sheet bend|Join unequal lines with an extra turn':'Sheet bend|Join two lines of different thickness')+'|Fold the thicker yellow line into a U opening left with its tail below. Bring blue through the U from behind.|Take blue over the lower yellow strand, behind both strands and back to the front above them.'+(i?'|Wrap both yellow strands again in the same direction. Keep the turns side by side.':'')+'|Tuck blue under its own strand, above yellow. Pull the long parts. Both tails exit on the same side.']),
+['2',
+'Stopperstek|Eine zweite Leine bei Längszug entlasten|Hier zieht die grüne Leine nach links. Lege eine Windung um die waagerechte Leine. Hole die Spitze unten zurück.|Lege eine zweite Windung links daneben auf der Zugseite. Klemme den langen grünen Strang damit fest.|Kreuze nach rechts und lege dort in gleicher Richtung eine weitere Windung.|Schiebe die Spitze unter dem schrägen Strang durch. Schiebe die Windungen zusammen. Prüfe mit leichtem Zug nach links, ob der Knoten greift. Glatte Leinen können rutschen.',
+'Rolling hitch|Relieve a line under lengthwise tension|The green line pulls left. Wrap once around the horizontal line and bring the tip back underneath.|Wrap again to the left on the load side, trapping the long green strand.|Cross to the right and wrap again in the same direction.|Tuck the tip under the diagonal strand. Dress the turns together. Test gently towards the left. Slick lines may slip.'],
+['2',
+'Webleinstek auf Slip|Fender mit schnell lösbarer Schlaufe befestigen|Lege eine Windung um die Stange und bringe die Spitze unten zu dir.|Kreuze den ersten Strang schräg nach rechts und lege die Spitze über die Stange.|Hole sie unten nach vorn. Falte das freie Ende zu einer Schlaufe.|Schiebe nur die Falte unter dem schrägen Strang durch. Ziehe am langen Teil fest. Zum Lösen ohne Last am kurzen Ende ziehen.',
+'Slipped clove hitch|Attach a fender with a quick release|Wrap around the rail and bring the tip forward underneath.|Cross diagonally to the right over the first strand and over the rail.|Bring the end forward underneath and fold it into a bight.|Tuck only the fold under the diagonal strand. Tighten the long part. Pull the short tail to release when unloaded.'],
+['12',
+'Rundtörn mit zwei halben Schlägen|Leine an einem Ring oder einer Stange festmachen|Halte die lange Seite links. Führe die Spitze über die Stange, darunter zurück und nochmals darüber. Die Windungen liegen nebeneinander.|Lege die Spitze vor dem langen Seilteil vorbei, dahinter herum und durch die gerade gebildete Schlaufe. Ziehe den ersten halben Schlag an.|Wiederhole den halben Schlag in derselben Richtung. Schiebe beide Schläge zusammen. Sie bilden einen Webleinstek um den langen Teil.',
+'Round turn and two half hitches|Secure a line to a ring or rail|Keep the long part on the left. Pass the end over the rail, underneath and over again. Keep the turns side by side.|Cross in front of the long part, pass behind it and through the loop just made. Snug the first half hitch.|Repeat in the same direction. Slide the hitches together. They form a clove hitch around the long part.'],
+['2',
+'Belegen einer Klampe mit Kopfschlag|Eine Festmacherleine an einer Klampe sichern|Die Leine kommt von links. Führe sie zuerst um den weiter entfernten rechten Fuß und hinten um den linken Fuß.|Lege die Leine diagonal über die Mitte und unter dem rechten Horn herum.|Kreuze zurück und bilde eine Acht. Drehe eine Schlaufe so, dass die freie Spitze unter dem zurücklaufenden Strang liegt.|Lege die Schlaufe über das linke Horn und ziehe fest. Zwei parallele Stränge liegen oben über der Diagonalen. Die Spitze ist darunter eingeklemmt.',
+'Cleat hitch with locking turn|Secure a mooring line to a cleat|The line comes from the left. Go round the farther right base first, then behind the left base.|Cross over the centre and around under the right horn.|Cross back in a figure eight. Twist a loop with the tail under the returning strand.|Drop the loop over the left horn and snug it. Two parallel strands cross the diagonal on top. The tail is trapped underneath.']
 ];
-const en=()=>Tools.lang()==='en',words=i=>data[i][en()?2:1].split('|');
+const examOrder=[0,1,6,7,8,9,2,10,11,12];
+const simulated=i=>i<4||i===6;
+const en=()=>Tools.lang()==='en';
+function words(i){
+  const parts=data[i][en()?2:1].split('|');
+  if(!en()&&filter===4&&i===2)parts[0]='Webleinstek';
+  if(!en()&&filter===4&&i===0)parts[0]='Achtknoten';
+  return parts;
+}
 let filter=0,active=0,step=-1,yaw=0,pitch=0;
 const previews=[];
 const types=[
-  ['Stopperknoten','Stopper','Achtknoten · Figure eight'],
+  ['Stopperknoten','Stopper','Achtknoten · Achterknoten · Figure eight'],
   ['Bindeknoten','Binding knot','Flachknoten · Square knot'],
-  ['Befestigungsknoten','Hitch','Webeleinstek · Clove hitch'],
+  ['Befestigungsknoten','Hitch','Webleinstek · Webeleinstek · Mastwurf · Clove hitch'],
   ['Stopperknoten','Stopper','Überhandknoten · Overhand knot'],
   ['Befestigungsknoten','Hitch','Lerchenkopf · Cow hitch'],
-  ['Windung','Turn','Rundtörn · Round turn']
+  ['Windung','Turn','Rundtörn · Round turn'] ,
+  ['Schlaufe','Loop','Palstek · Bowline'],
+  ['Verbindungsknoten','Bend','Schotstek · Sheet bend'],
+  ['Verbindungsknoten','Bend','Doppelter Schotstek · Double sheet bend'],
+  ['Klemmknoten','Friction hitch','Stopperstek · Rolling hitch'],
+  ['Befestigungsknoten','Hitch','Mastwurf auf Slip · Slipped clove hitch'],
+  ['Befestigungsknoten','Hitch','Rundtörn mit zwei halben Schlägen · Round turn and two half hitches'],
+  ['Belegen','Cleat','Kopfschlag · Cleat hitch']
 ];
 let mirrored=false;
 function directions(text){
@@ -52,17 +87,20 @@ function openKnot(i){
   change(-1);
   $('detail').showModal();
 }
-$('learnFirst').onclick=()=>openKnot(3);
+
 function render(){
   $('filters').innerHTML=labels().map((s,i)=>`<button aria-pressed="${filter===i}">${icons[i]}${s}</button>`).join('');
   [...$('filters').children].forEach((b,i)=>b.onclick=()=>{filter=i;render();$('filters').children[i].focus();});
   const grid=$('grid'),hit=Tools.search.query($('query').value);
   grid.replaceChildren();
-  data.forEach(([tags,de,eng],i)=>{
+  $('exam').hidden=filter!==4;
+  const order=filter===4?examOrder:data.map((_,i)=>i);
+  order.forEach(i=>{
+    const [tags,de,eng]=data[i];
     const fav=saved.has(i);
-    if((filter===4?!fav:filter&&!tags.includes(filter))||!hit([de,eng].map(v=>v.split('|').slice(0,2).join(' ')).concat(types[i]).join(' ')))return;
-    const [name,use]=words(i),card=document.createElement('article'),medium=i===2;
-    card.innerHTML=`<button class="open"><span class="plot"><canvas width="546" height="312"></canvas></span><span class="level ${medium?'medium':''}">${medium?(en()?'Medium':'Mittel'):(en()?'Easy':'Einfach')}</span><span class="caption"><span><strong>${name}</strong><small>${use}</small></span>${Tools.icon('arrow-right')}</span></button><button class="mark btn icon" aria-label="${labels()[4]} · ${name}" aria-pressed="${fav}">${icons[4]}</button>`;
+    if((filter===5?!fav:filter>0&&filter<4&&!tags.includes(filter))||!hit([de,eng].map(v=>v.split('|').slice(0,2).join(' ')).concat(types[i]).join(' ')))return;
+    const [name,use]=words(i),card=document.createElement('article'),medium=i===2||i>=6;
+    card.innerHTML=`<button class="open"><span class="plot"><canvas width="546" height="312"></canvas></span><span class="level ${medium?'medium':''}">${medium?(en()?'Medium':'Mittel'):(en()?'Easy':'Einfach')}</span><span class="caption"><span><strong>${name}</strong><small>${use}</small></span>${Tools.icon('arrow-right')}</span></button><button class="mark btn icon" aria-label="${labels()[5]} · ${name}" aria-pressed="${fav}">${icons[5]}</button>`;
     grid.append(card);
     const canvas=card.querySelector("canvas");
     if(previews[i])canvas.replaceWith(previews[i]);
@@ -71,7 +109,7 @@ function render(){
     card.lastChild.onclick=()=>{
       if(fav)saved.delete(i);else saved.add(i);
       if(!Tools.save(key,[...saved]))Tools.notSaved();
-      if(filter===4)render();else card.lastChild.setAttribute('aria-pressed',String(!fav));
+      if(filter===5)render();else card.lastChild.setAttribute('aria-pressed',String(!fav));
     };
   });
   if(!grid.childElementCount)grid.textContent=en()?'No matching knots.':'Keine passenden Knoten.';
@@ -82,7 +120,12 @@ let tracks,position=0,frame=0,last=0,rate=1;
 function draw(){
   window.drawRope(model,active,yaw,pitch,step<0?null:position,step<0?null:tracks?.[active],step);
 }
-function reset(){yaw=pitch=0;draw();}
+function viewLabel(){
+  const back=Math.cos(yaw)<0;
+  $('turn').title=back?(en()?'Front view':'Vorderseite'):(en()?'Back view':'Rückseite');
+  $('turn').setAttribute('aria-label',$('turn').title);
+}
+function reset(){yaw=pitch=0;viewLabel();draw();}
 function label(){
   const done=position>=times[active][step+1];
   $('play').textContent=frame?'Pause':done?(en()?'Replay':'Nochmal'):(en()?'Play':'Abspielen');
@@ -98,7 +141,7 @@ function tick(now){
   const end=times[active][step+1];
   position=Math.min(end,position+Math.min(100,now-last)*rate/1000);
   last=now;
-  $('seek').value=position;
+  syncTimeline();
   draw();
   if(position>=end)pause();
   else frame=requestAnimationFrame(tick);
@@ -112,7 +155,24 @@ function play(){
 }
 function guide(){
   const [name,use,...steps]=words(active),intro=step<0;
-  const equipment=active===1?1:[2,4,5].includes(active)?2:0;
+  viewLabel();
+  const dots=$('dots');
+  if(dots.childElementCount!==steps.length){
+    dots.replaceChildren();
+    steps.forEach((_,i)=>{
+      const button=document.createElement('button');
+      button.type='button';
+      button.textContent=String(i+1);
+      button.onclick=()=>change(i);
+      dots.append(button);
+    });
+  }
+  [...dots.children].forEach((button,i)=>{
+    button.setAttribute('aria-label',(en()?'Step ':'Schritt ')+(i+1));
+    button.setAttribute('aria-current',step===i?'step':'false');
+    button.classList.toggle('past',i<step);
+  });
+  const equipment=[1,7,8,9].includes(active)?1:active===12?3:[2,4,5,10,11].includes(active)?2:0;
   $('name').textContent=name;
   const [de,eng,aliases]=types[active];
   const other=aliases.split(' · ').filter(alias=>alias!==name).join(' · ');
@@ -120,9 +180,9 @@ function guide(){
   $('mirror').setAttribute('aria-pressed',String(mirrored));
   model.classList.toggle('mirrored',mirrored);
   $('lesson').hidden=intro;
-  $('guide').textContent=intro?use+' · '+(en()?['One rope','Two ropes','One rope and a rail'][equipment]:['Ein Seil','Zwei Seile','Ein Seil und eine Stange'][equipment]):
+  $('guide').textContent=intro?use+' · '+(en()?['One rope','Two ropes','One rope and a rail','One rope and a cleat'][equipment]:['Ein Seil','Zwei Seile','Ein Seil und eine Stange','Ein Seil und eine Klampe'][equipment]):
     (en()?'Step ':'Schritt ')+(step+1)+' / '+steps.length+' · '+directions(steps[step]);
-  $('tip').textContent=(active>=4?(en()?'Path demo · ':'Seilverlauf · '):'')+(en()?'Follow the black tip with the white band.':'Folge der schwarzen Spitze mit weißem Ring.');
+  $('tip').textContent=(!simulated(active)?(en()?'Path demo · ':'Seilverlauf · '):'')+(en()?'Follow the black tip with the white band.':'Folge der schwarzen Spitze mit weißem Ring.');
   $('prev').hidden=intro;
   $('next').textContent=intro?(en()?'Learn to tie':'Binden lernen'):step===steps.length-1?(en()?'Done':'Fertig'):(en()?'Next':'Weiter');
   label();
@@ -131,21 +191,33 @@ function change(n){
   pause();
   step=n;
   position=times[active][Math.max(n,0)];
-  $('seek').min=position;
-  $('seek').max=times[active][Math.max(n,0)+1];
-  $('seek').value=position;
+  $('seek').max=times[active].length-1;
+  syncTimeline();
   guide();
   if(n<=0)reset();else draw();
   if(n>=0&&!matchMedia('(prefers-reduced-motion: reduce)').matches)play();
 }
 $('play').onclick=play;
 $('speed').onclick=()=>{rate=rate===1?.5:1;label();};
-$('seek').oninput=()=>{pause();position=Number($('seek').value);draw();label();};
+// Give each action the same space, including the short tucks.
+function syncTimeline(){
+  if(step<0)return;
+  const t=times[active];
+  $('seek').value=step+(position-t[step])/(t[step+1]-t[step]);
+}
+$('seek').oninput=()=>{
+  pause();
+  const v=Number($('seek').value),t=times[active];
+  const n=Math.min(Math.floor(v),t.length-2);
+  position=t[n]+(v-n)*(t[n+1]-t[n]);
+  if(step!==n){step=n;guide();}
+  label();draw();
+};
 $('detail').onclose=pause;
 $('prev').onclick=()=>change(step-1);
 $('next').onclick=async()=>{
   if(step===times[active].length-2){$('detail').close();return;}
-  if(active<4&&!tracks){
+  if(simulated(active)&&!tracks){
     $('next').disabled=true;
     try{
       const response=await fetch('motion.json');
@@ -161,12 +233,13 @@ $('next').onclick=async()=>{
 };
 $('mirror').onclick=()=>{pause();mirrored=!mirrored;guide();};
 $('reset').onclick=()=>{pause();mirrored=false;guide();reset();};
-$('turn').onclick=()=>{pause();yaw+=Math.PI;draw();};
+$('turn').onclick=()=>{pause();yaw=Math.cos(yaw)<0?0:Math.PI;pitch=0;viewLabel();draw();};
 let start;
 model.onpointerdown=e=>{pause();model.setPointerCapture(e.pointerId);start=[e.clientX,e.clientY,yaw,pitch];};
 model.onpointermove=e=>{
   if(!start||!model.hasPointerCapture(e.pointerId))return;
   yaw=start[2]+(e.clientX-start[0])*(mirrored?-.015:.015);
+  viewLabel();
   pitch=start[3]-(e.clientY-start[1])*.015;
   draw();
 };

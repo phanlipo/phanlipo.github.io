@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "knots";
-const VERSION = 'd76a19f45430';
+const VERSION = 'c68b3885db64';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",

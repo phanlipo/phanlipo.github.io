@@ -705,8 +705,8 @@ window.STORAGE_CATALOG = {
   },
   {
    "id": "knots",
-   "title": "Knoten 3D",
-   "titleEn": "3D Knots",
+   "title": "Knoten",
+   "titleEn": "Knots",
    "color": "#006958",
    "storage": [
     "knots."
