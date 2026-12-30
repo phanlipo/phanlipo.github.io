@@ -2,7 +2,7 @@
 
 ## Integriertes iNaturalist Small
 
-Unter **Fotosuche → iNaturalist Small** lädt Naturblick beim ersten Vergleich nach Bestätigung rund 22 MB von der eigenen Website. Die Dateien bleiben im Modellcache und lassen sich über „Speicher & Daten“ entfernen. Eine Konfiguration ist nicht nötig.
+Unter **Fotosuche → iNaturalist Small** lädt Naturblick beim ersten Vergleich nach Bestätigung rund 22 MB von [Hugging Face](https://huggingface.co/phanlipo/inaturalist-small-onnx). Die Dateien bleiben im Modellcache und lassen sich über „Speicher & Daten“ entfernen. Eine Konfiguration ist nicht nötig.
 
 Quelle ist [iNaturalist Vision Small 2](https://github.com/inaturalist/model-files/releases/tag/v25.01.15), eine inoffizielle ONNX-Konvertierung von `INatVision_Small_2_fact256_8bit.tflite` mit 507 Klassen aus `taxonomy.csv` in Reihenfolge von `leaf_class_id`. RGB-Eingabe 299 × 299 im Bereich 0 bis 255. Kein Standortmodell. Durch die unterschiedliche Berechnung quantisierter Schichten können Ergebnisse vom Original abweichen. Rotbuche ist enthalten, Ingwer fehlt. Vorschläge sind keine Verzehrfreigabe.
 

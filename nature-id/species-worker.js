@@ -37,12 +37,12 @@ async function download(url,limit){
 }
 
 self.onmessage=async({data:{repo,photo,confirmed}})=>{
-  const base=repo?'https://huggingface.co/'+repo+'/resolve/main/':new URL('../assets/models/inat-small-v2/',self.location.href).href;
+  const base=repo?'https://huggingface.co/'+repo+'/resolve/main/':'https://huggingface.co/phanlipo/inaturalist-small-onnx/resolve/ee2c4015b2eeaf717b618c896870dbe29f542e52/';
   const config=base+'labels.json',model=base+'model.onnx';
   let stage='download';
   try{
     const cache=await caches.open(repo?'nature-id-models':'transformers-cache');
-    let meta=await cache.match(config),weights=await cache.match(model);
+    const meta=await cache.match(config),weights=await cache.match(model);
     const missing=!meta||!weights;
     if(missing&&!confirmed)return self.postMessage({ask:true});
     const manifest=missing?await download(config,8000000):await meta.blob();
