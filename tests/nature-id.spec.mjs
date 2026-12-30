@@ -8,6 +8,9 @@ test('local catalog, toxicity and scientific name', async ({page})=>{
   await page.fill('#query','Allium ursinum');
   await expect(page.locator('#manual')).toContainText('Bärlauch');
   await expect(page.locator('#manual')).toContainText('Maiglöckchen');
+  await page.fill('#query','Quercus robur');
+  await expect(page.locator('#manual')).toContainText('Stieleiche');
+  await expect(page.locator('#manual')).not.toContainText(/Essbarkeit|Verzehrfreigabe|Nicht essen/);
 });
 
 test('photo preview and explicit API key',async ({page})=>{
@@ -57,7 +60,8 @@ test('photo suggestions never show positive edibility claims',async ({page})=>{
   await page.goto('/nature-id/');
   await page.setInputFiles('#gallery','nature-id/icon-192.png');
   await page.click('#compare');
-  await expect(page.locator('#list')).toContainText('Nicht essen');
+  await expect(page.locator('#list')).toContainText('Echter Pfifferling');
+  await expect(page.locator('#results')).toContainText('Entscheide nie anhand eines Fotos');
   await expect(page.locator('#list')).not.toContainText('Speisepilz');
 });
 
@@ -77,7 +81,7 @@ test('Pl@ntNet only receives a re-encoded image after explicit submission',async
   expect(await page.evaluate(()=>window.sentPhoto)).toBeUndefined();
   await page.click('#send');
   await expect(page.locator('#list')).toContainText('Bärlauch');
-  await expect(page.locator('#list')).toContainText('Nicht essen');
+  await expect(page.locator('#list')).not.toContainText(/Essbarkeit|essbar|Verzehrfreigabe/);
   await expect(page.locator('#key')).toHaveValue('');
   expect(await page.evaluate(()=>window.sentPhoto)).toEqual(['image/jpeg','omit','POST']);
 });

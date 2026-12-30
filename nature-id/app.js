@@ -31,7 +31,7 @@ const species = [
  ['Ingwer','ginger','Zingiber officinale',8]
 ];
 const notes=[
- ['Essbarkeit unbekannt.','Edibility unknown.'],
+ null,
  ['Blätter und Blüten gelten als essbar.','Leaves and flowers are considered edible.'],
  ['Giftig, teils lebensgefährlich.','Poisonous, potentially fatal.'],
  ['Junge Blätter sind gegart essbar.','Young leaves are edible when cooked.'],
@@ -44,7 +44,7 @@ const notes=[
 const $=Tools.$;
 const en=()=>document.documentElement.lang==='en';
 const tr=(de,english)=>en()?english:de;
-Tools.i18n({de:{},en:{nearMode:'Show',latest:'Recent observations',rare:'Rarely reported',common:'Frequently reported',nearTab:'Nearby',nearTitle:'Nature near me',nearIntro:'Public research-grade observations from iNaturalist. Some locations are intentionally imprecise.',radius:'Radius',group:'Group',allGroups:'All',plants:'Plants',fungi:'Fungi',insects:'Insects',butterflies:'Butterflies and moths',birds:'Birds',mammals:'Mammals',reptiles:'Reptiles',amphibians:'Amphibians',period:'Period',thisMonth:'This month',quarter:'Last 90 days',season:'This calendar month across years',anytime:'All years',threatened:'Only species listed as threatened',locationInfo:'Searching sends your location rounded to three decimal places and filters to iNaturalist. Nature Lens does not store your location.',locate:'Use location and search',showMap:'Show observations on map',layer:'Map type',fit:'Show all observations',pointsOnly:'Observations only',sat:'Satellite · Esri',mapHint:'Observations only · Select a background in Map type. Numbers correspond to list entries.',mapName:'Map of observations',zoomIn:'Zoom in',zoomOut:'Zoom out',inatSend:'Identify with inatVisionAPI',smallInfo:'Photos stay on your device. iNaturalist Small covers 507 classes and downloads about 22 MB once. Even unknown species get suggestions.',speciesCompare:'Compare with species model',modelTitle:'Local species model (ONNX)',modelInfo:'Optional. Use a trusted public Hugging Face repository with model.onnx and labels.json. Changing or clearing this setting deletes the previous download.',modelRepo:'Hugging Face repository',modelSave:'Save model',inatTitle:'Your own inatVisionAPI server',inatInfo:'For self-hosted servers. Only tapping Identify with inatVisionAPI and confirming sends a resized photo without EXIF to this address. HTTPS and CORS are required.',inatLabel:'Server address (clear to disable)',inatSave:'Save address',catalogTab:'Catalog',photoTab:'Photo search',autoWiki:'Load Wikipedia images automatically',autoInfo:'After a short pause, searches of three or more characters are sent to Wikipedia. For photo results and opened saved entries, Wikipedia receives species names or article IDs. Wikimedia sees your IP address when loading images. Your photo is never sent to Wikipedia.',beech:'Beech',ginger:'Ginger',wiki:'Search Wikipedia',settings:'Settings',keyLabel:'Your Pl@ntNet API key',storage:'Optional for this device. The key is stored in plain text in browser storage and exported backups. On shared devices enter it only when sending a photo.',once:'API key for this request',saveKey:'Save key',deleteKey:'Delete key',title:'Nature Lens',sub:'Compare species by photo',question:'What did you find?',tip:'Take a close-up of a plant, mushroom, leaf, tree or insect. Keep it in the centre.',take:'Take photo',open:'Choose image',local:'“Compare locally” downloads about 150 MB from Hugging Face once for CLIP.',compare:'Compare locally',plant:'Identify a plant online with Pl@ntNet',privacy:'Plants only. Sending shares the resized photo without EXIF and your own API key with my-api.plantnet.org. Enter it once or save it in Settings.',getKey:'Request an API key',send:'Identify with Pl@ntNet',uploadHint:'Tapping Pl@ntNet sends your resized photo without EXIF data. Plants only.',warn:'No clearance for consumption',risk:'Poisonous lookalikes can be very similar. Never eat a specimen based on a photo. Have it checked in person by an expert.',manual:'Look up a species',name:'English or scientific name',possible:'Similar species',limit:'Only a small selection is compared. The actual species may be missing. Edibility notes apply only to the named species.'}});
+Tools.i18n({de:{},en:{nearMode:'Show',latest:'Recent observations',rare:'Rarely reported',common:'Frequently reported',nearTab:'Nearby',nearTitle:'Nature near me',nearIntro:'Public research-grade observations from iNaturalist. Some locations are intentionally imprecise.',radius:'Radius',group:'Group',allGroups:'All',plants:'Plants',fungi:'Fungi',insects:'Insects',butterflies:'Butterflies and moths',birds:'Birds',mammals:'Mammals',reptiles:'Reptiles',amphibians:'Amphibians',period:'Period',thisMonth:'This month',quarter:'Last 90 days',season:'This calendar month across years',anytime:'All years',threatened:'Only species listed as threatened',locationInfo:'Searching sends your location rounded to three decimal places and filters to iNaturalist. Nature Lens does not store your location.',locate:'Use location and search',showMap:'Show observations on map',layer:'Map type',fit:'Show all observations',pointsOnly:'Observations only',sat:'Satellite · Esri',mapHint:'Observations only · Select a background in Map type. Numbers correspond to list entries.',mapName:'Map of observations',zoomIn:'Zoom in',zoomOut:'Zoom out',inatSend:'Identify with inatVisionAPI',smallInfo:'Photos stay on your device. iNaturalist Small covers 507 classes and downloads about 22 MB once. Even unknown species get suggestions.',speciesCompare:'Compare with species model',modelTitle:'Local species model (ONNX)',modelInfo:'Optional. Use a trusted public Hugging Face repository with model.onnx and labels.json. Changing or clearing this setting deletes the previous download.',modelRepo:'Hugging Face repository',modelSave:'Save model',inatTitle:'Your own inatVisionAPI server',inatInfo:'For self-hosted servers. Only tapping Identify with inatVisionAPI and confirming sends a resized photo without EXIF to this address. HTTPS and CORS are required.',inatLabel:'Server address (clear to disable)',inatSave:'Save address',catalogTab:'Catalog',photoTab:'Photo search',autoWiki:'Load Wikipedia images automatically',autoInfo:'After a short pause, searches of three or more characters are sent to Wikipedia. For photo results and opened saved entries, Wikipedia receives species names or article IDs. Wikimedia sees your IP address when loading images. Your photo is never sent to Wikipedia.',beech:'Beech',ginger:'Ginger',wiki:'Search Wikipedia',settings:'Settings',keyLabel:'Your Pl@ntNet API key',storage:'Optional for this device. The key is stored in plain text in browser storage and exported backups. On shared devices enter it only when sending a photo.',once:'API key for this request',saveKey:'Save key',deleteKey:'Delete key',title:'Nature Lens',sub:'Compare species by photo',question:'What did you find?',tip:'Take a close-up of a plant, mushroom, leaf, tree or insect. Keep it in the centre.',take:'Take photo',open:'Choose image',local:'“Compare locally” downloads about 150 MB from Hugging Face once for CLIP.',compare:'Compare locally',plant:'Identify a plant online with Pl@ntNet',privacy:'Plants only. Sending shares the resized photo without EXIF and your own API key with my-api.plantnet.org. Enter it once or save it in Settings.',getKey:'Request an API key',send:'Identify with Pl@ntNet',uploadHint:'Tapping Pl@ntNet sends your resized photo without EXIF data. Plants only.',manual:'Look up a species',name:'English or scientific name',possible:'Similar species',limit:'The actual species may be missing. Never decide what to eat based on a photo.'}});
 const commons='https://commons.wikimedia.org';
 const profiles={
   'Fagus sylvatica':{
@@ -425,8 +425,6 @@ function card(row,automatic=false){
   heading.textContent=tr(row[0],row[1]);
   const latin=document.createElement('i');
   latin.textContent=row[2];
-  const note=document.createElement('p');
-  note.textContent=automatic&&row[3]!==2?tr('Essbarkeit am Foto nicht beurteilbar. Nicht essen.','Edibility cannot be assessed from a photo. Do not eat.'):tr(...notes[row[3]])+tr(' Keine Verzehrfreigabe.',' Never use this to decide what to eat.');
   const button=document.createElement('button');
   button.className='btn';
   button.textContent=tr('Fotos von Wikimedia Commons','Photos from Wikimedia Commons');
@@ -434,7 +432,12 @@ function card(row,automatic=false){
   box.className='photos';
   button.onclick=()=>pictures(row[2],box,button);
   article.append(heading,latin);
-  article.append(note);
+  const hint=notes[row[3]];
+  if(hint&&(!automatic||row[3]===2)){
+    const note=document.createElement('p');
+    note.textContent=tr(...hint);
+    article.append(note);
+  }
   detailsFor(article,row,automatic);
   profile(article,row[2]);
   article.append(button,box);
@@ -603,7 +606,7 @@ async function compareSpecies(repo){
         finish((repo?tr('Vorschläge des Artenmodells','Species model suggestions'):tr('Vorschläge von iNaturalist Small','iNaturalist Small suggestions'))+(data.kept?'':tr(' · Offline-Speicherung fehlgeschlagen',' · Offline storage failed')));
         $('list').replaceChildren(...matches.map(row=>catalogEntry(row,true,true)));
         $('results').hidden=false;
-        if(!$('photoView').hidden)$('warning').scrollIntoView();
+        if(!$('photoView').hidden)$('results').scrollIntoView();
       }
     };
     task.postMessage({repo,photo});
@@ -643,7 +646,7 @@ $('compare').onclick=async()=>{
       $('status').textContent=matches.length?tr('Vorschläge unten ansehen.','See suggestions below.'):tr('Keine klare Zuordnung. Versuche ein anderes Foto.','No clear match. Try another photo.');
       $('list').replaceChildren(...matches.map(row=>catalogEntry(row,true,true)));
       $('results').hidden=!matches.length;
-      if(matches.length&&!$('photoView').hidden)$('warning').scrollIntoView();
+      if(matches.length&&!$('photoView').hidden)$('results').scrollIntoView();
     };
     worker.postMessage({photo,labels:[...labels.keys()]});
   }catch{fail();}
@@ -731,7 +734,7 @@ $('send').onclick=async()=>{
     $('results').hidden=!matches.length;
     Tools.diag.log('Pl@ntNet results',{count:matches.length});
     $('status').textContent=matches.length?tr('Vorschläge von Pl@ntNet','Suggestions from Pl@ntNet'):tr('Keine Pflanze erkannt.','No plant recognized.');
-    if(matches.length&&!$('photoView').hidden)$('warning').scrollIntoView();
+    if(matches.length&&!$('photoView').hidden)$('results').scrollIntoView();
   }catch{
     if(current===revision)$('status').textContent=tr('Pl@ntNet nicht verfügbar. Schlüssel, Kontingent und Verbindung prüfen.','Pl@ntNet unavailable. Check key, quota and connection.');
   }finally{
@@ -795,7 +798,7 @@ $('inat').onclick=async()=>{
     $('list').replaceChildren(...matches.map(row=>catalogEntry(row,true,true)));
     $('results').hidden=!matches.length;
     $('status').textContent=matches.length?tr('Vorschläge von inatVisionAPI','Suggestions from inatVisionAPI'):tr('Keine Treffer','No matches');
-    if(matches.length&&!$('photoView').hidden)$('warning').scrollIntoView();
+    if(matches.length&&!$('photoView').hidden)$('results').scrollIntoView();
   }catch{
     if(current===revision)$('status').textContent=tr('inatVisionAPI nicht erreichbar oder ungültige Antwort. Serveradresse und CORS prüfen.','inatVisionAPI unavailable or invalid response. Check server address and CORS.');
   }finally{
@@ -888,7 +891,7 @@ async function lookupWiki(){
     if(!output.isConnected)return;
     wikiMatches=pages.length;
     Tools.diag.log('Wikipedia results',{count:wikiMatches});
-    output.textContent=pages.length?tr('Wikipedia · Keine Verzehrfreigabe','Wikipedia · Not a safety assessment'):tr('Keine Wikipedia-Treffer.','No Wikipedia results.');
+    output.textContent=pages.length?'Wikipedia':tr('Keine Wikipedia-Treffer.','No Wikipedia results.');
     for(const page of pages){
       if(!output.isConnected)return;
       const article=document.createElement('article');
