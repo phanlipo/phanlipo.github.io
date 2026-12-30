@@ -75,7 +75,7 @@ function similarities(features,{vectors,labels}){
   });
 }
 
-self.onmessage=async({data:{repo,photo,confirmed,engine}})=>{
+self.onmessage=async({data:{repo,photo,confirmed,engine,allowed}})=>{
   const base=repo?'https://huggingface.co/'+repo+'/resolve/main/':'https://huggingface.co/phanlipo/inaturalist-small-onnx/resolve/ee2c4015b2eeaf717b618c896870dbe29f542e52/';
   const wild=engine==='wild',bio=engine==='bio';
   const speciesNet='https://huggingface.co/sasakiuri/speciesnet-v4.0.3b-onnx/resolve/7317802fda363b1c9dd91e5a8769bdbb77814514/';
@@ -104,7 +104,8 @@ self.onmessage=async({data:{repo,photo,confirmed,engine}})=>{
     const output=(await session.run({[session.inputNames[0]]:input}))[session.outputNames[0]];
     const scores=bio?similarities(output.data,settings):output.data;
     if(output.dims.length!==2||output.dims[0]!==1||scores.length!==labels.length||!scores.every(Number.isFinite))throw Error();
-    const ranked=labels.map((name,i)=>({name:name?.trim(),score:scores[i]})).sort((a,b)=>b.score-a.score);
+    const filter=bio&&allowed?new Set(allowed):null;
+    const ranked=labels.map((name,i)=>({name:name?.trim(),score:scores[i]})).filter(item=>!filter||filter.has(item.name)).sort((a,b)=>b.score-a.score);
     const names=ranked[0].name?Array.from(new Set(ranked.slice(0,3).map(item=>item.name).filter(Boolean))):[];
     await session.release();
     let kept=true;

@@ -28,7 +28,6 @@ window.Naturalist={
         if(!response.ok)throw Error();
         const blob=await response.blob();
         if(!img.isConnected)return;
-        img.onload=img.onerror=()=>URL.revokeObjectURL(img.src);
         img.src=URL.createObjectURL(blob);
       }catch{img.remove();}
     }
@@ -118,7 +117,7 @@ window.Naturalist={
       if(count!=null)title=name+' · '+Tools.fmt(count,0)+'×';
       return entry(title,article,index===0);
     }
-    $('naturalist').onclick=async()=>{
+    window.Naturalist.search=async()=>{
       const q=$('query').value.trim();
       if(!q)return;
       stopWiki();
