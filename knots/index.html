@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Knoten 3D</title>
+<meta name="description" content="Seilknoten in 3D drehen und Schritt für Schritt üben.">
+<meta name="tool:tags" content="Freizeit, Sport, Lernen">
+<meta name="tool:webmcp" content="list_knots">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann die Knoten und ihre Anleitungen lesen.">
+<meta name="tool:webmcp-help-en" content="An AI agent can read the knots and instructions.">
+<meta name="tool:icon" content="infinity">
+<meta name="tool:color" content="#006958">
+<meta name="tool:short-name" content="Knoten 3D">
+<meta name="tool:title-en" content="3D Knots">
+<meta name="tool:description-en" content="Rotate knots in 3D and practise tying them step by step.">
+<meta name="tool:short-name-en" content="3D Knots">
+<meta name="tool:storage" content="knots.">
+<meta name="tool:features" content="KI-Agent">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Knoten 3D">
+<meta name="theme-color" content="#006958">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+/* Page-specific styles only. Shared tokens and components live in assets/base.css. */
+:root{--accent:#006958;--accent-text:white;--page-width:1160px;--bg:#f6f8f7;--text:#142f30;--border:#dce4e1;--muted:#526967;--plot:#e8f0ed;--dot:#cedcd7}
+@media(prefers-color-scheme: dark){:root{--accent:#70dfc3;--accent-text:#102723;--bg:#0e191b;--text:#eefaf7;--border:#334748;--surface:#172628;--muted:#afc5c2;--plot:#213637;--dot:#314746}}
+main{max-width:var(--page-width);margin:auto;padding:16px}
+header{padding-inline:max(16px,calc((100% - var(--page-width)) / 2 + 16px))}
+.top .search-field{flex:0 1 320px}
+#detail{padding:18px;border-radius:20px;margin:auto}
+#detail h2{margin:0}
+#detail .plot{margin:12px -18px}
+#detail .controls{gap:6px}
+#detail small{flex:1}
+#detail .notice{font-size:14px;margin-bottom:0}
+.top,#filters,.caption,.controls{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.top{justify-content:space-between;margin:24px 0}
+.top h2{font-size:clamp(28px,4vw,40px);letter-spacing:-.04em;margin:0}
+.top p{margin:4px 0 0;color:var(--muted)}
+.search-field{width:min(100%,310px)}
+#filters{margin-bottom:24px;gap:8px}
+#filters button:last-child{margin-left:auto}
+#grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:20px}
+article{position:relative;max-width:550px}
+.open{display:block;width:100%;text-align:left;background:var(--surface);color:inherit;border:1px solid var(--border);border-radius:18px;overflow:hidden;padding:0;cursor:pointer;font:inherit;box-shadow:0 3px 8px #112c2608}
+.open:hover{border-color:var(--accent)}
+.plot{display:grid;place-items:center;background:radial-gradient(var(--dot) .85px,transparent 1px) center/16px 16px,var(--plot)}
+canvas{display:block;width:100%;max-width:420px;filter:drop-shadow(0 6px 4px #10202338)}
+.caption{padding:17px 20px;justify-content:space-between}
+.caption strong{font-size:21px;letter-spacing:-.025em}
+.caption small{display:block;color:var(--muted);margin-top:4px;font-size:14px}
+.caption>.ic{color:var(--accent)}
+.mark.btn{position:absolute;top:10px;right:10px;border-radius:50%;border:0}
+.mark[aria-pressed=true] .ic{fill:currentColor}
+.level{position:absolute;left:16px;top:18px;background:var(--surface);font-size:12px;font-weight:650;padding:4px 10px;border-radius:20px;color:var(--ok)}
+.medium{color:var(--warn)}
+dialog.dialog{width:min(94vw,620px)}
+#model{touch-action:none;max-width:510px;cursor:grab}
+#guide{margin:12px 0;line-height:1.45}
+#lesson{margin-top:8px}
+#seek{flex:1;min-width:40px;height:44px;accent-color:var(--accent)}
+#tip{color:var(--muted)}
+#detail .notice{font-size:13px;padding:8px}
+@media(max-height:780px){#detail{padding:12px;max-height:96dvh}#detail .plot{margin:6px -12px}#model{max-width:min(100%,52dvh)}#guide{font-size:15px}}
+.controls{justify-content:space-between}
+@media(max-width:700px){.top{margin:8px 0 16px}.search-field{width:100%}#filters button:last-child{margin:0}#filters{margin-bottom:14px}}
+#model.mirrored{transform:scaleX(-1)}
+#detail .view{display:grid;grid-template-columns:repeat(3,1fr);margin-top:5px}
+.view .btn{font-size:14px;padding-inline:5px;min-width:0}
+#mirror[aria-pressed=true]{background:var(--accent);color:var(--accent-text)}
+#learnFirst{color:var(--accent);font:inherit;font-weight:600;cursor:pointer;background:none;border:0;text-decoration:underline;text-underline-offset:3px;min-height:44px;padding:0}
+#kind{font-weight:600;color:var(--muted);font-size:14px;margin:0}
+</style>
+</head>
+<body>
+<header><h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Knoten 3D</span></h1></header>
+<main>
+<div class="top"><div><h2 data-i18n="library">Knotenbibliothek</h2><p><span data-i18n="intro">Neu beim Knotenbinden?</span> <button id="learnFirst" data-i18n="learnFirst">Mit dem Überhandknoten starten</button></p></div>
+<div class="search-field"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg><input id="query" type="search" enterkeyhint="search" autocomplete="off" placeholder="Knoten suchen …" aria-label="Knoten suchen" data-i18n-attr="placeholder:search;aria-label:search"></div></div>
+<div id="filters" class="chips wrap"></div>
+<div id="grid"></div>
+</main>
+<dialog class="dialog" id="detail" aria-labelledby="name">
+<div class="controls"><h2 id="name"></h2><button class="btn icon" id="close" aria-label="Schließen" data-i18n-attr="aria-label:close"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg></button></div>
+<p id="kind"></p><div class="plot"><canvas id="model" width="504" height="286"></canvas></div>
+<div class="controls view"><button class="btn" id="mirror" aria-pressed="false" data-i18n="mirror">Spiegeln</button><button class="btn" id="turn" data-i18n="turn">180° drehen</button><button class="btn" id="reset" data-i18n="reset">Ansicht zurück</button></div>
+<div id="lesson" hidden>
+<div class="controls"><button id="play" class="btn"></button><input id="seek" type="range" min="0" step="0.01" aria-label="Schrittverlauf" data-i18n-attr="aria-label:seek"><button id="speed" class="btn">1×</button></div>
+<small id="tip"></small>
+</div>
+<p id="guide" aria-live="polite"></p>
+<div class="controls"><button id="prev" class="btn" data-i18n="prev">Zurück</button><button id="next" class="btn primary"></button></div>
+<p class="notice" data-i18n="warning">Nur zum Üben. Für Rettung und Personensicherung ist eine praktische Ausbildung erforderlich.</p>
+</dialog>
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+<p data-lang="de">Wähle einen Knoten. Tippe auf „Binden lernen“. Jeder Schritt hält am Ende an. „Spiegeln“ tauscht links und rechts in Bild und Text. Ziehe am Modell zum Drehen, am Regler zum Spulen. Tippe auf 1× für Zeitlupe. Der Stern speichert Favoriten lokal im Browser. Die Modelle sind schematisch und nicht für den Einsatz geprüft.</p>
+<p data-lang="en" hidden>Select a knot. Choose “Learn to tie”. Each step pauses at the end. Mirror swaps left and right in both the view and the instructions. Drag to rotate, scrub with the slider and tap 1× for slow motion. Stars save favourites locally. Models are schematic and have not been verified for operational use.</p>
+  <p><a href="MIT-knots.txt">Knots Made Easy · Behnam Azimi · MIT</a></p>
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann die Knoten und ihre Anleitungen lesen. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can read the knots and instructions. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <!-- Troubleshooting: keep in every app. The button copies Tools.diag.text() (see assets/common.js). -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version d76a19f45430</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script src="ropes.js"></script><script src="app.js"></script></body></html>

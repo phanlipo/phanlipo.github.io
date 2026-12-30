@@ -90,6 +90,7 @@ Für Codex Cloud im Repository-Stamm `bash .codex/hooks/session-start.sh` als Se
 | [KeePass-Betrachter](https://phanlipo.github.io/keepass-viewer/) | `keepass-viewer/` | KeePass-Datenbank (.kdbx) im Browser öffnen, Einträge suchen und Passwörter kopieren – nur lesen, alles bleibt auf dem Gerät. |
 | [KI-Chat](https://phanlipo.github.io/ai-chat/) | `ai-chat/` | Mit Googles Sprachmodell Gemma chatten – es läuft direkt auf dem Gerät, auch offline. Kein Konto, keine Cloud: Die Unterhaltung verlässt das Gerät nicht. |
 | [Klavier](https://phanlipo.github.io/piano/) | `piano/` | Klavier zum Spielen mit den Fingern – MIDI-Dateien laden, die Noten fallen als Animation auf die Tasten. Spuren stummschalten und selbst mitspielen. |
+| [Knoten 3D](https://phanlipo.github.io/knots/) | `knots/` | Seilknoten in 3D drehen und Schritt für Schritt üben. |
 | [Kochbuch](https://phanlipo.github.io/cookbook/) | `cookbook/` | Rezepte zum Kochen und Backen mit Kindern – jede Zutat mit einem bunten Bild, Mengen für mehr oder weniger Portionen umrechnen, Schritte abhaken und eigene Rezepte dazuschreiben. |
 | [Kodiersysteme](https://phanlipo.github.io/medical-codes/) | `medical-codes/` | ICD-10-GM, OPS, Alpha-ID-SE und weitere Downloads des BfArM durchsuchen und ansehen – offline, die Dateien bleiben auf dem Gerät. |
 | [Kosten teilen](https://phanlipo.github.io/split-costs/) | `split-costs/` | Gemeinsame Ausgaben für Urlaub, WG oder Feier eintragen – die App rechnet aus, wer wem wie viel zahlt, mit möglichst wenigen Überweisungen. |

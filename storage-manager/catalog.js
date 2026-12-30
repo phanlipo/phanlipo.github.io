@@ -704,6 +704,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "knots",
+   "title": "Knoten 3D",
+   "titleEn": "3D Knots",
+   "color": "#006958",
+   "storage": [
+    "knots."
+   ]
+  },
+  {
    "id": "cookbook",
    "title": "Kochbuch",
    "titleEn": "Cookbook",

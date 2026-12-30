@@ -7494,3 +7494,10 @@ test('nature-id: get_matches has no suggestions before comparison',async ({page}
   await page.goto('/nature-id/');
   expect(await call(page,'nature_id_get_matches',{})).toEqual({ok:true,result:{suggestions:[]}});
 });
+
+test('knots agent lists the practice guides', async ({page})=>{
+  await fakeModelContext(page);
+  await page.goto('/knots/');
+  const response=await call(page,'knots_list_knots',{});
+  expect(response.result.knots).toHaveLength(6);
+});
