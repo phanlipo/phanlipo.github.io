@@ -125,7 +125,9 @@ test('automatic Wikipedia lookup is opt-in, persisted and debounced',async ({pag
     const original=window.fetch;
     window.fetch=async (url,options)=>{
       if(!String(url).startsWith('https://de.wikipedia.org/'))return original(url,options);
-      window.terms.push(new URL(url).searchParams.get('gsrsearch'));
+      const params=new URL(url).searchParams;
+      window.terms.push(params.get('gsrsearch')||params.get('titles'));
+      if(params.has('titles'))return Response.json({query:{pages:{1:{pageid:1,title:'Rotbuche',extract:'Testbeschreibung'}}}});
       return Response.json({query:{pages:{}}});
     };
   });
@@ -134,10 +136,15 @@ test('automatic Wikipedia lookup is opt-in, persisted and debounced',async ({pag
   await expect(page.locator('#autoWiki')).not.toBeChecked();
   await page.check('#autoWiki');
   await page.reload();
-  await page.fill('#query','Buch');
-  await page.fill('#query','Buche');
+  await page.locator('#query').evaluate(input=>{
+    for(const text of ['Buch','Buche']){
+      input.value=text;
+      input.dispatchEvent(new Event('input',{bubbles:true}));
+    }
+  });
   await expect(page.locator('#online')).toContainText('Keine Wikipedia-Treffer');
-  expect(await page.evaluate(()=>window.terms)).toEqual(['Buche']);
+  await expect(page.locator('#manual .panel-info').first()).toContainText('Testbeschreibung');
+  expect(await page.evaluate(()=>window.terms.sort())).toEqual(['Buche','Fagus sylvatica']);
 });
 
 test('catalog and photo search preserve state when switching views',async ({page})=>{
