@@ -303,3 +303,51 @@ test('both neckties start with a wider right blade below the collar',async({page
     expect(widths[1]).toBeGreaterThan(widths[0]*1.5);
   }
 });
+
+test('intermediate pulls show a reversible cue and can be scrubbed backwards',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/knots/');
+  for(const [id,steps] of [[15,[2]],[19,[3,4]],[21,[2,4]]]){
+    await page.locator('.open').nth(id).click();
+    await page.click('#next');
+    const seek=value=>page.locator('#seek').evaluate((el,n)=>{
+      el.value=n;
+      el.dispatchEvent(new Event('input'));
+    },value);
+    for(const step of steps){
+      await seek(step-.34);
+      const before=await page.locator('#model').evaluate(c=>c.toDataURL());
+      await seek(step-.05);
+      await expect(page.locator('#result')).toContainText('anziehen');
+      const after=await page.locator('#model').evaluate(c=>c.toDataURL());
+      expect(after===before).toBe(false);
+      await seek(step-.34);
+      const replay=await page.locator('#model').evaluate(c=>c.toDataURL());
+      expect(replay===before).toBe(true);
+      if(id!==19)await expect(page.locator('#result')).toContainText('Rückseite');
+      else await expect(page.locator('#result')).toBeHidden();
+    }
+    await page.click('#close');
+  }
+});
+
+test('turning either necktie reveals its gold reverse',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/knots/');
+  const gold=()=>page.locator('#model').evaluate(canvas=>{
+    const pixels=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+    let count=0;
+    for(let i=0;i<pixels.length;i+=4){
+      if(pixels[i]>pixels[i+1]&&pixels[i+1]>2*pixels[i+2])count++;
+    }
+    return count;
+  });
+  for(const id of [15,21]){
+    await page.locator('.open').nth(id).click();
+    await page.click('#next');
+    const front=await gold();
+    await page.click('#turn');
+    expect(await gold()).toBeGreaterThan(front+500);
+    await page.click('#close');
+  }
+});
