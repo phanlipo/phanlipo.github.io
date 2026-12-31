@@ -18,7 +18,7 @@
 <meta name="tool:description-en" content="Rotate knots in 3D and practise tying them step by step.">
 <meta name="tool:short-name-en" content="Knots">
 <meta name="tool:storage" content="knots.">
-<meta name="tool:features" content="KI-Agent">
+<meta name="tool:features" content="Vollbild, KI-Agent">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
@@ -33,8 +33,8 @@
 /* Page-specific styles only. Shared tokens and components live in assets/base.css. */
 :root{--accent:#006958;--accent-text:white;--page-width:1160px;--bg:#f6f8f7;--text:#142f30;--border:#dce4e1;--muted:#526967;--plot:#e8f0ed;--dot:#cedcd7}
 @media(prefers-color-scheme: dark){:root{--accent:#70dfc3;--accent-text:#102723;--bg:#0e191b;--text:#eefaf7;--border:#334748;--surface:#172628;--muted:#afc5c2;--plot:#213637;--dot:#314746}}
-main{max-width:var(--page-width);margin:auto;padding:16px}
-header{padding-inline:max(16px,calc((100% - var(--page-width)) / 2 + 16px))}
+main{max-width:var(--page-width);margin:auto;padding:16px max(16px,var(--edge-r)) max(16px,var(--edge-b)) max(16px,var(--edge-l))}
+header{padding-top:max(12px,var(--edge-t));padding-inline-start:max(16px,var(--edge-l),calc((100% - var(--page-width)) / 2 + 16px))}
 .top .search-field{flex:0 1 320px}
 #detail{padding:18px;border-radius:20px;margin:auto}
 #detail h2{margin:0}
@@ -91,6 +91,43 @@ dialog.dialog{width:min(94vw,620px)}
 #exam a{color:var(--accent)}
 .caption strong{overflow-wrap:anywhere}
 .caption>span{flex:1}
+#result{position:absolute;left:8px;top:6px;padding:3px 8px;border-radius:12px;background:var(--surface);font-size:12px;font-weight:600}
+#detail>.controls:first-child{flex-wrap:nowrap;gap:6px}
+#name{flex:1;min-width:0;overflow-wrap:anywhere;margin:0}
+#detail #close,#expand{flex:none}
+#detail .plot{min-height:0}
+#model{min-height:0;object-fit:contain}
+#detail .plot{grid-template-rows:minmax(0,1fr)}
+@media(max-width:760px),(max-height:600px),(pointer:coarse){
+  body:has(#detail[open]){overflow:hidden}
+  #detail[open]{inset:0;margin:0;border-radius:0;width:100%;max-width:100%;height:100dvh;max-height:100dvh;
+    padding:max(6px,var(--edge-t)) max(12px,var(--edge-r)) max(6px,var(--edge-b)) max(12px,var(--edge-l));
+    display:grid;grid-template-rows:auto auto minmax(112px,1fr) auto auto auto auto;gap:5px;overflow:auto}
+  #name{font-size:clamp(17px,4.8vw,22px);line-height:1.16}
+  #kind{font-size:13px;line-height:1.25;grid-row:2}
+  #detail:has(#lesson:not([hidden])) #kind{display:none}
+  #detail .plot{grid-row:3;margin:0;border-radius:12px;padding:0;overflow:hidden}
+  #model{max-width:none;position:absolute;inset:0;height:100%}
+  #lesson{grid-row:4;margin:0}
+  #guide{grid-row:5;margin:2px 0;font-size:clamp(15px,2.1dvh,17px);line-height:1.32}
+  #detail>.controls:last-of-type{grid-row:6}
+  #detail .notice{grid-row:7;margin:0;padding:4px 8px;line-height:1.25}
+  #tip{display:block;font-size:13px;line-height:1.25}
+  #detail .view{right:0;bottom:0}
+}
+@media(max-height:700px) and (max-width:760px){#tip{display:none}}
+@media(orientation:landscape) and (max-height:600px){
+  #detail[open]{grid-template-columns:1fr 1fr;grid-template-rows:auto auto auto 1fr auto auto;gap:3px 12px}
+  #detail>.controls:first-child{grid-column:1/-1}
+  #name{font-size:17px}
+  #detail .plot{grid-area:2/1/6/2}
+  #kind{grid-area:2/2}
+  #lesson{grid-area:3/2}
+  #guide{grid-area:4/2/6/3;align-self:center;font-size:14px}
+  #detail>.controls:last-of-type{grid-area:6/2;align-self:end}
+  #detail .notice{grid-area:6/1;font-size:12px}
+  #tip{display:none}
+}
 </style>
 </head>
 <body>
@@ -103,9 +140,9 @@ dialog.dialog{width:min(94vw,620px)}
 <div id="grid"></div>
 </main>
 <dialog class="dialog" id="detail" aria-labelledby="name">
-<div class="controls"><h2 id="name"></h2><button class="btn icon" id="close" aria-label="Schließen" title="Schließen" data-i18n-attr="aria-label:close;title:close"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg></button></div>
+<div class="controls"><h2 id="name"></h2><button class="btn icon" id="expand" hidden></button><button class="btn icon" id="close" aria-label="Schließen" title="Schließen" data-i18n-attr="aria-label:close;title:close"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg></button></div>
 <p id="kind"></p><div class="plot"><canvas id="model" width="504" height="286"></canvas>
-<div class="view">
+<span id="result" hidden></span><div class="view">
 <button id="mirror" aria-pressed="false" aria-label="Spiegeln" title="Spiegeln" data-i18n-attr="aria-label:mirror;title:mirror"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#flip-vertical"/></svg></button>
 <button id="turn" aria-label="Rückseite" title="Rückseite"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#rotate-360"/></svg></button>
 <button id="reset" aria-label="Ansicht zurücksetzen" title="Ansicht zurücksetzen" data-i18n-attr="aria-label:reset;title:reset"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#restore"/></svg></button>
@@ -134,8 +171,8 @@ dialog.dialog{width:min(94vw,620px)}
 <!-- data:end -->
 <details class="help card">
   <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
-<p data-lang="de">Wähle einen Knoten. Tippe auf „Binden lernen“. Die nummerierten Punkte springen direkt zu einem Schritt. Der Regler spult durch den ganzen Ablauf. „Rückseite“ zeigt die verdeckten Stränge. Jeder Schritt hält am Ende an. „Spiegeln“ tauscht links und rechts in Bild und Text. Ziehe am Modell zum Drehen, am Regler zum Spulen. Tippe auf 1× für Zeitlupe. Der Stern speichert Favoriten lokal im Browser. Die Modelle sind schematisch und nicht für den Einsatz geprüft.</p>
-<p data-lang="en" hidden>Select a knot. Choose “Learn to tie”. Tap a numbered point to jump to a step or scrub the entire sequence. Back view shows hidden strands. Each step pauses at the end. Mirror swaps left and right in both the view and the instructions. Drag to rotate, scrub with the slider and tap 1× for slow motion. Stars save favourites locally. Models are schematic and have not been verified for operational use.</p>
+<p data-lang="de">Wähle einen Knoten. Tippe auf „Binden lernen“. Die nummerierten Punkte springen direkt zu einem Schritt. Der Regler spult durch den ganzen Ablauf. „Rückseite“ zeigt die verdeckten Stränge. Jeder Schritt hält am Ende an. „Spiegeln“ tauscht links und rechts in Bild und Text. Ziehe am Modell zum Drehen, am Regler zum Spulen. Tippe auf 1× für Zeitlupe. Der Stern speichert Favoriten lokal im Browser. Am Ende zeigt eine Nahansicht oder ein vereinfachtes Zugmodell den fertigen Knoten. Ziehe den Regler zurück, um die lockere und die straffe Form zu vergleichen. Über den Knopf neben dem Titel kannst du das Vollbild wechseln, wenn dein Browser dies unterstützt. Die Modelle sind schematisch und nicht für den Einsatz geprüft.</p>
+<p data-lang="en" hidden>Select a knot. Choose “Learn to tie”. Tap a numbered point to jump to a step or scrub the entire sequence. Back view shows hidden strands. Each step pauses at the end. Mirror swaps left and right in both the view and the instructions. Drag to rotate, scrub with the slider and tap 1× for slow motion. Stars save favourites locally. The final close-up or simplified tension model shows the finished knot. Scrub back to compare loose and tight forms. Use the button next to the title to toggle full screen where supported. Models are schematic and have not been verified for operational use.</p>
   <p><a href="MIT-knots.txt">Knots Made Easy · Behnam Azimi · MIT</a></p>
   <!-- agent:start -->
   <div data-lang="de">
@@ -157,7 +194,7 @@ dialog.dialog{width:min(94vw,620px)}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version da699e2ab502</p>
+  <p class="footer-version">Version 34aed433e012</p>
   <!-- footer:end -->
 </footer>
 

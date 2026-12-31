@@ -65,6 +65,10 @@ name+'|'+(i?'Unterschiedlich dicke Leinen mit zusätzlicher Windung verbinden':'
 'Bow|Tie shoelaces or shape a bow tie|Use two different coloured ribbons. For a bow tie practise with both ends flat on a table. Cross blue over yellow.|Tuck blue under yellow. Pull the ends apart. Blue is now on the right.|Fold each end into a bunny ear. Pinch the base of each ear.|Cross the blue ear from the right over the yellow ear. Tuck the blue ear under the yellow one through the opening. Pull both ears. Flatten the wings for a bow tie. Pull a loose end to undo it.']
 ];
 const examOrder=[0,1,6,7,8,9,2,10,11,12];
+// The final interval includes an inspection of the dressed knot.
+const ends=times.map(t=>t.at(-1));
+const settle=1.8;
+for(const t of times)t[t.length-1]+=settle;
 const simulated=i=>i<4||i===6;
 const en=()=>Tools.lang()==='en';
 function words(i){
@@ -103,10 +107,24 @@ function directions(text){
     return word[0]===word[0].toUpperCase()?other[0].toUpperCase()+other.slice(1):other;
   });
 }
+const screenMode=Tools.fullscreen;
+let enteredHere=false;
+function screenButton(){
+  const on=screenMode.active();
+  $('expand').hidden=!screenMode.supported()||screenMode.system();
+  action($('expand'),Tools.icon(on?'minimize':'maximize'),on?
+    (en()?'Exit full screen':'Vollbild beenden'):(en()?'Full screen':'Vollbild'));
+}
+screenMode.onChange(screenButton);
+$('expand').onclick=async()=>{enteredHere=await screenMode.toggle();};
 function openKnot(i){
   active=i;
   change(-1);
   $('detail').showModal();
+  if(matchMedia('(pointer:coarse)').matches&&!screenMode.active()&&screenMode.supported()){
+    enteredHere=true;
+    screenMode.enter();
+  }
 }
 
 function render(){
@@ -139,7 +157,12 @@ function render(){
 const model=$('model');
 let tracks,position=0,frame=0,last=0,rate=1;
 function draw(){
-  window.drawRope(model,active,yaw,pitch,step<0?null:position,step<0?null:tracks?.[active],step);
+  const end=ends[active],t=Math.max(0,Math.min(1,(position-end)/settle));
+  const pull=t*t*(3-2*t);
+  window.drawRope(model,active,yaw,pitch,step<0?null:Math.min(position,end),step<0?null:tracks?.[active],step,pull);
+  $('result').hidden=t===0;
+  $('result').textContent=simulated(active)?(en()?'Close-up':'Nahansicht'):
+    (en()?'Tightened · illustration':'Zugezogen · Modell');
 }
 function viewLabel(){
   const back=Math.cos(yaw)<0;
@@ -184,6 +207,7 @@ function play(){
   label();
 }
 function guide(){
+  screenButton();
   const [name,use,...steps]=words(active),intro=step<0;
   viewLabel();
   const dots=$('dots');
@@ -245,7 +269,11 @@ $('seek').oninput=()=>{
   if(step!==n){step=n;guide();}
   label();draw();
 };
-$('detail').onclose=pause;
+$('detail').onclose=()=>{
+  pause();
+  if(enteredHere)screenMode.exit();
+  enteredHere=false;
+};
 $('prev').onclick=()=>change(step-1);
 $('next').onclick=async()=>{
   if(step===times[active].length-2){$('detail').close();return;}
