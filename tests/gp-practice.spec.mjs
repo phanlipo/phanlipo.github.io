@@ -203,6 +203,7 @@ test('quality manager keeps the record, pauses and resumes after reload, then im
   expect(g.state.tuning.acute).toEqual({ v: ideal, progress: 0, count: 1 });
   expect(g.state.best.acute).toEqual({ v, q: 100 });
   expect(g.state.last.acute.v).toEqual(v);
+  g.setPlan({ product: 'acute' });
   g.state.staff.doctor = 1;
   g.sync();
   expect(g.state.batches[0]).toMatchObject({ staff: true, v: ideal });
