@@ -85,8 +85,10 @@ window.drawRope=(()=>{
     [[-3.5,.4,0],[-3.4,-1.1,-1.6],[-3,-3,-1.8],[-1,-4,-1.7]]);
   // Opposite half knots. Follow the same two helical paths in both
   // directions of playback, doubling the second pair into folded ears.
-  function bowPath(side,time,pull){
-    const span=4.5-1.6*pull,axis=2.2-.55*pull,r=.98-.25*pull;
+  function bowPath(side,time,pull,shoeTime=null){
+    const pinch=shoeTime===null?0:Math.min(1,Math.max(0,(shoeTime-5)/2));
+    const span=4.5-1.6*pull-pinch*(1.55-.55*pull);
+    const axis=2.2-.55*pull-.36*pinch,r=.98-.25*pull-.14*pinch;
     const turn=(upper,t,radius)=>{
       const angle=3*Math.PI*t;
       return [side*span*(2*t-1)*(upper?-1:1),
@@ -94,7 +96,9 @@ window.drawRope=(()=>{
     };
     const part=(top,limit,radius)=>Array.from({length:Math.ceil(limit*48)+1},
       (_,i)=>turn(top,Math.min(limit,i/48),radius));
-    const base=[[-8.5*side,4,0],[-6*side,axis+r,.1*side],...part(false,1,r)];
+    const lead=shoeTime===null?[[-8.5*side,4,0],[-6*side,axis+r,.1*side]]:
+      [[-5.8*side,4,0],[-4.95*side,3.2-.8*pinch,.1*side]];
+    const base=[...lead,...part(false,1,r)];
     if(time<=6){
       const path=sample(base);
       const cross=side===1 ? .5 : .98;
@@ -121,14 +125,48 @@ window.drawRope=(()=>{
         return folded+(ear[k]-folded)*spread;
       }));
     }
-    const path=sample([...base,[side*(span+.4),0,-side*1.35],...arm,...loop,...back.reverse(),[side*6,.5,side*.6],[side*8,1.3,-side*.8]]);
+    const tail=shoeTime===null?[[side*6,.5,side*.6],[side*8,1.3,-side*.8]]:
+      [[side*(span+1),.6,side*1.6],[side*5,2.4,side*1.85],[side*8.15,3.7,side*1.9]];
+    const path=sample([...base,[side*(span+.4),0,-side*1.35],...arm,...loop,...back.reverse(),...tail]);
+    if(shoeTime!==null&&side<0&&shoeTime<15){
+      const start=path.marks[base.length-1],bend=path.marks[base.length+arm.length];
+      const count=shoeTime<=12?start+(bend-start)*(shoeTime-9)/3:bend+(path.length-bend)*(shoeTime-12)/3;
+      return path.slice(0,Math.floor(count));
+    }
     if(time>=9)return path;
     const start=path.marks[base.length-1];
     return path.slice(0,Math.floor(start+(path.length-start)*(time-6)/3));
   }
+  function shoelace(time,pull){
+    // Form blue first. Yellow is wrapped as a single strand, then doubled.
+    const a=time<=9?time:time<12?9+(time-9)*.94:11.82+(time-12)*.03;
+    const b=time<=6?time:time<=9?6:time<=12?9+(time-9)*1.12/3:time<=15?10.12+(time-12)*.88/3:11+(time-15)/3;
+    return [[blue,bowPath(1,a,pull,time),.32],[gold,bowPath(-1,b,pull,time),.32]];
+  }
   function bowScene(time,pull){
     return [[blue,bowPath(1,time,pull),.32],[gold,bowPath(-1,time,pull),.32]];
   }
+  // Standing part through a single overhand turn. Keep the sliding eye open.
+  const noose=legs(18,
+    [[-8,0,0],[-4,0,0],[-1,0,0],[2,-2.8,0],[5,-3.4,0],[7.6,-1.7,0],[7.6,1.8,0],[5,3.8,0],[1,3.5,0]],
+    [[-1.6,2.4,1],[-2,0,2.65],[-2.8,-2.3,1.6]],
+    [[-3.7,-2.3,-.4],[-3.8,0,-1.6],[-3.5,2.1,-.8]],
+    [[-2.8,2.5,.4],[-1.85,1.1,1.14],[-1.1,-.3,1.35],[.4,-2.5,1.8],[1,-4.2,2]]);
+  // One continuous working cord around a doubled core. Blue stays
+  // in front of the core and switches sides with every half knot.
+  const core=[[-8,-.52,0],[-1,-.52,0],[4,-.52,0],[7,-1.6,0],[8.6,0,0],[7,1.6,0],[4,.52,0],[-1,.52,0],[-8,.52,0]];
+  function weave(front){
+    const path=[];
+    for(let i=0;i<4;i++){
+      const x=-4.5+i*2.35,d=i%2?-1:1;
+      const row=front?
+        [[-.95,-2.4,-.1],[0,-2.15,1.55],[0,0,1.75],[0,2.1,1.55],[.86,2.45,.05]]:
+        [[-1,2.65,1.6],[0,3.15,1.75],[.69,2.35,1.42],[.25,1.5,-1.17],[.12,0,-1.18],[-.2,-1.55,-1.15],[.07,-2.75,-.72],[.98,-3,1.25]];
+      for(const [a,b,z] of row)path.push([x+a,d*b,z]);
+    }
+    return path;
+  }
+  const braid=[[-1.4,-1.34,.6],[.3,-1.34,.6],[2.5,-1.34,.6],[4.3,-1.55,.65],...weave(true).reverse(),[-6.3,-1,-1.55],[-6.3,1,-1.55],[-6,2.6,.1],...weave(false),[4.4,1.55,.7],[2.5,1.34,.6],[.3,1.34,.6],[-1.4,1.34,.6]];
   const models=[
     [[orange,fig.map(([x,y,z])=>[.98*x-.2*y,.2*x+.98*y,z])]],[[blue,reefBlue],[gold,reefGold]],
     [[green,clove]],[[gold,over]],[[purple,cow]],[[red,[[-6,3,2],[-2,1,2],[-1,-2.2],[0,0,-2],[1,2.2],[2,0,2],[3,-2.2],[6,-3,-2]]]],
@@ -144,6 +182,9 @@ window.drawRope=(()=>{
     [[orange,lower,.34],[orange,loop,.34]],
     [[purple,[[-4,-5],[-1,-2],[0,0],[-.6,4.4]],.53],[blue,tie,.66]],
     [[wood,circle,.39],[green,clinch,.34]],
+    [],
+    [[orange,noose,.42]],
+    [[green,core,.44],[blue,braid,.34]],
     []
   ];
   function sample(path){
@@ -174,7 +215,7 @@ window.drawRope=(()=>{
   function feed(path,amount,front){
     if(amount<=0)return;
     const p=front?path[0]:path.at(-1),q=front?path[4]:path.at(-5);
-    const dir=p.slice(0,3).map((v,k)=>v-q[k]);
+    const dir=path.split?[-1,0,0]:p.slice(0,3).map((v,k)=>v-q[k]);
     const length=Math.hypot(...dir),steps=Math.ceil(amount*17);
     const tail=[];
     for(let i=1;i<=steps;i++){
@@ -185,6 +226,7 @@ window.drawRope=(()=>{
       path.forEach(point=>point[3]+=amount);
       path.unshift(...tail.reverse());
       if(path.fold)path.fold+=amount;
+      if(path.split)path.split+=amount;
     }else path.push(...tail);
   }
   function motionScene(index,time,track,pull){
@@ -211,7 +253,7 @@ window.drawRope=(()=>{
         const path=result.at(-1)[1];
         track.loose??=motionScene(index,time,track,0).at(-1)[1].at(-1)[3];
         const slack=track.loose-path.at(-1)[3];
-        const fraction=(index===4||index===14) ? .5 : index===15 ? 0 : 1;
+        const fraction=(index===4||index===14||index===19) ? .5 : index===15 ? 0 : 1;
         feed(path,slack*fraction,true);
         feed(path,slack*(1-fraction),false);
       }
@@ -226,7 +268,7 @@ window.drawRope=(()=>{
       for(const point of path)for(let k=0;k<4;k++)point[k]*=factor;
       return path;
     }
-    if(index===17)return ropes.map((path,i)=>[i?gold:blue,curve(path,i,1),r]);
+    if(index===17||index===20)return ropes.map((path,i)=>[i?gold:blue,curve(path,i,1),r]);
     // Keep the knot and the working ends in view. Let straight standing parts run off screen.
     const center=[.1,0,0,.03,0,0,.08][index];
     const focus=ropes.flatMap(path=>path.slice(Math.floor(path.length*.34)));
@@ -240,6 +282,15 @@ window.drawRope=(()=>{
     return scene;
   }
   function traceScene(index,time,source=cache[index]){
+    if(index===19){
+      const [support,[color,path,r]]=source;
+      const phase=Math.min(6,time/3),i=Math.min(5,Math.floor(phase)),t=phase-i;
+      const pos=keys=>Math.round(path.marks[keys[i]]*(1-t)+path.marks[keys[i+1]]*t);
+      const first=pos([24,23,19,19,14,4,0]),last=pos([25,26,29,34,42,58,62]);
+      const section=path.slice(first,last+1);
+      section.split=path[path.marks[25]][3];
+      return [support,[color,section,r]];
+    }
     if(stops[index]){
       const scene=source.slice();
       const [color,path,r]=scene.at(-1);
@@ -286,6 +337,11 @@ window.drawRope=(()=>{
   // decorative loops in place. Store intermediate shapes for reverse seeking.
   const pulls=new Map();
   function tighten(index,amount){
+    if(index===19){
+      const [support,[color,path,r]]=cache[index];
+      const points=path.filter((_,i)=>i%5===0).map(([x,y,z])=>[x*(1-.045*amount),y*(1-.045*amount),z]);
+      return [support,[color,sample(points),r]];
+    }
     if(!pulls.has(index)){
       const nodes=[],chains=[],contacts=[];
       for(const [color,path,r] of cache[index]){
@@ -344,17 +400,54 @@ window.drawRope=(()=>{
       })),r];
     });
   }
+  // A low-contrast guide on the plane of the eyelets. Fade it when
+  // turning the shoe so the back of the knot remains easy to inspect.
+  function shoe(ctx,w,h,s,cy,sy,cx,sx){
+    const face=cy*cx;
+    if(face<.2)return;
+    ctx.save();
+    ctx.globalCompositeOperation='destination-over';
+    ctx.globalAlpha=Math.min(.85,(face-.2)*2);
+    ctx.setTransform(s*cy,s*sy*sx,0,s*cx,w/2,h/2);
+    const line=(path,colour,width)=>{
+      ctx.strokeStyle=colour;ctx.lineWidth=width;ctx.stroke(new Path2D(path));
+    };
+    const fill=(path,colour)=>{
+      ctx.fillStyle=colour;ctx.fill(new Path2D(path));
+    };
+    ctx.lineCap='round';
+    for(const side of [-1,1]){
+      ctx.save();
+      ctx.scale(side,1);
+      for(let row=0;row<4;row++){
+        const x=5.8-row*.44,y=4-row*2.35;
+        ctx.beginPath();ctx.arc(x,y,.49,0,Math.PI*2);
+        ctx.strokeStyle='#c2cfce';ctx.lineWidth=.19;ctx.stroke();
+        ctx.fillStyle='#213739';ctx.fill();
+        if(row)line('M'+x+' '+y+' L'+(-x+.44)+' '+(y-2.35),'#75888c',.35);
+      }
+      line('M6.85 8 Q6.5 2 4.1 -5.2','#8fa1a5',.12);
+      line('M4 5.2 Q4 1 2.45 -5.4','#8fa1a5',.11);
+      ctx.restore();
+    }
+    const collar='M-5 10 Q-5 5 0 5 Q5 5 5 10 Q0 14 -5 10Z';
+    line(collar,'#96a5a9',.38);fill(collar,'#23383d');
+    line('M-4.85 -6 Q0 -8 4.85 -6','#a2b3b6',.14);
+    const upper='M-7.3 7 C-7 1 -8 -9 0 -9 C8 -9 7 1 7.3 7 C7.5 14 -7.5 14 -7.3 7Z';
+    line(upper,'#94a6aa',.45);fill(upper,'#50656b');
+    ctx.restore();
+  }
   return function(canvas,index,yaw=0,pitch=0,time=null,track=null,step=0,pull=0){
     const playing=time!==null;
-    const scene=track?motionScene(index,index===17?time+1.8*pull:time,track,pull):
-      index===17?bowScene(time??12,pull):!playing?cache[index]:pull?tighten(index,pull):traceScene(index,time);
+    const scene=track?motionScene(index,(index===17||index===20)?time+1.8*pull:time,track,pull):
+      index===20?shoelace(time??18,pull):index===17?bowScene(time??12,pull):!playing?cache[index]:pull?tighten(index,pull):traceScene(index,time);
     // Headless geometry checks use the same paths and radii as the renderer.
     if(!canvas)return scene;
-    if(track&&!track.trace&&index!==17)pitch+=.23;
+    if(track&&!track.trace&&index!==17&&index!==20)pitch+=.23;
     if(index===14)pitch+=.46;
     if(playing&&(!track||track.trace)&&index<7)pitch+=.34;
     const w=canvas.width,h=canvas.height,ctx=canvas.getContext('2d'),img=ctx.createImageData(w,h);
-    const depth=new Float32Array(w*h).fill(-Infinity),s=w/21*(1+pull*([1.25,1.25,.55,1.4,0,0,.2][index]??0));
+    const depth=new Float32Array(w*h).fill(-Infinity),s=Math.min(w/21,h/11.9)*(1+pull*([1.25,1.25,.55,1.4,0,0,.2][index]??0));
     const cy=Math.cos(yaw),sy=Math.sin(yaw),cx=Math.cos(pitch),sx=Math.sin(pitch);
     for(const [color,path,radius] of scene){
       const r=radius*s,owner=new Uint16Array(w*h);
@@ -364,7 +457,14 @@ window.drawRope=(()=>{
         return [w/2+s*(x*cy+z*sy),h/2+s*(y*cx-f*sx),s*(f*cx+y*sx),l];
       });
       // Rasterise each centreline segment as a capsule with per-pixel depth.
-      for(let i=1;i<points.length;i++){
+      // The stored lengths include slack below the shoe. Only the part
+      // between the eyelet and the tip is above its surface.
+      let first=1;
+      if(index===20){
+        const sign=color===blue?-1:1;
+        while(first<path.length&&path[first][0]*sign>5.8)first++;
+      }
+      for(let i=first;i<points.length;i++){
         const [x,y,z]=points[i];
         for(let b=Math.max(0,Math.ceil(y-r));b<=Math.min(h-1,y+r);b++){
           const dy=b-y,span=Math.sqrt(r*r-dy*dy);
@@ -387,13 +487,14 @@ window.drawRope=(()=>{
         const phase=14*(l+(dx*ax+dy*ay)/s);
         const weave=color===wood ? .05*Math.sin(80*side+Math.sin(l)):.11*Math.cos(phase+2*Math.sin(10*side))+.07*Math.sin(phase*4+side*22);
         const light=.5+.51*d/r-.28*dy/r-.13*dx/r+weave;
-        const remaining=path.fold?Math.abs(path.fold-l):path.at(-1)[3]-l;
-        const band=playing && pull<.95 && (index===1 || index===17 || path===scene.at(-1)[1]) && (index!==1 || color===(step===0?gold:blue)) && (remaining<radius*3.2 || (index===4&&l<radius*2.7));
-        const ink=band?(remaining<radius*1.6 || (index===4&&l<radius*1.25)?32:245):null;
-        for(let c=0;c<3;c++)img.data[4*k+c]=(ink??color[c])*light+Math.max(0,light-.98)*140;
+        const remaining=index===19&&color===blue?Math.min(l-path[0][3],path.at(-1)[3]-l):path.fold?Math.abs(path.fold-l):path.at(-1)[3]-l;
+        const band=playing && pull<.95 && (index===1 || index===17 || index===20 || path===scene.at(-1)[1]) && (index!==1 || color===(step===0?gold:blue)) && (remaining<radius*3.2 || ((index===4||index===19)&&l<radius*2.7));
+        const ink=band?(remaining<radius*1.6 || ((index===4||index===19)&&l<radius*1.25)?32:245):null;
+        for(let c=0;c<3;c++)img.data[4*k+c]=(ink??(index===19&&color===blue&&l>path.split?gold:color)[c])*light+Math.max(0,light-.98)*140;
         img.data[4*k+3]=255;
       }
     }
     ctx.putImageData(img,0,0);
+    if(index===20)shoe(ctx,w,h,s,cy,sy,cx,sx);
   };
 })();

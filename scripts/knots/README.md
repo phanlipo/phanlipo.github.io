@@ -12,9 +12,9 @@ Der erste Befehl erzeugt `knots/motion.json` vollständig neu. Der zweite aktual
 
 ## Daten und Berechnung
 
-- `guides.json` enthält die ursprünglichen fünf Aufzeichnungen von Knots Made Easy. Die Lizenz steht in `knots/MIT-knots.txt`. Die Schleife folgt den beiden räumlichen Bahnen aus `bowPath` in `knots/ropes.js`.
-- Bei diesen sechs Anleitungen folgt das Seil mit 20 Stützzeitpunkten pro Sekunde den vorgegebenen Bewegungen. Die App interpoliert und gleicht die Gesamtlänge jedes Strangs vor der Kameraprojektion aus.
-- Bei den zwölf Pfadanleitungen löst das Skript die räumlichen Bedingungen für die ganze lose Form und die Zwischenformen beim Straffen. Die App zeichnet zunächst den Weg bis zur aktuellen Position nach. Beim Straffen läuft frei werdende Länge in die Enden. Beim Sackstich verbindet ein mitwandernder Bogen die beiden Schenkel.
+- `guides.json` enthält die ursprünglichen fünf Aufzeichnungen von Knots Made Easy. Die Lizenz steht in `knots/MIT-knots.txt`. Die beiden Schleifen folgen den beiden räumlichen Bahnen aus `bowPath` in `knots/ropes.js`.
+- Bei diesen sieben Anleitungen folgt das Seil mit 20 Stützzeitpunkten pro Sekunde den vorgegebenen Bewegungen. Die App interpoliert und gleicht die Gesamtlänge jedes Strangs vor der Kameraprojektion aus.
+- Bei den vierzehn Pfadanleitungen löst das Skript die räumlichen Bedingungen für die ganze lose Form und die Zwischenformen beim Straffen. Die App zeichnet zunächst den Weg bis zur aktuellen Position nach. Beim Straffen läuft frei werdende Länge in die Enden. Beim Sackstich verbindet ein mitwandernder Bogen die beiden Schenkel.
 - Der geführte XPBD-Löser rechnet in Seildurchmessern. Er begrenzt Dehnung, Biegung über den Abstand übernächster Punkte und Annäherung an andere Stränge oder feste Auflagen. Die tangentiale Korrektur bei Kontakt nähert Reibung an. Die Vorgaben bestimmen die Handbewegungen und den Zug.
 
 ## Prüfung und Grenzen
