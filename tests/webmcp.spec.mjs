@@ -7482,3 +7482,9 @@ test.describe('special-days tools', () => {
     await expect(page.locator('#list .open')).toHaveCount(r.result.total);
   });
 });
+
+test('hunting-exam tools report initial progress',async({page})=>{
+  await fakeModelContext(page);
+  await page.goto('/hunting-exam/');
+  expect(await call(page,'hunting_exam_get_progress',{})).toEqual({ok:true,result:{total:20,correct:0,mistakes:0}});
+});
