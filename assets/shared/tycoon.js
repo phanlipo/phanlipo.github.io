@@ -147,7 +147,7 @@
       skills: Object.fromEntries(theme.skills.map(s => [s.id, 0])), extras: [],
       staff: Object.fromEntries((theme.staff || []).map(x => [x.id, 0])), hired: {}, grants: {}, funded: {}, grown: {}, hiring: null, streamAt: now, streamRest: 0, plan: { product: '', reserve: 0 }, paused: [],
       tour: null, training: null, batches: [], lots: [], best: {}, last: {}, tuning: {},
-      sat: {}, satAt: now, contests: [],
+      sat: {}, satAt: now, contests: [], services: {},
       // Added later; a game saved before simply starts with these
       jobs: { day: 0, next: 0, skips: 0, open: [], taken: null, done: 0 }, regulars: Object.fromEntries((theme.regulars || []).map(g => [g.id, { points: 0, day: 0, best: {} }])),
       duel: null, duels: {}, owned: [], rivals: Object.fromEntries(theme.rivals.map(r => [r.id, r.rep])),
@@ -174,6 +174,14 @@
     for (const x of theme.staff || []) {
       s.staff[x.id] = Math.min(nat(obj(saved.staff)[x.id], 0), x.max);
       for (const k of ['hired', 'grants', 'funded', 'grown']) if (x.id in obj(saved[k])) s[k][x.id] = nat(obj(saved[k])[x.id], 0);
+    }
+    for (const x of theme.extras) {
+      if (!x.service || !s.extras.includes(x.id)) continue;
+      const old = obj(obj(saved.services)[x.id]), due = {};
+      for (const [date, n] of Object.entries(obj(old.due))) {
+        if (Number.isInteger(+date) && +date > dayOf(s.seen) && +date <= dayOf(s.seen) + 2) due[date] = nat(n, 0);
+      }
+      s.services[x.id] = { progress: nat(old.progress, 0) % x.service.every, total: nat(old.total, 0), due };
     }
     s.plan = { product: byId(theme.products, obj(saved.plan).product) ? saved.plan.product : '', reserve: nat(obj(saved.plan).reserve, 0) };
     s.paused = (theme.staff || []).map(x => x.id).filter(id => Array.isArray(saved.paused) && saved.paused.includes(id));
@@ -226,6 +234,7 @@
     const clock = opt.now || (() => Date.now());
     const seed = opt.seed != null ? opt.seed >>> 0 : Math.floor(Math.random() * 4294967296);
     const s = restore(theme, opt.state, clock(), seed);
+    const services = theme.extras.filter(x => x.service).sort((a, b) => Number(!!b.service.renewal) - Number(!!a.service.renewal));
     const news = [];
     let shift = null, worked = false;   // what the staff did in this sync; whether it did anything since takeWorked()
 
@@ -312,6 +321,19 @@
       s.satAt = now;
       if (s.tour && now >= s.tour.end) finishTour();
       if (theme.stream) stream(now);
+      for (const x of services) {
+        const ledger = s.services[x.id];
+        if (!ledger || !x.service.renewal) continue;
+        let money = 0;
+        for (const date in ledger.due) if (+date <= day()) {
+          money += ledger.due[date] * x.service.renewal;
+          delete ledger.due[date];
+        }
+        if (money) {
+          s.money += money; s.stats.earned += money;
+          tell('renewal', { extra: x.id, money });
+        }
+      }
       if (s.training && now >= s.training.end) {
         const x = s.training; s.training = null;
         tell('trained', { skill: x.id, level: s.skills[x.id] + 1 }, x.end);
@@ -330,7 +352,8 @@
       const fastest = theme.products.filter(unlocked).sort((a, b) => a.minutes - b.minutes)[0];
       const peak = full * HOUR / duration(fastest);
       const base = config.base + config.bonus * clamp(s.rep / config.fame, 0, 1);
-      return { rate: peak * (base + (1 - base) * automation()), limit: full * config.rounds };
+      const returning = services.reduce((sum, x) => sum + ((s.services[x.id]?.due[day() + 1] || 0) * (x.service.returnRate || 0)), 0);
+      return { rate: peak * (base + (1 - base) * automation()) + returning, limit: full * config.rounds };
     }
     function stream(now) {
       const m = theme.stream.material, { rate, limit } = streamRates();
@@ -725,13 +748,31 @@
     // Money for n units at a fixed price, after wages
     const fixed = (unit, n) => Math.round(n * Math.max(unit * (1 - WAGE_LIMIT), unit - wage()));
     // Money for n units of a lot: every sold unit lowers the price, which recovers within hours
-    function quote(lot, n) {
+    // Replacement contracts consume units first. Supplements only apply to the remaining regular sales.
+    // Preview and settlement use the same counters, including when a lot is split.
+    function settlement(lot, n, staff, commit) {
+      let fees = 0;
+      for (const x of services) {
+        const rule = x.service, ledger = s.services[x.id];
+        if (!ledger || (rule.product && rule.product !== lot.p)) continue;
+        const eligible = ledger.progress + n, count = Math.floor(eligible / rule.every);
+        if (rule.renewal) n -= count;
+        fees += count * rule.fee;
+        if (!commit) continue;
+        ledger.progress = eligible % rule.every;
+        ledger.total += count;
+        s.rep += count * (rule.fame || 0);
+        if (count && rule.renewal) {
+          for (const date of [day() + 1, day() + 2]) ledger.due[date] = (ledger.due[date] || 0) + count;
+        }
+      }
       const p = byId(theme.products, lot.p), size = market(), pay = wage();
       const unit = p.price * worth(lot.q) * demand(p.id) * (1 + effect('sell'));
       let sum = 0;
       for (let i = 0; i < n; i++) { const price = unit / (1 + ((s.sat[p.id] || 0) + i) / size); sum += Math.max(price * (1 - WAGE_LIMIT), price - pay); }
-      return Math.round(sum);
+      return { regular: n, money: Math.round(Math.round(sum) * (staff ? STAFF_PRICE : 1)) + fees };
     }
+    const quote = (lot, n) => settlement(lot, n, false, false).money;
     function takeFrom(lot, n) { lot.n -= n; if (!lot.n) s.lots.splice(s.lots.indexOf(lot), 1); }
     function sell(lotId, n) {
       catchUp();
@@ -741,10 +782,10 @@
       return sellNow(lot, n);
     }
     function sellNow(lot, n, staff) {
-      const money = Math.round(quote(lot, n) * (staff ? STAFF_PRICE : 1));
+      const { money, regular } = settlement(lot, n, staff, true);
       // Fame comes with good quality, but a flooded market hardly notices one more
       s.rep += n * lot.q / 100 * 0.1 / (1 + ((s.sat[lot.p] || 0) + n / 2) / market());
-      s.sat[lot.p] = (s.sat[lot.p] || 0) + n;
+      s.sat[lot.p] = (s.sat[lot.p] || 0) + regular;
       s.money += money;
       s.stats.sold += n; s.stats.earned += money;
       if (!staff) tell('sold', { product: lot.p, n, money });
@@ -950,6 +991,7 @@
       if (s.rep < (x.rep || 0)) return no('rep', { missing: Math.ceil(x.rep - s.rep) });
       if (s.money < x.cost) return no('money', { missing: x.cost - s.money });
       s.money -= x.cost;
+      if (x.service) s.services[id] = { progress: 0, total: 0, due: {} };
       tell('extra', { extra: id });
       unlocking(() => { s.extras.push(id); });
       goals();

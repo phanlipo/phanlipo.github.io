@@ -7482,3 +7482,22 @@ test.describe('special-days tools', () => {
     await expect(page.locator('#list .open')).toHaveCount(r.result.total);
   });
 });
+
+test('star-rush reports the initial squadron', async ({page})=>{
+  await fakeModelContext(page);
+  await page.goto('/star-rush/');
+  expect(await call(page,'star_rush_get_state',{})).toEqual({ok:true,result:{mode:'ready',ships:3,power:1,score:0,best:0}});
+});
+
+test('nature-id: get_matches has no suggestions before comparison',async ({page})=>{
+  await fakeModelContext(page);
+  await page.goto('/nature-id/');
+  expect(await call(page,'nature_id_get_matches',{})).toEqual({ok:true,result:{suggestions:[]}});
+});
+
+test('knots agent lists the practice guides', async ({page})=>{
+  await fakeModelContext(page);
+  await page.goto('/knots/');
+  const response=await call(page,'knots_list_knots',{});
+  expect(response.result.knots).toHaveLength(22);
+});

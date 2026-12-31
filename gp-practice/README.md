@@ -12,3 +12,15 @@ Aufbauspiel auf dem gemeinsamen Kern `assets/shared/tycoon.js` + `tycoon-ui.js` 
 Gespeichert: `gp-practice.game.v1`, `gp-practice.view.v1`. Kennungen in `theme.js` nie umbenennen.
 
 Tempo mit einem einfachen Bot nachgeprüft: Platz 1 bei stündlichem Spielen nach etwa 4 Tagen, bei drei Besuchen am Tag nach etwa 10 Tagen.
+
+## Versorgung & Verträge
+
+Alle Beträge, Fallquoten und Fristen sind erfundene Spielwerte. Beim Abrechnen (auch durch das Team) wird zuerst jeder fünfte Akutfall der HZV zugeordnet. Dieser Fall zählt weder zum regulären Honorar noch zu den Zuschlägen oder zur Plausibilitätsprüfung. Die HZV zahlt 10 € sofort und je 5 € an den nächsten zwei Kalendertagen. Pro aktivem Vertrag kommen rechnerisch 0,05 Patienten je Stunde zusätzlich. Die übrigen Akutfälle zählen für die Hausarztvermittlung, alle regulären Fälle für KIM. Aufträge und feste Gruppen haben ihre eigenen Preise.
+
+Die Zähler und offenen Folgezahlungen stehen im Spielstand unter `services`. Alte Spielstände beginnen ohne gebuchte Dienste. Der Kauf gilt ab der nächsten Abrechnung, auch für noch offene Fälle.
+
+### Fachliche Orientierung für Niedersachsen (Stand 28.12.2026)
+
+- [KBV zum eArztbrief](https://www.kbv.de/praxis/digitalisierung/anwendungen/earztbrief) nennt für Versand (86900) 28 Cent und Empfang (86901) 27 Cent, zusammen höchstens 23,40 € pro Arzt und Quartal. Im Spiel sind beide Richtungen zusammengefasst und der Zeitgewinn ist erfunden.
+- [KBV zur Terminvermittlung](https://www.kbv.de/praxis/praxisfuehrung/terminvermittlung) nennt für die hausärztliche GOP 03008 im Jahr 2026 unter Voraussetzungen 16,69 € und kündigt den Wegfall der besonderen Vergütung zum 01.01.2027 an. Im Spiel bleibt die Vermittlung als zeitunabhängiger Bonus erhalten. Die reale Abrechenbarkeit bei HZV hängt vom Vertrag ab.
+- Die Teilnahme ist nach [§ 73b Abs. 3 SGB V](https://www.gesetze-im-internet.de/sgb_5/__73b.html) freiwillig. Das [AOK-Fachportal zur HZV](https://www.aok.de/gp/vertraege/arztpraxen/hzv?regionalize=7) erläutert die gesonderte Vergütung. Eine aktuelle Vergütungsanlage der AOK Niedersachsen konnte nicht verifiziert werden. Die Spielpauschalen sind keine regionalen Vertragssätze.
