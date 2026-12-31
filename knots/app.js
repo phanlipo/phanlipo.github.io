@@ -86,7 +86,7 @@ function loadTracks(){
     return response.json();
   }).then(data=>{
     tracks=data;
-    if(step<0&&$('detail').open&&simulated(active))draw();
+    if(step<0&&$('detail').open)draw();
   }).finally(()=>{loading=null;});
   return loading;
 }
@@ -99,7 +99,7 @@ const visible=new IntersectionObserver(entries=>{
     if(!entry.isIntersecting)continue;
     const canvas=entry.target,i=Number(canvas.dataset.knot);
     visible.unobserve(canvas);
-    if(simulated(i)&&!tracks){
+    if(!tracks){
       loadTracks().then(()=>finished(canvas,i)).catch(()=>window.drawRope(canvas,i));
     }else finished(canvas,i);
   }
@@ -171,7 +171,7 @@ function draw(){
   const end=ends[active],t=Math.max(0,Math.min(1,(position-end)/settle));
   const pull=t*t*(3-2*t);
   if(step<0){
-    if(simulated(active)&&!tracks){
+    if(!tracks){
       model.getContext('2d').clearRect(0,0,model.width,model.height);
       loadTracks().catch(()=>{if(step<0&&!tracks)window.drawRope(model,active,yaw,pitch);});
     }
@@ -289,7 +289,7 @@ $('detail').onclose=pause;
 $('prev').onclick=()=>change(step-1);
 $('next').onclick=async()=>{
   if(step===times[active].length-2){$('detail').close();return;}
-  if(simulated(active)&&!tracks){
+  if(!tracks){
     $('next').disabled=true;
     try{
       await loadTracks();
