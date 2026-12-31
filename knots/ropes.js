@@ -206,13 +206,75 @@ window.drawRope=(()=>{
     const mid=Math.floor(path.length/2),reach=Math.max(2,Math.ceil(end/2));
     return [post,[color,path.slice(Math.max(0,mid-reach),mid+reach+1),r]];
   }
-  return function(canvas,index,yaw=0,pitch=0,time=null,track=null,step=0){
+  // Relax sampled centrelines under tension. Pins keep the ends, supports and
+  // decorative loops in place. Store intermediate shapes for reverse seeking.
+  const pulls=new Map();
+  function tighten(index,amount){
+    if(!pulls.has(index)){
+      const nodes=[],chains=[],contacts=[];
+      for(const [color,path,r] of cache[index]){
+        const fixed=color===wood||(index===9&&color===gold);
+        const chain=[];
+        for(let i=0;i<path.length;i+=5){
+          const p=path[i].slice(0,3);
+          const pin=fixed||i===0||i+5>=path.length||
+            (index===17&&Math.abs(p[0])>5)||(index===14&&p[0]>4);
+          const node={p,r,pin,chain,i};
+          chain.push(node);
+          nodes.push(node);
+        }
+        chains.push({color,chain,r,fixed,path});
+      }
+      for(let i=0;i<nodes.length;i++){
+        const a=nodes[i];
+        for(let j=0;j<i;j++){
+          const b=nodes[j],d=a.r+b.r;
+          if((a.pin&&b.pin)||(a.chain===b.chain&&a.i-b.i<d*23))continue;
+          if(Math.abs(a.p[0]-b.p[0])<d+4)contacts.push([a,b,d]);
+        }
+      }
+      const frames=[cache[index]];
+      for(let pass=1;pass<=100;pass++){
+        for(const {chain,fixed} of chains){
+          if(fixed)continue;
+          for(let i=1;i<chain.length-1;i++){
+            const {pin,p}=chain[i];
+            if(pin)continue;
+            for(let k=0;k<3;k++)p[k]+=.35*(chain[i-1].p[k]+chain[i+1].p[k]-2*p[k]);
+          }
+        }
+        for(const [a,b,d] of contacts){
+          const p=a.p,q=b.p,x=p[0]-q[0],y=p[1]-q[1],z=p[2]-q[2],rr=x*x+y*y+z*z;
+          if(rr>=d*d||rr===0)continue;
+          const weight=(d/Math.sqrt(rr)-1)*((a.pin||b.pin) ? .85 : .45);
+          for(let k=0;k<3;k++){
+            const push=weight*(p[k]-q[k]);
+            if(!a.pin)p[k]+=push;
+            if(!b.pin)q[k]-=push;
+          }
+        }
+        if(pass%10===0)frames.push(chains.map(({color,chain,r,fixed,path})=>
+          [color,fixed?path:chain.map(n=>n.p.slice()),r]));
+      }
+      pulls.set(index,frames);
+    }
+    const frames=pulls.get(index),phase=amount*10,i=Math.min(9,Math.floor(phase));
+    return frames[i].map(([color,path,r],j)=>{
+      const next=frames[i+1][j][1];
+      if(path===next)return [color,path,r];
+      return [color,sample(next.map((p,n)=>{
+        const start=path[i?n:n*5];
+        return p.map((v,k)=>start[k]+(v-start[k])*(phase-i));
+      })),r];
+    });
+  }
+  return function(canvas,index,yaw=0,pitch=0,time=null,track=null,step=0,pull=0){
     const playing=time!==null;
-    const scene=!playing?cache[index]:track?motionScene(index,time,track):traceScene(index,time);
+    const scene=!playing?cache[index]:track?motionScene(index,time,track):pull?tighten(index,pull):traceScene(index,time);
     if(track)pitch+=.23;
     if(playing&&!track&&index<7)pitch+=.34;
     const w=canvas.width,h=canvas.height,ctx=canvas.getContext('2d'),img=ctx.createImageData(w,h);
-    const depth=new Float32Array(w*h).fill(-Infinity),s=w/21;
+    const depth=new Float32Array(w*h).fill(-Infinity),s=w/21*(1+pull*([1.25,1.25,.55,1.4,0,0,.2][index]??0));
     const cy=Math.cos(yaw),sy=Math.sin(yaw),cx=Math.cos(pitch),sx=Math.sin(pitch);
     for(const [color,path,radius] of scene){
       const r=radius*s,owner=new Uint16Array(w*h);
@@ -246,7 +308,7 @@ window.drawRope=(()=>{
         const weave=color===wood ? .05*Math.sin(80*side+Math.sin(l)):.11*Math.cos(phase+2*Math.sin(10*side))+.07*Math.sin(phase*4+side*22);
         const light=.5+.51*d/r-.28*dy/r-.13*dx/r+weave;
         const remaining=path.at(-1)[3]-l;
-        const band=playing && (index===1 || index===17 || path===scene.at(-1)[1]) && (index!==1 || color===(step===0?gold:blue)) && (remaining<radius*3.2 || (index===4&&l<radius*2.7));
+        const band=playing && pull<.95 && (index===1 || index===17 || path===scene.at(-1)[1]) && (index!==1 || color===(step===0?gold:blue)) && (remaining<radius*3.2 || (index===4&&l<radius*2.7));
         const ink=band?(remaining<radius*1.6 || (index===4&&l<radius*1.25)?32:245):null;
         for(let c=0;c<3;c++)img.data[4*k+c]=(ink??color[c])*light+Math.max(0,light-.98)*140;
         img.data[4*k+3]=255;

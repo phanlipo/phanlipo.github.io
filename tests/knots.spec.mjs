@@ -150,3 +150,28 @@ test('first animation frame can predate the play click',async({page})=>{
   });
   await expect.poll(()=>page.locator('#seek').evaluate(el=>el.valueAsNumber)).toBeGreaterThan(0);
 });
+
+test('cleat lesson fills the phone in both orientations and the final pull is reversible',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.setViewportSize({width:375,height:685});
+  await page.goto('/knots/');
+  await page.locator('.open').nth(12).click();
+  await page.click('#next');
+  for(const [width,height] of [[375,685],[320,568],[667,320],[390,844]]){
+    await page.setViewportSize({width,height});
+    const layout=await page.locator('#detail').evaluate(d=>[d.offsetWidth,d.offsetHeight,d.scrollHeight,d.scrollWidth]);
+    expect(layout).toEqual([width,height,height,width]);
+    await expect(page.locator('#next')).toBeInViewport({ratio:1});
+    await expect(page.locator('#close')).toBeInViewport({ratio:1});
+  }
+  const seek=page.locator('#seek');
+  const picture=()=>page.locator('#model').evaluate(c=>c.toDataURL());
+  await seek.press('End');
+  await expect(page.locator('#result')).toContainText('Zugezogen');
+  const pulled=await picture();
+  await seek.evaluate(el=>{el.value='3.62';el.dispatchEvent(new Event('input'));});
+  await expect(page.locator('#result')).toBeHidden();
+  expect(await picture()).not.toBe(pulled);
+  await seek.press('End');
+  expect(await picture()).toBe(pulled);
+});
