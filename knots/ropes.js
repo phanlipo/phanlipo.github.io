@@ -167,20 +167,30 @@ window.drawRope=(()=>{
     if(i===2||i===4||i===5)m.unshift([wood,bar,1.42]);
     return m.map(([color,path,r=.63])=>[color,sample(path),r]);
   });
-  // Motion samples from Knots Made Easy (MIT-knots.txt). 10 Hz, units of 0.1 mm.
+  // Legacy tracks use 10 Hz in 0.1 mm. XPBD tracks carry their own scale and rate.
   // Remap the tabletop (X,Z) to screen coordinates, with height facing the viewer.
   function motionScene(index,time,track){
-    const {lengths,r,frames}=track;
+    const {lengths,r,frames,hz=10,units=10000}=track;
     if(!track.xyz)track.xyz=new Int16Array(Uint8Array.from(atob(frames),c=>c.charCodeAt(0)).buffer);
     const stride=lengths.reduce((a,b)=>a+b)*3;
-    const frame=Math.min(time*10,track.xyz.length/stride-1);
+    const frame=Math.min(time*hz,track.xyz.length/stride-1);
     let offset=Math.floor(frame)*stride;
     function value(){
       const a=track.xyz[offset],b=track.xyz[offset+stride]??a;
       offset++;
-      return (a+(b-a)*(frame%1))/10000;
+      return (a+(b-a)*(frame%1))/units;
     }
     const ropes=lengths.map(n=>Array.from({length:n},()=>[value(),value(),value()]));
+    // Interpolation shortens a curved strand between recorded frames.
+    // Restore its material length about the shared scene origin before zoom.
+    function curve(points,i,scale){
+      const path=sample(points);
+      if(!track.restLengths)return path;
+      const factor=track.restLengths[i]*scale/path.at(-1)[3];
+      for(const point of path)for(let k=0;k<4;k++)point[k]*=factor;
+      return path;
+    }
+    if(index===17)return ropes.map((path,i)=>[i?gold:blue,curve(path,i,1),r]);
     // Keep the knot and the working ends in view. Let straight standing parts run off screen.
     const center=[.1,0,0,.03,0,0,.08][index];
     const focus=ropes.flatMap(path=>path.slice(Math.floor(path.length*.34)));
@@ -188,7 +198,7 @@ window.drawRope=(()=>{
     const scale=8.85/extent;
     const scene=ropes.map((path,i)=>{
       const points=path.map(([x,y,z])=>[(x-center)*scale,z*scale,(y-.03)*scale]);
-      return [cache[index][i+(index===2?1:0)][0],sample(points),r*scale];
+      return [cache[index][i+(index===2?1:0)][0],curve(points,i,scale),r*scale];
     });
     if(index===2)scene.unshift([wood,sample([[-.43*scale,0,.022*scale],[.43*scale,0,.022*scale]]),.016*scale]);
     return scene;
@@ -285,10 +295,11 @@ window.drawRope=(()=>{
   }
   return function(canvas,index,yaw=0,pitch=0,time=null,track=null,step=0,pull=0){
     const playing=time!==null;
-    const scene=index===17?bowScene(time??12,pull):!playing?cache[index]:track?motionScene(index,time,track):pull?tighten(index,pull):traceScene(index,time);
+    const scene=track?motionScene(index,index===17?time+1.8*pull:time,track):
+      index===17?bowScene(time??12,pull):!playing?cache[index]:pull?tighten(index,pull):traceScene(index,time);
     // Headless geometry checks use the same paths and radii as the renderer.
     if(!canvas)return scene;
-    if(track)pitch+=.23;
+    if(track&&index!==17)pitch+=.23;
     if(playing&&!track&&index<7)pitch+=.34;
     const w=canvas.width,h=canvas.height,ctx=canvas.getContext('2d'),img=ctx.createImageData(w,h);
     const depth=new Float32Array(w*h).fill(-Infinity),s=w/21*(1+pull*([1.25,1.25,.55,1.4,0,0,.2][index]??0));

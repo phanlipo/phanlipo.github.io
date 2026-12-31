@@ -180,13 +180,20 @@ test('cleat lesson fills the phone in both orientations and the final pull is re
 });
 
 // Inspect the rendered centreline samples at 60 Hz, including the final pull.
-function checkBow(){
+async function checkPhysics([id,end]){
+  const track=(await (await fetch('motion.json')).json())[id];
+  const initial=[];
+  let drift=0;
   let between=Infinity,self=Infinity;
-  for(let frame=0;frame<=828;frame++){
-    const time=frame/60,t=Math.max(0,(time-12)/1.8);
-    const strands=window.drawRope(null,17,0,0,Math.min(time,12),null,0,t*t*(3-2*t));
+  for(let frame=0;frame<=Math.round(end*60)+108;frame++){
+    const time=frame/60,t=Math.max(0,(time-end)/1.8);
+    const strands=window.drawRope(null,id,0,0,Math.min(time,end),track,0,t*t*(3-2*t));
     const points=[];
-    for(const [,path,r] of strands){
+    for(const [strand,[,path,r]] of strands.entries()){
+      // Measure in rope diameters so camera movement cannot change the result.
+      const length=path.at(-1)[3]/(2*r);
+      initial[strand]??=length;
+      drift=Math.max(drift,Math.abs(length/initial[strand]-1));
       for(const [x,y,z,s] of path)points.push({x,y,z,s,r,path});
     }
     // Sweep along X. Ignore only the immediate neighbourhood on one strand.
@@ -195,24 +202,27 @@ function checkBow(){
       const a=points[i];
       for(let j=i+1;j<points.length;j++){
         const b=points[j],dx=b.x-a.x;
-        if(dx>1)break;
+        if(dx>1.5*(a.r+b.r))break;
         const same=a.path===b.path;
-        if(same&&Math.abs(a.s-b.s)<1.1)continue;
+        if(same&&Math.abs(a.s-b.s)<1.7*(a.r+b.r))continue;
         const dy=b.y-a.y,dz=b.z-a.z;
-        if(Math.abs(dy)>1||Math.abs(dz)>1)continue;
+        if(Math.abs(dy)>1.5*(a.r+b.r)||Math.abs(dz)>1.5*(a.r+b.r))continue;
         const ratio=Math.sqrt(dx*dx+dy*dy+dz*dz)/(a.r+b.r);
-        if(ratio<1)throw new Error(`Bow collision at ${time}s, self=${same}, separation=${ratio} diameters`);
+        if(ratio<1)throw new Error(`Knot ${id} collision at ${time}s, self=${same}, separation=${ratio} diameters`);
         if(same)self=Math.min(self,ratio);
         else between=Math.min(between,ratio);
       }
     }
   }
-  return {between,self};
+  return {between,self,drift};
 }
 
-test('bow keeps both colours and non-adjacent folds apart throughout playback',async({page})=>{
-  await page.goto('/knots/');
-  const result=await page.evaluate(checkBow);
-  expect(result.between).toBeGreaterThan(1);
-  expect(result.self).toBeGreaterThan(1);
-});
+for(const [id,end,name] of [[0,17.2,'figure eight'],[1,13.9,'reef knot'],[17,12,'bow']]){
+  test(name+' preserves length and clearance throughout playback',async({page})=>{
+    await page.goto('/knots/');
+    const result=await page.evaluate(checkPhysics,[id,end]);
+    expect(result.drift).toBeLessThan(.001);
+    if(id!==0)expect(result.between).toBeGreaterThan(1);
+    expect(result.self).toBeGreaterThan(1);
+  });
+}

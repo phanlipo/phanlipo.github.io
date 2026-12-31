@@ -69,7 +69,7 @@ const examOrder=[0,1,6,7,8,9,2,10,11,12];
 const ends=times.map(t=>t.at(-1));
 const settle=1.8;
 for(const t of times)t[t.length-1]+=settle;
-const simulated=i=>i<4||i===6;
+const simulated=i=>i<4||i===6||i===17;
 const en=()=>Tools.lang()==='en';
 function words(i){
   const parts=data[i][en()?2:1].split('|');
@@ -178,7 +178,7 @@ function draw(){
     else finished(model,active,yaw,pitch);
   }else window.drawRope(model,active,yaw,pitch,Math.min(position,end),tracks?.[active],step,pull);
   $('result').hidden=t===0;
-  $('result').textContent=simulated(active)?(en()?'Close-up':'Nahansicht'):
+  $('result').textContent=simulated(active)&&active!==17?(en()?'Close-up':'Nahansicht'):
     (en()?'Tightened · illustration':'Zugezogen · Modell');
 }
 function viewLabel(){
