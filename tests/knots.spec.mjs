@@ -1,7 +1,7 @@
 import { test, expect } from './helpers.mjs';
 test('find, save, rotate and practise a knot',async({page})=>{
   await page.goto('/knots/');
-  await expect(page.locator('article')).toHaveCount(21);
+  await expect(page.locator('article')).toHaveCount(22);
   await page.fill('#query','Mastwurf');
   await page.click('.mark');
   await page.reload();
@@ -134,7 +134,7 @@ test('new categories open the right guides and keep the last step reachable',asy
   await page.goto('/knots/');
   for(const [category,name,steps] of [
     ['Camping','Zwei halbe Schläge',3],['Klettern','Sackstich als Schlaufe',3],
-    ['Krawatte/Fliege','Four-in-Hand',4],['Krawatte/Fliege','Schleife',4],
+    ['Krawatte/Fliege','Four-in-Hand',4],['Krawatte/Fliege','Windsor-Knoten',6],['Krawatte/Fliege','Schleife',4],
     ['Angeln','Clinchknoten',4],['Kinder','Schleife',4],['Kinder','Schuhschleife',6],
     ['Camping','Einfache Schlinge',4],['Bushcraft','Cobra-Lanyard',6]
   ]){
@@ -250,7 +250,7 @@ for(const [id,end,name] of [[0,17.2,'figure eight'],[1,13.9,'reef knot'],[17,12,
   });
 }
 
-for(const [id,end] of [[4,6],[5,6],[7,9],[8,12],[9,12],[10,12],[11,9],[12,12],[13,9],[14,9],[15,12],[16,12],[18,12],[19,18]]){
+for(const [id,end] of [[4,6],[5,6],[7,9],[8,12],[9,12],[10,12],[11,9],[12,12],[13,9],[14,9],[15,12],[16,12],[18,12],[19,18],[21,18]]){
   test('traced lesson '+id+' clears the support and its own folds during tightening',async({page})=>{
     await page.goto('/knots/');
     const result=await page.evaluate(checkPhysics,[id,end]);
@@ -279,5 +279,27 @@ test('rotated figure eight uses the entire mobile drawing surface',async({page})
       const plot=c.parentElement;
       return Math.abs(c.width/c.height-plot.clientWidth/plot.clientHeight);
     })).toBeLessThan(.005);
+  }
+});
+
+test('both neckties start with a wider right blade below the collar',async({page})=>{
+  await page.goto('/knots/');
+  for(const id of [15,21]){
+    const widths=await page.evaluate(async index=>{
+      const canvas=document.createElement('canvas');
+      canvas.width=canvas.height=320;
+      const tracks=await (await fetch('/knots/motion.json')).json();
+      window.drawRope(canvas,index,0,0,0,tracks[index],0,0);
+      const row=canvas.getContext('2d').getImageData(0,200,320,1).data;
+      const runs=[];
+      for(let i=3;i<row.length;i+=4){
+        if(!row[i])continue;
+        if(!row[i-4])runs.push(0);
+        runs[runs.length-1]++;
+      }
+      return runs;
+    },id);
+    expect(widths).toHaveLength(2);
+    expect(widths[1]).toBeGreaterThan(widths[0]*1.5);
   }
 });

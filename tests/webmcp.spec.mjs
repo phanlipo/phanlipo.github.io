@@ -7499,5 +7499,5 @@ test('knots agent lists the practice guides', async ({page})=>{
   await fakeModelContext(page);
   await page.goto('/knots/');
   const response=await call(page,'knots_list_knots',{});
-  expect(response.result.knots).toHaveLength(21);
+  expect(response.result.knots).toHaveLength(22);
 });
