@@ -133,3 +133,20 @@ test('new categories open the right guides and keep the last step reachable',asy
     await expect(page.locator('#detail')).toBeHidden();
   }
 });
+
+test('first animation frame can predate the play click',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/knots/');
+  await page.fill('#query','Sackstich');
+  await page.click('.open');
+  await page.click('#next');
+  await page.evaluate(()=>{
+    const request=window.requestAnimationFrame;
+    window.requestAnimationFrame=callback=>{
+      window.requestAnimationFrame=request;
+      return request(()=>callback(0));
+    };
+    document.querySelector('#play').click();
+  });
+  await expect.poll(()=>page.locator('#seek').evaluate(el=>el.valueAsNumber)).toBeGreaterThan(0);
+});

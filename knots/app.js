@@ -169,7 +169,7 @@ function pause(){
 }
 function tick(now){
   const end=times[active][step+1];
-  position=Math.min(end,position+Math.min(100,now-last)*rate/1000);
+  position=Math.min(end,position+Math.max(0,Math.min(100,now-last))*rate/1000);
   last=now;
   syncTimeline();
   draw();
