@@ -178,3 +178,41 @@ test('cleat lesson fills the phone in both orientations and the final pull is re
   await seek.press('End');
   expect(await picture()).toBe(pulled);
 });
+
+// Inspect the rendered centreline samples at 60 Hz, including the final pull.
+function checkBow(){
+  let between=Infinity,self=Infinity;
+  for(let frame=0;frame<=828;frame++){
+    const time=frame/60,t=Math.max(0,(time-12)/1.8);
+    const strands=window.drawRope(null,17,0,0,Math.min(time,12),null,0,t*t*(3-2*t));
+    const points=[];
+    for(const [,path,r] of strands){
+      for(const [x,y,z,s] of path)points.push({x,y,z,s,r,path});
+    }
+    // Sweep along X. Ignore only the immediate neighbourhood on one strand.
+    points.sort((a,b)=>a.x-b.x);
+    for(let i=0;i<points.length;i++){
+      const a=points[i];
+      for(let j=i+1;j<points.length;j++){
+        const b=points[j],dx=b.x-a.x;
+        if(dx>1)break;
+        const same=a.path===b.path;
+        if(same&&Math.abs(a.s-b.s)<1.1)continue;
+        const dy=b.y-a.y,dz=b.z-a.z;
+        if(Math.abs(dy)>1||Math.abs(dz)>1)continue;
+        const ratio=Math.sqrt(dx*dx+dy*dy+dz*dz)/(a.r+b.r);
+        if(ratio<1)throw new Error(`Bow collision at ${time}s, self=${same}, separation=${ratio} diameters`);
+        if(same)self=Math.min(self,ratio);
+        else between=Math.min(between,ratio);
+      }
+    }
+  }
+  return {between,self};
+}
+
+test('bow keeps both colours and non-adjacent folds apart throughout playback',async({page})=>{
+  await page.goto('/knots/');
+  const result=await page.evaluate(checkBow);
+  expect(result.between).toBeGreaterThan(1);
+  expect(result.self).toBeGreaterThan(1);
+});
