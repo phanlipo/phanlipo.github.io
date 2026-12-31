@@ -2,7 +2,7 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:b2667f49-98b9-8b9d-b89b-06e4955ea57c",
+  "serialNumber": "urn:uuid:779f9b95-f184-82bb-a80c-339c71d3816d",
   "version": 1,
   "metadata": {
     "lifecycles": [
@@ -980,6 +980,18 @@
     },
     {
       "type": "application",
+      "bom-ref": "app:knots",
+      "name": "knots",
+      "description": "Knoten",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://phanlipo.github.io/knots/"
+        }
+      ]
+    },
+    {
+      "type": "application",
       "bom-ref": "app:laser-mirrors",
       "name": "laser-mirrors",
       "description": "Laserspiegel",
@@ -1203,6 +1215,18 @@
         {
           "type": "website",
           "url": "https://phanlipo.github.io/music-generator/"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "app:nature-id",
+      "name": "nature-id",
+      "description": "Naturblick",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://phanlipo.github.io/nature-id/"
         }
       ]
     },
@@ -1755,6 +1779,18 @@
         {
           "type": "website",
           "url": "https://phanlipo.github.io/split-costs/"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "app:star-rush",
+      "name": "star-rush",
+      "description": "Star Rush",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://phanlipo.github.io/star-rush/"
         }
       ]
     },
@@ -5784,7 +5820,7 @@
         },
         {
           "name": "phanlipo:used-by",
-          "value": "ai-chat, music-generator, text-to-image, text-to-speech, translator, voice-memo, voice-transcriber"
+          "value": "ai-chat, music-generator, nature-id, text-to-image, text-to-speech, translator, voice-memo, voice-transcriber"
         },
         {
           "name": "phanlipo:offline-cache",
@@ -5853,7 +5889,7 @@
         },
         {
           "name": "phanlipo:used-by",
-          "value": "age-gender, ai-chat, book-reader, face-aging, handwriting, kamishibai, music-generator, photo-editor, poems, storyboard, text-to-image, text-to-speech, translator, treasure-hunt, voice-clone, voice-memo, voice-transcriber, weather"
+          "value": "age-gender, ai-chat, book-reader, face-aging, handwriting, kamishibai, music-generator, nature-id, photo-editor, poems, storyboard, text-to-image, text-to-speech, translator, treasure-hunt, voice-clone, voice-memo, voice-transcriber, weather"
         },
         {
           "name": "phanlipo:offline-cache",
@@ -7728,7 +7764,7 @@
         },
         {
           "name": "phanlipo:used-by",
-          "value": "appointment-card, baby-card, business-card, code-scanner, collage-maker, doc-scanner, face-aging, face-swap, face-timelapse, handwriting, image-converter, object-finder, paint, photo-editor, securpharm-scanner, site-builder, todo-notes, treasure-hunt"
+          "value": "appointment-card, baby-card, business-card, code-scanner, collage-maker, doc-scanner, face-aging, face-swap, face-timelapse, handwriting, image-converter, nature-id, object-finder, paint, photo-editor, securpharm-scanner, site-builder, todo-notes, treasure-hunt"
         },
         {
           "name": "phanlipo:offline-cache",
@@ -8914,6 +8950,7 @@
         "app:kamishibai",
         "app:karaoke",
         "app:keepass-viewer",
+        "app:knots",
         "app:laser-mirrors",
         "app:link-redirect",
         "app:loop-station",
@@ -8933,6 +8970,7 @@
         "app:motocross",
         "app:move-play",
         "app:music-generator",
+        "app:nature-id",
         "app:nfc-tags",
         "app:number-sequences",
         "app:object-finder",
@@ -8979,6 +9017,7 @@
         "app:special-days",
         "app:spin-the-bottle",
         "app:split-costs",
+        "app:star-rush",
         "app:storage-manager",
         "app:storyboard",
         "app:sudoku",
@@ -9418,6 +9457,10 @@
       ]
     },
     {
+      "ref": "app:knots",
+      "dependsOn": []
+    },
+    {
       "ref": "app:laser-mirrors",
       "dependsOn": []
     },
@@ -9510,6 +9553,14 @@
     {
       "ref": "app:music-generator",
       "dependsOn": [
+        "vendor:onnxruntime-web",
+        "vendor:transformers"
+      ]
+    },
+    {
+      "ref": "app:nature-id",
+      "dependsOn": [
+        "vendor:libheif",
         "vendor:onnxruntime-web",
         "vendor:transformers"
       ]
@@ -9749,6 +9800,10 @@
     },
     {
       "ref": "app:split-costs",
+      "dependsOn": []
+    },
+    {
+      "ref": "app:star-rush",
       "dependsOn": []
     },
     {

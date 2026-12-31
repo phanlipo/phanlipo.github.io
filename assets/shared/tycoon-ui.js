@@ -43,6 +43,7 @@
       'ty.missMoney': 'Es fehlen {money}.', 'ty.missMaterial': 'Es fehlt: {what}.', 'ty.cannot': 'Das geht gerade nicht.', 'ty.bought': 'Gekauft: {what}', 'ty.soldMat': 'Verkauft für {money}',
       'ty.log.start': 'Es geht los!', 'ty.log.found': '{tour}: {found} mitgebracht.', 'ty.log.trained': '{skill}: Stufe {level} geschafft.', 'ty.log.unlocked': 'Neu gelernt: {product}.',
       'ty.log.goal': 'Ziel erreicht! {money} Belohnung.', 'ty.log.collected': '{n} Stück {product}, Qualität {q}.', 'ty.log.lost': 'Zu früh abgeholt: {n} Stück verloren.', 'ty.log.pests': 'Schädlinge: {n} Stück weniger.',
+      'ty.log.renewal': '{extra} · Folgezahlung: {money}.', 'ty.service': '{name} · Gesamt: {n} · Noch {left} bis zum nächsten Fall', 'ty.due': 'Aktiv: {n} · Morgen: {money}',
       'ty.log.sold': '{n} Stück {product} für {money} verkauft.', 'ty.log.moved': 'Umgezogen: {stage}!', 'ty.log.extra': 'Neu dabei: {extra}.', 'ty.log.contest': 'Wettbewerb {product}: Platz {place}, {money} Preisgeld.', 'ty.log.won': 'Du bist die Nummer 1!',
       'ty.resetQ': 'Den ganzen Spielstand löschen und neu anfangen?', 'ty.saveFail': 'Der Spielstand konnte nicht gespeichert werden.',
       'ty.team': 'Team', 'ty.teamH': 'Dein Team', 'ty.teamIntro': 'Löhne gehen von jedem Verkauf ab, zurzeit {money} je Stück. Wer nichts zu tun hat, kostet nichts.', 'ty.heads': '{n} von {max}', 'ty.wage': 'Lohn {money} je Stück',
@@ -52,7 +53,7 @@
       'ty.needs': 'Braucht: {what}', 'ty.slotsHands': 'Plätze: {rooms}, besetzbar: {n}, je {size} Stück', 'ty.autoH': 'Automatisierung: {n} %', 'ty.autoText': 'Bringt etwa {n} je Stunde von allein, bis {max} warten.', 'ty.missRep': 'Es fehlen {n} Ruf.',
       'ty.crowded': 'Dafür fehlt ein freier Platz.',
       'ty.pause': 'Pausieren', 'ty.resume': 'Weiterarbeiten', 'ty.pauseLabel': '{name}: Pausieren', 'ty.resumeLabel': '{name}: Weiterarbeiten', 'ty.onBreak': 'macht Pause – du übernimmst selbst',
-      'ty.ordersH': 'Anweisungen', 'ty.ordersText': 'Dein Team arbeitet auch, wenn die App zu ist, bis zu 48 Stunden am Stück.', 'ty.planNext': 'Als Nächstes herstellen', 'ty.planAuto': 'Was gerade am meisten bringt', 'ty.planNone': 'Stell zuerst selbst etwas her. Dein Team arbeitet nach deinem besten Rezept.', 'ty.reserve': 'Geldreserve in €, an die der Einkauf nicht geht',
+      'ty.ordersH': 'Anweisungen', 'ty.ordersText': 'Dein Team arbeitet auch, wenn die App zu ist, bis zu 48 Stunden am Stück.', 'ty.planNext': 'Als Nächstes herstellen', 'ty.planAuto': 'Erst Neues, dann nach Erlös', 'ty.planNone': 'Stell zuerst selbst etwas her. Dein Team arbeitet nach deinem besten Rezept.', 'ty.reserve': 'Geldreserve in €, an die der Einkauf nicht geht',
       'ty.stockFull': 'Das Lager ist voll, deshalb setzt dein Team gerade nichts Neues an. Verkauf etwas oder stell Verschiedenes her.', 'ty.workedH': 'Dein Team hat gearbeitet', 'ty.toNews': 'Neuigkeiten ansehen',
       'ty.log.worked': 'Dein Team: {what}.', 'ty.did.started': '{n} angesetzt', 'ty.did.made': '{units} fertig', 'ty.did.sold': '{units} verkauft für {money}', 'ty.did.spent': 'für {money} eingekauft',
       'ty.log.hired': 'Neu im Team: {staff}.', 'ty.log.granted': 'Förderung bewilligt: {staff}.', 'ty.log.grown': '{staff} ist jetzt {into}.',
@@ -89,6 +90,7 @@
       'ty.missMoney': '{money} short.', 'ty.missMaterial': 'Missing: {what}.', 'ty.cannot': 'That is not possible right now.', 'ty.bought': 'Bought: {what}', 'ty.soldMat': 'Sold for {money}',
       'ty.log.start': 'Here we go!', 'ty.log.found': '{tour}: brought {found}.', 'ty.log.trained': '{skill}: level {level} reached.', 'ty.log.unlocked': 'Newly learnt: {product}.',
       'ty.log.goal': 'Goal reached! {money} reward.', 'ty.log.collected': '{n} pieces of {product}, quality {q}.', 'ty.log.lost': 'Collected too early: {n} pieces lost.', 'ty.log.pests': 'Pests: {n} pieces fewer.',
+      'ty.log.renewal': '{extra} · Recurring payment: {money}.', 'ty.service': '{name} · Total: {n} · {left} until next case', 'ty.due': 'Active: {n} · Tomorrow: {money}',
       'ty.log.sold': 'Sold {n} pieces of {product} for {money}.', 'ty.log.moved': 'Moved: {stage}!', 'ty.log.extra': 'New: {extra}.', 'ty.log.contest': 'Contest {product}: place {place}, {money} prize money.', 'ty.log.won': 'You are number 1!',
       'ty.resetQ': 'Delete the whole game and start again?', 'ty.saveFail': 'The game could not be saved.',
       'ty.team': 'Team', 'ty.teamH': 'Your team', 'ty.teamIntro': 'Wages come off every sale, at the moment {money} per piece. Nobody costs anything while there is nothing to do.', 'ty.heads': '{n} of {max}', 'ty.wage': 'wage {money} per piece',
@@ -98,7 +100,7 @@
       'ty.needs': 'Needs: {what}', 'ty.slotsHands': 'Places: {rooms}, can be staffed: {n}, {size} pieces each', 'ty.autoH': 'Automation: {n}%', 'ty.autoText': 'Brings about {n} an hour by itself, until {max} are waiting.', 'ty.missRep': '{n} fame short.',
       'ty.crowded': 'There is no free place for that.',
       'ty.pause': 'Pause', 'ty.resume': 'Back to work', 'ty.pauseLabel': '{name}: Pause', 'ty.resumeLabel': '{name}: Back to work', 'ty.onBreak': 'on a break – you do it yourself',
-      'ty.ordersH': 'Orders', 'ty.ordersText': 'Your team also works while the app is closed, up to 48 hours at a stretch.', 'ty.planNext': 'Make next', 'ty.planAuto': 'Whatever pays best right now', 'ty.planNone': 'Make something yourself first. Your team works from your best recipe.', 'ty.reserve': 'Reserve in € that purchasing leaves alone',
+      'ty.ordersH': 'Orders', 'ty.ordersText': 'Your team also works while the app is closed, up to 48 hours at a stretch.', 'ty.planNext': 'Make next', 'ty.planAuto': 'New first, then by revenue', 'ty.planNone': 'Make something yourself first. Your team works from your best recipe.', 'ty.reserve': 'Reserve in € that purchasing leaves alone',
       'ty.stockFull': 'The stock is full, so your team starts nothing new at the moment. Sell something or make different things.', 'ty.workedH': 'Your team has been working', 'ty.toNews': 'See the news',
       'ty.log.worked': 'Your team: {what}.', 'ty.did.started': '{n} started', 'ty.did.made': '{units} finished', 'ty.did.sold': '{units} sold for {money}', 'ty.did.spent': '{money} spent on material',
       'ty.log.hired': 'New in the team: {staff}.', 'ty.log.granted': 'Funding approved: {staff}.', 'ty.log.grown': '{staff} is now {into}.',
@@ -370,7 +372,13 @@
           return item(icon(p.icon), `${L(p.name)} · ${units(l.n)}`, metaLine(`${esc(t('ty.quality', { q: l.q }))} · ${esc(t(d > 1.15 ? 'ty.demandHigh' : d < 0.9 ? 'ty.demandLow' : 'ty.demandOk'))}`), '',
             `<div class="wide"><p class="meta">${esc(t('ty.taster'))}: ${esc(verdict(p.id, l.v))}</p>${flooded ? `<p class="meta no">${esc(t('ty.flooded'))}</p>` : ''}<div class="ty-acts"><span>${esc(t('ty.sellFor'))}</span>${sells.join('')}</div></div>`);
         });
-        return h2(t('ty.stockH')) + (lots.length ? `<ul class="ty-list">${lots.join('')}</ul>` : `<div class="empty-state">${ic('make')}<p>${esc(t('ty.stockEmpty'))}</p></div>`);
+        const summary = theme.extras.filter(x => x.service && s().services[x.id]).map(x => {
+          const ledger = s().services[x.id], active = ledger.due[game.day() + 1] || 0;
+          const line = t('ty.service', { name: L(x.name), n: count(ledger.total), left: x.service.every - ledger.progress });
+          const due = x.service.renewal ? t('ty.due', { n: count(active), money: money(active * x.service.renewal) }) : '';
+          return `<p class="meta">${esc(line)}${due ? `<br>${esc(due)}` : ''}</p>`;
+        }).join('');
+        return h2(t('ty.stockH')) + summary + (lots.length ? `<ul class="ty-list">${lots.join('')}</ul>` : `<div class="empty-state">${ic('make')}<p>${esc(t('ty.stockEmpty'))}</p></div>`);
       },
       materials() {
         return `${h2(t('ty.materialsH'))}<ul class="ty-list">${theme.materials.map(m => {
@@ -405,7 +413,7 @@
       // Only what the player tells the staff; drawn on its own, so typing is not interrupted
       orders() {
         if (!game.canDo('start') && !game.canDo('buy')) return '';
-        const known = theme.products.filter(p => game.unlocked(p) && s().best[p.id]), plan = s().plan;
+        const known = theme.products.filter(p => game.unlocked(p)), plan = s().plan;
         const pick = known.length
           ? `<div class="form-field"><label for="ty-plan">${esc(t('ty.planNext'))}</label><select id="ty-plan"><option value="">${esc(t('ty.planAuto'))}</option>${known.map(p => `<option value="${p.id}"${p.id === plan.product ? ' selected' : ''}>${esc(L(p.name))}</option>`).join('')}</select></div>`
           : `<p class="notice info">${icon('info-circle')}<span>${esc(t('ty.planNone'))}</span></p>`;

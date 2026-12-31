@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Naturblick</title>
+<meta name="description" content="Pflanzen, Pilze und Insekten per Foto vergleichen, Tierstimmen erkennen und Arten in der Umgebung entdecken.">
+<meta name="tool:tags" content="Freizeit, KI">
+<meta name="tool:connect" content="https:">
+<meta name="tool:features" content="Standort, Kamera, Mikrofon, Datei öffnen, KI-Agent, Download nötig">
+<meta name="tool:webmcp" content="get_matches">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann die angezeigten Vergleichsvorschläge lesen.">
+<meta name="tool:webmcp-help-en" content="An AI agent can read the displayed suggestions.">
+<meta name="tool:icon" content="leaf">
+<meta name="tool:color" content="#24634e">
+<meta name="tool:short-name" content="Naturblick">
+<meta name="tool:title-en" content="Nature Lens">
+<meta name="tool:description-en" content="Compare photos of plants, fungi and insects, identify bird calls and explore nearby species.">
+<meta name="tool:short-name-en" content="Nature Lens">
+<meta name="tool:storage" content="nature-id.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https:; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Naturblick">
+<meta name="theme-color" content="#24634e">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+:root{--accent:#24634e;--accent-text:#fff;--page-width:760px}
+@media(prefers-color-scheme: dark){:root{--accent:#96dbb8;--accent-text:#11161d}}
+main{max-width:var(--page-width);margin:auto;padding:14px;display:grid;gap:14px}
+#pick{padding:0;overflow:hidden;text-align:center}
+#scene,canvas{width:100%;display:block}
+#scene{height:clamp(110px,29vw,190px);object-fit:cover}
+canvas{max-height:36vh;object-fit:contain}
+.inner{padding:20px}
+#pick h2{justify-content:center;font: bold clamp(24px,4vw,32px) Georgia,serif;color:var(--accent);margin:0}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin:18px auto 12px}
+.actions button{flex:1 1 190px}
+#pick p{max-width:48ch;margin:10px auto}
+#smallModel{margin:12px 0 16px}
+#pick small{display:block;line-height:1.5}
+article{padding:14px 0;border-top:1px solid var(--border)} article p{margin:6px 0 12px} .photos{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.photos>div{width:calc(33.33% - 6px);font-size:13px}.photos img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px} article h3{margin:0}
+#results h3{margin:0 0 6px}
+#onlineTools{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:8px}
+#onlineTools select{width:100%;min-width:0}
+#catalogMode{margin:16px 0 12px}
+#catalogMode button{flex:1;padding-inline:4px;font-size:14px}
+#savedEntries{color:var(--muted)}
+#savedEntries .species-entry{color:var(--text)}
+#advanced{border-top:1px solid var(--border);margin-top:12px}
+#advanced summary,#plant summary{cursor:pointer;min-height:44px;padding:12px 0;color:var(--accent)}
+#advanced small{margin:10px 0}
+#advanced .btn{margin-bottom:8px}
+#pick #status:empty{display:none}
+#pick .form-field{margin-block:14px}
+#pick .actions{margin-bottom:0}
+#pick .actions button{flex:1 1 125px}
+#scopeHint{margin-top:5px;color:var(--muted)}
+.gallery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.gallery img,.wiki-image{width:100%;height:clamp(145px,32vw,260px);object-fit:cover;border-radius:10px;display:block;margin-bottom:5px}
+.gallery,.credits{font-size:13px;overflow-wrap:anywhere}
+.wiki-image{object-fit:contain}
+
+.species-entry .panel-images>.btn,.species-entry .panel-info>.btn{line-height:1.35}
+.species-entry .primary-grid img{display:block;width:100%;border-radius:10px}
+#perchInfo{margin:8px 0;line-height:1.45}
+#online:not(:empty){margin:12px 0}
+.part-photo{width:100%;display:block;padding:0 0 6px;background:transparent;color:var(--accent);border:0;font:inherit;font-weight:700;font-size:15px;text-align:left;cursor:zoom-in}
+.gallery>div{min-width:0}.part-photo img{object-fit:contain;background:var(--bg)}
+dialog.detail-photo{width:min(94vw,800px);text-align:center;font-weight:700}.detail-photo img{display:block;width:100%;max-height:68vh;object-fit:contain;margin:12px auto}
+article .row{margin:10px 0}article .btn[aria-pressed=true]{background:var(--accent);color:var(--accent-text)}
+.key-row{display:flex;align-items:center;gap:8px}.key-row input{min-width:0;flex:1;font-family:monospace}
+#methods{display:flex;gap:8px;flex-wrap:wrap}#methods button{flex:1 1 210px;margin:0}
+#uploadHint{margin-top:8px}
+#views{position:sticky;top:var(--msg-h,0px);z-index:10;box-shadow:0 0 0 5px var(--bg)}
+#photoView{display:grid;min-width:0;gap:14px}
+#results,main :focus{scroll-margin-top:65px}
+.species-entry{position:relative;min-width:0;margin:12px 0;border:1px solid var(--border);border-radius:16px;background:var(--surface);scroll-margin-top:70px;overflow-wrap:anywhere}
+.species-entry[open]{border-color:color-mix(in srgb,var(--accent) 45%,var(--border));box-shadow:0 3px 12px #102e1f09}
+.species-entry>summary{display:flex;align-items:center;gap:8px;cursor:pointer;min-height:54px;padding:12px 14px;list-style:none;font-size:17px;font-weight:700;line-height:1.35}
+.species-entry>summary::-webkit-details-marker{display:none}
+.species-entry>summary .ic{flex:none;color:var(--accent);transform:rotate(-90deg)}
+.species-entry[open]>summary{padding:14px 60px 4px 14px;min-height:38px;color:var(--accent);font-size:19px}
+.species-entry[open]>summary .ic{transform:none}
+.species-entry article{border:0;padding:0 13px 14px;min-width:0}
+.species-entry .latin{display:block;color:var(--muted);font-size:14px;margin:0 44px 0 29px;min-height:18px}
+.species-entry .catalog-action{position:absolute;top:9px;right:9px;margin:0;width:44px;height:44px;padding:0;color:var(--accent);border-radius:50%}
+.profile-nav{display:flex;gap:2px;border-bottom:1px solid var(--border);margin:7px 0 12px}
+.profile-nav button,.all-images{font:inherit;font-weight:600;cursor:pointer;min-height:44px;background:transparent;color:var(--accent);border:0}
+.profile-nav button{flex:auto;font-size:14px;padding:5px 1px;color:var(--muted);border-bottom:3px solid transparent}
+.profile-nav button[aria-pressed=true]{color:var(--accent);border-color:currentColor}
+.tppt{margin:10px 0;padding:8px 11px;border-left:3px solid #c57d22;background:color-mix(in srgb,#d99024 10%,transparent);border-radius:4px;font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.tppt small{display:block;font-size:13px}
+.species-entry .species-note{font-weight:600;margin:12px 0 0}
+.species-entry .gallery:empty,.species-entry [role=status]:empty{display:none}
+.species-entry article[data-view=info] .gallery{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:0}
+article[data-view=info] .gallery>div:nth-child(n+4){display:none}
+article[data-view=info] .part-photo img{height:clamp(86px,25vw,140px);object-fit:cover}
+article[data-view=info] .part-photo{font-size:12px;padding:0;color:var(--text);font-weight:500}
+.all-images{padding:0;font-size:14px}
+.species-entry .facts p,.species-entry .wiki-details p{line-height:1.55;font-size:15px}
+.species-entry .facts p:first-child{margin-top:0}
+.species-entry .panel-images>.btn,.species-entry .panel-info>.btn{width:100%;margin-top:8px}
+.species-entry .panel-info>.btn:first-child,.species-entry .panel-images>.btn:first-child{margin-top:0}
+.species-entry .btn{white-space:normal;overflow-wrap:anywhere}
+.species-entry a{color:var(--accent);text-underline-offset:3px}
+.references>a,.references p,.references .credits,.references .credits a,.panel-range a{display:block;padding:9px 0;font-size:14px;line-height:1.5}
+.references p{margin:0;border-top:1px solid var(--border)}
+.panel-range li a{display:inline-block}
+.panel-range ol{padding-left:24px}
+@media(max-width:370px){.profile-nav button{font-size:12px}.species-entry article{padding-inline:9px}}
+#savedEntries article,.wiki-details,#inatHost{overflow-wrap:anywhere}
+#inat,article .wiki-details{margin-block:10px}
+#views button{padding-inline:3px;gap:4px;font-size:15px}
+#birdAudio{width:100%;margin-block:12px}
+#birdClear{margin-top:8px}
+#birdList details{margin-bottom:14px}
+@media(max-width:540px){#views .ic{display:none}#views button{font-size:clamp(12px,3.55vw,15px);padding-inline:1px}}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px}
+.filters .form-field{min-width:0;margin:0}
+.filters select{width:100%;min-width:0}
+#near .check{margin:14px 0}
+#near .species-entry{scroll-margin-top:68px}
+.field-map{position:relative;height:min(50vh,360px);min-height:240px;border-radius:10px;overflow:hidden;background:var(--surface-2)}
+#nearMap{height:100%;max-height:none;touch-action:none;cursor:grab}
+#nearMap:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+.naturalist-meta{font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+.naturalist-pictures{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(132px,100%),1fr));gap:10px}
+.naturalist-pictures img{display:block;width:100%;height:160px;object-fit:contain;background:var(--bg);border-radius:8px}
+.naturalist-pictures a{font-size:13px;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<header>
+<h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Naturblick</span></h1>
+<p class="sub" data-i18n="sub">Arten per Foto vergleichen</p>
+</header>
+<main>
+<div id="views" class="seg">
+<button id="catalogTab" aria-pressed="true" aria-controls="catalog"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#book"/></svg><span data-i18n="catalogTab">Katalog</span></button>
+<button id="photoTab" aria-pressed="false" aria-controls="photoView"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#camera"/></svg><span data-i18n="photoTab">Fotosuche</span></button>
+<button id="voiceTab" aria-pressed="false" aria-controls="voices"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#microphone"/></svg><span data-i18n="voiceTab">Stimmen</span></button>
+<button id="nearTab" aria-pressed="false" aria-controls="near"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#map-pin"/></svg><span data-i18n="nearTab">Umgebung</span></button>
+</div>
+<section id="catalog" class="card">
+<h2 data-i18n="manual">Art nachschlagen</h2>
+<form id="lookup">
+<div class="form-field"><label for="query" data-i18n="name">Deutscher oder wissenschaftlicher Name</label><div class="search-field"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg><input id="query" type="search" autocomplete="off" maxlength="100"></div></div>
+<div id="onlineTools" hidden>
+<select id="source" aria-label="Online-Quelle" data-i18n-attr="aria-label:sourceLabel"><option value="wiki">Wikipedia</option><option value="inat">iNaturalist</option></select>
+<button type="submit" class="btn" id="wiki" data-i18n="onlineSearch">Online suchen</button>
+</div></form>
+<div class="seg" id="catalogMode">
+<button id="personalTitle" aria-pressed="true" aria-controls="savedEntries">Gespeichert</button>
+<button id="allSpecies" aria-pressed="false" aria-controls="manual" data-i18n="allSpecies">Alle Arten</button>
+</div>
+<div id="savedEntries"></div>
+<p id="count" role="status"></p><div id="online" aria-live="polite"></div><div id="manual"></div></section>
+<div id="photoView" hidden>
+<section class="card" id="pick">
+<img id="scene" src="forest.svg" alt="">
+<canvas hidden></canvas>
+<div class="inner">
+<h2 data-i18n="question">Was hast du entdeckt?</h2>
+<div class="form-field"><label for="category" data-i18n="categoryLabel">Kategorie</label>
+<select id="category">
+<option value="any" data-i18n="anySpecies">Weiß ich noch nicht</option>
+<option value="Plantae" data-i18n="plantCategory">Pflanzen &amp; Bäume</option>
+<option value="animals" data-i18n="animalsCategory">Tiere</option>
+<option value="Aves" data-i18n="birds">Vögel</option>
+<option value="Insecta" data-i18n="insects">Insekten</option>
+<option value="Fungi" data-i18n="fungi">Pilze</option>
+<option value="wild" data-i18n="wildCategory">Wildkamera</option>
+</select><small id="scopeHint" hidden></small></div>
+<input hidden id="camera" type="file" accept="image/*,.heic,.heif" capture="environment">
+<input hidden id="gallery" type="file" accept="image/*,.heic,.heif">
+<div class="actions">
+<button class="btn primary" id="take"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#camera"/></svg><span data-i18n="take">Kamera</span></button>
+<button class="btn" id="open"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#photo"/></svg><span data-i18n="open">Galerie</span></button>
+</div>
+<button class="btn primary block" id="smallModel" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg><span data-i18n="runPhoto">Foto lokal bestimmen</span></button>
+<div id="methods"></div>
+<p role="status" id="status"></p>
+<small hidden id="uploadHint" data-i18n="uploadHint">Pl@ntNet erhält beim Tippen dein verkleinertes Foto ohne EXIF-Daten. Nur für Pflanzen.</small>
+<details id="plant" hidden>
+<summary data-i18n="plant">Pflanze online mit Pl@ntNet bestimmen</summary>
+<p data-i18n="privacy">Nur für Pflanzen. Beim Senden gehen das verkleinerte Foto ohne EXIF-Daten und dein eigener API-Schlüssel an my-api.plantnet.org. Einmalig eingeben oder den Schlüssel unter Einstellungen speichern.</p>
+<a href="https://my.plantnet.org/" target="_blank" rel="noreferrer" data-i18n="getKey">API-Schlüssel anfordern</a>
+<div class="form-field"><label for="key" data-i18n="once">API-Schlüssel für diesen Abruf</label><div class="key-row"><input id="key" type="password" autocomplete="off"><button type="button" class="btn icon" id="keyEye" aria-label="Schlüssel zeigen" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#eye"/></svg></button></div></div>
+<button class="btn" id="send"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#send"/></svg><span data-i18n="send">Mit Pl@ntNet bestimmen</span></button>
+</details>
+<details id="advanced" hidden><summary data-i18n="advanced">Weitere Optionen</summary>
+<div class="form-field"><label for="photoModel" data-i18n="photoModel">Lokales Fotomodell</label>
+<select id="photoModel">
+<option value="small">iNaturalist Small · 22 MB</option>
+<option value="wild">SpeciesNet · 113 MB</option>
+<option value="bio" data-i18n="bioOption">BioCLIP 2 Europa · 309 MB</option>
+</select></div>
+<small id="smallInfo" data-i18n="smallInfo">507 Klassen. Auch bei unbekannten Arten erscheinen Vorschläge.</small>
+<small hidden id="wildInfo" data-i18n="wildInfo">Für Wildkameras. Bewertet das ganze Bild ohne Standortfilter. Auch Tiergruppen sind möglich.</small>
+<small hidden id="bioInfo" data-i18n="bioInfo">Vergleicht nur mit 512 häufig beobachteten Arten Europas. Auch unbekannte Arten erhalten Vorschläge. Benötigt viel Arbeitsspeicher.</small>
+<small data-i18n="local">Optionaler Vergleich mit CLIP · 150 MB</small>
+
+<div id="clipMethods"><button hidden class="btn block" id="compare"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg><span data-i18n="compare">Mit CLIP vergleichen</span></button></div>
+<button class="btn block" id="speciesModel" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg><span data-i18n="speciesCompare">Mit Artenmodell vergleichen</span></button>
+<button class="btn block" id="inat" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#send"/></svg><span data-i18n="inatSend">Mit inatVisionAPI bestimmen</span></button>
+<small id="inatHost" hidden></small>
+</details>
+</div></section>
+<section class="card" hidden id="results"><h2 data-i18n="possible">Ähnliche Arten</h2><p data-i18n="limit">Die tatsächliche Art kann fehlen. Entscheide nie anhand eines Fotos, was du isst.</p><div id="list"></div></section>
+
+</div>
+<section id="voices" hidden class="card">
+<h2 data-i18n="birdTitle">Tierstimmen erkennen</h2>
+<p data-i18n="birdInfo">Nimm bis zu 15 Sekunden auf oder wähle eine Datei. Die ersten 15 Sekunden werden auf deinem Gerät analysiert.</p>
+<div class="actions">
+<button class="btn primary" id="birdMic"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#microphone"/></svg><span data-i18n="birdMic">Aufnehmen</span></button>
+<button class="btn" id="birdStop" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-stop"/></svg><span data-i18n="birdStop">Stopp</span></button>
+<button class="btn" id="birdOpen"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#file-music"/></svg><span data-i18n="birdOpen">Audiodatei</span></button>
+<input hidden id="birdFile" type="file" accept="audio/*,.wav,.mp3,.m4a,.ogg,.webm">
+</div>
+<div class="form-field"><label for="soundModel" data-i18n="soundModel">Modell</label>
+<select id="soundModel"><option value="bird">BirdNET 2.4 · 53 MB</option><option value="perch" data-i18n="perchOption">Perch 2.0 · 414 MB</option></select></div>
+<small hidden id="perchInfo" data-i18n="perchInfo">Auch für andere Tierlaute. Benötigt viel Arbeitsspeicher. Bei Problemen zurück zu BirdNET wechseln.</small>
+<audio id="birdAudio" hidden controls></audio>
+<button class="btn primary block" id="birdRun" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg><span data-i18n="birdRun">Stimmen bestimmen</span></button>
+<button class="btn" id="birdClear" hidden data-i18n="birdClear">Audio entfernen</button>
+<p id="birdStatus" role="status"></p>
+<div id="birdList"></div>
+<small id="birdCredit"><a href="https://birdnet.cornell.edu/" rel="noreferrer" target="_blank">Powered by BirdNET</a> 2.4 · <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noreferrer">CC BY-NC-SA 4.0</a><br><span data-i18n="birdLicense">Nur nichtkommerziell. Einmalig ca. 53 MB von Hugging Face, danach offline.</span></small>
+<small id="perchCredit" hidden>Google Research · <a href="https://huggingface.co/tphakala/Perch-v2" target="_blank" rel="noreferrer">Perch 2.0 ONNX</a> · Apache 2.0</small>
+</section>
+<section id="near" hidden class="card">
+<h2 data-i18n="nearTitle">Natur in meiner Nähe</h2>
+<p data-i18n="nearIntro">Öffentliche Beobachtungen aus iNaturalist mit Forschungsqualität. Einige Fundorte sind absichtlich ungenau.</p>
+<div class="filters">
+<div class="form-field"><label for="nearMode" data-i18n="nearMode">Anzeige</label><select id="nearMode"><option value="latest" data-i18n="latest">Neueste Funde</option><option value="rare" data-i18n="rare">Selten gemeldet</option><option value="common" data-i18n="common">Häufig gemeldet</option></select></div>
+<div class="form-field"><label for="radius" data-i18n="radius">Umkreis</label><select id="radius"><option value="1">1 km</option><option value="5" selected>5 km</option><option value="10">10 km</option><option value="25">25 km</option></select></div>
+<div class="form-field"><label for="group" data-i18n="group">Artengruppe</label><select id="group">
+<option value="" data-i18n="allGroups">Alle</option><option value="Plantae" data-i18n="plants">Pflanzen</option><option value="Fungi" data-i18n="fungi">Pilze</option><option value="Insecta" data-i18n="insects">Insekten</option><option value="47157" data-i18n="butterflies">Schmetterlinge</option><option value="Aves" data-i18n="birds">Vögel</option><option value="Mammalia" data-i18n="mammals">Säugetiere</option><option value="Reptilia" data-i18n="reptiles">Reptilien</option><option value="Amphibia" data-i18n="amphibians">Amphibien</option></select></div>
+<div class="form-field"><label for="period" data-i18n="period">Zeitraum</label><select id="period">
+<option value="month" data-i18n="thisMonth">Dieser Monat</option><option value="90" data-i18n="quarter">Letzte 90 Tage</option><option value="season" data-i18n="season">Dieser Kalendermonat aller Jahre</option><option value="all" data-i18n="anytime">Alle Jahre</option>
+</select></div></div>
+<label class="check"><input type="checkbox" id="threatened"><span data-i18n="threatened">Nur als gefährdet eingestufte Arten</span></label>
+<p class="muted" data-i18n="locationInfo">Beim Suchen erhält iNaturalist deinen auf drei Nachkommastellen gerundeten Standort und die Filter. Naturblick speichert den Standort nicht.</p>
+<button class="btn primary block" id="locate"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#map-pin"/></svg><span data-i18n="locate">Standort nutzen und suchen</span></button>
+<p id="nearStatus" role="status"></p>
+<div id="mapOptions" hidden>
+<label class="check"><input type="checkbox" id="showMap"><span data-i18n="showMap">Fundorte auf Karte anzeigen</span></label>
+<div class="field-map" hidden id="mapWrap">
+<canvas id="nearMap" tabindex="0" role="img" aria-label="Karte der Beobachtungen" data-i18n-attr="aria-label:mapName"></canvas>
+<div class="map-ctl">
+        <button type="button" class="btn icon" id="btnZoomIn" aria-label="Vergrößern" title="Vergrößern" data-i18n-attr="aria-label:zoomIn; title:zoomIn"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#zoom-in"/></svg></button>
+        <button type="button" class="btn icon" id="btnZoomOut" aria-label="Verkleinern" title="Verkleinern" data-i18n-attr="aria-label:zoomOut; title:zoomOut"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#zoom-out"/></svg></button>
+<button type="button" class="btn icon" id="btnLayer" aria-haspopup="true" aria-expanded="false" aria-controls="layerPop" aria-label="Kartenart" title="Kartenart" data-i18n-attr="aria-label:layer; title:layer"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#stack-2"/></svg></button>
+<button type="button" class="btn icon" id="btnFit" aria-label="Alle Funde zeigen" title="Alle Funde zeigen" data-i18n-attr="aria-label:fit; title:fit"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#focus-centered"/></svg></button>
+</div>
+<div class="menu-list map-pop" id="layerPop" role="group" aria-label="Kartenart" data-i18n-attr="aria-label:layer" hidden>
+<button type="button" data-layer="" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#map-pins"/></svg><span data-i18n="pointsOnly">Nur Funde</span></button>
+<button type="button" data-layer="osm" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#map"/></svg>OpenStreetMap</button>
+<button type="button" data-layer="sat" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#satellite"/></svg><span data-i18n="sat">Satellit · Esri</span></button>
+</div>
+<p class="map-attr" id="mapAttr" hidden></p></div>
+<p id="mapHint" class="muted" hidden data-i18n="mapHint">Nur Funde · Hintergrund über „Kartenart“ wählen. Die Nummern entsprechen der Liste.</p></div>
+<div id="sightings"></div>
+</section>
+</main>
+<section class="card" data-menu data-icon="settings" aria-labelledby="setH">
+<h2 id="setH" data-i18n="settings">Einstellungen</h2>
+<label class="check"><input type="checkbox" id="autoWiki"><span data-i18n="autoWiki">Wikipedia-Daten automatisch laden</span></label>
+<p class="muted" data-i18n="autoInfo">Ab drei Zeichen sendet die App nach einer kurzen Pause den Suchtext an Wikipedia. Für geöffnete Artkarten erhält Wikipedia den Artnamen oder die Artikelnummer. Die App lädt Kurztext, Quelle und, falls verfügbar, ein Vorschaubild. Wikimedia lädt die Bilder und sieht deine IP-Adresse. Dein Foto wird dabei nicht übertragen.</p>
+<div class="form-field"><label for="savedKey" data-i18n="keyLabel">Dein API-Schlüssel von Pl@ntNet</label>
+<div class="key-row"><input id="savedKey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="btn icon" id="savedKeyEye" aria-label="Schlüssel zeigen" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#eye"/></svg></button></div></div>
+<p data-i18n="storage">Optional für dieses Gerät. Der Schlüssel steht unverschlüsselt im Browserspeicher und in exportierten App-Sicherungen. Auf gemeinsam genutzten Geräten nur direkt beim Foto eingeben.</p>
+<div class="row">
+<button class="btn" id="saveKey"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#device-floppy"/></svg><span data-i18n="saveKey">Schlüssel speichern</span></button>
+<button class="btn danger" id="deleteKey"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#trash"/></svg><span data-i18n="deleteKey">Schlüssel löschen</span></button>
+</div>
+<p role="status" id="keyState"></p>
+<details><summary data-i18n="modelTitle">Lokales Artenmodell (ONNX)</summary>
+<p data-i18n="modelInfo">Optional. Nutze ein vertrauenswürdiges öffentliches Hugging-Face-Repository mit model.onnx und labels.json. Beim Wechsel oder Leeren wird der bisherige Modelldownload entfernt.</p>
+<div class="form-field"><label for="modelRepo" data-i18n="modelRepo">Hugging-Face-Repository</label><input id="modelRepo" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="user/model"></div>
+<button class="btn" id="saveModel"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#device-floppy"/></svg><span data-i18n="modelSave">Modell speichern</span></button>
+<p id="modelState" role="status"></p></details>
+<details><summary data-i18n="inatTitle">Eigener inatVisionAPI-Server</summary>
+<p data-i18n="inatInfo">Optional für selbst betriebene Server. Nur beim Tippen auf „Mit inatVisionAPI bestimmen“ geht das verkleinerte Foto ohne EXIF-Daten an diese Adresse. Der Server muss HTTPS und CORS unterstützen.</p>
+<div class="form-field"><label for="inatUrl" data-i18n="inatLabel">Serveradresse (leer zum Deaktivieren)</label><input id="inatUrl" type="url" autocomplete="off" placeholder="https://vision.example.org/"></div>
+<button class="btn" id="saveInat"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#device-floppy"/></svg><span data-i18n="inatSave">Adresse speichern</span></button>
+<p id="inatState" role="status"></p></details>
+</section>
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+<summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+<p data-i18n="birdHelp">Tippe auf „Aufnehmen“, um das Mikrofon zu starten. Das Audio bleibt lokal. Nach Bestätigung lädt die App BirdNET 2.4 oder Perch 2.0 von Hugging Face. Die Vorschläge können falsch sein. Die Zeit markiert den Anfang eines Ausschnitts von drei Sekunden (BirdNET) oder fünf Sekunden (Perch). Beim Öffnen der Verbreitung erhält GBIF den wissenschaftlichen Namen. Die Länderlinks öffnen externe Karten.</p>
+<p>Powered by BirdNET · K. Lisa Yang Center for Conservation Bioacoustics, Cornell Lab of Ornithology &amp; TU Chemnitz · <a href="https://huggingface.co/tphakala/BirdNET-v2.4" target="_blank" rel="noreferrer">ONNX · tphakala</a> · <a href="https://github.com/tphakala/birdnet-go/blob/main/internal/classifier/data/labels/V2.4/BirdNET_GLOBAL_6K_V2.4_Labels_de.txt" target="_blank" rel="noreferrer">BirdNET-Go · DE</a> · CC BY-NC-SA 4.0</p>
+<div data-lang="de"><p>Das gewählte Fotomodell (iNaturalist Small, SpeciesNet oder BioCLIP 2 Europa) wird nach Bestätigung von Hugging Face geladen und offline gespeichert. Das eigene Artenmodell lädt nach Bestätigung model.onnx (bis 256 MB) und labels.json von Hugging Face und funktioniert danach aus dem Browserspeicher offline. Das Foto bleibt lokal. Die drei besten Vorschläge können alle falsch sein, besonders wenn die Art im Modell fehlt.</p><p>Die öffentliche iNaturalist-Suche benötigt keinen Schlüssel. Bei der Namenssuche geht dein Suchtext, bei Vergleichsbildern der Artname an iNaturalist. In „Umgebung“ werden erst nach deiner Standortabfrage die gerundeten Koordinaten und die Filter übermittelt. Die Liste zeigt bis zu 30 Meldungen oder Arten. „Selten gemeldet“ sortiert aufsteigend nach Zahl der Meldungen im gewählten Gebiet und Zeitraum. Das sagt wenig über die tatsächliche Häufigkeit aus. Die Karte ist bei „Neueste Funde“ verfügbar. Bedrohte Arten sind nicht unbedingt vor Ort selten. Standortangaben können verschleiert sein. Vermeide Störungen von Tieren und Pflanzen.</p><p>„Nur Funde“ zeigt die Punkte ohne Kartenanbieter. Erst bei Wahl einer Hintergrundkarte und nach Bestätigung erhalten OpenStreetMap oder Esri den Kartenausschnitt und deine IP-Adresse. Nur OpenStreetMap-Kacheln werden im lokalen Kartenspeicher abgelegt. Neue Beobachtungen benötigen Internet. Die Zahl am Punkt entspricht der Nummer in der Liste.</p><p>„Mein Katalog“ speichert Namen, verfügbare Kurztexte und Quellen nur im Browser. Deine Fotos werden nicht mitgespeichert. Bildabrufe und das Nachladen von Artikeln erfordern Internet. Fototreffer sind unbestätigt.</p><p>Für <a href="https://github.com/inaturalist/inatVisionAPI" rel="noreferrer" target="_blank">inatVisionAPI</a> brauchst du einen eigenen Server mit Modell. Verwende nur vertrauenswürdige HTTPS-Adressen. Prüfe das Ziel vor dem Senden, auch nach einer Datenübertragung.</p><p>„Online suchen“ übermittelt den Suchbegriff und deine IP-Adresse an die ausgewählte Quelle. Bei aktivierter Wikipedia-Automatik geschieht das für Wikipedia bereits nach einer Tipp-Pause. Lokale Treffer erscheinen schon beim Tippen. Artikel sind keine Verzehrberatung. Bei der Bildsuche über Wikimedia Commons erhält Wikimedia den wissenschaftlichen Namen und deine IP-Adresse. Tippe auf ein Bild für Original, Urheber und Lizenz. Wähle ein scharfes Bild bei Tageslicht. Der Vergleich nutzt den mittleren Bildausschnitt. CLIP vergleicht das Foto lokal mit englischen Begriffen. Die Reihenfolge zeigt Ähnlichkeit, keine Sicherheit. Auch alle Vorschläge zusammen können falsch sein.</p><p>Beim ersten Vergleich lädt dein Browser das Modell von Hugging Face und speichert es nach Möglichkeit für die Offline-Nutzung. Bei Problemen WLAN und freien Speicher prüfen. Für Pilze eine Pilzberatungsstelle aufsuchen.</p></div>
+<div data-lang="en" lang="en" hidden><p>After confirmation the selected photo model (iNaturalist Small, SpeciesNet or BioCLIP 2 Europe) is downloaded from Hugging Face and stored offline. After confirmation the custom species model downloads model.onnx (up to 256 MB) and labels.json from Hugging Face and works offline from browser storage. Photos stay local. All three suggestions may be wrong, especially for species missing from the model.</p><p>Public iNaturalist searches require no key. Name and photo lookups send search terms or species names. Nearby searches send rounded coordinates and filters only after you request your location. Up to 30 observations or taxa are shown. Rarely reported means the fewest reports within the selected period and area. It does not measure true abundance. The map is available for recent observations. Threatened species may be locally common. Positions can be obscured. Avoid disturbing wildlife.</p><p>Points alone require no map provider. Selecting and confirming a background sends the visible area and IP address to OpenStreetMap or Esri. Only OpenStreetMap tiles are cached locally. New sightings require internet access. Numbers refer to list entries.</p><p>My catalog stores names, available summaries and sources in this browser without your photos. Online pictures and article updates require internet access. Photo suggestions are unconfirmed. Use only a trusted HTTPS server running inatVisionAPI with a model. Check the destination before sending a photo, including after restoring a backup.</p><p>Online search sends the term and your IP address to the selected source. Automatic Wikipedia lookup does this after a short typing pause when Wikipedia is selected. Local matches appear as you type. Never use an article to decide what to eat. Wikimedia Commons receives the scientific name and your IP address when you request pictures. Tap an image for credits and license. Choose a sharp photo taken in daylight. CLIP compares the central crop locally with English terms. Ranking indicates similarity only. All suggestions may be wrong.</p><p>On first comparison your browser downloads the model from Hugging Face and caches it for offline use if possible. Check Wi-Fi and available storage if it fails. Consult a mushroom expert for fungi.</p></div>
+<!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann die angezeigten Vergleichsvorschläge lesen. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can read the displayed suggestions. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version 39f197d9e625</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script src="../assets/shared/heic.js"></script><script src="../assets/shared/map-tiles.js"></script>
+<script src="../assets/shared/map-view.js"></script>
+<script src="../assets/shared/map-controls.js"></script>
+<script src="tppt.js"></script><script src="europe.js"></script><script src="birds.js"></script><script src="naturalist.js"></script><script src="app.js"></script></body></html>

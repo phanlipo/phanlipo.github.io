@@ -633,3 +633,47 @@ test.describe('English', () => {
     await expect(page.locator('.alert b')).toHaveText('Amtliche WARNUNG vor FROST');
   });
 });
+
+test.describe('pollen forecast', () => {
+  test.use({ allowedProblems: new RegExp(WEATHER_PROBLEMS.source+'|air-quality-api\\.open-meteo\\.com'), viewport: {width:375,height:812} });
+  test.describe('service unavailable', () => {
+    test.use({ allowedProblems: new RegExp(WEATHER_PROBLEMS.source+'|air-quality-api\\.open-meteo\\.com|^console: Failed to load resource: the server responded with a status of 503') });
+    test('rain radar stays available when the pollen service fails', async ({page}) => {
+      await page.route('https://air-quality-api.open-meteo.com/**', route=>route.fulfill({status:503}));
+      await start(page);
+      await page.selectOption('#pollen','grass');
+      await expect(page.locator('#pollenStatus')).toContainText('Keine Pollendaten');
+      await expect(page.locator('#pollenTable')).toBeHidden();
+      await expect(page.locator('#frame')).toBeEnabled();
+    });
+  });
+  test('opt-in, hourly values, missing data and return to temperatures', async ({page}) => {
+    let calls=0;
+    await page.route('https://air-quality-api.open-meteo.com/**', route=>{
+      calls++;
+      const points=new URL(route.request().url()).searchParams.get('latitude').split(',');
+      const json=points.map(()=>({hourly:{time:[NOW/1000,NOW/1000+3600],grass_pollen:[2.5,9],birch_pollen:[0,null]}}));
+      return route.fulfill({json:json.length===1?json[0]:json});
+    });
+    await start(page);
+    await expect(page.locator('#nowTemp')).toBeVisible();
+    expect(calls).toBe(0);
+    await page.selectOption('#pollen','grass');
+    const table=page.locator('#pollenTable');
+    await expect(table).toBeVisible();
+    await expect(table.locator('.selected')).toContainText('2,5');
+    await expect(table.locator('.selected')).toContainText('9');
+    await expect(table.locator('tbody tr').nth(1)).toContainText('0');
+    await expect(table.locator('tbody tr').nth(2)).toContainText('–');
+    await expect(page.locator('#tempLegend')).toBeHidden();
+    if(process.env.POLLEN_SCREENSHOTS)for(const colorScheme of ['light','dark']){
+      await page.emulateMedia({colorScheme});
+      await page.locator('#radarCard').screenshot({path:'/tmp/pollen-'+colorScheme+'.png'});
+    }
+    await page.selectOption('#pollen','birch');
+    await expect(table.locator('.selected')).toContainText('Birke');
+    await page.selectOption('#pollen','');
+    await expect(table).toBeHidden();
+    await expect(page.locator('#tempLegend')).toBeVisible();
+  });
+});
