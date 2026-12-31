@@ -1,7 +1,7 @@
 import { test, expect } from './helpers.mjs';
 test('find, save, rotate and practise a knot',async({page})=>{
   await page.goto('/knots/');
-  await expect(page.locator('article')).toHaveCount(18);
+  await expect(page.locator('article')).toHaveCount(21);
   await page.fill('#query','Mastwurf');
   await page.click('.mark');
   await page.reload();
@@ -25,7 +25,7 @@ test('reef knot alternates blue and gold on both arms and reverses on the back',
     const ctx=canvas.getContext('2d');
     // Sample the two gold turns and the blue crossover in the tightened view.
     return [[256,90],[258,111],[300,76],[340,80],[340,109]].map(([x,y])=>{
-      const [red,,blue,alpha]=ctx.getImageData(sign===1?x:canvas.width-x,y,1,1).data;
+      const [red,,blue,alpha]=ctx.getImageData((sign===1?x:504-x)*canvas.width/504,y*canvas.height/286,1,1).data;
       return !alpha?'gap':red>blue?'gold':'blue';
     });
   },direction);
@@ -36,7 +36,7 @@ test('reef knot alternates blue and gold on both arms and reverses on the back',
 });
 
 test('practice each knot, scrub, replay and return to the finished model offline',async({page,context})=>{
-  test.setTimeout(90000);
+  test.setTimeout(150000);
   await page.setViewportSize({width:375,height:720});
   await page.goto('/knots/');
   await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true));
@@ -44,11 +44,24 @@ test('practice each knot, scrub, replay and return to the finished model offline
   await context.setOffline(true);
   await page.reload();
   const picture=()=>page.locator('#model').evaluate(c=>c.toDataURL());
-  const count=await page.locator(".open").count();
+  // The card, intro and lesson use different aspect ratios. Check each against
+  // the finished pose at its own resolution, without stretching the image.
+  await page.evaluate(async()=>{window.referenceTracks=await (await fetch('motion.json')).json();});
+  const finished=(canvas,i)=>canvas.evaluate((c,index)=>{
+    const target=document.createElement('canvas');
+    target.width=c.width;
+    target.height=c.height;
+    const track=window.referenceTracks[index];
+    const end=track.trace?18:(atob(track.frames).length/(6*track.lengths.reduce((a,b)=>a+b))-1)/track.hz;
+    window.drawRope(target,index,0,0,end,track,0,1);
+    return c.toDataURL()===target.toDataURL();
+  },i);
+  const count=await page.locator('.open').count();
   for(let i=0;i<count;i++){
     await page.locator('.open').nth(i).click();
+    await expect.poll(()=>finished(page.locator('.open canvas').nth(i),i)).toBe(true);
+    await expect.poll(()=>finished(page.locator('#model'),i)).toBe(true);
     const final=await picture();
-    await expect.poll(()=>page.locator('.open canvas').nth(i).evaluate(c=>c.toDataURL()===document.querySelector('#model').toDataURL())).toBe(true);
     await page.click('#next');
     await expect(page.locator('#lesson')).toBeVisible();
     await page.click('#play');
@@ -56,7 +69,7 @@ test('practice each knot, scrub, replay and return to the finished model offline
     const start=await picture();
     expect(start).not.toBe(final);
     await page.locator('#seek').press('End');
-    expect(await picture()).toBe(final);
+    await expect.poll(()=>finished(page.locator('#model'),i)).toBe(true);
     await page.click('#speed');
     await page.click('#play');
     await expect(page.locator('#play')).toHaveAccessibleName('Pause');
@@ -122,7 +135,8 @@ test('new categories open the right guides and keep the last step reachable',asy
   for(const [category,name,steps] of [
     ['Camping','Zwei halbe Schläge',3],['Klettern','Sackstich als Schlaufe',3],
     ['Krawatte/Fliege','Four-in-Hand',4],['Krawatte/Fliege','Schleife',4],
-    ['Angeln','Clinchknoten',4],['Kinder','Schleife',4]
+    ['Angeln','Clinchknoten',4],['Kinder','Schleife',4],['Kinder','Schuhschleife',6],
+    ['Camping','Einfache Schlinge',4],['Bushcraft','Cobra-Lanyard',6]
   ]){
     await page.getByRole('button',{name:category,exact:true}).click();
     await page.locator('.open').getByText(name,{exact:true}).click();
@@ -226,22 +240,44 @@ async function checkPhysics([id,end]){
   return {between,self,drift};
 }
 
-for(const [id,end,name] of [[0,17.2,'figure eight'],[1,13.9,'reef knot'],[17,12,'bow'],[2,9.2,'clove hitch'],[3,7.6,'overhand'],[6,18,'bowline']]){
+for(const [id,end,name] of [[0,17.2,'figure eight'],[1,13.9,'reef knot'],[17,12,'bow'],[2,9.2,'clove hitch'],[3,7.6,'overhand'],[6,18,'bowline'],[20,18,'shoelace']]){
   test(name+' preserves length and clearance throughout playback',async({page})=>{
     await page.goto('/knots/');
     const result=await page.evaluate(checkPhysics,[id,end]);
     expect(result.drift).toBeLessThan(.001);
-    if([1,2,17].includes(id))expect(result.between).toBeGreaterThan(1);
+    if([1,2,17,20].includes(id))expect(result.between).toBeGreaterThan(1);
     expect(result.self).toBeGreaterThan(1);
   });
 }
 
-for(const [id,end] of [[4,6],[5,6],[7,9],[8,12],[9,12],[10,12],[11,9],[12,12],[13,9],[14,9],[15,12],[16,12]]){
+for(const [id,end] of [[4,6],[5,6],[7,9],[8,12],[9,12],[10,12],[11,9],[12,12],[13,9],[14,9],[15,12],[16,12],[18,12],[19,18]]){
   test('traced lesson '+id+' clears the support and its own folds during tightening',async({page})=>{
     await page.goto('/knots/');
     const result=await page.evaluate(checkPhysics,[id,end]);
     expect(result.self).toBeGreaterThan(1);
     expect(result.drift).toBeLessThan(.001);
-    if(id!==14)expect(result.between).toBeGreaterThan(1);
+    if(id!==14&&id!==18)expect(result.between).toBeGreaterThan(1);
   });
 }
+
+test('rotated figure eight uses the entire mobile drawing surface',async({page})=>{
+  await page.setViewportSize({width:380,height:694});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/knots/');
+  await page.locator('.open').first().click();
+  await page.click('#next');
+  const model=page.locator('#model');
+  await page.locator('#seek').evaluate(el=>{el.value='.65';el.dispatchEvent(new Event('input'));});
+  const rect=await model.boundingBox();
+  await page.mouse.move(rect.x+rect.width/2,rect.y+rect.height/2);
+  await page.mouse.down();
+  await page.mouse.move(rect.x+rect.width/2+96,rect.y+rect.height/2-85);
+  await page.mouse.up();
+  for(const [width,height] of [[380,694],[694,380],[375,800]]){
+    await page.setViewportSize({width,height});
+    await expect.poll(()=>model.evaluate(c=>{
+      const plot=c.parentElement;
+      return Math.abs(c.width/c.height-plot.clientWidth/plot.clientHeight);
+    })).toBeLessThan(.005);
+  }
+});

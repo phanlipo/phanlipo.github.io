@@ -14,9 +14,9 @@ const mix=(a,b,t)=>a.map((v,k)=>v+(b[k]-v)*t);
 
 // Follow the working tip at a fixed material coordinate. Unused rope feeds
 // from outside the camera, so the folded arms never need to grow in length.
-function bow(time){
-  const u=Math.max(0,(time-12)/1.8);
-  const scene=window.drawRope(null,17,0,0,Math.min(time,12),null,0,u);
+function bow(time,id){
+  const end=id===17?12:18,u=Math.max(0,(time-end)/1.8);
+  const scene=window.drawRope(null,id,0,0,Math.min(time,end),null,0,u);
   return scene.map(([,path],j)=>{
     let i=1;
     return Array.from({length:289},(_,n)=>{
@@ -110,11 +110,11 @@ function solve(guide,rest,previous,posts=[],trace=false){
   }
   return x.slice(0,movable);
 }
-for(const [id,duration] of [[0,17.2],[1,13.9],[2,9.2],[3,7.6],[6,18],[17,13.8]]){
-  const source=id===17?bow:recording(guides[id]);
+for(const [id,duration] of [[0,17.2],[1,13.9],[2,9.2],[3,7.6],[6,18],[17,13.8],[20,19.8]]){
+  const source=id>=17?time=>bow(time,id):recording(guides[id]);
   const initial=source(0),lengths=initial.map(p=>p.length);
   const rest=initial.map(path=>path.slice(1).reduce((sum,p,i)=>sum+distance(path[i],p),0)/(path.length-1));
-  const diameter=id===17 ? .64 : .024,units=id===17?400:10000;
+  const diameter=id>=17 ? .64 : .024,units=id>=17?400:10000;
   const bytes=Buffer.alloc((duration*hz+1)*lengths.reduce((a,b)=>a+b)*6);
   const posts=id===2?[[Array.from({length:101},(_,i)=>[(i-50)*.0086/diameter,.052/diameter,0]),.016/diameter]]:[];
   let offset=0,previous;
@@ -141,7 +141,7 @@ function resample(path,count,diameter){
     return mix(a,b,(s-a[3])/(b[3]-a[3])).slice(0,3).map(v=>v/diameter);
   });
 }
-for(const id of [4,5,7,8,9,10,11,12,13,14,15,16]){
+for(const id of [4,5,7,8,9,10,11,12,13,14,15,16,18,19]){
   const original=window.drawRope(null,id);
   const r=original.at(-1)[2],diameter=2*r,units=1000;
   const moving=id===14?2:1;

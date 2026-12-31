@@ -9,7 +9,8 @@ const times=[
   [0,2.6,4,5.4,6.8,9.2],[0,3,4.6,7.6],[0,2,4.5,6],[0,2.3,4.4,6],
   [0,3.4,7,9.6,11.9,14.5,18],[0,3,6,9],[0,3,6,9,12],[0,3,6,9,12],
   [0,3,6,9,12],[0,3,6,9],[0,3,6,9,12],
-  [0,3,6,9],[0,3,6,9],[0,3,6,9,12],[0,3,6,9,12],[0,3,6,9,12]
+  [0,3,6,9],[0,3,6,9],[0,3,6,9,12],[0,3,6,9,12],[0,3,6,9,12],
+  [0,3,6,9,12],[0,3,6,9,12,15,18],[0,3,6,9,12,15,18]
 ];
 const data=[
 ['1235689',
@@ -61,15 +62,24 @@ name+'|'+(i?'Unterschiedlich dicke Leinen mit zusätzlicher Windung verbinden':'
 'Clinchknoten|Angelschnur an einer Öse befestigen|Übe mit einem Ring ohne Haken. Stecke etwa 15 cm Schnur durch die Öse. Halte die kleine Öffnung direkt daneben frei.|Wickle das kurze Ende fünfmal um die lange Schnur. Arbeite von der Öse weg.|Führe das kurze Ende außen an den Windungen entlang zur Öse zurück.|Stecke es durch die kleine Öffnung direkt an der Öse. Befeuchte die Schnur und ziehe langsam am langen Teil. Die Windungen sollen nebeneinander liegen.',
 'Clinch knot|Attach fishing line to an eye|Practise with a ring without a hook. Pass about 15 cm of line through the eye. Keep a small gap open beside it.|Wind the short end around the long line five times, moving away from the eye.|Bring the short end back outside the turns towards the eye.|Thread it through the small gap next to the eye. Wet the line and pull slowly on the long part. The turns should sit side by side.'],
 ['79',
-'Schleife|Schuhe binden oder eine Fliege formen|Nimm zwei verschiedenfarbige Bänder. Für die Fliege übe mit den beiden Enden flach auf dem Tisch. Lege Blau über Gelb.|Stecke Blau unter Gelb durch. Zieh die Enden auseinander. Blau liegt jetzt rechts.|Falte jedes Ende zu einem Hasenohr. Halte die Ohren unten fest.|Lege das blaue Ohr von rechts über das gelbe. Schiebe das blaue Ohr unter dem gelben durch die Öffnung. Ziehe an beiden Ohren. Bei der Fliege die Flügel flach ausbreiten. Zum Öffnen an einem freien Ende ziehen.',
-'Bow|Tie shoelaces or shape a bow tie|Use two different coloured ribbons. For a bow tie practise with both ends flat on a table. Cross blue over yellow.|Tuck blue under yellow. Pull the ends apart. Blue is now on the right.|Fold each end into a bunny ear. Pinch the base of each ear.|Cross the blue ear from the right over the yellow ear. Tuck the blue ear under the yellow one through the opening. Pull both ears. Flatten the wings for a bow tie. Pull a loose end to undo it.']
+'Schleife|Zwei Hasenohren oder eine Fliege binden|Nimm zwei verschiedenfarbige Bänder. Für die Fliege übe mit den beiden Enden flach auf dem Tisch. Lege Blau über Gelb.|Stecke Blau unter Gelb durch. Zieh die Enden auseinander. Blau liegt jetzt rechts.|Falte jedes Ende zu einem Hasenohr. Halte die Ohren unten fest.|Lege das blaue Ohr von rechts über das gelbe. Schiebe das blaue Ohr unter dem gelben durch die Öffnung. Ziehe an beiden Ohren. Bei der Fliege die Flügel flach ausbreiten. Zum Öffnen an einem freien Ende ziehen.',
+'Bow|Two bunny ears or a bow tie|Use two different coloured ribbons. For a bow tie practise with both ends flat on a table. Cross blue over yellow.|Tuck blue under yellow. Pull the ends apart. Blue is now on the right.|Fold each end into a bunny ear. Pinch the base of each ear.|Cross the blue ear from the right over the yellow ear. Tuck the blue ear under the yellow one through the opening. Pull both ears. Flatten the wings for a bow tie. Pull a loose end to undo it.'],
+['125',
+'Einfache Schlinge|Eine verstellbare Schlaufe um ein Bündel legen|Lege das lange Seilstück nach links. Biege die rechte Spitze in einem großen Bogen zurück. Die Größe des Bogens bestimmt die Öffnung.|Kreuze mit der Spitze vor dem langen Seil nach oben. Halte die Kreuzung fest.|Führe die Spitze hinter dem langen Seil nach unten und lass links neben der Kreuzung ein kleines Auge offen.|Stecke die Spitze von hinten durch das kleine Auge. Zieh nur den kleinen Knoten fest. Prüfe, ob das lange Seil darin gleitet. Halte die Schlinge von Hals und Körper fern.',
+'Simple noose|Make an adjustable loop around a bundle|Keep the long strand on the left. Curve the right end back in a large loop. Its size sets the opening.|Cross upwards in front of the long strand. Pinch the crossing.|Bring the tip down behind the long strand. Keep a small opening to the left of the crossing.|Feed the tip forward through that opening. Snug only the small knot. Check that the long strand slides. Keep the loop away from the neck and body.'],
+['15',
+'Cobra-Lanyard|Flaches Schlüsselband aus Paracord|Lege eine doppelte Kernschlaufe mit der Rundung nach rechts. Lege eine lange Knüpfschnur mittig dahinter. Ihre Hälften sind blau und gelb.|Führe Blau vor beiden Kernsträngen nach unten. Lass oben eine kleine Bucht. Lege Gelb über das blaue Ende.|Führe Gelb hinter dem Kern nach oben und nach vorn durch die blaue Bucht. Zieh beide Enden gleichmäßig an.|Wechsle die Seite. Führe Blau von unten vor dem Kern nach oben. Lege Gelb darüber und führe es hinten zurück durch die blaue Bucht.|Wiederhole das Paar. Blau läuft immer vor dem Kern. Lass die letzten beiden Knoten locker.|Stecke die Enden unter die letzten Windungen zurück. Zieh die Windungen einzeln nach und lass die Schlaufe rechts frei.',
+'Cobra lanyard|Weave a flat paracord key fob|Lay a doubled core with its loop on the right. Centre a long weaving cord behind it. The halves are blue and yellow.|Bring blue down across the front of both strands. Leave a small bend above. Take yellow over the blue end.|Pass yellow behind the core and up through the blue bend from the back. Pull both ends evenly.|Switch sides. Bring blue up across the front. Pass yellow over it and behind the core, then through the blue bend.|Repeat the pair. Blue always passes in front of the core. Keep the last two knots loose.|Tuck both ends back underneath the last wraps. Snug each wrap in turn. Keep the loop on the right clear.'],
+['9',
+'Schuhschleife|Schnürsenkel mit einer ersten Schlaufe binden|Nimm Blau links und Gelb rechts. Lege Blau über Gelb.|Führe Blau unter Gelb hindurch. Zieh die beiden Enden auseinander. Blau liegt jetzt rechts.|Falte nur Blau zu einem Ohr. Halte es unten zwischen Daumen und Zeigefinger fest.|Lege Gelb um den Fuß des blauen Ohrs. Halte mit dem Daumen eine kleine Öffnung frei.|Falte Gelb und schiebe die Falte durch die Öffnung. Die gelbe Spitze bleibt draußen.|Zieh an beiden Ohren gleichzeitig. Zum Öffnen ziehst du an einer losen Spitze.',
+'Shoelace bow|Tie shoes by making one loop first|Hold blue on the left and yellow on the right. Cross blue over yellow.|Tuck blue under yellow. Pull the ends apart. Blue is now on the right.|Fold only blue into an ear. Pinch the base between your thumb and index finger.|Wrap yellow around the base of the blue ear. Keep a small gap open with your thumb.|Fold yellow and push the fold through the gap. Leave the yellow tip outside.|Pull both ears together. To untie, pull a loose tip.']
 ];
 const examOrder=[0,1,6,7,8,9,2,10,11,12];
 // The final interval includes an inspection of the dressed knot.
 const ends=times.map(t=>t.at(-1));
 const settle=1.8;
 for(const t of times)t[t.length-1]+=settle;
-const simulated=i=>i<4||i===6||i===17;
+const simulated=i=>i<4||i===6||i===17||i===20;
 const en=()=>Tools.lang()==='en';
 function words(i){
   const parts=data[i][en()?2:1].split('|');
@@ -122,7 +132,10 @@ const types=[
   ['Schlaufe','Loop','Sackstich · Überhandschlaufe · Overhand on a bight'],
   ['Krawatte','Necktie','Einfacher Krawattenknoten · Four in hand'],
   ['Angelknoten','Fishing knot','Klammerknoten · Clinch'],
-  ['Bindeknoten','Binding knot','Schuhschleife · Hasenohren · Fliege · Shoelace bow · Bow tie']
+  ['Bindeknoten','Binding knot','Hasenohren · Fliege · Bow tie'],
+  ['Laufschlinge','Sliding loop','Schlinge · Laufknoten · Noose'],
+  ['Flechtknoten','Decorative weave','Kobraknoten · Cobra Lanyard · Solomon bar · Paracord'],
+  ['Bindeknoten','Binding knot','Schnürsenkel · Schuhe binden · Shoelaces']
 ];
 let mirrored=false;
 function directions(text){
@@ -134,8 +147,8 @@ function directions(text){
 }
 function openKnot(i){
   active=i;
-  change(-1);
   $('detail').showModal();
+  change(-1);
 }
 
 function render(){
@@ -145,11 +158,12 @@ function render(){
   grid.replaceChildren();
   $('exam').hidden=filter!==4;
   const order=filter===4?examOrder:data.map((_,i)=>i);
+  if(filter===9)order.unshift(order.pop());
   order.forEach(i=>{
     const [tags,de,eng]=data[i];
     const fav=saved.has(i);
     if((filter===10?!fav:filter>0&&filter!==4&&!tags.includes(filter))||!hit([de,eng].map(v=>v.split('|').slice(0,2).join(' ')).concat(types[i]).join(' ')))return;
-    const [name,use]=words(i),card=document.createElement('article'),medium=i===2||(i>=6&&i!==17);
+    const [name,use]=words(i),card=document.createElement('article'),medium=i===2||(i>=6&&i!==17&&i!==20);
     card.innerHTML=`<button class="open"><span class="plot"><canvas width="504" height="286"></canvas></span><span class="level ${medium?'medium':''}">${medium?(en()?'Medium':'Mittel'):(en()?'Easy':'Einfach')}</span><span class="caption"><span><strong>${name}</strong><small>${use}</small></span>${Tools.icon('arrow-right')}</span></button><button class="mark btn icon" aria-label="${labels()[10]} · ${name}" aria-pressed="${fav}">${icons[10]}</button>`;
     grid.append(card);
     const canvas=card.querySelector("canvas");
@@ -167,7 +181,20 @@ function render(){
 }
 const model=$('model');
 let tracks,position=0,frame=0,last=0,rate=1;
+// Match the bitmap to the actual plot, including changes in instruction height.
+function fitModel(){
+  const w=model.clientWidth,h=model.clientHeight;
+  if(!w||!h)return false;
+  const scale=Math.min(2,Math.sqrt(360000/(w*h)));
+  const width=Math.round(w*scale),height=Math.round(h*scale);
+  if(model.width===width&&model.height===height)return false;
+  model.width=width;
+  model.height=height;
+  return true;
+}
+new ResizeObserver(()=>{if(fitModel())draw();}).observe(model);
 function draw(){
+  fitModel();
   const end=ends[active],t=Math.max(0,Math.min(1,(position-end)/settle));
   const pull=t*t*(3-2*t);
   if(step<0){
@@ -178,7 +205,7 @@ function draw(){
     else finished(model,active,yaw,pitch);
   }else window.drawRope(model,active,yaw,pitch,Math.min(position,end),tracks?.[active],step,pull);
   $('result').hidden=t===0;
-  $('result').textContent=simulated(active)&&active!==17?(en()?'Close-up':'Nahansicht'):
+  $('result').textContent=simulated(active)&&active!==17&&active!==20?(en()?'Close-up':'Nahansicht'):
     (en()?'Tightened · illustration':'Zugezogen · Modell');
 }
 function viewLabel(){
@@ -242,7 +269,7 @@ function guide(){
     button.setAttribute('aria-current',step===i?'step':'false');
     button.classList.toggle('past',i<step);
   });
-  const equipment=active>=13?[2,0,4,5,6][active-13]:[1,7,8,9].includes(active)?1:active===12?3:[2,4,5,10,11].includes(active)?2:0;
+  const equipment=active>=13?[2,0,4,5,6,0,7,8][active-13]:[1,7,8,9].includes(active)?1:active===12?3:[2,4,5,10,11].includes(active)?2:0;
   $('name').textContent=name;
   const [de,eng,aliases]=types[active];
   const other=aliases.split(' · ').filter(alias=>alias!==name).join(' · ');
@@ -250,9 +277,9 @@ function guide(){
   $('mirror').setAttribute('aria-pressed',String(mirrored));
   model.classList.toggle('mirrored',mirrored);
   $('lesson').hidden=intro;
-  $('guide').textContent=intro?use+' · '+(en()?['One rope','Two ropes','One rope and a rail','One rope and a cleat','One necktie','Line and a ring','Two ribbons'][equipment]:['Ein Seil','Zwei Seile','Ein Seil und eine Stange','Ein Seil und eine Klampe','Eine Krawatte','Schnur und Ring','Zwei Bänder'][equipment]):
+  $('guide').textContent=intro?use+' · '+(en()?['One rope','Two ropes','One rope and a rail','One rope and a cleat','One necktie','Line and a ring','Two ribbons','Core loop and weaving cord','Two lace ends'][equipment]:['Ein Seil','Zwei Seile','Ein Seil und eine Stange','Ein Seil und eine Klampe','Eine Krawatte','Schnur und Ring','Zwei Bänder','Kernschlaufe und Knüpfschnur','Zwei Schnürsenkelenden'][equipment]):
     (en()?'Step ':'Schritt ')+(step+1)+' / '+steps.length+' · '+directions(steps[step]);
-  $('tip').textContent=(!simulated(active)?(en()?'Path demo · ':'Seilverlauf · '):'')+(active===14?(en()?'Follow the fold.':'Folge der Falte.'):active===17?(en()?'Watch both colours.':'Achte auf beide Farben.'):active===15?(en()?'Blue is the wide end.':'Blau ist das breite Ende.'):(en()?'Follow the black tip with the white band.':'Folge der schwarzen Spitze mit weißem Ring.'));
+  $('tip').textContent=(!simulated(active)?(en()?'Path demo · ':'Seilverlauf · '):'')+(active===14?(en()?'Follow the fold.':'Folge der Falte.'):[17,19,20].includes(active)?(en()?'Watch both colours.':'Achte auf beide Farben.'):active===15?(en()?'Blue is the wide end.':'Blau ist das breite Ende.'):(en()?'Follow the black tip with the white band.':'Folge der schwarzen Spitze mit weißem Ring.'));
   $('prev').hidden=intro;
   if(intro)action($('next'),Tools.icon('player-play'),en()?'Learn to tie':'Binden lernen',true);
   else if(step===steps.length-1)action($('next'),Tools.icon('check'),en()?'Done':'Fertig',true);
