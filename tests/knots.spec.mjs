@@ -185,16 +185,24 @@ async function checkPhysics([id,end]){
   const initial=[];
   let drift=0;
   let between=Infinity,self=Infinity;
-  for(let frame=0;frame<=Math.round(end*60)+108;frame++){
+  // For a fixed trace the complete path contains all the visible prefixes.
+  // The travelling fold and the fully animated ropes need every frame.
+  const start=track.trace&&id!==14?end*60:0;
+  for(let frame=start;frame<=Math.round(end*60)+108;frame++){
     const time=frame/60,t=Math.max(0,(time-end)/1.8);
     const strands=window.drawRope(null,id,0,0,Math.min(time,end),track,0,t*t*(3-2*t));
     const points=[];
+    const width=2*Math.max(...strands.map(([, ,r])=>r));
     for(const [strand,[,path,r]] of strands.entries()){
       // Measure in rope diameters so camera movement cannot change the result.
       const length=path.at(-1)[3]/(2*r);
-      initial[strand]??=length;
-      drift=Math.max(drift,Math.abs(length/initial[strand]-1));
-      for(const [x,y,z,s] of path)points.push({x,y,z,s,r,path});
+      const fixed=(track.trace||id===2)&&strand<strands.length-1;
+      if(!Number.isFinite(length)||!length)throw new Error('Empty rope or invalid length');
+      if(!track.trace||time>=end){
+        initial[strand]??=length;
+        drift=Math.max(drift,Math.abs(length/initial[strand]-1));
+      }
+      for(const [x,y,z,s] of path)points.push({x,y,z,s,r,path,fixed});
     }
     // Sweep along X. Ignore only the immediate neighbourhood on one strand.
     points.sort((a,b)=>a.x-b.x);
@@ -202,7 +210,8 @@ async function checkPhysics([id,end]){
       const a=points[i];
       for(let j=i+1;j<points.length;j++){
         const b=points[j],dx=b.x-a.x;
-        if(dx>1.5*(a.r+b.r))break;
+        if(dx>width*1.5)break;
+        if(a.fixed&&b.fixed)continue;
         const same=a.path===b.path;
         if(same&&Math.abs(a.s-b.s)<1.7*(a.r+b.r))continue;
         const dy=b.y-a.y,dz=b.z-a.z;
@@ -217,12 +226,22 @@ async function checkPhysics([id,end]){
   return {between,self,drift};
 }
 
-for(const [id,end,name] of [[0,17.2,'figure eight'],[1,13.9,'reef knot'],[17,12,'bow']]){
+for(const [id,end,name] of [[0,17.2,'figure eight'],[1,13.9,'reef knot'],[17,12,'bow'],[2,9.2,'clove hitch'],[3,7.6,'overhand'],[6,18,'bowline']]){
   test(name+' preserves length and clearance throughout playback',async({page})=>{
     await page.goto('/knots/');
     const result=await page.evaluate(checkPhysics,[id,end]);
     expect(result.drift).toBeLessThan(.001);
-    if(id!==0)expect(result.between).toBeGreaterThan(1);
+    if([1,2,17].includes(id))expect(result.between).toBeGreaterThan(1);
     expect(result.self).toBeGreaterThan(1);
+  });
+}
+
+for(const [id,end] of [[4,6],[5,6],[7,9],[8,12],[9,12],[10,12],[11,9],[12,12],[13,9],[14,9],[15,12],[16,12]]){
+  test('traced lesson '+id+' clears the support and its own folds during tightening',async({page})=>{
+    await page.goto('/knots/');
+    const result=await page.evaluate(checkPhysics,[id,end]);
+    expect(result.self).toBeGreaterThan(1);
+    expect(result.drift).toBeLessThan(.001);
+    if(id!==14)expect(result.between).toBeGreaterThan(1);
   });
 }

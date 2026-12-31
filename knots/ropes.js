@@ -67,16 +67,16 @@ window.drawRope=(()=>{
   const half=legs(13,[...twoHitches.slice(0,4),[-.6,-2.5,-1.8],twoHitches[8]],
     twoHitches.slice(9,17),twoHitches.slice(17));
   // Trace both sides of the folded rope together.
-  const folded=over.slice(0,17).map(([x,y,z=0])=>[x*.89-1.6,y+.55,z]);
-  const lower=folded.map(([x,y,z])=>[x,y+.77,z-.34]);
-  lower.push([2.4,3.3,-.6],[5.3,4.35,0],[7.6,3.7,0],[8,2.4,0]);
+  const folded=over.slice(0,17).map(([x,y,z=0])=>[x*.89-1.6,y+.6,z*1.6+.5]);
+  const lower=folded.map(([x,y,z])=>[x,y+.25,z-1.08]);
+  lower.push([2.4,3.3,-.6],[5.3,4.35,0],[6.9,3.8,0],[7.6,3.5,0]);
   const loop=legs(14,folded.slice(0,6),folded.slice(6,13),
-    [...folded.slice(13),[2.4,2.2,-.4],[5,.6,0],[7.4,1,0],[8,2.4,0]]);
+    [...folded.slice(13),[2.4,2.2,-.4],[5,.6,0],[6.9,1,0],[7.6,1.3,0]]);
   const tie=legs(15,
-    [[4,-5],[2,-3,1],[0,-1.7,1.5],[-2,-1,1.4],[-3,-.4,0]],
+    [[4,-5],[2,-3,1],[0,-1.7,1.5],[-2,-1,1.4],[-3,-1,0]],
     [[-2,.1,-1.5],[0,.3,-1.7],[2,.4,-1.4],[2.8,.5,.5]],
-    [[2,.7,2.5],[0,.8,3.4],[-2,.7,2.5],[-3,.4,.6]],
-    [[-3.5,-1,-1.5],[-2,-2.8,-2],[0,-3.8,0],[.4,-3.1,2.8],[.5,-1.6,3.3],[.4,.7,1.8],[.4,3,1.7],[.6,5,1.6]]);
+    [[2,.7,2.5],[0,.8,3.4],[-2,.7,2.5],[-4,.9,.9]],
+    [[-4.7,-1,-1.6],[-2,-2.8,-2],[0,-3.8,0],[.4,-3.1,2.8],[.5,-1.6,3.3],[.4,.7,1.8],[.4,3,1.7],[.6,5,1.6]]);
   const circle=Array.from({length:33},(_,i)=>[-6+1.6*Math.cos(i*Math.PI/16),1.6*Math.sin(i*Math.PI/16)]);
   const coils=Array.from({length:41},(_,i)=>[i*.21-2,1.05*Math.cos(i*Math.PI/4),1.05*Math.sin(i*Math.PI/4)]);
   const clinch=legs(16,
@@ -169,11 +169,29 @@ window.drawRope=(()=>{
   });
   // Legacy tracks use 10 Hz in 0.1 mm. XPBD tracks carry their own scale and rate.
   // Remap the tabletop (X,Z) to screen coordinates, with height facing the viewer.
-  function motionScene(index,time,track){
+  // Slack leaving the knot feeds into the free tails. Keep points evenly
+  // spaced, also when the straight ends extend beyond the camera.
+  function feed(path,amount,front){
+    if(amount<=0)return;
+    const p=front?path[0]:path.at(-1),q=front?path[4]:path.at(-5);
+    const dir=p.slice(0,3).map((v,k)=>v-q[k]);
+    const length=Math.hypot(...dir),steps=Math.ceil(amount*17);
+    const tail=[];
+    for(let i=1;i<=steps;i++){
+      const s=amount*i/steps;
+      tail.push([...dir.map((v,k)=>p[k]+v*s/length),front?amount-s:p[3]+s]);
+    }
+    if(front){
+      path.forEach(point=>point[3]+=amount);
+      path.unshift(...tail.reverse());
+      if(path.fold)path.fold+=amount;
+    }else path.push(...tail);
+  }
+  function motionScene(index,time,track,pull){
     const {lengths,r,frames,hz=10,units=10000}=track;
     if(!track.xyz)track.xyz=new Int16Array(Uint8Array.from(atob(frames),c=>c.charCodeAt(0)).buffer);
     const stride=lengths.reduce((a,b)=>a+b)*3;
-    const frame=Math.min(time*hz,track.xyz.length/stride-1);
+    const frame=Math.min((track.trace?pull:time)*hz,track.xyz.length/stride-1);
     let offset=Math.floor(frame)*stride;
     function value(){
       const a=track.xyz[offset],b=track.xyz[offset+stride]??a;
@@ -181,6 +199,24 @@ window.drawRope=(()=>{
       return (a+(b-a)*(frame%1))/units;
     }
     const ropes=lengths.map(n=>Array.from({length:n},()=>[value(),value(),value()]));
+    if(track.trace){
+      const scene=cache[index].slice();
+      ropes.forEach((rope,i)=>{
+        const j=scene.length-ropes.length+i,[color,original]=scene[j],path=sample(rope);
+        path.marks=original.marks.map(n=>Math.round(n*path.length/original.length));
+        scene[j]=[color,path,r];
+      });
+      const result=traceScene(index,time,scene);
+      if(pull>0){
+        const path=result.at(-1)[1];
+        track.loose??=motionScene(index,time,track,0).at(-1)[1].at(-1)[3];
+        const slack=track.loose-path.at(-1)[3];
+        const fraction=(index===4||index===14) ? .5 : index===15 ? 0 : 1;
+        feed(path,slack*fraction,true);
+        feed(path,slack*(1-fraction),false);
+      }
+      return result;
+    }
     // Interpolation shortens a curved strand between recorded frames.
     // Restore its material length about the shared scene origin before zoom.
     function curve(points,i,scale){
@@ -203,9 +239,9 @@ window.drawRope=(()=>{
     if(index===2)scene.unshift([wood,sample([[-.43*scale,0,.022*scale],[.43*scale,0,.022*scale]]),.016*scale]);
     return scene;
   }
-  function traceScene(index,time){
+  function traceScene(index,time,source=cache[index]){
     if(stops[index]){
-      const scene=cache[index].slice();
+      const scene=source.slice();
       const [color,path,r]=scene.at(-1);
       const marks=stops[index].map(n=>path.marks[n]);
       const phase=Math.min(time/3,marks.length-1),i=Math.min(Math.floor(phase),marks.length-2);
@@ -214,18 +250,33 @@ window.drawRope=(()=>{
       if(index===14){
         const back=scene[0][1],other=stops[index].map(n=>back.marks[n]);
         scene[0]=[color,back.slice(0,Math.max(3,Math.round(other[i]+(other[i+1]-other[i])*(phase-i)))),r];
-        // Keep the fold closed as the doubled rope moves through the eye.
-        const end=scene[0][1].at(-1),tip=scene[1][1].at(-1);
-        const gap=Math.hypot(...tip.slice(0,3).map((v,d)=>end[d]-v));
-        if(gap>.05){
-          for(let k=1;k<=10;k++){
-            scene[1][1].push([...tip.slice(0,3).map((v,d)=>v+(end[d]-v)*k/10),tip[3]+gap*k/10]);
-          }
+        // Join the advancing arms with a rounded bight. Measure arc length
+        // continuously across the fold so it is one rope for contact tests.
+        const first=scene[1][1],second=scene[0][1];
+        const a=first.at(-1),b=second.at(-1);
+        const dir=first.at(-Math.min(6,first.length));
+        const forward=a.slice(0,3).map((v,k)=>v-dir[k]);
+        const across=a.slice(0,3).map((v,k)=>b[k]-v);
+        const gap=Math.hypot(...across);
+        const dot=forward.reduce((sum,v,k)=>sum+v*across[k],0)/(gap*gap);
+        const axis=forward.map((v,k)=>v-dot*across[k]);
+        const scale=gap/(2*Math.hypot(...axis));
+        function append(p){
+          const q=first.at(-1);
+          first.push([...p,q[3]+Math.hypot(...p.map((v,k)=>v-q[k]))]);
         }
+        for(let k=1;k<16;k++){
+          const t=k*Math.PI/16;
+          append(axis.map((v,d)=>a[d]+v*scale*Math.sin(t)+across[d]*(1-Math.cos(t))/2));
+          if(k===8)first.fold=first.at(-1)[3];
+        }
+        for(let j=second.length-1;j>=0;j--)append(second[j].slice(0,3));
+        return [[color,first,r]];
+
       }
       return scene;
     }
-    const [post,[color,path,r]]=cache[index];
+    const [post,[color,path,r]]=source;
     const end=Math.round((path.length-1)*Math.min(1,time/6));
     if(index===5)return [post,[color,path.slice(0,Math.max(3,end+1)),r]];
     const mid=Math.floor(path.length/2),reach=Math.max(2,Math.ceil(end/2));
@@ -295,19 +346,20 @@ window.drawRope=(()=>{
   }
   return function(canvas,index,yaw=0,pitch=0,time=null,track=null,step=0,pull=0){
     const playing=time!==null;
-    const scene=track?motionScene(index,index===17?time+1.8*pull:time,track):
+    const scene=track?motionScene(index,index===17?time+1.8*pull:time,track,pull):
       index===17?bowScene(time??12,pull):!playing?cache[index]:pull?tighten(index,pull):traceScene(index,time);
     // Headless geometry checks use the same paths and radii as the renderer.
     if(!canvas)return scene;
-    if(track&&index!==17)pitch+=.23;
-    if(playing&&!track&&index<7)pitch+=.34;
+    if(track&&!track.trace&&index!==17)pitch+=.23;
+    if(index===14)pitch+=.46;
+    if(playing&&(!track||track.trace)&&index<7)pitch+=.34;
     const w=canvas.width,h=canvas.height,ctx=canvas.getContext('2d'),img=ctx.createImageData(w,h);
     const depth=new Float32Array(w*h).fill(-Infinity),s=w/21*(1+pull*([1.25,1.25,.55,1.4,0,0,.2][index]??0));
     const cy=Math.cos(yaw),sy=Math.sin(yaw),cx=Math.cos(pitch),sx=Math.sin(pitch);
     for(const [color,path,radius] of scene){
       const r=radius*s,owner=new Uint16Array(w*h);
       const points=path.map(([x,y,z,l])=>{
-        if(!track)y+=[0,0,0,.65,-.8,.2][index]??0;
+        if(!track||track.trace)y+=[0,0,0,.65,-.8,.2][index]??0;
         const f=z*cy-x*sy;
         return [w/2+s*(x*cy+z*sy),h/2+s*(y*cx-f*sx),s*(f*cx+y*sx),l];
       });
@@ -335,7 +387,7 @@ window.drawRope=(()=>{
         const phase=14*(l+(dx*ax+dy*ay)/s);
         const weave=color===wood ? .05*Math.sin(80*side+Math.sin(l)):.11*Math.cos(phase+2*Math.sin(10*side))+.07*Math.sin(phase*4+side*22);
         const light=.5+.51*d/r-.28*dy/r-.13*dx/r+weave;
-        const remaining=path.at(-1)[3]-l;
+        const remaining=path.fold?Math.abs(path.fold-l):path.at(-1)[3]-l;
         const band=playing && pull<.95 && (index===1 || index===17 || path===scene.at(-1)[1]) && (index!==1 || color===(step===0?gold:blue)) && (remaining<radius*3.2 || (index===4&&l<radius*2.7));
         const ink=band?(remaining<radius*1.6 || (index===4&&l<radius*1.25)?32:245):null;
         for(let c=0;c<3;c++)img.data[4*k+c]=(ink??color[c])*light+Math.max(0,light-.98)*140;
