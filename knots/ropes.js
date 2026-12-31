@@ -189,6 +189,14 @@ window.drawRope=(()=>{
       if(index===14){
         const back=scene[0][1],other=stops[index].map(n=>back.marks[n]);
         scene[0]=[color,back.slice(0,Math.max(3,Math.round(other[i]+(other[i+1]-other[i])*(phase-i)))),r];
+        // Keep the fold closed as the doubled rope moves through the eye.
+        const end=scene[0][1].at(-1),tip=scene[1][1].at(-1);
+        const gap=Math.hypot(...tip.slice(0,3).map((v,d)=>end[d]-v));
+        if(gap>.05){
+          for(let k=1;k<=10;k++){
+            scene[1][1].push([...tip.slice(0,3).map((v,d)=>v+(end[d]-v)*k/10),tip[3]+gap*k/10]);
+          }
+        }
       }
       return scene;
     }
