@@ -307,6 +307,7 @@ window.drawRope=(()=>{
       const phase=Math.min(time/3,marks.length-1),i=Math.min(Math.floor(phase),marks.length-2);
       const count=marks[i]+(marks[i+1]-marks[i])*(phase-i);
       scene[scene.length-1]=[color,path.slice(0,Math.max(3,Math.round(count))),r];
+      if(index===15||index===21)scene.at(-1)[1].folds=marks;
       if(index===14){
         const back=scene[0][1],other=stops[index].map(n=>back.marks[n]);
         scene[0]=[color,back.slice(0,Math.max(3,Math.round(other[i]+(other[i+1]-other[i])*(phase-i)))),r];
@@ -448,7 +449,7 @@ window.drawRope=(()=>{
   }
   // Rasterise ribbon triangles into a shared depth buffer. Texture coordinates
   // follow the cloth, so the weave turns with the blade and its folds.
-  function necktie(canvas,index,scene,yaw,pitch,pull){
+  function necktie(canvas,index,scene,yaw,pitch,pull,tension){
     const w=canvas.width,h=canvas.height,ctx=canvas.getContext('2d');
     const img=ctx.createImageData(w,h),depth=new Float32Array(w*h).fill(-Infinity);
     const cy=Math.cos(yaw),sy=Math.sin(yaw),cx=Math.cos(pitch),sx=Math.sin(pitch);
@@ -459,10 +460,14 @@ window.drawRope=(()=>{
       return [w/2+scale*(x*cy+z*sy),h/2+scale*(y*cx-f*sx),f*cx+y*sx,u,v,shade];
     };
     const silk=full?[173,47,75]:[35,105,182],lining=full?[97,31,53]:[27,57,99];
+    const reverse=[232,158,48];
     function triangle(a,b,c,material){
       const dx=b[0]-a[0],dy=b[1]-a[1],ex=c[0]-a[0],ey=c[1]-a[1];
       const det=dx*ey-dy*ex;
       if(Math.abs(det)<.00001)return;
+      // Winding follows the cloth through folds, including when viewed from behind.
+      const back=material!==shirt&&det<0;
+      if(back)material=reverse;
       const x0=Math.max(0,Math.floor(Math.min(a[0],b[0],c[0]))),x1=Math.min(w-1,Math.ceil(Math.max(a[0],b[0],c[0])));
       const y0=Math.max(0,Math.floor(Math.min(a[1],b[1],c[1]))),y1=Math.min(h-1,Math.ceil(Math.max(a[1],b[1],c[1])));
       for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
@@ -474,7 +479,7 @@ window.drawRope=(()=>{
         const u=(1-s-t)*a[3]+s*b[3]+t*c[3],v=(1-s-t)*a[4]+s*b[4]+t*c[4];
         const shade=(1-s-t)*a[5]+s*b[5]+t*c[5];
         const stripe=((v+.62*u)%2.45+2.45)%2.45;
-        const trim=material===silk&&(stripe<.15||Math.abs(stripe-.29)<.036);
+        const trim=back?Math.abs(u)<.055&&v%.34<.24:material===silk&&(stripe<.15||Math.abs(stripe-.29)<.036);
         const light=shade*(.98+.13*Math.cos(3*u+v*.45)+.04*Math.sin(52*(v+u)))*(Math.abs(u)>.93?.7:1);
         for(let d=0;d<3;d++)img.data[4*k+d]=(trim?215:material[d])*light;
         img.data[4*k+3]=255;
@@ -518,17 +523,25 @@ window.drawRope=(()=>{
         const before=path[Math.max(0,i-5)],after=path[Math.min(path.length-1,i+5)];
         const dx=after[0]-before[0],dy=after[1]-before[1];
         const n=Math.hypot(dx,dy)||1;
-        return [dy/n,-dx/n];
+        // Turn the fabric over at the edges of the wraps. Fold locations
+        // are relative to the complete path, independent of the visible tip.
+        const turns=full?[2,4]:[1,2];
+        let angle=0;
+        if(wide&&points.folds)for(const turn of turns){
+          const mark=points.folds[turn];
+          angle+=Math.PI*Math.max(0,Math.min(1,(3*i-mark+22)/44));
+        }
+        return [dy/n*Math.cos(angle),-dx/n*Math.cos(angle),Math.sin(angle)];
       });
       surface(path.length-1,(i,u)=>{
         const [x,y,z,l]=path[i],remaining=length-l;
-        const [a,b]=normals[i];
+        const [a,b,c]=normals[i];
         const width=(wide ? .81+.42*Math.max(0,1-remaining/5):.53)*Math.min(1,remaining/(wide?1.12:.52));
         const neck=Math.min(1,l/4);
-        const squeeze=dress*neck;
+        const squeeze=(dress+(1-dress)*tension*Math.min(1,Math.max(0,(4.5-y)/2.5)))*neck;
         const X=(x+width*u*a)*(1-.67*squeeze);
         const Y=(y+width*u*b)*(1-.58*squeeze)-1.9*squeeze;
-        return [X,Y,z*(1-.64*squeeze)+.11*(1-u*u),u,l,.9+.14*Math.sin(l*1.12)+.13*Math.cos(u*2)];
+        return [X,Y,z*(1-.64*squeeze)+width*u*c+.11*(1-u*u),u,l,.9+.14*Math.sin(l*1.12)+.13*Math.cos(u*2)];
       },wide?silk:lining);
     }
     if(mix>0){
@@ -540,7 +553,7 @@ window.drawRope=(()=>{
       for(const side of [-1,1]){
         surface(20,(i,u)=>{
           const t=i/20;
-          return [side*(4.7-4*t-.45*u),-5.3+t*2.9-.58*u,-.5+.18*(1-u*u),u,5*t,1-.28*t];
+          return [side*(4.7-4*t)+.45*u,-5.3+t*2.9+.58*u*side,-.5+.18*(1-u*u),u,5*t,1-.28*t];
         },side===1?silk:lining);
       }
       surface(24,(i,u)=>{
@@ -570,13 +583,37 @@ window.drawRope=(()=>{
     }
     ctx.putImageData(img,0,0);
   }
-  return function(canvas,index,yaw=0,pitch=0,time=null,track=null,step=0,pull=0){
+  // Reserve the last second of each selected step for drawing the wrap snug.
+  const snugTimes={15:[6],19:[9,12],21:[6,12]};
+  function stage(index,time){
+    let tension=0;
+    for(const end of snugTimes[index]||[]){
+      if(time===null||time<end-3)break;
+      const t=Math.min(1,Math.max(0,time-end+1));
+      tension+=t*t*(3-2*t);
+      if(time<end)return {at:Math.min(end,end-3+(time-end+3)*1.5),tension,pulling:time>=end-1};
+    }
+    return {at:time,tension,pulling:false};
+  }
+  function draw(canvas,index,yaw=0,pitch=0,time=null,track=null,step=0,pull=0){
     const playing=time!==null;
+    const {at,tension}=stage(index,time);
+    if(playing)time=at;
     const scene=track?motionScene(index,(index===17||index===20)?time+1.8*pull:time,track,pull):
       index===20?shoelace(time??18,pull):index===17?bowScene(time??12,pull):!playing?cache[index]:pull?tighten(index,pull):traceScene(index,time);
+    if(index===19&&playing&&tension<2){
+      // Give each working loop slack until its own pull. The core stays fixed.
+      const strand=scene[1],path=strand[1];
+      strand[1]=path.map(([x,y,z,l])=>{
+        const slack=Math.max(0,1-tension)*Math.max(0,1-Math.abs(x+4.5)/2.35)
+          +Math.min(1,2-tension)*Math.max(0,1-Math.abs(x+2.15)/2.35);
+        return [x,y*(1+.54*slack),z,l];
+      });
+      strand[1].split=path.split;
+    }
     // Headless geometry checks use the same paths and radii as the renderer.
     if(!canvas)return scene;
-    if(index===15||index===21)return necktie(canvas,index,pull&&pull<1&&track?motionScene(index,time,track,0):scene,yaw,pitch,pull);
+    if(index===15||index===21)return necktie(canvas,index,pull&&pull<1&&track?motionScene(index,time,track,0):scene,yaw,pitch,pull,tension*(index===15?.38:.23));
     if(track&&!track.trace&&index!==17&&index!==20)pitch+=.23;
     if(index===14)pitch+=.46;
     if(playing&&(!track||track.trace)&&index<7)pitch+=.34;
@@ -630,5 +667,7 @@ window.drawRope=(()=>{
     }
     ctx.putImageData(img,0,0);
     if(index===20)shoe(ctx,w,h,s,cy,sy,cx,sx);
-  };
+  }
+  draw.stage=stage;
+  return draw;
 })();
