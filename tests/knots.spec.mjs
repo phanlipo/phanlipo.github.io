@@ -23,16 +23,16 @@ test('reef knot alternates blue and gold on both arms and reverses on the back',
   await page.locator('.open').nth(1).click();
   const colors=direction=>page.locator('#model').evaluate((canvas,sign)=>{
     const ctx=canvas.getContext('2d');
-    return [-1,1].map(side=>[[-3.15,1.36],[-1,1.5],[3,.9]].map(([x,y])=>{
-      const [red,,blue,alpha]=ctx.getImageData(canvas.width/2+sign*x*canvas.width/21,
-        canvas.height/2+side*y*canvas.width/21,1,1).data;
+    // Sample the two gold turns and the blue crossover in the tightened view.
+    return [[256,90],[258,111],[300,76],[340,80],[340,109]].map(([x,y])=>{
+      const [red,,blue,alpha]=ctx.getImageData(sign===1?x:canvas.width-x,y,1,1).data;
       return !alpha?'gap':red>blue?'gold':'blue';
-    }));
+    });
   },direction);
-  const front=['blue','gold','blue'],back=['gold','blue','gold'];
-  expect(await colors(1)).toEqual([front,front]);
+  const front=['gold','gold','blue','gold','gold'],back=['blue','blue','gold','blue','blue'];
+  await expect.poll(()=>colors(1)).toEqual(front);
   await page.click('#turn');
-  expect(await colors(-1)).toEqual([back,back]);
+  expect(await colors(-1)).toEqual(back);
 });
 
 test('practice each knot, scrub, replay and return to the finished model offline',async({page,context})=>{
@@ -48,6 +48,7 @@ test('practice each knot, scrub, replay and return to the finished model offline
   for(let i=0;i<count;i++){
     await page.locator('.open').nth(i).click();
     const final=await picture();
+    await expect.poll(()=>page.locator('.open canvas').nth(i).evaluate(c=>c.toDataURL()===document.querySelector('#model').toDataURL())).toBe(true);
     await page.click('#next');
     await expect(page.locator('#lesson')).toBeVisible();
     await page.click('#play');
@@ -55,7 +56,7 @@ test('practice each knot, scrub, replay and return to the finished model offline
     const start=await picture();
     expect(start).not.toBe(final);
     await page.locator('#seek').press('End');
-    expect(await picture()).not.toBe(start);
+    expect(await picture()).toBe(final);
     await page.click('#speed');
     await page.click('#play');
     await expect(page.locator('#play')).toHaveAccessibleName('Pause');
@@ -156,6 +157,8 @@ test('cleat lesson fills the phone in both orientations and the final pull is re
   await page.setViewportSize({width:375,height:685});
   await page.goto('/knots/');
   await page.locator('.open').nth(12).click();
+  expect(await page.evaluate(()=>document.fullscreenElement===null)).toBe(true);
+  await expect(page.locator('#expand')).toHaveCount(0);
   await page.click('#next');
   for(const [width,height] of [[375,685],[320,568],[667,320],[390,844]]){
     await page.setViewportSize({width,height});

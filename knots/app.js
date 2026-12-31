@@ -79,6 +79,31 @@ function words(i){
 }
 let filter=0,active=0,step=-1,yaw=0,pitch=0;
 const previews=[];
+let loading;
+function loadTracks(){
+  loading??=fetch('motion.json').then(response=>{
+    if(!response.ok)throw new Error();
+    return response.json();
+  }).then(data=>{
+    tracks=data;
+    if(step<0&&$('detail').open&&simulated(active))draw();
+  }).finally(()=>{loading=null;});
+  return loading;
+}
+function finished(canvas,i,yaw=0,pitch=0){
+  window.drawRope(canvas,i,yaw,pitch,ends[i],tracks?.[i],0,1);
+}
+// Only solve models near the viewport. Keep each rendered preview across filters.
+const visible=new IntersectionObserver(entries=>{
+  for(const entry of entries){
+    if(!entry.isIntersecting)continue;
+    const canvas=entry.target,i=Number(canvas.dataset.knot);
+    visible.unobserve(canvas);
+    if(simulated(i)&&!tracks){
+      loadTracks().then(()=>finished(canvas,i)).catch(()=>window.drawRope(canvas,i));
+    }else finished(canvas,i);
+  }
+},{rootMargin:'250px'});
 const types=[
   ['Stopperknoten','Stopper','Achtknoten · Achterknoten · Figure eight'],
   ['Bindeknoten','Binding knot','Flachknoten · Square knot'],
@@ -107,24 +132,10 @@ function directions(text){
     return word[0]===word[0].toUpperCase()?other[0].toUpperCase()+other.slice(1):other;
   });
 }
-const screenMode=Tools.fullscreen;
-let enteredHere=false;
-function screenButton(){
-  const on=screenMode.active();
-  $('expand').hidden=!screenMode.supported()||screenMode.system();
-  action($('expand'),Tools.icon(on?'minimize':'maximize'),on?
-    (en()?'Exit full screen':'Vollbild beenden'):(en()?'Full screen':'Vollbild'));
-}
-screenMode.onChange(screenButton);
-$('expand').onclick=async()=>{enteredHere=await screenMode.toggle();};
 function openKnot(i){
   active=i;
   change(-1);
   $('detail').showModal();
-  if(matchMedia('(pointer:coarse)').matches&&!screenMode.active()&&screenMode.supported()){
-    enteredHere=true;
-    screenMode.enter();
-  }
 }
 
 function render(){
@@ -139,11 +150,11 @@ function render(){
     const fav=saved.has(i);
     if((filter===10?!fav:filter>0&&filter!==4&&!tags.includes(filter))||!hit([de,eng].map(v=>v.split('|').slice(0,2).join(' ')).concat(types[i]).join(' ')))return;
     const [name,use]=words(i),card=document.createElement('article'),medium=i===2||(i>=6&&i!==17);
-    card.innerHTML=`<button class="open"><span class="plot"><canvas width="546" height="312"></canvas></span><span class="level ${medium?'medium':''}">${medium?(en()?'Medium':'Mittel'):(en()?'Easy':'Einfach')}</span><span class="caption"><span><strong>${name}</strong><small>${use}</small></span>${Tools.icon('arrow-right')}</span></button><button class="mark btn icon" aria-label="${labels()[10]} · ${name}" aria-pressed="${fav}">${icons[10]}</button>`;
+    card.innerHTML=`<button class="open"><span class="plot"><canvas width="504" height="286"></canvas></span><span class="level ${medium?'medium':''}">${medium?(en()?'Medium':'Mittel'):(en()?'Easy':'Einfach')}</span><span class="caption"><span><strong>${name}</strong><small>${use}</small></span>${Tools.icon('arrow-right')}</span></button><button class="mark btn icon" aria-label="${labels()[10]} · ${name}" aria-pressed="${fav}">${icons[10]}</button>`;
     grid.append(card);
     const canvas=card.querySelector("canvas");
     if(previews[i])canvas.replaceWith(previews[i]);
-    else{window.drawRope(canvas,i);previews[i]=canvas;}
+    else{canvas.dataset.knot=i;previews[i]=canvas;visible.observe(canvas);}
     card.firstChild.onclick=()=>openKnot(i);
     card.lastChild.onclick=()=>{
       if(fav)saved.delete(i);else saved.add(i);
@@ -159,7 +170,13 @@ let tracks,position=0,frame=0,last=0,rate=1;
 function draw(){
   const end=ends[active],t=Math.max(0,Math.min(1,(position-end)/settle));
   const pull=t*t*(3-2*t);
-  window.drawRope(model,active,yaw,pitch,step<0?null:Math.min(position,end),step<0?null:tracks?.[active],step,pull);
+  if(step<0){
+    if(simulated(active)&&!tracks){
+      model.getContext('2d').clearRect(0,0,model.width,model.height);
+      loadTracks().catch(()=>{if(step<0&&!tracks)window.drawRope(model,active,yaw,pitch);});
+    }
+    else finished(model,active,yaw,pitch);
+  }else window.drawRope(model,active,yaw,pitch,Math.min(position,end),tracks?.[active],step,pull);
   $('result').hidden=t===0;
   $('result').textContent=simulated(active)?(en()?'Close-up':'Nahansicht'):
     (en()?'Tightened · illustration':'Zugezogen · Modell');
@@ -207,7 +224,6 @@ function play(){
   label();
 }
 function guide(){
-  screenButton();
   const [name,use,...steps]=words(active),intro=step<0;
   viewLabel();
   const dots=$('dots');
@@ -269,20 +285,14 @@ $('seek').oninput=()=>{
   if(step!==n){step=n;guide();}
   label();draw();
 };
-$('detail').onclose=()=>{
-  pause();
-  if(enteredHere)screenMode.exit();
-  enteredHere=false;
-};
+$('detail').onclose=pause;
 $('prev').onclick=()=>change(step-1);
 $('next').onclick=async()=>{
   if(step===times[active].length-2){$('detail').close();return;}
   if(simulated(active)&&!tracks){
     $('next').disabled=true;
     try{
-      const response=await fetch('motion.json');
-      if(!response.ok)throw new Error();
-      tracks=await response.json();
+      await loadTracks();
     }catch{
       $('guide').textContent=en()?'Could not load motion. Retry online.':'Animation konnte nicht geladen werden. Online erneut versuchen.';
       return;
