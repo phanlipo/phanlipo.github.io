@@ -83,16 +83,52 @@ window.drawRope=(()=>{
     [[8,0,0],[0,0,0],[-3,-1,0],[-4.5,-1.2,1.3],[-6,0,1.1],[-6,0,-1],[-4.6,1.5,-1.1],[-3,1.7,-.5]],
     coils,[[6.6,2,.8],[5,3,1.8],[0,3.2,2],[-3,2.4,1.8]],
     [[-3.5,.4,0],[-3.4,-1.1,-1.6],[-3,-3,-1.8],[-1,-4,-1.7]]);
-  // Follow the reef knot with both upper arms doubled back into bows.
-  function ear(path,side){
-    const mid=(path.length-1)/2;
-    const base=path.slice(0,mid+1);
-    const arm=path.slice(mid+1,-1);
-    const back=arm.slice().reverse().map(([x,y,z])=>[x,y-.72,z+.38]);
-    return [...base,...arm,[side*6.4,-.36,.4],[side*8,-2,0],[side*7,-3.8,0],[side*5,-3.4,.4],
-      ...back,[side*-3.8,-3.6,-1.5],[side*-5.6,-4.9,-1.5]];
+  // Opposite half knots. Follow the same two helical paths in both
+  // directions of playback, doubling the second pair into folded ears.
+  function bowPath(side,time,pull){
+    const span=4.5-1.6*pull,axis=2.2-.55*pull,r=.98-.25*pull;
+    const turn=(upper,t,radius)=>{
+      const angle=3*Math.PI*t;
+      return [side*span*(2*t-1)*(upper?-1:1),
+        (upper?-axis:axis)+radius*Math.cos(angle),side*radius*Math.sin(angle)];
+    };
+    const part=(top,limit,radius)=>Array.from({length:Math.ceil(limit*48)+1},
+      (_,i)=>turn(top,Math.min(limit,i/48),radius));
+    const base=[[-8.5*side,4,0],[-6*side,axis+r,.1*side],...part(false,1,r)];
+    if(time<=6){
+      const path=sample(base);
+      const cross=side===1 ? .5 : .98;
+      const reach=time<=3?cross*time/3:cross+(1-cross)*(time-3)/3;
+      return path.slice(0,Math.max(3,Math.floor(reach*path.length)));
+    }
+    // Trace folded ends first. Feed their bends around one another from
+    // seconds 9 to 11, then widen the ears before applying tension.
+    const progress=Math.min(1,time<=9 ? .12 : .12+(time-9)*.44);
+    const outer=r+1.06;
+    const arm=part(true,progress,r),back=part(true,progress,outer);
+    const tip=arm.at(-1),end=back.at(-1);
+    const angle=3*Math.PI*progress;
+    const lift=Math.max(0,1-(progress-.12)*5);
+    const loop=[];
+    for(let i=1;i<12;i++){
+      const u=Math.PI*i/12,a=Math.sin(u),b=(1-Math.cos(u))/2;
+      const length=.6+1.7*lift;
+      const offset=[-side*.7*length*a,-length*a*Math.sin(angle),side*length*a*Math.cos(angle)];
+      const spread=Math.max(0,time-11);
+      const ear=[-side*(span+(8-span)*a),-axis-r+1.3*a-1.6*b+1.6*Math.sin(2*u),0];
+      loop.push(tip.map((v,k)=>{
+        const folded=v+(end[k]-v)*(b-1.6*lift*a*Math.cos(u))+offset[k]+(k===0?side*lift*1.35*Math.sin(2*u):0);
+        return folded+(ear[k]-folded)*spread;
+      }));
+    }
+    const path=sample([...base,[side*(span+.4),0,-side*1.35],...arm,...loop,...back.reverse(),[side*6,.5,side*.6],[side*8,1.3,-side*.8]]);
+    if(time>=9)return path;
+    const start=path.marks[base.length-1];
+    return path.slice(0,Math.floor(start+(path.length-start)*(time-6)/3));
   }
-  const bow=[ear(reefBlue,-1),ear(reefGold,1)];
+  function bowScene(time,pull){
+    return [[blue,bowPath(1,time,pull),.32],[gold,bowPath(-1,time,pull),.32]];
+  }
   const models=[
     [[orange,fig.map(([x,y,z])=>[.98*x-.2*y,.2*x+.98*y,z])]],[[blue,reefBlue],[gold,reefGold]],
     [[green,clove]],[[gold,over]],[[purple,cow]],[[red,[[-6,3,2],[-2,1,2],[-1,-2.2],[0,0,-2],[1,2.2],[2,0,2],[3,-2.2],[6,-3,-2]]]],
@@ -108,7 +144,7 @@ window.drawRope=(()=>{
     [[orange,lower,.34],[orange,loop,.34]],
     [[purple,[[-4,-5],[-1,-2],[0,0],[-.6,4.4]],.53],[blue,tie,.66]],
     [[wood,circle,.39],[green,clinch,.34]],
-    [[blue,bow[0],.32],[gold,bow[1],.32]]
+    []
   ];
   function sample(path){
     const p=path.map(([x,y,z=0])=>[x,y,z]),out=[];
@@ -158,27 +194,6 @@ window.drawRope=(()=>{
     return scene;
   }
   function traceScene(index,time){
-    if(index===17){
-      return bow.map((path,j)=>{
-        const mid=j?9:7,side=j?-1:1;
-        const color=j?gold:blue;
-        // Form the ears on their own sides before pulling them through.
-        const crossed=[[-8,2,0],[-4,1.6,0],[0,0,1],[4,-2,0]].map(([x,y,z])=>[x*side,y,z*side]);
-        const base=path.slice(0,mid+1);
-        const upright=base.concat([[4,-2,1],[5,-4,1],[6,-4,0],[6,-2,0],[5,0,0],[7,.5,0]]
-          .map(([x,y,z])=>[x*side,y,z*side]));
-        const poses=[crossed,base,upright,path].map(sample);
-        if(time<=3)return [color,poses[0].slice(0,Math.max(3,Math.round(poses[0].length*time/3))),.32];
-        const phase=Math.min(3,time/3-1),i=Math.min(2,Math.floor(phase)),t=phase-i;
-        const a=poses[i],b=poses[i+1];
-        const n=Math.max(a.length,b.length);
-        const points=Array.from({length:n},(_,k)=>{
-          const u=k/(n-1),p=a[Math.round(u*(a.length-1))],q=b[Math.round(u*(b.length-1))];
-          return p.map((v,d)=>v+(q[d]-v)*t);
-        });
-        return [color,points,.32];
-      });
-    }
     if(stops[index]){
       const scene=cache[index].slice();
       const [color,path,r]=scene.at(-1);
@@ -218,7 +233,7 @@ window.drawRope=(()=>{
         for(let i=0;i<path.length;i+=5){
           const p=path[i].slice(0,3);
           const pin=fixed||i===0||i+5>=path.length||
-            (index===17&&Math.abs(p[0])>5)||(index===14&&p[0]>4);
+            (index===14&&p[0]>4);
           const node={p,r,pin,chain,i};
           chain.push(node);
           nodes.push(node);
@@ -270,7 +285,9 @@ window.drawRope=(()=>{
   }
   return function(canvas,index,yaw=0,pitch=0,time=null,track=null,step=0,pull=0){
     const playing=time!==null;
-    const scene=!playing?cache[index]:track?motionScene(index,time,track):pull?tighten(index,pull):traceScene(index,time);
+    const scene=index===17?bowScene(time??12,pull):!playing?cache[index]:track?motionScene(index,time,track):pull?tighten(index,pull):traceScene(index,time);
+    // Headless geometry checks use the same paths and radii as the renderer.
+    if(!canvas)return scene;
     if(track)pitch+=.23;
     if(playing&&!track&&index<7)pitch+=.34;
     const w=canvas.width,h=canvas.height,ctx=canvas.getContext('2d'),img=ctx.createImageData(w,h);
