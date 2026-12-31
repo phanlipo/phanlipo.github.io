@@ -469,19 +469,27 @@
     // then the staff starts nothing new; what it keeps for customers does not count
     const stockFull = () => stocked() - Object.values(keptFor({})).reduce((a, b) => a + b, 0) >= market() * STOCK_BATCHES;
     const stocked = id => [...s.lots, ...s.batches].reduce((sum, x) => sum + (!id || x.p === id ? x.n : 0), 0);
-    // What the staff makes next: the player's choice, or what pays best with what is already around. Only what the player
-    // has made before, because the staff works from the best recipe so far.
+    // Try each new product once, then compare returns. A fixed plan always takes precedence.
     function planned() {
-      const known = theme.products.filter(p => unlocked(p) && s.best[p.id]);
-      const pays = p => p.price * demand(p.id) * worth(s.best[p.id].q) / (1 + ((s.sat[p.id] || 0) + stocked(p.id)) / market());
-      const job = s.jobs.taken, wanted = job && known.find(p => p.id === job.p && s.best[p.id].q >= job.q);
+      const options = theme.products.filter(unlocked);
+      const fixedProduct = options.find(p => p.id === s.plan.product);
+      if (fixedProduct) return fixedProduct;
+      const available = options.filter(p => {
+        const { short, cost } = missing(teamValues(p));
+        return !Object.keys(short).length && (!cost || (canDo('buy') && s.money - cost >= s.plan.reserve));
+      });
+      const choices = available.length ? available : options;
+      const quality = p => s.best[p.id]?.q ?? taste(theme, p, teamValues(p));
+      const pays = p => p.price * demand(p.id) * worth(quality(p)) / (1 + ((s.sat[p.id] || 0) + stocked(p.id)) / market());
+      const job = s.jobs.taken, wanted = job && choices.find(p => p.id === job.p && quality(p) >= job.q);
       const short = wanted && jobStock() + s.batches.reduce((sum, b) => sum + (b.p === job.p ? b.n : 0), 0) < job.n;
-      return known.find(p => p.id === s.plan.product) || (short && wanted) || known.sort((a, b) => pays(b) - pays(a))[0] || null;
+      const first = choices.find(p => !s.best[p.id] && !s.batches.some(b => b.p === p.id));
+      return (short && wanted) || first || choices.sort((a, b) => pays(b) - pays(a))[0] || null;
     }
     function note(what, n) { shift = shift || { started: 0, made: 0, sold: 0, money: 0, spent: 0 }; shift[what] += n; worked = true; }
     // Keep actual records separate from settings that have yet to be tried.
     function teamValues(p) {
-      const best = s.best[p.id].v, tune = s.tuning[p.id];
+      const best = s.best[p.id]?.v ?? cleanValues(), tune = s.tuning[p.id];
       return tune && taste(theme, p, tune.v) >= taste(theme, p, best) ? tune.v : best;
     }
     function optimize(p, values, base) {
@@ -551,8 +559,9 @@
         if (best) keep[best.id] = theme.contest.units;
       }
       keptFor(keep);
+      const clearStock = stockFull();
       for (const lot of [...s.lots].sort((a, b) => b.q - a.q)) {
-        const free = lot.n - (keep[lot.id] || 0), n = Math.min(free, Math.floor(market() * STAFF_FLOOD - (s.sat[lot.p] || 0)));
+        const free = lot.n - (keep[lot.id] || 0), n = clearStock ? free : Math.min(free, Math.floor(market() * STAFF_FLOOD - (s.sat[lot.p] || 0)));
         if (n < 1 || n < Math.min(free, market() * STAFF_LEAST)) continue;
         note('money', sellNow(lot, n, true).money); note('sold', n);
       }

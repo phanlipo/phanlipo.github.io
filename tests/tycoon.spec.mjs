@@ -342,13 +342,14 @@ test.describe('staff that works by itself', () => {
   const best = { chair: { v: GOOD, q: 100 } };
   const contestsOff = s => { for (const c of s.contests) c.done = { place: 1, money: 0, table: [{ me: true, id: null, score: 1 }] }; };
 
-  test('nobody works without staff, a best recipe or a head who is not on a break', () => {
+  test('nobody works without active staff, but a first batch needs no record', () => {
     const a = open([], { best, materials: { wood: 500, box: 500 } });
     a.wait(600);
     expect(a.s.batches).toHaveLength(0);
     const b = open(['maker'], { materials: { wood: 500, box: 500 } });
     b.wait(600);
-    expect(b.s.batches).toHaveLength(0);
+    expect(b.s.batches).toHaveLength(1);
+    expect(b.s.batches[0].v).toEqual(b.g.cleanValues());
     const c = open(['maker'], { best, materials: { wood: 500, box: 500 } });
     expect(c.g.pause('maker')).toMatchObject({ ok: true, paused: true });
     c.wait(600);
@@ -411,6 +412,25 @@ test.describe('staff that works by itself', () => {
     g.startBatch('chair', GOOD); wait(100);
     expect(s.stats.batches).toBe(1);
     expect(s.materials.box).toBe(0);
+  });
+
+  test('full stock clears despite saturation, keeps contest units and restarts immediately', () => {
+    const { s, wait } = open(['seller', 'maker'], { best, materials: { wood: 20, box: 10 } });
+    contestsOff(s);
+    Object.assign(s.contests[0], { p: 'chair', done: null });
+    s.sat.chair = 30;
+    s.lots.push({ id: 90, p: 'chair', v: GOOD, n: 22, q: 90, adj: 0 });
+    wait(0);
+    expect(s.stats.sold).toBe(20);
+    expect(s.lots[0].n).toBe(2);
+    expect(s.batches[0].staff).toBe(true);
+  });
+
+  test('tries a newly unlocked product using defaults even when the known one pays well', () => {
+    const { g, s, wait } = open(['maker'], { best, materials: { wood: 20, box: 10 } });
+    s.skills.join = 1;
+    wait(0);
+    expect(s.batches[0]).toMatchObject({ p: 'table', v: g.cleanValues(), staff: true });
   });
 
   test('sells the best first for 90 %, up to half the market, and keeps units for contests', () => {

@@ -52,7 +52,7 @@
       'ty.needs': 'Braucht: {what}', 'ty.slotsHands': 'Plätze: {rooms}, besetzbar: {n}, je {size} Stück', 'ty.autoH': 'Automatisierung: {n} %', 'ty.autoText': 'Bringt etwa {n} je Stunde von allein, bis {max} warten.', 'ty.missRep': 'Es fehlen {n} Ruf.',
       'ty.crowded': 'Dafür fehlt ein freier Platz.',
       'ty.pause': 'Pausieren', 'ty.resume': 'Weiterarbeiten', 'ty.pauseLabel': '{name}: Pausieren', 'ty.resumeLabel': '{name}: Weiterarbeiten', 'ty.onBreak': 'macht Pause – du übernimmst selbst',
-      'ty.ordersH': 'Anweisungen', 'ty.ordersText': 'Dein Team arbeitet auch, wenn die App zu ist, bis zu 48 Stunden am Stück.', 'ty.planNext': 'Als Nächstes herstellen', 'ty.planAuto': 'Was gerade am meisten bringt', 'ty.planNone': 'Stell zuerst selbst etwas her. Dein Team arbeitet nach deinem besten Rezept.', 'ty.reserve': 'Geldreserve in €, an die der Einkauf nicht geht',
+      'ty.ordersH': 'Anweisungen', 'ty.ordersText': 'Dein Team arbeitet auch, wenn die App zu ist, bis zu 48 Stunden am Stück.', 'ty.planNext': 'Als Nächstes herstellen', 'ty.planAuto': 'Erst Neues, dann nach Erlös', 'ty.planNone': 'Stell zuerst selbst etwas her. Dein Team arbeitet nach deinem besten Rezept.', 'ty.reserve': 'Geldreserve in €, an die der Einkauf nicht geht',
       'ty.stockFull': 'Das Lager ist voll, deshalb setzt dein Team gerade nichts Neues an. Verkauf etwas oder stell Verschiedenes her.', 'ty.workedH': 'Dein Team hat gearbeitet', 'ty.toNews': 'Neuigkeiten ansehen',
       'ty.log.worked': 'Dein Team: {what}.', 'ty.did.started': '{n} angesetzt', 'ty.did.made': '{units} fertig', 'ty.did.sold': '{units} verkauft für {money}', 'ty.did.spent': 'für {money} eingekauft',
       'ty.log.hired': 'Neu im Team: {staff}.', 'ty.log.granted': 'Förderung bewilligt: {staff}.', 'ty.log.grown': '{staff} ist jetzt {into}.',
@@ -98,7 +98,7 @@
       'ty.needs': 'Needs: {what}', 'ty.slotsHands': 'Places: {rooms}, can be staffed: {n}, {size} pieces each', 'ty.autoH': 'Automation: {n}%', 'ty.autoText': 'Brings about {n} an hour by itself, until {max} are waiting.', 'ty.missRep': '{n} fame short.',
       'ty.crowded': 'There is no free place for that.',
       'ty.pause': 'Pause', 'ty.resume': 'Back to work', 'ty.pauseLabel': '{name}: Pause', 'ty.resumeLabel': '{name}: Back to work', 'ty.onBreak': 'on a break – you do it yourself',
-      'ty.ordersH': 'Orders', 'ty.ordersText': 'Your team also works while the app is closed, up to 48 hours at a stretch.', 'ty.planNext': 'Make next', 'ty.planAuto': 'Whatever pays best right now', 'ty.planNone': 'Make something yourself first. Your team works from your best recipe.', 'ty.reserve': 'Reserve in € that purchasing leaves alone',
+      'ty.ordersH': 'Orders', 'ty.ordersText': 'Your team also works while the app is closed, up to 48 hours at a stretch.', 'ty.planNext': 'Make next', 'ty.planAuto': 'New first, then by revenue', 'ty.planNone': 'Make something yourself first. Your team works from your best recipe.', 'ty.reserve': 'Reserve in € that purchasing leaves alone',
       'ty.stockFull': 'The stock is full, so your team starts nothing new at the moment. Sell something or make different things.', 'ty.workedH': 'Your team has been working', 'ty.toNews': 'See the news',
       'ty.log.worked': 'Your team: {what}.', 'ty.did.started': '{n} started', 'ty.did.made': '{units} finished', 'ty.did.sold': '{units} sold for {money}', 'ty.did.spent': '{money} spent on material',
       'ty.log.hired': 'New in the team: {staff}.', 'ty.log.granted': 'Funding approved: {staff}.', 'ty.log.grown': '{staff} is now {into}.',
@@ -405,7 +405,7 @@
       // Only what the player tells the staff; drawn on its own, so typing is not interrupted
       orders() {
         if (!game.canDo('start') && !game.canDo('buy')) return '';
-        const known = theme.products.filter(p => game.unlocked(p) && s().best[p.id]), plan = s().plan;
+        const known = theme.products.filter(p => game.unlocked(p)), plan = s().plan;
         const pick = known.length
           ? `<div class="form-field"><label for="ty-plan">${esc(t('ty.planNext'))}</label><select id="ty-plan"><option value="">${esc(t('ty.planAuto'))}</option>${known.map(p => `<option value="${p.id}"${p.id === plan.product ? ' selected' : ''}>${esc(L(p.name))}</option>`).join('')}</select></div>`
           : `<p class="notice info">${icon('info-circle')}<span>${esc(t('ty.planNone'))}</span></p>`;
