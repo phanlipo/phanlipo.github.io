@@ -1,7 +1,7 @@
 import { test, expect } from './helpers.mjs';
 test('find, save, rotate and practise a knot',async({page})=>{
   await page.goto('/knots/');
-  await expect(page.locator('article')).toHaveCount(13);
+  await expect(page.locator('article')).toHaveCount(18);
   await page.fill('#query','Mastwurf');
   await page.click('.mark');
   await page.reload();
@@ -44,7 +44,8 @@ test('practice each knot, scrub, replay and return to the finished model offline
   await context.setOffline(true);
   await page.reload();
   const picture=()=>page.locator('#model').evaluate(c=>c.toDataURL());
-  for(let i=0;i<13;i++){
+  const count=await page.locator(".open").count();
+  for(let i=0;i<count;i++){
     await page.locator('.open').nth(i).click();
     const final=await picture();
     await page.click('#next');
@@ -111,4 +112,24 @@ test('SBF Binnen covers all nine tasks with both bends and a continuous timeline
   await page.click('#turn');
   await expect(page.locator('#turn')).toHaveAccessibleName('Vorderseite');
   await expect(page.locator('#mirror')).toHaveAttribute('aria-pressed','false');
+});
+
+test('new categories open the right guides and keep the last step reachable',async({page})=>{
+  await page.setViewportSize({width:375,height:740});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/knots/');
+  for(const [category,name,steps] of [
+    ['Camping','Zwei halbe Schläge',3],['Klettern','Sackstich als Schlaufe',3],
+    ['Krawatte/Fliege','Four-in-Hand',4],['Krawatte/Fliege','Schleife',4],
+    ['Angeln','Clinchknoten',4],['Kinder','Schleife',4]
+  ]){
+    await page.getByRole('button',{name:category,exact:true}).click();
+    await page.locator('.open').getByText(name,{exact:true}).click();
+    await page.click('#next');
+    await expect(page.locator('#dots button')).toHaveCount(steps);
+    await page.locator('#seek').press('End');
+    await expect(page.locator('#guide')).toContainText('Schritt '+steps+' / '+steps);
+    await page.click('#next');
+    await expect(page.locator('#detail')).toBeHidden();
+  }
 });
