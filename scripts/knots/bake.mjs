@@ -141,7 +141,7 @@ function resample(path,count,diameter){
     return mix(a,b,(s-a[3])/(b[3]-a[3])).slice(0,3).map(v=>v/diameter);
   });
 }
-for(const id of [4,5,7,8,9,10,11,12,13,14,15,16,18,19]){
+for(const id of [4,5,7,8,9,10,11,12,13,14,15,16,18,19,21]){
   const original=window.drawRope(null,id);
   const r=original.at(-1)[2],diameter=2*r,units=1000;
   const moving=id===14?2:1;

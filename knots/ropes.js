@@ -77,6 +77,14 @@ window.drawRope=(()=>{
     [[-2,.1,-1.5],[0,.3,-1.7],[2,.4,-1.4],[2.8,.5,.5]],
     [[2,.7,2.5],[0,.8,3.4],[-2,.7,2.5],[-4,.9,.9]],
     [[-4.7,-1,-1.6],[-2,-2.8,-2],[0,-3.8,0],[.4,-3.1,2.8],[.5,-1.6,3.3],[.4,.7,1.8],[.4,3,1.7],[.6,5,1.6]]);
+  // Full Windsor in mirror view. Each shoulder wraps its own neck band.
+  const windsor=legs(21,
+    [[4.8,-5.2],[2.5,-3.3,.5],[0,-1.7,1.3],[-2.8,-1,1.1],[-3.9,-1.4,0]],
+    [[-3.1,-2.1,-1.6],[-1.4,-3.6,-1.7],[-1.3,-4.7,.1],[-2.6,-3.5,1.7],[-4.5,-1.6,1.9],[-4.9,.2,.1]],
+    [[-3,.6,-1.7],[0,.4,-1.6],[2.8,.4,-1.7],[4.4,.1,.3]],
+    [[4.7,-1.7,1.6],[3.3,-3.3,1.9],[1.3,-4.7,.8],[1,-3.8,-1.2],[2.2,-2.1,-2.3],[4.6,-1,-1.2],[5.6,.6,.35]],
+    [[4,1.6,2.4],[2,1.7,3.2],[0,1.8,3.6],[-2.8,1.7,3.2],[-5,1.2,2.2],[-6,.3,.2]],
+    [[-5.7,-1.8,-2.6],[-3,-3.3,-3.6],[0,-4.8,-2.9],[0,-5.5,.4],[0,-4,2.9],[0,-1.6,3],[0,.1,2.4],[0,1.7,1.8],[0,4.9,1.5]]);
   const circle=Array.from({length:33},(_,i)=>[-6+1.6*Math.cos(i*Math.PI/16),1.6*Math.sin(i*Math.PI/16)]);
   const coils=Array.from({length:41},(_,i)=>[i*.21-2,1.05*Math.cos(i*Math.PI/4),1.05*Math.sin(i*Math.PI/4)]);
   const clinch=legs(16,
@@ -185,7 +193,8 @@ window.drawRope=(()=>{
     [],
     [[orange,noose,.42]],
     [[green,core,.44],[blue,braid,.34]],
-    []
+    [],
+    [[purple,[[-4.8,-5.2],[-2.2,-2.6],[0,0],[0,4.5]],.46],[blue,windsor,.55]]
   ];
   function sample(path){
     const p=path.map(([x,y,z=0])=>[x,y,z]),out=[];
@@ -253,7 +262,7 @@ window.drawRope=(()=>{
         const path=result.at(-1)[1];
         track.loose??=motionScene(index,time,track,0).at(-1)[1].at(-1)[3];
         const slack=track.loose-path.at(-1)[3];
-        const fraction=(index===4||index===14||index===19) ? .5 : index===15 ? 0 : 1;
+        const fraction=(index===4||index===14||index===19) ? .5 : (index===15||index===21) ? 0 : 1;
         feed(path,slack*fraction,true);
         feed(path,slack*(1-fraction),false);
       }
@@ -437,12 +446,137 @@ window.drawRope=(()=>{
     line(upper,'#94a6aa',.45);fill(upper,'#50656b');
     ctx.restore();
   }
+  // Rasterise ribbon triangles into a shared depth buffer. Texture coordinates
+  // follow the cloth, so the weave turns with the blade and its folds.
+  function necktie(canvas,index,scene,yaw,pitch,pull){
+    const w=canvas.width,h=canvas.height,ctx=canvas.getContext('2d');
+    const img=ctx.createImageData(w,h),depth=new Float32Array(w*h).fill(-Infinity);
+    const cy=Math.cos(yaw),sy=Math.sin(yaw),cx=Math.cos(pitch),sx=Math.sin(pitch);
+    const full=index===21;
+    const scale=Math.min(w/16,h/13.4);
+    const project=([x,y,z,u,v,shade])=>{
+      const f=z*cy-x*sy;
+      return [w/2+scale*(x*cy+z*sy),h/2+scale*(y*cx-f*sx),f*cx+y*sx,u,v,shade];
+    };
+    const silk=full?[173,47,75]:[35,105,182],lining=full?[97,31,53]:[27,57,99];
+    function triangle(a,b,c,material){
+      const dx=b[0]-a[0],dy=b[1]-a[1],ex=c[0]-a[0],ey=c[1]-a[1];
+      const det=dx*ey-dy*ex;
+      if(Math.abs(det)<.00001)return;
+      const x0=Math.max(0,Math.floor(Math.min(a[0],b[0],c[0]))),x1=Math.min(w-1,Math.ceil(Math.max(a[0],b[0],c[0])));
+      const y0=Math.max(0,Math.floor(Math.min(a[1],b[1],c[1]))),y1=Math.min(h-1,Math.ceil(Math.max(a[1],b[1],c[1])));
+      for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+        const s=((x-a[0])*ey-(y-a[1])*ex)/det,t=((y-a[1])*dx-(x-a[0])*dy)/det;
+        if(s<-.001||t<-.001||s+t>1.001)continue;
+        const k=y*w+x,z=(1-s-t)*a[2]+s*b[2]+t*c[2];
+        if(z<depth[k])continue;
+        depth[k]=z;
+        const u=(1-s-t)*a[3]+s*b[3]+t*c[3],v=(1-s-t)*a[4]+s*b[4]+t*c[4];
+        const shade=(1-s-t)*a[5]+s*b[5]+t*c[5];
+        const stripe=((v+.62*u)%2.45+2.45)%2.45;
+        const trim=material===silk&&(stripe<.15||Math.abs(stripe-.29)<.036);
+        const light=shade*(.98+.13*Math.cos(3*u+v*.45)+.04*Math.sin(52*(v+u)))*(Math.abs(u)>.93?.7:1);
+        for(let d=0;d<3;d++)img.data[4*k+d]=(trim?215:material[d])*light;
+        img.data[4*k+3]=255;
+      }
+    }
+    function surface(count,point,color){
+      let prev;
+      for(let i=0;i<=count;i++){
+        const row=Array.from({length:13},(_,j)=>project(point(i,j/6-1)));
+        if(prev)for(let j=1;j<row.length;j++){
+          triangle(prev[j-1],prev[j],row[j],color);
+          triangle(prev[j-1],row[j],row[j-1],color);
+        }
+        prev=row;
+      }
+    }
+    // A folded shirt collar frames the neck opening.
+    const shirt=[202,216,228];
+    for(const side of [-1,1]){
+      surface(12,(i,u)=>{
+        const t=i/12;
+        return [side*(4.6-.9*t+u*1.95*(1-t)),-6+4.4*t+u*.36*(1-t),-2.7+.3*t,u,t,.96-.18*t];
+      },shirt);
+    }
+    const dress=pull*pull*(3-2*pull);
+    const mix=Math.max(0,(dress-.66)/.34);
+    const collar=mix>0&&mix<1?img.data.slice():null;
+    if(mix<1)for(const [color,points] of scene){
+      const wide=color===blue;
+      const path=points.filter((_,i)=>i%3===0||i===points.length-1);
+      const [x0,y0,z0,l0]=path.at(-1);
+      // Let the free blade hang from the shoulder before the first crossing.
+      if(wide&&l0<10){
+        for(let i=1;i<=40;i++){
+          const d=(1-l0/10)*10.7*i/40;
+          path.push([x0-.12*d,y0+d,z0,l0+d]);
+        }
+      }
+      const length=path.at(-1)[3];
+      const normals=path.map((_,i)=>{
+        const before=path[Math.max(0,i-5)],after=path[Math.min(path.length-1,i+5)];
+        const dx=after[0]-before[0],dy=after[1]-before[1];
+        const n=Math.hypot(dx,dy)||1;
+        return [dy/n,-dx/n];
+      });
+      surface(path.length-1,(i,u)=>{
+        const [x,y,z,l]=path[i],remaining=length-l;
+        const [a,b]=normals[i];
+        const width=(wide ? .81+.42*Math.max(0,1-remaining/5):.53)*Math.min(1,remaining/(wide?1.12:.52));
+        const neck=Math.min(1,l/4);
+        const squeeze=dress*neck;
+        const X=(x+width*u*a)*(1-.67*squeeze);
+        const Y=(y+width*u*b)*(1-.58*squeeze)-1.9*squeeze;
+        return [X,Y,z*(1-.64*squeeze)+.11*(1-u*u),u,l,.9+.14*Math.sin(l*1.12)+.13*Math.cos(u*2)];
+      },wide?silk:lining);
+    }
+    if(mix>0){
+      const loose=collar?img.data.slice():null;
+      if(collar){
+        img.data.set(collar);
+        depth.fill(-Infinity);
+      }
+      for(const side of [-1,1]){
+        surface(20,(i,u)=>{
+          const t=i/20;
+          return [side*(4.7-4*t-.45*u),-5.3+t*2.9-.58*u,-.5+.18*(1-u*u),u,5*t,1-.28*t];
+        },side===1?silk:lining);
+      }
+      surface(24,(i,u)=>{
+        const t=i/24;
+        return [u*.6*Math.min(1,10*(1-t)),-3+7*t,.3+.1*u*u,u,t,.84];
+      },lining);
+      // Dressed blade and folded front band. The two sides of the full
+      // Windsor are balanced, the four-in-hand sits slightly off centre.
+      const lean=full?0:.32,top=full?2.15:1.55,base=full?1.05:.86;
+      const y=-3.35,drop=full?3.15:2.86;
+      surface(60,(i,u)=>{
+        const t=i/60;
+        const width=(base*.76+.74*t)*Math.min(1,(1-t)*7);
+        return [lean*(1-t)+u*width,y+1.4+t*8.15,1.52+.22*(1-u*u)-.28*Math.exp(-u*u*22-t*9),u,9*t,.94+.15*u-.3*Math.exp(-u*u*15-t*6)];
+      },silk);
+      surface(32,(i,u)=>{
+        const t=i/32;
+        return [lean*t+u*(top+(base-top)*t),y+t*drop+.24*u*u,2.1-.85*u*u+.18*Math.sin(t*3),u,t*drop,.91-.12*u+.16*Math.sin(3*t)];
+      },silk);
+      if(loose){
+        for(let j=0;j<img.data.length;j+=4){
+          const a=(1-mix)*loose[j+3],b=mix*img.data[j+3];
+          if(a+b)for(let k=j;k<j+3;k++)img.data[k]=(loose[k]*a+img.data[k]*b)/(a+b);
+          img.data[j+3]=a+b;
+        }
+      }
+    }
+    ctx.putImageData(img,0,0);
+  }
   return function(canvas,index,yaw=0,pitch=0,time=null,track=null,step=0,pull=0){
     const playing=time!==null;
     const scene=track?motionScene(index,(index===17||index===20)?time+1.8*pull:time,track,pull):
       index===20?shoelace(time??18,pull):index===17?bowScene(time??12,pull):!playing?cache[index]:pull?tighten(index,pull):traceScene(index,time);
     // Headless geometry checks use the same paths and radii as the renderer.
     if(!canvas)return scene;
+    if(index===15||index===21)return necktie(canvas,index,pull&&pull<1&&track?motionScene(index,time,track,0):scene,yaw,pitch,pull);
     if(track&&!track.trace&&index!==17&&index!==20)pitch+=.23;
     if(index===14)pitch+=.46;
     if(playing&&(!track||track.trace)&&index<7)pitch+=.34;

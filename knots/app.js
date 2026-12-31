@@ -10,7 +10,8 @@ const times=[
   [0,3.4,7,9.6,11.9,14.5,18],[0,3,6,9],[0,3,6,9,12],[0,3,6,9,12],
   [0,3,6,9,12],[0,3,6,9],[0,3,6,9,12],
   [0,3,6,9],[0,3,6,9],[0,3,6,9,12],[0,3,6,9,12],[0,3,6,9,12],
-  [0,3,6,9,12],[0,3,6,9,12,15,18],[0,3,6,9,12,15,18]
+  [0,3,6,9,12],[0,3,6,9,12,15,18],[0,3,6,9,12,15,18],
+  [0,3,6,9,12,15,18]
 ];
 const data=[
 ['1235689',
@@ -72,7 +73,10 @@ name+'|'+(i?'Unterschiedlich dicke Leinen mit zusätzlicher Windung verbinden':'
 'Cobra lanyard|Weave a flat paracord key fob|Lay a doubled core with its loop on the right. Centre a long weaving cord behind it. The halves are blue and yellow.|Bring blue down across the front of both strands. Leave a small bend above. Take yellow over the blue end.|Pass yellow behind the core and up through the blue bend from the back. Pull both ends evenly.|Switch sides. Bring blue up across the front. Pass yellow over it and behind the core, then through the blue bend.|Repeat the pair. Blue always passes in front of the core. Keep the last two knots loose.|Tuck both ends back underneath the last wraps. Snug each wrap in turn. Keep the loop on the right clear.'],
 ['9',
 'Schuhschleife|Schnürsenkel mit einer ersten Schlaufe binden|Nimm Blau links und Gelb rechts. Lege Blau über Gelb.|Führe Blau unter Gelb hindurch. Zieh die beiden Enden auseinander. Blau liegt jetzt rechts.|Falte nur Blau zu einem Ohr. Halte es unten zwischen Daumen und Zeigefinger fest.|Lege Gelb um den Fuß des blauen Ohrs. Halte mit dem Daumen eine kleine Öffnung frei.|Falte Gelb und schiebe die Falte durch die Öffnung. Die gelbe Spitze bleibt draußen.|Zieh an beiden Ohren gleichzeitig. Zum Öffnen ziehst du an einer losen Spitze.',
-'Shoelace bow|Tie shoes by making one loop first|Hold blue on the left and yellow on the right. Cross blue over yellow.|Tuck blue under yellow. Pull the ends apart. Blue is now on the right.|Fold only blue into an ear. Pinch the base between your thumb and index finger.|Wrap yellow around the base of the blue ear. Keep a small gap open with your thumb.|Fold yellow and push the fold through the gap. Leave the yellow tip outside.|Pull both ears together. To untie, pull a loose tip.']
+'Shoelace bow|Tie shoes by making one loop first|Hold blue on the left and yellow on the right. Cross blue over yellow.|Tuck blue under yellow. Pull the ends apart. Blue is now on the right.|Fold only blue into an ear. Pinch the base between your thumb and index finger.|Wrap yellow around the base of the blue ear. Keep a small gap open with your thumb.|Fold yellow and push the fold through the gap. Leave the yellow tip outside.|Pull both ears together. To untie, pull a loose tip.'],
+['7',
+'Windsor-Knoten|Breiter, symmetrischer Krawattenknoten|Stell dich vor den Spiegel. Das breite Ende hängt im Spiegel rechts deutlich tiefer. Lege es vorn über das schmale Ende nach links.|Schiebe das breite Ende von unten durch die Halsöffnung. Klappe es vorn über das linke Halsband nach links unten. So entsteht die erste Wicklung.|Führe das breite Ende hinter dem schmalen nach rechts. Die Naht zeigt jetzt zu dir.|Lege es vorn über das rechte Halsband. Schiebe es von oben durch die Halsöffnung und hole es rechts unten hervor. Beide Seiten sind nun umwickelt.|Lege das breite Ende glatt von rechts nach links über beide Wicklungen. Lass einen Finger unter dem Querband.|Schiebe das breite Ende von unten durch die Halsöffnung und vorn unter dem Querband nach unten. Halte das schmale Ende fest und schiebe den Knoten mittig zum Kragen.',
+'Full Windsor|Wide, symmetrical necktie knot|Face a mirror. In the mirror the wide end hangs much lower on the right. Cross it over the narrow end to the left.|Bring the wide end up through the neck opening from below. Fold it down over the left neck band to make the first wrap.|Pass the wide end behind the narrow end to the right. The seam faces you now.|Lift it over the right neck band. Feed it down through the neck opening and out to the right. Both sides are now wrapped.|Take the wide end across both wraps from right to left. Keep a finger under this front band.|Bring the wide end up through the neck opening and slide it down under the front band. Hold the narrow end and slide the knot up to the centre of your collar.']
 ];
 const examOrder=[0,1,6,7,8,9,2,10,11,12];
 // The final interval includes an inspection of the dressed knot.
@@ -135,7 +139,8 @@ const types=[
   ['Bindeknoten','Binding knot','Hasenohren · Fliege · Bow tie'],
   ['Laufschlinge','Sliding loop','Schlinge · Laufknoten · Noose'],
   ['Flechtknoten','Decorative weave','Kobraknoten · Cobra Lanyard · Solomon bar · Paracord'],
-  ['Bindeknoten','Binding knot','Schnürsenkel · Schuhe binden · Shoelaces']
+  ['Bindeknoten','Binding knot','Schnürsenkel · Schuhe binden · Shoelaces'],
+  ['Krawatte','Necktie','Doppelter Windsor · Voller Windsor · Full Windsor · Double Windsor']
 ];
 let mirrored=false;
 function directions(text){
@@ -158,7 +163,7 @@ function render(){
   grid.replaceChildren();
   $('exam').hidden=filter!==4;
   const order=filter===4?examOrder:data.map((_,i)=>i);
-  if(filter===9)order.unshift(order.pop());
+  if(filter===9)order.unshift(...order.splice(order.indexOf(20),1));
   order.forEach(i=>{
     const [tags,de,eng]=data[i];
     const fav=saved.has(i);
@@ -269,7 +274,7 @@ function guide(){
     button.setAttribute('aria-current',step===i?'step':'false');
     button.classList.toggle('past',i<step);
   });
-  const equipment=active>=13?[2,0,4,5,6,0,7,8][active-13]:[1,7,8,9].includes(active)?1:active===12?3:[2,4,5,10,11].includes(active)?2:0;
+  const equipment=active>=13?[2,0,4,5,6,0,7,8,4][active-13]:[1,7,8,9].includes(active)?1:active===12?3:[2,4,5,10,11].includes(active)?2:0;
   $('name').textContent=name;
   const [de,eng,aliases]=types[active];
   const other=aliases.split(' · ').filter(alias=>alias!==name).join(' · ');
@@ -279,7 +284,7 @@ function guide(){
   $('lesson').hidden=intro;
   $('guide').textContent=intro?use+' · '+(en()?['One rope','Two ropes','One rope and a rail','One rope and a cleat','One necktie','Line and a ring','Two ribbons','Core loop and weaving cord','Two lace ends'][equipment]:['Ein Seil','Zwei Seile','Ein Seil und eine Stange','Ein Seil und eine Klampe','Eine Krawatte','Schnur und Ring','Zwei Bänder','Kernschlaufe und Knüpfschnur','Zwei Schnürsenkelenden'][equipment]):
     (en()?'Step ':'Schritt ')+(step+1)+' / '+steps.length+' · '+directions(steps[step]);
-  $('tip').textContent=(!simulated(active)?(en()?'Path demo · ':'Seilverlauf · '):'')+(active===14?(en()?'Follow the fold.':'Folge der Falte.'):[17,19,20].includes(active)?(en()?'Watch both colours.':'Achte auf beide Farben.'):active===15?(en()?'Blue is the wide end.':'Blau ist das breite Ende.'):(en()?'Follow the black tip with the white band.':'Folge der schwarzen Spitze mit weißem Ring.'));
+  $('tip').textContent=(!simulated(active)?(en()?'Path demo · ':'Seilverlauf · '):'')+(active===14?(en()?'Follow the fold.':'Folge der Falte.'):[17,19,20].includes(active)?(en()?'Watch both colours.':'Achte auf beide Farben.'):[15,21].includes(active)?(en()?'Follow the striped wide end.':'Folge dem breiten, gestreiften Ende.'):(en()?'Follow the black tip with the white band.':'Folge der schwarzen Spitze mit weißem Ring.'));
   $('prev').hidden=intro;
   if(intro)action($('next'),Tools.icon('player-play'),en()?'Learn to tie':'Binden lernen',true);
   else if(step===steps.length-1)action($('next'),Tools.icon('check'),en()?'Done':'Fertig',true);
