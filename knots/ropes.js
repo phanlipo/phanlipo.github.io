@@ -63,6 +63,36 @@ window.drawRope=(()=>{
     [[2.1,1.9,1.3],[0.0,0.0,4.0],[-3.0,-1.746,3.803],[-5.199,-1.73,0.363],[-5.61,-0.1,-1.538],[-4.829,2.649,0.013]],
     [[-2.031,2.659,2.601],[-0.996,-0.804,2.647],[1.0,-2.8,1.6],[5.0,-4.0,1.6]]);
   const bowline=[[-8.26,-0.11,-0.1],[-7.53,-0.06,0.05],[-6.79,-0.01,0.19],[-6.05,0.05,0.28],[-5.3,0.12,0.27],[-4.56,0.2,0.14],[-3.91,0.3,-0.22],[-3.2,0.32,-0.46],[-2.49,0.21,-0.29],[-1.89,-0.04,0.09],[-1.45,-0.47,0.52],[-1.25,-1.13,0.8],[-1.29,-1.87,0.87],[-1.57,-2.54,0.71],[-2.03,-2.94,0.29],[-2.54,-2.85,-0.24],[-2.94,-2.35,-0.59],[-3.17,-1.64,-0.61],[-3.27,-0.98,-0.27],[-3.24,-0.38,0.18],[-3.06,0.27,0.49],[-2.73,0.93,0.6],[-2.29,1.54,0.57],[-1.76,2.05,0.44],[-1.18,2.48,0.25],[-0.54,2.82,0.04],[0.13,3.07,-0.17],[0.84,3.25,-0.36],[1.57,3.34,-0.51],[2.31,3.37,-0.61],[3.06,3.33,-0.67],[3.8,3.22,-0.7],[4.54,3.06,-0.71],[5.25,2.85,-0.71],[5.95,2.57,-0.71],[6.61,2.21,-0.71],[7.21,1.75,-0.71],[7.71,1.2,-0.71],[8.07,0.54,-0.71],[8.24,-0.19,-0.71],[8.2,-0.94,-0.71],[7.93,-1.64,-0.71],[7.47,-2.23,-0.71],[6.87,-2.68,-0.71],[6.19,-2.98,-0.71],[5.45,-3.15,-0.71],[4.71,-3.19,-0.71],[3.96,-3.16,-0.71],[3.21,-3.06,-0.71],[2.47,-2.94,-0.71],[1.73,-2.79,-0.7],[1.0,-2.64,-0.66],[0.27,-2.48,-0.58],[-0.45,-2.33,-0.45],[-1.17,-2.2,-0.27],[-1.88,-2.08,-0.06],[-2.58,-2.0,0.2],[-3.32,-1.91,0.28],[-3.98,-1.64,0.07],[-4.48,-1.2,-0.27],[-4.81,-0.61,-0.58],[-4.94,0.11,-0.71],[-4.87,0.82,-0.51],[-4.6,1.22,0.05],[-4.21,1.21,0.69],[-3.78,0.86,1.18],[-3.33,0.3,1.4],[-2.91,-0.3,1.27],[-2.54,-0.77,0.82],[-2.13,-1.07,0.27],[-1.56,-1.18,-0.2],[-0.88,-1.17,-0.51],[-0.16,-1.05,-0.66],[0.57,-0.86,-0.71],[1.29,-0.66,-0.71],[2.02,-0.47,-0.71],[2.75,-0.29,-0.71],[3.47,-0.1,-0.71]];
+  // One pass over the rail, then two half hitches in the same direction.
+  const half=legs(13,[...twoHitches.slice(0,4),[-.6,-2.5,-1.8],twoHitches[8]],
+    twoHitches.slice(9,17),twoHitches.slice(17));
+  // Trace both sides of the folded rope together.
+  const folded=over.slice(0,17).map(([x,y,z=0])=>[x*.89-1.6,y+.55,z]);
+  const lower=folded.map(([x,y,z])=>[x,y+.77,z-.34]);
+  lower.push([2.4,3.3,-.6],[5.3,4.35,0],[7.6,3.7,0],[8,2.4,0]);
+  const loop=legs(14,folded.slice(0,6),folded.slice(6,13),
+    [...folded.slice(13),[2.4,2.2,-.4],[5,.6,0],[7.4,1,0],[8,2.4,0]]);
+  const tie=legs(15,
+    [[4,-5],[2,-3,1],[0,-1.7,1.5],[-2,-1,1.4],[-3,-.4,0]],
+    [[-2,.1,-1.5],[0,.3,-1.7],[2,.4,-1.4],[2.8,.5,.5]],
+    [[2,.7,2.5],[0,.8,3.4],[-2,.7,2.5],[-3,.4,.6]],
+    [[-3.5,-1,-1.5],[-2,-2.8,-2],[0,-3.8,0],[.4,-3.1,2.8],[.5,-1.6,3.3],[.4,.7,1.8],[.4,3,1.7],[.6,5,1.6]]);
+  const circle=Array.from({length:33},(_,i)=>[-6+1.6*Math.cos(i*Math.PI/16),1.6*Math.sin(i*Math.PI/16)]);
+  const coils=Array.from({length:41},(_,i)=>[i*.21-2,1.05*Math.cos(i*Math.PI/4),1.05*Math.sin(i*Math.PI/4)]);
+  const clinch=legs(16,
+    [[8,0,0],[0,0,0],[-3,-1,0],[-4.5,-1.2,1.3],[-6,0,1.1],[-6,0,-1],[-4.6,1.5,-1.1],[-3,1.7,-.5]],
+    coils,[[6.6,2,.8],[5,3,1.8],[0,3.2,2],[-3,2.4,1.8]],
+    [[-3.5,.4,0],[-3.4,-1.1,-1.6],[-3,-3,-1.8],[-1,-4,-1.7]]);
+  // Follow the reef knot with both upper arms doubled back into bows.
+  function ear(path,side){
+    const mid=(path.length-1)/2;
+    const base=path.slice(0,mid+1);
+    const arm=path.slice(mid+1,-1);
+    const back=arm.slice().reverse().map(([x,y,z])=>[x,y-.72,z+.38]);
+    return [...base,...arm,[side*6.4,-.36,.4],[side*8,-2,0],[side*7,-3.8,0],[side*5,-3.4,.4],
+      ...back,[side*-3.8,-3.6,-1.5],[side*-5.6,-4.9,-1.5]];
+  }
+  const bow=[ear(reefBlue,-1),ear(reefGold,1)];
   const models=[
     [[orange,fig.map(([x,y,z])=>[.98*x-.2*y,.2*x+.98*y,z])]],[[blue,reefBlue],[gold,reefGold]],
     [[green,clove]],[[gold,over]],[[purple,cow]],[[red,[[-6,3,2],[-2,1,2],[-1,-2.2],[0,0,-2],[1,2.2],[2,0,2],[3,-2.2],[6,-3,-2]]]],
@@ -73,7 +103,12 @@ window.drawRope=(()=>{
     [[wood,bar,1.42],[purple,slip,.52]],
     [[wood,[[-7,-3],[7,-3]],1.08],[red,twoHitches,.44]],
     [[wood,[[-2.5,0,-2],[-2.5,0,0]],1],[wood,[[2.5,0,-2],[2.5,0,0]],1],
-      [wood,[[-6.5,0],[6.5,0]],.91],[blue,cleat,.46]]
+      [wood,[[-6.5,0],[6.5,0]],.91],[blue,cleat,.46]],
+    [[wood,[[-7,-3],[7,-3]],1.08],[red,half,.44]],
+    [[orange,lower,.34],[orange,loop,.34]],
+    [[purple,[[-4,-5],[-1,-2],[0,0],[-.6,4.4]],.53],[blue,tie,.66]],
+    [[wood,circle,.39],[green,clinch,.34]],
+    [[blue,bow[0],.32],[gold,bow[1],.32]]
   ];
   function sample(path){
     const p=path.map(([x,y,z=0])=>[x,y,z]),out=[];
@@ -123,6 +158,27 @@ window.drawRope=(()=>{
     return scene;
   }
   function traceScene(index,time){
+    if(index===17){
+      return bow.map((path,j)=>{
+        const mid=j?9:7,side=j?-1:1;
+        const color=j?gold:blue;
+        // Form the ears on their own sides before pulling them through.
+        const crossed=[[-8,2,0],[-4,1.6,0],[0,0,1],[4,-2,0]].map(([x,y,z])=>[x*side,y,z*side]);
+        const base=path.slice(0,mid+1);
+        const upright=base.concat([[4,-2,1],[5,-4,1],[6,-4,0],[6,-2,0],[5,0,0],[7,.5,0]]
+          .map(([x,y,z])=>[x*side,y,z*side]));
+        const poses=[crossed,base,upright,path].map(sample);
+        if(time<=3)return [color,poses[0].slice(0,Math.max(3,Math.round(poses[0].length*time/3))),.32];
+        const phase=Math.min(3,time/3-1),i=Math.min(2,Math.floor(phase)),t=phase-i;
+        const a=poses[i],b=poses[i+1];
+        const n=Math.max(a.length,b.length);
+        const points=Array.from({length:n},(_,k)=>{
+          const u=k/(n-1),p=a[Math.round(u*(a.length-1))],q=b[Math.round(u*(b.length-1))];
+          return p.map((v,d)=>v+(q[d]-v)*t);
+        });
+        return [color,points,.32];
+      });
+    }
     if(stops[index]){
       const scene=cache[index].slice();
       const [color,path,r]=scene.at(-1);
@@ -130,6 +186,18 @@ window.drawRope=(()=>{
       const phase=Math.min(time/3,marks.length-1),i=Math.min(Math.floor(phase),marks.length-2);
       const count=marks[i]+(marks[i+1]-marks[i])*(phase-i);
       scene[scene.length-1]=[color,path.slice(0,Math.max(3,Math.round(count))),r];
+      if(index===14){
+        const back=scene[0][1],other=stops[index].map(n=>back.marks[n]);
+        scene[0]=[color,back.slice(0,Math.max(3,Math.round(other[i]+(other[i+1]-other[i])*(phase-i)))),r];
+        // Keep the fold closed as the doubled rope moves through the eye.
+        const end=scene[0][1].at(-1),tip=scene[1][1].at(-1);
+        const gap=Math.hypot(...tip.slice(0,3).map((v,d)=>end[d]-v));
+        if(gap>.05){
+          for(let k=1;k<=10;k++){
+            scene[1][1].push([...tip.slice(0,3).map((v,d)=>v+(end[d]-v)*k/10),tip[3]+gap*k/10]);
+          }
+        }
+      }
       return scene;
     }
     const [post,[color,path,r]]=cache[index];
@@ -178,7 +246,7 @@ window.drawRope=(()=>{
         const weave=color===wood ? .05*Math.sin(80*side+Math.sin(l)):.11*Math.cos(phase+2*Math.sin(10*side))+.07*Math.sin(phase*4+side*22);
         const light=.5+.51*d/r-.28*dy/r-.13*dx/r+weave;
         const remaining=path.at(-1)[3]-l;
-        const band=playing && (index===1 || path===scene.at(-1)[1]) && (index!==1 || color===(step===0?gold:blue)) && (remaining<radius*3.2 || (index===4&&l<radius*2.7));
+        const band=playing && (index===1 || index===17 || path===scene.at(-1)[1]) && (index!==1 || color===(step===0?gold:blue)) && (remaining<radius*3.2 || (index===4&&l<radius*2.7));
         const ink=band?(remaining<radius*1.6 || (index===4&&l<radius*1.25)?32:245):null;
         for(let c=0;c<3;c++)img.data[4*k+c]=(ink??color[c])*light+Math.max(0,light-.98)*140;
         img.data[4*k+3]=255;
