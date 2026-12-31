@@ -7501,3 +7501,9 @@ test('knots agent lists the practice guides', async ({page})=>{
   const response=await call(page,'knots_list_knots',{});
   expect(response.result.knots).toHaveLength(22);
 });
+
+test('hunting-exam tools report initial progress',async({page})=>{
+  await fakeModelContext(page);
+  await page.goto('/hunting-exam/');
+  expect(await call(page,'hunting_exam_get_progress',{})).toEqual({ok:true,result:{total:20,correct:0,mistakes:0}});
+});

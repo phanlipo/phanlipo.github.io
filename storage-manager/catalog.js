@@ -596,6 +596,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "hunting-exam",
+   "title": "Jägerprüfung",
+   "titleEn": "Hunting Exam",
+   "color": "#246347",
+   "storage": [
+    "hunting-exam."
+   ]
+  },
+  {
    "id": "calendar-events",
    "title": "Kalender-Termin",
    "titleEn": "Calendar Event",
