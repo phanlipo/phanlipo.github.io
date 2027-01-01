@@ -1,3 +1,4 @@
+/* global importScripts, ort */
 'use strict';
 const url='https://huggingface.co/phanlipo/pokemon-classifier-onnx/resolve/main/onnx/model_quantized.onnx?download=true';
 const hash='6f49bde0c6c685a174dcab1feef41914f074f27278638140ac78a14bbeab578f';
