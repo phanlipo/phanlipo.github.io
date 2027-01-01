@@ -3,6 +3,23 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
+# A cached Cloud checkout can predate the latest merged PR. Only advance a
+# clean starting branch. Running a test command must never move HEAD.
+if (( $# == 0 )); then
+  if GIT_TERMINAL_PROMPT=0 git fetch origin refs/heads/main:refs/remotes/origin/main; then
+    case "$(git branch --show-current)" in
+      work|main)
+        if [[ -z "$(git status --porcelain)" ]] && git merge-base --is-ancestor HEAD origin/main; then
+          git merge --ff-only origin/main
+        else
+          echo "Local work preserved. Check git status and origin/main before editing." >&2
+        fi ;;
+    esac
+  else
+    echo "Could not refresh origin/main. Retry git fetch origin main before editing." >&2
+  fi
+fi
+
 git config --local core.hooksPath .githooks
 hashes=node_modules/.codex-session-start.sha256
 if [[ ! -x node_modules/.bin/playwright ]] || ! sha256sum --check --status "$hashes" 2>/dev/null; then
