@@ -1608,7 +1608,7 @@ window.STORAGE_CATALOG = {
   {
    "name": "Pokémon Classifier (ONNX, int8)",
    "by": "imjeffhi, ONNX: phanlipo",
-   "license": "Unbekannt (keine Lizenz angegeben)",
+   "license": "MIT",
    "url": "https://huggingface.co/phanlipo/pokemon-classifier-onnx",
    "apps": [
     "smart-rotom"

@@ -1,11 +1,12 @@
 (()=>{
 'use strict';
 Tools.i18n({
- de:{idle:'Ein Pokémon möglichst groß ins Bild nehmen.',ask:'KI-Modell von Hugging Face laden (86 MiB)? Das Foto bleibt auf deinem Gerät.',loading:'Modell wird gestartet …',running:'Bild wird analysiert …',download:'Modell wird geladen …',failed:'Modell nicht verfügbar. Verbindung prüfen oder unter KI-Modell die ONNX-Datei auswählen.',invalid:'Falsche Datei. Bitte das passende INT8-Modell auswählen.',result:'Mögliche Treffer',ready:'Modell bereit',removed:'Modell entfernt',removeQ:'Gespeichertes Modell entfernen?',bad:'Bild konnte nicht geöffnet werden.',none:'Kein Treffer',warn:'Modell nur für diese Sitzung verfügbar.',missing:'Steckbriefe konnten nicht geladen werden.',live:'Ein Pokémon mittig platzieren.'},
- en:{title:'Smart Rotom',sub:'Pokémon scanner',camera:'Open camera',photo:'Choose image',snap:'Capture',close:'Close',retry:'Scan image',dex:'Pokédex · Name or number',model:'AI model · 86 MiB',note:'On the first scan, download the model from Hugging Face or select model_quantized.onnx yourself. Pictures stay on this device.',import:'Select ONNX file',remove:'Remove model',idle:'Fill the frame with one Pokémon.',ask:'Download the AI model from Hugging Face (86 MiB)? The picture stays on this device.',loading:'Starting model …',running:'Scanning …',download:'Downloading model …',failed:'Model unavailable. Check your connection or select the ONNX file under AI model.',invalid:'Wrong file. Select the matching INT8 model.',result:'Possible matches',ready:'Model ready',removed:'Model removed',removeQ:'Remove saved model?',bad:'Could not open image.',none:'No match',warn:'Model available for this session only.',missing:'Could not load profiles.',live:'Center one Pokémon.'}
+ de:{idle:'Ein Pokémon möglichst groß ins Bild nehmen.',ask:'KI-Modell von Hugging Face laden (86 MiB)? Das Foto bleibt auf deinem Gerät.',loading:'Modell wird gestartet …',running:'Bild wird analysiert …',download:'Modell wird geladen …',failed:'Modell nicht verfügbar. Bitte Verbindung prüfen und erneut versuchen.',invalid:'Prüfsumme oder Dateigröße falsch. Bitte erneut versuchen.',result:'Mögliche Treffer',ready:'Modell bereit',removed:'Modell entfernt',removeQ:'Gespeichertes Modell entfernen?',bad:'Bild konnte nicht geöffnet werden.',none:'Kein Treffer',warn:'Modell nur für diese Sitzung verfügbar.',missing:'Steckbriefe konnten nicht geladen werden.',live:'Ein Pokémon mittig platzieren.'},
+ en:{pip:'Mini window',title:'Smart Rotom',sub:'Pokémon scanner',camera:'Open camera',photo:'Choose image',snap:'Capture',close:'Close',retry:'Scan image',dex:'Pokédex · Name or number',model:'AI model · 86 MiB',note:'On the first scan, download the model from Hugging Face. Pictures stay on this device.',remove:'Remove model',idle:'Fill the frame with one Pokémon.',ask:'Download the AI model from Hugging Face (86 MiB)? The picture stays on this device.',loading:'Starting model …',running:'Scanning …',download:'Downloading model …',failed:'Model unavailable. Check your connection and try again.',invalid:'Size or checksum mismatch. Please try again.',result:'Possible matches',ready:'Model ready',removed:'Model removed',removeQ:'Remove saved model?',bad:'Could not open image.',none:'No match',warn:'Model available for this session only.',missing:'Could not load profiles.',live:'Center one Pokémon.'}
 });
 const $=id=>document.getElementById(id), t=Tools.t;
-const video=document.querySelector('video'),canvas=document.querySelector('canvas');
+const pip=window.PipVideo.progress({button:$('btnPip')});
+const video=document.querySelector('#scope video'),canvas=document.querySelector('#scope canvas');
 let dex=[],hits=[],selected=null,state='idle',busy=false,worker,warning=false;
 const entry=i=>dex[i][Tools.lang()==='en'?1:0];
 const number=i=>'#'+String(i+1).padStart(3,'0');
@@ -28,8 +29,9 @@ function search(){
   const q=$('search').value.toLowerCase().trim().replace(/^#/,'');
   $('matches').replaceChildren();
   if(!q)return;
+  const hit=Tools.search.query(q);
   dex.forEach(([de,en],i)=>{
-    if($('matches').childElementCount<8 && (Number(q)===i+1 || [de,en].some(x=>x[0].toLowerCase().includes(q))))
+    if($('matches').childElementCount<8 && (Number(q)===i+1 || hit(de[0]+' '+en[0])))
       button('matches',number(i)+' '+entry(i)[0],i);
   });
   if(!$('matches').childElementCount)$('matches').textContent=t('none');
@@ -41,10 +43,13 @@ function render(){
   profile();search();
 }
 function update(key,lock=false){
+  if(lock&&!busy)pip.start(t(key));
+  else if(lock)pip.show(t(key));
+  else if(busy)pip.end(t(key),['ready','result'].includes(key)?100:0);
   state=key;busy=lock;
   $('progress').removeAttribute('value');
   $('progress').hidden=!busy;
-  for(const id of ['camera','photo','retry','import','remove','snap'])$(id).disabled=busy;
+  for(const id of ['camera','photo','retry','remove','snap'])$(id).disabled=busy;
   $('retry').hidden=busy||canvas.hidden||key==='result';
   render();
 }
@@ -71,6 +76,7 @@ function run(options={}){
     worker.onerror=()=>{worker.terminate();worker=null;update('failed');};
     worker.onmessage=async({data})=>{
       if(data.percent!==undefined){
+        pip.show(t('download'),data.percent);
         $('progress').value=data.percent/100;
         $('status').textContent=t('download')+' '+data.percent+' %';
         return;
@@ -124,8 +130,6 @@ window.addEventListener('pagehide',stop);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&video.srcObject)reset();});
 $('photo').onclick=()=>$('image').click();
 $('image').onchange=e=>{openImage(e.target.files[0]);e.target.value='';};
-$('import').onclick=()=>$('file').click();
-$('file').onchange=e=>{const file=e.target.files[0];if(file){stop();run({file});}e.target.value='';};
 $('remove').onclick=async()=>{if(await Tools.confirm(t('removeQ'),{action:'delete'})){stop();run({remove:true});}};
 $('retry').onclick=()=>run();
 $('search').oninput=search;
@@ -133,5 +137,17 @@ Tools.dropFiles(files=>openImage(files[0]),{paste:'image'});
 Tools.onLang(render);
 Tools.diag.info(()=>({state,busy}));
 render();
-fetch('dex.json').then(r=>r.json()).then(data=>{dex=data;render();}).catch(()=>update('missing'));
+const profiles=fetch('dex.json').then(r=>r.json()).then(data=>{dex=data;render();}).catch(()=>update('missing'));
+Tools.mcp.register({
+  name:'get_profile',title:'Look up Pokémon',readOnly:true,
+  description:'Look up a local Pokémon profile by National Pokédex number, from 1 to 898.',
+  inputSchema:{type:'object',properties:{number:{type:'integer',minimum:1,maximum:898,description:'National Pokédex number'}},required:['number'],additionalProperties:false},
+  execute:async({number})=>{
+    await profiles;
+    if(!dex.length)throw Error(t('missing'));
+    const [name,genus,types]=entry(number-1);
+    const [,,height,weight]=dex[number-1];
+    return {number,name,genus,types,height_m:height/10,weight_kg:weight/10};
+  }
+});
 })();

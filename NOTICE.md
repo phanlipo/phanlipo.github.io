@@ -53,7 +53,7 @@ Liste von Hand gepflegt in `scripts/models.json`.
 
 | Modell | Lizenz | Urheber | App | Verwendet für |
 |---|---|---|---|---|
-| [Pokémon Classifier (ONNX, int8)](https://huggingface.co/phanlipo/pokemon-classifier-onnx) | [Unbekannt (keine Lizenz angegeben)](https://huggingface.co/phanlipo/pokemon-classifier-onnx) | imjeffhi, ONNX: phanlipo | [smart-rotom](smart-rotom/) | Pokémon auf Bildern erkennen |
+| [Pokémon Classifier (ONNX, int8)](https://huggingface.co/phanlipo/pokemon-classifier-onnx) | [MIT](https://huggingface.co/phanlipo/pokemon-classifier-onnx) | imjeffhi, ONNX: phanlipo | [smart-rotom](smart-rotom/) | Pokémon auf Bildern erkennen |
 | [SpeciesNet v4.0.3b (ONNX, FP16)](https://huggingface.co/sasakiuri/speciesnet-v4.0.3b-onnx) | [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0) | Google LLC, ONNX: sasakiuri | [nature-id](nature-id/) | Wildkamerabilder einordnen |
 | [BioCLIP 2 (ONNX, INT8)](https://huggingface.co/chichama/bioclip-2-onnx-int8) | [MIT](https://opensource.org/licenses/MIT) | Imageomics, ONNX: chichama | [nature-id](nature-id/) | Naturfotos vergleichen |
 | [BioCLIP 2 Europa](https://huggingface.co/phanlipo/bioclip2-europe) | [MIT](https://opensource.org/licenses/MIT) | LocalNaturalist, iNaturalist, phanlipo | [nature-id](nature-id/) | Vergleichsvektoren für 512 Arten |

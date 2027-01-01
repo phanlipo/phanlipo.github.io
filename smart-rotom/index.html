@@ -8,7 +8,10 @@
 <title>Smart Rotom</title>
 <meta name="description" content="Pokémon mit Kamera oder Foto erkennen und 898 Steckbriefe lokal durchsuchen.">
 <meta name="tool:tags" content="Freizeit, KI">
-<meta name="tool:features" content="Kamera, Download nötig">
+<meta name="tool:features" content="Kamera, KI-Agent, Download nötig">
+<meta name="tool:webmcp" content="get_profile">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann einen Steckbrief anhand der Pokédex-Nummer nachschlagen. Er sieht keine Fotos oder Scanergebnisse.">
+<meta name="tool:webmcp-help-en" content="An AI agent can look up a profile by Pokédex number. It cannot see photos or scan results.">
 <meta name="tool:icon" content="scan">
 <meta name="tool:color" content="#c43138">
 <meta name="tool:short-name" content="Smart Rotom">
@@ -72,6 +75,7 @@
 </div>
 <input type="file" hidden id="image" accept="image/*">
 <p id="status" role="status"></p>
+<button type="button" class="btn block" id="btnPip" hidden aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#picture-in-picture"/></svg><span data-i18n="pip">Mini-Fenster</span></button>
 <progress hidden id="progress" style="width:100%"></progress>
 <div id="choices"></div>
 <button type="button" class="btn" id="retry" hidden data-i18n="retry">Bild analysieren</button>
@@ -81,13 +85,11 @@
 </section>
 <section class="card">
 <label for="search" data-i18n="dex">Pokédex · Name oder Nummer</label>
-<input id="search" type="search" placeholder="Pikachu, 025 …" autocomplete="off">
+<div class="search-field"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg><input id="search" type="search" placeholder="Pikachu, 025 …" autocomplete="off"></div>
 <div id="matches"></div>
 </section>
-<details class="card"><summary data-i18n="model">KI-Modell · 86 MiB</summary>
-<p data-i18n="note">Beim ersten Scan kannst du das Modell von Hugging Face laden oder model_quantized.onnx selbst auswählen. Fotos bleiben auf diesem Gerät.</p>
-<input type="file" hidden id="file" accept=".onnx">
-<button type="button" class="btn" id="import" data-i18n="import">ONNX-Datei auswählen</button>
+<details class="card" id="modelPanel"><summary data-i18n="model">KI-Modell · 86 MiB</summary>
+<p data-i18n="note">Beim ersten Scan kannst du das Modell von Hugging Face laden. Fotos bleiben auf diesem Gerät.</p>
 <button type="button" class="btn" id="remove" data-i18n="remove">Modell entfernen</button>
 </details>
 </main>
@@ -107,9 +109,19 @@
 <details class="help card">
   <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
 <div data-lang="de"><p>Fotografiere ein einzelnes Pokémon möglichst groß oder füge ein Bild ein. Die KI schlägt auch bei anderen Motiven drei der ersten 898 Pokémon vor. Die Prozentwerte sind Modellschätzungen. Tippe auf einen Vorschlag für den Steckbrief.</p>
-<p>Nur der Modelldownload kontaktiert Hugging Face. Das Modell bleibt nach Möglichkeit im Browser gespeichert. Die Steckbriefe stammen aus PokéAPI und funktionieren ohne KI.</p></div>
+<p>Nur der bestätigte Modelldownload kontaktiert Hugging Face. Die ONNX-Modellkarte nennt die MIT-Lizenz. Unter „KI-Modell“ kannst du die lokale Kopie entfernen. Das Modell bleibt nach Möglichkeit im Browser gespeichert. Die Steckbriefe stammen aus PokéAPI und funktionieren ohne KI.</p></div>
 <div data-lang="en" lang="en" hidden><p>Frame one Pokémon closely or paste a picture. Even for unrelated images the model suggests three of the first 898 Pokémon. Scores are estimates. Tap a suggestion to view its profile.</p>
-<p>Only the model download contacts Hugging Face. The model stays in browser storage when possible. Profiles from PokéAPI work without AI.</p></div>
+<p>Only the confirmed model download contacts Hugging Face. The ONNX model card lists the MIT license. Remove the local copy under AI model. The model stays in browser storage when possible. Profiles from PokéAPI work without AI.</p></div>
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann einen Steckbrief anhand der Pokédex-Nummer nachschlagen. Er sieht keine Fotos oder Scanergebnisse. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can look up a profile by Pokédex number. It cannot see photos or scan results. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
   <!-- Troubleshooting: keep in every app. The button copies Tools.diag.text() (see assets/common.js). -->
   <h3 data-i18n="diag.h">Fehlersuche</h3>
   <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
@@ -120,9 +132,10 @@
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 880bc8c8a9d8</p>
+  <p class="footer-version">Version 2308c26b8763</p>
   <!-- footer:end -->
 </footer>
 
 <script src="../assets/common.js"></script>
+<script src="../assets/shared/pip-video.js"></script>
 <script src="app.js"></script></body></html>

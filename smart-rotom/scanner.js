@@ -20,12 +20,12 @@ async function readDownload(response){
   if(offset!==data.length)throw Error('invalid');
   return data.buffer;
 }
-async function load(cache,file,download){
-  const cached=!file && await cache?.match(url);
-  if(!cached && !file && !download)return false;
-  const response=cached || (file ? new Response(file) : await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer'}));
+async function load(cache,download){
+  const cached=await cache?.match(url);
+  if(!cached && !download)return false;
+  const response=cached || await fetch(url,{credentials:'omit',referrerPolicy:'no-referrer'});
   if(!response.ok)throw Error('download');
-  const bytes=cached||file ? await response.arrayBuffer() : await readDownload(response);
+  const bytes=cached ? await response.arrayBuffer() : await readDownload(response);
   const sum=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
   if(Array.from(sum,b=>b.toString(16).padStart(2,'0')).join('')!==hash){
     if(cached)await cache.delete(url);
@@ -35,7 +35,6 @@ async function load(cache,file,download){
     try{await cache.put(url,new Response(bytes));}catch{postMessage({warning:true});}
   }
   postMessage({state:'loading'});
-  if(session)return true;
   if(!self.ort)importScripts('../assets/vendor/onnxruntime-web/ort.webgpu.min.js');
   ort.env.wasm.numThreads=1;
   ort.env.wasm.wasmPaths={
@@ -45,7 +44,7 @@ async function load(cache,file,download){
   session=await ort.InferenceSession.create(bytes,{executionProviders:['wasm']});
   return true;
 }
-onmessage=async({data:{pixels,file,download,remove}})=>{
+onmessage=async({data:{pixels,download,remove}})=>{
   try{
     const cache=await caches.open('smart-rotom-models').catch(()=>null);
     if(remove){
@@ -55,7 +54,7 @@ onmessage=async({data:{pixels,file,download,remove}})=>{
       session=null;
       return postMessage({done:'removed'});
     }
-    if((!session||file) && !await load(cache,file,download))return postMessage({ask:true});
+    if(!session && !await load(cache,download))return postMessage({ask:true});
     if(!pixels)return postMessage({done:'ready'});
     postMessage({state:'running'});
     const {logits}=await session.run({pixel_values:new ort.Tensor('float32',pixels,[1,3,224,224])});

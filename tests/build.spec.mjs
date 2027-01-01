@@ -210,3 +210,28 @@ test('the check for long toasts finds one in either language', () => {
   expect(longToasts([src.replace("Tools.toast(t('b'),4000)", "Tools.toast(t(ok ? 'b' : 'c'))")])).toEqual(['a', 'c']);
   expect(wrongToasts(["Tools.toast(t(ok?'a':'b')); x={a:'Kopiert',b:'Speichern hat nicht geklappt'}"])).toEqual(['b']);
 });
+
+test('local model registry has usable metadata and unambiguous storage prefixes', () => {
+  const models = JSON.parse(readFileSync('scripts/models.json', 'utf8'));
+  for (const m of models) {
+    for (const key of ['name', 'by', 'license', 'purpose', 'purposeEn']) {
+      expect(m[key], m.source + ' ' + key).toMatch(/\S/);
+    }
+    for (const key of ['apps', 'match']) {
+      expect(Array.isArray(m[key]) && m[key].length > 0, m.name + ' ' + key).toBe(true);
+      for (const value of m[key]) expect(value, m.name).toMatch(/\S/);
+    }
+    for (const url of [m.source, ...(m.more || []), ...m.match, ...(m.licenseUrl ? [m.licenseUrl] : [])]) {
+      const parsed = new URL(url);
+      expect(parsed.protocol, url).toBe('https:');
+      expect(parsed.username + parsed.password, m.name).toBe('');
+    }
+    for (const prefix of m.match) {
+      // Mirror storage-manager's first matching entry.
+      expect(models.find(x => x.match.some(p => prefix.startsWith(p))), prefix).toBe(m);
+    }
+    if (!m.localImportOnly) expect(m.license, m.name).not.toMatch(/unknown|unbekannt|keine lizenz|unspecified|^n\/a$/i);
+    if (m.localImportOnly !== undefined) expect(m.localImportOnly).toBe(true);
+    if (m.webgpu !== undefined) expect(m.webgpu).toBe('required');
+  }
+});
