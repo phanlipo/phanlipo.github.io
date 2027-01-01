@@ -7537,3 +7537,13 @@ test.describe('bushcraft tools', () => {
     expect(r.result.cost_cents).toBeGreaterThan(0);
   });
 });
+
+test('smart-rotom looks up public facts without starting a scan', async ({ page }) => {
+  await open(page, '/smart-rotom/');
+  const result = await call(page, 'smart_rotom_get_profile', { number: 25 });
+  expect(result).toEqual({ ok: true, result: { number: 25, name: 'Pikachu', genus: 'Maus-Pokémon',
+    types: 'Elektro', height_m: 0.4, weight_kg: 6 } });
+  expect((await call(page, 'smart_rotom_get_profile', { number: 899 })).ok).toBe(false);
+  expect(page.workers()).toHaveLength(0);
+  await expect(page.locator('#scope video')).toBeHidden();
+});

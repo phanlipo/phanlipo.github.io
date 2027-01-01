@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Smart Rotom</title>
+<meta name="description" content="Pokémon mit Kamera oder Foto erkennen und 898 Steckbriefe lokal durchsuchen.">
+<meta name="tool:tags" content="Freizeit, KI">
+<meta name="tool:features" content="Kamera, KI-Agent, Download nötig">
+<meta name="tool:webmcp" content="get_profile">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann einen Steckbrief anhand der Pokédex-Nummer nachschlagen. Er sieht keine Fotos oder Scanergebnisse.">
+<meta name="tool:webmcp-help-en" content="An AI agent can look up a profile by Pokédex number. It cannot see photos or scan results.">
+<meta name="tool:icon" content="scan">
+<meta name="tool:color" content="#c43138">
+<meta name="tool:short-name" content="Smart Rotom">
+<meta name="tool:title-en" content="Smart Rotom">
+<meta name="tool:description-en" content="Identify Pokémon with your camera or a photo and search 898 profiles on your device.">
+<meta name="tool:short-name-en" content="Smart Rotom">
+<meta name="tool:storage" content="smart-rotom.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Smart Rotom">
+<meta name="theme-color" content="#c43138">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+:root{--accent:#c43138;--accent-text:white;--page-width:660px}
+@media (prefers-color-scheme: dark){:root{--accent:#ff9691;--accent-text:#19151a}}
+#scope{position:relative;display:grid;place-items:center;overflow:hidden;border-radius:20px;border:6px solid #ee4944;background:repeating-linear-gradient(90deg,#9dfaff0a 0 1px,transparent 1px 28px),repeating-linear-gradient(#9dfaff0a 0 1px,transparent 1px 28px),radial-gradient(circle,#175267,#0b2032);height:clamp(210px,37vh,390px);color:#abf9fa}
+#scope>*{grid-area:1/1}
+#scope:after{content:"";position:absolute;inset:16px;background:linear-gradient(currentColor 0 0) top left,linear-gradient(currentColor 0 0) top right,linear-gradient(currentColor 0 0) bottom left,linear-gradient(currentColor 0 0) bottom right;background-size:26px 3px;background-repeat:no-repeat;border-inline:3px solid;border-radius:6px;pointer-events:none}
+#scope video,#scope canvas{position:absolute;width:100%;height:100%;object-fit:contain}
+#scope:has(video:not([hidden]),canvas:not([hidden])) svg{display:none}
+#scope svg{width:160px;max-height:80%}
+#actions{display:flex;gap:8px;margin-top:12px}
+#actions button{flex:1}
+#status{text-align:center;margin:10px 0}
+#profile{border-left:5px solid #ee4944}
+#profile h2{font-size:1.55rem;margin:0}
+#type{font-weight:bold;color:var(--accent)}
+#choices{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+#search{width:100%}
+#matches button{margin:4px}
+</style>
+</head>
+<body>
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Smart Rotom</span></h1>
+  <p class="sub" data-i18n="sub">Pokémon-Scanner</p>
+</header>
+
+<main>
+<section class="card">
+<div id="scope">
+<svg viewBox="0 0 200 200" aria-hidden="true">
+<g fill="none" stroke="currentColor"><circle cx="100" cy="100" r="95" opacity=".3"/><circle cx="100" cy="100" r="82" stroke-dasharray="2 7" stroke-width="4"/></g>
+<circle cx="100" cy="100" r="63" fill="#f3ffff" stroke="#071d2c" stroke-width="8"/>
+<path d="M37 100a63 63 0 0 1 126 0" fill="#fa504b"/><path d="M37 100h126" stroke="#071d2c" stroke-width="12"/>
+<circle cx="100" cy="100" r="23" fill="currentColor" stroke="#071d2c" stroke-width="9"/><circle cx="100" cy="100" r="11" fill="#fff"/>
+<path d="M59 77q9-17 28-21" fill="none" stroke="#fff9" stroke-width="8" stroke-linecap="round"/>
+</svg>
+<video muted playsinline hidden></video><canvas hidden></canvas>
+</div>
+<div id="actions">
+<button type="button" class="btn primary" id="camera"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#camera"/></svg><span data-i18n="camera">Kamera öffnen</span></button>
+<button type="button" class="btn primary" id="snap" hidden data-i18n="snap">Aufnehmen</button>
+<button type="button" class="btn" id="close" hidden data-i18n="close">Schließen</button>
+<button type="button" class="btn" id="photo"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#photo"/></svg><span data-i18n="photo">Bild wählen</span></button>
+</div>
+<input type="file" hidden id="image" accept="image/*">
+<p id="status" role="status"></p>
+<button type="button" class="btn block" id="btnPip" hidden aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#picture-in-picture"/></svg><span data-i18n="pip">Mini-Fenster</span></button>
+<progress hidden id="progress" style="width:100%"></progress>
+<div id="choices"></div>
+<button type="button" class="btn" id="retry" hidden data-i18n="retry">Bild analysieren</button>
+</section>
+<section class="card" id="profile" hidden aria-live="polite">
+<h2 id="name"></h2><p id="genus"></p><p id="type"></p><strong id="size"></strong>
+</section>
+<section class="card">
+<label for="search" data-i18n="dex">Pokédex · Name oder Nummer</label>
+<div class="search-field"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg><input id="search" type="search" placeholder="Pikachu, 025 …" autocomplete="off"></div>
+<div id="matches"></div>
+</section>
+<details class="card" id="modelPanel"><summary data-i18n="model">KI-Modell · 86 MiB</summary>
+<p data-i18n="note">Beim ersten Scan kannst du das Modell von Hugging Face laden. Fotos bleiben auf diesem Gerät.</p>
+<button type="button" class="btn" id="remove" data-i18n="remove">Modell entfernen</button>
+</details>
+</main>
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+<div data-lang="de"><p>Fotografiere ein einzelnes Pokémon möglichst groß oder füge ein Bild ein. Die KI schlägt auch bei anderen Motiven drei der ersten 898 Pokémon vor. Die Prozentwerte sind Modellschätzungen. Tippe auf einen Vorschlag für den Steckbrief.</p>
+<p>Nur der bestätigte Modelldownload kontaktiert Hugging Face. Die ONNX-Modellkarte nennt die MIT-Lizenz. Unter „KI-Modell“ kannst du die lokale Kopie entfernen. Das Modell bleibt nach Möglichkeit im Browser gespeichert. Die Steckbriefe stammen aus PokéAPI und funktionieren ohne KI.</p></div>
+<div data-lang="en" lang="en" hidden><p>Frame one Pokémon closely or paste a picture. Even for unrelated images the model suggests three of the first 898 Pokémon. Scores are estimates. Tap a suggestion to view its profile.</p>
+<p>Only the confirmed model download contacts Hugging Face. The ONNX model card lists the MIT license. Remove the local copy under AI model. The model stays in browser storage when possible. Profiles from PokéAPI work without AI.</p></div>
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann einen Steckbrief anhand der Pokédex-Nummer nachschlagen. Er sieht keine Fotos oder Scanergebnisse. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can look up a profile by Pokédex number. It cannot see photos or scan results. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <!-- Troubleshooting: keep in every app. The button copies Tools.diag.text() (see assets/common.js). -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version 2308c26b8763</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script src="../assets/shared/pip-video.js"></script>
+<script src="app.js"></script></body></html>
