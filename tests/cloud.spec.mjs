@@ -71,24 +71,26 @@ test('sign in with a code: only invited addresses, then the shared profiles join
   await fake.install(page);
   await page.goto('/profiles/');
 
-  // Declining the question sends nothing
-  await onDialog(page, d => d.dismiss(), { once: true });
   await page.click('#cloudLogin');
-  await expect(page.locator('#cloudLogin')).toBeVisible();
+  await expect(page.locator('#loginConsent')).toContainText('Supabase');
+  await page.fill('#loginEmail', 'invalid');
+  await page.click('#loginNext');
+  const error = page.locator('#cloudSignIn [role=alert]');
+  await expect(error).toContainText('gültige');
   expect(fake.requests).toEqual([]);
 
-  // Unknown address: no account (no sign-up)
-  const answers = [];
-  await onDialog(page, d => { answers.push(d.message()); if (d.type() === 'confirm') d.accept(); else d.accept('fremd@example.org'); });
-  await page.click('#cloudLogin');
-  await expect(page.locator('#message')).toContainText('nur auf Einladung');
-  expect(answers[0]).toContain('Supabase');
+  await page.fill('#loginEmail', 'fremd@example.org');
+  await page.click('#loginNext');
+  await expect(error).toContainText('nur auf Einladung');
   expect(fake.requests).toEqual(['POST /auth/v1/otp']);
 
-  // Invited address and the code from the e-mail
-  const queue = [null, 'anna@example.org', CODE];
-  await onDialog(page, d => { const v = queue.shift(); if (v === null) d.accept(); else d.accept(v); });
-  await page.click('#cloudLogin');
+  await page.fill('#loginEmail', 'anna@example.org');
+  await page.press('#loginEmail', 'Enter');
+  await expect(page.locator('#loginCode')).toBeFocused();
+  await page.keyboard.type('12x345');
+  await expect(page.locator('#loginCode')).toHaveValue('12345');
+  expect(fake.requests).toHaveLength(2);
+  await page.keyboard.type('6');
   await expect(page.locator('#accountSlot')).toContainText('Angemeldet als anna@example.org');
   await expect(page.locator('#accountSlot')).toContainText('2 geteilte Profile');
   await expect(page.locator('#cloudProfiles li', { hasText: 'Verein' })).toContainText('Ansehen');
@@ -113,10 +115,11 @@ test('"Anmelden" in the app\'s menu page "Profile" leads to signing in on "Profi
   await openMenuAt(page, '#menuProfiles');
   await expect(page.locator('#menuProfileLogin')).toHaveAttribute('href', '../profiles/?from=split-costs&login=1');
   await expect(page.locator('#menuProfileAccount')).toBeHidden();
-  // Signing in starts on its own there, with the usual question first – and the address only after it
-  const queue = [null, 'anna@example.org', CODE];
-  await onDialog(page, d => { const v = queue.shift(); if (v === null) d.accept(); else d.accept(v); });
   await page.click('#menuProfileLogin');
+  await page.fill('#loginEmail', 'anna@example.org');
+  await page.click('#loginNext');
+  await expect(page.locator('#loginCode')).toBeFocused();
+  await page.keyboard.insertText(CODE.slice(0, 3) + ' ' + CODE.slice(3));
   await expect(page.locator('#accountSlot')).toContainText('Angemeldet als anna@example.org');
   expect(fake.requests.slice(0, 2)).toEqual(['POST /auth/v1/otp', 'POST /auth/v1/verify']);
   // The parameter is gone, so reloading does not ask again
@@ -133,8 +136,8 @@ test('"Anmelden" in the app\'s menu page "Profile" leads to signing in on "Profi
 test('declining the question after "Anmelden" in the app sends nothing', async ({ page }) => {
   const fake = server();
   await fake.install(page);
-  await onDialog(page, d => d.dismiss());
   await page.goto('/profiles/?from=split-costs&login=1');
+  await page.click('#loginCancel');
   await expect(page).toHaveURL(/\/profiles\/\?from=split-costs$/);
   await expect(page.locator('#cloudLogin')).toBeVisible();
   expect(fake.requests).toEqual([]);
@@ -144,10 +147,21 @@ test('a wrong code does not sign in', async ({ page }) => {
   const fake = server();
   await fake.install(page);
   await page.goto('/profiles/');
-  const queue = [null, 'anna@example.org', '000000'];
-  await onDialog(page, d => { const v = queue.shift(); if (v === null) d.accept(); else d.accept(v); });
   await page.click('#cloudLogin');
-  await expect(page.locator('#message')).toContainText('Code falsch');
+  await page.fill('#loginEmail', 'anna@example.org');
+  await page.click('#loginNext');
+  await page.fill('#loginCode', '000000');
+  await expect(page.locator('#cloudSignIn [role=alert]')).toContainText('Code falsch');
+  await expect(page.locator('#loginCode')).toHaveValue('');
+  await expect(page.locator('#loginCode')).toBeFocused();
+  await page.click('#loginResend');
+  await expect(page.locator('#loginCode')).toHaveValue('');
+  expect(fake.requests).toEqual(['POST /auth/v1/otp', 'POST /auth/v1/verify', 'POST /auth/v1/otp']);
+  await page.click('#loginEdit');
+  await expect(page.locator('#loginEmail')).toHaveValue('anna@example.org');
+  await expect(page.locator('#loginEmail')).toBeEditable();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#cloudSignIn')).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem('tools.account.v1'))).toBeNull();
 });
 

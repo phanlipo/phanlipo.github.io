@@ -442,6 +442,11 @@ window.Tools = (function () {
         '<button type="submit" class="btn" value="">' + icon('x') + '<span></span></button>' +
         '<button type="submit" class="btn primary" value="ok">' + icon(ic) + '<span></span></button></div></form>';
       const text = d.querySelector('.ask-text'), [no, yes] = d.querySelectorAll('button');
+      // Firefox can apply form-action 'none' even to method="dialog".
+      d.querySelector('form').addEventListener('submit', e => {
+        e.preventDefault();
+        d.close(e.submitter === yes ? 'ok' : '');
+      });
       if (o.title) {
         const h = document.createElement('h2'); h.className = 'dialog-title'; h.textContent = o.title; h.id = 'toolsAskH';
         d.querySelector('.dialog-body').prepend(h); d.setAttribute('aria-labelledby', 'toolsAskH');
