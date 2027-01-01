@@ -1,8 +1,14 @@
 (()=>{
 'use strict';
 Tools.i18n({
- de:{idle:'Ein Pokémon möglichst groß ins Bild nehmen.',ask:'KI-Modell von Hugging Face laden (86 MiB)? Das Foto bleibt auf deinem Gerät.',loading:'Modell wird gestartet …',running:'Bild wird analysiert …',download:'Modell wird geladen …',failed:'Modell nicht verfügbar. Bitte Verbindung prüfen und erneut versuchen.',invalid:'Prüfsumme oder Dateigröße falsch. Bitte erneut versuchen.',result:'Mögliche Treffer',ready:'Modell bereit',removed:'Modell entfernt',removeQ:'Gespeichertes Modell entfernen?',bad:'Bild konnte nicht geöffnet werden.',none:'Kein Treffer',warn:'Modell nur für diese Sitzung verfügbar.',missing:'Steckbriefe konnten nicht geladen werden.',live:'Ein Pokémon mittig platzieren.'},
- en:{pip:'Mini window',title:'Smart Rotom',sub:'Pokémon scanner',camera:'Open camera',photo:'Choose image',snap:'Capture',close:'Close',retry:'Scan image',dex:'Pokédex · Name or number',model:'AI model · 86 MiB',note:'On the first scan, download the model from Hugging Face. Pictures stay on this device.',remove:'Remove model',idle:'Fill the frame with one Pokémon.',ask:'Download the AI model from Hugging Face (86 MiB)? The picture stays on this device.',loading:'Starting model …',running:'Scanning …',download:'Downloading model …',failed:'Model unavailable. Check your connection and try again.',invalid:'Size or checksum mismatch. Please try again.',result:'Possible matches',ready:'Model ready',removed:'Model removed',removeQ:'Remove saved model?',bad:'Could not open image.',none:'No match',warn:'Model available for this session only.',missing:'Could not load profiles.',live:'Center one Pokémon.'}
+ de:{
+  fetching:'Vergleichsbilder werden geladen …',unavailable:'Einige Bilder sind nicht verfügbar. Bitte erneut versuchen.',
+  picture:'PokéAPI-Vergleichsbild',idle:'Ein Pokémon möglichst groß ins Bild nehmen.',ask:'KI-Modell von Hugging Face laden (86 MiB)? Das Foto bleibt auf deinem Gerät.',loading:'Modell wird gestartet …',running:'Bild wird analysiert …',download:'Modell wird geladen …',failed:'Modell nicht verfügbar. Bitte Verbindung prüfen und erneut versuchen.',invalid:'Prüfsumme oder Dateigröße falsch. Bitte erneut versuchen.',result:'Mögliche Treffer',ready:'Modell bereit',removed:'Modell entfernt',removeQ:'Gespeichertes Modell entfernen?',bad:'Bild konnte nicht geöffnet werden.',none:'Kein Treffer',warn:'Modell nur für diese Sitzung verfügbar.',missing:'Steckbriefe konnten nicht geladen werden.',live:'Ein Pokémon mittig platzieren.'},
+ en:{
+  compare:'Load reference images',source:'PokéAPI via GitHub · GitHub sees the requested Pokémon numbers and your IP address. Your photo stays here.',
+  rights:'Unofficial fan project. Pokémon and Pokédex are trademarks of their respective owners. Pokémon artwork © Nintendo, Creatures Inc. and GAME FREAK inc. Smart Rotom is independent of these companies and The Pokémon Company.',
+  fetching:'Loading reference images …',unavailable:'Some images are unavailable. Please try again.',
+  picture:'PokéAPI reference image',pip:'Mini window',title:'Smart Rotom',sub:'Pokémon scanner',camera:'Open camera',photo:'Choose image',snap:'Capture',close:'Close',retry:'Scan image',dex:'Pokédex · Name or number',model:'AI model · 86 MiB',note:'On the first scan, download the model from Hugging Face. Pictures stay on this device.',remove:'Remove model',idle:'Fill the frame with one Pokémon.',ask:'Download the AI model from Hugging Face (86 MiB)? The picture stays on this device.',loading:'Starting model …',running:'Scanning …',download:'Downloading model …',failed:'Model unavailable. Check your connection and try again.',invalid:'Size or checksum mismatch. Please try again.',result:'Possible matches',ready:'Model ready',removed:'Model removed',removeQ:'Remove saved model?',bad:'Could not open image.',none:'No match',warn:'Model available for this session only.',missing:'Could not load profiles.',live:'Center one Pokémon.'}
 });
 const $=id=>document.getElementById(id), t=Tools.t;
 const pip=window.PipVideo.progress({button:$('btnPip')});
@@ -10,16 +16,75 @@ const video=document.querySelector('#scope video'),canvas=document.querySelector
 let dex=[],hits=[],selected=null,state='idle',busy=false,worker,warning=false;
 const entry=i=>dex[i][Tools.lang()==='en'?1:0];
 const number=i=>'#'+String(i+1).padStart(3,'0');
+// Reference artwork is optional. Only a tap can start a request, never a scan or lookup.
+const artwork=new Map();
+let request=null;
+function clearArt(){
+  request?.abort();
+  request=null;
+  for(const url of artwork.values())URL.revokeObjectURL(url);
+  artwork.clear();
+  $('art').removeAttribute('src');
+  $('artStatus').textContent='';
+}
+function candidates(){
+  return hits.some(([i])=>i===selected)?hits.map(([i])=>i):[selected];
+}
+async function loadArt(i,signal){
+  if(artwork.has(i))return;
+  const url='https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/'+(i+1)+'.png';
+  const response=await fetch(url,{signal,credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});
+  if(!response.ok)throw Error('artwork');
+  const blob=await response.blob();
+  if(blob.type!=='image/png')throw Error('format');
+  const src=URL.createObjectURL(blob);
+  try{
+    const img=new Image();
+    img.src=src;
+    await img.decode();
+    if(signal.aborted)URL.revokeObjectURL(src);
+    else artwork.set(i,src);
+  }catch(error){URL.revokeObjectURL(src);throw error;}
+}
+$('compare').onclick=async()=>{
+  if(request||selected===null)return;
+  const job=request=new AbortController();
+  $('compare').disabled=true;
+  $('artStatus').textContent=t('fetching');
+  const timeout=setTimeout(()=>job.abort(),15000);
+  const results=await Promise.allSettled(candidates().map(i=>loadArt(i,job.signal)));
+  clearTimeout(timeout);
+  if(job!==request)return;
+  request=null;
+  $('artStatus').textContent=results.some(r=>r.status==='rejected')||job.signal.aborted?t('unavailable'):'';
+  render();
+};
 function button(host,label,i){
   const b=document.createElement('button');
   b.type='button'; b.className='btn'; b.textContent=label;
-  b.onclick=()=>{selected=i;profile();$('profile').scrollIntoView({block:'nearest'});};
+  if(host==='choices'){
+    b.setAttribute('aria-pressed',String(selected===i));
+    if(artwork.has(i)){
+      const img=new Image();
+      img.src=artwork.get(i);img.alt='';b.prepend(img);
+    }
+  }
+  b.onclick=()=>{
+    if(!candidates().includes(i))clearArt();
+    selected=i;render();$('profile').scrollIntoView({block:'nearest'});};
   $(host).append(b);
 }
 function profile(){
   $('profile').hidden=selected===null || !dex.length;
   if($('profile').hidden)return;
   const [name,genus,type]=entry(selected),[,,h,w]=dex[selected];
+  $('compare').disabled=!!request;
+  $('compare').hidden=candidates().every(i=>artwork.has(i));
+  $('art').hidden=!artwork.has(selected);
+  if(artwork.has(selected)){
+    $('art').src=artwork.get(selected);
+    $('art').alt=t('picture')+' · '+name;
+  }else $('art').removeAttribute('src');
   $('name').textContent=number(selected)+' '+name;
   $('genus').textContent=genus;
   $('type').textContent=type;
@@ -60,7 +125,7 @@ function stop(){
   $('camera').hidden=$('photo').hidden=false;
 }
 function reset(){
-  stop();canvas.hidden=true;hits=[];selected=null;update('idle');
+  clearArt();stop();canvas.hidden=true;hits=[];selected=null;update('idle');
 }
 function scan(source,w,h){
   const scale=Math.min(1,1400/Math.max(w,h));

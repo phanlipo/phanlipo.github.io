@@ -10,3 +10,7 @@ The camera and file picker feed an in-memory canvas. A dedicated worker runs the
 ## Verification
 
 Run the smart-rotom Playwright suite with ROTOM_MODEL pointing to model_quantized.onnx and ROTOM_IMAGE pointing to a Pikachu image to include inference. The other tests require no model.
+
+## Optional comparison
+
+The comparison button loads the selected profile or all three scan candidates from [PokéAPI official artwork](https://github.com/PokeAPI/sprites/tree/master/sprites/pokemon/other/official-artwork). GitHub receives the requested national numbers and the network address. No photo, score, search text, credentials or referrer is sent. The scanner, search and text profiles remain available without this request. A new scan releases the temporary image URLs.
