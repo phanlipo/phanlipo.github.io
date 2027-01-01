@@ -22,7 +22,7 @@
 <meta name="tool:webmcp-help-en" content="An AI agent can read today’s steps, the battery level, the network connection and – while the compass is open – the current heading. It cannot start a measurement.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-HCTysIxsH3D9KFIOcikq3qlhrvJPADOs1bFvqigKh9o='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-qPrkHY0uwtG/e6/b8U42fRrT6FxI+gDJGrmD1qXW044='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -1019,7 +1019,7 @@ video.cam{width:96px;height:96px;object-fit:cover;border-radius:50%;background:v
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 5ac61df80395</p>
+  <p class="footer-version">Version 4f6332014b70</p>
   <!-- footer:end -->
 </footer>
 
@@ -1188,6 +1188,13 @@ function setStatus(name, msg, cls){
   el.textContent = msg || '';
   el.className = 'status' + (cls ? ' ' + cls : '');
 }
+// Keep the playback icon when translating labels or changing the running state.
+function panelButton(button, key){
+  const icon = key === 'start' || key === 'tone.play' ? Tools.icon('player-play')
+    : key === 'stop' || key === 'tone.stop' ? Tools.icon('player-stop') : '';
+  button.innerHTML = icon;
+  button.append(document.createTextNode(tr(key)));
+}
 const startBtn = name => document.querySelector(`[data-start="${name}"]`);
 
 const requestWake = () => Tools.wakeLock.hold('measure'), releaseWake = () => Tools.wakeLock.release('measure');
@@ -1202,7 +1209,7 @@ function stopRunning(byUser){
   cleanup();
   releaseWake();
   const b = startBtn(n);
-  b.textContent = tr(P[n].label || 'start'); delete b.dataset.permit;
+  panelButton(b, P[n].label || 'start'); delete b.dataset.permit;
   if (byUser) userStopped = true;
 }
 // gesture = started by a tap (needed for permission prompts on iOS); otherwise started automatically
@@ -1216,7 +1223,7 @@ async function startPanel(n, gesture){
   try { await p.start(gesture); }
   catch (e) { cleanup(); setStatus(n, e && e.message ? e.message : String(e), 'err'); b.textContent = tr('retry'); return; }
   running = n;
-  b.textContent = tr(p.stopLabel || 'stop');
+  panelButton(b, p.stopLabel || 'stop');
   if (!p.noWake) requestWake();
   watchdog = setTimeout(() => {
     if (running !== n || p.seen || (p.waiting && p.waiting())) return;
@@ -1233,7 +1240,7 @@ function seen(n){
   P[n].seen = true;
   if ($('st-' + n).classList.contains('warn')) setStatus(n, '');
   const b = startBtn(n);
-  if (b.dataset.permit) { delete b.dataset.permit; b.textContent = tr(P[n].stopLabel || 'stop'); }
+  if (b.dataset.permit) { delete b.dataset.permit; panelButton(b, P[n].stopLabel || 'stop'); }
 }
 // Pause in the background (battery, microphone, camera), continue when the app is visible again
 document.addEventListener('visibilitychange', () => {
@@ -3328,7 +3335,7 @@ Tools.mcp.register({
 function scriptTexts(){
   document.querySelectorAll('[data-start]').forEach(b => {
     const n = b.dataset.start, p = P[n];
-    b.textContent = b.dataset.permit ? tr('allow') : tr(running === n ? (p.stopLabel || 'stop') : (p.label || 'start'));
+    panelButton(b, b.dataset.permit ? 'allow' : running === n ? (p.stopLabel || 'stop') : (p.label || 'start'));
   });
   $('lvHold').textContent = tr(level.hold ? 'held' : 'hold');
   $('lvRefBtn').textContent = tr(level.ref ? 'refClear' : 'refSet');

@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Jägerprüfung</title>
+<meta name="description" content="Mit lokalen Lösungs-PDFs oder eigenen Übungsfragen für die Jägerprüfung in Niedersachsen lernen und Fehler wiederholen.">
+<meta name="tool:tags" content="Freizeit, Lernen">
+<meta name="tool:features" content="Datei öffnen, KI-Agent">
+<meta name="tool:webmcp" content="get_progress">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann den Lernstand lesen.">
+<meta name="tool:webmcp-help-en" content="An AI agent can read your progress.">
+<meta name="tool:icon" content="trees">
+<meta name="tool:color" content="#246347">
+<meta name="tool:short-name" content="Jägerprüfung">
+<meta name="tool:title-en" content="Hunting Exam">
+<meta name="tool:description-en" content="Study for the Lower Saxony hunting exam with local solution PDFs or unofficial practice questions and review mistakes.">
+<meta name="tool:short-name-en" content="Hunting Exam">
+<meta name="tool:storage" content="hunting-exam.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-wqVGCRCbH+7yKszAnG+kM8d/baSxwVChfyADTx7qi2U='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Jägerprüfung">
+<meta name="theme-color" content="#246347">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+:root{--accent:#246347;--accent-text:#fff;--page-width:760px}
+@media(prefers-color-scheme:dark){:root{--accent:#97deaf;--accent-text:#11161d}}
+main,#quiz{display:grid;gap:12px}
+main{max-width:var(--page-width);margin:auto;padding:12px}
+#quiz{padding:clamp(16px,4vw,32px)}
+#quiz h2{font-size:clamp(21px,4vw,27px);line-height:1.28;margin:4px 0 10px}
+#quiz .btn{justify-content:flex-start;text-align:left;min-height:54px}
+#quiz b{color:var(--accent)}
+#quiz .primary{justify-content:center}
+progress{width:100%;accent-color:var(--accent);height:12px}
+#quiz .correct{border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+#quiz button:disabled{opacity:1}
+#quiz .wrong{border-color:var(--err);color:var(--err)}
+#info{text-align:center;font-size:14px}
+#links a{display:flex;align-items:center;min-height:44px}
+#quiz [aria-pressed=true]{border:2px solid var(--accent);font-weight:bold}
+</style>
+</head>
+<body>
+<header>
+<h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Jägerprüfung</span></h1>
+<p class="sub" data-i18n="sub">Niedersachsen</p>
+</header>
+<main>
+<details class="card" id="importer">
+<summary data-i18n="import">Landeskatalog importieren · Juli 2022</summary>
+<p data-i18n="instructions">Öffne die Lösungs-PDFs des Landes und speichere sie auf deinem Gerät. Wähle anschließend eine oder mehrere Dateien aus. Die Fragen bleiben lokal gespeichert.</p>
+<div id="links"></div>
+<label class="dropzone"><input type="file" id="files" class="sr-only" multiple accept=".pdf,application/pdf">
+<svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#file-upload"/></svg>
+<strong data-i18n="choose">Lösungs-PDFs auswählen</strong></label>
+<p id="status" role="status"></p>
+</details>
+<section class="card" id="quiz" aria-live="polite"></section>
+<div id="info"><span data-i18n="note">Eigene Übungsfragen · Kein amtlicher Fragenkatalog</span><br>
+<a href="https://www.ml.niedersachsen.de/jagd/jaegerpruefung-in-niedersachsen-5226.html" target="_blank" rel="noopener noreferrer" data-i18n="link">Prüfungsinfos des Landes Niedersachsen</a></div>
+</main>
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+<summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+<p data-lang="de">Die fünf Lösungs-PDFs stammen vom niedersächsischen Landwirtschaftsministerium (Stand Juli 2022). Der Import erfolgt lokal mit PDF.js. Prüfe Rechtsänderungen anhand aktueller Quellen. Vollständig richtige Antworten zählen zwei Punkte. Eine von zwei richtigen Antworten zählt einen Punkt. Jede falsche Auswahl ergibt null Punkte.</p>
+<p data-lang="en">The five German PDFs from the Lower Saxony agriculture ministry (July 2022) are processed locally with PDF.js. Check current law separately. Full answers earn two points, one of two correct choices earns one, any wrong choice earns zero.</p>
+<p data-lang="de">Wähle ein Thema oder alle Fragen. Tippe auf eine Antwort, um die Lösung zu sehen. Die letzte Antwort je Frage bleibt lokal gespeichert. Wiederhole Fehler, bis du sie richtig beantwortest. Nutze für die Prüfung auch die aktuellen Unterlagen des Landes.</p>
+<p data-lang="en">Choose a topic or all questions. Tap one answer to see the solution. Your latest result per question is stored locally. Review mistakes until corrected. Consult the current state exam materials too.</p>
+<!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann den Lernstand lesen. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can read your progress. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <!-- Troubleshooting: keep in every app. The button copies Tools.diag.text() (see assets/common.js). -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version 8ce9fb8f6324</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script>
+(function(){
+'use strict';
+Tools.i18n({de:{},en:{import:'Import state catalogue · July 2022',instructions:'Open and save the German state solution PDFs on your device. Then select one or more files. Questions are stored locally.',choose:'Select solution PDFs',title:'Hunting Exam',sub:'Lower Saxony',note:'Unofficial practice questions',link:'Lower Saxony exam information'}});
+const tr=(de,en)=>Tools.lang()==='en'?en:de;
+const sampleTopics=[['Wildbiologie','Wildlife biology'],['Lebensräume','Habitats'],['Jagdhunde','Hunting dogs'],['Wildbrethygiene','Game meat hygiene'],['Recht & Sicherheit','Law and safety']];
+// Stable ID, topic, question and choices (correct first) in both languages.
+const samples=[
+['roe',0,['Welches Tier zählt zu den Wiederkäuern?','Reh','Wildschwein','Feldhase'],['Which animal is a ruminant?','Roe deer','Wild boar','Brown hare']],
+['boar',0,['Wie heißt das weibliche Wildschwein im Erwachsenenalter?','Bache','Ricke','Fähe'],['What is an adult female wild boar called?','Sow','Doe','Vixen']],
+['hare',0,['Welches Jungtier kommt behaart und sehend zur Welt?','Feldhase','Wildkaninchen','Rotfuchs'],['Which young animal is born with fur and open eyes?','Brown hare','European rabbit','Red fox']],
+['antlers',0,['Welches Tier wirft seinen Kopfschmuck jährlich ab?','Rothirsch','Muffelwidder','Steinbock'],['Which animal sheds its headgear annually?','Red deer stag','Mouflon ram','Alpine ibex']],
+['hedge',1,['Was verbindet getrennte Lebensräume im Ackerland?','Eine durchgehende Hecke','Ein Wildschutzzaun','Eine breite Asphaltstraße'],['What connects isolated farmland habitats?','A continuous hedge','A deer fence','A wide paved road']],
+['partridge',1,['Wo brütet das Rebhuhn?','Am Boden','In Baumhöhlen','Auf Felsvorsprüngen'],['Where does the grey partridge nest?','On the ground','In tree cavities','On cliffs']],
+['oak',1,['Welcher Baum liefert Eicheln für die Herbstmast?','Stieleiche','Rotbuche','Hainbuche'],['Which tree provides acorns in autumn?','English oak','European beech','Hornbeam']],
+['wood',1,['Was fördert Käferarten, deren Larven in morschem Holz leben?','Totholz erhalten','Alle Stümpfe roden','Abgestorbene Äste vollständig entfernen'],['What helps beetles whose larvae live in decaying wood?','Retaining deadwood','Removing all stumps','Clearing all dead branches']],
+['blood',2,['Was bedeutet „Schweiß“ bei der Nachsuche?','Blut des Wildes','Speichel des Hundes','Tau auf der Fährte'],['What does “Schweiß” mean in German tracking terminology?','Game blood','Dog saliva','Dew on the trail']],
+['point',2,['Was tut ein Hund beim Vorstehen?','Er verharrt und zeigt Wild an','Er bringt erlegtes Wild','Er folgt laut einer Spur'],['What does a pointing dog do when pointing?','Freezes to indicate game','Retrieves game','Bays along a trail']],
+['retrieve',2,['Was bedeutet Apportieren?','Aufnehmen und Bringen','Wild aufstöbern','Eine Fährte anzeigen'],['What is retrieving?','Picking up and bringing back','Flushing game','Indicating a track']],
+['hound',2,['Welche Rasse gehört zu den Schweißhunden?','Hannoverscher Schweißhund','Deutsch Kurzhaar','Englischer Setter'],['Which breed is a scent hound for tracking wounded game?','Hanoverian Scenthound','German Shorthaired Pointer','English Setter']],
+['cool',3,['Was verlangsamt die Keimvermehrung bei frischem Wildbret?','Zügiges Kühlen','Warme Lagerung','Lagerung in der Sonne'],['What slows bacterial growth in fresh game meat?','Prompt chilling','Warm storage','Storage in sunlight']],
+['trich',3,['Welches Wild muss vor dem Verzehr auf Trichinen untersucht werden?','Wildschwein','Reh','Fasan'],['Which game must be tested for Trichinella before consumption?','Wild boar','Roe deer','Pheasant']],
+['knife',3,['Was verhindert die Übertragung von Keimen auf verzehrfertige Speisen?','Getrennte saubere Schneidbretter','Dasselbe ungewaschene Messer','Gemeinsame Lagerung mit rohem Fleisch in einer Schale'],['What prevents contamination of ready-to-eat food?','Separate clean cutting boards','The same unwashed knife','Sharing a bowl with raw meat']],
+['ill',3,['Was ist bei auffälligen Organveränderungen geboten?','Amtliche Untersuchung veranlassen','Nur die Farbe des Fleisches prüfen','Wildbret sofort weitergeben'],['What should you do about suspicious organ changes?','Arrange official inspection','Check meat colour only','Distribute the meat immediately']],
+['permit',4,['Erlaubt ein gültiger Jagdschein allein die Jagd in jedem fremden Revier?','Nein, eine Jagdberechtigung im Revier ist erforderlich','Ja, bundesweit','Ja, im eigenen Landkreis'],['Does a hunting licence alone allow hunting in any other hunting district?','No, permission for that district is required','Yes, nationwide','Yes, within your county']],
+['parent',4,['Was schützt der Elterntierschutz während der Aufzucht?','Für die Aufzucht notwendige Elterntiere','Nur männliche Tiere','Nur Jungtiere'],['What does parental protection cover during rearing?','Parents needed to raise the young','Males only','Young animals only']],
+['safety',4,['Das Ziel ist nicht eindeutig zu erkennen. Was ist richtig?','Auf den Schuss verzichten','Auf das Geräusch vertrauen','Nach der Bewegung urteilen'],['The target is unclear. What is safe?','Do not shoot','Rely on sound','Judge by movement']],
+['road',4,['Was hat nach einem Wildunfall zuerst Vorrang?','Eigenschutz und Unfallstelle sichern','Dem Wild folgen','Spuren fotografieren'],['What comes first after a wildlife collision?','Personal safety and securing the scene','Following the animal','Photographing tracks']]
+];
+const subjects=[['Wild und andere Tiere','Wildlife'],['Jagdwaffen und Fanggeräte','Hunting weapons and traps'],['Naturschutz, Hege und Jagdbetrieb','Conservation and hunting'],['Wildbret, Krankheiten, Hunde und Brauchtum','Game meat, diseases, dogs and traditions'],['Jagdrecht und verwandtes Recht','Hunting law and related law']];
+const links=['https://www.ml.niedersachsen.de/download/164710/Fachgebiet_1_Dem_Jagdrecht_unterliegende_und_andere_frei_lebende_Tiere_nicht_vollstaendig_barrierefrei_.pdf', 'https://www.ml.niedersachsen.de/download/164712/Fachgebiet_2_Jagdwaffen_und_Fanggeraete_nicht_vollstaendig_barrierefrei_.pdf', 'https://www.ml.niedersachsen.de/download/164714/Fachgebiet_3_Naturschutz_Hege_und_Jagdbetrieb_nicht_vollstaendig_barrierefrei_.pdf', 'https://www.ml.niedersachsen.de/download/164715/Fachgebiet_4_Behandlung_des_erlegten_Wildes_Wildkrankheiten_Jagdhundewesen_jagdliches_Brauchtum_nicht_vollstaendig_barrierefrei_.pdf', 'https://www.ml.niedersachsen.de/download/164717/Fachgebiet_5_Jagdrecht_und_verwandtes_Recht_nicht_vollstaendig_barrierefrei_.pdf'];
+const catalogKey='hunting-exam.catalog.v1';
+const catalogs=Tools.load(catalogKey,{})||{};
+let bank,topics,official;
+function useCatalog(enabled){
+  official=enabled;
+  topics=official?subjects:sampleTopics;
+  bank=official?subjects.flatMap((_,i)=>(catalogs[i+1]||[]).map(({number,data,solutions})=>['ni22-'+(i+1)+'-'+number,i,data,data,solutions])):samples;
+}
+useCatalog(subjects.some((_,i)=>Array.isArray(catalogs[i+1])&&catalogs[i+1].length));
+const files=Tools.$('files'),statusText=Tools.$('status'),importer=Tools.$('importer');
+files.addEventListener('change',async()=>{
+  const selected=Array.from(files.files);
+  files.disabled=true;
+  let loaded=0,failed=0;
+  try{
+    for(const file of selected){
+      statusText.textContent=tr('Lese PDF ','Reading PDF ')+(loaded+failed+1)+' / '+selected.length;
+      try{
+        const {readCatalog}=await import('./catalog.mjs');
+        const {subject,questions}=await readCatalog(file);
+        catalogs[subject]=questions;
+        loaded++;
+      }catch{failed++;}
+    }
+    if(loaded){
+      if(!Tools.save(catalogKey,catalogs))Tools.notSaved();
+      useCatalog(true);
+      start([]);
+    }
+    statusText.textContent=tr('Geladene PDFs: ','Loaded PDFs: ')+loaded+(failed?tr(' · Bitte nur Lösungs-PDFs vom Juli 2022 verwenden.',' · Only July 2022 solution PDFs are supported.'):'');
+    if(loaded&&!failed)importer.open=false;
+  }finally{files.value='';files.disabled=false;}
+});
+const key='hunting-exam.progress.v1';
+const history=Tools.load(key,{})||{};
+const quiz=Tools.$('quiz');
+const correct=list=>list.filter(([id])=>history[id]===true).length;
+const errors=()=>bank.filter(([id])=>history[id]===false);
+function shuffle(items){
+  for(let i=items.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [items[i],items[j]]=[items[j],items[i]];
+  }
+  return items;
+}
+let chosen=[],points=0;
+let round=[],position=0,score=0,selection=null;
+function start(list){
+  round=shuffle(list.slice()).map(q=>({q,order:official?q[2].slice(1).map((_,i)=>i+1):shuffle([1,2,3])}));
+  chosen=[];
+  position=score=points=0;
+  selection=null;
+  render();
+}
+function add(tag,label,cls=''){
+  const el=document.createElement(tag);
+  el.textContent=label;
+  el.className=cls;
+  quiz.append(el);
+  return el;
+}
+function button(label,action,cls=''){
+  const el=add('button',label,'btn '+cls);
+  el.disabled=!action;
+  if(action)el.addEventListener('click',action);
+  return el;
+}
+function meter(value,total,label){
+  const bar=add('progress','');
+  bar.max=total;
+  bar.value=value;
+  bar.setAttribute('aria-label',label);
+}
+function render(){
+  quiz.replaceChildren();
+  importer.hidden=round.length>0;
+  Tools.$('links').replaceChildren(...links.map((url,i)=>{
+    const a=document.createElement('a');
+    a.href=url;
+    a.target='_blank';
+    a.rel='noopener noreferrer';
+    a.textContent=(i+1)+'. '+tr(...subjects[i])+' (PDF)';
+    return a;
+  }));
+  document.querySelector('[data-i18n="note"]').hidden=official;
+  const right=tr('richtig','correct');
+  if(!round.length){
+    const title=tr('Lernfortschritt','Study progress');
+    add('b',official?tr('Landeskatalog · Juli 2022','State catalogue · July 2022'):title);
+    add('h2',correct(bank)+' / '+bank.length+' '+right);
+    meter(correct(bank),bank.length,title);
+    if(official)button(tr('Übungsrunde · 20 je Fachgebiet','Practice · 20 per subject'),()=>start(subjects.flatMap((_,i)=>shuffle(bank.filter(q=>q[1]===i)).slice(0,20))),'primary');
+    button(tr('Alle Fragen mischen','Shuffle all questions'),()=>start(bank),official?'':'primary');
+    if(errors().length)button(tr('Fehler wiederholen','Review mistakes')+' ('+errors().length+')',()=>start(errors()));
+    add('b',tr('Nach Thema üben','Practise by topic'));
+    topics.forEach((topic,i)=>{
+      const list=bank.filter(q=>q[1]===i);
+      if(list.length)button(tr(...topic)+' · '+correct(list)+' / '+list.length,()=>start(list));
+    });
+    if(Object.keys(catalogs).length)button(official?tr('Beispielfragen anzeigen','Show sample questions'):tr('Zum Landeskatalog','Show state catalogue'),()=>{useCatalog(!official);render();});
+    return;
+  }
+  if(position===round.length){
+    add('b',tr('Runde beendet','Round complete'));
+    add('h2',score+' / '+round.length+' '+right);
+    if(official)add('b',points+' / '+(round.length*2)+tr(' Punkte',' points'));
+    if(errors().length)button(tr('Alle Fehler wiederholen','Review all mistakes'),()=>start(errors()),'primary');
+  }else{
+    const {q:[id,topic,de,en,solutions=[1]],order}=round[position];
+    const data=tr(de,en);
+    const title=tr(...topics[topic])+' · '+(position+1)+' / '+round.length;
+    add('b',title);
+    meter(position+Number(selection!==null),round.length,title);
+    add('h2',data[0]);
+    if(official)add('span',tr('Eine oder zwei Antworten wählen.','Select one or two answers.'));
+    function check(){
+      const valid=chosen.every(n=>solutions.includes(n));
+      selection=valid?(chosen.length===solutions.length?2:1):0;
+      points+=selection;
+      history[id]=selection===2;
+      if(selection===2)score++;
+      if(!Tools.save(key,history))Tools.notSaved();
+      render();
+      quiz.querySelector('.primary').focus();
+    }
+    for(const n of order){
+      const label=(official?String.fromCharCode(96+n)+') ':'')+data[n];
+      const el=button(label,selection===null?()=>{
+        if(!official){chosen=[n];check();return;}
+        chosen=chosen.includes(n)?chosen.filter(x=>x!==n):[...chosen,n];
+        render();
+        quiz.querySelectorAll('button')[order.indexOf(n)].focus();
+      }:null);
+      if(official){
+        el.setAttribute('aria-pressed',String(chosen.includes(n)));
+        if(chosen.length===2&&!chosen.includes(n))el.disabled=true;
+      }
+      if(selection!==null){
+        if(solutions.includes(n))el.classList.add('correct');
+        else if(chosen.includes(n))el.classList.add('wrong');
+      }
+    }
+    if(official&&selection===null)button(tr('Antwort prüfen','Check answer'),chosen.length?check:null,'primary');
+    if(selection!==null){
+      const feedback=selection===2?tr('Richtig!','Correct!'):selection===1?tr('Teilweise richtig.','Partly correct.'):tr('Falsch.','Incorrect.');
+      add('strong',feedback+(official?' '+selection+' / 2 '+tr('Punkte','points'):''));
+      if(selection!==2)add('span',tr('Lösung: ','Solution: ')+solutions.map(n=>data[n]).join(' · '));
+      button(position+1===round.length?tr('Ergebnis','Result'):tr('Weiter','Next'),()=>{
+        position++;
+        chosen=[];
+        selection=null;
+        render();
+      },'primary');
+    }
+  }
+  button(tr('Zur Übersicht','Back to overview'),()=>start([]));
+}
+Tools.mcp.register({name:'get_progress',title:'Read study progress',readOnly:true,
+  description:'Returns the number of questions, correct answers and mistakes based on the latest answer per question.',
+  execute:()=>({total:bank.length,correct:correct(bank),mistakes:errors().length})
+});
+Tools.onLang(render);
+render();
+})();
+</script>
+</body>
+</html>

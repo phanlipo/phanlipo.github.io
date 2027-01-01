@@ -146,3 +146,9 @@ test('Codex setup selects only its smoke test besides the standard checks', () =
   expect(sel.specs).toEqual(['codex-setup.spec.mjs']);
   expect(sel.apps).toEqual([]);
 });
+
+test('offline rope solver and its original trajectories select the knot lessons',()=>{
+  for(const file of ['scripts/knots/bake.mjs','scripts/knots/guides.json']){
+    expect(select([file]).apps).toEqual(['knots']);
+  }
+});

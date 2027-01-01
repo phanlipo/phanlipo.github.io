@@ -10,7 +10,7 @@ In Apps mehrere **Profile** nutzen – z. B. *Privat*, *Familie*, *Fußball* –
 
 Die Tools senden keine Daten an fremde Server. Supabase ist deshalb eine **bewusste, eng begrenzte Ausnahme**:
 
-- **Freiwillig:** ohne Anmeldung bleibt jede App lokal und offline wie heute. Anmelden ist eine Einstellung, die der Nutzer selbst wählt (nach `Tools.confirm`, in der Hilfe erklärt), nie per KI-Agent.
+- **Freiwillig:** ohne Anmeldung bleibt jede App lokal und offline wie heute. Anmelden ist eine Einstellung, die der Nutzer selbst wählt (nach Bestätigung mit „Code senden“ im Anmeldedialog, in der Hilfe erklärt), nie per KI-Agent.
 - **Nur freigegebene Themen** verlassen das Gerät – Themen, die eine App ausdrücklich anbietet (`tool:cloud`) und die ein Profil-Admin für das Profil freigegeben hat. Alles andere ist technisch gesperrt (CSP nur für Apps mit `tool:cloud`, RLS in der Datenbank).
 - **Lokal zuerst:** `localStorage` bleibt die Hauptquelle, der Server ist Abgleich. Offline wird weitergearbeitet, Änderungen warten in einer Warteschlange.
 - **Geschlossener Kreis**, Region EU (Irland), Auftragsverarbeitungsvertrag mit Supabase.

@@ -86,6 +86,16 @@ test.describe('page', () => {
     await page.reload();
   }
 
+  test('new services are available under expansion and show automatic billing progress', async ({ page }) => {
+    await withGame(page, { stage: 1, money: 1000000, staff: { mfa: 1 } });
+    await page.click('[data-open="grow"]');
+    for (const id of ['kim', 'hzv', 'referral']) await page.click(`[data-do="extra:${id}"]`);
+    await page.click('[data-tab="market"]');
+    await expect(page.locator('#ty-stock')).toContainText('Hausarztvertrag (HZV) · Gesamt: 0');
+    await expect(page.locator('#ty-stock')).toContainText('KIM · eArztbriefe');
+    await expect(page.locator('#ty-stock')).toContainText('Hausarztvermittlung');
+  });
+
   test('first surgery: treat, read the reviews, bill; then patients are missing and cannot be bought', async ({ page }) => {
     await page.goto('/gp-practice/');
     await page.click('[data-open="make"]');
@@ -193,6 +203,7 @@ test('quality manager keeps the record, pauses and resumes after reload, then im
   expect(g.state.tuning.acute).toEqual({ v: ideal, progress: 0, count: 1 });
   expect(g.state.best.acute).toEqual({ v, q: 100 });
   expect(g.state.last.acute.v).toEqual(v);
+  g.setPlan({ product: 'acute' });
   g.state.staff.doctor = 1;
   g.sync();
   expect(g.state.batches[0]).toMatchObject({ staff: true, v: ideal });
@@ -222,4 +233,57 @@ test('full automation fills six rounds of staffed rooms at the accelerated pace 
   time += duration;
   g.sync();
   expect(g.state.materials.patient).toBe(full * 6 + 15);
+});
+
+test('services split regular and contract cases, pay once per day and survive offline reloads', () => {
+  let time = new Date(2026, 5, 10, 12).getTime();
+  const now = () => time, g = Tycoon.create(theme, { now });
+  const s = g.state;
+  s.stage = 1; s.money = 1000000;
+  expect(g.buyExtra('referral').ok).toBe(false);
+  s.staff.mfa = 1;
+  const lot = { id: 77, p: 'acute', q: 80, n: 25, v: g.cleanValues({}), adj: 0 };
+  s.lots.push(lot);
+  const regular = g.quote(lot, 20);
+  for (const id of ['kim', 'referral', 'hzv']) expect(g.buyExtra(id).ok).toBe(true);
+  const expected = regular + 5 * 1000 + 4 * 200 + 2 * 1500;
+  expect(g.quote(lot, 25)).toBe(expected);
+  expect(s.services.hzv.total).toBe(0);
+  const paid = g.sell(77, 4).money + g.sell(77, 21).money;
+  expect(Math.abs(paid - expected)).toBeLessThanOrEqual(1);
+  expect(s.sat.acute).toBe(20);
+  expect(s.services.hzv.total).toBe(5);
+  expect(s.services.referral.total).toBe(2);
+  expect(s.services.kim.total).toBe(4);
+  expect(g.sell(77, 1).ok).toBe(false);
+  const reload = state => Tycoon.create(theme, { now, state: JSON.parse(JSON.stringify(state)) });
+  time += 3 * 86400000;
+  const next = reload(s);
+  expect(next.state.money).toBe(s.money + 5000);
+  expect(next.state.services.hzv.due).toEqual({});
+  expect(reload(next.state).state.money).toBe(next.state.money);
+});
+
+test('billing clerk settles contracts and supplements once, including across midnight', () => {
+  let time = new Date(2026, 5, 10, 23, 55).getTime();
+  const now = () => time;
+  const g = Tycoon.create(theme, { now, seed: 7 }), s = g.state;
+  s.stage = 1; s.money = 1000000; s.staff.mfa = 1; s.staff.billing = 1;
+  const lot = { id: 77, p: 'acute', q: 80, n: 45, v: g.cleanValues({}), adj: 0 };
+  const regular = g.quote(lot, 20);
+  for (const id of ['kim', 'referral', 'hzv']) expect(g.buyExtra(id).ok).toBe(true);
+  s.contests = [];
+  s.lots.push(lot);
+  const before = s.money;
+  g.sync();
+  expect(s.money - before).toBe(Math.round(regular * 0.9) + 8800);
+  expect(s.lots).toMatchObject([{ id: 77, n: 20 }]);  // reserved for the contest and regulars
+  const after = s.money;
+  time += 10 * 60000;
+  const reload = () => Tycoon.create(theme, { now, state: JSON.parse(JSON.stringify(s)) });
+  const next = reload();
+  expect(next.state.money).toBe(after + 2500);
+  expect(next.state.services.hzv.due).toEqual({ [next.day() + 1]: 5 });
+  next.sync();
+  expect(next.state.money).toBe(after + 2500);
 });

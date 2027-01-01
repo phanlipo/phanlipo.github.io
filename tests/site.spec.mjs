@@ -532,7 +532,7 @@ for (const app of apps()) {
       expect.soft(await accent(page)).toBe(color);
     });
 
-    test('is an installable PWA and works offline', async ({ page, context }) => {
+    test('is an installable PWA and works offline', async ({ page, context, browser, launchOptions }) => {
       await page.goto(url);
 
       const manifest = await page.evaluate(async () => {
@@ -549,7 +549,24 @@ for (const app of apps()) {
       await page.evaluate(() => navigator.serviceWorker.ready);
       const cdp = await context.newCDPSession(page);
       const { installabilityErrors } = await cdp.send('Page.getInstallabilityErrors');
-      expect(installabilityErrors.map(e => e.errorId)).toEqual([]);
+      // Some Chromium builds forbid installation in Playwright's private contexts.
+      // Recheck in a disposable regular profile only for that specific restriction.
+      const errors = installabilityErrors.map(e => e.errorId);
+      if (errors.length === 1 && errors[0] === 'in-incognito') {
+        test.slow();
+        const profile = await browser.browserType().launchPersistentContext('', launchOptions);
+        try {
+          const tab = await profile.newPage();
+          await tab.goto(page.url());
+          await tab.evaluate(() => navigator.serviceWorker.ready);
+          const session = await profile.newCDPSession(tab);
+          expect((await session.send('Page.getInstallabilityErrors')).installabilityErrors).toEqual([]);
+        } finally {
+          await profile.close();
+        }
+      } else {
+        expect(errors).toEqual([]);
+      }
       // Own app id per app – otherwise Chrome/Edge (Windows) merges all installed apps into one
       // ("./" would resolve against the origin, not the manifest URL)
       const { manifest: parsed } = await cdp.send('Page.getAppManifest');

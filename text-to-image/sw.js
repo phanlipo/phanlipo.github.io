@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "text-to-image";
-const VERSION = 'a68c05cab21d';
+const VERSION = 'eb5a5e83e89b';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",
