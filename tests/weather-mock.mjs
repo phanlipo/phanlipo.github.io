@@ -4,7 +4,7 @@ import { deflateSync } from 'node:zlib';
 
 export const API = 'https://api.brightsky.dev';
 /** For test.use({ allowedProblems }) – the page talks to these (routed) services on purpose */
-export const WEATHER_PROBLEMS = /api\.brightsky\.dev|tile\.openstreetmap\.org|nominatim\.openstreetmap\.org/;
+export const WEATHER_PROBLEMS = /air-quality-api\.open-meteo\.com|api\.brightsky\.dev|tile\.openstreetmap\.org|nominatim\.openstreetmap\.org/;
 /** Fixed "now" of the tests (with timezoneId Europe/Berlin: 13:00 local time) */
 export const NOW = Date.parse('2026-12-06T12:00:00Z');
 /** Braunschweig */
@@ -88,6 +88,7 @@ export function band({ arrive = 25 * 60000, width = 30, rate = 3 } = {}) {
     Returns the list of requests (method + URL) for checks. */
 export async function mockWeather(page, { rain = () => 0, current = CURRENT, alerts = ALERTS, alertsAll = { alerts: [] }, weather = null, measuredUntil = NOW - 5 * 60000, places = [] } = {}) {
   const seen = [];
+  await page.context().route('https://air-quality-api.open-meteo.com/**',route=>route.fulfill({json:{hourly:{time:[]}}}));
   await page.context().route(/^https:\/\/api\.brightsky\.dev\//, async route => {
     const url = new URL(route.request().url());
     seen.push(url.pathname + url.search);

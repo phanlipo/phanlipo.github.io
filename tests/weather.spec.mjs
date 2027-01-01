@@ -641,25 +641,29 @@ test.describe('pollen forecast', () => {
     test('rain radar stays available when the pollen service fails', async ({page}) => {
       await page.route('https://air-quality-api.open-meteo.com/**', route=>route.fulfill({status:503}));
       await start(page);
-      await page.selectOption('#pollen','grass');
+      await page.click('#btnLayers');
+      await page.click('#btnPollen');
       await expect(page.locator('#pollenStatus')).toContainText('Keine Pollendaten');
-      await expect(page.locator('#pollenTable')).toBeHidden();
+      await expect(page.locator('#pollenTable tbody tr')).toHaveCount(6);
       await expect(page.locator('#frame')).toBeEnabled();
     });
   });
-  test('opt-in, hourly values, missing data and return to temperatures', async ({page}) => {
-    let calls=0;
+  test('automatic local forecast, optional city layer, hourly values, missing data and return to temperatures', async ({page}) => {
+    const calls=[];
     await page.route('https://air-quality-api.open-meteo.com/**', route=>{
-      calls++;
       const points=new URL(route.request().url()).searchParams.get('latitude').split(',');
+      calls.push(points.length);
       const json=points.map(()=>({hourly:{time:[NOW/1000,NOW/1000+3600],grass_pollen:[2.5,9],birch_pollen:[0,null]}}));
       return route.fulfill({json:json.length===1?json[0]:json});
     });
     await start(page);
     await expect(page.locator('#nowTemp')).toBeVisible();
-    expect(calls).toBe(0);
-    await page.selectOption('#pollen','grass');
     const table=page.locator('#pollenTable');
+    await expect(table).toContainText('2,5');
+    expect(calls).toEqual([1]);
+    await page.click('#btnLayers');
+    await page.click('#btnPollen');
+    await expect.poll(()=>calls.length).toBeGreaterThan(1);
     await expect(table).toBeVisible();
     await expect(table.locator('.selected')).toContainText('2,5');
     await expect(table.locator('.selected')).toContainText('9');
@@ -668,12 +672,13 @@ test.describe('pollen forecast', () => {
     await expect(page.locator('#tempLegend')).toBeHidden();
     if(process.env.POLLEN_SCREENSHOTS)for(const colorScheme of ['light','dark']){
       await page.emulateMedia({colorScheme});
+      await page.locator('#pollenCard').screenshot({path:'/tmp/table-'+colorScheme+'.png'});
       await page.locator('#radarCard').screenshot({path:'/tmp/pollen-'+colorScheme+'.png'});
     }
     await page.selectOption('#pollen','birch');
     await expect(table.locator('.selected')).toContainText('Birke');
     await page.selectOption('#pollen','');
-    await expect(table).toBeHidden();
+    await expect(table).toContainText('2,5');
     await expect(page.locator('#tempLegend')).toBeVisible();
   });
 });
