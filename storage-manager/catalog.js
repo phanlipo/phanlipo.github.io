@@ -173,6 +173,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "bushcraft",
+   "title": "Bushcraft",
+   "titleEn": "Bushcraft",
+   "color": "#21604e",
+   "storage": [
+    "bushcraft."
+   ]
+  },
+  {
    "id": "cast-demo",
    "title": "Cast-Demo",
    "titleEn": "Cast Demo",
