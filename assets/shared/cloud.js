@@ -351,16 +351,14 @@
         drawCode();
         if (digits.length === 6) submit();
       }
+      code.addEventListener('beforeinput', e => {
+        if (e.inputType !== 'insertFromPaste' || !e.data) return;
+        const digits = e.data.replace(/\s/g, '');
+        if (!/^\d{1,6}$/.test(digits)) e.preventDefault();
+        else if (digits.length === 6) code.select();
+      });
       code.addEventListener('input', e => { if (!e.isComposing) updateCode(); });
       code.addEventListener('selectionchange', drawCode);
-      code.addEventListener('paste', e => {
-        const digits = e.clipboardData.getData('text').replace(/\s/g, '');
-        if (/^\d{1,5}$/.test(digits)) return;
-        e.preventDefault();
-        if (!/^\d{6}$/.test(digits) || code.readOnly) return;
-        code.value = digits;
-        updateCode();
-      });
       next.onclick = () => submit();
       edit.onclick = () => step(false);
       resend.onclick = () => submit(true);

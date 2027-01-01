@@ -118,11 +118,8 @@ test('"Anmelden" in the app\'s menu page "Profile" leads to signing in on "Profi
   await page.click('#menuProfileLogin');
   await page.fill('#loginEmail', 'anna@example.org');
   await page.click('#loginNext');
-  await page.locator('#loginCode').evaluate((input, value) => {
-    const data = new DataTransfer();
-    data.setData('text/plain', value.slice(0, 3) + ' ' + value.slice(3));
-    input.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, cancelable: true }));
-  }, CODE);
+  await expect(page.locator('#loginCode')).toBeFocused();
+  await page.keyboard.insertText(CODE.slice(0, 3) + ' ' + CODE.slice(3));
   await expect(page.locator('#accountSlot')).toContainText('Angemeldet als anna@example.org');
   expect(fake.requests.slice(0, 2)).toEqual(['POST /auth/v1/otp', 'POST /auth/v1/verify']);
   // The parameter is gone, so reloading does not ask again
