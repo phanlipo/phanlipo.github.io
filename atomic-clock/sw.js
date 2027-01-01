@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "atomic-clock";
-const VERSION = '4924ea1187e3';
+const VERSION = 'e4b4263f083c';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",

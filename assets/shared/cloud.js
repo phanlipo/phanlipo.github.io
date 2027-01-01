@@ -21,7 +21,7 @@
 
    Account: localStorage "tools.account.v1" = { access_token, refresh_token, expires_at (s), user: { id, email } }
    – shared by all apps of this origin, not part of a backup. Signing in is a choice of the user (after
-   Tools.confirm, explained in the help "Konto & geteilte Profile"), never by an AI agent.
+   explicit confirmation in the login dialog, explained in the help "Konto & geteilte Profile"), never by an AI agent.
 
    Shared profiles: the profiles of the account are entries of the local profile list (Tools.profiles.setShared)
    with id = the profile's uuid without dashes – the app keeps its data in them like in a local profile, and
@@ -62,8 +62,9 @@
     de: {
       h: 'Konto & geteilte Profile', info: 'Mit einem Konto teilst du Profile wie „Familie“ mit anderen – Konten gibt es nur auf Einladung.',
       login: 'Anmelden', logout: 'Abmelden', refresh: 'Aktualisieren', as: 'Angemeldet als {email}',
-      consent: 'Anmelden?\nDeine E-Mail-Adresse und die Daten geteilter Profile gehen dann an Supabase (Server in Irland). Lokale Profile wie „Privat“ bleiben auf dem Gerät.',
-      emailQ: 'E-Mail-Adresse', codeQ: 'Code aus der E-Mail an {email}', badEmail: 'Bitte eine gültige E-Mail-Adresse eingeben.',
+      consent: 'Mit „Code senden“ übermittelst du deine E-Mail-Adresse und nach Anmeldung die Daten geteilter Profile an Supabase (Server in Irland). Lokale Profile wie „Privat“ bleiben auf dem Gerät.',
+      emailQ: 'E-Mail-Adresse', codeQ: '6-stelliger Code aus der E-Mail', cancel: 'Abbrechen',
+      sendCode: 'Code senden', editEmail: 'E-Mail ändern', resend: 'Code erneut senden', sent: 'Nach der sechsten Ziffer wirst du automatisch angemeldet.', enterCode: 'Bitte den Code eingeben.', badEmail: 'Bitte eine gültige E-Mail-Adresse eingeben.',
       noAccount: 'Für diese Adresse gibt es kein Konto. Konten gibt es nur auf Einladung.', tooMany: 'Zu viele Versuche – bitte kurz warten.',
       badCode: 'Code falsch oder abgelaufen.', signedIn: 'Angemeldet', signedOut: 'Abgemeldet',
       logoutQ: 'Abmelden?\nDie geteilten Profile verschwinden von diesem Gerät, auf dem Server bleiben sie. Änderungen, die noch nicht abgeglichen sind, gehen verloren.',
@@ -92,8 +93,9 @@
     en: {
       h: 'Account & shared profiles', info: 'With an account you share profiles like “Family” with others – accounts are by invitation only.',
       login: 'Sign in', logout: 'Sign out', refresh: 'Refresh', as: 'Signed in as {email}',
-      consent: 'Sign in?\nYour e-mail address and the data of shared profiles then go to Supabase (servers in Ireland). Local profiles like “Private” stay on the device.',
-      emailQ: 'E-mail address', codeQ: 'Code from the e-mail to {email}', badEmail: 'Please enter a valid e-mail address.',
+      consent: '“Send code” sends your e-mail address and, after sign-in, shared profile data to Supabase (servers in Ireland). Local profiles like “Private” stay on the device.',
+      emailQ: 'E-mail address', codeQ: '6-digit code from the e-mail', cancel: 'Cancel',
+      sendCode: 'Send code', editEmail: 'Change e-mail', resend: 'Resend code', sent: 'You’ll sign in automatically after the sixth digit.', enterCode: 'Please enter the code.', badEmail: 'Please enter a valid e-mail address.',
       noAccount: 'There is no account for this address. Accounts are by invitation only.', tooMany: 'Too many attempts – please wait a moment.',
       badCode: 'Wrong or expired code.', signedIn: 'Signed in', signedOut: 'Signed out',
       logoutQ: 'Sign out?\nThe shared profiles disappear from this device; they stay on the server. Changes not matched yet are lost.',
@@ -234,30 +236,148 @@
     return tr('failed', { code: (e && (e.code || e.status)) || '?' });
   }
 
+  // Keep both steps in one dialog. No native form submission under form-action 'none'.
+  function loginDialog() {
+    return new Promise(resolve => {
+      const dlg = document.createElement('dialog');
+      dlg.className = 'dialog';
+      dlg.id = 'cloudSignIn';
+      dlg.setAttribute('aria-labelledby', 'loginTitle');
+      const label = key => T.esc(tr(key));
+      dlg.innerHTML = `<div class="dialog-body">
+        <h2 class="dialog-title" id="loginTitle">${label('login')}</h2>
+        <p id="loginConsent" class="muted">${label('consent')}</p>
+        <div class="form-field"><label for="loginEmail">${label('emailQ')}</label>
+          <input id="loginEmail" type="email" autocomplete="email" maxlength="254" aria-describedby="loginConsent" autofocus></div>
+        <div class="form-field" hidden><label for="loginCode">${label('codeQ')}</label>
+          <div class="login-digits">
+            <input id="loginCode" type="text" inputmode="numeric" autocomplete="one-time-code" aria-describedby="loginStatus">
+            ${'<span aria-hidden="true"></span>'.repeat(6)}
+          </div></div>
+        <p class="form-error" role="alert" hidden></p>
+        <p id="loginStatus" class="muted" role="status" hidden></p>
+        <div class="row" hidden>
+          <button type="button" class="btn" id="loginEdit">${T.icon('pencil')}<span>${label('editEmail')}</span></button>
+          <button type="button" class="btn" id="loginResend">${T.icon('refresh')}<span>${label('resend')}</span></button>
+        </div></div>
+        <div class="dialog-actions">
+          <button type="button" class="btn" id="loginCancel">${T.icon('x')}<span>${label('cancel')}</span></button>
+          <button type="button" class="btn primary" id="loginNext">${T.icon('login')}<span>${label('sendCode')}</span></button>
+        </div>`;
+      const find = sel => dlg.querySelector(sel);
+      const email = find('#loginEmail'), code = find('#loginCode'), next = find('#loginNext');
+      const edit = find('#loginEdit'), resend = find('#loginResend');
+      const error = find('[role=alert]'), status = find('[role=status]');
+      const field = code.closest('.form-field');
+      const cells = code.parentElement.querySelectorAll('span');
+      function drawCode() {
+        cells.forEach((cell, i) => {
+          cell.textContent = code.value[i] || '';
+          cell.classList.toggle('active', i === code.selectionStart || (i > code.selectionStart && i < code.selectionEnd));
+        });
+      }
+      function step(verify) {
+        email.readOnly = verify;
+        field.hidden = edit.parentElement.hidden = !verify;
+        find('#loginConsent').hidden = verify;
+        next.hidden = verify;
+        next.lastElementChild.textContent = tr('sendCode');
+        error.hidden = status.hidden = true;
+        code.value = '';
+        drawCode();
+        (verify ? code : email).focus();
+      }
+      async function submit(again = false) {
+        if (next.disabled || !dlg.open) return;
+        const verify = !field.hidden && !again;
+        const address = email.value.trim(), token = code.value.replace(/\s/g, '');
+        error.hidden = status.hidden = true;
+        const input = verify ? code : email;
+        function fail(message) {
+          error.textContent = message;
+          error.hidden = false;
+          if (!input.readOnly) { input.focus(); input.select(); }
+        }
+        if (!validEmail(address)) return fail(tr('badEmail'));
+        if (verify && token.length !== 6) return fail(tr('enterCode'));
+        next.disabled = edit.disabled = resend.disabled = code.readOnly = email.readOnly = true;
+        status.textContent = tr('loading');
+        status.hidden = false;
+        try {
+          const body = verify ? { type: 'email', email: address, token } : { email: address, create_user: false };
+          const result = await request(verify ? '/auth/v1/verify' : '/auth/v1/otp', { method: 'POST', body, auth: false });
+          if (!dlg.open) return;
+          if (verify) {
+            storeAccount(sessionFrom(result));
+            dlg.close('ok');
+          } else {
+            T.diag.log('cloud: code sent');
+            code.readOnly = false;
+            step(true);
+            status.textContent = tr('sent');
+            status.hidden = false;
+          }
+        } catch (e) {
+          if (!dlg.open) return;
+          T.diag.log(verify ? 'cloud: verify failed' : 'cloud: code request failed', { code: e.code, status: e.status });
+          status.hidden = true;
+          input.readOnly = again;
+          if (verify && (e.status === 429 || e.code === 'offline')) {
+            next.lastElementChild.textContent = tr('login');
+            next.hidden = false;
+          }
+          if (verify && e.status !== 429 && e.code !== 'offline') {
+            code.value = '';
+            drawCode();
+          }
+          if (e.status === 429 || e.code === 'over_email_send_rate_limit') fail(tr('tooMany'));
+          else if (verify) fail(tr(e.code === 'offline' ? 'offline' : 'badCode'));
+          else fail(e.status === 400 || e.status === 422 || e.code === 'otp_disabled' || e.code === 'signup_disabled' ? tr('noAccount') : errorText(e));
+        } finally {
+          next.disabled = edit.disabled = resend.disabled = code.readOnly = false;
+        }
+      }
+      // Keep native editing, paste and OTP autofill on one input, including leading zeroes.
+      function updateCode() {
+        const digits = code.value.replace(/\D/g, '');
+        if (digits.length > 6) {
+          code.value = '';
+          drawCode();
+          return;
+        }
+        next.hidden = true;
+        if (code.value !== digits) code.value = digits;
+        error.hidden = true;
+        drawCode();
+        if (digits.length === 6) submit();
+      }
+      code.addEventListener('input', e => { if (!e.isComposing) updateCode(); });
+      code.addEventListener('selectionchange', drawCode);
+      code.addEventListener('paste', e => {
+        const digits = e.clipboardData.getData('text').replace(/\s/g, '');
+        if (/^\d{1,5}$/.test(digits)) return;
+        e.preventDefault();
+        if (!/^\d{6}$/.test(digits) || code.readOnly) return;
+        code.value = digits;
+        updateCode();
+      });
+      next.onclick = () => submit();
+      edit.onclick = () => step(false);
+      resend.onclick = () => submit(true);
+      find('#loginCancel').onclick = () => dlg.close();
+      for (const input of [email, code]) {
+        input.addEventListener('keydown', e => {
+          if (e.key === 'Enter' && !e.isComposing && !e.repeat) { e.preventDefault(); submit(); }
+        });
+      }
+      dlg.addEventListener('close', () => { dlg.remove(); resolve(dlg.returnValue === 'ok'); });
+      document.body.append(dlg);
+      dlg.showModal();
+    });
+  }
+
   async function signIn() {
-    if (!await T.confirm(tr('consent'), { ok: tr('login') })) return false;
-    const email = ((await T.prompt(tr('emailQ'), { type: 'email', autocomplete: 'email', maxlength: 254 })) || '').trim();
-    if (!email) return false;
-    if (!validEmail(email)) { oops(tr('badEmail')); return false; }
-    try {
-      await request('/auth/v1/otp', { method: 'POST', body: { email, create_user: false }, auth: false });
-    } catch (e) {
-      T.diag.log('cloud: code request failed', { code: e.code, status: e.status });
-      oops(e.status === 429 || e.code === 'over_email_send_rate_limit' ? tr('tooMany')
-        : e.status === 400 || e.status === 422 || e.code === 'otp_disabled' || e.code === 'signup_disabled' ? tr('noAccount') : errorText(e));
-      return false;
-    }
-    T.diag.log('cloud: code sent');
-    const code = ((await T.prompt(tr('codeQ', { email }), { inputmode: 'numeric', autocomplete: 'one-time-code', maxlength: 10 })) || '').replace(/\s/g, '');
-    if (!code) return false;
-    try {
-      const j = await request('/auth/v1/verify', { method: 'POST', body: { type: 'email', email, token: code }, auth: false });
-      storeAccount(sessionFrom(j));
-    } catch (e) {
-      T.diag.log('cloud: verify failed', { code: e.code, status: e.status });
-      oops(e.status === 429 ? tr('tooMany') : e.code === 'offline' ? tr('offline') : tr('badCode'));
-      return false;
-    }
+    if (document.getElementById('cloudSignIn') || !await loginDialog()) return false;
     T.diag.log('cloud: signed in');
     done(tr('signedIn'));
     try { await loadProfiles(); } catch (e) { oops(errorText(e)); }
