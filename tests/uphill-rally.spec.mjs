@@ -329,6 +329,30 @@ test.describe('page', () => {
   });
   const seed = (page, s) => page.addInitScript(s => { if (!localStorage.getItem('uphill-rally.settings.v1')) localStorage.setItem('uphill-rally.settings.v1', JSON.stringify(s)); }, s);
 
+  test('phone: garage, pause and results fit without scrolling', async ({ page }) => {
+    await page.goto('/uphill-rally/');
+    const fits = async () => {
+      expect(await page.locator('#panel').evaluate(el =>
+        [el.scrollWidth - el.clientWidth, el.scrollHeight - el.clientHeight])).toEqual([0, 0]);
+      await expect(page.locator('#panel')).toBeInViewport({ ratio: 1 });
+    };
+    for (const [width, height] of [[375, 667], [390, 844], [320, 568], [844, 375], [667, 320]]) {
+      await page.setViewportSize({ width, height });
+      await fits();
+      await page.click('#btnNext');
+      await fits();
+      await page.click('#btnCarNext');
+      await fits();
+      await page.click('#btnCarPrev');
+      await page.click('#btnPrev');
+    }
+    await page.click('#btnGo');
+    await page.click('#btnPause');
+    await fits();
+    await page.click('#btnSecond');
+    await fits();
+  });
+
   test('garage: buying an upgrade, unlocking a stage; it survives a reload', async ({ page }) => {
     await seed(page, { coins: 1200, sound: false });
     await page.goto('/uphill-rally/');
