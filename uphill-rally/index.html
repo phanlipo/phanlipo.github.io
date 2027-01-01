@@ -85,12 +85,45 @@ body:not(.playing) .world>canvas:focus-visible{outline:2px solid var(--accent);o
     grid-template-rows:auto auto auto 1fr}
   .garage .wallet{grid-area:wallet}.g-car{grid-area:car}.g-stage{grid-area:stage;align-self:start}.ups{grid-area:ups;align-self:start}.g-go{grid-area:go;align-self:end}
 }
-@container world (max-height:420px) and (min-width:560px){.preview{height:64px}.g-box{gap:4px}.garage{gap:8px}.game-panel.full{padding-top:6px}
-  .garage{grid-template-areas:"car stage" "car ups" "wallet go";grid-template-rows:auto auto auto}
-  .g-car{align-self:start}.garage .wallet{align-self:center;padding-bottom:6px}.g-stage .muted{font-size:13px;line-height:1.35}
-  .g-go{padding:4px 0 max(6px,var(--edge-b))}.game-panel .g-go .btn.primary{min-height:46px}
-  .ups li{grid-template-columns:minmax(0,1fr) auto;padding:6px 8px}.ups li>.ic.big{display:none}.ups .btn{grid-column:auto;width:auto;padding-inline:10px}}
-@container world (max-width:559px) and (max-height:720px){.preview{height:78px}.g-box{gap:4px;padding:6px 8px}.ups li{padding:6px 8px}}
+.choices{display:contents}
+@container world (max-height:740px) or ((max-width:559px) and (max-height:960px)){
+  .game-panel.full{padding-top:4px}
+  .game-panel .garage,.choices,.ups{gap:6px}
+  .g-box,.ups li{gap:3px;padding:4px}
+  .preview{height:clamp(44px,10cqh,74px)}
+  .garage .muted,.ups .why{font-size:13px;line-height:1.25}
+  .stage-lock{gap:2px}
+  .stage-lock p:empty{display:none}
+  .g-go{padding:0 0 max(4px,var(--edge-b))}
+  .game-panel .g-go .btn.primary{min-height:44px}
+  .ups li{grid-template-columns:minmax(0,1fr) auto;font-size:14px}
+  .ups li>.ic.big{display:none}
+  .ups .btn{grid-column:auto;width:auto;padding-inline:5px;font-size:14px;min-height:44px}
+}
+@container world (min-width:560px) and (max-height:740px){
+  .garage{grid-template-areas:"choices wallet" "choices ups" "choices go";grid-template-rows:auto 1fr auto}
+  .choices{grid-area:choices;display:grid;align-content:start}
+  .choices .g-box{grid-area:auto}
+}
+@container world (max-height:335px){
+  .stepper .name{font-size:16px}
+  .g-car:has(#carLock:not([hidden])) .preview,.g-stage:has(#stageLock:not([hidden])) #stageBest{display:none}
+  .garage .wallet{font-size:17px}
+}
+@container world (max-height:290px){
+  #carDesc,#stageDesc,.ups .why{display:none}
+}
+@container world (max-width:559px) and (max-height:590px){
+  .preview{height:42px}
+  .g-car:has(#carLock:not([hidden])) .preview,.g-stage:has(#stageLock:not([hidden])) #stageBest{display:none}
+}
+@container world (max-width:559px) and (max-height:560px){
+  .ups .why,#stageDesc,#goWhy{display:none}
+}
+@container world (max-width:370px){
+  .ups .btn .ic{display:none}
+  .ups li{font-size:13px}
+}
 /* Big screens: a centred card over the hills */
 @container world (min-width:900px) and (min-height:620px){
   .game-panel.full{inset:24px;margin:auto;width:min(880px,100%);height:fit-content;max-height:calc(100% - 48px);border-radius:14px;
@@ -100,6 +133,15 @@ body:not(.playing) .world>canvas:focus-visible{outline:2px solid var(--accent);o
 body.garage .game-hud{display:none}
 .result{display:grid;gap:4px;font-variant-numeric:tabular-nums}
 body.stage.playing>header{display:none}
+/* Keep pause and result actions beside each other on short screens. */
+body:not(.playing) .world{min-height:0}
+@container world (min-width:500px) and (max-height:390px){
+  .game-panel:not(.full){width:min(580px,95%);padding:6px;gap:4px;max-height:calc(100% - 8px)}
+  .game-panel #runCard{grid-template-columns:1fr 1fr;gap:4px;align-items:center}
+  #runDist{font-size:26px}
+  #runResult{grid-column:1/-1;grid-template-columns:1fr 1fr;font-size:14px;line-height:1.2}
+  #runCard .btn{min-height:44px}
+}
 </style>
 </head>
 <body class="stage" data-fullscreen-button>
@@ -125,32 +167,34 @@ body.stage.playing>header{display:none}
       <!-- Garage: coins, vehicle, stage, upgrades – fills the whole area (one column, side by side when wide) -->
       <div id="garage" class="part garage">
         <p class="wallet" title="Deine Münzen" data-i18n-attr="title:walletL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#coins"/></svg><span id="wallet">0</span></p>
-        <section class="g-box g-car" aria-labelledby="carName">
-          <div class="stepper">
-            <button type="button" class="btn icon" id="btnCarPrev" aria-label="Vorheriges Fahrzeug" title="Vorheriges Fahrzeug" data-i18n-attr="aria-label:carPrev; title:carPrev"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-left"/></svg></button>
-            <h3 class="name" id="carName"></h3>
-            <button type="button" class="btn icon" id="btnCarNext" aria-label="Nächstes Fahrzeug" title="Nächstes Fahrzeug" data-i18n-attr="aria-label:carNext; title:carNext"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-right"/></svg></button>
-          </div>
-          <canvas id="carPreview" class="preview" role="img" aria-label=""></canvas>
-          <p class="muted" id="carDesc"></p>
-          <div class="stage-lock" id="carLock" hidden>
-            <button type="button" class="btn" id="btnBuyCar"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#coin"/></svg><span id="buyCarLabel"></span></button>
-            <p class="muted" id="buyCarWhy"></p>
-          </div>
-        </section>
-        <section class="g-box g-stage" aria-labelledby="stageName">
-          <div class="stepper">
-            <button type="button" class="btn icon" id="btnPrev" aria-label="Vorherige Strecke" title="Vorherige Strecke" data-i18n-attr="aria-label:prev; title:prev"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-left"/></svg></button>
-            <h3 class="name" id="stageName"></h3>
-            <button type="button" class="btn icon" id="btnNext" aria-label="Nächste Strecke" title="Nächste Strecke" data-i18n-attr="aria-label:next; title:next"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-right"/></svg></button>
-          </div>
-          <p class="muted" id="stageDesc"></p>
-          <p class="muted" id="stageBest"></p>
-          <div class="stage-lock" id="stageLock" hidden>
-            <button type="button" class="btn" id="btnUnlock"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#lock-open"/></svg><span id="unlockLabel"></span></button>
-            <p class="muted" id="unlockWhy"></p>
-          </div>
-        </section>
+        <div class="choices">
+          <section class="g-box g-car" aria-labelledby="carName">
+            <div class="stepper">
+              <button type="button" class="btn icon" id="btnCarPrev" aria-label="Vorheriges Fahrzeug" title="Vorheriges Fahrzeug" data-i18n-attr="aria-label:carPrev; title:carPrev"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-left"/></svg></button>
+              <h3 class="name" id="carName"></h3>
+              <button type="button" class="btn icon" id="btnCarNext" aria-label="Nächstes Fahrzeug" title="Nächstes Fahrzeug" data-i18n-attr="aria-label:carNext; title:carNext"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-right"/></svg></button>
+            </div>
+            <canvas id="carPreview" class="preview" role="img" aria-label=""></canvas>
+            <p class="muted" id="carDesc"></p>
+            <div class="stage-lock" id="carLock" hidden>
+              <button type="button" class="btn" id="btnBuyCar"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#coin"/></svg><span id="buyCarLabel"></span></button>
+              <p class="muted" id="buyCarWhy"></p>
+            </div>
+          </section>
+          <section class="g-box g-stage" aria-labelledby="stageName">
+            <div class="stepper">
+              <button type="button" class="btn icon" id="btnPrev" aria-label="Vorherige Strecke" title="Vorherige Strecke" data-i18n-attr="aria-label:prev; title:prev"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-left"/></svg></button>
+              <h3 class="name" id="stageName"></h3>
+              <button type="button" class="btn icon" id="btnNext" aria-label="Nächste Strecke" title="Nächste Strecke" data-i18n-attr="aria-label:next; title:next"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-right"/></svg></button>
+            </div>
+            <p class="muted" id="stageDesc"></p>
+            <p class="muted" id="stageBest"></p>
+            <div class="stage-lock" id="stageLock" hidden>
+              <button type="button" class="btn" id="btnUnlock"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#lock-open"/></svg><span id="unlockLabel"></span></button>
+              <p class="muted" id="unlockWhy"></p>
+            </div>
+          </section>
+        </div>
         <ul class="ups" id="ups" aria-label="Verbesserungen" data-i18n-attr="aria-label:upsL"></ul>
         <div class="g-go">
           <button type="button" class="btn primary block" id="btnGo"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#player-play"/></svg><span data-i18n="go">Losfahren</span></button>
@@ -287,7 +331,7 @@ body.stage.playing>header{display:none}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 57646e914d07</p>
+  <p class="footer-version">Version e9aa7d2183ce</p>
   <!-- footer:end -->
 </footer>
 
