@@ -39,13 +39,14 @@
      hands      places the player can fill without help; places in use = the smaller of rooms and hands (optional)
      stream     { material, perHour } arrives by itself, at 100 % automation perHour × the size of all places (optional),
                 until enough for STREAM_BATCHES rounds is waiting. With capacity, scale to the fastest product instead.
-     stages     { id, icon, name, text, slots, size, market, prize, cost, rep }   first = start (cost 0, rep 0)
+     stages     { id, icon, name, text, slots, size, market, prize, cost, rep, needs? }   first = start (cost 0, rep 0)
      rivals     { id, name, text, rep, skill }
      contest    { units, money: [1st, 2nd, 3rd], rep: [1st, 2nd, 3rd] }      money × stage.prize
      events     { id, icon, name, text, demand?: { product: factor }, price?: { material: factor }, gather?: factor }   optional:
                 one a day, the next day is known; each comes once before any comes again
-     jobs       { id, icon, name, text, products? }   optional: customers who order a number of units with a least quality at
+     jobs       { id, icon, name, text, products?, needs?, amountFactor?, fame? }   optional: customers who order a number of units with a least quality at
                 a fixed price. JOBS offers a day, one taken at a time, no deadline; products = what they may ask for
+                needs gates new offers, amountFactor scales quantity, fame adds reputation on delivery
      regulars   { id, icon, name, text, products, wish: { param, dir }, stage }   optional: groups with a taste of their own
                 (like a jury), who take some units once a day; good deliveries make them loyal: they take and pay more
      duels      { money, rep, wins, hours }   optional: one rival a day challenges the player, either by quality or as a race to
@@ -812,10 +813,10 @@
     function newJob() {
       const j = s.jobs, id = ++j.next, roll = what => hash(`${s.seed}:job:${id}:${what}`), pick = (list, what) => list[Math.floor(roll(what) * list.length)];
       const open = theme.products.filter(unlocked), asks = c => open.filter(p => !c.products || c.products.includes(p.id));
-      const all = theme.jobs.filter(c => asks(c).length), other = all.filter(c => ![...j.open, j.taken].some(o => o && o.from === c.id));
+      const all = theme.jobs.filter(c => !lacking(c.needs).length && asks(c).length), other = all.filter(c => ![...j.open, j.taken].some(o => o && o.from === c.id));
       // At the first stage one batch is always enough, so a beginner does not run out of money saving up for an order
       const from = pick(other.length ? other : all, 'from');
-      return { id, from: from.id, p: pick(asks(from), 'product').id, n: Math.max(5, Math.round(size() * (0.5 + (s.stage ? 1.5 : 0.5) * roll('n')) / 5) * 5), q: Math.min(90, Math.round((55 + 5 * s.stage + 25 * roll('q')) / 5) * 5) };
+      return { id, from: from.id, p: pick(asks(from), 'product').id, n: Math.max(5, Math.round(size() * (from.amountFactor || 1) * (0.5 + (s.stage ? 1.5 : 0.5) * roll('n')) / 5) * 5), q: Math.min(90, Math.round((55 + 5 * s.stage + 25 * roll('q')) / 5) * 5) };
     }
     const jobPay = j => { const p = byId(theme.products, j.p); return fixed(p.price * worth(j.q) * JOB_PRICE * (1 + effect('sell')), j.n); };
     // Lots good enough for the order taken, the plainest first
@@ -852,6 +853,7 @@
       let rest = j.n;
       for (const l of jobLots()) { const n = Math.min(rest, l.n); if (n) takeFrom(l, n); rest -= n; }
       s.jobs.taken = null; s.jobs.done++;
+      s.rep += byId(theme.jobs, j.from).fame || 0;
       tell('job', { job: j.from, product: j.p, n: j.n, money });
       handOver(j.p, j.n, j.q, money);
       goals();
@@ -974,6 +976,8 @@
       catchUp();
       const next = theme.stages[s.stage + 1];
       if (!next) return no('max');
+      const needs = lacking(next.needs);
+      if (needs.length) return no('needs', { needs });
       if (s.rep < next.rep) return no('rep', { missing: Math.ceil(next.rep - s.rep) });
       if (s.money < next.cost) return no('money', { missing: next.cost - s.money });
       s.money -= next.cost; s.stage++;

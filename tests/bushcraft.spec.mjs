@@ -33,3 +33,72 @@ test('theme: ids exist, every ideal can be set, needs can be met, words in both 
   for (const r of theme.rivals) expect(r.takeover.text).toHaveLength(2);
   expect(Tycoon.create(theme).missing({})).toMatchObject({ cost: 0, short: {} });
 });
+
+test('market separates rentals from courses and pays two offline renewals exactly once', () => {
+  let time = new Date(2026, 5, 10, 12).getTime();
+  const now = () => time, g = Tycoon.create(theme, { now }), s = g.state;
+  s.stage = 2; s.money = 3000000; s.skills.craft = 2;
+  expect(g.buyExtra('courses').ok).toBe(false);
+  s.staff.guide = 1;
+  const lot = { id: 77, p: 'drill', q: 80, n: 25, v: g.cleanValues({}), adj: 0 };
+  s.lots.push(lot);
+  const base = g.quote(lot, 20);
+  for (const id of ['courses', 'rental']) expect(g.buyExtra(id).ok).toBe(true);
+  expect(g.quote(lot, 25)).toBe(base + 1800);
+  g.sell(77, 4); g.sell(77, 21);
+  expect(s.services.courses.total).toBe(2);
+  expect(s.services.rental.total).toBe(5);
+  time += 3 * 86400000;
+  const reload = state => Tycoon.create(theme, { now, state: JSON.parse(JSON.stringify(state)) }).state;
+  const next = reload(s);
+  expect(next.money).toBe(s.money + 1000);
+  expect(reload(next).money).toBe(next.money);
+});
+
+test('outdoor club accepts waxed gear once per day', () => {
+  let time = new Date(2026, 5, 10, 12).getTime();
+  const g = Tycoon.create(theme, { now: () => time }), s = g.state;
+  s.lots.push({ id: 1, p: 'tinder', q: 95, n: 100, v: { wood: 200, cord: 1.5, wax: 1.6, drying: 21 }, adj: 0 });
+  expect(g.serve('club', 1).why).toBe('stage');
+  s.stage = 1;
+  expect(g.serve('club', 1).ok).toBe(true);
+  expect(g.serve('club', 1).why).toBe('done');
+  time += 86400000;
+  expect(g.serve('club', 1).ok).toBe(true);
+});
+
+test('expedition orders unlock at the cabin and pay extra fame', () => {
+  const g = Tycoon.create(theme, { seed: 42 }), s = g.state;
+  s.stage = 2; s.skills.craft = 2;
+  for (let i = 0; i < 30 && !s.jobs.open.some(j => j.from === 'expedition'); i++) {
+    s.jobs.day = -1; g.sync();
+  }
+  const j = s.jobs.open.find(x => x.from === 'expedition');
+  expect(j).toBeTruthy();
+  expect(j.n).toBeGreaterThanOrEqual(100);
+  expect(g.takeJob(j.id).ok).toBe(true);
+  s.lots.push({ id: 1, p: j.p, q: 100, n: j.n, v: g.cleanValues({}), adj: 0 });
+  const before = s.rep;
+  expect(g.deliverJob().ok).toBe(true);
+  expect(s.rep - before).toBeCloseTo(15 + j.n * j.q / 1000);
+});
+
+test('school requires both staff and courses, shows bookings after upgrade', async ({ page }) => {
+  await page.goto('/bushcraft/');
+  await page.evaluate(() => {
+    const key = 'bushcraft.game.v1', s = JSON.parse(localStorage.getItem(key));
+    Object.assign(s, { stage: 3, money: 3000000, rep: 1000, staff: { guide: 1, lead: 1 }, skills: { craft: 2 } });
+    localStorage.setItem(key, JSON.stringify(s));
+  });
+  await page.reload();
+  await page.click('[data-open="grow"]');
+  const upgrade = page.locator('[data-do="upgrade"]');
+  await expect(upgrade).toBeDisabled();
+  await page.click('[data-do="extra:courses"]');
+  await page.click('[data-do="extra:rental"]');
+  await upgrade.click();
+  await expect(page.locator('#ty-stage')).toContainText('Wildnisschule');
+  await page.click('[data-tab="market"]');
+  await expect(page.locator('#ty-stock')).toContainText('Survival-Kurse');
+  await expect(page.locator('#ty-stock')).toContainText('Ausrüstungsverleih');
+});
