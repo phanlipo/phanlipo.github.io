@@ -1226,6 +1226,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "smart-rotom",
+   "title": "Smart Rotom",
+   "titleEn": "Smart Rotom",
+   "color": "#c43138",
+   "storage": [
+    "smart-rotom."
+   ]
+  },
+  {
    "id": "flag-quiz",
    "title": "Spaß mit Flaggen",
    "titleEn": "Fun with Flags",
@@ -1551,6 +1560,21 @@ window.STORAGE_CATALOG = {
   }
  ],
  "models": [
+  {
+   "name": "Pokémon Classifier (ONNX, int8)",
+   "by": "imjeffhi, ONNX: phanlipo",
+   "license": "Unbekannt (keine Lizenz angegeben)",
+   "url": "https://huggingface.co/phanlipo/pokemon-classifier-onnx",
+   "apps": [
+    "smart-rotom"
+   ],
+   "allApps": false,
+   "purpose": "Pokémon auf Bildern erkennen",
+   "purposeEn": "Identify Pokémon in pictures",
+   "match": [
+    "https://huggingface.co/phanlipo/pokemon-classifier-onnx/"
+   ]
+  },
   {
    "name": "SAM – Only a Matter of Style (ONNX, int8)",
    "by": "Yuval Alaluf, Or Patashnik, Daniel Cohen-Or (SAM); NVIDIA (StyleGAN2); ONNX-Umwandlung: phanlipo",
@@ -1926,6 +1950,7 @@ window.STORAGE_CATALOG = {
     "ai-chat",
     "music-generator",
     "treasure-hunt",
+    "smart-rotom",
     "voice-memo",
     "voice-transcriber",
     "voice-clone",

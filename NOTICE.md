@@ -53,6 +53,7 @@ Liste von Hand gepflegt in `scripts/models.json`.
 
 | Modell | Lizenz | Urheber | App | Verwendet für |
 |---|---|---|---|---|
+| [Pokémon Classifier (ONNX, int8)](https://huggingface.co/phanlipo/pokemon-classifier-onnx) | [Unbekannt (keine Lizenz angegeben)](https://huggingface.co/phanlipo/pokemon-classifier-onnx) | imjeffhi, ONNX: phanlipo | [smart-rotom](smart-rotom/) | Pokémon auf Bildern erkennen |
 | [SAM – Only a Matter of Style (ONNX, int8)](https://huggingface.co/phanlipo/sam-aging-onnx) | [MIT (Code) + NVIDIA Source Code License-NC (StyleGAN2-Gewichte, nur nicht-kommerziell)](https://huggingface.co/phanlipo/sam-aging-onnx/blob/main/LICENSE.md) | Yuval Alaluf, Or Patashnik, Daniel Cohen-Or (SAM); NVIDIA (StyleGAN2); ONNX-Umwandlung: phanlipo | [face-aging](face-aging/) | Gesicht älter oder jünger machen |
 | [MediaPipe Face Landmarker](https://ai.google.dev/edge/mediapipe/solutions/vision/face_landmarker) | Apache-2.0 | Google | [camera-effects](camera-effects/), [face-aging](face-aging/), [face-swap](face-swap/), [face-timelapse](face-timelapse/) | Gesichter und Gesichtspunkte finden |
 | [MediaPipe Face Detector (BlazeFace short range)](https://ai.google.dev/edge/mediapipe/solutions/vision/face_detector) | Apache-2.0 | Google | [age-gender](age-gender/) | Gesichter im Kamerabild finden |

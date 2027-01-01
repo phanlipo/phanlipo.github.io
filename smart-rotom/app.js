@@ -1,0 +1,137 @@
+(()=>{
+'use strict';
+Tools.i18n({
+ de:{idle:'Ein Pokémon möglichst groß ins Bild nehmen.',ask:'KI-Modell von Hugging Face laden (86 MiB)? Das Foto bleibt auf deinem Gerät.',loading:'Modell wird gestartet …',running:'Bild wird analysiert …',download:'Modell wird geladen …',failed:'Modell nicht verfügbar. Verbindung prüfen oder unter KI-Modell die ONNX-Datei auswählen.',invalid:'Falsche Datei. Bitte das passende INT8-Modell auswählen.',result:'Mögliche Treffer',ready:'Modell bereit',removed:'Modell entfernt',removeQ:'Gespeichertes Modell entfernen?',bad:'Bild konnte nicht geöffnet werden.',none:'Kein Treffer',warn:'Modell nur für diese Sitzung verfügbar.',missing:'Steckbriefe konnten nicht geladen werden.',live:'Ein Pokémon mittig platzieren.'},
+ en:{title:'Smart Rotom',sub:'Pokémon scanner',camera:'Open camera',photo:'Choose image',snap:'Capture',close:'Close',retry:'Scan image',dex:'Pokédex · Name or number',model:'AI model · 86 MiB',note:'On the first scan, download the model from Hugging Face or select model_quantized.onnx yourself. Pictures stay on this device.',import:'Select ONNX file',remove:'Remove model',idle:'Fill the frame with one Pokémon.',ask:'Download the AI model from Hugging Face (86 MiB)? The picture stays on this device.',loading:'Starting model …',running:'Scanning …',download:'Downloading model …',failed:'Model unavailable. Check your connection or select the ONNX file under AI model.',invalid:'Wrong file. Select the matching INT8 model.',result:'Possible matches',ready:'Model ready',removed:'Model removed',removeQ:'Remove saved model?',bad:'Could not open image.',none:'No match',warn:'Model available for this session only.',missing:'Could not load profiles.',live:'Center one Pokémon.'}
+});
+const $=id=>document.getElementById(id), t=Tools.t;
+const video=document.querySelector('video'),canvas=document.querySelector('canvas');
+let dex=[],hits=[],selected=null,state='idle',busy=false,worker,warning=false;
+const entry=i=>dex[i][Tools.lang()==='en'?1:0];
+const number=i=>'#'+String(i+1).padStart(3,'0');
+function button(host,label,i){
+  const b=document.createElement('button');
+  b.type='button'; b.className='btn'; b.textContent=label;
+  b.onclick=()=>{selected=i;profile();$('profile').scrollIntoView({block:'nearest'});};
+  $(host).append(b);
+}
+function profile(){
+  $('profile').hidden=selected===null || !dex.length;
+  if($('profile').hidden)return;
+  const [name,genus,type]=entry(selected),[,,h,w]=dex[selected];
+  $('name').textContent=number(selected)+' '+name;
+  $('genus').textContent=genus;
+  $('type').textContent=type;
+  $('size').textContent=Tools.fmt(h/10,1)+' m  ·  '+Tools.fmt(w/10,1)+' kg';
+}
+function search(){
+  const q=$('search').value.toLowerCase().trim().replace(/^#/,'');
+  $('matches').replaceChildren();
+  if(!q)return;
+  dex.forEach(([de,en],i)=>{
+    if($('matches').childElementCount<8 && (Number(q)===i+1 || [de,en].some(x=>x[0].toLowerCase().includes(q))))
+      button('matches',number(i)+' '+entry(i)[0],i);
+  });
+  if(!$('matches').childElementCount)$('matches').textContent=t('none');
+}
+function render(){
+  $('status').textContent=t(state)+(warning?' '+t('warn'):'');
+  $('choices').replaceChildren();
+  if(dex.length)for(const [i,p] of hits)button('choices',entry(i)[0]+' '+Tools.fmt(p*100,1)+'%',i);
+  profile();search();
+}
+function update(key,lock=false){
+  state=key;busy=lock;
+  $('progress').removeAttribute('value');
+  $('progress').hidden=!busy;
+  for(const id of ['camera','photo','retry','import','remove','snap'])$(id).disabled=busy;
+  $('retry').hidden=busy||canvas.hidden||key==='result';
+  render();
+}
+function stop(){
+  video.srcObject?.getTracks().forEach(track=>track.stop());
+  video.srcObject=null;
+  video.hidden=$('snap').hidden=$('close').hidden=true;
+  $('camera').hidden=$('photo').hidden=false;
+}
+function reset(){
+  stop();canvas.hidden=true;hits=[];selected=null;update('idle');
+}
+function scan(source,w,h){
+  const scale=Math.min(1,1400/Math.max(w,h));
+  canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.drawImage(source,0,0,canvas.width,canvas.height);
+  canvas.hidden=false;stop();run();
+}
+function run(options={}){
+  if(!worker){
+    worker=new Worker('scanner.js');
+    worker.onerror=()=>{worker.terminate();worker=null;update('failed');};
+    worker.onmessage=async({data})=>{
+      if(data.percent!==undefined){
+        $('progress').value=data.percent/100;
+        $('status').textContent=t('download')+' '+data.percent+' %';
+        return;
+      }
+      if(data.warning){warning=true;return;}
+      if(data.ask){
+        if(await Tools.confirm(t('ask'),{action:'download'}))run({download:true});
+        else update('idle');
+        return;
+      }
+      if(data.hits){hits=data.hits;selected=hits[0][0];}
+      if(data.done==='removed')warning=false;
+      update(data.error||data.done||data.state,!!data.state);
+    };
+  }
+  update(options.download?'download':'loading',true);
+  if(!canvas.hidden&&!options.remove){
+    const small=document.createElement('canvas');
+    small.width=small.height=224;
+    const ctx=small.getContext('2d');
+    ctx.imageSmoothingQuality='high';
+    ctx.drawImage(canvas,0,0,224,224);
+    const rgba=ctx.getImageData(0,0,224,224).data,n=224*224;
+    options.pixels=new Float32Array(3*n);
+    for(let i=0;i<n;i++)for(let c=0;c<3;c++)options.pixels[c*n+i]=rgba[i*4+c]/127.5-1;
+  }
+  worker.postMessage(options);
+}
+async function openImage(file){
+  if(!file||busy)return;
+  reset();update('running',true);
+  try{
+    const image=await createImageBitmap(file);
+    scan(image,image.width,image.height);
+    image.close();
+  }catch{update('bad');}
+}
+$('camera').onclick=async()=>{
+  reset();update('live',true);
+  try{
+    video.srcObject=await Tools.getMedia({video:{facingMode:{ideal:'environment'}},audio:false});
+    video.hidden=$('snap').hidden=$('close').hidden=false;
+    $('camera').hidden=$('photo').hidden=true;
+    await video.play();
+    update('live');
+  }catch(e){stop();update('idle');$('status').textContent=e.message;}
+};
+$('snap').onclick=()=>{if(video.videoWidth)scan(video,video.videoWidth,video.videoHeight);};
+$('close').onclick=reset;
+window.addEventListener('pagehide',stop);
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&video.srcObject)reset();});
+$('photo').onclick=()=>$('image').click();
+$('image').onchange=e=>{openImage(e.target.files[0]);e.target.value='';};
+$('import').onclick=()=>$('file').click();
+$('file').onchange=e=>{const file=e.target.files[0];if(file){stop();run({file});}e.target.value='';};
+$('remove').onclick=async()=>{if(await Tools.confirm(t('removeQ'),{action:'delete'})){stop();run({remove:true});}};
+$('retry').onclick=()=>run();
+$('search').oninput=search;
+Tools.dropFiles(files=>openImage(files[0]),{paste:'image'});
+Tools.onLang(render);
+Tools.diag.info(()=>({state,busy}));
+render();
+fetch('dex.json').then(r=>r.json()).then(data=>{dex=data;render();}).catch(()=>update('missing'));
+})();

@@ -1,0 +1,12 @@
+# Smart Rotom
+
+The camera and file picker feed an in-memory canvas. A dedicated worker runs the INT8 ViT locally with ONNX Runtime Web (WASM). The first scan asks before downloading the model. The same file can be imported from disk. Both paths check the SHA-256 digest before inference. The browser caches the model in smart-rotom-models and the service worker caches the runtime after use. No images are stored or transmitted.
+
+## Sources
+
+- [Classifier](https://huggingface.co/imjeffhi/pokemon_classifier) and [ONNX conversion](https://huggingface.co/phanlipo/pokemon-classifier-onnx). No upstream license specified. The repository does not bundle weights.
+- [PokéAPI CSV data](https://github.com/PokeAPI/pokeapi/tree/master/data/v2/csv) from pokemon_species_names, pokemon, pokemon_types and type_names. dex.json stores German and English name, genus and types followed by height in decimeters and weight in hectograms. Row index plus one equals the national number for classes 1–898.
+
+## Verification
+
+Run the smart-rotom Playwright suite with ROTOM_MODEL pointing to model_quantized.onnx and ROTOM_IMAGE pointing to a Pikachu image to include inference. The other tests require no model.
