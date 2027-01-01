@@ -19,10 +19,10 @@
 <meta name="tool:description-en" content="Weather from the German Weather Service for your places: current observations, forecast for 48 hours and 10 days, official weather warnings and the rain radar with a forecast for the next 2 hours – “rain in 20 minutes” included, plus temperatures of large cities and warnings on the map.">
 <meta name="tool:short-name-en" content="Weather">
 <meta name="tool:storage" content="weather.">
-<meta name="tool:connect" content="https://api.brightsky.dev https://tile.openstreetmap.org https://nominatim.openstreetmap.org">
+<meta name="tool:connect" content="https://air-quality-api.open-meteo.com https://api.brightsky.dev https://tile.openstreetmap.org https://nominatim.openstreetmap.org">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-d9BdCgbyb4Y72l2hnZTzTDE9/Cj8O7Ars7N5L26AsJ4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://api.brightsky.dev https://tile.openstreetmap.org https://nominatim.openstreetmap.org; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-TT7YTAtgfiCHn5aVNvWLs/0/usZJpDgEjq7ZvQy6EHg='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://air-quality-api.open-meteo.com https://api.brightsky.dev https://tile.openstreetmap.org https://nominatim.openstreetmap.org; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -38,8 +38,8 @@ main{padding:12px;display:grid;gap:12px;max-width:1100px;margin-inline:auto}
 main>.card{margin:0;min-width:0}
 /* Wide screens: weather on the left, the radar on the right */
 @media (min-width:861px){
-  main.cols{grid-template-areas:"bar bar" "now radar" "hours radar" "days radar";grid-template-rows:auto auto auto 1fr}
-  #placeBar{grid-area:bar}#nowCard{grid-area:now}#radarCard{grid-area:radar}#hourCard{grid-area:hours}#dayCard{grid-area:days}
+  main.cols{grid-template-areas:"bar bar" "now radar" "hours radar" "days radar" "pollen radar";grid-template-rows:auto auto auto auto 1fr}
+  #placeBar{grid-area:bar}#nowCard{grid-area:now}#radarCard{grid-area:radar}#hourCard{grid-area:hours}#dayCard{grid-area:days}#pollenCard{grid-area:pollen}
   #setupCard{grid-column:1/-1;max-width:760px;justify-self:center;width:100%}
 }
 .card>h2{display:flex;align-items:center;gap:8px}
@@ -130,6 +130,12 @@ body.radar-full #radarCard{position:fixed;inset:0;z-index:40;border-radius:0;dis
   padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))}
 body.radar-full #radarCard .map-wrap{flex:1;height:auto}
 body.radar-full #radarCard :is(.nowcast,.warn-all,#tempLegend,#warnLegend){display:none}
+#pollenPanel{margin:4px 12px 10px}
+#pollenTable{width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+#pollenTable :is(th,td){padding:4px;text-align:end}
+#pollenTable th:first-child{text-align:start}
+#pollenTable .selected{background:var(--surface-2);color:var(--accent)}
+#layerPop{max-height:calc(100% - 16px);overflow-y:auto}
 /* Hours */
 .hours{position:relative;display:flex;gap:4px;overflow-x:auto;list-style:none;margin:0;padding:0 0 6px;scroll-snap-type:x proximity}
 .hours li{flex:none;width:64px;display:grid;justify-items:center;gap:2px;padding:6px 2px;border-radius:8px;scroll-snap-align:start;font-variant-numeric:tabular-nums}
@@ -155,7 +161,7 @@ body.radar-full #radarCard :is(.nowcast,.warn-all,#tempLegend,#warnLegend){displ
 .status:empty{display:none}
 .search-list .meta{white-space:normal}
 /* Kids mode: the figure with the clothes for the weather instead of the numbers */
-body.kids :is(#nowCard,#radarCard,#hourCard,#dayCard){display:none}
+body.kids :is(#nowCard,#radarCard,#hourCard,#dayCard,#pollenCard){display:none}
 body:not(.kids) #kidsCard{display:none}
 @media (min-width:861px){
   body.kids main.cols{grid-template-columns:minmax(0,1fr);grid-template-areas:"bar" "kids";grid-template-rows:auto;max-width:760px}
@@ -248,6 +254,11 @@ body:not(.kids) #kidsCard{display:none}
         <button type="button" id="btnTemps" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#temperature"/></svg><span data-i18n="layer.temps">Temperaturen</span></button>
         <button type="button" id="btnWarn" aria-pressed="true"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#alert-triangle"/></svg><span data-i18n="layer.warn">Warnungen</span></button>
         <button type="button" id="btnOsm" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#map"/></svg><span data-i18n="layer.osm">Karte</span></button>
+        <button type="button" id="btnPollen" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#flower"/></svg><span data-i18n="pollen">Pollenflug</span></button>
+        <div id="pollenPanel" class="form-field" hidden>
+          <label for="pollen" data-i18n="pType">Pollenart</label>
+          <select id="pollen"></select>
+        </div>
       </div>
       <p class="notice map-msg" id="mapMsg" role="status"></p>
       <div class="notice map-info" id="mapInfo" role="status" hidden><div id="mapInfoText"></div><button type="button" class="btn icon" id="btnInfoClose" aria-label="Schließen" title="Schließen" data-i18n-attr="aria-label:close; title:close"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#x"/></svg></button></div>
@@ -266,6 +277,8 @@ body:not(.kids) #kidsCard{display:none}
       <input type="range" id="frame" min="0" max="0" value="0" aria-label="Zeitpunkt" data-i18n-attr="aria-label:frame" disabled>
     </div>
     <div class="legend" id="legend"><span>mm/h</span><span class="scale" id="scale"></span></div>
+
+    <div class="legend" id="pollenLegend" hidden></div>
     <div class="legend" id="tempLegend"><span>°C</span><span class="temps" id="tempScale"></span></div>
     <div class="legend" id="warnLegend"><span data-i18n="warnLv">Warnstufe</span><span id="warnScale" class="warn-scale"></span><span class="src">Kreise © GeoBasis-DE / BKG</span></div>
     <details class="warn-all" id="warnAll" hidden><summary><span id="warnAllH"></span><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-down"/></svg></summary><ul id="warnAllList"></ul></details>
@@ -286,6 +299,12 @@ body:not(.kids) #kidsCard{display:none}
     <ul class="days" id="days"></ul>
   </section>
 
+  <section class="card" id="pollenCard" aria-labelledby="pollenH" hidden>
+    <h2 id="pollenH" data-i18n="pollen">Pollenflug</h2>
+    <div id="pollenStatus" class="muted" role="status"></div>
+    <table id="pollenTable" aria-labelledby="pollenH"></table>
+  </section>
+
   <p class="status full" id="status" role="status"></p>
 </main>
 
@@ -301,7 +320,7 @@ body:not(.kids) #kidsCard{display:none}
       </div>
       <p class="form-error" role="alert" id="placeErr"></p>
       <ul class="list-rows search-list" id="searchList"></ul>
-      <p class="muted" data-i18n="placeNote">Orte sucht die App bei nominatim.openstreetmap.org (der Dienst erfährt den Suchbegriff), Koordinaten wie 52.27, 10.52 gehen ohne Anfrage. Das Wetter kommt danach vom DWD über api.brightsky.dev.</p>
+      <p class="muted" data-i18n="placeNote">Orte sucht die App bei nominatim.openstreetmap.org (der Dienst erfährt den Suchbegriff), Koordinaten wie 52.27, 10.52 gehen ohne Anfrage. Das Wetter kommt danach vom DWD über api.brightsky.dev. Open-Meteo erhält für den Pollenflug die Ortskoordinaten.</p>
     </form>
   </div>
 </dialog>
@@ -353,6 +372,7 @@ body:not(.kids) #kidsCard{display:none}
   </ul>
   <h3>Daten und Datenschutz</h3>
   <ul>
+    <li>Für die Pollenprognose erhält Open-Meteo die Koordinaten des gewählten Orts. Bei aktiver Ebene Pollenflug kommen die Koordinaten sichtbarer Städte hinzu. Die Karte zeigt statt Temperaturen die aktuelle stündliche Modellprognose von CAMS für Europa, unabhängig vom Regenradar-Zeitregler. Die Tabelle zeigt zusätzlich den höchsten verfügbaren Stundenwert der nächsten 24 Stunden. Ein Strich bedeutet fehlende Daten.</li>
     <li>Die Wetterdaten stammen vom <b>Deutschen Wetterdienst</b> (opendata.dwd.de, Lizenz CC BY 4.0). Weil der DWD-Server Browsern das direkte Lesen nicht erlaubt, holt die App sie über <b>Bright Sky</b> (api.brightsky.dev), einen freien, quelloffenen Dienst, der genau diese Daten unverändert bereitstellt. Bright Sky erfährt dabei deine IP-Adresse und die Koordinaten des Orts – sonst nichts.</li>
     <li>Anfragen gibt es erst, wenn du einen Ort hinzugefügt hast: beim Öffnen, alle 5 Minuten, solange die App offen und sichtbar ist, und mit <em>Aktualisieren</em> (das automatische Aktualisieren lässt sich in den Einstellungen abschalten). Beim Verschieben des Radars lädt die App den neuen Ausschnitt nach.</li>
     <li>Die <b>Ortssuche</b> schickt den Suchbegriff an nominatim.openstreetmap.org, nur wenn du auf <em>Suchen</em> tippst. <em>Mein Standort</em> fragt den Browser; die App speichert den Ort auf gut einen Kilometer gerundet und schickt ihn nirgends sonst hin.</li>
@@ -379,6 +399,7 @@ body:not(.kids) #kidsCard{display:none}
   </ul>
   <h3>Data and privacy</h3>
   <ul>
+    <li>Open-Meteo receives the coordinates of your place for the pollen forecast. Enabling the pollen layer also sends the coordinates of visible cities. The map replaces temperatures with the current hourly CAMS model forecast for Europe, independent of the rain radar slider. The table also shows the highest available hourly value over the next 24 hours. A dash means missing data.</li>
     <li>The weather data comes from the <b>German Weather Service</b> (opendata.dwd.de, licence CC BY 4.0). Because the DWD server does not let browsers read it directly, the app fetches it through <b>Bright Sky</b> (api.brightsky.dev), a free open-source service that serves exactly this data unchanged. Bright Sky learns your IP address and the coordinates of the place – nothing else.</li>
     <li>Requests only start once you added a place: when the app opens, every 5 minutes while it is open and visible, and with <em>Refresh</em> (automatic refreshing can be switched off in the settings). When you pan the radar, the app loads the new area.</li>
     <li>The <b>place search</b> sends the search term to nominatim.openstreetmap.org, only when you tap <em>Search</em>. <em>My location</em> asks the browser; the app stores the place rounded to about a kilometre and sends it nowhere else.</li>
@@ -427,7 +448,7 @@ body:not(.kids) #kidsCard{display:none}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version b91933a7ddd5</p>
+  <p class="footer-version">Version 74f10c9a834a</p>
   <!-- footer:end -->
 </footer>
 
@@ -489,6 +510,7 @@ Tools.i18n({
     'kh.layers':'Später wird es viel wärmer – zieh etwas an, das du ausziehen kannst.','kh.drink':'Trink viel Wasser!',
     'mcp.outfit':'Kleidung gelesen',
     'mcp.time':'Radarzeit gewählt','mcp.read':'Wetter gelesen','mcp.rain':'Regenvorhersage gelesen',
+    pollen:'Pollenflug',species:'Aus,Gräser,Birke,Erle,Beifuß,Ambrosia,Olive',pUnit:'Körner/m³',pPeak:'Max. 24 h',pNone:'Keine Pollendaten verfügbar',pType:'Pollenart',
     layers:'Ebenen der Karte','layer.temps':'Temperaturen','layer.warn':'Warnungen','layer.osm':'Karte',warnLv:'Warnstufe',
     'lv.1':'Wetterwarnung','lv.2':'Markantes Wetter','lv.3':'Unwetter','lv.4':'Extremes Unwetter',
     'warnAll.h':'Warnungen in Deutschland: {n}','warnAll.none':'Zurzeit keine Warnungen in Deutschland','warnAll.more':'{list} und {n} weitere',
@@ -507,7 +529,7 @@ Tools.i18n({
     'off.on':'Switch map on','off.no':'Radar only, no map',play:'Play',frame:'Point in time',nowcastH:'Rain here in the next 2 hours',
     hourH:'Next 48 hours',dayH:'10 days',addPlace:'Add place',close:'Close',placeQ:'Place, address or coordinates',placePh:'e.g. Brunswick',
     search:'Search',locate:'My location',
-    placeNote:'The app looks up places at nominatim.openstreetmap.org (the service learns the search term); coordinates such as 52.27, 10.52 need no request. The weather then comes from the DWD through api.brightsky.dev.',
+    placeNote:'The app looks up places at nominatim.openstreetmap.org (the service learns the search term); coordinates such as 52.27, 10.52 need no request. The weather then comes from the DWD through api.brightsky.dev. Open-Meteo receives the place coordinates for pollen forecasts.',
     'set.h':'Settings','set.auto':'Refresh on opening and every 5 minutes','set.autoNote':'Off: new data only with the “Refresh” button at the top.',
     'set.map':'OpenStreetMap map under the radar','set.mapNote':'Loads map images from openstreetmap.org – the service learns which area you look at.',
     'set.tiles':'Delete saved map images',
@@ -550,6 +572,7 @@ Tools.i18n({
     'kh.layers':'It gets much warmer later – wear something you can take off.','kh.drink':'Drink lots of water!',
     'mcp.outfit':'Clothes read',
     'mcp.time':'Radar time chosen','mcp.read':'Weather read','mcp.rain':'Rain forecast read',
+    pollen:'Pollen',species:'Off,Grass,Birch,Alder,Mugwort,Ragweed,Olive',pUnit:'grains/m³',pPeak:'24 h max',pNone:'No pollen data available',pType:'Pollen type',
     layers:'Map layers','layer.temps':'Temperatures','layer.warn':'Warnings','layer.osm':'Map',warnLv:'Warning level',
     'lv.1':'Weather warning','lv.2':'Severe weather','lv.3':'Storm warning','lv.4':'Extreme weather',
     'warnAll.h':'Warnings in Germany: {n}','warnAll.none':'No warnings in Germany right now','warnAll.more':'{list} and {n} more',
@@ -591,7 +614,7 @@ const shortDate=dateKey=>{const [y,m,d]=dateKey.split('-').map(Number);return ne
 /* ---------- views ---------- */
 function showSetup(on){
   $('setupCard').hidden=!on;
-  for(const id of ['placeBar','kidsCard','nowCard','radarCard','hourCard','dayCard'])$(id).hidden=on;
+  for(const id of ['placeBar','kidsCard','nowCard','radarCard','hourCard','dayCard','pollenCard'])$(id).hidden=on;
   $('btnRefresh').hidden=on; $('btnKids').hidden=on;
   const home=on?$('formHome'):$('formDlg');
   if($('placeForm').parentNode!==home)home.append($('placeForm'));
@@ -848,7 +871,7 @@ function renderStatus(){
 }
 function renderAll(){
   if(!place())return;
-  renderNow(); renderHours(); renderDays(); renderStatus(); renderRadar();
+  renderPollen(); renderNow(); renderHours(); renderDays(); renderStatus(); renderRadar();
 }
 
 /* ---------- rain radar ---------- */
@@ -859,13 +882,92 @@ const cityWx={};           // id → { temp, snow, icon, t, station, at } (memor
 const cityBusy=new Set();
 let warnAll={list:null,at:0,err:''}, warnBusy=false, infoAt=null;
 let radar=null, frameIdx=0, playT=0, radarAbort=null, radarErr='', radarLoading=false;
+// CAMS European forecast via Open-Meteo. City coordinates only with the map layer enabled.
+const species=['grass','birch','alder','mugwort','ragweed','olive'];
+let pollen=species.includes(settings.pollen)?settings.pollen:'', pollenRows=new Map(), pollenJob=null, pollenHour=0;
+const pointKey=p=>round(p.lat,3)+','+round(p.lon,3);
+const pollenName=k=>t('species').split(',')[species.indexOf(k)+1];
+const grains=v=>v==null?'–':v>0&&v<0.1?'<'+Tools.fmt(0.1,1):Tools.fmt(v,Number.isInteger(v)?0:1);
+function pollenOptions(){
+  $('pollen').replaceChildren(...['',...species].map(k=>new Option(pollenName(k),k,false,k===pollen)));
+}
+function renderPollen(){
+  const table=$('pollenTable'), status=$('pollenStatus'), p=place();
+  table.hidden=true; status.textContent='';
+  if(!p)return;
+  const rows=pollenRows.get(pointKey(p));
+  const source='CAMS · Open-Meteo';
+  status.textContent=t('pUnit')+' · '+source+' · '+
+    (rows?time(pollenHour):pollenJob?t('loading'):t('pNone'));
+  table.hidden=false; table.replaceChildren();
+  table.createCaption().textContent=p.name;
+  const head=table.createTHead().insertRow();
+  for(const label of [t('pType'),time(pollenHour||Date.now()),t('pPeak')]){
+    const th=document.createElement('th');th.scope='col';th.textContent=label;head.append(th);
+  }
+  const body=table.createTBody();
+  for(const key of species){
+    const tr=body.insertRow(), th=document.createElement('th');
+    tr.classList.toggle('selected',key===pollen);
+    th.scope='row';th.textContent=pollenName(key);tr.append(th);
+    tr.insertCell().textContent=grains(rows?.[key].now);
+    tr.insertCell().textContent=grains(rows?.[key].peak);
+  }
+}
+async function loadPollen(force=false){
+  if(pollenJob)pollenJob.abort();
+  pollenJob=null;
+  const hour=Math.floor(Date.now()/36e5)*36e5;
+  if(force||hour!==pollenHour)pollenRows.clear();
+  pollenHour=hour;
+  if(!place()||settings.kids||navigator.onLine===false){renderPollen();return;}
+  const points=[...new Set([place(),...(pollen?wantedCities():[])].map(pointKey))].filter(k=>!pollenRows.has(k));
+  if(!points.length){renderPollen();return;}
+  const job=pollenJob=new AbortController();
+  const timeout=setTimeout(()=>job.abort(),15000);
+  renderPollen();
+  try{
+    for(let i=0;i<points.length;i+=40){
+      const batch=points.slice(i,i+40), coords=batch.map(k=>k.split(','));
+      const q=new URLSearchParams({latitude:coords.map(c=>c[0]).join(','),longitude:coords.map(c=>c[1]).join(','),
+        hourly:species.map(k=>k+'_pollen').join(','),timeformat:'unixtime',forecast_days:'2'});
+      const res=await fetch('https://air-quality-api.open-meteo.com/v1/air-quality?'+q,{credentials:'omit',signal:job.signal});
+      if(!res.ok)throw new Error('HTTP '+res.status);
+      const data=await res.json();
+      if(job!==pollenJob)return;
+      (Array.isArray(data)?data:[data]).forEach(({hourly:h},j)=>{
+        const start=h?.time?.indexOf(hour/1000);
+        if(!(start>=0))return;
+        const rows={};
+        for(const key of species){
+          const values=(h[key+'_pollen']||[]).slice(start,start+24);
+          const valid=values.filter(Number.isFinite);
+          rows[key]={now:Number.isFinite(values[0])?values[0]:null,peak:valid.length?Math.max(...valid):null};
+        }
+        if(species.some(k=>rows[k].peak!=null))pollenRows.set(batch[j],rows);
+      });
+    }
+  }catch(e){if(job===pollenJob)log('pollen unavailable',{name:e.name});}
+  finally{
+    clearTimeout(timeout);
+    if(job===pollenJob){pollenJob=null;renderPollen();renderLayers();}
+  }
+}
+pollenOptions();
+function setPollen(value){
+  pollen=settings.pollen=value;
+  if(value)settings.lastSpecies=value;
+  saveSet();pollenOptions();loadPollen();renderLayers();if(!pollen)loadCities();
+}
+$('btnPollen').addEventListener('click',()=>setPollen(pollen?'':species.includes(settings.lastSpecies)?settings.lastSpecies:species[0]));
+$('pollen').addEventListener('change',e=>setPollen(e.target.value));
 const rmap=new RadarMap.Map($('map'),{
   frame:()=>radar&&radar.frames[frameIdx]||null,
   grid:()=>radar?{bbox:radar.bbox,step:radar.step}:null,
   place:()=>place(),
   dark:()=>Tools.theme.dark(),
   onView:()=>{saveView();scheduleRadar();scheduleCities();},
-  cities:()=>settings.temps?shownCities():null,
+  cities:()=>pollen||settings.temps?shownCities():null,
   warnings:()=>settings.warn&&warnAll.list?Forecast.districtLevels(warnAll.list,mapTimeAt()):null,
   onTap:showInfo,
 });
@@ -951,6 +1053,10 @@ const cityName=c=>Tools.lang()==='en'?c.en:c.de;
 // moment shown on the map: the radar frame, else now
 const mapTimeAt=()=>{const f=radar&&radar.frames[frameIdx];return f?f.time:Date.now();};
 function shownCities(){
+  if(pollen)return cities.flatMap(c=>{
+    const value=pollenRows.get(pointKey(c))?.[pollen].now;
+    return value==null?[]:[{...c,name:cityName(c),grains:grains(value)}];
+  });
   return cities.map(c=>{const w=cityWx[c.id];return {id:c.id,name:cityName(c),lat:c.lat,lon:c.lon,minZ:c.minZ,temp:w?w.temp:null,snow:!!(w&&w.snow)};});
 }
 // places whose label fits into the view at this zoom (same greedy rule as the drawing, with a typical label size)
@@ -965,11 +1071,11 @@ function wantedCities(){
   });
 }
 let cityT=0;
-function scheduleCities(){clearTimeout(cityT);if(radar)cityT=setTimeout(loadCities,700);}
+function scheduleCities(){clearTimeout(cityT);if(radar||pollen)cityT=setTimeout(()=>{loadCities();if(pollen)loadPollen();},700);}
 let drawT=0;
 const redrawSoon=()=>{cancelAnimationFrame(drawT);drawT=requestAnimationFrame(()=>rmap.draw());};
 async function loadCities(){
-  if(!settings.temps||!place()||settings.kids||navigator.onLine===false)return;
+  if(pollen||!settings.temps||!place()||settings.kids||navigator.onLine===false)return;
   const now=Date.now(), todo=wantedCities().filter(c=>!cityBusy.has(c.id)&&!(cityWx[c.id]&&now-cityWx[c.id].at<CITY_MS));
   if(!todo.length)return;
   log('cities load',{n:todo.length});
@@ -1003,7 +1109,7 @@ async function loadWarn(force){
     warnAll.err=e.message; log('warnings failed',{error:e.message});
   }finally{warnBusy=false;renderLayers();}
 }
-function loadLayers(force){loadCities();loadWarn(force);}
+function loadLayers(force){loadPollen(force);loadCities();loadWarn(force);}
 const lvColor=lv=>RadarMap.WARN[lv];
 function whereText(ags){
   const names=ags.map(g=>RadarMap.districtName(g)).filter(Boolean).sort((a,b)=>a.localeCompare(b,Tools.locale()));
@@ -1014,10 +1120,14 @@ function warnWhen(a){
   return a.onset>Date.now()?t('alert.from',{time:fmtWhen(a.onset)}):Number.isFinite(a.expires)?t('alert.until',{time:fmtWhen(a.expires)}):'';
 }
 function renderLayers(){
-  $('btnTemps').setAttribute('aria-pressed',String(!!settings.temps));
+  $('btnPollen').setAttribute('aria-pressed',String(!!pollen));
+  $('pollenPanel').hidden=!pollen;
+  $('pollenLegend').hidden=!pollen;
+  $('pollenLegend').textContent=pollenName(pollen)+' · '+t('pUnit')+' · CAMS / Open-Meteo';
+  $('btnTemps').setAttribute('aria-pressed',String(!pollen&&!!settings.temps));
   $('btnWarn').setAttribute('aria-pressed',String(!!settings.warn));
   $('btnOsm').setAttribute('aria-pressed',String(!!settings.map));
-  $('tempLegend').hidden=!settings.temps; $('warnLegend').hidden=!settings.warn;
+  $('tempLegend').hidden=!!pollen||!settings.temps; $('warnLegend').hidden=!settings.warn;
   const box=$('warnAll'), ul=$('warnAllList'), lang=Tools.lang()==='en'?'en':'de';
   const list=(warnAll.list||[]).filter(a=>!(a.expires<Date.now()));
   box.hidden=!settings.warn||(!warnAll.list&&!warnAll.err);
@@ -1049,12 +1159,17 @@ function showInfo(p){infoAt=p;renderInfo();}
 function renderInfo(){
   const box=$('mapInfo'), txt=$('mapInfoText'), p=infoAt;
   txt.textContent='';
-  const c=p&&p.city&&settings.temps?cities.find(x=>x.id===p.city):null;
+  const c=p&&p.city&&(pollen||settings.temps)?cities.find(x=>x.id===p.city):null;
   const d=p&&!c&&settings.warn?RadarMap.districtAt(p.lat,p.lon):null;
   box.hidden=!c&&!d;
   if(box.hidden){infoAt=null;return;}
   const lang=Tools.lang()==='en'?'en':'de';
   const line=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;txt.append(e);return e;};
+  if(c&&pollen){
+    line('b',cityName(c)+' · '+pollenName(pollen));
+    line('span',grains(pollenRows.get(pointKey(c))?.[pollen].now)+' '+t('pUnit')+' · '+time(pollenHour));
+    return;
+  }
   if(c){
     const w=cityWx[c.id];
     line('b',w&&w.temp!=null?t('info.city',{name:cityName(c),temp:deg(w.temp)}):t('info.cityNone',{name:cityName(c)}));
@@ -1083,7 +1198,9 @@ $('btnInfoClose').addEventListener('click',()=>{infoAt=null;$('mapInfo').hidden=
 // Layers menu next to the map buttons (assets/shared/map-controls.js): switches, so it stays open for several
 MapControls.popup($('btnLayers'),$('layerPop'),{wrap:$('wrap'),keepOpen:true});
 $('btnOsm').addEventListener('click',()=>{settings.map=!settings.map;saveSet();log(settings.map?'map on':'map off');applyMap();tileInfo();});
-$('btnTemps').addEventListener('click',()=>{settings.temps=!settings.temps;saveSet();log('layer temps',{on:settings.temps});renderLayers();loadCities();});
+$('btnTemps').addEventListener('click',()=>{settings.temps=!!pollen||!settings.temps;
+  if(pollen){pollen=settings.pollen='';pollenOptions();loadPollen();}
+  saveSet();log('layer temps',{on:settings.temps});renderLayers();loadCities();});
 $('btnWarn').addEventListener('click',()=>{settings.warn=!settings.warn;saveSet();log('layer warnings',{on:settings.warn});renderLayers();loadWarn();});
 
 function rainText(){
@@ -1378,7 +1495,7 @@ else{
   startAuto();
 }
 Tools.theme.onChange(()=>rmap.draw());
-Tools.onLang(()=>{renderPlaces();renderAll();scale();legends();renderLayers();stopPlay();speech.stop();speakBtn(false);});
+Tools.onLang(()=>{pollenOptions();renderPlaces();renderAll();scale();legends();renderLayers();stopPlay();speech.stop();speakBtn(false);});
 Tools.diag.info(()=>({places:places.length,auto:!!settings.auto,map:settings.map,kids:!!settings.kids,
   hours:(data()&&data().hours||[]).length,alerts:(data()&&data().alerts||[]).length,
   radarFrames:radar?radar.frames.length:0,radarStep:radar?radar.step:null,radarCells:radar?(radar.bbox[2]-radar.bbox[0]+1)*(radar.bbox[3]-radar.bbox[1]+1):0,

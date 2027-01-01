@@ -173,6 +173,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "bushcraft",
+   "title": "Bushcraft",
+   "titleEn": "Bushcraft",
+   "color": "#21604e",
+   "storage": [
+    "bushcraft."
+   ]
+  },
+  {
    "id": "cast-demo",
    "title": "Cast-Demo",
    "titleEn": "Cast Demo",
@@ -596,6 +605,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "hunting-exam",
+   "title": "Jägerprüfung",
+   "titleEn": "Hunting Exam",
+   "color": "#246347",
+   "storage": [
+    "hunting-exam."
+   ]
+  },
+  {
    "id": "calendar-events",
    "title": "Kalender-Termin",
    "titleEn": "Calendar Event",
@@ -701,6 +719,15 @@ window.STORAGE_CATALOG = {
    "color": "#4338ca",
    "storage": [
     "piano."
+   ]
+  },
+  {
+   "id": "knots",
+   "title": "Knoten",
+   "titleEn": "Knots",
+   "color": "#006958",
+   "storage": [
+    "knots."
    ]
   },
   {
@@ -899,6 +926,15 @@ window.STORAGE_CATALOG = {
    "color": "#a3266f",
    "storage": [
     "music-generator."
+   ]
+  },
+  {
+   "id": "nature-id",
+   "title": "Naturblick",
+   "titleEn": "Nature Lens",
+   "color": "#24634e",
+   "storage": [
+    "nature-id."
    ]
   },
   {
@@ -1307,6 +1343,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "star-rush",
+   "title": "Star Rush",
+   "titleEn": "Star Rush",
+   "color": "#5835bc",
+   "storage": [
+    "star-rush."
+   ]
+  },
+  {
    "id": "voice-clone",
    "title": "Stimme klonen",
    "titleEn": "Voice Clone",
@@ -1551,6 +1596,96 @@ window.STORAGE_CATALOG = {
   }
  ],
  "models": [
+  {
+   "name": "SpeciesNet v4.0.3b (ONNX, FP16)",
+   "by": "Google LLC, ONNX: sasakiuri",
+   "license": "Apache-2.0",
+   "url": "https://huggingface.co/sasakiuri/speciesnet-v4.0.3b-onnx",
+   "apps": [
+    "nature-id"
+   ],
+   "allApps": false,
+   "purpose": "Wildkamerabilder einordnen",
+   "purposeEn": "Classify camera trap photos",
+   "match": [
+    "https://huggingface.co/sasakiuri/speciesnet-v4.0.3b-onnx/"
+   ]
+  },
+  {
+   "name": "BioCLIP 2 (ONNX, INT8)",
+   "by": "Imageomics, ONNX: chichama",
+   "license": "MIT",
+   "url": "https://huggingface.co/chichama/bioclip-2-onnx-int8",
+   "apps": [
+    "nature-id"
+   ],
+   "allApps": false,
+   "purpose": "Naturfotos vergleichen",
+   "purposeEn": "Compare nature photos",
+   "match": [
+    "https://huggingface.co/chichama/bioclip-2-onnx-int8/"
+   ]
+  },
+  {
+   "name": "BioCLIP 2 Europa",
+   "by": "LocalNaturalist, iNaturalist, phanlipo",
+   "license": "MIT",
+   "url": "https://huggingface.co/phanlipo/bioclip2-europe",
+   "apps": [
+    "nature-id"
+   ],
+   "allApps": false,
+   "purpose": "Vergleichsvektoren für 512 Arten",
+   "purposeEn": "Reference vectors for 512 species",
+   "match": [
+    "https://huggingface.co/phanlipo/bioclip2-europe/"
+   ]
+  },
+  {
+   "name": "Perch 2.0 (ONNX, FP32)",
+   "by": "Google Research, ONNX: justinchuby, tphakala",
+   "license": "Apache-2.0",
+   "url": "https://huggingface.co/tphakala/Perch-v2",
+   "apps": [
+    "nature-id"
+   ],
+   "allApps": false,
+   "purpose": "Tierstimmen erkennen",
+   "purposeEn": "Identify animal calls",
+   "match": [
+    "https://huggingface.co/tphakala/Perch-v2/"
+   ]
+  },
+  {
+   "name": "BirdNET GLOBAL 6K v2.4 (ONNX)",
+   "by": "Cornell Lab of Ornithology, TU Chemnitz, ONNX: tphakala",
+   "license": "CC BY-NC-SA 4.0",
+   "url": "https://huggingface.co/tphakala/BirdNET-v2.4",
+   "apps": [
+    "nature-id"
+   ],
+   "allApps": false,
+   "purpose": "Vogelstimmen erkennen",
+   "purposeEn": "Identify bird calls",
+   "match": [
+    "https://huggingface.co/tphakala/BirdNET-v2.4/"
+   ]
+  },
+  {
+   "name": "iNaturalist Vision Small 2 (ONNX, 8-bit)",
+   "by": "iNaturalist",
+   "license": "MIT",
+   "url": "https://huggingface.co/phanlipo/inaturalist-small-onnx",
+   "apps": [
+    "nature-id"
+   ],
+   "allApps": false,
+   "purpose": "Lokale Fotosuche mit 507 Klassen",
+   "purposeEn": "Local photo search across 507 classes",
+   "match": [
+    "https://huggingface.co/phanlipo/inaturalist-small-onnx/"
+   ]
+  },
   {
    "name": "SAM – Only a Matter of Style (ONNX, int8)",
    "by": "Yuval Alaluf, Or Patashnik, Daniel Cohen-Or (SAM); NVIDIA (StyleGAN2); ONNX-Umwandlung: phanlipo",
@@ -1891,6 +2026,21 @@ window.STORAGE_CATALOG = {
     "https://huggingface.co/PaddlePaddle/PP-OCRv6_small_det_onnx/",
     "https://huggingface.co/PaddlePaddle/PP-OCRv6_small_rec_onnx/"
    ]
+  },
+  {
+   "name": "CLIP ViT-B/32 (ONNX, int8)",
+   "by": "OpenAI, ONNX: Xenova",
+   "license": "MIT",
+   "url": "https://huggingface.co/Xenova/clip-vit-base-patch32",
+   "apps": [
+    "nature-id"
+   ],
+   "allApps": false,
+   "purpose": "Naturfotos vergleichen",
+   "purposeEn": "Compare nature photos",
+   "match": [
+    "https://huggingface.co/Xenova/clip-vit-base-patch32/"
+   ]
   }
  ],
  "vendors": {
@@ -1906,6 +2056,7 @@ window.STORAGE_CATALOG = {
    "apps": [
     "ai-chat",
     "music-generator",
+    "nature-id",
     "voice-memo",
     "voice-transcriber",
     "text-to-image",
@@ -1925,6 +2076,7 @@ window.STORAGE_CATALOG = {
     "kamishibai",
     "ai-chat",
     "music-generator",
+    "nature-id",
     "treasure-hunt",
     "voice-memo",
     "voice-transcriber",
@@ -2022,6 +2174,7 @@ window.STORAGE_CATALOG = {
     "face-swap",
     "handwriting",
     "paint",
+    "nature-id",
     "object-finder",
     "securpharm-scanner",
     "treasure-hunt",

@@ -155,6 +155,8 @@ export function select(files, { baseText = () => null } = {}) {
       if (own) pickedSpecs.add(spec);
       if (!users.length && !own) everything(f, 'no app caches it');
       else addApps(f, users, `cached by${own ? ` (and ${spec})` : ''}`);
+    } else if (f.startsWith('scripts/knots/')) {
+      addApps(f, ['knots'], 'rope simulation inputs for');
     } else if (f === 'scripts/vendor.json' && existsSync(join(ROOT, f)) && baseText(f)) {
       const libs = changedKeys(JSON.parse(baseText(f)), JSON.parse(read(f)));
       addSpecs(f, ['vendor-health.spec.mjs']);

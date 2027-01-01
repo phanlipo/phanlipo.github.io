@@ -7482,3 +7482,58 @@ test.describe('special-days tools', () => {
     await expect(page.locator('#list .open')).toHaveCount(r.result.total);
   });
 });
+
+test('star-rush reports the initial squadron', async ({page})=>{
+  await fakeModelContext(page);
+  await page.goto('/star-rush/');
+  expect(await call(page,'star_rush_get_state',{})).toEqual({ok:true,result:{mode:'ready',ships:3,power:1,score:0,best:0}});
+});
+
+test('nature-id: get_matches has no suggestions before comparison',async ({page})=>{
+  await fakeModelContext(page);
+  await page.goto('/nature-id/');
+  expect(await call(page,'nature_id_get_matches',{})).toEqual({ok:true,result:{suggestions:[]}});
+});
+
+test('knots agent lists the practice guides', async ({page})=>{
+  await fakeModelContext(page);
+  await page.goto('/knots/');
+  const response=await call(page,'knots_list_knots',{});
+  expect(response.result.knots).toHaveLength(22);
+});
+
+test('hunting-exam tools report initial progress',async({page})=>{
+  await fakeModelContext(page);
+  await page.goto('/hunting-exam/');
+  expect(await call(page,'hunting_exam_get_progress',{})).toEqual({ok:true,result:{total:20,correct:0,mistakes:0}});
+});
+test.describe('bushcraft tools', () => {
+  test('craft, wait, pack and sell; limits like the UI', async ({ page }) => {
+    await page.clock.install({ time: new Date(2026, 5, 10, 8) });
+    await open(page, '/bushcraft/');
+    let r = await call(page, 'bushcraft_get_state', {});
+    expect(r.result).toMatchObject({ money_cents: 800, place: 'Bivouac', slots: 1, materials: { bark: 8, wood: 4400 }, batches: [], stock: [] });
+    expect(await call(page, 'bushcraft_start_batch', { product: 'peg' })).toMatchObject({ ok: false });
+    expect(await call(page, 'bushcraft_start_batch', { product: 'tinder', drying: 90 })).toMatchObject({ ok: false });
+    r = await call(page, 'bushcraft_start_batch', { product: 'tinder', drying: 21, cord: 1.5, wood: 200 });
+    expect(r.result.minutes).toBe(10);
+    const { batch } = r.result;
+    await expect(page.locator('#ty-o-drying')).toHaveText('21 h');
+    await expect(page.locator('#ty-kettles')).toContainText('Zunderpäckchen');
+    expect(await call(page, 'bushcraft_start_tour', { tour: 'creek' })).toEqual({ ok: true, result: { minutes: 30 } });
+    expect(await call(page, 'bushcraft_start_tour', { tour: 'edge' })).toMatchObject({ ok: false });
+    await page.clock.fastForward('07:00');
+    expect(await call(page, 'bushcraft_collect_batch', { batch })).toMatchObject({ ok: false, error: 'Too early to collect.' });
+    await page.clock.fastForward('25:00');
+    r = await call(page, 'bushcraft_collect_batch', { batch });
+    expect(r.ok).toBe(true);
+    expect(r.result.quality).toBeGreaterThan(80);
+    const { lot, units } = r.result;
+    expect(await call(page, 'bushcraft_sell_batch', { lot, units: units + 1 })).toMatchObject({ ok: false });
+    r = await call(page, 'bushcraft_sell_batch', { lot, units });
+    expect(r.result.earned_cents).toBeGreaterThan(500);
+    expect((await call(page, 'bushcraft_buy_material', { material: 'wood', lots: 100 })).error).toContain('Not enough money');
+    r = await call(page, 'bushcraft_buy_material', { material: 'wood', lots: 1 });
+    expect(r.result.cost_cents).toBeGreaterThan(0);
+  });
+});
