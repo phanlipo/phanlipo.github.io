@@ -95,3 +95,29 @@ test.describe('mocked Hugging Face download',()=>{
     await expect(page.locator('#retry')).toBeEnabled();
   });
 });
+
+test.describe('optional PokéAPI artwork',()=>{
+  test.use({allowedProblems:/^external request: https:\/\/raw\.githubusercontent\.com\/PokeAPI\/sprites\//});
+  test('only fetches an explicitly requested number and clears the old picture',async({page,context})=>{
+    const requests=[];
+    await context.route('https://raw.githubusercontent.com/**',route=>{
+      const r=route.request();
+      requests.push([r.url(),r.method(),r.postData(),r.headers().referer]);
+      return route.fulfill({path:'smart-rotom/icon-192.png',contentType:'image/png',headers:{'access-control-allow-origin':'*'}});
+    });
+    await page.goto('/smart-rotom/');
+    await page.fill('#search','025');
+    await page.click('#matches button');
+    expect(requests).toEqual([]);
+    await page.click('#compare');
+    await expect(page.locator('#art')).toBeVisible();
+    await expect(page.locator('#art')).toHaveAttribute('alt',/Pikachu/);
+    expect(requests).toEqual([['https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png','GET',null,undefined]]);
+    await page.fill('#search','004');
+    await page.click('#matches button');
+    await expect(page.locator('#art')).toBeHidden();
+    await expect(page.locator('#name')).toContainText('Glumanda');
+    expect(requests).toHaveLength(1);
+    await expect(page.locator('#rights')).toContainText('Pokédex');
+  });
+});

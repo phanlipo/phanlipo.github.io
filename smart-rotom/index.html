@@ -8,6 +8,7 @@
 <title>Smart Rotom</title>
 <meta name="description" content="Pokémon mit Kamera oder Foto erkennen und 898 Steckbriefe lokal durchsuchen.">
 <meta name="tool:tags" content="Freizeit, KI">
+<meta name="tool:connect" content="https://raw.githubusercontent.com">
 <meta name="tool:features" content="Kamera, KI-Agent, Download nötig">
 <meta name="tool:webmcp" content="get_profile">
 <meta name="tool:webmcp-help" content="Ein KI-Agent kann einen Steckbrief anhand der Pokédex-Nummer nachschlagen. Er sieht keine Fotos oder Scanergebnisse.">
@@ -21,7 +22,7 @@
 <meta name="tool:storage" content="smart-rotom.">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://raw.githubusercontent.com; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -47,6 +48,15 @@
 #choices{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 #search{width:100%}
 #matches button{margin:4px}
+#choices:has(img){display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+#choices:has(img) button{flex-direction:column;white-space:normal;overflow-wrap:anywhere;min-width:0;padding:6px;font-size:.88rem}
+#choices img{width:100%;max-width:118px;aspect-ratio:1;object-fit:contain}
+#choices button[aria-pressed=true]{border:2px solid var(--accent)}
+#art{display:block;width:min(210px,100%);height:auto;margin:auto}
+#art[hidden]{display:none}
+#compare{margin-top:12px}
+#source{display:block;margin-top:10px}
+#rights{font-size:.85rem;line-height:1.5;margin:16px}
 </style>
 </head>
 <body>
@@ -81,7 +91,11 @@
 <button type="button" class="btn" id="retry" hidden data-i18n="retry">Bild analysieren</button>
 </section>
 <section class="card" id="profile" hidden aria-live="polite">
+<img id="art" width="475" height="475" hidden alt="">
 <h2 id="name"></h2><p id="genus"></p><p id="type"></p><strong id="size"></strong>
+<button class="btn block" type="button" id="compare" data-i18n="compare">Vergleichsbilder laden</button>
+<small id="source" data-i18n="source">PokéAPI über GitHub · GitHub sieht die angefragten Pokémon-Nummern und deine IP-Adresse. Dein Foto bleibt hier.</small>
+<div id="artStatus" role="status"></div>
 </section>
 <section class="card">
 <label for="search" data-i18n="dex">Pokédex · Name oder Nummer</label>
@@ -92,6 +106,7 @@
 <p data-i18n="note">Beim ersten Scan kannst du das Modell von Hugging Face laden. Fotos bleiben auf diesem Gerät.</p>
 <button type="button" class="btn" id="remove" data-i18n="remove">Modell entfernen</button>
 </details>
+<p id="rights" data-i18n="rights">Inoffizielles Fanprojekt. Pokémon und Pokédex sind Marken der jeweiligen Rechteinhaber. Pokémon-Abbildungen © Nintendo, Creatures Inc. und GAME FREAK inc. Smart Rotom ist unabhängig von diesen Unternehmen und The Pokémon Company.</p>
 </main>
 <!-- data:start -->
 <details class="data card">
@@ -132,7 +147,7 @@
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 2308c26b8763</p>
+  <p class="footer-version">Version ca427495589a</p>
   <!-- footer:end -->
 </footer>
 
