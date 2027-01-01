@@ -395,8 +395,10 @@
         const nowSlots = theme.hands ? slotText(game.rooms(), game.slots(), game.size()) : slots(st);
         let more = `<p class="notice ok">${icon('circle-check')}<span>${esc(t('ty.biggest'))}</span></p>`;
         if (next) {
-          const off = s().rep < next.rep || s().money < next.cost;
+          const lack = game.lacking(next.needs);
+          const off = lack.length > 0 || s().rep < next.rep || s().money < next.cost;
           more = `<h3>${esc(t('ty.next', { name: L(next.name) }))}</h3><p>${esc(L(next.text))} ${esc(slots(next))}.</p><p class="muted">${esc(t('ty.moveNeeds', { rep: count(next.rep), money: money(next.cost) }))}</p>`
+            + (lack.length ? `<p class="muted">${esc(needText(lack))}</p>` : '')
             + btn('upgrade', t('ty.move', { money: money(next.cost) }), { off, primary: true, ico: icon(next.icon) });
         }
         return `${h2(t('ty.stageH'))}<p><b>${esc(L(st.name))}</b> – ${esc(L(st.text))}</p><p class="muted">${esc(nowSlots)}</p>${more}`;

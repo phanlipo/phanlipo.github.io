@@ -64,8 +64,9 @@
       { id: 'trainee', icon: 'school', name: ['Azubi', 'Apprentice'], text: ['Packt mit an. Beantrage zuerst die Förderung, dann kostet die Ausbildung nur ein Viertel.', 'Lends a hand. Apply for the funding first, then the training costs only a quarter.'], cost: 60000, minutes: 30, wage: 6, max: 1, needs: { stage: 1, skills: { craft: 1 } }, grant: { minutes: 45, share: 0.25 }, grows: { into: 'lead', batches: 15 }, effects: { speed: 0.03 } },
       { id: 'lead', icon: 'hammer', name: ['Werkstattleitung', 'Workshop lead'], text: ['Nutzt freie Werkbänke und deine besten Entwürfe.', 'Uses idle benches and your best designs.'], cost: 90000, minutes: 60, wage: 10, max: 1, needs: { stage: 2 }, does: ['start'], effects: { quality: 1 } },
       { id: 'qa', icon: 'clipboard-check', name: ['Qualitätssicherung', 'Quality control'], text: ['Weniger Pannen, 1 Punkt mehr Qualität.', 'Fewer mishaps, 1 more point of quality.'], cost: 40000, minutes: 40, wage: 5, max: 1, needs: { stage: 2 }, effects: { calm: 0.15, quality: 1 } },
-      { id: 'seller', icon: 'building-store', name: ['Verkauf', 'Vendor'], text: ['Verkauft mit 10 % Abschlag und reserviert Ware für Wettbewerbe.', 'Sells at a 10% discount and reserves contest entries.'], cost: 60000, minutes: 40, wage: 6, max: 1, needs: { stage: 2 }, does: ['sell'], effects: {} },
+      { id: 'seller', icon: 'building-store', name: ['Verkauf', 'Vendor'], text: ['Verkauft bei vollem Lager mit 10 % Abschlag und reserviert Ware für Wettbewerbe.', 'Sells when storage fills up at a 10% discount and reserves contest entries.'], cost: 60000, minutes: 40, wage: 6, max: 1, needs: { stage: 2 }, does: ['sell'], effects: {} },
       { id: 'optimizer', icon: 'clipboard-check', name: ['Tüftler:in', 'Inventor'], text: ['Verbessert alle drei Serien eines Produkts eine Einstellung.', 'Improves one setting every three batches of a product.'], cost: 120000, minutes: 60, wage: 8, max: 1, needs: { stage: 2 }, does: ['optimize'], effects: {} },
+      { id: 'guide', icon: 'school', name: ['Wildnislehrer:in', 'Wilderness instructor'], text: ['Leitet Survival-Kurse und verbessert die Qualität um 2 Punkte.', 'Runs survival courses and improves quality by 2 points.'], cost: 45000, minutes: 45, wage: 4, max: 1, needs: { stage: 1, skills: { craft: 1 } }, effects: { quality: 2 } },
     ],
     extras: [
       { id: 'cart', icon: 'garden-cart', name: ['Handwagen', 'Handcart'], text: ['30 % mehr Funde.', '30% more finds.'], cost: 2500, stage: 0, effects: { gather: 0.3 } },
@@ -73,12 +74,20 @@
       { id: 'labels', icon: 'tag', name: ['Brandstempel', 'Branding iron'], text: ['10 % mehr Erlös.', '10% more revenue.'], cost: 9000, stage: 1, effects: { sell: 0.1 } },
       { id: 'loft', icon: 'sun', name: ['Trockenboden', 'Drying loft'], text: ['15 % schneller fertig.', 'Finish 15% sooner.'], cost: 40000, stage: 2, effects: { speed: 0.15 } },
       { id: 'tools', icon: 'sparkles', name: ['Profiwerkzeug', 'Precision tools'], text: ['3 Punkte mehr Qualität.', '3 extra quality points.'], cost: 120000, stage: 2, effects: { quality: 3 } },
+      { id: 'courses', icon: 'school', name: ['Survival-Kurse', 'Survival courses'],
+        text: ['Je zehn regulär am Markt verkaufte Stücke bringen eine Kursbuchung und 4 € extra.', 'Every ten regular market sales bring one course booking and an extra €4.'],
+        cost: 60000, stage: 1, needs: { staff: { guide: 1 } }, effects: {}, service: { every: 10, fee: 400 } },
+      { id: 'rental', icon: 'hammer', name: ['Ausrüstungsverleih', 'Gear rental'],
+        text: ['Jeder fünfte Feuerbohrer am Markt geht in den Verleih. Du erhältst 2 € sofort und an den nächsten zwei Tagen je 1 €.', 'Every fifth bow drill at the market is rented out. Earn €2 now and €1 on each of the next two days.'],
+        cost: 85000, stage: 2, needs: { skills: { craft: 2 } }, effects: {}, service: { product: 'drill', every: 5, fee: 200, renewal: 100 } },
     ],
     stages: [
       { id: 'bivouac', icon: 'trees', name: ['Biwak', 'Bivouac'], text: ['Ein Baumstumpf als Werkbank.', 'A stump for a workbench.'], slots: 1, size: 20, market: 40, prize: 1, cost: 0, rep: 0 },
       { id: 'campsite', icon: 'trees', name: ['Zeltplatz', 'Campsite'], text: ['Zwei Werkbänke unter einer Plane.', 'Two benches under a tarp.'], slots: 2, size: 40, market: 100, prize: 4, cost: 9000, rep: 10 },
       { id: 'cabin', icon: 'building-cottage', name: ['Waldhütte', 'Woodland cabin'], text: ['Drei Arbeitsplätze am See.', 'Three workstations by the lake.'], slots: 3, size: 100, market: 300, prize: 15, cost: 100000, rep: 80 },
       { id: 'camp', icon: 'home', name: ['Survival-Camp', 'Survival camp'], text: ['Vier Werkbänke und ein Schulungsplatz.', 'Four benches and a training ground.'], slots: 4, size: 250, market: 800, prize: 60, cost: 700000, rep: 400 },
+      { id: 'school', icon: 'school', name: ['Wildnisschule', 'Wilderness school'], text: ['Fünf Werkbänke und ein eigenes Kursgelände am See.', 'Five workbenches and a lakeside training ground.'],
+        slots: 5, size: 400, market: 1400, prize: 90, cost: 1800000, rep: 900, needs: { staff: { guide: 1, lead: 1 }, extras: ['courses'] } },
     ],
 
     rivals: [
@@ -111,12 +120,15 @@
       { id: 'walkers', icon: 'walk', name: ['Wandergruppe', 'Hikers'], text: ['Start vor Sonnenaufgang.', 'Leaving before sunrise.'], products: ['torch', 'peg'] },
       { id: 'choir', icon: 'music', name: ['Waldfestival', 'Forest pass'], text: ['Eine Bühne im Grünen.', 'An outdoor stage.'], products: ['tinder', 'peg', 'mallet'] },
       { id: 'startup', icon: 'trees', name: ['Pfadfinder', 'Scouts'], text: ['Feuer machen ohne Streichholz.', 'Making fire without matches.'], products: ['drill', 'tinder'] },
+      { id: 'expedition', icon: 'walk', name: ['Expeditionspartnerschaft', 'Expedition partnership'], text: ['Doppelte Bestellmenge für die Bergtour. Die Lieferung bringt 15 Ruf extra.', 'Double quantities for a mountain trip. Deliver for 15 extra fame.'],
+        products: ['drill', 'peg', 'mallet'], needs: { stage: 2 }, amountFactor: 2, fame: 15 },
     ],
     regulars: [
       { id: 'hikers', icon: 'umbrella', name: ['Fernwanderer', 'Thru-hikers'], text: ['Weniger Holz spart Gewicht.', 'Less wood saves weight.'], products: ['tinder', 'torch'], wish: { param: 'wood', dir: -1 }, stage: 0 },
       { id: 'table', icon: 'cards', name: ['Hüttenverein', 'Cabin club'], text: ['Bevorzugt mehr Holz.', 'Prefers more wood.'], products: ['torch', 'peg', 'mallet'], wish: { param: 'wood', dir: 1 }, stage: 1 },
       { id: 'craftbar', icon: 'leaf', name: ['Knotenschule', 'Knot school'], text: ['Braucht extra Schnur.', 'Needs extra cord.'], products: ['tinder', 'drill', 'peg'], wish: { param: 'cord', dir: 1 }, stage: 1 },
       { id: 'restaurant', icon: 'tools-kitchen-2', name: ['Wildnisküche', 'Camp kitchen'], text: ['Bevorzugt weniger Wachs.', 'Prefers less wax.'], products: ['torch', 'peg', 'mallet'], wish: { param: 'wax', dir: -1 }, stage: 2 },
+      { id: 'club', icon: 'trees', name: ['Outdoor-Verein', 'Outdoor club'], text: ['Für Regentouren bitte mehr Wachs.', 'Extra wax for rainy hikes, please.'], products: ['tinder', 'torch', 'drill'], wish: { param: 'wax', dir: 1 }, stage: 1 },
     ],
     duels: { money: 1000, rep: 8, wins: 3, hours: 12 },
 
@@ -150,6 +162,7 @@
       { stat: 'loyal', n: 3, money: 200000, text: ['Bring eine Stammkundschaft auf Treuestufe 3.', 'Bring a group of regulars to loyalty level 3.'] },
       { stat: 'owned', n: 1, money: 300000, text: ['Übernimm ein Camp.', 'Take over a camp.'] },
       { stat: 'owned', n: 4, money: 1500000, text: ['Übernimm alle vier Camps.', 'Take over all four camps.'] },
+      { stat: 'stage', n: 4, money: 500000, text: ['Eröffne die Wildnisschule.', 'Open the wilderness school.'] },
     ],
 
     // Icons of the areas and of a finished product
@@ -166,6 +179,7 @@
     label('wishHigh.' + p.id, 'Die Jury wünscht mehr ' + p.name[0] + '.', 'The judges want more ' + p.name[1].toLowerCase() + '.');
     label('wishLow.' + p.id, 'Die Jury wünscht weniger ' + p.name[0] + '.', 'The judges want less ' + p.name[1].toLowerCase() + '.');
   }
+  label('service', '{name} · Insgesamt {n} · Noch {left} Stück bis zur nächsten Buchung', '{name} · Total {n} · {left} items until the next booking');
   label('make', 'Werkbank', 'Workbench');
   label('recipeH', 'Bauplan', 'Design');
   label('start', 'Herstellen', 'Craft');
@@ -191,9 +205,13 @@
       <g fill="#153d35">${pine(12,115,1.65)}${pine(37,105,.9)}${pine(311,123,1.8)}</g>
       <g transform="translate(63 96)">${stage >= 2 ? cabin : tent}</g>
       ${stage % 2 ? '<g transform="translate(220 97) scale(.7)">'+tent+'</g>' : ''}
+      ${stage === 4 ? `<g transform="translate(217 101) scale(.8)">${tent}</g>
+        <path stroke="#543e2a" stroke-width="3" d="M190 99V69m20 0v30"/>
+        <rect x="184" y="67" width="32" height="22" rx="2" fill="#204839" stroke="#e0b471" stroke-width="3"/>
+        <path stroke="#fff1d2" fill="none" d="M188 83l8-10 5 7 4-5 7 8Z"/>` : ''}
       <ellipse cx="176" cy="114" rx="33" ry="6" fill="#584632"/>
       <path fill="#ff7825" d="M164 114q-8-10 4-21l2 8 8-24q12 19 10 37Z"/><path fill="#ffe684" d="M169 114l9-17 6 17Z"/>
-      ${Array.from({ length: stage+1 }, (_, i) => `<g transform="translate(${49+24*i} 111)"><rect width="21" height="13" fill="#704630"/><ellipse cx="10" rx="11" ry="4" fill="#e7ac60"/>${i < working ? '<path stroke="#353636" stroke-width="4" d="M8 0l10-15m-7 0 11 6"/>' : ''}</g>`).join('')}
+      ${Array.from({ length: stage+1 }, (_, i) => `<g transform="translate(${39+23*i} 111)"><rect width="21" height="13" fill="#704630"/><ellipse cx="10" rx="11" ry="4" fill="#e7ac60"/>${i < working ? '<path stroke="#353636" stroke-width="4" d="M8 0l10-15m-7 0 11 6"/>' : ''}</g>`).join('')}
       ${lots ? '<path fill="#a1522b" stroke="#f4ba73" stroke-width="2" d="M230 105h31v18h-31zm0 0 31 18m0-18-31 18"/>' : ''}`;
   };
 
