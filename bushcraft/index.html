@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Bushcraft</title>
+<meta name="description" content="Outdoor-Aufbauspiel vom Biwak zum Survival-Camp. Sammle Rinde, fertige Ausrüstung und gewinne Bushcraft-Wettbewerbe.">
+<meta name="tool:tags" content="Freizeit, Spiele">
+<meta name="tool:features" content="KI-Agent">
+<meta name="tool:webmcp" content="get_state, start_tour, start_batch, collect_batch, buy_material, sell_batch">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann den Spielstand lesen, Rinde sammeln, Material kaufen, Ausrüstung herstellen, abholen und verkaufen. Einstellungen, Umziehen, Weiterbildungen, Anschaffungen, Aufträge, Stammkunden, Wettbewerbe und Duelle bleiben dir überlassen.">
+<meta name="tool:webmcp-help-en" content="An AI agent can read the game, gather bark, buy materials, craft gear, collect it and sell it. Hiring, moving, training, purchases, orders, regulars, contests and duels are left to you.">
+<meta name="tool:icon" content="tent">
+<meta name="tool:color" content="#21604e">
+<meta name="tool:short-name" content="Bushcraft">
+<meta name="tool:title-en" content="Bushcraft">
+<meta name="tool:description-en" content="Build a survival camp from a bivouac. Gather bark, craft outdoor gear and win bushcraft contests.">
+<meta name="tool:short-name-en" content="Bushcraft">
+<meta name="tool:storage" content="bushcraft.">
+<meta name="tool:shortcuts" content="make: hammer: Werkbank | Workbench; market: building-store: Markt | Market; gather: trees: Sammeln | Gather">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-yszbGtdRqGy7RBP2YX9fXAVjm/Vd6xIChLVmNhGT0GE='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Bushcraft">
+<meta name="theme-color" content="#21604e">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+/* Accent = tool:color (light); a lighter shade of it for dark mode. The screens and their look come from
+   assets/shared/tycoon-ui.js, everything about camping from theme.js */
+:root{--accent:#21604e;--accent-text:#ffffff}
+@media (prefers-color-scheme: dark){:root{--accent:#85dfbf;--accent-text:#102c24}}
+</style>
+</head>
+<body>
+<header>
+  <h1><img class="app-logo" src="icon.svg" alt="" width="32" height="32"><span data-i18n="title">Bushcraft</span></h1>
+  <p class="sub" data-i18n="sub">Vom Biwak zum Survival-Camp.</p>
+</header>
+<main id="game"></main>
+<div class="menu-list" data-menu>
+  <button type="button" id="btnReset" class="danger"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#restore"/></svg><span data-i18n="reset">Neu anfangen</span></button>
+</div>
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+  <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+  <div data-lang="de">
+  <p>Baue dein Biwak zum Survival-Camp aus und erreiche Platz eins nach Ruf. Das Spiel ist keine Anleitung für echte Touren.</p>
+  <ol>
+    <li>Sammle am Waldrand Rinde. Du brauchst ein Stück pro Verpackung. Fehlendes Material kannst du am Markt kaufen.</li>
+    <li>Starte parallel an der Werkbank mit Zunderpäckchen. Stelle Holz, Schnur, Wachs und Trockenzeit ein. Prüfe nach dem Abholen die Hinweise und verbessere den nächsten Entwurf.</li>
+    <li>Verkaufe am Markt oder erfülle Aufträge. Bei hoher Nachfrage bekommst du mehr. Für Wettbewerbe brauchst du sechs gleiche Stücke aus einer Serie.</li>
+    <li>Lerne Bushcraft für neue Produkte. Mit Geld und Ruf kannst du ausbauen und ab dem Zeltplatz Personal einstellen. Löhne fallen nur beim Verkauf an.</li>
+  </ol>
+  <p>Touren und Herstellung laufen in Echtzeit weiter, auch wenn du die App schließt. Im Duell kannst du freiwillig Spielgeld setzen und verlieren.</p>
+  <h3>Gespeichert</h3>
+  <p>Der Spielstand bleibt nur in diesem Browser (sichern und übertragen unter „Daten sichern“). Nichts wird an einen Server geschickt; das Spiel läuft auch offline.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <p>Grow your bivouac into a survival camp and lead the fame ranking. This game is fictional and provides no real survival advice.</p>
+  <ol>
+    <li>Gather bark at the forest edge. Each item needs one wrapper. Buy missing materials at the market.</li>
+    <li>Meanwhile start tinder bundles at the workbench. Adjust wood, cord, wax and drying time. Use feedback after collection to improve the next design.</li>
+    <li>Sell when demand is high or fill orders. Save six items from one batch for a contest.</li>
+    <li>Study bushcraft to unlock gear. Use money and fame to expand. Hire staff from the campsite onwards. Wages only apply to sales.</li>
+  </ol>
+  <p>Trips and crafting continue in real time while the app is closed. Optional play money stakes in duels can be lost.</p>
+  <h3>Stored</h3>
+  <p>The game stays only in this browser (back it up or move it under “Back up data”). Nothing is sent to a server; the game also works offline.</p>
+  </div>
+  <!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann den Spielstand lesen, Rinde sammeln, Material kaufen, Ausrüstung herstellen, abholen und verkaufen. Einstellungen, Umziehen, Weiterbildungen, Anschaffungen, Aufträge, Stammkunden, Wettbewerbe und Duelle bleiben dir überlassen. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can read the game, gather bark, buy materials, craft gear, collect it and sell it. Hiring, moving, training, purchases, orders, regulars, contests and duels are left to you. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <!-- Troubleshooting: keep in every app. The button copies Tools.diag.text() (see assets/common.js). -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version 87a64e0a4ffd</p>
+  <!-- footer:end -->
+</footer>
+<script src="../assets/common.js"></script>
+<script src="../assets/shared/toolbox.js"></script>
+<script src="../assets/shared/tycoon.js"></script>
+<script src="../assets/shared/tycoon-ui.js"></script>
+<script src="theme.js"></script>
+<script>
+Tools.i18n({de:{},en:{title:'Bushcraft',reset:'Start again',sub:'From bivouac to survival camp.'}});
+TycoonUI.start({theme:BushcraftTheme,storage:'bushcraft'});
+</script>
+</body>
+</html>
