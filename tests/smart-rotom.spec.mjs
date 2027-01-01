@@ -1,4 +1,4 @@
-import {test, expect, manualDialogs, onDialog} from './helpers.mjs';
+import {test, expect, openMenuAt, manualDialogs, onDialog} from './helpers.mjs';
 
 test('Pokédex finds names and numbers locally',async({page})=>{
   await page.goto('/smart-rotom/');
@@ -118,6 +118,16 @@ test.describe('optional PokéAPI artwork',()=>{
     await expect(page.locator('#art')).toBeHidden();
     await expect(page.locator('#name')).toContainText('Glumanda');
     expect(requests).toHaveLength(1);
-    await expect(page.locator('#rights')).toContainText('Pokédex');
   });
 });
+
+for (const [lang, heading] of [['de', 'Marken & Rechte'], ['en', 'Trademarks and rights']]) {
+  test('trademark notice is available in help only (' + lang + ')', async ({page}) => {
+    await page.goto('/smart-rotom/?lang=' + lang);
+    await expect(page.locator('#rights')).toBeHidden();
+    await openMenuAt(page, '#rights');
+    await expect(page.getByRole('heading', {name: heading})).toBeVisible();
+    await expect(page.locator('details.help #rights')).toBeVisible();
+    await expect(page.locator('#rights')).toContainText('Pokédex');
+  });
+}
