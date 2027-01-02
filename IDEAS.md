@@ -6,6 +6,12 @@ Status: **geplant** (soll kommen), **zurückgestellt** (passt gerade nicht, spä
 
 Neue Einträge oben. Umgesetzte Ideen hier entfernen; Stand, Entscheidungen und offene Erweiterungen einer bestehenden App stehen in `<app>/README.md`.
 
+## WLAN-Analyser für offene Netze – zurückgestellt (2027-01)
+
+Die PWA soll offene WLANs in der Nähe nach Signalstärke (dBm), Kanal und Frequenzband (2,4, 5 oder 6 GHz) vergleichen. Auch installierte PWAs haben keine Browser-API für WLAN-Scans. Die Signalstärke allein sagt zudem wenig über die tatsächliche Internetqualität aus.
+
+**Neu prüfen, wenn** mobile Browser WLAN-Scans erlauben oder der Import von Scan-Daten aus einer nativen App ausreicht.
+
 ## Bildbeschreibung in ganzen Sätzen („Bild zu Text“) – zurückgestellt (2026-12)
 
 Teil von Issue #415: „Objekte erkennen“ (`object-finder`) sollte neben den Rahmen auch beschreiben, was auf dem Bild zu sehen ist. Umgesetzt ist nur die Objekterkennung (EfficientDet-Lite0, 4,6 MB, 80 Arten).
