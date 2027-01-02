@@ -1,13 +1,16 @@
 import {parse,ledger} from './ledger.mjs';
 
 import {analyse,budget} from './analysis.mjs';
-import {exists,unlock,save,hasPasskey,hasPassword,usePasskey,addPassword} from './vault.mjs';
+import {exists,unlock,save,hasPasskey,hasPassword,usePasskey,addPassword,awaitingConfirmation} from './vault.mjs';
 
 Tools.i18n({
   de:{
     bioCreate:'Mit Passkey anlegen',bioOpen:'Mit Passkey entsperren',bioAdd:'Passkey einrichten',
     alternate:'Passwort verwenden',backup:'Ersatzpasswort einrichten',added:'Ersatzpasswort gespeichert',enabled:'Passkey eingerichtet',
-    bioError:'Passkey abgebrochen oder nicht verfügbar. Prüfe, ob Browser und Gerät Passkeys mit PRF unterstützen.',
+    bioError:'Passkey nicht verfügbar. Details findest du in der Fehlersuche.',
+    bioConfirm:'Passkey bestätigen',bioRetry:'Passkey erstellt. Tippe erneut, um die Einrichtung zu bestätigen.',
+    bioDenied:'Keine Bestätigung erhalten. Prüfe die Displaysperre und den Passkey-Anbieter und versuche es erneut.',
+    bioPrf:'Der Passkey liefert keinen Verschlüsselungsschlüssel (PRF). Wähle einen anderen Passkey-Anbieter mit PRF-Unterstützung.',
     discard:'Nicht gespeicherte Änderungen verwerfen und sperren?',
     create:'Tresor anlegen',open:'Entsperren',password:'Passwort',newPassword:'Neues Passwort (mindestens 10 Zeichen)',wrong:'Entsperren fehlgeschlagen. Prüfe Passwort und Browser.',mismatch:'Die Passwörter stimmen nicht überein.',
     saved:'Lokal gespeichert',saving:'Speichert …',failure:'Nicht gespeichert. Prüfe freien Speicher und andere geöffnete Tabs. Änderungen gehen beim Neuladen verloren.',
@@ -25,7 +28,10 @@ Tools.i18n({
     alternate:'Use password',backup:'Set up backup password',added:'Backup password saved',enabled:'Passkey enabled',
     bioHint:'Confirm your passkey with your face, fingerprint or device PIN. Setup may require two confirmations.',
     warning:'Without a backup password, losing your passkey also means losing access to backups.',
-    bioError:'Passkey cancelled or unavailable. Check that your browser and device support passkeys with PRF.',
+    bioError:'Passkey unavailable. See troubleshooting for details.',
+    bioConfirm:'Confirm passkey',bioRetry:'Passkey created. Tap again to confirm setup.',
+    bioDenied:'No confirmation received. Check your screen lock and passkey provider and try again.',
+    bioPrf:'This passkey did not provide an encryption key (PRF). Choose a different provider with PRF support.',
     discard:'Discard unsaved changes and lock?',
     vault:'Local vault',again:'Repeat password',lock:'Lock',create:'Create vault',open:'Unlock',password:'Password',newPassword:'New password (at least 10 characters)',wrong:'Cannot unlock. Check your password and browser.',mismatch:'Passwords do not match.',
     saved:'Saved locally',saving:'Saving …',failure:'Not saved. Check free space and other tabs. Reloading will lose changes.',
@@ -127,8 +133,20 @@ async function authenticate(device) {
     if (state) $('vaultError').textContent='';
     setup();
     accessControls();
-  } catch {
-    $('vaultError').textContent=t(device?'bioError':'wrong');
+  } catch (error) {
+    if (!device) {
+      $('vaultError').textContent=t('wrong');
+      return;
+    }
+    accessControls();
+    Tools.diag.log('passkey failure',error.name);
+    if (awaitingConfirmation()) {
+      $('bioLabel').textContent=t('bioConfirm');
+      $('vaultError').textContent=t('bioRetry');
+    } else {
+      const denied=['NotAllowedError','AbortError'].includes(error.name);
+      $('vaultError').textContent=t(error.message==='PRF unavailable'?'bioPrf':denied?'bioDenied':'bioError');
+    }
   } finally { $('openVault').disabled=$('bio').disabled=false; }
 }
 $('lock').addEventListener('click',async()=>{

@@ -44,29 +44,56 @@ export async function addPassword(password) {
   const fallback=await wrap(await passwordKey(password,salt));
   commit({...record,salt:encode(salt),fallback});
 }
+let pendingPasskey;
+async function request(method,publicKey) {
+  try {
+    const credential=await navigator.credentials[method]({publicKey});
+    Tools.diag.log('passkey',method,'ok');
+    return credential;
+  } catch (error) {
+    Tools.diag.log('passkey',method,error.name);
+    throw error;
+  }
+}
 async function deviceKey({id,input}) {
-  const credential=await navigator.credentials.get({publicKey:{
+  const credential=await request('get',{
     challenge:random(32),userVerification:'required',
     allowCredentials:[{type:'public-key',id:decode(id)}],
     extensions:{prf:{eval:{first:decode(input)}}}
-  }});
+  });
   const secret=credential.getClientExtensionResults().prf?.results?.first;
-  if (!secret || secret.byteLength!==32) throw Error();
+  if (secret?.byteLength!==32) {
+    Tools.diag.log('passkey get missing PRF output');
+    throw new Error('PRF unavailable');
+  }
   return crypto.subtle.importKey('raw',secret,'AES-GCM',false,['wrapKey','unwrapKey']);
 }
-export async function usePasskey() {
-  if (record?.passkey) return read(await unwrap(await deviceKey(record.passkey),record.passkey.box));
-  const credential=await navigator.credentials.create({publicKey:{
+async function register() {
+  const credential=await request('create',{
     challenge:random(32),rp:{name:'Kontoblick'},
     user:{id:random(32),name:'Kontoblick',displayName:'Kontoblick'},
     pubKeyCredParams:[-7,-257].map(alg=>({type:'public-key',alg})),
     authenticatorSelection:{authenticatorAttachment:'platform',residentKey:'required',userVerification:'required'},
     extensions:{prf:{}}
-  }});
-  if (!credential.getClientExtensionResults().prf?.enabled) throw Error();
-  const passkey={id:encode(new Uint8Array(credential.rawId)),input:encode(random(32))};
-  // Verify a separate assertion before relying on this passkey.
-  const kek=await deviceKey(passkey);
+  });
+  Tools.diag.log('passkey create PRF',String(credential.getClientExtensionResults().prf?.enabled));
+  return {id:encode(new Uint8Array(credential.rawId)),input:encode(random(32))};
+}
+export function awaitingConfirmation() { return !!pendingPasskey; }
+export async function usePasskey() {
+  if (record?.passkey) return read(await unwrap(await deviceKey(record.passkey),record.passkey.box));
+  // Registration metadata can be absent. Only an actual PRF result is sufficient.
+  pendingPasskey ??= await register();
+  const passkey=pendingPasskey;
+  let kek;
+  try {
+    kek=await deviceKey(passkey);
+  } catch (error) {
+    // A second user gesture may be needed. Retry the assertion without creating duplicates.
+    if (error.name!=='NotAllowedError' && error.name!=='AbortError') pendingPasskey=undefined;
+    throw error;
+  }
+  pendingPasskey=undefined;
   if (!record) key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},true,['encrypt','decrypt']);
   passkey.box=await wrap(kek);
   if (record) commit({...record,passkey});
