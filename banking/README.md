@@ -24,7 +24,13 @@ Tests mit npm run test:app -- banking. Die Testvorlagen enthalten absichtlich un
 
 ## Speicherung
 
-Nach dem Anlegen des Tresors werden normalisierte Buchungen inklusive Abgleichsdaten, Kategorien und Salden nach Import und Kategorieänderung verschlüsselt in banking.vault.v1 gespeichert. Das Passwort bleibt ungespeichert. Web Crypto nutzt PBKDF2-SHA-256 (600000 Durchläufe, 16 zufällige Salt-Bytes) und AES-GCM-256 mit frischem 12-Byte-IV pro Speicherung. Die lokale App-Sicherung enthält den verschlüsselten Tresor. Browserdaten können gelöscht werden und Speicherplatz ist begrenzt. Passwort und Sicherung getrennt aufbewahren. Beim Sperren lädt die Seite neu.
+Nach dem Anlegen des Tresors werden normalisierte Buchungen inklusive Abgleichsdaten, Kategorien und Salden nach Import und Kategorieänderung verschlüsselt in banking.vault.v1 gespeichert. Web Crypto verwendet AES-GCM-256 mit frischem 12-Byte-IV pro Speicherung. Beim Sperren lädt die Seite neu.
+
+Neue Tresore können direkt mit einem Passkey angelegt werden. WebAuthn verlangt eine Benutzerverifikation (z. B. Fingerabdruck oder Geräte-PIN). Die PRF-Erweiterung liefert den Schlüssel zum Ver- und Entschlüsseln des zufälligen Tresorschlüssels. Die Einrichtung prüft dies mit einem separaten Abruf. Bei fehlender Unterstützung kann man einen Passworttresor anlegen.
+
+Ein optionales Ersatzpasswort schützt eine zweite Kopie des Tresorschlüssels. Die Passwortableitung nutzt PBKDF2-SHA-256 (600000 Durchläufe, 16 zufällige Salt-Bytes). Das Passwort bleibt ungespeichert. Bei bisherigen Passworttresoren bleibt der abgeleitete Schlüssel der Tresorschlüssel. Nach dem Entsperren lässt er sich zusätzlich mit einem Passkey schützen.
+
+Die lokale App-Sicherung enthält den verschlüsselten Tresor mit den zum Exportzeitpunkt eingerichteten Zugangswegen. Nach dem Hinzufügen eines Ersatzpassworts erneut sichern. Ohne passenden Passkey oder damals eingerichtetes Passwort ist eine Sicherung nicht lesbar. Ein neuer CSV-Import ersetzt keine eigenen Kategorieänderungen.
 
 ## Auswertungen
 

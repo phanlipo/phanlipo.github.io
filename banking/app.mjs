@@ -1,10 +1,14 @@
 import {parse,ledger} from './ledger.mjs';
 
 import {analyse,budget} from './analysis.mjs';
-import {exists,unlock,save} from './vault.mjs';
+import {exists,unlock,save,hasPasskey,hasPassword,usePasskey,addPassword} from './vault.mjs';
 
 Tools.i18n({
-  de:{discard:'Nicht gespeicherte Änderungen verwerfen und sperren?',
+  de:{
+    bioCreate:'Mit Passkey anlegen',bioOpen:'Mit Passkey entsperren',bioAdd:'Passkey einrichten',
+    alternate:'Passwort verwenden',backup:'Ersatzpasswort einrichten',added:'Ersatzpasswort gespeichert',enabled:'Passkey eingerichtet',
+    bioError:'Passkey abgebrochen oder nicht verfügbar. Prüfe, ob Browser und Gerät Passkeys mit PRF unterstützen.',
+    discard:'Nicht gespeicherte Änderungen verwerfen und sperren?',
     create:'Tresor anlegen',open:'Entsperren',password:'Passwort',newPassword:'Neues Passwort (mindestens 10 Zeichen)',wrong:'Entsperren fehlgeschlagen. Prüfe Passwort und Browser.',mismatch:'Die Passwörter stimmen nicht überein.',
     saved:'Lokal gespeichert',saving:'Speichert …',failure:'Nicht gespeichert. Prüfe freien Speicher und andere geöffnete Tabs. Änderungen gehen beim Neuladen verloren.',
     period:'Monatsbudget · {month}',fixed:'Fixkosten (geschätzt)',free:'Frei verfügbar',variable:'Variable Ausgaben',left:'Noch übrig',
@@ -16,14 +20,20 @@ Tools.i18n({
     fail:'Datei {n} nicht übernommen. Format oder Kontodaten prüfen.',line:'Datei {n} nicht übernommen. Zeile {line} prüfen.',
     balance:'Kontostand laut Export',empty:'Keine passenden Buchungen',none:'Keine Ausgaben'
   },
-  en:{discard:'Discard unsaved changes and lock?',
+  en:{
+    bioCreate:'Create with passkey',bioOpen:'Unlock with passkey',bioAdd:'Set up passkey',
+    alternate:'Use password',backup:'Set up backup password',added:'Backup password saved',enabled:'Passkey enabled',
+    bioHint:'Confirm your passkey with your face, fingerprint or device PIN. Setup may require two confirmations.',
+    warning:'Without a backup password, losing your passkey also means losing access to backups.',
+    bioError:'Passkey cancelled or unavailable. Check that your browser and device support passkeys with PRF.',
+    discard:'Discard unsaved changes and lock?',
     vault:'Local vault',again:'Repeat password',lock:'Lock',create:'Create vault',open:'Unlock',password:'Password',newPassword:'New password (at least 10 characters)',wrong:'Cannot unlock. Check your password and browser.',mismatch:'Passwords do not match.',
     saved:'Saved locally',saving:'Saving …',failure:'Not saved. Check free space and other tabs. Reloading will lose changes.',
     period:'Monthly budget · {month}',fixed:'Estimated fixed costs',free:'Free budget',variable:'Variable expenses',left:'Remaining',
     regular:'Recurring · {n}',internal:'Excluded transfers · {n} entries',quarter:'quarterly',monthlyRate:'monthly',subscription:'Possible subscription',due:'expected',paid:'booked',
     scope:'Selected account and month, otherwise all accounts in the latest transaction month. Other filters apply only to transaction analysis.',
     advanced:'Search, more filters and sorting',charts:'Charts',title:'Account overview',sub:'Analyse ING and DKB transactions together',source:'Bank statements',choose:'Select CSV files',hint:'Or drop multiple exports here',
-    privacy:'Transactions and categories are encrypted in this browser. No uploads. Your password cannot be recovered. Back up before clearing browser data.',filters:'Selection',account:'Account',month:'Month',category:'Category',type:'Transaction type',query:'Name or payment details',from:'From',to:'To',min:'Min. amount (€)',max:'Max. amount (€)',sort:'Sort order',resetFilters:'Reset filters',bookings:'Transactions',date:'Date',details:'Details',amount:'Amount',more:'Show more',
+    privacy:'Transactions and categories are encrypted in this browser. No uploads. Backups also require the matching passkey or a password you have set up.',filters:'Selection',account:'Account',month:'Month',category:'Category',type:'Transaction type',query:'Name or payment details',from:'From',to:'To',min:'Min. amount (€)',max:'Max. amount (€)',sort:'Sort order',resetFilters:'Reset filters',bookings:'Transactions',date:'Date',details:'Details',amount:'Amount',more:'Show more',
     all:'All',income:'Income',expenses:'Expenses',net:'Net',monthly:'Monthly comparison',accounts:'By account',categories:'Expenses by category',
     newest:'Newest first',oldest:'Oldest first',high:'Highest amount',low:'Lowest amount',
     food:'Groceries',home:'Housing',transport:'Transport',salary:'Salary',insurance:'Insurance',media:'Subscriptions',other:'Other',
@@ -59,16 +69,47 @@ function persist() {
 function remember(account) {
   if (!accounts.has(account)) accounts.set(account,(accounts.size+1)+' · '+account.slice(0,3)+' •••• '+account.slice(-4));
 }
-$('unlock').addEventListener('submit',async e=>{
+let opened=false;
+const supported=!!(window.PublicKeyCredential && navigator.credentials);
+function accessControls() {
+
+  const device=opened?!hasPasskey()&&supported:hasPasskey()||(!exists()&&supported);
+  $('bio').hidden=!device;
+  $('bioHint').hidden=!device;
+  $('bioLabel').textContent=t(opened?'bioAdd':exists()?'bioOpen':'bioCreate');
+  $('warning').hidden=hasPassword()||(!hasPasskey()&&!device);
+  $('alternative').hidden=opened?hasPassword():!device||(exists()&&!hasPassword());
+  $('altLabel').textContent=t(opened?'backup':'alternate');
+  $('fields').hidden=opened||device;
+}
+$('alternative').onclick=()=>{
+  $('fields').hidden=false;
+  $('alternative').hidden=true;
+  $('password').focus();
+};
+$('bio').onclick=()=>authenticate(true);
+$('unlock').addEventListener('submit',e=>{
   e.preventDefault();
+  authenticate(false);
+});
+async function authenticate(device) {
   const password=$('password').value;
-  if (!exists() && password!==$('again').value) {
+  if (!device && !hasPassword() && password!==$('again').value) {
     $('vaultError').textContent=t('mismatch');
     return;
   }
-  $('openVault').disabled=true;
+  $('openVault').disabled=$('bio').disabled=true;
+  $('vaultError').textContent='';
   try {
-    const state=await unlock(password);
+    if (!$('lock').hidden) {
+      if (device) await usePasskey();
+      else await addPassword(password);
+      $('saved').textContent=t(device?'enabled':'added');
+      $('unlock').reset();
+      accessControls();
+      return;
+    }
+    const state=device?await usePasskey():await unlock(password);
     if (state) {
       book.add({entries:state.entries});
       for (const r of book.entries) remember(r.account);
@@ -80,15 +121,16 @@ $('unlock').addEventListener('submit',async e=>{
     document.querySelector('main').classList.add('cols');
     document.querySelector('[data-i18n="privacy"]').hidden=true;
     $('unlock').reset();
-    $('unlock').hidden=true;
+    opened=true;
     $('lock').hidden=false;
     $('importCard').hidden=false;
     if (state) $('vaultError').textContent='';
     setup();
+    accessControls();
   } catch {
-    $('vaultError').textContent=t('wrong');
-  } finally { $('openVault').disabled=false; }
-});
+    $('vaultError').textContent=t(device?'bioError':'wrong');
+  } finally { $('openVault').disabled=$('bio').disabled=false; }
+}
 $('lock').addEventListener('click',async()=>{
   if (!unsaved || await Tools.confirm(t('discard'))) location.reload();
 });
@@ -126,10 +168,10 @@ function options(select,values,label,all=true) {
   if (values.includes(old)) select.value=old;
 }
 function setup() {
-  $('prompt').textContent=t(exists()?'password':'newPassword');
-  $('password').autocomplete=exists()?'current-password':'new-password';
-  $('confirmField').hidden=exists();
-  $('openLabel').textContent=t(exists()?'open':'create');
+  $('prompt').textContent=t(hasPassword()?'password':'newPassword');
+  $('password').autocomplete=hasPassword()?'current-password':'new-password';
+  $('confirmField').hidden=hasPassword();
+  $('openLabel').textContent=t(opened?'backup':exists()?'open':'create');
   insight=analyse(book.entries);
   $('zone').classList.toggle('compact',book.entries.length>0);
   $('dashboard').hidden=!book.entries.length;
@@ -150,7 +192,7 @@ function setup() {
   render();
 }
 async function load(files) {
-  if (!$('unlock').hidden || busy || !files.length) return;
+  if (!opened || busy || !files.length) return;
   Tools.diag.log('CSV import started');
   busy=true;
   $('lock').disabled=true;
@@ -278,7 +320,7 @@ $('filters').addEventListener('submit',e=>e.preventDefault());
 $('filters').addEventListener('input',()=>{limit=50;render();});
 $('filters').addEventListener('reset',()=>setTimeout(()=>{limit=50;render();},0));
 $('files').addEventListener('change',e=>load([...e.target.files]));
-Tools.dropFiles(load,{zone:$('zone'),when:()=>$('unlock').hidden&&!busy});
+Tools.dropFiles(load,{zone:$('zone'),when:()=>opened&&!busy});
 Tools.mcp.register({
   name:'get_formats',title:'Supported bank exports',readOnly:true,
   description:'Lists supported bank CSV formats without reading any files, account information or transactions.',
@@ -287,3 +329,5 @@ Tools.mcp.register({
 Tools.diag.info(()=>({webCrypto:!!crypto.subtle}));
 Tools.onLang(setup);
 setup();
+
+accessControls();

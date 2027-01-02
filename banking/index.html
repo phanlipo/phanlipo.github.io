@@ -78,11 +78,17 @@ td:last-child{grid-row:1;grid-column:2}
 <main>
 <section class="card">
 <h2 data-i18n="vault">Lokaler Tresor</h2>
-<p data-i18n="privacy">Buchungen und Kategorien werden verschlüsselt in diesem Browser gespeichert. Kein Upload. Ohne Passwort gibt es keine Wiederherstellung. Sichere deine Daten vor dem Löschen der Browserdaten.</p>
+<p data-i18n="privacy">Buchungen und Kategorien werden verschlüsselt in diesem Browser gespeichert. Kein Upload. Auch für eine Sicherung brauchst du den passenden Passkey oder ein eingerichtetes Passwort.</p>
+<button type="button" class="btn primary block" id="bio" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#lock-open"/></svg><span id="bioLabel"></span></button>
+<p id="bioHint" data-i18n="bioHint" hidden>Bestätige den Passkey mit Gesicht, Fingerabdruck oder Geräte-PIN. Bei der Einrichtung kann eine zweite Bestätigung nötig sein.</p>
+<p id="warning" data-i18n="warning" hidden>Bewahre deinen Passkey sicher auf. Ohne ihn kannst du den Tresor und Sicherungen nur mit einem zuvor eingerichteten Ersatzpasswort öffnen.</p>
+<button type="button" class="btn block" id="alternative" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#lock"/></svg><span id="altLabel"></span></button>
 <form id="unlock">
+<div id="fields">
 <div class="form-field"><label for="password" id="prompt"></label><input id="password" type="password" minlength="10" required autocomplete="current-password"></div>
 <div class="form-field" id="confirmField"><label for="again" data-i18n="again">Passwort wiederholen</label><input id="again" type="password" autocomplete="new-password"></div>
 <button class="btn primary block" type="submit" id="openVault"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#lock-open"/></svg><span id="openLabel"></span></button>
+</div>
 </form>
 <p id="vaultError" class="form-error" role="alert"></p>
 <div class="row"><button id="lock" type="button" class="btn" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#lock"/></svg><span data-i18n="lock">Sperren</span></button><span id="saved" role="status"></span></div>
@@ -176,7 +182,7 @@ td:last-child{grid-row:1;grid-column:2}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 8767f77dff3a</p>
+  <p class="footer-version">Version b63ddf189fac</p>
   <!-- footer:end -->
 </footer>
 
