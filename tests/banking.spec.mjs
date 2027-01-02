@@ -154,7 +154,7 @@ test('banking: missing registration PRF flag and interrupted confirmation',async
       return {rawId:new Uint8Array(16).buffer,getClientExtensionResults:()=>({})};
     };
     navigator.credentials.get=async()=>{
-      if (!attempts++) throw new DOMException('','NotAllowedError');
+      if (created && !attempts++) throw new DOMException('','NotAllowedError');
       return {getClientExtensionResults:()=>({prf:{results:{first:new Uint8Array(32).buffer}}})};
     };
   });
