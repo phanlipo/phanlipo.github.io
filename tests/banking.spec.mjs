@@ -181,3 +181,21 @@ test('banking: no vault without PRF output',async({page})=>{
   await page.click('#alternative');
   await expect(page.locator('#password')).toBeVisible();
 });
+
+test('banking: provider choice stays open and an unreadable provider leaves password setup available',async({page})=>{
+  await page.addInitScript(()=>{
+    navigator.credentials.create=async({publicKey})=>{
+      window.selection=publicKey.authenticatorSelection;
+      throw new DOMException('','NotReadableError');
+    };
+  });
+  await page.goto('/banking/');
+  await page.click('#bio');
+  await expect(page.locator('#vaultError')).toContainText('Android');
+  expect(await page.evaluate(()=>window.selection)).toEqual({
+    residentKey:'required',requireResidentKey:true,userVerification:'required'
+  });
+  await page.click('#alternative');
+  await expect(page.locator('#password')).toBeVisible();
+  expect(await page.evaluate(()=>localStorage.getItem('banking.vault.v1'))).toBeNull();
+});
