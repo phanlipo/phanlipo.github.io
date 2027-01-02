@@ -17,7 +17,7 @@ export function balanceFlow(rows,t){
 }
 
 // Fixed rainbow slots keep categories recognisable across filters and chart types.
-const categoryStyles={home:8,food:2,insurance:10,media:11,transport:6,salary:5,other:3};
+const categoryStyles={home:8,food:2,insurance:10,media:11,transport:6,salary:5,other:3,clothing:9,drugstore:4,dining:1,health:0,household:7,telecom:6,leisure:11,travel:10,pets:2};
 
 export function chartModel(kind,rows,{t,monthText,accounts}){
   if(!rows.length)return null;

@@ -84,22 +84,67 @@ export function parse(bytes) {
   return {account,snapshot,entries};
 }
 
-export function ledger() {
-  const counts = new Map(), balances = new Map(), entries = [];
-  function add(file) {
-    const {account,snapshot} = file;
-    if (snapshot && (!balances.has(account) || balances.get(account).date <= snapshot.date)) balances.set(account,snapshot);
-    // Keep the highest multiplicity seen in one export, independent of file order.
-    const seen = new Map();
-    let skipped = 0;
-    for (const item of file.entries) {
-      const n = (seen.get(item.key) || 0) + 1;
-      seen.set(item.key,n);
-      if (n <= (counts.get(item.key) || 0)) { skipped++; continue; }
-      counts.set(item.key,n);
-      entries.push(item);
+export function ledger(state={}) {
+  const balances=new Map(),entries=state.entries||[],statements=state.statements||[];
+  let next=1;
+  function index(){
+    balances.clear();
+    for(const s of statements){
+      next=Math.max(next,s.id+1);
+      const old=balances.get(s.account);
+      if(s.snapshot&&(!old||old.date<=s.snapshot.date))balances.set(s.account,s.snapshot);
     }
+  }
+  function statement(account,snapshot,rows,legacy=false){
+    const dates=rows.map(r=>r.day).sort();
+    return {account,snapshot,legacy,id:next++,from:dates[0],to:dates.at(-1),count:rows.length};
+  }
+  // Old vaults did not record file boundaries. Keep one removable group per account.
+  if(!state.statements){
+    const old=new Map(state.balances);
+    for(const account of new Set(entries.map(r=>r.account))){
+      const rows=entries.filter(r=>r.account===account);
+      const s=statement(account,old.get(account),rows,true);
+      statements.push(s);
+      for(const row of rows)row.sources=[s.id];
+    }
+  }
+  index();
+  function add({account,snapshot,entries:rows}){
+    if(!rows.length)return 0;
+    const s=statement(account,snapshot,rows);
+    const existing=new Map(),seen=new Map();
+    for(const r of entries){
+      if(!existing.has(r.key))existing.set(r.key,[]);
+      existing.get(r.key).push(r);
+    }
+    let skipped=0;
+    const members=[];
+    for(const r of rows){
+      const i=seen.get(r.key)||0;
+      seen.set(r.key,i+1);
+      const match=existing.get(r.key)?.[i];
+      if(match){skipped++;members.push(match);}
+      else{r.sources=[];entries.push(r);members.push(r);}
+    }
+    // A repeat of the very same statement should not create a second copy.
+    if(skipped===rows.length&&statements.some(prev=>prev.account===account&&prev.count===rows.length&&
+      JSON.stringify(prev.snapshot)===JSON.stringify(snapshot)&&members.every(r=>r.sources.includes(prev.id))))return skipped;
+    statements.push(s);
+    for(const row of members)row.sources.push(s.id);
+    index();
     return skipped;
   }
-  return {add,entries,balances};
+  function remove(id){
+    const i=statements.findIndex(s=>s.id===id);
+    if(i<0)return;
+    statements.splice(i,1);
+    for(let j=entries.length-1;j>=0;j--){
+      const r=entries[j];
+      r.sources=r.sources.filter(n=>n!==id);
+      if(!r.sources.length)entries.splice(j,1);
+    }
+    index();
+  }
+  return {add,remove,entries,balances,statements};
 }

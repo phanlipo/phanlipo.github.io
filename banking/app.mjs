@@ -1,3 +1,4 @@
+import {categoryIds as categories,classifier,starter,parseRules,baseline,impact} from './rules.mjs';
 import {chartModel,groupTotals} from './charts.mjs';
 import {parse,ledger} from './ledger.mjs';
 
@@ -6,6 +7,16 @@ import {exists,unlock,save,hasPasskey,hasPassword,usePasskey,addPassword,awaitin
 
 Tools.i18n({
   de:{
+    openParties:'Noch offen · häufigste Zahlungspartner',partnerLabel:'Zahlungspartner',membership:'Mitgliedschaften',digital:'Hosting & IT',
+    fuel:'Tanken',catering:'Verpflegung',earnings:'Einkommen',
+    family:'Familie',investment:'Geldanlage',loan:'Kredit',cash:'Bargeld',fees:'Bankgebühren',taxes:'Steuern',online:'Onlinehandel',shipping:'Post & Versand',
+    clothing:'Kleidung',drugstore:'Drogerie',dining:'Gastronomie',health:'Gesundheit',household:'Haushalt',telecom:'Telefon & Internet',leisure:'Freizeit',travel:'Reisen',pets:'Haustiere',
+    draftCount:'{n} Regeln in der Vorschau · {old} aktiv',keyword:'Stichwort',hits:'Anzahl',share:'Anteil',legacy:'Altbestand',removed:'Auszug gelöscht',
+    impact:'Basis sind {total} Buchungen in „Sonstiges“ nach den bisherigen Standardregeln, vor Filtern und eigenen Anpassungen. Händlerregeln ordnen {matched} davon zu ({pct}). Kontoinhaber schließen weitere {transfers} aus ({share}). Zusammen {combined}.',
+    changes:'Bei Übernahme ändern sich {n} Kategorien. Die Namen schließen insgesamt {extra} zusätzliche Buchungen aus.',
+    applyConfirm:'Regeln und Namensliste durch die Vorschau ersetzen und {n} Kategorien ändern? Manuelle Zuordnungen bleiben erhalten.',
+    invalidRules:'Ungültiges JSON. Prüfe Felder und Kategorien (max. 256 KiB).',
+    removeConfirm:'{label} wirklich löschen? {n} Buchungen werden aus diesem Tresor entfernt. Originaldateien und Sicherungen bleiben erhalten.',
     bioCreate:'Mit Passkey anlegen',bioOpen:'Mit Passkey entsperren',bioAdd:'Passkey einrichten',
     alternate:'Passwort verwenden',backup:'Ersatzpasswort einrichten',added:'Ersatzpasswort gespeichert',enabled:'Passkey eingerichtet',
     bioError:'Passkey nicht verfügbar. Details findest du in der Fehlersuche.',
@@ -28,6 +39,25 @@ Tools.i18n({
     balance:'Kontostand laut Export',empty:'Keine passenden Buchungen',none:'Keine Ausgaben'
   },
   en:{
+    openParties:'Still open · frequent counterparties',partnerLabel:'Counterparty',membership:'Memberships',digital:'Hosting & IT',
+    openHelp:'Up to 20 frequent names without a rule. Shares refer to the original Other entries. Review payment providers individually.',
+    fuel:'Fuel',catering:'Catering',earnings:'Earnings',
+    family:'Family',investment:'Investments',loan:'Loans',cash:'Cash',fees:'Bank fees',taxes:'Taxes',online:'Online shopping',shipping:'Post & shipping',
+    clothing:'Clothing',drugstore:'Drugstore',dining:'Dining',health:'Health',household:'Household',telecom:'Phone & internet',leisure:'Leisure',travel:'Travel',pets:'Pets',
+    settings:'Settings',ruleTitle:'Categories and transfers',ruleHelp:'Edit individual keywords or replace the entire JSON. The first matching rule wins. Manual categories are preserved.',
+    ruleEditor:'Rules (JSON)',undoRules:'Discard changes',ruleFiles:'Load or save JSON file',
+    ruleFormat:'Fields and categories',ruleWarning:'The file contains unencrypted rules. The separate list of account holders stays in the vault.',
+    ruleSyntax:'keywords contains words or phrases. Set field to party for counterparty, memo for payment details, both for either or type for transaction type. Optional direction restricts matches to income or expense. Set match to suffix to include word endings.',
+    exportRules:'Download JSON',importRules:'Load file into editor',owners:'Account holders, one name per line',
+    ownerHelp:'An exact counterparty name excludes the transaction even without a matching entry. Leave blank for automatic matching. Names are excluded from rule exports.',
+    detailsRules:'Matches by rule',applyRules:'Apply preview',clearRules:'Load default rules',manage:'Manage statements',
+    statementHelp:'Transactions shared with other statements are kept. Older imports are grouped by account.',deleteStatements:'Delete all statements',
+    draftCount:'{n} rules in preview · {old} active',keyword:'Keyword',hits:'Count',share:'Share',legacy:'Earlier imports',removed:'Statement deleted',
+    impact:'Based on {total} transactions in Other under the previous defaults before filters and customisations. Merchant rules assign {matched} ({pct}). Account holders exclude another {transfers} ({share}). Combined {combined}.',
+    changes:'Applying changes {n} categories. Names exclude {extra} additional transactions in total.',
+    applyConfirm:'Replace rules and names with this preview and change {n} categories? Manual assignments are preserved.',
+    invalidRules:'Invalid JSON rules. Check the template and file size (max. 256 KiB).',
+    removeConfirm:'Delete {label}? This removes {n} transactions from this vault. Original files and backups are kept.',
     bioCreate:'Create with passkey',bioOpen:'Unlock with passkey',bioAdd:'Set up passkey',
     alternate:'Use password',backup:'Set up backup password',added:'Backup password saved',enabled:'Passkey enabled',
     bioHint:'Confirm your passkey with your face, fingerprint or device PIN. Setup may require two confirmations.',
@@ -56,14 +86,14 @@ Tools.i18n({
   }
 });
 const {$,t} = Tools;
-const book = ledger();
+let book=ledger(),custom=starter,owners=[];
 let unsaved=false;
 let insight=analyse([]), pending=Promise.resolve(), revision=0;
 function persist() {
   const id=++revision;
   $('saved').textContent=t('saving');
   $('lock').disabled=true;
-  pending=pending.then(()=>save({entries:book.entries,balances:[...book.balances]})).then(()=>{
+  pending=pending.then(()=>save({entries:book.entries,balances:[...book.balances],statements:book.statements,rules:custom,owners})).then(()=>{
     if (revision!==id) return;
     unsaved=false;
     $('saveFailure').textContent='';
@@ -136,9 +166,14 @@ async function authenticate(device) {
     }
     const state=device?await usePasskey():await unlock(password);
     if (state) {
-      book.add({entries:state.entries});
+      book=ledger(state);
+      custom=state.rules??[...(state.custom||[]),...starter];
+      owners=state.owners||[];
+
+      $('owners').value=owners.join('\n');
+      if(!state.statements)for(const r of book.entries)r.manual=r.category!==baseline(r);
       for (const r of book.entries) remember(r.account);
-      for (const [k,v] of state.balances) book.balances.set(k,v);
+
     } else {
       await persist();
       if (unsaved) return;
@@ -147,6 +182,7 @@ async function authenticate(device) {
     document.querySelector('[data-i18n="privacy"]').hidden=true;
     $('unlock').reset();
     opened=true;
+    $('ruleJson').value=ruleText(custom);
     $('lock').hidden=false;
     $('importCard').hidden=false;
     if (state) $('vaultError').textContent='';
@@ -177,16 +213,158 @@ $('lock').addEventListener('click',async()=>{
     location.reload();
   }
 });
-const rules = {
-  food:/rewe|edeka|aldi|lidl|kaufland|supermarkt|netto markt/i,
-  home:/miete|stadtwerke|stromabschlag/i,
-  transport:/deutsche bahn|tankstelle|shell|aral|deutschlandticket/i,
-  salary:/gehalt|lohnzahlung/i,
-  insurance:/versicherung|krankenkasse/i,
-  media:/netflix|spotify|disney\+/i,
-  other:/.*/
+let draft=starter,preview;
+const ruleText=rules=>JSON.stringify({version:1,rules},null,2);
+$('exportRules').onclick=()=>Tools.download(new File([ruleText(draft)],'kontoblick-regeln.json',{type:'application/json'}));
+function validateEditor(){
+  try{
+    const text=$('ruleJson').value;
+    if(new Blob([text]).size>256*1024)throw Error();
+    draft=parseRules(text);
+    $('ruleError').textContent='';
+    $('ruleJson').setAttribute('aria-invalid','false');
+    $('exportRules').disabled=false;
+    return true;
+  }catch{
+    $('ruleError').textContent=t('invalidRules');
+    $('ruleJson').setAttribute('aria-invalid','true');
+    $('applyRules').disabled=$('exportRules').disabled=true;
+    for(const id of ['ruleStatus','effect','ruleChanges','ruleTable','openList'])$(id).replaceChildren();
+    return false;
+  }
+}
+function proposedNames(){
+  return [...new Set($('owners').value.split(/\r?\n/).map(s=>s.trim()).filter(Boolean))];
+}
+function previewRules(){
+  if(!opened||!validateEditor())return;
+  const entries=book.entries;
+  const original=analyse(entries).transfers;
+  const excluded=analyse(entries,proposedNames()).transfers;
+  preview=impact(entries,original,excluded,draft);
+  const {total,matched,transfers,updates,hits}=preview;
+  const pct=n=>Tools.fmt(total?100*n/total:0,1)+' %';
+  $('ruleStatus').textContent=t('draftCount',{n:draft.length,old:custom.length});
+  $('effect').textContent=t('impact',{total,matched,pct:pct(matched),transfers,share:pct(transfers),combined:pct(matched+transfers)});
+  const host=$('ruleTable');
+  host.replaceChildren();
+  const table=append(host,'table');
+  const header=append(append(table,'thead'),'tr');
+  for(const key of ['keyword','category','hits','share'])append(header,'th',t(key)).scope='col';
+  const body=append(table,'tbody');
+  for(const {keyword,category,count} of hits){
+    const tr=append(body,'tr');
+    for(const text of [keyword,t(category),String(count),pct(count)])append(tr,'td',text);
+  }
+  $('openList').replaceChildren();
+  const openTable=append($('openList'),'table');
+  const head=append(append(openTable,'thead'),'tr');
+  for(const key of ['partnerLabel','hits','share'])append(head,'th',t(key)).scope='col';
+  const openBody=append(openTable,'tbody');
+  for(const [party,count] of preview.open.slice(0,20)){
+    const row=append(openBody,'tr');
+    for(const text of [party,String(count),pct(count)])append(row,'td',text);
+  }
+  $('ruleChanges').textContent=t('changes',{n:updates.length,extra:excluded.size-original.size});
+  $('applyRules').disabled=busy;
+  return preview;
+}
+let previewTimer;
+$('owners').oninput=$('ruleJson').oninput=()=>{
+  clearTimeout(previewTimer);
+  $('applyRules').disabled=$('exportRules').disabled=true;
+  previewTimer=setTimeout(previewRules,180);
 };
-const categories = Object.keys(rules);
+function editRules(rules){
+  $('ruleJson').value=ruleText(rules);
+  $('ruleJson').scrollTop=0;
+  $('settingsError').textContent='';
+  previewRules();
+}
+$('rulesFile').onchange=async e=>{
+  const file=e.target.files[0];
+  e.target.value='';
+  if(!file)return;
+  try{
+    if(file.size>256*1024)throw Error();
+    editRules(parseRules(await file.text()));
+  }catch{
+    $('settingsError').textContent=t('invalidRules');
+    $('ruleError').textContent=t('invalidRules');
+  }
+};
+$('clearRules').onclick=()=>editRules(starter);
+$('undoRules').onclick=()=>{
+  $('owners').value=owners.join('\n');
+  editRules(custom);
+};
+$('applyRules').onclick=async()=>{
+  if(!opened||busy)return;
+  const proposal=previewRules();
+  if(!proposal)return;
+  const {updates}=proposal;
+  if(!await Tools.confirm(t('applyConfirm',{n:updates.length})))return;
+  busy=true;
+  const names=proposedNames();
+  const before=updates.map(([row])=>row.category);
+  const old=custom,oldNames=owners;
+  custom=draft;owners=names;
+  for(const [row,category] of updates)row.category=category;
+  await persist();
+  if(unsaved){
+    custom=old;owners=oldNames;
+    updates.forEach(([row],i)=>{row.category=before[i];});
+  }
+  busy=false;
+  $('settingsError').textContent=unsaved?t('failure'):'';
+  setup();
+  if(!unsaved)Tools.toast(t('saved'));
+};
+function settings(){
+  $('bankSettings').hidden=!opened;
+  if(!opened)return;
+  $('ruleCategories').textContent=categories.map(id=>id+' = '+t(id)).join(' · ');
+  $('statements').replaceChildren();
+  $('deleteStatements').disabled=!book.statements.length;
+  for(const s of book.statements){
+    const row=append($('statements'),'div','','row');
+    const label=[accounts.get(s.account),s.legacy?t('legacy'):'#'+s.id,dayText(s.from)+' – '+dayText(s.to),t('count',{n:s.count})].join(' · ');
+    append(row,'span',label);
+    const button=append(row,'button',t('ask.delete'),'btn');
+    button.setAttribute('aria-label',t('ask.delete')+' '+label);
+    button.onclick=()=>removeStatement(s.id,label);
+  }
+  previewRules();
+}
+async function removeStatement(id,label){
+  if(!opened||busy)return;
+  const count=id==null?book.entries.length:book.entries.filter(r=>r.sources.length===1&&r.sources[0]===id).length;
+  if(!await Tools.confirm(t('removeConfirm',{label,n:count}),{action:'delete'}))return;
+  busy=true;
+  const old=book;
+  if(id==null)book=ledger();
+  else{
+    book=ledger({entries:old.entries.map(r=>({...r})),statements:[...old.statements]});
+    book.remove(id);
+  }
+  await persist();
+  busy=false;
+  if(unsaved){
+    book=old;
+    $('settingsError').textContent=t('failure');
+    return;
+  }
+  if(!book.entries.length){location.reload();return;}
+  accounts.clear();
+  for(const r of book.entries)remember(r.account);
+  report=null;
+  $('status').textContent=$('settingsError').textContent='';
+  $('errors').replaceChildren();
+  $('filters').reset();
+  setup();
+  Tools.toast(t('removed'));
+}
+$('deleteStatements').onclick=()=>removeStatement(null,t('deleteStatements'));
 const orders = {
   newest:(a,b)=>b.day.localeCompare(a.day), oldest:(a,b)=>a.day.localeCompare(b.day),
   high:(a,b)=>b.amount-a.amount, low:(a,b)=>a.amount-b.amount
@@ -228,7 +406,8 @@ function setup() {
   $('password').autocomplete=hasPassword()?'current-password':'new-password';
   $('confirmField').hidden=hasPassword();
   $('openLabel').textContent=t(opened?'backup':exists()?'open':'create');
-  insight=analyse(book.entries);
+  insight=analyse(book.entries,owners);
+  settings();
   $('zone').classList.toggle('compact',book.entries.length>0);
   if (book.entries.length) showOverview();
   $('balances').replaceChildren();
@@ -261,7 +440,8 @@ async function load(files) {
     try {
       const data=parse(await file.arrayBuffer());
       remember(data.account);
-      for (const r of data.entries) r.category=categories.find(k=>rules[k].test(r.party+' '+r.memo));
+      const classify=classifier(custom);
+      for(const r of data.entries)r.category=classify(r);
       const skipped=book.add(data);
       report.skip+=skipped;
       report.n+=data.entries.length-skipped;
@@ -382,7 +562,7 @@ function render() {
     select.setAttribute('aria-label',t('category')+' · '+r.party);
     options(select,categories,t,false);
     select.value=r.category;
-    select.addEventListener('change',()=>{r.category=select.value;persist();render();});
+    select.addEventListener('change',()=>{r.category=select.value;r.manual=true;persist();render();previewRules();});
     append(tr,'td',money(r.amount),r.amount<0?'debit':'credit');
   }
   $('more').hidden=rows.length<=limit;
