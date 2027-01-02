@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Kontoblick</title>
+<meta name="description" content="CSV-Exporte von ING und DKB zusammenführen und Einnahmen und Ausgaben nach Monat, Konto und Kategorie auswerten.">
+<meta name="tool:tags" content="Alltag, Finanzen">
+<meta name="tool:features" content="Datei öffnen, KI-Agent">
+<meta name="tool:webmcp" content="get_formats">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann die unterstützten Dateiformate abfragen. Er erhält keine Konten oder Buchungen.">
+<meta name="tool:webmcp-help-en" content="An AI agent can check supported file formats. It cannot access accounts or transactions.">
+<meta name="tool:icon" content="building-bank">
+<meta name="tool:color" content="#07685e">
+<meta name="tool:short-name" content="Kontoblick">
+<meta name="tool:title-en" content="Account overview">
+<meta name="tool:short-name-en" content="Accounts">
+<meta name="tool:description-en" content="Combine ING and DKB CSV files and compare income and expenses by month, account and category.">
+<meta name="tool:storage" content="banking.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Kontoblick">
+<meta name="theme-color" content="#07685e">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+:root{--accent:#07685e;--accent-text:#fff;--page-width:760px}
+@media (prefers-color-scheme:dark){:root{--accent:#73dec9;--accent-text:#11161d}}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px}
+#charts{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+#filters>div{grid-template-columns:repeat(2,minmax(0,1fr))}
+#budget summary,#filters summary,#analysis summary{min-height:44px;cursor:pointer;padding:12px 0;color:var(--accent);font-weight:600}
+#filters .form-field{min-width:0}
+#filters select{max-width:100%}
+#zone.compact{min-height:48px;flex-direction:row;gap:12px}
+#zone.compact .dz-hint{display:none}
+#zone.compact .ic{width:24px;height:24px}
+#plan strong,#summary strong{display:block;font-size:1.35rem}
+#plan>div,#summary>div{background:var(--surface-2);padding:14px;border-radius:12px}
+#dashboard{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;gap:12px}
+main>*,#dashboard>*{min-width:0}
+main.cols{max-width:1100px}
+#dashboard{display:grid;gap:16px}
+#more{max-width:760px;margin:12px auto 0}
+#balances p{overflow-wrap:anywhere}
+.credit{color:var(--ok)}
+.debit{color:var(--err)}
+.bar{height:7px;background:currentColor;border-radius:6px;margin:4px 0}
+.pair{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.bucket{margin-block:14px;font-size:.9rem}
+table{width:100%;border-collapse:collapse;text-align:start}
+td,th{padding:10px 6px;border-bottom:1px solid var(--border);text-align:start}
+td small{display:block;color:var(--muted);white-space:pre-line}
+td select{max-width:100%;min-height:44px;font-size:16px}
+td:last-child,th:last-child{text-align:end}
+@media(max-width:700px){
+thead{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
+tbody,table{display:block}
+tr{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--border);padding-block:8px}
+td{border:0;padding:4px}
+td:nth-child(2),td:nth-child(3){grid-column:span 2}
+td:last-child{grid-row:1;grid-column:2}
+}
+</style>
+</head>
+<body>
+<header>
+<h1><img class="app-logo" src="icon.svg" width="32" height="32" alt=""><span data-i18n="title">Kontoblick</span></h1>
+<p class="sub" data-i18n="sub">Umsätze von ING und DKB gemeinsam auswerten</p>
+</header>
+<main>
+<section class="card">
+<h2 data-i18n="vault">Lokaler Tresor</h2>
+<p data-i18n="privacy">Buchungen und Kategorien werden verschlüsselt in diesem Browser gespeichert. Kein Upload. Ohne Passwort gibt es keine Wiederherstellung. Sichere deine Daten vor dem Löschen der Browserdaten.</p>
+<form id="unlock">
+<div class="form-field"><label for="password" id="prompt"></label><input id="password" type="password" minlength="10" required autocomplete="current-password"></div>
+<div class="form-field" id="confirmField"><label for="again" data-i18n="again">Passwort wiederholen</label><input id="again" type="password" autocomplete="new-password"></div>
+<button class="btn primary block" type="submit" id="openVault"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#lock-open"/></svg><span id="openLabel"></span></button>
+</form>
+<p id="vaultError" class="form-error" role="alert"></p>
+<div class="row"><button id="lock" type="button" class="btn" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#lock"/></svg><span data-i18n="lock">Sperren</span></button><span id="saved" role="status"></span></div>
+</section>
+<section class="card" id="importCard" hidden>
+<h2 data-i18n="source">Kontoauszüge</h2>
+<label class="dropzone" id="zone"><input type="file" id="files" class="sr-only" multiple accept=".csv,text/csv">
+<svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#file-upload"/></svg>
+<strong data-i18n="choose">CSV-Dateien auswählen</strong><span class="dz-hint" data-i18n="hint">Oder mehrere Exporte hierher ziehen</span></label>
+
+<div id="status" class="status" role="status"></div><div class="form-error" id="errors" role="alert"></div>
+<div id="balances"></div>
+</section>
+<div id="dashboard" class="full" hidden>
+<section class="card">
+<h2 data-i18n="filters">Auswahl</h2>
+<form id="filters" autocomplete="off"><div class="grid">
+<div class="form-field"><label for="account" data-i18n="account">Konto</label><select id="account"></select></div>
+<div class="form-field"><label for="month" data-i18n="month">Monat</label><select id="month"></select></div>
+</div>
+<details id="advanced"><summary data-i18n="advanced">Suche, weitere Filter und Sortierung</summary><div class="grid">
+<div class="form-field"><label for="category" data-i18n="category">Kategorie</label><select id="category"></select></div>
+<div class="form-field"><label for="type" data-i18n="type">Buchungstyp</label><select id="type"></select></div>
+<div class="form-field"><label for="query" data-i18n="query">Name oder Verwendungszweck</label><input id="query" type="search"></div>
+<div class="form-field"><label for="from" data-i18n="from">Von</label><input id="from" type="date"></div>
+<div class="form-field"><label for="to" data-i18n="to">Bis</label><input id="to" type="date"></div>
+<div class="form-field"><label for="min" data-i18n="min">Min. Betrag (€)</label><input id="min" type="number" step="0.01"></div>
+<div class="form-field"><label for="max" data-i18n="max">Max. Betrag (€)</label><input id="max" type="number" step="0.01"></div>
+<div class="form-field"><label for="sort" data-i18n="sort">Sortierung</label><select id="sort"></select></div>
+</div><button type="reset" class="btn"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#restore"/></svg><span data-i18n="resetFilters">Filter zurücksetzen</span></button></details></form>
+</section>
+<section class="card" id="budget">
+<h2 id="period"></h2>
+<p data-i18n="scope">Für das gewählte Konto und den gewählten Monat, sonst für alle Konten im letzten Buchungsmonat. Weitere Filter gelten nur für die Umsatzanalyse.</p>
+<div class="grid" id="plan"></div>
+<details><summary id="regular"></summary><div id="series"></div></details>
+<details><summary id="internal"></summary><div id="transfers"></div></details>
+</section>
+<section class="card">
+<h2 id="count"></h2>
+<div class="grid" id="summary"></div>
+<details open id="analysis"><summary data-i18n="charts">Diagramme</summary><div class="grid" id="charts"></div></details>
+</section>
+<section class="card">
+<h2 data-i18n="bookings">Buchungen</h2>
+<table><thead><tr><th data-i18n="date">Datum</th><th data-i18n="details">Buchungsdetails</th><th data-i18n="category">Kategorie</th><th data-i18n="amount">Betrag</th></tr></thead><tbody id="rows"></tbody></table>
+<button type="button" class="btn block" id="more"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#chevron-down"/></svg><span data-i18n="more">Weitere anzeigen</span></button>
+</section>
+</div>
+</main>
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+<summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+<div data-lang="de"><p>Öffne unveränderte Umsatz-CSVs von ING oder DKB (Girokonto, EUR). PDF, Excel und verschlüsselte Dateien werden nicht unterstützt. Bei Fehlern wird die betroffene Datei vollständig übersprungen. Prüfe das Format und die angezeigte Zeile.</p>
+<p>Bei Überschneidungen zählt pro Konto die höchste Anzahl identischer Buchungen aus einer Datei. Geänderte Angaben können zu Doppelzählungen führen. Eindeutige Gegenbuchungen auf eigenen Konten mit passender IBAN oder identischem Umbuchungsvermerk binnen drei Tagen entfallen in der Auswertung. Kontostände stammen aus den Exporten und bleiben unabhängig von den Filtern.</p>
+<p>Drei gleiche Beträge bei derselben Gegenpartei im Monats- oder Quartalsrhythmus (bis sechs Tage Abweichung) gelten als Serie. Regelmäßige Ausgaben zählen als geschätzte Fixkosten, einschließlich der nächsten fälligen Zahlung. Abos sind Vorschläge. Freies Budget = gebuchte Einnahmen minus Fixkosten. Der Rest berücksichtigt zusätzlich die variablen Ausgaben.</p>
+<p>Ändere vorgeschlagene Kategorien direkt in der Tabelle. Filter wirken auf alle Diagramme. Negative Beträge stehen für Ausgaben.</p></div>
+<div data-lang="en" lang="en" hidden><p>Open original ING or DKB current account CSVs in EUR. PDF, Excel and encrypted files are unsupported. An error skips the entire affected file. Check the format and indicated line.</p>
+<p>For identical entries per account we keep the highest count in any single file. Changed details can cause double counting. Unique opposite entries across accounts within three days with matching IBAN or identical transfer note are excluded. Export balances ignore filters.</p>
+<p>Three equal payments to or from the same party at monthly or quarterly intervals (up to six days of drift) form a series. Estimated fixed costs include recurring expenses and the next payment due. Subscriptions are suggestions. Free budget equals booked income less fixed costs. Remaining budget also deducts variable expenses.</p>
+<p>Change suggested categories in the table. Filters apply to all charts. Negative amounts are expenses.</p></div>
+<!-- files:start --><!-- files:end -->
+<!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann die unterstützten Dateiformate abfragen. Er erhält keine Konten oder Buchungen. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can check supported file formats. It cannot access accounts or transactions. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version 6efaa1414925</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script type="module" src="app.mjs"></script>
+</body>
+</html>

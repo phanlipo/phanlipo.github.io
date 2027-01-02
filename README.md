@@ -95,6 +95,7 @@ Für Codex Cloud im Repository-Stamm `bash .codex/hooks/session-start.sh` als Se
 | [Knoten](https://phanlipo.github.io/knots/) | `knots/` | Seilknoten in 3D drehen und Schritt für Schritt üben. |
 | [Kochbuch](https://phanlipo.github.io/cookbook/) | `cookbook/` | Rezepte zum Kochen und Backen mit Kindern – jede Zutat mit einem bunten Bild, Mengen für mehr oder weniger Portionen umrechnen, Schritte abhaken und eigene Rezepte dazuschreiben. |
 | [Kodiersysteme](https://phanlipo.github.io/medical-codes/) | `medical-codes/` | ICD-10-GM, OPS, Alpha-ID-SE und weitere Downloads des BfArM durchsuchen und ansehen – offline, die Dateien bleiben auf dem Gerät. |
+| [Kontoblick](https://phanlipo.github.io/banking/) | `banking/` | CSV-Exporte von ING und DKB zusammenführen und Einnahmen und Ausgaben nach Monat, Konto und Kategorie auswerten. |
 | [Kosten teilen](https://phanlipo.github.io/split-costs/) | `split-costs/` | Gemeinsame Ausgaben für Urlaub, WG oder Feier eintragen – die App rechnet aus, wer wem wie viel zahlt, mit möglichst wenigen Überweisungen. |
 | [Kuscheltier-Puzzle](https://phanlipo.github.io/plush-puzzle/) | `plush-puzzle/` | Kuscheltiere aus Teilen zusammenbauen: Teile auf den Schatten ziehen, bis sie einrasten – mit Konfetti am Ende. |
 | [Laserspiegel](https://phanlipo.github.io/laser-mirrors/) | `laser-mirrors/` | Logikrätsel mit Laserstrahl: Spiegel, Strahlteiler und Kontrollpunkt so setzen und drehen, dass der Laser genau die richtigen Ziele trifft – Mauern stehen im Weg. 50 Rätsel in fünf Stufen. |

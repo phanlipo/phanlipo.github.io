@@ -749,6 +749,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "banking",
+   "title": "Kontoblick",
+   "titleEn": "Account overview",
+   "color": "#07685e",
+   "storage": [
+    "banking."
+   ]
+  },
+  {
    "id": "split-costs",
    "title": "Kosten teilen",
    "titleEn": "Split Costs",

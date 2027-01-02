@@ -7547,3 +7547,9 @@ test('smart-rotom looks up public facts without starting a scan', async ({ page 
   expect(page.workers()).toHaveLength(0);
   await expect(page.locator('#scope video')).toBeHidden();
 });
+
+test('banking: only public format information is exposed', async ({page})=>{
+  await fakeModelContext(page);
+  await page.goto('/banking/');
+  expect(await call(page,'banking_get_formats',{})).toEqual({ok:true,result:{banks:['ING','DKB'],format:'CSV',currency:'EUR'}});
+});
