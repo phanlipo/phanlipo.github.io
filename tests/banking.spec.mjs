@@ -41,9 +41,16 @@ test('banking: local import, charts, filtering, recategorisation and reload',asy
   await page.locator('#advanced summary').click();
   await page.locator('#query').fill('brot testmarkt');
   await expect(page.locator('#rows tr')).toHaveCount(1);
-  await page.locator('#rows select').selectOption('food');
+  await page.click('#rows .picker-btn');
+  await page.click('[data-pick="food"]');
   await expect(page.locator('#charts')).toContainText('Lebensmittel');
   await page.locator('#query').fill('');
+  await page.click('#category');
+  await page.click('[data-pick="food"]');
+  await expect(page.locator('#rows tr')).toHaveCount(1);
+  await page.click('#category');
+  await page.click('[data-pick=""]');
+  await expect(page.locator('#rows tr')).toHaveCount(3);
   await page.locator('#account').selectOption({index:1});
   await expect(page.locator('#rows tr')).toHaveCount(1);
   await expect(page.locator('#lock')).toBeEnabled();
@@ -73,7 +80,7 @@ test('banking: local import, charts, filtering, recategorisation and reload',asy
   await expect(page.locator('#zone')).toBeHidden();
   await expect(page.locator('#rows tr')).toHaveCount(4);
   await page.locator('#account').selectOption({index:2});
-  await expect(page.locator('#rows tr').filter({hasText:'Brötchen'}).locator('select')).toHaveValue('food');
+  await expect(page.locator('#rows tr').filter({hasText:'Brötchen'}).locator('.picker-btn')).toHaveAttribute('data-value','food');
   await expect(page.locator('#rows tr')).toHaveCount(2);
 });
 
@@ -387,7 +394,7 @@ test('banking: preview JSON and owner matches, persist, delete statements',async
   await page.fill('#password','synthetic-test');
   await page.click('#openVault');
   await expect(page.locator('#rows tr')).toHaveCount(3);
-  await expect(page.locator('#rows tr').filter({hasText:'Testmarkt'}).locator('select')).toHaveValue('clothing');
+  await expect(page.locator('#rows tr').filter({hasText:'Testmarkt'}).locator('.picker-btn')).toHaveAttribute('data-value','clothing');
   expect(parseRules(await editor.inputValue())).toEqual([{field:'both',category:'clothing',keywords:['Testmarkt']}]);
   await openMenuAt(page,'#statements');
   await expect(page.locator('#statements button')).toHaveCount(2);

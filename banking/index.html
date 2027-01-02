@@ -74,7 +74,7 @@ main.cols{max-width:1100px}
 table{width:100%;border-collapse:collapse;text-align:start}
 td,th{padding:10px 6px;border-bottom:1px solid var(--border);text-align:start}
 td small{display:block;color:var(--muted);white-space:pre-line}
-td select{max-width:100%;min-height:44px;font-size:16px}
+td .picker-btn{max-width:100%;min-height:44px;font-size:16px}
 td:last-child,th:last-child{text-align:end}
 @media(max-width:700px){
 thead{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
@@ -141,7 +141,7 @@ td:last-child{grid-row:1;grid-column:2}
 <div class="form-field"><label for="month" data-i18n="month">Monat</label><select id="month"></select></div>
 </div>
 <details id="advanced"><summary data-i18n="advanced">Suche, weitere Filter und Sortierung</summary><p data-i18n="scope">Für das gewählte Konto und den gewählten Monat, sonst für alle Konten im letzten Buchungsmonat. Weitere Filter gelten nur für die Umsatzanalyse.</p><div class="grid">
-<div class="form-field"><label for="category" data-i18n="category">Kategorie</label><select id="category"></select></div>
+<div class="form-field"><span id="categoryLabel" data-i18n="category">Kategorie</span><button type="button" class="picker-btn" id="category" aria-labelledby="categoryLabel category"></button></div>
 <div class="form-field"><label for="type" data-i18n="type">Buchungstyp</label><select id="type"></select></div>
 <div class="form-field"><label for="query" data-i18n="query">Name oder Verwendungszweck</label><div class="search-field"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg><input id="query" type="search" enterkeyhint="search" spellcheck="false"></div></div>
 <div class="form-field"><label for="from" data-i18n="from">Von</label><input id="from" type="date"></div>
@@ -261,11 +261,12 @@ td:last-child{grid-row:1;grid-column:2}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 4a0c17620a5b</p>
+  <p class="footer-version">Version 262337a7e34c</p>
   <!-- footer:end -->
 </footer>
 
 <script src="../assets/common.js"></script>
+<script src="../assets/shared/picker.js"></script>
 <link rel="modulepreload" href="../assets/shared/chart-styles.js">
 <script type="module" src="../assets/shared/charts.js"></script>
 <script type="module" src="app.mjs"></script>

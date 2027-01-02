@@ -31,6 +31,7 @@ Tools.i18n({
     regular:'Wiederkehrend · {n}',internal:'Ausgeschlossene Umbuchungen · {n} Buchungen',quarter:'vierteljährlich',monthlyRate:'monatlich',subscription:'Mögliches Abo',due:'erwartet',paid:'gebucht',
     chartView:'Auswertung',flows:'Geldflüsse',trend:'Monatliche Differenz',heat:'Ausgaben nach Kategorie und Monat',shortfall:'Fehlbetrag',surplus:'Überschuss',
     periodLabel:'Zeitraum',seriesLabel:'Reihe',amountLabel:'Betrag',noSpending:'Keine Ausgaben für diese Auswahl.',
+    findCategory:'Kategorie suchen',categoryCount:'Kategorien · {n}',noCategory:'Keine passende Kategorie',
     all:'Alle',income:'Einnahmen',expenses:'Ausgaben',net:'Differenz',monthly:'Monatsvergleich',accounts:'Nach Konto',categories:'Ausgaben nach Kategorie',
     newest:'Neueste zuerst',oldest:'Älteste zuerst',high:'Höchster Betrag',low:'Niedrigster Betrag',
     food:'Lebensmittel',home:'Wohnen',transport:'Mobilität',salary:'Gehalt',insurance:'Versicherungen',media:'Abos',other:'Sonstiges',
@@ -77,6 +78,7 @@ Tools.i18n({
     privacy:'Transactions and categories are encrypted in this browser. No uploads. Backups also require the matching passkey or a password you have set up.',filters:'Selection',account:'Account',month:'Month',category:'Category',type:'Transaction type',query:'Name or payment details',from:'From',to:'To',min:'Min. amount (€)',max:'Max. amount (€)',sort:'Sort order',resetFilters:'Reset filters',bookings:'Transactions',date:'Date',details:'Details',amount:'Amount',more:'Show more',
     chartView:'Breakdown',flows:'Cash flow',trend:'Monthly net',heat:'Expenses by category and month',shortfall:'Shortfall',surplus:'Surplus',
     periodLabel:'Period',seriesLabel:'Series',amountLabel:'Amount',noSpending:'No expenses in this selection.',
+    findCategory:'Search categories',categoryCount:'Categories · {n}',noCategory:'No matching category',
     all:'All',income:'Income',expenses:'Expenses',net:'Net',monthly:'Monthly comparison',accounts:'By account',categories:'Expenses by category',
     newest:'Newest first',oldest:'Oldest first',high:'Highest amount',low:'Lowest amount',
     food:'Groceries',home:'Housing',transport:'Transport',salary:'Salary',insurance:'Insurance',media:'Subscriptions',other:'Other',
@@ -388,6 +390,22 @@ function options(select,values,label,all=true) {
   for (const value of values) select.add(new Option(label(value),value));
   if (values.includes(old)) select.value=old;
 }
+function categoryPicker(button,value,onPick,withAll=false){
+  return window.Picker.init({
+    button,value,onPick,title:()=>t('category'),hint:()=>t('findCategory'),
+    count:n=>t('categoryCount',{n}),empty:()=>t('noCategory'),
+    items:()=>[
+      ...(withAll?[{id:'',name:t('all')}]:[]),
+      ...categories.map(id=>({id,name:t(id)}))
+    ]
+  });
+}
+const categoryFilter=categoryPicker($('category'),()=>$('category').value,id=>{
+  $('category').value=id;
+  categoryFilter.update();
+  limit=50;
+  render();
+},true);
 function showOverview() {
   if (!$('dashboard').hidden) return;
   $('dashboard').hidden=false;
@@ -417,7 +435,7 @@ function setup() {
   options($('account'),[...accounts.keys()],id=>accounts.get(id));
   options($('month'),[...new Set(book.entries.map(r=>r.day.slice(0,7)))].sort().reverse(),monthText);
   options($('type'),[...new Set(book.entries.map(r=>r.type))].sort(),v=>v);
-  options($('category'),categories,t);
+  categoryFilter.update();
   options($('chartKind'),['monthly','categories','flows','trend','heat','accounts'],t,false);
   options($('sort'),Object.keys(orders),t,false);
   if (report) {
@@ -558,11 +576,17 @@ function render() {
     const details=append(tr,'td',r.party);
     append(details,'small',accounts.get(r.account)+' · '+r.type);
     append(details,'small',r.memo);
-    const select=append(append(tr,'td'),'select');
-    select.setAttribute('aria-label',t('category')+' · '+r.party);
-    options(select,categories,t,false);
-    select.value=r.category;
-    select.addEventListener('change',()=>{r.category=select.value;r.manual=true;persist();render();previewRules();});
+    const button=append(append(tr,'td'),'button','','picker-btn');
+    button.type='button';
+    button.id='rowCategory'+tr.rowIndex;
+    button.setAttribute('aria-label',t('category')+' · '+t(r.category)+' · '+r.party);
+    categoryPicker(button,()=>r.category,id=>{
+      r.category=id;
+      r.manual=true;
+      persist();
+      render();
+      previewRules();
+    });
     append(tr,'td',money(r.amount),r.amount<0?'debit':'credit');
   }
   $('more').hidden=rows.length<=limit;
@@ -570,7 +594,11 @@ function render() {
 $('more').addEventListener('click',()=>{limit+=50;render();});
 $('filters').addEventListener('submit',e=>e.preventDefault());
 $('filters').addEventListener('input',()=>{limit=50;render();});
-$('filters').addEventListener('reset',()=>setTimeout(()=>{limit=50;render();},0));
+$('filters').addEventListener('reset',()=>{
+  $('category').value='';
+  categoryFilter.update();
+  setTimeout(()=>{limit=50;render();},0);
+});
 $('files').addEventListener('change',e=>load([...e.target.files]));
 Tools.dropFiles(load,{zone:$('zone'),when:()=>opened&&!busy});
 Tools.mcp.register({
