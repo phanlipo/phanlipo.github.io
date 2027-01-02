@@ -1,3 +1,4 @@
+import {chartModel,groupTotals} from './charts.mjs';
 import {parse,ledger} from './ledger.mjs';
 
 import {analyse,budget} from './analysis.mjs';
@@ -17,6 +18,8 @@ Tools.i18n({
     saved:'Lokal gespeichert',saving:'Speichert …',failure:'Nicht gespeichert. Prüfe freien Speicher und andere geöffnete Tabs. Änderungen gehen beim Neuladen verloren.',
     period:'Monatsbudget · {month}',fixed:'Fixkosten (geschätzt)',free:'Frei verfügbar',variable:'Variable Ausgaben',left:'Noch übrig',
     regular:'Wiederkehrend · {n}',internal:'Ausgeschlossene Umbuchungen · {n} Buchungen',quarter:'vierteljährlich',monthlyRate:'monatlich',subscription:'Mögliches Abo',due:'erwartet',paid:'gebucht',
+    chartView:'Auswertung',flows:'Geldflüsse',trend:'Monatliche Differenz',heat:'Ausgaben nach Kategorie und Monat',shortfall:'Fehlbetrag',surplus:'Überschuss',
+    periodLabel:'Zeitraum',seriesLabel:'Reihe',amountLabel:'Betrag',noSpending:'Keine Ausgaben für diese Auswahl.',
     all:'Alle',income:'Einnahmen',expenses:'Ausgaben',net:'Differenz',monthly:'Monatsvergleich',accounts:'Nach Konto',categories:'Ausgaben nach Kategorie',
     newest:'Neueste zuerst',oldest:'Älteste zuerst',high:'Höchster Betrag',low:'Niedrigster Betrag',
     food:'Lebensmittel',home:'Wohnen',transport:'Mobilität',salary:'Gehalt',insurance:'Versicherungen',media:'Abos',other:'Sonstiges',
@@ -42,6 +45,8 @@ Tools.i18n({
     scope:'Selected account and month, otherwise all accounts in the latest transaction month. Other filters apply only to transaction analysis.',
     advanced:'Search, more filters and sorting',charts:'Charts',title:'Account overview',sub:'Analyse ING and DKB transactions together',source:'Bank statements',choose:'Select CSV files',hint:'Or drop multiple exports here',
     privacy:'Transactions and categories are encrypted in this browser. No uploads. Backups also require the matching passkey or a password you have set up.',filters:'Selection',account:'Account',month:'Month',category:'Category',type:'Transaction type',query:'Name or payment details',from:'From',to:'To',min:'Min. amount (€)',max:'Max. amount (€)',sort:'Sort order',resetFilters:'Reset filters',bookings:'Transactions',date:'Date',details:'Details',amount:'Amount',more:'Show more',
+    chartView:'Breakdown',flows:'Cash flow',trend:'Monthly net',heat:'Expenses by category and month',shortfall:'Shortfall',surplus:'Surplus',
+    periodLabel:'Period',seriesLabel:'Series',amountLabel:'Amount',noSpending:'No expenses in this selection.',
     all:'All',income:'Income',expenses:'Expenses',net:'Net',monthly:'Monthly comparison',accounts:'By account',categories:'Expenses by category',
     newest:'Newest first',oldest:'Oldest first',high:'Highest amount',low:'Lowest amount',
     food:'Groceries',home:'Housing',transport:'Transport',salary:'Salary',insurance:'Insurance',media:'Subscriptions',other:'Other',
@@ -167,7 +172,10 @@ async function authenticate(device) {
   } finally { $('openVault').disabled=$('bio').disabled=false; }
 }
 $('lock').addEventListener('click',async()=>{
-  if (!unsaved || await Tools.confirm(t('discard'))) location.reload();
+  if (!unsaved || await Tools.confirm(t('discard'))) {
+    diagram?.destroy();
+    location.reload();
+  }
 });
 const rules = {
   food:/rewe|edeka|aldi|lidl|kaufland|supermarkt|netto markt/i,
@@ -231,6 +239,7 @@ function setup() {
   options($('month'),[...new Set(book.entries.map(r=>r.day.slice(0,7)))].sort().reverse(),monthText);
   options($('type'),[...new Set(book.entries.map(r=>r.type))].sort(),v=>v);
   options($('category'),categories,t);
+  options($('chartKind'),['monthly','categories','flows','trend','heat','accounts'],t,false);
   options($('sort'),Object.keys(orders),t,false);
   if (report) {
     $('status').textContent=t('result',report);
@@ -276,30 +285,39 @@ function totals(rows) {
   for (const r of rows) sums[r.amount<0?'expenses':'income']+=Math.abs(r.amount);
   return sums;
 }
-function chart(title,rows,key,label) {
-  const panel=append($('charts'),'div');
-  append(panel,'h3',t(title));
-  const groups=new Map();
-  for (const r of rows) {
-    const k=key(r);
-    if (!groups.has(k)) groups.set(k,[]);
-    groups.get(k).push(r);
+let diagram;
+function drawChart(rows){
+  const kind=$('chartKind').value;
+  const model=chartModel(kind,rows,{t,monthText,accounts});
+  const host=$('diagram');
+  if(!model){
+    diagram?.destroy();
+    diagram=null;
+    host.textContent=t(rows.length&&['categories','heat'].includes(kind)?'noSpending':'empty');
+    return;
   }
-  const values=Array.from(groups,([k,list])=>({k,...totals(list)}));
-  if (title==='monthly') values.sort((a,b)=>b.k.localeCompare(a.k));
+  model.revision=kind+JSON.stringify([model.labels,model.series]);
+  if(diagram)diagram.update(model);
+  else diagram=window.Charts.create(host,model);
+}
+$('chartKind').addEventListener('change',render);
+function breakdown(title,rows,key,label) {
+  const panel=append($('charts'),'details');
+  const summary=append(panel,'summary');
+  append(summary,'h3',t(title));
+  const values=groupTotals(rows,key);
+  if(title==='monthly')values.reverse();
   else values.sort((a,b)=>b.expenses-a.expenses);
-  if (!values.length) append(panel,'p',t('none'));
-  const max=values.reduce((n,v)=>Math.max(n,v.income,v.expenses),1);
-  for (const v of values) {
+  if(!values.length)append(panel,'p',t('none'));
+  for(const v of values){
     const bucket=append(panel,'div','','bucket');
-    append(bucket,'strong',label(v.k));
-    for (const side of title==='categories'?['expenses']:['income','expenses']) {
+    append(bucket,'strong',label(v.id));
+    for(const side of title==='categories'?['expenses']:['income','expenses']){
       const pair=append(bucket,'div','','pair');
       append(pair,'span',t(side));
       append(pair,'span',money(v[side]));
-      append(bucket,'div','','bar '+(side==='income'?'credit':'debit')).style.width=(100*v[side]/max)+'%';
     }
-    if (title==='monthly') append(bucket,'small',t('net')+' '+money(v.income-v.expenses));
+    if(title==='monthly')append(bucket,'small',t('net')+' '+money(v.income-v.expenses));
   }
 }
 function renderBudget() {
@@ -346,11 +364,12 @@ function render() {
     const box=append($('summary'),'div',t(k));
     append(box,'strong',money(v),k==='expenses'||v<0?'debit':'credit');
   }
+  drawChart(rows);
   $('charts').replaceChildren();
   if (rows.length) {
-    chart('monthly',rows,r=>r.day.slice(0,7),monthText);
-    chart('categories',rows.filter(r=>r.amount<0),r=>r.category,t);
-    chart('accounts',rows,r=>r.account,id=>accounts.get(id));
+    breakdown('monthly',rows,r=>r.day.slice(0,7),monthText);
+    breakdown('categories',rows.filter(r=>r.amount<0),r=>r.category,t);
+    breakdown('accounts',rows,r=>r.account,id=>accounts.get(id));
   }
   $('rows').replaceChildren();
   for (const r of rows.slice(0,limit)) {
@@ -380,6 +399,7 @@ Tools.mcp.register({
   execute:()=>({banks:['ING','DKB'],format:'CSV',currency:'EUR'})
 });
 Tools.diag.info(()=>({webCrypto:!!crypto.subtle}));
+Tools.theme.onChange(()=>{if(opened)render();});
 Tools.onLang(setup);
 setup();
 
