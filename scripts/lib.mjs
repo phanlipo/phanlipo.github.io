@@ -170,7 +170,7 @@ function untar(buf) {
 export function isPublished(rel) {
   const parts = rel.split('/');
   if (parts.some(s => !s || s.startsWith('.')) || parts[0].startsWith('_') || rel.endsWith('.md')) return false;
-  if (parts.length === 1) return rel === 'index.html' || rel === 'robots.txt' || rel === 'manifest.webmanifest' || /^icon[\w-]*\.(svg|png)$/.test(rel);
+  if (parts.length === 1) return rel === 'sw.js' || rel === 'index.html' || rel === 'robots.txt' || rel === 'manifest.webmanifest' || /^icon[\w-]*\.(svg|png)$/.test(rel);
   const top = parts[0];
   if (top === 'assets') return true;
   return !['scripts', 'template', 'node_modules', 'tests', 'test-results', 'playwright-report'].includes(top)
