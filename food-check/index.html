@@ -22,7 +22,7 @@
 <meta name="tool:connect" content="https://world.openfoodfacts.org">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-wXxIOKwMftCL+MHQHBrrTF0N68uM1uxuKZyS5SNppho='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://world.openfoodfacts.org; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-utr4PjtP1dbjnKFZKhTiz73QO/NZcyJPeylMQ6d6ya4='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://world.openfoodfacts.org; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -69,7 +69,7 @@ main>.card{margin:0;min-width:0}
 .grp-absent li{border:0;padding:2px 0}
 .grp-note{margin:4px 0 0;color:var(--muted);font-size:13px}
 .ingr-box{margin-block-start:14px}
-.ingr-box summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+.ingr-box h3{margin:0;font-size:16px}
 .ingr-text{margin:4px 0 8px;line-height:1.6;overflow-wrap:anywhere;white-space:pre-line}
 mark.m-contains{background:var(--err-bg);color:var(--text);outline:1px solid var(--err);border-radius:3px;padding:0 1px}
 mark.m-traces{background:var(--warn-bg);color:var(--text);outline:1px dashed var(--warn);border-radius:3px;padding:0 1px}
@@ -155,11 +155,11 @@ mark.m-traces{background:var(--warn-bg);color:var(--text);outline:1px dashed var
     <p class="notice" id="verdict"></p>
     <p class="notice warn" id="disclaimer"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#alert-triangle"/></svg><span data-i18n="disclaimer">Ohne Gewähr: Die Daten können fehlen, veraltet oder falsch sein, und der Abgleich sucht nur nach Wörtern. Bei Allergien immer die Zutatenliste auf der Packung selbst lesen.</span></p>
     <div id="groups"></div>
-    <details class="ingr-box" id="ingrBox">
-      <summary data-i18n="ingrShown">Zutatenliste</summary>
+    <section class="ingr-box">
+      <h3 data-i18n="ingrShown">Zutatenliste</h3>
       <p class="ingr-text" id="ingrText"></p>
       <p class="legend"><span><mark class="m-contains" data-i18n="legendContains">enthalten</mark></span><span><mark class="m-traces" data-i18n="legendTraces">Spuren</mark></span></p>
-    </details>
+    </section>
     <div class="toolbar res-tools" id="resTools">
       <button type="button" id="btnEdit" aria-label="Zutaten bearbeiten und selbst prüfen" title="Zutaten bearbeiten und selbst prüfen" data-i18n-attr="aria-label:editIngr; title:editIngr"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#pencil"/></svg><span class="tb-label" data-i18n="edit">Bearbeiten</span></button>
       <button type="button" id="btnRefresh" aria-label="Bei Open Food Facts aktualisieren" title="Bei Open Food Facts aktualisieren" data-i18n-attr="aria-label:refreshL; title:refreshL"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#cloud-download"/></svg><span class="tb-label" data-i18n="refresh">Aktualisieren</span></button>
@@ -286,7 +286,7 @@ mark.m-traces{background:var(--warn-bg);color:var(--text);outline:1px dashed var
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 874707b4041a</p>
+  <p class="footer-version">Version 45409574509e</p>
   <!-- footer:end -->
 </footer>
 
@@ -617,7 +617,6 @@ function showResult(){
     }
     box.append(plain(pos));
   }else box.textContent=t('noIngr');
-  $('ingrBox').open=!!r.marks.length||manual;
   $('btnRefresh').hidden=manual;
   const code=p.code;
   $('lnkOff').hidden=!code;

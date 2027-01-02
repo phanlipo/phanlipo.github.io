@@ -274,6 +274,7 @@ test.describe('lookup', () => {
     expect(await groups(page)).toEqual({ 'Unklar (2)': ['Milch', 'Tierische Zutaten (vegan)'] });
     await expect(entry(page, 'milk')).toContainText('Keine Zutatenliste vorhanden');
     await expect(page.locator('#verdict')).toHaveText('Die Daten reichen für 2 Einträge nicht aus.');
+    await expect(page.locator('#ingrText')).toBeVisible();
     await expect(page.locator('#ingrText')).toHaveText('Keine Zutatenliste vorhanden.');
   });
 
