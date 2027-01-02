@@ -144,3 +144,40 @@ for (const legacy of [false,true]) test('banking: passkey and password access, p
   await password(false);
   await expect(page.locator('#rows tr')).toHaveCount(2);
 });
+
+test('banking: missing registration PRF flag and interrupted confirmation',async({page})=>{
+  await page.addInitScript(()=>{
+    let created=false, attempts=0;
+    navigator.credentials.create=async()=>{
+      if (created) throw Error('duplicate');
+      created=true;
+      return {rawId:new Uint8Array(16).buffer,getClientExtensionResults:()=>({})};
+    };
+    navigator.credentials.get=async()=>{
+      if (!attempts++) throw new DOMException('','NotAllowedError');
+      return {getClientExtensionResults:()=>({prf:{results:{first:new Uint8Array(32).buffer}}})};
+    };
+  });
+  await page.goto('/banking/');
+  await page.click('#bio');
+  await expect(page.locator('#vaultError')).not.toBeEmpty();
+  await expect(page.locator('#importCard')).toBeHidden();
+  await page.click('#bio');
+  await expect(page.locator('#lock')).toBeVisible();
+  await page.reload();
+  await page.click('#bio');
+  await expect(page.locator('#importCard')).toBeVisible();
+});
+
+test('banking: no vault without PRF output',async({page})=>{
+  await page.addInitScript(()=>{
+    navigator.credentials.create=async()=>({rawId:new Uint8Array(16).buffer,getClientExtensionResults:()=>({})});
+    navigator.credentials.get=async()=>({getClientExtensionResults:()=>({})});
+  });
+  await page.goto('/banking/');
+  await page.click('#bio');
+  await expect(page.locator('#vaultError')).toContainText('PRF');
+  expect(await page.evaluate(()=>localStorage.getItem('banking.vault.v1'))).toBeNull();
+  await page.click('#alternative');
+  await expect(page.locator('#password')).toBeVisible();
+});
