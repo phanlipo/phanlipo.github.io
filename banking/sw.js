@@ -2,7 +2,7 @@
 // Offline cache for this app. VERSION is a hash of all cached files (of the icon sprite only the icons
 // this app uses): every change creates a new version, the browser installs it in the background and removes the old one.
 const APP = "banking";
-const VERSION = '6623ecb69a34';
+const VERSION = '262337a7e34c';
 const CACHE = `pwa:${APP}:${VERSION}`;
 const FILES = [
   "./",
@@ -17,6 +17,7 @@ const FILES = [
   "icon.svg",
   "ledger.mjs",
   "manifest.webmanifest",
+  "rules.mjs",
   "vault.mjs",
   "../assets/base.css",
   "../assets/common.js",
@@ -24,6 +25,7 @@ const FILES = [
   "../assets/shared/chart-styles.js",
   "../assets/shared/charts.js",
   "../assets/shared/passkey-vault.mjs",
+  "../assets/shared/picker.js",
   "../assets/vendor/echarts/NOTICE",
   "../assets/vendor/echarts/echarts.min.js"
 ];

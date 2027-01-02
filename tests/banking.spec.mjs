@@ -1,6 +1,6 @@
 import {chartModel,balanceFlow} from '../banking/charts.mjs';
 import {readFileSync} from 'node:fs';
-import {test,expect,axe,openMenu,openMenuAt,expectNoHorizontalScroll} from './helpers.mjs';
+import {test,expect,axe,onDialog,openMenu,openMenuAt,expectNoHorizontalScroll} from './helpers.mjs';
 import {analyse,budget} from '../banking/analysis.mjs';
 import {parse,ledger} from '../banking/ledger.mjs';
 import {ing,dkb,pay,rent} from './fixtures/banking/files.mjs';
@@ -41,9 +41,16 @@ test('banking: local import, charts, filtering, recategorisation and reload',asy
   await page.locator('#advanced summary').click();
   await page.locator('#query').fill('brot testmarkt');
   await expect(page.locator('#rows tr')).toHaveCount(1);
-  await page.locator('#rows select').selectOption('food');
+  await page.click('#rows .picker-btn');
+  await page.click('[data-pick="food"]');
   await expect(page.locator('#charts')).toContainText('Lebensmittel');
   await page.locator('#query').fill('');
+  await page.click('#category');
+  await page.click('[data-pick="food"]');
+  await expect(page.locator('#rows tr')).toHaveCount(1);
+  await page.click('#category');
+  await page.click('[data-pick=""]');
+  await expect(page.locator('#rows tr')).toHaveCount(3);
   await page.locator('#account').selectOption({index:1});
   await expect(page.locator('#rows tr')).toHaveCount(1);
   await expect(page.locator('#lock')).toBeEnabled();
@@ -73,7 +80,7 @@ test('banking: local import, charts, filtering, recategorisation and reload',asy
   await expect(page.locator('#zone')).toBeHidden();
   await expect(page.locator('#rows tr')).toHaveCount(4);
   await page.locator('#account').selectOption({index:2});
-  await expect(page.locator('#rows tr').filter({hasText:'Brötchen'}).locator('select')).toHaveValue('food');
+  await expect(page.locator('#rows tr').filter({hasText:'Brötchen'}).locator('.picker-btn')).toHaveAttribute('data-value','food');
   await expect(page.locator('#rows tr')).toHaveCount(2);
 });
 
@@ -311,4 +318,115 @@ test('banking: mobile offline charts and anonymised flow export',async({page,con
   await page.selectOption('#month','2025-01');
   await page.selectOption('#chartKind','categories');
   await expect(panel).toContainText('Keine Ausgaben');
+});
+
+import {classifier,parseRules,impact,starter} from '../banking/rules.mjs';
+test('banking: rule effects use previous Other exactly once',()=>{
+  const classify=classifier();
+  const entries=['Test Modehaus','Test Drogerie','REWE','Edeka','Test Lebensmittel','Testdrogerien','X Y'].map(party=>({party,memo:'',category:'other'}));
+  expect(entries.map(r=>classify(r))).toEqual(['clothing','drugstore','food','food','food','other','other']);
+  const custom=parseRules(JSON.stringify({version:1,rules:[{category:'health',keywords:['Drogerie']}]}));
+  expect(parseRules(JSON.stringify({version:1,rules:starter}))).toEqual(starter);
+  expect(()=>parseRules('{"version":1,"rules":[{"category":"unknown","keywords":[".*"]}]}')).toThrow();
+  entries[0].manual=true;
+  const stats=impact(entries,new Set(),new Set([entries.at(-1)]),[...custom,...starter]);
+  expect(stats).toMatchObject({total:5,matched:2,transfers:1});
+  expect(stats.hits.map(h=>h.category)).toEqual(['health','food']);
+  expect(stats.updates.some(([r])=>r.manual)).toBe(false);
+  expect(analyse([{party:'Test, Anna',amount:120}],['Anna Test']).transfers.size).toBe(1);
+});
+
+test('banking: removing overlapping statements restores balances and counts',()=>{
+  const book=ledger();
+  const a=parse(ing([rent,rent,pay])),b=parse(ing([rent]));
+  b.snapshot={date:'2025-03-01',amount:123};
+  book.add(a);book.add(b);book.add(b);
+  expect(book.statements).toHaveLength(2);
+  expect(book.balances.get(a.account)).toEqual(b.snapshot);
+  const copy=ledger(JSON.parse(JSON.stringify(book)));
+  copy.remove(copy.statements[1].id);
+  expect(copy.balances.get(a.account)).toEqual(a.snapshot);
+  book.remove(book.statements[0].id);
+  expect(book.entries).toHaveLength(1);
+  expect(book.add(a)).toBe(1);
+  expect(book.entries).toHaveLength(3);
+  const legacy=ledger({entries:parse(ing()).entries,balances:[[a.account,a.snapshot]]});
+  expect(legacy.statements[0].legacy).toBe(true);
+  legacy.remove(legacy.statements[0].id);
+  expect(legacy.entries).toHaveLength(0);
+});
+
+test('banking: preview JSON and owner matches, persist, delete statements',async({page})=>{
+  await page.setViewportSize({width:375,height:812});
+  await page.goto('/banking/');
+  await page.click('#alternative');
+  await page.fill('#password','synthetic-test');
+  await page.fill('#again','synthetic-test');
+  await page.click('#openVault');
+  await expect(page.locator('#importCard')).toBeVisible();
+  await page.locator('#files').setInputFiles([ing(),dkb()].map(file));
+  await expect(page.locator('#rows tr')).toHaveCount(4);
+  await openMenuAt(page,'#ruleJson');
+  const editor=page.locator('#ruleJson');
+  await expect(editor).toBeVisible();
+  expect(parseRules(await editor.inputValue())).toEqual(starter);
+  await editor.fill('{');
+  await expect(editor).toHaveAttribute('aria-invalid','true');
+  await expect(page.locator('#applyRules')).toBeDisabled();
+  await page.click('#undoRules');
+  expect(parseRules(await editor.inputValue())).toEqual(starter);
+  await page.locator('[data-i18n="ruleFiles"]').click();
+  const json=rules=>({name:'rules.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({version:1,rules}))});
+  await page.setInputFiles('#rulesFile',json([{}]));
+  await expect(page.locator('#settingsError')).toContainText('Ungültig');
+  await page.setInputFiles('#rulesFile',json([{category:'food',keywords:['Testmarkt']}]));
+  await expect(page.locator('#ruleTable')).toContainText('Testmarkt');
+  await editor.fill((await editor.inputValue()).replace('"food"','"clothing"'));
+  await expect(page.locator('#ruleTable')).toContainText('Kleidung');
+  await page.fill('#owners','Testfirma');
+  await expect(page.locator('#effect')).toContainText('100,0 %');
+  await expect(page.locator('#rows tr')).toHaveCount(4);
+  await onDialog(page,d=>d.accept());
+  await page.click('#applyRules');
+  await expect(page.locator('#rows tr')).toHaveCount(3);
+  await expectNoHorizontalScroll(page);
+  await page.reload();
+  await page.fill('#password','synthetic-test');
+  await page.click('#openVault');
+  await expect(page.locator('#rows tr')).toHaveCount(3);
+  await expect(page.locator('#rows tr').filter({hasText:'Testmarkt'}).locator('.picker-btn')).toHaveAttribute('data-value','clothing');
+  expect(parseRules(await editor.inputValue())).toEqual([{field:'both',category:'clothing',keywords:['Testmarkt']}]);
+  await openMenuAt(page,'#statements');
+  await expect(page.locator('#statements button')).toHaveCount(2);
+  await page.locator('#statements button').first().click();
+  await expect(page.locator('#statements button')).toHaveCount(1);
+  await page.click('#deleteStatements');
+  await expect(page.locator('#unlock')).toBeVisible();
+  await page.fill('#password','synthetic-test');
+  await page.click('#openVault');
+  await expect(page.locator('#importCard')).toBeVisible();
+  await expect(page.locator('#rows tr')).toHaveCount(0);
+});
+
+test('banking: personal merchant rules respect field, direction and word boundaries',()=>{
+  const classify=classifier(parseRules(JSON.stringify({version:1,rules:[
+    {category:'fuel',field:'party',direction:'expense',keywords:['testkraftstoff']},
+    {category:'catering',field:'party',direction:'expense',keywords:['Testküche']},
+    {category:'earnings',field:'party',direction:'income',keywords:['Testbetrieb']}
+  ]})));
+  const match=(party,amount=-100,memo='')=>classify({party,amount,memo});
+  expect(match('TESTKRAFTSTOFF 123')).toBe('fuel');
+  expect(match('TESTKRAFTSTOFFE')).toBe('other');
+  expect(match('Testküche GmbH')).toBe('catering');
+  expect(match('Testbetrieb',100)).toBe('earnings');
+  expect(match('Testbetrieb')).toBe('other');
+  expect(match('Test',100,'Testbetrieb')).toBe('other');
+});
+
+test('banking: JSON fully replaces defaults, including special cases',()=>{
+  const empty=classifier([]);
+  for(const party of ['REWE','Testversicherung','Testbäckerei']){
+    expect(empty({party,memo:'',type:'Entgelt'})).toBe('other');
+  }
+  expect(classifier()({party:'Testbank',memo:'Darlehensauszahlung'})).toBe('loan');
 });

@@ -74,7 +74,7 @@ main.cols{max-width:1100px}
 table{width:100%;border-collapse:collapse;text-align:start}
 td,th{padding:10px 6px;border-bottom:1px solid var(--border);text-align:start}
 td small{display:block;color:var(--muted);white-space:pre-line}
-td select{max-width:100%;min-height:44px;font-size:16px}
+td .picker-btn{max-width:100%;min-height:44px;font-size:16px}
 td:last-child,th:last-child{text-align:end}
 @media(max-width:700px){
 thead{position:absolute;clip-path:inset(100%);width:1px;height:1px;overflow:hidden}
@@ -84,6 +84,18 @@ td{border:0;padding:4px}
 td:nth-child(2),td:nth-child(3){grid-column:span 2}
 td:last-child{grid-row:1;grid-column:2}
 }
+#bankSettings{overflow-wrap:anywhere}
+#bankSettings summary{min-height:44px;padding:12px 0;cursor:pointer;font-weight:600}
+#bankSettings .btn,#rulesFile{max-width:100%;white-space:normal}
+#bankSettings h3{margin-top:20px}
+#statements>div{border-top:1px solid var(--border);padding-block:10px}
+#ruleTable,#openList{overflow:auto;max-height:340px}
+#ruleTable td,#openList td{font-size:14px}
+#ruleTable table,#openList table{table-layout:fixed}
+#openList th:first-child{width:55%}
+#ruleJson{font:16px/1.45 monospace;width:100%;min-height:180px;resize:vertical;tab-size:2}
+#ruleJson[aria-invalid=true]{border-color:var(--err)}
+#ruleError,#settingsError{color:var(--err)}
 </style>
 </head>
 <body>
@@ -129,7 +141,7 @@ td:last-child{grid-row:1;grid-column:2}
 <div class="form-field"><label for="month" data-i18n="month">Monat</label><select id="month"></select></div>
 </div>
 <details id="advanced"><summary data-i18n="advanced">Suche, weitere Filter und Sortierung</summary><p data-i18n="scope">Für das gewählte Konto und den gewählten Monat, sonst für alle Konten im letzten Buchungsmonat. Weitere Filter gelten nur für die Umsatzanalyse.</p><div class="grid">
-<div class="form-field"><label for="category" data-i18n="category">Kategorie</label><select id="category"></select></div>
+<div class="form-field"><span id="categoryLabel" data-i18n="category">Kategorie</span><button type="button" class="picker-btn" id="category" aria-labelledby="categoryLabel category"></button></div>
 <div class="form-field"><label for="type" data-i18n="type">Buchungstyp</label><select id="type"></select></div>
 <div class="form-field"><label for="query" data-i18n="query">Name oder Verwendungszweck</label><div class="search-field"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg><input id="query" type="search" enterkeyhint="search" spellcheck="false"></div></div>
 <div class="form-field"><label for="from" data-i18n="from">Von</label><input id="from" type="date"></div>
@@ -165,6 +177,41 @@ td:last-child{grid-row:1;grid-column:2}
 </details>
 <details class="card" id="vaultMenu" data-menu data-icon="lock" hidden>
 <summary data-i18n="vault">Lokaler Tresor</summary>
+</details>
+<details class="card settings" id="settingsBox" data-menu data-icon="settings">
+<summary data-i18n="settings">Einstellungen</summary>
+<div id="bankSettings" hidden>
+<h3 data-i18n="ruleTitle">Kategorien und Umbuchungen</h3>
+<p data-i18n="ruleHelp">Hier stehen alle Regeln. Ändere einzelne Stichwörter oder ersetze das gesamte JSON. Die erste passende Regel zählt. Manuelle Kategorien bleiben erhalten.</p>
+<label class="form-field"><span data-i18n="ruleEditor">Regeln (JSON)</span>
+<textarea id="ruleJson" rows="12" spellcheck="false" autocapitalize="off" autocomplete="off" aria-describedby="ruleError"></textarea></label>
+<p id="ruleError" role="alert"></p>
+<div class="row"><button id="undoRules" class="btn" data-i18n="undoRules">Änderungen verwerfen</button>
+<button id="clearRules" class="btn" data-i18n="clearRules">Standardregeln laden</button></div>
+<details><summary data-i18n="ruleFiles">JSON-Datei laden oder speichern</summary>
+<label class="form-field"><span data-i18n="importRules">Datei in den Editor laden</span><input type="file" id="rulesFile" accept=".json,application/json"></label>
+<button id="exportRules" class="btn" data-i18n="exportRules">JSON herunterladen</button>
+<p data-i18n="ruleWarning">Die Datei enthält die Regeln im Klartext. Die separate Namensliste bleibt im Tresor.</p></details>
+<details><summary data-i18n="ruleFormat">Felder und Kategorien</summary>
+<p data-i18n="ruleSyntax">keywords enthält Wörter oder Wortgruppen. field durchsucht mit party den Zahlungspartner, mit memo den Verwendungszweck, mit both beide und mit type den Buchungstyp. Optional begrenzt direction mit income oder expense die Zahlungsrichtung. match mit suffix erlaubt Wortendungen.</p>
+<div id="ruleCategories"></div></details>
+<p id="ruleStatus" role="status"></p>
+<label class="form-field"><span data-i18n="owners">Eigene Kontoinhaber, ein Name pro Zeile</span><textarea rows="3" id="owners" autocomplete="off" spellcheck="false"></textarea></label>
+<p data-i18n="ownerHelp">Ein exakter Name beim Zahlungspartner schließt die Buchung auch ohne Gegenbuchung aus. Leer lassen für den automatischen Abgleich. Namen werden nicht mit den Regeln exportiert.</p>
+<p id="effect"></p>
+<details><summary data-i18n="detailsRules">Treffer je Regel</summary><div id="ruleTable"></div></details>
+<details><summary data-i18n="openParties">Noch offen · häufigste Zahlungspartner</summary>
+<p data-i18n="openHelp">Bis zu 20 häufige Namen ohne Regel. Der Anteil bezieht sich auf die ursprünglichen Buchungen in „Sonstiges“. Prüfe vor allem Zahlungsdienste einzeln.</p>
+<div id="openList"></div></details>
+<p id="ruleChanges" role="status"></p>
+<div class="row"><button id="applyRules" class="btn primary" data-i18n="applyRules">Vorschau übernehmen</button>
+</div>
+<h3 data-i18n="manage">Kontoauszüge verwalten</h3>
+<p data-i18n="statementHelp">Bei Überschneidungen bleiben Buchungen anderer Auszüge erhalten. Frühere Importe sind je Konto zusammengefasst.</p>
+<div id="statements"></div>
+<button class="btn" id="deleteStatements" data-i18n="deleteStatements">Alle Auszüge löschen</button>
+<p id="settingsError" role="alert"></p>
+</div>
 </details>
 <div class="menu-list" id="lockMenu" data-menu hidden></div>
 <!-- data:start -->
@@ -214,11 +261,12 @@ td:last-child{grid-row:1;grid-column:2}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 6623ecb69a34</p>
+  <p class="footer-version">Version 262337a7e34c</p>
   <!-- footer:end -->
 </footer>
 
 <script src="../assets/common.js"></script>
+<script src="../assets/shared/picker.js"></script>
 <link rel="modulepreload" href="../assets/shared/chart-styles.js">
 <script type="module" src="../assets/shared/charts.js"></script>
 <script type="module" src="app.mjs"></script>

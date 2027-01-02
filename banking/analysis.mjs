@@ -8,7 +8,9 @@ function linked(a,b) {
   return /umbuchung|eigenübertrag|kontoübertrag/i.test(a.memo) && normal(a.memo)===normal(b.memo);
 }
 
-export function analyse(entries) {
+const ownerKey=s=>normal(s).split(/[,\s]+/).filter(Boolean).sort().join(' ');
+export function analyse(entries,owners=[]) {
+  const names=new Set(owners.map(ownerKey).filter(Boolean));
   // Match only mutually unique pairs, before applying date or account filters.
   const amounts=new Map(), candidates=new Map(), transfers=new Set();
   for (const r of entries) {
@@ -21,6 +23,8 @@ export function analyse(entries) {
   }
   for (const [r,s] of candidates) if (candidates.get(s)===r) transfers.add(r);
 
+  // Optional explicit rule for transfers to accounts without a matching export.
+  for(const r of entries)if(r.party&&names.has(ownerKey(r.party)))transfers.add(r);
   const groups=new Map(), series=[];
   for (const r of entries) {
     if (transfers.has(r) || !r.party || !r.amount) continue;
