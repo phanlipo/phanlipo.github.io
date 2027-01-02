@@ -2,7 +2,7 @@
   "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:85b34f34-383b-818c-9960-510d3928b846",
+  "serialNumber": "urn:uuid:549956e2-18c1-8eba-a410-3bbccea8ba6f",
   "version": 1,
   "metadata": {
     "lifecycles": [
@@ -1479,6 +1479,18 @@
         {
           "type": "website",
           "url": "https://phanlipo.github.io/pool-billiards/"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "app:power-mix",
+      "name": "power-mix",
+      "description": "Strommix",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://phanlipo.github.io/power-mix/"
         }
       ]
     },
@@ -7604,6 +7616,86 @@
     },
     {
       "type": "library",
+      "bom-ref": "vendor:echarts",
+      "name": "echarts",
+      "version": "6.1.0",
+      "description": "Interaktive Diagramme und Vektorexport im Strommix",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:npm/echarts@6.1.0",
+      "externalReferences": [
+        {
+          "type": "website",
+          "url": "https://echarts.apache.org/"
+        },
+        {
+          "type": "distribution",
+          "url": "https://registry.npmjs.org/echarts/-/echarts-6.1.0.tgz",
+          "hashes": [
+            {
+              "alg": "SHA-512",
+              "content": "ab4c9a14f8200bd15476c587e1b95abd15859b176b22875b92828d02326e74023a080f6034fc47b55d917193447a9655964e32bc16243a46e4e87215a48c8764"
+            }
+          ]
+        }
+      ],
+      "properties": [
+        {
+          "name": "phanlipo:folder",
+          "value": "assets/vendor/echarts"
+        },
+        {
+          "name": "phanlipo:used-by",
+          "value": "power-mix"
+        },
+        {
+          "name": "phanlipo:offline-cache",
+          "value": "on install"
+        }
+      ],
+      "components": [
+        {
+          "type": "file",
+          "bom-ref": "file:assets/vendor/echarts/LICENSE",
+          "name": "assets/vendor/echarts/LICENSE",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "634293835b43a6dd2094fa39182a3d9a6b9ca43b7fdb9ac354e8037af2a3093a"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:assets/vendor/echarts/NOTICE",
+          "name": "assets/vendor/echarts/NOTICE",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "d491d358344f842685c1b1585970999db65fe30ecf7ef3867af8814f4016c016"
+            }
+          ]
+        },
+        {
+          "type": "file",
+          "bom-ref": "file:assets/vendor/echarts/echarts.min.js",
+          "name": "assets/vendor/echarts/echarts.min.js",
+          "hashes": [
+            {
+              "alg": "SHA-256",
+              "content": "b66b25aeb4df84e33199dc21694014d336d222cbd9deb0e5a7c14bd6aa0d0fd0"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "library",
       "bom-ref": "vendor:mermaid",
       "name": "mermaid",
       "version": "12.4.1",
@@ -9028,6 +9120,7 @@
         "app:podcast-player",
         "app:poems",
         "app:pool-billiards",
+        "app:power-mix",
         "app:profiles",
         "app:proverbs",
         "app:puzzle-cube",
@@ -9719,6 +9812,12 @@
       "dependsOn": []
     },
     {
+      "ref": "app:power-mix",
+      "dependsOn": [
+        "vendor:echarts"
+      ]
+    },
+    {
       "ref": "app:profiles",
       "dependsOn": []
     },
@@ -10119,6 +10218,10 @@
     },
     {
       "ref": "vendor:turndown",
+      "dependsOn": []
+    },
+    {
+      "ref": "vendor:echarts",
       "dependsOn": []
     },
     {

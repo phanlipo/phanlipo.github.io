@@ -1388,6 +1388,15 @@ window.STORAGE_CATALOG = {
    ]
   },
   {
+   "id": "power-mix",
+   "title": "Strommix",
+   "titleEn": "Power mix",
+   "color": "#155c8a",
+   "storage": [
+    "power-mix."
+   ]
+  },
+  {
    "id": "timesheet",
    "title": "Stundenzettel",
    "titleEn": "Timesheet",
