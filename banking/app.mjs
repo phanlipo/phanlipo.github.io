@@ -1,0 +1,289 @@
+import {parse,ledger} from './ledger.mjs';
+
+import {analyse,budget} from './analysis.mjs';
+import {exists,unlock,save} from './vault.mjs';
+
+Tools.i18n({
+  de:{discard:'Nicht gespeicherte Änderungen verwerfen und sperren?',
+    create:'Tresor anlegen',open:'Entsperren',password:'Passwort',newPassword:'Neues Passwort (mindestens 10 Zeichen)',wrong:'Entsperren fehlgeschlagen. Prüfe Passwort und Browser.',mismatch:'Die Passwörter stimmen nicht überein.',
+    saved:'Lokal gespeichert',saving:'Speichert …',failure:'Nicht gespeichert. Prüfe freien Speicher und andere geöffnete Tabs. Änderungen gehen beim Neuladen verloren.',
+    period:'Monatsbudget · {month}',fixed:'Fixkosten (geschätzt)',free:'Frei verfügbar',variable:'Variable Ausgaben',left:'Noch übrig',
+    regular:'Wiederkehrend · {n}',internal:'Ausgeschlossene Umbuchungen · {n} Buchungen',quarter:'vierteljährlich',monthlyRate:'monatlich',subscription:'Mögliches Abo',due:'erwartet',paid:'gebucht',
+    all:'Alle',income:'Einnahmen',expenses:'Ausgaben',net:'Differenz',monthly:'Monatsvergleich',accounts:'Nach Konto',categories:'Ausgaben nach Kategorie',
+    newest:'Neueste zuerst',oldest:'Älteste zuerst',high:'Höchster Betrag',low:'Niedrigster Betrag',
+    food:'Lebensmittel',home:'Wohnen',transport:'Mobilität',salary:'Gehalt',insurance:'Versicherungen',media:'Abos',other:'Sonstiges',
+    loading:'Lese Datei {n} von {total} …',result:'Zuletzt hinzugefügt: {n} · Überschneidungen: {skip}',count:'{n} Buchungen',
+    fail:'Datei {n} nicht übernommen. Format oder Kontodaten prüfen.',line:'Datei {n} nicht übernommen. Zeile {line} prüfen.',
+    balance:'Kontostand laut Export',empty:'Keine passenden Buchungen',none:'Keine Ausgaben'
+  },
+  en:{discard:'Discard unsaved changes and lock?',
+    vault:'Local vault',again:'Repeat password',lock:'Lock',create:'Create vault',open:'Unlock',password:'Password',newPassword:'New password (at least 10 characters)',wrong:'Cannot unlock. Check your password and browser.',mismatch:'Passwords do not match.',
+    saved:'Saved locally',saving:'Saving …',failure:'Not saved. Check free space and other tabs. Reloading will lose changes.',
+    period:'Monthly budget · {month}',fixed:'Estimated fixed costs',free:'Free budget',variable:'Variable expenses',left:'Remaining',
+    regular:'Recurring · {n}',internal:'Excluded transfers · {n} entries',quarter:'quarterly',monthlyRate:'monthly',subscription:'Possible subscription',due:'expected',paid:'booked',
+    scope:'Selected account and month, otherwise all accounts in the latest transaction month. Other filters apply only to transaction analysis.',
+    advanced:'Search, more filters and sorting',charts:'Charts',title:'Account overview',sub:'Analyse ING and DKB transactions together',source:'Bank statements',choose:'Select CSV files',hint:'Or drop multiple exports here',
+    privacy:'Transactions and categories are encrypted in this browser. No uploads. Your password cannot be recovered. Back up before clearing browser data.',filters:'Selection',account:'Account',month:'Month',category:'Category',type:'Transaction type',query:'Name or payment details',from:'From',to:'To',min:'Min. amount (€)',max:'Max. amount (€)',sort:'Sort order',resetFilters:'Reset filters',bookings:'Transactions',date:'Date',details:'Details',amount:'Amount',more:'Show more',
+    all:'All',income:'Income',expenses:'Expenses',net:'Net',monthly:'Monthly comparison',accounts:'By account',categories:'Expenses by category',
+    newest:'Newest first',oldest:'Oldest first',high:'Highest amount',low:'Lowest amount',
+    food:'Groceries',home:'Housing',transport:'Transport',salary:'Salary',insurance:'Insurance',media:'Subscriptions',other:'Other',
+    loading:'Reading file {n} of {total} …',result:'Last added: {n} · Overlaps: {skip}',count:'{n} transactions',
+    fail:'File {n} skipped. Check format and account details.',line:'File {n} skipped. Check line {line}.',
+    balance:'Balance from export',empty:'No matching transactions',none:'No expenses'
+  }
+});
+const {$,t} = Tools;
+const book = ledger();
+let unsaved=false;
+let insight=analyse([]), pending=Promise.resolve(), revision=0;
+function persist() {
+  const id=++revision;
+  $('saved').textContent=t('saving');
+  $('lock').disabled=true;
+  pending=pending.then(()=>save({entries:book.entries,balances:[...book.balances]})).then(()=>{
+    if (revision!==id) return;
+    unsaved=false;
+    $('saved').textContent=t('saved');
+    $('vaultError').textContent='';
+    $('lock').disabled=false;
+  }).catch(()=>{
+    if (revision!==id) return;
+    unsaved=true;
+    $('lock').disabled=false;
+    $('saved').textContent='';
+    $('vaultError').textContent=t('failure');
+    Tools.notSaved();
+  });
+  return pending;
+}
+function remember(account) {
+  if (!accounts.has(account)) accounts.set(account,(accounts.size+1)+' · '+account.slice(0,3)+' •••• '+account.slice(-4));
+}
+$('unlock').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const password=$('password').value;
+  if (!exists() && password!==$('again').value) {
+    $('vaultError').textContent=t('mismatch');
+    return;
+  }
+  $('openVault').disabled=true;
+  try {
+    const state=await unlock(password);
+    if (state) {
+      book.add({entries:state.entries});
+      for (const r of book.entries) remember(r.account);
+      for (const [k,v] of state.balances) book.balances.set(k,v);
+    } else {
+      await persist();
+      if (unsaved) return;
+    }
+    document.querySelector('main').classList.add('cols');
+    document.querySelector('[data-i18n="privacy"]').hidden=true;
+    $('unlock').reset();
+    $('unlock').hidden=true;
+    $('lock').hidden=false;
+    $('importCard').hidden=false;
+    if (state) $('vaultError').textContent='';
+    setup();
+  } catch {
+    $('vaultError').textContent=t('wrong');
+  } finally { $('openVault').disabled=false; }
+});
+$('lock').addEventListener('click',async()=>{
+  if (!unsaved || await Tools.confirm(t('discard'))) location.reload();
+});
+const rules = {
+  food:/rewe|edeka|aldi|lidl|kaufland|supermarkt|netto markt/i,
+  home:/miete|stadtwerke|stromabschlag/i,
+  transport:/deutsche bahn|tankstelle|shell|aral|deutschlandticket/i,
+  salary:/gehalt|lohnzahlung/i,
+  insurance:/versicherung|krankenkasse/i,
+  media:/netflix|spotify|disney\+/i,
+  other:/.*/
+};
+const categories = Object.keys(rules);
+const orders = {
+  newest:(a,b)=>b.day.localeCompare(a.day), oldest:(a,b)=>a.day.localeCompare(b.day),
+  high:(a,b)=>b.amount-a.amount, low:(a,b)=>a.amount-b.amount
+};
+const money = n=>Tools.fmt(n/100,2)+' €';
+const dayText = iso=>new Date(iso+'T12:00').toLocaleDateString(Tools.locale());
+const monthText = m=>new Date(m+'-01T12:00').toLocaleDateString(Tools.locale(),{month:'short',year:'numeric'});
+const accounts = new Map();
+let limit = 50, busy = false, report;
+function append(parent,tag,text='',cls='') {
+  const el=document.createElement(tag);
+  el.textContent=text;
+  el.className=cls;
+  parent.append(el);
+  return el;
+}
+function options(select,values,label,all=true) {
+  const old=select.value;
+  select.replaceChildren();
+  if (all) select.add(new Option(t('all'),''));
+  for (const value of values) select.add(new Option(label(value),value));
+  if (values.includes(old)) select.value=old;
+}
+function setup() {
+  $('prompt').textContent=t(exists()?'password':'newPassword');
+  $('password').autocomplete=exists()?'current-password':'new-password';
+  $('confirmField').hidden=exists();
+  $('openLabel').textContent=t(exists()?'open':'create');
+  insight=analyse(book.entries);
+  $('zone').classList.toggle('compact',book.entries.length>0);
+  $('dashboard').hidden=!book.entries.length;
+  $('balances').replaceChildren();
+  for (const [id,s] of book.balances) {
+    append($('balances'),'p',accounts.get(id)+' · '+t('balance')+' ('+dayText(s.date)+') · '+money(s.amount));
+  }
+  options($('account'),[...accounts.keys()],id=>accounts.get(id));
+  options($('month'),[...new Set(book.entries.map(r=>r.day.slice(0,7)))].sort().reverse(),monthText);
+  options($('type'),[...new Set(book.entries.map(r=>r.type))].sort(),v=>v);
+  options($('category'),categories,t);
+  options($('sort'),Object.keys(orders),t,false);
+  if (report) {
+    $('status').textContent=t('result',report);
+    $('errors').replaceChildren();
+    for (const e of report.errors) append($('errors'),'p',t(e.line?'line':'fail',e));
+  }
+  render();
+}
+async function load(files) {
+  if (!$('unlock').hidden || busy || !files.length) return;
+  Tools.diag.log('CSV import started');
+  busy=true;
+  $('lock').disabled=true;
+  $('files').disabled=true;
+  report={n:0,skip:0,errors:[]};
+  for (const [i,file] of files.entries()) {
+    $('status').textContent=t('loading',{n:i+1,total:files.length});
+    try {
+      const data=parse(await file.arrayBuffer());
+      remember(data.account);
+      for (const r of data.entries) r.category=categories.find(k=>rules[k].test(r.party+' '+r.memo));
+      const skipped=book.add(data);
+      report.skip+=skipped;
+      report.n+=data.entries.length-skipped;
+    } catch (e) {
+      report.errors.push({n:i+1,line:/^\d+$/.test(e.message)?e.message:''});
+    }
+  }
+  $('files').value='';
+  $('files').disabled=false;
+  await persist();
+  Tools.diag.log('CSV import finished');
+  busy=false;
+  setup();
+}
+function totals(rows) {
+  const sums={income:0,expenses:0};
+  for (const r of rows) sums[r.amount<0?'expenses':'income']+=Math.abs(r.amount);
+  return sums;
+}
+function chart(title,rows,key,label) {
+  const panel=append($('charts'),'div');
+  append(panel,'h3',t(title));
+  const groups=new Map();
+  for (const r of rows) {
+    const k=key(r);
+    if (!groups.has(k)) groups.set(k,[]);
+    groups.get(k).push(r);
+  }
+  const values=Array.from(groups,([k,list])=>({k,...totals(list)}));
+  if (title==='monthly') values.sort((a,b)=>b.k.localeCompare(a.k));
+  else values.sort((a,b)=>b.expenses-a.expenses);
+  if (!values.length) append(panel,'p',t('none'));
+  const max=values.reduce((n,v)=>Math.max(n,v.income,v.expenses),1);
+  for (const v of values) {
+    const bucket=append(panel,'div','','bucket');
+    append(bucket,'strong',label(v.k));
+    for (const side of title==='categories'?['expenses']:['income','expenses']) {
+      const pair=append(bucket,'div','','pair');
+      append(pair,'span',t(side));
+      append(pair,'span',money(v[side]));
+      append(bucket,'div','','bar '+(side==='income'?'credit':'debit')).style.width=(100*v[side]/max)+'%';
+    }
+    if (title==='monthly') append(bucket,'small',t('net')+' '+money(v.income-v.expenses));
+  }
+}
+function renderBudget() {
+  const account=$('account').value;
+  let latest='';
+  for (const r of book.entries) {
+    if ((!account || account===r.account) && r.day>latest) latest=r.day;
+  }
+  const period=$('month').value || latest.slice(0,7);
+  const plan=budget(book.entries,insight,account,period);
+  $('period').textContent=t('period',{month:monthText(period)});
+  $('plan').replaceChildren();
+  for (const k of ['income','fixed','free','variable','left']) {
+    const box=append($('plan'),'div',t(k));
+    append(box,'strong',money(plan[k]),plan[k]<0?'debit':'');
+  }
+  $('regular').textContent=t('regular',{n:plan.items.length});
+  $('series').replaceChildren();
+  for (const {last,step,subscription,expected} of plan.items) {
+    const row=append($('series'),'p');
+    append(row,'strong',last.party+' · '+money(last.amount));
+    append(row,'div',[subscription?t('subscription'):'',t(step===1?'monthlyRate':'quarter'),t(expected?'due':'paid'),accounts.get(last.account)].filter(Boolean).join(' · '));
+  }
+  const internal=[...insight.transfers].filter(r=>(!account||account===r.account)&&r.day.startsWith(period));
+  $('internal').textContent=t('internal',{n:internal.length});
+  $('transfers').replaceChildren();
+  for (const r of internal) append($('transfers'),'p',[dayText(r.day),accounts.get(r.account),r.party,money(r.amount)].join(' · '));
+}
+function render() {
+  if (book.entries.length) renderBudget();
+  const matches=Tools.search.query($('query').value);
+  const from=$('from').value,to=$('to').value,month=$('month').value;
+  const min=Math.round($('min').valueAsNumber*100),max=Math.round($('max').valueAsNumber*100);
+  const rows=book.entries.filter(r=>!insight.transfers.has(r)&&
+    (!from||r.day>=from)&&(!to||r.day<=to)&&r.day.startsWith(month)&&
+    !(r.amount<min||r.amount>max)&&['account','type','category'].every(k=>!$(k).value||$(k).value===r[k])&&
+    matches(r.party+' '+r.memo)
+  ).sort(orders[$('sort').value]);
+  $('count').textContent=rows.length?t('count',{n:rows.length}):t('empty');
+  const sums=totals(rows);
+  sums.net=sums.income-sums.expenses;
+  $('summary').replaceChildren();
+  for (const [k,v] of Object.entries(sums)) {
+    const box=append($('summary'),'div',t(k));
+    append(box,'strong',money(v),k==='expenses'||v<0?'debit':'credit');
+  }
+  $('charts').replaceChildren();
+  if (rows.length) {
+    chart('monthly',rows,r=>r.day.slice(0,7),monthText);
+    chart('categories',rows.filter(r=>r.amount<0),r=>r.category,t);
+    chart('accounts',rows,r=>r.account,id=>accounts.get(id));
+  }
+  $('rows').replaceChildren();
+  for (const r of rows.slice(0,limit)) {
+    const tr=append($('rows'),'tr');
+    append(tr,'td',dayText(r.day));
+    const details=append(tr,'td',r.party);
+    append(details,'small',accounts.get(r.account)+' · '+r.type);
+    append(details,'small',r.memo);
+    const select=append(append(tr,'td'),'select');
+    select.setAttribute('aria-label',t('category')+' · '+r.party);
+    options(select,categories,t,false);
+    select.value=r.category;
+    select.addEventListener('change',()=>{r.category=select.value;persist();render();});
+    append(tr,'td',money(r.amount),r.amount<0?'debit':'credit');
+  }
+  $('more').hidden=rows.length<=limit;
+}
+$('more').addEventListener('click',()=>{limit+=50;render();});
+$('filters').addEventListener('submit',e=>e.preventDefault());
+$('filters').addEventListener('input',()=>{limit=50;render();});
+$('filters').addEventListener('reset',()=>setTimeout(()=>{limit=50;render();},0));
+$('files').addEventListener('change',e=>load([...e.target.files]));
+Tools.dropFiles(load,{zone:$('zone'),when:()=>$('unlock').hidden&&!busy});
+Tools.mcp.register({
+  name:'get_formats',title:'Supported bank exports',readOnly:true,
+  description:'Lists supported bank CSV formats without reading any files, account information or transactions.',
+  execute:()=>({banks:['ING','DKB'],format:'CSV',currency:'EUR'})
+});
+Tools.diag.info(()=>({webCrypto:!!crypto.subtle}));
+Tools.onLang(setup);
+setup();
