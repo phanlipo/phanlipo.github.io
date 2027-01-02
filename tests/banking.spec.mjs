@@ -1,3 +1,5 @@
+import {chartModel,balanceFlow} from '../banking/charts.mjs';
+import {readFileSync} from 'node:fs';
 import {test,expect,axe,openMenu,openMenuAt,expectNoHorizontalScroll} from './helpers.mjs';
 import {analyse,budget} from '../banking/analysis.mjs';
 import {parse,ledger} from '../banking/ledger.mjs';
@@ -259,4 +261,54 @@ test('banking: shared vault keeps separate keys, labels and pending confirmation
       await make('Beta').unlock('synthetic-beta')];
   });
   expect(result).toEqual([['Alpha','Alpha'],true,false,false,true,{value:42}]);
+});
+
+test('banking: flow balances in cents, including income-only and shortfall',()=>{
+  const rows=[101,-35,-67].map((amount,i)=>({category:'c'+i,day:'2025-01-01',amount}));
+  const opts={t:k=>k,monthText:m=>m};
+  const flow=chartModel('flows',rows,opts);
+  expect(flow.balance(flow.series).at(-1)).toMatchObject({name:'shortfall',cents:1,incoming:true});
+  for(const subset of [flow.series,flow.series.slice(1),flow.series.slice(0,1)]){
+    expect(balanceFlow(subset,opts.t).reduce((n,r)=>n+(r.incoming?r.cents:-r.cents),0)).toBe(0);
+  }
+  expect(chartModel('trend',rows,opts).series[0].values).toEqual([-0.01]);
+  expect(chartModel('categories',rows.slice(0,1),opts)).toBeNull();
+});
+
+test('banking: mobile offline charts and anonymised flow export',async({page,context})=>{
+  await page.setViewportSize({width:375,height:812});
+  await page.goto('/banking/');
+  await page.evaluate(()=>navigator.serviceWorker.ready.then(()=>true));
+  await context.setOffline(true);
+  await page.reload();
+  await page.click('#alternative');
+  await page.fill('#password','synthetic-test');
+  await page.fill('#again','synthetic-test');
+  await page.click('#openVault');
+  await expect(page.locator('#importCard')).toBeVisible();
+  await page.locator('#files').setInputFiles([ing(),dkb()].map(file));
+  await expect(page.locator('#rows tr')).toHaveCount(4);
+  const panel=page.locator('#diagram');
+  for(const kind of ['monthly','trend','accounts','heat','categories','flows']){
+    await page.selectOption('#chartKind',kind);
+    await expect(panel.locator('[role=img] svg path').first()).toBeAttached();
+    await expectNoHorizontalScroll(page);
+    if(kind==='categories')await expect(panel.locator('svg text')).toContainText('212,50');
+  }
+  await expect(panel.locator('tbody')).toContainText('Überschuss');
+  await expect(panel.locator('tbody')).toContainText('2.787,50');
+  const income=panel.locator('.chips button').first();
+  await income.click();
+  await expect(panel.locator('strong')).toContainText('787,50');
+  await expect(page.locator('#summary strong').last()).toContainText('2.787,50');
+  await income.click();
+  await panel.locator('summary').last().click();
+  const download=page.waitForEvent('download');
+  await panel.getByRole('button',{name:'SVG',exact:true}).click();
+  const svg=readFileSync(await (await download).path(),'utf8');
+  expect(svg).toContain('Überschuss');
+  expect(svg).not.toMatch(/Testhaus|Testmarkt|DE\d{20}/);
+  await page.selectOption('#month','2025-01');
+  await page.selectOption('#chartKind','categories');
+  await expect(panel).toContainText('Keine Ausgaben');
 });

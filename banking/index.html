@@ -52,7 +52,23 @@ main.cols{max-width:1100px}
 #balances p{overflow-wrap:anywhere}
 .credit{color:var(--ok)}
 .debit{color:var(--err)}
-.bar{height:7px;background:currentColor;border-radius:6px;margin:4px 0}
+#diagram{min-width:0}
+#diagram .chips>button{max-width:100%;white-space:normal;text-align:start;display:flex;align-items:center;gap:6px;font-size:14px}
+#diagram .chips svg{flex:none;width:48px}
+#diagram>strong:not([hidden]){display:block;margin-bottom:10px}
+#diagram .chips [aria-pressed=false] span{text-decoration:line-through}
+#diagram .toolbar{margin-block:8px;gap:0;flex-wrap:wrap}
+#diagram .reading{background:var(--surface-2);border-radius:8px;padding:10px;font-size:14px;min-height:44px;font-variant-numeric:tabular-nums}
+#diagram .reading:focus-visible{outline:2px solid var(--accent)}
+#diagram summary{cursor:pointer;min-height:44px;padding-block:12px;font-weight:600}
+#diagram table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+#diagram td,#diagram th{text-align:start;padding:7px 2px;border-bottom:1px solid var(--border)}
+#diagram td:last-child,#diagram th:last-child{text-align:end}
+#diagram .sheet{max-height:360px;overflow:auto}
+#diagram .chips button[aria-pressed=true]{background:var(--surface-2);color:var(--text);border-color:var(--border)}
+#diagram .chips button[aria-pressed=false] svg{opacity:.35}
+#charts h3{display:inline;font-size:1rem}
+#analysis{min-width:0}
 .pair{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .bucket{margin-block:14px;font-size:.9rem}
 table{width:100%;border-collapse:collapse;text-align:start}
@@ -133,7 +149,9 @@ td:last-child{grid-row:1;grid-column:2}
 <section class="card">
 <h2 id="count"></h2>
 <div class="grid" id="summary"></div>
-<details open id="analysis"><summary data-i18n="charts">Diagramme</summary><div class="grid" id="charts"></div></details>
+<details open id="analysis"><summary data-i18n="charts">Diagramme</summary><label class="form-field"><span data-i18n="chartView">Auswertung</span><select id="chartKind"></select></label>
+<div id="diagram"></div>
+<div class="grid" id="charts"></div></details>
 </section>
 <section class="card">
 <h2 data-i18n="bookings">Buchungen</h2>
@@ -167,11 +185,15 @@ td:last-child{grid-row:1;grid-column:2}
 <div data-lang="de"><p>Öffne unveränderte Umsatz-CSVs von ING oder DKB (Girokonto, EUR). PDF, Excel und verschlüsselte Dateien werden nicht unterstützt. Bei Fehlern wird die betroffene Datei vollständig übersprungen. Prüfe das Format und die angezeigte Zeile.</p>
 <p>Bei Überschneidungen zählt pro Konto die höchste Anzahl identischer Buchungen aus einer Datei. Geänderte Angaben können zu Doppelzählungen führen. Eindeutige Gegenbuchungen auf eigenen Konten mit passender IBAN oder identischem Umbuchungsvermerk binnen drei Tagen entfallen in der Auswertung. Kontostände stammen aus den Exporten und bleiben unabhängig von den Filtern.</p>
 <p>Drei gleiche Beträge bei derselben Gegenpartei im Monats- oder Quartalsrhythmus (bis sechs Tage Abweichung) gelten als Serie. Regelmäßige Ausgaben zählen als geschätzte Fixkosten, einschließlich der nächsten fälligen Zahlung. Abos sind Vorschläge. Freies Budget = gebuchte Einnahmen minus Fixkosten. Der Rest berücksichtigt zusätzlich die variablen Ausgaben.</p>
-<p>Ändere vorgeschlagene Kategorien direkt in der Tabelle. Filter wirken auf alle Diagramme. Negative Beträge stehen für Ausgaben.</p></div>
+<p>Ändere vorgeschlagene Kategorien direkt in der Tabelle. Filter wirken auf alle Diagramme. Negative Beträge stehen für Ausgaben.</p>
+<p>Die monatliche Differenz zeigt Einnahmen abzüglich Ausgaben. Die Geldflüsse gleichen beide Seiten mit einem Überschuss oder Fehlbetrag aus. Ausgeblendete Reihen ändern nur das Diagramm. Die Anteile im Ring beziehen sich auf die sichtbaren Ausgaben.</p>
+<p>Exportierte Bilder enthalten Beträge und liegen außerhalb des verschlüsselten Tresors.</p></div>
 <div data-lang="en" lang="en" hidden><p>Open original ING or DKB current account CSVs in EUR. PDF, Excel and encrypted files are unsupported. An error skips the entire affected file. Check the format and indicated line.</p>
 <p>For identical entries per account we keep the highest count in any single file. Changed details can cause double counting. Unique opposite entries across accounts within three days with matching IBAN or identical transfer note are excluded. Export balances ignore filters.</p>
 <p>Three equal payments to or from the same party at monthly or quarterly intervals (up to six days of drift) form a series. Estimated fixed costs include recurring expenses and the next payment due. Subscriptions are suggestions. Free budget equals booked income less fixed costs. Remaining budget also deducts variable expenses.</p>
-<p>Change suggested categories in the table. Filters apply to all charts. Negative amounts are expenses.</p></div>
+<p>Change suggested categories in the table. Filters apply to all charts. Negative amounts are expenses.</p>
+<p>Monthly net is income minus expenses. Cash flow balances the two sides with a surplus or shortfall. Hiding series affects only the chart. Donut shares refer to visible expenses.</p>
+<p>Exported images contain amounts and are saved outside the encrypted vault.</p></div>
 <!-- files:start --><!-- files:end -->
 <!-- agent:start -->
   <div data-lang="de">
@@ -192,11 +214,13 @@ td:last-child{grid-row:1;grid-column:2}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 36be48ee9920</p>
+  <p class="footer-version">Version 6623ecb69a34</p>
   <!-- footer:end -->
 </footer>
 
 <script src="../assets/common.js"></script>
+<link rel="modulepreload" href="../assets/shared/chart-styles.js">
+<script type="module" src="../assets/shared/charts.js"></script>
 <script type="module" src="app.mjs"></script>
 </body>
 </html>

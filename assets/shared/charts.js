@@ -1,4 +1,4 @@
-import {spectrumStyle} from './chart-styles.js';
+import {seriesStyle,spectrumStyle} from './chart-styles.js';
 // Shared categorical charts. Applications own data and units. Only this file uses ECharts.
 (() => {
 'use strict';
@@ -107,6 +107,7 @@ function create(host,initial){
   const hatchText=node('span',hatchLabel);
   const patterned=()=>checkbox.checked&&['area','stack','column','bar','donut'].includes(model.type);
   checkbox.onchange=()=>{epoch++;drawLegend();paint();};
+  const balanceNote=node('strong',host);
   const legend=node('div',host,null,'chips wrap');
   legend.setAttribute('role','group');
   const details=node('details',host);
@@ -121,7 +122,10 @@ function create(host,initial){
   const downloads=node('div',save,null,'toolbar');
   const status=node('div',host,null,'form-error');
   status.setAttribute('role','alert');
-  const styleAt=i=>spectrumStyle(i,model.series.length,Tools.theme.dark());
+  const styleAt=i=>{
+    const slot=model.series[i].styleIndex;
+    return slot==null?spectrumStyle(i,model.series.length,Tools.theme.dark()):seriesStyle(slot,Tools.theme.dark());
+  };
   const format=n=>n==null?'–':Tools.fmt(n,model.digits)+' '+model.unit;
   const snapshot=()=>single(model.type);
   function slice(all){
@@ -129,7 +133,7 @@ function create(host,initial){
     const end=snapshot()||all?model.labels.length:start+size;
     const labels=model.labels.slice(first,end);
     const rows=model.series.flatMap((s,i)=>hidden.has(s.id)?[]:[{...s,...styleAt(i),values:s.values.slice(first,end)}]);
-    return {labels,rows};
+    return {labels,rows:model.balance?model.balance(rows):rows};
   }
   function option({labels,rows},width,height=320){
     const style=getComputedStyle(host);
@@ -144,27 +148,30 @@ function create(host,initial){
       textStyle:{color:text,fontFamily:'sans-serif'},aria:{enabled:false}};
     const label={color:muted,fontSize:11,hideOverlap:true};
     const axis={type:'category',data:labels,axisLabel:label,axisLine:{lineStyle:{color:grid}},axisTick:{show:false}};
-    const value={type:'value',name:model.unit,nameTextStyle:{color:muted},axisLabel:label,splitLine:{lineStyle:{color:grid}}};
+    const ticks=new Intl.NumberFormat(Tools.locale(),{maximumFractionDigits:6});
+    const value={type:'value',name:model.unit,nameTextStyle:{color:muted},axisLabel:{...label,formatter:n=>ticks.format(n)},splitLine:{lineStyle:{color:grid}}};
     cfg.grid={left:8,right:14,top:34,bottom:12,containLabel:true};
     if(snapshot()&&!sum(items.map(s=>s.value))){
       return {...cfg,title:{text:words[16],left:'center',top:'center',textStyle:{color:text}}};
     }
     if(type==='donut'){
       const total=sum(items.map(s=>s.value));
-      cfg.title={text:format(total),left:'center',top:'44%',textStyle:{color:text,fontSize:width<440?16:21}};
+      cfg.title={text:format(total),left:'center',top:'44%',textStyle:{color:text,fontSize:Math.min(width<440?16:21,Math.floor(Math.min(width,height)*.78/format(total).length))}};
       cfg.series=[{type:'pie',radius:['52%','80%'],label:{show:false},data:items,
         itemStyle:{borderRadius:3,borderColor:token('surface'),borderWidth:2}}];
     }else if(type==='sankey'){
-      // Group source nodes into intermediate totals and a single sink.
+      // A balanced flow has one central node. Other Sankeys group sources by subtotal.
       const positive=rows.filter(s=>s.values[0]>0);
       const groups=[...new Set(positive.map(s=>s.group))];
       const data=positive.map(s=>({name:'s-'+s.id,caption:s.name,itemStyle:{color:s.color}}));
-      const links=positive.map(s=>({source:'s-'+s.id,target:'g-'+s.group,value:s.values[0]}));
-      for(const group of groups){
+      const links=model.balance?positive.map(s=>({
+        source:s.incoming?'s-'+s.id:'total',target:s.incoming?'total':'s-'+s.id,value:s.values[0],lineStyle:{color:s.color}
+      })):positive.map(s=>({source:'s-'+s.id,target:'g-'+s.group,value:s.values[0]}));
+      if(!model.balance)for(const group of groups){
         data.push({name:'g-'+group,caption:group,itemStyle:{color:token('accent')}});
         links.push({source:'g-'+group,target:'total',value:sum(positive.filter(s=>s.group===group).map(s=>s.values[0]))});
       }
-      data.push({name:'total',caption:words[15],itemStyle:{color:muted}});
+      data.push({name:'total',caption:model.balance?format(sum(positive.filter(s=>s.incoming).map(s=>s.values[0]))):words[15],itemStyle:{color:muted}});
       cfg.series=[{type:'sankey',data,links,draggable:false,layoutIterations:0,nodeWidth:10,nodeGap:21,
         top:16,bottom:16,left:4,right:4,lineStyle:{color:'source',opacity:.38},
         label:{formatter:p=>p.data.caption,fontSize:width<480?10:12,color:text,backgroundColor:token('surface'),padding:2},
@@ -236,13 +243,13 @@ function create(host,initial){
     if(!Number.isInteger(index)||index<0)return;
     let idx=p.seriesIndex*count+index;
     if(snapshot()){
-      const id=model.type==='sankey'?(p.data.source||p.data.name):null;
+      const id=model.type==='sankey'?(model.balance&&p.data.source==='total'?p.data.target:p.data.source||p.data.name):null;
       const rows=slice(false).rows;
       if(id){
         const i=rows.findIndex(s=>'s-'+s.id===id);
         if(i<0){
           const group=id.slice(2);
-          const matches=id==='total'?rows:rows.filter(s=>s.group===group);
+          const matches=id==='total'?rows.filter(s=>!model.balance||s.incoming):rows.filter(s=>s.group===group);
           reading.textContent=(id==='total'?words[15]:group)+' · '+format(sum(matches.map(s=>s.values[0])));
           return;
         }
@@ -305,22 +312,35 @@ function create(host,initial){
     }
     refresh();
   }
+  function seriesName(s){
+    return model.directions&&s.id!=='balance'?model.directions[s.incoming?0:1]+' · '+s.name:s.name;
+  }
   function refresh(){
     const {labels,rows}=slice(false);
     const total=sum(rows.map(s=>s.values[0]));
-    records=rows.flatMap(s=>s.values.map((v,i)=>[labels[i],s.name,format(v)+(model.type==='donut'&&total?' · '+Tools.fmt(v/total*100,1)+' %':'')]));
+    records=rows.flatMap(s=>s.values.map((v,i)=>[labels[i],seriesName(s),format(v)+(model.type==='donut'&&total?' · '+Tools.fmt(v/total*100,1)+' %':'')]));
+    const adjustment=model.balance&&rows.find(r=>r.id==='balance');
+    balanceNote.hidden=!adjustment;
+    balanceNote.textContent=adjustment?adjustment.name+' · '+format(adjustment.values[0]):'';
     inspect(labels.length-1);
     plot.setAttribute('aria-label',model.title+' · '+labels[0]+' – '+labels.at(-1));
     sheet.replaceChildren();
     const table=node('table',sheet);
     const tr=node('tr',node('thead',table));
-    for(const i of [8,6,7])node('th',tr,words[i]).scope='col';
+    for(const col of model.columns||[words[8],words[6],words[7]])node('th',tr,col).scope='col';
     const body=node('tbody',table);
     for(const values of records){
       const row=node('tr',body);
       for(const v of values)node('td',row,v);
     }
-    [...legend.children].forEach((el,i)=>el.setAttribute('aria-pressed',String(!hidden.has(model.series[i].id))));
+    [...legend.children].forEach((el,i)=>{
+      const s=model.series[i];
+      el.setAttribute('aria-pressed',String(!hidden.has(s.id)));
+      if(model.balance||model.type==='donut'){
+        const row=rows.findIndex(r=>r.id===s.id);
+        el.querySelector('span').textContent=seriesName(s)+(row<0?'':' · '+records[row][2]);
+      }
+    });
     const disabled=snapshot()?[scale>=3,scale===1,offset===0,offset>=scale-1,false,vertical===0,vertical>=scale-1]:
       [size===1,size===model.labels.length,start===0,start+size===model.labels.length,false];
     [...controls.children].forEach((el,i)=>{el.disabled=disabled[i];});
@@ -330,8 +350,9 @@ function create(host,initial){
     if(disposed)return;
     if(!types.includes(next.type)||!next.labels.length||!next.series.length||
       new Set(next.series.map(s=>s.id)).size!==next.series.length||
-      next.series.some(s=>s.values.length!==next.labels.length||s.values.some(v=>!Number.isFinite(v)||(next.type!=='heat'&&v<0))))throw Error('Invalid chart data');
+      next.series.some(s=>s.values.length!==next.labels.length||s.values.some(v=>!Number.isFinite(v)||(!['heat','line'].includes(next.type)&&v<0))))throw Error('Invalid chart data');
     const changed=!model||model.type!==next.type||model.revision!==next.revision;
+    if(model?.type!==next.type&&next.resetSeriesOnTypeChange)hidden.clear();
     model=next;
     if(changed||next.labels.length<start+size)reset();
     hidden=new Set(next.series.filter(s=>hidden.has(s.id)).map(s=>s.id));
@@ -403,7 +424,8 @@ function create(host,initial){
       raw=scratch.renderToSVGString();
     }finally{scratch.dispose();}
     const title=model.title+' · '+data.labels[0]+(data.labels.length>1?' – '+data.labels.at(-1):'')+' · '+model.unit;
-    const h=height+120+(model.type==='heat'?0:Math.ceil(data.rows.length/3)*34);
+    const columns=model.balance||model.type==='donut'?2:3;
+    const h=height+120+(model.type==='heat'?0:Math.ceil(data.rows.length/columns)*34);
     const root=document.createElementNS('http://www.w3.org/2000/svg','svg');
     root.setAttribute('width',width);root.setAttribute('height',h);root.setAttribute('viewBox','0 0 '+width+' '+h);
     function add(tag,attrs,content){
@@ -422,10 +444,11 @@ function create(host,initial){
     graphic.setAttribute('viewBox',[(all?0:offset)*width/zoom,(all?0:vertical)*height/zoom,width/zoom,height/zoom].join(' '));
     root.append(graphic);
     if(model.type!=='heat')data.rows.forEach((s,i)=>{
-      const x=24+i%3*320,y=height+80+Math.floor(i/3)*34;
+      const x=24+i%columns*(960/columns),y=height+80+Math.floor(i/columns)*34;
       add('g',{transform:'translate('+x+' '+(y-15)+')'});
       sample(root.lastElementChild,s,model.type,patterned(),getComputedStyle(host).getPropertyValue('--surface').trim());
-      add('text',{...font,x:x+56,y},s.name+(snapshot()?' · '+format(s.values[0]):''));
+      add('text',{...font,x:x+56,y},seriesName(s)+(snapshot()?' · '+format(s.values[0]):'')+
+        (model.type==='donut'?' · '+Tools.fmt(100*s.values[0]/sum(data.rows.map(r=>r.values[0])),1)+' %':''));
     });
     add('text',{...font,x:24,y:h-16,'font-size':14},model.credit);
     const svg=new Blob([new XMLSerializer().serializeToString(root)],{type:'image/svg+xml'});
