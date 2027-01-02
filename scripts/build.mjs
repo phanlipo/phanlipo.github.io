@@ -364,7 +364,7 @@ function renderHead(p) {
     lines.push('<link rel="icon" href="icon.svg" type="image/svg+xml">');
     lines.push('<link rel="apple-touch-icon" href="icon-180.png">');
   }
-  // Start page: manifest only for the home screen icon, no service worker (data-no-sw, see common.js)
+  // Keep the installed launcher independent of the per-app offline caches.
   if (p.folder === '') lines.push('<link rel="manifest" href="manifest.webmanifest" data-no-sw>');
   if (isApp(p)) {
     lines.push('<link rel="manifest" href="manifest.webmanifest">');
@@ -507,13 +507,11 @@ function manifest(p) {
   }, null, 2) + '\n';
 }
 
-// Start page: a manifest only for its home screen shortcut (Android otherwise puts the icon on a white
-// circle). display "browser" and no service worker: it opens as a normal tab and does not capture the
-// apps below it, which are installed on their own.
+// Inherit standalone display and use the shelf colour behind the launch icon.
 function startManifest(p) {
   const m = JSON.parse(manifest(p));
   delete m.description_localized;
-  return JSON.stringify({ ...m, description: '', display: 'browser', background_color: p.color }, null, 2) + '\n';
+  return JSON.stringify({ ...m, description: '', background_color: p.color }, null, 2) + '\n';
 }
 
 function filesIn(dir) {
