@@ -1,4 +1,4 @@
-import {test,expect,axe,expectNoHorizontalScroll} from './helpers.mjs';
+import {test,expect,axe,openMenu,openMenuAt,expectNoHorizontalScroll} from './helpers.mjs';
 import {analyse,budget} from '../banking/analysis.mjs';
 import {parse,ledger} from '../banking/ledger.mjs';
 import {ing,dkb,pay,rent} from './fixtures/banking/files.mjs';
@@ -58,12 +58,17 @@ test('banking: local import, charts, filtering, recategorisation and reload',asy
   await page.click('#openVault');
   await expect(page.locator('#rows tr')).toHaveCount(4);
   // Drop the same export after unlocking offline. It must still be deduplicated.
+  await expect(page.locator('#vaultCard')).toBeHidden();
+  await expect(page.locator('#importCard')).toBeHidden();
+  await openMenuAt(page,'#zone');
+  await expect(page.locator('#zone')).toBeVisible();
   await page.locator('#zone').evaluate((zone,bytes)=>{
     const dataTransfer=new DataTransfer();
     dataTransfer.items.add(new File([new Uint8Array(bytes)],'test.csv',{type:'text/csv'}));
     zone.dispatchEvent(new DragEvent('drop',{dataTransfer,bubbles:true,cancelable:true}));
   },[...dkb()]);
   await expect(page.locator('#status')).toContainText('Überschneidungen: 2');
+  await expect(page.locator('#zone')).toBeHidden();
   await expect(page.locator('#rows tr')).toHaveCount(4);
   await page.locator('#account').selectOption({index:2});
   await expect(page.locator('#rows tr').filter({hasText:'Brötchen'}).locator('select')).toHaveValue('food');
@@ -104,6 +109,7 @@ test('banking: monthly subscription appears in budget and vault locks',async({pa
   await expect(page.locator('#plan strong').nth(3)).toContainText('0,00');
   await expectNoHorizontalScroll(page);
   expect((await axe(page).analyze()).violations).toEqual([]);
+  await openMenu(page);
   await page.click('#lock');
   await expect(page.locator('#unlock')).toBeVisible();
   await expect(page.locator('#rows tr')).toHaveCount(0);
@@ -137,6 +143,7 @@ for (const legacy of [false,true]) test('banking: passkey and password access, p
   await page.click('#bio');
   await expect(page.locator('#rows tr')).toHaveCount(2);
   if (!legacy) {
+    await openMenuAt(page,'#alternative');
     await password(true);
     await expect(page.locator('#warning')).toBeHidden();
   }
