@@ -205,6 +205,7 @@ scripts/              build.mjs, build-icons.mjs, vendor.mjs (+ vendor.json), sb
 <tool-name>/          je Tool ein Ordner (englischer Name, kebab-case) – installierbar als PWA
 tests/                Browser-Tests (Playwright) – siehe tests/README.md
 AGENTS.md             Konventionen für Mitwirkende und KI-Agenten
+PASSKEYS.md           Biometrie, lokale Tresore und Wiederherstellung
 ```
 
 ## Als App installieren (PWA)

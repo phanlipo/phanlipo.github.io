@@ -8,6 +8,7 @@ Statische Web-Tools auf GitHub Pages (https://phanlipo.github.io/), ohne Server 
 
 - `assets/base.css`, `assets/common.js` (`window.Tools`): gemeinsame Basis aller Seiten. **Änderungen dort wirken auf jede App.**
 - `assets/shared/`: Skripte, die mehrere Apps nutzen (TTS, WebRTC `p2p.js`, HEIC, Lieder, Cast …).
+- **Biometrie und lokale Tresore:** Für neue Apps [PASSKEYS.md](PASSKEYS.md) lesen und `assets/shared/passkey-vault.mjs` mit eigenem Speicherpräfix nutzen. Referenz ist `banking/vault.mjs`.
 - `assets/vendor/`: Fremdbibliotheken – generiert aus `scripts/vendor.json`, nie von Hand ändern.
 - `scripts/build.mjs`: erzeugt Startseite, `<head>` (CSP, noindex, Icons), Fußzeile, `manifest.webmanifest` und `sw.js` je App, `NOTICE.md`, `sbom.cdx.json`. Läuft im Git-Hook (`git config core.hooksPath .githooks`; Claude-Code-Cloud-Sessions richten ihn per `.claude/hooks/session-start.sh` ein). Copilot-Cloud-Sandboxes laden `.github/hooks/session-start.json` und installieren damit Testwerkzeuge, Chromium und den Git-Hook.
 - Vor Änderungen in Codex Cloud auch bei wiederverwendeter Umgebung `git fetch origin main` ausführen und den Stand prüfen. Auf einem sauberen, zurückliegenden `work` oder `main` mit `git merge --ff-only origin/main` aktualisieren. Eigene Commits, andere Branches und offene Änderungen erhalten.
