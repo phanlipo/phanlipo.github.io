@@ -509,6 +509,8 @@ function manifest(p) {
 function startManifest(p) {
   const m = JSON.parse(manifest(p));
   delete m.description_localized;
+  // Keep the installed shelf identity, but leave every tool outside its navigation scope.
+  m.start_url = m.scope = './index.html';
   return JSON.stringify({ ...m, description: '', background_color: p.color }, null, 2) + '\n';
 }
 

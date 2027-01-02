@@ -445,8 +445,10 @@ test.describe('start page', () => {
     const href = await page.locator('link[rel="manifest"]').getAttribute('href');
     expect(href).toBe('manifest.webmanifest');
     const m = await (await request.get('/' + href)).json();
-    expect(m).toMatchObject({ short_name: 'App-Regal', short_name_localized: { en: 'App Shelf' }, start_url: './',
-      id: '/', scope: './', display: 'standalone', theme_color: '#334155', background_color: '#334155' });
+    expect(m).toMatchObject({ short_name: 'App-Regal', short_name_localized: { en: 'App Shelf' }, start_url: './index.html',
+      id: '/', scope: './index.html', display: 'standalone', theme_color: '#334155', background_color: '#334155' });
+    const scope = new URL(m.scope, page.url());
+    for (const app of apps()) expect(('/' + app.folder + '/').startsWith(scope.pathname)).toBe(false);
     // Without a maskable icon Android puts the icon on a white circle
     const maskable = m.icons.find(i => i.purpose === 'maskable');
     expect(maskable).toMatchObject({ src: 'icon-maskable-512.png', sizes: '512x512' });
@@ -462,6 +464,8 @@ test.describe('start page', () => {
     for (const c of corners) expect(c).toEqual([0x33, 0x41, 0x55, 255]);
     expect(await page.evaluate(async () => (await navigator.serviceWorker.ready).active.scriptURL)).toBe(new URL('/sw.js', page.url()).href);
     await page.context().setOffline(true);
+    await page.goto(new URL(m.start_url, page.url()).href);
+    await expect(page.locator('h1')).toHaveText('App-Regal');
     await page.reload();
     await expect(page.locator('h1')).toHaveText('App-Regal');
     await page.context().setOffline(false);
