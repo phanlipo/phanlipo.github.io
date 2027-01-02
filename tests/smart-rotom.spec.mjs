@@ -131,3 +131,29 @@ for (const [lang, heading] of [['de', 'Marken & Rechte'], ['en', 'Trademarks and
     await expect(page.locator('#rights')).toContainText('Pokédex');
   });
 }
+
+test('scan survives a reload and only results persist in history',async({page})=>{
+  await page.addInitScript(()=>{
+    window.Worker=class {
+      postMessage(){this.onmessage({data:{done:'result',hits:[[24,.8],[3,.15],[0,.05]]}});}
+    };
+  });
+  await page.goto('/smart-rotom/');
+  await page.setInputFiles('#image','smart-rotom/icon-192.png');
+  await page.locator('#choices button').nth(1).click();
+  await page.reload();
+  await expect(page.locator('#scope canvas')).toBeVisible();
+  await expect(page.locator('#name')).toContainText('Glumanda');
+  await expect(page.locator('#choices button')).toHaveCount(3);
+  await page.click('#discard');
+  await page.reload();
+  await expect(page.locator('#scope canvas')).toBeHidden();
+  await expect(page.locator('#profile')).toBeHidden();
+  await openMenuAt(page,'#scans');
+  await expect(page.locator('#scans p')).toHaveCount(1);
+  await expect(page.locator('#scans')).toContainText('Pikachu');
+  expect(await page.evaluate(()=>JSON.stringify(localStorage))).not.toContain('data:image');
+  await onDialog(page,d=>d.accept());
+  await page.click('#clearScans');
+  await expect(page.locator('#scans')).toHaveText('Noch keine Scans.');
+});
