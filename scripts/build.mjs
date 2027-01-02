@@ -364,9 +364,7 @@ function renderHead(p) {
     lines.push('<link rel="icon" href="icon.svg" type="image/svg+xml">');
     lines.push('<link rel="apple-touch-icon" href="icon-180.png">');
   }
-  // Keep the installed launcher independent of the per-app offline caches.
-  if (p.folder === '') lines.push('<link rel="manifest" href="manifest.webmanifest" data-no-sw>');
-  if (isApp(p)) {
+  if (p.folder === '' || isApp(p)) {
     lines.push('<link rel="manifest" href="manifest.webmanifest">');
     lines.push(`<meta name="apple-mobile-web-app-title" content="${escHtml(p.shortName)}">`);
   }
@@ -796,7 +794,19 @@ window.PROFILE_APPS = ${JSON.stringify(list, null, 1)};
 // Manifests first: they are part of the cached files and therefore of the version hash
 for (const p of apps) put(`${p.folder}/manifest.webmanifest`, manifest(p));
 const start = pages.find(p => p.folder === '');
-if (start) put('manifest.webmanifest', startManifest(start));
+if (start) {
+  put('manifest.webmanifest', startManifest(start));
+  const shell = ['index.html', 'manifest.webmanifest', 'assets/base.css', 'assets/common.js', ICON_SPRITE,
+    'icon.svg', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png',
+    ...tools.filter(t => t.icon).map(t => t.folder + '/icon.svg')];
+  const worker = read('scripts/partials/launcher-worker.js');
+  const hash = createHash('sha256').update(worker);
+  for (const file of shell) hash.update(readBytes(file));
+  const paths = shell.map(file => file === 'index.html' ? '/' : '/' + file);
+  const version = hash.digest('hex').slice(0, 12);
+  setBlock(start.file, 'footer', `\n  ${footerFor(start).replaceAll('\n', '\n  ')}\n  <p class="footer-version">Version ${version}</p>\n  `, false);
+  put('sw.js', worker.replace('__VERSION__', version).replace('[/*FILES*/]', JSON.stringify(paths)));
+}
 for (const p of apps) {
   const { version, code } = serviceWorker(p);
   put(`${p.folder}/sw.js`, code);

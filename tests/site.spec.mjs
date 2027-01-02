@@ -30,10 +30,14 @@ test('repository files are not published, only what the pages need', async ({ re
   }
 });
 
-test('the start page shows its subtitle in the header', async ({ page }) => {
+test('the start page keeps the header compact and offers diagnostics', async ({ page }) => {
   await page.setViewportSize(VIEWPORTS.mobile);
   await page.goto('/');
-  await expect(page.locator('header .sub')).toBeVisible();
+  await expect(page.locator('header .sub')).toHaveCount(0);
+  await openMenuAt(page, 'details.help summary');
+  await page.locator('details.help summary').click();
+  await expect(page.getByRole('button', { name: 'Diagnose kopieren' })).toBeVisible();
+  expect(await page.evaluate(() => Tools.diag.text())).toContain('installPromptSupported');
 });
 
 test.describe('start page', () => {
@@ -222,7 +226,7 @@ test.describe('start page', () => {
     await page.goto('/');
     const search = page.getByRole('searchbox', { name: 'Apps durchsuchen' });
     const top = () => search.evaluate(el => Math.round(el.getBoundingClientRect().top));
-    expect(await top()).toBeGreaterThan(100); // below the header at first
+    expect(await top()).toBeGreaterThanOrEqual(await page.locator('header').evaluate(el => el.getBoundingClientRect().bottom));
     await search.click();
     await expect.poll(top).toBeLessThan(30);
     await search.fill('xyzqwv');
@@ -313,7 +317,8 @@ test.describe('start page', () => {
     await expect(view).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('.group').first()).toBeHidden();
     await expect(tiles).toHaveCount(list.length);
-    // Reserve both title lines even in rows with only short names.
+    await expect(tiles.first().locator('span')).toHaveCSS('text-overflow', 'ellipsis');
+    await expect(tiles.first().locator('span')).toHaveCSS('white-space', 'nowrap');
     expect(await tiles.evaluateAll(links => new Set(links.map(a => a.offsetHeight)).size)).toBe(1);
     // Names under the icons: the short names, in alphabetical order; the full title as tooltip
     const names = async lang => {
@@ -455,8 +460,13 @@ test.describe('start page', () => {
         .map(([x, y]) => [...ctx.getImageData(x, y, 1, 1).data]);
     }, maskable.src);
     for (const c of corners) expect(c).toEqual([0x33, 0x41, 0x55, 255]);
-    // No service worker of its own: it would sit above every app's scope
-    expect(await page.evaluate(async () => (await navigator.serviceWorker.getRegistrations()).length)).toBe(0);
+    expect(await page.evaluate(async () => (await navigator.serviceWorker.ready).active.scriptURL)).toBe(new URL('/sw.js', page.url()).href);
+    await page.context().setOffline(true);
+    await page.reload();
+    await expect(page.locator('h1')).toHaveText('App-Regal');
+    await page.context().setOffline(false);
+    await page.goto('/timer/');
+    await page.waitForFunction(() => navigator.serviceWorker.controller?.scriptURL.endsWith('/timer/sw.js'));
   });
 });
 
