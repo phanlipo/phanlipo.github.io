@@ -6,6 +6,8 @@ Tools.i18n({
   fetching:'Vergleichsbilder werden geladen …',unavailable:'Einige Bilder sind nicht verfügbar. Bitte erneut versuchen.',
   picture:'PokéAPI-Vergleichsbild',idle:'Ein Pokémon möglichst groß ins Bild nehmen.',ask:'KI-Modell von Hugging Face laden (86 MiB)? Das Foto bleibt auf deinem Gerät.',loading:'Modell wird gestartet …',running:'Bild wird analysiert …',download:'Modell wird geladen …',failed:'Modell nicht verfügbar. Bitte Verbindung prüfen und erneut versuchen.',invalid:'Prüfsumme oder Dateigröße falsch. Bitte erneut versuchen.',result:'Mögliche Treffer',ready:'Modell bereit',removed:'Modell entfernt',removeQ:'Gespeichertes Modell entfernen?',bad:'Bild konnte nicht geöffnet werden.',none:'Kein Treffer',warn:'Modell nur für diese Sitzung verfügbar.',missing:'Steckbriefe konnten nicht geladen werden.',live:'Ein Pokémon mittig platzieren.'},
  en:{
+  settings:'Settings',autoArt:'Automatically load PokéAPI reference images',
+  artPrivacy:'When you scan, restore a scan or open a profile, GitHub receives the Pokémon numbers and your IP address. Your photo stays on this device.',
   history:'History',discard:'Remove picture',clearScans:'Clear history',clearQ:'Clear all scan results from history?',empty:'No scans yet.',savePhoto:'The picture will be unavailable after a reload.',saveHits:'Could not save history.',
   compare:'Load reference images',source:'PokéAPI via GitHub · GitHub sees the requested Pokémon numbers and your IP address. Your photo stays here.',
   rightsTitle:'Trademarks and rights',
@@ -19,7 +21,23 @@ const video=document.querySelector('#scope video'),canvas=document.querySelector
 let dex=[],hits=[],selected=null,state='idle',busy=false,worker,warning=false;
 const entry=i=>dex[i][Tools.lang()==='en'?1:0];
 const number=i=>'#'+String(i+1).padStart(3,'0');
-// Reference artwork is optional. Only a tap can start a request, never a scan or lookup.
+// Permission stays on this device and is excluded from transferred backups.
+const autoKey='smart-rotom.local.autoArt.v1';
+const autoArt=$('autoArt');
+autoArt.checked=Tools.load(autoKey,false)===true;
+autoArt.onchange=()=>{
+  if(!Tools.save(autoKey,autoArt.checked))Tools.notSaved();
+  applyArtSetting();
+};
+window.addEventListener('storage',event=>{
+  if(event.key!==autoKey&&event.key!==null)return;
+  autoArt.checked=Tools.load(autoKey,false)===true;
+  applyArtSetting();
+});
+function applyArtSetting(){
+  if(autoArt.checked)loadComparison();
+  else if(request){clearArt();render();}
+}
 const artwork=new Map();
 let request=null;
 function clearArt(){
@@ -104,8 +122,9 @@ async function loadArt(i,signal){
     else artwork.set(i,src);
   }catch(error){URL.revokeObjectURL(src);throw error;}
 }
-$('compare').onclick=async()=>{
-  if(request||selected===null)return;
+$('compare').onclick=loadComparison;
+async function loadComparison(){
+  if(request||selected===null||candidates().every(i=>artwork.has(i)))return;
   const job=request=new AbortController();
   $('compare').disabled=true;
   $('artStatus').textContent=t('fetching');
@@ -116,7 +135,7 @@ $('compare').onclick=async()=>{
   request=null;
   $('artStatus').textContent=results.some(r=>r.status==='rejected')||job.signal.aborted?t('unavailable'):'';
   render();
-};
+}
 function button(host,label,i){
   const b=document.createElement('button');
   b.type='button'; b.className='btn'; b.textContent=label;
@@ -132,7 +151,9 @@ function button(host,label,i){
     if(host==='choices'&&current){
       current.selected=i;keepPhoto();
     }
-    selected=i;render();$('profile').scrollIntoView({block:'nearest'});};
+    selected=i;render();
+    if(autoArt.checked)loadComparison();
+    $('profile').scrollIntoView({block:'nearest'});};
   $(host).append(b);
 }
 function profile(){
@@ -179,6 +200,7 @@ function update(key,lock=false){
   $('discard').hidden=busy||canvas.hidden;
   $('retry').hidden=busy||canvas.hidden||key==='result';
   render();
+  if(key==='result'&&autoArt.checked)loadComparison();
 }
 function stop(){
   video.srcObject?.getTracks().forEach(track=>track.stop());
@@ -221,6 +243,7 @@ function run(options={}){
         return;
       }
       if(data.hits){
+        clearArt();
         hits=data.hits;selected=hits[0][0];
         const time=Date.now();
         if(!Tools.save(historyKey,[{time,hits},...scans()].slice(0,50)))Tools.notSaved(t('saveHits'));

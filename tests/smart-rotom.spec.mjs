@@ -1,4 +1,4 @@
-import {test, expect, openMenuAt, manualDialogs, onDialog} from './helpers.mjs';
+import {test, expect, closeMenu, openMenuAt, manualDialogs, onDialog} from './helpers.mjs';
 
 test('Pokédex finds names and numbers locally',async({page})=>{
   await page.goto('/smart-rotom/');
@@ -98,6 +98,40 @@ test.describe('mocked Hugging Face download',()=>{
 
 test.describe('optional PokéAPI artwork',()=>{
   test.use({allowedProblems:/^external request: https:\/\/raw\.githubusercontent\.com\/PokeAPI\/sprites\//});
+  test('automatic artwork requires permission and follows scans, reloads and profile selections',async({page,context})=>{
+    const numbers=[];
+    await context.route('https://raw.githubusercontent.com/**',route=>{
+      numbers.push(Number(route.request().url().split('/').pop().split('.')[0]));
+      return route.fulfill({path:'smart-rotom/icon-192.png',contentType:'image/png',headers:{'access-control-allow-origin':'*'}});
+    });
+    await page.addInitScript(()=>{
+      window.Worker=class {
+        postMessage(){this.onmessage({data:{done:'result',hits:[[24,.8],[3,.15],[0,.05]]}});}
+      };
+    });
+    await page.goto('/smart-rotom/');
+    await page.setInputFiles('#image','smart-rotom/icon-192.png');
+    await expect(page.locator('#name')).toContainText('Pikachu');
+    await openMenuAt(page,'#autoArt');
+    await expect(page.locator('#autoArt')).not.toBeChecked();
+    expect(numbers).toEqual([]);
+    await page.check('#autoArt');
+    await closeMenu(page);
+    await expect(page.locator('#choices img')).toHaveCount(3);
+    expect(numbers.sort((a,b)=>a-b)).toEqual([1,4,25]);
+    await page.reload();
+    await expect(page.locator('#choices img')).toHaveCount(3);
+    expect(numbers).toHaveLength(6);
+    await page.fill('#search','007');
+    await page.click('#matches button');
+    await expect(page.locator('#art')).toHaveAttribute('alt',/Schiggy/);
+    expect(numbers.at(-1)).toBe(7);
+    await openMenuAt(page,'#autoArt');
+    await page.uncheck('#autoArt');
+    await page.reload();
+    await expect(page.locator('#compare')).toBeVisible();
+    expect(numbers).toHaveLength(7);
+  });
   test('only fetches an explicitly requested number and clears the old picture',async({page,context})=>{
     const requests=[];
     await context.route('https://raw.githubusercontent.com/**',route=>{

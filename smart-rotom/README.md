@@ -1,6 +1,6 @@
 # Smart Rotom
 
-The camera and file picker feed an in-memory canvas. A dedicated worker runs the INT8 ViT locally with ONNX Runtime Web (WASM). The first scan asks before downloading the model. Hugging Face is the sole source. Downloads and cache reads check the SHA-256 digest before inference. The browser caches the model in smart-rotom-models and the service worker caches the runtime after use. No images are stored or transmitted.
+The camera and file picker feed an in-memory canvas. A dedicated worker runs the INT8 ViT locally with ONNX Runtime Web (WASM). The first scan asks before downloading the model. Hugging Face is the sole source. Downloads and cache reads check the SHA-256 digest before inference. The browser caches the model in smart-rotom-models and the service worker caches the runtime after use. The current photo stays in session storage for reloads. Scan history contains results only. Photos are never transmitted.
 
 ## Sources
 
@@ -13,4 +13,4 @@ Run the smart-rotom Playwright suite with ROTOM_MODEL pointing to model_quantize
 
 ## Optional comparison
 
-The comparison button loads the selected profile or all three scan candidates from [PokéAPI official artwork](https://github.com/PokeAPI/sprites/tree/master/sprites/pokemon/other/official-artwork). GitHub receives the requested national numbers and the network address. No photo, score, search text, credentials or referrer is sent. The scanner, search and text profiles remain available without this request. A new scan releases the temporary image URLs.
+By default, only the comparison button loads the selected profile or all three scan candidates from [PokéAPI official artwork](https://github.com/PokeAPI/sprites/tree/master/sprites/pokemon/other/official-artwork). A device-local setting can enable automatic loading on scans, restored scans and profile selections. GitHub receives the requested national numbers and the network address. No photo, score, search text, credentials or referrer is sent. The scanner, search and text profiles remain available without this request. A new scan releases the temporary image URLs.
