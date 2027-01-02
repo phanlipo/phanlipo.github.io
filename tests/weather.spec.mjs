@@ -666,6 +666,7 @@ test.describe('pollen forecast', () => {
     await expect.poll(()=>calls.length).toBeGreaterThan(1);
     await expect(table).toBeVisible();
     await expect(table.locator('.selected')).toContainText('2,5');
+    await expect(table.locator('.selected td').first()).toHaveAttribute('title','1–<10');
     await expect(table.locator('.selected')).toContainText('9');
     await expect(table.locator('tbody tr').nth(1)).toContainText('0');
     await expect(table.locator('tbody tr').nth(2)).toContainText('–');
@@ -679,6 +680,56 @@ test.describe('pollen forecast', () => {
     await expect(table.locator('.selected')).toContainText('Birke');
     await page.selectOption('#pollen','');
     await expect(table).toContainText('2,5');
+    await expect(page.locator('#tempLegend')).toBeVisible();
+  });
+});
+
+test.describe('air quality', () => {
+  test.use({viewport:{width:375,height:812}});
+  test('local forecast, layer selection, no pollen and return to temperatures', async ({page}) => {
+    const calls=[];
+    await page.route('https://air-quality-api.open-meteo.com/**',route=>{
+      const q=new URL(route.request().url()).searchParams;
+      calls.push(q);
+      const points=q.get('latitude').split(',');
+      const json=points.map(()=>({hourly:{
+        time:Array.from({length:25},(_,i)=>NOW/1000+i*3600),
+        pm2_5:[12.5,null,21,...Array(21).fill(0),100],pm10:[0,40],ozone:[null,50],
+        nitrogen_dioxide:[9,10],european_aqi:[42,60],dust:[3.5,8],uv_index:[0,5.2],european_aqi_pm2_5:[20,33,65]
+      }}));
+      return route.fulfill({json:json.length===1?json[0]:json});
+    });
+    await start(page);
+    const table=page.locator('#airTable');
+    await expect(table.locator('tbody tr')).toHaveText(['PM2,512,521','PM10040','Ozon–50','NO₂910','EU-AQI4260','Saharastaub3,58','UV-Index05,2']);
+    await expect(page.locator('#pollenStatus')).toContainText('Keine Pollendaten');
+    expect(calls).toHaveLength(1);
+    expect(calls[0].get('hourly').split(',')).toEqual(expect.arrayContaining(['pm10','pm2_5','ozone','nitrogen_dioxide','european_aqi','dust','uv_index','european_aqi_pm2_5','grass_pollen']));
+    await page.click('#btnLayers');
+    await page.click('#btnAir');
+    await expect.poll(()=>calls.length).toBeGreaterThan(1);
+    await expect(table.locator('.selected')).toContainText('PM2,5');
+    await expect(page.locator('#pollenLegend')).toContainText('µg/m³');
+    await expect(table.locator('.selected td').first()).toHaveAttribute('data-level','gut');
+    await expect(table.locator('.selected td').last()).toHaveAttribute('data-level','schlecht');
+    await page.selectOption('#air','dust');
+    await expect(page.locator('#pollenLegend')).toContainText('Saharastaub · µg/m³');
+    await page.selectOption('#air','uv_index');
+    await expect(table.locator('.selected')).toContainText('UV-Index');
+    await expect(page.locator('#mapScale')).toContainText('11+ extrem');
+    await expect(page.locator('#pollenLegend')).not.toContainText('µg/m³');
+    await page.selectOption('#air','european_aqi');
+    await expect(table.locator('.selected')).toContainText('EU-AQI');
+    await expect(page.locator('#pollenLegend')).not.toContainText('µg/m³');
+    if(process.env.POLLEN_SCREENSHOTS)for(const colorScheme of ['light','dark']){
+      await page.emulateMedia({colorScheme});
+      await page.locator('#pollenCard').scrollIntoViewIfNeeded();
+      await page.locator('#pollenCard').screenshot({path:'/tmp/air-'+colorScheme+'.png'});
+      await page.locator('#radarCard').screenshot({path:'/tmp/airmap-'+colorScheme+'.png'});
+    }
+    await page.click('#btnTemps');
+    await expect(page.locator('#btnAir')).toHaveAttribute('aria-pressed','false');
+    await expect(table).toContainText('12,5');
     await expect(page.locator('#tempLegend')).toBeVisible();
   });
 });

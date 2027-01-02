@@ -174,10 +174,10 @@ window.RadarMap = (function () {
       ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
       const font = '600 13px system-ui, sans-serif', small = '12px system-ui, sans-serif';
       for (const c of list) {
-        if ((c.temp == null && c.grains == null) || this.z < c.minZ - 0.25) continue;
+        if ((c.temp == null && c.metric == null) || this.z < c.minZ - 0.25) continue;
         const s = this.toScreen(c);
         if (s.x < -40 || s.y < -20 || s.x > w + 40 || s.y > h + 20) continue;
-        const txt = c.grains ?? ((Math.round(c.temp) === 0 ? 0 : Math.round(c.temp)).toString().replace('-', '\u2212') + '°');
+        const txt = c.metric ?? ((Math.round(c.temp) === 0 ? 0 : Math.round(c.temp)).toString().replace('-', '\u2212') + '°');
         ctx.font = font;
         const tw = ctx.measureText(txt).width, iw = c.snow ? 14 : 0, bw = Math.ceil(tw + iw + 12), bh = 22;
         const box = { x0: s.x - bw / 2, y0: s.y - bh / 2, x1: s.x + bw / 2, y1: s.y + bh / 2 };
@@ -187,7 +187,7 @@ window.RadarMap = (function () {
         const named = !tiles.layer() && room.free(nb) && nb.x0 > 0 && nb.x1 < w && nb.y1 < h;
         room.take(box); hits.push(Object.assign({ id: c.id }, box));
         if (named) room.take(nb);
-        const k = c.grains != null ? { bg: '#16634d', fg: '#ffffff' } : tempClass(c.temp);
+        const k = c.metric != null ? { bg: c.metricColor, fg: '#ffffff' } : tempClass(c.temp);
         ctx.font = font;
         ctx.fillStyle = k.bg; ctx.strokeStyle = dark ? '#0b1724' : '#ffffff'; ctx.lineWidth = 1.5;
         MapView.roundRect(ctx, box.x0, box.y0, bw, bh, 11);
