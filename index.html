@@ -12,7 +12,7 @@
 <meta name="tool:short-name-en" content="App Shelf">
 <!-- head:start -->
 <meta name="robots" content="noindex, nofollow">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-dFx2LF/2dEmKc40hlJ0rbuxzj2hXwZJ3jmDzJdAyvOk=' 'sha256-AwnHgDpDo2C2ghpF8Rn/zBAM/iWEp3OEEN7/6o7Ke28='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-dFx2LF/2dEmKc40hlJ0rbuxzj2hXwZJ3jmDzJdAyvOk=' 'sha256-iLcQaoPGmjfJ49JgYXXP4j/OOGKX/w+IcbYZXwP6TIw='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest" data-no-sw>
@@ -1876,12 +1876,14 @@ body.icon-view .group{display:none}
   }));
   Tools.i18n({
     de: Object.assign({
+      'appInstall.text': 'Öffne das App-Regal direkt vom Startbildschirm. Zum Laden des Regals brauchst du eine Internetverbindung.',
       'status.all': 'Alle {n} Apps', 'status.some': '{shown} von {n} Apps',
       'fav.label': 'Favorit: {name}', 'fav.removed': '„{name}“ aus den Favoriten entfernt.', 'recent.cleared': 'Liste geleert.',
       'recent.clearQ': 'Die Liste „Zuletzt benutzt“ leeren? Favoriten bleiben.',
       'view': 'Symbolansicht', 'launcher.h': 'Alle Apps von A bis Z',
     }, cards.de),
     en: Object.assign({
+      'appInstall.text': 'Open App Shelf from your home screen. Loading the shelf requires an internet connection.',
       title: 'App Shelf',
       sub: 'Small web apps for your phone: work offline, install as an app, your data stays on the device.',
       hosted: 'phanlipo.github.io · hosted on GitHub Pages',
@@ -2027,7 +2029,8 @@ body.icon-view .group{display:none}
   const sortLauncher = () => launcherGrid.replaceChildren(...items.slice()
     .sort((a, b) => short(a).localeCompare(short(b), Tools.locale()))
     .map(li => { const t = launcherTiles.get(li), s = t.querySelector('span'); s.textContent = short(li); const a = t.firstChild; a.removeAttribute('aria-label'); a.title = title(li); return t; }));
-  let iconView = Tools.load(VIEW_KEY, 'list') === 'icons';
+  const installed = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  let iconView = Tools.load(VIEW_KEY, installed ? 'icons' : 'list') === 'icons';
   const showView = () => {
     viewBtn.setAttribute('aria-pressed', String(iconView));
     document.body.classList.toggle('icon-view', iconView);

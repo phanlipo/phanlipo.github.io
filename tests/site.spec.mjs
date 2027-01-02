@@ -424,13 +424,22 @@ test.describe('start page', () => {
     await expect(page.locator('#toast')).toContainText(`Removed “${a.titleEn}” from favourites.`);
   });
 
-  test('home screen shortcut (Android): manifest with full-bleed icon, opens as a normal tab', async ({ page, request }) => {
+  test('installed launcher defaults to icons and remembers an explicit list choice', async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
+    await page.goto('/');
+    await expect(page.locator('#launcher')).toBeVisible();
+    await page.locator('.view-btn').click();
+    await page.reload();
+    await expect(page.locator('#launcher')).toBeHidden();
+  });
+
+  test('launcher manifest starts standalone with a full-bleed icon', async ({ page, request }) => {
     await page.goto('/');
     const href = await page.locator('link[rel="manifest"]').getAttribute('href');
     expect(href).toBe('manifest.webmanifest');
     const m = await (await request.get('/' + href)).json();
     expect(m).toMatchObject({ short_name: 'App-Regal', short_name_localized: { en: 'App Shelf' }, start_url: './',
-      display: 'browser', theme_color: '#334155', background_color: '#334155' });
+      id: '/', scope: './', display: 'standalone', theme_color: '#334155', background_color: '#334155' });
     // Without a maskable icon Android puts the icon on a white circle
     const maskable = m.icons.find(i => i.purpose === 'maskable');
     expect(maskable).toMatchObject({ src: 'icon-maskable-512.png', sizes: '512x512' });
