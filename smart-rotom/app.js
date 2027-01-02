@@ -2,9 +2,11 @@
 'use strict';
 Tools.i18n({
  de:{
+  clearQ:'Alle Scan-Ergebnisse im Verlauf löschen?',empty:'Noch keine Scans.',savePhoto:'Das Bild ist nach dem Neuladen nicht verfügbar.',saveHits:'Der Verlauf konnte nicht gespeichert werden.',
   fetching:'Vergleichsbilder werden geladen …',unavailable:'Einige Bilder sind nicht verfügbar. Bitte erneut versuchen.',
   picture:'PokéAPI-Vergleichsbild',idle:'Ein Pokémon möglichst groß ins Bild nehmen.',ask:'KI-Modell von Hugging Face laden (86 MiB)? Das Foto bleibt auf deinem Gerät.',loading:'Modell wird gestartet …',running:'Bild wird analysiert …',download:'Modell wird geladen …',failed:'Modell nicht verfügbar. Bitte Verbindung prüfen und erneut versuchen.',invalid:'Prüfsumme oder Dateigröße falsch. Bitte erneut versuchen.',result:'Mögliche Treffer',ready:'Modell bereit',removed:'Modell entfernt',removeQ:'Gespeichertes Modell entfernen?',bad:'Bild konnte nicht geöffnet werden.',none:'Kein Treffer',warn:'Modell nur für diese Sitzung verfügbar.',missing:'Steckbriefe konnten nicht geladen werden.',live:'Ein Pokémon mittig platzieren.'},
  en:{
+  history:'History',discard:'Remove picture',clearScans:'Clear history',clearQ:'Clear all scan results from history?',empty:'No scans yet.',savePhoto:'The picture will be unavailable after a reload.',saveHits:'Could not save history.',
   compare:'Load reference images',source:'PokéAPI via GitHub · GitHub sees the requested Pokémon numbers and your IP address. Your photo stays here.',
   rightsTitle:'Trademarks and rights',
   rights:'Unofficial fan project. Pokémon and Pokédex are trademarks of their respective owners. Pokémon artwork © Nintendo, Creatures Inc. and GAME FREAK inc. Smart Rotom is independent of these companies and The Pokémon Company.',
@@ -27,6 +29,61 @@ function clearArt(){
   artwork.clear();
   $('art').removeAttribute('src');
   $('artStatus').textContent='';
+}
+const photoKey='smart-rotom.photo.v1',historyKey='smart-rotom.history.v1';
+let current=null;
+function scans(){
+  const rows=Tools.load(historyKey,[]);
+  return Array.isArray(rows)?rows.filter(row=>Number.isSafeInteger(row?.time)&&
+    Array.isArray(row.hits)&&row.hits.length===3&&row.hits.every(pair=>Array.isArray(pair)&&
+      Number.isInteger(pair[0])&&pair[0]>=0&&pair[0]<898&&Number.isFinite(pair[1]))).slice(0,50):[];
+}
+function renderHistory(){
+  const rows=scans();
+  $('scans').replaceChildren();
+  $('clearScans').hidden=!rows.length;
+  if(!rows.length)$('scans').textContent=t('empty');
+  if(!dex.length)return;
+  for(const row of rows){
+    const p=document.createElement('p'),date=document.createElement('strong');
+    date.textContent=new Date(row.time).toLocaleString(Tools.locale());
+    p.append(date);
+    for(const [i,score] of row.hits){
+      p.append(document.createElement('br'),number(i)+' '+entry(i)[0]+' · '+Tools.fmt(score*100,1)+'%');
+    }
+    $('scans').append(p);
+  }
+}
+$('clearScans').onclick=async()=>{
+  if(await Tools.confirm(t('clearQ'),{action:'delete'})){
+    if(!Tools.save(historyKey,[]))Tools.notSaved(t('saveHits'));
+    renderHistory();
+  }
+};
+window.addEventListener('storage',renderHistory);
+function forgetPhoto(){
+  current=null;
+  try{sessionStorage.removeItem(photoKey);}catch{}
+}
+function keepPhoto(){
+  try{sessionStorage.setItem(photoKey,JSON.stringify(current));}
+  catch{forgetPhoto();Tools.notSaved(t('savePhoto'));}
+}
+async function restorePhoto(){
+  try{
+    const saved=JSON.parse(sessionStorage.getItem(photoKey));
+    if(!saved)return;
+    if(!saved.src.startsWith('data:image/jpeg;base64,'))throw Error('format');
+    current=saved;
+    const image=new Image();
+    image.src=saved.src;
+    await image.decode();
+    if(current!==saved)return;
+    draw(image,image.naturalWidth,image.naturalHeight);
+    hits=scans().find(row=>row.time===saved.time)?.hits||[];
+    selected=hits.some(([i])=>i===saved.selected)?saved.selected:hits[0]?.[0]??null;
+    update(hits.length?'result':'idle');
+  }catch{forgetPhoto();}
 }
 function candidates(){
   return hits.some(([i])=>i===selected)?hits.map(([i])=>i):[selected];
@@ -72,6 +129,9 @@ function button(host,label,i){
   }
   b.onclick=()=>{
     if(!candidates().includes(i))clearArt();
+    if(host==='choices'&&current){
+      current.selected=i;keepPhoto();
+    }
     selected=i;render();$('profile').scrollIntoView({block:'nearest'});};
   $(host).append(b);
 }
@@ -116,6 +176,7 @@ function update(key,lock=false){
   $('progress').removeAttribute('value');
   $('progress').hidden=!busy;
   for(const id of ['camera','photo','retry','remove','snap'])$(id).disabled=busy;
+  $('discard').hidden=busy||canvas.hidden;
   $('retry').hidden=busy||canvas.hidden||key==='result';
   render();
 }
@@ -126,15 +187,21 @@ function stop(){
   $('camera').hidden=$('photo').hidden=false;
 }
 function reset(){
-  clearArt();stop();canvas.hidden=true;hits=[];selected=null;update('idle');
+  forgetPhoto();canvas.width=1;clearArt();stop();canvas.hidden=true;hits=[];selected=null;update('idle');
 }
-function scan(source,w,h){
+function draw(source,w,h){
   const scale=Math.min(1,1400/Math.max(w,h));
   canvas.width=Math.max(1,Math.round(w*scale));canvas.height=Math.max(1,Math.round(h*scale));
   const ctx=canvas.getContext('2d');
   ctx.fillStyle='white';ctx.fillRect(0,0,canvas.width,canvas.height);
   ctx.drawImage(source,0,0,canvas.width,canvas.height);
-  canvas.hidden=false;stop();run();
+  canvas.hidden=false;stop();
+}
+function scan(source,w,h){
+  draw(source,w,h);
+  current={src:canvas.toDataURL('image/jpeg',0.9)};
+  keepPhoto();
+  run();
 }
 function run(options={}){
   if(!worker){
@@ -153,7 +220,13 @@ function run(options={}){
         else update('idle');
         return;
       }
-      if(data.hits){hits=data.hits;selected=hits[0][0];}
+      if(data.hits){
+        hits=data.hits;selected=hits[0][0];
+        const time=Date.now();
+        if(!Tools.save(historyKey,[{time,hits},...scans()].slice(0,50)))Tools.notSaved(t('saveHits'));
+        if(current){current.time=time;keepPhoto();}
+        renderHistory();
+      }
       if(data.done==='removed')warning=false;
       update(data.error||data.done||data.state,!!data.state);
     };
@@ -191,7 +264,7 @@ $('camera').onclick=async()=>{
   }catch(e){stop();update('idle');$('status').textContent=e.message;}
 };
 $('snap').onclick=()=>{if(video.videoWidth)scan(video,video.videoWidth,video.videoHeight);};
-$('close').onclick=reset;
+$('discard').onclick=$('close').onclick=reset;
 window.addEventListener('pagehide',stop);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&video.srcObject)reset();});
 $('photo').onclick=()=>$('image').click();
@@ -200,10 +273,11 @@ $('remove').onclick=async()=>{if(await Tools.confirm(t('removeQ'),{action:'delet
 $('retry').onclick=()=>run();
 $('search').oninput=search;
 Tools.dropFiles(files=>openImage(files[0]),{paste:'image'});
-Tools.onLang(render);
+Tools.onLang(()=>{render();renderHistory();});
+restorePhoto();
 Tools.diag.info(()=>({state,busy}));
 render();
-const profiles=fetch('dex.json').then(r=>r.json()).then(data=>{dex=data;render();}).catch(()=>update('missing'));
+const profiles=fetch('dex.json').then(r=>r.json()).then(data=>{dex=data;render();renderHistory();}).catch(()=>update('missing'));
 Tools.mcp.register({
   name:'get_profile',title:'Look up Pokémon',readOnly:true,
   description:'Look up a local Pokémon profile by National Pokédex number, from 1 to 898.',

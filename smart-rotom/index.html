@@ -87,6 +87,7 @@
 <button type="button" class="btn block" id="btnPip" hidden aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#picture-in-picture"/></svg><span data-i18n="pip">Mini-Fenster</span></button>
 <progress hidden id="progress" style="width:100%"></progress>
 <div id="choices"></div>
+<button type="button" class="btn" id="discard" hidden data-i18n="discard">Bild entfernen</button>
 <button type="button" class="btn" id="retry" hidden data-i18n="retry">Bild analysieren</button>
 </section>
 <section class="card" id="profile" hidden aria-live="polite">
@@ -106,6 +107,11 @@
 <button type="button" class="btn" id="remove" data-i18n="remove">Modell entfernen</button>
 </details>
 </main>
+<section class="card" data-menu data-icon="history">
+<h2 data-i18n="history">Verlauf</h2>
+<div id="scans"></div>
+<button type="button" class="btn danger" id="clearScans" data-i18n="clearScans">Verlauf löschen</button>
+</section>
 <!-- data:start -->
 <details class="data card">
   <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
@@ -122,8 +128,10 @@
 <details class="help card">
   <summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
 <div data-lang="de"><p>Fotografiere ein einzelnes Pokémon möglichst groß oder füge ein Bild ein. Die KI schlägt auch bei anderen Motiven drei der ersten 898 Pokémon vor. Die Prozentwerte sind Modellschätzungen. Tippe auf einen Vorschlag für den Steckbrief.</p>
+<p>Das aktuelle Bild bleibt beim Neuladen im Tab, bis du es entfernst, einen neuen Scan beginnst oder den Tab schließt. Der Verlauf speichert die letzten 50 Ergebnisse ohne Bilder auf diesem Gerät.</p>
 <p>Nur der bestätigte Modelldownload kontaktiert Hugging Face. Die ONNX-Modellkarte nennt die MIT-Lizenz. Unter „KI-Modell“ kannst du die lokale Kopie entfernen. Das Modell bleibt nach Möglichkeit im Browser gespeichert. Die Steckbriefe stammen aus PokéAPI und funktionieren ohne KI.</p></div>
 <div data-lang="en" lang="en" hidden><p>Frame one Pokémon closely or paste a picture. Even for unrelated images the model suggests three of the first 898 Pokémon. Scores are estimates. Tap a suggestion to view its profile.</p>
+<p>The current picture survives a reload until you remove it, start another scan or close the tab. History keeps the last 50 results on this device without pictures.</p>
 <p>Only the confirmed model download contacts Hugging Face. The ONNX model card lists the MIT license. Remove the local copy under AI model. The model stays in browser storage when possible. Profiles from PokéAPI work without AI.</p></div>
   <h3 data-i18n="rightsTitle">Marken &amp; Rechte</h3>
   <p id="rights" data-i18n="rights">Inoffizielles Fanprojekt. Pokémon und Pokédex sind Marken der jeweiligen Rechteinhaber. Pokémon-Abbildungen © Nintendo, Creatures Inc. und GAME FREAK inc. Smart Rotom ist unabhängig von diesen Unternehmen und The Pokémon Company.</p>
@@ -147,7 +155,7 @@
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 932cd801b649</p>
+  <p class="footer-version">Version 804211093d96</p>
   <!-- footer:end -->
 </footer>
 
