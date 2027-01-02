@@ -24,6 +24,7 @@ const file=(buffer)=>({name:'test.csv',mimeType:'text/csv',buffer});
 test('banking: local import, charts, filtering, recategorisation and reload',async({page,context})=>{
   await page.setViewportSize({width:375,height:812});
   await page.goto('/banking/');
+  await page.click('#alternative');
   await page.fill('#password','synthetic-test');
   await page.fill('#again','synthetic-test');
   await page.click('#openVault');
@@ -89,6 +90,7 @@ test('banking: forecast subscriptions once, deduct variable costs and expire mis
 
 test('banking: monthly subscription appears in budget and vault locks',async({page})=>{
   await page.goto('/banking/');
+  await page.click('#alternative');
   await page.fill('#password','synthetic-test');
   await page.fill('#again','synthetic-test');
   await page.click('#openVault');
@@ -105,4 +107,40 @@ test('banking: monthly subscription appears in budget and vault locks',async({pa
   await page.click('#lock');
   await expect(page.locator('#unlock')).toBeVisible();
   await expect(page.locator('#rows tr')).toHaveCount(0);
+});
+
+for (const legacy of [false,true]) test('banking: passkey and password access, password first '+legacy,async({page,context})=>{
+  const client=await context.newCDPSession(page);
+  await client.send('WebAuthn.enable');
+  await client.send('WebAuthn.addVirtualAuthenticator',{options:{
+    protocol:'ctap2',ctap2Version:'ctap2_1',transport:'internal',hasResidentKey:true,
+    hasUserVerification:true,isUserVerified:true,hasPrf:true
+  }});
+  await page.goto('/banking/');
+  async function password(confirm) {
+    await page.click('#alternative');
+    await page.fill('#password','synthetic-test');
+    if (confirm) await page.fill('#again','synthetic-test');
+    await page.click('#openVault');
+  }
+  if (legacy) {
+    await password(true);
+    await expect(page.locator('#lock')).toBeVisible();
+  }
+  await page.click('#bio');
+  await expect(page.locator('#bio')).toBeHidden();
+  await page.locator('#files').setInputFiles(file(ing()));
+  await expect(page.locator('#rows tr')).toHaveCount(2);
+  await expect(page.locator('#lock')).toBeEnabled();
+  await page.reload();
+  await expect(page.locator('#password')).toBeHidden();
+  await page.click('#bio');
+  await expect(page.locator('#rows tr')).toHaveCount(2);
+  if (!legacy) {
+    await password(true);
+    await expect(page.locator('#warning')).toBeHidden();
+  }
+  await page.reload();
+  await password(false);
+  await expect(page.locator('#rows tr')).toHaveCount(2);
 });
