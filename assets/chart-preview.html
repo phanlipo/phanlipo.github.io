@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'">
+<title>Diagrammstandard</title>
+<link rel="icon" href="../icon.svg">
+<style>
+*{box-sizing:border-box}
+body{--paper:white;--line:#dce1ea;background:#f3f5fa;color:#192338;font:16px/1.45 system-ui;margin:0}
+body.dark{--paper:#171e29;--line:#354052;color:#edf2ff;background:#0e141e;color-scheme:dark}
+main{max-width:980px;margin:auto;padding:20px 14px}
+header,nav,button,section{display:flex;align-items:center;gap:10px}
+header,section{justify-content:space-between}
+h1{font-size:clamp(20px,4vw,30px);margin:0}
+nav{flex-wrap:wrap;margin:18px 0}
+select,button,article{font:inherit;color:inherit;background:var(--paper);border:1px solid var(--line);border-radius:10px}
+select,button{padding:8px;min-height:44px;cursor:pointer}
+nav select{flex:auto}
+article{overflow:hidden;padding:12px}
+#strip,#samples{display:grid;grid-template-columns:repeat(12,1fr)}
+#strip{height:12px;border-radius:4px;overflow:hidden}
+#samples{grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:7px;margin-top:12px}
+#samples button{justify-content:space-between;font-size:14px;font-weight:600;gap:4px}
+button[aria-pressed=false]{opacity:.48;border-style:dashed}
+button:hover{border-color:currentColor}
+svg{display:block;max-width:100%}
+small,code{font-weight:400;font-size:13px}
+section{margin-top:14px}
+p{font-size:14px}
+</style>
+<main>
+<header><h1>Diagrammstandard</h1><button id="lang">EN</button></header>
+<nav>
+<select id="theme"><option>Hell</option><option>Dunkel</option></select>
+<select id="vision"><option>Originalfarben</option><option>Protanopie</option><option>Deuteranopie</option><option>Tritanopie</option><option>Graustufen</option></select>
+</nav>
+<article><div id="strip"></div><div id="plot"></div><small id="hint"></small></article>
+<section><strong id="count"></strong><button id="reset"></button></section>
+<div id="samples"></div>
+<p id="note"></p>
+</main>
+<script type="module" src="chart-preview.js"></script>
+</html>

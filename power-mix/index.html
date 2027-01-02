@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="de" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<!-- Tool metadata: read by scripts/build.mjs (start page, README, PWA manifest) and scripts/build-icons.mjs -->
+<title>Strommix</title>
+<meta name="description" content="Vergleiche, wie 15 Länder Europas seit 2000 Strom erzeugen. Erkunde die Anteile von Wind, Sonne und weiteren Quellen und exportiere Diagramme.">
+<meta name="tool:tags" content="Alltag, Lernen, Physik">
+<meta name="tool:features" content="KI-Agent">
+<meta name="tool:webmcp" content="get_mix">
+<meta name="tool:webmcp-help" content="Ein KI-Agent kann den Strommix des gewählten Landes und Jahres auslesen.">
+<meta name="tool:webmcp-help-en" content="An AI agent can read the power mix for the selected country and year.">
+<meta name="tool:icon" content="chart-area-line">
+<meta name="tool:color" content="#155c8a">
+<meta name="tool:short-name" content="Strommix">
+<meta name="tool:title-en" content="Power mix">
+<meta name="tool:short-name-en" content="Power mix">
+<meta name="tool:description-en" content="Explore electricity production across 15 European countries since 2000 and export interactive charts as images.">
+<meta name="tool:storage" content="power-mix.">
+<!-- head:start -->
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; font-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Strommix">
+<meta name="theme-color" content="#155c8a">
+<!-- head:end -->
+<link rel="stylesheet" href="../assets/base.css">
+<style>
+:root{--accent:#155c8a;--accent-text:#fff;--page-width:1100px}
+@media(prefers-color-scheme:dark){:root{--accent:#85ceff;--accent-text:#11161d}}
+main{max-width:var(--page-width);margin-inline:auto;padding:12px;display:grid;gap:12px}
+main>*{min-width:0}
+@media(min-width:861px){main.cols{grid-template-columns:300px minmax(0,1fr)}}
+.controls,.stats{display:grid;gap:10px}
+.stats{grid-template-columns:repeat(3,1fr);margin:14px 0}
+.stats div{border-top:3px solid var(--accent);padding-top:6px;min-width:0}
+.stats div:nth-child(2){border-color:var(--ok)}
+.stats div:last-child{border-color:var(--warn)}
+.stats span,.source{font-size:13px;color:var(--muted)}
+.stats strong{display:block;font-size:clamp(16px,2.4vw,25px);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;margin:0;min-height:44px}
+.year{display:flex;justify-content:space-between;align-items:center}
+.year output{font-size:20px;font-weight:bold}
+@media(max-width:860px){.controls{grid-template-columns:repeat(2,minmax(0,1fr));align-items:center}.controls .timeline{grid-column:1/-1}}
+#view{min-width:0}
+#view .chips>button{display:flex;align-items:center;gap:6px;font-size:14px}
+#view .chips [aria-pressed=false] span{text-decoration:line-through}
+#view .toolbar{margin-block:8px;gap:0;flex-wrap:wrap}
+#view .reading{background:var(--surface-2);border-radius:8px;padding:10px;font-size:14px;min-height:44px;font-variant-numeric:tabular-nums}
+#view .reading:focus-visible{outline:2px solid var(--accent)}
+#view summary{cursor:pointer;min-height:44px;padding-block:12px;font-weight:600}
+#view table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+#view td,#view th{text-align:start;padding:7px 2px;border-bottom:1px solid var(--border)}
+#view td:last-child,#view th:last-child{text-align:end}
+#view .sheet{max-height:360px;overflow:auto}
+.source{line-height:1.55}
+#change{font-size:14px;line-height:1.5;margin:4px 0}
+#view .chips button[aria-pressed=true]{background:var(--surface-2);color:var(--text);border-color:var(--border)}
+#view .chips button[aria-pressed=false] svg{opacity:.35}
+</style>
+</head>
+<body>
+<header>
+<h1><img class="app-logo" src="icon.svg" width="32" height="32" alt=""><span data-i18n="title">Strommix</span></h1>
+<p class="sub" data-i18n="sub">Stromerzeugung in Europa · 2000–2025</p>
+</header>
+<main class="cols">
+<section class="card">
+<h2 data-i18n="choose">Daten auswählen</h2>
+<div class="controls">
+<div class="form-field"><label for="country" data-i18n="country">Land</label><select id="country"></select></div>
+<div class="form-field"><label for="kind" data-i18n="kind">Diagramm</label><select id="kind"></select></div>
+<div class="timeline">
+<label class="year" for="year"><span data-i18n="until">Bis zum Jahr</span><output id="current" for="year">2025</output></label>
+<input id="year" type="range" min="2000" max="2025" value="2025">
+</div>
+</div>
+<p class="source" data-i18n="about">Zeitreihen beginnen 2000. Donut, Balken und Stromflüsse zeigen das gewählte Jahr.</p>
+</section>
+<section class="card">
+<h2 id="heading"></h2>
+<div class="stats">
+<div><span data-i18n="total">Gesamt (TWh)</span><strong id="total"></strong></div>
+<div><span data-i18n="renew">Erneuerbar</span><strong id="clean"></strong></div>
+<div><span data-i18n="fossil">Fossil</span><strong id="fuel"></strong></div>
+</div>
+<p id="change"></p>
+<div id="view"></div>
+<p class="source"><span data-i18n="source">Quelle</span> · <a href="https://github.com/owid/energy-data" target="_blank" rel="noopener noreferrer">Our World in Data</a> · <a href="https://ember-energy.org/data/yearly-electricity-data/" target="_blank" rel="noopener noreferrer">Ember</a> · <a href="https://www.energyinst.org/statistical-review/" target="_blank" rel="noopener noreferrer">Energy Institute</a></p>
+</section>
+</main>
+<!-- data:start -->
+<details class="data card">
+  <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
+  <p data-i18n="data.intro">Einstellungen und Verläufe dieser App liegen nur in diesem Browser. Mit einer Sicherungsdatei lassen sie sich aufbewahren oder auf ein anderes Gerät bzw. in die installierte App übertragen.</p>
+  <div class="row">
+    <button type="button" class="btn" data-data="export" data-i18n="data.export">Sicherung speichern</button>
+    <button type="button" class="btn" data-data="share" data-i18n="data.share" hidden>Teilen …</button>
+    <button type="button" class="btn" data-data="import" data-i18n="data.import">Sicherung laden</button>
+    <button type="button" class="btn danger" data-data="clear" data-i18n="data.clear">Alle Daten löschen</button>
+  </div>
+  <p class="data-info" data-data="info" role="status"></p>
+</details>
+<!-- data:end -->
+<details class="help card">
+<summary data-i18n="help.summary">Hilfe &amp; Fehlersuche</summary>
+<div data-lang="de">
+<p>Die Daten zeigen die jährliche Stromerzeugung im Land in Terawattstunden (TWh). Verbrauch und Import sind nicht enthalten. Wind, Solar, Wasser, Bioenergie und sonstige erneuerbare Quellen bilden den erneuerbaren Anteil. Die Stromflüsse gruppieren die Erzeugung nach Quellen und zeigen keine Lieferwege. Die Kennzahlen beziehen sich immer auf alle Quellen im gewählten Jahr.</p>
+<p>Tippe auf eine Quelle in der Legende, um sie auszublenden. Die Anteile im Donut beziehen sich auf die sichtbaren Quellen. Mit + und − änderst du den Ausschnitt, mit den Pfeilen verschiebst du ihn. Im Wertefeld gehst du mit Pfeiltasten durch die Daten. Alle Werte stehen auch in der Tabelle.</p>
+<p>Die enthaltene Auswahl aus OWID Energy Data (Pablo Rosado, Hannah Ritchie, Edouard Mathieu und Max Roser, CC BY 4.0) basiert auf Ember und Energy Institute. Stand des Auszugs ist der 27. April 2026. Er liegt offline vor. Es gibt keinen automatischen Abruf. Auswahl und Werte werden nicht an Dritte übertragen. Beim Öffnen der Quellen verlässt du die App.</p>
+</div>
+<div data-lang="en" lang="en" hidden>
+<p>Annual domestic electricity generation in terawatt-hours (TWh) excludes imports and consumption. Renewables include wind, solar, hydro, bioenergy and other renewables. Flows group generation by source and do not represent deliveries. The headline figures always cover all sources in the selected year.</p>
+<p>Toggle sources in the legend. Donut shares refer to visible sources. Use + and − to zoom and the arrows to pan. Use the arrow keys in the value field to browse data or open the table.</p>
+<p>This offline subset (27 April 2026) of OWID Energy Data (Pablo Rosado, Hannah Ritchie, Edouard Mathieu and Max Roser, CC BY 4.0) uses Ember and Energy Institute data. No automatic requests are made. Your selection and values stay on your device. Source links open external websites.</p>
+</div>
+<p><a href="https://github.com/owid/energy-data/tree/e7897aed55b514b8d16e0a3d8f1518789ac3de31" target="_blank" rel="noopener noreferrer">OWID Energy Data</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></p>
+<!-- agent:start -->
+  <div data-lang="de">
+  <h3>KI-Agenten (WebMCP)</h3>
+  <p>Ein KI-Agent kann den Strommix des gewählten Landes und Jahres auslesen. Das klappt in Browsern mit WebMCP; was ein Agent tut, siehst du sofort hier in der App. Daten löschen, Sicherungen laden, Einstellungen zurücksetzen, Kamera, Mikrofon, Standort und Dateien öffnen sind für Agenten nie möglich, und sie schicken nichts an Server.</p>
+  </div>
+  <div data-lang="en" lang="en" hidden>
+  <h3>AI agents (WebMCP)</h3>
+  <p>An AI agent can read the power mix for the selected country and year. This works in browsers with WebMCP; whatever an agent does shows up here in the app right away. Deleting data, loading backups, resetting settings, camera, microphone, location and opening files are never available to agents, and they send nothing to servers.</p>
+  </div>
+  <!-- agent:end -->
+  <h3 data-i18n="diag.h">Fehlersuche</h3>
+  <p data-i18n="diag.intro">Klappt etwas nicht? Erst das Problem auslösen, dann die Diagnose kopieren und weitergeben. Sie enthält Browser, App-Version, Status und ein Protokoll der letzten Schritte – keine eingegebenen Inhalte.</p>
+  <div class="row"><button type="button" class="btn" data-diag="copy" data-i18n="diag.copy">Diagnose kopieren</button></div>
+</details>
+
+<footer>
+  <!-- footer:start -->
+  <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
+  <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
+  <p class="footer-version">Version ad456e6e9939</p>
+  <!-- footer:end -->
+</footer>
+
+<script src="../assets/common.js"></script>
+<script src="data.js"></script>
+<link rel="modulepreload" href="../assets/shared/chart-styles.js">
+<script type="module" src="../assets/shared/charts.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

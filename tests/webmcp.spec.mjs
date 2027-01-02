@@ -7553,3 +7553,11 @@ test('banking: only public format information is exposed', async ({page})=>{
   await page.goto('/banking/');
   expect(await call(page,'banking_get_formats',{})).toEqual({ok:true,result:{banks:['ING','DKB'],format:'CSV',currency:'EUR'}});
 });
+
+test('power-mix: read the selected generation data',async({page})=>{
+  await fakeModelContext(page);
+  await page.goto('/power-mix/');
+  const {result}=await call(page,'power_mix_get_mix',{});
+  expect(result).toMatchObject({country:'DEU',year:2025});
+  expect(Object.values(result.generationGWh).reduce((a,b)=>a+b,0)).toBe(500470);
+});
