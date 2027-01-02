@@ -235,13 +235,13 @@ function renderBudget() {
 }
 function render() {
   if (book.entries.length) renderBudget();
-  const q=$('query').value.trim().toLowerCase();
+  const matches=Tools.search.query($('query').value);
   const from=$('from').value,to=$('to').value,month=$('month').value;
   const min=Math.round($('min').valueAsNumber*100),max=Math.round($('max').valueAsNumber*100);
   const rows=book.entries.filter(r=>!insight.transfers.has(r)&&
     (!from||r.day>=from)&&(!to||r.day<=to)&&r.day.startsWith(month)&&
     !(r.amount<min||r.amount>max)&&['account','type','category'].every(k=>!$(k).value||$(k).value===r[k])&&
-    (!q||(r.party+' '+r.memo).toLowerCase().includes(q))
+    matches(r.party+' '+r.memo)
   ).sort(orders[$('sort').value]);
   $('count').textContent=rows.length?t('count',{n:rows.length}):t('empty');
   const sums=totals(rows);
@@ -278,8 +278,7 @@ $('filters').addEventListener('submit',e=>e.preventDefault());
 $('filters').addEventListener('input',()=>{limit=50;render();});
 $('filters').addEventListener('reset',()=>setTimeout(()=>{limit=50;render();},0));
 $('files').addEventListener('change',e=>load([...e.target.files]));
-$('zone').addEventListener('dragover',e=>e.preventDefault());
-$('zone').addEventListener('drop',e=>{e.preventDefault();load([...e.dataTransfer.files]);});
+Tools.dropFiles(load,{zone:$('zone'),when:()=>$('unlock').hidden&&!busy});
 Tools.mcp.register({
   name:'get_formats',title:'Supported bank exports',readOnly:true,
   description:'Lists supported bank CSV formats without reading any files, account information or transactions.',

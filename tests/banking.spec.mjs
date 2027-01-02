@@ -36,7 +36,7 @@ test('banking: local import, charts, filtering, recategorisation and reload',asy
   await expectNoHorizontalScroll(page);
   await page.locator('#month').selectOption('2025-02');
   await page.locator('#advanced summary').click();
-  await page.locator('#query').fill('bröt');
+  await page.locator('#query').fill('brot testmarkt');
   await expect(page.locator('#rows tr')).toHaveCount(1);
   await page.locator('#rows select').selectOption('food');
   await expect(page.locator('#charts')).toContainText('Lebensmittel');
@@ -56,7 +56,12 @@ test('banking: local import, charts, filtering, recategorisation and reload',asy
   await page.fill('#password','synthetic-test');
   await page.click('#openVault');
   await expect(page.locator('#rows tr')).toHaveCount(4);
-  await page.locator('#files').setInputFiles(file(dkb()));
+  // Drop the same export after unlocking offline. It must still be deduplicated.
+  await page.locator('#zone').evaluate((zone,bytes)=>{
+    const dataTransfer=new DataTransfer();
+    dataTransfer.items.add(new File([new Uint8Array(bytes)],'test.csv',{type:'text/csv'}));
+    zone.dispatchEvent(new DragEvent('drop',{dataTransfer,bubbles:true,cancelable:true}));
+  },[...dkb()]);
   await expect(page.locator('#status')).toContainText('Überschneidungen: 2');
   await expect(page.locator('#rows tr')).toHaveCount(4);
   await page.locator('#account').selectOption({index:2});
