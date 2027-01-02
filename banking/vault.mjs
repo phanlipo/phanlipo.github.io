@@ -70,10 +70,10 @@ async function deviceKey({id,input}) {
 }
 async function register() {
   const credential=await request('create',{
-    challenge:random(32),rp:{name:'Kontoblick'},
+    challenge:random(32),rp:{id:location.hostname,name:'Kontoblick'},
     user:{id:random(32),name:'Kontoblick',displayName:'Kontoblick'},
     pubKeyCredParams:[-7,-257].map(alg=>({type:'public-key',alg})),
-    authenticatorSelection:{authenticatorAttachment:'platform',residentKey:'required',userVerification:'required'},
+    authenticatorSelection:{residentKey:'required',requireResidentKey:true,userVerification:'required'},
     extensions:{prf:{}}
   });
   Tools.diag.log('passkey create PRF',String(credential.getClientExtensionResults().prf?.enabled));

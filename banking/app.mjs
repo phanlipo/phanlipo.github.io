@@ -9,6 +9,7 @@ Tools.i18n({
     alternate:'Passwort verwenden',backup:'Ersatzpasswort einrichten',added:'Ersatzpasswort gespeichert',enabled:'Passkey eingerichtet',
     bioError:'Passkey nicht verfügbar. Details findest du in der Fehlersuche.',
     bioConfirm:'Passkey bestätigen',bioRetry:'Passkey erstellt. Tippe erneut, um die Einrichtung zu bestätigen.',
+    bioUnreadable:'Der Browser konnte den Passkey-Dienst nicht verwenden. Prüfe die Displaysperre und aktualisiere Chrome und die Google Play-Dienste auf Android.',
     bioDenied:'Keine Bestätigung erhalten. Prüfe die Displaysperre und den Passkey-Anbieter und versuche es erneut.',
     bioPrf:'Der Passkey liefert keinen Verschlüsselungsschlüssel (PRF). Wähle einen anderen Passkey-Anbieter mit PRF-Unterstützung.',
     discard:'Nicht gespeicherte Änderungen verwerfen und sperren?',
@@ -30,6 +31,7 @@ Tools.i18n({
     warning:'Without a backup password, losing your passkey also means losing access to backups.',
     bioError:'Passkey unavailable. See troubleshooting for details.',
     bioConfirm:'Confirm passkey',bioRetry:'Passkey created. Tap again to confirm setup.',
+    bioUnreadable:'The browser could not use the passkey service. Check your screen lock. On Android, update Chrome and Google Play services.',
     bioDenied:'No confirmation received. Check your screen lock and passkey provider and try again.',
     bioPrf:'This passkey did not provide an encryption key (PRF). Choose a different provider with PRF support.',
     discard:'Discard unsaved changes and lock?',
@@ -74,6 +76,16 @@ function persist() {
 }
 function remember(account) {
   if (!accounts.has(account)) accounts.set(account,(accounts.size+1)+' · '+account.slice(0,3)+' •••• '+account.slice(-4));
+}
+async function logCapabilities() {
+  const api=window.PublicKeyCredential;
+  try {
+    const caps=await api.getClientCapabilities?.();
+    Tools.diag.log('passkey browser PRF',String(caps?.['extension:prf']));
+    Tools.diag.log('passkey platform UV',String(await api.isUserVerifyingPlatformAuthenticatorAvailable()));
+  } catch (error) {
+    Tools.diag.log('passkey capabilities',error.name);
+  }
 }
 let opened=false;
 const supported=!!(window.PublicKeyCredential && navigator.credentials);
@@ -143,6 +155,9 @@ async function authenticate(device) {
     if (awaitingConfirmation()) {
       $('bioLabel').textContent=t('bioConfirm');
       $('vaultError').textContent=t('bioRetry');
+    } else if (error.name==='NotReadableError') {
+      $('vaultError').textContent=t('bioUnreadable');
+      logCapabilities();
     } else {
       const denied=['NotAllowedError','AbortError'].includes(error.name);
       $('vaultError').textContent=t(error.message==='PRF unavailable'?'bioPrf':denied?'bioDenied':'bioError');
