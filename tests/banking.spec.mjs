@@ -239,3 +239,24 @@ test('banking: cancelled registration does not retry',async({page})=>{
   await expect(page.locator('#vaultError')).not.toBeEmpty();
   expect(await page.evaluate(()=>window.attempts)).toBe(1);
 });
+
+test('banking: shared vault keeps separate keys, labels and pending confirmations',async({page})=>{
+  await page.goto('/banking/');
+  const result=await page.evaluate(async()=>{
+    const {createPasskeyVault}=await import('../assets/shared/passkey-vault.mjs');
+    const make=appName=>createPasskeyVault({appName,storage:'banking.test.'+appName});
+    const a=make('Alpha'), b=make('Beta');
+    const labels=[];
+    navigator.credentials.create=async({publicKey})=>{
+      labels.push(publicKey.rp.name,publicKey.user.displayName);
+      return {rawId:new Uint8Array(16).buffer,getClientExtensionResults:()=>({})};
+    };
+    navigator.credentials.get=async()=>{throw new DOMException('','NotAllowedError');};
+    await a.usePasskey().catch(()=>{});
+    await b.unlock('synthetic-beta');
+    await b.save({value:42});
+    return [labels,a.awaitingConfirmation(),b.awaitingConfirmation(),a.exists(),b.exists(),
+      await make('Beta').unlock('synthetic-beta')];
+  });
+  expect(result).toEqual([['Alpha','Alpha'],true,false,false,true,{value:42}]);
+});

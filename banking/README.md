@@ -24,6 +24,8 @@ Tests mit npm run test:app -- banking. Die Testvorlagen enthalten absichtlich un
 
 ## Speicherung
 
+Die gemeinsame Implementierung und Hinweise zur Android-Einrichtung stehen in [PASSKEYS.md](../PASSKEYS.md).
+
 Nach dem Anlegen des Tresors werden normalisierte Buchungen inklusive Abgleichsdaten, Kategorien und Salden nach Import und Kategorieänderung verschlüsselt in banking.vault.v1 gespeichert. Web Crypto verwendet AES-GCM-256 mit frischem 12-Byte-IV pro Speicherung. Beim Sperren lädt die Seite neu.
 
 Neue Tresore können direkt mit einem Passkey angelegt werden. WebAuthn verlangt eine Benutzerverifikation (z. B. Fingerabdruck oder Geräte-PIN). Die PRF-Erweiterung liefert den Schlüssel zum Ver- und Entschlüsseln des zufälligen Tresorschlüssels. Die Einrichtung prüft dies mit einem separaten Abruf. Bei fehlender Unterstützung kann man einen Passworttresor anlegen.
