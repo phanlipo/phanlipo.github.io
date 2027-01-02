@@ -76,8 +76,9 @@ td:last-child{grid-row:1;grid-column:2}
 <p class="sub" data-i18n="sub">Umsätze von ING und DKB gemeinsam auswerten</p>
 </header>
 <main>
-<section class="card">
+<section class="card" id="vaultCard">
 <h2 data-i18n="vault">Lokaler Tresor</h2>
+<div id="vaultControls">
 <p data-i18n="privacy">Buchungen und Kategorien werden verschlüsselt in diesem Browser gespeichert. Kein Upload. Auch für eine Sicherung brauchst du den passenden Passkey oder ein eingerichtetes Passwort.</p>
 <button type="button" class="btn primary block" id="bio" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#lock-open"/></svg><span id="bioLabel"></span></button>
 <p id="bioHint" data-i18n="bioHint" hidden>Bestätige den Passkey mit Gesicht, Fingerabdruck oder Geräte-PIN. Bei der Einrichtung kann eine zweite Bestätigung nötig sein.</p>
@@ -92,6 +93,7 @@ td:last-child{grid-row:1;grid-column:2}
 </form>
 <p id="vaultError" class="form-error" role="alert"></p>
 <div class="row"><button id="lock" type="button" class="btn" hidden><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#lock"/></svg><span data-i18n="lock">Sperren</span></button><span id="saved" role="status"></span></div>
+</div>
 </section>
 <section class="card" id="importCard" hidden>
 <h2 data-i18n="source">Kontoauszüge</h2>
@@ -100,16 +102,17 @@ td:last-child{grid-row:1;grid-column:2}
 <strong data-i18n="choose">CSV-Dateien auswählen</strong><span class="dz-hint" data-i18n="hint">Oder mehrere Exporte hierher ziehen</span></label>
 
 <div id="status" class="status" role="status"></div><div class="form-error" id="errors" role="alert"></div>
-<div id="balances"></div>
+
 </section>
 <div id="dashboard" class="full" hidden>
 <section class="card">
-<h2 data-i18n="filters">Auswahl</h2>
+<div class="form-error" id="saveFailure" role="alert"></div>
+<div id="balances"></div>
 <form id="filters" autocomplete="off"><div class="grid">
 <div class="form-field"><label for="account" data-i18n="account">Konto</label><select id="account"></select></div>
 <div class="form-field"><label for="month" data-i18n="month">Monat</label><select id="month"></select></div>
 </div>
-<details id="advanced"><summary data-i18n="advanced">Suche, weitere Filter und Sortierung</summary><div class="grid">
+<details id="advanced"><summary data-i18n="advanced">Suche, weitere Filter und Sortierung</summary><p data-i18n="scope">Für das gewählte Konto und den gewählten Monat, sonst für alle Konten im letzten Buchungsmonat. Weitere Filter gelten nur für die Umsatzanalyse.</p><div class="grid">
 <div class="form-field"><label for="category" data-i18n="category">Kategorie</label><select id="category"></select></div>
 <div class="form-field"><label for="type" data-i18n="type">Buchungstyp</label><select id="type"></select></div>
 <div class="form-field"><label for="query" data-i18n="query">Name oder Verwendungszweck</label><div class="search-field"><svg class="ic" aria-hidden="true"><use href="../assets/icons.svg#search"/></svg><input id="query" type="search" enterkeyhint="search" spellcheck="false"></div></div>
@@ -122,7 +125,7 @@ td:last-child{grid-row:1;grid-column:2}
 </section>
 <section class="card" id="budget">
 <h2 id="period"></h2>
-<p data-i18n="scope">Für das gewählte Konto und den gewählten Monat, sonst für alle Konten im letzten Buchungsmonat. Weitere Filter gelten nur für die Umsatzanalyse.</p>
+
 <div class="grid" id="plan"></div>
 <details><summary id="regular"></summary><div id="series"></div></details>
 <details><summary id="internal"></summary><div id="transfers"></div></details>
@@ -139,6 +142,13 @@ td:last-child{grid-row:1;grid-column:2}
 </section>
 </div>
 </main>
+<details class="card" id="importMenu" data-menu data-icon="file-upload" hidden>
+<summary data-i18n="source">Kontoauszüge</summary>
+</details>
+<details class="card" id="vaultMenu" data-menu data-icon="lock" hidden>
+<summary data-i18n="vault">Lokaler Tresor</summary>
+</details>
+<div class="menu-list" id="lockMenu" data-menu hidden></div>
 <!-- data:start -->
 <details class="data card">
   <summary data-i18n="data.summary">Daten sichern &amp; übertragen</summary>
@@ -182,7 +192,7 @@ td:last-child{grid-row:1;grid-column:2}
   <!-- footer:start -->
   <p class="footer-home"><a href="https://phanlipo.github.io/" data-i18n="footer.home">Alle Tools auf phanlipo.github.io</a></p>
   <p class="footer-common"><span data-i18n="footer.ai">KI-generiert · Angaben ohne Gewähr</span> · <a href="https://github.com/phanlipo/phanlipo.github.io/blob/main/NOTICE.md" data-i18n="footer.licenses">Open-Source-Lizenzen</a></p>
-  <p class="footer-version">Version 6f8ded3048e5</p>
+  <p class="footer-version">Version 9cd6223ecff0</p>
   <!-- footer:end -->
 </footer>
 

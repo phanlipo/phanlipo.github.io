@@ -20,7 +20,7 @@ Tools.i18n({
     all:'Alle',income:'Einnahmen',expenses:'Ausgaben',net:'Differenz',monthly:'Monatsvergleich',accounts:'Nach Konto',categories:'Ausgaben nach Kategorie',
     newest:'Neueste zuerst',oldest:'Älteste zuerst',high:'Höchster Betrag',low:'Niedrigster Betrag',
     food:'Lebensmittel',home:'Wohnen',transport:'Mobilität',salary:'Gehalt',insurance:'Versicherungen',media:'Abos',other:'Sonstiges',
-    loading:'Lese Datei {n} von {total} …',result:'Zuletzt hinzugefügt: {n} · Überschneidungen: {skip}',count:'{n} Buchungen',
+    addedRows:'Neu hinzugefügt: {n}',loading:'Lese Datei {n} von {total} …',result:'Zuletzt hinzugefügt: {n} · Überschneidungen: {skip}',count:'{n} Buchungen',
     fail:'Datei {n} nicht übernommen. Format oder Kontodaten prüfen.',line:'Datei {n} nicht übernommen. Zeile {line} prüfen.',
     balance:'Kontostand laut Export',empty:'Keine passenden Buchungen',none:'Keine Ausgaben'
   },
@@ -45,7 +45,7 @@ Tools.i18n({
     all:'All',income:'Income',expenses:'Expenses',net:'Net',monthly:'Monthly comparison',accounts:'By account',categories:'Expenses by category',
     newest:'Newest first',oldest:'Oldest first',high:'Highest amount',low:'Lowest amount',
     food:'Groceries',home:'Housing',transport:'Transport',salary:'Salary',insurance:'Insurance',media:'Subscriptions',other:'Other',
-    loading:'Reading file {n} of {total} …',result:'Last added: {n} · Overlaps: {skip}',count:'{n} transactions',
+    addedRows:'Added: {n}',loading:'Reading file {n} of {total} …',result:'Last added: {n} · Overlaps: {skip}',count:'{n} transactions',
     fail:'File {n} skipped. Check format and account details.',line:'File {n} skipped. Check line {line}.',
     balance:'Balance from export',empty:'No matching transactions',none:'No expenses'
   }
@@ -61,12 +61,14 @@ function persist() {
   pending=pending.then(()=>save({entries:book.entries,balances:[...book.balances]})).then(()=>{
     if (revision!==id) return;
     unsaved=false;
+    $('saveFailure').textContent='';
     $('saved').textContent=t('saved');
     $('vaultError').textContent='';
     $('lock').disabled=false;
   }).catch(()=>{
     if (revision!==id) return;
     unsaved=true;
+    $('saveFailure').textContent=t('failure');
     $('lock').disabled=false;
     $('saved').textContent='';
     $('vaultError').textContent=t('failure');
@@ -200,6 +202,19 @@ function options(select,values,label,all=true) {
   for (const value of values) select.add(new Option(label(value),value));
   if (values.includes(old)) select.value=old;
 }
+function showOverview() {
+  if (!$('dashboard').hidden) return;
+  $('dashboard').hidden=false;
+  $('vaultCard').hidden=$('importCard').hidden=true;
+  $('vaultMenu').hidden=$('importMenu').hidden=$('lockMenu').hidden=false;
+  $('vaultMenu').append($('vaultControls'));
+  document.querySelector('[data-i18n="privacy"]').hidden=false;
+  $('lock').classList.remove('btn');
+  $('lockMenu').append($('lock'));
+  $('importMenu').append($('zone'),$('status'));
+  $('dashboard').prepend($('errors'));
+  $('errors').hidden=true;
+}
 function setup() {
   $('prompt').textContent=t(hasPassword()?'password':'newPassword');
   $('password').autocomplete=hasPassword()?'current-password':'new-password';
@@ -207,7 +222,7 @@ function setup() {
   $('openLabel').textContent=t(opened?'backup':exists()?'open':'create');
   insight=analyse(book.entries);
   $('zone').classList.toggle('compact',book.entries.length>0);
-  $('dashboard').hidden=!book.entries.length;
+  if (book.entries.length) showOverview();
   $('balances').replaceChildren();
   for (const [id,s] of book.balances) {
     append($('balances'),'p',accounts.get(id)+' · '+t('balance')+' ('+dayText(s.date)+') · '+money(s.amount));
@@ -219,6 +234,7 @@ function setup() {
   options($('sort'),Object.keys(orders),t,false);
   if (report) {
     $('status').textContent=t('result',report);
+    $('errors').hidden=!report.errors.length;
     $('errors').replaceChildren();
     for (const e of report.errors) append($('errors'),'p',t(e.line?'line':'fail',e));
   }
@@ -247,6 +263,10 @@ async function load(files) {
   $('files').value='';
   $('files').disabled=false;
   await persist();
+  if (book.entries.length) {
+    Tools.menu.close();
+    if (!unsaved && !report.errors.length) Tools.toast(t('addedRows',report));
+  }
   Tools.diag.log('CSV import finished');
   busy=false;
   setup();
