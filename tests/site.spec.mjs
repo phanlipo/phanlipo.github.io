@@ -313,6 +313,8 @@ test.describe('start page', () => {
     await expect(view).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('.group').first()).toBeHidden();
     await expect(tiles).toHaveCount(list.length);
+    // Reserve both title lines even in rows with only short names.
+    expect(await tiles.evaluateAll(links => new Set(links.map(a => a.offsetHeight)).size)).toBe(1);
     // Names under the icons: the short names, in alphabetical order; the full title as tooltip
     const names = async lang => {
       const short = await page.evaluate(l => JSON.parse(document.getElementById('i18n-cards').textContent)[l], lang);
