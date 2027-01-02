@@ -69,13 +69,21 @@ async function deviceKey({id,input}) {
   return crypto.subtle.importKey('raw',secret,'AES-GCM',false,['wrapKey','unwrapKey']);
 }
 async function register() {
-  const credential=await request('create',{
+  const options={
     challenge:random(32),rp:{id:location.hostname,name:'Kontoblick'},
     user:{id:random(32),name:'Kontoblick',displayName:'Kontoblick'},
     pubKeyCredParams:[-7,-257].map(alg=>({type:'public-key',alg})),
-    authenticatorSelection:{residentKey:'required',requireResidentKey:true,userVerification:'required'},
-    extensions:{prf:{}}
-  });
+    authenticatorSelection:{residentKey:'required',requireResidentKey:true,userVerification:'required'}
+  };
+  // Some authenticators need opt-in at creation. Only retry if the provider failed to read the request.
+  let credential;
+  try {
+    credential=await request('create',{...options,extensions:{prf:{}}});
+  } catch (error) {
+    if (error.name!=='NotReadableError') throw error;
+    Tools.diag.log('passkey retry create without extensions');
+    credential=await request('create',{...options,challenge:random(32)});
+  }
   Tools.diag.log('passkey create PRF',String(credential.getClientExtensionResults().prf?.enabled));
   return {id:encode(new Uint8Array(credential.rawId)),input:encode(random(32))};
 }

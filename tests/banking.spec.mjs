@@ -199,3 +199,36 @@ test('banking: provider choice stays open and an unreadable provider leaves pass
   await expect(page.locator('#password')).toBeVisible();
   expect(await page.evaluate(()=>localStorage.getItem('banking.vault.v1'))).toBeNull();
 });
+
+test('banking: retry unreadable registration without extensions and require PRF on retrieval',async({page})=>{
+  await page.addInitScript(()=>{
+    window.steps=[];
+    navigator.credentials.create=async({publicKey})=>{
+      window.steps.push(publicKey.extensions?.prf?'create PRF':'create');
+      if (publicKey.extensions) throw new DOMException('','NotReadableError');
+      return {rawId:new Uint8Array(16).buffer,getClientExtensionResults:()=>({})};
+    };
+    navigator.credentials.get=async({publicKey})=>{
+      window.steps.push(publicKey.extensions.prf.eval.first.length,publicKey.userVerification);
+      return {getClientExtensionResults:()=>({prf:{results:{first:new Uint8Array(32).buffer}}})};
+    };
+  });
+  await page.goto('/banking/');
+  await page.click('#bio');
+  await expect(page.locator('#lock')).toBeVisible();
+  expect(await page.evaluate(()=>window.steps)).toEqual(['create PRF','create',32,'required']);
+});
+
+test('banking: cancelled registration does not retry',async({page})=>{
+  await page.addInitScript(()=>{
+    window.attempts=0;
+    navigator.credentials.create=async()=>{
+      window.attempts++;
+      throw new DOMException('','NotAllowedError');
+    };
+  });
+  await page.goto('/banking/');
+  await page.click('#bio');
+  await expect(page.locator('#vaultError')).not.toBeEmpty();
+  expect(await page.evaluate(()=>window.attempts)).toBe(1);
+});
